@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, H, IST, meera, NOW, pay, rs, T, TODAY, world } from '../src/meera.ts';
-import { balance, choose, stay, ways, weigh, type Cost, type Future } from '../src/futures.ts';
+import { choose, stay, ways, weigh, type Cost, type Future } from '../src/futures.ts';
+import { balance } from '../src/lines.ts';
 import { instant, span, wall } from '../src/time.ts';
 import { isThing, wrong, type Happening, type Proposal, type Rec, type Thing } from '../src/schema.ts';
 import { Store } from '../src/store.ts';

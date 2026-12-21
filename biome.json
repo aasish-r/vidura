@@ -35,8 +35,7 @@
     {
       "includes": [
         "**/test/**",
-        "**/tools/**",
-        "packages/crypto/src/make-vectors.ts"
+        "**/tools/**"
       ],
       "linter": {
         "rules": {

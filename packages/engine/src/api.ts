@@ -15,7 +15,7 @@ export type Line = string;
 
 /** Where a tap leads. A screen turns it into a link and never builds a path itself. */
 export type Go =
-  | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'said'; id: Id }
+  | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'words'; day: Day } | { to: 'said'; id: Id } | { to: 'turn'; id: Id }
   | { to: 'tasks'; side?: 'work' | 'personal' | 'shared' } | { to: 'task'; id: Id }
   | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
   | { to: 'notes' } | { to: 'note'; id: Id } | { to: 'bell' }
@@ -27,21 +27,28 @@ export interface Row {
   tone?: 'plain' | 'done' | 'attention' | 'plan' | 'unknown';   // unknown: not marked, not seen, no data. Never drawn as zero
   tick?: 'open' | 'done';                                        // present only when it can be ticked
   time?: { from: Clock; to?: Clock };
+  strong?: true;                                                 // the one that matters most. One a day at most
 }
+
+/** A day as one thin bar, from waking to waking. Shares are parts of the whole; the screen only draws them. */
+export interface Strip { parts: { kind: 'sleep' | 'own' | 'work' | 'free'; share: number }[]; spoken: Text }
 
 export interface Cost { text: Text; kind: 'money' | 'sleep' | 'moved' | 'skipped' | 'shorter' | 'late' | 'clash' | 'unplaced' | 'without' }
 export interface FutureCard {
   key: string;                    // send it back with `choose`
   label: Text; fits: boolean;
+  when?: Text;                    // the stretch the rows are about: Tonight
   day: Row[];                     // how the stretch of day it touches would look
   costs: Cost[];                  // drawn after "It costs". Empty means it costs nothing we can see
   lines: { id: Id; name: Text; before: Text; after: Text }[];
+  strip?: Strip;                  // the day it changes most, when that says more than words
+  then?: Text;                    // what happens next if it is chosen: "Nothing to do. It renews itself."
   button: Text;
 }
 
 /** What comes back from a sentence. It arrives in steps under one id: `reading`, then the figures, then the wording. */
 export interface Turn {
-  id: Id; said: Text;
+  id: Id; said: Text; at: Text;   // at: when it was said, ready to draw. Thursday, 16:42
   state: 'reading' | 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: Line;                    // Vidura's one or two sentences
   became: Row[];                  // the records this sentence made or changed
@@ -50,8 +57,12 @@ export interface Turn {
   question?: { text: Line; options: { key: string; label: Text }[] };   // state `asking`: something could not be resolved
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
   used?: { count: number; go: Go };                                     // "What I used"
+  /** The view that is this answer's page, when rows are not enough. The screen watches it under Vidura's line. */
+  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> };
+  quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
+  care?: { calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
   provisional?: true;             // read without a model; will be read again
-  sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number
+  sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number. `question` then offers `seal` and `forget`; the engine holds the number until one is chosen
 }
 
 /** Everything a person can do without saying it. Each is one change with one undo, and answers with a `Done`. */
@@ -81,6 +92,7 @@ export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
   forgets?: true;                                                // this window keeps nothing after it closes
+  moment: Text;                                                  // now, ready to draw: Thursday, 16:40
   bell: number; address: string; initial: string; locale: string; dayAt: Day;
 }
 
@@ -89,7 +101,8 @@ export interface Engine {
   watch<K extends ViewName>(view: K, input: In<K>, draw: (out: Out<K>) => void): () => void;
   once<K extends ViewName>(view: K, input: In<K>): Promise<Out<K>>;
   run(c: Command): Promise<Done>;
-  /** `here`: the screen it was said on, so "move it to Friday" knows what "it" is. */
-  say(text: string, here?: Go, onStep?: (t: Turn) => void): Promise<Turn>;
+  /** `here`: the screen it was said on, so "move it to Friday" knows what "it" is.
+   *  `id`: made by the screen and used as the turn's id. The same id twice is one sentence, so a screen may send again after a crash. */
+  say(text: string, here?: Go, onStep?: (t: Turn) => void, id?: Id): Promise<Turn>;
   status(draw: (s: Status) => void): () => void;
 }

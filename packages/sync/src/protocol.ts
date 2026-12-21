@@ -33,14 +33,14 @@ export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox:
 /** Why the server said no. Each is something the client knows how to deal with. */
 export type Why =
   | 'code'        // begin: the invite code is unknown or already used by someone else
-  | 'unknown'     // there is no such vault, note or mailbox. For a signed-in device: the vault was forgotten
+  | 'unknown'     // there is no such vault, note or mailbox. session: this holder is not in the ring
   | 'proof'       // session: the signature or the challenge is not good. erase, paperPut, ringAdd: sign in again first, see TIMES.fresh
   | 'lone'        // linkOpen, ringAdd of a device: not before a passkey or a paper key can open the vault too
   | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend
   | 'gap'         // push: a box before these never arrived
   | 'copy'        // push: another device is using this device's number
   | 'behind'      // ringAdd: someone changed the ring first. fold: a newer snapshot exists
-  | 'gone'        // part, foldPart: this snapshot has been replaced
+  | 'gone'        // part, foldPart: this snapshot has been replaced. session: the vault was forgotten
   | 'wait'        // linkGet: nothing there yet
   | 'taken'       // linkPut: someone else already left that note
   | 'bad'         // it breaks a rule, or a part of a fold is missing. Sending it again will not help
@@ -58,7 +58,7 @@ export interface Calls {
   /** One use, two minutes. */
   challenge: { in: { vault: Bytes }; out: { challenge: Bytes } };
   /** `key` is the holder's signing key as the ring lists it: a passkey and a paper key know nothing else about themselves.
-   *  `sig` is signIn(...) from @vidura/crypto. 'unknown' when this holder is not in the ring, or no longer. */
+   *  `sig` is signIn(...) from @vidura/crypto. 'unknown' when this holder is not in the ring, or no longer; 'gone' when the vault was forgotten. */
   session: { in: { vault: Bytes; key: Bytes; challenge: Bytes; sig: Bytes }; out: { token: string; until: number; now: number } };
   /** Which vault does this paper key open? The answer is locked with the paper key. */
   find: { in: { name: Bytes }; out: { note: Bytes } };
@@ -162,11 +162,13 @@ export class Offline extends Error {}
 export class Resting extends Error { readonly after?: number; constructor(afterMs?: number) { super('resting'); this.after = afterMs; } }
 /** The session has ended. Sign in again. */
 export class SignedOut extends Error {}
+/** The server no longer speaks this version. The app must be updated, and nothing is lost meanwhile. */
+export class Outdated extends Error {}
 
 export interface Transport {
-  /** Throws Offline, Resting or SignedOut. A refusal comes back as a value, because the caller must deal with it. */
+  /** Throws Offline, Resting, SignedOut or Outdated. A refusal comes back as a value, because the caller must deal with it. */
   call<K extends Call>(call: K, body: In<K>, token?: string): Promise<Out<K> | No>;
-  /** Hear about new boxes while the screen is open. Optional: everything is correct without it. */
-  listen?(token: string, heard: (live: Live) => void): () => void;
+  /** Hear about new boxes while the screen is open. Optional: everything is correct without it. `ended`: the line is dead, and was not closed from here. */
+  listen?(token: string, heard: (live: Live) => void, ended: () => void): () => void;
 }
 export const isNo = (r: object): r is No => 'no' in r;

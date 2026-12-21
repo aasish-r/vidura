@@ -1,16 +1,17 @@
 // When to sync. Take in on opening, send about two seconds after a change, and when the server does not answer,
 // wait longer each time. The app never waits for any of this.
 import { TooNew } from '@vidura/crypto';
-import { Refused, Removed } from './account.ts';
-import { Offline, Resting, SignedOut } from './protocol.ts';
-import { Fault, Forgotten, Full, type Sync } from './sync.ts';
+import { Forgotten, Refused, Removed } from './account.ts';
+import { Offline, Outdated, Resting, SignedOut } from './protocol.ts';
+import { Fault, Full, type Sync } from './sync.ts';
 
 export type State =
   | 'none'        // no vault on a server yet: everything lives on this device only
   | 'working' | 'synced' | 'waiting'
   | 'offline' | 'resting'
   | 'full'        // the vault is full. Reading works
-  | 'update'      // another device runs a newer Vidura, and this one must not touch what it wrote
+  | 'lone'        // a second copy of the only device. It can join once a paper key has been made here
+  | 'update'      // this Vidura is too old: for the server, or for what another device wrote
   | 'removed'     // this device was taken out
   | 'forgotten'   // everything was forgotten, from another device
   | 'fault';      // something does not add up. See Sync.fault
@@ -76,8 +77,8 @@ export class Loop {
     } while (this.#again);
   }
   #failed(e: unknown): void {
-    const state: State = e instanceof Resting ? 'resting' : e instanceof Full ? 'full' : e instanceof TooNew ? 'update' : e instanceof Removed ? 'removed'
-      : e instanceof Forgotten ? 'forgotten' : e instanceof Fault ? 'fault' : e instanceof Offline || e instanceof SignedOut || e instanceof Refused ? 'offline' : 'fault';
+    const state: State = e instanceof Resting ? 'resting' : e instanceof Full ? 'full' : e instanceof TooNew || e instanceof Outdated ? 'update' : e instanceof Removed ? 'removed'
+      : e instanceof Refused && e.why === 'lone' ? 'lone' : e instanceof Forgotten ? 'forgotten' : e instanceof Fault ? 'fault' : e instanceof Offline || e instanceof SignedOut || e instanceof Refused ? 'offline' : 'fault';
     this.#say(state, state !== 'fault' ? undefined : e instanceof Fault ? e.what : (e as Error).name);
     if (STOPPED.has(state)) return;
     // Doubling, and never the same for everyone, so that a server coming back is not met by all of them at once.

@@ -18,8 +18,8 @@ async function verifyNative(pub: Bytes, msg: Bytes, sig: Bytes): Promise<boolean
   } catch { return false }
 }
 
-/** What a change to a vault's ring did. `out` lists the holders whose sessions end now. */
-export interface RingStep { ring: Ring; in: Member[]; out: string[] }
+/** What a change to a vault's ring did, and who signed it. `out` lists the holders whose sessions end now. */
+export interface RingStep { ring: Ring; by: string; in: Member[]; out: string[] }
 /**
  * Check only the newest change, against the ring kept from last time. Throws RingError if it may not be stored.
  * A vault holds one person's devices, passkeys and paper keys. Anything about other people is refused until sharing ships.
@@ -32,7 +32,8 @@ export async function nextRing(kept: Ring | null, change: Signed): Promise<RingS
   const added = [...next.members.values()].filter((m) => !old.has(m.id))
   if (added.some((m) => m.role !== 'owner' || m.kind === 'person' || m.invite)) no('a vault holds one person')
   for (const p of proofs) if (!(await verifyNative(p.pub, p.msg, p.sig))) no(p.why)
-  return { ring: next, in: added, out: [...old.keys()].filter((id) => !next.members.has(id)) }
+  const by = [...(kept ?? next).members.values()].find((m) => m.sign === b64(proofs[0].pub))!.id
+  return { ring: next, by, in: added, out: [...old.keys()].filter((id) => !next.members.has(id)) }
 }
 
 const mac = (secret: Bytes, label: string, ...parts: Bytes[]) => hmac(sha256, secret, lp(label, ...parts)).slice(0, 16)

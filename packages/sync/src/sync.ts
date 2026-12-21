@@ -1,10 +1,10 @@
 // One device's side of the vault: take in what others wrote, send what was written here, fold the log when it is long.
-// Nothing here runs on a timer (see loop.ts) and nothing here knows what a record means.
+// Nothing here runs on a timer (see loop.ts) and nothing here knows what a change means: it moves sealed parcels (see merge.ts).
 import { NewerKey, RingError, TooNew, equal } from '@vidura/crypto';
-import type { Account } from './account.ts';
+import { type Account, Forgotten } from './account.ts';
 import { decode, encode } from './cbor.ts';
-import { type Box, type Fold, type Part, type PartHead, boxIn, boxOut, changeBytes, partIn, partOut, readChange, recBytes } from './format.ts';
-import { type Change, type Op, type Rec, type Stamp, type Sum, alike, join, merge, minus, plus, rename, stampOf, sumOf, tagOf, tick, timeOf } from './merge.ts';
+import { type Box, type Fold, type Head, type Part, boxIn, boxOut, partIn, partOut } from './format.ts';
+import { type Merge, tagOf } from './merge.ts';
 import { LIMITS, type Row, type Snap, isNo } from './protocol.ts';
 import type { Sent, Store, Write } from './store.ts';
 
@@ -19,8 +19,6 @@ export type What =
   | 'rolled-back'   // the server knows less than it did
   | 'ring'          // the list of devices does not follow from the one we know
   | 'refused';      // the server says a request of ours breaks a rule
-/** The vault has gone: "Forget everything" was said on another device. */
-export class Forgotten extends Error {}
 /** The vault is full. Reading still works. */
 export class Full extends Error {}
 /** One change is too large to send. Files go through sendFile. */
@@ -29,80 +27,45 @@ export class TooBig extends Error {}
 interface Meta {
   dev: number;                          // the number I write under
   n: number;                            // boxes made
-  t: number;                            // the clock: later than any stamp written or read
   skew: number;                         // server time minus mine, in ms
-  acked: Stamp;                         // my newest stamp that the server has
-  last: Stamp;                          // my newest stamp that is in a box
   cursor: number;                       // the newest row taken in
   epoch: number;                        // the newest key epoch seen in the log. It never goes back
-  seen: Record<string, Stamp>;          // per device, the newest stamp taken in
   read: Record<string, number>;         // per device, the number of the last box taken in
-  sum: Sum; sums: [seq: number, sum: Sum][];
   folded: number; since: number;        // where the last snapshot ends, and how many bytes came after it
+  forgets: boolean;                     // a change that waits to be boxed is a forget
   forget: { at: number; mine: boolean; seq: number } | null;    // something was forgotten and its bytes are still in the log
   mark: Fold | null;                    // I folded, and have not told the others yet
-  /** Half-way through a snapshot. `over`: versions replaced here meanwhile, which later parts must not bring back. */
-  joining: { id: number; next: number; head: PartHead | null; sum: Sum; count: number; over: Stamp[] } | null;
+  joining: { id: number; next: number; head: Head | null } | null;      // half-way through a snapshot
   /** After the same boxes, this device and another hold different records: a mistake of ours. Sync goes on, because stopping would
    *  only lose more, but this device no longer folds, so it can never make its version the only one. */
   differs: boolean;
+  trimmed: number;                      // when old values last left the undo history
   fault: What | null;
 }
 const NEW: Meta = {
-  dev: 0, n: 0, t: 0, skew: 0, acked: '', last: '', cursor: 0, epoch: 0, seen: {}, read: {}, sum: [0, 0], sums: [], folded: 0, since: 0,
-  forget: null, mark: null, joining: null, differs: false, fault: null,
+  dev: 0, n: 0, skew: 0, cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, differs: false, trimmed: 0, fault: null,
 };
 
-/** When to fold, and how much to put in one box and one part (before squeezing). */
+/** When to fold. */
 export const FOLD = { boxes: 1000, bytes: 2_000_000, mine: 10 * 60_000, others: 86_400_000 } as const;
-const BOX_TEXT = 256_000, PART_TEXT = 700_000, CHANGE_MAX = 1_000_000, SUMS = 64, MARGIN = 5_000, AT_ONCE = 5_000;
+/** The most one change may hold, in bytes. Cut an import of thousands of rows into several changes. */
+export const CHANGE_MAX = 1_000_000;
+/** How long the undo history keeps old values. */
+export const UNDO = 30 * 86_400_000;
+const BOX_TEXT = 256_000, MARGIN = 5_000, AT_ONCE = 5_000;
 
 /** What Sync needs of an account: its number, the key, and a way to the server. */
 export type Access = Pick<Account, 'dev' | 'vault' | 'lock' | 'call' | 'follow' | 'refresh' | 'renew'>;
 
 export interface Options {
-  store: Store; account: Access;
-  /** Wall clock in milliseconds. May be wrong: see tick(). */
+  store: Store; merge: Merge; account: Access;
+  /** Wall clock in milliseconds. May be wrong: see Sync.now. */
   now: () => number;
-  /** True for records today's screen needs. They go in part 0, so that a new phone can draw its Day before the rest arrives. */
-  early?: (id: string, rec: Rec) => boolean;
-  /** A new device has part 0. */
+  /** A new device has part 0, which is enough to draw today. The rest follows. */
   onEarly?: () => void;
   /** Something was written here and waits to be sent. */
   onWork?: () => void;
-  /** For tests: smaller parts. */
-  partText?: number;
 }
-
-/** Changes being taken in, held apart until they are written in one step. */
-class Draft {
-  meta: Meta; recs = new Map<string, Rec>(); applied: Change[] = [];
-  readonly store: Store;
-  constructor(store: Store, meta: Meta) { this.store = store; this.meta = structuredClone(meta); }
-  rec(id: string): Rec | undefined { return this.recs.get(id) ?? this.store.rec(id); }
-  put(id: string, r: Rec): void {
-    const old = this.rec(id);
-    if (old === r) return;
-    if (old) this.meta.sum = minus(this.meta.sum, sumOf(id, old));
-    this.meta.sum = plus(this.meta.sum, sumOf(id, r));
-    this.recs.set(id, r);
-  }
-  apply(c: Change): void {
-    const m = this.meta, tag = c.s.slice(11);
-    if (c.s <= (m.seen[tag] ?? '')) return;          // known: a retry, our own echo, or already inside a snapshot
-    m.seen[tag] = c.s; m.t = Math.max(m.t, timeOf(c.s));
-    for (const op of c.ops) {
-      this.put(op.r, merge(this.rec(op.r), c.s, op));
-      if (op.k === 'keep' && m.joining) m.joining.over.push(...op.over);
-    }
-    this.applied.push(c);
-  }
-  write(more: Write = {}): Meta {
-    this.store.write({ ...more, slots: { ...more.slots, sync: encode(this.meta) }, recs: [...this.recs], ...(this.applied.length ? { applied: this.applied } : {}) });
-    return this.meta;
-  }
-}
-const forgets = (c: Change) => c.ops.some((o) => o.k === 'forget');
 
 export class Sync {
   #o: Options; #meta: Meta; #ready: Promise<void> | null = null;
@@ -112,21 +75,19 @@ export class Sync {
     this.#meta = kept ? decode(kept) as Meta : { ...structuredClone(NEW), dev: o.account.dev };
   }
   get #store(): Store { return this.#o.store; }
+  get #merge(): Merge { return this.#o.merge; }
   get #account(): Access { return this.#o.account; }
-  #draft(): Draft { return new Draft(this.#store, this.#meta); }
 
-  /** Write one change here. It is on this device when this returns, and is sent later. Works offline, and before there is a vault. */
-  do(ops: Op[], x?: unknown): Change {
-    const d = this.#draft(), m = d.meta;
-    m.t = tick(m.t, this.#o.now() + m.skew);
-    // Through bytes and back, so that this device holds exactly what the others will read.
-    const bytes = changeBytes({ s: stampOf(m.t, m.dev), ops, ...(x === undefined ? {} : { x }) }), c = readChange(bytes);
-    if (bytes.length > CHANGE_MAX) throw new TooBig('one change is too large');
-    d.apply(c);
-    if (forgets(c)) m.forget = { at: this.#o.now(), mine: true, seq: 0 };
-    this.#meta = d.write({ pend: [c] });
+  /** The time, put right by the server once it has been heard. Give the core this clock: then edits made on two devices that did not
+   *  see each other are ordered as they happened. */
+  now(): number { return Math.floor(this.#o.now()) + this.#meta.skew; }
+
+  /** A change was made here: it is in the records already, and `change` is its parcel. When this returns both are on the disk, and it
+   *  will be sent. Works offline, and before there is a vault. `forgets`: it is a forget, so the log must be folded soon. */
+  add(change: Uint8Array, forgets = false): void {
+    if (change.length > CHANGE_MAX) throw new TooBig('one change is too large');
+    this.#save(forgets ? { forgets: true, forget: { at: this.#o.now(), mine: true, seq: 0 } } : {}, { pend: [change] });
     this.#o.onWork?.();
-    return c;
   }
 
   /** Changes and boxes the server does not have yet. */
@@ -134,10 +95,8 @@ export class Sync {
   get fault(): What | null { return this.#meta.fault; }
   /** This device disagrees with another about the records. Worth telling us about, if the person agrees. */
   get differs(): boolean { return this.#meta.differs; }
-  /** This device's records, as one number. Two devices that have read the same rows and have nothing waiting agree on it. */
-  get sum(): string { return this.#meta.sum.map((x) => x.toString(16).padStart(8, '0')).join(''); }
   get cursor(): number { return this.#meta.cursor; }
-  /** Has the first download finished? Until then only what `early` chose is sure to be here. */
+  /** Has the first download finished? Until then only part 0 is sure to be here. */
   get whole(): boolean { return !this.#meta.joining; }
 
   /** Everything there is to do, once: take in, send, take in what arrived meanwhile, fold if it is time. */
@@ -150,6 +109,8 @@ export class Sync {
       if (this.waiting || this.#meta.mark) { await this.push(); head = await this.pull(); }
       if (head === this.#meta.cursor && this.foldDue() && (await this.fold())) { await this.push(); await this.pull(); }
       await this.#dropFiles();
+      const now = this.#o.now();
+      if (Math.abs(now - this.#meta.trimmed) > 86_400_000) { this.#merge.trim(now - UNDO); this.#save({ trimmed: now }); }
     } catch (e) {
       const what = e instanceof Fault ? e.what : e instanceof RingError ? 'ring' as const : null;
       if (!what) throw e;
@@ -174,18 +135,11 @@ export class Sync {
   async #renumber(): Promise<void> {
     const dev = this.#account.dev;
     if (dev === this.#meta.dev) return;
-    const boxed: Change[] = [];
-    for (const b of this.#store.boxes()) boxed.push(...(await this.#open(b.n, this.#meta.dev, b.box)).changes);
+    const boxed: Box[] = [];
+    for (const b of this.#store.boxes()) boxed.push(await this.#open(b.n, this.#meta.dev, b.box));
     // From here on nothing waits, so nothing can be written in between.
-    const pending = this.#store.pending(), mine = [...boxed, ...pending], d = this.#draft(), m = d.meta, old = tagOf(m.dev);
-    const to = new Map<Stamp, Stamp>(mine.map((c) => [c.s, c.s.slice(0, 11) + tagOf(dev)])), n = (s: Stamp) => to.get(s) ?? s;
-    for (const id of new Set(mine.flatMap((c) => c.ops.map((o) => o.r)))) { const r = d.rec(id); if (r) d.put(id, rename(r, to)); }
-    const again = mine.map((c): Change => ({ ...c, s: n(c.s), ops: c.ops.map((o) => o.k === 'keep' ? { ...o, over: o.over.map(n) } : o) }));
-    if (m.acked) m.seen[old] = m.acked; else delete m.seen[old];
-    if (again.length) m.seen[tagOf(dev)] = again[again.length - 1].s;
-    if (m.joining) m.joining.over = m.joining.over.map(n);
-    Object.assign(m, { dev, n: 0, acked: '', last: '' });
-    this.#meta = d.write({ took: pending.length, pend: again, done: Number.MAX_SAFE_INTEGER, renamed: to });
+    const pending = this.#store.pending(), pend = this.#merge.renumber(tagOf(dev), [...boxed.flatMap((b) => b.changes), ...pending]);
+    this.#save({ dev, n: 0, forgets: this.#meta.forgets || boxed.some((b) => b.forgets) }, { took: pending.length, pend, done: Number.MAX_SAFE_INTEGER });
   }
 
   // ---- sending ----
@@ -193,12 +147,12 @@ export class Sync {
   /** Everything written since the last box goes into a new one: about two seconds of work, or as much as fits. */
   async #box(): Promise<void> {
     for (;;) {
-      const all = this.#store.pending(AT_ONCE), mark = this.#meta.mark, changes: Change[] = [];
+      const all = this.#store.pending(AT_ONCE), { mark, forgets } = this.#meta, changes: Uint8Array[] = [];
       if (!all.length && !mark) return;
-      for (let size = 0; changes.length < all.length && size < BOX_TEXT;) { size += changeBytes(all[changes.length]).length; changes.push(all[changes.length]); }
-      const n = this.#meta.n + 1, last = changes.at(-1)?.s ?? this.#meta.last;
-      const box = await this.#seal(n, { changes, ...(mark ? { fold: mark } : {}) });
-      this.#save({ n, last, mark: null }, { took: changes.length, boxes: [{ n, box, last }] });
+      for (let size = 0; changes.length < all.length && size < BOX_TEXT;) { size += all[changes.length].length; changes.push(all[changes.length]); }
+      const n = this.#meta.n + 1, box = await this.#seal(n, { changes, ...(forgets ? { forgets } : {}), ...(mark ? { fold: mark } : {}) });
+      // More may have been written during the locking, a forget too, so what is left is asked now.
+      this.#save({ n, mark: null, forgets: this.#meta.forgets && this.#store.pending(changes.length + 1).length > changes.length }, { took: changes.length, boxes: [{ n, box }] });
     }
   }
   async #seal(n: number, b: Box) { const plain = await boxOut(b); return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }
@@ -211,7 +165,7 @@ export class Sync {
       for (const b of this.#store.boxes(LIMITS.push)) { size += b.box.length; if (size > LIMITS.body - 100_000) break; items.push(b); }
       if (!items.length) return;
       const r = await this.#account.call('push', { items: items.map(({ n, box }) => ({ n, box })) });
-      if (!isNo(r)) { this.#acked(items); this.#clock(r.now); await this.#account.follow(r.ring); tries = 0; continue; }
+      if (!isNo(r)) { this.#save({}, { done: items[items.length - 1].n }); this.#clock(r.now); await this.#account.follow(r.ring); tries = 0; continue; }
       if (++tries > 5) throw new Fault('refused');
       if (r.no === 'old-key') await this.#relock(r.lastN ?? 0);
       else if (r.no === 'copy') { await this.#account.renew(); await this.settle(); await this.#box(); }
@@ -220,16 +174,12 @@ export class Sync {
       else throw new Fault(r.no === 'gap' ? 'rolled-back' : 'refused');
     }
   }
-  #acked(boxes: Sent[]): void {
-    const b = boxes[boxes.length - 1];
-    this.#save({ acked: b.last }, { done: b.n });
-  }
   /** The key changed. What arrived under the old one is dropped here, and the rest is locked again under the new one, with the same numbers. */
   async #relock(lastN: number): Promise<void> {
     await this.#account.refresh();
-    const all = this.#store.boxes(), here = all.filter((b) => b.n <= lastN), again: Sent[] = [];
-    for (const b of all.slice(here.length)) again.push({ ...b, box: await this.#seal(b.n, await this.#open(b.n, this.#meta.dev, b.box)) });
-    this.#save({ acked: here.at(-1)?.last ?? this.#meta.acked }, { done: Number.MAX_SAFE_INTEGER, boxes: again });
+    const again: Sent[] = [];
+    for (const { n, box } of this.#store.boxes()) if (n > lastN) again.push({ n, box: await this.#seal(n, await this.#open(n, this.#meta.dev, box)) });
+    this.#save({}, { done: Number.MAX_SAFE_INTEGER, boxes: again });
   }
   #clock(server: number): void {
     const skew = Math.round(server - this.#o.now());
@@ -269,26 +219,37 @@ export class Sync {
       if (r.dev === this.#meta.dev && (sent ? !equal(sent.box, r.box) : r.n > this.#meta.n)) { copied = true; break; }
       opened.push(await this.#newer(() => this.#open(r.n, r.dev, r.box)));
     }
-    const d = this.#draft(), m = d.meta; let done = 0, waiting = this.#store.waiting();
-    for (const [i, b] of opened.entries()) {
-      const r = rows[i], epoch = this.#epoch(r.box);
-      if (r.seq !== m.cursor + 1 || r.n !== (m.read[r.dev] ?? 0) + 1 || epoch < m.epoch) throw new Fault('withheld');
-      for (const c of b.changes) d.apply(c);
-      m.cursor = r.seq; m.read[r.dev] = r.n; m.epoch = epoch; m.since += r.box.length;
-      const mine = r.dev === m.dev ? own.find((x) => x.n === r.n) : undefined;
-      if (mine) { done = r.n; m.acked = mine.last; waiting--; }   // our answer was lost, but the box arrived
-      if (b.changes.some(forgets)) m.forget = { at: m.forget?.at ?? this.#o.now(), mine: m.forget?.mine ?? false, seq: r.seq };
-      if (b.fold) {
-        const at = m.sums.find(([seq]) => seq === b.fold!.upto);
-        if (at && !alike(at[1], b.fold.sum)) m.differs = true;
-        Object.assign(m, this.#folded(m, b.fold.upto));
-      }
-      // Only now do these records come from the log and nothing else, so only now can they be compared.
-      if (!waiting && !m.mark && (m.read[m.dev] ?? 0) === m.n) m.sums = [...m.sums.slice(1 - SUMS), [r.seq, m.sum]];
+    // Look at every row first. The merge takes in all of them or none, because it cannot give anything back.
+    const m = structuredClone(this.#meta), told = new Map(opened.flatMap((b) => (b.fold ? [[b.fold.upto, b.fold.face] as const] : [])));
+    let { cursor, epoch } = m; const read = { ...m.read };
+    for (const i of opened.keys()) {
+      const { seq, dev, n, box } = rows[i], e = this.#epoch(box);
+      if (seq !== cursor + 1 || n !== (read[dev] ?? 0) + 1 || e < epoch) throw new Fault('withheld');
+      cursor = seq; read[dev] = n; epoch = e;
     }
-    if (opened.length) this.#meta = d.write(done ? { done } : {});
+    let taken = 0, done = 0, waiting = this.#store.waiting();
+    const receive = (upTo: number) => { this.#merge.receive(opened.slice(taken, upTo).flatMap((b) => b.changes)); taken = upTo; };
+    // A device that folded said what its records looked like after one row. Right after that row we look at ours.
+    const compare = (at: number) => {
+      const face = told.get(m.cursor);
+      if (face === undefined || !this.#clean(m, waiting)) return;
+      receive(at); if (this.#merge.face() !== face) m.differs = true;
+    };
+    compare(0);
+    for (const [i, b] of opened.entries()) {
+      const { seq, dev, n, box } = rows[i];
+      m.cursor = seq; m.read[dev] = n; m.epoch = this.#epoch(box); m.since += box.length;
+      if (dev === m.dev && own.some((x) => x.n === n)) { done = n; waiting--; }   // our answer was lost, but the box arrived
+      if (b.forgets) m.forget = { at: m.forget?.at ?? this.#o.now(), mine: m.forget?.mine ?? false, seq };
+      if (b.fold) Object.assign(m, this.#folded(m, b.fold.upto));
+      compare(i + 1);
+    }
+    receive(opened.length);
+    if (opened.length) this.#save(m, done ? { done } : {});
     if (copied) { await this.#account.renew(); await this.settle(); }
   }
+  /** Do my records hold what the log holds, and nothing else? Only then can they be compared, or stand in for it. */
+  #clean(m: Meta, waiting: number): boolean { return !waiting && !m.mark && !m.joining && (m.read[m.dev] ?? 0) === m.n; }
   #epoch(box: Uint8Array): number { return new DataView(box.buffer, box.byteOffset).getUint32(2); }
   /** What a snapshot up to `upto` settles. */
   #folded(m: Meta, upto: number): Pick<Meta, 'folded' | 'since' | 'forget'> {
@@ -297,35 +258,23 @@ export class Sync {
 
   /** Merge a snapshot into what is here. It never replaces: unsent work stays. Picks up where it stopped if the connection drops. */
   async #join(snap: Snap): Promise<void> {
-    if (this.#meta.joining?.id !== snap.id)
-      this.#meta = { ...this.#meta, joining: { id: snap.id, next: 0, head: null, sum: [0, 0], count: 0, over: this.#meta.joining?.over ?? [] } };
-    while (this.#meta.joining!.next < snap.parts) {
-      const i = this.#meta.joining!.next, r = await this.#account.call('part', { snap: snap.id, i });
+    if (this.#meta.joining?.id !== snap.id) this.#save({ joining: { id: snap.id, next: 0, head: null } });
+    for (;;) {
+      const { joining } = this.#meta, i = joining!.next;
+      if (i === snap.parts) break;
+      const r = await this.#account.call('part', { snap: snap.id, i });
       if (isNo(r)) { if (r.no === 'gone') return; throw new Fault('refused'); }      // replaced meanwhile: the next pull says by what
-      const p = await this.#newer(() => this.#openPart(snap, i, r.box)), d = this.#draft(), m = d.meta, j = m.joining!;
-      if (p.head) { j.head = p.head; m.t = Math.max(m.t, p.head.t); }
-      if (!j.head || this.#epoch(r.box) < m.epoch) throw new Fault('withheld');
-      const theirs = j.head.seen, over = new Set(j.over);
-      for (const [id, rec] of p.recs) {
-        j.sum = plus(j.sum, sumOf(id, rec)); j.count++;
-        d.put(id, join(d.rec(id), rec, (s) => over.has(s) || s <= (m.seen[s.slice(11)] ?? ''), (s) => s <= (theirs[s.slice(11)] ?? '')));
-      }
-      j.next++; m.epoch = this.#epoch(r.box);
-      this.#meta = d.write();
+      const p = await this.#newer(() => this.#openPart(snap, i, r.box)), head = p.head ?? joining!.head, epoch = this.#epoch(r.box);
+      if (!head || epoch < this.#meta.epoch) throw new Fault('withheld');
+      this.#merge.join(p.body);
+      this.#save({ epoch, joining: { id: snap.id, next: i + 1, head } });
       if (i === 0 && snap.parts > 1) this.#o.onEarly?.();
     }
-    const d = this.#draft(), m = d.meta, { head, sum, count } = m.joining!;
-    if (!alike(sum, head!.sum) || count !== head!.count) m.differs = true;
-    for (const [k, s] of Object.entries(head!.seen)) if (s > (m.seen[k] ?? '')) m.seen[k] = s;
-    for (const [k, n] of Object.entries(head!.read)) m.read[k] = Math.max(n, m.read[k] ?? 0);
+    const m = structuredClone(this.#meta), head = m.joining!.head!;
+    for (const [k, n] of Object.entries(head.read)) m.read[k] = Math.max(n, m.read[k] ?? 0);
     m.cursor = snap.upto; m.joining = null; Object.assign(m, this.#folded(m, snap.upto));
-    const clean = !this.waiting && !m.mark && (m.read[m.dev] ?? 0) === m.n;
-    if (clean) {
-      m.forget = null;
-      if (!alike(m.sum, head!.sum)) m.differs = true;
-      m.sums = [[m.cursor, m.sum]];
-    }
-    this.#meta = d.write();
+    if (this.#clean(m, this.waiting)) { m.forget = null; if (this.#merge.face() !== head.face) m.differs = true; }
+    this.#save(m);
   }
   async #openPart(snap: Snap, i: number, box: Uint8Array): Promise<Part> { return partIn(this.#account.lock.open({ at: 'part', upto: snap.upto, i, parts: snap.parts }, box)); }
 
@@ -340,23 +289,11 @@ export class Sync {
    * Only when nothing of mine is waiting and I have read back all I sent, so that the snapshot is the log and nothing else.
    */
   async fold(): Promise<boolean> {
-    const m = this.#meta, limit = this.#o.partText ?? PART_TEXT;
-    if (m.differs || m.joining || m.mark || this.waiting || (m.read[m.dev] ?? 0) !== m.n || m.cursor <= m.folded) return false;
-    // All records are read in one go, before the first wait, so that nothing written meanwhile can be half inside.
-    const first: Part['recs'] = [], rest: Part['recs'] = []; let sum: Sum = [0, 0];
-    for (const [id, r] of this.#store.recs()) { (this.#o.early?.(id, r) ? first : rest).push([id, r]); sum = plus(sum, sumOf(id, r)); }
-    if (!alike(sum, m.sum)) { this.#save({ differs: true }); return false; }   // what is stored is not what we took in: never fold that
-    const head: PartHead = { t: m.t, seen: m.seen, read: m.read, sum, count: first.length + rest.length }, parts: Part[] = [{ head, recs: [] }];
-    let size = 0;
-    for (const group of [first, rest]) {
-      for (const r of group) {
-        const b = recBytes(...r).length;
-        if (size && size + b > limit) { parts.push({ recs: [] }); size = 0; }
-        parts[parts.length - 1].recs.push(r); size += b;
-      }
-      if (group === first && first.length && rest.length) { parts.push({ recs: [] }); size = 0; }
-    }
-    const { cursor: upto } = m, lock = this.#account.lock, start = await this.#account.call('foldStart', { upto, parts: parts.length });
+    const m = this.#meta;
+    if (m.differs || !this.#clean(m, this.waiting) || m.cursor <= m.folded) return false;
+    // Everything is read in one go, before the first wait, so that nothing written meanwhile can be half inside.
+    const { cursor: upto, read } = m, face = this.#merge.face(), parts = this.#merge.parts().map((body, i): Part => (i ? { body } : { head: { face, read }, body }));
+    const lock = this.#account.lock, start = await this.#account.call('foldStart', { upto, parts: parts.length });
     if (isNo(start)) {
       if (start.no === 'behind') this.#save(this.#folded(this.#meta, upto));   // someone was first, or our answer was lost
       return false;
@@ -366,7 +303,7 @@ export class Sync {
       if (isNo(r)) { if (r.no === 'old-key') await this.#account.refresh(); return false; }
     }
     if (isNo(await this.#account.call('foldEnd', { snap: start.snap }))) return false;
-    this.#save({ ...this.#folded(this.#meta, upto), mark: { upto, sum } });
+    this.#save({ ...this.#folded(this.#meta, upto), mark: { upto, face } });
     return true;
   }
 

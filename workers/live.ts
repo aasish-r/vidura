@@ -40,7 +40,7 @@ for (const code of (decode(new Uint8Array(await invites.arrayBuffer())) as { cod
   const phone = await holder(), g = await create(phone), { vault } = await call('begin', { code, ring: [g.op], sealed: [] });
   const { challenge } = await call('challenge', { vault }), { token } = await call('session', { vault, key: phone.signPub, challenge, sig: signIn(phone, host, vault, challenge) });
   try {
-    const heard: number[] = [], stop = net.listen!(token, (l) => heard.push(l.head));
+    const heard: number[] = [], stop = net.listen!(token, (l) => heard.push(l.head), () => {});
     const lock = new Lock(g.state, g.key), words = Array.from({ length: 100 }, (_, i) => new TextEncoder().encode(`made up for a test, number ${i}`));
     const items = words.map((w, i) => ({ n: i + 1, box: lock.seal({ at: 'box', dev: 0, n: i + 1 }, w) }));
     assert.equal((await call('push', { items: items.slice(0, 1) }, token)).head, 1);

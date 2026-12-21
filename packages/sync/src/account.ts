@@ -10,6 +10,7 @@ import {
   sealNote, signIn, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
+import { tagOf } from './merge.ts';
 import { type Call, type In, type No, type Out, SignedOut, TIMES, type Transport, type Why, isNo } from './protocol.ts';
 import type { Store } from './store.ts';
 
@@ -21,6 +22,8 @@ export interface Seeds {
 }
 export interface Setup { store: Store; seeds: Seeds; transport: Transport; /** The app's full host name. */ host: string; wait?: (ms: number) => Promise<void> }
 
+/** The vault has gone: "Forget everything" was said on another device. */
+export class Forgotten extends Error {}
 /** This device is no longer in the ring. It may keep what it has, and can fetch nothing. */
 export class Removed extends Error {}
 export class Refused extends Error { readonly why: Why; constructor(why: Why) { super(why); this.why = why; } }
@@ -62,9 +65,10 @@ export class Account {
   /** The number this device writes under. */
   get dev(): number { return this.#lock.ring.joined.get(this.#me)!; }
   get holders(): HolderLine[] { return [...this.#lock.ring.members.values()].map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me })); }
-  /** Whose number is this? For "another version, from your laptop". */
-  holderOf(dev: number): string | undefined { return [...this.#lock.ring.joined].find(([, n]) => n === dev)?.[0]; }
-  /** Losing this device would lose everything. While true, the app should offer the paper key today. */
+  /** Whose tag is this, at the end of a stamp? For "another version, from your laptop". */
+  holderOf(tag: string): string | undefined { return [...this.#lock.ring.joined].find(([, n]) => tagOf(n) === tag)?.[0]; }
+  /** Losing this device would lose everything. While true, the app should offer the paper key today, and nothing can be linked: the
+   *  server lets a second device in only when a passkey or a paper key could open the vault too, and says 'lone' until then. */
   get alone(): boolean { return this.#lock.ring.members.size === 1; }
 
   // ---- the server ----
@@ -90,19 +94,33 @@ export class Account {
     for (let again = false; ; again = true) {
       if (!this.#token) {
         const t = await this.#session(this.#holder, this.#vault);
-        if (typeof t !== 'string') { if (t.no === 'unknown') throw new Removed('not in the ring'); throw new Refused(t.no); }
+        if (typeof t !== 'string') {
+          if (t.no === 'gone') throw new Forgotten('the vault has gone');
+          if (t.no === 'unknown') throw new Removed('not in the ring');
+          throw new Refused(t.no);
+        }
         this.#token = t; this.#s.store.write({ slots: { token: utf8(t) } });
       }
-      try { return await this.#s.transport.call(call, body, this.#token); } catch (e) {
-        if (!(e instanceof SignedOut)) throw e;
-        this.#token = null; this.#s.store.write({ slots: { token: null } });
-        if (again) throw e;
-      }
+      let r: Out<K> | No | SignedOut;
+      try { r = await this.#s.transport.call(call, body, this.#token); } catch (e) { if (!(e instanceof SignedOut)) throw e; r = e; }
+      // What cannot be undone needs a young session, so that a stolen token is not enough. The person notices nothing.
+      const old = r instanceof SignedOut || (isNo(r) && r.no === 'proof');
+      if (old) { this.#token = null; this.#s.store.write({ slots: { token: null } }); }
+      if (!old || (again && !(r instanceof SignedOut))) return r as Out<K> | No;
+      if (again) throw r;
     }
   }
-  /** Hear about new boxes while the app is open. */
+  /** Hear about new boxes while the app is open. When the line breaks it is opened again, after longer and longer gaps. */
   listen(heard: (head: number) => void): () => void {
-    return (this.#token && this.#s.transport.listen?.(this.#token, (l) => heard(l.head))) || (() => {});
+    let hush = () => {}, over = false, misses = 0;
+    const later = () => { void (this.#s.wait ?? pause)(Math.min(300_000, 2000 * 2 ** misses++)).then(start); };
+    const start = () => {
+      if (over || !this.#s.transport.listen) return;
+      if (!this.#token) { later(); return; }              // the next call signs in
+      hush = this.#s.transport.listen(this.#token, (l) => { misses = 0; heard(l.head); }, () => { if (!over) later(); });
+    };
+    start();
+    return () => { over = true; hush(); };
   }
 
   // ---- the rings ----
@@ -219,6 +237,7 @@ export class Account {
   /**
    * This device turned out to be a copy of another (a restored backup). It takes a new key and a new number, and leaves the old
    * ones to the other. If the other one is gone, the person can take it out of the list like any lost device.
+   * Refused 'lone' when nothing but this one device opens the vault: a paper key must be made first, and then this works.
    */
   async renew(): Promise<void> {
     await this.refresh();
@@ -307,7 +326,7 @@ export class Account {
   async linkOther(secret: Bytes): Promise<{ digits: string; letIn: () => Promise<void> }> {
     const vault = this.#needVault(), mine = await this.#openSealed(), old1 = cbor([vault, this.#lock.ring.ring, mine.ring.ring]);
     const opened = await this.call('linkOpen', { name: mailboxName(secret) });
-    if (isNo(opened)) throw new LinkFailed(opened.no);
+    if (isNo(opened)) throw new Refused(opened.no);
     await this.#put(secret, 'old1', old1);
     const new1 = await this.#get(secret, 'new1'), old2 = rand(32);
     await this.#put(secret, 'old2', old2);

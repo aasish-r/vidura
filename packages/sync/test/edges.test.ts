@@ -3,17 +3,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import * as fc from 'fast-check';
-import { TooNew, rand } from '@vidura/crypto';
+import { TooNew, b64, rand } from '@vidura/crypto';
 import { newSession } from '@vidura/crypto/server';
-import { boxIn, boxOut, partIn, partOut, readRec, recBytes } from '../src/format.ts';
+import { boxIn, boxOut, partIn, partOut } from '../src/format.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { httpTransport, type Net } from '../src/http.ts';
 import { type Clockwork, GAP, GATHER, Loop, type State } from '../src/loop.ts';
-import { type Call, Offline, Resting, SignedOut } from '../src/protocol.ts';
+import { type Call, Offline, Outdated, Resting, SignedOut } from '../src/protocol.ts';
 import { boxSum, takeFold, takePush } from '../src/server.ts';
-import { type Sql, type Store, type Write, sqlStore } from '../src/store.ts';
+import { MemoryStore, type Sql, type Store, type Write, sqlStore } from '../src/store.ts';
 import type { Sync } from '../src/sync.ts';
-import { World, face } from './world.ts';
+import { World } from './world.ts';
 
 /** Time that only moves when told to. */
 class Hands implements Clockwork {
@@ -46,7 +46,7 @@ test('a resting server is asked less and less often, changes do not hurry it, an
   fake.fails = null; await hands.pass(200_000); assert.equal(fake.rounds.length, 1); assert.equal(l.status.state, 'synced');
 });
 test('what time does not cure is not tried again by itself, and only one round runs at a time', async () => {
-  const { hands, fake, l, none } = loop(); fake.fails = new TooNew(); await l.now(); assert.equal(l.status.state, 'update'); l.work(); await hands.pass(1e8); assert.equal(fake.rounds.length, 1);
+  const { hands, fake, l, none } = loop(); fake.fails = new TooNew(); await l.now(); assert.equal(l.status.state, 'update'); fake.fails = new Outdated(); fake.rounds = []; await l.now(); assert.equal(l.status.state, 'update'); l.work(); await hands.pass(1e8); assert.equal(fake.rounds.length, 1);
   fake.fails = null; fake.rounds = []; const all = [l.now(), l.now(), l.now()]; await Promise.all(all); assert.equal(fake.rounds.length, 2, 'the one running, and one more for whatever came meanwhile');
   l.heard(0); assert.equal(fake.rounds.length, 2); l.heard(1); await new Promise((d) => { setImmediate(d); }); assert.equal(fake.rounds.length, 3);
   none(); await l.now(); assert.equal(l.status.state, 'none'); l.stop(); l.work(); await hands.pass(1e6); assert.equal(fake.rounds.length, 3);
@@ -65,17 +65,21 @@ test('over HTTP: one address per call, no ids in it, and every way of failing ha
   assert.deepEqual(await t.call('find', { name: rand(16) }), { no: 'unknown' }); assert.equal(new Headers(seen[1].init.headers).get('authorization'), null);
   status = 401; await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), SignedOut);
   for (status of [429, 503]) await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), (e) => e instanceof Resting && e.after === 90_000);
+  status = 410; await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), Outdated);
   status = 500; await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), Offline);
   status = 200; body = new TextEncoder().encode('<html>Welcome to the hotel'); await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), Offline);
   net.fetch = async () => { throw new TypeError('no network'); }; await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), Offline);
 });
-test('a socket carries its token outside the address, and says when there is a new box', () => {
-  const made: { url: string; protocols: string[]; sent: string[]; onopen?: () => void; onmessage?: (e: { data: ArrayBuffer }) => void; closed?: true; close(): void }[] = [], heard: number[] = [];
-  const WebSocket = class { url: string; protocols: string[]; sent: string[] = []; constructor(url: string, protocols: string[]) { this.url = url; this.protocols = protocols; made.push(this as never); } send(s: string) { this.sent.push(s); } close() { made[0].closed = true; } };
-  const { token } = newSession(new Uint8Array(32).fill(7)), stop = httpTransport('https://app.example', { fetch, WebSocket: WebSocket as never }).listen!(token, (l) => heard.push(l.head));
-  assert.equal(made[0].url, 'wss://app.example/v1/live'); assert.deepEqual(made[0].protocols, ['vidura.1', token.split('.')[0]]);
-  assert.deepEqual(made[0].sent, []); made[0].onopen!(); assert.deepEqual(made[0].sent, [token]);
-  made[0].onmessage!({ data: new Uint8Array(encode({ head: 7 })).buffer }); made[0].onmessage!({ data: new ArrayBuffer(3) }); assert.deepEqual(heard, [7]); stop(); assert.ok(made[0].closed);
+test('a socket carries its token as the first message, never in the address, and a dead one is found out', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  class Fake { url: string; protocols: string[]; readyState = 1; sent: string[] = []; closed = false; onopen = () => {}; onclose = () => {}; onmessage = (_: { data: unknown }) => {}; constructor(url: string, protocols: string[]) { this.url = url; this.protocols = protocols; made.push(this); } send(x: string) { this.sent.push(x); } close() { this.closed = true; } }
+  const made: Fake[] = [], heard: number[] = [], vault = new Uint8Array(32).fill(251), { token } = newSession(vault); let ended = 0;
+  const line = () => httpTransport('https://app.example', { fetch, WebSocket: Fake as never }).listen!(token, (l) => heard.push(l.head), () => { ended++; });
+  const stop = line(), [a] = made; a.onopen(); assert.equal(a.url, 'wss://app.example/v1/live'); assert.deepEqual(a.protocols, ['vidura.1', b64(vault)]); assert.deepEqual(a.sent, [token]);
+  a.onmessage({ data: new Uint8Array(encode({ head: 7 })).buffer }); a.onmessage({ data: new ArrayBuffer(3) }); assert.deepEqual(heard, [7]);
+  t.mock.timers.tick(45_000); assert.equal(a.sent.at(-1), 'p'); a.onmessage({ data: 'p' }); t.mock.timers.tick(45_000); assert.equal(ended, 0);
+  stop(); a.onclose(); assert.ok(a.closed); assert.equal(ended, 0, 'closed from here');
+  line(); made[1].onclose(); assert.equal(ended, 1); line(); t.mock.timers.tick(90_000); assert.equal(ended, 2, 'nothing came back'); assert.ok(made[2].closed);
 });
 
 const sqlite = (fail: { now: boolean } = { now: false }): Sql & { db: DatabaseSync } => {
@@ -83,39 +87,25 @@ const sqlite = (fail: { now: boolean } = { now: false }): Sql & { db: DatabaseSy
   return { db, all: (sql, args = []) => db.prepare(sql).all(...args as never[]) as never,
     transaction(list) { db.exec('BEGIN'); try { for (const x of list) db.prepare(x.sql).run(...(x.args ?? []) as never[]); if (fail.now) throw new Error('the disk is full'); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 };
-test('the SQL store does what the memory store does, and the app\'s own tables move with it or not at all', async () => {
-  const fail = { now: false }, seen: Write[] = [], db = sqlite(fail); db.db.exec('CREATE TABLE mine (s TEXT)');
-  const also = (w: Write) => { seen.push(w); return (w.applied ?? []).map((c) => ({ sql: 'INSERT INTO mine VALUES (?)', args: [c.s] })); };
-  let first = true; const w = new World((): Store => { if (!first) return sqlStore(sqlite()); first = false; return sqlStore(db, also); }), [a, b, c] = w.devices;
-  await fc.assert(fc.asyncProperty(fc.array(fc.tuple(fc.nat(2), fc.constantFrom('r1', 'r2', 'r3', 'é'), fc.nat(5), fc.option(fc.record({ at: fc.nat(5), after: fc.boolean() }))), { maxLength: 12 }), async (steps) => {
-    for (const [i, r, what, cut] of steps) {
-      const D = w.devices[i]; w.time += 1000;
-      if (what === 0) D.do([{ k: 'keep', r, f: 'body', v: { some: ['words', r] }, over: Object.keys(D.words(r)) }], { by: 'me' });
-      else if (what === 1) D.do([{ k: 'set', r, f: 'x', v: undefined }]);
-      else if (what < 4) D.do([{ k: 'set', r, f: 'x', v: steps.length }, { k: 'set', r, f: 'y', v: null }]);
-      else if (what === 4) await D.on(cut, (x) => x.push()); else await D.on(cut, async (x) => { await x.pull(); await x.fold(); });
+test('the SQL store does what the memory store does, and the records move with it or not at all', async () => {
+  const b = fc.uint8Array({ minLength: 1, maxLength: 6 });
+  const write: fc.Arbitrary<Write> = fc.record({ slots: fc.dictionary(fc.constantFrom('a', 'b'), fc.option(b), { noNullPrototype: true }), took: fc.nat(3), pend: fc.array(b, { maxLength: 3 }), done: fc.nat(12), boxes: fc.array(b, { maxLength: 2 }).map((l) => l.map((box) => ({ n: 0, box }))) }, { requiredKeys: [] });
+  await fc.assert(fc.property(fc.array(write, { maxLength: 12 }), (writes) => {
+    const memory = new MemoryStore(), fail = { now: false }, db = sqlite(fail), sql = sqlStore(db, () => [{ sql: 'INSERT INTO mine VALUES (?)', args: ['a record'] }]); let n = 0;
+    db.db.exec('CREATE TABLE mine (s TEXT)');
+    const state = (s: Store) => ({ a: s.slot('a'), b: s.slot('b'), pending: s.pending(), two: s.pending(2), boxes: s.boxes(), one: s.boxes(1), waiting: s.waiting() });
+    for (const [i, w] of writes.entries()) {
+      for (const x of w.boxes ?? []) x.n = ++n;
+      const before = state(sql); fail.now = true; assert.throws(() => sql.write(w), /disk/); assert.deepEqual(state(sql), before); fail.now = false;
+      memory.write(w); sql.write(w); assert.deepEqual(state(sql), state(memory)); assert.equal(db.all('SELECT * FROM mine').length, i + 1);
     }
-    await w.settle(); assert.equal(face(a.store), face(b.store)); assert.equal(face(b.store), face(c.store)); assert.equal(a.sync.sum, c.sync.sum); assert.equal(a.sync.differs, false);
-  }), { numRuns: 60 });
-  const count = () => db.all<{ n: number }>('SELECT count(*) AS n FROM mine')[0].n, before = count(), sum = a.sync.sum; assert.ok(before > 10); assert.ok(seen.some((x) => x.applied?.some((y) => (y.x as { by: string })?.by === 'me')));
-  fail.now = true; assert.throws(() => a.do([{ k: 'set', r: 'r9', f: 'x', v: 1 }]), /disk/); fail.now = false; assert.equal(count(), before); assert.equal(a.sync.sum, sum); assert.equal(a.rec('r9'), undefined);
+  }), { numRuns: 200 });
 });
 
 test('a box and a part from a newer Vidura are kept shut, not guessed at', async () => {
-  const b = await boxOut({ changes: [{ s: '000000000010000', ops: [{ k: 'set', r: 'r', f: 'f', v: 1 }], x: { by: 'me' } }], fold: { upto: 3, sum: [1, 2] } });
-  assert.deepEqual(await boxIn(b), { changes: [{ s: '000000000010000', ops: [{ k: 'set', r: 'r', f: 'f', v: 1 }], x: { by: 'me' } }], fold: { upto: 3, sum: [1, 2] } });
-  b[0] = 2; await assert.rejects(boxIn(b), TooNew);
-  const odd = encode([[['000000000010000', [[7, 'r', 'a new kind of write']]]], null]), z = new Uint8Array(await new Response(new Blob([new Uint8Array(odd)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
-  await assert.rejects(boxIn(new Uint8Array([1, ...z])), TooNew);
-  const p = await partOut({ recs: [['r', { gone: true, set: {}, keep: {} }]] }); assert.deepEqual(await partIn(p), { recs: [['r', { gone: true, set: {}, keep: {} }]] }); p[0] = 9; await assert.rejects(partIn(p), TooNew);
-});
-test('a record is written small and comes back the same', async () => {
-  const at = fc.constantFrom('000000000010000', '000000000020001', '000000000030002'), v = fc.oneof(fc.nat(), fc.string(), fc.constant(null), fc.constant(undefined)), name = fc.constantFrom('a', 'b', 'c');
-  await fc.assert(fc.property(fc.dictionary(name, fc.tuple(at, v), { noNullPrototype: true }), fc.dictionary(name, fc.dictionary(at, v, { minKeys: 1, noNullPrototype: true }), { noNullPrototype: true }), (set, keep) => {
-    // A version whose words are undefined cannot be: a sentence that was taken away is simply not listed.
-    for (const m of Object.values(keep) as Record<string, unknown>[]) for (const k of Object.keys(m)) m[k] ??= '';
-    assert.deepEqual(readRec(recBytes('id', { set: set as never, keep })), ['id', { set, keep }]);
-  }), { numRuns: 1000 });
+  const box = { changes: [new Uint8Array([1, 2]), new Uint8Array()], forgets: true, fold: { upto: 3, face: 'a1' } }, b = await boxOut(box);
+  assert.deepEqual(await boxIn(b), box); b[0] = 2; await assert.rejects(boxIn(b), TooNew);
+  const part = { head: { face: 'a1', read: { 3: 9 } }, body: new Uint8Array([7]) }, p = await partOut(part); assert.deepEqual(await partIn(p), part); p[0] = 9; await assert.rejects(partIn(p), TooNew);
 });
 
 test('the server: which boxes to store', async () => {

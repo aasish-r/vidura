@@ -1,0 +1,73 @@
+// The store as `sync` sees it: sealed parcels in, sealed parcels out (the lead's ruling: one merge, and it lives here).
+// `sync` never learns what a change or a part holds. Their insides are plain JSON, and can grow: an unknown field is kept and passed on.
+import { canon, type Change, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
+import { isThing, type Id, type Rec } from './schema.ts';
+import { addDays } from './time.ts';
+
+type Bytes = Uint8Array;
+export interface Merge {
+  /** Any order, any number of times. */
+  receive(changes: Bytes[]): void;
+  /** The whole state. Part 0 is enough to draw today. */
+  parts(today?: string): Bytes[];
+  /** Each part can be joined alone, in any order, and again. */
+  join(part: Bytes): void;
+  /** A checksum of the state: the same on every device that has the same changes. */
+  face(): string;
+  trim(before: number): void;
+  /** This device goes on under another tag. Takes its changes that were never sent, and gives them back as they must be sent now. */
+  renumber(tag: string, unsent: Bytes[]): Bytes[];
+}
+/** Parts that have not all arrived. Kept with the records, so that a stop half-way loses nothing. */
+export interface Joining { id: string; have: number[]; of: number; before: [string, Stamp][]; seen: [string, Stamp][]; over: Stamp[] }
+interface Part extends Snapshot { v: 1; id: string; i: number; of: number }
+
+const text = new TextEncoder(), read = new TextDecoder();
+export const packChange = (c: Change): Bytes => text.encode(JSON.stringify(c));
+export const openChange = (b: Bytes): Change => JSON.parse(read.decode(b)) as Change;
+const SIZE = 400_000;                                                           // characters in a part, well under the largest box
+
+/** Two 32-bit sums over the text, in the manner of FNV. It finds a difference; it does not resist an attacker, and the boxes are signed for that. */
+export function digest(s: string): string {
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (let i = 0; i < s.length; i++) { const x = s.charCodeAt(i); a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x, 0x85ebca6b) ^ (b >>> 13); }
+  return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
+}
+
+export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {}): Merge & { joining(): Joining | undefined } {
+  let joining = held.joining;
+  if (joining) s.halfway = new Set(joining.over);
+  return {
+    joining: () => joining && { ...joining, over: [...s.halfway ?? []] },
+    receive(changes) { for (const b of changes) s.receive(openChange(b)); },
+    parts(today = new Date(0).toISOString().slice(0, 10)) {
+      const snap = s.snapshot(), regs = new Map(snap.regs), recs = new Map(snap.recs.map((r) => [r.id, r])), from = addDays(today, -14);
+      // What today's screen needs goes first: everything that lasts, except finished tasks, and the last fourteen days.
+      const soon = (r: Rec | undefined) => !!r && (isThing(r) ? r.state !== 'done' && r.state !== 'dropped' : (r.when?.day ?? '9') >= from);
+      const ids = [...regs.keys()].sort((a, b) => Number(soon(recs.get(b))) - Number(soon(recs.get(a))) || (a < b ? -1 : 1));
+      const packs: { recs: Rec[]; regs: [Id, Record<string, Reg>][] }[] = [{ recs: [], regs: [] }]; let size = 0;
+      for (const id of ids) { const r = recs.get(id), g = regs.get(id)!, n = JSON.stringify([r, g]).length; if (size && size + n > (held.size ?? SIZE)) { packs.push({ recs: [], regs: [] }); size = 0; } const p = packs.at(-1)!; if (r) p.recs.push(r); p.regs.push([id, g]); size += n; }
+      const id = digest(canon(snap.seen)) + packs.length;
+      return packs.map((p, i) => text.encode(JSON.stringify({ v: 1, id, i, of: packs.length, ...p, forgotten: i ? [] : snap.forgotten, seen: snap.seen } satisfies Part)));
+    },
+    join(part) {
+      const p = JSON.parse(read.decode(part)) as Part;
+      if (joining?.id !== p.id) joining = { id: p.id, have: [], of: p.of, before: [...s.seen], seen: p.seen, over: [] };
+      s.halfway ??= new Set();
+      s.join(p, new Map(joining.before)); if (!joining.have.includes(p.i)) joining = { ...joining, have: [...joining.have, p.i] };
+      if (joining.have.length === joining.of) { s.saw(joining.seen); joining = undefined; s.halfway = undefined; }
+    },
+    /** Everything two devices must agree on: each field, who wrote it, every version of a person's words, and what is forgotten. */
+    face() {
+      const recs = [...s.regs].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, g]) => { const r = s.recs.get(id) as unknown as Record<string, unknown> | undefined;
+        return [id, ...Object.keys(g).sort().filter((f) => g[f].at).map((f) => [f, g[f].at, r?.[f], g[f].more ?? []])]; }).filter((x) => x.length > 1);
+      return digest(canon([recs, [...s.forgotten].sort()]));
+    },
+    trim(before) { s.trim(before); },
+    renumber(tag, unsent) {
+      const old = s.device, out = s.renumber(tag, unsent.map(openChange)), had = s.seen.get(old) ?? '';
+      if (joining) joining = { ...joining, before: joining.before.map(([d, at]) => [d, d === old && at > had ? had : at]) };
+      return out.map(packChange);
+    },
+  };
+}

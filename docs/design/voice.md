@@ -151,6 +151,6 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 
 The middle block, following the lead's rulings of 22 December:
 
-> **To the model.** What you say or ask, and the few records the answer needs. Names, addresses, and account, card and phone numbers are swapped for stand-ins on this phone first, wherever I recognise them. Amounts and dates are not. It goes through a relay, and the provider is not told whose request it is. The provider deletes requests within 30 days, unless its safety systems flag one. Then it may keep it for up to two years.
+> **To the model.** What you say or ask, and the few records the answer needs. Names, addresses, and account, card and phone numbers are swapped for stand-ins on this phone first, wherever I recognise them. So are very large amounts. Everyday amounts and dates are not. It goes through a relay, and the provider is not told whose request it is. The provider deletes requests within 30 days, unless its safety systems flag one. Then it may keep it for up to two years.
 
 The last sentence changes only on the day an agreement to keep nothing exists. R4 owns the facts, R7 the words.

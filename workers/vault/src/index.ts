@@ -76,7 +76,7 @@ const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
   async session(m, env) {
     if (!isVaultId(idKey(env), m.vault)) throw new Refused('unknown');
     if (!await goodChallenge(env, m.vault, m.challenge, Date.now())) throw new Refused('proof');
-    const s = newSession(m.vault), how = await vaultOf(env, m.vault).signIn(m.vault, m.member, m.challenge, m.sig, nameOf(m.challenge), s.keep);
+    const s = newSession(m.vault), how = await vaultOf(env, m.vault).signIn(m.vault, m.key, m.challenge, m.sig, nameOf(m.challenge), s.keep);
     if (how !== 'ok') throw new Refused(how);
     const now = Date.now();
     return { token: s.token, until: now + TIMES.session, now };

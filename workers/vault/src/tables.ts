@@ -12,7 +12,7 @@ export const STEPS = [`
   CREATE TABLE ring   (id INTEGER PRIMARY KEY, body BLOB NOT NULL, sig BLOB NOT NULL) STRICT;   -- id = which * 1000000 + n
   CREATE TABLE holders(which INTEGER PRIMARY KEY, state BLOB NOT NULL) STRICT;             -- each ring as checked so far
   CREATE TABLE session(keep BLOB PRIMARY KEY, used BLOB NOT NULL, member TEXT NOT NULL, since INTEGER NOT NULL) STRICT, WITHOUT ROWID;   -- keep: a hash of the token. used: the challenge
-  CREATE TABLE paper  (name BLOB PRIMARY KEY) STRICT, WITHOUT ROWID;                       -- notes left at the door, to take back on "Forget everything"
+  CREATE TABLE paper  (one INTEGER PRIMARY KEY, name BLOB NOT NULL) STRICT;                -- the note left at the door, to take back when it is replaced or erased
   CREATE TABLE file   (file BLOB NOT NULL, i INTEGER NOT NULL, parts INTEGER NOT NULL, bytes INTEGER NOT NULL, box BLOB,
                        PRIMARY KEY(file, i)) STRICT, WITHOUT ROWID;                        -- box: NULL when the bytes are in R2
   CREATE TABLE remind (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, body BLOB NOT NULL) STRICT;   -- id = dev * 2^32 + the device's own number

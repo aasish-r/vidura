@@ -1,6 +1,7 @@
 // The way to the real server. See protocol.ts for the rules it follows.
 import { decode, encode } from './cbor.ts';
-import { type Live, Offline, Resting, SignedOut, type Transport } from './protocol.ts';
+import { b64, readToken } from '@vidura/crypto/server';
+import { LIVE, type Live, Offline, Resting, SignedOut, type Transport } from './protocol.ts';
 
 export interface Net { fetch: typeof fetch; WebSocket?: typeof WebSocket }
 /** `base` is the app's own address, such as https://app.example. Answers later than `patience` count as offline. */
@@ -20,11 +21,13 @@ export function httpTransport(base: string, net: Net = globalThis, patience = 30
       if (!r.ok) throw new Offline(`status ${r.status}`);
       try { return decode(bytes) as never; } catch { throw new Offline('not our server'); }     // a hotel's sign-in page, for one
     },
-    // A browser cannot set headers on a socket, so the token travels as its second protocol name. It never goes in the address, which gets logged.
+    // A browser cannot set headers on a socket. The vault's id travels as its second protocol name, so that the Worker finds the
+    // object, and the token is the first message. Neither goes in the address, which gets logged.
     ...(net.WebSocket ? {
       listen(token: string, heard: (l: Live) => void) {
-        const ws = new net.WebSocket!(`${base.replace(/^http/, 'ws')}/v1/live`, ['vidura.1', token]);
+        const ws = new net.WebSocket!(`${base.replace(/^http/, 'ws')}/v1/live`, [LIVE, b64(readToken(token)!.vault)]);
         ws.binaryType = 'arraybuffer';
+        ws.onopen = () => ws.send(token);
         ws.onmessage = (e) => { try { heard(decode(new Uint8Array(e.data as ArrayBuffer)) as Live); } catch { /* the next pull tells the same */ } };
         return () => ws.close();
       },

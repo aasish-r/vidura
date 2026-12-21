@@ -40,9 +40,10 @@ export class Door extends DurableObject<Env> {
   }
   /** `mine`: the vault has used this name before, so it may write over it. */
   keep(name: Uint8Array, note: Uint8Array, mine: boolean): boolean {
-    return this.sql.exec(`INSERT OR ${mine ? 'REPLACE' : 'IGNORE'} INTO note VALUES(?, ?)`, buf(name), buf(note)).rowsWritten > 0;
+    if (this.sql.exec(`INSERT OR ${mine ? 'REPLACE' : 'IGNORE'} INTO note VALUES(?, ?)`, buf(name), buf(note)).rowsWritten) return true;
+    return same(this.sql.exec<{ note: ArrayBuffer }>('SELECT note FROM note WHERE name = ?', buf(name)).one().note, note);     // its answer was lost
   }
-  drop(names: Uint8Array[]): void { for (const n of names) this.sql.exec('DELETE FROM note WHERE name = ?', buf(n)); }
+  drop(name: Uint8Array): void { this.sql.exec('DELETE FROM note WHERE name = ?', buf(name)); }
 
   /** The caller has checked that a signed-in device is asking. The slot '' marks a mailbox as open. */
   async open(name: Uint8Array): Promise<void> {

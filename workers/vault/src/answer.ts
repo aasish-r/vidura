@@ -8,7 +8,7 @@ export const isNo = (v: object): v is No => 'no' in v;
 /** The server says no, and the client knows what to do about it. Travels as 200 with a body. */
 export class Refused extends Error {
   no: No;
-  constructor(why: Why, more: Omit<No, 'no'> = {}) { super(why); this.name = 'Refused'; this.no = { no: why, ...more }; }
+  constructor(why: Why, more: Partial<No> = {}) { super(why); this.name = 'Refused'; this.no = { ...more, no: why }; }
 }
 /** An answer without a body: sign in again, come back later, no such thing. */
 export class Status extends Error {

@@ -1,0 +1,23 @@
+name: Evaluation sets
+on:
+  push:
+    paths: ['evals/**', 'spikes/r4/**', '.github/workflows/evals.yml']
+permissions:
+  contents: read
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node --test spikes/r4/r4.test.mjs
+      - run: node evals/assistant/run.mjs gold --by
+      - run: node evals/assistant/run.mjs grammar --show --min 1
+      - run: node spikes/r4/mask.score.mjs
+      # Saved answers only. No key is stored here and no model is called.
+      - run: |
+          for m in claude-haiku-5-5 claude-sonnet-5-6; do
+            node evals/assistant/run.mjs recorded --model $m --show --min 0.9
+          done

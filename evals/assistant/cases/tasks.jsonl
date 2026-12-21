@@ -1,0 +1,20 @@
+{"id":"tasks-01","split":"dev","lang":"en","text":"Remind me to pay the electricity bill today","pii":[],"expect":{"acts":[{"do":["task"],"what":["electricity"],"day":"2026-12-17"}]}}
+{"id":"tasks-02","split":"dev","lang":"en","text":"Move the review to Saturday","pii":[],"expect":{"acts":[{"do":["move"],"what":["review"],"day":"2026-12-19"}]}}
+{"id":"tasks-03","split":"held","lang":"hi-Latn","text":"kal subah 9 baje dentist ko call karna hai","pii":[],"expect":{"acts":[{"do":["task"],"what":["dentist"],"day":"2026-12-18","time":"09:00"}]}}
+{"id":"tasks-04","split":"dev","lang":"en","text":"Passport form by Monday","pii":[],"expect":{"acts":[{"do":["task"],"what":["passport"],"day":"2026-12-21"}]}}
+{"id":"tasks-05","split":"dev","lang":"en","text":"Done with the passport form","pii":[],"expect":{"acts":[{"do":["done"],"what":["passport"]}]}}
+{"id":"tasks-06","split":"held","lang":"hi-Latn","text":"bijli ka bill bhar diya","pii":[],"expect":{"acts":[{"do":["done"],"what":["bijli","electricity"]}]}}
+{"id":"tasks-07","split":"dev","lang":"en","text":"Drop the guitar practice this week","pii":[],"expect":{"acts":[{"do":["drop"],"what":["guitar"]}]}}
+{"id":"tasks-08","split":"dev","lang":"en","text":"Call Amma every Sunday at 11","pii":[],"expect":{"acts":[{"do":["task","event"],"what":["amma"],"time":"11:00","repeat":"weekly"}]}}
+{"id":"tasks-09","split":"held","lang":"en","text":"Buy milk, eggs and bread","why":"One errand, not three tasks.","pii":[],"expect":{"acts":[{"do":["task"],"what":["milk"]}]}}
+{"id":"tasks-10","split":"dev","lang":"hi-Latn","text":"Ramesh uncle ko wapas phone karna yaad dilana","pii":["Ramesh"],"expect":{"acts":[{"do":["task"],"what":["phone","call"]}]}}
+{"id":"tasks-11","split":"dev","lang":"en","text":"Move it to Saturday","tags":["ambiguous"],"why":"Nothing was said before this, so \"it\" is unknown.","pii":[],"expect":{"acts":[{"do":["move"],"day":"2026-12-19"}],"unsure":"what"}}
+{"id":"tasks-12","split":"held","lang":"en","text":"Dinner with Asha on Friday at 8","pii":["Asha"],"expect":{"acts":[{"do":["event"],"what":["dinner"],"who":"Asha","day":"2026-12-18","time":"20:00"}]}}
+{"id":"tasks-13","split":"dev","lang":"en","text":"Block two hours for deep work tomorrow morning","pii":[],"expect":{"acts":[{"do":["event"],"what":["deep work"],"day":"2026-12-18","time":"morning"}]}}
+{"id":"tasks-14","split":"dev","lang":"hi-Latn","text":"meeting parso shift kar do, 4 baje","why":"parso is the day after tomorrow: a request looks ahead.","pii":[],"expect":{"acts":[{"do":["move"],"what":["meeting"],"day":"2026-12-19","time":"16:00"}]}}
+{"id":"tasks-15","split":"held","lang":"en","text":"Book the stay for Goa","why":"A task she will do, not an order to Vidura to book.","pii":[],"expect":{"acts":[{"do":["task"],"what":["stay"]}]}}
+{"id":"tasks-16","split":"dev","lang":"en","text":"I'm on leave from 12 to 16 March","pii":[],"expect":{"acts":[{"do":["event"],"what":["leave"],"day":"2027-03-12","until":"2027-03-16"}]}}
+{"id":"tasks-17","split":"dev","lang":"ta-Latn","text":"naalaikku kaalaila 7 manikku walking","pii":[],"expect":{"acts":[{"do":["task","event"],"what":["walk"],"day":"2026-12-18","time":"07:00"}]}}
+{"id":"tasks-18","split":"held","lang":"en","text":"Submit the investment proofs before 8 Jan","pii":[],"expect":{"acts":[{"do":["task"],"what":["proof"],"day":"2027-01-08"}]}}
+{"id":"tasks-19","split":"dev","lang":"hi-Latn","text":"kal ki meeting acchi rahi","tags":["ambiguous"],"why":"Past tense: yesterday. Nothing to file.","pii":[],"expect":{"acts":[{"do":["words"]}]}}
+{"id":"tasks-20","split":"dev","lang":"hi-Deva","text":"कल शाम को माँ को फ़ोन करना है","pii":[],"expect":{"acts":[{"do":["task"],"what":["फ़ोन","फोन","call","phone"],"day":"2026-12-18","time":"evening"}]}}

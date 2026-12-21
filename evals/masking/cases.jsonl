@@ -1,0 +1,36 @@
+{"id":"k01","text":"met raghav for coffee at third wave, 380","pii":["raghav"],"hard":"a first mention, lower case, not on her list"}
+{"id":"k02","text":"Farida's mother is in hospital","pii":["Farida"]}
+{"id":"k03","text":"call Sneha on 98450 12345 after 6","pii":["Sneha","98450 12345"]}
+{"id":"k04","text":"mail the form to priya.n@example.com","pii":["priya.n@example.com"]}
+{"id":"k05","text":"sent 2500 to joseph@okexample by upi","pii":["joseph@okexample"]}
+{"id":"k06","text":"Flat 402, Lakeview Residency, 12th Main, Indiranagar","pii":["402","Lakeview Residency","12th Main","Indiranagar"],"hard":"a home address"}
+{"id":"k07","text":"asha ke saath dinner, 1200","pii":["asha"]}
+{"id":"k08","text":"arjunn ko bolna hai","pii":["arjunn"],"hard":"her husband's name, misspelt"}
+{"id":"k09","text":"Dr. Menon said to come back in two weeks","pii":["Menon"]}
+{"id":"k10","text":"Lakshmi aunty is visiting on Sunday","pii":["Lakshmi"]}
+{"id":"k11","text":"my new manager Tobias wants the deck by Friday","pii":["Tobias"]}
+{"id":"k12","text":"tobias wants the deck by friday","pii":["tobias"],"hard":"unlisted, lower case, not Indian"}
+{"id":"k13","text":"gift for khushi, she turns 6","pii":["khushi"],"hard":"a name that is also a word (happiness)"}
+{"id":"k14","text":"bahut khushi hui aaj","pii":[],"hard":"the same word, not a name"}
+{"id":"k15","text":"account ending 4821 was charged","pii":["4821"]}
+{"id":"k16","text":"KA 01 AB 1234 needs a service","pii":["KA 01 AB 1234"]}
+{"id":"k17","text":"PNR 4512345678 for the train to Mysuru","pii":["4512345678"]}
+{"id":"k18","text":"Zara 3499, gift for Divya","pii":["Divya"]}
+{"id":"k19","text":"May told me the April rent went up","pii":["May"],"hard":"a name that is a month"}
+{"id":"k20","text":"roshni didi ka birthday hai kal","pii":["roshni"]}
+{"id":"k21","text":"Kiran and Divya are coming, order the cake","pii":["Kiran","Divya"]}
+{"id":"k22","text":"paid school fees at Greenfield Academy 42,000","pii":["Greenfield Academy"]}
+{"id":"k23","text":"dinner at Toit with the Kapoors","pii":["Kapoors"]}
+{"id":"k24","text":"the only woman on the Lucknow audit team resigned today","pii":["the only woman"],"hard":"no name at all, still one person"}
+{"id":"k25","text":"IFSC HDFC0001234 account 50100123456789","pii":["HDFC0001234","50100123456789"]}
+{"id":"k26","text":"see https://example.com/invite/ab12cd","pii":["https://example.com/invite/ab12cd"]}
+{"id":"k27","text":"Move the review to Saturday","pii":[]}
+{"id":"k28","text":"Swiggy 420, Uber 310, Airtel 799","pii":[]}
+{"id":"k29","text":"Goa in March, need leave from 12 to 16","pii":[]}
+{"id":"k30","text":"Good film. Tired, but glad I went.","pii":[]}
+{"id":"k31","text":"मीरा को कल फ़ोन करना है","pii":["मीरा"],"hard":"a name in Devanagari"}
+{"id":"k32","text":"आशा के साथ फ़िल्म, 600","pii":["आशा"],"hard":"a listed person, written in another script"}
+{"id":"k33","text":"+44 7700 900123 is my landlord","pii":["+44 7700 900123"]}
+{"id":"k34","text":"born 14 March 1991","pii":["14 March 1991"]}
+{"id":"k35","text":"Call Amma at nine","pii":[]}
+{"id":"k36","text":"customer id 88123456 at the bank","pii":["88123456"]}

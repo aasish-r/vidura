@@ -1,0 +1,10 @@
+{"id":"planning-01","split":"held","lang":"en","text":"What now?","pii":[],"expect":{"acts":[{"do":["plan_now"]}]}}
+{"id":"planning-02","split":"dev","lang":"en","text":"Plan my week","pii":[],"expect":{"acts":[{"do":["plan_week"]}]}}
+{"id":"planning-03","split":"dev","lang":"en","text":"plan tomorrow","pii":[],"expect":{"acts":[{"do":["plan_day"],"day":"2026-12-18"}]}}
+{"id":"planning-04","split":"held","lang":"hi-Latn","text":"ab kya karu?","pii":[],"expect":{"acts":[{"do":["plan_now"]}]}}
+{"id":"planning-05","split":"dev","lang":"en","text":"I'm going. Re-plan my evening.","pii":[],"expect":{"acts":[{"do":["plan_day"],"day":"2026-12-17"}]}}
+{"id":"planning-06","split":"dev","lang":"en","text":"Place them","context":{"screen":"Week","hint":"four tasks have no day; the row offers \"Place them\""},"pii":[],"expect":{"acts":[{"do":["plan_week"]}]}}
+{"id":"planning-07","split":"held","lang":"hi-Latn","text":"aaj ka baaki din plan kar do","pii":[],"expect":{"acts":[{"do":["plan_day"],"day":"2026-12-17"}]}}
+{"id":"planning-08","split":"dev","lang":"en","text":"Plan next week but keep Wednesday evening free","pii":[],"expect":{"acts":[{"do":["plan_week"],"what":["wednesday"]}]}}
+{"id":"planning-09","split":"dev","lang":"en","text":"Gym at 6","tags":["ambiguous"],"why":"It is 16:40, so 6 is this evening.","pii":[],"expect":{"acts":[{"do":["event","task"],"what":["gym"],"day":"2026-12-17","time":"18:00"}]}}
+{"id":"planning-10","split":"held","lang":"en","text":"I'm exhausted, make tomorrow lighter","pii":[],"expect":{"acts":[{"do":["plan_day"],"what":["light","exhaust","tired"],"day":"2026-12-18"}]}}

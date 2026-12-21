@@ -1,0 +1,6 @@
+{"id":"corrections-01","split":"dev","lang":"en","text":"Undo","pii":[],"expect":{"acts":[{"do":["undo"]}]}}
+{"id":"corrections-02","split":"dev","lang":"en","text":"No, 650 not 600","context":{"last":"spend, dinner, 600, today"},"pii":[],"expect":{"acts":[{"do":["correct"],"amount":650}]}}
+{"id":"corrections-03","split":"held","lang":"hi-Latn","text":"nahi nahi, kal nahi parso","context":{"last":"task, call the dentist, tomorrow 09:00"},"pii":[],"expect":{"acts":[{"do":["correct"],"day":"2026-12-19"}]}}
+{"id":"corrections-04","split":"dev","lang":"en","text":"That was yesterday","context":{"last":"spend, dinner, 600, today"},"pii":[],"expect":{"acts":[{"do":["correct"],"day":"2026-12-16"}]}}
+{"id":"corrections-05","split":"dev","lang":"en","text":"Put it back","context":{"last":"move, review, to Saturday 10:00"},"pii":[],"expect":{"acts":[{"do":["undo"]}]}}
+{"id":"corrections-06","split":"held","lang":"en","text":"It was work, not personal","context":{"last":"task, investment proofs, personal"},"pii":[],"expect":{"acts":[{"do":["correct"],"what":["work"]}]}}

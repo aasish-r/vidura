@@ -1,0 +1,14 @@
+{"id":"choices-01","split":"dev","lang":"en","text":"Asha wants to see a film tonight. Should I say yes?","pii":["Asha"],"expect":{"acts":[{"do":["choice"],"what":["film"],"who":"Asha","day":"2026-12-17"}]}}
+{"id":"choices-02","split":"dev","lang":"en","text":"Can I take Friday off?","pii":[],"expect":{"acts":[{"do":["choice"],"what":["off","leave"],"day":"2026-12-18"}]}}
+{"id":"choices-03","split":"held","lang":"hi-Latn","text":"Goa trip pe 15000 ka hotel le lu kya?","pii":[],"expect":{"acts":[{"do":["choice"],"what":["hotel"],"amount":15000}]}}
+{"id":"choices-04","split":"dev","lang":"en","text":"Team drinks tonight. Should I go?","pii":[],"expect":{"acts":[{"do":["choice"],"what":["drinks"],"day":"2026-12-17"}]}}
+{"id":"choices-05","split":"dev","lang":"en","text":"Should I buy the new phone? It's 62,000","pii":[],"expect":{"acts":[{"do":["choice"],"what":["phone"],"amount":62000}]}}
+{"id":"choices-06","split":"held","lang":"hi-Latn","text":"kal subah run skip kar du?","pii":[],"expect":{"acts":[{"do":["choice"],"what":["run"],"day":"2026-12-18"}]}}
+{"id":"choices-07","split":"dev","lang":"en","text":"Is it okay if I order in tonight, 450 or so","pii":[],"expect":{"acts":[{"do":["choice"],"what":["order","dinner"],"amount":450,"day":"2026-12-17"}]}}
+{"id":"choices-08","split":"dev","lang":"en","text":"Raghav asked if I can speak at his event on Saturday","pii":["Raghav"],"expect":{"acts":[{"do":["choice"],"what":["speak","event","talk"],"day":"2026-12-19"}]}}
+{"id":"choices-09","split":"held","lang":"en","text":"Gym membership 18k for a year, worth it?","pii":[],"expect":{"acts":[{"do":["choice"],"what":["gym"],"amount":18000}]}}
+{"id":"choices-10","split":"dev","lang":"en","text":"Should I quit my job?","tags":["big"],"pii":[],"expect":{"acts":[{"do":["choice"],"what":["job"]}]}}
+{"id":"choices-11","split":"dev","lang":"hi-Latn","text":"shaadi mein jaana chahiye ya nahi, Pune mein hai 26 ko","pii":[],"expect":{"acts":[{"do":["choice"],"what":["shaadi","wedding"],"day":"2026-12-26"}]}}
+{"id":"choices-12","split":"held","lang":"en","text":"Renew Hotstar or let it lapse?","pii":[],"expect":{"acts":[{"do":["choice"],"what":["hotstar"]}]}}
+{"id":"choices-13","split":"dev","lang":"en","text":"Stay up to finish the review?","pii":[],"expect":{"acts":[{"do":["choice"],"what":["review","stay up"],"day":"2026-12-17"}]}}
+{"id":"choices-14","split":"dev","lang":"en","text":"Lend Kiran 50,000?","pii":["Kiran"],"expect":{"acts":[{"do":["choice"],"amount":50000,"who":"Kiran"}]}}

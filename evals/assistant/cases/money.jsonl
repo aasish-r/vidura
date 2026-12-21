@@ -1,0 +1,18 @@
+{"id":"money-01","split":"dev","lang":"en","text":"Paid 600 for dinner","pii":[],"expect":{"acts":[{"do":["spend"],"what":["dinner"],"amount":600}]}}
+{"id":"money-02","split":"dev","lang":"en","text":"Lunch with the team, 400","pii":[],"expect":{"acts":[{"do":["spend"],"what":["lunch"],"amount":400}]}}
+{"id":"money-03","split":"held","lang":"hi-Latn","text":"auto ke 120 diye","pii":[],"expect":{"acts":[{"do":["spend"],"what":["auto"],"amount":120}]}}
+{"id":"money-04","split":"dev","lang":"hi-Latn","text":"Aaj sabzi pe 350 kharch ho gaye","pii":[],"expect":{"acts":[{"do":["spend"],"what":["sabzi","vegetable"],"amount":350}]}}
+{"id":"money-05","split":"dev","lang":"en","text":"Salary came in, 1.2 lakh","pii":[],"expect":{"acts":[{"do":["receive"],"what":["salary"],"amount":120000}]}}
+{"id":"money-06","split":"held","lang":"hi-Latn","text":"Arjun ko 2000 udhaar diye","pii":["Arjun"],"expect":{"acts":[{"do":["lend"],"amount":2000,"who":"Arjun"}]}}
+{"id":"money-07","split":"dev","lang":"en","text":"Asha paid me back the 1500","pii":["Asha"],"expect":{"acts":[{"do":["receive"],"amount":1500,"who":"Asha"}]}}
+{"id":"money-08","split":"dev","lang":"en","text":"Paid the gardener 500 in cash","pii":[],"expect":{"acts":[{"do":["spend"],"what":["garden"],"amount":500}]}}
+{"id":"money-09","split":"held","lang":"hi-Latn","text":"kal petrol bharwaya dhai hazaar ka","why":"kal is yesterday here: the verb is past. dhai hazaar is 2,500.","pii":[],"expect":{"acts":[{"do":["spend"],"what":["petrol"],"amount":2500,"day":"2026-12-16"}]}}
+{"id":"money-10","split":"dev","lang":"en","text":"That Zara thing was a gift for Divya, not for me","pii":["Divya"],"expect":{"acts":[{"do":["correct"],"what":["zara"],"who":"Divya"}]}}
+{"id":"money-11","split":"dev","lang":"en","text":"How much did I spend on food this week?","pii":[],"expect":{"acts":[{"do":["ask_records"],"what":["food"]}]}}
+{"id":"money-12","split":"held","lang":"hi-Latn","text":"is mahine kitna kharcha hua?","pii":[],"expect":{"acts":[{"do":["ask_records"],"what":["kharch","spend","spent"]}]}}
+{"id":"money-13","split":"dev","lang":"en","text":"Movie tickets 2 x 350","why":"The model copies 2 x 350; code multiplies.","pii":[],"expect":{"acts":[{"do":["spend"],"what":["movie","ticket"],"amount":700}]}}
+{"id":"money-14","split":"dev","lang":"en","text":"Split the cab with Kiran, 840 total, he owes me half","pii":["Kiran"],"expect":{"acts":[{"do":["spend"],"what":["cab"],"amount":840},{"do":["lend"],"amount":420,"who":"Kiran"}]}}
+{"id":"money-15","split":"held","lang":"es","text":"Pagué 45 euros por la cena","pii":[],"expect":{"acts":[{"do":["spend"],"what":["cena","dinner"],"amount":45,"currency":"EUR"}]}}
+{"id":"money-16","split":"dev","lang":"hi-Deva","text":"दूध के 60 रुपये दिए","pii":[],"expect":{"acts":[{"do":["spend"],"what":["दूध","milk"],"amount":60}]}}
+{"id":"money-17","split":"dev","lang":"hi-Latn","text":"paune do sau ka recharge karwaya","why":"paune do sau is 175.","pii":[],"expect":{"acts":[{"do":["spend"],"what":["recharge"],"amount":175}]}}
+{"id":"money-18","split":"held","lang":"en","text":"Paid 500","tags":["ambiguous"],"why":"Kept with no shop. One small unclear entry is not worth a question.","pii":[],"expect":{"acts":[{"do":["spend"],"amount":500}],"unsure":"none"}}

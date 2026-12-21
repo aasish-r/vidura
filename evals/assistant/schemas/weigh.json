@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lead", "costs_yes", "costs_no", "quote", "line"],
+  "properties": {
+    "lead": { "type": "string", "description": "The id of the way to fit it in that disturbs her least, such as W1. Empty if there is none." },
+    "costs_yes": { "type": "array", "items": { "type": "string" }, "description": "Ids of what a yes costs, the one that matters most first. Three at most." },
+    "costs_no": { "type": "array", "items": { "type": "string" }, "description": "Ids of what a no costs. Three at most." },
+    "quote": { "type": "string", "description": "The id of her own earlier words if they bear on this. Otherwise empty." },
+    "line": { "type": "string", "description": "What Vidura says. One sentence, two at most. Amounts, times and days only as {ids}." }
+  }
+}

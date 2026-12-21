@@ -1,0 +1,45 @@
+{
+  "about": "Invented people from the design screens. Every case uses this world unless it overrides a field.",
+  "now": "2026-12-17T16:40:00+05:30",
+  "address": "madam",
+  "currency": "INR",
+  "people": [
+    {
+      "name": "Arjun",
+      "is": "husband"
+    },
+    {
+      "name": "Asha",
+      "is": "close friend"
+    },
+    {
+      "name": "Kiran",
+      "is": "brother"
+    },
+    {
+      "name": "Divya",
+      "is": "sister-in-law"
+    }
+  ],
+  "kin_words": [
+    "Amma"
+  ],
+  "places": [
+    "Indiranagar"
+  ],
+  "hours": "Mon-Fri 09:30-18:00",
+  "lights_out": "23:15",
+  "open": [
+    "Review: Q4 plan",
+    "Passport form",
+    "Pay the electricity bill",
+    "Call Amma",
+    "Book the dentist",
+    "Guitar practice",
+    "Investment proofs",
+    "Client meeting",
+    "Gym",
+    "Morning run",
+    "Order the cake"
+  ]
+}

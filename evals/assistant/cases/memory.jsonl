@@ -1,0 +1,10 @@
+{"id":"memory-01","split":"held","lang":"en","text":"What did I say about the Goa budget?","pii":[],"expect":{"acts":[{"do":["ask_words"],"what":["goa"]}]}}
+{"id":"memory-02","split":"dev","lang":"hi-Latn","text":"Goa ke baare mein maine kya bola tha?","pii":[],"expect":{"acts":[{"do":["ask_words"],"what":["goa"]}]}}
+{"id":"memory-03","split":"dev","lang":"en","text":"What do you know about me?","pii":[],"expect":{"acts":[{"do":["ask_known"]}]}}
+{"id":"memory-04","split":"held","lang":"en","text":"When did I last talk to Amma?","pii":[],"expect":{"acts":[{"do":["ask_records"],"what":["amma"]}]}}
+{"id":"memory-05","split":"dev","lang":"en","text":"How's my sleep been?","pii":[],"expect":{"acts":[{"do":["ask_records"],"what":["sleep"]}]}}
+{"id":"memory-06","split":"dev","lang":"en","text":"Remember that sleep comes first","pii":[],"expect":{"acts":[{"do":["remember"],"what":["sleep"]}]}}
+{"id":"memory-07","split":"held","lang":"en","text":"Forget that I like evening outings","pii":[],"expect":{"acts":[{"do":["forget"],"what":["evening","outing"]}]}}
+{"id":"memory-08","split":"dev","lang":"en","text":"Call me by my name, not madam","pii":[],"expect":{"acts":[{"do":["remember"],"what":["name","madam"]}]}}
+{"id":"memory-09","split":"dev","lang":"en","text":"What can you do?","pii":[],"expect":{"acts":[{"do":["help"]}]}}
+{"id":"memory-10","split":"held","lang":"en","text":"What leaves this phone?","pii":[],"expect":{"acts":[{"do":["help","ask_known"]}]}}

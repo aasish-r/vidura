@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["line", "show", "enough"],
+  "properties": {
+    "line": { "type": "string", "description": "The answer in one or two sentences. Amounts, times, days and counts only as {ids}." },
+    "show": { "type": "array", "items": { "type": "string" }, "description": "Ids of the lines that support the answer, oldest first." },
+    "enough": { "type": "string", "enum": ["yes", "partly", "no"] }
+  }
+}

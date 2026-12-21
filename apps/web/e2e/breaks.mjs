@@ -11,7 +11,7 @@ const BREAKS = [
   ['a sent sentence is not put away', 'src/say/say.ts', 'void keep(waitingAs(s), s)', 'void Promise.resolve()', 'sent as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
-  ['the page waits for the engine', 'src/main.tsx', "render(<App />, document.getElementById('app')!);", "void import('./engine.ts').then((m) => m.engine).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
+  ['the page waits for the first answer', 'src/main.tsx', "render(<App />, document.getElementById('app')!);", "void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
   ['an example is sent by itself', 'src/say/say-bar.tsx', 'onClick={() => offer(c)}', 'onClick={() => send(c)}', 'fills the bar'],
   ['the bar ignores the keyboard', 'src/say/keyboard.ts', "seen.addEventListener('resize', place);", '', 'exactly on the keyboard'],
   ['back opens a page at its top', 'src/router.ts', 'window.scrollTo(0, wanted || opening);', 'window.scrollTo(0, opening);', 'where it was left'],

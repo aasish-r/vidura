@@ -44,9 +44,15 @@ export function HealthScreen() {
 - Colours are roles from `docs/design/tokens.json`: `var(--ink)`. A raw colour fails `npm run lint`. Type is `font: var(--type-body)`.
 - Text sizes are `rem`. Heights are `min-height`. From about 130% text, `[data-text='large']` stacks what stood side by side.
 - Fixed words live in `copy.ts`. What Vidura says comes from the engine.
-- No inline script or style tag, and no `innerHTML`: the page's policy refuses them. `style={{ width }}` is fine.
+- No inline script or style tag, and no `innerHTML`: the page's policy refuses them. `style={{ width }}` is fine. A worker's address goes through `ownScript`.
 - The first screen's script stays under 90 KB compressed, without the engine (`npm run size`).
 
 ## Pictures
 
 Every push to `build/**` draws each screen in Chromium and WebKit: light, dark and 200% text at 390 × 844, and 1360 × 900. It runs axe, checks that nothing is wider than the page, and puts each picture beside the drawn one in `pictures/sheets`. Fetch them with `gh run download <run> -n pictures`. Add a screen to `e2e/screens.ts` and it is in all of them. Browsers do not run on the shared laptop.
+
+`e2e/breaks.mjs` breaks one rule at a time in CI and expects its test to fail. A new promise gets a line there.
+
+## What is still a stand-in
+
+`src/stand-in` answers for the views the engine does not have yet (the week, the closed day, the bell, what was said, and sentences). It wraps the real engine, in the same worker. When the engine has them all, `src/start.ts` opens that worker instead and the folder goes.

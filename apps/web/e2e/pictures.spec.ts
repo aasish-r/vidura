@@ -22,8 +22,9 @@ const tooWide = (page: Page) => page.evaluate(() => {
   // Words that run out of their own box, over what stands beside them.
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    const box = n.parentElement!, style = getComputedStyle(box);
-    if (!n.textContent!.trim() || style.display === 'inline' || box.closest('.hidden, .lane-row, .timetable, svg')) continue;
+    let box = n.parentElement!;
+    while (getComputedStyle(box).display === 'inline') box = box.parentElement!;
+    if (!n.textContent!.trim() || box.closest('.hidden, .lane-row, .timetable, svg')) continue;
     range.selectNodeContents(n);
     const words = range.getBoundingClientRect(), own = box.getBoundingClientRect();
     if (words.right > own.right + 2) out.push(`out of its box: ${box.className}: ${n.textContent!.slice(0, 40)}`);

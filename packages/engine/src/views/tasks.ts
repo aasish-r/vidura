@@ -9,5 +9,8 @@ export interface TaskViews {
     buttons: { key: 'done' | 'not-today' | 'place' | 'reopen'; label: Text }[];
   } };
   /** Waiting on you: what needs an answer, and nothing else. */
-  bell: { in: Record<string, never>; out: { line: Line; questions: { id: string; title: Text; futures: FutureCard[]; guess?: Text }[]; tasks: Row[] } };
+  bell: { in: Record<string, never>; out: { line: Line; tasks: Row[];
+    /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */
+    questions: { id: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text;
+      decided?: { change: string; guess?: { text: Text; right: boolean[]; note: Text }; offer?: { id: string; line: Line; options: { key: string; label: Text }[] } } }[] } };
 }

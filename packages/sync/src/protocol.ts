@@ -25,7 +25,7 @@ export const LIMITS = {
   reminders: 200, reminder: 4_096, // waiting for one device, and the bytes in one
 } as const;
 export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
-  /** What cannot be undone needs a session this young: erase, and a ringAdd that removes a holder. */
+  /** What cannot be undone needs a session this young: erase, a ringAdd that removes a holder, and a paperPut that replaces another. */
   fresh: 5 * 60_000,
   /** A reminder's hour is a multiple of this many seconds, so the server learns roughly when and not exactly. */
   reminderStep: 300 } as const;
@@ -34,7 +34,7 @@ export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox:
 export type Why =
   | 'code'        // begin: the invite code is unknown or already used by someone else
   | 'unknown'     // there is no such vault, note or mailbox. session: this holder is not in the ring
-  | 'proof'       // session: the signature or the challenge is not good. erase, ringAdd: sign in again first, see TIMES.fresh
+  | 'proof'       // session: the signature or the challenge is not good. erase, paperPut, ringAdd: sign in again first, see TIMES.fresh
   | 'lone'        // linkOpen, ringAdd of a device: not before a passkey or a paper key can open the vault too
   | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend
   | 'gap'         // push: a box before these never arrived
@@ -166,6 +166,6 @@ export interface Transport {
   /** Throws Offline, Resting, SignedOut or Outdated. A refusal comes back as a value, because the caller must deal with it. */
   call<K extends Call>(call: K, body: In<K>, token?: string): Promise<Out<K> | No>;
   /** Hear about new boxes while the screen is open. Optional: everything is correct without it. `ended`: the line is dead, and was not closed from here. */
-  listen?(vault: Bytes, token: string, heard: (live: Live) => void, ended: () => void): () => void;
+  listen?(token: string, heard: (live: Live) => void, ended: () => void): () => void;
 }
 export const isNo = (r: object): r is No => 'no' in r;

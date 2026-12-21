@@ -1,0 +1,17 @@
+# Tells us when half of a day's free limits is gone. docs/server.md says what to do then.
+name: Usage
+on:
+  schedule: [{ cron: '0 6,12,18 * * *' }]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  usage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_READ_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        run: node workers/usage.ts

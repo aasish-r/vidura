@@ -47,7 +47,7 @@ export class MemoryServer {
         const out = await this.handle(call, decode(bytes), token); sent(call, bytes, true);
         return decode(encode(out)) as never;
       },
-      listen: (_vault, token, heard, ended) => {
+      listen: (token, heard, ended) => {
         let who: Who;
         try { who = this.#signedIn(token); } catch { queueMicrotask(ended); return () => {}; }       // as a socket does: it opens, and closes
         const line = { member: who.member, heard, ended }; who.space.lines.add(line);
@@ -187,7 +187,7 @@ export class MemoryServer {
       case 'linkOpen': if (!hasSpare(ring())) return { no: 'lone' }; this.boxes.set(b64((body as In<'linkOpen'>).name), { until: now + TIMES.mailbox, notes: new Map() }); return {};
       case 'paperPut': {
         const { name, note } = body as In<'paperPut'>;
-        if (s.paper) this.papers.delete(s.paper);
+        if (s.paper && s.paper !== b64(name)) { if (who.since + TIMES.fresh < now) return { no: 'proof' }; this.papers.delete(s.paper); }
         s.paper = b64(name); this.papers.set(s.paper, note); return {};
       }
       case 'filePut': {

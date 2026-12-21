@@ -1,7 +1,7 @@
 // A device, as small as it can be: it makes a vault, signs in and sends messages. The real client is packages/sync.
 import { env, exports } from 'cloudflare:workers';
 import { runInDurableObject } from 'cloudflare:test';
-import { type Holder, type Kind, type Ring, add, apply, create, holder, memberEntry, rand, remove, Lock, signIn, unb64 } from '@vidura/crypto';
+import { type Holder, type Kind, type Ring, add, apply, create, holder, memberEntry, remove, Lock, signIn, unb64 } from '@vidura/crypto';
 import { sessionOf } from '@vidura/crypto/server';
 import { decode, encode } from '@vidura/sync/cbor';
 import type { Call, In, No, Out } from '@vidura/sync/protocol';
@@ -34,14 +34,14 @@ export async function invite(count = 1, days = 1): Promise<string[]> {
 export interface Device { h: Holder; me: string; token: string; dev: number; n: number }
 export interface Life { vault: Uint8Array; ring: Ring; key: Uint8Array; phone: Device }
 
-export async function session(vault: Uint8Array, h: Holder, me: string): Promise<Got<'session'>> {
+export async function session(vault: Uint8Array, h: Holder): Promise<Got<'session'>> {
   const { challenge } = await call('challenge', { vault });
-  return call('session', { vault, member: me, challenge: challenge!, sig: signIn(h, HOST, vault, me, challenge!) });
+  return call('session', { vault, key: h.signPub, challenge: challenge!, sig: signIn(h, HOST, vault, challenge!) });
 }
 export async function newLife(): Promise<Life> {
   const h = await holder(), g = await create(h), [code] = await invite();
   const { vault } = await call('begin', { code, ring: [g.op], sealed: [] });
-  return { vault: vault!, ring: g.state, key: g.key, phone: { h, me: g.me, token: (await session(vault!, h, g.me)).token!, dev: 0, n: 0 } };
+  return { vault: vault!, ring: g.state, key: g.key, phone: { h, me: g.me, token: (await session(vault!, h)).token!, dev: 0, n: 0 } };
 }
 /** Let another holder in, by the phone's hand, and sign it in. */
 export async function letIn(l: Life, kind: Kind): Promise<Device & { got: Got<'ringAdd'> }> {
@@ -49,7 +49,7 @@ export async function letIn(l: Life, kind: Kind): Promise<Device & { got: Got<'r
   const got = await call('ringAdd', { which: 'vault', change }, l.phone.token);
   if (got.no) return { h, me: m.id, token: '', dev: -1, n: 0, got };
   l.ring = apply(l.ring, change);
-  return { h, me: m.id, token: (await session(l.vault, h, m.id)).token!, dev: l.ring.joined.get(m.id)!, n: 0, got };
+  return { h, me: m.id, token: (await session(l.vault, h)).token!, dev: l.ring.joined.get(m.id)!, n: 0, got };
 }
 export async function takeOut(l: Life, ids: string[], token = l.phone.token): Promise<Got<'ringAdd'>> {
   const r = await remove(l.ring, l.phone.h, l.phone.me, l.key, ids), got = await call('ringAdd', { which: 'vault', change: r.op }, token);

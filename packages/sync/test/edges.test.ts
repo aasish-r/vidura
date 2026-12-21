@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import * as fc from 'fast-check';
 import { TooNew, b64, rand } from '@vidura/crypto';
+import { newSession } from '@vidura/crypto/server';
 import { boxIn, boxOut, partIn, partOut } from '../src/format.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { httpTransport, type Net } from '../src/http.ts';
@@ -72,9 +73,9 @@ test('over HTTP: one address per call, no ids in it, and every way of failing ha
 test('a socket carries its token as the first message, never in the address, and a dead one is found out', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] });
   class Fake { url: string; protocols: string[]; readyState = 1; sent: string[] = []; closed = false; onopen = () => {}; onclose = () => {}; onmessage = (_: { data: unknown }) => {}; constructor(url: string, protocols: string[]) { this.url = url; this.protocols = protocols; made.push(this); } send(x: string) { this.sent.push(x); } close() { this.closed = true; } }
-  const made: Fake[] = [], heard: number[] = [], vault = new Uint8Array(32).fill(251); let ended = 0;
-  const line = () => httpTransport('https://app.example', { fetch, WebSocket: Fake as never }).listen!(vault, 'v.s', (l) => heard.push(l.head), () => { ended++; });
-  const stop = line(), [a] = made; a.onopen(); assert.equal(a.url, 'wss://app.example/v1/live'); assert.deepEqual(a.protocols, ['vidura.1', b64(vault)]); assert.deepEqual(a.sent, ['v.s']);
+  const made: Fake[] = [], heard: number[] = [], vault = new Uint8Array(32).fill(251), { token } = newSession(vault); let ended = 0;
+  const line = () => httpTransport('https://app.example', { fetch, WebSocket: Fake as never }).listen!(token, (l) => heard.push(l.head), () => { ended++; });
+  const stop = line(), [a] = made; a.onopen(); assert.equal(a.url, 'wss://app.example/v1/live'); assert.deepEqual(a.protocols, ['vidura.1', b64(vault)]); assert.deepEqual(a.sent, [token]);
   a.onmessage({ data: new Uint8Array(encode({ head: 7 })).buffer }); a.onmessage({ data: new ArrayBuffer(3) }); assert.deepEqual(heard, [7]);
   t.mock.timers.tick(45_000); assert.equal(a.sent.at(-1), 'p'); a.onmessage({ data: 'p' }); t.mock.timers.tick(45_000); assert.equal(ended, 0);
   stop(); a.onclose(); assert.ok(a.closed); assert.equal(ended, 0, 'closed from here');

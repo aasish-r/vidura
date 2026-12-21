@@ -1,11 +1,12 @@
 // One person's vault: numbered boxes that only their devices can open. This object orders them, counts them and hands them
 // back. It never holds a key, and it never learns how many records there are or which one changed.
 import { DurableObject } from 'cloudflare:workers';
-import { type Member, type Ring, RingError, type Signed, epochOf, equal, nextRing, packRing, sessionOf, signInOk, unpackRing } from '@vidura/crypto/server';
+import { type Member, type Ring, RingError, type Signed, b64, epochOf, equal, nextRing, packRing, sessionOf, signInOk, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, today, where } from '@vidura/server';
 import { Refused, Status, answer, read, told } from './answer.ts';
+import { boxSum, takeFold, takePush } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
@@ -19,7 +20,6 @@ interface Who { member: Member; dev: number; since: number }
 type Line = { member: string } | { waiting: true };
 
 const buf = (b: Bytes): ArrayBuffer => (b.byteLength === b.buffer.byteLength ? b.buffer : b.slice().buffer) as ArrayBuffer;
-const sha256 = async (b: Bytes): Promise<Bytes> => new Uint8Array(await crypto.subtle.digest('SHA-256', b as Uint8Array<ArrayBuffer>));
 const which = (r: Ringed): 0 | 1 => (r === 'vault' ? 0 : 1);
 
 export class Vault extends DurableObject<Env> {
@@ -57,11 +57,12 @@ export class Vault extends DurableObject<Env> {
   }
 
   /** The Worker has checked that the challenge is ours, for this vault, and fresh. `used` is its random part. */
-  async signIn(vault: Bytes, member: string, challenge: Bytes, sig: Bytes, used: Bytes, keep: Bytes): Promise<'ok' | 'unknown' | 'proof'> {
-    if (!this.ring(0)?.members.has(member)) return 'unknown';
-    let good = false;
-    for (const host of hosts(this.env)) good ||= await signInOk(this.ring(0)!, host, vault, member, challenge, sig);
-    if (!good) return 'proof';
+  async signIn(vault: Bytes, key: Bytes, challenge: Bytes, sig: Bytes, used: Bytes, keep: Bytes): Promise<'ok' | 'unknown' | 'proof'> {
+    const ring = this.ring(0), sign = b64(key);
+    if (!ring || ![...ring.members.values()].some((m) => m.sign === sign)) return 'unknown';
+    let member = '';
+    for (const host of hosts(this.env)) member ||= (await signInOk(ring, host, vault, key, challenge, sig))?.id ?? '';
+    if (!member) return 'proof';
     return this.ctx.storage.transactionSync(() => {
       const now = Date.now();
       if (!this.ring(0)?.members.has(member)) return 'unknown';       // taken out while the signature was being checked
@@ -120,18 +121,12 @@ export class Vault extends DurableObject<Env> {
       .map((c) => ({ body: new Uint8Array(c.body), sig: new Uint8Array(c.sig) })) }),
     ringAdd: (m, who) => this.ringAdd(m.which, m.change, who),
     linkOpen: async ({ name }) => { this.notAlone(); this.spend('links', 1, 20); await doorOf(this.env).open(name); return {}; },
-    paperPut: async ({ name, note }) => {
-      const mine = this.rows('SELECT 1 FROM paper WHERE name = ?', buf(name)).length > 0;
-      if (!mine && this.rows('SELECT 1 FROM paper').length >= 10) throw new Refused('full');
+    paperPut: async ({ name, note }, who) => {
+      const last = this.paper(), mine = !!last && equal(last, name);
+      // Replacing one leaves the old paper key unable to find this vault, so it needs a recent sign-in like any removal.
+      if (last && !mine) { this.fresh(who); await doorOf(this.env).drop(last); }
       if (!await doorOf(this.env).keep(name, note, mine)) throw new Refused('taken');
-      this.sql.exec('INSERT OR IGNORE INTO paper VALUES(?)', buf(name));
-      return {};
-    },
-    paperDrop: async ({ name }, who) => {
-      this.fresh(who);
-      if (!this.rows('SELECT 1 FROM paper WHERE name = ?', buf(name)).length) return {};       // never ours, or already gone
-      await doorOf(this.env).drop([name]);
-      this.sql.exec('DELETE FROM paper WHERE name = ?', buf(name));
+      if (!mine) this.sql.exec('INSERT OR REPLACE INTO paper VALUES(1, ?)', buf(name));
       return {};
     },
     filePut: async (m) => {
@@ -180,11 +175,13 @@ export class Vault extends DurableObject<Env> {
   /** What cannot be undone needs a sign-in from the last few minutes, so a stolen token alone cannot do it. */
   private fresh(who: Who): void { if (Date.now() - who.since > TIMES.fresh) throw new Refused('proof'); }
   /** A locked box says in the open which key locked it. Work locked with a key someone removed still holds is refused. */
-  private newestKey(box: Bytes, ring = this.ring(0)!, lastN?: number): void {
+  private newestKey(box: Bytes): void {
     let epoch: number;
     try { epoch = epochOf(box); } catch { throw new Refused('bad'); }
-    if (epoch !== ring.epoch) throw new Refused('old-key', { epoch: ring.epoch, ...(lastN === undefined ? {} : { lastN }) });
+    const now = this.ring(0)!.epoch;
+    if (epoch !== now) throw epoch < now ? new Refused('old-key', { epoch: now }) : new Refused('bad');
   }
+  private paper(): Bytes | null { const r = this.rows<{ name: ArrayBuffer }>('SELECT name FROM paper')[0]; return r ? new Uint8Array(r.name) : null; }
   /** Until a passkey or a paper key can open the vault too, one lost device loses everything. So it stays alone and small. */
   private notAlone(): void { if (![...this.ring(0)!.members.values()].some((m) => m.kind === 'passkey' || m.kind === 'paper')) throw new Refused('lone'); }
   /** `spare`: a snapshot is written beside what it replaces, so folding must still work in a vault that is full. */
@@ -244,27 +241,22 @@ export class Vault extends DurableObject<Env> {
     return this.rows<{ s: number | null }>('SELECT max(seq) AS s FROM log')[0].s ?? this.rows<{ upto: number }>('SELECT upto FROM snap WHERE live = 1')[0]?.upto ?? 0;
   }
   private async push(items: In<'push'>['items'], who: Who): Promise<Out<'push'>> {
-    const sums = await Promise.all(items.map((i) => sha256(i.box))), top = items.at(-1)!;
-    if (items.some((i, k) => k > 0 && i.n !== items[k - 1].n + 1)) throw new Refused('bad');
+    const all = await Promise.all(items.map(async (i) => ({ ...i, sum: await boxSum(i.box) }))), top = all.at(-1)!;
     const { head, ring } = this.ctx.storage.transactionSync(() => {
       const ring = this.ring(0);
       if (!ring?.members.has(who.member.id)) throw new Status(401);     // taken out while we were counting
       const d = this.rows<{ last_n: number; last_sum: ArrayBuffer | null; day: number; boxes: number }>('SELECT last_n, last_sum, day, boxes FROM device WHERE dev = ?', who.dev)[0] ?? { last_n: 0, last_sum: null, day: 0, boxes: 0 };
       let seq = this.head();
-      // An honest device sends again everything not yet acknowledged, so its list reaches at least the last number we took,
-      // and the box with that number is the same box. Anything else is a second device using a copied identity.
-      const again = items.findIndex((i) => i.n === d.last_n);
-      if (top.n < d.last_n || (again >= 0 && d.last_sum && !equal(sums[again], new Uint8Array(d.last_sum)))) throw new Refused('copy', { lastN: d.last_n });
-      const fresh = items.filter((i) => i.n > d.last_n);
+      const take = takePush({ lastN: d.last_n, lastSum: d.last_sum && new Uint8Array(d.last_sum) }, ring.epoch, all);
+      if ('no' in take) throw new Refused(take.no, take);
+      const fresh = all.slice(take.from);
       if (!fresh.length) return { head: seq, ring };
-      if (fresh[0].n !== d.last_n + 1) throw new Refused('gap', { lastN: d.last_n });
-      for (const i of fresh) this.newestKey(i.box, ring, d.last_n);
       const day = today(Date.now()), sent = this.rows<{ s: number | null }>('SELECT sum(boxes) AS s FROM device WHERE day = ?', day)[0].s ?? 0;
       if (sent + fresh.length > LIMITS.boxesADay) throw new Refused('full', { lastN: d.last_n });
       this.room(fresh.reduce((n, i) => n + i.box.length, 0));
       for (const i of fresh) this.sql.exec('INSERT INTO log VALUES(?, ?, ?, ?)', ++seq, who.dev, i.n, buf(i.box));
       this.sql.exec('INSERT INTO device VALUES(?, ?, ?, ?, ?, NULL) ON CONFLICT(dev) DO UPDATE SET last_n = excluded.last_n, last_sum = excluded.last_sum, day = excluded.day, boxes = excluded.boxes',
-        who.dev, top.n, buf(sums.at(-1)!), day, (d.day === day ? d.boxes : 0) + fresh.length);
+        who.dev, top.n, buf(top.sum), day, (d.day === day ? d.boxes : 0) + fresh.length);
       return { head: seq, ring };
     });
     const news = encode({ head });
@@ -289,8 +281,8 @@ export class Vault extends DurableObject<Env> {
   // --- Folding: the only step that deletes boxes ----------------------------------------------------------------------
 
   private foldStart(upto: number, parts: number): Out<'foldStart'> {
-    if (parts < 1 || parts > LIMITS.parts || upto > this.head()) throw new Refused('bad');
-    if (upto <= (this.rows<{ upto: number }>('SELECT upto FROM snap WHERE live = 1')[0]?.upto ?? 0)) throw new Refused('behind');
+    const no = takeFold(this.head(), this.rows<{ upto: number }>('SELECT upto FROM snap WHERE live = 1')[0]?.upto ?? 0, upto, parts);
+    if (no) throw new Refused(no.no);
     // A random number and not the next one. If numbers came round again, a late part of an abandoned fold could land in a new one.
     const snap = crypto.getRandomValues(new Uint32Array(1))[0];
     this.ctx.storage.transactionSync(() => {
@@ -318,7 +310,7 @@ export class Vault extends DurableObject<Env> {
       const s = this.rows<{ upto: number; parts: number; live: number }>('SELECT upto, parts, live FROM snap WHERE id = ?', snap)[0];
       if (!s) throw new Refused('gone');
       if (s.live) return;                                               // the answer was lost
-      if (this.rows<{ c: number }>('SELECT count(*) AS c FROM part WHERE id >= ? AND id < ?', snap * PART, (snap + 1) * PART)[0].c !== s.parts) throw new Refused('taken');
+      if (this.rows<{ c: number }>('SELECT count(*) AS c FROM part WHERE id >= ? AND id < ?', snap * PART, (snap + 1) * PART)[0].c !== s.parts) throw new Refused('bad');
       const live = this.rows<{ id: number; upto: number }>('SELECT id, upto FROM snap WHERE live = 1')[0];
       if (live && s.upto <= live.upto) throw new Refused('behind');
       if (live) this.clearSnap(live.id);
@@ -384,8 +376,8 @@ export class Vault extends DurableObject<Env> {
   /** Everything, at once. Cloudflare keeps a recovery copy of an object for 30 days, and the app says so. */
   private async erase(who: Who): Promise<Out<'erase'>> {
     this.fresh(who);
-    const names = this.rows<{ name: ArrayBuffer }>('SELECT name FROM paper').map((r) => new Uint8Array(r.name));
-    if (names.length) await doorOf(this.env).drop(names);
+    const paper = this.paper();
+    if (paper) await doorOf(this.env).drop(paper);
     await this.files.drop();
     for (const ws of this.ctx.getWebSockets()) ws.close(4001, 'signed out');
     this.made = false;

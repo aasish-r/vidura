@@ -42,6 +42,21 @@ test('signing in: only a holder in the ring, only for this host, vault and chall
   assert.equal(await S.signInOk(g.state, 'app.example', v, k, c, signIn(x, 'app.example', v, c)), null)
   assert.equal(await S.signInOk(g.state, 'app.example', v, x.signPub, c, signIn(x, 'app.example', v, c)), null, 'not in the ring')
 })
+test('a signature made for one purpose is refused for every other', async () => {
+  const a = await holder(), g = await R.create(a), v = rand(32), c = S.newChallenge(), ring = g.state.ring, next = await R.add(g.state, a, g.me, g.key, R.memberEntry(ring, await holder(), 'paper'));
+  const made = { 'sign-in': signIn(a, 'app.example', v, c), 'ring change': next.sig, consent: unb64(g.state.members.get(g.me)!.accept) };
+  const takes = {
+    'sign-in': async (sig: Uint8Array) => (await S.signInOk(g.state, 'app.example', v, a.signPub, c, sig)) !== null,
+    'ring change': async (sig: Uint8Array) => S.nextRing(g.state, { ...next, sig }).then(() => true, () => false),
+    // Consent to a ring, checked where a holder is let in: the newcomer here is `a` itself, in a ring made by someone else.
+    consent: async (sig: Uint8Array) => { const m = { ...g.state.members.get(g.me)!, accept: S.b64(sig) }; return R.currentKey({ ...g.state, members: new Map([[g.me, m]]) }, g.me, a).then(() => true, () => false); },
+  };
+  for (const [purpose, ok] of Object.entries(takes)) for (const [from, sig] of Object.entries(made)) assert.equal(await ok(sig), from === purpose, `made for a ${from}, tried as a ${purpose}`);
+  // A challenge is random bytes of the server's choosing. Even one that spells out a ring change is signed as a sign-in and nothing else.
+  const trick = opMsg(next.body); assert.equal(await takes['ring change'](signIn(a, 'app.example', v, trick)), false);
+  // A vault id is a signature of the server's, under its own label: no other id it makes passes for one.
+  const secret = rand(32), id = S.makeVaultId(secret, ring); assert.ok(!S.isVaultId(secret, new Uint8Array([...unb64(ring).slice(0, 16), ...id.slice(0, 16)])));
+})
 test('sessions: the server keeps a hash, and a made-up token never reaches a vault', async () => {
   const secret = rand(32), vault = S.makeVaultId(secret, (await R.create(await holder())).state.ring), s = S.newSession(vault)
   assert.deepEqual(S.sessionOf(secret, s.token), { vault, keep: s.keep })

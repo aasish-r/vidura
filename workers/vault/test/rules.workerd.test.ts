@@ -15,10 +15,10 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 const bodies = (l: Life): Record<Call, Record<string, unknown>> => {
   const change = { body: rand(20), sig: rand(64) }, name = rand(16), b = box(l, l.phone, 50, 1).box;
   return {
-    begin: { code: 'ABCDEFGHJK', ring: [change], sealed: [] }, challenge: { vault: l.vault }, session: { vault: l.vault, member: l.phone.me, challenge: rand(32), sig: rand(64) },
+    begin: { code: 'ABCDEFGHJK', ring: [change], sealed: [] }, challenge: { vault: l.vault }, session: { vault: l.vault, key: rand(32), challenge: rand(32), sig: rand(64) },
     find: { name }, linkPut: { name, slot: 'old1', body: rand(5) }, linkGet: { name, slot: 'old1' }, pushKey: {},
     push: { items: [{ n: 1, box: b }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: b }, foldEnd: { snap: 1 },
-    ring: { which: 'vault', after: -1 }, ringAdd: { which: 'vault', change }, linkOpen: { name }, paperPut: { name, note: rand(72) }, paperDrop: { name },
+    ring: { which: 'vault', after: -1 }, ringAdd: { which: 'vault', change }, linkOpen: { name }, paperPut: { name, note: rand(72) },
     filePut: { file: name, i: 0, parts: 1, box: b }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
     tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, erase: { sure: true },
   };
@@ -183,7 +183,7 @@ test('rows written by each step', async () => {
   const l = await newLife(), t = l.phone.token, mine = () => stubOf(l.phone.token) as unknown as DurableObjectStub, got: Record<string, number> = {};
   const count = async (name: string, f: () => Promise<unknown>, o = mine()) => { got[name] = await rowsWritten(o, f); };
   const a = box(l, l.phone), many = (n: number) => Array.from({ length: n }, () => box(l, l.phone));
-  await count('sign in', () => session(l.vault, l.phone.h, l.phone.me));
+  await count('sign in', () => session(l.vault, l.phone.h));
   await count('push one box, the first ever', () => call('push', { items: [a] }, t));
   await count('push it again', () => call('push', { items: [a] }, t));
   await count('push one box', () => call('push', { items: many(1) }, t));

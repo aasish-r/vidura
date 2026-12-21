@@ -1,5 +1,5 @@
 // The way to the real server. See protocol.ts for the rules it follows.
-import { b64 } from '@vidura/crypto';
+import { b64, readToken } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { LIVE, type Live, Offline, Outdated, Resting, SignedOut, type Transport } from './protocol.ts';
 
@@ -22,11 +22,11 @@ export function httpTransport(base: string, net: Net = globalThis, patience = 30
       if (!r.ok) throw new Offline(`status ${r.status}`);
       try { return decode(bytes) as never; } catch { throw new Offline('not our server'); }     // a hotel's sign-in page, for one
     },
-    // A browser cannot set headers on a socket. The vault's id goes in its list of protocols, and the token is the first message:
-    // never in the address, which gets logged.
+    // A browser cannot set headers on a socket. The vault's id goes in its list of protocols, so that the Worker finds the object,
+    // and the token is the first message. Neither goes in the address, which gets logged.
     ...(net.WebSocket ? {
-      listen(vault, token, heard, ended) {
-        const ws = new net.WebSocket!(`${base.replace(/^http/, 'ws')}/v1/live`, [LIVE, b64(vault)]); let quiet = false, over = false;
+      listen(token, heard, ended) {
+        const ws = new net.WebSocket!(`${base.replace(/^http/, 'ws')}/v1/live`, [LIVE, b64(readToken(token)!.vault)]); let quiet = false, over = false;
         const end = () => { if (over) return; over = true; clearInterval(beat); ws.close(); ended(); };
         // A phone that changed networks keeps a dead socket that never says so. Ask now and then, and give up when nothing came back.
         const beat = setInterval(() => { if (quiet) { end(); return; } quiet = true; if (ws.readyState === 1) ws.send('p'); }, BEAT);

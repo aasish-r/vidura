@@ -1,7 +1,7 @@
 // Who may open the vault, end to end, with real keys: starting, linking, passkey, paper, a lost phone, and what travels meanwhile.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, b64, equal, hash, hex, lockValue, newLinkSecret, openValue, parseRecovery, paperName, rand, unb64, utf8 } from '@vidura/crypto';
+import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, parseRecovery, paperName, rand, signIn, unb64, utf8 } from '@vidura/crypto';
 import { type Change, type Thing, packChange } from '@vidura/core';
 import { Account, Forgotten, LinkFailed, Refused, Removed, type Seeds, Shut } from '../src/account.ts';
 import { decode, encode } from '../src/cbor.ts';
@@ -172,11 +172,25 @@ test('a stolen token cannot erase a life or take a holder out: that needs a sign
 test('a device taken out is out in the same step: its token, its open line, and the way back in', async () => {
   const { t, phone } = await ready(), laptop = await t.device(); await t.link(phone, laptop); await laptop.sync.round(); await phone.sync.round();
   const heard: number[] = [], token = new TextDecoder().decode(laptop.store.slot('token')!); let ended = 0;
-  const hush = laptop.account.listen((head) => heard.push(head)); t.transport.listen!(laptop.account.vault!, token, () => {}, () => { ended++; });
+  const hush = laptop.account.listen((head) => heard.push(head)); t.transport.listen!(token, () => {}, () => { ended++; });
   phone.say('while both are in'); await phone.sync.round(); assert.equal(heard.length, 1); assert.equal(t.space.lines.size, 2);
   await phone.account.remove([phone.account.holders.find((h) => h.kind === 'device' && !h.me)!.id]); assert.equal(ended, 1); assert.equal(t.space.lines.size, 0);
-  await assert.rejects(t.transport.call('pull', { after: 0, max: 1 }, token), SignedOut); t.transport.listen!(laptop.account.vault!, token, () => assert.fail(), () => { ended++; });
+  await assert.rejects(t.transport.call('pull', { after: 0, max: 1 }, token), SignedOut); t.transport.listen!(token, () => assert.fail(), () => { ended++; });
   phone.say('after'); await phone.sync.round(); assert.equal(heard.length, 1); assert.equal(ended, 2); await assert.rejects(laptop.sync.round(), Removed); hush();
+});
+test('a challenge is good once, for two minutes, and only at the vault that gave it; a session changes the ring for its own holder only', async () => {
+  const { t, phone } = await ready(), other = await t.device(); await other.account.begin(t.server.invite()); const call = t.transport.call, host = 'app.example';
+  const h = await holder(phone.wallet.seeds.vault!), mine = phone.account.vault!, theirs = other.account.vault!, give = async (vault: Bytes) => ((await call('challenge', { vault })) as { challenge: Bytes }).challenge;
+  const enter = (vault: Bytes, challenge: Bytes, signedFor = vault) => call('session', { vault, key: h.signPub, challenge, sig: signIn(h, host, signedFor, challenge) });
+  const c = await give(mine); assert.ok('token' in (await enter(mine, c))); assert.deepEqual(await enter(mine, c), { no: 'proof' }, 'twice');
+  assert.deepEqual(await enter(mine, await give(theirs)), { no: 'proof' }, 'given by another vault'); assert.deepEqual(await enter(mine, await give(mine), theirs), { no: 'proof' }, 'signed for another vault');
+  assert.deepEqual(await enter(theirs, await give(theirs)), { no: 'unknown' }, 'not in that ring'); assert.deepEqual(await enter(mine, rand(32)), { no: 'proof' }, 'made up');
+  const late = await give(mine); t.time += TIMES.challenge + 1; assert.deepEqual(await enter(mine, late), { no: 'proof' }, 'too late');
+  assert.deepEqual(await call('challenge', { vault: rand(32) }), { no: 'unknown' }, 'no vault of ours, so nothing is opened');
+  // A second device brings a ring change signed by the phone. Its own session may not hand that in.
+  const laptop = await t.device(); await t.link(phone, laptop); await laptop.sync.round(); await phone.sync.round(); const { lock } = phone.account, me = phone.account.holders.find((x) => x.me)!.id;
+  const change = await add(lock.ring, h, me, lock.key, memberEntry(lock.ring.ring, await holder(), 'passkey')), token = (d: Dev) => new TextDecoder().decode(d.store.slot('token')!);
+  assert.deepEqual(await call('ringAdd', { which: 'vault', change }, token(laptop)), { no: 'bad' }); assert.deepEqual(await call('ringAdd', { which: 'vault', change }, token(phone)), {});
 });
 test('files: sent in parts, opened whole, gone when dropped, even if the network was away', async () => {
   const { t, phone } = await ready(), laptop = await t.device(); await t.link(phone, laptop); const id = rand(16), body = new Uint8Array(2_500_000).map((_, i) => i * 7);

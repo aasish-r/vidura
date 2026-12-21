@@ -1,0 +1,30 @@
+// The one door for /v1/*. Questions for a model go to the relay, with nothing that says who asks. Everything else goes to the vault.
+interface Env { VAULT: Fetcher; RELAY: Fetcher }
+
+/** The phone app's page lives here. It is the only other origin that may call, and it signs in with a token like everyone. */
+const PHONE = 'https://localhost';
+const ANSWERS: Record<string, string> = {
+  'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer',
+  'strict-transport-security': 'max-age=31536000', 'x-content-type-options': 'nosniff', vary: 'origin',
+};
+
+export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
+  const phone = request.headers.get('origin') === PHONE;
+  let out: Response;
+  if (request.method === 'OPTIONS') out = new Response(null, { status: phone ? 204 : 403 });
+  else if (new URL(request.url).pathname === '/v1/ask') {
+    // A new request, not a copy of theirs: no token, no address, no cookie, not even the browser's name.
+    const body = await request.arrayBuffer();
+    out = await env.RELAY.fetch('https://relay/v1/ask', { method: request.method, ...(request.method === 'POST' ? { body } : {}), headers: { 'content-type': 'application/json', 'content-length': String(body.byteLength) } });
+  } else out = await env.VAULT.fetch(request);
+
+  if (out.status === 101) return out;                 // an open socket must be handed back untouched
+  out = new Response(out.body, out);
+  for (const [k, v] of Object.entries(ANSWERS)) out.headers.set(k, v);
+  if (phone) {
+    out.headers.set('access-control-allow-origin', PHONE);
+    out.headers.set('access-control-expose-headers', 'retry-after');
+    if (request.method === 'OPTIONS') { out.headers.set('access-control-allow-headers', 'authorization, content-type'); out.headers.set('access-control-allow-methods', 'POST'); out.headers.set('access-control-max-age', '86400'); }
+  }
+  return out;
+};

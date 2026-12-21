@@ -1,0 +1,36 @@
+# Puts main on vidura-app.pages.dev. Started by hand, and only main can be deployed.
+# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, OWNER_KEY. docs/server.md lists what the token may do.
+name: Deploy
+on: workflow_dispatch
+permissions: { contents: read }
+concurrency: { group: deploy, cancel-in-progress: false }
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    env: { WRANGLER_SEND_METRICS: 'false' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - if: hashFiles('apps/web/package.json') != ''
+        run: npm run build --workspace apps/web
+      - run: npm run build --workspace apps/front
+      # The Workers first: the page may need a call that only the new vault knows. An old page still works with a new vault.
+      - name: Deploy
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
+        run: |
+          npx wrangler deploy --config workers/vault/wrangler.jsonc
+          npx wrangler deploy --config workers/relay/wrangler.jsonc
+          cd apps/front && npx wrangler pages deploy --branch main --commit-hash "$GITHUB_SHA"
+      # A preview lives below the real address, and its code could ask for a real person's passkey.
+      - name: There is no preview deployment
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
+        run: npx wrangler pages deployment list --project-name vidura-app --environment preview --json | jq -e 'length == 0'
+      - name: Live check
+        env: { OWNER_KEY: '${{ secrets.OWNER_KEY }}' }
+        run: node workers/live.ts https://vidura-app.pages.dev

@@ -1,0 +1,60 @@
+// The three shapes a sentence passes through: what the reader wrote (Act), what the phone made of it (Deed), what it became (the engine's records).
+import type { Clock, Day, Id } from '@vidura/core';
+
+/** Verbs that write something down, in the order a person would think of them. */
+export const WRITES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'remember', 'forget', 'correct', 'note', 'words'] as const;
+/** Verbs that ask for something back. */
+export const ASKS = ['undo', 'plan_now', 'plan_day', 'plan_week', 'choice', 'ask_records', 'ask_words', 'ask_known', 'help', 'cannot', 'care'] as const;
+export const VERBS = [...WRITES, ...ASKS] as const;
+export type Write = (typeof WRITES)[number];
+export type Verb = (typeof VERBS)[number];
+export const isWrite = (v: Verb): v is Write => (WRITES as readonly string[]).includes(v);
+
+/** One act as the model or the on-device reader wrote it. Every field is copied words or a small fixed form. Nothing here is trusted yet. */
+export interface Act {
+  do: Verb;
+  what: string;
+  gloss: string;                 // the same in plain English, when it was said in another language
+  who: string;
+  amount: string;                // copied: "2 x 350", "dhai hazaar". Never worked out by a model
+  day: string;
+  time: string;
+  until: string;
+  repeat: string;
+}
+export const UNSURE = ['none', 'what', 'who', 'when', 'amount', 'meaning'] as const;
+export type Unsure = (typeof UNSURE)[number];
+export interface Reading { acts: Act[]; unsure: Unsure }
+export const act = (verb: Verb, more: Partial<Act> = {}): Act => ({ do: verb, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
+
+/** Whole smallest units and an ISO code: 60000 INR is ₹600. */
+export interface Money { minor: number; currency: string }
+/** A reading of a body or a run. `n` is whole, as the core wants it. Blood pressure has two numbers and only a text. */
+export interface Measure { text: string; n?: number; unit?: 'g' | 'm' | 'min' | 'count' | 'tenth' }
+export type Part = 'morning' | 'afternoon' | 'evening' | 'night';
+export interface When {
+  day?: Day;
+  week?: Day;                    // the Monday of a week, when no day was named
+  month?: string;                // 2027-06
+  at?: Clock;
+  part?: Part;
+  untilDay?: Day;
+  untilAt?: Clock;
+}
+export interface Who { name: string; id?: Id }   // no id: someone not on the list of people
+
+/** One checked act. The engine turns it into records and has nothing left to parse, guess or add up. */
+export interface Deed {
+  do: Write | 'plan_day' | 'plan_week' | 'address';
+  what: string;
+  gloss?: string;
+  who?: Who;
+  money?: Money;
+  measure?: Measure;
+  when: When;
+  repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
+  id?: Id;                       // the record it changes: move, done, drop, correct, forget
+  heard?: true;                  // read without a model. Shown "as heard" until it is read again
+}
+/** A question the phone can put to its own records: what to weigh, or what to look up. */
+export interface Query { do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string }

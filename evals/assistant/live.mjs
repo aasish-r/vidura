@@ -1,0 +1,41 @@
+// The only file here that calls a model. It does what the relay does, with the same table and the same prompts, and it keeps a ledger.
+//   recorded: answers saved earlier, found by a fingerprint of the whole request. Any change to a case, the masking, a prompt or a schema makes one stale.
+//   live:     spends money. It takes the worst case of every call out of the ledger before the call, and stops by itself.
+import fs from 'node:fs'; import { createHash } from 'node:crypto';
+import { body, reply, units, worst } from '../../packages/assistant/src/relay.ts';
+import { at } from './phone.mjs';
+
+/** Dollars for all runs together, on this machine. Raising it is a decision, so it is not an option of the command. */
+const CEILING = 3;
+const LEDGER = at('.spent.json');                 // not committed
+const spent = () => (fs.existsSync(LEDGER) ? JSON.parse(fs.readFileSync(LEDGER, 'utf8')).units : 0);
+const add = (n) => fs.writeFileSync(LEDGER, JSON.stringify({ units: spent() + n }));
+export const dollars = () => spent() / 1e4;
+const key = (b) => createHash('sha256').update(JSON.stringify(b)).digest('hex').slice(0, 16);
+
+export function recorder(set) {
+  const file = at(`recorded/${set}.jsonl`), saved = new Map(fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => { const r = JSON.parse(l); return [r.key, r]; }) : []);
+  const used = new Map(), stats = { ms: [], units: 0, calls: 0, stale: 0, stopped: false, broken: 0 };
+  return {
+    stats, exists: saved.size > 0,
+    recorded: async (job, input) => { const r = saved.get(key(body(job, input))); if (!r) { stats.stale++; return { ok: false, why: 'broken' }; } return r.out === null ? { ok: false, why: 'refused' } : { ok: true, out: r.out }; },
+    live(limit) {
+      let client; const max = Math.min(CEILING, dollars() + limit);
+      return async (job, input) => {
+        client ??= new (await import('@anthropic-ai/sdk')).default({ maxRetries: 1 });
+        const b = body(job, input);
+        for (let tries = 0; tries < 2; tries++) {                          // one more try for an answer that cannot be read, as on the phone
+          const hold = worst(job); if (dollars() + hold / 1e4 > max) { stats.stopped = true; return { ok: false, why: 'limit' }; }
+          add(hold); const t = performance.now(), m = await client.messages.create(b), cost = units(job, m.usage); add(cost - hold);   // if the call throws, the worst case stays on the ledger
+          stats.ms.push(performance.now() - t); stats.units += cost; stats.calls++;
+          const r = reply(m); if ('out' in r) { used.set(key(b), { key: key(b), job, out: r.out }); return { ok: true, out: r.out }; }
+          stats.broken++; if (r.no === 'refused') { used.set(key(b), { key: key(b), job, out: null }); return { ok: false, why: 'refused' }; }
+        }
+        return { ok: false, why: 'broken' };
+      };
+    },
+    save() { fs.mkdirSync(at('recorded/'), { recursive: true }); fs.writeFileSync(file, `${[...used.values()].map((r) => JSON.stringify(r)).join('\n')}\n`); },
+  };
+}
+export const timing = (s) => { const v = [...s.ms].sort((a, b) => a - b); return v.length ? `${s.calls} calls, median ${Math.round(v[v.length >> 1])} ms, 95th ${Math.round(v[Math.floor(v.length * 0.95)])} ms, $${(s.units / 1e4).toFixed(4)}; all runs so far $${dollars().toFixed(3)} of $${CEILING}` : ''; };
+export const mode = (args) => { const live = args.includes('live'); if (live && !args.includes('--yes-spend')) { console.error('This spends money. Add --yes-spend, and --max-dollars to change the limit of 0.30 for this run.'); process.exit(2); } return live; };

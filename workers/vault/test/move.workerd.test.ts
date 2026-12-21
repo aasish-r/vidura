@@ -8,7 +8,7 @@ test('a device signs in from the new address and from the old one, and from no o
   const l = await newLife();              // made at the old address: client.ts signs for vidura-app.pages.dev
   const from = async (host: string) => {
     const { challenge } = await call('challenge', { vault: l.vault });
-    return call('session', { vault: l.vault, member: l.phone.me, challenge: challenge!, sig: signIn(l.phone.h, host, l.vault, l.phone.me, challenge!) });
+    return call('session', { vault: l.vault, key: l.phone.h.signPub, challenge: challenge!, sig: signIn(l.phone.h, host, l.vault, challenge!) });
   };
   expect((await from('vidura.day')).token).toBeDefined();
   expect((await from('vidura-app.pages.dev')).token).toBeDefined();

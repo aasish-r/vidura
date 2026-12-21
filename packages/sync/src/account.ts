@@ -116,8 +116,8 @@ export class Account {
     const later = () => { void (this.#s.wait ?? pause)(Math.min(300_000, 2000 * 2 ** misses++)).then(start); };
     const start = () => {
       if (over || !this.#s.transport.listen) return;
-      if (!this.#vault || !this.#token) { later(); return; }              // the next call signs in
-      hush = this.#s.transport.listen(this.#vault, this.#token, (l) => { misses = 0; heard(l.head); }, () => { if (!over) later(); });
+      if (!this.#token) { later(); return; }              // the next call signs in
+      hush = this.#s.transport.listen(this.#token, (l) => { misses = 0; heard(l.head); }, () => { if (!over) later(); });
     };
     start();
     return () => { over = true; hush(); };

@@ -28,7 +28,7 @@ const step = fc.oneof(
   { weight: 1, arbitrary: fc.record({ t: fc.constant('replace' as const), d }) },   // the phone is lost after sending, and a new one joins
 );
 type Step = typeof step extends fc.Arbitrary<infer T> ? T : never;
-const history = fc.array(step, { minLength: 5, maxLength: 60 });
+const history = fc.array(step, { minLength: 5, maxLength: 60, size: 'max' });    // long ones: a fold needs a good deal to go right first
 
 /** Runs a history and remembers every change, so that the end can be compared with what it should be. */
 class Story {

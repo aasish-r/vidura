@@ -3,8 +3,10 @@
 import type { Clock, Day, Rule, Wall, When } from './schema.ts';
 
 const DAY = 1440;
-export const dayNo = (d: Day) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5;
-export const dayAt = (n: number): Day => new Date(n * 864e5).toISOString().slice(0, 10);
+/** A plan asks about the same few hundred days a million times, and a century has 36,525 of them: each is worked out once. */
+const once = <K, V>(f: (k: K) => V): ((k: K) => V) => { const known = new Map<K, V>(); return (k) => { let v = known.get(k); if (v === undefined) { v = f(k); if (known.size > 50_000) known.clear(); known.set(k, v); } return v; }; };
+export const dayNo = once((d: Day): number => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5);
+export const dayAt = once((n: number): Day => new Date(n * 864e5).toISOString().slice(0, 10));
 export const addDays = (d: Day, n: number): Day => dayAt(dayNo(d) + n);
 export const dow = (d: Day) => (((dayNo(d) + 4) % 7) + 7) % 7;               // 0 = Sunday
 export const mins = (c: Clock) => +c.slice(0, 2) * 60 + +c.slice(3, 5);

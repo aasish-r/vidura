@@ -88,6 +88,7 @@ export interface Happening extends Base {
   moves?: Move[];
   told?: { to: Id; text: string }[];  // the exact words a helper or a person was given. [] = nothing was told; absent = unknown
   instead?: Id;                  // the happening that pushed it, or that was chosen over it
+  reply?: Record<string, unknown>;  // said: what was answered, as it was shown. An answer opened again later says what it said then
   effects: Effect[];
 }
 

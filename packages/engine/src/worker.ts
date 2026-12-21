@@ -1,0 +1,53 @@
+// The engine's own thread. It holds the lock, the open database and the records, and answers the page through messages.
+import init from '../vendor/sqlite3.mjs';
+import type { Status } from './api.ts';
+import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
+import { createEngine, type Host } from './host.ts';
+import { Newer } from './saved.ts';
+import { type Ask, type Port, serve, type Start } from './wire.ts';
+
+const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), between = new BroadcastChannel(LOCK), random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+/** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start. */
+let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe = false;
+
+const nothingYet = (start: Start, more: Partial<Status>): Status => ({ ready: false, first: false, sync: 'none', waiting: 0, moment: '', bell: 0, address: '', initial: '', locale: start.locale, dayAt: '', ...more });
+
+async function run(start: Start): Promise<void> {
+  const life = { clock: Date.now, random, zone: start.zone, locale: start.locale };
+  setInterval(() => host?.tick(), 60_000);
+  let safe: Beside | undefined;
+  try { if (await hasStorage()) safe = await beside(start.key); } catch { /* no place to keep a key: the same as a private window */ }
+  // A private window keeps nothing after it closes. It works, and says so.
+  if (!safe) { host = createEngine({ ...life, about: () => ({ forgets: true }) }); page.attach(host); return; }
+  // The other ways of storing files start threads of their own and need headers that this page does not send.
+  (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
+  const lib = await init({ print() {}, printErr() {}, locateFile: () => new URL('../vendor/sqlite3.wasm', import.meta.url).href }), vault = new Vault(lib); let kept = safe;
+
+  /** Hold the records for as long as nobody else asks for them. Then wait for our next turn. */
+  const hold = async (): Promise<void> => {
+    let db: Opened;
+    try { db = await vault.open(kept.key); } catch (e) {
+      if (e instanceof Unreadable) { page.say(nothingYet(start, { trouble: 'unreadable' })); throw e; }
+      page.say(nothingYet(start, { trouble: 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return;      // never an empty store instead: try again
+    }
+    const { had } = kept; let marked = had;
+    const about = (): Partial<Status> => (had && host && !host.store.recs.size && !host.store.forgotten.size ? { trouble: 'lost', first: false } : {});
+    const saved = () => { if (marked) return; marked = true; void kept.mark(true).then(() => navigator.storage.persist()); };
+    try { host = createEngine({ ...life, sql: db.sql, about, saved, wipe() { wipe = true; letGo?.(); } }); }
+    catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
+    want = false; page.attach(host); between.postMessage('have');
+    await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
+    letGo = undefined; asked = false; page.detach(); await host.idle(); host = undefined;
+    // The note that there were records goes first: a stop after it leaves nothing that looks like a loss.
+    if (wipe) { wipe = false; want = true; await kept.mark(false); db.erase(); await kept.clear(); kept = await beside(start.key); } else { db.close(); page.say(nothingYet(start, { trouble: 'elsewhere' })); }
+  };
+  // The tab in front asks; the one that has the records lets go. A tab that was waiting longer may get them first, and is then asked in turn.
+  between.onmessage = (e) => { if (e.data === 'please') { asked = !!host; letGo?.(); } else if (want && !host) between.postMessage('please'); };
+  between.postMessage('please');
+  for (;;) await navigator.locks.request(LOCK, hold);
+}
+port.addEventListener('message', (e) => {
+  const m = e.data as Ask;
+  if (m.k === 'open') void run(m.with).catch(() => { /* the page has been told what is wrong, and nothing on disk was touched */ });
+  if (m.k === 'front') { if (host) host.tick(); else { want = true; between.postMessage('please'); } }
+});

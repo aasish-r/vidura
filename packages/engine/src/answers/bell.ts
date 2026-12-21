@@ -1,0 +1,48 @@
+import { addDays, type Future, instant, noDay, sideOf, type Thing, wallAt, weigh } from '@vidura/core';
+import type { TaskViews } from '../views/tasks.ts';
+import type { Ctx, Impl } from '../views/types.ts';
+import { L } from '../lines.ts';
+import { futureCard } from './futures.ts';
+import { taskRow } from './rows.ts';
+
+/** What waits for the person. The count on the bell and the list behind it both come from here. */
+export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[] } {
+  const questions = [...c.s.things()].filter((t) => t.role === 'question' && t.state === 'open' && !(t.question?.expires && t.question.expires <= c.now)).sort((a, b) => ((a.question?.expires ?? '9') + a.id < (b.question?.expires ?? '9') + b.id ? -1 : 1));
+  const tasks = noDay(c.s, c.w.me, c.today).filter((t) => t.due && t.due.day <= addDays(c.today, 4)).sort((a, b) => (a.due!.day + a.id < b.due!.day + b.id ? -1 : 1));
+  return { questions, tasks };
+}
+/** The ways of a question, weighed against life as it is now and not as it was when the question was made. */
+export function waysOf(c: Ctx, q: Thing): { key: string; f: Future }[] {
+  const of = q.question!.of, name = c.s.find(c.s.between(c.today, addDays(c.today, 60)).find((h) => h.id === of)?.thing)?.name ?? c.s.find(of)?.name;
+  return q.question!.ways.map((p, i) => { const f = weigh(c.w, p); return { key: `way:${i}`, f: { ...f, costs: !f.costs.length && !p.add?.length && name ? [{ k: 'without' as const, name }] : f.costs } }; });
+}
+/** What Vidura thought beforehand. It is locked in the record and only read once the question is answered. */
+export const guessed = (q: Thing): string | undefined => { const g = q.question?.guess?.replace(/^sealed:/, ''); return g ? q.question!.ways.find((w) => w.label.toLowerCase().replace(/ /g, '-') === g)?.label ?? g : undefined; };
+const BLOCK = 20;
+/** The last answers to questions of this kind, oldest first: was the guess right? */
+export const record = (c: Ctx, kind: string): boolean[] => [...c.s.things()].filter((t) => t.role === 'question' && t.question?.kind === kind && t.question.right !== undefined).sort((a, b) => ((a.closed ?? '') + a.id < (b.closed ?? '') + b.id ? -1 : 1)).slice(-BLOCK).map((t) => t.question!.right!);
+
+const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
+export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
+  bell(c) {
+    const { questions, tasks } = waiting(c), n = questions.length + tasks.length, decided = [...c.s.things()].filter((t) => t.role === 'question' && t.state === 'done' && t.closed?.slice(0, 10) === wallAt(c.w.now, c.w.zone).slice(0, 10));
+    const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
+    return {
+      line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: tasks.map((t) => taskRow(c, t)),
+      questions: [
+        ...questions.map((q) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}),
+          futures: waysOf(c, q).map(({ key, f }) => futureCard(c, f, key, { ...(renewal(q) ? { next: f.costs.some((x) => x.k === 'without') ? L.cancelYourself : L.renewsItself } : {}) })) })),
+        ...decided.map((q) => {
+          const change = [...c.s.log.values()].filter((x) => !x.old && x.ops.some((o) => o.id === q.id && o.f === 'state' && o.v === 'done')).at(-1)?.at, g = guessed(q), right = record(c, q.question!.kind), stop = `ask:${q.question!.kind}`;
+          return { id: q.id, title: q.name, futures: [], ...(change ? { decided: { change, ...(g ? { guess: { text: g, right, note: L.guessNote(right.filter(Boolean).length, right.length) } } : {}),
+            ...(right.length >= BLOCK && right.filter(Boolean).length >= BLOCK - 2 && !c.s.find(stop) ? { offer: { id: stop, line: L.stopAsking(c.address ? `, ${c.address}` : ''), options: [{ key: 'stop', label: 'Stop asking' }, { key: 'keep', label: 'Keep asking' }] } } : {}) } } : {}) };
+        }),
+      ],
+    };
+  },
+};
+/** A task the week had no room for, at the hour its key names. The key is the hour itself, so what is chosen is what was drawn even if life has moved since. */
+export function waysToPlace(c: Ctx, t: Thing, key: string): Future | undefined {
+  const at = /^at:(\d{4}-\d\d-\d\dT\d\d:\d\d)$/.exec(key)?.[1]; if (!at || t.role !== 'task' || !t.minutes || instant(at, c.w.zone) <= c.w.now) return undefined;
+  return weigh(c.w, { label: at, add: [{ name: t.name, when: { day: at.slice(0, 10), start: at, minutes: t.minutes }, ...(sideOf(c.s, t) === 'work' ? { into: t.id } : {}) }] });
+}

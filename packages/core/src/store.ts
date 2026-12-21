@@ -21,8 +21,9 @@ interface Version { at: Stamp; src: Stamp; v: unknown; under?: Stamp }
  * hides: on `gone`, the words it knew of. Words from a device it had not heard from keep the record in sight. */
 export interface Reg { at: Stamp; src: Stamp; more?: Version[]; dead?: Stamp[]; hides?: Stamp[]; under?: Stamp }
 export interface Snapshot { recs: Rec[]; regs: [Id, Record<string, Reg>][]; forgotten: Id[]; seen: [string, Stamp][]; floor?: [string, Stamp][] }
-/** What has been written since the last `drain`: which records, and which entries of the log. */
-export interface Dirty { recs: Set<Id>; log: Set<string> }
+/** What has been written since the last `drain`: which records, which entries of the log, and whether what this device has seen moved.
+ * A snapshot can change no record and still move that. */
+export interface Dirty { recs: Set<Id>; log: Set<string>; seen: boolean }
 const keyOf = (c: Change) => c.part ? `${c.at}|${c.part}` : c.at;
 
 /** The same text for the same value, whatever order its keys were written in. Absent is not null: a task nobody holds (null) is not a task that is not shared (absent). */
@@ -45,13 +46,15 @@ export class Store {
   floor = new Map<string, Stamp>();
   readonly device: string;
   private last = 0;
-  private dirty: Dirty = { recs: new Set(), log: new Set() };
+  private dirty: Dirty = { recs: new Set(), log: new Set(), seen: false };
   private readonly now: () => number;
   // Kept beside the records so that a day or a line is a lookup and not a walk through a whole life.
   private thingIds = new Set<Id>();
   private byDay = new Map<Day, Set<Id>>();
   private byThing = new Map<Id, Set<Id>>();
   private bySource = new Map<Id, Set<Id>>();
+  /** Stretches asked for since the last write. Weighing a week asks for the same ones hundreds of times. */
+  private asked = new Map<string, Happening[]>();
 
   /** device: this device's tag. now: the wall clock in milliseconds. */
   constructor(device = 'phone', now: () => number = Date.now) { this.device = device; this.now = now; }
@@ -74,12 +77,13 @@ export class Store {
    * Leaving one out for good is state 'skipped', never `gone`: gone means "as if never touched", so the rule shows it again.
    */
   between(a: Day, b: Day): Happening[] {
-    const out: Happening[] = [];
+    const key = `${a}${b}`, known = this.asked.get(key); if (known) return [...known]; const out: Happening[] = [];
     if (dayNo(b) - dayNo(a) < this.byDay.size) for (let d = a; d <= b; d = addDays(d, 1)) out.push(...this.pick(this.byDay.get(d)) as Happening[]);
     else for (const [d, ids] of this.byDay) if (d >= a && d <= b) out.push(...this.pick(ids) as Happening[]);
     for (const t of this.things()) if (t.role === 'rhythm' && t.state !== 'dropped' && t.rule)
       for (const d of days(t.rule, a, b)) if (!this.get(occ(t.id, d))) out.push(occurrence(t, d));
-    return out.sort((x, y) => (x.when.start ?? x.when.day).localeCompare(y.when.start ?? y.when.day) || (x.id < y.id ? -1 : 1));
+    const at = (h: Happening) => h.when.start ?? h.when.day; out.sort((x, y) => (at(x) < at(y) ? -1 : at(x) > at(y) ? 1 : x.id < y.id ? -1 : 1));
+    if (this.asked.size > 500) this.asked.clear(); this.asked.set(key, out); return [...out];
   }
 
   /** Other versions of a person's words that two devices wrote without seeing each other, newest first. */
@@ -97,7 +101,7 @@ export class Store {
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(WORDS.has(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
-    const c: Change = { at: this.stamp(), by, ...meta, ops }; this.receive(c); return c;
+    const c: Change = { at: this.stamp(), by, ...meta, ops }; if (ops.length) this.receive(c); return c;      // nothing differs: nothing is written, and nothing is sent
   }
 
   /** Settle two versions of a person's words: this text stands, and every other version is knowingly replaced. */
@@ -111,7 +115,7 @@ export class Store {
     const touched = new Set<Id>(), key = keyOf(c);
     this.last = Math.max(this.last, timeOf(c.at));
     if (this.log.has(key) || c.at <= (this.floor.get(deviceOf(c.at)) ?? '') || this.echo(c)) return touched;
-    if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) this.seen.set(deviceOf(c.at), c.at);
+    if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
     if (c.forget) for (const id of c.forget) { this.erase(id); touched.add(id); }
     const ops = c.ops.filter((o) => !this.forgotten.has(o.id));
     this.log.set(key, ops.length === c.ops.length ? c : { ...c, ops }); this.dirty.log.add(key);
@@ -119,7 +123,7 @@ export class Store {
     return touched;
   }
   /** Everything written since the last time, once. Whoever keeps the records on disk asks after each change. */
-  drain(): Dirty { const d = this.dirty; this.dirty = { recs: new Set(), log: new Set() }; return d; }
+  drain(): Dirty { const d = this.dirty; this.dirty = { recs: new Set(), log: new Set(), seen: false }; return d; }
   /** My own change, back from the shared log: a piece of something this device already holds whole. */
   private echo(c: Change): boolean {
     const whole = c.part ? this.log.get(c.at) : undefined;
@@ -148,7 +152,7 @@ export class Store {
     if (gone !== !!this.recs.get(id)?.gone || !this.recs.has(id)) this.write(id, 'gone', gone || undefined);
   }
   private write(id: Id, f: string, v: unknown): void {
-    const old = this.recs.get(id), r = { ...(old ?? { id }) } as Record<string, unknown>;
+    this.asked.clear(); const old = this.recs.get(id), r = { ...(old ?? { id }) } as Record<string, unknown>;
     if (drops(f, v)) delete r[f]; else r[f] = v;
     if (INDEXED.has(f)) this.put(r as unknown as Rec, old); else this.recs.set(id, r as unknown as Rec);
   }
@@ -181,7 +185,7 @@ export class Store {
    */
   forget(ids: Id | Id[], by: Id): Change { const c: Change = { at: this.stamp(), by, forget: [ids].flat(), ops: [] }; this.receive(c); return c; }
   private erase(id: Id): void {
-    this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.regs.delete(id); this.thingIds.delete(id);
+    this.asked.clear(); this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.regs.delete(id); this.thingIds.delete(id);
     for (const [k, x] of this.log) if (x.ops.some((o) => o.id === id)) { this.log.set(k, { ...x, ops: x.ops.filter((o) => o.id !== id) }); this.dirty.log.add(k); }
   }
 
@@ -225,12 +229,13 @@ export class Store {
       }
       if (my.gone) this.hide(id);
     }
-    if (!before) this.saw(theirs);
+    this.dirty.seen = true; if (!before) this.saw(theirs);
     for (const id of touched) this.dirty.recs.add(id);
     return touched;
   }
   /** Every change up to these stamps has been taken in, device by device. */
   saw(theirs: Iterable<[string, Stamp]>): void {
+    this.dirty.seen = true;
     for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, timeOf(at)); }
   }
 
@@ -256,7 +261,7 @@ export class Store {
   }
 
   // ---------- the index
-  private put(r: Rec, old = this.recs.get(r.id)): void { this.unindex(old); this.recs.set(r.id, r); this.index(r, true); }
+  private put(r: Rec, old = this.recs.get(r.id)): void { this.asked.clear(); this.unindex(old); this.recs.set(r.id, r); this.index(r, true); }
   private unindex(r: Rec | undefined): void { if (r) this.index(r, false); }
   private index(r: Rec, on: boolean): void {
     const mark = (m: Map<string, Set<Id>>, k: string | undefined) => { if (k === undefined) return; const s = m.get(k); if (on) (s ?? m.set(k, new Set()).get(k)!).add(r.id); else if (s?.delete(r.id) && !s.size) m.delete(k); };

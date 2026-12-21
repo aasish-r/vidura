@@ -10,7 +10,8 @@
       "packages/**",
       "apps/**",
       "workers/**",
-      "!**/android/**"
+      "!**/android/**",
+      "!packages/engine/vendor"
     ]
   },
   "formatter": {

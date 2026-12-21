@@ -1,0 +1,18 @@
+{
+  "name": "vidura-r6-spike",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test 'test/*.test.ts'",
+    "types": "tsc --noEmit",
+    "bench:plan": "node bench/plan.ts",
+    "bench:db": "node bench/db.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "fast-check": "5.0.1",
+    "highs": "1.16.1",
+    "typescript": "7.1.2"
+  }
+}

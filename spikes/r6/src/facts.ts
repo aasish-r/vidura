@@ -1,0 +1,26 @@
+// What the language model is given about a choice (R4's `weigh`): facts with ids, sides and kinds. It returns ids; code fills in the values.
+import type { Id, Thing } from './schema.ts';
+import type { Store } from './store.ts';
+import type { Cost, Future } from './futures.ts';
+import { fold, terms } from './search.ts';
+
+export interface Fact { id: string; side: 'yes' | 'no'; kind: Cost['k']; about?: Id; value?: { n: number; unit: string } | { at: string }; text: string }
+/** Text here is plain and unstyled; names are masked by the caller before anything leaves the phone. */
+export function facts(go: Future, no: Future): { facts: Fact[]; ways: { id: string; moves: string[] }[] } {
+  const out: Fact[] = []; let n = 0; const add = (side: 'yes' | 'no', c: Cost) => {
+    const id = `F${++n}`, about = 'id' in c ? { about: c.id } : {}, val: Pick<Fact, 'value'> = c.k === 'moved' ? { value: { at: c.to.start ?? c.to.day } } : c.k === 'fund' ? { value: { n: c.n, unit: 'INR' } } : c.k === 'sleep' ? { value: { n: c.minutes, unit: 'min' } } : c.k === 'below' ? { value: { n: c.n, unit: 'INR' } } : {};
+    const text = c.k === 'moved' ? `${c.name}, moved to {${id}}` : c.k === 'fund' ? `{${id}} from ${c.name}` : c.k === 'sleep' ? `{${id}} of sleep` : c.k === 'shorter' ? `${c.name} is shorter` : c.k === 'skipped' ? `${c.name}, this time` : c.k === 'unplaced' ? `${c.name} has no day again` : c.k === 'late' ? `${c.name} would be late` : c.k === 'clash' ? `${c.name} is at the same hour` : c.k === 'below' ? `the account would be short by {${id}}` : c.name;
+    out.push({ id, side, kind: c.k, ...about, ...val, text }); };
+  // Smallest things first would bury the point: what cannot be undone, then what a person set for themselves, then moves.
+  const order: Cost['k'][] = ['below', 'sleep', 'clash', 'late', 'fund', 'unplaced', 'moved', 'skipped', 'shorter', 'without'];
+  for (const [side, f] of [['yes', go], ['no', no]] as const) for (const c of [...f.costs].sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k))) add(side, c);
+  return { facts: out, ways: go.fits ? [{ id: 'W1', moves: out.filter((f) => f.side === 'yes' && ['moved', 'skipped'].includes(f.kind)).map((f) => f.id) }] : [] };
+}
+
+/** Which open thing does "the call" mean? Give it only the words for the thing, not the whole sentence. One, none, or an honest "these could all be it". Never a guess when two are level. */
+export function pick(s: Store, words: string, among: Thing[] = [...s.things()].filter((t) => ['task', 'rhythm', 'line', 'goal', 'project', 'question'].includes(t.role) && t.state !== 'done' && t.state !== 'dropped')): { one: Thing } | { many: Thing[] } | { none: true } {
+  const w = terms(words).map(fold); if (!w.length) return { none: true };
+  const score = (t: Thing) => { const all = fold(t.name).split(/[^a-z0-9]+/).filter(Boolean); return w.reduce((n, x) => n + (all.includes(x) ? 1 : x.length > 3 && all.some((y) => y.startsWith(x) || (y.length > 3 && x.startsWith(y))) ? 0.7 : 0), 0) / w.length; };
+  const hit = among.map((t) => ({ t, p: score(t) })).filter((x) => x.p >= 0.5).sort((a, b) => b.p - a.p); if (!hit.length) return { none: true };
+  const top = hit.filter((x) => x.p === hit[0].p); return top.length === 1 ? { one: top[0].t } : { many: top.map((x) => x.t) };
+}

@@ -16,7 +16,8 @@ export function history(s: Store, line: Thing, per: Per, a: Day, b: Day): Point[
   const fund = ['account', 'loan', 'fund'].includes(L.kind ?? '');
   const hs = [...s.haps()].filter((h) => h.state === 'done' && h.when.day <= b).sort((x, y) => (x.when.start ?? x.when.day).localeCompare(y.when.start ?? y.when.day));
   for (const h of hs) { const n = amount(h, line.id); if (n === undefined) continue;
-    if (fund) { run += n; if (h.when.day >= a) byDay.set(h.when.day, run); else byDay.set(addDays(a, -1), run); }
+    if (fund) { const seen = h.effects.findLast((e) => e.thing === line.id && e.kind === 'reads'); run = seen ? seen.n! : run + n;   // a balance on a statement replaces the sum, as in balance()
+      if (h.when.day >= a) byDay.set(h.when.day, run); else byDay.set(addDays(a, -1), run); }
     else if (h.when.day >= a) byDay.set(h.when.day, L.shape === 'level' ? n : L.shape === 'max' ? Math.max(n, byDay.get(h.when.day) ?? 0) : (byDay.get(h.when.day) ?? 0) + n); }
   const out: Point[] = []; let held = fund ? byDay.get(addDays(a, -1)) ?? L.start ?? 0 : null;
   for (let q = bucketOf(a, per); q <= b; q = nextBucket(q, per)) {

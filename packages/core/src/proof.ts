@@ -1,6 +1,6 @@
 // Several witnesses, one happening (R5). Proof is chosen field by field: the bank says how much and when, the person says what it was for.
 import type { Effect, Happening, Source, When } from './schema.ts';
-const TRUST: Source['as'][] = ['statement', 'bank mail', 'shop mail', 'device', 'note', 'said', 'helper'];
+const TRUST: Source['as'][] = ['statement', 'bank mail', 'app', 'shop mail', 'device', 'note', 'said', 'helper'];
 export const trust = (s: Source['as']) => TRUST.length - TRUST.indexOf(s);
 /** Change an amount everywhere in a happening at once, so it still balances. Shares (a split bill) keep their proportion; the rest goes to the largest. */
 export function rescale(effects: Effect[], total: number, unit: string): Effect[] {

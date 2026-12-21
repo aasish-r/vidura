@@ -1,0 +1,112 @@
+// pdf.js, loaded the first time a file is opened. It is used for one thing: words and where they stand on the page.
+// Never loaded: its viewer, its script sandbox, its fonts and its image decoders. So a script inside a file has nothing to run it.
+import { clean } from './text.ts';
+import { quickCheck } from './lock6.ts';
+import { candidates, missing, type Secrets } from './passwords.ts';
+import type { Secret } from './pack.ts';
+
+export const LIMITS = { bytes: 10_000_000, pages: 120, cells: 120_000, ms: 20_000, tries: 400 };
+export type Limits = typeof LIMITS;
+
+export interface Cell { x: number; r: number; s: string }                                // left edge, right edge, words
+export interface Row { page: number; y: number; h: number; cells: Cell[] }               // y grows downwards; h is the height of the letters
+
+/** Where pdf.js does its work. The engine gives a Worker, so that `stop` really ends a file that never finishes: a timer cannot interrupt a busy loop in its own thread. */
+export interface Thread { port: Worker; stop(): void }
+
+export type Opened =
+  | { ok: true; rows: Row[]; shape?: string }
+  | { ok: false; why: 'locked'; missing: Secret[] }
+  | { ok: false; why: 'too big' | 'too slow' | 'broken' | 'picture' };
+
+export interface OpenWith { shapes: string[]; first?: string[]; secrets?: () => Promise<Secrets | undefined>; thread?: Thread; limits?: Partial<Limits> }
+
+async function load(own: boolean) {
+  // In the same thread pdf.js looks for its other half on globalThis before it tries to fetch it from an address.
+  // @ts-expect-error pdf.js ships no types for this file. Importing it is all we do.
+  if (own) await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
+  return import('pdfjs-dist/legacy/build/pdf.mjs');
+}
+
+/** Bytes to rows of words. Tries passwords from the lock if the file asks for one. No message from pdf.js is ever passed on: it could quote the file. */
+export async function open(bytes: Uint8Array, o: OpenWith): Promise<Opened> {
+  const max = { ...LIMITS, ...o.limits };
+  if (bytes.length > max.bytes) return { ok: false, why: 'too big' };
+  if (!startsAsPdf(bytes)) return { ok: false, why: 'broken' };
+  const ends = Date.now() + max.ms; let late = false, timer: ReturnType<typeof setTimeout> | undefined;
+  const tooSlow = new Promise<never>((_, no) => { timer = setTimeout(() => { late = true; no(new Error('late')); }, max.ms); });
+  tooSlow.catch(() => {});
+  let task: { destroy(): Promise<void> } | undefined, gaveUp: Secret[] | undefined, shape: string | undefined, pdfWorker: { destroy(): void } | undefined;
+  try {
+    const pdf = await Promise.race([load(!o.thread), tooSlow]);
+    if (o.thread) pdfWorker = pdf.PDFWorker.create({ port: o.thread.port, verbosity: 0 });
+    // A copy: pdf.js takes the memory away from whoever owns it.
+    const t = pdf.getDocument({ data: bytes.slice(), verbosity: 0, disableFontFace: true, useSystemFonts: false, useWasm: false, useWorkerFetch: false, enableXfa: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false, maxImageSize: 0, ...(pdfWorker ? { worker: pdfWorker as never } : {}) });
+    task = t;
+    const quick = quickCheck(bytes);
+    let next: Iterator<{ shape: string; password: string }> | undefined, facts: Secrets | undefined, tries = 0, handing: Promise<void> = Promise.resolve();
+    t.onPassword = (give: (password: string) => void) => {
+      handing = handing.then(async () => {
+        if (!next) { facts = (await o.secrets?.()) ?? {}; next = candidates(facts, o.shapes, o.first); }
+        let got = next.next();
+        while (quick && !got.done && !late && tries < max.tries && !(await quick(got.value.password))) { tries++; got = next.next(); }
+        if (got.done || tries++ >= max.tries) { gaveUp = missing(facts ?? {}, o.shapes); facts = undefined; await t.destroy(); return; }
+        shape = got.value.shape; give(got.value.password);
+      }).catch(() => { gaveUp ??= []; void t.destroy(); });
+    };
+    const doc = await Promise.race([t.promise, tooSlow]);
+    facts = undefined; next = undefined;
+    if (doc.numPages > max.pages) return { ok: false, why: 'too big' };
+    const rows: Row[] = []; let cells = 0;
+    for (let n = 1; n <= doc.numPages; n++) {
+      if (Date.now() > ends) return { ok: false, why: 'too slow' };
+      const page = await Promise.race([doc.getPage(n), tooSlow]), view = page.getViewport({ scale: 1 });
+      const reader = page.streamTextContent({ includeMarkedContent: false }).getReader(), items: Placed[] = [];
+      for (;;) {                                                                           // in pieces, so that a page with millions of words is dropped early
+        const { value, done } = await Promise.race([reader.read(), tooSlow]); if (done) break;
+        for (const i of value.items as { str: string; transform: number[]; width: number; height: number }[]) { if (!i.str?.trim()) continue; const p = place(i, view.transform); if (p) items.push(p); }
+        cells += value.items.length;
+        if (cells > max.cells) { await reader.cancel(new Error('enough')).catch(() => {}); return { ok: false, why: 'too big' }; }
+      }
+      rows.push(...rowsOf(items, n)); page.cleanup();
+    }
+    if (rows.reduce((n, r) => n + r.cells.length, 0) <= 5) return { ok: false, why: 'picture' };
+    return { ok: true, rows, ...(shape ? { shape } : {}) };
+  } catch {
+    if (late) return { ok: false, why: 'too slow' };
+    return gaveUp ? { ok: false, why: 'locked', missing: gaveUp } : { ok: false, why: 'broken' };
+  } finally {
+    clearTimeout(timer);
+    if (late && o.thread) o.thread.stop();                                                 // the other thread may be in a loop and would never answer
+    else { await task?.destroy().catch(() => {}); pdfWorker?.destroy(); }
+  }
+}
+
+const startsAsPdf = (b: Uint8Array) => { for (let i = 0; i < Math.min(b.length - 4, 1024); i++) if (b[i] === 37 && b[i + 1] === 80 && b[i + 2] === 68 && b[i + 3] === 70) return true; return false; };
+
+interface Placed extends Cell { y: number; h: number }
+/** A piece of text in page coordinates as a person sees the page, turned the right way up. Text set sideways in a margin is left out. */
+function place(i: { str: string; transform: number[]; width: number; height: number }, v: number[]): Placed | undefined {
+  const [a, b, c, d, e, f] = i.transform, x = v[0] * e + v[2] * f + v[4], y = v[1] * e + v[3] * f + v[5], along = [v[0] * a + v[2] * b, v[1] * a + v[3] * b];
+  if (![x, y, i.width].every(Number.isFinite) || Math.abs(along[1]) > Math.abs(along[0]) * 0.1) return undefined;
+  return { x, r: x + i.width, y, h: Math.min(40, Math.hypot(c, d) || i.height || 8), s: i.str };
+}
+
+/** Words whose feet stand on one line make a row. Pieces that touch are one cell; a run of spaces inside a piece starts another, for banks that print a table as typewriter text. */
+export function rowsOf(items: Placed[], page: number): Row[] {
+  const rows: (Row & { raw: Placed[] })[] = [];
+  for (const i of [...items].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const last = rows.at(-1);
+    if (last && Math.abs(last.y - i.y) <= Math.max(1.5, 0.3 * Math.min(last.h, i.h))) last.raw.push(i); else rows.push({ page, y: i.y, h: i.h, cells: [], raw: [i] });
+  }
+  return rows.map(({ raw, ...row }) => {
+    const parts = raw.flatMap((i) => { const each = (i.r - i.x) / Math.max(1, i.s.length); return [...i.s.matchAll(/\S+(?: \S+)*/g)].map((m, k) => ({ x: i.x + m.index * each, r: i.x + (m.index + m[0].length) * each, s: m[0], apart: k > 0 })); }).sort((a, b) => a.x - b.x);
+    const cells: Cell[] = [];
+    for (const p of parts) {
+      const c = cells.at(-1), gap = c ? p.x - c.r : 0;
+      // A space in typewriter text is 0.6 of the height. Two figures side by side are two columns, however close.
+      if (c && !p.apart && gap > -0.3 * row.h && gap < (/\d\W*$/.test(c.s) && /^\W*\d/.test(p.s) ? 0.3 : 0.7) * row.h) { c.s += (gap > 0.12 * row.h ? ' ' : '') + p.s; c.r = Math.max(c.r, p.r); } else cells.push({ x: p.x, r: p.r, s: p.s });
+    }
+    return { ...row, cells: cells.map((c) => ({ ...c, s: clean(c.s) })).filter((c) => c.s) };
+  }).filter((r) => r.cells.length);
+}

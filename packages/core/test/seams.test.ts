@@ -5,6 +5,7 @@ import { at, H, meera, pay, rs, T, TODAY, world } from '../src/meera.ts';
 import { agreed, balance, stay, weigh } from '../src/futures.ts';
 import { facts, pick } from '../src/facts.ts';
 import { join, rescale, witness } from '../src/proof.ts';
+import { history } from '../src/lines.ts';
 import { search } from '../src/plan.ts';
 import { Store } from '../src/store.ts';
 import { wrong, type Effect, type Happening, type Proposal, type Rec, type Thing } from '../src/schema.ts';
@@ -69,4 +70,9 @@ test('forget leaves nothing behind: not in the record, not in the undo history, 
   const s = meera(), old = new Store('old-phone', () => 5); for (const c of s.log.values()) old.receive(structuredClone(c)); const late = old.commit('meera', [{ ...old.thing('garden'), name: 'She gardens in big pots.' }]);
   s.commit('meera', [{ ...s.thing('garden'), name: 'She gardens in small pots.' }]); const f = s.forget('garden', 'meera'); s.receive(late); assert.equal(s.get('garden'), undefined); assert.ok(!/gardens in/.test(JSON.stringify([...s.log.values()])));
   old.receive(f); assert.ok(!/gardens in/.test(JSON.stringify([...old.log.values(), ...old.recs.values()]))); assert.equal(old.get('garden'), undefined); assert.ok(s.get('balcony'), 'the note it came from stays');
+});
+test('money: a balance printed on a statement replaces the sum, for a line drawn over time as for a balance now', () => {
+  const s = new Store('a', () => 1), read = (day: string, n: number) => H({ day, start: `${day}T23:59` }, { act: 'reading', state: 'done', effects: [{ thing: 'account', kind: 'reads', n: rs(n), unit: 'INR' }] });
+  s.commit('m', [T('account', 'line', 'Account', { line: { unit: 'INR', shape: 'level', kind: 'account' } }), T('food', 'line', 'Food', { line: { unit: 'INR', shape: 'sum', kind: 'spend' } }), read('2026-12-01', 1000), H({ day: '2026-12-02' }, { state: 'done', effects: pay('account', 'food', 300) }), read('2026-12-03', 650), H({ day: '2026-12-04' }, { state: 'done', effects: pay('account', 'food', 50) })]);
+  assert.equal(balance(s, s.thing('account')), rs(600)); assert.deepEqual(history(s, s.thing('account'), 'day', '2026-12-01', '2026-12-04').map((p) => p.v), [1000, 700, 650, 600].map(rs));
 });

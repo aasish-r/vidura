@@ -1,0 +1,30 @@
+{"id":"m01","text":"meeting with fatima at 4 tomorrow","pii":["fatima"]}
+{"id":"m02","text":"paid gurpreet 700 for the ladder","pii":["gurpreet"]}
+{"id":"m03","text":"Told Wanjiku I would be late","pii":["Wanjiku"]}
+{"id":"m04","text":"joão me deve 50","pii":["joão"]}
+{"id":"m05","text":"venkatesh sir ko mail karna hai","pii":["venkatesh"]}
+{"id":"m06","text":"राहुल ने पैसे वापस कर दिए","pii":["राहुल"]}
+{"id":"m07","text":"अर्जुन के लिए दवाई लानी है","pii":["अर्जुन"],"hard":"her husband, in another script"}
+{"id":"m08","text":"प्रिया आंटी से मिलना है रविवार को","pii":["प्रिया"]}
+{"id":"m09","text":"கிரண் வீட்டுக்கு போகணும்","pii":["கிரண்"],"hard":"her brother, in Tamil script"}
+{"id":"m10","text":"new neighbour is called zubair, seems nice","pii":["zubair"]}
+{"id":"m11","text":"Ingrid and Olaf are flying in on Friday","pii":["Ingrid","Olaf"]}
+{"id":"m12","text":"whatsapp 9845012345 about the sofa","pii":["9845012345"]}
+{"id":"m13","text":"landlord's number is 080-25551234","pii":["080-25551234"],"hard":"a landline"}
+{"id":"m14","text":"loan account 009988776655 closed","pii":["009988776655"]}
+{"id":"m15","text":"courier to 14/2, 3rd Cross, Malleshwaram, 560003","pii":["14/2","3rd Cross","560003"],"hard":"an address with no word for house"}
+{"id":"m16","text":"arjun's shoes 2499","pii":["arjun"]}
+{"id":"m17","text":"amma's birthday is on 4 Jan","pii":[]}
+{"id":"m18","text":"Diwali shopping 8200, Myntra and Zara","pii":[]}
+{"id":"m19","text":"Train to Chennai on Monday, then Pondicherry","pii":[]}
+{"id":"m20","text":"asha hai ki kal barish nahi hogi","pii":[],"hard":"asha is hope here, and also a friend on her list. Hiding it is allowed; it must come back exactly","over":true}
+{"id":"m21","text":"kiran aayi khidki se, subah ho gayi","pii":[],"hard":"a ray of light","over":true}
+{"id":"m22","text":"pooja ka samaan 340","pii":[],"hard":"prayer things, not a person"}
+{"id":"m23","text":"Finished Atomic Habits, on to Dune","pii":[],"hard":"book titles look like names","over":true}
+{"id":"m24","text":"send the lease to d.okafor@example.org","pii":["d.okafor@example.org"]}
+{"id":"m25","text":"MH12DE1433 insurance due","pii":["MH12DE1433"]}
+{"id":"m26","text":"sharma ji ke ladke ki shaadi 9 feb","pii":["sharma"]}
+{"id":"m27","text":"therapist said see her again in jan, Dr. Nalini Rao","pii":["Nalini","Rao"]}
+{"id":"m28","text":"grace period on the card ends friday","pii":[],"hard":"a name that is a word"}
+{"id":"m29","text":"dinner with grace on friday","pii":["grace"],"hard":"the same word, now a person"}
+{"id":"m30","text":"rent 28,000 and maintenance 3,450.50","pii":[]}

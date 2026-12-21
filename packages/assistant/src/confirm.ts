@@ -1,0 +1,64 @@
+// What Vidura says after writing something down. Fixed sentences only: no model words a confirmation.
+import { addDays, dow } from '@vidura/core';
+import type { Deed, When } from './acts.ts';
+import type { Hands } from './hands.ts';
+import { count, say, type Voice } from './lines.ts';
+
+export type Speaker = Pick<Hands, 'f' | 'me'>;
+const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: 'kal' }, PARTS = { morning: 'subah', afternoon: 'dopahar', evening: 'shaam', night: 'raat' };
+export const cap = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+
+/** "Saturday at 10:00", "tomorrow morning", "next week". Empty when nothing was said about when. */
+export function whenText(w: When, h: Speaker, v: Voice): string {
+  const hi = v.lang === 'hi', today = h.me.today, monday = addDays(today, -((dow(today) + 6) % 7));
+  let day = '';
+  if (w.day) { day = h.f.day(w.day, { from: today }); if (hi) day = HI[day.toLowerCase()] ?? day; }
+  else if (w.week) day = w.week === monday ? (hi ? 'is hafte' : 'this week') : w.week === addDays(monday, 7) ? (hi ? 'agle hafte' : 'next week') : h.f.day(w.week, { from: today });
+  else if (w.month) day = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${w.month}-01T00:00:00Z`));
+  if (w.at) return day ? `${day}${hi ? ', ' : ' at '}${h.f.clock(w.at)}` : h.f.clock(w.at);
+  if (w.part) return day === 'today' && w.part === 'night' ? 'tonight' : [day, hi ? PARTS[w.part] : w.part].filter(Boolean).join(' ');
+  return day;
+}
+
+/** Nothing about a body, a debt or a loss carries the address. */
+const PLAIN = new Set(['log', 'track', 'borrow', 'forget', 'words', 'note']);
+export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });
+
+/** The one or two sentences after a change. `v` says how they are addressed and in which language. */
+export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
+  if (!deeds.length) return say('kept', {}, v);
+  if (deeds.length > 1) {
+    const n = count(deeds.length, v.lang);
+    if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
+    return deeds.some((d) => PLAIN.has(d.do)) ? say('severalPlain', { n }, v) : say('several', { n }, v);
+  }
+  const d = deeds[0], thing = cap(d.what.trim()), when = whenText(d.when, h, v), day = when || whenText({ day: h.me.today }, h, v);
+  const amount = d.money ? h.f.money(d.money.minor, d.money.currency) : '', who = d.who?.name ?? '';
+  if (d.heard) return amount && thing ? say('heardMoney', { amount, kind: thing.toLowerCase() }, v) : say('heard', { thing: thing || amount }, v);
+  switch (d.do) {
+    case 'spend': return d.what ? say('money', { amount, kind: d.what, day }, v) : say('moneyBare', { amount, day }, v);
+    case 'receive': return d.what ? say('moneyIn', { amount, kind: d.what, day }, v) : say('moneyInBare', { amount, day }, v);
+    case 'lend': return who ? say('owedToYou', { who: cap(who), amount }, v) : say('owedToYouBare', { amount }, v);
+    case 'borrow': return who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
+    case 'task': case 'event': {
+      if (!when) return say('thingNoDay', { thing }, v);
+      return d.repeat ? say('thingRepeats', { thing, when, often: d.repeat === 'weekdays' ? 'on weekdays' : d.repeat }, v) : say('thing', { thing, when }, v);
+    }
+    case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
+    case 'done': return say('done', { thing }, v);
+    case 'drop': return d.when.day ? say('droppedDay', { thing, day }, v) : say('dropped', { thing }, v);
+    case 'log': return d.measure ? say('reading', { thing, value: d.measure.text, day }, v) : say('happened', { thing, day }, v);
+    case 'track': return say('counting', { thing }, v);
+    case 'goal': return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
+    case 'remember': return say('remembered', {}, v);
+    case 'address': return say('addressed', {}, v);
+    case 'correct': return say('corrected', { now: described(d, h, v) || thing }, v);
+    case 'forget': return say('forgotten', {}, v);
+    case 'note': return say('noted', {}, v);
+    default: return say('kept', {}, v);
+  }
+}
+/** What a deed holds, in a few words: "₹400, lunch, today". Used when something changed from one thing into another. */
+export function described(d: Deed, h: Speaker, v: Voice): string {
+  return [d.money && h.f.money(d.money.minor, d.money.currency), d.measure?.text, d.what, d.who?.name, whenText(d.when, h, v)].filter(Boolean).join(', ');
+}

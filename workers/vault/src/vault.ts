@@ -212,11 +212,10 @@ export class Vault extends DurableObject<Env> {
     // The same change again: its answer was lost.
     const last = this.rows<{ sig: ArrayBuffer }>('SELECT sig FROM ring WHERE id = ?', w * RING + (kept?.n ?? 0))[0];
     if (last && equal(new Uint8Array(last.sig), change.sig)) return {};
-    const { by, n } = said(change);
-    if (kept && n !== kept.n + 1) throw new Refused('behind');
-    if (w === 0 && by !== who.member.id) throw new Refused('bad');      // a session speaks for one holder
+    if (kept && numberOf(change) !== kept.n + 1) throw new Refused('behind');
     let step: Awaited<ReturnType<typeof nextRing>>;
     try { step = await nextRing(kept, change); } catch (e) { if (e instanceof RingError) throw new Refused('bad'); throw e; }
+    if (w === 0 && step.by !== who.member.id) throw new Refused('bad');      // a session speaks for one holder
     if (step.out.length) this.fresh(who);
     this.ctx.storage.transactionSync(() => {
       // The check waited for the runtime, so look again: another device may have changed the ring meanwhile.
@@ -387,9 +386,9 @@ export class Vault extends DurableObject<Env> {
   }
 }
 
-/** Who a change says it is by, and its number, read before anything is checked. */
-function said(change: Signed): { by?: unknown; n?: unknown } {
-  try { return JSON.parse(new TextDecoder().decode(change.body)) as { by?: unknown; n?: unknown }; } catch { throw new Refused('bad'); }
+/** Which change it says it is, read before anything is checked. */
+function numberOf(change: Signed): unknown {
+  try { return (JSON.parse(new TextDecoder().decode(change.body)) as { n?: unknown }).n; } catch { throw new Refused('bad'); }
 }
 /** The wrapped keys are in the changes themselves. The kept state needs only who is in, the head and the epoch. */
 export const slim = (r: Ring): Ring => ({ ...r, heads: [], wraps: {}, prevKeys: {} });

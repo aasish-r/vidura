@@ -47,7 +47,7 @@ Three rules shape every answer of this kind.
 - **It is never only a no.** An assistant that only says “you can’t” is soon ignored. Each cost comes with a way to fit the thing in: “The film fits if the review moves to Saturday morning.”
 - **It starts from the want, not the balance.** People want things because they want them. Money matters only when it makes something impossible, so the answer to “can I?” is “when, and what would have to move”.
 
-Meera says she is going. Vidura moves dinner earlier, puts the review on Saturday at ten and the call on Friday at nine, and offers Undo. It does not tell Asha; that part is hers.
+Meera says she is going. Vidura moves dinner earlier, puts the review on Saturday at nine and the call on Friday at nine, and offers Undo. It does not tell Asha; that part is hers.
 
 ## One column of time
 
@@ -445,8 +445,8 @@ Encryption turns readable text into a scramble that only the matching key can tu
 - **Keys live on your devices.** You sign in with a passkey, and hold a recovery key in case the phone is lost. The key is offered on the fourth day, once there is something worth keeping, and not on the first screen.
 - **The server is a vault.** Each person has one. It holds locked records and hands them back to your devices. It never holds the key.
 - **Reading happens on the phone.** Mail, statements and calendars are read on the device. The mailbox is never copied to a server. Search runs on the phone too, because the server cannot read what it stores.
-- **Thinking needs a model, and that part leaves the phone.** To understand a sentence or a receipt, Vidura sends a request to a large language model in the cloud. Before it leaves, names, account numbers, emails, phone numbers and addresses are swapped for placeholders.
-- **A relay hides whose request it is.** The relay is a go-between that sends everyone’s requests on under one shared identity, so the model’s provider cannot tell them apart. The provider is under agreement to keep nothing.
+- **Thinking needs a model, and that part leaves the phone.** To understand a sentence or a receipt, Vidura sends a request to a large language model in the cloud. Before it leaves, names, account numbers, emails, phone numbers and addresses are swapped for placeholders wherever Vidura can recognise them.
+- **A relay hides whose request it is.** The relay is a go-between that sends everyone’s requests on under one shared identity, and it does not tell the model’s provider whose each one is. The provider deletes requests within 30 days, unless its safety systems flag one. Then it may keep it for up to two years.
 
 *Figure: what stays, what is stored, what is sent*
 

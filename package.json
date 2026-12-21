@@ -6,10 +6,11 @@
   "engines": { "node": ">=24" },
   "workspaces": ["packages/*", "apps/*", "workers/*"],
   "scripts": {
-    "types": "tsc --noEmit",
+    "types": "tsc --noEmit && tsc --noEmit -p workers",
     "lint": "node apps/web/tools/colours.ts && biome lint .",
     "test": "node --test 'packages/*/test/**/*.test.ts' 'workers/*/test/**/*.unit.test.ts' 'apps/*/test/**/*.test.ts'",
-    "check": "npm run types && npm run lint && npm test"
+    "test:workers": "vitest run --root workers",
+    "check": "npm run types && npm run lint && npm test && npm run test:workers"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

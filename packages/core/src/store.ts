@@ -30,6 +30,8 @@ const keyOf = (c: Change) => c.part ? `${c.at}|${c.part}` : c.at;
 export const canon = (v: unknown): string => JSON.stringify(v, (_, x) =>
   x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).filter(([, y]) => y !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))) : x) ?? 'absent';
 const same = (a: unknown, b: unknown) => a === b || canon(a) === canon(b);
+/** Every key of a change, a write or a register that holds stamps. */
+const STAMPS = new Set(['at', 'undoes', 'src', 'wasSrc', 'over', 'under', 'dead', 'hides']);
 const versionOf = (r: Reg, v: unknown): Version => ({ at: r.at, src: r.src, v, ...(r.under ? { under: r.under } : {}) });
 /** Fields the index looks at. */
 const INDEXED = new Set(['role', 'from', 'when', 'thing', 'effects']);
@@ -44,7 +46,10 @@ export class Store {
   seen = new Map<string, Stamp>();
   /** What came inside a snapshot. A change from before it is already in the records, and its words may since have been replaced: it is not taken in twice. */
   floor = new Map<string, Stamp>();
-  readonly device: string;
+  /** While another device's state is only half here: the versions of words replaced meanwhile. A later piece, or a newer state that
+   *  takes its place, still holds them, and must not bring them back. */
+  halfway?: Set<Stamp>;
+  device: string;
   private last = 0;
   private dirty: Dirty = { recs: new Set(), log: new Set(), seen: false };
   private readonly now: () => number;
@@ -137,6 +142,7 @@ export class Store {
     // Words: every version stands until someone who had it in front of them replaces it. The newest one is shown.
     const now = (this.recs.get(o.id) as unknown as Record<string, unknown> | undefined)?.[o.f], over = new Set(o.over ?? []), dead = new Set(cur?.dead ?? []);
     const standing: Version[] = cur?.at ? [versionOf(cur, now), ...(cur.more ?? [])] : [];
+    if (this.halfway) for (const s of over) this.halfway.add(s);
     for (const s of over) if (!standing.some((x) => x.at === s)) dead.add(s);
     if (!dead.delete(at)) standing.push(mine);
     const left = standing.filter((x) => !over.has(x.at)).sort((a, b) => (a.at < b.at ? 1 : -1)), [top, ...more] = left;
@@ -223,7 +229,7 @@ export class Store {
         // A version missing on one side was replaced there if that side had seen it, and is new otherwise.
         const mineNow = (this.recs.get(id) as unknown as Record<string, unknown> | undefined)?.[f];
         const a: Version[] = cur?.at ? [versionOf(cur, mineNow), ...(cur.more ?? [])] : [], b: Version[] = r.at ? [versionOf(r, v), ...(r.more ?? [])] : [];
-        const left = [...a.filter((x) => b.some((y) => y.at === x.at) || !had(theirs, x.at)), ...b.filter((y) => !a.some((x) => x.at === y.at) && !had(mine, y.at))].sort((x, y) => (x.at < y.at ? 1 : -1));
+        const left = [...a.filter((x) => b.some((y) => y.at === x.at) || !had(theirs, x.at)), ...b.filter((y) => !a.some((x) => x.at === y.at) && !had(mine, y.at) && !this.halfway?.has(y.at))].sort((x, y) => (x.at < y.at ? 1 : -1));
         const [top, ...more] = left; if (!top) continue;
         my[f] = { at: top.at, src: top.src, ...(top.under ? { under: top.under } : {}), ...(more.length ? { more } : {}) }; this.write(id, f, top.v); touched.add(id);
       }
@@ -237,6 +243,27 @@ export class Store {
   saw(theirs: Iterable<[string, Stamp]>): void {
     this.dirty.seen = true;
     for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, timeOf(at)); }
+  }
+
+  /**
+   * This device has a new tag: it is a restored backup of another, or it was used alone and now joins a vault. The other device goes on
+   * writing under the old one, so what nobody has seen yet moves to the new tag, or two different changes could carry one stamp.
+   * `unsent`: my changes the server does not have, oldest first. They come back as they must now be sent.
+   */
+  renumber(device: string, unsent: Change[]): Change[] {
+    const old = this.device, to = new Map(unsent.map((c) => [c.at, c.at.slice(0, 11) + device])), n = (s: Stamp) => to.get(s) ?? s;
+    const all = <T extends object>(x: T): T => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, STAMPS.has(k) ? (Array.isArray(v) ? v.map(n) : n(v as Stamp)) : v])) as T;
+    const change = (c: Change): Change => ({ ...all(c), ops: c.ops.map(all) });
+    this.device = device;
+    for (const id of new Set(unsent.flatMap((c) => c.ops.map((o) => o.id)))) {
+      const regs = this.regs.get(id); if (!regs) continue;
+      this.regs.set(id, Object.fromEntries(Object.entries(regs).map(([f, r]) => [f, { ...all(r), ...(r.more ? { more: r.more.map(all) } : {}) }]))); this.dirty.recs.add(id);
+    }
+    for (const [k, c] of [...this.log]) if (to.has(c.at)) { const x = change(c); this.log.delete(k); this.log.set(keyOf(x), x); this.dirty.log.add(k).add(keyOf(x)); }
+    let had = this.floor.get(old) ?? ''; for (const c of this.log.values()) if (deviceOf(c.at) === old && c.at > had) had = c.at;
+    if (had) this.seen.set(old, had); else this.seen.delete(old);
+    const last = unsent.at(-1); if (last) this.seen.set(device, n(last.at));
+    return unsent.map(change);
   }
 
   /**

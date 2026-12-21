@@ -1,0 +1,65 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { files, site } from '../build.ts';
+import { onRequest } from '../functions/v1/[[path]].ts';
+
+const settings = readFileSync(new URL('../../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), android = readFileSync(new URL('../android.json', import.meta.url), 'utf8');
+
+/** Calls the function with stand-ins for the two Workers, and says what each was sent. */
+async function pass(path: string, init: RequestInit = {}) {
+  const got: { to: string; request: Request }[] = [];
+  const worker = (to: string) => ({ fetch: async (r: Request | string, i?: RequestInit) => { got.push({ to, request: new Request(r, i) }); return new Response(`from ${to}`, { headers: { 'retry-after': '60' } }); } });
+  const answer = await (onRequest as unknown as (c: object) => Promise<Response>)({ request: new Request(`https://vidura-app.pages.dev${path}`, init), env: { VAULT: worker('vault'), RELAY: worker('relay') } });
+  return { answer, got };
+}
+const PRIVATE = { authorization: 'Bearer x', 'cf-connecting-ip': '2001:db8::1', 'x-forwarded-for': '2001:db8::1', 'user-agent': 'a browser', 'accept-language': 'hi', 'cf-ray': 'x', 'content-type': 'application/json' };
+
+test('a question reaches the relay with its words and nothing about who asks', async () => {
+  const { answer, got } = await pass('/v1/ask?who=me', { method: 'POST', body: '{"job":"understand"}', headers: PRIVATE });
+  assert.equal(await answer.text(), 'from relay'); assert.equal(got.length, 1); assert.equal(got[0].to, 'relay');
+  assert.deepEqual([...got[0].request.headers.keys()].sort(), ['content-length', 'content-type']);
+  assert.equal(got[0].request.url, 'https://relay/v1/ask'); assert.equal(await got[0].request.text(), '{"job":"understand"}');
+});
+test('everything else goes to the vault as it came', async () => {
+  for (const path of ['/v1/push', '/v1/live', '/v1/ask/x', '/v1/']) {
+    const { got } = await pass(path, { method: 'POST', body: 'b', headers: PRIVATE });
+    assert.deepEqual(got.map((g) => g.to), ['vault'], path); assert.equal(got[0].request.headers.get('authorization'), 'Bearer x'); assert.equal(got[0].request.headers.get('cf-connecting-ip'), '2001:db8::1');
+  }
+});
+test('answers are kept nowhere, framed nowhere and run nowhere', async () => {
+  for (const path of ['/v1/ask', '/v1/pull']) {
+    const h = (await pass(path, { method: 'POST', body: '{}' })).answer.headers;
+    assert.deepEqual([h.get('cache-control'), h.get('x-content-type-options'), h.get('content-security-policy'), h.get('access-control-allow-origin')], ['no-store', 'nosniff', "default-src 'none'; frame-ancestors 'none'", null]);
+  }
+});
+test('the phone app may call from its own page, and no other site may', async () => {
+  const from = (origin: string, method = 'POST') => pass('/v1/pull', { method, ...(method === 'POST' ? { body: 'b' } : {}), headers: { origin } });
+  const ok = (await from('https://localhost')).answer.headers;
+  assert.equal(ok.get('access-control-allow-origin'), 'https://localhost'); assert.equal(ok.get('access-control-expose-headers'), 'retry-after'); assert.equal(ok.get('access-control-allow-credentials'), null);
+  const ask = await from('https://localhost', 'OPTIONS'); assert.equal(ask.answer.status, 204); assert.equal(ask.got.length, 0); assert.equal(ask.answer.headers.get('access-control-allow-headers'), 'authorization, content-type');
+  for (const origin of ['http://localhost', 'https://localhost.example', 'https://localhost:8443', 'https://x.vidura-app.pages.dev', 'null']) {
+    assert.equal((await from(origin)).answer.headers.get('access-control-allow-origin'), null, origin); assert.equal((await from(origin, 'OPTIONS')).answer.status, 403, origin);
+  }
+});
+
+test('the files the address needs come from the settings', () => {
+  const now = files(site(settings, android)), host = /"APP_HOST": "([^"]+)"/.exec(settings)![1];
+  assert.deepEqual(JSON.parse(now['.well-known/webauthn']), { origins: [`https://${host}`] });
+  assert.deepEqual(JSON.parse(now['_routes.json']).include, ['/v1/*']);
+  for (const part of ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "require-trusted-types-for 'script'", 'trusted-types vidura', "frame-ancestors 'none'", 'Referrer-Policy: no-referrer']) assert.ok(now._headers.includes(part), part);
+  for (const bad of ['unsafe-inline', "'unsafe-eval'", 'http:', '*.']) assert.ok(!now._headers.includes(bad), bad);
+  assert.ok(now._headers.split('\n').every((l) => l.length < 2000), 'Pages takes 2,000 characters a line');
+});
+test('moving is two settings: the old address then lets the new one use its passkeys', () => {
+  const moved = settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "vidura.day"').replace('"ALSO_HOSTS": ""', '"ALSO_HOSTS": "vidura-app.pages.dev"');
+  assert.deepEqual(JSON.parse(files(site(moved, android))['.well-known/webauthn']), { origins: ['https://vidura.day', 'https://vidura-app.pages.dev'] });
+});
+test('the phone app is named only with a whole certificate', () => {
+  const cert = Array.from({ length: 32 }, () => 'AB').join(':'), with1 = (c: string) => JSON.stringify({ package: 'day.vidura.app', certs: [c] });
+  assert.equal(files(site(settings, JSON.stringify({ package: 'day.vidura.app', certs: [] })))['.well-known/assetlinks.json'], '[]');
+  const [link] = JSON.parse(files(site(settings, with1(cert)))['.well-known/assetlinks.json']);
+  assert.equal(link.target.package_name, 'day.vidura.app'); assert.deepEqual(link.target.sha256_cert_fingerprints, [cert]); assert.ok(link.relation.includes('delegate_permission/common.get_login_creds'));
+  for (const bad of ['', 'AB:CD', cert.toLowerCase(), `${cert}:AB`]) assert.throws(() => site(settings, with1(bad)));
+  assert.throws(() => site(settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "https://vidura.day"'), android));
+});

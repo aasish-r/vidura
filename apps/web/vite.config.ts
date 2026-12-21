@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { defineConfig, type Plugin } from 'vite';
+import { HEADERS } from '../front/policy.ts';
 import { css, icon, themeColours, webManifest } from './tools/tokens.ts';
 
 /** `import 'virtual:tokens.css'` gives the design's values. They are never copied into a source file. */
@@ -37,16 +38,12 @@ function files(): Plugin {
   };
 }
 
-/** The rules the page lives under once it is served (workers/ sets them for real). The picture tests run under the same ones,
- *  so a script or style that would be refused in the open is refused here first. */
-const POLICY = ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self'", "font-src 'self'", "img-src 'self' blob:", "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'", "require-trusted-types-for 'script'", 'trusted-types vidura'].join('; ');
-
 export default defineConfig(({ mode }) => ({
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
   plugins: [tokens(), files()], worker: { format: 'es' },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
-  preview: { headers: { 'content-security-policy': POLICY } },
+  preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first
   build: {
     target: ['chrome144', 'safari18'],
     manifest: true,

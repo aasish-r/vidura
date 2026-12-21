@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { rand, unb64 } from '../src/bytes.ts'
+import { holder, sign } from '../src/identity.ts'
+import * as R from '../src/ring.ts'
+import { opMsg } from '../src/rules.ts'
+import * as S from '../src/server.ts'
+import { inviteEntry, inviteHolder } from '../src/shared.ts'
+import { signIn } from '../src/signin.ts'
+
+test('the server checks only the newest change, and names who came and who went', async () => {
+  const phone = await holder(), paper = await holder(), g = await R.create(phone)
+  const one = await S.nextRing(null, g.op); assert.deepEqual([one.in.length, one.out], [1, []])
+  const p = R.memberEntry(g.state.ring, paper, 'paper'), change = await R.add(g.state, phone, g.me, g.key, p), two = await S.nextRing(one.ring, change)
+  assert.deepEqual(two.in.map((m) => m.id), [p.id]); assert.deepEqual(two.ring, R.apply(g.state, change), 'server and device end with the same ring')
+  const out = await R.remove(two.ring, paper, p.id, g.key, [g.me]), three = await S.nextRing(two.ring, out.op)
+  assert.deepEqual([three.in, three.out, three.ring.epoch], [[], [g.me], 2])
+  await assert.rejects(S.nextRing(three.ring, out.op), /does not follow/)
+  await assert.rejects(S.nextRing(two.ring, { body: out.op.body, sig: sign(await holder(), opMsg(out.op.body)) }), /bad signature/)
+  await assert.rejects(S.nextRing(two.ring, { body: rand(40), sig: rand(64) }), S.RingError)
+})
+test('a vault refuses anything about other people', async () => {
+  const a = await holder(), g = await R.create(a), b = await holder()
+  const asPerson = R.memberEntry(g.state.ring, b, 'person'), asMember = R.memberEntry(g.state.ring, b, 'device', undefined, 'member')
+  for (const m of [asPerson, asMember, inviteEntry(g.state.ring, await inviteHolder(rand(32)), 'member')])
+    await assert.rejects(async () => S.nextRing(g.state, await R.add(g.state, a, g.me, g.key, m)), /one person/)
+  await assert.rejects(async () => S.nextRing(null, (await R.create(a, 'person')).op), /one person/)
+})
+test('vault ids: ours are known without a list, and the same ring gets the same one', async () => {
+  const secret = rand(32), ring = (await R.create(await holder())).state.ring, id = S.makeVaultId(secret, ring)
+  assert.equal(id.length, 32); assert.deepEqual(S.makeVaultId(secret, ring), id); assert.ok(S.isVaultId(secret, id))
+  for (let i = 0; i < 32; i++) { const x = id.slice(); x[i] ^= 1; assert.ok(!S.isVaultId(secret, x)) }
+  assert.ok(!S.isVaultId(rand(32), id)); assert.ok(!S.isVaultId(secret, unb64(ring)))
+})
+test('signing in: only a holder in the ring, only for this host, vault and challenge', async () => {
+  const a = await holder(), g = await R.create(a), v = rand(32), c = S.newChallenge(), sig = signIn(a, 'app.example', v, g.me, c)
+  assert.ok(await S.signInOk(g.state, 'app.example', v, g.me, c, sig))
+  assert.ok(!(await S.signInOk(g.state, 'other.example', v, g.me, c, sig)), 'a look-alike site')
+  assert.ok(!(await S.signInOk(g.state, 'app.example', rand(32), g.me, c, sig)))
+  assert.ok(!(await S.signInOk(g.state, 'app.example', v, g.me, S.newChallenge(), sig)))
+  assert.ok(!(await S.signInOk(g.state, 'app.example', v, g.me, c, signIn(await holder(), 'app.example', v, g.me, c))))
+  assert.ok(!(await S.signInOk(g.state, 'app.example', v, 'nobody', c, sig)))
+})
+test('sessions: the server keeps a hash, and a made-up token never reaches a vault', async () => {
+  const secret = rand(32), vault = S.makeVaultId(secret, (await R.create(await holder())).state.ring), s = S.newSession(vault)
+  assert.deepEqual(S.sessionOf(secret, s.token), { vault, keep: s.keep })
+  assert.ok(!s.token.includes(S.b64(s.keep)))
+  assert.equal(S.sessionOf(secret, S.newSession(rand(32)).token), null)
+  for (const t of ['', '.', 'a.b', `${s.token}.x`, 'é.é']) assert.equal(S.sessionOf(secret, t), null)
+})
+test('invite codes: ten characters, forgiving to type', () => {
+  const c = S.newInviteCode(); assert.match(c, /^[0-9A-HJKMNP-TV-Z]{10}$/)
+  assert.deepEqual(S.inviteCodeHash(` ${c.toLowerCase().slice(0, 5)}-${c.slice(5)}`), S.inviteCodeHash(c)); assert.notDeepEqual(S.inviteCodeHash(S.newInviteCode()), S.inviteCodeHash(c))
+})
+test('the server half does not pull in the wrapping code', () => {
+  const seen = execFileSync(process.execPath, ['--input-type=module', '-e', `
+    import { registerHooks } from 'node:module'; const seen = [];
+    registerHooks({ resolve(s, c, n) { const r = n(s, c); seen.push(r.url); return r } });
+    await import('${new URL('../src/server.ts', import.meta.url)}'); console.log(seen.join('\\n'))`], { encoding: 'utf8' })
+  assert.ok(seen.includes('rules.ts')); assert.ok(!/hpke|post-quantum|curves/.test(seen), seen)
+})

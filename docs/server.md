@@ -65,7 +65,9 @@ Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is 
 
 Only from `main`, with the **Deploy** workflow. It runs all checks, deploys the Workers and then the front, fails if any preview deployment exists, and then walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)).
 
-**Never make a preview deployment of the Pages project.** A preview lives at `something.vidura-app.pages.dev`, below the real address, and a page there can use a real person's passkey. [`move.mjs`](../apps/front/test/move.mjs) shows it in Chromium. Keep the project unconnected to Git, because the connection makes previews by itself.
+**Never make a preview deployment of the Pages project.** A preview lives at `something.vidura-app.pages.dev`, below the real address, and a page there can use a real person's passkey. [`move.mjs`](../apps/front/test/move.mjs) shows it in Chromium. Keep the project unconnected to Git, because the connection makes previews by itself. If one exists, delete it at once: `npx wrangler pages deployment delete <id> --project-name vidura-app`.
+
+A real deployment has an address of its own there too, and keeps it. So the workflow takes all but the last two down.
 
 The workflow needs a GitHub environment named `production`, limited to `main`, with these secrets:
 
@@ -73,7 +75,7 @@ The workflow needs a GitHub environment named `production`, limited to `main`, w
 - `CLOUDFLARE_API_TOKEN`: an account token with **Workers Scripts: Edit** and **Cloudflare Pages: Edit**, for this one account, and nothing else. With `FILES = "r2"` also **Workers R2 Storage: Edit**. A token cannot be limited to one Worker, so it could also change the account's other projects.
 - `OWNER_KEY`, for the live check
 
-The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read** only, as repository secrets.
+The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read** and **Cloudflare Pages: Read** only, as repository secrets.
 
 By hand, from `main`: `npm run check`, `npm run build --workspace apps/front`, then the three commands under "Deploy" in [`deploy.yml`](../.github/workflows/deploy.yml).
 
@@ -87,11 +89,11 @@ OWNER_KEY=... node workers/invite.ts https://vidura-app.pages.dev 5 14     # fiv
 
 They are counted for the whole Cloudflare account, which has other projects. A day is a UTC day.
 
-| | A day | A normal person uses about |
+| | A day | A normal person uses about ([R1's estimate](research/r1.md)) |
 | --- | --- | --- |
 | Requests | 100,000 | 40 |
 | Rows written | 100,000 | 140 |
-| CPU time for a request | 10 ms | see below |
+| CPU time for a request | 10 ms | below 8 ms, see below |
 | Storage | 5 GB in all | 8 MB a year, and files |
 
 Rows written, counted in Cloudflare's runtime and checked by [a test](../workers/vault/test/rules.workerd.test.ts):
@@ -110,4 +112,15 @@ Rows written, counted in Cloudflare's runtime and checked by [a test](../workers
 | Open a mailbox · leave a note · fetch one | 2 · 1 · 0 |
 | A stranger with a made-up id, code or ticket | 0, and no database is made |
 
-The **Usage** workflow looks three times a day and fails when half of a limit is gone. Then: look at which project it is; if it is a stranger with a loop, wait for midnight, since vaults are safe and the app works offline; if it is real use, move to the $5 plan.
+CPU time, measured on the live service on 22 December 2026 with about 80 calls. The 10 ms count for the Worker. For the database behind it Cloudflare [allows 30 seconds](https://developers.cloudflare.com/durable-objects/platform/limits/).
+
+| Step | In the Worker, most | In the database, middle and most |
+| --- | --- | --- |
+| Make a vault | 8 ms | 1 and 2 ms |
+| Sign in | 1 ms | 3 to 6 ms |
+| Push 100 boxes | 1 ms | 9 and 11 ms |
+| Pull | 1 ms | 1 and 7 ms |
+| Store 1 MB, as a file or a part of a snapshot | 2 ms | 6 and 9 ms |
+| Ask the relay (without a model yet) | 1 ms | |
+
+Few samples: watch the real figures as people come. The **Usage** workflow looks three times a day and fails when half of a limit is gone. Then: look at which project it is; if it is a stranger with a loop, wait for midnight, since vaults are safe and the app works offline; if it is real use, move to the $5 plan.

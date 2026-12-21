@@ -54,6 +54,9 @@ describe('every call', () => {
     expect((await raw('pull', '', { method: 'GET', token: l.phone.token })).status).toBe(404);
     expect((await raw('push', new Uint8Array(LIMITS.body + 1), { token: l.phone.token })).status).toBe(413);
     expect((await raw('find', new Uint8Array(LIMITS.body + 1))).status).toBe(413);
+    const find = encode({ name: rand(16) }), named = (n: number) => raw('find', find, { headers: { 'content-length': String(n) } });
+    expect(await no(await named(find.length))).toBe('unknown');
+    expect((await named(LIMITS.body + 1)).status).toBe(413);
   });
   test('answers with headers that keep nothing', async () => {
     const r = await raw('find', encode({ name: rand(16) }));

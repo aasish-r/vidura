@@ -5,13 +5,13 @@ import { quickCheck } from './lock6.ts';
 import { candidates, missing, type Secrets } from './passwords.ts';
 import type { Secret } from './pack.ts';
 
-export const LIMITS = { bytes: 10_000_000, pages: 120, cells: 120_000, ms: 20_000, tries: 400 };
+export const LIMITS = { bytes: 10_000_000, pages: 120, cells: 120_000, letters: 3_000_000, ms: 20_000, tries: 400 };
 export type Limits = typeof LIMITS;
 
 export interface Cell { x: number; r: number; s: string }                                // left edge, right edge, words
 export interface Row { page: number; y: number; h: number; cells: Cell[] }               // y grows downwards; h is the height of the letters
 
-/** Where pdf.js does its work. The engine gives a Worker, so that `stop` really ends a file that never finishes: a timer cannot interrupt a busy loop in its own thread. */
+/** Where pdf.js does its work. The engine always gives one for a file from outside: a small file can unpack into a huge one, and a timer cannot interrupt its own thread. `stop` can. */
 export interface Thread { port: Worker; stop(): void }
 
 export type Opened =
@@ -57,16 +57,16 @@ export async function open(bytes: Uint8Array, o: OpenWith): Promise<Opened> {
     const doc = await Promise.race([t.promise, tooSlow]);
     facts = undefined; next = undefined;
     if (doc.numPages > max.pages) return { ok: false, why: 'too big' };
-    const rows: Row[] = []; let cells = 0;
+    const rows: Row[] = []; let cells = 0, letters = 0;
     for (let n = 1; n <= doc.numPages; n++) {
       if (Date.now() > ends) return { ok: false, why: 'too slow' };
       const page = await Promise.race([doc.getPage(n), tooSlow]), view = page.getViewport({ scale: 1 });
       const reader = page.streamTextContent({ includeMarkedContent: false }).getReader(), items: Placed[] = [];
       for (;;) {                                                                           // in pieces, so that a page with millions of words is dropped early
         const { value, done } = await Promise.race([reader.read(), tooSlow]); if (done) break;
-        for (const i of value.items as { str: string; transform: number[]; width: number; height: number }[]) { if (!i.str?.trim()) continue; const p = place(i, view.transform); if (p) items.push(p); }
+        for (const i of value.items as { str: string; transform: number[]; width: number; height: number }[]) { letters += i.str?.length ?? 0; if (letters > max.letters) break; if (!i.str?.trim()) continue; const p = place(i, view.transform); if (p) items.push(p); }
         cells += value.items.length;
-        if (cells > max.cells) { await reader.cancel(new Error('enough')).catch(() => {}); return { ok: false, why: 'too big' }; }
+        if (cells > max.cells || letters > max.letters) { await reader.cancel(new Error('enough')).catch(() => {}); return { ok: false, why: 'too big' }; }
       }
       rows.push(...rowsOf(items, n)); page.cleanup();
     }

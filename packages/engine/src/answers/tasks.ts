@@ -1,0 +1,70 @@
+import { addDays, dayNo, type Day, type Happening, isMoney, isTask, sideOf, type Source, tasks as sides, type Thing, thread } from '@vidura/core';
+import type { Row } from '../api.ts';
+import type { TaskViews } from '../views/tasks.ts';
+import type { Ctx, Impl } from '../views/types.ts';
+import { spoken, upper } from '../format.ts';
+import { L, to } from '../lines.ts';
+import { goTo, inSentence, nextDay, planned, ruleText, taskRow } from './rows.ts';
+
+const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
+/** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
+function pileOn(c: Ctx, side: string, day: Day): number | undefined {
+  const all = [...c.s.things()].filter((t) => (t.role === 'task' || (t.role === 'rhythm' && t.holder !== undefined)) && sideOf(c.s, t) === side && own(c, t));
+  if (all.some((t) => !t.made || (!isTask(t) && !t.closed))) return undefined;
+  return all.filter((t) => t.made!.slice(0, 10) <= day && (!t.closed || t.closed.slice(0, 10) > day)).length;
+}
+const age = (c: Ctx, id: string) => `${c.s.thing(id).made ?? '9'}|${id}`;
+/** Soonest first: its day, then its deadline, then the order it was written down. The same on every device. */
+export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.rule ? '9' : '1'}|${nextDay(c, t)?.when.day ?? '9'}|${t.due?.day ?? '9'}|${t.made ?? '9'}|${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
+
+export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
+  tasks(c, { side }) {
+    const all = sides(c.s, c.w.me), mine = all[side], shown = [...c.s.things()].filter((t) => isTask(t) && sideOf(c.s, t) === side), a = to(c.address);
+    const groups = new Map<string, Thing[]>();
+    for (const t of shown) { const p = c.s.find(t.parent), key = p && (p.role === 'goal' || p.role === 'project') ? p.id : ''; groups.set(key, [...groups.get(key) ?? [], t]); }
+    const loose = groups.get(''); groups.delete('');
+    const today = mine.filter((t) => t.due?.day === c.today || nextDay(c, t)?.when.day === c.today).map((t) => inSentence(t.name, 'the'));
+    return {
+      counts: { work: all.work.length, personal: all.personal.length },
+      line: !shown.length ? L.sideEmpty : side === 'work' ? L.atWork(mine.length, today, a) : L.pile(mine.length, pileOn(c, side, addDays(c.today, -30)), a),
+      groups: [
+        ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.thing(id); return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: inOrder(c, ts).map((t) => taskRow(c, t)) }; }),
+        ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: inOrder(c, loose).map((t) => taskRow(c, t)) }] : []),
+      ],
+    };
+  },
+
+  task(c, { id }) {
+    const t = c.s.thing(id), done = t.state === 'done', h = nextDay(c, t), due = t.due?.day, parent = c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
+    const notes: { text: string; tone?: 'attention' }[] = [];
+    if (!done && due === c.today) notes.push({ text: L.lastDayToday, tone: 'attention' });
+    if (!done && !h && !t.rule && due !== c.today) notes.push({ text: L.noDayYet });
+    const waited = t.made && !h && !due && !t.rule ? Math.floor((dayNo(c.today) - dayNo(t.made.slice(0, 10))) / 7) : 0;
+    const day = (d: Day) => d === c.today ? `Today, ${c.f.day(d, { long: true }).replace(/^\S+ /, '')}` : c.f.day(d, { long: true });
+    const facts: TaskViews['task']['out']['facts'] = [
+      ...(pays ? [{ label: 'Amount', value: c.f.money(pays.n!, pays.unit!), field: 'amount', raw: pays.n }] : []),
+      ...(due ? [{ label: 'Due', value: day(due) + (t.due!.at ? `, ${t.due!.at}` : ''), field: 'due', raw: t.due }] : []),
+      ...(h ? [{ label: 'Planned', value: h.when.start ? `${upper(spoken(c.f, h.when.day, c.today))}, ${c.f.clock(h.when.start)}` : upper(spoken(c.f, h.when.day, c.today)) }] : []),
+      ...(t.rule ? [{ label: 'Repeats', value: upper(ruleText(c, t.rule)) }] : []),
+      ...(t.minutes ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
+      ...(t.text ? [{ label: 'About', value: t.text, field: 'text', raw: t.text }] : []),
+      ...(parent ? [{ label: parent.role === 'side' ? 'Side' : 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),
+      ...(done && t.closed ? [{ label: 'Done', value: upper(spoken(c.f, t.closed.slice(0, 10), c.today)) }] : []),
+    ];
+    const buttons: TaskViews['task']['out']['buttons'] = done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [
+      { key: 'done', label: pays ? 'I have paid it' : 'Done' }, ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];
+    return {
+      title: t.name, done, notes, facts, buttons,
+      ...(waited >= 3 ? { line: L.waited(waited) } : {}), ...(source(c, t.from) ? { source: source(c, t.from)! } : {}),
+      thread: thread(c.s, id).map((x) => ({ who: x.by === c.w.me ? 'You' : c.s.find(x.by)?.name ?? 'Vidura', when: x.when.day === c.today && x.when.start ? c.f.clock(x.when.start) : c.f.day(x.when.day, { from: c.today }), text: x.text ?? '' })),
+    };
+  },
+};
+
+/** "You said it today, 08:05." Where a record came from, in words, and the way back to it. */
+export function source(c: Ctx, from: Source[] | undefined): { text: string; go?: Row['go'] } | undefined {
+  const s = from?.at(-1), r = s && c.s.get(s.id); if (!s) return undefined;
+  const h = r && !('role' in r) ? r as Happening : undefined, t = r && 'role' in r ? r as Thing : undefined, day = h?.when.day ?? t?.made?.slice(0, 10), when = day ? spoken(c.f, day, c.today) : undefined, go = goTo(c, r);
+  const text = s.as === 'said' ? `You said it${when ? ` ${when}` : ''}${h?.when.start ? `, ${c.f.clock(h.when.start)}` : ''}.` : s.as === 'note' ? `From your note${t ? ` “${t.name}”` : ''}.` : s.as === 'device' ? 'Measured on this phone.' : s.as === 'helper' ? 'From a helper.' : `Read on this phone from ${s.as === 'statement' ? 'a statement' : 'a mail'}${when ? ` of ${when}` : ''}.`;
+  return { text, ...(go ? { go } : {}) };
+}

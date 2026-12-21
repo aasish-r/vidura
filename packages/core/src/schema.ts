@@ -26,6 +26,7 @@ export interface Base {
   with?: Id;                     // one record, one audience: a person or a group. Absent = only me
   about?: Id;                    // the person or subject it is about, when that is not me
   sealed?: true;                 // the value lives in the lock; this record holds a stand-in
+  made?: Wall;                   // when it was written down, by the person's clock. A field and not worked out from stamps, because a snapshot keeps only the newest stamp
   gone?: true;                   // its making was undone. Forgetting is another act: see Store.forget
 }
 
@@ -48,6 +49,7 @@ export interface Thing extends Base {
   text?: string;
   parent?: Id;                   // goal, project, or one of the two sides
   state?: 'open' | 'done' | 'dropped' | 'waiting';
+  closed?: Wall;                 // when it was done or dropped. With `made`, it says how big the pile was on any day
   // doing
   due?: { day: Day; at?: Clock };         // a real deadline from outside. A day you merely picked is a happening
   minutes?: number;
@@ -58,10 +60,10 @@ export interface Thing extends Base {
   leastMinutes?: number;
   sameDay?: true;                // may move within its day only: a meal
   rule?: Rule;
-  does?: Effect[];               // rhythm: what each occurrence does (rent, a monthly deposit)
+  does?: Effect[];               // rhythm: what each occurrence does (rent, a monthly deposit). task: what doing it does (a bill)
   holder?: Id | null;            // null = shared, nobody has it yet
   members?: Id[];                // group only
-  serves?: Id;                   // the line a step is for, the goal a deposit is for
+  serves?: Id;                   // the line a step is for, the goal a deposit is for, the line this one breaks into
   replaces?: Id;                 // the earlier step, known line or rhythm it took over from
   // measuring
   line?: { unit: Unit; shape: 'level' | 'sum' | 'mean' | 'max'; kind?: 'account' | 'loan' | 'fund' | 'spend' | 'income' | 'time' | 'body'; start?: number };
@@ -70,6 +72,7 @@ export interface Thing extends Base {
   takesSpare?: true;             // unplanned spending comes out of this fund's next deposit
   page?: 'goals' | 'money' | 'body' | 'time';
   ask?: Ask;                     // card: the question it answers afresh each time
+  file?: { type: string; size: number };   // file: what kind of paper. Its bytes live apart, under the same id
   // knowing and asking
   always?: true;                 // goes with every answer; twenty at most
   question?: { kind: string; ways: Proposal[]; of?: Id; expires?: Wall; guess?: string; right?: boolean; answer?: string;

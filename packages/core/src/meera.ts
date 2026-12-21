@@ -1,20 +1,17 @@
 // Meera's Thursday, from the screens. Every number here is one a screen shows, or is marked ASSUMED.
-import type { Effect, Happening, Id, Rec, Role, Thing, When } from './schema.ts';
+import type { Happening, Rec } from './schema.ts';
 import { Store } from './store.ts';
 import { addDays, instant, wall } from './time.ts';
 import type { World } from './futures.ts';
+import { at, H, pay, restart, rs, T } from './make.ts';
+import { autumn, OPENING } from './meera-autumn.ts';
+export { at, H, pay, reads, rs, T } from './make.ts';
 
 export const IST = 'Asia/Kolkata', TODAY = '2026-12-17';
-export const at = (day: string, c: string, minutes?: number): When => ({ day, start: wall(day, c), ...(minutes === undefined ? {} : { minutes }) });
-export const T = (id: Id, role: Role, name: string, more: Partial<Thing> = {}): Thing => ({ id, role, name, by: 'meera', via: 'said', ...more });
-let n = 0;
-export const H = (when: When, more: Partial<Happening>): Happening => ({ id: `h${++n}`, act: 'do', by: 'meera', via: 'said', state: 'planned', effects: [], when, ...more });
-export const rs = (r: number) => r * 100;
-export const pay = (from: Id, to: Id, r: number, ...more: Effect[]): Effect[] => [{ thing: from, kind: 'moves', n: -rs(r), unit: 'INR' }, { thing: to, kind: 'moves', n: rs(r), unit: 'INR' }, ...more];
 
 export interface Opts { dinner?: number }
 export function meera(o: Opts = {}): Store {
-  n = 0; let t = Date.UTC(2026, 11, 17, 10, 0); const s = new Store('meera-phone', () => t++), put = (...r: Rec[]) => s.commit('meera', r);
+  restart(); let t = Date.UTC(2026, 11, 17, 10, 0); const s = new Store('meera-phone', () => t++), put = (...r: Rec[]) => s.commit('meera', r);
   const evening = [{ from: '19:00', to: '22:00' }];
   put(
     T('meera', 'person', 'Meera'), T('arjun', 'person', 'Arjun', { text: 'husband' }), T('kiran', 'person', 'Kiran'), T('divya', 'person', 'Divya'), T('asha', 'person', 'Asha', { text: 'a close friend' }), T('amma', 'person', 'Amma', { text: 'mother' }),
@@ -54,10 +51,11 @@ export function meera(o: Opts = {}): Store {
     T('groceries', 'rhythm', 'Groceries', { parent: 'personal', with: 'arjun', holder: 'meera', give: 'move', needs: { windows: [{ from: '10:00', to: '20:00' }] }, rule: { freq: 'week', on: [0], from: '2026-10-01', at: '17:00', minutes: 60 } }), T('clean', 'rhythm', 'Clean the house', { parent: 'personal', with: 'arjun', holder: 'arjun', rule: { freq: 'week', on: [6], from: '2026-10-01' } }),
     T('call', 'task', 'Call Amma', { about: 'amma', needs: { windows: [{ from: '19:00', to: '22:00' }] }, minutes: 25 }),
     // what repeats in money
-    T('rentday', 'rhythm', 'Rent', { serves: 'rent', rule: { freq: 'month', monthDay: 1, from: '2026-01-01' }, does: pay('account', 'rent', 22_000) }),                                       // amount ASSUMED
-    T('pay', 'rhythm', 'Salary', { rule: { freq: 'month', monthDay: 31, from: '2026-01-31' }, does: pay('salary', 'account', 85_000) }), T('sip', 'rhythm', 'Mutual fund, monthly', { rule: { freq: 'month', monthDay: 15, from: '2026-01-15' }, does: pay('account', 'mf', 5_000) }),  // salary ASSUMED
+    T('rentday', 'rhythm', 'Rent', { serves: 'rent', rule: { freq: 'month', monthDay: 1, from: '2027-01-01' }, does: pay('account', 'rent', 22_000) }),                                       // amount ASSUMED
+    T('pay', 'rhythm', 'Salary', { rule: { freq: 'month', monthDay: 31, from: '2026-12-31' }, does: pay('salary', 'account', 85_000) }), T('sip', 'rhythm', 'Mutual fund, monthly', { rule: { freq: 'month', monthDay: 15, from: '2026-12-15' }, does: pay('account', 'mf', 5_000) }),  // salary ASSUMED
     // known lines, the card, a kept card, a note, a question
-    ...['I call you madam.', 'You live in Bengaluru, on India time.', 'You work Monday to Friday, 09:30 to 18:00.', 'Arjun is your husband. Amma is your mother. Asha is a close friend.', 'Your goals now: deep work, the 10K, the Goa fund, a home with Arjun.', 'Sleep comes first. I plan nothing past 23:15 unasked.', 'I do not ask about renewals under ₹2,000. I check one in twenty.', 'I ask before any spending that cuts a shared goal.', 'An evening out is usually worth it to you.', 'You write in English and mix in Hindi.'].map((x, i) => T(`k${i}`, 'known', x, { about: 'meera', always: true })),
+    T('address', 'known', 'I call you madam.', { about: 'meera', always: true, text: 'madam' }),
+    ...['You live in Bengaluru, on India time.', 'You work Monday to Friday, 09:30 to 18:00.', 'Arjun is your husband. Amma is your mother. Asha is a close friend.', 'Your goals now: deep work, the 10K, the Goa fund, a home with Arjun.', 'Sleep comes first. I plan nothing past 23:15 unasked.', 'I do not ask about renewals under ₹2,000. I check one in twenty.', 'I ask before any spending that cuts a shared goal.', 'An evening out is usually worth it to you.', 'You write in English and mix in Hindi.'].map((x, i) => T(`k${i + 1}`, 'known', x, { about: 'meera', always: true })),
     T('garden0', 'known', 'She has a small garden.', { about: 'amma', state: 'dropped' }), T('garden', 'known', 'She gardens in pots on her balcony.', { about: 'amma', replaces: 'garden0', from: [{ id: 'balcony', as: 'note' }] }), T('balcony', 'note', "Amma's balcony", { about: 'amma', text: 'Pots all along the balcony now.' }),
     T('places', 'note', 'Goa: places Asha mentioned', { parent: 'goa', text: 'Palolem at sunrise, before the crowds.' }),
     T('hotstar', 'service', 'Hotstar'),
@@ -74,20 +72,20 @@ export function meera(o: Opts = {}): Store {
     T('q-hotstar', 'question', 'Hotstar renews tomorrow', { by: 'vidura', via: 'read', state: 'open', question: { kind: 'renewal<2000', of: 'renew', expires: '2026-12-18T00:00', guess: 'sealed:let-it-lapse', ways: [{ label: 'Renew', add: [{ name: 'Hotstar for another year', spend: rs(1_499), into: 'bills', when: { day: '2026-12-18' } }], drop: ['renew'] }, { label: 'Let it lapse', drop: ['renew'] }] } }),
   );
   // done
-  const past: Rec[] = [H({ day: '2026-09-30' }, { state: 'done', text: 'Balance', effects: [{ thing: 'outside', kind: 'moves', n: -rs(48_200 + 54_000 + 5_000 + 31_600 - 12_300), unit: 'INR' }, { thing: 'account', kind: 'moves', n: rs(48_200 + 54_000 + 5_000 + 31_600 - 12_300), unit: 'INR' }] })];
+  const past: Rec[] = [H({ day: '2026-09-30' }, { state: 'done', text: 'Balance', effects: [{ thing: 'outside', kind: 'moves', n: -rs(48_200 + 54_000 + 5_000 + 31_600 - 12_300 + OPENING), unit: 'INR' }, { thing: 'account', kind: 'moves', n: rs(48_200 + 54_000 + 5_000 + 31_600 - 12_300 + OPENING), unit: 'INR' }] })];
   for (const [d, r] of [['2026-09-30', 14_000], ['2026-10-31', 14_000], ['2026-11-15', 14_000], ['2026-11-30', 12_000]] as const) past.push(H({ day: d }, { state: 'done', text: 'Goa deposit', effects: pay('account', 'fund', r) }));
-  const spent: [string, string, string, number][] = [['17', 'Swiggy', 'food', 420], ['17', 'Uber', 'travel', 310], ['16', 'Zara', 'shopping', 3499], ['16', 'BigBasket', 'food', 1260], ['15', 'Airtel', 'bills', 799], ['14', 'Blue Tokai', 'food', 360], ['14', 'Metro card', 'travel', 500], ['08', 'Food, earlier', 'food', 9400 - 2040], ['08', 'Travel, earlier', 'travel', 3100 - 810], ['05', 'Bills, earlier', 'bills', 12_300 - 799], ['06', 'Shopping, earlier', 'shopping', 6800 - 3499]];
-  let onCard = 12_300; for (const [d, name, to, r] of spent) { const c = Math.min(onCard, r); onCard -= c; past.push(H({ day: `2026-12-${d}` }, { state: 'done', via: 'read', text: name, effects: [...(c ? pay('card', to, c) : []), ...(r - c ? pay('account', to, r - c) : [])] })); }
+  const spent: [string, string, string, number, Partial<Happening>?][] = [['17', 'Lunch with the team', 'food', 400, { id: 'lunch', via: 'said', from: [{ id: 'said2', as: 'said', n: rs(400) }] }], ['17', 'Swiggy', 'food', 420], ['17', 'Uber', 'travel', 310], ['16', 'Zara', 'shopping', 3499], ['16', 'BigBasket', 'food', 1260], ['15', 'Airtel', 'bills', 799], ['14', 'Blue Tokai', 'food', 360], ['14', 'Metro card', 'travel', 500], ['08', 'Food, earlier', 'food', 9400 - 2440], ['08', 'Travel, earlier', 'travel', 3100 - 810], ['05', 'Bills, earlier', 'bills', 12_300 - 799], ['06', 'Shopping, earlier', 'shopping', 6800 - 3499]];
+  let onCard = 12_300; for (const [d, name, to, r, more] of spent) { const c = Math.min(onCard, r); onCard -= c; past.push(H({ day: `2026-12-${d}` }, { state: 'done', via: 'read', text: name, ...more, effects: [...(c ? pay('card', to, c) : []), ...(r - c ? pay('account', to, r - c) : [])] })); }
   past.push(H({ day: '2026-12-15' }, { state: 'done', via: 'read', text: 'Mutual fund, monthly', id: 'sip@2026-12-15', thing: 'sip', slot: '2026-12-15', effects: pay('account', 'mf', 5_000) }));
   for (let i = 0; i < 46; i++) { const d = addDays('2026-11-01', i), wd = new Date(d).getUTCDay(); if (wd && wd < 6) past.push(H(at(d, '09:30', Math.min(170, 110 + Math.round(i * 1.7))), { state: 'done', via: 'measured', text: 'Deep work', effects: [{ thing: 'deep', kind: 'reads', n: Math.min(170, 110 + Math.round(i * 1.7)), unit: 'min' }] })); }
   past.push(H(at(TODAY, '09:30', 170), { state: 'done', via: 'measured', text: 'Deep work', effects: [{ thing: 'deep', kind: 'reads', n: 170, unit: 'min' }] }), H(at(TODAY, '07:00', 40), { state: 'done', via: 'measured', id: 'run@2026-12-17', text: 'Run', effects: [{ thing: '10k', kind: 'reads', n: 5200, unit: 'm' }] }), H(at('2026-12-13', '07:00', 50), { state: 'done', via: 'measured', id: 'longrun@2026-12-13', thing: 'longrun', slot: '2026-12-13', effects: [{ thing: '10k', kind: 'reads', n: 6200, unit: 'm' }] }));
   for (const [d, m] of [['2026-12-14', 430], ['2026-12-15', 450], ['2026-12-16', 400], ['2026-12-17', 440]] as const) past.push(H({ day: d, start: wall(addDays(d, -1), '23:10'), minutes: m }, { state: 'done', via: 'measured', text: 'Slept', effects: [{ thing: 'sleep', kind: 'reads', n: m, unit: 'min' }] }));
   for (const d of ['2026-12-14', '2026-12-15', '2026-12-16']) past.push(H({ day: d }, { state: 'skipped', id: `nights@${addDays(d, -1)}`, thing: 'nights', slot: addDays(d, -1) }));
-  for (const [d, w] of [['2026-10-05', 65_300], ['2026-10-20', 64_900], ['2026-12-01', 64_300], ['2026-12-14', 64_100]] as const) past.push(H({ day: d }, { state: 'done', via: 'measured', effects: [{ thing: 'weight', kind: 'reads', n: w, unit: 'g' }] }));
+  for (const [d, w] of [['2026-10-05', 65_800], ['2026-10-20', 64_900], ['2026-12-01', 64_300], ['2026-12-14', 64_100]] as const) past.push(H({ day: d }, { state: 'done', via: 'measured', effects: [{ thing: 'weight', kind: 'reads', n: w, unit: 'g' }] }));
   past.push(H({ day: '2026-12-12' }, { state: 'done', text: 'Dinner with Asha about Goa', when: at('2026-12-12', '19:00', 110), effects: [{ thing: 'goa', kind: 'serves', n: 110, unit: 'min' }] }), H(at('2026-11-30', '19:00', 90), { state: 'done', text: 'Dates with Asha', effects: [{ thing: 'goa', kind: 'serves', n: 90, unit: 'min' }] }));
   past.push(H(at('2026-12-15', '10:00'), { act: 'comment', state: 'done', by: 'divya', via: 'sent', with: 'family', thing: 'cake', text: 'Eggless, please. The bakery near Amma\'s does a good one.' }), H(at('2026-12-16', '10:00'), { act: 'comment', state: 'done', by: 'kiran', via: 'sent', with: 'family', thing: 'cake', text: 'I have the restaurant. Can someone else take this?' }));
   past.push(H(at(TODAY, '08:05'), { id: 'said1', act: 'said', state: 'done', text: 'Remind me to pay the electricity bill today.' }), H(at(TODAY, '13:10'), { id: 'said2', act: 'said', state: 'done', text: 'Lunch with the team, 400.' }));
-  put(...past);
+  put(...past); put(...autumn(s));
   return s;
 }
 export const NOW = instant('2026-12-17T16:42', IST);

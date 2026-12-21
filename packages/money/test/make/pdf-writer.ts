@@ -4,7 +4,7 @@ import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 
 export interface Word { x: number; y: number; s: string; size?: number; to?: 'left' | 'right' | 'middle'; mono?: true }    // y from the top. `to`: which edge x is
-export interface Page { words: Word[]; w?: number; h?: number; sideways?: true }
+export interface Page { words: Word[]; w?: number; h?: number; sideways?: true; raw?: string }
 export type Lock = { with: 'rc4-128' | 'aes-128' | 'aes-256'; password: string };
 export interface Doc { pages: Page[]; lock?: Lock; plain?: true; catalog?: string; extra?: string[] }                   // plain: streams not compressed
 
@@ -17,6 +17,7 @@ export function writePdf(d: Doc): Uint8Array {
   // Typewriter text keeps every letter at its own place, so a line in two scripts is cut where the script changes.
   const runs = (w: Word): Word[] => (w.mono ? [...w.s.matchAll(/[\x20-\x7e]+|[^\x20-\x7e]+/g)].map((m) => ({ ...w, s: m[0], x: w.x + m.index * 0.6 * (w.size ?? 9) })) : [w]);
   const contents = d.pages.map((p) => {
+    if (p.raw !== undefined) return p.raw;                                              // for hostile files: page instructions as they are
     const h = p.h ?? 842;
     return p.words.flatMap(runs).map(({ x, y, s, size = 9, to = 'left', mono }) => {
       const at = to === 'right' ? x - widthOf(s, size) : to === 'middle' ? x - widthOf(s, size) / 2 : x, latin = /^[\x20-\x7e]*$/.test(s);

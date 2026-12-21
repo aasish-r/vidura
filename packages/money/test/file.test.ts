@@ -22,7 +22,7 @@ test("Meera's month, on an empty phone: two papers give the same money as every 
   const s = fresh(), m = month();
   const a = propose(await read(accountPdf(m.account, 'lined')), know(s)); write(s, a); const c = propose(await read(cardPdf(m.card)), know(s)); write(s, c);
   const D = meera(), want = spending(D, '2026-12-01', '2026-12-17'), got = spending(s, '2026-12-01', '2026-12-17'), named = (x: typeof got) => Object.fromEntries(x.by.map((b) => [b.t.name, b.v]));
-  assert.equal(got.total, rs(31_600)); assert.deepEqual(named(got), named(want)); assert.deepEqual([...a.unsorted, ...c.unsorted].map((u) => u.payee), ['Goa Fund'], 'a new phone does not know her fund yet, so November asks');
+  assert.equal(got.total, rs(31_600)); assert.deepEqual(named(got), named(want)); assert.deepEqual([...a.unsorted, ...c.unsorted].map((u) => u.payee), ['Palolem Beach Huts', 'Goa Fund'], 'a new phone knows neither the stay nor the fund yet');
   const have = haveOwe(s); assert.equal(have.have.find((x) => x.t.name === 'Bank account')!.v, rs(48_200)); assert.equal(have.owe.find((x) => x.t.name === 'Bank card')!.v, -rs(12_300));
   const next = [...s.haps()].filter((h) => h.state === 'planned'); assert.equal(next.length, 1, 'only the card bill is ahead'); assert.equal(next[0].when.day, '2027-01-05'); assert.deepEqual(to(next[0]).map(([, n]) => n), [-rs(12_300), rs(12_300)]);
 });
@@ -69,7 +69,7 @@ test('moving money is not spending: card bill, own account, cash, savings, an in
   write(s, propose(await read(accountPdf(a)), know(s))); const land = (n: number, day: string) => { const h = pays(s).find((x) => x.when.day === day && x.effects.some((e) => Math.abs(e.n ?? 0) === n))!; return h.effects.find((e) => e.kind === 'moves' && s.thing(e.thing).name !== 'Bank account')!.thing; };
   assert.deepEqual([land(864_000, '2026-12-02'), land(1_000_000, '2026-12-03'), land(200_000, '2026-12-04'), land(500_000, '2026-12-05'), land(900_000, '2026-12-05'), land(349_900, '2026-12-06'), land(349_900, '2026-12-09'), land(8_500_000, '2026-12-10')], ['card-payments', 'other', 'cash', 'put-away', 'paid:carloan', 'shopping', 'shopping', 'salary']);
   assert.equal(land(300_000, '2026-12-11'), 'unsorted', 'her own name at the other end is not proof'); assert.equal(spending(s, '2026-12-01', '2026-12-17').total, 300_000); assert.equal(balance(s, s.thing('carloan')), -rs(210_000), 'the whole instalment is not taken off the loan');
-  assert.deepEqual(haveOwe(s).have.map((x) => x.t.name).sort(), ['Bank account', 'Old account'], 'cash left over is unknown, so it is not listed');
+  assert.deepEqual(haveOwe(s).have.map((x) => x.t.name).sort(), ['Bank account'], 'what is left in cash or in an account with no paper is unknown, so it is not listed');
   // The card's own paper brings the other end of the first one.
   const c = { previous: 864_000, ends: '4321', from: '2026-11-18', to: '2026-12-17', by: '2027-01-05', txs: [{ day: '2026-12-03', n: 864_000, words: 'PAYMENT RECEIVED, THANK YOU' }, { day: '2026-12-06', n: -10_000, words: 'SWIGGY' }] }, f = propose(await read(cardPdf(c)), know(s)); assert.equal(f.counts.added, 1); write(s, f);
   const card = [...s.things()].find((t) => t.name === 'Bank card')!; assert.deepEqual(to(one(s, 'Credit Card Bill Payment Xx4321')).map(([t]) => t), [[...s.things()].find((t) => t.name === 'Bank account')!.id, card.id]); assert.equal(balance(s, card), -10_000);
@@ -79,8 +79,8 @@ test('a purchase turned into instalments counts once', async () => {
   const s = fresh(); write(s, propose(await read(cardPdf(c)), know(s))); assert.equal(spending(s, '2026-12-01', '2026-12-17').total, 6_070_800); assert.equal(balance(s, s.thing('instalments')), -5_000_000); assert.equal(balance(s, [...s.things()].find((t) => t.name === 'Bank card')!), -1_070_800);
 });
 test('what was planned and has happened is ticked, not written again', async () => {
-  const s = meera(), f = propose(await read(accountPdf(acct([{ day: '2026-12-15', n: -500_000, words: 'ACH D- SAMPLE MUTUAL FUND-9000000201' }, { day: '2026-12-01', n: -2_310_000, words: 'NEFT DR-SMPL0000001-RENT TO LANDLORD-N1200000002' }, { day: '2026-12-31', n: 8_500_000, words: 'SALARY DECEMBER' }], { to: '2026-12-31' }))), know(s, { today: '2026-12-31' })); write(s, f);
-  assert.deepEqual([f.counts.agreed, f.counts.paid, f.counts.added], [1, 2, 0]); const rent = s.get('rentday@2026-12-01') as Happening; assert.equal(rent.state, 'done'); assert.deepEqual(to(rent), [['account', -2_310_000], ['rent', 2_310_000]], 'rent went up a little, and the paper wins');
+  const s = meera(), f = propose(await read(accountPdf(acct([{ day: '2026-12-15', n: -500_000, words: 'ACH D- SAMPLE MUTUAL FUND-9000000201' }, { day: '2026-12-31', n: 8_500_000, words: 'SALARY DECEMBER' }, { day: '2027-01-02', n: -2_310_000, words: 'NEFT DR-SMPL0000001-RENT TO LANDLORD-N1200000002' }], { to: '2027-01-02' }))), know(s, { today: '2027-01-02' })); write(s, f);
+  assert.deepEqual([f.counts.agreed, f.counts.paid, f.counts.added], [1, 2, 0]); const rent = s.get('rentday@2027-01-01') as Happening; assert.equal(rent.state, 'done'); assert.deepEqual(to(rent), [['account', -2_310_000], ['rent', 2_310_000]], 'rent went up a little, and the paper wins');
 });
 test('a card used abroad, and a card bill paid before its day', async () => {
   const s = meera(); write(s, propose(await read(accountPdf(acct([{ day: '2026-12-17', n: -1_230_000, words: 'CREDIT CARD BILL PAYMENT XX4321' }]))), know(s))); const h = s.get('cardbill') as Happening; assert.deepEqual([h.state, h.when.day], ['done', '2026-12-17']); assert.equal(balance(s, s.thing('card')), 0);

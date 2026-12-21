@@ -6,7 +6,7 @@ import { meera } from '@vidura/core/demo';
 import type { Account, Card, Tx } from './banks.ts';
 
 const FROM = '2026-11-18', TO = '2026-12-17';
-const PRINTED: Record<string, string> = { Swiggy: 'UPI-SWIGGY-swiggy@okbank', Uber: 'UPI-UBER INDIA-uber@okbank', Zara: 'POS ZARA BENGALURU', BigBasket: 'UPI-BIGBASKET-bigbasket@okbank', Airtel: 'UPI-AIRTEL-airtel@okbank', 'Blue Tokai': 'POS BLUE TOKAI COFFEE ROASTERS', 'Metro card': 'UPI-NAMMA METRO CARD-metro@okbank', 'Mutual fund, monthly': 'ACH D- INDIAN CLEARING CORP MUTUAL FUND-9000000201', 'Goa deposit': 'IMPS-600000000199-GOA FUND-SMPL-XXXXXXXX7777-DEPOSIT' };
+const PRINTED: Record<string, string> = { Swiggy: 'UPI-SWIGGY-swiggy@okbank', Uber: 'UPI-UBER INDIA-uber@okbank', Zara: 'POS ZARA BENGALURU', BigBasket: 'UPI-BIGBASKET-bigbasket@okbank', Airtel: 'UPI-AIRTEL-airtel@okbank', 'Blue Tokai': 'POS BLUE TOKAI COFFEE ROASTERS', 'Lunch with the team': 'POS THIRD WAVE COFFEE', Groceries: 'POS DMART KORAMANGALA', 'Hold on the Goa stay': 'UPI-PALOLEM BEACH HUTS-huts@okbank', 'Metro card': 'UPI-NAMMA METRO CARD-metro@okbank', 'Mutual fund, monthly': 'ACH D- INDIAN CLEARING CORP MUTUAL FUND-9000000201', 'Goa deposit': 'IMPS-600000000199-GOA FUND-SMPL-XXXXXXXX7777-DEPOSIT' };
 /** What the lumps are made of: a shop, a day, and how many parts in a hundred. The last one takes what is left. */
 const PARTS: Record<string, [string, Day, number][]> = {
   'Food, earlier': [['UPI-ZEPTO-zepto@okbank', '2026-12-02', 14], ['UPI-SWIGGY-swiggy@okbank', '2026-12-04', 9], ['POS DMART KORAMANGALA', '2026-12-05', 36], ['UPI-ZOMATO-zomato@okbank', '2026-12-10', 11], ['UPI-BIGBASKET-bigbasket@okbank', '2026-12-12', 0]],

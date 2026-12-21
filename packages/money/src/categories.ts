@@ -53,7 +53,7 @@ export interface Doubt { id: Id; ways: { line: Id | LineId; name: string }[] }
 export function doubt(k: Known, askedToday: boolean): Doubt | undefined {
   if (askedToday) return undefined;
   const d = new Draft(k), unit = k.pack.unit, spent = d.between(addDays(k.today, -90), k.today).filter((h) => h.act === 'do' && h.state === 'done' && h.effects.some((e) => d.isSpend(e.thing)));
-  const sizes = spent.map((h) => total(h, unit)).sort((a, b) => a - b), large = sizes.length >= 20 ? sizes[Math.floor(sizes.length * 0.8)] : 2000 * 10 ** digitsOf(unit);
+  const sizes = spent.map((h) => total(h, unit)).sort((a, b) => a - b), usual = 2000 * 10 ** digitsOf(unit), large = sizes.length >= 20 ? Math.min(usual, sizes[Math.floor(sizes.length * 0.8)]) : usual;     // her top fifth
   const open = spent.filter((h) => gap(h.when.day, k.today) <= 7 && total(h, unit) >= large && h.via === 'read' && !(h.from ?? []).some((s) => s.as === 'said'));
   const shopping = d.find('shopping', unit), loose = d.find(UNSORTED, unit);
   // Only shops where people buy for others as well as themselves. Rent and the phone bill are never a gift.

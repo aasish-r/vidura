@@ -35,7 +35,7 @@ export class Draft {
     const { there, id, name, kind } = this.look(spot, unit); if (there) return there;
     const spend = kind === 'spend', top = unit === this.k.pack.unit ? 'spending' : `spending-${unit.toLowerCase()}`;
     if (spend && !this.get(top)) this.set({ id: top, role: 'line', name: 'Spending', page: 'money', ...this.base(), line: { unit, shape: 'sum', kind: 'spend' } });
-    this.set({ id, role: 'line', name, ...this.base(), ...(spend ? { parent: top } : {}), line: { unit, shape: spend || kind === 'income' ? 'sum' : 'level', ...(kind ? { kind } : {}) } }); return id;
+    this.set({ id, role: 'line', name, ...this.base(), ...(spend ? { parent: top } : {}), line: { unit, shape: spend || kind === 'income' ? 'sum' : 'level', ...(kind ? { kind } : {}), ...(spot === 'instalments' ? { start: 0 } : {}) } }); return id;     // instalments: seen from their first day, so what is owed is known. Cash is not
   }
   private look(spot: Spot, unit: string) {
     const spend = spot in LINES, income = spot in INCOME, name = spend ? LINES[spot as LineId] : income ? INCOME[spot as keyof typeof INCOME] : spot === 'instalments' ? 'Owed in instalments' : HOLDING[spot as keyof typeof HOLDING];

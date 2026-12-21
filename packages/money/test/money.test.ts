@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import * as core from '@vidura/core';
 import * as fc from 'fast-check';
 import { dayOfText } from '../src/dates.ts';
 import { convert, digitsOf, estimate, isCurrency, parseMinor, split } from '../src/money.ts';
@@ -38,4 +39,8 @@ test('dates: the pack says which comes first, and a day that is not real is refu
 test('a stranger\'s text: nothing hidden, nothing that turns the line round, and Hindi whole', () => {
   assert.equal(clean('  PAY\u0000\u0007 ME\u202e gpj.exe\u200b\ufeff\n\tNOW \u{e0041}'), 'PAY ME gpj.exe NOW'); assert.equal(clean('क्\u200dष a\u200db'), 'क्\u200dष ab'); assert.equal([...clean('😀'.repeat(300), 80)].length, 80); assert.ok(clean('\ud800x') === 'x');
   assert.equal(calm('BLUE TOKAI'), 'Blue Tokai'); assert.equal(calm('iKea'), 'iKea'); assert.ok(alike('BLUETOKAI', 'Blue Tokai Coffee', NOISE)); assert.ok(!alike('SAMPLE PAYMENT LTD', 'OTHER PAYMENT LTD', NOISE)); assert.ok(alike('राम किशन', 'राम किशन स्टोर', NOISE));
+});
+test('the list of currencies here and the table of decimals in core say the same', () => {
+  const codes = Array.from({ length: 26 ** 3 }, (_, i) => String.fromCharCode(65 + Math.floor(i / 676), 65 + (Math.floor(i / 26) % 26), 65 + (i % 26))).filter(isCurrency); assert.equal(codes.length, 165);
+  for (const c of codes) assert.equal(digitsOf(c), core.digitsOf(c), c);
 });

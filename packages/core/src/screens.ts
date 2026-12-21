@@ -1,19 +1,39 @@
 // What stands behind the screens: each is a question over the same three records. Nothing here writes.
 import { isThing, type Day, type Happening, type Id, type Thing } from './schema.ts';
 import type { Store } from './store.ts';
-import { balance, giveOf, opens, sideOf, weigh, without, type Future, type World } from './futures.ts';
-import { history } from './lines.ts';
+import { giveOf, opens, sideOf, weigh, without, type Future, type World } from './futures.ts';
+import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
-import { addDays, instant, offset, span, wall, wallAt } from './time.ts';
+import { addDays, dayOf, instant, offset, span, wall, wallAt } from './time.ts';
 
-const today = (w: World) => wallAt(w.now, w.zone).slice(0, 10);
 const name = (s: Store, h: Happening) => h.text ?? (h.thing ? s.thing(h.thing).name : '');
 
-/** Main, DayWeek, Shared, Web: one day. Done above, planned below, a day without an hour at "today". */
+/** Someone else's part of a shared thing, and the coach's step, are not rows of my day. A step is asked about in the evening. */
+const onMyDay = (w: World, h: Happening): boolean => {
+  const t = h.thing ? w.s.get(h.thing) : undefined;
+  if (h.when.start) return !(t && isThing(t) && t.holder && t.holder !== w.me);
+  if (!t || !isThing(t) || h.effects.length) return false;                       // a payment has a day but no hour, and lives on its line
+  return t.role === 'task' || t.role === 'rhythm' && !t.serves && (t.holder === undefined || t.holder === w.me);
+};
+/** One day: done above, not marked, planned below, and what has a day but no hour. */
 export function day(w: World, d: Day) {
-  const all = w.s.between(d, d).filter((h) => h.act === 'do' && h.state !== 'skipped' && (h.when.start || h.thing && ['task', 'rhythm'].includes(w.s.thing(h.thing).role) && !h.effects.length));
-  const t = (h: Happening) => span(h.when, w.zone)?.[0] ?? -1, past = (h: Happening) => h.state === 'planned' && t(h) >= 0 && span(h.when, w.zone)![1] <= w.now;
-  return { above: all.filter((h) => h.state === 'done').sort((a, b) => t(a) - t(b)), noHour: all.filter((h) => h.state === 'planned' && !h.when.start), notMarked: all.filter((h) => past(h) && giveOf(w.s, h) !== 'hold'), below: all.filter((h) => h.state === 'planned' && t(h) >= 0 && !past(h)).sort((a, b) => t(a) - t(b)) };
+  const all = w.s.between(d, d).filter((h) => h.act === 'do' && h.state !== 'skipped' && onMyDay(w, h));
+  const from = (h: Happening) => span(h.when, w.zone)?.[0] ?? -1, inOrder = (hs: Happening[]) => hs.sort((a, b) => from(a) - from(b));
+  const planned = all.filter((h) => h.state === 'planned'), timed = planned.filter((h) => h.when.start), past = (h: Happening) => span(h.when, w.zone)![1] <= w.now;
+  return {
+    above: inOrder(all.filter((h) => h.state === 'done')),
+    noHour: planned.filter((h) => !h.when.start),
+    notMarked: inOrder(timed.filter((h) => past(h) && giveOf(w.s, h) !== 'hold' && !isNight(w.s, h))),   // nobody has said: that is unknown, and not "not done"
+    below: inOrder(timed.filter((h) => !past(h))),
+  };
+}
+/** The night ahead, as a rhythm draws it. */
+export const isNight = (s: Store, h: Happening) => { const t = h.thing && s.get(h.thing); return !!t && isThing(t) && t.serves === 'sleep'; };
+/** The day being lived now: it opened when the last long sleep ended (R7, R6). */
+export function today(w: World): Day {
+  const wakes = w.s.between(addDays(wallAt(w.now, w.zone).slice(0, 10), -2), wallAt(w.now, w.zone).slice(0, 10))
+    .filter((h) => h.state === 'done' && (h.when.minutes ?? 0) >= 180 && h.effects.some((e) => e.thing === 'sleep')).map((h) => ({ t: span(h.when, w.zone)![1], day: h.when.day })).sort((a, b) => a.t - b.t);
+  return dayOf(w.now, w.zone, wakes);
 }
 
 /** Tasks, TasksWork, TasksShared, WebTasks. A repeating chore is a task when someone holds it. */
@@ -62,15 +82,19 @@ export function goal(s: Store, id: Id) {
   const sum = (u: string) => gave.flatMap((h) => h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === u)).reduce((n, e) => ({ n: n.n + e.n!, times: n.times + 1 }), { n: 0, times: 0 });
   const t = [...s.things()].filter((x) => under(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum('INR'), time: sum('min') };
 }
-/** Money, LineMoney: spending by kind. A refund is a negative amount on the same kind. */
-export function spending(s: Store, a: Day, b: Day) {
-  const kinds = [...s.things()].filter((t) => t.line?.kind === 'spend' && t.parent === 'spending'), by = kinds.map((t) => ({ t, v: history(s, t, 'day', a, b).reduce<number | null>((n, p) => p.v === null ? n : (n ?? 0) + p.v, null) })).filter((x) => x.v !== null).sort((x, y) => y.v! - x.v!);
-  return { by, total: by.length ? by.reduce((n, x) => n + x.v!, 0) : null };
+/** Spending by kind. A refund is a negative amount on the same kind. A total is in one currency; what was paid in others is named beside it. */
+export function spending(s: Store, a: Day, b: Day): { by: { t: Thing; v: number }[]; total: number | null; other: Map<string, number> } {
+  const kinds = spendKinds(s), other = new Map<string, number>();
+  const by = kinds.map((t) => ({ t, v: history(s, t, 'day', a, b).reduce<number | null>((n, p) => p.v === null ? n : (n ?? 0) + p.v, null) })).filter((x): x is { t: Thing; v: number } => x.v !== null).sort((x, y) => y.v - x.v || (x.t.id < y.t.id ? -1 : 1));
+  for (const t of kinds) for (const h of s.touching(t.id)) if (h.state === 'done' && h.when.day >= a && h.when.day <= b) for (const e of h.effects) if (e.thing === t.id && e.kind === 'moves' && e.unit !== t.line!.unit) other.set(e.unit!, (other.get(e.unit!) ?? 0) + e.n!);
+  return { by, total: by.length ? by.reduce((n, x) => n + x.v, 0) : null, other };
 }
+/** The kinds money goes to, and the plain "spending" that nobody has given a kind yet. */
+export const spendKinds = (s: Store): Thing[] => [...s.things()].filter((t) => t.line?.kind === 'spend');
 /** Below now on the money page: only what is already committed. */
 export const committed = (s: Store, line: Id, a: Day, b: Day) => s.between(a, b).filter((h) => h.state === 'planned').flatMap((h) => h.effects.filter((e) => e.thing === line && e.kind === 'moves').map((e) => ({ day: h.when.day, n: e.n!, name: name(s, h) })));
 /** HaveOwe. */
-export const haveOwe = (s: Store) => { const v = [...s.things()].filter((t) => ['account', 'fund', 'loan'].includes(t.line?.kind ?? '') && !t.with).map((t) => ({ t, v: balance(s, t) })); return { have: v.filter((x) => x.v > 0), owe: v.filter((x) => x.v < 0) }; };
+export const haveOwe = (s: Store) => { const v = [...s.things()].filter((t) => ['account', 'fund', 'loan'].includes(t.line?.kind ?? '') && !t.with).map((t) => ({ t, v: balance(s, t) })).filter((x): x is { t: Thing; v: number } => x.v !== null); return { have: v.filter((x) => x.v > 0), owe: v.filter((x) => x.v < 0) }; };
 
 /** Time: every minute of the stretch goes to exactly one kind; what is left was not seen. A minute claimed twice goes to the earlier kind in `order`. */
 export function ledger(s: Store, a: Day, b: Day, zone: string, kindOf: (h: Happening) => string | undefined, order: string[]) {

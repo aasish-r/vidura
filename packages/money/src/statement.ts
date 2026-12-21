@@ -78,7 +78,8 @@ function account(rows: Row[], near: Row[], parts: Table[], unit: string, p: Pack
   const lines = got.lines.map(({ l, n }) => line(l, n, 'account', unit, p));
   if (!lines.length) return undefined;
   const days = printed.map((l) => l.date!).sort();
-  return { kind: 'account', unit, proof: 'balance', from: min(span?.[0], days[0]), to: max(span?.[1], days.at(-1)!), lines, left: got.left, opening: got.opening, closing: got.closing };
+  // With no closing balance printed, the last one is only known for the day of the last line: a page may be missing after it.
+  return { kind: 'account', unit, proof: 'balance', from: min(span?.[0], days[0]), to: closings.length ? max(span?.[1], days.at(-1)!) : days.at(-1)!, lines, left: got.left, opening: got.opening, closing: got.closing };
 }
 
 /** Follow the balance from line to line. Undefined at the first place where it does not hold. */
@@ -117,6 +118,7 @@ function dueOf(rows: Row[], unit: string, p: Pack): Due | undefined {
 }
 
 function app(rows: Row[], near: Row[], parts: Table[], unit: string, p: Pack): Bare | undefined {
+  if (labelled(near, 'opening', p, money(unit, p)).length || labelled(near, 'closing', p, money(unit, p)).length) return undefined;                       // a bank's paper with its heading damaged
   const span = periodOf(near, p), all = linesOf(rows, parts, unit, p, span?.[1]).filter((l) => l.date); let left = 0;
   const lines = all.flatMap((l) => { const f: Figure = l.plain ?? { n: (l.in ?? 0) + (l.out ?? 0), way: l.in ? 'in' : 'out' }, way = f.way ?? payeeIn(l.words, p).way; if (!way) { left++; return []; } return [line(l, way === 'out' ? -f.n : f.n, 'account', unit, p)]; });
   if (!lines.length || lines.filter((l) => l.ref).length < lines.length / 2) return undefined;                   // without references it is some other table

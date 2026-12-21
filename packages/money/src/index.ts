@@ -5,6 +5,7 @@ export { LINES, type Kind, type LineId, type Pack, type Secret } from './pack.ts
 export * as packs from './packs/index.ts';
 export type { Secrets } from './passwords.ts';
 export { LIMITS, type Thread } from './pdf.ts';
+export { pdfThread } from './thread.ts';
 export { idOf, readPaper, type ReadWith } from './read.ts';
 export type { Due, Line, Paper, Statement } from './statement.ts';
 export type { Known } from './draft.ts';

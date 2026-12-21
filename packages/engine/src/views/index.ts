@@ -1,0 +1,8 @@
+import type { DayViews } from './day.ts';
+import type { NoteViews } from './notes.ts';
+import type { TaskViews } from './tasks.ts';
+import type { TrackViews } from './track.ts';
+import type { YouViews } from './you.ts';
+
+/** Every view there is. One file for each area, each with one owner. */
+export interface Views extends DayViews, TaskViews, TrackViews, NoteViews, YouViews {}

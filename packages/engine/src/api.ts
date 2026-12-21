@@ -1,0 +1,95 @@
+// The whole contract between a screen and the engine. A screen watches views, sends commands and says sentences.
+// It never computes a total, a date, a sentence or a cost: if it needs one, the view gives it.
+import type { Clock, Day, Id } from '@vidura/core';
+import type { Views } from './views/index.ts';
+
+export type { Views } from './views/index.ts';
+export type ViewName = keyof Views;
+export type In<K extends ViewName> = Views[K]['in'];
+export type Out<K extends ViewName> = Views[K]['out'];
+
+/** Text ready to draw. Numbers, dates and money are already written the way this person reads them. */
+export type Text = string;
+/** Vidura speaking. Drawn in Newsreader italic. The address, if any, is already in it. */
+export type Line = string;
+
+/** Where a tap leads. A screen turns it into a link and never builds a path itself. */
+export type Go =
+  | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'said'; id: Id }
+  | { to: 'tasks'; side?: 'work' | 'personal' | 'shared' } | { to: 'task'; id: Id }
+  | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
+  | { to: 'notes' } | { to: 'note'; id: Id } | { to: 'bell' }
+  | { to: 'you' } | { to: 'known'; about?: Id } | { to: 'card' } | { to: 'fact'; id: Id } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' } | { to: 'recovery' };
+
+/** One row that stands for a record, wherever it is listed. */
+export interface Row {
+  id: Id; name: Text; note?: Text; right?: Text; go?: Go;
+  tone?: 'plain' | 'done' | 'attention' | 'plan' | 'unknown';   // unknown: not marked, not seen, no data. Never drawn as zero
+  tick?: 'open' | 'done';                                        // present only when it can be ticked
+  time?: { from: Clock; to?: Clock };
+}
+
+export interface Cost { text: Text; kind: 'money' | 'sleep' | 'moved' | 'skipped' | 'shorter' | 'late' | 'clash' | 'unplaced' | 'without' }
+export interface FutureCard {
+  key: string;                    // send it back with `choose`
+  label: Text; fits: boolean;
+  day: Row[];                     // how the stretch of day it touches would look
+  costs: Cost[];                  // drawn after "It costs". Empty means it costs nothing we can see
+  lines: { id: Id; name: Text; before: Text; after: Text }[];
+  button: Text;
+}
+
+/** What comes back from a sentence. It arrives in steps under one id: `reading`, then the figures, then the wording. */
+export interface Turn {
+  id: Id; said: Text;
+  state: 'reading' | 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
+  line?: Line;                    // Vidura's one or two sentences
+  became: Row[];                  // the records this sentence made or changed
+  change?: string;                // for `undo`. One sentence, one undo
+  futures?: FutureCard[];         // state `choosing`
+  question?: { text: Line; options: { key: string; label: Text }[] };   // state `asking`: something could not be resolved
+  lists?: { title: Text; rows: Row[] }[];                               // answers from records
+  used?: { count: number; go: Go };                                     // "What I used"
+  provisional?: true;             // read without a model; will be read again
+  sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number
+}
+
+/** Everything a person can do without saying it. Each is one change with one undo, and answers with a `Done`. */
+export type Command =
+  | { do: 'undo'; change: string }
+  | { do: 'choose'; turn: Id; key: string }                      // a future, or an option of a question
+  | { do: 'tick'; id: Id; done: boolean }
+  | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these
+  | { do: 'move'; id: Id; day: Day | null; at?: Clock }          // null: no day
+  | { do: 'edit'; id: Id; set: Record<string, unknown> }         // only fields the view marked as editable
+  | { do: 'forget'; id: Id }                                     // for good, on every device
+  | { do: 'answer'; id: Id; key: string }                        // a question in the bell
+  | { do: 'always'; id: Id; on: boolean }                        // on the card that goes with every answer
+  | { do: 'wrong'; answer: Id; id: Id; how: 'untrue' | 'not-for-this' }
+  | { do: 'write'; id?: Id; text: string; goal?: Id | null }     // a note
+  | { do: 'pin'; answer: Id; page: 'goals' | 'money' | 'body' | 'time' }
+  | { do: 'seal'; kind: string; value: string }
+  | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
+  | { do: 'file'; name: string; type: string; bytes: Uint8Array }  // a statement, a photo, a paper
+  | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen'; on: boolean }
+  | { do: 'export' }
+  | { do: 'forgetEverything'; sure: true };
+
+export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array } }
+
+export interface Status {
+  ready: boolean; first: boolean;                                // first: nothing has ever been said here
+  sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
+  forgets?: true;                                                // this window keeps nothing after it closes
+  bell: number; address: string; initial: string; locale: string; dayAt: Day;
+}
+
+export interface Engine {
+  /** Draw now, and again whenever the answer changes. Returns the way to stop. */
+  watch<K extends ViewName>(view: K, input: In<K>, draw: (out: Out<K>) => void): () => void;
+  once<K extends ViewName>(view: K, input: In<K>): Promise<Out<K>>;
+  run(c: Command): Promise<Done>;
+  /** `here`: the screen it was said on, so "move it to Friday" knows what "it" is. */
+  say(text: string, here?: Go, onStep?: (t: Turn) => void): Promise<Turn>;
+  status(draw: (s: Status) => void): () => void;
+}

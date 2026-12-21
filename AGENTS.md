@@ -2,6 +2,8 @@
 
 Read `docs/design/philosophy.md` in full before your first change. It is the product's constitution. The screens in `docs/design/screens/*.dc.html` (source, exact sizes and colours) and `docs/design/shots/*.png` (pictures) are the visual target; `docs/design/screens/canvas.json` holds a "Why" note for every screen (`notes.n_<Screen>`).
 
+Then read `docs/architecture.md` (how it is built, who may import what, what the first release holds) and the lead's rulings on the board.
+
 ## Product rules that settle most arguments
 
 1. Three kinds of record only: **thing**, **happening**, **effect**. A feature that needs a fourth kind means the model is wrong.
@@ -37,4 +39,6 @@ Build what `docs/design/` describes. The only outside agent in the design is a p
 - The **board** is GitHub issue #1. Every session posts there when it starts, when it makes a decision that others depend on, when it disagrees with another team, when it is blocked, and when it finishes. Read the whole board before you start. Challenge other teams' ideas there, and answer challenges.
 - One session owns one branch named in its brief. Never push to `main`; the lead merges. Commit early, push often.
 - A choice others will live with gets a short record in `docs/decisions/NNN-title.md`: the choice, two or three options weighed, why, what would change our mind.
+- Scratch files go in a folder named after your team. A commit script checks the branch name first.
+- Laptops here are small. Android builds, browser tests and screenshots run in GitHub Actions; download the pictures and look at them.
 - Say what you did not verify. A failing test is reported as failing.

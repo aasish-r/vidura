@@ -1,0 +1,7 @@
+import type { Go, Line, Row, Text } from '../api.ts';
+
+export interface NoteViews {
+  notes: { in: { filter?: string }; out: { filters: { key: string; name: Text }[]; items: { id: string; day: Text; title: Text; text?: Text; mark: Text; own: boolean; go: Go }[] } };
+  note: { in: { id: string }; out: { title: Text; text: Text; when: Text; goal?: { name: Text; go: Go }; files: { id: string; name: Text; type: string }[]; other?: { text: Text; from: Text } } };
+  find: { in: { words: string; within?: 'known' }; out: { line: Line; groups: { title: Text; rows: Row[] }[] } };
+}

@@ -1,0 +1,76 @@
+# How Vidura is put together
+
+Settled by the lead on 22 December 2026 from seven research reports. Read this before you write code. Details live in the reports; where a report and this page differ, this page wins.
+
+```
+ a person's device                                            Cloudflare
+┌───────────────────────────────────────────────┐     ┌──────────────────────────────┐
+│ screens (Preact)      apps/web                │     │ Pages: the app's files       │
+│    │ views, commands, say                     │     │   └ /v1/* handed on to:      │
+│ engine (in a worker)  packages/engine         │     │ vault worker   workers/vault │
+│    ├ core        planning, futures, undo      │ ──► │   one object per person,     │
+│    ├ assistant   masking, checking, wording   │     │   locked boxes only          │
+│    ├ money       statements, mail, currency   │     │ relay worker   workers/relay │
+│    ├ sync        boxes, merging, snapshots    │ ──► │   job table and model access,│
+│    ├ crypto      envelope, keyring            │     │   no idea whose request it is│
+│    └ encrypted SQLite                         │     └──────────────────────────────┘
+│ Phone interface ── Kotlin shell apps/android  │
+└───────────────────────────────────────────────┘
+```
+
+## Who may import what
+
+| Package | May import | Never |
+| --- | --- | --- |
+| `core` | nothing | the clock, random numbers, the network. They are passed in |
+| `crypto` | noble, hpke | `core` |
+| `money` | `core` | the network |
+| `assistant` | `core` | the network. It builds a request and reads an answer; the engine sends it |
+| `sync` | `crypto` | `core`. It moves fields, and does not know what they mean |
+| `engine` | all of the above | the page: no `document`, no `window` |
+| `apps/web` | `engine` types and client only | any other package |
+| `workers/*` | `crypto` (checking signatures), the job table in `assistant` | `core`, `engine` |
+
+## The five seams
+
+1. **Screens ask, the engine answers.** `packages/engine/src/api.ts` is the whole contract. A screen calls `watch('day', { day })` and draws what comes back. It never computes a total, a date or a sentence. A view is a pure function of the records and the clock.
+2. **One sentence is one change.** Everything a person does becomes one change with one Undo: a tap, a sentence, a choice between futures.
+3. **The engine runs the same with or without a worker, a database, a server or a key.** Tests and the demo use memory. So every screen can be built and tested before sync exists.
+4. **Kotlin moves facts.** Facts go into the inbox and the agenda comes out. The core decides.
+5. **The relay runs jobs, not prompts.** A device sends a job name, its version, masked fields and a ticket.
+
+## Things every record must allow
+
+These cost nothing now and are expensive later. The core has the fields already.
+
+- Every record says who raised it (`by`), for whom (`onBehalfOf`), how it came (`via`) and what vouches for it (`from`).
+- A question has named ways, each with its cost, and can wait for more than one yes.
+- Whatever is told to someone else is written down, word for word, before it is sent (`told`).
+- A record has one audience (`with`). The first release only ever uses "me".
+- A record or field that this version does not know is kept and passed on, never dropped.
+
+## Scope of the first release
+
+**In:** the rows Day, Say, Tasks, Track, Money, Body, Notes, You, Known, and the first minute; the laptop layout; statements; calendar and health on Android; both exits ("Give me everything", "Forget everything"); the care screen; dark theme; 200% text; offline.
+
+**Built behind a switch, off:** mail reading, until the owner has a Google project.
+
+**Not in:** sharing between two people, and helpers. The app says so plainly: "I cannot share between two phones yet. I have written down that you asked." Their screens are not shipped as dead buttons.
+
+## Rules for code
+
+- TypeScript with `.ts` imports, no build step for packages. Tests run with `node --test`. Every `fc.assert` is awaited, and a property counts once you have seen it fail on purpose.
+- No `console`, except in tests. No colour that is not in `docs/design/tokens.json`. No fixed heights around text.
+- A sentence Vidura says lives in `packages/assistant/src/lines.ts`, never in a screen, so that the voice can be read in one sitting.
+- Example data comes from one seeded life, `@vidura/core/demo`. No screen carries its own example numbers.
+- Prefer deleting to adding. A new dependency needs a line on the board: what it does, its size, and why we do not write it.
+- Pin exact versions. Install scripts are off.
+
+## Addresses and settings
+
+| Setting | Now | Later |
+| --- | --- | --- |
+| `APP_HOST` | the Pages address | `vidura.day` |
+| `FILES` | `object` | `r2` on the paid plan |
+| Passkeys | bound to the full host, stored beside each passkey | move rehearsed in a test |
+| Previews | never in the production Pages project | the same |

@@ -2,6 +2,7 @@
 import { signal } from '@preact/signals';
 import type { Command, Done, Engine, In, Out, Status, ViewName } from '@vidura/engine';
 import { useEffect, useState } from 'preact/hooks';
+import { forgetDrawer } from './keep.ts';
 
 export const status = signal<Status | undefined>(undefined);
 /** The engine could not start. Its records are untouched; the page says so and offers to try again. */
@@ -43,10 +44,19 @@ export function useView<K extends ViewName>(view: K, input: In<K>): Out<K> | und
   return drawn?.key === key ? drawn.out : (last.get(key) as Out<K> | undefined);
 }
 
+/** The records are gone; what the page itself still holds goes too, and nothing survives a reload. */
+async function startAfresh() {
+  await forgetDrawer();
+  sessionStorage.clear();
+  history.replaceState(null, '', location.pathname + location.search);
+  location.reload();
+}
+
 /** For Ctrl+Z: the newest change this window made. */
 export const lastChange = signal<string | undefined>(undefined);
 export async function run(c: Command): Promise<Done> {
   const d = await (await engine).run(c);
+  if (d.ok && c.do === 'forgetEverything') await startAfresh();
   if (d.ok) lastChange.value = c.do === 'undo' ? undefined : d.change;
   return d;
 }

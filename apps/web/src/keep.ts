@@ -14,6 +14,7 @@ async function openDrawer(): Promise<{ db: IDBDatabase; key: CryptoKey }> {
   const asked = indexedDB.open(drawerName, 1);
   asked.onupgradeneeded = () => { asked.result.createObjectStore(STORE); };
   const db = await done(asked);
+  db.onversionchange = () => { db.close(); opened = undefined; };   // another window is forgetting everything: do not stand in its way
   const mine = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   // One transaction decides, so two windows opening together end with one key.
   const store = db.transaction(STORE, 'readwrite').objectStore(STORE);
@@ -32,6 +33,15 @@ export async function read<T>(name: string): Promise<T | undefined> {
     if (!box) return undefined;
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: box.iv }, key, box.data))) as T;
   } catch { return undefined; }                                    // a browser that keeps nothing still works, for as long as it is open
+}
+
+/** Everything whose name begins so, oldest name first. */
+export async function readAll<T>(start: string): Promise<T[]> {
+  try {
+    const { db } = await drawer();
+    const names = await done(db.transaction(STORE).objectStore(STORE).getAllKeys(IDBKeyRange.bound(start, `${start}\uffff`)));
+    return (await Promise.all(names.map((n) => read<T>(String(n))))).filter((x) => x !== undefined);
+  } catch { return []; }
 }
 
 const next = new Map<string, unknown>();

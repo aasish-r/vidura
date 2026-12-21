@@ -1,0 +1,45 @@
+// Tests of the tests: breaks one rule at a time, builds, and expects the test that guards it to fail. `node e2e/breaks.mjs`
+// It changes files and puts them back, so it runs in CI and not beside someone's work.
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+const here = path.resolve(import.meta.dirname, '..');
+/** What is broken, in which file, what is replaced by what, and the test that must notice. */
+const BREAKS = [
+  ['a half-written sentence is not kept', 'src/say/say.ts', 'void keep(DRAFT, text ?', 'void Promise.resolve(text ?', 'half-written sentence'],
+  ['a sent sentence is not put away', 'src/say/say.ts', 'void keep(waitingAs(s), s)', 'void Promise.resolve()', 'sent as the app closes'],
+  ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
+  ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
+  ['the page waits for the engine', 'src/main.tsx', "render(<App />, document.getElementById('app')!);", "void import('./engine.ts').then((m) => m.engine).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
+  ['an example is sent by itself', 'src/say/say-bar.tsx', 'onClick={() => offer(c)}', 'onClick={() => send(c)}', 'fills the bar'],
+  ['the bar ignores the keyboard', 'src/say/keyboard.ts', "seen.addEventListener('resize', place);", '', 'exactly on the keyboard'],
+  ['back opens a page at its top', 'src/router.ts', 'window.scrollTo(0, wanted || opening);', 'window.scrollTo(0, opening);', 'where it was left'],
+  ['a ticked task leaves at once', 'src/screens/tasks/ticked.ts', 'ticked.has(row.id)', 'false', 'ticking, choosing'],
+  ['nothing is kept for offline', 'src/sw.ts', 'if (wanted) e.respondWith', 'if (!wanted) e.respondWith', 'no connection'],
+  ['grey words are too faint', '../../docs/design/tokens.json', '"ink2": "#5B6168"', '"ink2": "#9AA0A6"', ' Main$'],
+  ['a heading level is skipped', 'src/screens/say/turn.tsx', 'futures={futures} level={2}', 'futures={futures} level={3}', ' Ask$'],
+  ['words run into their neighbour', 'src/look/screens.css', '.what-now .lead { min-width: 62px; }', '.what-now .lead { min-width: 0; width: 30px; }', 'WhatNow'],
+  ['a row is wider than the page', 'src/look/screens.css', '.placed .lead { min-width: 50px; }', '.placed .lead { min-width: 420px; }', 'PlanWeek'],
+  ['the page loads a script from elsewhere', 'src/main.tsx', 'keepFiles();', "keepFiles(); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://example.com/a.css' }));", ' Main$'],
+  ['letting go of a block opens it', 'src/parts/lift.ts', "window.addEventListener('click', swallow, true);", '', 'moved by dragging', 'chromium-laptop'],
+  ['large text is not large', 'e2e/pictures.spec.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
+];
+
+const run = (cmd, args) => { try { execFileSync(cmd, args, { cwd: here, stdio: 'pipe', encoding: 'utf8' }); return { ok: true, out: '' }; } catch (e) { return { ok: false, out: `${e.stdout ?? ''}` }; } };
+let missed = 0;
+for (const [what, name, from, to, guard, project = 'chromium-light'] of BREAKS) {
+  const file = path.join(here, name), was = readFileSync(file, 'utf8');
+  if (!was.includes(from)) { console.log(`STALE   ${what}: the line to break is not there any more`); missed++; continue; }
+  writeFileSync(file, was.replace(from, () => to));
+  try {
+    if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log(`STALE   ${what}: it does not build`); missed++; continue; }
+    const { ok, out } = run('npx', ['playwright', 'test', '-c', 'e2e/playwright.config.ts', '--project', project, '-g', guard]);
+    // Failing for want of a test is not noticing.
+    const noticed = !ok && /\d+ failed/.test(out);
+    console.log(`${noticed ? 'caught ' : 'MISSED '} ${what}`);
+    if (!noticed) { missed++; console.log(out.slice(-600)); }
+  } finally { writeFileSync(file, was); }
+}
+console.log(missed ? `${missed} of ${BREAKS.length} went unnoticed` : `All ${BREAKS.length} were noticed`);
+process.exit(missed ? 1 : 0);

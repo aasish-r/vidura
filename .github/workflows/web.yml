@@ -36,3 +36,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+  # Breaks one rule at a time and expects its test to fail.
+  breaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node e2e/breaks.mjs
+        working-directory: apps/web

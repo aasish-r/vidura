@@ -30,6 +30,16 @@ export function settle(r: Reading, said: string, usual: string): Reading {
   return { ...r, acts: r.acts.map((a) => (a === money[0] ? { ...a, amount: `${heard[0].minor / 10 ** decimals(heard[0].currency)} ${heard[0].currency.toLowerCase()}` } : a)) };
 }
 
+/** Who owes whom, from the plainest way of saying it. A reading that has it backwards would be the worst kind of wrong, so code reads it too. */
+export function owed(r: Reading, said: string): Reading {
+  const turned = (a: Act): Act => {
+    if ((a.do !== 'lend' && a.do !== 'borrow') || !a.who) return a;
+    const who = a.who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), theirs = new RegExp(`\\b${who}\\b (still )?owes? me\\b`, 'i').test(said), mine = new RegExp(`\\bi (still )?owe ${who}\\b`, 'i').test(said);
+    return theirs === mine ? a : { ...a, do: theirs ? 'lend' : 'borrow' };
+  };
+  return { ...r, acts: r.acts.map(turned) };
+}
+
 /** Every amount was said, or is a sum over one that was. `said` is the masked sentence the model saw. Returns what is wrong. */
 export function doubts(r: Reading, said: string, usual: string): string[] {
   const bad: string[] = [], heard = amountsIn(said, usual).map((h) => h.minor), digits = said.replace(/(\d),(?=\d)/g, '$1');

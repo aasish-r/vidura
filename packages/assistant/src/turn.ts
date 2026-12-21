@@ -1,10 +1,10 @@
 // One turn: a sentence in, at most one change out.
 // The order is the safety of it. Danger first, then numbers that must not travel, then exact commands, then the model, then our own limits on what it wrote.
 import { instant, wallAt } from '@vidura/core';
-import { type Act, type Deed, isWrite, type Query, type Reading } from './acts.ts';
+import { act, type Act, type Deed, isWrite, type Query, type Reading } from './acts.ts';
 import { decimals, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, joking, whoWasTold } from './care.ts';
-import { doubts, settle as settleAmount, toReading } from './check.ts';
+import { doubts, owed, settle as settleAmount, toReading } from './check.ts';
 import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import type { Answer, Hands, Looked, Named, Option, Pending, Reply, Why } from './hands.ts';
@@ -86,12 +86,15 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const r = await sender(h, sent)('understand', { now, hours: h.me.hours.slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) });
   if (!r.ok) return { why: r.why };
   const raw = toReading(r.out); if (!raw) return { why: 'doubt' };
-  const reading = settleAmount(raw, said, h.me.currency), bad = doubts(reading, said, h.me.currency), acts: Act[] = [];
+  // "That was yesterday": a model may copy the old amount along with the new day. Only what was said now can change anything.
+  const old = before ? doubts(raw, said, h.me.currency).length > 0 && !doubts(raw, `${said} ${before}`, h.me.currency).length : false;
+  const reading = owed(settleAmount(old ? { ...raw, acts: raw.acts.map((a) => (a.do === 'correct' ? { ...a, amount: '' } : a)) } : raw, said, h.me.currency), said), bad = doubts(reading, said, h.me.currency), acts: Act[] = [];
   for (const a of reading.acts) {
     const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(a[f]); if (s.bad.length) bad.push('a stand-in nobody made'); o[f] = s.text; }
-    acts.push(o);
+    // One appointment read twice, once for each half of a name, is one appointment.
+    if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
   }
-  return bad.length ? { why: 'doubt' } : { reading: limit({ ...reading, acts }, text) };
+  return bad.length ? { why: 'doubt' } : { reading: limit({ acts: acts.length ? acts : [act('words', { what: text })], unsure: acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text) };
 }
 /** The only door out. It reads the finished request once more, and writes down what went. */
 function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input) => Promise<Reply | { ok: false; why: 'leak' }> {

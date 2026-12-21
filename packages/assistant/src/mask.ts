@@ -117,6 +117,7 @@ export class Mask {
       const listed = GIVEN.has(low) || (indic && [...word].length > 2 && SOUNDS.has(sound(word))), both = ALSO_WORDS.has(low);
       let kind = '';
       if (p) kind = 'P';
+      else if (TITLE.test(word) && joins && next) kind = '';                                                   // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
       else if (this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
       else if (listed && !both && !COMMON.has(low)) kind = 'P';

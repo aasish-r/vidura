@@ -3,7 +3,7 @@ importScripts('sqlite3.js');
 let s, pool, db, vfs;
 async function start() {
   s = await self.sqlite3InitModule({ print() {}, printErr() {} });
-  pool = await s.installOpfsSAHPoolVfs({ name: 'vault', initialCapacity: 6 });
+  pool = await s.installOpfsSAHPoolVfs({ name: 'vault', initialCapacity: 6, preserveOnInitFailure: true, forceReinitIfPreviouslyFailed: true });
   s.capi.sqlite3mc_vfs_create('vault', 1); vfs = 'multipleciphers-vault';
   db = new s.oo1.DB({ filename: '/spike.db', flags: 'c', vfs });
   // A throwaway key, given raw so that no slow passphrase step runs. In the product it comes from the Keystore.

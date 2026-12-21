@@ -70,14 +70,14 @@ export function monthLine(c: Ctx): Line | undefined {
   const mean = (f: (x: (typeof same)[number]) => number) => same.reduce((n, x) => n + f(x), 0) / same.length, usual = mean((x) => x.total!), by = now.total - usual;
   if (Math.abs(by) < usual * 0.1) return undefined;
   const why = now.by.map((k) => ({ name: k.t.name, d: k.v - mean((x) => x.by.find((q) => q.t.id === k.t.id)?.v ?? 0) })).sort((a, b) => (b.d - a.d) * Math.sign(by))[0];
-  return L.overUsual(c.f.month(c.today, { long: true }), c.f.money(Math.round(Math.abs(by)), now.by[0].t.line!.unit, { paise: false }), by > 0, why && why.d / by >= 0.75 ? why.name : undefined, to(c.address));
+  return L.overUsual(c.f.month(c.today, { long: true }), c.f.money(Math.round(Math.abs(by)), now.unit, { paise: false }), by > 0, why && why.d / by >= 0.75 ? why.name : undefined, to(c.address));
 }
 /** Where a month went, largest first. One function, so that the money page, the fund and the entries show the same bars. */
 export function whereItWent(c: Ctx, from: Day, until: Day): NonNullable<Card['bars']> {
   const { by } = spending(c.s, from, until), most = Math.max(...by.map((k) => k.v), 1);
   return by.map((k) => ({ label: k.t.name, share: Math.max(0, k.v / most), text: c.f.money(k.v, k.t.line!.unit) }));
 }
-export const spendingText = (c: Ctx): string | undefined => { const { total, by } = spending(c.s, monthStart(c.today), c.today); return total === null ? undefined : `${c.f.money(total, by[0].t.line!.unit)} in ${c.f.month(c.today)}`; };
+export const spendingText = (c: Ctx): string | undefined => { const { total, unit } = spending(c.s, monthStart(c.today), c.today); return total === null ? undefined : `${c.f.money(total, unit)} in ${c.f.month(c.today)}`; };
 
 /** What is already committed to leave or arrive, soonest first. Nothing is forecast. */
 export function comingMoney(c: Ctx, days = 45): Row[] {

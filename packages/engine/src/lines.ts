@@ -75,6 +75,17 @@ export const L = {
     answered: 'A question, answered',
     words: 'Your words, kept',
   },
+  whatIFound: 'What I found', theFigures: 'The figures',
+  // a choice, and a number that was caught
+  alreadyChosen: 'You have chosen already. Undo it first, and I will ask again.',
+  nothingChanges: 'Nothing changes.',
+  hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
+  changedSince: 'Your day has changed since. Here it is as it stands now.',
+  lastLikeThis: 'After the last one like this, you said',
+  sealIt: 'Seal it', forgetNumber: 'Forget it',
+  isSealed: 'Sealed. No model sees it.', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
+  careFoot: 'I have told nobody. I will not bring this up again unless you do.',
+  whatIUsed: { card: 'With every answer', day: 'From your records', words: 'From your words' },
   hint: { any: 'Tell Vidura, or ask', note: 'Write or say a note', first: 'Dentist on Tuesday at four', week: 'Move my run to evenings on Fridays' },
   waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it after midnight.' : 'waiting to be read',
   // tasks

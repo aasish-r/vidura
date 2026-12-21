@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { canon, type Id, Store, today as dayToday, wallAt, type World } from '@vidura/core';
+import { addDays, canon, type Day, type Id, instant, Store, today as dayToday, wallAt, type World } from '@vidura/core';
 import { waiting } from './answers/bell.ts';
 import { answers } from './answers/index.ts';
 import type { Command, Done, Engine, Go, In, Out, Status, Turn, ViewName } from './api.ts';
@@ -8,7 +8,10 @@ import { run } from './commands.ts';
 import { createFormat, type Format } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { type Life, load, save, type Statement } from './saved.ts';
+import type { Relay } from './relay.ts';
+import { waits } from './reply.ts';
 import type { Sql } from './sql.ts';
+import { sealedLine, turnsOf } from './turns.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface Options {
@@ -25,6 +28,8 @@ export interface Options {
   saved?(): void;
   /** Remove everything on this device and start again. */
   wipe?(): void;
+  /** The way to the model. Left out: everything is read on this device alone, and the rest waits. */
+  relay?: Relay;
   /** Lock a value with the second key, the one no model and no list ever sees. Without keys nothing can be sealed. */
   seal?(kind: string, value: string): Promise<void>;
 }
@@ -58,13 +63,15 @@ export function createEngine(o: Options): Host {
   /** Once a day, values older than thirty days leave the undo history. */
   const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; life.store.trim(o.clock() - 30 * 86_400_000); if (o.sql) save(o.sql, life); } };
   const files = new Map<Id, Uint8Array>();                                      // only when there is no database
-  const working = new Set<Promise<unknown>>(), watches = new Set<Watch>(), statuses = new Set<{ draw: (s: Status) => void; last?: string }>();
+  const watches = new Set<Watch>(), statuses = new Set<{ draw: (s: Status) => void; last?: string }>();
 
   const newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
-  const ctx = (): Ctx => {
-    const store = life.store, w: World = { s: store, now: Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    return { s: store, w, f, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', today: dayToday(w), now: wallAt(w.now, w.zone), id: newId };
+  /** `at`: as it was when a sentence was said, for one that is read later. */
+  const ctx = (at?: { day: Day; now: string }): Ctx => {
+    const store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
+    return { s: store, w, f, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId };
   };
+  const turns = turnsOf({ ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.relay ? { relay: o.relay } : {}), ...(o.seal ? { seal: o.seal } : {}) }), said = new Set<Promise<unknown>>();
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
     const fn = answers[view] as ((c: Ctx, input: In<K>) => Out<K>) | undefined; if (!fn) throw new Error(`no such view: ${view}`);
     return fn(c, input);
@@ -77,21 +84,22 @@ export function createEngine(o: Options): Host {
   };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name ?? '';
-    return { ready: true, first: !store.recs.size, sync: 'none', waiting: 0, moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
+    return { ready: true, first: !store.recs.size, sync: 'none', waiting: store.between(addDays(c.today, -30), c.today).filter(waits).length, moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
   /** The four that need more than the records: a lock, a file's bytes, everything at once. */
   const perform = async (cmd: Command): Promise<Done> => {
     switch (cmd.do) {
       case 'seal': {
         const name = SEALS[cmd.kind]; if (!name || !cmd.value.trim()) return { ok: false }; if (!o.seal) return { ok: false, line: L.noLock };
-        await o.seal(cmd.kind, cmd.value); const at = `sealed:${cmd.kind}`;
-        return change(() => { const c = ctx(), ch = c.s.commit(me, [{ ...(c.s.find(at) ?? { id: at, role: 'known', name, about: me, by: me, via: 'said', made: c.now }), sealed: true }]); return { ok: true, ...(ch.ops.length ? { change: ch.at } : {}) }; });
+        await o.seal(cmd.kind, cmd.value);
+        return change(() => { const c = ctx(), ch = c.s.commit(me, [sealedLine(c, cmd.kind)]); return { ok: true, ...(ch.ops.length ? { change: ch.at } : {}) }; });
       }
       case 'file': {
         if (!cmd.bytes.length || cmd.bytes.length > 25_000_000) return { ok: false, line: L.fileSize }; const id = newId(); if (!o.sql) files.set(id, cmd.bytes);
         return change(() => { const c = ctx(), ch = c.s.commit(me, [{ id, role: 'file', name: cmd.name, by: me, via: 'said', made: c.now, file: { type: cmd.type, size: cmd.bytes.length } }]); return { ok: true, change: ch.at }; }, () => [{ sql: 'INSERT INTO file VALUES (?, ?)', args: [id, cmd.bytes] }]);
       }
       case 'export': { const c = ctx(); return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: new TextEncoder().encode(book(c)) } }; }
+      case 'choose': return turns.choose(cmd.turn, cmd.key);
       case 'forgetEverything': { files.clear(); if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; refresh(); } return { ok: true, line: L.allForgotten }; }
       default: return change(() => run(ctx(), cmd));
     }
@@ -99,13 +107,19 @@ export function createEngine(o: Options): Host {
   /** The first drawing is never made during the call, here or through a worker, so a screen meets one order of events. */
   const later = (x: () => void) => { queueMicrotask(x); };
 
-  tidy();
+  /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */
+  const readWaiting = () => { const p = turns.again().catch(() => {}); said.add(p); void p.finally(() => said.delete(p)); };
+  tidy(); later(readWaiting);
   return {
-    get store() { return life.store; }, ctx, change, tick() { tidy(); refresh(); }, async idle() { await Promise.allSettled(working); },
+    get store() { return life.store; }, ctx, change, tick() { tidy(); refresh(); readWaiting(); }, async idle() { while (said.size) await Promise.allSettled(said); },
     watch(view, input, draw) { const w: Watch = { view, input, draw: draw as never }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) { const out = answer(ctx(), view, input); w.last = canon(out); draw(out); } }); return () => { watches.delete(w); }; },
     async once(view, input) { return answer(ctx(), view, input); },
     async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch { return { ok: false, line: L.notWritten }; } },
-    async say(text: string, _here?: Go, _onStep?: (t: Turn) => void, id?: Id): Promise<Turn> { const c = ctx(); return { id: id ?? 'said', said: text, at: status(c).moment, state: 'kept', became: [] }; },
+    async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
+      const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
+      if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
+      const p = turns.say(text, here, onStep, id); said.add(p); try { return await p; } finally { said.delete(p); }
+    },
     status(draw) { const x: { draw: (s: Status) => void; last?: string } = { draw }; statuses.add(x); later(() => { if (statuses.has(x) && x.last === undefined) { const s = status(ctx()); x.last = canon(s); draw(s); } }); return () => { statuses.delete(x); }; },
   };
 }

@@ -20,7 +20,7 @@ const bodies = (l: Life): Record<Call, Record<string, unknown>> => {
     push: { items: [{ n: 1, box: b }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: b }, foldEnd: { snap: 1 },
     ring: { which: 'vault', after: -1 }, ringAdd: { which: 'vault', change }, linkOpen: { name }, paperPut: { name, note: rand(72) },
     filePut: { file: name, i: 0, parts: 1, box: b }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
-    tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, erase: { sure: true },
+    tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, erase: { sure: true },
   };
 };
 const all = (l: Life) => Object.entries(bodies(l)) as [Call, Record<string, unknown>][];
@@ -160,6 +160,15 @@ describe('reminders', () => {
     expect(await call('endpoint', { url: null }, t)).toEqual({});
     expect(await waiting(l)).toBe(0);
     expect(await inside(t, (_, s) => s.storage.getAlarm())).toBeNull();
+  });
+  test('of a browser are dropped when a phone says so, and the browser may set new ones', async () => {
+    const l = await ready(), t = l.phone.token; await letIn(l, 'paper');
+    const phone = await letIn(l, 'device');
+    expect(await call('silence', { dev: phone.dev }, phone.token)).toEqual({});
+    expect(await waiting(l)).toBe(1);
+    expect(await call('silence', { dev: l.phone.dev }, phone.token)).toEqual({});
+    expect([await waiting(l), await inside(t, (_, s) => s.storage.getAlarm())]).toEqual([0, null]);
+    expect(await call('remind', { set: [{ id: 9, at, body }], drop: [] }, t)).toEqual({});
   });
   test('keep to five-minute marks and to 200', async () => {
     const l = await ready(), t = l.phone.token, many = (n: number, from: number) => Array.from({ length: n }, (_, i) => ({ id: from + i, at, body }));

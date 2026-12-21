@@ -167,6 +167,7 @@ export class Vault extends DurableObject<Env> {
       await this.wake();
       return {};
     },
+    silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
     erase: (_, who) => this.erase(who),
   };
 

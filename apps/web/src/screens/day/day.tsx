@@ -8,7 +8,7 @@ import { Page, TopBar, wide } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { DayRow, NowRow, SleepBand, StripRow } from '../../parts/rows.tsx';
-import { Button, Voice } from '../../parts/words.tsx';
+import { Button, Said, Voice } from '../../parts/words.tsx';
 import type { Place } from '../../routes.ts';
 import { send } from '../../say/say.ts';
 
@@ -53,6 +53,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
         <ol class="rows plain">
           {v.above.map((r) => <DayRow key={r.id} row={r} />)}
           {v.now && <NowRow at={v.now} />}
+          {v.waiting?.map((w) => <li key={w.id} class="unread"><Said>{w.text}</Said><p class="label">{w.note}</p></li>)}
           {v.today.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}
           {v.below.map((r) => <DayRow key={r.id} row={r} />)}
         </ol>
@@ -68,6 +69,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
 export const DayHead = ({ v }: { v: Day }) => (
   <>
     <h1 class="date" tabIndex={-1} data-lead>{v.title}</h1>
+    {status.value?.forgets && v.isToday && <p class="foot">{COPY.forgets}</p>}
     {v.line && <div class="day-line"><Voice>{v.line}</Voice></div>}
   </>
 );

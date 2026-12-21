@@ -48,7 +48,7 @@ function Planned({ change }: { change: string }) {
   if (!v) return null;
   return (
     <>
-      <section class="gutter placed"><h2 class="label">{v.title}</h2><Rows>{v.placed.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>
+      <section class="gutter placed"><h2 class="label">{v.title}</h2><Rows>{v.placed.map(({ note: day, ...r }) => <ListRow key={r.id} row={r} lead={day} />)}</Rows></section>
       {v.out.map(({ row, futures }) => (
         <Card key={row.id} label={row.name}>
           <div class="card-head"><h2>{row.name}</h2>{row.right && <span class="cost">{row.right}</span>}</div>

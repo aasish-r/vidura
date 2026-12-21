@@ -13,7 +13,7 @@ export const PHONE: Shot[] = [
   { name: 'DayWeek', act: (p) => p.locator('.rest-head button').click() },
   { name: 'Week', at: '#/week/2026-12-17' },
   { name: 'Night', moment: '2026-12-18T07:10', at: '#/night/2026-12-17' },
-  { name: 'Said', at: '#/words/2026-12-17' },
+  { name: 'Said', moment: '2026-12-18T07:10', at: '#/words/2026-12-17' },
   { name: 'Say', act: (p) => p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click() },
   { name: 'Ask', act: (p) => say(p, 'Asha wants to see a film tonight. Should I say yes?') },
   { name: 'Fit', act: (p) => say(p, 'I’m going. Re-plan my evening.') },

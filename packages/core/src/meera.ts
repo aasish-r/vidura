@@ -86,6 +86,7 @@ export function meera(o: Opts = {}): Store {
   past.push(H(at('2026-12-15', '10:00'), { act: 'comment', state: 'done', by: 'divya', via: 'sent', with: 'family', thing: 'cake', text: 'Eggless, please. The bakery near Amma\'s does a good one.' }), H(at('2026-12-16', '10:00'), { act: 'comment', state: 'done', by: 'kiran', via: 'sent', with: 'family', thing: 'cake', text: 'I have the restaurant. Can someone else take this?' }));
   past.push(H(at(TODAY, '08:05'), { id: 'said1', act: 'said', state: 'done', text: 'Remind me to pay the electricity bill today.' }), H(at(TODAY, '13:10'), { id: 'said2', act: 'said', state: 'done', text: 'Lunch with the team, 400.' }));
   put(...past); put(...autumn(s));
+  put(...[...s.things()].filter((t) => t.role === 'task' && t.minutes).map((t) => ({ ...t, guessed: ['minutes'] })));     // nobody says how long a task takes
   return s;
 }
 export const NOW = instant('2026-12-17T16:42', IST);

@@ -2,7 +2,7 @@
 export interface Placed<B> { block: B; at: number; tall: number; lane: number; lanes: number; named: boolean }
 
 /** A block shorter than this cannot hold its own name, so it is drawn a little taller where there is room. */
-const READABLE = 50;
+export const READABLE = 50;
 const NAMELESS = 20;
 
 /** Blocks that share time stand side by side. */

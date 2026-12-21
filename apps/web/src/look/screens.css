@@ -24,6 +24,9 @@
 .said-list .strong { font-weight: 400; }
 .said-list .strong .note { font-weight: 600; color: var(--ink); }
 
+/* Said, and not read yet: the person's words stay on the day until they are something. */
+.unread { display: grid; justify-items: end; gap: 4px; padding-block: 8px; }
+
 /* The timetable: 26 px for an hour */
 .week-head { display: grid; gap: 4px; padding-bottom: 12px; }
 .week-head .voice { padding: 0 20px; }

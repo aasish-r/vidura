@@ -148,7 +148,7 @@ export function weigh(w0: World, p: Proposal): Future {
     for (const x of [h, ...ahead().filter((q) => q.copyOf === h.id)]) does.push({ ...x, effects: x.effects.map((e) => e.kind === 'moves' ? { ...e, n: Math.sign(e.n!) * (Math.abs(e.n!) - n) } : e) });
     costs.push({ k: 'fund', id: fund.id, name: fund.name, n, deposit: h.id, due: h.when.day }); if (fund.with) { ask.add(fund.with); }
   };
-  const ahead = () => s.between(today, addDays(today, 200)).filter((h) => h.state === 'planned');
+  let soon: Happening[] | undefined; const ahead = () => { soon ??= s.between(today, addDays(today, 200)).filter((h) => h.state === 'planned'); return soon; };
   if (p.deposit) for (const d of p.deposit) { const h = ahead().find((x) => x.id === d.id)!, e = h.effects.find((x) => x.kind === 'moves' && x.n! > 0)!; cut(h, e.n! - d.n, s.thing(e.thing)); }
   else if (spend > 0) {
     const fund = [...s.things()].filter((t) => t.takesSpare && t.line).sort((a, b) => (a.id < b.id ? -1 : 1))[0]; let left = spend;

@@ -198,7 +198,8 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 /* ---- Large text: nothing cut, nothing wider than the screen ---- */
 [data-text='large'] {
   .words { flex-wrap: wrap; justify-content: flex-end; }
-  .words .four { order: 2; width: 100%; flex-wrap: wrap; }
+  .words .four { order: 2; width: 100%; }
+  .top-bar .four { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 40px; }   /* two rows of two, not three and one */
   .words .bell { margin-left: 0; }
   .words .initial { margin-left: 0; }
   .top-bar, .back-bar, .phone .page-in > .date { position: static; }

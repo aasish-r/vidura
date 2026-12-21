@@ -143,9 +143,9 @@ test('the bar sits exactly on the keyboard', async ({ page, look }) => {
 test('ticking, choosing and undoing change the page', async ({ page }) => {
   await page.goto('/?demo#/bell');
   await page.getByRole('button', { name: 'Let it lapse' }).click();
-  await expect(page.getByRole('heading', { name: 'Hotstar lapses tomorrow' })).toBeVisible();
+  await expect(page.getByText('Vidura’s sealed guess was')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('heading', { name: 'Hotstar renews tomorrow' })).toBeVisible();
+  await expect(page.getByText('sealed until you choose', { exact: false })).toBeVisible();
   await page.goto('/?demo#/tasks/personal');
   await page.getByRole('checkbox', { name: 'Done: Book the flights' }).check();
   await expect(page.getByText('Nine of your own', { exact: false })).toBeVisible();   // the engine has counted again
@@ -190,4 +190,22 @@ test('a task is moved by tapping, and moved back', async ({ page, look }) => {
   await expect(page.getByText('Saturday, 10:00')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('Saturday, 10:00')).toBeHidden();
+});
+
+test('a person’s own records open, are found again after leaving, and move to the window in front', async ({ page, context, look }) => {
+  test.skip(look === 'laptop');
+  const refused: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
+  const first = page.getByText('This part is being built.');          // the first minute, which comes only when the records are open and empty
+  await page.goto('/');
+  await expect(first).toBeVisible({ timeout: 15_000 });
+  expect(refused).toEqual([]);
+  await page.goto('/?demo');
+  await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
+  await page.goto('/');
+  await expect(first).toBeVisible({ timeout: 15_000 });
+  const other = await context.newPage();
+  await other.goto('/');
+  await expect(other.getByText('This part is being built.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Moving here from your other window.')).toBeVisible();
 });

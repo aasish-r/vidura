@@ -60,10 +60,10 @@ function restOfWeek(c: Ctx): NonNullable<DayViews['day']['out']['rest']> {
   const [, sunday] = weekOf(c.today), rows: NonNullable<DayViews['day']['out']['rest']>['rows'] = [];
   for (let d = addDays(c.today, 1); d <= sunday; d = addDays(d, 1)) {
     const hs = notable(c, d), more = hs.length - 2, right = hs.slice(0, 2).map((h) => `${nameOf(c.s, h)} ${c.f.clock(h.when.start!)}`).join(' · ') + (more > 0 ? ` · ${more} more` : '');
-    rows.push({ id: d, name: c.f.day(d, { from: d === c.today ? c.today : `${d.slice(0, 7)}-00` }), ...(right ? { right } : {}), go: { to: 'day', day: d }, tone: 'plan', strip: strip(c, d) });
+    rows.push({ id: d, name: c.f.day(d, { from: d === c.today ? c.today : `${d.slice(0, 7)}-00` }), ...(right ? { note: right } : {}), go: { to: 'day', day: d }, tone: 'plan', strip: strip(c, d) });
   }
   const placed = placedTasks(c, addDays(sunday, 1), addDays(sunday, 7)).length, loose = noDay(c.s, c.w.me, c.today).length;
-  return { text: 'The rest of the week', rows, next: { name: 'Next week', text: [`${placed} placed`, ...(loose ? [`${loose} without a day`] : [])].join(', '), ...(loose ? { button: 'Place them', say: 'Plan my week' } : {}) } };
+  return { text: c.f.count(rows.length, 'day', 'days'), rows, next: { name: 'Next week', text: [`${placed} placed`, ...(loose ? [`${loose} without a day`] : [])].join(', '), ...(loose ? { button: 'Place them', say: 'Plan my week' } : {}) } };
 }
 
 export const dayViews: Pick<Impl<DayViews>, 'day'> = {
@@ -82,8 +82,11 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
       ...(bare ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
       ...(isToday ? { rest: restOfWeek(c) } : {}),
+      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(String(h.reply!.waits)) })) } : {}),
     };
   },
 };
 /** The first day anything was written down, so that a first week can be told from an empty one. */
 const firstDay = (c: Ctx): Day | undefined => { let first: Day | undefined; for (const t of c.s.things()) { const d = t.made?.slice(0, 10); if (d && (!first || d < first)) first = d; } return first; };
+/** Sentences that were kept and not read yet, because there was no connection or the day's readings were used up. */
+const unread = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'said' && !!h.reply?.waits);

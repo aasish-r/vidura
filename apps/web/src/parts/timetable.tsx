@@ -1,7 +1,7 @@
 // The week, seven days side by side. For a screen reader it is seven lists, one day at a time.
 // With large text the grid cannot hold its words, so the same week is a list of days, each with its bar.
 import type { Out } from '@vidura/engine';
-import { clockAt, layOut } from './blocks.ts';
+import { clockAt, layOut, READABLE } from './blocks.ts';
 import { lift } from './lift.ts';
 import { To } from './link.tsx';
 import { StripRow } from './rows.tsx';
@@ -28,7 +28,7 @@ function Column({ day, now, week, onMove }: { day: Day; now?: number; week: Week
       <ul>
         {sleeps.map((b) => (
           <li key={b.id} class={`block ${b.kind}${b.at === 0 && day.shortNight ? ' short-night' : ''}${b.at === 0 ? ' first' : ' last'}`} style={{ top: minutes(b.at), height: minutes(b.minutes) }}>
-            {b.at === 0 ? b.name : <Hidden>{b.name}</Hidden>}
+            {b.at === 0 && b.minutes >= READABLE ? b.name : <Hidden>{b.name}</Hidden>}
           </li>
         ))}
         {rest.map(({ block: b, at, tall, lane, lanes, named }) => (

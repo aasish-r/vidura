@@ -106,6 +106,6 @@ export function autumn(s: Store): Rec[] {
 
   // What Vidura may read, and what is sealed. The values are not here: a record only says that a fact is kept.
   for (const [k, name, on] of [['calendar', 'Calendar', true], ['health', 'Health hub', true], ['mail', 'Mail', false], ['screen', 'Screen time', true]] as const) out.push(T(`reads:${k}`, 'service', name, { state: on ? 'open' : 'dropped' }));
-  for (const [k, name] of [['birth', 'Date of birth'], ['pan', 'PAN'], ['card', 'Card ending'], ['customer', 'Bank customer number']] as const) out.push(T(`sealed:${k}`, 'known', name, { about: 'meera', sealed: true }));
+  for (const [k, name] of [['born', 'Date of birth'], ['pan', 'PAN'], ['card', 'Card ending'], ['customer', 'Bank customer number']] as const) out.push(T(`sealed:${k}`, 'known', name, { about: 'meera', sealed: true }));
   return out;
 }

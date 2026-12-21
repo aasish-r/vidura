@@ -2,7 +2,7 @@ import type { Store, World } from '@vidura/core';
 import type { Format } from '../format.ts';
 import type { Sql } from '../sql.ts';
 
-/** What a view may look at. It reads and never writes. */
-export interface Ctx { s: Store; w: World; sql: Sql; f: Format; address: string }
+/** What a view may look at. It reads and never writes. `today` is the day being lived, `now` the wall clock. `address` is "madam", "sir", a name, or empty. No `sql`: everything is in memory. */
+export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; address: string; today: string; now: string }
 /** One area's views: a function for each, from the records and an input to something ready to draw. */
 export type Impl<V> = { [K in keyof V]: V[K] extends { in: infer I; out: infer O } ? (c: Ctx, input: I) => O | Promise<O> : never };

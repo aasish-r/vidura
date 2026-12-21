@@ -2,7 +2,7 @@
 // Nothing here is saved until the person chooses. Choosing is one change, so it is one undo.
 import type { Day, Effect, Happening, Id, Proposal, Thing, When } from './schema.ts';
 import type { Store } from './store.ts';
-import { path, type Path } from './lines.ts';
+import { balance, path, type Path } from './lines.ts';
 import { search, starts, type Block, type Item } from './plan.ts';
 import { addDays, dayNo, dow, instant, mins, offset, span, wall, wallAt } from './time.ts';
 
@@ -156,7 +156,7 @@ export function weigh(w0: World, p: Proposal): Future {
   }
   // 5. Does any account run dry before the next money comes in? Only commitments are counted, so this is arithmetic and not a guess.
   const accounts = [...s.things()].filter((t) => t.line?.kind === 'account'), plan = merge(s, ahead(), does);
-  for (const a of accounts) { let v = balance(s, a); for (const h of plan) { for (const e of h.effects) if (e.thing === a.id && e.kind === 'moves') v += e.n!; if (v < 0) { costs.push({ k: 'below', account: a.id, day: h.when.day, n: -v }); fits = false; break; } } }
+  for (const a of accounts) { let v = balance(s, a); if (v === null) continue; for (const h of plan) { for (const e of h.effects) if (e.thing === a.id && e.kind === 'moves') v += e.n!; if (v < 0) { costs.push({ k: 'below', account: a.id, day: h.when.day, n: -v }); fits = false; break; } } }
 
   // 6. Every line with a path that this future bends.
   const lines: Future['lines'] = [];
@@ -171,12 +171,6 @@ export const merge = (_: Store, base: Happening[], does: Happening[]): Happening
   const m = new Map(base.map((h) => [h.id, h])); for (const h of does) m.set(h.id, h);
   return [...m.values()].filter((h) => h.state === 'planned').sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day));
 };
-/** An amount held is a reading and its date, plus what moved since. A statement's figure always wins over a sum across a gap. */
-export function balance(s: Store, a: Thing): number {
-  const hs = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === a.id)).sort((x, y) => (x.when.start ?? x.when.day).localeCompare(y.when.start ?? y.when.day)); let v = a.line!.start ?? 0;
-  for (const h of hs) for (const e of h.effects) if (e.thing === a.id) { if (e.kind === 'reads') v = e.n!; else if (e.kind === 'moves') v += e.n!; }
-  return v;
-}
 
 /** The day as it stands: what "Stay in" is. Its cost is the thing not done, unless declining has a cost of its own. */
 export function stay(p: Proposal, label = 'Stay in'): Future {

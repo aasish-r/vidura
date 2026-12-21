@@ -1,0 +1,34 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MessageChannel } from 'node:worker_threads';
+import { canon } from '@vidura/core';
+import type { Command, Engine, In, Out, ViewName } from '../src/api.ts';
+import { demoEngine } from '../src/demo.ts';
+import { connect, serve, type Port } from '../src/wire.ts';
+
+const TODAY = '2026-12-17', rest = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));
+const VIEWS: { [K in ViewName]?: In<K>[] } = { day: [{ day: TODAY }, { day: '2026-12-19' }], tasks: [{ side: 'work' }, { side: 'personal' }], task: [{ id: 'electricity' }], track: [{ page: 'goals' }, { page: 'money' }] };
+const each = Object.entries(VIEWS).flatMap(([v, ins]) => ins.map((i) => [v as ViewName, i] as const));
+const DO: Command[] = [{ do: 'tick', id: 'electricity', done: true }, { do: 'move', id: 'call1', day: '2026-12-18' }, { do: 'tick', id: 'nothing', done: true }, { do: 'move', id: 'flights', day: '2026-12-22', at: '19:00' }];
+
+function pair() { const { port1, port2 } = new MessageChannel(); const s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); return { s, client, close: () => { port1.close(); port2.close(); } }; }
+/** Play the same evening on any engine, and write down everything it answers and draws. */
+async function play(e: Engine): Promise<string[]> {
+  const heard: string[] = [];
+  for (const [i, [v, input]] of each.entries()) e.watch(v, input as never, (out: Out<ViewName>) => heard.push(`${i} ${canon(out)}`)); e.status((s) => heard.push(`status ${canon(s)}`)); await rest();
+  for (const c of DO) { const d = await e.run(c); heard.push(canon({ ...d, change: d.change ? 'yes' : 'no' })); await rest(); if (c.do === 'move' && d.change) await e.run({ do: 'undo', change: d.change }); await rest(); }
+  for (const [v, input] of each) heard.push(canon(await e.once(v, input as never)));
+  return heard.sort();
+}
+test('the client and the engine give the same answers, and draw the same number of times', async () => {
+  const { s, client, close } = pair(); s.attach(demoEngine()); const far = await play(client), near = await play(demoEngine()); close();
+  assert.ok(near.length > 25); assert.deepEqual(far, near);
+});
+test('what is asked before the database is open is answered when it is; a change of engine draws nothing that did not change', async () => {
+  const { s, client, close } = pair(); let draws = 0; const stop = client.watch('day', { day: TODAY }, () => { draws++; }), early = client.once('tasks', { side: 'work' }); await rest(); assert.equal(draws, 0);
+  s.attach(demoEngine()); assert.equal((await early).counts.work, 4); await rest(); assert.equal(draws, 1);
+  s.detach(); const held = client.run({ do: 'tick', id: 'review1', done: true }); await rest(); s.attach(demoEngine()); assert.ok((await held).ok); await rest(); assert.equal(draws, 2, 'the same day after the move, then the tick'); stop(); close();
+});
+test('a fault crosses with its kind only', async () => {
+  const { s, client, close } = pair(); s.attach(demoEngine()); await assert.rejects(client.once('task', { id: 'a secret name' }), (e: Error) => !e.message.includes('secret')); close();
+});

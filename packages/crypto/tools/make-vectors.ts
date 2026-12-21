@@ -48,7 +48,7 @@ console.log(JSON.stringify({
     passkey: { prfVault: hex(seq(32, 1)), prfSealed: hex(seq(32, 2)), vault: pub(await passkeyHolder({ vault: seq(32, 1), sealed: seq(32, 2) }, 'vault')), sealed: pub(await passkeyHolder({ vault: seq(32, 1), sealed: seq(32, 2) }, 'sealed')) },
   },
   link: { secret: hex(link), mailbox: hex(mailboxName(link)), said: Object.fromEntries(Object.entries(said).map(([k, v]) => [k, hex(v)])), digits: digits(link, said) },
-  server: { secret: hex(seq(32, 5)), ring: s.ring, vaultId: hex(makeVaultId(seq(32, 5), s.ring)), signIn: { host: 'app.example', member: 'm', challenge: hex(seq(32, 7)), msg: hex(signInMsg('app.example', seq(32, 8), 'm', seq(32, 7))), vault: hex(seq(32, 8)) } },
+  server: { secret: hex(seq(32, 5)), ring: s.ring, vaultId: hex(makeVaultId(seq(32, 5), s.ring)), signIn: { host: 'app.example', key: hex(seq(32, 9)), challenge: hex(seq(32, 7)), msg: hex(signInMsg('app.example', seq(32, 8), seq(32, 9), seq(32, 7))), vault: hex(seq(32, 8)) } },
   ring: {
     seeds: { meera: hex(seq(32, 10)), arjun: hex(seq(32, 60)), linkSecret: hex(secret) }, ids: { meera: g.me, invite: inv.id, arjun: c.me },
     ops: ops.map((o) => ({ body: b64(o.body), sig: b64(o.sig) })), ring: s.ring, head: b64(s.head), epochKeys: { 1: hex(g.key), 2: hex(c.key), 3: hex(out.key) }, joined: Object.fromEntries(s.joined),

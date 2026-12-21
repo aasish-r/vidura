@@ -33,10 +33,10 @@ export type Why =
   | 'gap'         // push: a box before these never arrived
   | 'copy'        // push: another device is using this device's number
   | 'behind'      // ringAdd: someone changed the ring first. fold: a newer snapshot exists
-  | 'gone'        // part: this snapshot has been replaced
+  | 'gone'        // part, foldPart: this snapshot has been replaced
   | 'wait'        // linkGet: nothing there yet
-  | 'taken'       // linkPut: that note was already left. fold: a part is missing
-  | 'bad'         // it breaks a rule. Sending it again will not help
+  | 'taken'       // linkPut: someone else already left that note
+  | 'bad'         // it breaks a rule, or a part of a fold is missing. Sending it again will not help
   | 'full';       // over a limit
 export interface No { no: Why; lastN?: number; epoch?: number }
 
@@ -50,8 +50,9 @@ export interface Calls {
   begin: { in: { code: string; ring: Signed[]; sealed: Signed[] }; out: { vault: Bytes } };
   /** One use, two minutes. */
   challenge: { in: { vault: Bytes }; out: { challenge: Bytes } };
-  /** `sig` is signIn(...) from @vidura/crypto. 'unknown' when this holder is not in the ring, or no longer. */
-  session: { in: { vault: Bytes; member: string; challenge: Bytes; sig: Bytes }; out: { token: string; until: number; now: number } };
+  /** `key` is the holder's signing key as the ring lists it: a passkey and a paper key know nothing else about themselves.
+   *  `sig` is signIn(...) from @vidura/crypto. 'unknown' when this holder is not in the ring, or no longer. */
+  session: { in: { vault: Bytes; key: Bytes; challenge: Bytes; sig: Bytes }; out: { token: string; until: number; now: number } };
   /** Which vault does this paper key open? The answer is locked with the paper key. */
   find: { in: { name: Bytes }; out: { note: Bytes } };
   /** Leave or fetch one note while linking. A slot is written once. The mailbox itself is opened by a signed-in device (linkOpen). */
@@ -72,8 +73,8 @@ export interface Calls {
   ring: { in: { which: Ringed; after: number }; out: { changes: Signed[] } };
   ringAdd: { in: { which: Ringed; change: Signed }; out: Ok };
   linkOpen: { in: { name: Bytes }; out: Ok };
+  /** Where `find` looks. A vault has one such note: a new one replaces the last. */
   paperPut: { in: { name: Bytes; note: Bytes }; out: Ok };
-  paperDrop: { in: { name: Bytes }; out: Ok };
   filePut: { in: { file: Bytes; i: number; parts: number; box: Bytes }; out: Ok };
   fileGet: { in: { file: Bytes; i: number }; out: { box: Bytes; parts: number } };
   fileDrop: { in: { files: Bytes[] }; out: Ok };
@@ -112,12 +113,12 @@ const note = bytes(1, LIMITS.note), ringed = one('vault', 'sealed'), slot = one(
 
 const SHAPES: Record<Call, Check> = {
   begin: obj({ code: str(40), ring: list(change, 8, 1), sealed: list(change, 8) }),
-  challenge: obj({ vault }), session: obj({ vault, member: str(40), challenge: bytes(32), sig: bytes(64) }),
+  challenge: obj({ vault }), session: obj({ vault, key: bytes(32), challenge: bytes(32), sig: bytes(64) }),
   find: obj({ name: id16 }), linkPut: obj({ name: id16, slot, body: note }), linkGet: obj({ name: id16, slot }),
   push: obj({ items: list(obj({ n: num, box }), LIMITS.push, 1) }), pull: obj({ after: num, max: num }), part: obj({ snap: num, i: num }),
   foldStart: obj({ upto: num, parts: num }), foldPart: obj({ snap: num, i: num, box }), foldEnd: obj({ snap: num }),
   ring: obj({ which: ringed, after: (v) => v === -1 || num(v) }), ringAdd: obj({ which: ringed, change }),
-  linkOpen: obj({ name: id16 }), paperPut: obj({ name: id16, note }), paperDrop: obj({ name: id16 }),
+  linkOpen: obj({ name: id16 }), paperPut: obj({ name: id16, note }),
   filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
   erase: obj({ sure: one(true) }),
 };

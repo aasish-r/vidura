@@ -35,7 +35,7 @@ test('fixed vectors', async () => {
   assert.equal(digits(secret, { old1: unhex(s.old1), new1: unhex(s.new1), old2: unhex(s.old2), new2: unhex(s.new2) }), v.link.digits)
   const i = v.server.signIn
   assert.equal(hex(makeVaultId(unhex(v.server.secret), v.server.ring)), v.server.vaultId)
-  assert.equal(hex(signInMsg(i.host, unhex(i.vault), i.member, unhex(i.challenge))), i.msg)
+  assert.equal(hex(signInMsg(i.host, unhex(i.vault), unhex(i.key), unhex(i.challenge))), i.msg)
 })
 test('recorded ring', async () => {
   const x = v.ring, ops = x.ops.map((o: { body: string; sig: string }) => ({ body: unb64(o.body), sig: unb64(o.sig) }))

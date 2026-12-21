@@ -1,5 +1,5 @@
-// The part of CBOR (RFC 8949) we need: whole and floating numbers, text, bytes, lists, maps, true, false, null.
-// Always the shortest form, and map keys keep their order, so the same value always gives the same bytes.
+// The part of CBOR (RFC 8949) we need: whole and floating numbers, text, bytes, lists, maps, true, false, null
+// and undefined, which the core uses for "this field was taken away". In a map, an undefined value is left out.
 // It is a published format, so anyone can read an export without our code. Tags and endless lists are refused.
 
 const TEXT = new TextEncoder(), READ = new TextDecoder('utf-8', { fatal: true });
@@ -37,11 +37,11 @@ class Writer {
       if (Number.isSafeInteger(v) && !Object.is(v, -0)) { if (v >= 0) this.#head(0, v); else this.#head(1, -1 - v); }
       else { this.#room(9); this.#b[this.#at++] = 0xfb; this.#v.setFloat64(this.#at, v); this.#at += 8; }
     }
-    else if (v === null || v === undefined || typeof v === 'boolean') { this.#room(1); this.#b[this.#at++] = v === true ? 0xf5 : v === false ? 0xf4 : 0xf6; }
+    else if (v === null || v === undefined || typeof v === 'boolean') { this.#room(1); this.#b[this.#at++] = v === false ? 0xf4 : v === true ? 0xf5 : v === null ? 0xf6 : 0xf7; }
     else if (Array.isArray(v)) { this.#head(4, v.length); for (const x of v) this.put(x); }
     else if (v instanceof Uint8Array) this.#raw(2, v);
     else if (typeof v === 'object' && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null)) {
-      const keys = Object.keys(v).filter((k) => (v as Record<string, unknown>)[k] !== undefined);   // absent and undefined are the same thing
+      const keys = Object.keys(v).filter((k) => (v as Record<string, unknown>)[k] !== undefined);
       this.#head(5, keys.length); for (const k of keys) { this.#text(k); this.put((v as Record<string, unknown>)[k]); }
     }
     else throw new TypeError('cannot be written');   // a sealed value, a date, a function: never quietly turned into something else
@@ -76,7 +76,7 @@ class Reader {
     if (deep > DEEP) throw new Error('cbor: too deep');
     const first = this.#take(1)[0], kind = first >> 5, low = first & 31;
     if (kind === 7) {
-      if (first === 0xf4) return false; if (first === 0xf5) return true; if (first === 0xf6) return null;
+      if (first === 0xf4) return false; if (first === 0xf5) return true; if (first === 0xf6) return null; if (first === 0xf7) return undefined;
       if (first === 0xfb) { const at = this.at; this.#take(8); return this.#v.getFloat64(at); }
       throw new Error('cbor: not supported');
     }

@@ -34,13 +34,13 @@ test('vault ids: ours are known without a list, and the same ring gets the same 
   assert.ok(!S.isVaultId(rand(32), id)); assert.ok(!S.isVaultId(secret, unb64(ring)))
 })
 test('signing in: only a holder in the ring, only for this host, vault and challenge', async () => {
-  const a = await holder(), g = await R.create(a), v = rand(32), c = S.newChallenge(), sig = signIn(a, 'app.example', v, g.me, c)
-  assert.ok(await S.signInOk(g.state, 'app.example', v, g.me, c, sig))
-  assert.ok(!(await S.signInOk(g.state, 'other.example', v, g.me, c, sig)), 'a look-alike site')
-  assert.ok(!(await S.signInOk(g.state, 'app.example', rand(32), g.me, c, sig)))
-  assert.ok(!(await S.signInOk(g.state, 'app.example', v, g.me, S.newChallenge(), sig)))
-  assert.ok(!(await S.signInOk(g.state, 'app.example', v, g.me, c, signIn(await holder(), 'app.example', v, g.me, c))))
-  assert.ok(!(await S.signInOk(g.state, 'app.example', v, 'nobody', c, sig)))
+  const a = await holder(), x = await holder(), g = await R.create(a), v = rand(32), c = S.newChallenge(), sig = signIn(a, 'app.example', v, c), k = a.signPub
+  assert.equal((await S.signInOk(g.state, 'app.example', v, k, c, sig))?.id, g.me)
+  assert.equal(await S.signInOk(g.state, 'other.example', v, k, c, sig), null, 'a look-alike site')
+  assert.equal(await S.signInOk(g.state, 'app.example', rand(32), k, c, sig), null)
+  assert.equal(await S.signInOk(g.state, 'app.example', v, k, S.newChallenge(), sig), null)
+  assert.equal(await S.signInOk(g.state, 'app.example', v, k, c, signIn(x, 'app.example', v, c)), null)
+  assert.equal(await S.signInOk(g.state, 'app.example', v, x.signPub, c, signIn(x, 'app.example', v, c)), null, 'not in the ring')
 })
 test('sessions: the server keeps a hash, and a made-up token never reaches a vault', async () => {
   const secret = rand(32), vault = S.makeVaultId(secret, (await R.create(await holder())).state.ring), s = S.newSession(vault)

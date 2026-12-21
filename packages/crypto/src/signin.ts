@@ -6,8 +6,7 @@ import { type Holder, sign } from './identity.ts'
 import { signInMsg } from './session.ts'
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js'
 
-export const signIn = (h: Holder, host: string, vault: Bytes, member: string, challenge: Bytes): Bytes => sign(h, signInMsg(host, vault, member, challenge))
-
+export const signIn = (h: Holder, host: string, vault: Bytes, challenge: Bytes): Bytes => sign(h, signInMsg(host, vault, h.signPub, challenge))
 
 // A paper key works alone: no name, no email. It leaves a note at the door that says which vault it opens.
 // The note is filed under a name only the paper key can work out, and locked, so the door cannot tell whose it is.

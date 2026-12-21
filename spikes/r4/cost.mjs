@@ -1,11 +1,10 @@
 // What a person costs per day, by use and by model. Prices read from platform.claude.com on 21 December 2026.
 // Token counts are estimates: characters / 2.5, the ratio Anthropic gives for these models. Run count_tokens to replace them.
-import fs from 'node:fs';
+import { body } from '../../packages/assistant/src/relay.ts';
 const P = { // dollars per million tokens: input, 5-minute cache write, cache read, output
   haiku: [0.10, 0.125, 0.01, 0.50], sonnet: [2, 2.5, 0.10, 10], opus: [4, 5, 0.20, 20] };
-const size = f => fs.readFileSync(new URL('../../evals/assistant/' + f, import.meta.url), 'utf8').length;
 const tok = c => Math.round(c / 2.5);
-const shared = n => tok(size(`prompts/${n}.md`) + size(`schemas/${n}.json`)) + 100; // 100: the format note the API adds, a guess
+const shared = n => { const b = body(n, {}); return tok(b.system[0].text.length + JSON.stringify(b.output_config.format.schema).length) + 100; }; // 100: the format note the API adds, a guess
 export const JOB = { // shared prompt, this person's part, output (thinking included, it is billed as output)
   understand: { shared: shared('understand'), own: 200, out: 170 },
   weigh: { shared: shared('weigh'), own: 800, out: 550 },

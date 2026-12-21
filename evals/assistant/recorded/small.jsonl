@@ -1,0 +1,20 @@
+{"key":"e70d905291f2d3b8","job":"match_thing","out":{"id":"T5"}}
+{"key":"27d6afbca5dfbea7","job":"match_thing","out":{"id":"T3"}}
+{"key":"bc029b694633fa2d","job":"match_thing","out":{"id":"T7"}}
+{"key":"88cf19218a723ab4","job":"match_thing","out":{"id":"T2"}}
+{"key":"c1ebc9e6a6a6d137","job":"match_thing","out":{"id":""}}
+{"key":"861862968f7ed596","job":"match_thing","out":{"id":""}}
+{"key":"f688c10f822c4ade","job":"match_thing","out":{"id":""}}
+{"key":"055f7212dafad0b4","job":"widen_search","out":{"words":["checkup","cleaning","dental","tooth","teeth","clinic"]}}
+{"key":"48afb069e3736f09","job":"widen_search","out":{"words":["taxi","uber","ola","rickshaw","fare","auto"]}}
+{"key":"8249cfebe3d7560e","job":"widen_search","out":{"words":["prescription","dawai","nuskha","report","salah","diagnosis"]}}
+{"key":"f3819f7cacb08da1","job":"read_paper","out":{"is":"paid","shop":"BLUE CAFE","amount":"INR 1,299.00","date":"12-12 of 2026","what":"card charge at cafe"}}
+{"key":"e9606f2adfda0c4d","job":"read_paper","out":{"is":"due","shop":"City Power","amount":"Rs. 1,840","date":"21 Dec 2026","what":"electricity bill"}}
+{"key":"cef295abf8992877","job":"read_paper","out":{"is":"returned","shop":"Loom & Thread","amount":"Rs 899.00","date":"10/12 of 2026","what":"refund for your order"}}
+{"key":"8bc029b41dab150a","job":"read_paper","out":{"is":"none","shop":"Loom & Thread","amount":"","date":"this weekend","what":"MEGA SALE offer, Rs 500 off on Rs 2,000 spend"}}
+{"key":"f07796606f46d217","job":"read_paper","out":{"is":"paid","shop":"Corner Pharmacy","amount":"Rs 250.00","date":"15 Dec 2026","what":"payment to pharmacy"}}
+{"key":"5df0bd7b9d45253b","job":"file_entry","out":{"pick":"K5"}}
+{"key":"fd7c008cdbd525b9","job":"file_entry","out":{"pick":"K3"}}
+{"key":"b3c9f09c15f8dfb1","job":"file_entry","out":{"pick":"K1"}}
+{"key":"9039d85d33da6fa1","job":"file_entry","out":{"pick":"K7"}}
+{"key":"edc7f69462763ec7","job":"guess","out":{"pick":"A2"}}

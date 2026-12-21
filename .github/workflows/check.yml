@@ -16,3 +16,4 @@ jobs:
       - run: npm run types
       - run: npm run lint -- --diagnostic-level=error
       - run: npm test
+      - run: npm run test:workers

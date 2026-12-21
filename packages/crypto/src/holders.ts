@@ -38,7 +38,7 @@ export const passkeyHolder = (prf: { vault: Bytes; sealed: Bytes }, which: Which
 /** Safe to put in IndexedDB: `key` cannot be exported, and `box` opens only with it. */
 export interface LockedSeed { key: CryptoKey; iv: Uint8Array<ArrayBuffer>; box: ArrayBuffer }
 export async function lockSeed(seed: Bytes): Promise<LockedSeed> {
-  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']) as CryptoKey
   const iv = crypto.getRandomValues(new Uint8Array(12))
   return { key, iv, box: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new Uint8Array(seed)) }
 }

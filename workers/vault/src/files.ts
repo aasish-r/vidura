@@ -1,37 +1,40 @@
 // Where the locked bytes of attachments sit. FILES = "object" keeps them in the person's own object, which is all the free
-// plan offers. FILES = "r2" is eleven times cheaper per GB on the paid plan. The list of files stays in the object either way.
+// plan offers. FILES = "r2" is eleven times cheaper per GB on the paid plan. The list of parts stays in the object either
+// way, so the two can be mixed: a part written before the switch is still found where it was put.
 import type { Env } from './env.ts';
-import { FILE } from './tables.ts';
 
-export interface FileStore {
-  put(file: number, i: number, box: ArrayBuffer): Promise<void>;
-  get(file: number, i: number): Promise<ArrayBuffer | null>;
-  have(file: number): Promise<number[]>;
-  drop(file: number): Promise<void>;
-  /** Bytes held outside the object's own database, which knows its own size. */
-  outside(): number;
-}
+type Part = { parts: number; box: ArrayBuffer | null };
+export class Files {
+  private env: Env; private sql: () => SqlStorage; private vault: string;
+  constructor(env: Env, sql: () => SqlStorage, vault: string) { this.env = env; this.sql = sql; this.vault = vault; }
 
-export function fileStore(env: Env, sql: () => SqlStorage, vault: string): FileStore {
-  if (env.FILES === 'r2') {
-    const bucket = env.BUCKET;
-    if (!bucket) throw new Error('FILES is r2 and there is no BUCKET');
-    const at = (file: number, i: number) => `${vault}/${file}/${i}`;
-    const have = async (file: number) => (await bucket.list({ prefix: `${vault}/${file}/` })).objects.map((o) => Number(o.key.split('/').at(-1))).sort((a, b) => a - b);
-    return {
-      put: async (file, i, box) => { await bucket.put(at(file, i), box, { onlyIf: { etagDoesNotMatch: '*' } }); },
-      get: async (file, i) => (await (await bucket.get(at(file, i)))?.arrayBuffer()) ?? null,
-      have,
-      drop: async (file) => { const all = await have(file); if (all.length) await bucket.delete(all.map((i) => at(file, i))); },
-      outside: () => sql().exec<{ b: number | null }>('SELECT sum(bytes) AS b FROM file').one().b ?? 0,
-    };
+  private bucket(): R2Bucket { if (!this.env.BUCKET) throw new Error('no BUCKET'); return this.env.BUCKET; }
+  private at(file: ArrayBuffer, i: number): string { return `${this.vault}/${[...new Uint8Array(file)].map((x) => x.toString(16).padStart(2, '0')).join('')}/${i}`; }
+
+  /** How many parts this file was started with, or undefined. */
+  parts(file: ArrayBuffer): number | undefined { return this.sql().exec<{ parts: number }>('SELECT parts FROM file WHERE file = ? LIMIT 1', file).toArray()[0]?.parts; }
+  has(file: ArrayBuffer, i: number): boolean { return this.sql().exec('SELECT 1 FROM file WHERE file = ? AND i = ?', file, i).toArray().length > 0; }
+  async put(file: ArrayBuffer, i: number, parts: number, box: ArrayBuffer): Promise<void> {
+    const away = this.env.FILES === 'r2';
+    if (away) await this.bucket().put(this.at(file, i), box);
+    try { this.sql().exec('INSERT OR IGNORE INTO file VALUES(?, ?, ?, ?, ?)', file, i, parts, box.byteLength, away ? null : box); } catch (e) {
+      if (away) await this.bucket().delete(this.at(file, i));     // the vault was erased while the part was on its way
+      throw e;
+    }
   }
-  const range = (file: number) => [file * FILE, file * FILE + FILE - 1] as const;
-  return {
-    put: async (file, i, box) => { sql().exec('INSERT OR IGNORE INTO file_part VALUES(?, ?)', file * FILE + i, box); },
-    get: async (file, i) => sql().exec<{ box: ArrayBuffer }>('SELECT box FROM file_part WHERE id = ?', file * FILE + i).toArray()[0]?.box ?? null,
-    have: async (file) => sql().exec<{ id: number }>('SELECT id FROM file_part WHERE id BETWEEN ? AND ? ORDER BY id', ...range(file)).toArray().map((r) => r.id % FILE),
-    drop: async (file) => { sql().exec('DELETE FROM file_part WHERE id BETWEEN ? AND ?', ...range(file)); },
-    outside: () => 0,
-  };
+  async get(file: ArrayBuffer, i: number): Promise<{ parts: number; box: ArrayBuffer } | null> {
+    const p = this.sql().exec<Part>('SELECT parts, box FROM file WHERE file = ? AND i = ?', file, i).toArray()[0];
+    if (!p) return null;
+    const box = p.box ?? await (await this.bucket().get(this.at(file, i)))?.arrayBuffer();
+    return box ? { parts: p.parts, box } : null;
+  }
+  /** Those of one file, or of all. */
+  async drop(file?: ArrayBuffer): Promise<void> {
+    const where = file ? 'WHERE file = ?' : '', args = file ? [file] : [];
+    const away = this.sql().exec<{ file: ArrayBuffer; i: number }>(`SELECT file, i FROM file ${where} ${file ? 'AND' : 'WHERE'} box IS NULL`, ...args).toArray();
+    for (let k = 0; k < away.length; k += 1000) await this.bucket().delete(away.slice(k, k + 1000).map((p) => this.at(p.file, p.i)));
+    this.sql().exec(`DELETE FROM file ${where}`, ...args);
+  }
+  /** Bytes the object's own database does not know about. */
+  away(): number { return this.env.FILES === 'r2' ? this.sql().exec<{ b: number | null }>('SELECT sum(bytes) AS b FROM file WHERE box IS NULL').one().b ?? 0 : 0; }
 }

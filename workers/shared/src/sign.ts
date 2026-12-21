@@ -1,17 +1,17 @@
-// What the server signs with its own secrets: vault ids, sign-in challenges and tickets. One secret, one label for each use.
+// What the two Workers sign with a secret of their own, with the runtime's native HMAC: sign-in challenges and tickets.
 type Bytes = Uint8Array<ArrayBuffer>;
 const utf8 = new TextEncoder();
 
 const keys = new Map<string, Promise<CryptoKey>>();
 const keyFor = (secret: string): Promise<CryptoKey> => {
   if (secret.length < 32) throw new Error('secret missing');   // an unset secret must stop the Worker, not sign with ''
-  let k = keys.get(secret);
-  if (!k) keys.set(secret, k = crypto.subtle.importKey('raw', utf8.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']));
+  const k = keys.get(secret) ?? crypto.subtle.importKey('raw', utf8.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  keys.set(secret, k);
   return k;
 };
 
 /** Each part goes in behind its length, so two different lists can never read the same. */
-export function join(label: string, ...parts: Uint8Array[]): Bytes {
+function join(label: string, ...parts: Uint8Array[]): Bytes {
   const all = [utf8.encode(label), ...parts], out = new Uint8Array(all.reduce((n, p) => n + 4 + p.length, 0));
   let at = 0;
   for (const p of all) { new DataView(out.buffer).setUint32(at, p.length); out.set(p, at + 4); at += 4 + p.length; }
@@ -30,9 +30,9 @@ export function same(a: Uint8Array, b: Uint8Array): boolean {
   return d === 0;
 }
 
-export const b64u = (b: Uint8Array): string => btoa(String.fromCharCode(...b)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+const b64u = (b: Uint8Array): string => btoa(String.fromCharCode(...b)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 /** Null for anything that is not exactly the text `b64u` would write. */
-export function unb64u(s: string): Bytes | null {
+function unb64u(s: string): Bytes | null {
   if (!/^[A-Za-z0-9_-]*$/.test(s) || s.length % 4 === 1) return null;
   const b = Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
   return b64u(b) === s ? b : null;

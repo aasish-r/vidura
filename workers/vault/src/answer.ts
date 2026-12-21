@@ -1,62 +1,53 @@
-import { type Value, carriesPrf, decode, encode } from '@vidura/server';
+// Reading a request and writing an answer, the way packages/sync/src/protocol.ts says.
+import { decode, encode } from '@vidura/sync/cbor';
+import { type Call, type In, LIMITS, type No, type Out, type Why, fits } from '@vidura/sync/protocol';
 
-/** Every way this server says no, and the status it travels under. The app reads `why`, not the status. */
-export const STATUS = {
-  bad: 400,            // not a message we know
-  prf: 400,            // carried a passkey's unlocking value
-  version: 426,        // speaks a protocol we no longer support, or do not yet
-  'signed-out': 401,   // no session, or it ended
-  signature: 401,      // the proof does not hold
-  removed: 403,        // this device was taken out of the ring
-  origin: 403,
-  invite: 403,
-  device: 403,         // needs a device, not only a passkey
-  'no-vault': 404, wait: 404, gone: 404,
-  conflict: 409,       // the ring moved on; fetch it and try again
-  ring: 409,           // the ring's own rules refuse this change
-  taken: 409, gap: 409, copy: 409, 'old-key': 409, behind: 409,
-  big: 413,
-  full: 507,           // the vault's space, or today's number of boxes
-  'one-key': 403,      // not before a passkey or a recovery key exists
-  devices: 429, limit: 429,
-  busy: 429,           // too many requests; wait a minute
-  error: 500,
-} as const;
-export type Why = keyof typeof STATUS;
-export type Refusal = { t: 'no'; why: Why; [more: string]: More };
-type More = string | number | number[] | undefined;
+type Bytes = Uint8Array<ArrayBuffer>;
+export const isNo = (v: object): v is No => 'no' in v;
 
-export class No extends Error {
-  why: Why; more: Record<string, More>;
-  constructor(why: Why, more: Record<string, More> = {}) { super(why); this.name = 'No'; this.why = why; this.more = more; }
+/** The server says no, and the client knows what to do about it. Travels as 200 with a body. */
+export class Refused extends Error {
+  no: No;
+  constructor(why: Why, more: Omit<No, 'no'> = {}) { super(why); this.name = 'Refused'; this.no = { no: why, ...more }; }
 }
-export const refusal = (n: No): Refusal => ({ ...n.more, t: 'no', why: n.why });
-export const isNo = (v: unknown): v is Refusal => !!v && typeof v === 'object' && (v as Refusal).t === 'no';
+/** An answer without a body: sign in again, come back later, no such thing. */
+export class Status extends Error {
+  code: number; after?: number;
+  constructor(code: number, after?: number) { super(String(code)); this.name = 'Status'; this.code = code; this.after = after; }
+}
 
-export function answer(v: Value, headers: HeadersInit = {}): Response {
-  const status = isNo(v) ? STATUS[v.why] : 200;
-  return new Response(encode(v), { status, headers: { 'content-type': 'application/cbor', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(isNo(v) ? { 'x-why': v.why } : {}), ...headers } });
+/** Set on the way from an object to the Worker, for the log's one line, and taken off before the answer leaves. */
+export const WHY = 'x-why';
+export function answer(v: Out<Call> | No | { codes: string[] }): Response {
+  return new Response(encode(v) as Bytes, { headers: { 'content-type': 'application/cbor', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(isNo(v) ? { [WHY]: v.no } : {}) } });
+}
+/** Null for something we did not mean to throw. The caller logs it. */
+export function told(e: unknown): Response | null {
+  if (e instanceof Refused) return answer(e.no);
+  if (e instanceof Status) return new Response(null, { status: e.code, headers: { 'cache-control': 'no-store', ...(e.after ? { 'retry-after': String(e.after) } : {}) } });
+  return null;
 }
 
 /** Reads at most `max` bytes, whatever the length header claims. */
-export async function body(req: Request, max: number): Promise<Uint8Array<ArrayBuffer>> {
-  if (Number(req.headers.get('content-length') ?? 0) > max) throw new No('big');
+export async function body(req: Request, max: number): Promise<Bytes> {
+  if (Number(req.headers.get('content-length') ?? 0) > max) throw new Status(413);
   const got: Uint8Array[] = [];
   let n = 0;
   if (req.body) for await (const part of req.body) {
     n += part.length;
-    if (n > max) throw new No('big');
+    if (n > max) throw new Status(413);
     got.push(part);
   }
+  if (got.length === 1) return got[0] as Bytes;
   const all = new Uint8Array(n);
   let at = 0;
   for (const p of got) { all.set(p, at); at += p.length; }
   return all;
 }
-
-export function message(b: Uint8Array): Value {
-  let v: Value;
-  try { v = decode(b); } catch { throw new No('bad'); }
-  if (carriesPrf(v)) throw new No('prf');
+/** A message with exactly the parts it should have. One part more, such as a passkey's unlocking value, and it is refused. */
+export async function read<K extends Call>(req: Request, call: K): Promise<In<K>> {
+  let v: unknown;
+  try { v = decode(await body(req, LIMITS.body)); } catch (e) { if (e instanceof Status) throw e; throw new Refused('bad'); }
+  if (!fits(call, v)) throw new Refused('bad');
   return v;
 }

@@ -5,7 +5,7 @@ import type { Hands, Looked, Reply, Weighed } from './hands.ts';
 import { lineFaults } from './check.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
 import { cap, plainVoice } from './confirm.ts';
-import type { Mask } from './mask.ts';
+import { type Mask, STAND_IN } from './mask.ts';
 import type { Input, JobName } from './jobs.ts';
 
 export type Send = <J extends JobName>(job: J, input: Input<J>) => Promise<Reply>;
@@ -67,12 +67,11 @@ const fill = (line: string, values: Record<string, string>, v: Voice) => cap(fil
 
 /** Every figure in a line of theirs goes behind an id, so that no figure can come back changed: "{R2a}". */
 const FIGURE = /(?<![\p{L}\p{N}])(?:₹|rs\.? ?|€|£|\$|ksh ?|r\$ ?)?\d[\d,]*(?:[.:/]\d+)*(?: ?(?:k|lakh|lac|crore|hazaar|hazar|thousand|million|%|am|pm|kg|km|rupees|euros?|pounds?)\b)?/giu;
-const STAND_IN = '\\b(?:[PN]|PLACE|LINK|EMAIL|UPI|IFSC|VEHICLE|PHONE|REF|ACCOUNT|BIRTH|ADDRESS)\\d+\\b';
 export interface Recalled { line: string; show: string[]; none: boolean; why?: string }
 export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Recalled> {
   const values: Record<string, string> = {}, quotes: string[] = [], found = l.found.slice(-30);
   const hidden = (id: string, text: string) => {
-    let n = 0; return mask.hide(one(text, 400)).replace(new RegExp(`${STAND_IN}|${FIGURE.source}`, 'giu'), (m) => { if (/^[A-Z]+\d+$/.test(m)) return m; if (n >= 26) return 'a figure'; const k = `${id}${String.fromCharCode(97 + n++)}`; values[k] = m.trim(); return `{${k}}${m.endsWith(' ') ? ' ' : ''}`; });
+    let n = 0; return mask.hide(one(text, 400)).replace(new RegExp(`${STAND_IN}|${FIGURE.source}`, 'giu'), (m) => { if (/^[A-Z]+\d+$/.test(m) && !m.startsWith('AMOUNT')) return m; if (n >= 26) return 'a figure'; const k = `${id}${String.fromCharCode(97 + n++)}`; values[k] = mask.show(m.trim()).text; return `{${k}}${m.endsWith(' ') ? ' ' : ''}`; });
   };
   const rows = found.map((r, i) => { const id = `R${i + 1}`, text = hidden(id, r.text); values[id] = h.f.day(r.at, { from: h.me.today }); quotes.push(text); return `${id} ${r.from} on {${id}}: ${text}`; });
   const sums = l.sums.map((s, i) => { values[`C${i + 1}`] = s.value; return `C${i + 1} ${s.kind}: ${hidden(`C${i + 1}`, s.covers)}`; });

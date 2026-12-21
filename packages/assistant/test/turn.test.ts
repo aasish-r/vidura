@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import type { Verb } from '../src/acts.ts';
 import type { Looked, Weighed } from '../src/hands.ts';
+import { Mask } from '../src/mask.ts';
 import { again, settle, turn } from '../src/turn.ts';
 import { Engine, me, reading } from './phone.ts';
 
@@ -112,8 +113,9 @@ test('no name, number or place leaves, and names come back whole', async () => {
   const e = new Engine({ understand: reading(['event', { what: 'dinner', who: 'P1', day: 'sat' }]) }), a = await run('Dinner with Asha at Indiranagar on Saturday, call 98450 12345', e);
   const sent = JSON.stringify(e.sent); for (const x of ['Asha', 'Indiranagar', '98450', 'madam', 'Meera']) assert.ok(!sent.includes(x), x); assert.deepEqual(a.deeds[0].who, { name: 'Asha', id: 'p1' }); assert.equal(a.sent.length, 1);
 });
-test('the last gate holds even when a field was never masked', async () => {
-  const e = new Engine({ understand: reading(['task', { what: 'x' }]) }), a = await run('call the bank about the card', e, { hours: 'Mon-Fri, picking up Asha at 6' }); assert.equal(e.sent.length, 0); assert.equal(e.live.length, 0); assert.match(a.line!, /did not send it/); assert.deepEqual(a.sent, []);
+test('the last gate holds even when the masker is broken', async () => {
+  const hide = Mask.prototype.hide; Mask.prototype.hide = (s) => s;
+  try { for (const said of ['dinner with Asha on Friday', 'the account is 5010 0234 5678 90, keep it']) { const e = new Engine({ understand: reading(['task', { what: 'x' }]) }), a = await run(said, e); assert.equal(e.sent.length, 0); assert.equal(e.live.length, 0); assert.match(a.line!, /did not send it/); assert.deepEqual(a.sent, []); } } finally { Mask.prototype.hide = hide; }
 });
 test('a stand-in nobody made is not believed', async () => {
   const e = new Engine({ understand: reading(['lend', { who: 'P7', amount: '600' }]) }), a = await run('gave 600 to someone', e); assert.equal(e.live.length, 0); assert.match(a.question!.text, /Is it a task, or money/);

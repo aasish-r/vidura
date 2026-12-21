@@ -3,12 +3,12 @@
 import { type Input, type Job, type JobName, jobs, written } from './jobs.ts';
 import { UNSURE, VERBS } from './acts.ts';
 import { understand } from './prompts/understand.ts';
-import { coach_step, recall, weigh } from './prompts/speak.ts';
-import { day_line, file_entry, guess, match_thing, read_paper, suggest_known, widen_search } from './prompts/small.ts';
+import { recall, weigh } from './prompts/speak.ts';
+import { file_entry, guess, match_thing, read_paper, widen_search } from './prompts/small.ts';
 
 export { jobs, LIMITS, wrong as check } from './jobs.ts';
 
-const PROMPT: Record<JobName, string> = { understand, match_thing, widen_search, weigh, recall, read_paper, file_entry, guess, suggest_known, day_line, coach_step };
+const PROMPT: Record<JobName, string> = { understand, match_thing, widen_search, weigh, recall, read_paper, file_entry, guess };
 
 const text = (description: string) => ({ type: 'string', description }), one = (values: readonly string[], description = '') => ({ type: 'string', enum: [...values], ...(description ? { description } : {}) });
 const list = (items: object, description = '') => ({ type: 'array', items, ...(description ? { description } : {}) });
@@ -44,12 +44,9 @@ const SCHEMA: Record<JobName, object> = {
     show: list({ type: 'string' }, 'Ids of the lines and sums that support the answer, oldest first.'),
     enough: one(['yes', 'partly', 'no']),
   }),
-  read_paper: shape({ is: one(['paid', 'received', 'returned', 'due', 'none']), shop: text('As printed.'), amount: text('As printed, with its currency.'), date: text('As printed.'), ends: text('Digits, or a stand-in such as REF1.'), what: text('A few words.') }),
+  read_paper: shape({ is: one(['paid', 'received', 'returned', 'due', 'none']), shop: text('As printed.'), amount: text('As printed, with its currency.'), date: text('As printed.'), what: text('A few words.') }),
   file_entry: shape({ pick: text('The id of one kind, or empty.') }),
   guess: shape({ pick: text('The id of one answer.') }),
-  suggest_known: shape({ facts: list(shape({ line: text('The fact.'), from: text('The sentence it came from, copied exactly.') }), 'Three at most. Often none.') }),
-  day_line: shape({ line: text('One sentence.') }),
-  coach_step: shape({ pick: text('The id of one step, or empty.'), line: text('One sentence, two at most.') }),
 };
 
 /** The whole body of a Messages API request. The shared prompt goes first and is cached; everything about the person comes after it. */

@@ -40,7 +40,7 @@ export function owed(r: Reading, said: string): Reading {
   return { ...r, acts: r.acts.map(turned) };
 }
 
-/** Was this amount said, or is it a sum over one that was? `said` is the masked sentence the model saw. An amount nobody said is taken out, and Vidura asks. */
+/** Was this amount said, or is it a sum over one that was? An amount nobody said is taken out, and Vidura asks. */
 export function heard(a: Act, said: string, usual: string): boolean {
   if (!a.amount) return true;
   const all = amountsIn(said, usual).map((h) => h.minor), got = parseAmount(a.amount, usual);

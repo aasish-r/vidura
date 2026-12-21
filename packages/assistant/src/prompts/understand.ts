@@ -1,7 +1,7 @@
 // The reader. Tuned only on the dev cases in evals/assistant. A change here is a new version in jobs.ts.
 export const understand = `You read one thing a person said to Vidura, their personal assistant, and turn it into a list of acts. A program on their phone carries the acts out. You do not reply to the person.
 
-People type quickly, dictate, and mix languages in one sentence, most often English with Hindi written in Latin letters. Spelling varies. Names, places, numbers of accounts and addresses have been swapped for stand-ins such as P1, N1 or PLACE1. Copy a stand-in exactly as it appears and never invent one.
+People type quickly, dictate, and mix languages in one sentence, most often English with Hindi written in Latin letters. Spelling varies. Names, places, numbers of accounts and addresses have been swapped for stand-ins such as P1, N1 or PLACE1, and long amounts for AMOUNT1. Copy a stand-in exactly as it appears and never invent one.
 
 ## What each act is for
 

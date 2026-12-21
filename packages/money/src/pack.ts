@@ -32,6 +32,8 @@ export interface Pack {
   payees: { text: string; person?: true; way?: 'out' | 'in' }[];
   /** Words that say nothing about who was paid. */
   noise: string[];
+  /** Words in the name of a line that say it is a card. */
+  cards: string[];
   /** Well-known shops, by a word in their name. */
   shops: { word: string; name?: string; line: LineId }[];
   issuers: Issuer[];
@@ -40,10 +42,12 @@ export interface Pack {
   refuse: { why: 'code' | 'failed' | 'offer' | 'asked'; text: string }[];
   /** Verbs that say which way money went, for a mail no pattern fits. */
   verbs: { out: string[]; in: string[] };
+  /** Words before a figure in a mail that is not the payment: a limit, a balance. */
+  figures: string[];
   /** Password shapes, likeliest first. Pieces: N4 n4 (four letters of the name) DD MM YY YYYY PAN pan CARD CUST M4 M5 MOBILE ACC @. */
   passwords: string[];
 }
 
 /** The spending lines Vidura starts with. A line is a record like any other, so a person can make more. */
-export const LINES = { food: 'Food', travel: 'Travel', bills: 'Bills', shopping: 'Shopping', rent: 'Rent', outings: 'Outings', insurance: 'Insurance', health: 'Health', gift: 'Gift', charges: 'Bank charges', unsorted: 'Not sorted yet' } as const;
+export const LINES = { food: 'Food', travel: 'Travel', bills: 'Bills', shopping: 'Shopping', rent: 'Rent', outings: 'Outings', insurance: 'Insurance', health: 'Health', gift: 'Gift', charges: 'Bank charges', cashback: 'Cashback', unsorted: 'Not sorted yet' } as const;
 export type LineId = keyof typeof LINES;

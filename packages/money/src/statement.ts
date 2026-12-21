@@ -9,7 +9,7 @@ import { figure, foreignIn, labelled, linesOf, says, tables, type Figure, type P
 import { calm, clean, fold } from './text.ts';
 
 /** One printed line that is proven. `n` is signed from the account's side: minus went out of the account, or onto the card. */
-export interface Line { day: Day; n: number; words: string; payee: string; person?: true; ref?: string; ends?: string; kind: Kind; foreign?: Money }
+export interface Line { day: Day; n: number; words: string; payee: string; person?: true; ref?: string; ends?: string; kind: Kind; foreign?: Money; about?: true }        // about: `n` is our estimate of `foreign`, from a day's rate
 export interface Due { n: number; least?: number; by?: Day }
 export interface Statement {
   kind: 'account' | 'card' | 'app';

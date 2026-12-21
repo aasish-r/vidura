@@ -30,7 +30,8 @@ export const DE: Pack = {
   ],
   payees: [{ text: '^(?:LASTSCHRIFT|KARTENZAHLUNG|SEPA-LASTSCHRIFT|DAUERAUFTRAG) (?<payee>.+)', person: true }, { text: '^(?:ÜBERWEISUNG|GUTSCHRIFT) (?<payee>.+)', person: true }],
   noise: ['gmbh', 'co', 'kg', 'ag', 'sagt', 'danke', 'filiale', 'sepa'],
+  cards: ['karte', 'kreditkarte', 'card'],
   shops: [...['rewe', 'edeka', 'lidl', 'aldi'].map((word) => ({ word, line: 'food' as const })), ...['deutsche bahn', 'db vertrieb', 'bvg'].map((word) => ({ word, line: 'travel' as const })), ...['telekom', 'stadtwerke'].map((word) => ({ word, line: 'bills' as const }))],
-  issuers: [], mails: [], refuse: [], verbs: { out: ['abgebucht'], in: ['gutgeschrieben'] },
+  issuers: [], mails: [], refuse: [], verbs: { out: ['abgebucht'], in: ['gutgeschrieben'] }, figures: ['saldo', 'limit'],
   passwords: ['CUST', 'ACC', 'DD MM YYYY', 'DD MM YY'],
 };

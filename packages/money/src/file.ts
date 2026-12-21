@@ -1,0 +1,203 @@
+// From a proven paper to records. Everything a paper changes is one list, for one change and one undo.
+// Who is believed: the paper says how much, when, where and to whom. She says what it was for. A question is asked only when nothing can be filed without the answer.
+import { type Day, type Happening, type Id, type Rec, type Source, type Thing, balance, rescale, trust } from '@vidura/core';
+import { past, shopKey, sort, UNSORTED, type Past } from './categories.ts';
+import { addDays, Draft, gap, leg, moves, reading, total, type Known, type Spot } from './draft.ts';
+import { best, fit, nameOf, noise, onlySaid } from './match.ts';
+import type { Due, Line, Paper, Statement } from './statement.ts';
+import { alike, fold, tag } from './text.ts';
+
+/** A question without which the paper cannot be filed. `whose`: is this account hers? `which`: which of her accounts is it? */
+export interface Need { key: string; about: 'whose' | 'which'; kind: 'account' | 'card'; unit: string; ends?: string; issuer?: string; holder?: string; options: { key: string; name?: string }[] }
+/** By a need's key: an account's id, 'new', 'mine' or 'not mine'. */
+export type Answers = Record<string, string>;
+export interface Filing {
+  records: Rec[];                                                                      // commit these as one change. Empty while something is needed
+  needs: Need[];
+  counts: { lines: number; added: number; agreed: number; corrected: number; paid: number; unread: number };   // paid: something planned that has now happened. unread: lines or tables that proved nothing
+  corrected: { id: Id; was: number; now: number; unit: string }[];                      // figures the paper changed, to be said once
+  unsorted: { id: Id; payee: string; person?: true }[];                                 // no line known. A person's name is never sent to a model
+  accounts: { id: Id; isNew: boolean }[];
+  already?: true;                                                                       // this very file has been filed before
+}
+export const empty = (): Filing => ({ records: [], needs: [], counts: { lines: 0, added: 0, agreed: 0, corrected: 0, paid: 0, unread: 0 }, corrected: [], unsorted: [], accounts: [] });
+
+/** What a paper would change. Pure: the same paper, records and answers give the same list, on every device. */
+export function propose(paper: Paper, k: Known, answers: Answers = {}): Filing {
+  const out = empty(), d = new Draft(k); if (!paper.id) return out;
+  const before = k.s.recs.get(paper.id); if (before && !before.gone) return { ...out, already: true };
+  if (!paper.ok) { if (paper.due) onlyDue(d, paper.id, paper.due, paper.ends, paper.issuer, answers, out); return finish(d, out, paper.id); }
+  out.counts.unread = paper.skipped + paper.statements.reduce((n, s) => n + s.left, 0);
+  const homes = paper.statements.map((s) => (s.kind === 'app' ? undefined : home(d, s, answers, out))); if (out.needs.length) return { ...empty(), needs: out.needs };
+  const seen = past(d); let filed = false;
+  paper.statements.forEach((s, i) => {
+    if (s.kind === 'app') { filed = fromApp(d, s, paper.id, seen, out) || filed; return; }
+    const account = homes[i]; if (!account) return; filed = true;                       // not hers: nothing is kept
+    fileLines(d, account, s.lines, { id: paper.id, as: 'statement', unit: s.unit, add: true }, seen, out);
+    if (s.proof === 'balance' || s.kind === 'card') {
+      if (!s.left && s.opening !== undefined) d.set(reading(d, account, addDays(s.from, -1), s.opening, s.unit, paper.id));
+      if (s.closing !== undefined) d.set(reading(d, account, s.to, s.closing, s.unit, paper.id));
+    }
+    if (s.due) bill(d, account, s.due, s.unit, { id: paper.id, as: 'statement', n: s.due.n }, s.to);
+  });
+  return filed ? finish(d, out, paper.id) : out;
+}
+function finish(d: Draft, out: Filing, id: Id): Filing {
+  if (out.needs.length) return { ...empty(), needs: out.needs };
+  if (d.records().length) d.set({ id, role: 'file', name: 'Statement', state: 'done', ...d.base() });
+  return { ...out, records: d.records() };
+}
+
+// ---- which account
+const sameName = (a: string, b: string) => { const A = fold(a).split(' '), B = fold(b).split(' '); return A.some((x) => x.length > 2 && B.includes(x)); };
+/** The account a paper is about. A new one is made without asking when the name on the paper is hers: she handed it over, and there is Undo. Undefined: not hers, or not known yet. `ask`: it came by mail, which she did not hand over, so a new one is always asked about. */
+export function home(d: Draft, s: Statement, answers: Answers, out: Filing, ask = false): Id | undefined {
+  const kind = s.kind === 'card' ? 'loan' : 'account', key = `account:${tag([s.kind, s.issuer, s.ends, s.unit].join())}`, all = d.lines(kind, s.unit), said = answers[key];
+  const take = (t: Thing) => { if (s.ends && !t.ends?.includes(s.ends)) d.set({ ...t, ends: [...(t.ends ?? []), s.ends] }); out.accounts.push({ id: t.id, isNew: false }); return t.id; };
+  const byEnds = s.ends ? all.filter((t) => t.ends?.includes(s.ends!)) : []; if (byEnds.length === 1) return take(byEnds[0]);
+  if (said === 'not mine') return undefined;
+  const picked = all.find((t) => t.id === said); if (picked) return take(picked);
+  const names = d.k.names ?? [d.thing(d.k.me)?.name ?? ''].filter(Boolean), need = (about: Need['about'], options: Need['options']) => { out.needs.push({ key, about, kind: s.kind === 'card' ? 'card' : 'account', unit: s.unit, ...(s.ends ? { ends: s.ends } : {}), ...(s.issuer ? { issuer: s.issuer } : {}), ...(s.holder ? { holder: s.holder } : {}), options }); return undefined; }; if (out.needs.some((n) => n.key === key)) return undefined;
+  if (!said && (ask || (s.holder && names.length && !names.some((n) => sameName(n, s.holder!))))) return need('whose', [{ key: 'mine' }, { key: 'not mine' }]);
+  const could = byEnds.length ? byEnds : all.filter((t) => !t.ends?.length || !s.ends);
+  if (said !== 'new' && could.length) {
+    // Three lines that are already written on one account, and on no other, say which it is.
+    const near = d.between(addDays(s.from, -1), addDays(s.to, 1)), agree = could.map((t) => ({ t, n: s.lines.filter((l) => near.some((h) => leg(h, t.id, s.unit) === l.n && gap(h.when.day, l.day) <= 1)).length })).filter((x) => x.n >= 3);
+    if (agree.length === 1) return take(agree[0].t);
+    const asked = s.kind === 'card' ? could.filter((t) => t.ends?.length || d.k.pack.cards.some((w) => fold(t.name).split(' ').includes(fold(w)))) : could;      // a car loan is owed too, and is no card
+    if (asked.length) return need('which', [...asked.map((t) => ({ key: t.id, name: t.name })), { key: 'new' }, { key: 'not mine' }]);
+  }
+  const issuer = d.k.pack.issuers.find((i) => i.id === s.issuer)?.name ?? 'Bank', name = `${issuer} ${s.kind === 'card' ? 'card' : 'account'}`, taken = new Set([...d.things()].map((t) => t.name)); let free = name; for (let i = 2; taken.has(free); i++) free = `${name} ${i}`;
+  d.set({ id: key, role: 'line', name: free, ...d.base(), ...(s.ends ? { ends: [s.ends] } : {}), line: { unit: s.unit, shape: 'level', kind } }); out.accounts.push({ id: key, isNew: true }); return key;
+}
+
+// ---- lines
+interface As { id: Id | ((l: Line) => Id); as: Source['as']; unit: string; add: boolean }               // add: may write a payment nobody has mentioned. Without it a line can only explain one
+const idFor = (w: As, l: Line) => (typeof w.id === 'string' ? w.id : w.id(l));
+
+/** Lines onto one account. Sure matches first, for all of them; then the ones where a single payment could fit; what is left is new. */
+export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Past, out: Filing): void {
+  if (!lines.length) return;
+  const days = lines.map((l) => l.day).sort(), pool = new Map(d.between(addDays(days[0], -8), addDays(days.at(-1)!, 36)).map((h) => [h.id, h])), used = new Set<Id>(), left = new Set(lines);
+  const agreeWith = (h: Happening, l: Line) => { const next = settle(d, h, l, account, w, seen, out); d.set(next); pool.set(h.id, next); used.add(h.id); left.delete(l); };
+  const fits = (l: Line, want: 'yes' | 'maybe') => [...pool.values()].filter((h) => !used.has(h.id) && gap(h.when.day, l.day) <= 36 && fit(d, h, l, account, w.unit, idFor(w, l), w.as) === want).sort((a, b) => Number(b.state === 'done') - Number(a.state === 'done') || gap(a.when.day, l.day) - gap(b.when.day, l.day));
+  for (const l of lines) {
+    const h = fits(l, 'yes')[0]; if (h) { agreeWith(h, l); continue; }
+    const half = [...pool.values()].find((x) => !used.has(x.id) && otherHalf(d, x, l, account, w.unit)); if (half) { const next = complete(d, half, l, account, w); d.set(next); pool.set(half.id, next); used.add(half.id); left.delete(l); out.counts.agreed++; }
+  }
+  for (const l of [...left]) { const h = fits(l, 'maybe'); if (h.length === 1 && [...left].filter((o) => fit(d, h[0], o, account, w.unit, idFor(w, o), w.as) === 'maybe').length === 1) agreeWith(h[0], l); }     // two could fit: kept apart
+  out.counts.lines += lines.length; const count = new Map<string, number>();
+  if (w.add) for (const l of left) {
+    const what = [account, l.day, l.n, w.unit, l.ref ?? shopKey(d, l.payee)].join('|'), nth = (count.get(what) ?? 0) + 1; count.set(what, nth);
+    const id = `pay:${tag(`${what}|${nth}`)}`; if (d.get(id)) { out.counts.agreed++; continue; }                                                               // she has changed this very entry since. Hers stands
+    const h = { ...land(d, l, account, w, seen), id }; d.set(h); pool.set(h.id, h); used.add(h.id); out.counts.added++;
+    if (h.effects.some((e) => e.thing === d.find(UNSORTED, w.unit))) out.unsorted.push({ id: h.id, payee: l.payee, ...(l.person ? { person: true } : {}) });
+  }
+}
+
+/** The end of a payment that was not known: the side this line speaks about, resting on something that is no account of hers. */
+const waiting = (d: Draft, h: Happening, l: Line) => h.effects.find((e) => e.kind === 'moves' && Math.sign(e.n!) === Math.sign(l.n) && !d.isHeld(e.thing));
+/** The other end of money that only moved. It needs proof: the same reference, or one paper that says "card payment" while the other says "payment received". */
+function otherHalf(d: Draft, h: Happening, l: Line, account: Id, unit: string): boolean {
+  if (h.act !== 'do' || h.state !== 'done' || h.with || leg(h, account, unit) !== 0 || total(h, unit) !== Math.abs(l.n) || gap(h.when.day, l.day) > 5) return false;
+  const open = waiting(d, h, l); if (!open) return false;
+  return (!!l.ref && (h.from ?? []).some((s) => s.ref === l.ref)) || (l.kind === 'card-payment' && open.thing === d.find('card-payments', unit));
+}
+const complete = (d: Draft, h: Happening, l: Line, account: Id, w: As): Happening => { const open = waiting(d, h, l)!; return { ...h, effects: h.effects.map((e) => (e === open ? { ...e, thing: account } : e)), from: [...(h.from ?? []), sourceOf(l, w)] }; };
+
+const sourceOf = (l: Line, w: As): Source => ({ id: idFor(w, l), as: w.as, ...(l.about && l.foreign ? { n: Math.abs(l.foreign.n), unit: l.foreign.unit } : { n: Math.abs(l.n) }), ...(l.ref ? { ref: l.ref } : {}), words: l.words });
+
+/** One more witness to a payment already written. Field by field: the strongest witness gives the figure, the day and the account; what it was for stays hers. */
+function settle(d: Draft, h: Happening, l: Line, account: Id, w: As, seen: Past, out: Filing): Happening {
+  const src = sourceOf(l, w), n = Math.abs(l.n), was = total(h, w.unit), here = leg(h, account, w.unit), wins = h.state === 'planned' || trust(w.as) >= best(h), about = (h.from ?? []).some((s) => s.unit && s.unit !== w.unit);
+  const next: Happening = { ...h, state: 'done', from: [...(h.from ?? []), src] };
+  if (h.state === 'planned') out.counts.paid++; else if (here === l.n || was === n || about || !wins) out.counts.agreed++; else { out.counts.corrected++; out.corrected.push({ id: h.id, was, now: n, unit: w.unit }); }
+  if (wins && here !== l.n) {
+    if (!was) next.effects = land(d, l, account, w, seen).effects;                                                                                           // only dollars were known until now
+    else {
+      const sign = Math.sign(l.n), scaled = rescale(h.effects, n, w.unit), side = scaled.filter((e) => e.kind === 'moves' && Math.sign(e.n!) === sign), from = side.find((e) => d.isHeld(e.thing)) ?? side[0];
+      next.effects = side.length === 1 || side.every((e) => d.isHeld(e.thing)) ? [{ ...from, thing: account, n: l.n }, ...scaled.filter((e) => !side.includes(e))] : scaled.map((e) => (e === from ? { ...e, thing: account } : e));
+    }
+  }
+  // A mail names the day it happened; a statement may print the day it was booked. So a day from a mail is kept, and one she said or planned gives way.
+  if (wins && !(h.from ?? []).some((s) => s.as === 'bank mail' || s.as === 'app' || s.as === 'statement')) next.when = { ...h.when, day: l.day, ...(h.when.start && h.when.day !== l.day ? { start: undefined } : {}) };
+  if (!next.text && !h.thing) next.text = l.payee;
+  const loose = d.find(UNSORTED, w.unit), found = loose && l.n < 0 && next.effects.some((e) => e.thing === loose) ? sort(d, l.payee, w.unit, seen) : undefined;
+  if (found) next.effects = next.effects.map((e) => (e.thing === loose ? { ...e, thing: found.line } : e));
+  const task = h.thing ? d.thing(h.thing) : undefined; if (h.state === 'planned' && task?.role === 'task' && task.state === 'open') d.set({ ...task, state: 'done' });      // the bill's task ticks itself
+  return next;
+}
+
+/** A payment nobody had mentioned: where the other end of the money is. Moving money between her own places is never spending. */
+function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
+  const n = Math.abs(l.n), out = l.n < 0, at = (s: Spot) => d.line(s, w.unit), base: Happening = { id: '', act: 'do', state: 'done', ...d.base([sourceOf(l, w)]), text: l.payee, when: { day: l.day }, effects: [] };
+  if (!n) return base;                                                                                                                                       // paid abroad, with no rate for the day: written down, and not in any total yet
+  const make = (other: Id, more: Partial<Happening> = {}): Happening => ({ ...base, effects: out ? moves(account, other, n, w.unit) : moves(other, account, n, w.unit), ...more });
+  const mine = ownAccount(d, l, account, w.unit); if (mine) return make(mine);
+  switch (l.kind) {
+    case 'card-payment': { const cards = d.lines('loan', w.unit).filter((t) => t.id !== account && (l.ends ? t.ends?.includes(l.ends) : t.ends?.length)); return make(out && cards.length === 1 ? cards[0].id : at('card-payments')); }
+    case 'cash': return make(at('cash'));                                                                                                                    // how much of it is left is not known, and is never shown
+    case 'save': { const funds = [...d.things()].filter((t) => t.line?.kind === 'fund' && t.line.unit === w.unit && !t.with && alike(t.name, l.words, noise(d))); return make(funds.length === 1 ? funds[0].id : at('put-away')); }
+    // Part of an instalment is interest, so it is not taken off what is owed. The loan's own statement says what is left.
+    case 'loan': { const loans = d.lines('loan', w.unit).filter((t) => !t.ends?.length && alike(t.name, l.words, new Set([...noise(d), 'loan', 'emi']))); if (loans.length !== 1) return make(at('loan-payments')); const id = `paid:${loans[0].id}`; if (!d.get(id)) d.set({ id, role: 'line', name: `Paid on ${loans[0].name}`, serves: loans[0].id, ...d.base(), line: { unit: w.unit, shape: 'sum' } }); return make(id); }
+    case 'emi-made': return make(at('instalments'));                                                                                                         // the purchase counted on its own day
+    case 'emi-paid': { const plan = d.thing(at('instalments'))!, owed = -balanceOf(d, plan); return make(owed >= n ? plan.id : at('outside')); }
+    case 'salary': return make(at('salary')); case 'interest': return make(out ? at('charges') : at('interest'));
+    case 'fee': return make(at('charges')); case 'cashback': return make(at('cashback'));
+    case 'refund': {
+      const buy = d.between(addDays(l.day, -120), l.day).filter((h) => h.state === 'done' && h.act === 'do' && total(h, w.unit) >= n && h.effects.some((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)) && alike(nameOf(d, h), l.payee, noise(d))).sort((a, b) => Number(total(b, w.unit) === n) - Number(total(a, w.unit) === n) || b.when.day.localeCompare(a.when.day))[0];
+      const line = buy?.effects.find((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing))!.thing ?? sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED), h = make(line); return buy ? { ...h, effects: [...h.effects, { thing: buy.id, kind: 'uses' }] } : h;   // never income
+    }
+    case 'receive': { const owes = [...d.things()].find((t) => t.id.startsWith('owed:') && t.about && t.line?.unit === w.unit && sameName(d.thing(t.about)?.name ?? '', l.payee) && balanceOf(d, t) >= n); return make(owes?.id ?? at('money-in')); }
+    default: return make(sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED));
+  }
+}
+const balanceOf = (d: Draft, t: Thing) => balance(d.k.s, t) + d.records().reduce((n, r) => ('role' in r ? n : n + leg(r, t.id, t.line!.unit) - (d.k.s.get(r.id) ? leg(d.k.s.get(r.id) as Happening, t.id, t.line!.unit) : 0)), 0);
+/** One of her own accounts, named by its number at the other end. Her name there is not enough, and neither is an equal amount. */
+function ownAccount(d: Draft, l: Line, account: Id, unit: string): Id | undefined {
+  if (!['spend', 'receive'].includes(l.kind)) return undefined;
+  const hits = d.lines('account', unit).filter((t) => t.id !== account && t.ends?.some((e) => l.ends === e || new RegExp(`(?:[Xx*]+|ending |a/c )${e}(?!\\d)`, 'i').test(l.words))); return hits.length === 1 ? hits[0].id : undefined;
+}
+
+/** A payment app's lines. Each says which account it left. With no totals to prove them they may only explain a payment that shares their reference. */
+function fromApp(d: Draft, s: Statement, id: Id, seen: Past, out: Filing): boolean {
+  const accounts = d.lines('account', s.unit), refs = new Set(d.between(addDays(s.from, -5), addDays(s.to, 5)).flatMap((h) => (h.from ?? []).flatMap((x) => x.ref ?? []))); let any = false;
+  for (const [ends, lines] of Map.groupBy(s.lines, (l) => l.ends)) {
+    const own = ends ? accounts.filter((t) => t.ends?.includes(ends)) : [], account = own.length === 1 ? own[0].id : undefined;
+    const known = lines.filter((l) => l.ref && refs.has(l.ref));
+    if (account) { fileLines(d, account, s.proof === 'totals' ? lines : known, { id, as: 'app', unit: s.unit, add: s.proof === 'totals' }, seen, out); any = true; }
+    if (!account || s.proof === 'none') out.counts.unread += lines.length - (account ? known.length : 0);
+  }
+  return any;
+}
+
+// ---- what is owed next
+/** A card's bill on its day, below now: exact, because the bank printed it. Joined to the plan if there is one, and left out when it has been paid. */
+export function bill(d: Draft, card: Id, due: Due, unit: string, src: Source, printed: Day): void {
+  if (!due.by || due.n <= 0) return;
+  const paid = d.between(addDays(printed, 1), d.k.today).filter((h) => h.state === 'done').reduce((n, h) => n + Math.max(0, leg(h, card, unit)), 0); if (paid >= due.n) return;
+  const old = d.between(addDays(due.by, -10), addDays(due.by, 10)).find((h) => h.state === 'planned' && leg(h, card, unit) > 0);
+  if (old) { if (!(old.from ?? []).some((s) => s.id === src.id)) d.set({ ...old, effects: rescale(old.effects, due.n, unit), when: { ...old.when, day: due.by }, from: [...(old.from ?? []), src] }); return; }
+  if (due.by < d.k.today) return;
+  const payer = d.between(addDays(d.k.today, -100), d.k.today).filter((h) => h.state === 'done' && leg(h, card, unit) > 0).sort((a, b) => b.when.day.localeCompare(a.when.day)).flatMap((h) => h.effects).find((e) => e.n! < 0 && d.thing(e.thing)?.line?.kind === 'account')?.thing, accounts = d.lines('account', unit);
+  d.set({ id: `due:${card}:${due.by}`, act: 'do', state: 'planned', ...d.base([src]), text: 'Card bill', when: { day: due.by }, effects: moves(payer ?? (accounts.length === 1 ? accounts[0].id : d.line('card-payments', unit)), card, due.n, unit) });
+}
+/** A card statement whose lines did not add up can still say what is owed and when, if it says so plainly. */
+function onlyDue(d: Draft, id: Id, due: Due, ends: string | undefined, issuer: string | undefined, answers: Answers, out: Filing): void {
+  const card = home(d, { kind: 'card', unit: d.k.pack.unit, proof: 'none', from: d.k.today, to: d.k.today, lines: [], left: 0, ...(ends ? { ends } : {}), ...(issuer ? { issuer } : {}) }, answers, out);
+  out.counts.unread++; if (card) bill(d, card, due, d.k.pack.unit, { id, as: 'statement', n: due.n }, addDays(due.by ?? d.k.today, -30));
+}
+
+/** She says something the bank has already told: "Paid 600 for dinner." The bank's figure stays, and what it was for becomes hers. Returns what to write in place of the new entry. */
+export function explain(said: Happening, k: Known): { records: Rec[]; joined?: Id; figure?: { said: number; bank: number; unit: string } } {
+  const d = new Draft(k), unit = said.effects.find((e) => e.kind === 'moves')?.unit; if (!unit || said.state !== 'done') return { records: [said] };
+  const probe = (h: Happening): 'yes' | 'maybe' | 'no' => {
+    const w = (h.from ?? []).find((s) => s.n && s.as !== 'said'), from = h.effects.find((e) => e.kind === 'moves' && e.n! < 0 && d.isHeld(e.thing)); if (!w || !from || (h.from ?? []).some((s) => s.as === 'said')) return 'no';
+    return fit(d, { ...said, via: 'said' }, { day: h.when.day, n: from.n!, words: w.words ?? '', payee: nameOf(d, h), kind: 'spend' }, 'not hers yet', unit, w.id, w.as);
+  };
+  const near = d.between(addDays(said.when.day, -1), addDays(said.when.day, 1)).filter((h) => h.id !== said.id && h.state === 'done' && h.act === 'do' && !onlySaid(h)), sure = near.filter((h) => probe(h) === 'yes'), maybe = near.filter((h) => probe(h) === 'maybe');
+  const h = sure[0] ?? (maybe.length === 1 ? maybe[0] : undefined); if (!h) return { records: [said] };
+  const n = total(h, unit), heldBy = h.effects.filter((e) => e.kind === 'moves' && e.n! < 0), hers = rescale(said.effects, n, unit).filter((e) => !(e.kind === 'moves' && e.n! < 0)), told = hers.some((e) => d.isSpend(e.thing) && e.thing !== d.find(UNSORTED, unit));
+  d.set({ ...h, effects: told ? [...heldBy, ...hers] : [...h.effects, ...hers.filter((e) => e.kind === 'serves')], from: [...(h.from ?? []), ...(said.from ?? []).map((s) => ({ ...s, n: total(said, unit) }))] });
+  return { records: d.records(), joined: h.id, ...(total(said, unit) === n ? {} : { figure: { said: total(said, unit), bank: n, unit } }) };
+}

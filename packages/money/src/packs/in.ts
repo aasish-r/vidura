@@ -46,6 +46,7 @@ export const IN: Pack = {
     { text: E`^BIL/(?:ONL|BPAY|INFT)/(?:\w*\d+\w*/)?(?<payee>[^/]+)` },
   ],
   noise: ['upi', 'ltd', 'limited', 'pvt', 'private', 'india', 'payment', 'payments', 'bank', 'the', 'and', 'com', 'www', 'pos', 'neft', 'imps', 'transfer', 'bill', 'order', 'online', 'services', 'retail', 'technologies', 'mumbai', 'delhi', 'bengaluru', 'bangalore'],
+  cards: ['card', 'कार्ड'],
   shops: [
     ...['swiggy', 'zomato', 'bigbasket', 'blinkit', 'zepto', 'blue tokai', 'third wave', 'dmart', 'nature basket', 'chaayos', 'dominos'].map((word) => ({ word, line: 'food' as const })),
     ...['uber', 'ola cabs', 'rapido', 'metro', 'irctc', 'indigo', 'fastag', 'redbus', 'makemytrip'].map((word) => ({ word, line: 'travel' as const })),
@@ -87,6 +88,7 @@ export const IN: Pack = {
     { why: 'offer', text: E`\b(?:pre-?approved|get up to|apply now|limited period offer)\b` },
   ],
   verbs: { out: ['debited', 'spent', 'paid', 'withdrawn', 'used for', 'charged'], in: ['credited', 'received', 'refunded', 'reversed'] },
+  figures: ['available', 'limit', 'balance', 'minimum', 'outstanding'],
   passwords: ['N4 DD MM', 'n4 DD MM', 'CUST', 'DD MM YYYY', 'PAN', 'M5 DD MM YY', 'N4 CARD', 'n4 CARD', 'DD MM YYYY CARD', 'CARD DD MM', 'DD MM CARD', 'DD MM', 'MM YYYY', 'DD MM YY', 'N4 DD MM YY', 'n4 DD MM YY',
     'N4 CUST', 'CUST DD MM YYYY', 'CUST @ DD MM YYYY', 'DD MM @ M4', 'MOBILE', 'ACC', 'pan', 'PAN DD MM YYYY', 'pan DD MM YYYY', 'N4 DD MM YYYY', 'n4 DD MM YYYY', 'YYYY MM DD', 'MM DD', 'N4 YYYY', 'n4 YYYY'],
 };

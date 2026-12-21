@@ -64,7 +64,7 @@ function headingAt(rows: Row[], i: number, p: Pack): { heads: Head[]; next: numb
   let cells: Cell[] = [], found: ReturnType<typeof headingAt>;
   for (let k = 0; k < 3 && i + k < rows.length; k++) {
     const row = rows[i + k], over = (c: Cell) => cells.find((o) => Math.min(o.r, c.r) - Math.max(o.x, c.x) > 0.3 * Math.min(o.r - o.x, c.r - c.x));
-    if (row.cells.length > 14 || row.cells.some((c) => c.s.length > 48 || /\d{3}/.test(c.s))) break;
+    if (row.cells.length > 14 || row.cells.some((c) => c.s.length > 48 || /\d{3}|\d[.,/-]\d/.test(c.s))) break;            // a day or an amount is not a heading
     if (k && (row.page !== rows[i].page || row.y - rows[i + k - 1].y > 2.2 * row.h || (found && !row.cells.every(over)))) break;
     for (const c of row.cells) { const o = k ? over(c) : undefined; if (o) { o.s += ` ${c.s}`; o.x = Math.min(o.x, c.x); o.r = Math.max(o.r, c.r); } else cells.push({ ...c }); }
     cells = cells.sort((a, b) => a.x - b.x);

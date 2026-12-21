@@ -1,0 +1,57 @@
+// What the records would look like. Everything is worked out on a draft laid over the store, and handed back as one list for one change.
+import { type Day, type Effect, type Happening, type Id, type Rec, type Store, type Thing, addDays, isThing, wall } from '@vidura/core';
+import type { Rates } from './money.ts';
+import { LINES, type LineId, type Pack } from './pack.ts';
+import { fold } from './text.ts';
+
+/** What this package may know: the records to read, who is asking, the pack and the day. It writes nothing. */
+export interface Known { s: Store; me: Id; pack: Pack; today: Day; rates?: Rates; names?: string[] }       // names: how papers print her name. Absent: the name on her own record
+
+/** Lines that hold what is not known yet: the other end of a card payment, money before Vidura. They have no kind, so no list of what she has or owes shows them. */
+export const HOLDING = { cash: 'Cash taken out', 'put-away': 'Put away', 'card-payments': 'Card payments', 'loan-payments': 'Loan payments', outside: 'Before Vidura' } as const;
+const INCOME = { salary: 'Salary', 'money-in': 'Money in', interest: 'Interest' } as const;
+export type Spot = LineId | keyof typeof HOLDING | keyof typeof INCOME | 'instalments';
+
+export class Draft {
+  readonly k: Known; private put = new Map<Id, Rec>();
+  constructor(k: Known) { this.k = k; }
+  get(id: Id): Rec | undefined { return this.put.get(id) ?? this.k.s.get(id); }
+  thing(id: Id): Thing | undefined { const r = this.get(id); return r && isThing(r) ? r : undefined; }
+  set(r: Rec): void { if (!this.k.s.forgotten.has(r.id)) this.put.set(r.id, r); }                           // what she had forgotten does not come back with the next statement
+  records(): Rec[] { return [...this.put.values()]; }
+  *things(): Generator<Thing> { for (const t of this.k.s.things()) if (!this.put.has(t.id)) yield t; for (const r of this.put.values()) if (isThing(r)) yield r; }
+  /** Everything done or planned on these days, with what this draft has changed. */
+  between(a: Day, b: Day): Happening[] {
+    const all = new Map(this.k.s.between(a, b).map((h) => [h.id, h])); for (const r of this.put.values()) if (!isThing(r)) { if (r.when.day >= a && r.when.day <= b) all.set(r.id, r); else all.delete(r.id); }
+    return [...all.values()];
+  }
+  base(from?: Happening['from']) { return { by: this.k.me, via: 'read' as const, ...(from ? { from } : {}) }; }
+
+  lines(kind: 'account' | 'loan', unit: string): Thing[] { return [...this.things()].filter((t) => t.role === 'line' && t.line?.kind === kind && t.line.unit === unit && !t.with && t.state !== 'dropped'); }
+  /** The line money can land on. An existing one with that name is used, whoever made it. */
+  find(spot: Spot, unit: string): Id | undefined { return this.look(spot, unit).there; }
+  /** The same, and made now, in this change, if there is none. */
+  line(spot: Spot, unit: string): Id {
+    const { there, id, name, kind } = this.look(spot, unit); if (there) return there;
+    const spend = kind === 'spend', top = unit === this.k.pack.unit ? 'spending' : `spending-${unit.toLowerCase()}`;
+    if (spend && !this.get(top)) this.set({ id: top, role: 'line', name: 'Spending', page: 'money', ...this.base(), line: { unit, shape: 'sum', kind: 'spend' } });
+    this.set({ id, role: 'line', name, ...this.base(), ...(spend ? { parent: top } : {}), line: { unit, shape: spend || kind === 'income' ? 'sum' : 'level', ...(kind ? { kind } : {}) } }); return id;
+  }
+  private look(spot: Spot, unit: string) {
+    const spend = spot in LINES, income = spot in INCOME, name = spend ? LINES[spot as LineId] : income ? INCOME[spot as keyof typeof INCOME] : spot === 'instalments' ? 'Owed in instalments' : HOLDING[spot as keyof typeof HOLDING];
+    const kind = spend ? 'spend' as const : income ? 'income' as const : spot === 'instalments' ? 'loan' as const : undefined, fits = (t?: Thing) => t?.line && t.line.unit === unit && t.line.kind === kind && !t.with;
+    const plain = unit === this.k.pack.unit ? spot : `${spot}-${unit.toLowerCase()}`, id = !this.get(plain) || fits(this.thing(plain)) ? plain : `line:${plain}`, there = fits(this.thing(id)) ? id : [...this.things()].find((t) => t.role === 'line' && fold(t.name) === fold(name) && fits(t))?.id;
+    return { there, id, name, kind };
+  }
+  isSpend(id: Id): boolean { return this.thing(id)?.line?.kind === 'spend'; }
+  isHeld(id: Id): boolean { const k = this.thing(id)?.line?.kind; return k === 'account' || k === 'loan' || k === 'fund'; }      // money she has or owes somewhere
+}
+
+/** Money from one place to another. What leaves equals what arrives. */
+export const moves = (from: Id, to: Id, n: number, unit: string): Effect[] => [{ thing: from, kind: 'moves', n: -n, unit }, { thing: to, kind: 'moves', n, unit }];
+export const leg = (h: Happening, thing: Id, unit: string): number => h.effects.reduce((n, e) => (e.thing === thing && e.kind === 'moves' && e.unit === unit ? n + e.n! : n), 0);
+export const total = (h: Happening, unit: string): number => h.effects.reduce((n, e) => (e.kind === 'moves' && e.unit === unit && e.n! > 0 ? n + e.n! : n), 0);
+/** A balance as printed, true at the end of that day. The id is the account and the day, so the end of one month and the start of the next are one record. */
+export const reading = (d: Draft, account: Id, day: Day, n: number, unit: string, file: Id): Happening => ({ id: `read:${account}:${day}`, act: 'reading', state: 'done', ...d.base([{ id: file, as: 'statement', n: Math.abs(n) }]), when: { day, start: wall(day, '23:59') }, effects: [{ thing: account, kind: 'reads', n, unit }] });
+export const gap = (a: Day, b: Day) => Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 864e5);
+export { addDays };

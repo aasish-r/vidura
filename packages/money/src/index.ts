@@ -1,0 +1,14 @@
+// Money and papers. Two halves: reading a stranger's file or mail into facts, and turning facts into records for one change.
+// Nothing here writes, waits for a screen or speaks: the engine commits the records and the assistant finds the words.
+export { convert, digitsOf, estimate, isCurrency, parseMinor, split, type Money, type Rates } from './money.ts';
+export { LINES, type Kind, type LineId, type Pack, type Secret } from './pack.ts';
+export * as packs from './packs/index.ts';
+export type { Secrets } from './passwords.ts';
+export { LIMITS, type Thread } from './pdf.ts';
+export { idOf, readPaper, type ReadWith } from './read.ts';
+export type { Due, Line, Paper, Statement } from './statement.ts';
+export type { Known } from './draft.ts';
+export { explain, propose, type Answers, type Filing, type Need } from './file.ts';
+export { doubt, share, teach, type Doubt } from './categories.ts';
+export { commitTo, repeats, type Repeat } from './ahead.ts';
+export { check, fromGmail, MAIL, proposeMail, readMail, type Copied, type Learned, type Mail, type MailFact } from './mail.ts';

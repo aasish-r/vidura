@@ -76,27 +76,26 @@ function fields(g: Record<string, string | undefined>, p: Pack) {
 const sentence = (text: string, amount: string, payee: string): string => { const at = Math.max(0, text.indexOf(amount || payee)), from = Math.max(text.lastIndexOf('. ', at) + 1, at - 120, 0); return clean(text.slice(from, from + 200), 200); };
 
 // ---- an answer from `read_paper`
-/** Words a model copied out of the mail. It is told to copy and never to work anything out. */
-export interface Copied { amount?: string; currency?: string; date?: string; payee?: string; ends?: string; reference?: string }
+/** Words a model copied out of the mail, as they are printed there: `amount` with its currency, "Rs.1,499.00". The same fields as the answer of the `read_paper` job. */
+export interface Copied { amount?: string; date?: string; shop?: string; ends?: string }
 /**
  * Believe an answer only as far as the mail itself carries it. Every piece must stand in the text, the amount must stand beside its currency and near a verb for money
  * moving, and every other figure must be explained as a limit or a balance. Which way the money went is read here and never asked of the model.
  */
 export function check(f: Extract<MailFact, { is: 'unread' }>, c: Copied, p: Pack): { fact: Extract<MailFact, { is: 'entry' }>; learned: Learned } | undefined {
   const { text } = f, there = (s?: string) => !s || text.includes(s); if (!Object.values(c).every((v) => v === undefined || (typeof v === 'string' && there(v)))) return undefined;
-  if (!c.amount || !c.currency || !c.date || !c.payee) return undefined;
-  const all = [...text.matchAll(new RegExp(AMOUNT, 'gu'))].filter((m) => currencyOf(m.groups!.cur, p)), hit = all.find((m) => m.groups!.amount === c.amount && m.groups!.cur === c.currency); if (!hit) return undefined;
+  if (!c.amount || !c.date || !c.shop) return undefined; const { cur, amount } = new RegExp(`^${AMOUNT}$`, 'u').exec(c.amount)?.groups ?? {}; if (!cur || !amount) return undefined;
+  const all = [...text.matchAll(new RegExp(AMOUNT, 'gu'))].filter((m) => currencyOf(m.groups!.cur, p)), hit = all.find((m) => m[0] === c.amount); if (!hit) return undefined;
   if (all.some((m) => m !== hit && !p.figures.some((w) => fold(text.slice(Math.max(0, m.index - 60), m.index)).includes(fold(w))))) return undefined;
   const around = (words: string[]) => Math.min(...words.flatMap((w) => [...text.matchAll(new RegExp(`\\b${w}\\b`, 'gi'))].map((m) => Math.abs(m.index - hit.index)))), out = around(p.verbs.out), inn = around(p.verbs.in); if (Math.min(out, inn) > 80 || out === inn) return undefined;
-  const got = fields({ cur: c.currency, amount: c.amount, date: c.date, payee: c.payee, ref: c.reference && /^\w*\d{8,}\w*$/.test(c.reference) ? c.reference : undefined, ends: c.ends }, p); if (!got.money || !got.day || got.payee.length < 2 || /^\W*$/.test(got.payee)) return undefined;
+  const got = fields({ cur, amount, date: c.date, payee: c.shop, ends: c.ends }, p); if (!got.money || !got.day || got.payee.length < 2 || /^\W*$/.test(got.payee)) return undefined;
   const way = out < inn ? 'out' : 'in', on = /credit card/i.test(text) ? 'card' as const : undefined, n = way === 'in' ? got.money.n : -got.money.n, learned: Learned = { id: `learned:${tag(shapeOf(text, c))}`, issuer: f.issuer, text: shapeOf(text, c), way, ...(on ? { on } : {}) };
-  return { learned, fact: { is: 'entry', id: f.id, issuer: f.issuer, pattern: learned.id, unit: got.money.unit, sure: false, on: on ?? 'account', ...(got.ends ? { ends: got.ends } : {}), line: { day: got.day, n, words: sentence(text, c.amount, got.payee), payee: got.payee, ...(got.ref ? { ref: got.ref } : {}), kind: kindOf(got.payee, n, on ?? 'account', p) } } };
+  return { learned, fact: { is: 'entry', id: f.id, issuer: f.issuer, pattern: learned.id, unit: got.money.unit, sure: false, on: on ?? 'account', ...(got.ends ? { ends: got.ends } : {}), line: { day: got.day, n, words: sentence(text, c.amount, got.payee), payee: got.payee, kind: kindOf(got.payee, n, on ?? 'account', p) } } };
 }
 /** The mail's own words around the pieces, as a pattern. Anything with a digit in it becomes a blank, and it starts at the sentence with the amount, so a greeting is left out. It stays on the device, sealed. */
 function shapeOf(text: string, c: Copied): string {
-  const pieces: [string, string][] = [[c.payee!, '(?<payee>.+?)'], [c.date!, '{D}'], ...(c.ends ? [[c.ends, String.raw`(?<ends>[*X\d]+)`] as [string, string]] : []), ...(c.reference ? [[c.reference, String.raw`(?<ref>\w+)`] as [string, string]] : [])];
-  const at = text.search(new RegExp(`${c.currency!.replace(/[.$]/g, '\\$&')}\\s?${c.amount!.replace(/[.]/g, '\\.')}`)), spots = pieces.map(([s, r]) => ({ from: text.indexOf(s), to: text.indexOf(s) + s.length, r })), money = { from: at, to: text.indexOf(c.amount!, at) + c.amount!.length, r: '{A}' };
-  const all = [money, ...spots].filter((s) => s.from >= 0).sort((a, b) => a.from - b.from).filter((s, i, l) => i === 0 || s.from >= l[i - 1].to);
+  const spots = ([[c.amount!, '{A}'], [c.shop!, '(?<payee>.+?)'], [c.date!, '{D}'], ...(c.ends ? [[c.ends, String.raw`(?<ends>[*X\d]+)`]] : [])] as [string, string][]).map(([s, r]) => ({ from: text.indexOf(s), to: text.indexOf(s) + s.length, r }));
+  const all = spots.sort((a, b) => a.from - b.from).filter((s, i, l) => i === 0 || s.from >= l[i - 1].to);
   const start = Math.max(text.lastIndexOf('. ', all[0].from) + 2, text.lastIndexOf(', ', all[0].from) + 2, all[0].from - 60, 0), literal = (s: string) => s.split(/(\s+)/).map((w) => (/\d/.test(w) ? String.raw`\S+` : /^\s+$/.test(w) ? String.raw`\s+` : w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
   let out = '', i = start; for (const s of all) { out += literal(text.slice(i, s.from)) + s.r; i = s.to; }
   return out + literal(text.slice(i, i + 12).replace(/\S*$/, ''));

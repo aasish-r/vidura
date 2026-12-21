@@ -73,8 +73,8 @@ export function path(s: Store, line: Thing, now: Day, plan?: Happening[]): Path 
       v += n; points.push({ day: h.when.day, v, hap: h.id }); if (v >= T.value) got ??= h.when.day; }
     return { points, ends: v, short: Math.max(0, T.value - v), room: got ? dayNo(T.by) - dayNo(got) : -1, shape: 'steps' };
   }
-  const recent = history(s, line, 'day', addDays(now, -27), now).filter((p) => p.v !== null).map((p) => p.v!); if (!recent.length) return undefined;
-  const cur = line.line.shape === 'max' ? Math.max(...recent) : Math.round(recent.slice(-10).reduce((a, b) => a + b, 0) / Math.min(10, recent.length));
+  const at = standing(s, line, now); if (!at) return undefined;            // the same figure its card shows
+  const cur = at.v;
   const rate = (T.value - T.start) / Math.max(1, dayNo(T.by) - dayNo(T.since)), due = T.start + rate * (dayNo(now) - dayNo(T.since));
   const room = Math.round((cur - due) / rate);
   return { points: [{ day: now, v: cur }, { day: T.by, v: T.value }], ends: T.value, short: room < 0 ? Math.round(due - cur) : 0, room, shape: 'slope' };

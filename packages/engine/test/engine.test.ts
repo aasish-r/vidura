@@ -38,3 +38,7 @@ test('watch draws again only when the answer changed, and undo brings the first 
   assert.equal(days.length, 2); assert.equal(pages.length, 1, 'a finished review changes nothing about the body'); assert.ok(days[1].above.some((r) => r.name === 'Review: Q4 plan'));
   await e.run({ do: 'undo', change: done.change! }); assert.deepEqual(days[2], days[0]); stop(); e.tick(); assert.equal(days.length, 3);
 });
+test('a line that keeps the best is never drawn falling, and ends at the figure on its card', async () => {
+  const goals = await demoEngine().once('track', { page: 'goals' }), run = goals.groups.flatMap((g) => g.cards).find((c) => c.id === '10k')!, ps = run.drawing!.lived.flat();
+  assert.ok(ps.every((p, i) => !i || p.y >= ps[i - 1].y)); assert.equal(`${ps.at(-1)!.value} so far`, run.value); assert.equal(run.drawing!.path![0].y, ps.at(-1)!.y);
+});

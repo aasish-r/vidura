@@ -2,6 +2,9 @@
 // It never computes a total, a date, a sentence or a cost: if it needs one, the view gives it.
 import type { Clock, Day, Id } from '@vidura/core';
 import type { Views } from './views/index.ts';
+import type { Drawing } from './views/track.ts';
+
+export type { Drawing } from './views/track.ts';
 
 export type { Views } from './views/index.ts';
 export type ViewName = keyof Views;
@@ -15,7 +18,7 @@ export type Line = string;
 
 /** Where a tap leads. A screen turns it into a link and never builds a path itself. */
 export type Go =
-  | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'words'; day: Day } | { to: 'said'; id: Id } | { to: 'turn'; id: Id }
+  | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'words'; day: Day } | { to: 'said'; id: Id } | { to: 'turn'; id: Id } | { to: 'care' }
   | { to: 'tasks'; side?: 'work' | 'personal' | 'shared' } | { to: 'task'; id: Id }
   | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
   | { to: 'notes' } | { to: 'note'; id: Id } | { to: 'bell' }
@@ -40,9 +43,9 @@ export interface FutureCard {
   when?: Text;                    // the stretch the rows are about: Tonight
   day: Row[];                     // how the stretch of day it touches would look
   costs: Cost[];                  // drawn after "It costs". Empty means it costs nothing we can see
-  lines: { id: Id; name: Text; before: Text; after: Text }[];
+  lines: { id: Id; name: Text; before: Text; after: Text; drawing?: Drawing }[];   // drawing: a short stretch of the line, bent or whole
   strip?: Strip;                  // the day it changes most, when that says more than words
-  then?: Text;                    // what happens next if it is chosen: "Nothing to do. It renews itself."
+  next?: Text;                    // what happens next if it is chosen: "Nothing to do. It renews itself."
   button: Text;
 }
 
@@ -54,13 +57,15 @@ export interface Turn {
   became: Row[];                  // the records this sentence made or changed
   change?: string;                // for `undo`. One sentence, one undo
   futures?: FutureCard[];         // state `choosing`
+  another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
   question?: { text: Line; options: { key: string; label: Text }[] };   // state `asking`: something could not be resolved
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
   used?: { count: number; go: Go };                                     // "What I used"
   /** The view that is this answer's page, when rows are not enough. The screen watches it under Vidura's line. */
   shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> };
+  go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
-  care?: { calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
+  care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
   provisional?: true;             // read without a model; will be read again
   sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number. `question` then offers `seal` and `forget`; the engine holds the number until one is chosen
 }
@@ -92,6 +97,7 @@ export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
   forgets?: true;                                                // this window keeps nothing after it closes
+  trouble?: 'lost' | 'unreadable' | 'newer' | 'elsewhere';        // lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it
   moment: Text;                                                  // now, ready to draw: Thursday, 16:40
   bell: number; address: string; initial: string; locale: string; dayAt: Day;
 }

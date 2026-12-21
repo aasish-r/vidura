@@ -54,11 +54,11 @@ export function whatNow(w: World) {
   return { can, shut, left: gap };
 }
 
-/** PlanWeek, "Place them", "plan tomorrow". Places what has no hour around what stands; what does not fit comes back as futures. */
+/** PlanWeek, "Place them", "plan tomorrow". Places what has no hour around what stands (a task with a day before this stretch has a day, and is left alone); what does not fit comes back as futures. */
 export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed: { t: Thing; at: string; why: string[] }[]; out: { t: Thing; ways: Future[] }[] } {
   const { s } = w, end = instant(wall(b, '23:59'), w.zone), from = Math.max(w.now, instant(wall(a, '00:00'), w.zone)), z = offset(w.zone, w.now);
   const has = new Map(s.between(a, b).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing && !h.when.start).map((h) => [h.thing!, h]));
-  const want = [...noDay(s, w.me, a), ...[...has.keys()].map((id) => s.thing(id)).filter((t) => t.role === 'task')].filter((t) => t.minutes);
+  const want = [...noDay(s, w.me, today(w)), ...[...has.keys()].map((id) => s.thing(id)).filter((t) => t.role === 'task')].filter((t) => t.minutes);
   const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned').flatMap((h) => { const x = span(h.when, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
   const holds = timed.filter((t) => giveOf(s, t.h) === 'hold'), busy: Block[] = timed.filter((t) => !holds.includes(t)).map((t) => ({ id: t.h.id, name: name(s, t.h), from: t.a, to: t.b }));
   const items: Item[] = want.map((t) => { const h = has.get(t.id), o = opens(w, t, from, h ? Math.min(end, instant(wall(h.when.day, '23:59'), w.zone)) : end);
@@ -70,9 +70,14 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
   // What did not fit: the cheapest place this week that leaves the new plan alone, and the cheapest next week. Two futures, each with its cost.
   for (const t of want) if ((p.at.get(t.id) ?? null) === null) {
     const best = (x: number, y: number): Future[] => { const at = opens(w, t, x, y).flatMap(([lo, hi]) => { const r: number[] = []; for (let k = Math.ceil(lo / 60) * 60 - (z % 60 + 60) % 60; k + t.minutes! <= hi; k += 60) if (k >= lo) r.push(k); return r; });
-      return at.slice(0, 40).map((k) => weigh({ ...w, plus: does }, { label: wallAt(k, w.zone), add: [{ name: t.name, when: { day: wallAt(k, w.zone).slice(0, 10), start: wallAt(k, w.zone), minutes: t.minutes! }, ...(sideOf(s, t) === 'work' ? { into: t.id } : {}) }] }))
-        .filter((f) => f.fits && !f.costs.some((c) => 'id' in c && c.id?.startsWith('plan:'))).sort((m, n) => m.costs.length - n.costs.length).slice(0, 1); };
-    out.push({ t, ways: [...best(from, end), ...best(end, end + 7 * 1440)] }); }
+      let top: Future | undefined;                                            // the cheapest, and the earliest of equals: a place that costs nothing ends the search
+      for (const k of at.slice(0, 40)) {
+        const start = wallAt(k, w.zone), f = weigh({ ...w, plus: does }, { label: start, add: [{ name: t.name, when: { day: start.slice(0, 10), start, minutes: t.minutes! }, ...(sideOf(s, t) === 'work' ? { into: t.id } : {}) }] });
+        if (f.fits && !f.costs.some((c) => 'id' in c && c.id?.startsWith('plan:')) && (!top || f.costs.length < top.costs.length)) top = f;
+        if (top && !top.costs.length) break;
+      }
+      return top ? [top] : []; };
+    let ways: Future[] | undefined; out.push({ t, get ways() { ways ??= [...best(from, end), ...best(end, end + 7 * 1440)]; return ways; } }); }   // weighed only when somebody looks
   return { does, placed: placed.sort((x, y) => (x.at < y.at ? -1 : 1)), out };
 }
 
@@ -80,14 +85,22 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
 export function goal(s: Store, id: Id) {
   const under = (t: Thing): boolean => t.parent === id || !!t.parent && !!s.get(t.parent) && under(s.thing(t.parent)), gave = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves'));
   const sum = (u: string) => gave.flatMap((h) => h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === u)).reduce((n, e) => ({ n: n.n + e.n!, times: n.times + 1 }), { n: 0, times: 0 });
-  const t = [...s.things()].filter((x) => under(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum('INR'), time: sum('min') };
+  const t = [...s.things()].filter((x) => under(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum(homeUnit(s) ?? ''), time: sum('min') };
 }
 /** Spending by kind. A refund is a negative amount on the same kind. A total is in one currency; what was paid in others is named beside it. */
-export function spending(s: Store, a: Day, b: Day): { by: { t: Thing; v: number }[]; total: number | null; other: Map<string, number> } {
-  const kinds = spendKinds(s), other = new Map<string, number>();
-  const by = kinds.map((t) => ({ t, v: history(s, t, 'day', a, b).reduce<number | null>((n, p) => p.v === null ? n : (n ?? 0) + p.v, null) })).filter((x): x is { t: Thing; v: number } => x.v !== null).sort((x, y) => y.v - x.v || (x.t.id < y.t.id ? -1 : 1));
-  for (const t of kinds) for (const h of s.touching(t.id)) if (h.state === 'done' && h.when.day >= a && h.when.day <= b) for (const e of h.effects) if (e.thing === t.id && e.kind === 'moves' && e.unit !== t.line!.unit) other.set(e.unit!, (other.get(e.unit!) ?? 0) + e.n!);
-  return { by, total: by.length ? by.reduce((n, x) => n + x.v, 0) : null, other };
+export function spending(s: Store, a: Day, b: Day): { by: { t: Thing; v: number }[]; total: number | null; unit: string; other: Map<string, number> } {
+  const unit = homeUnit(s) ?? '', other = new Map<string, number>(), add = (u: string, n: number) => other.set(u, (other.get(u) ?? 0) + n), all = spendKinds(s);
+  const sum = (t: Thing) => history(s, t, 'day', a, b).reduce<number | null>((n, p) => p.v === null ? n : (n ?? 0) + p.v, null);
+  const by = all.filter((t) => t.line!.unit === unit).map((t) => ({ t, v: sum(t) })).filter((x): x is { t: Thing; v: number } => x.v !== null).sort((x, y) => y.v - x.v || (x.t.id < y.t.id ? -1 : 1));
+  // Two currencies are never added. What was spent in another one stands beside the total, in its own.
+  for (const t of all) if (t.line!.unit !== unit) { const v = sum(t); if (v !== null) add(t.line!.unit, v); }
+  for (const t of all) for (const h of s.touching(t.id)) if (h.state === 'done' && h.when.day >= a && h.when.day <= b) for (const e of h.effects) if (e.thing === t.id && e.kind === 'moves' && e.unit !== t.line!.unit) add(e.unit!, e.n!);
+  return { by, total: by.length ? by.reduce((n, x) => n + x.v, 0) : null, unit, other };
+}
+/** The currency they live in: the one of the account they use, or of the first money they noted. The same on every device, whatever order the records came in. */
+export function homeUnit(s: Store): string | undefined {
+  const first = (kind: string) => [...s.things()].filter((t) => t.line?.kind === kind && !t.with).sort((x, y) => ((x.made ?? '9') + x.id < (y.made ?? '9') + y.id ? -1 : 1))[0]?.line?.unit;
+  const main = s.find('account'); return main?.line?.kind === 'account' ? main.line.unit : first('account') ?? first('spend');
 }
 /** The kinds money goes to, and the plain "spending" that nobody has given a kind yet. */
 export const spendKinds = (s: Store): Thing[] => [...s.things()].filter((t) => t.line?.kind === 'spend');

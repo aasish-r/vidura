@@ -9,7 +9,11 @@ export type Wall = string;       // '2026-12-17T19:30', clock time, no offset
 export type Clock = string;      // '19:30'
 export type Unit = 'min' | 'm' | 'g' | 'count' | (string & {}); // always whole numbers. Money: the ISO code, and n counts its smallest unit (INR: paise)
 
-export interface Source { id: Id; as: 'statement' | 'bank mail' | 'shop mail' | 'said' | 'note' | 'device' | 'helper'; n?: number }   // n: the amount this one gave
+export interface Source {
+  id: Id; as: 'statement' | 'bank mail' | 'app' | 'shop mail' | 'said' | 'note' | 'device' | 'helper';   // app: a payment app's own statement
+  n?: number; unit?: Unit;       // the amount this one gave, and its currency when that is not the record's own: then the record holds an estimate
+  ref?: string; words?: string;  // the bank's number for it, and the words as printed. A stranger's text: shown, compared, never sent to a model
+}
 
 /** On every record. Who raised it, how it came, and who may see it. */
 export interface Base {
@@ -49,6 +53,7 @@ export interface Thing extends Base {
   // doing
   due?: { day: Day; at?: Clock };         // a real deadline from outside. A day you merely picked is a happening
   minutes?: number;
+  guessed?: string[];            // fields Vidura filled in by itself, such as the minutes. A screen does not show a guess as something the person said
   needs?: {                      // where it can go
     windows?: Window[]; notBefore?: Wall; after?: Id; energy?: 'deep' | 'light'; place?: Id;
   };
@@ -63,6 +68,7 @@ export interface Thing extends Base {
   replaces?: Id;                 // the earlier step, known line or rhythm it took over from
   // measuring
   line?: { unit: Unit; shape: 'level' | 'sum' | 'mean' | 'max'; kind?: 'account' | 'loan' | 'fund' | 'spend' | 'income' | 'time' | 'body'; start?: number };
+  ends?: string[];               // account or card: the last digits its papers print, so that a statement finds it. Never more than four each, never sent to a model
   target?: Target;
   takesSpare?: true;             // unplanned spending comes out of this fund's next deposit
   page?: 'goals' | 'money' | 'body' | 'time';
@@ -88,6 +94,7 @@ export interface Happening extends Base {
   moves?: Move[];
   told?: { to: Id; text: string }[];  // the exact words a helper or a person was given. [] = nothing was told; absent = unknown
   instead?: Id;                  // the happening that pushed it, or that was chosen over it
+  reply?: Record<string, unknown>;  // said: what was answered, as it was shown. An answer opened again later says what it said then
   effects: Effect[];
 }
 
@@ -116,7 +123,8 @@ export const WORDS = new Set(['name', 'text', 'told']);
 /** What the language model may hand the core. It names things; it never does arithmetic or picks a slot. */
 export interface Proposal {
   label: string;
-  add?: { name: string; when?: When; minutes?: number; travel?: number; spend?: number; into?: Id; from?: Id; windows?: Window[]; allDay?: true }[];
+  add?: { name: string; when?: When; minutes?: number; travel?: number; spend?: number; unit?: Unit; into?: Id;   // unit: the currency of `spend`, when it is not rupees
+    from?: Id; windows?: Window[]; allDay?: true }[];
   move?: { id: Id; to: When }[];
   drop?: Id[];                   // planned happenings that will not happen
   deposit?: { id: Id; n: number }[];   // [] = take it from no fund

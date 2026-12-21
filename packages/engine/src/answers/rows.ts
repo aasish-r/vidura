@@ -48,7 +48,9 @@ export function dayRow(c: Ctx, h: Happening): Row {
   const x = span(h.when, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
   if (h.state === 'done') { const right = cameTo(c, h); return { ...row, tone: 'done', ...(right ? { right } : {}), ...(t?.role === 'task' ? { tick: 'done' as const } : {}) }; }
+  if (h.state === 'skipped') return { ...row, tone: 'done', right: 'left out' };
   if (x && x[1] <= c.w.now) return { ...row, tone: 'unknown', right: 'not marked', tick: 'open' };
+  const pays = spent(h); if (pays && t?.role !== 'task') row.right = c.f.money(pays.n, pays.unit);
   if (t?.role === 'task') { row.tick = 'open'; if (h.when.start && h.when.minutes && h.when.minutes >= 45) row.right = planned(c, h.when.minutes); }
   else if (!t && h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); }
   const was = h.moves?.at(-1);
@@ -81,16 +83,16 @@ export function taskRow(c: Ctx, t: Thing): Row {
   return { ...row, right: 'no day' };
 }
 
-/** A day as one thin bar from 04:00 to 04:00: asleep, at work, taken, free. */
+/** A day as one thin bar from midnight to midnight, with sleep at both ends: asleep, at work, taken, free. */
 export function strip(c: Ctx, day: string): Strip {
-  const from = instant(wall(day, '04:00'), c.w.zone), to = instant(wall(addDays(day, 1), '04:00'), c.w.zone), n = to - from, bar = new Uint8Array(n);
+  const from = instant(wall(day, '00:00'), c.w.zone), to = instant(wall(addDays(day, 1), '00:00'), c.w.zone), n = to - from, bar = new Uint8Array(n);
   const paint = (h: Happening, k: number) => { const x = span(h.when, c.w.zone); if (x) for (let i = Math.max(0, x[0] - from); i < Math.min(n, x[1] - from); i++) if (k > bar[i]) bar[i] = k; };
   for (const h of c.s.between(addDays(day, -1), addDays(day, 1))) {
     if (h.act !== 'do' || h.state === 'skipped') continue; const t = c.s.find(h.thing);
     if (t?.serves === 'sleep' || h.effects.some((e) => e.thing === 'sleep')) paint(h, 3);
-    else if (t?.give === 'hold' || sideOf(c.s, t) === 'work' || h.effects.some((e) => e.thing === 'worktime')) paint(h, 1); else if (!t?.serves) paint(h, 2);
+    else if (t?.give === 'hold' || sideOf(c.s, t) === 'work' || h.effects.some((e) => e.thing === 'worktime')) paint(h, 2); else if (!t?.serves) paint(h, 1);
   }
-  const kinds = ['free', 'work', 'own', 'sleep'] as const, parts: Strip['parts'] = []; let start = 0;
+  const kinds = ['free', 'own', 'work', 'sleep'] as const, parts: Strip['parts'] = []; let start = 0;
   for (let i = 1; i <= n; i++) if (i === n || bar[i] !== bar[start]) { parts.push({ kind: kinds[bar[start]], share: (i - start) / n }); start = i; }
   const free = bar.reduce((a, x) => a + (x ? 0 : 1), 0);
   return { parts, spoken: `${c.f.minutes(Math.round(free / 30) * 30)} free` };

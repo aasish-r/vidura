@@ -25,7 +25,7 @@ export function meera(o: Opts = {}): Store {
     T('homefund', 'line', 'Home together', { parent: 'home', with: 'arjun', line: { unit: 'INR', shape: 'level', kind: 'fund', start: rs(970_000) }, target: { value: rs(2_500_000), by: '2028-06-30', since: '2026-01-01', start: rs(800_000) } }),
     // only watched: no target, so no path
     T('sleep', 'line', 'Sleep', { page: 'body', line: { unit: 'min', shape: 'mean', kind: 'body' } }), T('weight', 'line', 'Weight', { page: 'body', line: { unit: 'g', shape: 'level', kind: 'body' } }), T('steps', 'line', 'Steps', { page: 'body', line: { unit: 'count', shape: 'mean', kind: 'body' } }),
-    T('account', 'line', 'Salary account', { line: { unit: 'INR', shape: 'level', kind: 'account', start: 0 } }), T('card', 'line', 'Credit card', { line: { unit: 'INR', shape: 'level', kind: 'loan', start: 0 } }), T('loan', 'line', 'Car loan', { page: 'money', line: { unit: 'INR', shape: 'level', kind: 'loan', start: -rs(210_000) } }), T('mf', 'line', 'Mutual funds', { line: { unit: 'INR', shape: 'level', kind: 'fund', start: rs(337_000) } }),
+    T('account', 'line', 'Salary account', { ends: ['1234'], line: { unit: 'INR', shape: 'level', kind: 'account', start: 0 } }), T('card', 'line', 'Credit card', { ends: ['4321'], line: { unit: 'INR', shape: 'level', kind: 'loan', start: 0 } }), T('loan', 'line', 'Car loan', { page: 'money', line: { unit: 'INR', shape: 'level', kind: 'loan', start: -rs(210_000) } }), T('mf', 'line', 'Mutual funds', { line: { unit: 'INR', shape: 'level', kind: 'fund', start: rs(337_000) } }),
     ...['Food', 'Travel', 'Bills', 'Shopping', 'Rent', 'Outings', 'Insurance'].map((x) => T(x.toLowerCase(), 'line', x, { parent: 'spending', line: { unit: 'INR', shape: 'sum', kind: 'spend' } })), T('spending', 'line', 'Spending', { page: 'money', line: { unit: 'INR', shape: 'sum', kind: 'spend' } }),
     T('outside', 'line', 'Before Vidura', { line: { unit: 'INR', shape: 'level' } }), T('salary', 'line', 'Salary', { line: { unit: 'INR', shape: 'sum', kind: 'income' } }),
     // the frame of a day and its rhythms
@@ -86,6 +86,7 @@ export function meera(o: Opts = {}): Store {
   past.push(H(at('2026-12-15', '10:00'), { act: 'comment', state: 'done', by: 'divya', via: 'sent', with: 'family', thing: 'cake', text: 'Eggless, please. The bakery near Amma\'s does a good one.' }), H(at('2026-12-16', '10:00'), { act: 'comment', state: 'done', by: 'kiran', via: 'sent', with: 'family', thing: 'cake', text: 'I have the restaurant. Can someone else take this?' }));
   past.push(H(at(TODAY, '08:05'), { id: 'said1', act: 'said', state: 'done', text: 'Remind me to pay the electricity bill today.' }), H(at(TODAY, '13:10'), { id: 'said2', act: 'said', state: 'done', text: 'Lunch with the team, 400.' }));
   put(...past); put(...autumn(s));
+  put(...[...s.things()].filter((t) => t.role === 'task' && t.minutes).map((t) => ({ ...t, guessed: ['minutes'] })));     // nobody says how long a task takes
   return s;
 }
 export const NOW = instant('2026-12-17T16:42', IST);

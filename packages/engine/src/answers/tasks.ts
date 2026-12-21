@@ -44,11 +44,11 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const facts: TaskViews['task']['out']['facts'] = [
       ...(pays ? [{ label: 'Amount', value: c.f.money(pays.n!, pays.unit!), field: 'amount', raw: pays.n }] : []),
       ...(due ? [{ label: 'Due', value: day(due) + (t.due!.at ? `, ${t.due!.at}` : ''), field: 'due', raw: t.due }] : []),
-      ...(h ? [{ label: 'Planned', value: h.when.start ? `${upper(spoken(c.f, h.when.day, c.today))}, ${c.f.clock(h.when.start)}` : upper(spoken(c.f, h.when.day, c.today)) }] : []),
+      ...(h && !(h.when.day === due && !h.when.start) ? [{ label: 'Planned', value: h.when.start ? `${upper(spoken(c.f, h.when.day, c.today))}, ${c.f.clock(h.when.start)}` : upper(spoken(c.f, h.when.day, c.today)) }] : []),
       ...(t.rule ? [{ label: 'Repeats', value: upper(ruleText(c, t.rule)) }] : []),
-      ...(t.minutes ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
-      ...(t.text ? [{ label: 'About', value: t.text, field: 'text', raw: t.text }] : []),
-      ...(parent ? [{ label: parent.role === 'side' ? 'Side' : 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),
+      ...(t.minutes && !t.guessed?.includes('minutes') ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
+      ...(t.text ? [/^for /i.test(t.text) ? { label: 'For', value: upper(t.text.slice(4)), field: 'text', raw: t.text } : { label: 'About', value: t.text, field: 'text', raw: t.text }] : []),
+      ...(parent && parent.role !== 'side' ? [{ label: 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),
       ...(done && t.closed ? [{ label: 'Done', value: upper(spoken(c.f, t.closed.slice(0, 10), c.today)) }] : []),
     ];
     const buttons: TaskViews['task']['out']['buttons'] = done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [

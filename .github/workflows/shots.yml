@@ -1,0 +1,25 @@
+name: Draw the screens
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['docs/design/screens/**', 'tools/shots/**', '.github/workflows/shots.yml']
+permissions:
+  contents: write
+concurrency: shots
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tools/shots/render.mjs
+      - name: Keep the new pictures
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/design/shots
+          git diff --cached --quiet || { git commit -m "Redraw the screens from their sources"; git pull --rebase; git push; }

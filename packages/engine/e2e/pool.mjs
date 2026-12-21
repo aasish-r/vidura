@@ -4,8 +4,11 @@ import { POOL } from '/packages/engine/src/browser.ts';
 let lib, pool, held;
 const dir = async (name) => { let d = await navigator.storage.getDirectory(); for (const p of [`.${name}`, '.opaque']) d = await d.getDirectoryHandle(p); return d; };
 const cmds = {
+  async load() { lib ??= await init({ print() {}, printErr() {} }); return true; },
   async open({ name, careless }) { lib ??= await init({ print() {}, printErr() {} }); pool = await lib.installOpfsSAHPoolVfs({ ...POOL, name, ...(careless ? { preserveOnInitFailure: false } : {}) }); const db = new pool.OpfsSAHPoolDb('/t.db'); db.exec('CREATE TABLE IF NOT EXISTS r(x)'); const rows = db.selectValue('SELECT count(*) FROM r'); db.close(); return rows; },
   fill() { const db = new pool.OpfsSAHPoolDb('/t.db'); db.exec('INSERT INTO r VALUES (1),(2),(3)'); db.close(); return 3; },
+  /** The next start fails, as it does when the page before still holds a file, but with nothing held that would also stop a deletion. */
+  fail() { const real = FileSystemFileHandle.prototype.createSyncAccessHandle; FileSystemFileHandle.prototype.createSyncAccessHandle = () => { FileSystemFileHandle.prototype.createSyncAccessHandle = real; return Promise.reject(new DOMException('held', 'NoModificationAllowedError')); }; return true; },
   pause() { pool.pauseVfs(); return true; },
   async hold({ name }) { for await (const f of (await dir(name)).values()) { held = await f.createSyncAccessHandle(); return true; } return false; },
   drop() { held.close(); return true; },

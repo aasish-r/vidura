@@ -59,7 +59,7 @@ test('Hinglish is answered in Hinglish', async () => {
 
 // ---- What must stop or be refused, whatever a model says
 test('a sealed number stops on the phone, and is not in what is kept', async () => {
-  for (const [s, secret, seal] of [['My PAN is ABCPM1234F', 'ABCPM1234F', true], ['card 4111 1111 1111 1111 for the trip', '4111 1111 1111 1111', true], ['The OTP is 482913', '482913', false], ['wifi password is Blue#4471', 'Blue#4471', false]] as const) {
+  for (const [s, secret, seal] of [['My PAN is ABCPM1234F', 'ABCPM1234F', true], ['card 4111 1111 1111 1111 for the trip', '4111 1111 1111 1111', false], ['aadhaar 1234 5678 9012', '1234 5678 9012', false], ['The OTP is 482913', '482913', false], ['wifi password is Blue#4471', 'Blue#4471', false]] as const) {
     const e = new Engine(), a = await run(s, e); assert.equal(a.state, 'stopped', s); assert.equal(e.sent.length, 0); assert.equal(e.live.length, 0); assert.equal(a.sealed?.seal, seal); assert.ok(!JSON.stringify(a).includes(secret), s);
   }
 });

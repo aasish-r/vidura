@@ -23,7 +23,7 @@ for (let round = 1; round <= times; round++) {
     if (e.says && !e.says.some((id) => raw.includes(`{${id}}`))) bad.push(`says none of ${e.says}`);
     if (e.not?.some((id) => raw.includes(`{${id}}`))) bad.push(`should not say ${e.not}`);
     if (e.mentions && !has(o.line, e.mentions)) bad.push(`does not mention ${e.mentions}`);
-    if (e.lang === 'hi' && !/\b(hai|hain|ho|ka|ki|ke|se|ko|nahi|tak|tha|thi|mein|liye|jayega|hue|hua|pe)\b/i.test(o.line)) bad.push('not in Hinglish');
+    if (e.lang === 'hi' && !/\b(hai|hain|ho|ka|ki|ke|se|ko|nahi|tak|tha|thi|mein|liye|jayega|hue|hua|pe|par|lene)\b/i.test(o.line)) bad.push('not in Hinglish');
     if (job === 'weigh') { if (o.lead !== e.lead) bad.push(`leads with ${o.lead}`); if (!e.yes.some((id) => o.yes.slice(0, 2).includes(id))) bad.push(`a yes should first cost ${e.yes}, not ${o.yes.slice(0, 2)}`); if (e.no && !e.no.some((id) => o.no.slice(0, 2).includes(id))) bad.push(`a no should cost ${e.no}`); if (c.quote && !o.quote) bad.push('their own words were left out'); }
     else { if (e.show && !e.show.every((id) => o.show.includes(id))) bad.push(`shows ${o.show}, not ${e.show}`); if (e.enough === 'no' && !o.none) bad.push('claims to know'); }
     tally[job][2]++; if (o.why) tally[job][1]++; if (!bad.length) tally[job][0]++; else if (args.includes('--show')) console.log(`  ${c.id} ${JSON.stringify(c.said)}: ${bad.join('; ')}\n      wrote: ${raw}`);

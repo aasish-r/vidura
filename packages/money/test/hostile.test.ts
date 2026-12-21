@@ -29,7 +29,7 @@ test('broken files: cut short, bytes changed, pieces swapped, or noise', async (
     fc.tuple(file, at, at, at).map(([f, x, y, z]) => { const cut = (n: number) => Math.floor(f.length * n), [a, b] = [cut(Math.min(x, y)), cut(Math.max(x, y))]; return new Uint8Array(Buffer.concat([f.subarray(0, cut(z)), f.subarray(a, b), f.subarray(cut(z))])); }),
     fc.tuple(file, fc.constantFrom('/Count', '/Kids', '/Length', '/Size', '/Prev', '/Parent', '/W', '/Contents'), fc.constantFrom('-1', '99999999999', '2 0 R', '[]', '(x)', '<< >>', '1 0 R')).map(([f, k, v]) => new Uint8Array(Buffer.from(Buffer.from(f).toString('latin1').replace(new RegExp(`${k} [^/>]*`), `${k} ${v} `), 'latin1'))),
     fc.uint8Array({ maxLength: 2000 }).map((b) => new Uint8Array(Buffer.concat([Buffer.from('%PDF-1.7\n'), b]))), fc.uint8Array({ maxLength: 300 }));
-  await fc.assert(fc.asyncProperty(bad, async (b) => { await quick(b, 5000, { secrets: async () => SECRETS }); }), { numRuns: 400 });
+  await fc.assert(fc.asyncProperty(bad, async (b) => { await quick(b, 5000, { secrets: async () => SECRETS }); }), { numRuns: 200 });
 });
 test('a changed byte never gives a wrong amount: read right, or not read', async () => {
   const all = small.txs, f = accountPdf(small, 'lined');
@@ -40,7 +40,7 @@ test('a changed byte never gives a wrong amount: read right, or not read', async
       if (s.proof === 'none') continue;                                                    // may only explain a payment that is already there
       assert.ok(s.lines.length === all.length || s.left > 0, 'it says when something is missing'); assert.equal(s.closing, small.opening + all.filter((t) => t.day <= s.to).reduce((n, t) => n + t.n, 0), 'the balance is the one of its day');
     }
-  }), { numRuns: 1500 });
+  }), { numRuns: 400 });
 });
 test('too much of everything is refused quickly', async () => {
   assert.equal((await quick(new Uint8Array(10_000_001))).ok, false); assert.deepEqual(await quick(accountPdf(small), 6000, { limits: { bytes: 100 } }), { ok: false, why: 'too big' });

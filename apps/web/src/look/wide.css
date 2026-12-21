@@ -21,6 +21,8 @@
 /* A block opens by itself here; the rest of its column opens the day. */
 .laptop .block a { position: relative; z-index: 1; display: block; }
 .laptop .block a::after { content: ''; position: absolute; inset: -6px -200px -200px -6px; }
+.laptop .movable { cursor: grab; }
+.lifted { z-index: 2; cursor: grabbing; box-shadow: 0 0 0 2px var(--plan); }
 .laptop .sub-words { padding: 0 4px 12px; }
 .laptop .sub-words a { min-height: 40px; }
 .laptop .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: start; }

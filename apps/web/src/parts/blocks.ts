@@ -27,3 +27,17 @@ export function layOut<B extends { at: number; minutes: number }>(blocks: B[]): 
   }
   return out;
 }
+
+/** Where a block that is being dragged would land: on a quarter of an hour, inside the week that is drawn. */
+export function landing(block: { at: number; minutes: number }, by: { days: number; minutes: number }, room: { before: number; after: number; end: number }) {
+  const between = (low: number, n: number, high: number) => Math.min(Math.max(low, n), high) + 0;
+  return {
+    days: between(-room.before, Math.round(by.days), room.after),
+    at: between(0, Math.round((block.at + by.minutes) / 15) * 15, Math.max(0, Math.floor((room.end - block.minutes) / 15) * 15)),
+  };
+}
+/** Minutes after the first hour drawn, as a clock. */
+export function clockAt(from: string, at: number) {
+  const [h, m] = from.split(':').map(Number), all = h * 60 + m + at;
+  return `${String(Math.floor(all / 60)).padStart(2, '0')}:${String(all % 60).padStart(2, '0')}`;
+}

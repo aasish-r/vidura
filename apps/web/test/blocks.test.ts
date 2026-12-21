@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as fc from 'fast-check';
-import { layOut } from '../src/parts/blocks.ts';
+import { clockAt, landing, layOut } from '../src/parts/blocks.ts';
 
 const blocks = fc.array(fc.record({ at: fc.integer({ min: 0, max: 1100 }), minutes: fc.integer({ min: 5, max: 300 }) }), { maxLength: 12 });
 const meet = (a: number, aTall: number, b: number, bTall: number) => a < b + bTall && b < a + aTall;
@@ -25,4 +25,13 @@ test('a short call has room for its name when nothing follows', () => {
   assert.equal(layOut([{ at: 960, minutes: 25 }])[0].tall, 50);
   assert.equal(layOut([{ at: 960, minutes: 25 }, { at: 990, minutes: 60 }])[0].tall, 30);
   assert.equal(layOut([{ at: 0, minutes: 10 }])[0].named, false);
+});
+
+test('a dragged block lands on a quarter of an hour, inside the week', async () => {
+  assert.deepEqual(landing({ at: 780, minutes: 90 }, { days: 1.2, minutes: -52 }, { before: 3, after: 3, end: 1140 }), { days: 1, at: 735 });
+  await fc.assert(fc.property(fc.integer({ min: 0, max: 1100 }), fc.integer({ min: 5, max: 300 }), fc.float({ min: -20, max: 20, noNaN: true }), fc.float({ min: -5000, max: 5000, noNaN: true }), fc.integer({ min: 0, max: 6 }), (at, minutes, days, by, index) => {
+    const to = landing({ at, minutes }, { days, minutes: by }, { before: index, after: 6 - index, end: 1140 });
+    return to.at % 15 === 0 && to.at >= 0 && to.at + minutes <= 1140 + Math.max(0, minutes - 1140) && index + to.days >= 0 && index + to.days <= 6;
+  }));
+  assert.equal(clockAt('05:00', 735), '17:15');
 });

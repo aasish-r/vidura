@@ -148,7 +148,8 @@ test('ticking, choosing and undoing change the page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Hotstar renews tomorrow' })).toBeVisible();
   await page.goto('/?demo#/tasks/personal');
   await page.getByRole('checkbox', { name: 'Done: Book the flights' }).check();
-  await expect(page.getByRole('checkbox', { name: 'Done: Book the flights' })).toBeChecked();
+  await expect(page.getByText('Nine of your own', { exact: false })).toBeVisible();   // the engine has counted again
+  await expect(page.getByRole('checkbox', { name: 'Done: Book the flights' })).toBeChecked();   // and the row is still where it was
 });
 
 test('the laptop’s keys', async ({ page, look }) => {
@@ -159,4 +160,34 @@ test('the laptop’s keys', async ({ page, look }) => {
   await expect(page.getByRole('heading', { name: 'Goa trip' })).toBeVisible();
   await page.keyboard.press('/');
   await expect(bar(page)).toBeFocused();
+});
+
+test('a block is moved by dragging on a laptop, and a click still opens it', async ({ page, look }) => {
+  test.skip(look !== 'laptop');
+  await page.goto('/?demo');
+  const block = page.locator('.block.movable', { hasText: 'Review' }), day = page.locator('.day-side');
+  await expect(day.getByText('Review: Q4 plan')).toBeVisible();
+  const from = (await block.boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 20 + from.width, from.y + 10, { steps: 5 });
+  await page.mouse.up();
+  await expect(day.getByText('Review: Q4 plan')).toBeHidden();       // tomorrow now
+  expect(page.url()).not.toContain('task');
+  await page.getByRole('main').getByRole('button', { name: 'Undo' }).click();
+  await expect(day.getByText('Review: Q4 plan')).toBeVisible();
+  await block.getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'Review: Q4 plan' })).toBeVisible();
+});
+
+test('a task is moved by tapping, and moved back', async ({ page, look }) => {
+  test.skip(look === 'laptop');
+  await page.goto('/?demo#/task/flights');
+  await page.getByRole('button', { name: 'Move', exact: true }).click();
+  await page.getByLabel('Day').fill('2026-12-19');
+  await page.getByLabel('Time').fill('10:00');
+  await page.getByRole('button', { name: 'Move it' }).click();
+  await expect(page.getByText('Saturday, 10:00')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Saturday, 10:00')).toBeHidden();
 });

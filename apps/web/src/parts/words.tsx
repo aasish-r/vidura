@@ -21,9 +21,9 @@ export const Said = ({ children }: { children: ComponentChildren }) => <p class=
 
 export const Card = ({ children, label }: { children: ComponentChildren; label?: string }) => <section class="card" aria-label={label}>{children}</section>;
 
-type ButtonProps = { look?: 'main' | 'plain' | 'firm' | 'text'; small?: boolean; children: ComponentChildren } & Omit<JSX.IntrinsicElements['button'], 'look' | 'small'>;
+type ButtonProps = { look?: 'main' | 'plain' | 'firm' | 'text'; small?: boolean; class?: string; children: ComponentChildren } & Omit<JSX.IntrinsicElements['button'], 'look' | 'small' | 'class'>;
 /** `main` once on a page at most. `firm` is a plain button with a dark edge, for two ways of equal weight. */
-export const Button = ({ look = 'plain', small, children, ...rest }: ButtonProps) => <button type="button" {...rest} class={`button ${look}${small ? ' small' : ''}`}>{children}</button>;
+export const Button = ({ look = 'plain', small, class: more, children, ...rest }: ButtonProps) => <button type="button" {...rest} class={['button', look, small && 'small', more].filter(Boolean).join(' ')}>{children}</button>;
 export const Pair = ({ children }: { children: ComponentChildren }) => <div class="pair">{children}</div>;
 
 /** Undo sits where the change was made. After it, the button is gone and one line says so. */

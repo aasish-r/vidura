@@ -70,12 +70,12 @@ export const ListRow = ({ row, lead }: { row: Row; lead?: ComponentChildren }) =
 export const Rows = ({ children, label, look }: { children: ComponentChildren; label?: string; look?: 'ruled' | 'card' }) => <ul class={`rows ${look ?? 'ruled'}`} aria-label={label}>{children}</ul>;
 
 /** A task: a real checkbox, then its name, then its day. */
-export function TaskRow({ row }: { row: Row }) {
+export function TaskRow({ row, onTick }: { row: Row; onTick?: (id: string) => void }) {
   const done = row.tick === 'done';
   return (
-    <li class={`row task-row tone-${row.tone ?? 'plain'}${done ? ' ticked' : ''}`}>
+    <li class={`row task-row tone-${row.tone ?? 'plain'}${done ? ' ticked' : ''}${row.tick ? '' : ' held-row'}`}>
       {row.tick
-        ? <label class="ring"><input type="checkbox" checked={done} aria-label={`Done: ${row.name}`} onChange={(e) => void run({ do: 'tick', id: row.id, done: e.currentTarget.checked })} /><i>{done && <Tick />}</i></label>
+        ? <label class="ring"><input type="checkbox" checked={done} aria-label={`Done: ${row.name}`} onChange={(e) => { onTick?.(row.id); void run({ do: 'tick', id: row.id, done: e.currentTarget.checked }); }} /><i>{done && <Tick />}</i></label>
         : <span class="ring held"><i /></span>}
       {inside(row, <><Name row={row} />{row.right && <span class="right">{row.right}</span>}</>)}
     </li>

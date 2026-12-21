@@ -1,7 +1,8 @@
 // The week, seven days side by side. For a screen reader it is seven lists, one day at a time.
 // With large text the grid cannot hold its words, so the same week is a list of days, each with its bar.
 import type { Out } from '@vidura/engine';
-import { layOut } from './blocks.ts';
+import { clockAt, layOut } from './blocks.ts';
+import { lift } from './lift.ts';
 import { To } from './link.tsx';
 import { StripRow } from './rows.tsx';
 import { Hidden } from './words.tsx';
@@ -9,12 +10,18 @@ import { Hidden } from './words.tsx';
 type Week = Out<'week'>;
 type Day = Week['days'][number];
 type Block = Day['blocks'][number];
+export type OnMove = (id: string, day: string, at: string) => void;
 
 const isSleep = (b: Block) => b.kind === 'sleep' || b.kind === 'sleepAhead';
+/** What is planned and is yours to move. Work hours, sleep and what already happened stay where they are. */
+const movable = (b: Block) => (b.kind === 'planned' || b.kind === 'new') && b.go?.to === 'task';
 const minutes = (n: number) => `calc(${n} * var(--minute))`;
 
-function Column({ day, now }: { day: Day; now?: number }) {
+function Column({ day, now, week, onMove }: { day: Day; now?: number; week: Week; onMove?: OnMove }) {
   const sleeps = day.blocks.filter(isSleep), rest = layOut(day.blocks.filter((b) => !isSleep(b)));
+  const pick = (b: Block) => (onMove && movable(b) ? (e: PointerEvent) => lift(e, b, week.minutes, (days, at) => {
+    onMove(b.id, week.days[week.days.indexOf(day) + days].day, clockAt(week.from, at));
+  }) : undefined);
   return (
     <section class={`day-column${day.isToday ? ' is-today' : ''}`}>
       <h2><To place={day.go}><span aria-hidden="true">{day.label}</span><Hidden>{day.name}{day.isToday && ', today'}</Hidden></To></h2>
@@ -25,7 +32,7 @@ function Column({ day, now }: { day: Day; now?: number }) {
           </li>
         ))}
         {rest.map(({ block: b, at, tall, lane, lanes, named }) => (
-          <li key={b.id} class={`block ${b.kind}`} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}>
+          <li key={b.id} class={`block ${b.kind}${onMove && movable(b) ? ' movable' : ''}`} onPointerDown={pick(b)} onDragStart={(e) => e.preventDefault()} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}>
             <Hidden>{b.time}, </Hidden>
             {b.go ? <To place={b.go} class={named ? '' : 'hidden'}>{b.name}</To> : <span class={named ? '' : 'hidden'}>{b.name}</span>}
             {b.kind === 'done' && <Hidden>, done</Hidden>}{b.kind === 'unmarked' && <Hidden>, not marked</Hidden>}{b.kind === 'new' && <Hidden>, new</Hidden>}
@@ -37,12 +44,13 @@ function Column({ day, now }: { day: Day; now?: number }) {
   );
 }
 
-export function Timetable({ week }: { week: Week }) {
+/** `onMove`: blocks can be dragged with a mouse. */
+export function Timetable({ week, onMove }: { week: Week; onMove?: OnMove }) {
   return (
     <>
       <div class="timetable" style={{ '--minutes': week.minutes }}>
         <div class="hours" aria-hidden="true">{week.hours.map((h) => <span key={h.at} style={{ top: minutes(h.at) }}>{h.label}</span>)}</div>
-        {week.days.map((d) => <Column key={d.day} day={d} now={week.now?.day === d.day ? week.now.at : undefined} />)}
+        {week.days.map((d) => <Column key={d.day} day={d} week={week} onMove={onMove} now={week.now?.day === d.day ? week.now.at : undefined} />)}
       </div>
       <ul class="rows plain week-list">
         {week.days.map((d) => <StripRow key={d.day} row={{ id: d.day, name: d.name, note: d.shortNight, go: d.go, strip: d.strip }} />)}

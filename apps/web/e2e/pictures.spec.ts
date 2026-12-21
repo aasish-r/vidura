@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test as base } from '@playwright/test';
 import type { Look } from './playwright.config.ts';
-import { LAPTOP, open, PHONE, type Shot } from './screens.ts';
+import { LAPTOP, open, PHONE } from './screens.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 
@@ -18,6 +18,15 @@ const tooWide = (page: Page) => page.evaluate(() => {
     // Words that are cut: a box that holds text and hides what does not fit.
     const style = getComputedStyle(e);
     if (style.overflowY === 'hidden' && e.scrollHeight > e.clientHeight + 2 && e.textContent && !e.closest('.block')) out.push(`cut: ${e.className}: ${e.textContent.slice(0, 40)}`);
+  }
+  // Words that run out of their own box, over what stands beside them.
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const box = n.parentElement!, style = getComputedStyle(box);
+    if (!n.textContent!.trim() || style.display === 'inline' || box.closest('.hidden, .lane-row, .timetable, svg')) continue;
+    range.selectNodeContents(n);
+    const words = range.getBoundingClientRect(), own = box.getBoundingClientRect();
+    if (words.right > own.right + 2) out.push(`out of its box: ${box.className}: ${n.textContent!.slice(0, 40)}`);
   }
   return out;
 });

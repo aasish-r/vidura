@@ -63,7 +63,7 @@
 .under .button.quiet { text-decoration: none; }
 .used { display: inline-flex; align-items: center; min-height: 48px; font: var(--type-second); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
 .in-card { margin: -12px 0; }
-.what-now .lead { width: 62px; }
+.what-now .lead { min-width: 62px; }
 .what-now .lead span { font: var(--type-label-strong); }
 .is-plan { color: var(--plan); }
 .is-quiet { color: var(--ink-2); }
@@ -72,7 +72,7 @@
 .moved .list-row, .undo-row { min-height: 44px; }
 .undo-row { padding-top: 12px; }
 .placed + .card { margin-top: 10px; }
-.placed .lead { width: 50px; }
+.placed .lead { min-width: 50px; }
 .placed .list-row { min-height: 40px; }
 .placed .list-row .row-in { padding-block: 9px; }
 .card .second, .card .futures, .card > .pair { margin-top: 10px; }
@@ -89,6 +89,9 @@
 .groups > section + section { margin-top: 6px; }
 .thread { padding-block: 12px 16px; display: grid; gap: 12px; }
 .thread > div { display: grid; gap: 6px; }
+
+.moving { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; padding-top: 8px; }
+.moving form { display: grid; gap: 10px; flex: 1; }
 
 /* The bell */
 .bell-list { display: grid; gap: 10px; }

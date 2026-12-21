@@ -41,11 +41,20 @@ export function SayBar() {
 
   useEffect(() => { box.current = area.current; return () => { box.current = null; }; }, []);
   // Grows with the words, to five lines, and then scrolls.
-  useLayoutEffect(() => {
+  const fit = () => {
     const a = area.current!;
     a.style.height = 'auto';
     a.style.height = `${a.scrollHeight + a.offsetHeight - a.clientHeight}px`;
-  }, [text, hint]);
+  };
+  useLayoutEffect(fit, [text, hint]);
+  // Measured again when the fonts arrive and when the window or the text changes size.
+  useEffect(() => {
+    let wideAt = 0;
+    const seen = new ResizeObserver(([e]) => { if (e.contentRect.width !== wideAt) { wideAt = e.contentRect.width; fit(); } });
+    seen.observe(area.current!);
+    void document.fonts.ready.then(() => { if (area.current) fit(); });
+    return () => seen.disconnect();
+  }, []);
   useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);
 
   const say = () => { hearing.value?.(); trouble.value = undefined; send(draft.value); if (!wide.value) area.current?.blur(); };

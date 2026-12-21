@@ -124,6 +124,7 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .ring input:checked + i { background: var(--action); border-color: var(--action); }
 .ring input:focus-visible + i { outline: 2px solid var(--ink); outline-offset: 3px; }
 .ring.held i { opacity: 0.5; }
+.held-row .name { color: var(--ink-2); }
 
 .facts { padding-block: 4px 12px; }
 .facts dl > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; min-height: 42px; }
@@ -203,11 +204,13 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
   .top-bar, .back-bar, .phone .page-in > .date { position: static; }
   .back-bar { flex-wrap: wrap; }
   .day-row .row-in, .strip-row .row-in, .task-row .row-in, .list-row .row-in { flex-wrap: wrap; gap: 2px 12px; padding-block: 10px; }
-  .day-row .time, .strip-row .time { width: 100%; }
+  .day-row .time, .strip-row .time, .list-row .lead { width: 100%; }
   .row .name { flex-basis: 70%; -webkit-line-clamp: none; }
   .strip-in { flex-basis: 70%; }
   .row .right { max-width: 100%; text-align: left; flex-basis: 100%; }
-  .day-row .tick { margin-left: auto; }
+  /* The arrow or the tick stands at the right, beside all the lines of its row. */
+  .strip-row .row-in, .list-row .row-in, .day-row.tone-done .row-in { position: relative; padding-right: 28px; }
+  .row .row-in > .icon, .day-row .tick { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
   .day-row:not(.tone-done) .right { flex-basis: 100%; }
   .one-line { white-space: normal; }
   .futures, .pair { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }

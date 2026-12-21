@@ -48,7 +48,7 @@ export function standIn(moment = '2026-12-17T16:40'): Engine {
         days: [
           day(14, 'M', 'Monday', ['7h 10', 90], false, [run, work]), day(15, 'T', 'Tuesday', ['7h 30', 90], false, [work, b('g', 'Guitar', 900, 60, 'done', '20:00 to 21:00')], {}, false),
           day(16, 'W', 'Wednesday', ['6h 40', 90], false, [run, work], { shortNight: 'Slept 6h 40m' }),
-          day(17, 'T', 'Thursday', ['7h 20', 90], false, [run, work, b('r', 'Review', 780, 90, 'new', '18:00 to 19:30', task('review')), b('a', 'Amma', 960, 25, 'planned', '21:00 to 21:25', task('call'))]),
+          day(17, 'T', 'Thursday', ['7h 20', 90], false, [run, work, b('review1', 'Review', 780, 90, 'new', '18:00 to 19:30', task('review')), b('call1', 'Amma', 960, 25, 'planned', '21:00 to 21:25', task('call'))]),
           day(18, 'F', 'Friday', ['7h 30', 105], true, [b('work', 'Work', 270, 480, 'planned', '09:30 to 17:30'), b('g', 'Guitar', 900, 60, 'planned', '20:00 to 21:00')]),
           day(19, 'S', 'Saturday', ['8h 15', 150], true, [b('run', 'Run', 180, 60, 'planned', '08:00 to 09:00'), b('as', 'Asha', 480, 120, 'new', '13:00 to 15:00')]),
           day(20, 'S', 'Sunday', ['7h 15', 90], true, [b('run', 'Long run', 120, 120, 'planned', '07:00 to 09:00')]),

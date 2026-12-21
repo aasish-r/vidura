@@ -55,7 +55,17 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 **Built behind a switch, off:** mail reading, until the owner has a Google project.
 
-**Not in:** sharing between two people, and helpers. The app says so plainly: "I cannot share between two phones yet. I have written down that you asked." Their screens are not shipped as dead buttons.
+**Later in this release, only when the rest is solid:** screen time, the quick-settings tile, photos and files on a note.
+
+**Not in:** sharing between two people, and helpers. Learning facts by sending a day of someone's words to a model unasked. A home-screen widget. Model-written daily and nightly lines: code picks those from `lines.ts`. The app says so plainly: "I cannot share between two phones yet. I have written down that you asked." Their screens are not shipped as dead buttons.
+
+## Rules that protect a person
+
+- A medicine rings on **one device only**: the phone if there is one. Another device may show it, and never rings.
+- Clearing a day never clears a medicine.
+- Digits of an account or a card never go to a model. Code reads them on the phone.
+- A day when "the money is there" is named only from a fresh balance reading. Show the reading's date and say "before everyday spending". Otherwise say what is not known.
+- The app calls no other company's address. Exchange rates come as a daily file beside the app.
 
 ## Rules for code
 

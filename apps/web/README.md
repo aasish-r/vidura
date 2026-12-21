@@ -1,6 +1,6 @@
 # The web app, which is also the phone app's screens
 
-Vite and Preact with signals. `npm run dev -w apps/web`, then open `/?demo` for Meera's life in memory. `/?demo=2026-12-18T07:10` opens it at that moment.
+Vite and Preact with signals. `npm run dev -w apps/web`, then open `/?demo` for Meera's life, in memory. Plain `/` is a person's own records. `/?demo=2026-12-18T07:10` opens it at that moment.
 
 ## Adding a screen
 
@@ -55,4 +55,4 @@ Every push to `build/**` draws each screen in Chromium and WebKit: light, dark a
 
 ## What is still a stand-in
 
-`src/stand-in` answers for the views the engine does not have yet (the week, the closed day, the bell, what was said, and sentences). It wraps the real engine, in the same worker. When the engine has them all, `src/start.ts` opens that worker instead and the folder goes.
+`src/stand-in` answers the sentences of the demo, because the engine does not read them yet, and tells the evening after the film. Everything else in the demo is the engine's own. When `say` is real, the folder goes and the demo is `demoEngine` alone. Without `?demo` the page opens the person's own records.

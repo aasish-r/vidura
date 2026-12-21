@@ -20,7 +20,7 @@ test('a sentence is on the page at once, before anyone has read it', async ({ pa
   const ms = await page.evaluate(async () => {
     const box = document.querySelector('textarea')!, t = performance.now();
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    while (!document.querySelector('.said')) await new Promise((r) => requestAnimationFrame(r));
+    while (!document.querySelector('.said')?.textContent) await new Promise((r) => requestAnimationFrame(r));
     return performance.now() - t;
   });
   expect(ms).toBeLessThan(100);
@@ -192,7 +192,7 @@ test('a task is moved by tapping, and moved back', async ({ page, look }) => {
   await expect(page.getByText('Saturday, 10:00')).toBeHidden();
 });
 
-test('a person’s own records open, are found again after leaving, and move to the window in front', async ({ page, context, look }) => {
+test('a person’s own records open, are found again after leaving, and move to the window in front', async ({ page, context, look, browserName }) => {
   test.skip(look === 'laptop');
   const refused: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
@@ -204,6 +204,9 @@ test('a person’s own records open, are found again after leaving, and move to 
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
   await page.goto('/');
   await expect(first).toBeVisible({ timeout: 15_000 });
+  // Playwright's WebKit runs as a private window, which has no place for files: the records then live in memory, one set for each window.
+  // Two windows on one store are tested in packages/engine/e2e, with a WebKit that keeps its files.
+  if (!(await page.evaluate(() => navigator.storage.getDirectory().then(() => true, () => false)))) { expect(browserName).toBe('webkit'); return; }
   const other = await context.newPage();
   await other.goto('/');
   await expect(other.getByText('This part is being built.')).toBeVisible({ timeout: 15_000 });

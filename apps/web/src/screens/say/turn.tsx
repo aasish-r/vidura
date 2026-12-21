@@ -139,7 +139,7 @@ export function Answer({ t }: { t: Turn }) {
 /** Once the engine has read the sentence it owns the answer: a choice, an undo or a second reading shows here by itself. */
 function Follow({ id }: { id: string }) {
   const v: Out<'turn'> | undefined = useView('turn', { id });
-  useEffect(() => { if (v) show(v); }, [v]);
+  useEffect(() => { if (v?.said) show(v); }, [v]);                 // a sentence the engine does not know yet never blanks the one on the page
   return null;
 }
 

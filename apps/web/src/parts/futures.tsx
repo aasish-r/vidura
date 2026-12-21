@@ -13,7 +13,7 @@ function Future({ f, size, led, level }: { f: FutureCard; size: 'large' | 'usual
   return (
     <section class={`future ${size}${led ? ' led' : ''}`}>
       <Name>{f.label}</Name>
-      {f.day.length > 0 && <div class="stretch">{f.when && <p class="label">{f.when}</p>}{f.day.map((r) => <p key={r.id}>{inWords(r)}</p>)}{f.strip && <Strip strip={f.strip} />}</div>}
+      {size !== 'small' && f.day.length > 0 && <div class="stretch">{f.when && <p class="label">{f.when}</p>}{f.day.map((r) => <p key={r.id}>{inWords(r)}</p>)}{f.strip && <Strip strip={f.strip} />}</div>}
       {(f.costs.length > 0 || f.lines.length > 0) && (
         <div class="costs">
           {f.costs.length > 0 && <Under class="it-costs">{COPY.itCosts}</Under>}

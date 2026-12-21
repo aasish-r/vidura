@@ -1,2 +1,7 @@
 // The first minute: how to address someone, and the first sentence. Shown when `status.first` is true.
+// Two things that are settled on the board and belong here:
+// - Safari on an iPhone: offer the Home Screen icon before the first sentence, because the icon opens an empty app of its own.
+//   "Just try it here" stays possible and says what it means.
+// - The fingerprint refused in a browser: "If you stay away for a week, this browser may clear your days, and nobody can
+//   bring them back." Then offer the paper key.
 export { ToCome as default } from '../to-come.tsx';

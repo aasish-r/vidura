@@ -80,7 +80,7 @@ In code the address is a slot, `{address}`, with its comma: "Two things{, addres
 | 7 | A choice that fits | It fits, sir, if the gym moves to Sunday. |
 | 8 | A choice that does not fit this week | Not this week without losing the review. Next Thursday is clear from six. |
 | 9 | A large want | March, if January and February each put in ₹15,000. Sooner, and it comes out of the Goa fund. |
-| 10 | They chose the costly way | Done. The review is on Saturday at ten. |
+| 10 | They chose the costly way | Done. The review is on Saturday at nine. |
 | 11 | They changed their mind | Back as it was. |
 | 12 | Plan the week | Six placed, madam. One does not fit. |
 | 13 | What now, tired | Ten minutes will do the bill. Nothing else today needs you. |
@@ -106,7 +106,7 @@ In code the address is a slot, `{address}`, with its comma: "Two things{, addres
 | 33 | Does not know | I do not know. You have not told me, and nothing I have read says so. |
 | 34 | Offline | Kept on this phone. I will read it when there is a connection. |
 | 35 | A bad day, in their words | Kept. Tomorrow has nothing before eleven. |
-| 36 | A death, or worse news | I am sorry about your father. I have cleared today, and nothing will ring. |
+| 36 | A death, or worse news | I am sorry about your father. I have cleared today. Only your medicines will ring. |
 | 37 | Back after weeks away | One thing matters this week, the food card, by Friday. The rest can wait. |
 | 38 | Day's end, a full day | The film happened and the review moved. One thing for tomorrow, the call to Amma. |
 | 39 | Day's end, nothing recorded | A quiet page. Nothing to add. |
@@ -151,6 +151,6 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 
 The middle block, following the lead's rulings of 22 December:
 
-> **To the model.** What you say or ask, and the few records the answer needs. Names, addresses, and account, card and phone numbers are swapped for stand-ins on this phone first. Amounts and dates are not. It goes through a relay, and the provider is not told whose request it is. The provider deletes requests within 30 days.
+> **To the model.** What you say or ask, and the few records the answer needs. Names, addresses, and account, card and phone numbers are swapped for stand-ins on this phone first, wherever I recognise them. So are very large amounts. Everyday amounts and dates are not. It goes through a relay, and the provider is not told whose request it is. The provider deletes requests within 30 days, unless its safety systems flag one. Then it may keep it for up to two years.
 
 The last sentence changes only on the day an agreement to keep nothing exists. R4 owns the facts, R7 the words.

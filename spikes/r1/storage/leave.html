@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>leave spike</title><pre id="o">running</pre>
+<script type="module">
+// Opens the store, then goes to the next page. Does the next page get in? how = nothing | terminate | reload
+const q = new URLSearchParams(location.search), step = +(q.get('step') ?? 0), label = q.get('label'), hows = ['nothing', 'terminate', 'reload'], how = hows[step >> 1], name = 'leave-' + how;
+const w = new Worker('/worker.js', { type: 'module' });
+const ask = a => new Promise(r => { w.onmessage = e => r(e.data.err ? { err: e.data.err } : e.data.ok); w.postMessage(a); });
+if (step % 2 === 0) {
+  const seeded = await ask({ cmd: 'seed', name }); q.set("step", step + 1);
+  if (how === 'terminate') addEventListener('pagehide', () => w.terminate());
+  if (how === 'reload') { history.replaceState(null, '', '?' + q); location.reload(); } else location.search = q;
+} else {
+  const r = await ask({ cmd: 'openWhenFree', vfs: 'opfs-sahpool', name }); w.terminate();
+  await fetch('/result', { method: 'POST', body: JSON.stringify({ label, mode: 'leave', phase: step === 5 ? '2' : how, how, ...r }) });
+  if (step < 5) { q.set('step', step + 1); location.search = q; }
+}
+</script>

@@ -1,0 +1,7 @@
+{
+  "name": "r1-sync-spike",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test sync.test.ts", "bench": "node bench.ts" },
+  "devDependencies": { "fast-check": "5.0.1" }
+}

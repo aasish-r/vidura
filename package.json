@@ -1,0 +1,20 @@
+{
+  "name": "vidura",
+  "private": true,
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "engines": { "node": ">=24" },
+  "workspaces": ["packages/*", "apps/*", "workers/*"],
+  "scripts": {
+    "types": "tsc --noEmit",
+    "lint": "biome lint .",
+    "test": "node --test 'packages/*/test/**/*.test.ts' 'workers/*/test/**/*.unit.test.ts' 'apps/*/test/**/*.test.ts'",
+    "check": "npm run types && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "fast-check": "5.0.1",
+    "typescript": "7.1.2"
+  }
+}

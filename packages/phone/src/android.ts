@@ -1,0 +1,107 @@
+// The phone's half that runs in the page. Each call crosses to a small Kotlin plugin in apps/android and back.
+import { b64url, unb64 } from './bytes.ts';
+import type { Agenda, Bytes, Fact, Keys, Leave, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
+import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
+import { facts, type Raw } from './readers.ts';
+
+/** What Capacitor's shell puts in the page before our first script. This is all of it that we use, so none of its own script is packed. */
+export interface Bridge {
+  nativePromise(plugin: string, method: string, options?: object): Promise<unknown>;
+  nativeCallback(plugin: string, method: string, options: object, back: (data: unknown, error?: unknown) => void): string;
+  addListener(plugin: string, event: string, back: (data: unknown) => void): { remove(): Promise<void> };
+}
+
+/** English and Hindi are spoken in one breath in India, so there both are listened for at once. Elsewhere it is the phone's own language. */
+export function languages(all: readonly string[]): string[] {
+  const own = all[0] ?? 'en-US';
+  return all.some((l) => /-IN$/i.test(l) || /^hi\b/i.test(l)) ? ['en-IN', 'hi-IN'] : [own];
+}
+
+type Json = Record<string, unknown>;
+const prfJson = (q: Question) => ({ prf: { eval: { first: b64url(q.prf.first), second: b64url(q.prf.second) } } });
+/** The answer of Android's Credential Manager is the standard's own JSON. */
+export function replyFrom(json: string): Reply {
+  const c = JSON.parse(json) as { rawId?: string; id: string; response?: { userHandle?: string }; clientExtensionResults?: { prf?: { results?: { first?: string; second?: string } } } };
+  const got = c.clientExtensionResults?.prf?.results, user = c.response?.userHandle;
+  return { id: unb64(c.rawId ?? c.id), ...(user ? { user: unb64(user) } : {}), ...(got?.first && got.second ? { prf: { first: unb64(got.first), second: unb64(got.second) } } : {}) };
+}
+
+export function androidPhone(host: string, bridge: Bridge = (globalThis as unknown as { Capacitor: Bridge }).Capacitor): Phone {
+  const call = <T = void>(plugin: string, method: string, o: object = {}) => bridge.nativePromise(plugin, method, o) as Promise<T>;
+
+  const sheet: Sheet = {
+    async create(q) {
+      const json = JSON.stringify({
+        rp: { id: q.host, name: RULES.name }, user: { id: b64url(q.user), name: RULES.name, displayName: RULES.name }, challenge: b64url(q.challenge), timeout: RULES.timeout,
+        pubKeyCredParams: RULES.algorithms.map((alg) => ({ type: 'public-key', alg })), authenticatorSelection: RULES.selection, attestation: 'none', excludeCredentials: [], extensions: prfJson(q),
+      });
+      return replyFrom((await call<{ json: string }>('Passkeys', 'create', { json })).json);
+    },
+    async get(q) {
+      const json = JSON.stringify({ rpId: q.host, challenge: b64url(q.challenge), timeout: RULES.timeout, userVerification: 'required', allowCredentials: q.only ? [{ type: 'public-key', id: b64url(q.only) }] : [], extensions: prfJson(q) });
+      const got = await call<{ json?: string }>('Passkeys', 'get', { json });
+      return got.json ? replyFrom(got.json) : null;
+    },
+  };
+
+  const keys: Keys = {
+    async load(which) { const { seed } = await call<{ seed?: string }>('Keys', 'load', { which }); return seed ? unb64(seed) : null; },
+    save: (which, seed) => call('Keys', 'save', { which, seed: b64url(seed) }),
+    canSeal: async () => (await call<{ leave: Leave }>('Keys', 'canSeal')).leave,
+  };
+
+  const speech: Speech = {
+    listen(on, ended, hints = []) {
+      let over = false;
+      const end = (why?: Trouble) => { if (!over) { over = true; ended(why); } };
+      bridge.nativeCallback('Speech', 'listen', { languages: languages(navigator.languages), hints }, (data, error) => {
+        if (over) return;
+        const m = data as { words?: string; final?: boolean; ended?: Trouble | '' } | null;
+        if (error || !m) end('none');
+        else if (m.ended !== undefined) end(m.ended || undefined);
+        else on({ words: m.words ?? '', final: m.final === true });
+      });
+      return () => { void call('Speech', 'stop').catch(() => {}); };   // the last words still come, and then `ended`
+    },
+    fetch: async () => (await call<{ there: boolean }>('Speech', 'fetch', { languages: languages(navigator.languages) })).there,
+  };
+
+  /** A shared file comes over in parts, because it may be larger than one message can carry. */
+  const bytes = async (id: string): Promise<Bytes | null> => {
+    const parts: Bytes[] = [];
+    for (let part = 0; ; part++) {
+      const p = await call<{ data?: string; more: boolean }>('Inbox', 'bytes', { id, part });
+      if (p.data === undefined) return null;
+      parts.push(unb64(p.data));
+      if (!p.more) break;
+    }
+    const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const p of parts) { all.set(p, at); at += p.length; }
+    return all;
+  };
+
+  return {
+    kind: 'android', keys, speech, passkeys: passkeysOver(sheet, host),
+    async start() { const s = await call<{ opened: Opened; facts: number; database: string }>('Shell', 'start'); return { opened: s.opened, facts: s.facts, database: unb64(s.database) }; },
+    on(tell) { const l = bridge.addListener('Shell', 'nudge', (n) => tell(n as Nudge)); return () => { void l.remove(); }; },
+    inbox: {
+      take: async () => (await call<{ facts: string[] }>('Inbox', 'take')).facts.map((f) => JSON.parse(f) as Fact),
+      done: (ids) => call('Inbox', 'done', { ids }),
+      bytes,
+    },
+    reminders: {
+      leave: () => call('Reminders', 'leave'), ask: () => call('Reminders', 'ask'),
+      set: (agenda: Agenda) => call('Reminders', 'set', { agenda: JSON.stringify(agenda) }),
+    },
+    sources: {
+      leave: () => call<Record<SourceName, Leave>>('Sources', 'leave'),
+      ask: (names) => call<Record<SourceName, Leave>>('Sources', 'ask', { names }),
+      read: async (names, days = 30) => facts(JSON.parse((await call<{ raw: string }>('Sources', 'read', { names, days })).raw) as Raw),
+      follow: (names) => call('Sources', 'follow', { names }),
+    },
+    offerTile: async () => (await call<{ tile: 'added' | 'no' | 'cannot' }>('Shell', 'offerTile')).tile,
+    settings: (of) => call('Shell', 'settings', { of } satisfies Json),
+    forget: () => call('Shell', 'forget'),
+  };
+}

@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Passkeys as CryptoPasskeys } from '@vidura/crypto';
+import type { Seeds } from '@vidura/sync';
+import * as fc from 'fast-check';
+import { androidPhone, type Bridge, languages, replyFrom } from '../src/android.ts';
+import { b64url, unb64 } from '../src/bytes.ts';
+import type { Agenda, Fact, Nudge, Phone } from '../src/index.ts';
+import { type Desk, join } from '../src/join.ts';
+import { passkeysOver, type Reply, type Sheet } from '../src/passkeys.ts';
+import { webPhone } from '../src/web.ts';
+
+const of = (...n: number[]) => new Uint8Array(n);
+const PRF = { vault: of(1), sealed: of(2) };
+const tick = () => new Promise((r) => { setTimeout(r, 0); });
+
+test('the phone hands over what crypto and sync ask for, without either side importing the other', () => {
+  const p = webPhone('example.test');
+  const passkeys: CryptoPasskeys = p.passkeys, seeds: Seeds = p.keys;
+  assert.ok(passkeys && seeds);
+});
+
+test('base64 goes both ways, in either alphabet', async () => {
+  await fc.assert(fc.property(fc.uint8Array({ maxLength: 300 }), (b) => {
+    assert.deepEqual(unb64(b64url(b)), new Uint8Array(b));
+    assert.deepEqual(unb64(Buffer.from(b).toString('base64')), new Uint8Array(b));
+  }));
+});
+
+test('a passkey that gives nothing when made is asked once more, and only that one', async () => {
+  const asked: unknown[] = [];
+  const sheet = (created: Reply, got: Reply | null): Sheet => ({ create: async () => created, get: async (q) => { asked.push(q.only); return got; } });
+  const late = await passkeysOver(sheet({ id: of(9) }, { id: of(9), user: of(7), prf: { first: of(3), second: of(4) } }), 'h.test').create(of(7), PRF);
+  assert.deepEqual(late, { credential: of(9), host: 'h.test', vault: of(7), prf: { vault: of(3), sealed: of(4) } });
+  assert.deepEqual(asked, [of(9)]);
+  const never = await passkeysOver(sheet({ id: of(9) }, { id: of(9), user: of(7) }), 'h.test').create(of(7), PRF);
+  assert.equal(never.prf, undefined, 'a passkey without a value must not look like one that opens');
+  const atOnce = await passkeysOver(sheet({ id: of(9), prf: { first: of(3), second: of(4) } }, null), 'h.test').create(of(7), PRF);
+  assert.ok(atOnce.prf); assert.equal(asked.length, 2, 'no second touch when the first gave the values');
+});
+
+test('signing in: cancelled is null, and an answer that does not name its vault is no answer', async () => {
+  const sheet = (r: Reply | null): Sheet => ({ create: async () => { throw new Error(); }, get: async () => r });
+  assert.equal(await passkeysOver(sheet(null), 'h').get(PRF), null);
+  assert.equal(await passkeysOver(sheet({ id: of(1), prf: { first: of(3), second: of(4) } }), 'h').get(PRF), null);
+});
+
+test('Android’s answer is read, and half of the values counts as none', () => {
+  const json = (results: object) => JSON.stringify({ id: 'CQ', rawId: 'CQ', response: { userHandle: 'Bw' }, clientExtensionResults: { prf: { results } } });
+  assert.deepEqual(replyFrom(json({ first: 'Aw', second: 'BA' })), { id: of(9), user: of(7), prf: { first: of(3), second: of(4) } });
+  assert.equal(replyFrom(json({ first: 'Aw' })).prf, undefined);
+});
+
+test('Hindi and English together in India, and otherwise the phone’s own language', () => {
+  assert.deepEqual(languages(['en-IN']), ['en-IN', 'hi-IN']);
+  assert.deepEqual(languages(['en-US', 'hi-IN']), ['en-IN', 'hi-IN']);
+  assert.deepEqual(languages(['pt-BR', 'en-US']), ['pt-BR']);
+  assert.deepEqual(languages([]), ['en-US']);
+});
+
+test('a browser says cannot, and never yes', async () => {
+  const p = webPhone('h.test');
+  assert.deepEqual([...new Set(Object.values(await p.sources.leave()))], ['cannot']);
+  assert.equal((await p.reminders.leave()).ring, 'cannot'); assert.equal(await p.keys.canSeal(), 'cannot'); assert.equal(await p.keys.load('sealed'), null); assert.equal(await p.offerTile(), 'cannot');
+  const why = await new Promise((ended) => { p.speech.listen(() => {}, ended); });
+  assert.equal(why, 'none', 'no speech on the device means no speech, not speech elsewhere');
+  assert.equal(await p.speech.fetch(), false);
+});
+
+/** A stand-in for Capacitor's bridge, answering as the Kotlin side does. */
+function bridge(answers: Record<string, (o: Record<string, unknown>) => unknown>): Bridge & { calls: string[]; hear(d: unknown): void } {
+  const calls: string[] = []; let back: (d: unknown) => void = () => {};
+  const ask = async (p: string, m: string, o: object = {}) => { calls.push(`${p}.${m}`); const f = answers[`${p}.${m}`]; if (!f) throw new Error(`no ${p}.${m}`); return f(o as Record<string, unknown>); };
+  return { calls, nativePromise: ask, nativeCallback: (p, m, _o, b) => { calls.push(`${p}.${m}`); back = b; return '1'; }, addListener: () => ({ remove: async () => {} }), hear: (d) => back(d) };
+}
+
+test('a shared file arrives whole, however many parts it takes', async () => {
+  await fc.assert(fc.asyncProperty(fc.uint8Array({ maxLength: 50 }), fc.integer({ min: 1, max: 9 }), async (file, size) => {
+    const parts = Math.max(1, Math.ceil(file.length / size));
+    const p = androidPhone('h', bridge({ 'Inbox.bytes': (o) => { const n = o.part as number; return { data: b64url(file.slice(n * size, (n + 1) * size)), more: n + 1 < parts }; } }));
+    assert.deepEqual(await p.inbox.bytes('x'), new Uint8Array(file));
+  }));
+  assert.equal(await androidPhone('h', bridge({ 'Inbox.bytes': () => ({ more: false }) })).inbox.bytes('gone'), null);
+});
+
+test('speech: words come as they are heard, the end comes once, and its reason is told', () => {
+  Object.defineProperty(globalThis.navigator, 'languages', { value: ['en-IN'], configurable: true });
+  const b = bridge({ 'Speech.stop': () => ({}) }), heard: string[] = [], ends: unknown[] = [];
+  androidPhone('h', b).speech.listen((h) => { heard.push(h.words); }, (w) => { ends.push(w); });
+  b.hear({ words: 'sir', final: false }); b.hear({ words: 'sir dard', final: true }); b.hear({ ended: 'fetch' }); b.hear({ words: 'late', final: true }); b.hear({ ended: '' });
+  assert.deepEqual(heard, ['sir', 'sir dard']); assert.deepEqual(ends, ['fetch']);
+});
+
+test('an empty seed is none here, and a failure is not', async () => {
+  assert.equal(await androidPhone('h', bridge({ 'Keys.load': () => ({}) })).keys.load('vault'), null);
+  await assert.rejects(androidPhone('h', bridge({ 'Keys.load': () => { throw new Error('unreadable'); } })).keys.load('vault'));
+});
+
+/** A phone whose inbox lives in this test. */
+function pretend(facts: Fact[]) {
+  let tell: (n: Nudge) => void = () => {}; const set: Agenda[] = [], base = webPhone('h');
+  const phone: Phone = { ...base, on: (t) => { tell = t; return () => { tell = () => {}; }; },
+    inbox: { take: async () => [...facts], done: async (ids) => { for (const id of ids) { const i = facts.findIndex((f) => f.id === id); if (i >= 0) facts.splice(i, 1); } }, bytes: async () => of(5) },
+    reminders: { ...base.reminders, set: async (a) => { await tick(); set.push(a); } } };
+  return { phone, set, nudge: () => tell({ is: 'facts' }) };
+}
+const tap = (id: string): Fact => ({ id, at: 1, source: 'reminder', kind: 'answered', body: { entry: 'e', button: 'taken' } });
+const settle = async () => { for (let i = 0; i < 20; i++) await tick(); };
+
+test('a fact leaves the inbox only when it is on disk', async () => {
+  const facts = [tap('a'), tap('b')], { phone, nudge } = pretend(facts), seen: string[][] = [];
+  let broken = true;
+  const desk: Desk = { agenda: () => () => {}, take: async (f) => { seen.push(f.map((x) => x.id)); if (broken) throw new Error('disk full'); return ['a']; } };
+  join(phone, desk); await settle();
+  assert.equal(facts.length, 2, 'a write that failed takes nothing away');
+  broken = false; nudge(); await settle();
+  assert.deepEqual(facts.map((f) => f.id), ['b'], 'only what was filed is done');
+  assert.deepEqual(seen, [['a', 'b'], ['a', 'b']]);
+});
+
+test('facts that arrive during a write are not lost and not handed over at the same time', async () => {
+  const facts = [tap('a')], { phone, nudge } = pretend(facts); let busy = 0, most = 0;
+  join(phone, { agenda: () => () => {}, take: async (f) => { busy++; most = Math.max(most, busy); await tick(); if (f.length === 1 && f[0].id === 'a') { facts.push(tap('b')); nudge(); nudge(); } await tick(); busy--; return f.map((x) => x.id); } });
+  await settle();
+  assert.equal(most, 1); assert.equal(facts.length, 0);
+});
+
+test('of many agendas drawn quickly, the last one is always written, and never an older one after it', async () => {
+  const { phone, set } = pretend([]); let draw: (a: Agenda) => void = () => {};
+  join(phone, { take: async () => [], agenda: (d) => { draw = d; return () => {}; } });
+  for (const id of ['1', '2', '3']) draw({ entries: [], over: [id] });
+  await settle();
+  assert.deepEqual(set.map((a) => a.over[0]), ['1', '3']);
+});

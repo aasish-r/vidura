@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import * as fc from 'fast-check';
 import { TooNew, rand } from '@vidura/crypto';
+import { newSession } from '@vidura/crypto/server';
 import { boxIn, boxOut, partIn, partOut, readRec, recBytes } from '../src/format.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { httpTransport, type Net } from '../src/http.ts';
@@ -69,10 +70,11 @@ test('over HTTP: one address per call, no ids in it, and every way of failing ha
   net.fetch = async () => { throw new TypeError('no network'); }; await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), Offline);
 });
 test('a socket carries its token outside the address, and says when there is a new box', () => {
-  const made: { url: string; protocols: string[]; onmessage?: (e: { data: ArrayBuffer }) => void; closed?: true; close(): void }[] = [], heard: number[] = [];
-  const WebSocket = class { url: string; protocols: string[]; constructor(url: string, protocols: string[]) { this.url = url; this.protocols = protocols; made.push(this as never); } close() { made[0].closed = true; } };
-  const stop = httpTransport('https://app.example', { fetch, WebSocket: WebSocket as never }).listen!('v.s', (l) => heard.push(l.head));
-  assert.equal(made[0].url, 'wss://app.example/v1/live'); assert.deepEqual(made[0].protocols, ['vidura.1', 'v.s']);
+  const made: { url: string; protocols: string[]; sent: string[]; onopen?: () => void; onmessage?: (e: { data: ArrayBuffer }) => void; closed?: true; close(): void }[] = [], heard: number[] = [];
+  const WebSocket = class { url: string; protocols: string[]; sent: string[] = []; constructor(url: string, protocols: string[]) { this.url = url; this.protocols = protocols; made.push(this as never); } send(s: string) { this.sent.push(s); } close() { made[0].closed = true; } };
+  const { token } = newSession(new Uint8Array(32).fill(7)), stop = httpTransport('https://app.example', { fetch, WebSocket: WebSocket as never }).listen!(token, (l) => heard.push(l.head));
+  assert.equal(made[0].url, 'wss://app.example/v1/live'); assert.deepEqual(made[0].protocols, ['vidura.1', token.split('.')[0]]);
+  assert.deepEqual(made[0].sent, []); made[0].onopen!(); assert.deepEqual(made[0].sent, [token]);
   made[0].onmessage!({ data: new Uint8Array(encode({ head: 7 })).buffer }); made[0].onmessage!({ data: new ArrayBuffer(3) }); assert.deepEqual(heard, [7]); stop(); assert.ok(made[0].closed);
 });
 

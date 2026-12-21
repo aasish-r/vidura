@@ -30,7 +30,7 @@ function files(): Plugin {
         const worker = bundle['sw.js'];
         if (worker?.type !== 'chunk') return;
         const names = Object.keys(bundle).filter((f) => f !== 'sw.js' && !f.endsWith('.html') && !f.startsWith('.vite') && !f.includes('parts')).sort().map((f) => `./${f}`);
-        const version = createHash('sha256').update(names.join()).digest('hex').slice(0, 12);
+        const version = createHash('sha256').update(names.join() + String((bundle['index.html'] as { source?: unknown } | undefined)?.source)).digest('hex').slice(0, 12);
         worker.code = worker.code.replaceAll('__FILES__', JSON.stringify(names)).replaceAll('__VERSION__', JSON.stringify(version));
       },
     },
@@ -44,7 +44,7 @@ const POLICY = ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "s
 export default defineConfig(({ mode }) => ({
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
-  plugins: [tokens(), files()],
+  plugins: [tokens(), files()], worker: { format: 'es' },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: { 'content-security-policy': POLICY } },
   build: {

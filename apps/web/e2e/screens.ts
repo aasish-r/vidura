@@ -10,7 +10,7 @@ export interface Shot { name: string; at?: string; moment?: string; act?: (page:
 
 export const PHONE: Shot[] = [
   { name: 'Main' },
-  { name: 'DayWeek', act: (p) => p.getByRole('button', { name: '3 days' }).click() },
+  { name: 'DayWeek', act: (p) => p.locator('.rest-head button').click() },
   { name: 'Week', at: '#/week/2026-12-17' },
   { name: 'Night', moment: '2026-12-18T07:10', at: '#/night/2026-12-17' },
   { name: 'Said', at: '#/words/2026-12-17' },

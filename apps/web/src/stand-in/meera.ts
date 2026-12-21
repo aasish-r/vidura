@@ -28,6 +28,9 @@ const turns = new Map<string, Turn>();
 const watchers = new Set<() => void>();
 const tell = () => { for (const w of watchers) w(); };
 
+/** Two small things asked of the engine: the count of days at the right, and a day's two names on its second line. */
+const asDrawn = (v: Out<'day'>): Out<'day'> => (v.rest ? { ...v, rest: { ...v.rest, text: `${v.rest.rows.length} days`, rows: v.rest.rows.map(({ right, ...r }) => ({ ...r, note: r.note ?? right })) } } : v);
+
 export function standIn(moment = '2026-12-17T16:40'): Engine {
   const real = demoEngine({ at: Date.parse(`${moment}:00+05:30`) }), clock = moment.split('T')[1];
 
@@ -113,7 +116,7 @@ export function standIn(moment = '2026-12-17T16:40'): Engine {
 
   return {
     watch(view, input, draw) {
-      if (REAL.has(view)) return real.watch(view, input, draw);
+      if (REAL.has(view)) return real.watch(view, input, (out) => draw(view === 'day' ? asDrawn(out as Out<'day'>) as typeof out : out));
       const go = () => { const out = (views[view] as ((i: typeof input) => Out<typeof view>) | undefined)?.(input); if (out) draw(out); };
       watchers.add(go);
       queueMicrotask(go);

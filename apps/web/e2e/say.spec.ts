@@ -7,7 +7,7 @@ test.beforeEach(({ look }) => test.skip(look !== 'light' && look !== 'laptop', '
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 
 test('the frame is drawn while the engine is still on its way', async ({ page }) => {
-  await page.route(/assets\/(meera|engine)/, () => {});                 // never answers
+  await page.route(/assets\/(worker|engine)/, () => {});                 // never answers
   await page.goto('/?demo', { waitUntil: 'commit' });                   // the page never finishes loading, and must not need to
   await expect(bar(page)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tasks' })).toBeVisible();
@@ -45,7 +45,7 @@ test('a half-written sentence is there again after the app is closed', async ({ 
 });
 
 test('a sentence sent as the app closes is still delivered', async ({ page, context }) => {
-  await page.route(/assets\/(meera|engine)/, () => {});
+  await page.route(/assets\/(worker|engine)/, () => {});
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');

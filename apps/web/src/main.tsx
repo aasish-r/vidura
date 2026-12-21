@@ -20,6 +20,6 @@ followTextSize();
 render(<App />, document.getElementById('app')!);
 followKeyboard();
 startKeys();
-void connect(start());
+void connect(start);
 void resume();
 keepFiles();

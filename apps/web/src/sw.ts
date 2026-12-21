@@ -7,7 +7,7 @@ const SHELF = `files-${VERSION}`;
 const PAGE = './index.html';
 
 here.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELF).then((shelf) => shelf.addAll([PAGE, ...FILES])));
+  e.waitUntil(caches.open(SHELF).then((shelf) => shelf.addAll([new Request(PAGE, { cache: 'reload' }), ...FILES])));
 });
 here.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((all) => Promise.all(all.filter((k) => k.startsWith('files-') && k !== SHELF).map((k) => caches.delete(k)))).then(() => here.clients.claim()));

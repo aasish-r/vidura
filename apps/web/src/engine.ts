@@ -11,9 +11,9 @@ let started: (e: Engine) => void;
 /** Screens may ask before the engine is there. Their questions wait here, and the page is drawn meanwhile. */
 export const engine = new Promise<Engine>((resolve) => { started = resolve; });
 
-export async function connect(starting: Promise<Engine>) {
+export async function connect(start: (onStop: () => void) => Promise<Engine>) {
   try {
-    const e = await starting;
+    const e = await start(() => { failed.value = true; });
     e.status((s) => { status.value = s; });
     started(e);
   } catch {

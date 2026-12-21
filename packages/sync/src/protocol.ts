@@ -1,0 +1,171 @@
+// Every message between a device and its vault. The server (workers/vault) and the client (packages/sync) both build on this file.
+//
+// One rule for all of them: `POST /v1/<call>`, a CBOR body in, a CBOR body out. No id is ever in an address, so none can be in a log.
+// Signed-in calls carry `Authorization: Bearer <token>`. The token names the vault, so the Worker finds the object without a list.
+//
+// The server answers in two ways:
+//   200 with a body   the call was understood. A refusal the client can act on is a body too: { no: 'gap' }
+//   any other status  429 and 503 mean "resting": try later (Retry-After in seconds, if known). 401: sign in again.
+//                     410: this version of the protocol is no longer spoken, the app must be updated. Others: try later.
+import type { Bytes, Signed } from '@vidura/crypto/server';
+
+/** How big things may be. The client keeps to these, and the server refuses more. */
+export const LIMITS = {
+  box: 1_100_000,                 // one locked box, part of a snapshot or part of a file, in bytes
+  push: 100,                      // boxes in one push
+  body: 4_000_000,                // one request
+  pull: 1_000_000,                // bytes in one answer to a pull; one box more than this is still sent
+  parts: 200,                     // parts in one snapshot
+  file: 25_000_000, fileParts: 25,
+  note: 8_192,                    // one note in a linking mailbox
+  ringChange: 65_536,
+  vault: 100_000_000,             // bytes in one vault
+  lone: 5_000_000,                // the same, while a single device is the only holder: nobody could open it without that device
+  boxesADay: 2_000, newHoldersADay: 3,
+  reminders: 200, reminder: 4_096, // waiting for one device, and the bytes in one
+} as const;
+export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
+  /** What cannot be undone needs a session this young: erase, a ringAdd that removes a holder, and a paperPut that replaces another. */
+  fresh: 5 * 60_000,
+  /** A reminder's hour is a multiple of this many seconds, so the server learns roughly when and not exactly. */
+  reminderStep: 300 } as const;
+
+/** Why the server said no. Each is something the client knows how to deal with. */
+export type Why =
+  | 'code'        // begin: the invite code is unknown or already used by someone else
+  | 'unknown'     // there is no such vault, note or mailbox. session: this holder is not in the ring
+  | 'proof'       // session: the signature or the challenge is not good. erase, paperPut, ringAdd: sign in again first, see TIMES.fresh
+  | 'lone'        // linkOpen, ringAdd of a device: not before a passkey or a paper key can open the vault too
+  | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend
+  | 'gap'         // push: a box before these never arrived
+  | 'copy'        // push: another device is using this device's number
+  | 'behind'      // ringAdd: someone changed the ring first. fold: a newer snapshot exists
+  | 'gone'        // part, foldPart: this snapshot has been replaced. session: the vault was forgotten
+  | 'wait'        // linkGet: nothing there yet
+  | 'taken'       // linkPut: someone else already left that note
+  | 'bad'         // it breaks a rule, or a part of a fold is missing. Sending it again will not help
+  | 'full';       // over a limit
+export interface No { no: Why; lastN?: number; epoch?: number }
+
+export type Ringed = 'vault' | 'sealed';
+/** One stored box. `dev` is the number of the ring change that let the device in (Ring.joined). It is set from the session, never from the message. */
+export interface Row { seq: number; dev: number; n: number; box: Bytes }
+
+export interface Calls {
+  // ---- before signing in ----
+  /** Make a vault. `ring` is everything from the first change on. Sending the same again gives the same vault, so a lost answer costs nothing. */
+  begin: { in: { code: string; ring: Signed[]; sealed: Signed[] }; out: { vault: Bytes } };
+  /** One use, two minutes. */
+  challenge: { in: { vault: Bytes }; out: { challenge: Bytes } };
+  /** `key` is the holder's signing key as the ring lists it: a passkey and a paper key know nothing else about themselves.
+   *  `sig` is signIn(...) from @vidura/crypto. 'unknown' when this holder is not in the ring, or no longer; 'gone' when the vault was forgotten. */
+  session: { in: { vault: Bytes; key: Bytes; challenge: Bytes; sig: Bytes }; out: { token: string; until: number; now: number } };
+  /** Which vault does this paper key open? The answer is locked with the paper key. */
+  find: { in: { name: Bytes }; out: { note: Bytes } };
+  /** Leave or fetch one note while linking. A slot is written once. The mailbox itself is opened by a signed-in device (linkOpen). */
+  linkPut: { in: { name: Bytes; slot: string; body: Bytes }; out: Ok };
+  linkGet: { in: { name: Bytes; slot: string }; out: { body: Bytes } };
+  /** The server's public Web Push key, for `applicationServerKey`. */
+  pushKey: { in: Ok; out: { key: Bytes } };
+
+  // ---- signed in ----
+  /** Boxes in order. Ones the server already has are skipped, so the same push can be sent again and again. All or nothing. */
+  push: { in: { items: { n: number; box: Bytes }[] }; out: { head: number; now: number; ring: number } };
+  /** What came after `after`. If a snapshot covers more than that, `snap` is set and `rows` is empty: fetch the parts, then pull again after `upto`. */
+  pull: { in: { after: number; max: number }; out: { head: number; now: number; ring: number; rows: Row[]; snap?: Snap } };
+  part: { in: { snap: number; i: number }; out: { box: Bytes } };
+  /** Folding. Nothing changes for anyone until foldEnd, which swaps in one step or not at all. */
+  foldStart: { in: { upto: number; parts: number }; out: { snap: number } };
+  foldPart: { in: { snap: number; i: number; box: Bytes }; out: Ok };
+  foldEnd: { in: { snap: number }; out: Ok };
+  /** `ring` in the answers to push and pull is the number of the vault ring's newest change. When it is ahead of the device's own, ask here. */
+  ring: { in: { which: Ringed; after: number }; out: { changes: Signed[] } };
+  ringAdd: { in: { which: Ringed; change: Signed }; out: Ok };
+  linkOpen: { in: { name: Bytes }; out: Ok };
+  /** Where `find` looks. A vault has one such note: a new one replaces the last. */
+  paperPut: { in: { name: Bytes; note: Bytes }; out: Ok };
+  filePut: { in: { file: Bytes; i: number; parts: number; box: Bytes }; out: Ok };
+  fileGet: { in: { file: Bytes; i: number }; out: { box: Bytes; parts: number } };
+  fileDrop: { in: { files: Bytes[] }; out: Ok };
+  /** Today's tickets for the relay, some at a time. 'full' when the day's are gone. `day` counts from 1970 in UTC: a ticket is good for that day only. */
+  tickets: { in: { kind: TicketKind }; out: { day: number; tickets: string[] } };
+  /** Where this browser's push service listens, or null to stop and drop what is waiting. */
+  endpoint: { in: { url: string | null }; out: Ok };
+  /** Reminders for this browser. `id` is the device's own number, and setting it again replaces it. `at` is in seconds. `body` is a whole
+   *  RFC 8291 message, already locked to this browser's push key. 'unknown' when there is no endpoint. */
+  remind: { in: { set: { id: number; at: number; body: Bytes }[]; drop: number[] }; out: Ok };
+  /** Forget everything. The vault, its files and its notes are deleted at once. */
+  erase: { in: { sure: true }; out: Ok };
+}
+export type TicketKind = 'read' | 'words' | 'paper';
+export type Ok = Record<string, never>;
+export interface Snap { id: number; upto: number; parts: number }
+export type Call = keyof Calls;
+export type In<K extends Call> = Calls[K]['in'];
+export type Out<K extends Call> = Calls[K]['out'];
+
+/** Calls only a holder of kind `device` may make: they write under its number, or cost something. A passkey or a paper key reads,
+ *  changes the ring and erases. */
+export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind']);
+/** Calls that work without a session. Everything else needs one. */
+export const OPEN = new Set<Call>(['begin', 'challenge', 'session', 'find', 'linkPut', 'linkGet', 'pushKey']);
+
+/** Pushed to an open screen when another device wrote something. It carries only the number of the newest box.
+ *  Open it with `new WebSocket('wss://<host>/v1/live', [LIVE, b64(vault)])`, then send the token as the first message: a token
+ *  never goes into an address. Without a good one in 5 seconds the socket is closed with 4001. The text 'p' is answered with 'p'. */
+export const LIVE = 'vidura.1';
+export interface Live { head: number }
+
+// ---- reading a message from outside ----
+// A body must have exactly these parts. Anything more is refused, so a field that should never leave a device (a PRF value,
+// a whole passkey reply) cannot ride along unnoticed.
+
+type Check = (v: unknown) => boolean;
+const num: Check = (v) => Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) <= 0xffffffff;
+const bytes = (min: number, max = min): Check => (v) => v instanceof Uint8Array && v.length >= min && v.length <= max;
+const str = (max: number): Check => (v) => typeof v === 'string' && v.length > 0 && v.length <= max;
+const one = (...of: unknown[]): Check => (v) => of.includes(v);
+const list = (of: Check, max: number, min = 0): Check => (v) => Array.isArray(v) && v.length >= min && v.length <= max && v.every(of);
+const obj = (parts: Record<string, Check>): Check => (v) => {
+  if (!v || typeof v !== 'object' || Array.isArray(v) || v instanceof Uint8Array) return false;
+  const o = v as Record<string, unknown>, keys = Object.keys(parts);
+  return Object.keys(o).length === keys.length && keys.every((k) => Object.hasOwn(o, k) && parts[k](o[k]));
+};
+const id16 = bytes(16), vault = bytes(32), box = bytes(46, LIMITS.box), change = obj({ body: bytes(1, LIMITS.ringChange), sig: bytes(64) });
+const note = bytes(1, LIMITS.note), ringed = one('vault', 'sealed'), slot = one('old1', 'new1', 'old2', 'new2', 'old3');
+
+const SHAPES: Record<Call, Check> = {
+  begin: obj({ code: str(40), ring: list(change, 8, 1), sealed: list(change, 8) }),
+  challenge: obj({ vault }), session: obj({ vault, key: bytes(32), challenge: bytes(32), sig: bytes(64) }),
+  find: obj({ name: id16 }), linkPut: obj({ name: id16, slot, body: note }), linkGet: obj({ name: id16, slot }),
+  push: obj({ items: list(obj({ n: num, box }), LIMITS.push, 1) }), pull: obj({ after: num, max: num }), part: obj({ snap: num, i: num }),
+  foldStart: obj({ upto: num, parts: num }), foldPart: obj({ snap: num, i: num, box }), foldEnd: obj({ snap: num }),
+  ring: obj({ which: ringed, after: (v) => v === -1 || num(v) }), ringAdd: obj({ which: ringed, change }),
+  linkOpen: obj({ name: id16 }), paperPut: obj({ name: id16, note }),
+  filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
+  erase: obj({ sure: one(true) }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
+  endpoint: obj({ url: (v) => v === null || str(1024)(v) }),
+  remind: obj({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
+};
+export const isCall = (name: string): name is Call => Object.hasOwn(SHAPES, name);
+/** The server's first step on any body. False means answer { no: 'bad' } and look no further. */
+export const fits = <K extends Call>(call: K, body: unknown): body is In<K> => SHAPES[call](body);
+
+// ---- the way there ----
+
+/** The network is not there, or the request did not come back. */
+export class Offline extends Error {}
+/** The server asked for a rest: a daily limit, or too many at once. */
+export class Resting extends Error { readonly after?: number; constructor(afterMs?: number) { super('resting'); this.after = afterMs; } }
+/** The session has ended. Sign in again. */
+export class SignedOut extends Error {}
+/** The server no longer speaks this version. The app must be updated, and nothing is lost meanwhile. */
+export class Outdated extends Error {}
+
+export interface Transport {
+  /** Throws Offline, Resting, SignedOut or Outdated. A refusal comes back as a value, because the caller must deal with it. */
+  call<K extends Call>(call: K, body: In<K>, token?: string): Promise<Out<K> | No>;
+  /** Hear about new boxes while the screen is open. Optional: everything is correct without it. `ended`: the line is dead, and was not closed from here. */
+  listen?(token: string, heard: (live: Live) => void, ended: () => void): () => void;
+}
+export const isNo = (r: object): r is No => 'no' in r;

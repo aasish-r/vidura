@@ -1,0 +1,17 @@
+// Settings, not secrets. docs/server.md says what each one does.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "vidura-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Reached only through the Pages project's service binding.
+  "workers_dev": false,
+  "preview_urls": false,
+  "exports": { "Till": { "type": "durable-object", "storage": "sqlite" } },
+  "durable_objects": { "bindings": [{ "name": "TILL", "class_name": "Till" }] },
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },
+  // MODEL_KEY, the third secret, is not listed as required: until the owner sets it, the relay answers "resting".
+  "secrets": { "required": ["TICKET_KEY"] },
+  // What the whole service may spend on models in one day (UTC), in dollars.
+  "vars": { "DAY_DOLLARS": "2" }
+}

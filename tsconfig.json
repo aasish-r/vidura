@@ -28,7 +28,11 @@
   "include": [
     "packages/*/src",
     "packages/*/test",
+    "packages/*/tools",
     "apps/web/src",
-    "apps/web/test"
-  ]
+    "apps/web/test",
+    "apps/front/*.ts",
+    "workers/*.ts"
+  ],
+  "exclude": ["workers/vitest.config.ts"]
 }

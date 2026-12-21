@@ -1,0 +1,11 @@
+// The Pages project: the app's files, and one small function that hands /v1/* to the two Workers.
+// The name is part of every address and every passkey, and Cloudflare cannot change it later.
+// Never make a preview deployment in this project. A preview lives below the real address, so its code could ask for a
+// real person's passkey (docs/moving.md). Deploy only with --branch main.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "vidura-app",
+  "compatibility_date": "2026-12-01",
+  "pages_build_output_dir": "./dist",
+  "services": [{ "binding": "VAULT", "service": "vidura-vault" }, { "binding": "RELAY", "service": "vidura-relay" }]
+}

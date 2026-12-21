@@ -1,0 +1,298 @@
+// The ten invariants of docs/research/r1.md, each over random histories: edits, undos, lost replies, dead networks, apps closed half-way,
+// wrong clocks, key changes, lost phones, copied devices and interrupted folds. It runs the real core, the real locks and the server's
+// real decisions. RUNS=2000 node test/sync.test.ts for a long look.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { type Change, type Stamp, Store as Core, deviceOf } from '@vidura/core';
+import { b64 } from '@vidura/crypto';
+import * as fc from 'fast-check';
+import { tagOf } from '../src/merge.ts';
+import { Fault, FOLD, UNDO } from '../src/sync.ts';
+import { type Cut, type Device, World, all } from './world.ts';
+
+const RUNS = Number(process.env.RUNS ?? 150), IDS = ['r1', 'r2', 'r3'], WORDS = ['name', 'text'];
+const d = fc.nat(2), r = fc.constantFrom(...IDS);
+const cut: fc.Arbitrary<Cut | null> = fc.option(fc.record({ at: fc.nat(6), after: fc.boolean() }), { freq: 2 });
+const step = fc.oneof(
+  { weight: 6, arbitrary: fc.record({ t: fc.constant('set' as const), d, r, v: fc.nat(99) }) },
+  { weight: 5, arbitrary: fc.record({ t: fc.constant('words' as const), d, r }) },
+  { weight: 1, arbitrary: fc.record({ t: fc.constant('hide' as const), d, r }) },
+  { weight: 1, arbitrary: fc.record({ t: fc.constant('forget' as const), d, r }) },
+  { weight: 2, arbitrary: fc.record({ t: fc.constant('undo' as const), d, n: fc.nat(9) }) },
+  { weight: 5, arbitrary: fc.record({ t: fc.constant('push' as const), d, cut }) },
+  { weight: 5, arbitrary: fc.record({ t: fc.constant('pull' as const), d, cut }) },
+  { weight: 3, arbitrary: fc.record({ t: fc.constant('fold' as const), d, first: fc.boolean(), cut }) },
+  { weight: 2, arbitrary: fc.record({ t: fc.constant('reopen' as const), d }) },
+  { weight: 1, arbitrary: fc.record({ t: fc.constant('skew' as const), d, ms: fc.integer({ min: -4e10, max: 4e10 }) }) },
+  { weight: 1, arbitrary: fc.record({ t: fc.constant('rekey' as const) }) },
+  { weight: 1, arbitrary: fc.record({ t: fc.constant('replace' as const), d }) },   // the phone is lost after sending, and a new one joins
+);
+type Step = typeof step extends fc.Arbitrary<infer T> ? T : never;
+const history = fc.array(step, { minLength: 5, maxLength: 60, size: 'max' });    // long ones: a fold needs a good deal to go right first
+
+/** Runs a history and remembers every change, so that the end can be compared with what it should be. */
+class Story {
+  w = new World(); all: Change[] = []; words = 0;
+  did(c: Change): Change { this.all.push(c); return c; }
+  async run(s: Step): Promise<void> {
+    const { w } = this; w.time += 1000;
+    if (s.t === 'rekey') { w.rekey(); return; }
+    const D = w.devices[s.d], known = 'r' in s && !D.core.forgotten.has(s.r);
+    if (s.t === 'set' && known) this.did(D.put(s.r, { minutes: s.v }));
+    if (s.t === 'words' && known) this.did(D.put(s.r, { text: `sentence ${++this.words}.` }));
+    if (s.t === 'hide' && known && D.core.get(s.r)) this.did(D.sent(D.core.commit('me', [{ id: s.r, gone: true }])));
+    if (s.t === 'forget') this.did(D.forget(s.r));
+    if (s.t === 'undo') { const mine = [...D.core.log.values()].filter((c) => deviceOf(c.at) === D.core.device && !c.forget); if (mine.length) this.did(D.undo(mine[s.n % mine.length].at)); }
+    if (s.t === 'push') await D.on(s.cut, (x) => x.push());
+    if (s.t === 'pull') await D.on(s.cut, (x) => x.pull());
+    if (s.t === 'fold') { if (s.first) await D.on(null, async (x) => { await x.push(); await x.pull(); }); await D.on(s.cut, (x) => x.fold()); }
+    if (s.t === 'reopen') w.devices[s.d] = D.reopened();
+    if (s.t === 'skew') D.skew = s.ms;
+    if (s.t === 'replace' && w.nextSpare < 12) { await D.sync.push(); w.devices[s.d] = w.fresh(); }
+  }
+  /** What everyone should end with: every change, in the order of its stamp, with no network, no server and no folding. */
+  expected(): string {
+    const core = new Core('test', () => 0);
+    for (const c of [...this.all].sort((a, b) => (a.at < b.at ? -1 : 1))) core.receive(structuredClone(c));
+    return all(core);
+  }
+  /** Every version of a person's words that was ever written, with the ones it knowingly replaced. */
+  written(): { at: Stamp; id: string; f: string; v: unknown; over: Stamp[] }[] {
+    return this.all.flatMap((c) => c.ops.filter((o) => WORDS.includes(o.f)).map((o) => ({ at: c.at, id: o.id, f: o.f, v: o.v, over: o.over ?? [] })));
+  }
+}
+
+test('1 converge, 2 nothing acknowledged is lost, 3 folding changes nothing anyone can see', async () => {
+  let folded = 0, rekeyed = 0;
+  await fc.assert(fc.asyncProperty(history, async (h) => {
+    const s = new Story(); for (const x of h) await s.run(x);
+    await s.w.settle();
+    if (s.w.space.live) folded++; if (s.w.key) rekeyed++;
+    const want = s.expected();
+    for (const D of [...s.w.devices, ...s.w.devices.map((x) => x.reopened()), s.w.fresh()]) {
+      await D.sync.pull();
+      assert.equal(all(D.core), want); assert.equal(D.merge.face(), s.w.devices[0].merge.face(), 'the checksum agrees');
+      assert.equal(D.sync.differs, false); assert.equal(D.sync.fault, null);
+    }
+  }), { numRuns: RUNS });
+  assert.ok(folded > RUNS / 6 && rekeyed > RUNS / 6, `only ${folded} histories folded and ${rekeyed} changed the key`);
+});
+
+test('4 rows have no holes, and each device in order; the key never goes back', async () => {
+  await fc.assert(fc.asyncProperty(history, async (h) => {
+    const s = new Story(); for (const x of h) await s.run(x);
+    await s.w.settle();
+    const last = new Map<number, number>();
+    for (const [i, x] of s.w.space.log.entries()) {
+      if (i) assert.equal(x.seq, s.w.space.log[i - 1].seq + 1);
+      if (last.has(x.dev)) assert.equal(x.n, last.get(x.dev)! + 1);
+      last.set(x.dev, x.n);
+    }
+  }), { numRuns: Math.ceil(RUNS / 4) });
+});
+
+test('5 words vanish only if someone who had read them replaced or forgot them, and never flicker back', async () => {
+  await fc.assert(fc.asyncProperty(history, async (h) => {
+    const s = new Story(), seen = new Map<Core, Set<string>>();
+    const flicker = () => {
+      const written = s.written();
+      for (const D of s.w.devices) {
+        const gone = seen.get(D.core) ?? new Set(); seen.set(D.core, gone);
+        for (const x of written) if (x.at in D.words(x.id, x.f)) { assert.ok(!gone.has(x.at + x.id + x.f), 'a replaced sentence came back'); for (const o of x.over) gone.add(o + x.id + x.f); }
+      }
+    };
+    for (const x of h) { await s.run(x); flicker(); }
+    await s.w.settle(); flicker();
+    const D = s.w.devices[0], written = s.written(), replaced = new Set(written.flatMap((x) => x.over.map((o) => o + x.id + x.f)));
+    for (const x of written) if (!D.core.forgotten.has(x.id)) assert.equal(x.at in D.words(x.id, x.f), !replaced.has(x.at + x.id + x.f), `${String(x.v)} on ${x.id}`);
+  }), { numRuns: RUNS });
+});
+
+test('6 an edit made after seeing another always wins, however wrong the clocks are', async () => {
+  await fc.assert(fc.asyncProperty(fc.integer({ min: -4e10, max: 4e10 }), fc.integer({ min: -4e10, max: 4e10 }), async (x, y) => {
+    const w = new World(), [a, b] = w.devices; a.skew = x; b.skew = y;
+    a.put('r', { minutes: 1 }); await a.sync.push(); await b.sync.pull();
+    b.put('r', { minutes: 2 }); await b.sync.push(); await a.sync.pull();
+    assert.equal(a.core.thing('r').minutes, 2);
+  }), { numRuns: RUNS });
+});
+test('6 a wrong clock is put right by the server, so edits made blind are ordered as they happened', async () => {
+  const w = new World(), [a, b] = w.devices; a.skew = 3e10;
+  await a.sync.pull(); await b.sync.pull();
+  a.put('r', { minutes: 1 }); w.time += 60_000; b.put('r', { minutes: 2 });
+  await w.settle(); assert.equal(a.core.thing('r').minutes, 2);
+});
+
+test('7 forgotten stays forgotten, and after a fold its bytes are nowhere on the server', async () => {
+  await fc.assert(fc.asyncProperty(history, async (h) => {
+    const s = new Story(); for (const x of h) await s.run(x);
+    await s.w.settle(); s.did(s.w.devices[0].forget('r1')); await s.w.settle();
+    for (const D of s.w.devices) { assert.ok(D.core.forgotten.has('r1')); assert.equal(D.core.recs.get('r1'), undefined); assert.equal(D.core.regs.get('r1'), undefined); }
+    assert.equal(await s.w.devices[0].sync.fold(), true);
+    const left = await s.w.everything(), forgotten = s.written().filter((x) => x.id === 'r1' && x.f === 'text' && x.v);
+    for (const x of forgotten) {
+      assert.ok(!left.includes(String(x.v)), String(x.v));
+      for (const D of s.w.devices) assert.ok(![...D.disk.recs.values(), ...D.disk.log.values()].some((t) => t.includes(String(x.v))), 'nor on a device');
+    }
+    assert.ok(left.includes('r1'), 'the id stays, so that nothing revives it');
+  }), { numRuns: Math.ceil(RUNS / 2) });
+});
+test('7 a device back from a long absence cannot revive what was forgotten', async () => {
+  const w = new World(), [a, b] = w.devices;
+  a.put('r1', { text: 'old words' }); await w.settle();
+  b.put('r1', { minutes: 5 });
+  a.forget('r1'); await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());
+  await w.settle(); for (const D of w.devices) assert.equal(D.core.recs.get('r1'), undefined);
+});
+test('7 forgetting is followed by a fold within the day, by the device that forgot, or by another if it is gone', async () => {
+  const w = new World(), [a, b] = w.devices;
+  a.put('r1', { text: 'secret words' }); await w.settle();
+  a.forget('r1'); await a.sync.round(); await b.sync.round();
+  assert.ok((await w.everything()).includes('secret words'));
+  w.time += FOLD.mine; await b.sync.round(); assert.ok(!w.space.live, 'not yet: that is for the one who forgot');
+  const again = a.reopened(); await again.sync.round(); assert.ok(w.space.live); assert.ok(!(await w.everything()).includes('secret words'));
+  await b.sync.round(); assert.equal(b.sync.foldDue(), false, 'the others heard that it is done');
+  again.forget('r2'); await again.sync.push(); await b.sync.pull(); w.time += FOLD.others; assert.ok(b.sync.foldDue());
+});
+
+test('8 undo puts back what it still owns, leaves later edits alone, and ends the same everywhere', async () => {
+  const f = fc.constantFrom('minutes', 'count'), field = (id: string, k: string, D: Device) => (D.core.thing(id) as unknown as Record<string, unknown>)[k];
+  await fc.assert(fc.asyncProperty(fc.uniqueArray(fc.tuple(r, f), { minLength: 1, selector: String }), fc.subarray(IDS), fc.boolean(), async (touched, later, folds) => {
+    const w = new World(), [a, b] = w.devices;
+    const write = (D: Device, v: number, of = touched) => D.sent(D.core.commit('me', IDS.filter((id) => of.some(([x]) => x === id)).map((id) => ({ ...(D.core.find(id) ?? { id, role: 'note', name: id, by: 'me', via: 'said' }), ...Object.fromEntries(of.filter(([x]) => x === id).map(([, k]) => [k, v])) }))));
+    write(a, 1); await w.settle(); const c = write(a, 2); await w.settle();
+    if (folds) assert.ok(await b.sync.fold());
+    const lat = touched.filter(([id]) => later.includes(id)); if (lat.length) write(b, 3, lat); await w.settle();
+    a.undo(c.at); await w.settle();
+    for (const D of [...w.devices, w.fresh()]) { await D.sync.pull(); for (const [id, k] of touched) assert.equal(field(id, k, D), later.includes(id) ? 3 : 1); }
+  }), { numRuns: Math.ceil(RUNS / 3) });
+});
+
+test('9 a server that swaps, edits, drops, repeats or hides a box is noticed', async () => {
+  const setup = async () => { const w = new World(), a = w.devices[0]; for (let v = 1; v < 5; v++) { a.put('r', { minutes: v }); await a.sync.push(); } return { w, log: w.space.log, b: w.devices[1] }; };
+  const noticed = (what: string) => (e: unknown) => e instanceof Fault && e.what === what;
+  let s = await setup(); s.log[1].box = s.log[0].box; await assert.rejects(s.b.sync.pull(), noticed('broken'));
+  s = await setup(); s.log.splice(1, 1); await assert.rejects(s.b.sync.pull(), noticed('withheld')); assert.equal(s.b.core.recs.size, 0, 'and nothing was taken in');
+  s = await setup(); s.log.splice(1, 1); for (const [i, x] of s.log.entries()) x.seq = i + 1; s.w.space.head = 3; await assert.rejects(s.b.sync.pull(), noticed('withheld'), 'renumbered to hide the hole');
+  s = await setup(); s.log[2].box = s.log[2].box.slice(); s.log[2].box[40] ^= 1; await assert.rejects(s.b.sync.pull(), noticed('broken'));
+  s = await setup(); s.log[1].dev = 1; s.log[1].n = 1; await assert.rejects(s.b.sync.pull());
+  s = await setup(); await s.b.sync.pull(); s.w.space.head = 2; await assert.rejects(s.b.sync.pull(), noticed('rolled-back'));
+  s = await setup(); s.log.length = 0; await assert.rejects(s.b.sync.pull(), noticed('withheld'));
+  s = await setup(); await assert.rejects(s.b.sync.round().then(async () => { s.log[3] = { ...s.log[3], seq: 5 }; s.w.space.head = 5; await s.b.sync.round(); }), noticed('withheld'));
+  await assert.rejects(s.b.sync.round(), noticed('withheld'), 'and it stays stopped until someone looks'); s.w.space.head = 4; s.log[3].seq = 4; s.b.sync.retry(); await s.b.sync.round();
+});
+test('9 a box under an old key, slipped in after the key changed, is refused', async () => {
+  const w = new World(), [a, b, c] = w.devices;
+  c.put('r', { text: 'from the thief' }); await c.sync.push(); const stolen = w.space.log.pop()!; w.space.head = 0; w.space.seats.clear();
+  w.rekey(); a.put('r', { text: 'mine' }); await a.sync.push();
+  w.space.log.push({ ...stolen, seq: 2 }); w.space.head = 2;
+  await assert.rejects(b.sync.pull(), (e) => e instanceof Fault && e.what === 'withheld');
+});
+test('9 a snapshot with a part swapped, changed or left out is noticed', async () => {
+  const w = new World(), a = w.devices[0];
+  for (const x of 'abcdefgh') a.put(x, { minutes: 1 });
+  await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());
+  const boxes = w.space.live!.boxes, one = boxes.get(1)!; assert.ok(boxes.size > 3);
+  boxes.set(1, boxes.get(2)!); await assert.rejects(w.fresh().sync.pull(), (e) => e instanceof Fault && e.what === 'broken'); boxes.set(1, one);
+  w.space.live!.parts--; await assert.rejects(w.fresh().sync.pull(), (e) => e instanceof Fault); w.space.live!.parts++;
+  await w.fresh().sync.pull();
+});
+
+test('10 a copied device is never silently ignored: it takes a new number, and nothing from either is lost', async () => {
+  const where = fc.nat(3);
+  await fc.assert(fc.asyncProperty(fc.array(fc.tuple(where, r, fc.constantFrom('', 'sync', 'reopen'), cut), { minLength: 2, maxLength: 20 }), fc.nat(10), async (steps, when) => {
+    const w = new World(), texts: string[] = [], replaced = new Set<unknown>(); let i = 0, twice: string[] = [];   // by text: a copy's stamps get new names
+    for (const [who, id, then, c] of steps) {
+      if (i++ === when % steps.length) {                                 // someone restores a backup of device 0
+        const old = w.devices[0].disk, waits = old.pending().map((b) => new TextDecoder().decode(b)).join(), boxes = old.boxes().length;
+        twice = texts.filter((t) => boxes || waits.includes(t)); w.devices.push(w.join(0, old.copy()));
+      }
+      const at = who % w.devices.length, D = w.devices[at], top = D.core.find(id)?.text; w.time += 1000;
+      const text = `sentence ${texts.length + 1}.`; texts.push(text); if (top) replaced.add(top);
+      D.put(id, { text });
+      if (then === 'sync') await D.on(c, (x) => x.round());
+      if (then === 'reopen') w.devices[at] = D.reopened();
+    }
+    await w.settle();
+    for (const D of [...w.devices, w.fresh()]) { await D.sync.pull(); assert.equal(all(D.core), all(w.devices[0].core)); assert.equal(D.sync.fault, null); assert.equal(D.sync.differs, false); }
+    const there = IDS.flatMap((x) => w.devices[0].texts(x));
+    for (const t of texts) {
+      const n = there.filter((x) => x === t).length;
+      // What was still waiting when the backup was made is now waiting on both, and may arrive from both: twice is allowed, missing is not.
+      if (twice.includes(t)) assert.ok(n <= 2 && (n > 0 || replaced.has(t)), t); else assert.equal(n, replaced.has(t) ? 0 : 1, t);
+    }
+  }), { numRuns: RUNS });
+});
+test('10 the copy finds out both ways: when it sends, and when it reads', async () => {
+  for (const reads of [false, true]) {
+    const w = new World(), a = w.devices[0]; a.put('r', { minutes: 1 }); await w.settle();
+    const c = w.join(0, a.disk.copy()), was = c.seat.dev; w.devices.push(c);
+    a.put('r', { text: 'original' }); await a.sync.push(); w.time += 5; const mine = c.put('r', { leastMinutes: 7 });
+    if (reads) await c.sync.pull(); else await c.sync.push();
+    assert.notEqual(c.seat.dev, was); await w.settle(); assert.equal(w.renewed, 1);
+    for (const D of w.devices) { const { minutes, text, leastMinutes } = D.core.thing('r'); assert.deepEqual([minutes, text, leastMinutes], [1, 'original', 7]); }
+    const at = a.core.regs.get('r')!.leastMinutes.at; assert.equal(deviceOf(at), tagOf(c.seat.dev)); assert.notEqual(at, mine.at);
+    c.undo(at); await w.settle(); assert.equal(a.core.thing('r').leastMinutes, undefined, 'and it can still undo what it did');
+  }
+});
+
+// ---- rare in random histories, so each has its own test ----
+
+test('my own older sentence does not flash back when the server echoes it', async () => {
+  const w = new World(), a = w.devices[0]; a.put('r', { text: 'first' }); await a.sync.push();
+  a.put('r', { text: 'second' }); await a.sync.pull(); assert.deepEqual(a.texts('r'), ['second']);
+});
+test('words replaced on a new phone while it is still loading do not come back with a later part, or a later snapshot', async () => {
+  for (const stop of [false, true]) {
+    const w = new World(), a = w.devices[0];
+    a.put('a1', { text: 'old' }); for (const x of 'bcdefg') a.put(x, { minutes: 1 });
+    await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());
+    let n = w.fresh(); w.devices.push(n);
+    await n.on({ at: 2, after: false }, (x) => x.pull());                                   // part 0 is here, and then the train enters a tunnel
+    assert.equal(n.sync.whole, false); assert.deepEqual(n.texts('a1'), ['old']); assert.equal(n.core.get('g'), undefined);
+    n.put('a1', { text: 'new' }); if (stop) { n = n.reopened(); w.devices[3] = n; }
+    a.put('h', { minutes: 1 }); await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());   // the snapshot it was reading is replaced
+    await n.sync.pull(); assert.deepEqual(n.texts('a1'), ['new']); assert.ok(n.sync.whole);
+    await w.settle(); for (const D of w.devices) assert.deepEqual(D.texts('a1'), ['new']);
+  }
+});
+test('a new phone can draw before the rest is there, and picks up where it stopped', async () => {
+  const w = new World(), a = w.devices[0];
+  for (const x of 'abcdefgh') a.put(x, { minutes: 1 });
+  await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold()); const parts = w.space.live!.parts; assert.ok(parts > 4);
+  const n = w.fresh(); await n.on({ at: 2, after: false }, (x) => x.pull()); assert.equal(n.early, 1); assert.equal(n.core.recs.size, 1);
+  const m = n.reopened(); w.sent = []; await m.sync.pull(); assert.equal(w.sent.filter((x) => x.call === 'part').length, parts - 1); assert.equal(m.core.recs.size, 8); assert.equal(m.merge.face(), a.merge.face());
+});
+test('two devices that would merge differently find out, and the odd one never makes its version the only one', async () => {
+  for (const late of [false, true]) {                                                  // it hears of the fold with the rows before it, or after them
+    const w = new World(), [a, b] = w.devices; a.put('r', { minutes: 1 }); await w.settle();
+    (b.core.recs.get('r') as { minutes: number }).minutes = 2;                           // b's app has a mistake in it
+    a.put('r2', { minutes: 1 }); await a.sync.push(); await a.sync.pull(); if (late) await b.sync.pull(); assert.ok(await a.sync.fold());
+    await a.sync.push(); await b.sync.pull(); assert.equal(b.sync.differs, true); assert.equal(await b.sync.fold(), false);
+    b.put('r3', { minutes: 2 }); await b.sync.round(); await a.sync.pull(); assert.equal(a.core.thing('r3').minutes, 2, 'and it goes on working'); assert.equal(a.sync.differs, false);
+  }
+});
+test('nothing is sent before it is safe on this device: if storage fails, no one hears of it', async () => {
+  const w = new World(), a = w.devices[0]; await a.sync.pull();
+  a.disk.full = true; assert.throws(() => a.put('told', { text: 'the exact words' }), /disk/);
+  a.disk.full = false; await a.sync.push(); assert.equal(w.space.head, 0); assert.equal(a.reopened().core.recs.size, 0);
+  const b = a.reopened(); w.devices[0] = b; b.put('told', { text: 'the exact words' }); b.disk.full = true;
+  await assert.rejects(b.sync.push(), /disk/); assert.equal(w.space.head, 0, 'a box that could not be kept is not sent either');
+  b.disk.full = false; await w.settle(); assert.equal(w.devices[1].core.thing('told').text, 'the exact words');
+});
+test('a disk that fails while others\' work comes in loses none of it', async () => {
+  const w = new World(), [a, b] = w.devices; a.put('r', { text: 'from a' }); await a.sync.push();
+  b.disk.full = true; await assert.rejects(b.sync.pull(), /disk/); b.disk.full = false; assert.equal(b.sync.cursor, 0);
+  const again = b.reopened(); await again.sync.pull(); assert.equal(again.core.thing('r').text, 'from a'); assert.equal(again.reopened().core.thing('r').text, 'from a');
+  await b.sync.pull(); assert.equal(b.core.thing('r').text, 'from a');
+});
+test('a lost answer costs nothing: the same bytes go again and are stored once', async () => {
+  const w = new World(), a = w.devices[0]; a.put('r', { minutes: 1 });
+  await a.on({ at: 0, after: true }, (x) => x.push()); assert.equal(a.sync.waiting, 1); await a.sync.push();
+  const [x, y] = w.sent.filter((m) => m.call === 'push'); assert.equal(b64(x.bytes), b64(y.bytes)); assert.equal(w.space.head, 1); assert.equal(a.sync.waiting, 0);
+});
+test('old values leave the undo history after thirty days, and no device differs because of it', async () => {
+  const w = new World(), [a, b] = w.devices, c = a.put('r', { text: 'the first words' }); a.put('r', { text: 'the second words' }); await a.sync.round();
+  w.time += UNDO + 86_400_000; await a.sync.round(); assert.ok(![...a.disk.log.values()].some((x) => x.includes('the first words'))); assert.throws(() => a.undo(c.at));
+  await w.settle(); assert.equal(a.merge.face(), b.merge.face()); assert.deepEqual(b.texts('r'), ['the second words']);
+});

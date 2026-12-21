@@ -97,7 +97,8 @@ export class Store {
   /** Write records as they should now be. Only the fields that differ become ops. */
   commit(by: Id, next: (Rec | { id: Id; gone: true })[], meta: { from?: Id; say?: string } = {}): Change {
     const ops: Op[] = [];
-    for (const r of next) {
+    // A record named twice counts once, as it was named last. Two writes of one field under one stamp would end differently on different devices.
+    for (const r of new Map(next.map((x) => [x.id, x])).values()) {
       const old = (this.recs.get(r.id) ?? {}) as Record<string, unknown>, neu = r as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(WORDS.has(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });

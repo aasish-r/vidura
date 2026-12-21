@@ -94,6 +94,12 @@ test('linking: someone who photographed the code and answers first shows differe
   await put('new1', commitment(s2, utf8('one'))); await put('new2', utf8('two')); await assert.rejects(started2, /changed its mind/);
 });
 
+test('linking: the new device joins the two rings it was shown, and no others', async () => {
+  const { t, phone } = await ready(), other = await ready(), laptop = await t.device(), secret = newLinkSecret(), { rings } = t.space;
+  const [old, fresh] = await Promise.all([phone.account.linkOther(secret), laptop.account.linkHere(secret)]); await old.letIn();
+  const real = rings.sealed; rings.sealed = other.t.space.rings.sealed; await assert.rejects(fresh.come(), /another vault/); assert.equal(laptop.account.vault, null);
+  rings.sealed = real; await fresh.come(); assert.ok(await laptop.account.sealed());
+});
 test('a passkey opens the vault on a new device; one without a secret is not added; cancelling harms nothing', async () => {
   const { t, phone } = await started(), key = new Passkey(); phone.say('hello'); await phone.sync.round();
   key.gives = false; assert.equal(await phone.account.addPasskey(key), false); assert.equal(phone.account.holders.length, 1);
@@ -214,7 +220,7 @@ test('10 no request ever carries a seed, a PRF value, a paper key, a sealed valu
   const calls = new Set(t.wire.map((w) => w.call)); for (const c of ['begin', 'session', 'push', 'pull', 'ringAdd', 'linkPut', 'paperPut', 'find', 'filePut', 'foldPart'] as const) assert.ok(calls.has(c), `${c} was never sent, so this proves nothing about it`);
   const finds = (hay: Bytes, needle: Bytes) => Buffer.from(hay).includes(Buffer.from(needle));
   for (const { call, bytes } of t.wire) {
-    for (const s of secrets) for (const form of [s, utf8(b64(s)), utf8(hex(s))]) assert.ok(!finds(bytes, form), `a secret in ${call}`);
+    for (const s of secrets) for (const form of [s.slice(0, 16), s.slice(-16), utf8(b64(s)), utf8(hex(s))]) assert.ok(!finds(bytes, form), `a secret in ${call}`);
     for (const s of [...text, paper, paper.replaceAll('-', '')]) assert.ok(!finds(bytes, utf8(s)), `"${s}" in ${call}`);
     // Ring changes are JSON inside, so look there too: nothing but public keys, wraps and hashes under known names.
     if (call === 'ringAdd') { const c = decode(bytes) as { change: { body: Bytes } }; for (const s of secrets) assert.ok(!new TextDecoder().decode(c.change.body).includes(b64(s))); }

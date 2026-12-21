@@ -1,7 +1,7 @@
 // A device, as small as it can be: it makes a vault, signs in and sends messages. The real client is packages/sync.
 import { env, exports } from 'cloudflare:workers';
 import { runInDurableObject } from 'cloudflare:test';
-import { type Holder, type Kind, type Ring, add, apply, create, holder, memberEntry, rand, remove, Lock, signIn } from '@vidura/crypto';
+import { type Holder, type Kind, type Ring, add, apply, create, holder, memberEntry, remove, Lock, signIn, unb64 } from '@vidura/crypto';
 import { sessionOf } from '@vidura/crypto/server';
 import { decode, encode } from '@vidura/sync/cbor';
 import type { Call, In, No, Out } from '@vidura/sync/protocol';

@@ -28,6 +28,10 @@ Read `docs/design/philosophy.md` in full before your first change. It is the pro
 - Inside the product: route by job difficulty; the ceiling is the Opus tier (never Fable). See `docs/decisions/`.
 - Building the product: only a **Haiku** agent drives a live browser by hand. Scripted Playwright in CI is fine.
 
+## Scope
+
+Build what `docs/design/` describes. The only outside agent in the design is a person's own **helper**, given a brief for one task. Do not design or write up other kinds of integration; put a new idea to the lead in one line first. This repository is public: write every file, issue, commit message and board post for strangers to read.
+
 ## How teams work together
 
 - The **board** is GitHub issue #1. Every session posts there when it starts, when it makes a decision that others depend on, when it disagrees with another team, when it is blocked, and when it finishes. Read the whole board before you start. Challenge other teams' ideas there, and answer challenges.

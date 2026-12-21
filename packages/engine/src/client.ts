@@ -4,11 +4,18 @@ import { type Ask, connect, type Port, type Start } from './wire.ts';
 
 export type { Start } from './wire.ts';
 /**
- * Start the engine in its worker (`src/worker.ts`). The page makes the Worker itself, because only the page knows its address and its policy for scripts.
- * The tab a person looks at is the one that holds the records, so the page also tells the worker when it comes to the front.
+ * Start the engine in its worker (`src/worker.ts`). `make` creates the Worker, because only the page knows its address and its policy for scripts.
+ * Nothing else is needed from the page. Two things are done for it here:
+ * - The worker ends when the page is left, and a new one starts if the page comes back with the Back button. Safari keeps the files of a page that was
+ *   left by a link in its hold, and the next page could not open them, however long it tried (docs/research/r1.md).
+ * - The tab a person looks at is the one that holds the records, so the worker is told when the page comes to the front.
  */
-export function openEngine(worker: Worker, start: Start): Engine {
-  const tell = (m: Ask) => { worker.postMessage(m); }, front = () => { if (document.visibilityState === 'visible') tell({ k: 'front' }); };
-  tell({ k: 'open', with: start }); document.addEventListener('visibilitychange', front); addEventListener('focus', front);
-  return connect(worker as unknown as Port);
+export function openEngine(make: () => Worker, start: Start): Engine {
+  const begin = () => { const w = make(); w.postMessage({ k: 'open', with: start } satisfies Ask); return w; };
+  let worker: Worker | undefined = begin(); const engine = connect(worker as unknown as Port);
+  addEventListener('pagehide', () => { worker?.terminate(); worker = undefined; engine.move(undefined); });
+  addEventListener('pageshow', () => { if (!worker) { worker = begin(); engine.move(worker as unknown as Port); } });
+  const front = () => { if (document.visibilityState === 'visible') worker?.postMessage({ k: 'front' } satisfies Ask); };
+  document.addEventListener('visibilitychange', front); addEventListener('focus', front);
+  return engine;
 }

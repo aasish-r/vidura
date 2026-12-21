@@ -45,12 +45,10 @@ export function span(w: When, here: string): [number, number] | undefined {
   return [s, s + (w.minutes ?? 0)];                                          // minutes are elapsed time, so DST is right
 }
 
-/** Which day a moment belongs to: the day opened by the last long sleep to end before it; 04:00 if sleep is unknown. */
+/** Which day a moment belongs to. A day begins at the waking recorded on it, or at 04:00 when none is. It never waits for a record, so nobody stays in yesterday. */
 export function dayOf(t: number, zone: string, wakes: { t: number; day: Day }[] = []): Day {
-  const w = wallAt(t, zone), cal = w.slice(0, 10), last = wakes.findLast((x) => x.t <= t);
-  const guess = mins(w.slice(11)) < 240 ? addDays(cal, -1) : cal;
-  if (!last || t - last.t > 30 * 60) return guess;                           // no sleep seen for 30 hours: do not stretch the day
-  return last.day;
+  const w = wallAt(t, zone), cal = w.slice(0, 10);
+  return mins(w.slice(11)) >= 240 || wakes.some((x) => x.t <= t && x.day === cal) ? cal : addDays(cal, -1);
 }
 
 /** The days a rule gives, within [a, b]. A month without a 31st uses its last day, so rent is never lost. */

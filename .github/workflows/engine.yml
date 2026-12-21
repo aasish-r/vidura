@@ -1,0 +1,22 @@
+name: Engine in browsers
+on:
+  push:
+    branches: [build/engine, main]
+    paths: ['packages/engine/**', 'packages/core/**', '.github/workflows/engine.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  tabs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { browser: [chromium, webkit, firefox] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save --no-audit --no-fund playwright@1.66.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Two tabs, reloads, a crash, a lost store
+        run: node packages/engine/e2e/tabs.mjs ${{ matrix.browser }}

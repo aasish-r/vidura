@@ -49,6 +49,7 @@ export interface Thing extends Base {
   // doing
   due?: { day: Day; at?: Clock };         // a real deadline from outside. A day you merely picked is a happening
   minutes?: number;
+  guessed?: string[];            // fields Vidura filled in by itself, such as the minutes. A screen does not show a guess as something the person said
   needs?: {                      // where it can go
     windows?: Window[]; notBefore?: Wall; after?: Id; energy?: 'deep' | 'light'; place?: Id;
   };

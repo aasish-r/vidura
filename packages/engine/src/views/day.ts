@@ -9,6 +9,7 @@ export interface DayViews {
     above: Row[]; today: Row[]; below: Row[];                     // today: things for today with no hour
     sleepAfter?: { text: Text; note: Text };
     empty?: Line;
+    waiting?: { id: string; text: Text; note: Text }[];           // said today and not read yet: the words themselves, and why they wait
     /** The rest of the week, under the day. `say` is the sentence its button says for the person. */
     rest?: { text: Text; rows: (Row & { strip: Strip })[]; next?: { name: Text; text: Text; button?: Text; say?: Text } };
   } };

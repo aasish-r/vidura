@@ -49,7 +49,7 @@ function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { id: Id; 
     // What is known is not written over. The old line stays as history and is never used again.
     if (t.role === 'known' && 'text' in plain) { const { always, page, ...old } = t; return [{ ...old, state: 'dropped', closed: c.now }, { ...t, ...plain, id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing]; }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
-    const next = { ...t, ...plain, ...(does ? { does } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; return [next];
+    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; return [next];
   }
   if (!h || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
   const { minutes, ...words } = plain as { minutes?: number; text?: string }; let effects = amount === undefined ? h.effects : withAmount(h.effects, amount); if (!effects) return undefined;

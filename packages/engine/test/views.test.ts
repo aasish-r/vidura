@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { canon } from '@vidura/core';
 import type { In, ViewName } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
-import type { Host } from '../src/host.ts';
+import { createEngine, type Host } from '../src/host.ts';
 
 const TODAY = '2026-12-17';
 export const ALL: [ViewName, In<ViewName>[]][] = [['day', ['2026-12-16', TODAY, '2026-12-19', '2027-03-01'].map((day) => ({ day }))], ['week', [TODAY, '2026-12-21'].map((day) => ({ day }))], ['night', ['2026-12-15', '2026-12-16', TODAY].map((day) => ({ day }))], ['words', [{ day: TODAY }, { day: '2026-12-01' }]], ['said', [{ id: 'said1' }, { id: 'none' }]], ['turn', [{ id: 'said1' }]], ['couldSay', [{}, { here: { to: 'notes' } }]], ['whatNow', [{}]], ['bell', [{}]], ['tasks', [{ side: 'work' }, { side: 'personal' }]], ['task', [{ id: 'electricity' }]], ['track', (['goals', 'money', 'body', 'time'] as const).map((page) => ({ page }))]];
@@ -40,4 +40,14 @@ test('what now: the bill first, and the time left until the next fixed hour', as
 });
 test('everything said today, and what each became', async () => {
   const w = await demoEngine().once('words', { day: TODAY }); assert.deepEqual(w.rows.map((r) => [r.time!.from, r.note]), [['08:05', 'Became a task'], ['13:10', 'Became an entry: ₹400, food']]);
+});
+test('someone who never records sleep: for a week, each day turns at 04:00 and last night is unknown, not zero', async () => {
+  let at = Date.UTC(2026, 11, 21, 6); const e = createEngine({ clock: () => at, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), days: string[] = []; e.status((s) => { days.push(s.dayAt); }); await new Promise((r) => setTimeout(r));
+  for (let h = 0; h < 7 * 24; h++) { at += 3_600_000; e.tick(); } assert.deepEqual(days.filter((d, i) => d !== days[i - 1]), ['21', '22', '23', '24', '25', '26', '27', '28'].map((d) => `2026-12-${d}`));
+  const d = await e.once('day', { day: '2026-12-28' }); assert.deepEqual([d.isToday, d.sleptBefore.known, d.sleptBefore.text, !!d.now], [true, false, 'Last night · not seen', true]);
+});
+test('Friday morning after a recorded waking on Thursday only: it is Friday', async () => { const e = demoEngine({ at: Date.UTC(2026, 11, 18, 1, 40) }), d = await e.once('day', { day: '2026-12-18' }); assert.equal(e.ctx().today, '2026-12-18'); assert.equal(d.now, '07:10'); assert.equal(d.sleptBefore.known, false); });
+test('an opened task reads like a note: what is due, what it costs, and no guess shown as a fact', async () => {
+  const e = demoEngine(), t = await e.once('task', { id: 'electricity' }); assert.deepEqual(t.facts.map((f) => [f.label, f.value]), [['Amount', '₹1,840'], ['Due', 'Today, 17 December'], ['For', 'November']]);
+  await e.run({ do: 'edit', id: 'electricity', set: { minutes: 15 } }); assert.ok((await e.once('task', { id: 'electricity' })).facts.some((f) => f.label === 'Takes' && f.value === '15 min'));
 });

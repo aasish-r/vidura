@@ -76,6 +76,7 @@ export const L = {
     words: 'Your words, kept',
   },
   hint: { any: 'Tell Vidura, or ask', note: 'Write or say a note', first: 'Dentist on Tuesday at four', week: 'Move my run to evenings on Fridays' },
+  waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it after midnight.' : 'waiting to be read',
   // tasks
   pile: (n: number, was: number | undefined, a: string) => `${upper(inWords(n))} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
   atWork: (n: number, today: string[], a: string) => `${upper(inWords(n))} at work${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,

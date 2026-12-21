@@ -13,19 +13,31 @@ export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: numb
 /** What a Worker, a MessagePort and a test have in common. */
 export interface Port { postMessage(m: unknown): void; addEventListener(t: 'message', f: (e: { data: unknown }) => void): void; start?(): void }
 
-export function connect(port: Port): Engine {
-  let n = 0; const draws = new Map<number, (out: never) => void>(), waits = new Map<number, { done: (out: never) => void; fail: (e: Error) => void; step?: (t: Turn) => void }>();
-  port.addEventListener('message', (e) => {
+/** `move`: go on with another worker, or with none for now. Watches are set again; what cannot be repeated safely fails with `Stopped`. */
+export function connect(first: Port): Engine & { move(to: Port | undefined): void } {
+  interface Wait { ask: Ask; sent: boolean; done: (out: never) => void; fail: (e: Error) => void; step?: (t: Turn) => void }
+  let n = 0, port: Port | undefined; const draws = new Map<number, { ask: Ask; draw: (out: never) => void }>(), waits = new Map<number, Wait>();
+  const hear = (from: Port) => (e: { data: unknown }) => {
+    if (from !== port) return;
     const m = e.data as Tell, wait = waits.get(m.n);
-    if (m.k === 'draw') draws.get(m.n)?.(m.out as never);
+    if (m.k === 'draw') draws.get(m.n)?.draw(m.out as never);
     else if (m.k === 'step') wait?.step?.(m.turn);
     else { waits.delete(m.n); if (m.k === 'back') wait?.done(m.out as never); else wait?.fail(new Error(m.what)); }
-  });
-  port.start?.();
-  const send = (m: Ask) => port.postMessage(m);
-  const ask = <T>(make: (n: number) => Ask, step?: (t: Turn) => void) => new Promise<T>((done, fail) => { const k = ++n; waits.set(k, { done, fail, ...(step ? { step } : {}) }); send(make(k)); });
-  const watching = (make: (n: number) => Ask, draw: (out: never) => void) => { const k = ++n; draws.set(k, draw); send(make(k)); return () => { if (draws.delete(k)) send({ k: 'stop', n: k }); }; };
+  };
+  const move = (to: Port | undefined) => {
+    port = to;
+    // A command that was under way may have been written or not, so it is not sent twice. A sentence has an id, and the same id is one sentence.
+    for (const [k, w] of waits) if (w.sent && (w.ask.k === 'run' || (w.ask.k === 'say' && !w.ask.id))) { waits.delete(k); w.fail(new Error('Stopped')); } else w.sent = false;
+    if (!to) return;
+    to.addEventListener('message', hear(to)); to.start?.();
+    for (const { ask } of draws.values()) to.postMessage(ask);
+    for (const w of waits.values()) { w.sent = true; to.postMessage(w.ask); }
+  };
+  const ask = <T>(make: (n: number) => Ask, step?: (t: Turn) => void) => new Promise<T>((done, fail) => { const k = ++n, m = make(k); waits.set(k, { ask: m, sent: !!port, done, fail, ...(step ? { step } : {}) }); port?.postMessage(m); });
+  const watching = (make: (n: number) => Ask, draw: (out: never) => void) => { const k = ++n, m = make(k); draws.set(k, { ask: m, draw }); port?.postMessage(m); return () => { if (draws.delete(k)) port?.postMessage({ k: 'stop', n: k } satisfies Ask); }; };
+  move(first);
   return {
+    move,
     watch: (view, input, draw) => watching((k) => ({ k: 'watch', n: k, view, input }), draw as never),
     status: (draw) => watching((k) => ({ k: 'status', n: k }), draw as never),
     once: (view, input) => ask((k) => ({ k: 'once', n: k, view, input })),

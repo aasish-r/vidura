@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vidura: the body page, made of cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,wght@1,400;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B6168;text-decoration:none}a:hover{color:#15171A}
+::placeholder{color:#5B6168;opacity:1}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F5F2; color: #15171A; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <nav aria-label="Zoom" style="display: flex; align-items: center; gap: 22px; padding: 6px 20px 0">
+    <a href="Main.dc.html" style="font-size: 15px; padding: 14px 0">Day</a>
+    <a href="Tasks.dc.html" style="font-size: 15px; padding: 14px 0">Tasks</a>
+    <a href="Lines.dc.html" aria-current="page" style="font-size: 15px; font-weight: 600; color: #15171A; padding: 14px 0">Track</a>
+    <a href="Notes.dc.html" style="font-size: 15px; padding: 14px 0">Notes</a>
+    <a href="Bell.dc.html" aria-label="Bell, 2 waiting on you" style="margin-left: auto; display: flex; align-items: center; gap: 6px; height: 44px; color: #15171A"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg><span style="min-width: 20px; height: 20px; border-radius: 10px; background: #B4541A; color: #FFFFFF; font-size: 12px; font-weight: 600; display: grid; place-items: center">2</span></a>
+    <a href="You.dc.html" aria-label="You and Vidura" style="margin-left: -8px; width: 30px; height: 30px; box-sizing: border-box; border-radius: 15px; border: 1px solid #AEB4AB; background: #FFFFFF; display: grid; place-items: center; font-size: 13px; font-weight: 600; color: #15171A">M</a>
+  </nav>
+
+  <div role="group" aria-label="Show" style="display: flex; align-items: center; gap: 22px; padding: 0 20px">
+    <a href="Lines.dc.html" style="font-size: 14px; padding: 13px 0">Goals</a>
+    <a href="Money.dc.html" style="font-size: 14px; padding: 13px 0">Money</a>
+    <a href="Body.dc.html" aria-current="true" style="font-size: 14px; font-weight: 600; color: #15171A; padding: 13px 0; box-shadow: inset 0 -2px 0 #15171A">Body</a>
+    <a href="Time.dc.html" style="font-size: 14px; padding: 13px 0">Time</a>
+  </div>
+
+  <header style="padding: 10px 20px 8px">
+    <h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-style: italic; font-weight: 400; font-size: 21px; line-height: 27px">Weight is easing down, madam. Sleep has given back twenty minutes.</h1>
+  </header>
+
+  <div style="padding: 0 16px; display: flex; flex-direction: column; gap: 8px">
+    <section aria-label="What you measure" style="background: #FFFFFF; border-radius: 16px; padding: 8px 12px 10px">
+      <div style="display: flex; padding-left: 30px">
+        <span style="width: 76px; height: 42px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; box-sizing: border-box; font-size: 12px"><span style="font-weight: 600">Weight</span><span style="color: #5B6168">64.1 kg</span></span>
+        <span style="width: 76px; height: 42px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; box-sizing: border-box; font-size: 12px"><span style="font-weight: 600">Sleep</span><span style="color: #5B6168">7h 05m</span></span>
+        <span style="width: 76px; height: 42px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; box-sizing: border-box; font-size: 12px"><span style="font-weight: 600">Steps</span><span style="color: #5B6168">8,100 a day</span></span>
+        <span style="width: 76px; height: 42px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; box-sizing: border-box; font-size: 12px"><span style="font-weight: 600">Cycle</span><span style="color: #5B6168">day 11</span></span>
+      </div>
+      <svg role="img" aria-label="Four lanes running down through time. Weight, sleep and steps are only watched, so each stops at now; steps has a gap in November where there was no data. The cycle lane shows three past periods as blocks and two expected ones ahead as outlines." width="334" height="300" viewBox="0 0 334 300" style="display: block" font-family="Inter, system-ui, sans-serif" font-size="11">
+        <rect x="32" y="0" width="72" height="300" rx="8" fill="#F4F5F2"></rect>
+        <rect x="108" y="0" width="72" height="300" rx="8" fill="#F4F5F2"></rect>
+        <rect x="184" y="0" width="72" height="300" rx="8" fill="#F4F5F2"></rect>
+        <rect x="260" y="0" width="72" height="300" rx="8" fill="#F4F5F2"></rect>
+
+        <g fill="#5B6168">
+          <text x="0" y="16">Oct</text><text x="0" y="78">Nov</text><text x="0" y="144">Dec</text><text x="0" y="212">Jan</text><text x="0" y="280">Feb</text>
+        </g>
+
+        <g fill="none" stroke="#15171A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M85.3,8 L78.4,36.8 L74.9,67.6 L68,98.4 L64.5,129.2 L55.9,160 L52.4,175.4"></path>
+          <path d="M145.7,8 L142.3,36.8 L149.2,67.6 L138.8,98.4 L142.3,129.2 L131.9,160 L137.1,175.4"></path>
+          <path d="M209.6,8 L217.4,36.8 L221.3,67.6"></path>
+          <path d="M225.2,129.2 L231.7,160 L234.3,175.4"></path>
+        </g>
+        <text x="220" y="102" fill="#5B6168" text-anchor="middle">no data</text>
+
+        <g fill="#15171A">
+          <rect x="274" y="30.2" width="44" height="11" rx="3"></rect>
+          <rect x="274" y="91.8" width="44" height="11" rx="3"></rect>
+          <rect x="274" y="153.4" width="44" height="11" rx="3"></rect>
+        </g>
+        <g fill="none" stroke="#1F5C4A" stroke-width="1.5" stroke-dasharray="3 3">
+          <rect x="274" y="215" width="44" height="11" rx="3"></rect>
+          <rect x="274" y="276.6" width="44" height="11" rx="3"></rect>
+        </g>
+
+        <rect x="0" y="174.4" width="334" height="2" fill="#1F5C4A"></rect>
+        <text x="0" y="169" fill="#1F5C4A" font-weight="600">Now</text>
+        <g fill="#15171A">
+          <circle cx="52.4" cy="175.4" r="4"></circle><circle cx="137.1" cy="175.4" r="4"></circle><circle cx="234.3" cy="175.4" r="4"></circle>
+        </g>
+        <text x="296" y="207" fill="#1F5C4A" text-anchor="middle">near 4 Jan</text>
+      </svg>
+    </section>
+
+    <a href="Health.dc.html" style="background: #FFFFFF; border-radius: 16px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; color: #15171A">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+        <span style="font-size: 12px; color: #5B6168">Coming up</span>
+        <span style="font-size: 15px">Dentist</span>
+      </span>
+      <span style="font-size: 13px; font-weight: 600; color: #B4541A">no day yet</span>
+    </a>
+
+    <a href="Health.dc.html" style="background: #FFFFFF; border-radius: 16px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; color: #15171A">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+        <span style="font-size: 12px; color: #5B6168">Health record</span>
+        <span style="font-size: 15px">Asthma, medicines, papers</span>
+      </span>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"></path></svg>
+    </a>
+  </div>
+
+  <div data-say style="margin-top: auto; display: flex; gap: 8px; padding: 6px 16px 18px">
+    <a href="Say.dc.html" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 1px solid #C9CDC6; border-radius: 24px; padding: 0 18px; display: flex; align-items: center; font-size: 15px; background: #FFFFFF; color: #5B6168">Tell Vidura, or ask</a>
+    <a href="Say.dc.html" aria-label="Speak" style="width: 48px; height: 48px; border-radius: 24px; background: #15171A; color: #F4F5F2; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg></a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

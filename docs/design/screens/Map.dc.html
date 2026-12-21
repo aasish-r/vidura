@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vidura: every screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,wght@1,400;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B6168;text-decoration:none}a:hover{color:#15171A}
+::placeholder{color:#5B6168;opacity:1}
+</style>
+</helmet>
+<div style="width: 900px; height: 844px; box-sizing: border-box; background: #F4F5F2; color: #15171A; font-family: Inter, system-ui, sans-serif; padding: 28px 36px; display: flex; flex-direction: column; gap: 18px">
+  <header style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-style: italic; font-weight: 400; font-size: 30px; line-height: 36px">Vidura, every screen</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 20px; color: #5B6168">Tap a name to open it. On a screen, the top bar, rows and buttons take you on. This list is not part of Vidura.</p>
+  </header>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">The day, and the week under it</h2>
+        <a href="Main.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Day</a>
+        <a href="DayWeek.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Day, further down: the rest of the week</a>
+        <a href="Week.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">The week as a timetable</a>
+        <a href="Night.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Next morning: the day has closed</a>
+        <a href="Said.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">What you said, and what it became</a>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Say it: plans and choices</h2>
+        <a href="Say.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">The say bar, tapped</a>
+        <a href="WhatNow.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Plan: what now?</a>
+        <a href="PlanWeek.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Plan: the week</a>
+        <a href="Ask.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Should I say yes?</a>
+        <a href="Fit.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Re-plan around it</a>
+        <a href="AskAgain.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Your words come back</a>
+        <a href="SealCatch.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Caught before it leaves</a>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">The bell, and tasks</h2>
+        <a href="Bell.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Bell</a>
+        <a href="Guess.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">After you answer</a>
+        <a href="Tasks.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Tasks: personal</a>
+        <a href="TasksWork.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Tasks: work</a>
+        <a href="TasksShared.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Tasks: shared</a>
+        <a href="GroupTask.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A task a group shares</a>
+        <a href="Task.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A task, opened</a>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Track: goals and time</h2>
+        <a href="Lines.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Track: goals</a>
+        <a href="Goal.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A goal, opened</a>
+        <a href="LineFocus.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A line, opened: deep work</a>
+        <a href="LineMoney.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A line, opened: Goa fund</a>
+        <a href="Time.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Track: time</a>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Track: money and body, and notes</h2>
+        <a href="Money.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Track: money</a>
+        <a href="Entries.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Every entry</a>
+        <a href="HaveOwe.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Have and owe</a>
+        <a href="Body.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Track: body</a>
+        <a href="Health.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Health record</a>
+        <a href="Notes.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Notes</a>
+        <a href="Note.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A note, opened</a>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">You and Vidura</h2>
+        <a href="You.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">You and Vidura</a>
+        <a href="People.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">People and groups</a>
+        <a href="Sealed.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Sealed</a>
+        <a href="Reads.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">What Vidura reads</a>
+        <a href="Leaves.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">What leaves this phone</a>
+        <a href="Recovery.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Recovery key</a>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Memory: what Vidura knows and uses</h2>
+        <a href="Known.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">What Vidura knows</a>
+        <a href="KnownCard.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Always with Vidura</a>
+        <a href="KnownAbout.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Known, about one person</a>
+        <a href="Fact.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">One known thing, opened</a>
+        <a href="Used.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">What an answer used</a>
+        <a href="Find.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Searching memory</a>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Helpers: a personal agent on a task</h2>
+        <a href="Helpers.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Connect a helper</a>
+        <a href="HelpOffer.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Preparing: a helper is offered</a>
+        <a href="HelpAsk.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Preparing: its questions wait</a>
+        <a href="HelpReady.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Preparing: ready when you pick it up</a>
+        <a href="Errand.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Carrying out: a decision, handed over</a>
+        <a href="ErrandNeed.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Carrying out: the helper needs you</a>
+        <a href="ErrandDone.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Carrying out: done, and confirmed</a>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">The first minute, and a page made of cards</h2>
+        <a href="Hello.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">First open</a>
+        <a href="FirstSay.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">The one question, and examples</a>
+        <a href="FirstDone.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A minute later</a>
+        <a href="BodyIssues.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Body, with nothing measured</a>
+        <a href="Pin.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Keep an answer as a card</a>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Two people</h2>
+        <a href="Shared.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Arjun's day: shared tasks</a>
+        <a href="AskOnce.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Arjun's phone: asking once</a>
+        <a href="Approve.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Meera's phone: one yes</a>
+        <a href="LogFor.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Logging for Meera, after her yes</a>
+        <a href="Kept.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A record kept for Meera</a>
+        <a href="HomeGoal.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A shared goal</a>
+        <a href="SharedAsk.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A choice that touches a shared goal</a>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 2px; font-size: 12px; font-weight: 600; color: #5B6168; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">On a laptop, and what it is all made of</h2>
+        <a href="Web.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Laptop: day and Track</a>
+        <a href="WebWeek.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Laptop: day and week</a>
+        <a href="WebTasks.dc.html" style="font-size: 14px; line-height: 22px; color: #15171A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Laptop: day and tasks</a>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

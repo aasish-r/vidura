@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vidura: the lines, filtered to money</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,wght@1,400;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B6168;text-decoration:none}a:hover{color:#15171A}
+::placeholder{color:#5B6168;opacity:1}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F5F2; color: #15171A; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <nav aria-label="Zoom" style="display: flex; align-items: center; gap: 22px; padding: 6px 20px 0">
+    <a href="Main.dc.html" style="font-size: 15px; padding: 14px 0">Day</a>
+    <a href="Tasks.dc.html" style="font-size: 15px; padding: 14px 0">Tasks</a>
+    <a href="Lines.dc.html" aria-current="page" style="font-size: 15px; font-weight: 600; color: #15171A; padding: 14px 0">Track</a>
+    <a href="Notes.dc.html" style="font-size: 15px; padding: 14px 0">Notes</a>
+    <a href="Bell.dc.html" aria-label="Bell, 2 waiting on you" style="margin-left: auto; display: flex; align-items: center; gap: 6px; height: 44px; color: #15171A"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg><span style="min-width: 20px; height: 20px; border-radius: 10px; background: #B4541A; color: #FFFFFF; font-size: 12px; font-weight: 600; display: grid; place-items: center">2</span></a>
+    <a href="You.dc.html" aria-label="You and Vidura" style="margin-left: -8px; width: 30px; height: 30px; box-sizing: border-box; border-radius: 15px; border: 1px solid #AEB4AB; background: #FFFFFF; display: grid; place-items: center; font-size: 13px; font-weight: 600; color: #15171A">M</a>
+  </nav>
+
+  <div role="group" aria-label="Show" style="display: flex; align-items: center; gap: 22px; padding: 0 20px">
+    <a href="Lines.dc.html" style="font-size: 14px; padding: 13px 0">Goals</a>
+    <a href="Money.dc.html" aria-current="true" style="font-size: 14px; font-weight: 600; color: #15171A; padding: 13px 0; box-shadow: inset 0 -2px 0 #15171A">Money</a>
+    <a href="Body.dc.html" style="font-size: 14px; padding: 13px 0">Body</a>
+    <a href="Time.dc.html" style="font-size: 14px; padding: 13px 0">Time</a>
+  </div>
+
+  <header style="padding: 10px 20px 6px">
+    <h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-style: italic; font-weight: 400; font-size: 21px; line-height: 27px">December is ₹4,000 over the usual, madam. Shopping accounts for it.</h1>
+  </header>
+
+  <div style="display: flex; padding: 0 16px 0 50px">
+    <a href="Entries.dc.html" style="width: 106px; height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; box-sizing: border-box; font-size: 12px; color: #15171A"><span style="font-weight: 600">Spending</span><span style="color: #5B6168">₹31,600 in Dec</span></a>
+    <a href="Entries.dc.html" style="width: 106px; height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; box-sizing: border-box; font-size: 12px; color: #15171A"><span style="font-weight: 600">Put away</span><span style="color: #5B6168">₹5,000 a month</span></a>
+    <a href="HaveOwe.dc.html" style="width: 106px; height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; box-sizing: border-box; font-size: 12px; color: #15171A"><span style="font-weight: 600">Car loan</span><span style="color: #5B6168">₹2.1L left</span></a>
+  </div>
+
+  <div style="padding: 0 16px">
+    <svg role="img" aria-label="Three money lines running down through time. Spending per week since October, with rent and insurance marked ahead as the only things already committed. What is put away each month, with the monthly investment marked ahead. The car loan falling, to clear in August 2027." width="358" height="420" viewBox="0 0 358 420" font-family="Inter, system-ui, sans-serif" font-size="11">
+      <rect x="36" y="0" width="102" height="420" rx="8" fill="#FFFFFF"></rect>
+      <rect x="142" y="0" width="102" height="420" rx="8" fill="#FFFFFF"></rect>
+      <rect x="248" y="0" width="102" height="420" rx="8" fill="#FFFFFF"></rect>
+
+      <g fill="#5B6168">
+        <text x="0" y="16">Oct</text><text x="0" y="84">Nov</text><text x="0" y="156">Dec</text><text x="0" y="231">Jan</text><text x="0" y="305">Feb</text><text x="0" y="372">Mar</text>
+      </g>
+
+      <g fill="none" stroke="#15171A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M80.8,8 L89.5,39.6 L74.7,73.2 L84.5,106.8 L87,140.4 L106.7,174 L110.4,190.8"></path>
+        <path d="M190,8 L186,39.6 L198,73.2 L189,106.8 L200,140.4 L193,174 L197.2,190.8"></path>
+        <path d="M324.9,8 L299,190.8"></path>
+      </g>
+
+      <path d="M110.4,196 L110.4,368.4" fill="none" stroke="#AEB4AB" stroke-width="1.5" stroke-dasharray="2 4"></path>
+      <path d="M197.2,196 L197.2,398" fill="none" stroke="#AEB4AB" stroke-width="1.5" stroke-dasharray="2 4"></path>
+      <g fill="none" stroke="#1F5C4A" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M299,190.8 L276,412"></path>
+      </g>
+
+      <rect x="0" y="190" width="358" height="2" fill="#1F5C4A"></rect>
+      <text x="0" y="185" fill="#1F5C4A" font-weight="600">Now</text>
+
+      <g fill="#15171A">
+        <circle cx="110.4" cy="190.8" r="4"></circle><circle cx="197.2" cy="190.8" r="4"></circle><circle cx="299" cy="190.8" r="4"></circle>
+      </g>
+
+      <g fill="#FFFFFF" stroke="#15171A" stroke-width="2">
+        <circle cx="110.4" cy="226.8" r="3.5"></circle><circle cx="110.4" cy="272.4" r="3.5"></circle><circle cx="110.4" cy="301.2" r="3.5"></circle><circle cx="110.4" cy="368.4" r="3.5"></circle>
+        <circle cx="197.2" cy="262" r="3.5"></circle><circle cx="197.2" cy="334" r="3.5"></circle><circle cx="197.2" cy="398" r="3.5"></circle>
+      </g>
+      <g fill="#15171A" text-anchor="end">
+        <text x="101" y="230.8">Rent</text><text x="101" y="276.4">Insurance</text><text x="101" y="305.2">Rent</text><text x="101" y="372.4">Rent</text>
+        <text x="188" y="266">₹5,000</text><text x="188" y="338">₹5,000</text><text x="188" y="402">₹5,000</text>
+      </g>
+
+      <g fill="#1F5C4A" font-weight="600">
+        <text x="292" y="384">clears</text>
+        <text x="292" y="398">Aug 2027</text>
+      </g>
+    </svg>
+  </div>
+
+  <div style="padding: 4px 20px 0; display: flex; flex-direction: column">
+    <a href="Entries.dc.html" style="height: 46px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: #15171A; border-bottom: 1px solid #DADDD6">
+      <span>Every entry</span>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"></path></svg>
+    </a>
+    <a href="HaveOwe.dc.html" style="height: 46px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: #15171A">
+      <span>Have and owe</span>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"></path></svg>
+    </a>
+  </div>
+
+  <div data-say style="margin-top: auto; display: flex; gap: 8px; padding: 6px 16px 18px">
+    <a href="Say.dc.html" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 1px solid #C9CDC6; border-radius: 24px; padding: 0 18px; display: flex; align-items: center; font-size: 15px; background: #FFFFFF; color: #5B6168">Tell Vidura, or ask</a>
+    <a href="Say.dc.html" aria-label="Speak" style="width: 48px; height: 48px; border-radius: 24px; background: #15171A; color: #F4F5F2; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg></a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

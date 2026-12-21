@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vidura: time</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,wght@1,400;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B6168;text-decoration:none}a:hover{color:#15171A}
+::placeholder{color:#5B6168;opacity:1}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F5F2; color: #15171A; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <nav aria-label="Zoom" style="display: flex; align-items: center; gap: 22px; padding: 6px 20px 0">
+    <a href="Main.dc.html" style="font-size: 15px; padding: 14px 0">Day</a>
+    <a href="Tasks.dc.html" style="font-size: 15px; padding: 14px 0">Tasks</a>
+    <a href="Lines.dc.html" aria-current="page" style="font-size: 15px; font-weight: 600; color: #15171A; padding: 14px 0">Track</a>
+    <a href="Notes.dc.html" style="font-size: 15px; padding: 14px 0">Notes</a>
+    <a href="Bell.dc.html" aria-label="Bell, 2 waiting on you" style="margin-left: auto; display: flex; align-items: center; gap: 6px; height: 44px; color: #15171A"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg><span style="min-width: 20px; height: 20px; border-radius: 10px; background: #B4541A; color: #FFFFFF; font-size: 12px; font-weight: 600; display: grid; place-items: center">2</span></a>
+    <a href="You.dc.html" aria-label="You and Vidura" style="margin-left: -8px; width: 30px; height: 30px; box-sizing: border-box; border-radius: 15px; border: 1px solid #AEB4AB; background: #FFFFFF; display: grid; place-items: center; font-size: 13px; font-weight: 600; color: #15171A">M</a>
+  </nav>
+
+  <div role="group" aria-label="Show" style="display: flex; align-items: center; gap: 22px; padding: 0 20px">
+    <a href="Lines.dc.html" style="font-size: 14px; padding: 13px 0">Goals</a>
+    <a href="Money.dc.html" style="font-size: 14px; padding: 13px 0">Money</a>
+    <a href="Body.dc.html" style="font-size: 14px; padding: 13px 0">Body</a>
+    <a href="Time.dc.html" aria-current="true" style="font-size: 14px; font-weight: 600; color: #15171A; padding: 13px 0; box-shadow: inset 0 -2px 0 #15171A">Time</a>
+  </div>
+
+  <header style="padding: 10px 20px 10px">
+    <h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-style: italic; font-weight: 400; font-size: 21px; line-height: 27px">Deep work matched meetings last week, madam. A first since October.</h1>
+  </header>
+
+  <div style="padding: 0 16px; display: flex; flex-direction: column; gap: 8px">
+    <section style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Last week</h2><span style="font-size: 13px; color: #5B6168">168 hours</span></div>
+      <div role="img" aria-label="Sleep 51 hours, work 44, people 9, screens 9, exercise 4, and 51 hours Vidura did not see." style="display: flex; gap: 2px; height: 14px"><span style="flex: 51; background: #15171A; border-radius: 7px 0 0 7px"></span><span style="flex: 44; background: #5B6168"></span><span style="flex: 9; background: #8A9088"></span><span style="flex: 9; background: #AEB4AB"></span><span style="flex: 4; background: #C9CDC6"></span><span style="flex: 51; background: transparent; border: 1px dashed #5B6168; box-sizing: border-box; border-radius: 0 7px 7px 0"></span></div>
+      <div style="display: flex; flex-wrap: wrap">
+      <div style="width: 50%; display: flex; align-items: center; gap: 8px; height: 24px; font-size: 13px"><span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 3px; background: #15171A"></span><span style="flex: 1">Sleep</span><span style="color: #5B6168; padding-right: 12px">51h</span></div>
+      <div style="width: 50%; display: flex; align-items: center; gap: 8px; height: 24px; font-size: 13px"><span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 3px; background: #5B6168"></span><span style="flex: 1">Work</span><span style="color: #5B6168; padding-right: 12px">44h</span></div>
+      <div style="width: 50%; display: flex; align-items: center; gap: 8px; height: 24px; font-size: 13px"><span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 3px; background: #8A9088"></span><span style="flex: 1">People</span><span style="color: #5B6168; padding-right: 12px">9h</span></div>
+      <div style="width: 50%; display: flex; align-items: center; gap: 8px; height: 24px; font-size: 13px"><span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 3px; background: #AEB4AB"></span><span style="flex: 1">Screens</span><span style="color: #5B6168; padding-right: 12px">9h</span></div>
+      <div style="width: 50%; display: flex; align-items: center; gap: 8px; height: 24px; font-size: 13px"><span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 3px; background: #C9CDC6"></span><span style="flex: 1">Exercise</span><span style="color: #5B6168; padding-right: 12px">4h</span></div>
+      <div style="width: 50%; display: flex; align-items: center; gap: 8px; height: 24px; font-size: 13px"><span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 3px; border: 1px dashed #5B6168; box-sizing: border-box"></span><span style="flex: 1">Not seen</span><span style="color: #5B6168; padding-right: 12px">51h</span></div>
+      </div>
+    </section>
+
+    <section style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Work hours, last week</h2>
+      <div style="display: flex; align-items: center; gap: 10px; height: 26px; font-size: 13px"><span style="width: 96px">Meetings</span><span style="flex: 1; height: 6px; border-radius: 3px; background: #E9ECE6; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 32%; border-radius: 3px; background: #15171A"></span></span><span style="width: 30px; text-align: right; color: #5B6168">14h</span></div>
+      <div style="display: flex; align-items: center; gap: 10px; height: 26px; font-size: 13px"><span style="width: 96px">Deep work</span><span style="flex: 1; height: 6px; border-radius: 3px; background: #E9ECE6; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 32%; border-radius: 3px; background: #15171A"></span></span><span style="width: 30px; text-align: right; color: #5B6168">14h</span></div>
+      <div style="display: flex; align-items: center; gap: 10px; height: 26px; font-size: 13px"><span style="width: 96px">Mail and chat</span><span style="flex: 1; height: 6px; border-radius: 3px; background: #E9ECE6; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 20%; border-radius: 3px; background: #15171A"></span></span><span style="width: 30px; text-align: right; color: #5B6168">9h</span></div>
+      <div style="display: flex; align-items: center; gap: 10px; height: 26px; font-size: 13px"><span style="width: 96px">Other</span><span style="flex: 1; height: 6px; border-radius: 3px; background: #E9ECE6; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 16%; border-radius: 3px; background: #15171A"></span></span><span style="width: 30px; text-align: right; color: #5B6168">7h</span></div>
+    </section>
+
+    <a href="LineFocus.dc.html" style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; color: #15171A">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">Deep work</span><span style="font-size: 13px; color: #5B6168">2h 50m a day. Goal: Proud of myself</span></div>
+      <svg role="img" aria-label="Deep work has risen since early December, with a path on to three hours a day by 31 January." width="110" height="36" viewBox="0 0 110 36"><path d="M2,28 L18,27 L34,28 L50,22 L62,16 L72,13" fill="none" stroke="#15171A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M72,13 L104,7" fill="none" stroke="#1F5C4A" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"></path><circle cx="72" cy="13" r="3.5" fill="#15171A"></circle><circle cx="104" cy="7" r="4" fill="#1F5C4A"></circle></svg>
+    </a>
+    <a href="Time.dc.html" style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; color: #15171A">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">Screen time</span><span style="font-size: 13px; color: #5B6168">1h 20m a day, outside work</span></div>
+      <svg role="img" aria-label="Screen time has drifted down since October and stops at now." width="110" height="36" viewBox="0 0 110 36"><path d="M2,8 L20,12 L38,9 L56,16 L74,18 L92,22 L104,24" fill="none" stroke="#15171A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="104" cy="24" r="3.5" fill="#15171A"></circle></svg>
+    </a>
+  </div>
+
+  <div data-say style="margin-top: auto; display: flex; gap: 8px; padding: 8px 16px 20px">
+    <a href="Say.dc.html" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 1px solid #C9CDC6; border-radius: 24px; padding: 0 18px; display: flex; align-items: center; font-size: 15px; background: #FFFFFF; color: #5B6168">Tell Vidura, or ask</a>
+    <a href="Say.dc.html" aria-label="Speak" style="width: 48px; height: 48px; border-radius: 24px; background: #15171A; color: #F4F5F2; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg></a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How memory works</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,wght@1,400;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B6168}a:hover{color:#15171A}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 940px; height: 1380px; box-sizing: border-box; background: #FFFFFF; color: #15171A; font-family: Inter, system-ui, sans-serif; padding: 36px 40px; display: flex; flex-direction: column; gap: 18px">
+  <header style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 600">How memory works</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 22px; color: #5B6168; max-width: 720px">Vidura does not have one memory. There are four shelves, and an answer takes from each only what its subject needs. All of it is searched on the phone, because the server cannot read any of it.</p>
+  </header>
+  <h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">Four shelves</h2>
+  <table class="t" style="width: 100%; font-size: 14px; line-height: 19px">
+    <thead>
+      <tr>
+        <th scope="col" style="width: 17%; text-align: left; font-size: 12px; font-weight: 600; color: #5B6168; padding: 8px 10px; border-bottom: 2px solid #15171A">Shelf</th>
+        <th scope="col" style="width: 27%; text-align: left; font-size: 12px; font-weight: 600; color: #5B6168; padding: 8px 10px; border-bottom: 2px solid #15171A">What is on it</th>
+        <th scope="col" style="width: 28%; text-align: left; font-size: 12px; font-weight: 600; color: #5B6168; padding: 8px 10px; border-bottom: 2px solid #15171A">How it is found</th>
+        <th scope="col" style="width: 28%; text-align: left; font-size: 12px; font-weight: 600; color: #5B6168; padding: 8px 10px; border-bottom: 2px solid #15171A">How big it gets</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row" style="text-align: left; font-weight: 600; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Records</th>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">What happened: tasks, entries, sleep, runs.</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">By date and kind. Exact, never guessed.</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Tens of thousands. Nothing reads them all, so size does not matter.</td>
+      </tr>
+      <tr>
+        <th scope="row" style="text-align: left; font-weight: 600; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">What you said</th>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">What you said and wrote, word for word.</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Searched by word, date and subject.</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">A few lines a day.</td>
+      </tr>
+      <tr>
+        <th scope="row" style="text-align: left; font-weight: 600; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">What Vidura knows</th>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Lines about you, told or worked out.</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Ten lines are always there. The rest comes with its subject.</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Hundreds. This is the shelf the rules below keep small.</td>
+      </tr>
+      <tr>
+        <th scope="row" style="text-align: left; font-weight: 600; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Sealed</th>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">The facts that open your statements.</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Never by a model. Only the phone uses them.</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">A handful.</td>
+      </tr>
+    </tbody>
+  </table>
+  <h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">What each job may read</h2>
+  <p style="margin: -8px 0 0; font-size: 14px; line-height: 20px; color: #5B6168; max-width: 720px">The phone picks what goes, by this table. The model does not choose. A job can ask the phone for more about a named subject, and every such request shows in "What I used".</p>
+  <table class="t" style="width: 100%; font-size: 14px; line-height: 19px">
+    <thead>
+      <tr>
+        <th scope="col" style="width: 19%; text-align: left; font-size: 12px; font-weight: 600; color: #5B6168; padding: 8px 10px; border-bottom: 2px solid #15171A">Job</th>
+        <th scope="col" style="width: 12%; text-align: left; font-size: 12px; font-weight: 600; color: #5B6168; padding: 8px 10px; border-bottom: 2px solid #15171A">The ten lines</th>
+        <th scope="col" style="width: 20%; text-align: left; font-size: 12px; font-weight: 600; color: #5B6168; padding: 8px 10px; border-bottom: 2px solid #15171A">Known, by subject</th>
+        <th scope="col" style="width: 19%; text-align: left; font-size: 12px; font-weight: 600; color: #5B6168; padding: 8px 10px; border-bottom: 2px solid #15171A">Records</th>
+        <th scope="col" style="width: 19%; text-align: left; font-size: 12px; font-weight: 600; color: #5B6168; padding: 8px 10px; border-bottom: 2px solid #15171A">What you said</th>
+        <th scope="col" style="width: 11%; text-align: left; font-size: 12px; font-weight: 600; color: #5B6168; padding: 8px 10px; border-bottom: 2px solid #15171A">Sealed</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row" style="text-align: left; font-weight: 600; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">A choice, as two futures</th>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Yes</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">The people and goals it touches</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">The days and lines it moves</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">What you said after the last one like it</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">Never</td>
+      </tr>
+      <tr>
+        <th scope="row" style="text-align: left; font-weight: 600; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Filing a money entry</th>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Yes</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">The shop</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Earlier entries from that shop</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">No</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">Never</td>
+      </tr>
+      <tr>
+        <th scope="row" style="text-align: left; font-weight: 600; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">The coach's one step</th>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Yes</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">The goal</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">That line's history</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">No</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">Never</td>
+      </tr>
+      <tr>
+        <th scope="row" style="text-align: left; font-weight: 600; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">A brief for a helper</th>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">No</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Only lines you see in the brief</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">No</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">No</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">Never</td>
+      </tr>
+      <tr>
+        <th scope="row" style="text-align: left; font-weight: 600; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">"What did I say about…"</th>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Yes</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">The subject</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">If you ask for them</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Searched</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">Never</td>
+      </tr>
+      <tr>
+        <th scope="row" style="text-align: left; font-weight: 600; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Opening a statement</th>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">No model is used</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">No</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">It writes entries</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6; color: #5B6168">No</td>
+        <td style="vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #DADDD6">Used, on the phone</td>
+      </tr>
+    </tbody>
+  </table>
+  <h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">Six rules that keep it small and right</h2>
+  <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+    <li style="display: flex; gap: 12px"><span style="flex: none; width: 22px; height: 22px; border-radius: 11px; border: 1px solid #AEB4AB; display: grid; place-items: center; font-size: 12px; font-weight: 600">1</span><span style="font-size: 14px; line-height: 20px"><span style="font-weight: 600">Every known thing is about something.</span> A person, a goal, a shop, a kind of choice, or you. Nothing loose is kept, so the list sorts itself.</span></li>
+    <li style="display: flex; gap: 12px"><span style="flex: none; width: 22px; height: 22px; border-radius: 11px; border: 1px solid #AEB4AB; display: grid; place-items: center; font-size: 12px; font-weight: 600">2</span><span style="font-size: 14px; line-height: 20px"><span style="font-weight: 600">What can be counted is counted afresh.</span> "Up by 06:30" is worked out from your sleep each time it is needed. It is never stored, so it cannot go stale.</span></li>
+    <li style="display: flex; gap: 12px"><span style="flex: none; width: 22px; height: 22px; border-radius: 11px; border: 1px solid #AEB4AB; display: grid; place-items: center; font-size: 12px; font-weight: 600">3</span><span style="font-size: 14px; line-height: 20px"><span style="font-weight: 600">What you say beats what was worked out.</span> A new line replaces the old one. The old one stays as history, dated, and is never used again.</span></li>
+    <li style="display: flex; gap: 12px"><span style="flex: none; width: 22px; height: 22px; border-radius: 11px; border: 1px solid #AEB4AB; display: grid; place-items: center; font-size: 12px; font-weight: 600">4</span><span style="font-size: 14px; line-height: 20px"><span style="font-weight: 600">Every use is written down.</span> Any answer can show what it used. You correct a line there, where the mistake shows.</span></li>
+    <li style="display: flex; gap: 12px"><span style="flex: none; width: 22px; height: 22px; border-radius: 11px; border: 1px solid #AEB4AB; display: grid; place-items: center; font-size: 12px; font-weight: 600">5</span><span style="font-size: 14px; line-height: 20px"><span style="font-weight: 600">Nothing is rewritten behind your back.</span> When two lines say the same thing, Vidura offers to merge them and you decide. What Vidura knows is never tidied or summarised on its own.</span></li>
+    <li style="display: flex; gap: 12px"><span style="flex: none; width: 22px; height: 22px; border-radius: 11px; border: 1px solid #AEB4AB; display: grid; place-items: center; font-size: 12px; font-weight: 600">6</span><span style="font-size: 14px; line-height: 20px"><span style="font-weight: 600">Reading is not learning.</span> Nothing in mail, on the web or from a helper becomes a fact about you or a rule. Only your words, your records and your corrections do.</span></li>
+  </ol>
+  <p style="margin: 0; font-size: 13px; line-height: 19px; color: #5B6168; border-top: 1px solid #DADDD6; padding-top: 14px">First release: the ten lines, subjects, search by word on the phone, and the log of what each answer used. Later: search by meaning, and the offer to merge repeats.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":940,"height":1380}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

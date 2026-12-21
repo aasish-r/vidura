@@ -1,0 +1,1273 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-19T11:20:00Z"
+ },
+ "title": "Vidura screens",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Day",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "DayWeek.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Day, further down: the rest of the week",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Week.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "The week as a timetable",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Night.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Next morning: the day has closed",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Said.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "What you said, and what it became",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Say.dc.html": {
+   "x": 0,
+   "y": 1860,
+   "w": 390,
+   "h": 844,
+   "title": "The say bar, tapped",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "WhatNow.dc.html": {
+   "x": 470,
+   "y": 1860,
+   "w": 390,
+   "h": 844,
+   "title": "Plan: what now?",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "PlanWeek.dc.html": {
+   "x": 940,
+   "y": 1860,
+   "w": 390,
+   "h": 844,
+   "title": "Plan: the week",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Ask.dc.html": {
+   "x": 1410,
+   "y": 1860,
+   "w": 390,
+   "h": 844,
+   "title": "Should I say yes?",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Fit.dc.html": {
+   "x": 1880,
+   "y": 1860,
+   "w": 390,
+   "h": 844,
+   "title": "Re-plan around it",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "AskAgain.dc.html": {
+   "x": 2350,
+   "y": 1860,
+   "w": 390,
+   "h": 844,
+   "title": "Your words come back",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "SealCatch.dc.html": {
+   "x": 2820,
+   "y": 1860,
+   "w": 390,
+   "h": 844,
+   "title": "Caught before it leaves",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Bell.dc.html": {
+   "x": 0,
+   "y": 3720,
+   "w": 390,
+   "h": 844,
+   "title": "Bell",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Guess.dc.html": {
+   "x": 470,
+   "y": 3720,
+   "w": 390,
+   "h": 844,
+   "title": "After you answer",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Tasks.dc.html": {
+   "x": 940,
+   "y": 3720,
+   "w": 390,
+   "h": 844,
+   "title": "Tasks: personal",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "TasksWork.dc.html": {
+   "x": 1410,
+   "y": 3720,
+   "w": 390,
+   "h": 844,
+   "title": "Tasks: work",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "TasksShared.dc.html": {
+   "x": 1880,
+   "y": 3720,
+   "w": 390,
+   "h": 844,
+   "title": "Tasks: shared",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "GroupTask.dc.html": {
+   "x": 2350,
+   "y": 3720,
+   "w": 390,
+   "h": 844,
+   "title": "A task a group shares",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Task.dc.html": {
+   "x": 2820,
+   "y": 3720,
+   "w": 390,
+   "h": 844,
+   "title": "A task, opened",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Lines.dc.html": {
+   "x": 0,
+   "y": 5580,
+   "w": 390,
+   "h": 844,
+   "title": "Track: goals",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Goal.dc.html": {
+   "x": 470,
+   "y": 5580,
+   "w": 390,
+   "h": 844,
+   "title": "A goal, opened",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "LineFocus.dc.html": {
+   "x": 940,
+   "y": 5580,
+   "w": 390,
+   "h": 844,
+   "title": "A line, opened: deep work",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "LineMoney.dc.html": {
+   "x": 1410,
+   "y": 5580,
+   "w": 390,
+   "h": 844,
+   "title": "A line, opened: Goa fund",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Time.dc.html": {
+   "x": 1880,
+   "y": 5580,
+   "w": 390,
+   "h": 844,
+   "title": "Track: time",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Money.dc.html": {
+   "x": 0,
+   "y": 7440,
+   "w": 390,
+   "h": 844,
+   "title": "Track: money",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Entries.dc.html": {
+   "x": 470,
+   "y": 7440,
+   "w": 390,
+   "h": 844,
+   "title": "Every entry",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "HaveOwe.dc.html": {
+   "x": 940,
+   "y": 7440,
+   "w": 390,
+   "h": 844,
+   "title": "Have and owe",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Body.dc.html": {
+   "x": 1410,
+   "y": 7440,
+   "w": 390,
+   "h": 844,
+   "title": "Track: body",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Health.dc.html": {
+   "x": 1880,
+   "y": 7440,
+   "w": 390,
+   "h": 844,
+   "title": "Health record",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Notes.dc.html": {
+   "x": 2350,
+   "y": 7440,
+   "w": 390,
+   "h": 844,
+   "title": "Notes",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Note.dc.html": {
+   "x": 2820,
+   "y": 7440,
+   "w": 390,
+   "h": 844,
+   "title": "A note, opened",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "You.dc.html": {
+   "x": 0,
+   "y": 9300,
+   "w": 390,
+   "h": 844,
+   "title": "You and Vidura",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "People.dc.html": {
+   "x": 470,
+   "y": 9300,
+   "w": 390,
+   "h": 844,
+   "title": "People and groups",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Sealed.dc.html": {
+   "x": 940,
+   "y": 9300,
+   "w": 390,
+   "h": 844,
+   "title": "Sealed",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Reads.dc.html": {
+   "x": 1410,
+   "y": 9300,
+   "w": 390,
+   "h": 844,
+   "title": "What Vidura reads",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Leaves.dc.html": {
+   "x": 1880,
+   "y": 9300,
+   "w": 390,
+   "h": 844,
+   "title": "What leaves this phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Recovery.dc.html": {
+   "x": 2350,
+   "y": 9300,
+   "w": 390,
+   "h": 844,
+   "title": "Recovery key",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Known.dc.html": {
+   "x": 0,
+   "y": 11160,
+   "w": 390,
+   "h": 844,
+   "title": "What Vidura knows",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "KnownCard.dc.html": {
+   "x": 470,
+   "y": 11160,
+   "w": 390,
+   "h": 844,
+   "title": "Always with Vidura",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "KnownAbout.dc.html": {
+   "x": 940,
+   "y": 11160,
+   "w": 390,
+   "h": 844,
+   "title": "Known, about one person",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Fact.dc.html": {
+   "x": 1410,
+   "y": 11160,
+   "w": 390,
+   "h": 844,
+   "title": "One known thing, opened",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Used.dc.html": {
+   "x": 1880,
+   "y": 11160,
+   "w": 390,
+   "h": 844,
+   "title": "What an answer used",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Find.dc.html": {
+   "x": 2350,
+   "y": 11160,
+   "w": 390,
+   "h": 844,
+   "title": "Searching memory",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Helpers.dc.html": {
+   "x": 0,
+   "y": 13020,
+   "w": 390,
+   "h": 844,
+   "title": "Connect a helper",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "HelpOffer.dc.html": {
+   "x": 470,
+   "y": 13020,
+   "w": 390,
+   "h": 844,
+   "title": "Preparing: a helper is offered",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "HelpAsk.dc.html": {
+   "x": 940,
+   "y": 13020,
+   "w": 390,
+   "h": 844,
+   "title": "Preparing: its questions wait",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "HelpReady.dc.html": {
+   "x": 1410,
+   "y": 13020,
+   "w": 390,
+   "h": 844,
+   "title": "Preparing: ready when you pick it up",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Errand.dc.html": {
+   "x": 1880,
+   "y": 13020,
+   "w": 390,
+   "h": 844,
+   "title": "Carrying out: a decision, handed over",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "ErrandNeed.dc.html": {
+   "x": 2350,
+   "y": 13020,
+   "w": 390,
+   "h": 844,
+   "title": "Carrying out: the helper needs you",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "ErrandDone.dc.html": {
+   "x": 2820,
+   "y": 13020,
+   "w": 390,
+   "h": 844,
+   "title": "Carrying out: done, and confirmed",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Hello.dc.html": {
+   "x": 0,
+   "y": 14880,
+   "w": 390,
+   "h": 844,
+   "title": "First open",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "FirstSay.dc.html": {
+   "x": 470,
+   "y": 14880,
+   "w": 390,
+   "h": 844,
+   "title": "The one question, and examples",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "FirstDone.dc.html": {
+   "x": 940,
+   "y": 14880,
+   "w": 390,
+   "h": 844,
+   "title": "A minute later",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "BodyIssues.dc.html": {
+   "x": 1410,
+   "y": 14880,
+   "w": 390,
+   "h": 844,
+   "title": "Body, with nothing measured",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Pin.dc.html": {
+   "x": 1880,
+   "y": 14880,
+   "w": 390,
+   "h": 844,
+   "title": "Keep an answer as a card",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Shared.dc.html": {
+   "x": 0,
+   "y": 16740,
+   "w": 390,
+   "h": 844,
+   "title": "Arjun's day: shared tasks",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "AskOnce.dc.html": {
+   "x": 470,
+   "y": 16740,
+   "w": 390,
+   "h": 844,
+   "title": "Arjun's phone: asking once",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Approve.dc.html": {
+   "x": 940,
+   "y": 16740,
+   "w": 390,
+   "h": 844,
+   "title": "Meera's phone: one yes",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "LogFor.dc.html": {
+   "x": 1410,
+   "y": 16740,
+   "w": 390,
+   "h": 844,
+   "title": "Logging for Meera, after her yes",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "Kept.dc.html": {
+   "x": 1880,
+   "y": 16740,
+   "w": 390,
+   "h": 844,
+   "title": "A record kept for Meera",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "HomeGoal.dc.html": {
+   "x": 2350,
+   "y": 16740,
+   "w": 390,
+   "h": 844,
+   "title": "A shared goal",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "SharedAsk.dc.html": {
+   "x": 2820,
+   "y": 16740,
+   "w": 390,
+   "h": 844,
+   "title": "A choice that touches a shared goal",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "MemoryMap.dc.html": {
+   "x": 2820,
+   "y": 11160,
+   "w": 940,
+   "h": 1380,
+   "title": "How memory works"
+  },
+  "Web.dc.html": {
+   "x": 0,
+   "y": 18600,
+   "w": 1360,
+   "h": 900,
+   "title": "Laptop: day and Track",
+   "is_interactive": true
+  },
+  "WebWeek.dc.html": {
+   "x": 1440,
+   "y": 18600,
+   "w": 1360,
+   "h": 900,
+   "title": "Laptop: day and week",
+   "is_interactive": true
+  },
+  "WebTasks.dc.html": {
+   "x": 2880,
+   "y": 18600,
+   "w": 1360,
+   "h": 900,
+   "title": "Laptop: day and tasks",
+   "is_interactive": true
+  },
+  "Parts.dc.html": {
+   "x": 4320,
+   "y": 18600,
+   "w": 830,
+   "h": 1740,
+   "title": "Nothing new: what each part is made of"
+  },
+  "Map.dc.html": {
+   "x": -1000,
+   "y": 0,
+   "w": 900,
+   "h": 844,
+   "title": "Start here: every screen",
+   "radius": 20,
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "DayWeek.dc.html",
+  "Week.dc.html",
+  "Night.dc.html",
+  "Said.dc.html",
+  "Say.dc.html",
+  "WhatNow.dc.html",
+  "PlanWeek.dc.html",
+  "Ask.dc.html",
+  "Fit.dc.html",
+  "AskAgain.dc.html",
+  "SealCatch.dc.html",
+  "Bell.dc.html",
+  "Guess.dc.html",
+  "Tasks.dc.html",
+  "TasksWork.dc.html",
+  "TasksShared.dc.html",
+  "GroupTask.dc.html",
+  "Task.dc.html",
+  "Lines.dc.html",
+  "Goal.dc.html",
+  "LineFocus.dc.html",
+  "LineMoney.dc.html",
+  "Time.dc.html",
+  "Money.dc.html",
+  "Entries.dc.html",
+  "HaveOwe.dc.html",
+  "Body.dc.html",
+  "Health.dc.html",
+  "Notes.dc.html",
+  "Note.dc.html",
+  "You.dc.html",
+  "People.dc.html",
+  "Sealed.dc.html",
+  "Reads.dc.html",
+  "Leaves.dc.html",
+  "Recovery.dc.html",
+  "Known.dc.html",
+  "KnownCard.dc.html",
+  "KnownAbout.dc.html",
+  "Fact.dc.html",
+  "Used.dc.html",
+  "Find.dc.html",
+  "Helpers.dc.html",
+  "HelpOffer.dc.html",
+  "HelpAsk.dc.html",
+  "HelpReady.dc.html",
+  "Errand.dc.html",
+  "ErrandNeed.dc.html",
+  "ErrandDone.dc.html",
+  "Hello.dc.html",
+  "FirstSay.dc.html",
+  "FirstDone.dc.html",
+  "BodyIssues.dc.html",
+  "Pin.dc.html",
+  "Shared.dc.html",
+  "AskOnce.dc.html",
+  "Approve.dc.html",
+  "LogFor.dc.html",
+  "Kept.dc.html",
+  "HomeGoal.dc.html",
+  "SharedAsk.dc.html",
+  "MemoryMap.dc.html",
+  "Web.dc.html",
+  "WebWeek.dc.html",
+  "WebTasks.dc.html",
+  "Parts.dc.html",
+  "Map.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "The day, and the week under it",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "n_Main": {
+   "x": 0,
+   "y": 880,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: one day is drawn once, not six times. The day sits between two sleeps, so sleep frames the schedule. A task shows inside the day it belongs to. The page opens at now. Scroll up for days past, and down for the rest of the week, which is folded under today."
+  },
+  "n_DayWeek": {
+   "x": 470,
+   "y": 880,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: your idea. The week is what comes after today, so it sits under today, one strip per day: dark is sleep, grey is what is placed, white is free. Tap a day to open it. 'Timetable' opens the whole week as a grid. Week is no longer a word in the top bar. 'Place them' is the one planning hook, and it shows only when something has no day."
+  },
+  "n_Week": {
+   "x": 940,
+   "y": 880,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: this is your timetable, opened from the week under the day. Sleep is the dark band at both ends of every day, and a short night is marked. Change it by saying it or dragging a block. On a laptop it sits beside the day."
+  },
+  "n_Night": {
+   "x": 1410,
+   "y": 880,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the daily note is the last row of the day, not a page of its own and not a push. Three lines: what changed, which line moved, one thing for tomorrow. Tomorrow opens with that one thing. Your words for the day sit under it."
+  },
+  "n_Said": {
+   "x": 1880,
+   "y": 880,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: everything you say is kept once, on its day, word for word, with what it became: a task, an entry, an answer, a changed plan. What became nothing else is your words, and that is the journal. Vidura never trims or rewrites them. He shows few of them, and quotes only that last kind back to you. Writing you want left unread goes in Notes."
+  },
+  "t2": {
+   "x": 0,
+   "y": 1560,
+   "text": "Say it: plans and choices",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "n_Say": {
+   "x": 0,
+   "y": 2740,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: plans and questions are said, not found behind buttons. Tapping the say bar shows a few things you could say on this screen at this hour, so nothing depends on guessing. The list changes with the screen. 'What can you do?' is always its last line."
+  },
+  "n_WhatNow": {
+   "x": 470,
+   "y": 2740,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: planning is one ability at three sizes: what now, the rest of today, the week. This is the smallest. Vidura picks by what expires, what fits the gap, and what cannot be done at this hour."
+  },
+  "n_PlanWeek": {
+   "x": 940,
+   "y": 2740,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the largest size. Vidura places what fits around the timetable and sleep, and marks each new block. Only what does not fit comes back, as two futures with their costs. One Undo reverses all of it. There is no plan button: you say it, tap 'Place them' beside next week, or take Vidura's offer on Sunday evening."
+  },
+  "n_Ask": {
+   "x": 1410,
+   "y": 2740,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: Vidura does not say no. He shows both futures, and each one names what it costs. The first option is always a way to fit the thing in."
+  },
+  "n_Fit": {
+   "x": 1880,
+   "y": 2740,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: 're-plan my tasks' changes the day you already look at. What moved is marked, and one tap undoes it. Vidura changes only his own records, so telling Asha stays yours."
+  },
+  "n_AskAgain": {
+   "x": 2350,
+   "y": 2740,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: this is what keeping your words is for. When a similar choice comes, Vidura shows what you said after the last one, in your words and with its date. He does not sum you up."
+  },
+  "n_SealCatch": {
+   "x": 2820,
+   "y": 2740,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: people will type a PAN into the say bar anyway. Numbers shaped like a PAN, a card or an Aadhaar are caught on the phone before anything is sent, and Vidura offers to seal or forget them."
+  },
+  "t3": {
+   "x": 0,
+   "y": 3420,
+   "text": "The bell, and tasks",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "n_Bell": {
+   "x": 0,
+   "y": 4600,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the bell holds only what needs an answer. The phone buzzes only when something expires today or someone is waiting on you. Every question is two futures, never approve or deny. Each future now says what happens next: nothing, or a helper carries it out."
+  },
+  "n_Guess": {
+   "x": 470,
+   "y": 4600,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: Vidura seals a guess before each question. Once he has been right 19 times in 20 he offers to stop asking, and still checks 1 time in 20. If the choice needs something done outside Vidura, the helper starts at once."
+  },
+  "n_Tasks": {
+   "x": 940,
+   "y": 4600,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: you said Work and Personal are enough, so there is no All. The Day is the view of everything. A task you share shows who else is on it: a dark letter holds the task, a plain letter shares it, a dashed ring means no one has it yet. Tasks someone else holds are grey and are not in your count. A chore needs no goal."
+  },
+  "n_TasksWork": {
+   "x": 1410,
+   "y": 4600,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the other side of the same list. Vidura files a new task as work or personal by what it is about, and you can move it. Each word shows its count, so you can see both sides without opening them."
+  },
+  "n_TasksShared": {
+   "x": 1880,
+   "y": 4600,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: your point that sharing is not only Arjun. Shared is one word, and inside it tasks are grouped by who they are shared with: one person, or a group. Names are spelled out here because this page answers 'who has what'. Every task here also sits in Work or Personal."
+  },
+  "n_GroupTask": {
+   "x": 2350,
+   "y": 4600,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a group task has one holder or none. Anyone can take it. Taking or moving it tells the group and buzzes no one; handing it to a person rings their bell, because someone is now waiting. Each person sees the task and its comments and nothing else of yours. Vidura still tells you where it would fit."
+  },
+  "n_Task": {
+   "x": 2820,
+   "y": 4600,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a task opens to what Vidura already knows about it, here the bill read from your mail. Nothing asks you to mark it paid: the payment shows in your mail and the task ticks itself. Comments and files hang on the task."
+  },
+  "t4": {
+   "x": 0,
+   "y": 5280,
+   "text": "Track: goals and time",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "n_Lines": {
+   "x": 0,
+   "y": 6460,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: zoomed out again, each goal is a line. Above now is what happened. Below now is the plan's path to the target. Goals nest: a goal's name spans the lines under it; tap the name to open the goal, with its tasks, money and time. The words under the top bar are the four pages of Track: Goals for steering, and Money, Body and Time for watching."
+  },
+  "n_Goal": {
+   "x": 470,
+   "y": 6460,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a goal gathers what serves it. Its line, its tasks, the money spent on it and the time given to it are the same records, seen from the goal. Nothing is entered twice: Vidura ties a payment or an hour to the goal and asks once when unsure. A project opens the same way, without a line, and can sit under a goal."
+  },
+  "n_LineFocus": {
+   "x": 940,
+   "y": 6460,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a line is a doorway. Under it sit its marks, what made it up, and the coach's one step. One step is in play for the whole person. If it fails twice it gets smaller. No streaks, no scores, no pep talk."
+  },
+  "n_LineMoney": {
+   "x": 1410,
+   "y": 6460,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: money is a line, plus dated marks, plus where it went. Bills ahead are marks on the path. Balances, loans and every entry sit one level down, so no balance follows you from screen to screen."
+  },
+  "n_Time": {
+   "x": 1880,
+   "y": 6460,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: Time is the fourth page of Track. It shows where the week went, and the hours Vidura did not see are drawn as unseen, never as zero. Deep work is measured anyway, so its line lives here and also shows under the goal that targets it."
+  },
+  "t5": {
+   "x": 0,
+   "y": 7140,
+   "text": "Track: money and body, and notes",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "n_Money": {
+   "x": 0,
+   "y": 8320,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the money page is for watching general money: spending, what is put away, and what is owed. Below now each lane shows only what is already committed, such as rent, insurance and a monthly investment. Nothing is forecast. A fund saved for a goal lives with that goal."
+  },
+  "n_Entries": {
+   "x": 470,
+   "y": 8320,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: every entry is read from mail and statements on the phone, so nothing is typed. Vidura asks about an entry only when he cannot tell and the answer would change a line."
+  },
+  "n_HaveOwe": {
+   "x": 940,
+   "y": 8320,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: balances and loans are amounts at one moment, not trends, so they are a plain list one level down. 'Free to spend' sits here quietly and nowhere else."
+  },
+  "n_Body": {
+   "x": 1410,
+   "y": 8320,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: this page is a stack of cards, and the lines are one card. She set no target, so nothing here has a path: weight, sleep and steps are only watched and each stops at now. A day with no data is a gap, never a zero. The cycle's expected days are drawn ahead.\n\nThe row 'The first minute' shows the same page for someone with nothing to measure."
+  },
+  "n_Health": {
+   "x": 1880,
+   "y": 8320,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the health record is the one part of health you write yourself. Anything in it with a date also shows in your day, so it is not a second calendar."
+  },
+  "n_Notes": {
+   "x": 2350,
+   "y": 8320,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: one list for everything kept in words. A note has a title. Your words are written on the day and listed here for reading back. Tags replace note lists. What you write here Vidura reads only when you ask about it, so this is the place for private writing. Say it, type it, or attach a photo or file from any device."
+  },
+  "n_Note": {
+   "x": 2820,
+   "y": 8320,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a note can hang on a goal or a task, the way a comment does. It then shows as a mark on that line and is found from both places."
+  },
+  "t6": {
+   "x": 0,
+   "y": 9000,
+   "text": "You and Vidura",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "n_You": {
+   "x": 0,
+   "y": 10180,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: you said Notes was the wrong home for this. Your initial in the top bar is the one place for everything about you and Vidura: what he knows, what is sealed, what he reads, who helps, who you share with, and what leaves the phone. It is on every main screen."
+  },
+  "n_People": {
+   "x": 470,
+   "y": 10180,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: no new kind of record. A group is the 'shared with' field holding several people, and its name is a line Vidura knows, so you can say 'share this with the family'. People arrive only by a link, as before."
+  },
+  "n_Sealed": {
+   "x": 940,
+   "y": 10180,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: banks lock statements with a password built from a few facts: letters of your name, your date of birth, a card's last four digits, your PAN or a customer number. Vidura seals those facts once and the phone works out each bank's password. No model sees them. Full card numbers, CVVs, PINs, one-time codes and net-banking passwords are for paying. Vidura does not pay, so he keeps none."
+  },
+  "n_Reads": {
+   "x": 1410,
+   "y": 10180,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: everything is read on the phone, and none of it is required. The same card answers 'what can you read?'. The last row opens the plain list of what leaves the phone."
+  },
+  "n_Leaves": {
+   "x": 1880,
+   "y": 10180,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the privacy promise on one plain page, with no claim that nothing leaves. The model reads masked text while it works, and the page says so. A brief to a helper is the one thing that leaves readable, and only after your yes."
+  },
+  "n_Recovery": {
+   "x": 2350,
+   "y": 10180,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: agreed on 22 December. The key is offered on the fourth day, once there is something worth keeping, not on the first screen. Vidura holds no copy, so this and your other devices are the only ways back in."
+  },
+  "t7": {
+   "x": 0,
+   "y": 10860,
+   "text": "Memory: what Vidura knows and uses",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "n_Known": {
+   "x": 0,
+   "y": 12040,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: at 212 things a flat list stops working. Every known thing is about something, so the list sorts itself by subject with no folders to keep. One search covers it. The dark card is the only part that goes with every answer. Only People is drawn; the other subjects open the same way."
+  },
+  "n_KnownCard": {
+   "x": 470,
+   "y": 12040,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: this answers 'which memory is used where' for the most important case. Ten lines shape every reply; you can read and change exactly those. The card has a hard limit, so it cannot quietly grow into a profile nobody checks."
+  },
+  "n_KnownAbout": {
+   "x": 940,
+   "y": 12040,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: everything else travels with its subject. Lines about Amma come when a plan, task or note is about Amma. Told lines carry their date. Worked-out lines are counted afresh from your records each time, so they cannot go stale."
+  },
+  "n_Fact": {
+   "x": 1410,
+   "y": 12040,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: one line, with where it came from, what it replaced, and every place it was used. The old wording is kept as history and never used. Forgetting is honest about its limit: a helper cannot un-read a brief."
+  },
+  "n_Used": {
+   "x": 1880,
+   "y": 12040,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the place to fix memory is where it went wrong. Any answer can show what it took from each shelf and what it left out. Tapping a line corrects it for good, or just for this kind of question. The same list is what left the phone."
+  },
+  "n_Find": {
+   "x": 2350,
+   "y": 12040,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: search is a question in the say bar. The phone searches your words, notes and known lines by word and date, and only what it finds goes to the model. Search by meaning comes later; at this size search by word is enough."
+  },
+  "t8": {
+   "x": 0,
+   "y": 12720,
+   "text": "Helpers: a personal agent on a task",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "n_Helpers": {
+   "x": 0,
+   "y": 13900,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: this is where a personal agent is connected. Vidura gives an address, you paste it into the agent's connectors, and you approve it here once. The page also holds what each helper may do. It works with any agent that accepts a custom connector."
+  },
+  "n_HelpOffer": {
+   "x": 470,
+   "y": 13900,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: some tasks can be prepared by an agent you already use. Vidura offers, and shows exactly what the helper would be told before anything goes. After enough yeses for one kind of task, Vidura may offer to send that kind unasked."
+  },
+  "n_HelpAsk": {
+   "x": 940,
+   "y": 13900,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a helper works in its own time and you answer in yours. Its questions wait on the task as comments. Vidura answers the ones he is sure of from your records, and says where the answer came from. A question reaches the bell only when the task's day arrives and it is still open."
+  },
+  "n_HelpReady": {
+   "x": 1410,
+   "y": 13900,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: when you pick the task up, the preparation is already there. This helper only looked. The last line always says what it was told."
+  },
+  "n_Errand": {
+   "x": 1880,
+   "y": 13900,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: your request of 22 December. Once you decide, the helper carries it out. The decision is the go-ahead, so there is no second confirmation. The brief holds the instruction and its limits and nothing else. The helper signs in to the service itself; Vidura hands over no password, card or code."
+  },
+  "n_ErrandNeed": {
+   "x": 2350,
+   "y": 13900,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a question that blocks something you ordered goes to the bell and buzzes the phone, because someone is waiting on you. It is the same two futures. With no answer in time, your first decision stands. A sign-in or a code is given in the helper's own app, never through Vidura."
+  },
+  "n_ErrandDone": {
+   "x": 2820,
+   "y": 13900,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: Vidura does not take a helper's word. The task closes when your own mail or statement confirms it, and Vidura keeps watching the date that mattered."
+  },
+  "t9": {
+   "x": 0,
+   "y": 14580,
+   "text": "The first minute, and a page made of cards",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "n_Hello": {
+   "x": 0,
+   "y": 15760,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the first screen asks one thing, and it is the thing Vidura needs in order to speak at all. The fingerprint prompt that locks Vidura to this phone follows straight after.\n\nThe recovery key is offered a few days in, once there is something worth protecting, not on this screen."
+  },
+  "n_FirstSay": {
+   "x": 470,
+   "y": 15760,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: there is no checklist of areas and no journey to pick. One sentence in your own words is the setup. The examples show what Vidura can do as things you can say, and tapping one tries it. Asking 'what can you do?' later brings back a list of the same kind."
+  },
+  "n_FirstDone": {
+   "x": 940,
+   "y": 15760,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: what she said became a tablet in her day and a count on Track, and Vidura says so. This is Amma's first evening; her Body page in this row is what it grows into. One connection is offered, and only because it bears on what she said."
+  },
+  "n_BodyIssues": {
+   "x": 1410,
+   "y": 15760,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the same Body page on Amma's phone. She measures nothing, so there are no lines. Her cards come from what she has told Vidura: migraines, medicines, appointments and papers. No words appear under the top bar, because only one page of Track has cards for her; they appear when a second page does."
+  },
+  "n_Pin": {
+   "x": 1880,
+   "y": 15760,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: there is no card gallery and no setup. A card first appears because the data exists. Any answer Vidura gives can be kept on a page, where it stays up to date. Press and hold a card to move it or take it down."
+  },
+  "t10": {
+   "x": 0,
+   "y": 16440,
+   "text": "Two people",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "n_Shared": {
+   "x": 0,
+   "y": 17620,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a shared task is one task that sits in both days. The row says who holds it, and both see the comments. When either of you moves it, the other is told and the move is written on the task. Nobody is asked: you have usually talked already, and the comments are there if you have not."
+  },
+  "n_AskOnce": {
+   "x": 470,
+   "y": 17620,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: the first time you log for another adult, Vidura asks for her yes, once. The request travels only by a link you send her yourself. Vidura has no directory and no search, so a stranger has no way to ask anyone for anything.\n\nFor a child, or someone in your care who cannot answer, you say so once. That record stays on your phone and reaches nobody."
+  },
+  "n_Approve": {
+   "x": 940,
+   "y": 17620,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: one yes covers everything he adds from then on. He sees what he has added and nothing else of hers. She sees all of it and can stop it at any time. A no is silent: it carries no reason."
+  },
+  "n_LogFor": {
+   "x": 1410,
+   "y": 17620,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: you log for someone by saying it. Vidura files it under that person, not under you, and says so."
+  },
+  "n_Kept": {
+   "x": 1880,
+   "y": 17620,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a record you keep for someone is a person, with happenings about them. After her one yes it is her record as much as yours: she sees all of it, can add to it, and can stop it."
+  },
+  "n_HomeGoal": {
+   "x": 2350,
+   "y": 17620,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a shared goal is one line that both of you see. Both put in, and the marks say who. Neither sees the other's entries, only what lands on this line."
+  },
+  "n_SharedAsk": {
+   "x": 2820,
+   "y": 17620,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: tell when it can be undone, ask when it cannot. A moved task can be moved back, so the other person is only told. Spent money cannot, so a choice that cuts the home deposit goes to her bell first, as the same two futures."
+  },
+  "t11": {
+   "x": 0,
+   "y": 18300,
+   "text": "On a laptop, and what it is all made of",
+   "kind": "title1",
+   "maxW": 4200
+  },
+  "n_Web": {
+   "x": 0,
+   "y": 19540,
+   "w": 520,
+   "fill": "gray",
+   "text": "Why: a laptop has room for two things side by side. The day stays on the left, and the words in the top bar change the right side. Nothing exists on the laptop that the phone lacks."
+  },
+  "n_WebWeek": {
+   "x": 1440,
+   "y": 19540,
+   "w": 520,
+   "fill": "gray",
+   "text": "Why: the timetable has the room it needs here. On the phone it opens from under the day; on a laptop it is one of the four words."
+  },
+  "n_WebTasks": {
+   "x": 2880,
+   "y": 19540,
+   "w": 520,
+   "fill": "gray",
+   "text": "Why: with the room, each goal or project is a column. The columns are what the tasks serve, not how far along they are. Work, Personal and Shared are the same three words as on the phone."
+  },
+  "n_how": {
+   "x": -1000,
+   "y": 884,
+   "w": 420,
+   "fill": "orange",
+   "text": "How to click through\n\nPress Play above the Day screen, or above this list. In Play, the top bar, rows and buttons take you from screen to screen, and Reset prototype starts over.\n\nThis list is not part of Vidura. It is here so that every screen can be reached in one tap.\n\nScreens show different moments. Thursday 17 December, 16:40, is now on most of Meera's. A later screen says its time at the top right."
+  },
+  "n_scope": {
+   "x": 2350,
+   "y": 0,
+   "w": 420,
+   "fill": "orange",
+   "text": "Meera is the example person. Vidura asked once how to address her and she chose madam.\n\nSharing between two people and helpers come after the first release. The browser extension is not drawn."
+  },
+  "n_changes": {
+   "x": 2810,
+   "y": 0,
+   "w": 420,
+   "fill": "orange",
+   "text": "Changed after your first comments of 22 December\n\n1. The week sits under the day. The top bar is Day, Tasks, Track, Notes, the bell and your initial.\n\n2. Your initial opens you and Vidura: what he knows, sealed things, what he reads, helpers, what leaves the phone.\n\n3. No plan button. Planning is said, at three sizes.\n\n4. A helper can carry out a decision, not only prepare. Vidura confirms it from your own mail.\n\n5. Sealed holds the facts that statement passwords are built from.\n\n6. Everything you say is kept on its day with what it became. Your words are the part that became nothing else.\n\n7. Every screen is linked, and one that repeated another is gone."
+  },
+  "n_changes2": {
+   "x": 3270,
+   "y": 0,
+   "w": 420,
+   "fill": "orange",
+   "text": "Changed after your second comments of 22 December\n\n1. The name is Vidura.\n\n2. Tasks has three words: Work, Personal, Shared. There is no All.\n\n3. Shared is grouped by who a task is shared with: one person, or a group. A letter beside a task says who holds it.\n\n4. Memory has its own row: the ten lines that go with every answer, what is known by subject, one known thing with where it was used, what an answer used, and search.\n\n5. 'How memory works' sets out the four shelves, what each job may read, and six rules."
+  },
+  "n_scope5": {
+   "x": 3290,
+   "y": 13020,
+   "w": 420,
+   "fill": "orange",
+   "text": "After the first release.\n\nHow a helper connects: Vidura offers itself as a connector that a personal agent plugs into. The agent sees briefs written on your phone, and can post comments back. It never sees your records.\n\nTwo kinds of work: preparing, where the helper looks and reports, and carrying out, where it acts on a decision you made.\n\nWhat stays with Vidura: work that needs your private records, such as finding a tax paper in your mail.\n\nHow fast a helper starts depends on the agent. Claude Duet is reported to check its connectors every few hours.\n\n'Claude' stands for whichever agent the person has connected."
+  },
+  "n_scope3": {
+   "x": 2350,
+   "y": 14880,
+   "w": 420,
+   "fill": "orange",
+   "text": "This row is Amma's phone. She is Meera's mother, and she chose madam.\n\nThe word in the top bar is Track. Goals and things you only watch are both things you track, and for Amma that means her migraines and medicines.\n\nThe rule for every page under it: cards appear from what you track, a line is one kind of card, and a target is something you add, never something Vidura assumes."
+  },
+  "n_scope2": {
+   "x": 3290,
+   "y": 16740,
+   "w": 420,
+   "fill": "orange",
+   "text": "Arjun is Meera's husband. He chose sir. Every frame in this row is his phone except the one marked as Meera's.\n\nSharing means two people's phones must hold a key to the same record, and the server must still see nothing. That has to be designed first, so this row comes after the first release."
+  }
+ },
+ "designSystems": []
+}

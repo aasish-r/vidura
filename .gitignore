@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.wrangler/
+.dev.vars*
+.env*
+!.env.example
+*.apk
+*.keystore
+*.jks
+.expo/
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+*.log

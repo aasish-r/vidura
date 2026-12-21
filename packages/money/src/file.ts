@@ -146,7 +146,7 @@ function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
     case 'fee': return make(at('charges')); case 'cashback': return make(at('cashback'));
     case 'refund': {
       const buy = d.between(addDays(l.day, -120), l.day).filter((h) => h.state === 'done' && h.act === 'do' && total(h, w.unit) >= n && h.effects.some((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)) && alike(nameOf(d, h), l.payee, noise(d))).sort((a, b) => Number(total(b, w.unit) === n) - Number(total(a, w.unit) === n) || b.when.day.localeCompare(a.when.day))[0];
-      const line = buy?.effects.find((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing))!.thing ?? sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED), h = make(line); return buy ? { ...h, effects: [...h.effects, { thing: buy.id, kind: 'uses' }] } : h;   // never income
+      const bought = buy?.effects.find((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)), line = bought?.thing ?? sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED), h = make(line); return buy ? { ...h, effects: [...h.effects, { thing: buy.id, kind: 'uses' }] } : h;   // never income
     }
     case 'receive': { const owes = [...d.things()].find((t) => t.id.startsWith('owed:') && t.about && t.line?.unit === w.unit && sameName(d.thing(t.about)?.name ?? '', l.payee) && balanceOf(d, t) >= n); return make(owes?.id ?? at('money-in')); }
     default: return make(sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED));

@@ -78,7 +78,7 @@ export const IN: Pack = {
     { id: 'sbicard.out', issuer: 'sbicard', what: 'entry', way: 'out', on: 'card', seen: false, text: E`{A} spent on your SBI Credit Card ending (?<ends>\d{4}) at (?<payee>.+?) on ${DAY}` },
     { id: 'yes.out', issuer: 'yes', what: 'entry', way: 'out', seen: false, text: E`An amount of {A} has been debited to your A/C\. No\. (?<ends>[X\d]+) on ${DAY} ${TIME}(?::\d\d)? on account of (?<payee>.+?) Available Balance` },
     // Not money that moved. Something is committed, so it can be drawn below now.
-    { id: 'mandate', issuer: '*', what: 'coming', way: 'out', seen: false, text: E`{A} (?:towards|to|for) (?<payee>.+?) will be debited (?:from|to) your (?:.*? )??(?<on>Credit Card |Card |)(?:.*? )??(?<ends>[X*]*\d{4}) on ${DAY}` },
+    { id: 'mandate', issuer: '*', what: 'coming', way: 'out', seen: false, text: E`{A} (?:towards|to|for) (?<payee>.+?) will be debited (?:from|to) your (?<on>.*?)(?<ends>[X*]*\d{4}) on ${DAY}` },
     { id: 'bill.card', issuer: '*', what: 'bill', way: 'out', on: 'card', seen: false, text: E`(?:Card (?:ending|number|no\.?) ?(?<ends>[X*\d ]+).*?)?Total Amount Due:? {A}.*?Payment Due Date:? ${DAY}` },
   ],
   refuse: [

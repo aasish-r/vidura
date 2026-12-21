@@ -12,10 +12,12 @@ const real = (y: number, m: number, d: number): Day | null => {
 const month = (s: string, w: DateWords) => { const k = s.toLowerCase().replace('.', ''), at = (list: string[]) => list.findIndex((x) => k.startsWith(x)); const i = at(EN); return (i < 0 ? at(w.months ?? []) : i) + 1; };
 const year = (s: string) => (s.length === 2 ? 2000 + +s : +s);
 
+/** A month's name. In some scripts it is only two letters, and vowels are marks and not letters. */
+const NAME = String.raw`(?:\p{L}[\p{L}\p{M}]{2,11}|(?![a-zA-Z])\p{L}{2}(?!\p{L}))`;
 /** What a date looks like, wherever it stands in a line. A year may be missing on a card statement. */
-export const DATE = String.raw`(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})|\d{1,2}(?:st|nd|rd|th)?[-/ .]{1,2}\p{L}{3,9}\.?(?:,? ?[-/' ]{0,2}(?:\d{4}|\d{2})(?!\d|:))?|\p{L}{3,9}\.? \d{1,2}(?:, ?| )\d{4})`;
+export const DATE = String.raw`(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})|\d{1,2}(?:st|nd|rd|th)?[-/ .]{1,2}${NAME}\.?(?:,? ?[-/' ]{0,2}(?:\d{4}|\d{2})(?!\d|:))?|${NAME}\.? \d{1,2}(?:, ?| )\d{4})`;
 
-const NUMBERS = /^(\d{1,4})[-/.](\d{1,2})[-/.](\d{4}|\d{1,2})$/, DAY_FIRST = /^(\d{1,2})(?:st|nd|rd|th)?[-/ .]{1,2}(\p{L}{3,9})\.?(?:,? ?[-/' ]{0,2}(\d{4}|\d{2}))?$/u, MONTH_FIRST = /^(\p{L}{3,9})\.? (\d{1,2})(?:, ?| )(\d{4})$/u;
+const NUMBERS = /^(\d{1,4})[-/.](\d{1,2})[-/.](\d{4}|\d{1,2})$/, DAY_FIRST = new RegExp(String.raw`^(\d{1,2})(?:st|nd|rd|th)?[-/ .]{1,2}(${NAME})\.?(?:,? ?[-/' ]{0,2}(\d{4}|\d{2}))?$`, 'u'), MONTH_FIRST = new RegExp(String.raw`^(${NAME})\.? (\d{1,2})(?:, ?| )(\d{4})$`, 'u');
 /** A printed date to a day. Null when it is not a real day. `near`: the last day of the paper, for dates printed without a year. */
 export function dayOfText(text: string, w: DateWords, near?: Day): Day | null {
   const s = text.trim(), numbers = NUMBERS.exec(s), dayFirst = DAY_FIRST.exec(s), monthFirst = MONTH_FIRST.exec(s);

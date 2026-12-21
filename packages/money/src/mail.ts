@@ -49,7 +49,7 @@ export function plain(m: Mail): string {
 // ---- patterns
 const AMOUNT = String.raw`(?<cur>Rs\.?|₹|[A-Z]{3})\s?(?<amount>\d[\d,]*(?:\.\d+)?)`;
 const compiled = new Map<string, RegExp>();
-const re = (text: string) => { const r = compiled.get(text) ?? new RegExp(text.replace('{A}', AMOUNT), 'iu'); compiled.set(text, r); return r; };
+const re = (text: string) => { const r = compiled.get(text) ?? new RegExp(text.replace('{A}', AMOUNT).replace('{D}', `(?<date>${DATE})`), 'iu'); compiled.set(text, r); return r; };
 type Shape = Pick<MailPattern, 'id' | 'what' | 'text' | 'way' | 'on' | 'kind'>;
 
 export function readMail(m: Mail, p: Pack, o: { on?: boolean; learned?: Learned[] } = {}): MailFact {
@@ -92,9 +92,9 @@ export function check(f: Extract<MailFact, { is: 'unread' }>, c: Copied, p: Pack
   const way = out < inn ? 'out' : 'in', on = /credit card/i.test(text) ? 'card' as const : undefined, n = way === 'in' ? got.money.n : -got.money.n, learned: Learned = { id: `learned:${tag(shapeOf(text, c))}`, issuer: f.issuer, text: shapeOf(text, c), way, ...(on ? { on } : {}) };
   return { learned, fact: { is: 'entry', id: f.id, issuer: f.issuer, pattern: learned.id, unit: got.money.unit, sure: false, on: on ?? 'account', ...(got.ends ? { ends: got.ends } : {}), line: { day: got.day, n, words: sentence(text, c.amount, got.payee), payee: got.payee, ...(got.ref ? { ref: got.ref } : {}), kind: kindOf(got.payee, n, on ?? 'account', p) } } };
 }
-/** The mail's own words around the pieces, as a pattern. Anything with a digit in it, and any name after a greeting, becomes a blank, so nothing of the person is kept. */
+/** The mail's own words around the pieces, as a pattern. Anything with a digit in it becomes a blank, and it starts at the sentence with the amount, so a greeting is left out. It stays on the device, sealed. */
 function shapeOf(text: string, c: Copied): string {
-  const pieces: [string, string][] = [[c.payee!, '(?<payee>.+?)'], [c.date!, `(?<date>${DATE})`], ...(c.ends ? [[c.ends, String.raw`(?<ends>[*X\d]+)`] as [string, string]] : []), ...(c.reference ? [[c.reference, String.raw`(?<ref>\w+)`] as [string, string]] : [])];
+  const pieces: [string, string][] = [[c.payee!, '(?<payee>.+?)'], [c.date!, '{D}'], ...(c.ends ? [[c.ends, String.raw`(?<ends>[*X\d]+)`] as [string, string]] : []), ...(c.reference ? [[c.reference, String.raw`(?<ref>\w+)`] as [string, string]] : [])];
   const at = text.search(new RegExp(`${c.currency!.replace(/[.$]/g, '\\$&')}\\s?${c.amount!.replace(/[.]/g, '\\.')}`)), spots = pieces.map(([s, r]) => ({ from: text.indexOf(s), to: text.indexOf(s) + s.length, r })), money = { from: at, to: text.indexOf(c.amount!, at) + c.amount!.length, r: '{A}' };
   const all = [money, ...spots].filter((s) => s.from >= 0).sort((a, b) => a.from - b.from).filter((s, i, l) => i === 0 || s.from >= l[i - 1].to);
   const start = Math.max(text.lastIndexOf('. ', all[0].from) + 2, text.lastIndexOf(', ', all[0].from) + 2, all[0].from - 60, 0), literal = (s: string) => s.split(/(\s+)/).map((w) => (/\d/.test(w) ? String.raw`\S+` : /^\s+$/.test(w) ? String.raw`\s+` : w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
@@ -107,8 +107,9 @@ function shapeOf(text: string, c: Copied): string {
  * Facts from mails to records. Entries for accounts that are known are filed at once. An account nobody has confirmed is asked about, all of them together, and until
  * then nothing from it counts. A foreign amount is written with an estimate if the day's rate is there; the statement's own figure replaces it later.
  */
-export function proposeMail(facts: MailFact[], k: Known, answers: Answers = {}): Filing {
-  const out = empty(), d = new Draft(k), seen = past(d), unit = k.pack.unit;
+export function proposeMail(all: MailFact[], k: Known, answers: Answers = {}): Filing {
+  const out = empty(), d = new Draft(k), told = new Set([...k.s.haps()].flatMap((h) => (h.from ?? []).map((s) => s.id))), facts = all.filter((f) => !told.has(f.id)),     // a mail read twice says nothing new
+    seen = past(d), unit = k.pack.unit;
   const account = (f: { issuer: string; ends?: string; on: 'account' | 'card' }): Id | undefined => home(d, { kind: f.on, unit, proof: 'none', from: k.today, to: k.today, lines: [], left: 0, issuer: f.issuer, ...(f.ends ? { ends: f.ends } : {}) }, answers, out, true);
   const groups = Map.groupBy(facts.filter((f) => f.is === 'entry'), (f) => `${f.on}|${f.issuer}|${f.ends ?? ''}`);
   for (const fs of groups.values()) {

@@ -1,9 +1,9 @@
 // What a payment was for. Hers first, then what that shop was last time, then the pack's list of well-known shops. No settings page: a category is a line, and a correction is the lesson.
-import { type Effect, type Happening, type Id, type Rec, type Thing, isThing, rescale, addDays } from '@vidura/core';
+import { type Effect, type Happening, type Id, type Rec, type Thing, addDays, isThing, rescale } from '@vidura/core';
 import { Draft, gap, total, type Known } from './draft.ts';
 import { LINES, type LineId } from './pack.ts';
 import { digitsOf } from './money.ts';
-import { nameOf, noise } from './match.ts';
+import { noise } from './match.ts';
 import { alike, fold, tag, telling } from './text.ts';
 
 /** The words that make a shop itself, in any order a bank prints them. */

@@ -1,25 +1,36 @@
 import type { Clock, Day } from '@vidura/core';
-import type { FutureCard, Go, Line, Row, Text } from '../api.ts';
+import type { FutureCard, Go, Line, Row, Strip, Text, Turn } from '../api.ts';
 
 export interface DayViews {
   /** Main and Web: one day, dark sleep at both ends, "now" between what happened and what is planned. */
   day: { in: { day: Day }; out: {
     title: Text; line?: Line; isToday: boolean; now?: Clock; nowLabel?: Text;
-    sleptBefore: { text: Text; up?: Text; known: boolean; short?: true };
+    sleptBefore: { text: Text; up?: Text; out?: Text; known: boolean; short?: true; go?: Go };   // out: lights out, drawn only under a closed day. go: the night before
     above: Row[]; today: Row[]; below: Row[];                     // today: things for today with no hour
     sleepAfter?: { text: Text; note: Text };
-    empty?: Line; rest?: { text: Text; rows: Row[]; next?: { text: Text; button?: Text } };   // the rest of the week, under the day
+    empty?: Line;
+    /** The rest of the week, under the day. `say` is the sentence its button says for the person. */
+    rest?: { text: Text; rows: (Row & { strip: Strip })[]; next?: { name: Text; text: Text; button?: Text; say?: Text } };
   } };
   /** The timetable. Times are minutes from the top of the drawn stretch, so a screen only multiplies. */
   week: { in: { day: Day }; out: {
-    title: Text; from: Clock; to: Clock; now?: { day: Day; at: number };
-    days: { day: Day; label: Text; isToday: boolean; past: boolean; go: Go; shortNight?: Text;
+    title: Text; line?: Line; from: Clock; to: Clock; minutes: number; hours: { at: number; label: Text }[]; now?: { day: Day; at: number };
+    days: { day: Day; label: Text; name: Text; isToday: boolean; past: boolean; go: Go; shortNight?: Text; strip: Strip;   // label: T 17. name: Thursday 17 December
       blocks: { id: string; name: Text; at: number; minutes: number; kind: 'sleep' | 'sleepAhead' | 'done' | 'planned' | 'fixed' | 'new' | 'unmarked'; time: Text; go?: Go }[] }[];
     noDay: { count: number; text: Text };
   } };
-  night: { in: { day: Day }; out: { title: Text; line: Line; rows: Row[]; tomorrow?: Row; words: Row[] } };
+  /** How a day closed: its last row, and a short note. No parts and no words: no note. `next` is the day that opens under it. */
+  night: { in: { day: Day }; out: { title: Text; last?: Row; parts: { key: 'changed' | 'line' | 'tomorrow'; label: Text; text: Text }[]; words?: { text: Text; go: Go }; next: Day } };
+  /** Everything said on one day, word for word, with what each became. */
+  words: { in: { day: Day }; out: { title: Text; rows: Row[] } };
   said: { in: { id: string }; out: { when: Text; said: Text; editable: boolean; became: Row[]; onlyWords: boolean } };
+  /** One answer, opened again later. */
+  turn: { in: { id: string }; out: Turn };
+  /** What the open say bar offers, for the screen it is on and the hour. */
+  couldSay: { in: { here?: Go }; out: { hint: Text; could: Text[] } };
   whatNow: { in: Record<string, never>; out: { line: Line; can: Row[]; shut: Row[]; left: Text } };
-  /** The week as it would be, before or just after placing. */
-  planned: { in: { change: string }; out: { line: Line; placed: Row[]; out: { row: Row; futures: FutureCard[] }[] } };
+  /** One change, seen in the day it changed: what is ahead with its marks, and what moved off it. */
+  changed: { in: { change: string }; out: { now?: Clock; rows: Row[]; sleepAfter?: { text: Text; note: Text }; moved?: { title: Text; rows: Row[] } } };
+  /** The week as it would be, before or just after placing. A future in `out` is chosen with `answer`, by the row's id. */
+  planned: { in: { change: string }; out: { title: Text; line: Line; placed: Row[]; out: { row: Row; futures: FutureCard[] }[]; undo: Text } };
 }

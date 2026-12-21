@@ -90,7 +90,7 @@ test('planner: with everything placed and nothing changed, nothing moves', async
 // ---------- lines and coach
 test('lines: missing is null, never zero, and the drawing breaks there', () => {
   const s = meera(), w = history(s, s.thing('weight') as Thing, 'month', '2026-10-01', '2026-12-17'); assert.deepEqual(w.map((p) => p.v), [64_900, null, 64_100]); assert.equal(strokes(w).length, 2);
-  assert.deepEqual(history(s, s.thing('steps') as Thing, 'week', '2026-12-01', '2026-12-17').map((p) => p.v), [null, null, null]);
+  assert.deepEqual(history(s, s.thing('steps') as Thing, 'day', '2026-11-08', '2026-11-14').map((p) => p.v === null), [false, true, true, true, true, true, false], 'five days nobody measured'); assert.deepEqual(history(s, s.thing('steps') as Thing, 'month', '2026-07-01', '2026-08-31').map((p) => p.v), [null, null]);
 });
 test('lines: the Goa path is three decided deposits; only a target makes a path', () => {
   const s = meera(), p = path(s, s.thing('fund'), '2026-12-17')!; assert.deepEqual(p.points.map((x) => [x.day, x.v / 100]), [['2026-12-17', 74_000], ['2026-12-31', 89_000], ['2027-01-31', 104_000], ['2027-02-28', 120_000]]); assert.equal(p.short, 0); assert.equal(p.room, 14);
@@ -104,6 +104,7 @@ test('coach: too soon, ask, smaller, keep, other, rest', () => {
   assert.equal(v('y.y.y.y.y.y.y'), 'keep', 'days nobody saw count neither way');
 });
 test('coach: one step for the whole person; funds and shared goals are not coached', () => {
-  const s = meera(); assert.equal(choose(s, '2026-12-17'), undefined, 'the 10K has least room but two readings, and deep work is well ahead: nothing to coach');
+  const s = meera(); assert.equal(choose(s, '2026-12-17'), undefined, 'a step is already in play'); s.commit('meera', [{ id: 'step1', gone: true }, { id: 'step2', gone: true }]);
+  assert.equal(choose(s, '2026-12-17'), undefined, 'the 10K has least room but five readings in four weeks, and deep work is well ahead: nothing to coach');
   s.commit('meera', [{ ...s.thing('deep'), target: { value: 240, by: '2027-01-31', since: '2026-11-01', start: 110 } }]); assert.equal(choose(s, '2026-12-17')?.id, 'deep'); s.commit('meera', [T('step', 'rhythm', 'Phone stays in the hall till 11:00', { serves: 'deep', state: 'open', rule: { freq: 'day', from: '2026-12-08' } })]); assert.equal(choose(s, '2026-12-17'), undefined);
 });

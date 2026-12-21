@@ -5,8 +5,9 @@
 //
 // The server answers in two ways:
 //   200 with a body   the call was understood. A refusal the client can act on is a body too: { no: 'gap' }
-//   any other status  429 and 503 mean "resting": try later (Retry-After in seconds, if known). 401: sign in again. Others: try later.
-import type { Bytes, Signed } from '@vidura/crypto';
+//   any other status  429 and 503 mean "resting": try later (Retry-After in seconds, if known). 401: sign in again.
+//                     410: this version of the protocol is no longer spoken, the app must be updated. Others: try later.
+import type { Bytes, Signed } from '@vidura/crypto/server';
 
 /** How big things may be. The client keeps to these, and the server refuses more. */
 export const LIMITS = {
@@ -21,14 +22,20 @@ export const LIMITS = {
   vault: 100_000_000,             // bytes in one vault
   lone: 5_000_000,                // the same, while a single device is the only holder: nobody could open it without that device
   boxesADay: 2_000, newHoldersADay: 3,
+  reminders: 200, reminder: 4_096, // waiting for one device, and the bytes in one
 } as const;
-export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000 } as const;
+export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
+  /** What cannot be undone needs a session this young: erase, paperDrop, and a ringAdd that removes a holder. */
+  fresh: 5 * 60_000,
+  /** A reminder's hour is a multiple of this many seconds, so the server learns roughly when and not exactly. */
+  reminderStep: 300 } as const;
 
 /** Why the server said no. Each is something the client knows how to deal with. */
 export type Why =
   | 'code'        // begin: the invite code is unknown or already used by someone else
   | 'unknown'     // there is no such vault, note or mailbox. For a signed-in device: the vault was forgotten
-  | 'proof'       // session: the signature or the challenge is not good
+  | 'proof'       // session: the signature or the challenge is not good. erase, paperDrop, ringAdd: sign in again first, see TIMES.fresh
+  | 'lone'        // linkOpen, ringAdd of a device: not before a passkey or a paper key can open the vault too
   | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend
   | 'gap'         // push: a box before these never arrived
   | 'copy'        // push: another device is using this device's number
@@ -58,6 +65,8 @@ export interface Calls {
   /** Leave or fetch one note while linking. A slot is written once. The mailbox itself is opened by a signed-in device (linkOpen). */
   linkPut: { in: { name: Bytes; slot: string; body: Bytes }; out: Ok };
   linkGet: { in: { name: Bytes; slot: string }; out: { body: Bytes } };
+  /** The server's public Web Push key, for `applicationServerKey`. */
+  pushKey: { in: Ok; out: { key: Bytes } };
 
   // ---- signed in ----
   /** Boxes in order. Ones the server already has are skipped, so the same push can be sent again and again. All or nothing. */
@@ -78,19 +87,33 @@ export interface Calls {
   filePut: { in: { file: Bytes; i: number; parts: number; box: Bytes }; out: Ok };
   fileGet: { in: { file: Bytes; i: number }; out: { box: Bytes; parts: number } };
   fileDrop: { in: { files: Bytes[] }; out: Ok };
+  /** Today's tickets for the relay, some at a time. 'full' when the day's are gone. `day` counts from 1970 in UTC: a ticket is good for that day only. */
+  tickets: { in: { kind: TicketKind }; out: { day: number; tickets: string[] } };
+  /** Where this browser's push service listens, or null to stop and drop what is waiting. */
+  endpoint: { in: { url: string | null }; out: Ok };
+  /** Reminders for this browser. `id` is the device's own number, and setting it again replaces it. `at` is in seconds. `body` is a whole
+   *  RFC 8291 message, already locked to this browser's push key. 'unknown' when there is no endpoint. */
+  remind: { in: { set: { id: number; at: number; body: Bytes }[]; drop: number[] }; out: Ok };
   /** Forget everything. The vault, its files and its notes are deleted at once. */
   erase: { in: { sure: true }; out: Ok };
 }
+export type TicketKind = 'read' | 'words' | 'paper';
 export type Ok = Record<string, never>;
 export interface Snap { id: number; upto: number; parts: number }
 export type Call = keyof Calls;
 export type In<K extends Call> = Calls[K]['in'];
 export type Out<K extends Call> = Calls[K]['out'];
 
+/** Calls only a holder of kind `device` may make: they write under its number, or cost something. A passkey or a paper key reads,
+ *  changes the ring and erases. */
+export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind']);
 /** Calls that work without a session. Everything else needs one. */
-export const OPEN = new Set<Call>(['begin', 'challenge', 'session', 'find', 'linkPut', 'linkGet']);
+export const OPEN = new Set<Call>(['begin', 'challenge', 'session', 'find', 'linkPut', 'linkGet', 'pushKey']);
 
-/** Pushed to an open screen when another device wrote something. It carries only the number of the newest box. */
+/** Pushed to an open screen when another device wrote something. It carries only the number of the newest box.
+ *  Open it with `new WebSocket('wss://<host>/v1/live', [LIVE, b64(vault)])`, then send the token as the first message: a token
+ *  never goes into an address. Without a good one in 5 seconds the socket is closed with 4001. The text 'p' is answered with 'p'. */
+export const LIVE = 'vidura.1';
 export interface Live { head: number }
 
 // ---- reading a message from outside ----
@@ -120,7 +143,9 @@ const SHAPES: Record<Call, Check> = {
   ring: obj({ which: ringed, after: (v) => v === -1 || num(v) }), ringAdd: obj({ which: ringed, change }),
   linkOpen: obj({ name: id16 }), paperPut: obj({ name: id16, note }),
   filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
-  erase: obj({ sure: one(true) }),
+  erase: obj({ sure: one(true) }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
+  endpoint: obj({ url: (v) => v === null || str(1024)(v) }),
+  remind: obj({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
 };
 export const isCall = (name: string): name is Call => Object.hasOwn(SHAPES, name);
 /** The server's first step on any body. False means answer { no: 'bad' } and look no further. */

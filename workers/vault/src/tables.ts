@@ -1,0 +1,23 @@
+// Everything the server can see about one person. A column added here is a column added to docs/server.md.
+//
+// Numbered steps, run in one transaction the first time an object wakes under new code. Only ever add a step at the end:
+// code that was rolled back must still run on newer tables. No table has a second index, because every index entry is a
+// paid row.
+export const STEPS = [`
+  CREATE TABLE log    (seq INTEGER PRIMARY KEY, dev INTEGER NOT NULL, n INTEGER NOT NULL, box BLOB NOT NULL) STRICT;
+  CREATE TABLE snap   (id INTEGER PRIMARY KEY, upto INTEGER NOT NULL, parts INTEGER NOT NULL, live INTEGER NOT NULL) STRICT;
+  CREATE TABLE part   (id INTEGER PRIMARY KEY, box BLOB NOT NULL) STRICT;                  -- id = snap * 1000 + i
+  CREATE TABLE device (dev INTEGER PRIMARY KEY, last_n INTEGER NOT NULL, last_sum BLOB, day INTEGER NOT NULL, boxes INTEGER NOT NULL,
+                       push TEXT) STRICT;                                                  -- day: a date, not a time. boxes: how many were sent that day
+  CREATE TABLE ring   (id INTEGER PRIMARY KEY, body BLOB NOT NULL, sig BLOB NOT NULL) STRICT;   -- id = which * 1000000 + n
+  CREATE TABLE holders(which INTEGER PRIMARY KEY, state BLOB NOT NULL) STRICT;             -- each ring as checked so far
+  CREATE TABLE session(keep BLOB PRIMARY KEY, used BLOB NOT NULL, member TEXT NOT NULL, since INTEGER NOT NULL) STRICT, WITHOUT ROWID;   -- keep: a hash of the token. used: the challenge
+  CREATE TABLE paper  (name BLOB PRIMARY KEY) STRICT, WITHOUT ROWID;                       -- notes left at the door, to take back on "Forget everything"
+  CREATE TABLE file   (file BLOB NOT NULL, i INTEGER NOT NULL, parts INTEGER NOT NULL, bytes INTEGER NOT NULL, box BLOB,
+                       PRIMARY KEY(file, i)) STRICT, WITHOUT ROWID;                        -- box: NULL when the bytes are in R2
+  CREATE TABLE remind (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, body BLOB NOT NULL) STRICT;   -- id = dev * 2^32 + the device's own number
+  -- What today's allowance has given out.
+  CREATE TABLE allow  (one INTEGER PRIMARY KEY, day INTEGER NOT NULL, read INTEGER NOT NULL, words INTEGER NOT NULL, paper INTEGER NOT NULL,
+                       holders INTEGER NOT NULL, links INTEGER NOT NULL) STRICT;
+`];
+export const PART = 1000, RING = 1_000_000, REMIND = 2 ** 32;

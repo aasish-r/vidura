@@ -12,7 +12,7 @@ import { httpTransport, type Net } from '../src/http.ts';
 import { type Clockwork, GAP, GATHER, Loop, type State } from '../src/loop.ts';
 import { type Call, Offline, Outdated, Resting, SignedOut } from '../src/protocol.ts';
 import { boxSum, takeFold, takePush } from '../src/server.ts';
-import { MemoryStore, type Sql, type Store, type Write, sqlStore } from '../src/store.ts';
+import { MemoryStore, type Statement, type Store, type Write, sqlStore } from '../src/store.ts';
 import type { Sync } from '../src/sync.ts';
 import { World } from './world.ts';
 
@@ -85,22 +85,21 @@ test('a socket carries its token as the first message, never in the address, and
   line(); made[1].onclose(); assert.equal(ended, 1); line(); t.mock.timers.tick(90_000); assert.equal(ended, 2, 'nothing came back'); assert.ok(made[2].closed);
 });
 
-const sqlite = (fail: { now: boolean } = { now: false }): Sql & { db: DatabaseSync } => {
+const sqlite = (fail: { now: boolean }) => {
   const db = new DatabaseSync(':memory:');
-  return { db, all: (sql, args = []) => db.prepare(sql).all(...args as never[]) as never,
-    transaction(list) { db.exec('BEGIN'); try { for (const x of list) db.prepare(x.sql).run(...(x.args ?? []) as never[]); if (fail.now) throw new Error('the disk is full'); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+  return { db, all: <T>(sql: string, args: unknown[] = []) => db.prepare(sql).all(...args as never[]) as T[],
+    transaction(list: Statement[]) { db.exec('BEGIN'); try { for (const x of list) db.prepare(x.sql).run(...(x.args ?? []) as never[]); if (fail.now) throw new Error('the disk is full'); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 };
 test('the SQL store does what the memory store does, and the records move with it or not at all', async () => {
   const b = fc.uint8Array({ minLength: 1, maxLength: 6 });
   const write: fc.Arbitrary<Write> = fc.record({ slots: fc.dictionary(fc.constantFrom('a', 'b'), fc.option(b), { noNullPrototype: true }), took: fc.nat(3), pend: fc.array(b, { maxLength: 3 }), done: fc.nat(12), boxes: fc.array(b, { maxLength: 2 }).map((l) => l.map((box) => ({ n: 0, box }))) }, { requiredKeys: [] });
   await fc.assert(fc.property(fc.array(write, { maxLength: 12 }), (writes) => {
-    const memory = new MemoryStore(), fail = { now: false }, db = sqlite(fail), sql = sqlStore(db, () => [{ sql: 'INSERT INTO mine VALUES (?)', args: ['a record'] }]); let n = 0;
-    db.db.exec('CREATE TABLE mine (s TEXT)');
+    const memory = new MemoryStore(), fail = { now: false }, db = sqlite(fail); db.db.exec('CREATE TABLE mine (s TEXT)'); const sql = sqlStore(db.all, (mine) => db.transaction([...mine, { sql: 'INSERT INTO mine VALUES (?)', args: ['a record'] }])); let n = 0;
     const state = (s: Store) => ({ a: s.slot('a'), b: s.slot('b'), pending: s.pending(), two: s.pending(2), boxes: s.boxes(), one: s.boxes(1), waiting: s.waiting() });
     for (const [i, w] of writes.entries()) {
       for (const x of w.boxes ?? []) x.n = ++n;
       const before = state(sql); fail.now = true; assert.throws(() => sql.write(w), /disk/); assert.deepEqual(state(sql), before); fail.now = false;
-      memory.write(w); sql.write(w); assert.deepEqual(state(sql), state(memory)); assert.equal(db.all('SELECT * FROM mine').length, i + 1);
+      memory.write(w); sql.write(w); assert.deepEqual(state(sql), state(memory)); assert.equal(db.all('SELECT * FROM mine').length, i + 2);
     }
   }), { numRuns: 200 });
 });

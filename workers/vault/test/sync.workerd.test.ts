@@ -11,7 +11,7 @@ async function device() {
   const fetch = async (url: RequestInfo | URL, init?: RequestInit) => { const { method, body, headers } = init!, r = new Request(url as string, { method, body, headers }); r.headers.set('cf-connecting-ip', address); return main.fetch(r); };
   const account = await Account.open({ store: disk, seeds: wallet, transport: httpTransport(`https://${HOST}`, { fetch: fetch as typeof globalThis.fetch }), host: HOST, wait: () => new Promise((d) => { setTimeout(d, 5); }) });
   const { core, merge } = disk.open(tagOf(account.dev), () => sync.now(), 2000), sync: Sync = new Sync({ store: disk, merge, account, now: Date.now });
-  const sent = (c: Change) => sync.add(packChange(c), !!c.forget);
+  const sent = (c: Change) => sync.add([packChange(c)], !!c.forget);
   return { account, sync, core, merge, disk, say: (id: string, text: string) => sent(core.commit('me', [{ id, role: 'note', name: '', by: 'me', via: 'said', ...core.find(id), text }])), forget: (id: string) => sent(core.forget(id, 'me')) };
 }
 

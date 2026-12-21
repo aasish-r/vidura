@@ -40,7 +40,7 @@ class Seat implements Access {
 }
 
 export class Device {
-  readonly w: World; readonly seat: Seat; readonly sync: Sync; readonly disk: Disk; readonly core: Core; readonly merge: Merge; skew = 0; early = 0; heardEarly = () => {}; heardEarly = () => {};
+  readonly w: World; readonly seat: Seat; readonly sync: Sync; readonly disk: Disk; readonly core: Core; readonly merge: Merge; skew = 0; early = 0; heardEarly = () => {};
   constructor(w: World, seat: Seat, disk = new Disk(), skew = 0) {
     this.w = w; this.seat = seat; this.disk = disk; this.skew = skew;
     ({ core: this.core, merge: this.merge } = disk.open(tagOf(seat.dev), () => this.sync.now(), w.partSize));
@@ -48,7 +48,7 @@ export class Device {
   }
   /** The app is closed, and opened again with what the disk has. */
   reopened(): Device { return new Device(this.w, this.seat, this.disk, this.skew); }
-  sent(c: Change): Change { this.sync.add(packChange(c), !!c.forget); return c; }
+  sent(c: Change): Change { this.sync.add([packChange(c)], !!c.forget); return c; }
   /** Write fields of one note, made if need be. */
   put(id: string, fields: Partial<Thing>): Change { return this.sent(this.core.commit('me', [{ ...(this.core.find(id) ?? { id, role: 'note', name: id, by: 'me', via: 'said' }), ...fields }])); }
   forget(id: string): Change { return this.sent(this.core.forget(id, 'me')); }

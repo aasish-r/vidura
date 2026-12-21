@@ -85,8 +85,8 @@ test('1 converge, 2 nothing acknowledged is lost, 3 folding changes nothing anyo
 
 test('1 the order in which changes arrive does not matter, nor how often, nor what a snapshot already held', async () => {
   await fc.assert(fc.asyncProperty(history, fc.nat(), async (h, seed) => {
-    let dice = seed; const s = new Story(); for (const x of h) await s.run(x);
-    await s.w.settle(); const want = s.expected(), any = <T>(l: T[]) => [...l, ...l.slice(0, 5)].map((x) => ({ x, k: (dice = (dice * 48271 + 11) % 2147483647) })).sort((a, b) => a.k - b.k).map((y) => y.x);
+    let last = seed; const dice = () => { last = (last * 48271 + 11) % 2147483647; return last; }, s = new Story(); for (const x of h) await s.run(x);
+    await s.w.settle(); const want = s.expected(), any = <T>(l: T[]) => [...l, ...l.slice(0, 5)].map((x) => ({ x, k: dice() })).sort((a, b) => a.k - b.k).map((y) => y.x);
     const loose = new Core('test', () => 0); for (const c of any(s.all)) loose.receive(structuredClone(c)); assert.equal(all(loose), want, 'one by one');
     const n = s.w.fresh(); for (const p of any(s.w.devices[0].merge.parts())) n.merge.join(p); assert.equal(all(n.core), want, 'as a snapshot');
     for (const c of any(s.all)) n.core.receive(structuredClone(c)); assert.equal(all(n.core), want, 'and then all of it again');

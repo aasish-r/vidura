@@ -20,17 +20,17 @@ export interface Paper { is: 'paid' | 'received' | 'returned' | 'due'; shop: str
 /** A money entry out of one mail or receipt that no pattern could read. Its writer is a stranger, so every field must stand in the paper, and nothing here can do anything but be shown. */
 export async function readPaper(text: string, h: Hands): Promise<Paper | null> {
   if (sealed(text).length) return null;
-  const mask = new Mask(h.me), hidden = mask.hide(text.replace(/<\/?paper>/gi, ' ')).slice(0, 8000), o = await ask(h, 'read_paper', { paper: hidden }) as Record<string, unknown> | null; if (!o) return null;
+  const mask = new Mask(h.me), hidden = mask.hide(text.replace(/<\/?paper>/gi, ' '), false).slice(0, 8000), o = await ask(h, 'read_paper', { paper: hidden }) as Record<string, unknown> | null; if (!o) return null;
   const is = str(o.is, 10).toLowerCase(), amount = str(o.amount, 40), date = str(o.date, 40), has = (s: string) => flat(hidden).includes(flat(s)), money = parseAmount(amount, h.me.currency);
   if (!['paid', 'received', 'returned', 'due'].includes(is) || !money || !has(amount) || !date || !has(date)) return null;
   if (!amountsIn(hidden, h.me.currency).some((a) => a.minor === money.minor)) return null;
-  const kept = (k: string) => { const s = str(o[k], 80); return s && has(s) ? mask.show(s).text : ''; }, ends = str(o.ends, 8).replace(/\D/g, '');
-  return { is: is as Paper['is'], shop: kept('shop'), money, date, ends: has(ends) ? ends : '', what: kept('what') };
+  const kept = (k: string) => { const s = str(o[k], 80); return s && has(s) ? mask.show(s).text : ''; }, printed = str(o.ends, 12), ends = has(printed) ? mask.show(printed).text.replace(/\D/g, '').slice(-4) : '';
+  return { is: is as Paper['is'], shop: kept('shop'), money, date, ends, what: kept('what') };
 }
 
 /** Which of their own kinds an entry belongs to. Null: ask, or leave it unsorted. */
 export async function fileEntry(e: { shop: string; size: string; before: string[] }, kinds: { id: string; name: string }[], h: Hands): Promise<string | null> {
-  const mask = new Mask(h.me), hide = (s: string) => mask.hide(s.replace(/\s+/g, ' ')).slice(0, 80), few = kinds.slice(0, 40);
+  const mask = new Mask(h.me), hide = (s: string) => mask.hide(s.replace(/\s+/g, ' '), false).slice(0, 80), few = kinds.slice(0, 40);
   const o = await ask(h, 'file_entry', { shop: hide(e.shop), size: e.size.slice(0, 20), before: lines(e.before.map(hide), 400), kinds: lines(few.map((k, i) => `K${i + 1} ${hide(k.name)}`), 1000) }) as { pick?: unknown } | null;
   const pick = str(o?.pick, 4); return /^K\d+$/.test(pick) ? few[+pick.slice(1) - 1]?.id ?? null : null;
 }
@@ -45,8 +45,9 @@ export async function suggestKnown(words: string[], h: Hands): Promise<{ line: s
 const spoken = (line: string, values: Record<string, string>, address: string) => fillAddress(line.replace(/\{([A-Z]\d+)\}/g, (_, id) => values[id] ?? ''), address);
 /** The night's one sentence. `counts`: what it is a figure or a name of, and the value ready to draw. Null: use the fixed one. */
 export async function dayLine(counts: { of: string; value: string }[], h: Hands): Promise<string | null> {
+  counts = counts.filter((c) => c.value !== '0');                                                                  // the model cannot see that a figure is nothing
   const values = Object.fromEntries(counts.map((c, i) => [`D${i + 1}`, c.value])), o = await ask(h, 'day_line', { counts: lines(counts.map((c, i) => `D${i + 1} ${c.of.slice(0, 100)}`), 800) }) as { line?: unknown } | null;
-  const line = str(o?.line, 240); return line && !lineFaults(line, Object.keys(values)).length ? spoken(line, values, tender(counts.map((c) => c.of).join(' ')) ? '' : h.me.address) : null;
+  const line = str(o?.line, 240); return line && !/\b(I|my|me)\b/.test(line) && !lineFaults(line, Object.keys(values)).length ? spoken(line, values, tender(counts.map((c) => c.of).join(' ')) ? '' : h.me.address) : null;
 }
 
 /** One step for one line. Core has judged the last step and knows which ones may follow; the model picks one of them and words it. */

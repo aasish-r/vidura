@@ -44,7 +44,7 @@ const SCHEMA: Record<JobName, object> = {
     show: list({ type: 'string' }, 'Ids of the lines and sums that support the answer, oldest first.'),
     enough: one(['yes', 'partly', 'no']),
   }),
-  read_paper: shape({ is: one(['paid', 'received', 'returned', 'due', 'none']), shop: text('As printed.'), amount: text('As printed, with its currency.'), date: text('As printed.'), ends: text('Digits only.'), what: text('A few words.') }),
+  read_paper: shape({ is: one(['paid', 'received', 'returned', 'due', 'none']), shop: text('As printed.'), amount: text('As printed, with its currency.'), date: text('As printed.'), ends: text('Digits, or a stand-in such as REF1.'), what: text('A few words.') }),
   file_entry: shape({ pick: text('The id of one kind, or empty.') }),
   guess: shape({ pick: text('The id of one answer.') }),
   suggest_known: shape({ facts: list(shape({ line: text('The fact.'), from: text('The sentence it came from, copied exactly.') }), 'Three at most. Often none.') }),

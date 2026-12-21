@@ -4,7 +4,7 @@ import { instant, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Query, type Reading } from './acts.ts';
 import { decimals, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, joking, whoWasTold } from './care.ts';
-import { doubts, owed, settle as settleAmount, toReading } from './check.ts';
+import { heard, owed, settle as settleAmount, toReading } from './check.ts';
 import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import type { Answer, Hands, Looked, Named, Option, Pending, Reply, Why } from './hands.ts';
@@ -86,11 +86,10 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const r = await sender(h, sent)('understand', { now, hours: h.me.hours.slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) });
   if (!r.ok) return { why: r.why };
   const raw = toReading(r.out); if (!raw) return { why: 'doubt' };
-  // "That was yesterday": a model may copy the old amount along with the new day. Only what was said now can change anything.
-  const old = before ? doubts(raw, said, h.me.currency).length > 0 && !doubts(raw, `${said} ${before}`, h.me.currency).length : false;
-  const reading = owed(settleAmount(old ? { ...raw, acts: raw.acts.map((a) => (a.do === 'correct' ? { ...a, amount: '' } : a)) } : raw, said, h.me.currency), said), bad = doubts(reading, said, h.me.currency), acts: Act[] = [];
+  const reading = owed(settleAmount(raw, said, h.me.currency), said), bad: string[] = [], acts: Act[] = [];
   for (const a of reading.acts) {
-    const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(a[f]); if (s.bad.length) bad.push('a stand-in nobody made'); o[f] = s.text; }
+    // An amount that was not said now is taken out: copied from the last sentence, or worked out in a model's head. A row that needs one then asks for it.
+    const o = heard(a, said, h.me.currency) ? { ...a } : { ...a, amount: '' }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(o[f]); if (s.bad.length) bad.push('a stand-in nobody made'); o[f] = s.text; }
     // One appointment read twice, once for each half of a name, is one appointment.
     if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
   }
@@ -179,7 +178,7 @@ async function target(d: Deed, h: Hands, mask: Mask, sent: Answer['sent']): Prom
   const id = r.ok ? (r.out as { id?: unknown })?.id : ''; const t = typeof id === 'string' && /^T\d+$/.test(id) ? titles[+id.slice(1) - 1] : undefined; return t ? [t] : [];
 }
 function missing(d: Deed, h: Hands, v: Voice, wonder: (t: string, o: Option[]) => void, p: Plan): void {
-  const words = d.what || d.who?.name || '';
+  const words = (IT.test(d.what.trim()) ? '' : d.what) || d.who?.name || '';
   if (!words || d.do === 'correct') { const open = h.me.open.slice(0, 5); if (d.do !== 'correct' && open.length) wonder(say('whichOne', {}, v), open.map((n, i) => ({ key: `o${i + 1}`, label: n.note ? `${n.name}, ${n.note}` : n.name, deeds: [{ ...d, id: n.id, what: n.name }] }))); else p.line = say('couldNotFile', {}, plainVoice(v)); return; }
   if (d.do === 'move' || d.do === 'done') wonder(say('noSuchThing', { words }, v), [{ key: 'add', label: say('addIt', {}, v), deeds: [{ ...d, do: d.do === 'move' ? 'task' : 'done' }] }, { key: 'leave', label: say('leaveIt', {}, v) }]);
   else p.line = say('notOnList', { words }, plainVoice(v));

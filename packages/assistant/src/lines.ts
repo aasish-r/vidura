@@ -85,7 +85,7 @@ export const LINES = table({
   wouldBeLate: { en: 'Then {thing} has no place before its last day.', hi: 'Phir {thing} ke liye aakhri din se pehle jagah nahi.' },
   runsDry: { en: 'The account would be {amount} short before the next money comes in.', hi: 'Agla paisa aane se pehle khate mein {amount} kam padenge.' },
   noPlaceFound: { en: 'I did not find a place for it. Another day may have one.', hi: 'Iske liye jagah nahi mili. Kisi aur din shayad mile.' },
-  nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.', hi: 'Aapki batayi kisi baat ka isse lena dena nahi, isliye koi keemat nahi dikh sakti.' },
+  nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.', hi: 'Aapki batayi kisi baat ka isse lena dena nahi, isliye dikhane ko koi keemat nahi hai.' },
   futuresOnly: { en: 'Both ways are below, with what each costs.', hi: 'Dono raaste neeche hain, aur dono ki keemat.' },
   chosen: { en: 'Done. {thing} is {when}.', hi: 'Ho gaya. {thing} {when}.' },
   chosenPlain: { en: 'Done.', hi: 'Ho gaya.' },

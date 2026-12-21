@@ -1,0 +1,53 @@
+# Moving to vidura.day
+
+A passkey belongs to one address, and so do a browser's stored keys. So a move is done with both addresses answering, and the old one is kept for as long as any passkey made there is in use.
+
+**What moves by itself:** every vault, every file, every session on a phone. **What people do:** open the app at the new address, touch the fingerprint reader once, and once more to make a passkey for the new address.
+
+## Before
+
+1. Own `vidura.day` and add it to the same Cloudflare account. The free plan is enough.
+2. Choose a quiet hour. Nothing stops working during the move, but people may ask you questions.
+
+## The steps
+
+1. **Join the name to the project.** Cloudflare dashboard → Workers & Pages → `vidura-app` → Custom domains → Set up a domain → `vidura.day`. Wait until it says *Active*. The app now opens at both addresses, and nobody can sign in at the new one yet.
+2. **Change two settings** in `workers/vault/wrangler.jsonc`, merge to `main`:
+
+   ```jsonc
+   "APP_HOST": "vidura.day",
+   "ALSO_HOSTS": "vidura-app.pages.dev",
+   ```
+
+   The vault then takes sign-ins from both. The front's build reads the same two lines and writes both addresses into `/.well-known/webauthn`, which is how the old address allows the new one to use its passkeys.
+3. **Deploy**: Actions → Deploy → Run workflow, on `main`.
+4. **Check the files.** Both must answer 200, as JSON, without a redirect, and name both addresses:
+
+   ```sh
+   curl -i https://vidura-app.pages.dev/.well-known/webauthn
+   curl -i https://vidura.day/.well-known/webauthn
+   ```
+
+5. **Try it yourself** with your own passkey: open `https://vidura.day`, touch the reader, and see your records.
+6. **Add the firewall rule** the old address could not have: dashboard → `vidura.day` → Security → a rate limiting rule for paths that start with `/v1/`, 100 requests in 10 seconds from one address, block. The free plan includes one such rule.
+7. **The phone app**: release a version that calls `https://vidura.day`. Older versions keep working, because the old address still answers.
+
+## Rules that do not end
+
+- **Never put a redirect on the old address.** Browsers and Android do not follow one for `/.well-known/`, and every old passkey would stop working.
+- **Never delete the Pages project or give its name up.** Whoever takes the name can ask for the passkeys made there.
+- **Never make a preview deployment**, at either address.
+- Take `vidura-app.pages.dev` out of `ALSO_HOSTS` only when nobody uses it any more. The server cannot tell: it does not know at which address a passkey was made.
+
+## If step 5 fails
+
+Some browsers do not know about related addresses (Firefox before 152), and some password managers get them wrong. The old address still opens the vault. Link the new address from there like a second device, or use the phone, or the paper key.
+
+To undo the move, put the two settings back and deploy. Passkeys made at the new address then rest until it returns; nothing is lost.
+
+## How this is tested
+
+- [`move.mjs`](../apps/front/test/move.mjs), in GitHub Actions: a passkey made at the old address gives the same two secret values at the new one, once the two settings have changed and not before. Another site is refused.
+- [`move.workerd.test.ts`](../workers/vault/test/move.workerd.test.ts): with the two settings changed, a device signs in from either address, and from no other.
+
+Not tested: real fingerprint readers, Safari, and password managers.

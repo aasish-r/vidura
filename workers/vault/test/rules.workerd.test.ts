@@ -82,7 +82,7 @@ describe('the log', () => {
       expect(Object.keys(o)).toEqual(['event', 'route', 'code', 'ms', 'version']);
       expect(o.route === 'none' || o.route === 'invites' || isCall(String(o.route))).toBe(true);
       expect(String(o.event)).toMatch(/^(ok|error|turned-away|no-[a-z-]+)$/);
-      expect(String(o.code)).toMatch(/^(\d{3}|[A-Za-z]+( [\w-]+\.(ts|js|mjs):\d+)?)$/);
+      expect(String(o.code)).toMatch(/^(\d{3}|[A-Za-z]+( [\w.-]+\.(ts|js|mjs):\d+)?)$/);
       for (const secret of ['5ec2e7', 'lunch', l.phone.token, l.phone.token.split('.')[0], l.phone.me]) expect(s).not.toContain(secret);
     }
   });

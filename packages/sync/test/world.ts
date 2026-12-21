@@ -40,7 +40,7 @@ class Seat implements Access {
 }
 
 export class Device {
-  readonly w: World; readonly seat: Seat; readonly sync: Sync; readonly disk: Disk; readonly core: Core; readonly merge: Merge; skew = 0; early = 0; heardEarly = () => {};
+  readonly w: World; readonly seat: Seat; readonly sync: Sync; readonly disk: Disk; readonly core: Core; readonly merge: Merge; skew = 0; early = 0; heardEarly = () => {}; heardEarly = () => {};
   constructor(w: World, seat: Seat, disk = new Disk(), skew = 0) {
     this.w = w; this.seat = seat; this.disk = disk; this.skew = skew;
     ({ core: this.core, merge: this.merge } = disk.open(tagOf(seat.dev), () => this.sync.now(), w.partSize));

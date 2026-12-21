@@ -93,6 +93,16 @@ test('1 the order in which changes arrive does not matter, nor how often, nor wh
   }), { numRuns: Math.ceil(RUNS / 2) });
 });
 
+test('1 the order in which changes arrive does not matter, nor how often, nor what a snapshot already held', async () => {
+  await fc.assert(fc.asyncProperty(history, fc.infiniteStream(fc.nat()), async (h, dice) => {
+    const s = new Story(); for (const x of h) await s.run(x);
+    await s.w.settle(); const want = s.expected(), any = <T>(l: T[]) => [...l, ...l.slice(0, 5)].map((x) => ({ x, k: dice.next().value as number })).sort((a, b) => a.k - b.k).map((y) => y.x);
+    const loose = new Core('test', () => 0); for (const c of any(s.all)) loose.receive(structuredClone(c)); assert.equal(all(loose), want, 'one by one');
+    const n = s.w.fresh(); for (const p of any(s.w.devices[0].merge.parts())) n.merge.join(p); assert.equal(all(n.core), want, 'as a snapshot');
+    for (const c of any(s.all)) n.core.receive(structuredClone(c)); assert.equal(all(n.core), want, 'and then all of it again');
+  }), { numRuns: Math.ceil(RUNS / 2) });
+});
+
 test('4 rows have no holes, and each device in order; the key never goes back', async () => {
   await fc.assert(fc.asyncProperty(history, async (h) => {
     const s = new Story(); for (const x of h) await s.run(x);
@@ -121,6 +131,21 @@ test('5 words vanish only if someone who had read them replaced or forgot them, 
     const D = s.w.devices[0], written = s.written(), replaced = new Set(written.flatMap((x) => x.over.map((o) => o + x.id + x.f)));
     for (const x of written) if (!D.core.forgotten.has(x.id)) assert.equal(x.at in D.words(x.id, x.f), !replaced.has(x.at + x.id + x.f), `${String(x.v)} on ${x.id}`);
   }), { numRuns: RUNS });
+});
+
+test('5 taking a note away does not take words along that the person had not seen', async () => {
+  let kept = 0;
+  await fc.assert(fc.asyncProperty(history, async (h) => {
+    const s = new Story(); for (const x of h) await s.run(x);
+    await s.w.settle(); const { core } = s.w.devices[0];
+    for (const id of IDS) {
+      const last = s.all.filter((c) => c.ops.some((o) => o.id === id && o.f === 'gone')).map((c) => c.at).sort().at(-1), hid = last && s.hid.get(last);
+      if (!hid || core.forgotten.has(id)) continue;                       // an undo may have brought it back since, which is another rule
+      const unseen = WORDS.flatMap((f) => Object.keys(s.w.devices[0].words(id, f))).filter((at) => !hid.saw.includes(at) && s.knew.has(at + id) && s.knew.get(at + id) !== last);
+      if (unseen.length) { kept++; assert.ok(core.get(id), 'words nobody had seen went out of sight'); }
+    }
+  }), { numRuns: RUNS });
+  assert.ok(kept, 'it never happened, so this proves nothing');
 });
 
 test('5 taking a note away does not take words along that the person had not seen', async () => {

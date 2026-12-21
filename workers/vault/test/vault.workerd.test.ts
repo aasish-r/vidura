@@ -343,7 +343,7 @@ describe('leaving', () => {
     expect((await line.closed).code).toBe(4001);
     expect(await call('find', { name })).toEqual({ no: 'unknown' });
     expect(await call('pull', { after: 0, max: 1 }, now)).toEqual({ status: 401 });
-    expect(await session(l.vault, l.phone.h)).toEqual({ no: 'unknown' });
+    expect(await session(l.vault, l.phone.h)).toEqual({ no: 'gone' });
     const left = await inside(now, (_, s) => s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'").toArray());
     expect(left).toEqual([]);
   });

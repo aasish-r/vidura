@@ -57,9 +57,10 @@ export class Vault extends DurableObject<Env> {
   }
 
   /** The Worker has checked that the challenge is ours, for this vault, and fresh. `used` is its random part. */
-  async signIn(vault: Bytes, key: Bytes, challenge: Bytes, sig: Bytes, used: Bytes, keep: Bytes): Promise<'ok' | 'unknown' | 'proof'> {
+  async signIn(vault: Bytes, key: Bytes, challenge: Bytes, sig: Bytes, used: Bytes, keep: Bytes): Promise<'ok' | 'unknown' | 'proof' | 'gone'> {
     const ring = this.ring(0), sign = b64(key);
-    if (!ring || ![...ring.members.values()].some((m) => m.sign === sign)) return 'unknown';
+    if (!ring) return 'gone';                                         // forgotten: the other devices may say so
+    if (![...ring.members.values()].some((m) => m.sign === sign)) return 'unknown';
     let member = '';
     for (const host of hosts(this.env)) member ||= (await signInOk(ring, host, vault, key, challenge, sig))?.id ?? '';
     if (!member) return 'proof';

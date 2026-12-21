@@ -6,6 +6,7 @@ import * as fc from 'fast-check';
 import { TooNew, b64, rand } from '@vidura/crypto';
 import { newSession } from '@vidura/crypto/server';
 import { boxIn, boxOut, partIn, partOut } from '../src/format.ts';
+import { Refused } from '../src/account.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { httpTransport, type Net } from '../src/http.ts';
 import { type Clockwork, GAP, GATHER, Loop, type State } from '../src/loop.ts';
@@ -47,6 +48,8 @@ test('a resting server is asked less and less often, changes do not hurry it, an
 });
 test('what time does not cure is not tried again by itself, and only one round runs at a time', async () => {
   const { hands, fake, l, none } = loop(); fake.fails = new TooNew(); await l.now(); assert.equal(l.status.state, 'update'); fake.fails = new Outdated(); fake.rounds = []; await l.now(); assert.equal(l.status.state, 'update'); l.work(); await hands.pass(1e8); assert.equal(fake.rounds.length, 1);
+  // A copy of the only device can join once there is a paper key, so this one is tried again.
+  fake.fails = new Refused('lone'); await l.now(); assert.equal(l.status.state, 'lone'); fake.fails = null; await hands.pass(GAP.first); assert.equal(l.status.state, 'synced');
   fake.fails = null; fake.rounds = []; const all = [l.now(), l.now(), l.now()]; await Promise.all(all); assert.equal(fake.rounds.length, 2, 'the one running, and one more for whatever came meanwhile');
   l.heard(0); assert.equal(fake.rounds.length, 2); l.heard(1); await new Promise((d) => { setImmediate(d); }); assert.equal(fake.rounds.length, 3);
   none(); await l.now(); assert.equal(l.status.state, 'none'); l.stop(); l.work(); await hands.pass(1e6); assert.equal(fake.rounds.length, 3);

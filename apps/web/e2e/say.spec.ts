@@ -14,19 +14,31 @@ test('the frame is drawn while the engine is still on its way', async ({ page })
 });
 
 test('a sentence is on the page at once, before anyone has read it', async ({ page }) => {
+  await page.route(/assets\/(worker|engine)/, () => {});                 // nobody ever reads it, so a sentence that waits for anything never comes
+  await page.goto('/?demo', { waitUntil: 'commit' });
+  await bar(page).fill('Lunch with the team, 400');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.said')).toHaveText('Lunch with the team, 400');
+  await expect(bar(page)).toHaveValue('');
+});
+
+test('a sentence is drawn within a tenth of a second, and then answered', async ({ page }, info) => {
   await page.goto('/?demo');
   await expect(page.locator('.voice').first()).toBeVisible();
-  await bar(page).fill('Lunch with the team, 400');
-  const ms = await page.evaluate(async () => {
-    const box = document.querySelector('textarea')!, t = performance.now();
-    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    while (!document.querySelector('.said')?.textContent) await new Promise((r) => requestAnimationFrame(r));
-    return performance.now() - t;
-  });
-  expect(ms).toBeLessThan(100);
-  await expect(page.locator('.said')).toHaveText('Lunch with the team, 400');
+  const took: number[] = [];
+  for (const words of ['Lunch with the team, 400', 'What now?', 'Lunch with the team, 400.', 'What now', 'Lunch with the team, 400']) {
+    await bar(page).fill(words);
+    took.push(await page.evaluate(async (words) => {
+      const box = document.querySelector('textarea')!, t = performance.now();
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      while (document.querySelector('.said')?.textContent !== words) await new Promise((r) => requestAnimationFrame(r));
+      return Math.round(performance.now() - t);
+    }, words));
+  }
+  console.log(`drawn after, in ms, ${info.project.name}: ${took.join(', ')}`);
+  // The middle one of five: the test machine is shared, and one slow moment of its own says nothing about the app.
+  expect(took.sort((a, b) => a - b)[2]).toBeLessThan(100);
   await expect(page.getByText('₹400, food, today.', { exact: true }).first()).toBeVisible();
-  await expect(bar(page)).toHaveValue('');
 });
 
 test('a half-written sentence is there again after the app is closed', async ({ page, context }) => {

@@ -4,4 +4,6 @@
 //   "Just try it here" stays possible and says what it means.
 // - The fingerprint refused in a browser: "If you stay away for a week, this browser may clear your days, and nobody can
 //   bring them back." Then offer the paper key.
+// An invite opens `/i#CODE` and a second device `/link#SECRET`. Read `location.pathname` and the hash before anything navigates;
+// the router takes both for the day and leaves the address alone until then.
 export { ToCome as default } from '../to-come.tsx';

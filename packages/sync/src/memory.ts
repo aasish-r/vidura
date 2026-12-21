@@ -4,7 +4,7 @@ import {
   type Bytes, type Ring, RingError, b64, epochOf, inviteCodeHash, isVaultId, makeVaultId, newChallenge, newInviteCode, newSession, nextRing, sessionOf, signInOk,
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
-import { type Call, type In, LIMITS, type Live, type No, OPEN, type Ringed, type Row, SignedOut, TIMES, type Transport, fits } from './protocol.ts';
+import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, type Ringed, type Row, SignedOut, TIMES, type Transport, fits } from './protocol.ts';
 import { type Seat, boxSum, takeFold, takePush } from './server.ts';
 
 type Signed = In<'ringAdd'>['change'];
@@ -14,8 +14,8 @@ export class Space {
   rings: Record<Ringed, { ring: Ring | null; changes: Signed[] }> = { vault: { ring: null, changes: [] }, sealed: { ring: null, changes: [] } };
   log: Row[] = []; head = 0; seats = new Map<number, Seat>(); snaps: Snapshot[] = []; nextSnap = 1;
   files = new Map<string, { parts: number; boxes: Map<number, Bytes> }>();
-  challenges = new Map<string, number>(); sessions = new Map<string, { member: string; until: number }>(); paper: string | null = null;
-  listeners = new Set<(l: Live) => void>();
+  challenges = new Map<string, number>(); sessions = new Map<string, { member: string; since: number }>(); paper: string | null = null;
+  lines = new Set<{ member: string; heard: (l: Live) => void; ended: () => void }>();
   get live(): Snapshot | undefined { return this.snaps.find((s) => s.live); }
   get bytes(): number {
     let n = 0;
@@ -24,6 +24,11 @@ export class Space {
     return n;
   }
 }
+
+/** Something besides a device that opens the vault. */
+const spare = (k: string) => k === 'passkey' || k === 'paper';
+const hasSpare = (r: Ring) => [...r.members.values()].some((m) => spare(m.kind));
+interface Who { space: Space; id: Bytes; member: string; since: number }
 
 export class MemoryServer {
   readonly host = 'app.example';
@@ -42,16 +47,18 @@ export class MemoryServer {
         const out = await this.handle(call, decode(bytes), token); sent(call, bytes, true);
         return decode(encode(out)) as never;
       },
-      listen: (token, heard) => {
-        const s = this.#signedIn(token); s.space.listeners.add(heard);
-        return () => { s.space.listeners.delete(heard); };
+      listen: (_vault, token, heard, ended) => {
+        let who: Who;
+        try { who = this.#signedIn(token); } catch { queueMicrotask(ended); return () => {}; }       // as a socket does: it opens, and closes
+        const line = { member: who.member, heard, ended }; who.space.lines.add(line);
+        return () => { who.space.lines.delete(line); };
       },
     };
   }
-  #signedIn(token: string | undefined): { space: Space; id: Bytes; member: string } {
+  #signedIn(token: string | undefined): Who {
     const t = token ? sessionOf(this.secret, token) : null, space = t && this.spaces.get(b64(t.vault)), s = space?.sessions.get(b64(t!.keep));
-    if (!t || !space || !s || s.until < this.now()) throw new SignedOut('sign in again');
-    return { space, id: t.vault, member: s.member };
+    if (!t || !space || !s || s.since + TIMES.session < this.now()) throw new SignedOut('sign in again');
+    return { space, id: t.vault, ...s };
   }
   async handle(call: Call, body: unknown, token?: string): Promise<object> {
     if (!fits(call, body)) return { no: 'bad' } satisfies No;
@@ -65,6 +72,8 @@ export class MemoryServer {
         const { code, ring, sealed } = body as In<'begin'>, s = new Space(), key = b64(inviteCodeHash(code));
         for (const [which, changes] of [['vault', ring], ['sealed', sealed]] as const)
           for (const c of changes) { const no = await this.#ringAdd(s, which, c); if (no) return no; }
+        const kinds = [...s.rings.vault.ring!.members.values()].map((m) => m.kind);
+        if (kinds.filter((k) => k === 'device').length > 1 && !kinds.some(spare)) return { no: 'lone' };
         const name = s.rings.vault.ring!.ring, used = this.codes.get(key), id = makeVaultId(this.secret, name);
         if (used === undefined || (used !== null && used !== name)) return { no: 'code' };
         this.codes.set(key, name);
@@ -72,23 +81,24 @@ export class MemoryServer {
         return { vault: id };
       }
       case 'challenge': {
-        const { vault } = body as In<'challenge'>, s = isVaultId(this.secret, vault) && this.spaces.get(b64(vault));
-        if (!s) return { no: 'unknown' };
-        const challenge = newChallenge(); s.challenges.set(b64(challenge), now + TIMES.challenge);
+        const { vault } = body as In<'challenge'>;
+        if (!isVaultId(this.secret, vault)) return { no: 'unknown' };
+        const challenge = newChallenge(); this.spaces.get(b64(vault))?.challenges.set(b64(challenge), now + TIMES.challenge);
         return { challenge };
       }
       case 'session': {
         const { vault, key, challenge, sig } = body as In<'session'>, s = this.spaces.get(b64(vault)), until = s?.challenges.get(b64(challenge));
-        if (!s) return { no: 'unknown' };
+        if (!s) return { no: 'gone' };
         s.challenges.delete(b64(challenge));                                 // one use, whether it works or not
         if (!until || until < now) return { no: 'proof' };
         const ring = s.rings.vault.ring!;
         if (![...ring.members.values()].some((m) => m.sign === b64(key))) return { no: 'unknown' };
         const m = await signInOk(ring, this.host, vault, key, challenge, sig);
         if (!m || !s.rings.vault.ring!.members.has(m.id)) return { no: 'proof' };
-        const made = newSession(vault), ends = now + TIMES.session; s.sessions.set(b64(made.keep), { member: m.id, until: ends });
-        return { token: made.token, until: ends, now };
+        const made = newSession(vault); s.sessions.set(b64(made.keep), { member: m.id, since: now });
+        return { token: made.token, until: now + TIMES.session, now };
       }
+      case 'pushKey': return { key: this.secret };                          // reminders are the Worker's: here they are taken and never ring
       case 'find': { const note = this.papers.get(b64((body as In<'find'>).name)); return note ? { note } : { no: 'unknown' }; }
       case 'linkPut': {
         const { name, slot, body: note } = body as In<'linkPut'>, box = this.#mailbox(name);
@@ -102,13 +112,21 @@ export class MemoryServer {
   }
   #mailbox(name: Bytes) { const b = this.boxes.get(b64(name)); return b && b.until >= this.now() ? b : undefined; }
 
-  async #ringAdd(s: Space, which: Ringed, change: Signed): Promise<No | null> {
+  async #ringAdd(s: Space, which: Ringed, change: Signed, by?: Who): Promise<No | null> {
     const at = s.rings[which], before = at.ring;
     try {
       const r = await nextRing(before, change);
       if (at.ring !== before) return { no: 'behind' };                       // someone was quicker while the signature was checked
+      if (by) {
+        if (r.out.length && by.since + TIMES.fresh < this.now()) return { no: 'proof' };
+        if (which === 'vault' && r.by !== by.member) return { no: 'bad' };             // a session speaks for one holder
+        if (which === 'vault' && r.in.some((m) => m.kind === 'device') && !hasSpare(before!)) return { no: 'lone' };
+      }
       at.ring = r.ring; at.changes.push(change);
-      if (which === 'vault') for (const [k, x] of s.sessions) if (r.out.includes(x.member)) s.sessions.delete(k);
+      if (which === 'vault') {
+        for (const [k, x] of s.sessions) if (r.out.includes(x.member)) s.sessions.delete(k);
+        for (const l of s.lines) if (r.out.includes(l.member)) { s.lines.delete(l); l.ended(); }
+      }
       return null;
     } catch (e) {
       if (!(e instanceof RingError)) throw e;
@@ -116,9 +134,11 @@ export class MemoryServer {
     }
   }
 
-  async #inside(call: Call, body: never, { space: s, id, member }: { space: Space; id: Bytes; member: string }): Promise<object> {
+  async #inside(call: Call, body: never, who: Who): Promise<object> {
+    const { space: s, id, member } = who;
     const ring = () => s.rings.vault.ring!, now = this.now(), dev = ring().joined.get(member)!;
     const full = (more: number) => s.bytes + more > (ring().members.size === 1 ? LIMITS.lone : LIMITS.vault);
+    if (BY_DEVICE.has(call) && ring().members.get(member)!.kind !== 'device') return { no: 'bad' };
     switch (call) {
       case 'push': {
         const { items } = body as In<'push'>, sized: { n: number; box: Bytes; sum: Bytes }[] = [];
@@ -128,7 +148,7 @@ export class MemoryServer {
         const fresh = sized.slice(take.from);
         if (full(fresh.reduce((n, x) => n + x.box.length, 0))) return { no: 'full' };
         for (const x of fresh) { s.log.push({ seq: ++s.head, dev, n: x.n, box: x.box }); s.seats.set(dev, { lastN: x.n, lastSum: x.sum }); }
-        if (fresh.length) for (const l of s.listeners) l({ head: s.head });
+        if (fresh.length) for (const l of s.lines) l.heard({ head: s.head });
         return { head: s.head, now, ring: ring().n };
       }
       case 'pull': {
@@ -163,8 +183,8 @@ export class MemoryServer {
         return {};
       }
       case 'ring': { const { which, after } = body as In<'ring'>; return { changes: s.rings[which].changes.slice(after + 1) }; }
-      case 'ringAdd': { const { which, change } = body as In<'ringAdd'>; return (await this.#ringAdd(s, which, change)) ?? {}; }
-      case 'linkOpen': this.boxes.set(b64((body as In<'linkOpen'>).name), { until: now + TIMES.mailbox, notes: new Map() }); return {};
+      case 'ringAdd': { const { which, change } = body as In<'ringAdd'>; return (await this.#ringAdd(s, which, change, who)) ?? {}; }
+      case 'linkOpen': if (!hasSpare(ring())) return { no: 'lone' }; this.boxes.set(b64((body as In<'linkOpen'>).name), { until: now + TIMES.mailbox, notes: new Map() }); return {};
       case 'paperPut': {
         const { name, note } = body as In<'paperPut'>;
         if (s.paper) this.papers.delete(s.paper);
@@ -178,7 +198,9 @@ export class MemoryServer {
       }
       case 'fileGet': { const { file, i } = body as In<'fileGet'>, f = s.files.get(b64(file)), box = f?.boxes.size === f?.parts ? f?.boxes.get(i) : undefined; return f && box ? { box, parts: f.parts } : { no: 'unknown' }; }
       case 'fileDrop': for (const f of (body as In<'fileDrop'>).files) s.files.delete(b64(f)); return {};
-      case 'erase': if (s.paper) this.papers.delete(s.paper); this.spaces.delete(b64(id)); return {};
+      case 'endpoint': case 'remind': return {};
+      case 'tickets': return { no: 'full' };                                // and there is no relay either
+      case 'erase': if (who.since + TIMES.fresh < now) return { no: 'proof' }; for (const l of s.lines) l.ended(); if (s.paper) this.papers.delete(s.paper); this.spaces.delete(b64(id)); return {};
       default: return { no: 'bad' };
     }
   }

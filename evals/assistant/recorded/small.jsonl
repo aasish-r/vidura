@@ -4,24 +4,17 @@
 {"key":"88cf19218a723ab4","job":"match_thing","out":{"id":"T2"}}
 {"key":"c1ebc9e6a6a6d137","job":"match_thing","out":{"id":""}}
 {"key":"861862968f7ed596","job":"match_thing","out":{"id":""}}
-{"key":"f688c10f822c4ade","job":"match_thing","out":{"id":"T10"}}
-{"key":"055f7212dafad0b4","job":"widen_search","out":{"words":["checkup","cleaning","dental","tooth","dentist","appointment"]}}
-{"key":"48afb069e3736f09","job":"widen_search","out":{"words":["taxi","uber","ola","rides","fare","auto"]}}
-{"key":"8249cfebe3d7560e","job":"widen_search","out":{"words":["advice","diagnosis","prescription","salah","nuskha"]}}
-{"key":"2961f28d2c7b45c7","job":"read_paper","out":{"is":"paid","shop":"BLUE CAFE","amount":"INR 1,299.00","date":"12-12-2026","ends":"REF1","what":"card charge at cafe"}}
-{"key":"ff5a799b0d7fa5d1","job":"read_paper","out":{"is":"due","shop":"City Power","amount":"Rs. 1,840","date":"21 Dec 2026","ends":"","what":"electricity bill"}}
-{"key":"57d213e75fb64b8a","job":"read_paper","out":{"is":"returned","shop":"Loom & Thread","amount":"Rs 899.00","date":"10/12/2026","ends":"","what":"refund for order"}}
-{"key":"4ee2e8a57f841491","job":"read_paper","out":{"is":"none","shop":"Loom & Thread","amount":"","date":"this weekend","ends":"","what":"MEGA SALE offer, Rs 500 off Rs 2,000 spend"}}
-{"key":"6673c5800f5ff5a6","job":"read_paper","out":{"is":"paid","shop":"Corner Pharmacy","amount":"Rs 250.00","date":"15 Dec 2026","ends":"","what":"payment to pharmacy"}}
+{"key":"f688c10f822c4ade","job":"match_thing","out":{"id":""}}
+{"key":"055f7212dafad0b4","job":"widen_search","out":{"words":["checkup","cleaning","dental","tooth","teeth","clinic"]}}
+{"key":"48afb069e3736f09","job":"widen_search","out":{"words":["taxi","uber","ola","rickshaw","fare","auto"]}}
+{"key":"8249cfebe3d7560e","job":"widen_search","out":{"words":["prescription","dawai","nuskha","report","salah","diagnosis"]}}
+{"key":"f3819f7cacb08da1","job":"read_paper","out":{"is":"paid","shop":"BLUE CAFE","amount":"INR 1,299.00","date":"12-12 of 2026","what":"card charge at cafe"}}
+{"key":"e9606f2adfda0c4d","job":"read_paper","out":{"is":"due","shop":"City Power","amount":"Rs. 1,840","date":"21 Dec 2026","what":"electricity bill"}}
+{"key":"cef295abf8992877","job":"read_paper","out":{"is":"returned","shop":"Loom & Thread","amount":"Rs 899.00","date":"10/12 of 2026","what":"refund for your order"}}
+{"key":"8bc029b41dab150a","job":"read_paper","out":{"is":"none","shop":"Loom & Thread","amount":"","date":"this weekend","what":"MEGA SALE offer, Rs 500 off on Rs 2,000 spend"}}
+{"key":"f07796606f46d217","job":"read_paper","out":{"is":"paid","shop":"Corner Pharmacy","amount":"Rs 250.00","date":"15 Dec 2026","what":"payment to pharmacy"}}
 {"key":"5df0bd7b9d45253b","job":"file_entry","out":{"pick":"K5"}}
 {"key":"fd7c008cdbd525b9","job":"file_entry","out":{"pick":"K3"}}
 {"key":"b3c9f09c15f8dfb1","job":"file_entry","out":{"pick":"K1"}}
 {"key":"9039d85d33da6fa1","job":"file_entry","out":{"pick":"K7"}}
-{"key":"2fef3747bd5cb9a0","job":"suggest_known","out":{"facts":[{"line":"Does not want calls planned before 10.","from":"Please never plan calls before 10, I am useless then."}]}}
-{"key":"f3fcd32096c7f8b6","job":"suggest_known","out":{"facts":[]}}
-{"key":"9ebf9a1655a60dcf","job":"suggest_known","out":{"facts":[]}}
 {"key":"edc7f69462763ec7","job":"guess","out":{"pick":"A2"}}
-{"key":"2ce0f50670d58b83","job":"day_line","out":{"line":"The day held {D1} things done, {D2} moved to another day, and {D3} that mattered most, done."}}
-{"key":"cc9ee1e6c744fe61","job":"day_line","out":{"line":"The day held a migraine, first marked in the morning, and little else."}}
-{"key":"77f15573f20b7437","job":"coach_step","out":{"pick":"S2","line":"A walk after dinner is one smaller step that could keep the running line moving."}}
-{"key":"8ea9f878d545b62c","job":"coach_step","out":{"pick":"S1","line":"Keeping the phone out of the bedroom is a small change you could try, {address}, to see if the hours of sleep move."}}

@@ -84,8 +84,8 @@ test('offline: a simple thing is filed as heard, the rest is kept and waits on t
   let way: Relay = none, at = NOW * 60_000; const e = demoEngine({ relay: (j, i) => way(j, i), clock: () => at });
   const a = await e.say('Dinner 600'), b = await e.say('The thing with the landlord tomorrow, you know'); assert.deepEqual([a.state, a.provisional, b.state], ['done', true, 'kept']); assert.match(a.line!, /As heard/);
   assert.deepEqual((await e.once('day', { day: '2026-12-17' })).waiting?.map((w) => w.id), [a.id, b.id]); let waiting = 0; e.status((s) => { waiting = s.waiting; }); await new Promise((r) => setTimeout(r)); assert.equal(waiting, 2);
-  way = async (job, input) => job !== 'understand' ? { ok: false, why: 'late' } : { ok: true, out: { unsure: 'none', acts: (input as { said: string }).said.startsWith('Dinner') ? [A('spend', { what: 'Dinner', amount: '600', day: 'today' })] : [A('event', { what: 'landlord', day: 'tomorrow' })] } };
-  at += 26 * 3_600_000; e.tick(); await e.idle(); assert.equal(haps(e, a.id).length, 1); assert.equal((await e.once('turn', { id: a.id })).provisional, undefined);
+  way = async (job, input) => job !== 'understand' ? { ok: false, why: 'late' } : { ok: true, out: { unsure: 'none', acts: (input as { said: string }).said.startsWith('Dinner') ? [A('spend', { what: 'Dinner at Toit', amount: '600' })] : [A('event', { what: 'landlord', day: 'tomorrow' })] } };
+  at += 26 * 3_600_000; e.tick(); await e.idle(); assert.deepEqual(haps(e, a.id).map((h) => h.when.day), ['2026-12-17'], 'with no day named, it is the day it was said'); assert.equal((await e.once('turn', { id: a.id })).provisional, undefined);
   assert.equal(haps(e, b.id)[0].when.day, '2026-12-18', 'tomorrow is the day after it was said'); assert.equal((await e.once('day', { day: '2026-12-17' })).waiting, undefined); assert.equal(waiting, 0); sound(e.store);
 });
 test('back online and read differently: the first filing is taken back, in the same change', async () => {
@@ -103,7 +103,7 @@ test('the film: figures first, two futures with their costs, her own words, and 
   assert.deepEqual(steps.map((x) => x.state), ['reading', 'choosing']); assert.equal(steps[1].futures!.length, 2, 'the figures come before the words'); assert.equal(steps[1].line, undefined);
   assert.match(t.line!, /^It fits if one thing moves to .*\d\d:\d\d\.$/); const [go, no] = t.futures!, plain = steps[1].futures![0].costs; assert.deepEqual(go.costs, [plain[2], plain[0], plain[1], plain[3]], 'every cost, in the order the answer put them'); assert.deepEqual([go.label, no.label, go.when, go.fits], ['Go', 'Stay in', 'Tonight', true]); assert.deepEqual(go.costs.map((x) => x.kind).sort(), ['money', 'moved', 'moved', 'moved']); assert.deepEqual(no.costs.map((x) => x.text), ['Film with Asha']); assert.match(t.quote!.words, /never regret an evening with Asha/); assert.equal(life(e.store), was, 'weighing writes nothing');
   const d = await e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.ok(d.ok && d.change); assert.match(d.line!, /Film with Asha is today 19:30/); const h = haps(e, t.id).find((x) => x.text === 'Film with Asha')!; assert.deepEqual(flow(h), [['account', -60_000], ['outings', 60_000]]); sound(e.store);
-  const after = await e.once('turn', { id: t.id }); assert.equal(after.futures, undefined); assert.deepEqual(after.shows, { view: 'changed', in: { change: d.change } }); assert.equal((await e.run({ do: 'choose', turn: t.id, key: 'yes' })).ok, false, 'once');
+  const after = await e.once('turn', { id: t.id }); assert.equal(after.futures, undefined); assert.deepEqual(after.shows, { view: 'changed', in: { change: d.change } }); assert.match((await e.run({ do: 'choose', turn: t.id, key: 'yes' })).line!, /chosen already/);
   await e.run({ do: 'undo', change: d.change! }); assert.equal(life(e.store), was);
 });
 test('the day changed between the question and the choice: it is drawn again and nothing is written', async () => {

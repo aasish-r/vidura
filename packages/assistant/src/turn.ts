@@ -16,9 +16,10 @@ import { read as readHere } from './reader.ts';
 import { lines, recall, type Send, tender, weigh } from './speak.ts';
 
 const LONGEST = jobs.understand.fields.said.max;
+/** Only a PAN opens anything, so only a PAN may be offered a place under Sealed. The others are blanked and not kept. */
 const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
-  pan: { en: 'a PAN', hi: 'PAN', seal: true }, card: { en: 'a card number', hi: 'card number', seal: true }, aadhaar: { en: 'an Aadhaar number', hi: 'Aadhaar number', seal: true },
-  tax: { en: 'a tax number', hi: 'tax number', seal: true }, code: { en: 'a one-time code or a PIN', hi: 'OTP ya PIN', seal: false }, password: { en: 'a password', hi: 'password', seal: false },
+  pan: { en: 'a PAN', hi: 'PAN', seal: true }, card: { en: 'a card number', hi: 'card number', seal: false }, aadhaar: { en: 'an Aadhaar number', hi: 'Aadhaar number', seal: false },
+  tax: { en: 'a tax number', hi: 'tax number', seal: false }, code: { en: 'a one-time code or a PIN', hi: 'OTP ya PIN', seal: false }, password: { en: 'a password', hi: 'password', seal: false },
 };
 const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: [], sent: [], uses: [] });
 

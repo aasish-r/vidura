@@ -1,0 +1,54 @@
+name: spike-r3
+on:
+  push:
+    branches: [research/r3-phone]
+    paths: ['spikes/r3/**', '.github/workflows/spike-r3.yml']
+permissions: { contents: read }
+concurrency: { group: spike-r3, cancel-in-progress: true }
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: capacitor, pkg: day.vidura.spike.cap }
+          - { kind: expo, pkg: day.vidura.spike.expo }
+    env: { KIND: '${{ matrix.kind }}', DIR: 'spikes/r3/${{ matrix.kind }}', PKG: '${{ matrix.pkg }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - name: Prepare
+        run: $DIR/prepare.sh
+      - name: Build both APKs
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if [ $KIND = expo ]; then cd $DIR/app/android; else cd $DIR/android; fi
+          s=$(date +%s)
+          for abi in x86_64 arm64-v8a; do
+            ABIS=$abi ./gradlew assembleRelease -PreactNativeArchitectures=$abi --console=plain -q
+            find app/build/outputs/apk/release -name '*.apk' -exec cp {} $GITHUB_WORKSPACE/out/$KIND-$abi.apk \;
+            echo "R3|$KIND|APK $abi $(stat -c %s $GITHUB_WORKSPACE/out/$KIND-$abi.apk) bytes, $(( $(date +%s) - s )) s since build start"
+          done
+      - uses: actions/upload-artifact@v5
+        with: { name: 'apk-${{ matrix.kind }}', path: out/*.apk, retention-days: 30 }
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Measure on an emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: spikes/r3/measure.sh out/$KIND-x86_64.apk $PKG .MainActivity $KIND

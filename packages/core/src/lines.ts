@@ -8,17 +8,22 @@ export const bucketOf = (d: Day, per: Per): Day => per === 'day' ? d : per === '
 export const nextBucket = (d: Day, per: Per): Day => per === 'day' ? addDays(d, 1) : per === 'week' ? addDays(d, 7) : +d.slice(5, 7) === 12 ? `${+d.slice(0, 4) + 1}-01-01` : `${d.slice(0, 5)}${String(+d.slice(5, 7) + 1).padStart(2, '0')}-01`;
 
 export interface Point { day: Day; v: number | null; seen: number }   // seen: how many days had data
-const amount = (h: Happening, line: Id) => { let n: number | undefined; for (const e of h.effects) if (e.thing === line && e.kind !== 'uses' && e.n !== undefined) n = (n ?? 0) + e.n; return n; };
+/** What one happening did to a line, in the line's own unit. Another currency is another unit, and is never added in. */
+const amount = (h: Happening, line: Thing): number | undefined => {
+  let n: number | undefined;
+  for (const e of h.effects) if (e.thing === line.id && e.kind !== 'uses' && e.n !== undefined && (!e.unit || e.unit === line.line!.unit)) n = (n ?? 0) + e.n;
+  return n;
+};
 
 /** What happened, in buckets. sum adds; mean is per day WITH data; max is the best; level is a balance or the last reading. */
 export function history(s: Store, line: Thing, per: Per, a: Day, b: Day): Point[] {
-  const L = line.line!, byDay = new Map<Day, number>(); let run = L.start ?? 0;
+  const L = line.line!, byDay = new Map<Day, number>(); let run = L.start ?? null;
   const fund = ['account', 'loan', 'fund'].includes(L.kind ?? '');
-  const hs = [...s.haps()].filter((h) => h.state === 'done' && h.when.day <= b).sort((x, y) => (x.when.start ?? x.when.day).localeCompare(y.when.start ?? y.when.day));
-  for (const h of hs) { const n = amount(h, line.id); if (n === undefined) continue;
-    if (fund) { run += n; if (h.when.day >= a) byDay.set(h.when.day, run); else byDay.set(addDays(a, -1), run); }
+  const hs = s.touching(line.id).filter((h) => h.state === 'done' && h.when.day <= b).sort((x, y) => (x.when.start ?? x.when.day).localeCompare(y.when.start ?? y.when.day));
+  for (const h of hs) { const n = amount(h, line); if (n === undefined) continue;
+    if (fund) { const said = h.effects.find((e) => e.thing === line.id && e.kind === 'reads'); if (said) run = said.n!; else if (run !== null) run += n; if (run !== null) byDay.set(h.when.day >= a ? h.when.day : addDays(a, -1), run); }
     else if (h.when.day >= a) byDay.set(h.when.day, L.shape === 'level' ? n : L.shape === 'max' ? Math.max(n, byDay.get(h.when.day) ?? 0) : (byDay.get(h.when.day) ?? 0) + n); }
-  const out: Point[] = []; let held = fund ? byDay.get(addDays(a, -1)) ?? L.start ?? 0 : null;
+  const out: Point[] = []; let held = fund ? byDay.get(addDays(a, -1)) ?? L.start ?? null : null;
   for (let q = bucketOf(a, per); q <= b; q = nextBucket(q, per)) {
     const end = nextBucket(q, per), vs: number[] = [];
     for (let d = q; d < end; d = addDays(d, 1)) { const v = byDay.get(d); if (v !== undefined) vs.push(v); }
@@ -27,6 +32,28 @@ export function history(s: Store, line: Thing, per: Per, a: Day, b: Day): Point[
     out.push({ day: q, v, seen: vs.length });
   }
   return out;
+}
+/** Where a line stands today, as one figure. Every screen that names it asks here, so no two can disagree. `n` is how many readings stand behind it. */
+export interface Standing { v: number; is: 'balance' | 'last' | 'best' | 'mean' | 'total'; n: number; day: Day }
+export function standing(s: Store, line: Thing, now: Day): Standing | undefined {
+  const L = line.line!, all = history(s, line, 'day', addDays(now, -400), now).filter((p) => p.v !== null && p.seen), last = all.at(-1);
+  if (['account', 'loan', 'fund'].includes(L.kind ?? '')) { const v = balance(s, line, now); return v === null ? undefined : { v, is: 'balance', n: all.length, day: last?.day ?? now }; }
+  if (!last) return undefined;
+  if (L.shape === 'level') return { v: last.v!, is: 'last', n: all.length, day: last.day };
+  if (L.shape === 'max') return { v: Math.max(...all.map((p) => p.v!)), is: 'best', n: all.length, day: last.day };
+  if (L.shape === 'sum') { const from = now.slice(0, 8) + '01', month = all.filter((p) => p.day >= from); return { v: month.reduce((n, p) => n + p.v!, 0), is: 'total', n: month.length, day: last.day }; }
+  // An average is over days with data. A line with a target looks at its last ten, as its path does; one that is only watched looks at four weeks.
+  const recent = (line.target ? all.filter((p) => p.day >= addDays(now, -27)).slice(-10) : all.filter((p) => p.day >= addDays(now, -27))).map((p) => p.v!);
+  return recent.length ? { v: Math.round(recent.reduce((a, b) => a + b, 0) / recent.length), is: 'mean', n: all.length, day: last.day } : undefined;
+}
+/**
+ * An amount held is a reading and its date, plus what moved since. A statement's figure always wins over a sum across a gap.
+ * An account nobody has given a figure for has no balance: null, never zero.
+ */
+export function balance(s: Store, a: Thing, until: Day = '9999-12-31'): number | null {
+  const hs = s.touching(a.id).filter((h) => h.state === 'done' && h.when.day <= until).sort((x, y) => (x.when.start ?? x.when.day).localeCompare(y.when.start ?? y.when.day)); let v = a.line!.start ?? null;
+  for (const h of hs) for (const e of h.effects) if (e.thing === a.id) { if (e.unit !== a.line!.unit) continue; else if (e.kind === 'reads') v = e.n!; else if (e.kind === 'moves' && v !== null) v += e.n!; }
+  return v;
 }
 /** Unbroken stretches to draw. A gap ends one path and starts another; nothing is joined across it. */
 export const strokes = (ps: Point[]): Point[][] => ps.reduce<Point[][]>((o, p) => { if (p.v === null) o.push([]); else (o.at(-1) ?? o[o.push([]) - 1]).push(p); return o; }, [[]]).filter((x) => x.length);
@@ -40,14 +67,14 @@ export interface Path { points: { day: Day; v: number; hap?: Id }[]; ends: numbe
 export function path(s: Store, line: Thing, now: Day, plan?: Happening[]): Path | undefined {
   const T = line.target; if (!T || !line.line) return undefined;
   if (line.line.kind === 'fund') {
-    const cur = history(s, line, 'day', now, now)[0].v!; let v = cur, got = v >= T.value ? now : undefined;
+    const cur = history(s, line, 'day', now, now)[0].v; if (cur === null) return undefined; let v = cur, got = v >= T.value ? now : undefined;
     const points: Path['points'] = [{ day: now, v }];
-    for (const h of plan ?? s.between(addDays(now, 0), T.by)) { if (h.state !== 'planned' || h.when.day > T.by) continue; const n = amount(h, line.id); if (!n) continue;
+    for (const h of plan ?? s.between(addDays(now, 0), T.by)) { if (h.state !== 'planned' || h.when.day > T.by) continue; const n = amount(h, line); if (!n) continue;
       v += n; points.push({ day: h.when.day, v, hap: h.id }); if (v >= T.value) got ??= h.when.day; }
     return { points, ends: v, short: Math.max(0, T.value - v), room: got ? dayNo(T.by) - dayNo(got) : -1, shape: 'steps' };
   }
-  const recent = history(s, line, 'day', addDays(now, -27), now).filter((p) => p.v !== null).map((p) => p.v!); if (!recent.length) return undefined;
-  const cur = line.line.shape === 'max' ? Math.max(...recent) : Math.round(recent.slice(-10).reduce((a, b) => a + b, 0) / Math.min(10, recent.length));
+  const at = standing(s, line, now); if (!at) return undefined;            // the same figure its card shows
+  const cur = at.v;
   const rate = (T.value - T.start) / Math.max(1, dayNo(T.by) - dayNo(T.since)), due = T.start + rate * (dayNo(now) - dayNo(T.since));
   const room = Math.round((cur - due) / rate);
   return { points: [{ day: now, v: cur }, { day: T.by, v: T.value }], ends: T.value, short: room < 0 ? Math.round(due - cur) : 0, room, shape: 'slope' };

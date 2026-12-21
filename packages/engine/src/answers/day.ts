@@ -1,0 +1,89 @@
+import { addDays, day as dayOf, dayNo, dow, giveOf, type Day, type Happening, isNight, noDay, span, wallAt } from '@vidura/core';
+import type { Row } from '../api.ts';
+import type { DayViews } from '../views/day.ts';
+import type { Ctx, Impl } from '../views/types.ts';
+import { L, to } from '../lines.ts';
+import { dayRow, inSentence, nameOf, strip } from './rows.ts';
+
+/** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
+const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => e.thing === 'screen' || c.s.find(e.thing)?.serves);
+const isSleep = (h: Happening) => h.effects.some((e) => e.thing === 'sleep');
+const minutesPast = (c: Ctx, h: Happening) => span(h.when, c.w.zone)![1];
+
+/** The night that ended on this day, as it was measured. */
+export const nightBefore = (c: Ctx, d: Day): Happening | undefined => c.s.between(d, d).filter((h) => h.state === 'done' && isSleep(h)).sort((a, b) => (b.when.minutes ?? 0) - (a.when.minutes ?? 0))[0];
+/** Short beside this person's own nights, and not beside anyone's idea of a good one. */
+export function isShort(c: Ctx, h: Happening): boolean {
+  const own = c.s.touching('sleep').filter((x) => x.state === 'done' && x.when.day < h.when.day && x.when.day >= addDays(h.when.day, -28)).map((x) => x.when.minutes ?? 0).sort((a, b) => a - b);
+  return own.length >= 7 && (h.when.minutes ?? 0) <= own[Math.floor(own.length / 2)] - 25;
+}
+function sleptBefore(c: Ctx, d: Day): DayViews['day']['out']['sleptBefore'] {
+  const h = nightBefore(c, d), go = { to: 'night' as const, day: addDays(d, -1) };
+  if (h) return { text: `Slept ${c.f.minutes(h.when.minutes ?? 0)}`, known: true, ...(h.when.start ? { up: `Up ${c.f.clock(wallAt(minutesPast(c, h), c.w.zone))}`, out: `Lights out ${c.f.clock(h.when.start)}` } : {}), ...(isShort(c, h) ? { short: true as const } : {}), go };
+  const ahead = d > c.today ? nightAhead(c, addDays(d, -1)) : undefined;
+  return ahead ? { text: `Sleep until ${c.f.clock(wallAt(minutesPast(c, ahead), c.w.zone))}`, known: true } : { text: L.sleepNotSeen, known: false, go };
+}
+const nightAhead = (c: Ctx, d: Day) => c.s.between(d, d).find((h) => isNight(c.s, h) && h.state === 'planned' && !!h.when.start);
+export function sleepAfter(c: Ctx, d: Day): DayViews['day']['out']['sleepAfter'] {
+  const h = nightAhead(c, d); if (!h) return undefined;
+  return { text: `Lights out ${c.f.clock(h.when.start!)}`, note: `${c.f.minutes(h.when.minutes ?? 0)} to ${c.f.clock(wallAt(minutesPast(c, h), c.w.zone))}` };
+}
+
+/** What is left of today, in one sentence. A short night is named without an address, as health always is. */
+function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefined): string | undefined {
+  const a = to(c.address), at = (h: Happening) => c.f.clock(h.when.start!), role = (h: Happening) => c.s.find(h.thing)?.role;
+  const ahead = parts.below.filter((h) => span(h.when, c.w.zone)![0] > c.w.now), tasks = ahead.filter((h) => role(h) === 'task'), big = tasks.filter((h) => (h.when.minutes ?? 0) >= 45);
+  if (night && isShort(c, night) && c.f.clock(wallAt(c.w.now, c.w.zone)) < '12:00') return L.shortNight(c.f.minutes(night.when.minutes ?? 0));
+  const moved = ahead.map((h) => ({ h, times: new Set((h.moves ?? []).map((m) => m.from.day).filter((d) => d !== h.when.day)).size })).find((x) => x.times && role(x.h) === 'task');
+  if (moved) return L.movedHere(nameOf(c.s, moved.h), at(moved.h), moved.times, a);
+  if (big.length === 1) return L.freeAfterOne(inSentence(nameOf(c.s, big[0]), 'one'), a);
+  if (big.length > 1) return L.freeAfterSome(big.length, a);
+  const out = ahead.filter((h) => !role(h));
+  if (out.length) return L.onlyThis(nameOf(c.s, out[0]), at(out[0]), a);
+  const last = parts.noHour.find((h) => c.s.find(h.thing)?.due?.day === c.today);
+  if (last) return L.lastDay(nameOf(c.s, last));
+  if (tasks.length) return L.onlyThis(nameOf(c.s, tasks[0]), at(tasks[0]), a);
+  return parts.above.length || parts.below.length ? L.freeAlready(a) : undefined;
+}
+
+/** The happenings of a day worth naming when there is room for two: what is hers to do, not the frame of the day. */
+const notable = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => {
+  if (h.act !== 'do' || h.state !== 'planned' || !h.when.start || h.via === 'read') return false;
+  const t = c.s.find(h.thing), give = giveOf(c.s, h);
+  return !(give === 'hold' || give === 'squeeze' || t?.sameDay || t?.serves || isNight(c.s, h) || (t?.holder && t.holder !== c.w.me));
+});
+export const placedTasks = (c: Ctx, from: Day, until: Day): Happening[] => c.s.between(from, until).filter((h) => h.act === 'do' && h.state === 'planned' && c.s.find(h.thing)?.role === 'task');
+/** Monday to Sunday around a day. */
+export const weekOf = (d: Day): [Day, Day] => { const mon = addDays(d, -((dow(d) + 6) % 7)); return [mon, addDays(mon, 6)]; };
+
+function restOfWeek(c: Ctx): NonNullable<DayViews['day']['out']['rest']> {
+  const [, sunday] = weekOf(c.today), rows: NonNullable<DayViews['day']['out']['rest']>['rows'] = [];
+  for (let d = addDays(c.today, 1); d <= sunday; d = addDays(d, 1)) {
+    const hs = notable(c, d), more = hs.length - 2, right = hs.slice(0, 2).map((h) => `${nameOf(c.s, h)} ${c.f.clock(h.when.start!)}`).join(' · ') + (more > 0 ? ` · ${more} more` : '');
+    rows.push({ id: d, name: c.f.day(d, { from: d === c.today ? c.today : `${d.slice(0, 7)}-00` }), ...(right ? { right } : {}), go: { to: 'day', day: d }, tone: 'plan', strip: strip(c, d) });
+  }
+  const placed = placedTasks(c, addDays(sunday, 1), addDays(sunday, 7)).length, loose = noDay(c.s, c.w.me, c.today).length;
+  return { text: 'The rest of the week', rows, next: { name: 'Next week', text: [`${placed} placed`, ...(loose ? [`${loose} without a day`] : [])].join(', '), ...(loose ? { button: 'Place them', say: 'Plan my week' } : {}) } };
+}
+
+export const dayViews: Pick<Impl<DayViews>, 'day'> = {
+  day(c, { day: d }) {
+    const parts = dayOf(c.w, d), isToday = d === c.today, night = nightBefore(c, d);
+    const above = [...parts.above.filter((h) => !isSleep(h) && !inPassing(c, h)), ...parts.notMarked].sort((x, y) => (x.when.start ?? '') < (y.when.start ?? '') ? -1 : 1);
+    const below = parts.below.filter((h) => !isNight(c.s, h) && (giveOf(c.s, h) !== 'hold' || d > c.today)), rows = (hs: Happening[]): Row[] => hs.map((h) => dayRow(c, h));
+    // One thing at most stands out: the longest task still ahead of her today.
+    const chief = isToday ? below.filter((h) => c.s.find(h.thing)?.role === 'task' && (h.when.minutes ?? 0) >= 45).sort((x, y) => y.when.minutes! - x.when.minutes!)[0] : undefined;
+    const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && dayNo(c.today) - dayNo(firstDay(c) ?? c.today) < 7;
+    const said = isToday ? line(c, parts, night) : undefined;
+    return {
+      title: c.f.day(d, { long: true }), isToday, ...(said && !bare ? { line: said } : {}),
+      ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now' } : {}),
+      sleptBefore: sleptBefore(c, d), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
+      ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
+      ...(bare ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
+      ...(isToday ? { rest: restOfWeek(c) } : {}),
+    };
+  },
+};
+/** The first day anything was written down, so that a first week can be told from an empty one. */
+const firstDay = (c: Ctx): Day | undefined => { let first: Day | undefined; for (const t of c.s.things()) { const d = t.made?.slice(0, 10); if (d && (!first || d < first)) first = d; } return first; };

@@ -2,7 +2,7 @@
 // wrapping code, and uses the runtime's own Ed25519, because a check in JavaScript is too slow for a free Worker.
 import { hmac } from '@noble/hashes/hmac.js'
 import { sha256 } from '@noble/hashes/sha2.js'
-import { type Bytes, concat, equal, hash, lp, rand, unb64, utf8 } from './bytes.ts'
+import { type Bytes, b64, concat, equal, hash, lp, rand, unb64, utf8 } from './bytes.ts'
 import { type Member, type Ring, type Signed, RingError, no, step } from './rules.ts'
 import { makeToken, readToken, signInMsg } from './session.ts'
 
@@ -48,10 +48,10 @@ export const makeVaultId = (secret: Bytes, ring: string): Bytes => {
 export const isVaultId = (secret: Bytes, id: Bytes): boolean => id.length === 32 && equal(id.slice(16), mac(secret, 'vidura/1/vault-id', id.slice(0, 16)))
 
 export const newChallenge = (): Bytes => rand(32)
-/** The challenge must be one we gave, unused and under two minutes old. That part is the caller's. */
-export async function signInOk(ring: Ring, host: string, vault: Bytes, member: string, challenge: Bytes, sig: Bytes): Promise<boolean> {
-  const m = ring.members.get(member)
-  return !!m && verifyNative(unb64(m.sign), signInMsg(host, vault, member, challenge), sig)
+/** Who is signing in, or null. The challenge must be one we gave, unused and under two minutes old. That part is the caller's. */
+export async function signInOk(ring: Ring, host: string, vault: Bytes, key: Bytes, challenge: Bytes, sig: Bytes): Promise<Member | null> {
+  const m = [...ring.members.values()].find((x) => x.sign === b64(key))
+  return m && (await verifyNative(key, signInMsg(host, vault, key, challenge), sig)) ? m : null
 }
 /** Give `token` to the device and store only `keep`. */
 export function newSession(vault: Bytes): { token: string; keep: Bytes } {

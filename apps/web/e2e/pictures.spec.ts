@@ -22,35 +22,47 @@ const tooWide = (page: Page) => page.evaluate(() => {
   return out;
 });
 
-async function look(page: Page, s: Shot, dir: string) {
-  const outside: string[] = [], refused: string[] = [];
-  page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173/')) outside.push(r.url()); });
-  page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
-  page.on('pageerror', (e) => refused.push(e.message));
-  await open(page, s);
-  await page.screenshot({ path: `${dir}/${s.name}.png` });
-  expect.soft(await tooWide(page), 'nothing wider than the page, no words cut').toEqual([]);
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
-  expect.soft(violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(' | ')}`), 'axe').toEqual([]);
-  expect.soft(outside, 'nothing fetched from elsewhere').toEqual([]);
-  expect.soft(refused, 'no error in the page').toEqual([]);
-}
+/** Text at twice the size, set before the page draws anything. The html element is not there yet when this runs, so it waits for it. */
+const grow = (page: Page, which: Look) => page.addInitScript((zoomed) => {
+  new MutationObserver((_, watcher) => {
+    if (!document.documentElement) return;
+    watcher.disconnect();
+    if (zoomed) document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%');
+    else document.documentElement.style.fontSize = '200%';
+  }).observe(document, { childList: true });
+}, which === 'zoomed');
+const isBig = (which: Look) => which === 'large' || which === 'zoomed';
+
+/** Without this, a picture of "large text" could show usual text and pass. A line of text is 20 px high at the usual size. */
+const lineHeight = (page: Page) => page.evaluate(() => document.querySelector<HTMLElement>('.probe')!.offsetHeight);
+const axe = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze())
+  .violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(' | ')}`);
 
 for (const s of [...PHONE, ...LAPTOP]) {
   test(s.name, async ({ page, look: which }, info) => {
     test.skip(LAPTOP.includes(s) !== (which === 'laptop'), 'drawn for the other size');
-    if (which === 'large') await page.addInitScript(() => { document.documentElement.style.fontSize = '200%'; });
-    await look(page, s, `pictures/${info.project.name}`);
+    if (isBig(which)) await grow(page, which);
+    const outside: string[] = [], refused: string[] = [];
+    page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173/')) outside.push(r.url()); });
+    page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
+    page.on('pageerror', (e) => refused.push(e.message));
+    await open(page, s);
+    // Before the picture: to take one in WebKit, Playwright adds a style tag of its own, and the page's policy refuses it.
+    expect.soft(refused, 'no error in the page').toEqual([]);
+    if (isBig(which)) expect(await lineHeight(page), 'the text really is large').toBeGreaterThanOrEqual(38);
+    await page.screenshot({ path: `pictures/${info.project.name}/${s.name}.png` });
+    expect.soft(await tooWide(page), 'nothing wider than the page, no words cut').toEqual([]);
+    expect.soft(await axe(page), 'axe').toEqual([]);
+    expect.soft(outside, 'nothing fetched from elsewhere').toEqual([]);
   });
 }
 
 test('Parts', async ({ page, look: which }, info) => {
   test.skip(which === 'laptop');
-  if (which === 'large') await page.addInitScript(() => { document.documentElement.style.fontSize = '200%'; });
+  if (isBig(which)) await grow(page, which);
   await page.goto('/parts.html');
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: `pictures/${info.project.name}/Parts.png`, fullPage: true });
   expect.soft(await tooWide(page)).toEqual([]);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect.soft(violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(' | ')}`)).toEqual([]);
+  expect.soft(await axe(page)).toEqual([]);
 });

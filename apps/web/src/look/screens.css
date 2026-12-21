@@ -4,7 +4,7 @@
 .note-card h2 { font: var(--type-meta-strong); }
 .part { display: grid; gap: 4px; }
 .part h3, .own-head { font: var(--type-label); color: var(--ink-2); }
-.part.tomorrow h3 { font: var(--type-label-strong); color: var(--plan); }
+.part.about-tomorrow h3 { font: var(--type-label-strong); color: var(--plan); }
 .own-words { border-top: 1px solid var(--rule); padding-top: 12px; }
 .own-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
 .own-head > :last-child, .rest-head a, .rest-head button { display: flex; align-items: center; gap: 4px; }
@@ -15,7 +15,7 @@
 .rest .rows { padding: 0 4px; }
 .next-week { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: 58px; padding: 8px 4px; border-top: 1px solid var(--rule); }
 .next-week .note { margin-top: 2px; }
-.button.place-them { font: var(--type-second); font-weight: 600; color: var(--ink); text-decoration: none; }
+.next-week .button.place-them { font: var(--type-second); font-weight: 600; color: var(--ink); text-decoration: none; }
 .said-list { padding: 0 20px; }
 .said-list .list-row .note { margin-top: 3px; }
 .said-list .tone-plan .note { color: var(--plan); }
@@ -60,7 +60,7 @@
 .quote q { font: var(--type-body); }
 .under { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; font: var(--type-second); color: var(--ink-2); margin-top: -8px; }
 .under a { display: flex; align-items: center; min-height: 48px; text-decoration: underline; text-underline-offset: 2px; }
-.under .quiet { text-decoration: none; }
+.under .button.quiet { text-decoration: none; }
 .used { display: inline-flex; align-items: center; min-height: 48px; font: var(--type-second); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
 .in-card { margin: -12px 0; }
 .what-now .lead { width: 62px; }

@@ -37,10 +37,10 @@ export function Lane({ name, value, drawing: d, said }: { name: string; value: s
   );
 }
 
-/** Lanes side by side share one now. More than fit scroll sideways while the months stay. */
-export const Lanes = ({ scale, now, children }: { scale: { x: number; text: string }[]; now: { x: number; text: string }; children: preact.ComponentChildren }) => (
+/** Lanes side by side share one now and one row of months, taken from any of them. More than fit scroll sideways while the months stay. */
+export const Lanes = ({ of, children }: { of: Drawing; children: preact.ComponentChildren }) => (
   <div class="lanes">
-    <div class="lane-scale" aria-hidden="true"><div>{scale.map((s) => <span key={s.text} style={{ top: `${pin(s.x)}%` }}>{s.text}</span>)}<span class="is-now" style={{ top: `${pin(now.x)}%` }}>{now.text}</span></div></div>
+    <div class="lane-scale" aria-hidden="true"><div>{of.months.map((s) => <span key={s.text} style={{ top: `${pin(s.x)}%` }}>{s.text}</span>)}<span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span></div></div>
     {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a stretch that scrolls sideways must be reachable by keyboard */}
     <section class="lane-row" tabIndex={0} aria-label="Lines">{children}</section>
   </div>

@@ -24,7 +24,7 @@ const chunk = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_
 const shot = (project, name) => path.join(pictures, project, `${name}.png`);
 
 for (const [i, two] of chunk(PHONE, 2).entries()) await sheet(`phone-${i + 1}`, two.flatMap((n) => [[`${n}, drawn`, path.join(drawn, `${n}.png`)], [`${n}, built`, shot('chromium-light', n)]]), 390);
-for (const [i, four] of chunk(PHONE, 4).entries()) for (const look of ['chromium-dark', 'chromium-large', 'webkit-light']) await sheet(`${look}-${i + 1}`, four.map((n) => [`${n}, ${look}`, shot(look, n)]), 390);
+for (const [i, four] of chunk(PHONE, 4).entries()) for (const look of ['chromium-dark', 'chromium-large', 'chromium-zoomed', 'webkit-light', 'webkit-large']) await sheet(`${look}-${i + 1}`, four.map((n) => [`${n}, ${look}`, shot(look, n)]), 390);
 for (const n of LAPTOP) await sheet(`laptop-${n}`, [[`${n}, drawn`, path.join(drawn, `${n}.png`)], [`${n}, built`, shot('chromium-laptop', n)]], 1000);
 await browser.close();
 console.log('Contact sheets are in pictures/sheets');

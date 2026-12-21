@@ -14,6 +14,7 @@ import { followTextSize } from './text-size.ts';
 
 const point = (x: number, y: number) => ({ x, y, at: '', value: '' });
 const line = (more: Partial<Drawing> = {}): Drawing => ({
+  months: [{ x: 0.02, text: 'Oct' }, { x: 0.2, text: 'Nov' }, { x: 0.36, text: 'Dec' }, { x: 0.6, text: 'Jan' }, { x: 0.8, text: 'Feb' }],
   lived: [[point(0, 0.27), point(0.16, 0.35), point(0.24, 0.31), point(0.33, 0.4), point(0.4, 0.57), point(0.44, 0.69)]], now: 0.44,
   path: [{ x: 0.44, y: 0.69 }, { x: 0.71, y: 0.77 }], target: { x: 0.71, y: 0.77, text: '3h a day · 31 Jan' }, marks: [{ x: 0.4, text: '8 December, made smaller: phone in the hall till 11.' }], ...more,
 });
@@ -52,7 +53,7 @@ function Parts() {
       </div>
       <div class="gutter-card"><Pair><Button look="firm">Renew</Button><Button look="firm">Let it lapse</Button></Pair><Undo change="none" /> <Button look="text">Stay here a while</Button></div>
       <div class="gutter"><Segmented name="Who sees it" value={side.value} onPick={(k) => { side.value = k; }} options={[{ key: 'me', label: 'You' }, { key: 'both', label: 'Everyone' }]} /><Field label="Your name" /></div>
-      <Lanes scale={[{ x: 0.02, text: 'Oct' }, { x: 0.2, text: 'Nov' }, { x: 0.36, text: 'Dec' }, { x: 0.6, text: 'Jan' }, { x: 0.8, text: 'Feb' }]} now={{ x: 0.44, text: 'Now' }}>
+      <Lanes of={line()}>
         <Lane name="Deep work" value="2h 50m a day" drawing={line()} said="2 hours 50 a day now. The path reaches 3 hours on 31 January." /><Lane name="Weight" value="64.1 kg" drawing={gap} said="64.1 kg on Monday. No data from 3 to 20 November." />
       </Lanes>
       <Card label="Bars"><Bars bars={[{ label: 'Food', share: 0.76, text: '₹9,400' }, { label: 'Travel', share: 0, text: '0' }, { label: 'Cash', text: 'not known' }]} /><LineSpark drawing={line()} name="Deep work, rising" /><ShareBar said="Sleep 30%, work 24%, own things 20%, not seen 26%" shares={[{ share: 0.3, seen: true }, { share: 0.24, seen: true }, { share: 0.2, seen: true }, { share: 0.26, seen: false }]} /></Card>

@@ -23,6 +23,7 @@ export const COPY = {
   wordForWord: 'Word for word, with what each became.', quoted: 'Only your words are quoted back to you. What you write in Notes, Vidura reads only when you ask about it.',
   allYouSaid: 'All you said', yourWords: 'Your words',
   onThisTask: 'On this task', keepSealed: 'Keep it sealed?', guessWas: 'Vidura’s sealed guess was', decided: 'Decided',
+  caught: 'Numbers shaped like a PAN, a card or an Aadhaar are caught on this device before anything leaves it.',
   reading: 'Reading that.', kept: 'Your words are kept.',
   noMicrophone: 'I cannot hear you without the microphone. Typing works the same.',
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',

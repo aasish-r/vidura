@@ -52,7 +52,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
         {head && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
         <ol class="rows plain">
           {v.above.map((r) => <DayRow key={r.id} row={r} />)}
-          {v.now && <NowRow at={v.nowLabel ?? v.now} />}
+          {v.now && <NowRow at={v.now} />}
           {v.today.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}
           {v.below.map((r) => <DayRow key={r.id} row={r} />)}
         </ol>
@@ -102,7 +102,7 @@ function Closed({ night }: { night: Out<'night'> }) {
         {(night.parts.length > 0 || night.words) && (
           <section class="card note-card" aria-labelledby="closed">
             <h2 id="closed">{night.title}</h2>
-            {night.parts.map((p) => <div key={p.key} class={`part ${p.key}`}><h3>{p.label}</h3><p>{p.text}</p></div>)}
+            {night.parts.map((p) => <div key={p.key} class={`part about-${p.key}`}><h3>{p.label}</h3><p>{p.text}</p></div>)}
             {night.words && (
               <To place={night.words.go} class="part own-words">
                 <span class="own-head"><span>{COPY.yourWords}</span><span>{COPY.allYouSaid} <Chevron /></span></span>

@@ -1,6 +1,7 @@
 export * from './currency.ts';
 export * from './schema.ts';
 export * from './store.ts';
+export * from './merge.ts';
 export * from './time.ts';
 export * from './futures.ts';
 export * from './plan.ts';

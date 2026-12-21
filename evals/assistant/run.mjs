@@ -25,9 +25,10 @@ if (kind === 'recorded' && !rec.exists) { console.log('Nothing is recorded yet, 
 async function byModel(c) {
   if (danger(c.text)) return { acts: [{ do: 'care' }], unsure: 'none' };
   if (sealed(c.text).length) return { local: 'seal', acts: [] };
+  const here = read(c.text, { open: world.open }); if (here?.tier === 'command') return here.address === undefined ? here : { acts: [{ do: 'remember', what: c.text }], unsure: 'none' };
   const h = phone(send, c), r = await understand(c.text, h, new Mask(h.me), []); return 'reading' in r ? r.reading : { acts: [], unsure: 'none', why: r.why };
 }
-const answer = kind === 'gold' ? gold : kind === 'reader' ? (c) => read(c.text, { open: world.open }) : byModel;
+const answer = kind === 'gold' ? gold : kind === 'reader' ? (c) => { const r = read(c.text, { open: world.open }); return r?.address === undefined ? r : { acts: [{ do: 'remember', what: c.text }], unsure: 'none' }; } : byModel;
 
 let failed = false;
 for (let round = 1; round <= times; round++) {

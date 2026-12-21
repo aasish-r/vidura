@@ -141,7 +141,7 @@ describe('who may open it', () => {
     expect(await call('pull', { after: 0, max: 1 }, laptop.token)).toEqual({ status: 401 });
     expect(await session(l.vault, laptop.h)).toEqual({ no: 'unknown' });
     expect((await line.closed).code).toBe(4001);
-    expect(await inside(l.phone.token, (_, s) => s.storage.sql.exec('SELECT count(*) AS c FROM remind').one().c)).toBe(0);
+    expect(await inside(l.phone.token, (_, s) => ['remind', 'session'].map((x) => s.storage.sql.exec(`SELECT count(*) AS c FROM ${x} ${x === 'session' ? 'WHERE member = ?' : 'WHERE ? IS NOT NULL'}`, laptop.me).one().c))).toEqual([0, 0]);
   });
   test('removing a holder needs a sign-in from the last five minutes', async () => {
     const l = await newLife(), pass = await letIn(l, 'passkey');
@@ -247,9 +247,9 @@ describe('folding', () => {
     await call('push', { items }, t);
     const { snap } = await call('foldStart', { upto: 4, parts: 2 }, t);
     expect(await call('foldEnd', { snap: snap! }, t)).toEqual({ no: 'bad' });
-    expect(await call('part', { snap: snap!, i: 0 }, t)).toEqual({ no: 'gone' });                   // not before it is live
     for (const i of [0, 1, 1]) expect(await call('foldPart', { snap: snap!, i, box: parts[i] }, t)).toEqual({});
     expect(await call('foldPart', { snap: snap!, i: 2, box: parts[0] }, t)).toEqual({ no: 'bad' });
+    expect(await call('part', { snap: snap!, i: 0 }, t)).toEqual({ no: 'gone' });                   // it is here, and not to be used yet
     expect((await call('pull', { after: 0, max: 1e6 }, t)).rows).toHaveLength(5);
     expect(await call('foldEnd', { snap: snap! }, t)).toEqual({});
     expect(await call('foldEnd', { snap: snap! }, t)).toEqual({});                                  // the answer was lost

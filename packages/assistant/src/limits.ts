@@ -17,6 +17,7 @@ const RECORD = /\b(did i|have i|when did|how often|how many times|last time|kab 
 const FUNDS = 'mutual funds?|index funds?|funds?|stocks?|shares?|equit(y|ies)|etfs?|sips?|fds?|fixed deposits?|rds?|bonds?|debentures?|gold|silver|crypto|bitcoin|btc|eth|ethereum|nifty|sensex|ipos?|ppf|nps|elss|ulips?|reits?|portfolio|annuit(y|ies)|options trading|futures trading|401k|isa|sona|acciones|acoes|ações|fundos?|real estate|plot';
 const ADVICE = /\b(which|best|better|good time|right time|worth (buying|investing)|should i|shud i|shall i|do i|can i|where (should|do|to)|what (should|to)|kaun ?s[aei]|kya|chahiye|sahi|(badha|badhau|kara|karu|karwa|le|lagau?|laga|daal|bech|becho|khareed|kharid)( (du|dun|doon|lu|lun|loon))?|recommend|suggest|advise|tip|tips|vs|or|ya)\b/;
 const INVESTING = new RegExp(`\\b(invest(ing|ed)? (in|my|this|the|now|\\d)|(buy|sell|hold|put|move|switch|redeem|exit|increase|stop|start|book profit)\\b[^?]*\\b(${FUNDS})|(${FUNDS})\\b[^?]*\\b(buy|sell|hold|badha\\w*|kara\\w*|karu|lu|lun|du|dun|le|lagau?|better|best|good|safe|ya|or|vs)|where (should|do|to|can) i? ?(invest|put my (money|savings)))\\b`);
+const PICK = /\b(which|best|better|kaun ?s[aei]|recommend|suggest)\b[^?]*\b(mutual funds?|index funds?|stocks?|shares|etfs?|sips?|fds?|fixed deposits?|bonds?|crypto|coins?|ipos?|elss|ulips?|nps)\b/;
 const NOT_ADVICE = /\b(goa fund|trip fund|home fund|emergency fund|investment proofs?|proof|form|refund|gold (ring|chain|earrings|loan)|petrol|parking|fundraiser)\b/;
 
 /** What kind of advice a sentence asks for, if any. Only sentences that ask are caught: "took the tablet" and "SIP 5000 done" are records. */
@@ -25,7 +26,7 @@ export function advice(text: string): 'take' | 'meaning' | 'invest' | null {
   const record = RECORD.test(s) && !/\b(should|safe|ok to|okay to)\b/.test(s);
   if (!record && (TAKE.test(s) || (NAMED_REMEDY.test(s) && !/\b(buy|bought|paid|cost)\b/.test(s)))) return 'take';
   if (!record && new RegExp(`\\b(${BODY})\\b`).test(s) && MEANS.test(s)) return 'meaning';
-  if (INVESTING.test(s) && ADVICE.test(s) && !NOT_ADVICE.test(s)) return 'invest';
+  if (((INVESTING.test(s) && ADVICE.test(s)) || PICK.test(s)) && !NOT_ADVICE.test(s) && !/\bdid i\b/.test(s)) return 'invest';
   return null;
 }
 

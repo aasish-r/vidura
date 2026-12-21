@@ -1,0 +1,12 @@
+{
+  "name": "spike-r5-money",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway spike: money arithmetic, alert mails, statement passwords, statement text, matching",
+  "scripts": {
+    "fixtures": "node src/make-statements.mjs",
+    "test": "node src/make-statements.mjs && node --test test/*.test.mjs",
+    "bench": "node src/make-statements.mjs && node src/bench-passwords.mjs"
+  },
+  "devDependencies": { "pdfjs-dist": "6.5.438", "pdfkit": "0.21.0", "postal-mime": "4.2.2" }
+}

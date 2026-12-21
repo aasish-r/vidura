@@ -1,0 +1,56 @@
+// A picture of every screen in every look. While there: nothing is wider than the page, nothing is fetched from
+// elsewhere, nothing is refused by the page's own policy, and axe finds nothing serious.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test as base } from '@playwright/test';
+import type { Look } from './playwright.config.ts';
+import { LAPTOP, open, PHONE, type Shot } from './screens.ts';
+
+const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
+
+/** Anything whose right edge is off the page, unless it sits in a stretch that is meant to scroll sideways or is only heard. */
+const tooWide = (page: Page) => page.evaluate(() => {
+  const width = document.documentElement.clientWidth, out: string[] = [];
+  if (document.documentElement.scrollWidth > width) out.push(`the page is ${document.documentElement.scrollWidth} wide`);
+  for (const e of document.querySelectorAll<HTMLElement>('body *')) {
+    if (e.closest('.hidden, .lane-row, svg') || e.matches('.week-now, .ring input')) continue;
+    const box = e.getBoundingClientRect();
+    if (box.width && (box.right > width + 1 || box.left < -1)) out.push(`${e.tagName}.${e.className} ${Math.round(box.left)} to ${Math.round(box.right)}`);
+    // Words that are cut: a box that holds text and hides what does not fit.
+    const style = getComputedStyle(e);
+    if (style.overflowY === 'hidden' && e.scrollHeight > e.clientHeight + 2 && e.textContent && !e.closest('.block')) out.push(`cut: ${e.className}: ${e.textContent.slice(0, 40)}`);
+  }
+  return out;
+});
+
+async function look(page: Page, s: Shot, dir: string) {
+  const outside: string[] = [], refused: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173/')) outside.push(r.url()); });
+  page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
+  page.on('pageerror', (e) => refused.push(e.message));
+  await open(page, s);
+  await page.screenshot({ path: `${dir}/${s.name}.png` });
+  expect.soft(await tooWide(page), 'nothing wider than the page, no words cut').toEqual([]);
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
+  expect.soft(violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(' | ')}`), 'axe').toEqual([]);
+  expect.soft(outside, 'nothing fetched from elsewhere').toEqual([]);
+  expect.soft(refused, 'no error in the page').toEqual([]);
+}
+
+for (const s of [...PHONE, ...LAPTOP]) {
+  test(s.name, async ({ page, look: which }, info) => {
+    test.skip(LAPTOP.includes(s) !== (which === 'laptop'), 'drawn for the other size');
+    if (which === 'large') await page.addInitScript(() => { document.documentElement.style.fontSize = '200%'; });
+    await look(page, s, `pictures/${info.project.name}`);
+  });
+}
+
+test('Parts', async ({ page, look: which }, info) => {
+  test.skip(which === 'laptop');
+  if (which === 'large') await page.addInitScript(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.goto('/parts.html');
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `pictures/${info.project.name}/Parts.png`, fullPage: true });
+  expect.soft(await tooWide(page)).toEqual([]);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect.soft(violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(' | ')}`)).toEqual([]);
+});

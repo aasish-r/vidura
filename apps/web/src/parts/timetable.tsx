@@ -1,0 +1,52 @@
+// The week, seven days side by side. For a screen reader it is seven lists, one day at a time.
+// With large text the grid cannot hold its words, so the same week is a list of days, each with its bar.
+import type { Out } from '@vidura/engine';
+import { layOut } from './blocks.ts';
+import { To } from './link.tsx';
+import { StripRow } from './rows.tsx';
+import { Hidden } from './words.tsx';
+
+type Week = Out<'week'>;
+type Day = Week['days'][number];
+type Block = Day['blocks'][number];
+
+const isSleep = (b: Block) => b.kind === 'sleep' || b.kind === 'sleepAhead';
+const minutes = (n: number) => `calc(${n} * var(--minute))`;
+
+function Column({ day, now }: { day: Day; now?: number }) {
+  const sleeps = day.blocks.filter(isSleep), rest = layOut(day.blocks.filter((b) => !isSleep(b)));
+  return (
+    <section class={`day-column${day.isToday ? ' is-today' : ''}`}>
+      <h2><To place={day.go}><span aria-hidden="true">{day.label}</span><Hidden>{day.name}{day.isToday && ', today'}</Hidden></To></h2>
+      <ul>
+        {sleeps.map((b) => (
+          <li key={b.id} class={`block ${b.kind}${b.at === 0 && day.shortNight ? ' short-night' : ''}${b.at === 0 ? ' first' : ' last'}`} style={{ top: minutes(b.at), height: minutes(b.minutes) }}>
+            {b.at === 0 ? b.name : <Hidden>{b.name}</Hidden>}
+          </li>
+        ))}
+        {rest.map(({ block: b, at, tall, lane, lanes, named }) => (
+          <li key={b.id} class={`block ${b.kind}`} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}>
+            <Hidden>{b.time}, </Hidden>
+            {b.go ? <To place={b.go} class={named ? '' : 'hidden'}>{b.name}</To> : <span class={named ? '' : 'hidden'}>{b.name}</span>}
+            {b.kind === 'done' && <Hidden>, done</Hidden>}{b.kind === 'unmarked' && <Hidden>, not marked</Hidden>}{b.kind === 'new' && <Hidden>, new</Hidden>}
+          </li>
+        ))}
+        {now !== undefined && <li class="week-now" aria-hidden="true" style={{ top: minutes(now) }} />}
+      </ul>
+    </section>
+  );
+}
+
+export function Timetable({ week }: { week: Week }) {
+  return (
+    <>
+      <div class="timetable" style={{ '--minutes': week.minutes }}>
+        <div class="hours" aria-hidden="true">{week.hours.map((h) => <span key={h.at} style={{ top: minutes(h.at) }}>{h.label}</span>)}</div>
+        {week.days.map((d) => <Column key={d.day} day={d} now={week.now?.day === d.day ? week.now.at : undefined} />)}
+      </div>
+      <ul class="rows plain week-list">
+        {week.days.map((d) => <StripRow key={d.day} row={{ id: d.day, name: d.name, note: d.shortNight, go: d.go, strip: d.strip }} />)}
+      </ul>
+    </>
+  );
+}

@@ -1,0 +1,29 @@
+// Where a block of the timetable is drawn. Pure: minutes in, minutes out.
+export interface Placed<B> { block: B; at: number; tall: number; lane: number; lanes: number; named: boolean }
+
+/** A block shorter than this cannot hold its own name, so it is drawn a little taller where there is room. */
+const READABLE = 50;
+const NAMELESS = 20;
+
+/** Blocks that share time stand side by side. */
+export function layOut<B extends { at: number; minutes: number }>(blocks: B[]): Placed<B>[] {
+  const sorted = [...blocks].sort((a, b) => a.at - b.at || b.minutes - a.minutes), out: Placed<B>[] = [];
+  let clash: Placed<B>[] = [], end = Number.NEGATIVE_INFINITY;
+  const close = () => { const lanes = Math.max(0, ...clash.map((c) => c.lane)) + 1; for (const c of clash) c.lanes = lanes; };
+  for (const block of sorted) {
+    if (block.at >= end) { close(); clash = []; end = Number.NEGATIVE_INFINITY; }
+    const taken = new Set(clash.filter((c) => c.block.at + c.block.minutes > block.at).map((c) => c.lane));
+    let lane = 0;
+    while (taken.has(lane)) lane++;
+    const p = { block, at: block.at, tall: block.minutes, lane, lanes: 1, named: block.minutes >= NAMELESS };
+    clash.push(p); out.push(p);
+    end = Math.max(end, block.at + block.minutes);
+  }
+  close();
+  for (const p of out) {
+    if (!p.named || p.tall >= READABLE) continue;
+    const after = Math.min(...out.filter((o) => o.at >= p.at + p.block.minutes && (o.lanes === 1 || p.lanes === 1 || o.lane === p.lane)).map((o) => o.at));
+    p.tall = Math.max(p.tall, Math.min(READABLE, after - p.at));
+  }
+  return out;
+}

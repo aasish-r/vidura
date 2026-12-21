@@ -1,0 +1,46 @@
+// How to reach every screen, and which drawn one it stands beside.
+import { expect, type Page } from '@playwright/test';
+
+export const say = async (page: Page, words: string) => {
+  await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.turn .voice')).toBeVisible();
+};
+export interface Shot { name: string; at?: string; moment?: string; act?: (page: Page) => Promise<unknown>; ready?: string }
+
+export const PHONE: Shot[] = [
+  { name: 'Main' },
+  { name: 'DayWeek', act: (p) => p.getByRole('button', { name: '3 days' }).click() },
+  { name: 'Week', at: '#/week/2026-12-17' },
+  { name: 'Night', moment: '2026-12-18T07:10', at: '#/night/2026-12-17' },
+  { name: 'Said', at: '#/words/2026-12-17' },
+  { name: 'Say', act: (p) => p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click() },
+  { name: 'Ask', act: (p) => say(p, 'Asha wants to see a film tonight. Should I say yes?') },
+  { name: 'Fit', act: (p) => say(p, 'I’m going. Re-plan my evening.') },
+  { name: 'WhatNow', act: (p) => say(p, 'What now?') },
+  { name: 'PlanWeek', act: (p) => say(p, 'Plan my week.') },
+  { name: 'AskAgain', act: (p) => say(p, 'Team drinks tonight. Should I go?') },
+  { name: 'SealCatch', act: (p) => say(p, 'My PAN is AAAAA0000A') },
+  { name: 'Care', act: (p) => say(p, 'I need to talk to someone') },
+  { name: 'Tasks', at: '#/tasks/personal' },
+  { name: 'TasksWork', at: '#/tasks/work' },
+  { name: 'Task', at: '#/task/electricity' },
+  { name: 'Bell', at: '#/bell' },
+  { name: 'Guess', at: '#/bell', act: (p) => p.getByRole('button', { name: 'Let it lapse' }).click() },
+];
+export const LAPTOP: Shot[] = [
+  { name: 'WebWeek' },
+  { name: 'WebTasks', at: '#/tasks/personal' },
+  { name: 'Web', at: '#/track' },
+  { name: 'WebAsk', act: (p) => say(p, 'Asha wants to see a film tonight. Should I say yes?') },
+  { name: 'WebTask', at: '#/task/electricity' },
+  { name: 'WebBell', at: '#/bell' },
+];
+
+export async function open(page: Page, s: Shot) {
+  await page.goto(`/?demo${s.moment ? `=${s.moment}` : ''}${s.at ?? ''}`);
+  await expect(page.locator('.page-in > *').nth(1)).toBeVisible();
+  await s.act?.(page);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(150);
+}

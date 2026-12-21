@@ -1,0 +1,81 @@
+// The say bar. It is on every page, stays through every move, and sits on the keyboard when there is one.
+import { useSignal } from '@preact/signals';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { COPY } from '../copy.ts';
+import { useView } from '../engine.ts';
+import { announce } from '../parts/announce.tsx';
+import { wide } from '../parts/frame.tsx';
+import { MicIcon, SendIcon, StopIcon } from '../parts/icons.tsx';
+import { cover, over, place, uncover } from '../router.ts';
+import { asGo, draft, send, write } from './say.ts';
+import { ear, type Trouble } from './speech.ts';
+
+const box = { current: null as HTMLTextAreaElement | null };
+export const focusSay = () => box.current?.focus();
+/** Puts words in the bar, ready to be changed. An example is never sent by itself. */
+export function offer(words: string) {
+  write(words);
+  const b = box.current;
+  if (!b) return;
+  b.focus();
+  requestAnimationFrame(() => b.setSelectionRange(words.length, words.length));
+}
+
+const TROUBLE: Record<Trouble, string> = { refused: COPY.noMicrophone, none: COPY.noSpeech, fetching: COPY.getSpeech };
+
+function CouldSay({ could }: { could: string[] }) {
+  return (
+    <div class="sheet">
+      <h2 id="could">{COPY.youCouldSay}</h2>
+      <ul aria-labelledby="could">{could.map((c) => <li key={c}><button type="button" onClick={() => offer(c)}>{c}</button></li>)}</ul>
+    </div>
+  );
+}
+
+export function SayBar() {
+  const here = asGo(place.value);
+  const offers = useView('couldSay', { here });
+  const hearing = useSignal<(() => void) | undefined>(undefined), trouble = useSignal<string | undefined>(undefined);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const text = draft.value, hint = offers?.hint ?? COPY.ask, open = over.value && !text;
+
+  useEffect(() => { box.current = area.current; return () => { box.current = null; }; }, []);
+  // Grows with the words, to five lines, and then scrolls.
+  useLayoutEffect(() => {
+    const a = area.current!;
+    a.style.height = 'auto';
+    a.style.height = `${a.scrollHeight + a.offsetHeight - a.clientHeight}px`;
+  }, [text, hint]);
+  useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);
+
+  const say = () => { hearing.value?.(); trouble.value = undefined; send(draft.value); if (!wide.value) area.current?.blur(); };
+  const listen = () => {
+    if (hearing.value) { hearing.value(); return; }
+    trouble.value = undefined;
+    hearing.value = ear.listen((h) => write(h.words), (why) => {
+      hearing.value = undefined;
+      if (why) { trouble.value = TROUBLE[why]; announce(TROUBLE[why]); }
+    });
+  };
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); say(); }
+    if (e.key === 'Escape') { e.stopPropagation(); if (over.value) uncover(); area.current?.blur(); }
+  };
+
+  return (
+    <>
+      {open && <button type="button" class="scrim" tabIndex={-1} aria-hidden="true" onClick={uncover} />}
+      <search class={`say${open ? ' open' : ''}`}>
+        {open && offers && <CouldSay could={offers.could} />}
+        {trouble.value && <p class="trouble">{trouble.value}</p>}
+        <form onSubmit={(e) => { e.preventDefault(); say(); }}>
+          <textarea ref={area} rows={1} value={text} placeholder={hint} aria-label={COPY.ask} enterkeyhint="send" autoComplete="off" dir="auto"
+            onInput={(e) => write(e.currentTarget.value)} onFocus={cover} onClick={cover} onKeyDown={keys} />
+          {text && !hearing.value
+            ? <button type="submit" class="speak" aria-label={COPY.send}><SendIcon /></button>
+            : <button type="button" class="speak" aria-label={hearing.value ? COPY.stop : COPY.speak} aria-pressed={!!hearing.value} onClick={listen}>{hearing.value ? <StopIcon /> : <MicIcon />}</button>}
+        </form>
+      </search>
+    </>
+  );
+}

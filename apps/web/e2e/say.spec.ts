@@ -1,0 +1,162 @@
+// The promises of the say bar and of "back", tested in a real browser.
+import { expect, type Page, test as base } from '@playwright/test';
+import type { Look } from './playwright.config.ts';
+
+const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
+test.beforeEach(({ look }) => test.skip(look === 'dark' || look === 'large', 'behaviour does not change with the look'));
+const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
+
+test('the frame is drawn while the engine is still on its way', async ({ page }) => {
+  await page.route(/meera|engine|host/, () => {});                 // never answers
+  await page.goto('/?demo');
+  await expect(bar(page)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Tasks' })).toBeVisible();
+});
+
+test('a sentence is on the page at once, before anyone has read it', async ({ page }) => {
+  await page.goto('/?demo');
+  await expect(page.locator('.voice').first()).toBeVisible();
+  await bar(page).fill('Lunch with the team, 400');
+  const ms = await page.evaluate(async () => {
+    const box = document.querySelector('textarea')!, t = performance.now();
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    while (!document.querySelector('.said')) await new Promise((r) => requestAnimationFrame(r));
+    return performance.now() - t;
+  });
+  expect(ms).toBeLessThan(100);
+  await expect(page.locator('.said')).toHaveText('Lunch with the team, 400');
+  await expect(page.getByText('₹400, food, today.', { exact: true }).first()).toBeVisible();
+  await expect(bar(page)).toHaveValue('');
+});
+
+test('a half-written sentence is there again after the app is closed', async ({ page, context }) => {
+  await page.goto('/?demo');
+  await bar(page).pressSequentially('Call the plumber on Sat');
+  await page.waitForTimeout(100);
+  await page.close();
+  const again = await context.newPage();
+  await again.goto('/?demo');
+  await expect(bar(again)).toHaveValue('Call the plumber on Sat');
+  await bar(again).fill('');
+  await again.waitForTimeout(100);
+  await again.reload();
+  await expect(again.locator('.voice').first()).toBeVisible();
+  await expect(bar(again)).toHaveValue('');
+});
+
+test('a sentence sent as the app closes is still delivered', async ({ page, context }) => {
+  await page.route(/meera|engine|host/, () => {});
+  await page.goto('/?demo');
+  await bar(page).fill('Lunch with the team, 400');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.said')).toBeVisible();
+  const where = page.url();
+  await page.waitForTimeout(100);
+  await page.close();
+  const again = await context.newPage();
+  await again.goto(where);
+  await expect(again.locator('.said')).toHaveText('Lunch with the team, 400');
+  await expect(again.locator('.turn .voice')).toHaveText('₹400, food, today.');
+});
+
+test('what is kept in the browser cannot be read as text', async ({ page }) => {
+  await page.goto('/?demo');
+  await bar(page).fill('a private sentence');
+  await page.waitForTimeout(100);
+  const kept = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((yes) => { const r = indexedDB.open('vidura-demo'); r.onsuccess = () => yes(r.result); });
+    const store = db.transaction('kept').objectStore('kept');
+    const get = <T>(k: string) => new Promise<T>((yes) => { const r = store.get(k); r.onsuccess = () => yes(r.result); });
+    const [key, box] = await Promise.all([get<CryptoKey>('key'), get<{ data: ArrayBuffer }>('draft')]);
+    return { extractable: key.extractable, text: new TextDecoder().decode(box.data), storage: JSON.stringify({ ...localStorage, ...sessionStorage }) };
+  });
+  expect(kept.extractable).toBe(false);
+  expect(kept.text + kept.storage).not.toContain('private');
+});
+
+test('back goes back, and finds the page where it was left', async ({ page, look }) => {
+  test.skip(look === 'laptop');
+  await page.goto('/?demo');
+  await page.getByRole('button', { name: '3 days' }).click();
+  await page.getByText('Next week').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(100);
+  const y = await page.evaluate(() => scrollY);
+  expect(y).toBeGreaterThan(50);
+  await page.getByRole('link', { name: 'Timetable' }).click();
+  await expect(page.locator('.timetable')).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page.getByText('Next week')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+  await page.goForward();
+  await expect(page.locator('.timetable')).toBeVisible();
+});
+
+test('the back button closes the open say bar and stays on the page', async ({ page }) => {
+  await page.goto('/?demo#/tasks/work');
+  await expect(page.getByText('Q4 plan', { exact: true }).first()).toBeVisible();
+  await bar(page).click();
+  await expect(page.getByRole('heading', { name: 'You could say' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'You could say' })).toBeHidden();
+  expect(page.url()).toContain('#/tasks/work');
+});
+
+test('an example fills the bar and sends nothing', async ({ page }) => {
+  await page.goto('/?demo');
+  await bar(page).click();
+  await page.getByRole('button', { name: 'What now?' }).click();
+  await expect(bar(page)).toHaveValue('What now?');
+  await expect(bar(page)).toBeFocused();
+  await expect(page.locator('.said')).toHaveCount(0);
+});
+
+test('one answer follows another, and back leads to where the talk began', async ({ page }) => {
+  await page.goto('/?demo#/tasks/work');
+  for (const words of ['What now?', 'Lunch with the team, 400']) {
+    await bar(page).click();
+    await bar(page).fill(words);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.said')).toHaveText(words);
+    await expect(page.locator('.turn .voice')).toBeVisible();
+  }
+  await page.getByRole('navigation', { name: 'Back' }).getByRole('button').click();
+  await expect(page.getByText('Present to the team')).toBeVisible();
+});
+
+test('the bar sits exactly on the keyboard', async ({ page, look }) => {
+  test.skip(look === 'laptop');
+  // No desktop browser has a phone's keyboard, so its effect is played: the seen part shrinks and the page does not.
+  await page.addInitScript(() => {
+    const seen = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
+    Object.defineProperty(window, 'visualViewport', { value: seen });
+  });
+  await page.goto('/?demo');
+  await bar(page).click();
+  const bottom = () => page.locator('.say').evaluate((e) => e.getBoundingClientRect().bottom);
+  for (const height of [844, 510, 470, 844]) {
+    await page.evaluate((h) => { Object.assign(window.visualViewport!, { height: h }); window.visualViewport!.dispatchEvent(new Event('resize')); }, height);
+    expect(await bottom()).toBe(height);
+  }
+});
+
+test('ticking, choosing and undoing change the page', async ({ page }) => {
+  await page.goto('/?demo#/bell');
+  await page.getByRole('button', { name: 'Let it lapse' }).click();
+  await expect(page.getByRole('heading', { name: 'Hotstar lapses tomorrow' })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('heading', { name: 'Hotstar renews tomorrow' })).toBeVisible();
+  await page.goto('/?demo#/tasks/personal');
+  await page.getByRole('checkbox', { name: 'Done: Book the flights' }).check();
+  await expect(page.getByRole('checkbox', { name: 'Done: Book the flights' })).toBeChecked();
+});
+
+test('the laptop’s keys', async ({ page, look }) => {
+  test.skip(look !== 'laptop');
+  await page.goto('/?demo#/task/electricity');
+  await expect(page.getByRole('heading', { name: 'Pay the electricity bill' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Goa trip' })).toBeVisible();
+  await page.keyboard.press('/');
+  await expect(bar(page)).toBeFocused();
+});

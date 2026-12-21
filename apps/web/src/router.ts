@@ -1,0 +1,90 @@
+// Where the person is. Back always works, and a page is found again where it was left.
+import { batch, signal } from '@preact/signals';
+import { address, parentOf, type Place, type PlaceName, placeAt, same } from './routes.ts';
+
+/** Kept with each step in the browser's history. */
+interface Step { key: string; depth: number; from?: PlaceName; over?: true }
+
+export const place = signal<Place>({ to: 'today' });
+/** The page this one was opened from, for the name beside the arrow. */
+export const cameFrom = signal<PlaceName | undefined>(undefined);
+/** Something lies over the page, such as the open say bar. The phone's back button closes it first. */
+export const over = signal(false);
+
+let step: Step = { key: 'first', depth: 0 };
+const scrolls = new Map<string, number>();
+let wanted: number | undefined;
+let onReturn: (() => void) | undefined;
+
+const newKey = () => crypto.randomUUID();
+const isStep = (x: unknown): x is Step => typeof x === 'object' && x !== null && 'key' in x && 'depth' in x;
+
+function arrive(next: Step, to: Place) {
+  step = next;
+  batch(() => { place.value = to; cameFrom.value = next.from; over.value = next.over === true; });
+}
+
+export function go(to: Place, how: { replace?: boolean } = {}) {
+  if (same(to, place.value) && !over.value) { window.scrollTo(0, 0); return; }
+  if (!over.value) scrolls.set(step.key, window.scrollY);
+  wanted = 0;
+  const depth = step.depth - (over.value ? 1 : 0);                 // what lies over the page is not a step of its own
+  const next: Step = how.replace ? { key: newKey(), depth, from: step.from } : { key: newKey(), depth: depth + 1, from: place.value.to };
+  if (how.replace && over.value) {
+    // Two steps become one: leave the upper one, then write over the lower. The page changes now; the history follows.
+    onReturn = () => history.replaceState(next, '', address(to));
+    arrive(next, to);
+    history.back();
+    return;
+  }
+  history[how.replace || over.value ? 'replaceState' : 'pushState'](next, '', address(to));
+  arrive(next, to);
+}
+
+export function back() {
+  if (step.depth > 0) history.back();
+  else go(parentOf(place.value), { replace: true });
+}
+
+export function cover() {
+  if (over.value) return;
+  scrolls.set(step.key, window.scrollY);
+  const next: Step = { ...step, depth: step.depth + 1, over: true };
+  history.pushState(next, '');
+  step = next;
+  over.value = true;
+}
+export function uncover() { if (over.value) history.back(); }
+
+/** Called when a page has its records on screen: puts it back where it was left. `opening` is where a page never seen starts. */
+export function settle(opening = 0) {
+  if (wanted === undefined) return;
+  window.scrollTo(0, wanted || opening);
+  wanted = undefined;
+}
+
+const SAVED = 'scrolls';
+export function startRouter() {
+  history.scrollRestoration = 'manual';
+  const known = isStep(history.state) ? history.state : undefined;
+  if (known) for (const [k, y] of JSON.parse(sessionStorage.getItem(SAVED) ?? '[]') as [string, number][]) scrolls.set(k, y);
+  const first = known ?? { key: newKey(), depth: 0 };
+  // A reload with something over the page opens the page itself.
+  const { over: _, ...plain } = first;
+  if (first !== known || first.over) history.replaceState(plain, '');
+  wanted = scrolls.get(plain.key) ?? 0;
+  arrive(plain, placeAt(location.hash));
+
+  window.addEventListener('popstate', (e) => {
+    if (onReturn) { onReturn(); onReturn = undefined; return; }
+    const next: Step = isStep(e.state) ? e.state : { key: newKey(), depth: step.depth + 1, from: place.value.to };   // no state: an address typed by hand
+    if (!isStep(e.state)) history.replaceState(next, '');
+    const samePage = next.key === step.key;                        // only the thing over the page went away
+    if (!samePage) { scrolls.set(step.key, window.scrollY); wanted = scrolls.get(next.key) ?? 0; }
+    arrive(next, placeAt(location.hash));
+  });
+  window.addEventListener('pagehide', () => {
+    scrolls.set(step.key, window.scrollY);
+    sessionStorage.setItem(SAVED, JSON.stringify([...scrolls].slice(-50)));
+  });
+}

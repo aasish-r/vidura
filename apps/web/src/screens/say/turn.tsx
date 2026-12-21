@@ -1,0 +1,156 @@
+// The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
+import type { Command, Go, Out, Turn } from '@vidura/engine';
+import { useSignal } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
+import { COPY } from '../../copy.ts';
+import { run, useView } from '../../engine.ts';
+import { announce } from '../../parts/announce.tsx';
+import { BackBar, Page } from '../../parts/frame.tsx';
+import { Futures } from '../../parts/futures.tsx';
+import { LockIcon } from '../../parts/icons.tsx';
+import { To } from '../../parts/link.tsx';
+import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
+import { Button, Card, FootNote, Pair, Said, Undo, Voice } from '../../parts/words.tsx';
+import { go } from '../../router.ts';
+import { focusSay } from '../../say/say-bar.tsx';
+import { answers, show } from '../../say/say.ts';
+
+/** Runs a choice made on this page. If it leads somewhere, the page follows. */
+async function decide(c: Command) {
+  const d = await run(c);
+  if (d.line) announce(d.line);
+  if (d.ok && d.go) go(d.go);
+}
+
+/** Says that it is being read, but only if reading takes a second. */
+function Reading() {
+  const slow = useSignal(false);
+  useEffect(() => { const t = setTimeout(() => { slow.value = true; }, 1000); return () => clearTimeout(t); }, []);
+  return slow.value ? <p class="reading" role="status">{COPY.reading}</p> : null;
+}
+
+function Changed({ change }: { change: string }) {
+  const v = useView('changed', { change });
+  if (!v) return null;
+  return (
+    <>
+      <div class="day">
+        <ol class="rows plain">{v.now && <NowRow at={v.now} />}{v.rows.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}</ol>
+        {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
+      </div>
+      {v.moved && <section class="gutter moved"><h2 class="label">{v.moved.title}</h2><Rows>{v.moved.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+    </>
+  );
+}
+
+function Planned({ change }: { change: string }) {
+  const v = useView('planned', { change });
+  if (!v) return null;
+  return (
+    <>
+      <section class="gutter placed"><h2 class="label">{v.title}</h2><Rows>{v.placed.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>
+      {v.out.map(({ row, futures }) => (
+        <Card key={row.id} label={row.name}>
+          <div class="card-head"><h2>{row.name}</h2>{row.right && <span class="cost">{row.right}</span>}</div>
+          {row.note && <p class="second">{row.note}</p>}
+          <Futures futures={futures} size="small" lead onChoose={(key) => void decide({ do: 'answer', id: row.id, key })} />
+        </Card>
+      ))}
+      <div class="gutter"><Undo change={change} label={v.undo} look="text" /></div>
+    </>
+  );
+}
+
+function WhatNow() {
+  const v = useView('whatNow', {});
+  if (!v) return null;
+  const lead = (words: string, look: string) => <span class={look}>{words}</span>;
+  return (
+    <>
+      <Card><ul class="rows ruled in-card what-now">
+        {v.can.map((r, i) => <ListRow key={r.id} row={r} lead={lead(i ? COPY.thenThis : COPY.nowThis, 'is-plan')} />)}
+        {v.shut.map((r) => <ListRow key={r.id} row={{ ...r, tone: 'done' }} lead={lead(COPY.notToday, 'is-quiet')} />)}
+      </ul></Card>
+      {v.left && <FootNote>{v.left}</FootNote>}
+    </>
+  );
+}
+
+const Shown = ({ shows }: { shows: NonNullable<Turn['shows']> }) =>
+  shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : <Changed change={shows.in.change} />;
+
+const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
+  const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;
+  return q.go ? <To place={q.go} class="card quote">{words}</To> : <div class="card quote">{words}</div>;
+};
+
+function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures']> }) {
+  const choose = (key: string) => void decide({ do: 'choose', turn: t.id, key });
+  return (
+    <div class="gutter-card choosing">
+      <Futures futures={futures} lead size={t.quote ? 'usual' : 'large'} stacked={!t.quote} onChoose={choose} between={t.quote && <Quote q={t.quote} />} />
+      <div class="under">
+        {t.another && <Button look="text" class="quiet" onClick={() => choose('another')}>{COPY.another}</Button>}
+        {t.used && <To place={t.used.go}>{COPY.used}</To>}
+      </div>
+    </div>
+  );
+}
+
+/** A question back, or a number that was stopped before it went anywhere. */
+function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
+  const buttons = <Pair>{q.options.map((o, i) => <Button key={o.key} small look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} onClick={() => void decide({ do: 'choose', turn: t.id, key: o.key })}>{o.label}</Button>)}</Pair>;
+  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}</div>;
+  return <Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div><p class="second">{q.text}</p>{buttons}</Card>;
+}
+
+/** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody. */
+const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
+  <div class="gutter-card care">
+    <ul>{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.name}</strong>{c.note && <span>{c.note}</span>}</a></li>)}</ul>
+    <p>{care.danger}</p>
+    {care.foot && <p class="second">{care.foot}</p>}
+    <Button look="text" onClick={focusSay}>{care.stay}</Button>
+  </div>
+);
+
+export function Answer({ t }: { t: Turn }) {
+  const care = t.state === 'care', rows = !t.shows && !care && t.became.length > 0;
+  return (
+    <>
+      <div class="turn">
+        <Said>{t.said}</Said>
+        {t.state === 'reading' && !t.line && <Reading />}
+        {t.line && <Voice heading>{t.line}</Voice>}
+        {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
+      </div>
+      {t.care && <Care care={t.care} />}
+      {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
+      {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
+      {t.shows && <Shown shows={t.shows} />}
+      {rows && <Card><ul class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
+      {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
+      {t.change && t.state === 'done' && t.shows?.view !== 'planned' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {t.used && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
+    </>
+  );
+}
+
+/** Once the engine has read the sentence it owns the answer: a choice, an undo or a second reading shows here by itself. */
+function Follow({ id }: { id: string }) {
+  const v: Out<'turn'> | undefined = useView('turn', { id });
+  useEffect(() => { if (v) show(v); }, [v]);
+  return null;
+}
+
+export function TurnScreen({ at }: { at: Extract<Go, { to: 'turn' }> }) {
+  const t = answers.value.get(at.id);
+  useEffect(() => { if (t?.line && t.state !== 'reading') announce(t.line); }, [t?.line]);
+  return (
+    <Page ready={!!t}>
+      <BackBar right={t?.at} />
+      {t?.state !== 'reading' && <Follow key={at.id} id={at.id} />}
+      {t && <Answer t={t} />}
+    </Page>
+  );
+}

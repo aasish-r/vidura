@@ -36,12 +36,25 @@
       "includes": [
         "**/test/**",
         "**/tools/**",
-        "packages/crypto/src/make-vectors.ts"
+        "packages/crypto/src/make-vectors.ts",
+        "**/e2e/**"
       ],
       "linter": {
         "rules": {
           "suspicious": {
             "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/*.css"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
           }
         }
       }

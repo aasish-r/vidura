@@ -16,3 +16,4 @@ test-results/
 *.log
 .claude/worktrees/
 .claude/settings.local.json
+apps/web/pictures/

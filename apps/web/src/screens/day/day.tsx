@@ -1,0 +1,120 @@
+// One day: dark sleep at both ends, and "now" between what happened and what is planned.
+import type { Go, Out } from '@vidura/engine';
+import { useSignal } from '@preact/signals';
+import { useRef } from 'preact/hooks';
+import { COPY } from '../../copy.ts';
+import { status, useView } from '../../engine.ts';
+import { Page, TopBar, wide } from '../../parts/frame.tsx';
+import { Chevron } from '../../parts/icons.tsx';
+import { To } from '../../parts/link.tsx';
+import { DayRow, NowRow, SleepBand, StripRow } from '../../parts/rows.tsx';
+import { Button, Voice } from '../../parts/words.tsx';
+import type { Place } from '../../routes.ts';
+import { send } from '../../say/say.ts';
+
+type Day = Out<'day'>;
+
+/** Under today, folded to the next day until it is opened. A day opens on a tap; the timetable shows them all. */
+function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string }) {
+  const open = useSignal(kept.open), head = useRef<HTMLDivElement>(null);
+  const unfold = () => {
+    kept.open = open.value = true;
+    requestAnimationFrame(() => document.querySelector('[data-now]')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }));
+  };
+  const shown = open.value ? rest.rows : rest.rows.slice(0, 1), next = rest.next;
+  return (
+    <section class="rest" ref={head} aria-labelledby="rest">
+      <div class="rest-head">
+        <h2 id="rest">{COPY.restOfWeek}</h2>
+        {open.value
+          ? <To place={{ to: 'week', day }}>{COPY.timetable} <Chevron /></To>
+          : <button type="button" aria-expanded="false" onClick={unfold}>{rest.text} <Chevron to="down" /></button>}
+      </div>
+      <ul class="rows plain">{shown.map((r) => <StripRow key={r.id} row={r} />)}</ul>
+      {open.value && next && (
+        <div class="next-week">
+          <p>{next.name}<span class="note">{next.text}</span></p>
+          {next.button && <Button look="text" class="place-them" onClick={() => next.say && send(next.say)}>{next.button} <Chevron /></Button>}
+        </div>
+      )}
+    </section>
+  );
+}
+/** Folded or not is remembered while the app is open, so coming back finds the page as it was. */
+const kept = { open: false };
+
+export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
+  const slept = v.sleptBefore;
+  return (
+    <>
+      {head && <DayHead v={v} />}
+      <div class="day">
+        {head && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
+        <ol class="rows plain">
+          {v.above.map((r) => <DayRow key={r.id} row={r} />)}
+          {v.now && <NowRow at={v.nowLabel ?? v.now} />}
+          {v.today.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}
+          {v.below.map((r) => <DayRow key={r.id} row={r} />)}
+        </ol>
+        {v.empty && <Voice>{v.empty}</Voice>}
+        {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
+        {v.rest && !wide.value && <RestOfWeek rest={v.rest} day={day} />}
+      </div>
+    </>
+  );
+}
+
+/** The date stays under the bar while the day scrolls; Vidura's line goes with the page. */
+export const DayHead = ({ v }: { v: Day }) => (
+  <>
+    <h1 class="date" tabIndex={-1} data-lead>{v.title}</h1>
+    {v.line && <div class="day-line"><Voice>{v.line}</Voice></div>}
+  </>
+);
+
+/** A long morning is scrolled away, so that now stands a third of the way down. A short one is left whole. */
+const atNow = (page: HTMLElement) => {
+  const now = page.querySelector('[data-now]')?.getBoundingClientRect().top;
+  return now !== undefined && now > innerHeight / 2 ? now + scrollY - innerHeight / 3 : 0;
+};
+
+export function DayScreen({ at }: { at: Extract<Place, { to: 'today' | 'day' }> }) {
+  const day = at.to === 'day' ? at.day : status.value?.dayAt;
+  return day ? <OneDay day={day} /> : <Page ready={false}><TopBar />{null}</Page>;
+}
+function OneDay({ day }: { day: string }) {
+  const v = useView('day', { day });
+  return <Page ready={!!v} title={v?.title} opening={wide.value ? undefined : atNow}><TopBar />{v && <DayBody v={v} day={day} />}</Page>;
+}
+
+/** How a day closed, and the morning that opens under it. */
+export function NightScreen({ at }: { at: Extract<Go, { to: 'night' }> }) {
+  const night = useView('night', { day: at.day });
+  return <Page ready={!!night} title={night?.title}><TopBar />{night && <Closed night={night} />}</Page>;
+}
+function Closed({ night }: { night: Out<'night'> }) {
+  const v = useView('day', { day: night.next });
+  const slept = v?.sleptBefore;
+  return (
+    <>
+      <div class="day closed">
+        {night.last && <ol class="rows plain"><DayRow row={night.last} /></ol>}
+        {(night.parts.length > 0 || night.words) && (
+          <section class="card note-card" aria-labelledby="closed">
+            <h2 id="closed">{night.title}</h2>
+            {night.parts.map((p) => <div key={p.key} class={`part ${p.key}`}><h3>{p.label}</h3><p>{p.text}</p></div>)}
+            {night.words && (
+              <To place={night.words.go} class="part own-words">
+                <span class="own-head"><span>{COPY.yourWords}</span><span>{COPY.allYouSaid} <Chevron /></span></span>
+                <p dir="auto">{night.words.text}</p>
+              </To>
+            )}
+          </section>
+        )}
+        {slept && <SleepBand parts={[slept.out, slept.text, slept.up]} known={slept.known} />}
+      </div>
+      {v && <DayHead v={v} />}
+      {v && <DayBody v={v} day={night.next} head={false} />}
+    </>
+  );
+}

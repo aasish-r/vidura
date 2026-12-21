@@ -21,7 +21,7 @@ Walking the eight [personas](../personas/README.md) through the drawn screens on
 
 Under it, in `meta`, new:
 
-> I am software that uses AI. Your records are kept locked. To understand a sentence I send it to an AI model, with names and account numbers swapped out first. **What leaves, and when**
+> I am software that uses AI. Your records are kept locked. To understand a sentence I send it to an AI model, with the names and account numbers I recognise swapped out first. **What leaves, and when**
 
 The last four words open the page that already exists. This is the whole of the notice: no box to tick.
 

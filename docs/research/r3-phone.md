@@ -104,7 +104,7 @@ Background: JavaScriptEngine runs the core's readers. No WebView, no database.
 Start-up order in the worker, as tested:
 
 ```js
-pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'vault', initialCapacity: 6 });
+pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'vault', initialCapacity: 6, preserveOnInitFailure: true, forceReinitIfPreviouslyFailed: true });
 sqlite3.capi.sqlite3mc_vfs_create('vault', 1);
 db = new sqlite3.oo1.DB({ filename: '/vault.db', flags: 'c', vfs: 'multipleciphers-vault' });
 db.exec("PRAGMA cipher='chacha20'"); db.exec(`PRAGMA key='raw:hex:${key}'`);

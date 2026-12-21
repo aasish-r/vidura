@@ -1,0 +1,20 @@
+{
+  "name": "vidura-spike-r2",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway spike: record envelope, keyring, invites, linking, recovery key. Not product code.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "vectors": "node src/make-vectors.ts > vectors.json",
+    "bench": "node src/bench.ts"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@noble/curves": "2.5.1",
+    "@noble/hashes": "2.5.1",
+    "@panva/hpke-noble": "1.1.9",
+    "hpke": "1.1.10"
+  },
+  "devDependencies": { "fast-check": "5.0.1" }
+}

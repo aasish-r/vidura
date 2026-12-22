@@ -16,6 +16,12 @@ Then read `docs/architecture.md` (how it is built, who may import what, what the
 8. The voice is a calm counsellor: names the cost once, speaks about the plan and never the person, says less on health, money trouble and bad days. "sir", "madam" or a name, asked once. Vidura's own lines are Newsreader italic; everything else is Inter.
 9. Health: count and remind. Never interpret a reading or suggest a medicine.
 
+## Building screens
+
+- Before you design, build or review a part of a screen, read the guides in [Modern Web Guidance](https://github.com/googlechrome/modern-web-guidance) (`skills/modern-web-guidance/guides/`) that fit that part. The owner asked for this.
+- Our drawings, the philosophy and the privacy rules lead. Where a guide disagrees with them, keep ours and say so on the board in one line. A guide is no reason for a new screen, a new effect or a new dependency.
+- Browser floor: Chrome and WebView 144, Safari 18 (`apps/web/vite.config.ts`). Something newer is welcome only where the page works fully without it. No polyfills.
+
 ## Privacy rules (never break these)
 
 - The server stores ciphertext and never holds a key. Reading mail, statements and calendars, and all search, happen on the device.

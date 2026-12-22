@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { accountPdf, month } from '@vidura/money/fixtures';
-import { inFront } from './in-front.ts';
+import { inFront, toRing } from './in-front.ts';
 
 const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
 if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
@@ -443,12 +443,12 @@ if (!byHand) for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) a
 });
 if (!byHand) await check('The tests for a phone leave everything as it was, and all others refuse to run there', async () => {
   stop(); await start(); await example(); await setAgenda([ring('stays', now() + 3_600_000, 'stays')]); await kotlin('Keys', 'save', { which: 'vault', seed: Buffer.alloc(32, 9).toString('base64url') });
-  sh(`am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Stays too' -n ${SCREEN}`); await wait(1500); stop();
+  // The example leaves what is shared where it is.
+  sh(`am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Stays too' -n ${SCREEN}`); await wait(1500);
   // Every file of the app but the page's own, by name and content, and what Android is to ring.
-  const all = () => sh(`run-as ${APP} sh -c 'cd /data/user_de/0/${APP}; find files -type f | sort | xargs md5sum; cd /data/user/0/${APP}; find no_backup/keys -type f | sort | xargs md5sum'`), rings = () => sh('dumpsys alarm').split('\n').filter((l) => l.includes(APP) && l.includes('RING')).length;
+  const all = () => sh(`run-as ${APP} sh -c 'cd /data/user_de/0/${APP}; find files -type f | sort | xargs md5sum; cd /data/user/0/${APP}; find no_backup/keys -type f | sort | xargs md5sum'`), rings = () => toRing(sh('dumpsys alarm'), APP);
   const run = (what: string) => trySh(`am instrument -w --user 0 ${what} ${APP}.test/androidx.test.runner.AndroidJUnitRunner 2>&1`), SAFE = 'day.vidura.app.PhoneSafeTest';
-  // Setting the plan again would hide it if a ring was lost, so the ring is looked for before the app is opened.
-  await start(); await example(); await setAgenda([ring('stays', now() + 3_600_000, 'stays')]); const files = all(), had = rings(); must(had > 0 && /agenda/.test(files) && /inbox/.test(files) && /vault/.test(files), `there is nothing to lose: ${had} rings, ${files}`);
+  const files = all(), had = rings(); must(had > 0 && /agenda/.test(files) && /inbox/.test(files) && /vault/.test(files), `there is nothing to lose: ${had} rings, ${files.replaceAll('\n', ' ')}`);
   const no = run(`-e asPhone yes -e notClass ${SAFE}`), refused = new Set([...no.matchAll(/refuses to run on a phone: (\S+)/g)].map((m) => m[1])); must(refused.size === 2 && !/^OK/m.test(no) && !/INSTRUMENTATION_FAILED/.test(no), `refused: ${[...refused].join(', ')}: ${no.slice(-200)}`);
   must(all() === files, 'a test that refused has changed a file'); must(rings() === had, 'a ring was lost to a test that refused');
   const read = run(['onlyTheseDoorsStandOpenToOtherApps', 'theAppAsksAndroidForNoMoreThanThis', 'nothingGoesIntoABackup'].map((t) => `${SAFE}#${t}`).join(',').replace(/^/, '-e class ')); must(/^OK \(3 tests\)/m.test(read), read.slice(-300)); must(all() === files && rings() === had, 'a test that only reads has changed something');
@@ -456,8 +456,8 @@ if (!byHand) await check('The tests for a phone leave everything as it was, and 
   const seen = run(`-e class ${SAFE}`); must(/^OK \(6 tests\)/m.test(seen), seen.slice(-300)); const keys = (s: string) => s.split('\n').filter((l) => l.includes('no_backup/keys')).join(); must(keys(all()) === keys(files), 'a key has changed'); return `${[...refused].map((c) => c.split('.').at(-1)).join(' and ')} refused`;
 });
 await check('Forget everything leaves nothing behind', async () => {
-  await start(); await example(); const before = (await kotlin<{ database: string }>('Shell', 'start')).database; await setAgenda([ring('gone', now() + 3_600_000, 'gone')]); kotlin('Shell', 'forget').catch(() => {}); await wait(3000);
-  must(!sh('dumpsys alarm').split('\n').some((l) => l.includes(APP) && l.includes('RING')), 'an alarm is left'); await start(); await drawn(); await example();
+  await start(); await example(); const before = (await kotlin<{ database: string }>('Shell', 'start')).database; await setAgenda([ring('gone', now() + 3_600_000, 'gone')]); must(toRing(sh('dumpsys alarm'), APP) > 0, 'there is no alarm to lose, so this proves nothing'); kotlin('Shell', 'forget').catch(() => {}); await wait(3000);
+  must(toRing(sh('dumpsys alarm'), APP) === 0, 'an alarm is left'); await start(); await drawn(); await example();
   must((await kotlin<{ database: string }>('Shell', 'start')).database !== before, 'the old key is still there'); must(!(await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed, 'the seed is still there'); return undefined;
 });
 

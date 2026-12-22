@@ -5,8 +5,8 @@ import android.content.ContentProviderClient
 import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
-import android.provider.DocumentsContract
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
@@ -37,8 +37,15 @@ internal class Saving(files: ContentResolver, private val at: Uri) {
     /** Emptied first: that gives the room back, and the service needs some to note that the file is closed. */
     fun drop(files: ContentResolver) { runCatching { Os.ftruncate(file.fileDescriptor, 0) }; runCatching { file.close() }; runCatching { place.close() }; remove(files, at) }
 }
-/** The service may be starting again at this moment, so it is asked more than once. */
-internal fun remove(files: ContentResolver, at: Uri) { repeat(10) { if (runCatching { DocumentsContract.deleteDocument(files, at) }.getOrDefault(false)) return; Thread.sleep(300) } }
+/**
+ * Takes a file away again. First a moment for the service to note that it was closed: a file that is gone by then makes it fail. It may still fail, and start again, so it is
+ * asked more than once. `DocumentsContract.deleteDocument` does the same call but holds the service tightly, and Vidura was closed with it; these are its own words for the call.
+ */
+internal fun remove(files: ContentResolver, at: Uri) = repeat(8) {
+    Thread.sleep(500)
+    val gone = runCatching { files.acquireUnstableContentProviderClient(at)!!.use { it.call("android:deleteDocument", null, Bundle().apply { putParcelable("uri", at) }) } }
+    if (gone.isSuccess) return
+}
 /** Android says "no room" as the number of an error, somewhere down the row of causes. */
 internal fun noRoom(e: Throwable) = generateSequence(e) { it.cause }.any { it is ErrnoException && (it.errno == OsConstants.ENOSPC || it.errno == OsConstants.EDQUOT) }
 

@@ -1,6 +1,6 @@
 # The unblocker's page
 
-Round 2, 22 December, 09:05 to 09:35 UTC. Round 1 ended at 09:27 with `build/ui` (856237b).
+Round 2, 22 December, 09:05 to 09:40 UTC. Round 1 ended at 09:27 with `build/ui` (856237b).
 
 ## Measures
 
@@ -10,7 +10,7 @@ Round 2, 22 December, 09:05 to 09:35 UTC. Round 1 ended at 09:27 with `build/ui`
 | A browser run from start to its last result | 13 to 14 min on `build/first`, 20 on `trial/ui` | 8 min on `build/faster` (6.8 to the last test, then the contact sheets) |
 | Page breaks on GitHub, the same 63 | 10 to 12 min | 5.0 on one machine, 3.6 on two |
 | Engine breaks, the same 117, on a team's machine | 5 min 16 s (L1's figure) | 1 min 15 s |
-| Android builds refused by Maven Central | several in the hour | none of the 2 builds that read `main`'s cache |
+| Android builds refused by Maven Central | refused at 09:04 (Caches) and 09:07 (`trial/ui`) | none of the 2 builds that read `main`'s cache |
 | Files that clash between the pages and `build/k1` | 13 | none, joined in `trial/keys` |
 
 ## The critical path to the first testers
@@ -40,15 +40,15 @@ Round 2, 22 December, 09:05 to 09:35 UTC. Round 1 ended at 09:27 with `build/ui`
 | --- | --- | --- |
 | Check, engine with 149 breaks | dea1fda, here | green |
 | Evaluation sets | e2a98b2, here | green |
-| Pictures in both browsers, world, speed, 121 page breaks | dea1fda, GitHub | green |
-| World breaks, Android on the emulator | dea1fda, GitHub | running when this was written (runs 51021104795 and 51021108830) |
+| Pictures in both browsers, world, speed, 115 page breaks, Android on both emulators | dea1fda, GitHub | green (51021104795, 51021108830) |
+| World breaks | dea1fda, GitHub | 17 of 18 noticed. The other is not proven: its test, "somebody at an open browser", failed once with nothing broken. Green in the world job on the same commit and 8 of 8 here. Cause not found, with K1 |
 | Syncing the long way | e2a98b2, GitHub | green but for one rule whose test no longer notices. The lead gave it to K2 |
 
-After dea1fda came only the merge of `build/ui`, which changed no file.
+After dea1fda came the merge of `build/ui`, which changed no file, and one line in `web.yml`.
 
 ## What waits for the lead
 
-1. **Join `build/faster`.** Its browser run is green in all (51020971208). Its Android run (51019648579) is green but for the emulator, which was still running.
+1. **Join `build/faster`** (0f20810). Browser and Android runs are green in all (51020971208, 51019648579). After them came one line: the world's breaks in two halves. One half was tried here and is green; the two jobs have not run on GitHub.
 2. **`caches.yml` on `build/caches`** has a Gradle step that goes on after a refusal. Copy it to `main` when convenient. The cache is filled, so there is no hurry.
 3. **A second address for Gradle: my proposal is no.** Every branch reads what `main` has kept, so Maven Central is asked only when a version changes. A mirror would need a list of checksums that somebody has to keep.
 
@@ -60,5 +60,6 @@ After dea1fda came only the merge of `build/ui`, which changed no file.
 
 1. `build/ui` and `trial/keys`: is all of it green on GitHub? What is red goes to its team.
 2. Settle `build/security` with `trial/keys`, and `voice4` with `fix-records`, each in a trial branch, before anybody has to join them.
-3. World breaks are now the longest part of the breaks, because the world has one set of ports.
-4. Who takes #9, #16 and #17?
+3. One Mac job of `build/ui` waited over ten minutes. An old one of `trial/caches`, waiting since 08:56 and needed by nobody, is cancelled. Look whether that was the reason.
+4. The failing test that K1 has: found?
+5. Who takes #9, #16 and #17?

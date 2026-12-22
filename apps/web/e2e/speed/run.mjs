@@ -9,7 +9,7 @@ import { chromium, webkit } from '@playwright/test';
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
 /** What is promised, for the slowest of five. */
-const MOST = { opening: 1000, tick: 100, sentence: 250, memory: 250 };
+const MOST = { opening: 1000, tick: 100, sentence: 250, answer: 1000, memory: 250 };
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = [];
 const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); if (most && slowest > most) wrong.push(what); };
 
@@ -80,7 +80,7 @@ try {
   say(`Chromium, ${SLOWER} times slower: opening to the first day`, opening, 'ms', MOST.opening);
   say(`Chromium, ${SLOWER} times slower: a tick`, ticks, 'ms', MOST.tick);
   say(`Chromium, ${SLOWER} times slower: the first sentence`, sentence, 'ms', MOST.sentence);
-  say(`Chromium, ${SLOWER} times slower: that sentence read, filed and answered`, answered, 'ms');
+  say(`Chromium, ${SLOWER} times slower: that sentence read, filed and answered`, answered, 'ms', MOST.answer);
   say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
   say('Chromium: the most its whole process ever took', process_, 'MB');
   const w = await webkit.launch(), all = [];

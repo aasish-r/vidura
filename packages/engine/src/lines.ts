@@ -251,6 +251,8 @@ export const L = {
   copy: {
     none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
+    /** `who`: the device or the key whose change it was. */
+    strange: (who: string) => `The key to your records was changed from ${who}, and the new one does not open here. So I have stopped copying. Your records are safe on this device, and new words are kept here. If you did not do that, look at who can open your records.`,
     stopped: {
       copy: 'This is a copy of another device of yours, so I have stopped copying. Open your lock here, and it goes on as a device of its own.',
       full: 'The locked copy is full. New words are kept on this device only.', lone: 'This is a copy of your only device. Make a key on paper, and it can join.', update: 'A newer Vidura is needed before anything is copied. Load the page again.',

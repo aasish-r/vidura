@@ -181,6 +181,26 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
       w.is(await l.takeOut([mine.id, paper.me]), {}); w.is(l.ring.guests.size, 0); w.is([...l.ring.members.keys()], [me]); void h; w.later(86_400_000);
     }
   }],
+  ['without a lock, a guest and a browser confirm only a key on paper that they made themselves, take nothing out, and bring no new key, however they came in', async (w) => {
+    for (const how of ['a phone, with an unconfirmed key', 'a browser, with an unconfirmed key', 'a browser that somebody let in'] as const) {
+      const l = await begun(w), old = await l.letIn('paper'), late = await holder(), mine = memberEntry(l.ring.ring, late, 'device', `${how.startsWith('a browser') ? '~' : ''}${b64(rand(16))}`), by = { h: late, me: mine.id };
+      if (how.endsWith('let in')) w.is(await l.add([await add(l.ring, l.phone.h, l.phone.me, l.key, mine)]), {}); else { const seen = await l.letIn('paper', false); w.is(await l.add([await add(l.ring, seen.h, seen.me, l.key, mine)], [], seen.as), {}); }
+      const as = (await l.signIn(late)).as, next = await l.letIn('paper', false), no = async (op: Signed, what: string) => { w.is(await l.add([op], [], as), { no: 'bad' }, `${how}: ${what}`); }, out = async (ids: string[], lock: { id: string; h: Holder } | null = null) => remove(l.ring, late, mine.id, l.key, ids, { lock });
+      await no(confirm(l.ring, late, mine.id, [next.me]), 'a later key, that it never saw'); await no((await out([old.me])).op, 'the key before it'); await no((await out([next.me])).op, 'the new one'); await no((await out([l.phone.me])).op, 'a device'); await no(turn(l.ring, by), 'a new key for everybody');
+      w.later(86_400_000 + 900_000); await no((await out([next.me])).op, 'one that nobody confirmed in time');
+      // Three days, and nobody stopped it: then it says that its own is on paper, and that key is a lock like any other.
+      w.is(await l.add([askPaper(l.ring, late, mine.id)], [], as), {}); w.later(WAIT * 900_000); const now = (await l.signIn(late)).as, h = await holder(), own = memberEntry(l.ring.ring, h, 'paper'), tell = async (op: Signed) => l.add([op], [], now);
+      w.is(await tell(await add(l.ring, late, mine.id, l.key, own, { waited: true })), {}); w.is(await tell(confirm(l.ring, late, mine.id, [own.id])), {}, how); w.is(await tell((await out([old.me])).op), { no: 'bad' }, 'not by its word alone, now neither');
+      w.is(await tell((await out([old.me], { id: own.id, h })).op), {}, 'with the lock'); w.is(l.ring.members.has(old.me), false);
+    }
+  }],
+  ['nor do they bring a new key to what is sealed: a guest and an unconfirmed key let a holder in there, and no more', async (w) => {
+    const l = await begun(w), { h, me } = l.phone; await l.letIn('paper'); const seen = await l.letIn('paper', false), late = await holder(), mine = memberEntry(l.ring.ring, late, 'device'); w.is(await l.add([await add(l.ring, seen.h, seen.me, l.key, mine)], [], seen.as), {}); const as = (await l.signIn(late)).as;
+    const g = await create(h, 'device', me); let s = g.state; const put = async (c: Signed, who = l.phone.as) => { const got = await l.add([], [c], who); if (!('no' in got)) s = apply(s, c, 'sealed'); return got; };
+    w.is(await l.add([nameSealed(l.ring, h, me, s.ring)], [g.op]), {}); w.is(await put(await add(s, h, me, g.key, memberEntry(s.ring, seen.h, 'paper', seen.me))), {}); w.is(await put(await add(s, seen.h, seen.me, g.key, memberEntry(s.ring, late, 'device', mine.id)), as), {});
+    for (const by of [{ h: late, me: mine.id }, { h: seen.h, me: seen.me }]) { w.is(await put(turn(s, by), as), { no: 'bad' }); w.is(await put((await remove(s, by.h, by.me, g.key, [me])).op, as), { no: 'bad' }); }
+    w.is(await l.add([confirm(l.ring, h, me, [seen.me])]), {}); w.is(await put(turn(s, { h: late, me: mine.id }), as), {}, 'confirmed: a device like any other');
+  }],
   ['a key on paper that nobody confirms ends after a day, with the session it had, once another way in is confirmed', async (w) => {
     const l = await begun(w); await l.letIn('passkey'); const paper = await l.letIn('paper', false), read = () => l.call('pull', { after: 0, max: 0 }, paper.as); w.later(86_000_000); w.is((await read()).head, 0); w.later(1_400_000);
     w.is(await read(), { status: 401 }); w.is((await l.signIn(paper.h)).got, { no: 'unknown' }); w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [paper.me])]), { no: 'bad' }, 'too late'); w.is(await l.takeOut([paper.me]), {});

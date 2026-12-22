@@ -2,8 +2,8 @@
 // rings must be as they were, on the device and on the server. A new method of Account has to be put in one of the two lists below, or this fails.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, hash, newLinkSecret, ownerId, rand } from '@vidura/crypto';
-import { Account, Copied, Declined, Refused, type Seeds, Shut } from '../src/account.ts';
+import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, b64, hash, holder, newLinkSecret, ownerId, rand } from '@vidura/crypto';
+import { Account, Copied, Declined, Refused, type Seeds, Shut, Strange } from '../src/account.ts';
 import { encode } from '../src/cbor.ts';
 import { MemoryServer } from '../src/memory.ts';
 import { Offline } from '../src/protocol.ts';
@@ -21,8 +21,11 @@ class Browser implements Seeds { kept: Partial<Record<Which, Bytes>> = {}; async
 class Key implements Passkeys { secret = rand(32); vault: Bytes | null = null; gives = true;
   answer(): PasskeyAnswer { const of = (x: Bytes) => hash(new Uint8Array([...this.secret, ...x])); return { credential: rand(16), host: 'app.example', vault: this.vault!, ...(this.gives ? { prf: { vault: of(PRF_INPUT.vault), sealed: of(PRF_INPUT.sealed) } } : {}) }; }
   async create(vault: Bytes) { this.vault = vault; return this.answer(); } async get() { return this.vault ? this.answer() : null; } }
+/** The seeds of each device, for a test that signs in its place. */
+const theirs = new Map<Account, Phone | Browser>();
 class Town { time = 1_797_000_000_000; server = new MemoryServer(() => this.time); cut = false;
-  open(seeds: Seeds, store = new MemoryStore()) { return Account.open({ store, seeds, transport: this.server.transport(() => { if (this.cut) throw new Offline('cut'); }), host: 'app.example', now: () => this.time, wait: async (ms) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); } }); }
+  async open(seeds: Seeds, store = new MemoryStore()) { const a = await this.#open(seeds, store); theirs.set(a, seeds as Phone); return a; }
+  #open(seeds: Seeds, store: MemoryStore) { return Account.open({ store, seeds, transport: this.server.transport(() => { if (this.cut) throw new Offline('cut'); }), host: 'app.example', now: () => this.time, wait: async (ms) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); } }); }
   get rings() { return [...this.server.spaces.values()][0].rings; } }
 interface Scene { t: Town; a: Account; seeds: Phone | Browser; store: MemoryStore; other: Account; key: Key; paper: string; left: string }
 const kinds = (a: Account) => a.holders.map((h) => h.kind + (h.unsure ? '?' : '')).sort(), mine = (a: Account) => a.holders.find((h) => h.me)!.id;
@@ -50,7 +53,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   enterWithPasskey: async (s) => { const k = new Key(); k.vault = s.key.vault; await (await s.t.open(new Browser())).enterWithPasskey(k); },
 };
 /** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
-const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
+const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
 test('every method of Account stands in one of the two lists', () => {
   const named = new Set([...Object.keys(STEPS).map((x) => x.split(',')[0]), ...REST]);
   assert.deepEqual(Object.getOwnPropertyNames(Account.prototype).filter((x) => !named.has(x)), [], 'does it change who can open the records? Then it belongs in STEPS'); assert.deepEqual([...named].filter((x) => !Object.hasOwn(Account.prototype, x)), [], 'gone from Account');
@@ -94,7 +97,7 @@ test('somebody at an open device: no key, no way back in, and what they do leave
     // All that is left is to ask. It is seen at once, waits, and one tap ends it, on a device with no lock at hand.
     await a.askPaper(); await other.refresh(); assert.deepEqual([other.asked!.by, other.asked!.me, other.asked!.ready], [mine(a), false, false]); assert.equal(other.told.at(-1)!.did, 'ask'); assert.ok(Math.abs(other.asked!.from - t.time - 3 * DAY) <= 900_000);
     t.time += 2 * DAY; await assert.rejects(a.newPaper(), Shut); t.time -= 1.5 * DAY; await assert.rejects(a.newPaper(), Shut); t.time += 1.5 * DAY;
-    await other.stopPaper(); t.time += 5 * DAY; await assert.rejects(a.newPaper(), Shut); assert.equal(a.asked, undefined); await a.refresh(); assert.deepEqual(a.told.slice(-2).map((x) => x.did), ['ask', 'stop']);
+    await other.stopPaper(); t.time += 5 * DAY; await assert.rejects(a.newPaper(), Shut); assert.equal(a.asked, undefined); await a.refresh(); assert.deepEqual(a.told.filter((x) => !x.lapsed).slice(-2).map((x) => x.did), ['ask', 'stop']);
     assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true, 'the key of the person who lives here');
   }
 });
@@ -205,4 +208,35 @@ test('a browser in which nothing opens the sealed values any more begins a new l
   const now = () => encode([t.rings.vault.changes, t.rings.sealed.changes].map((r) => r.map((c) => c.sig))), before = now(); await assert.rejects(a.sealAnew(), Shut); await a.unlock(paper); await assert.rejects(a.sealAnew(), Shut); assert.equal(await a.unlock(key.answer()), false); await assert.rejects(a.sealAnew(), Shut); assert.deepEqual(now(), before);
   assert.equal(await a.unlock(next), true); await a.sealAnew(); assert.equal(a.sealedGone, false); a.shut(); await assert.rejects(a.sealed(), Shut); assert.equal(await a.unlock(next), true); await a.sealed(true); assert.deepEqual(kinds(a), ['device', 'paper']);
   const phone = await t.open(new Phone()); await phone.enterWithPaper(next); assert.equal(phone.opensSealed, true, 'whoever comes in with that key opens them too');
+});
+
+// ---- a new key for everybody ----
+
+/** The other device of the scene is a phone that is nobody's guest. It takes a key on paper out by the rules, and writes noise where others would find the new key. `spoil`: whose place. */
+async function hostile(s: Scene, spoil: (id: string) => boolean, how: 'noise' | 'lost' = 'noise'): Promise<void> {
+  const { rekey, follows, signed } = await import('../../crypto/src/ring.ts'), r = s.other.lock.ring, me = mine(s.other), left = s.other.holders.find((h) => h.unsure)!.id, h = await holder(theirs.get(s.other)!.kept.vault!);
+  const k = await rekey(r.ring, r.epoch + 1, how === 'lost' ? rand(32) : s.other.lock.key, [...r.members.values()].filter((m) => m.id !== left)); for (const id of Object.keys(k.part.wraps)) if (spoil(id)) k.part.wraps[id] = { enc: b64(rand(1120)), ct: b64(rand(48)) };
+  assert.deepEqual(await s.other.call('ringAdd', { vault: [signed({ ...follows(r, me, s.t.time), kind: 'remove', ids: [left], ...k.part }, h)], sealed: [] }), {});
+}
+test('a new key that does not open here: the device keeps the old one, says who signed it, and takes up nothing of it', async () => {
+  for (const web of [true, false]) for (const how of ['noise', 'lost'] as const) {
+    const s = await scene(web, true), { a, other, store } = s, was = [a.lock.ring.n, a.lock.epoch]; await other.refresh(); await hostile(s, (id) => how === 'noise' && id === mine(a), how);
+    for (let i = 0; i < 2; i++) await assert.rejects(a.refresh(), (e) => e instanceof Strange && e.by === mine(other)); assert.deepEqual([a.lock.ring.n, a.lock.epoch, a.strange], [...was, mine(other)]);
+    const again = await s.t.open(s.seeds, store); assert.deepEqual([again.lock.epoch, again.strange], [was[1], mine(other)], 'also after a restart, and without a connection'); await assert.rejects(again.finish().then(() => again.refresh()), Strange);
+  }
+});
+test('a new key that opens here is taken up, with the rest of what changed, and no word is said', async () => {
+  const s = await scene(true, true); await s.other.refresh(); await s.other.remove([s.other.holders.find((h) => h.unsure)!.id]); await s.a.refresh(); assert.deepEqual([s.a.strange, s.a.lock.epoch], [undefined, s.other.lock.epoch]);
+});
+test('a browser replaces its key on paper: the new one takes the old one out itself, and where it is not at hand any more the lock does at its next opening', async () => {
+  for (const restart of [false, true]) {
+    const s = await scene(true, true), { t, seeds, store, paper } = s; let { a } = s; await a.unlock(paper); const next = await a.newPaper(); a.shut();
+    if (restart) { t.cut = true; await a.wroteDown().catch(() => { /* remembered */ }); assert.equal(a.remembered, true); t.cut = false; a = await t.open(seeds, store); await a.finish(); assert.deepEqual(kinds(a).filter((k) => k.startsWith('paper')), ['paper', 'paper'], 'both are good until then'); await a.unlock(next); } else await a.wroteDown();
+    assert.deepEqual(kinds(a).filter((k) => k.startsWith('paper')), ['paper']); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false); assert.equal(await (await t.open(new Browser())).enterWithPaper(next), true);
+  }
+});
+test('browsers alone: a key on paper that nobody confirmed ends for everybody after its day, though none of them takes it out by itself', async () => {
+  const t = new Town(), a = await t.open(new Browser()), key = new Key(); await a.begin(t.server.invite()); await a.addPasskey(key); await a.unlock(key.answer()); const left = await a.newPaper(); a.shut(); const b = await t.open(new Browser()); await b.enterWithPasskey(key);
+  t.time += DAY + 900_000; await b.finish(); assert.equal(t.rings.vault.ring!.unsure.length, 1, 'it stands there still'); for (const x of [a, b]) { assert.ok(!x.holders.some((h) => h.kind === 'paper')); assert.deepEqual([x.told.at(-1)!.did, x.told.at(-1)!.lapsed], ['remove', true]); }
+  await assert.rejects((await t.open(new Browser())).enterWithPaper(left)); await b.unlock(key.answer()); assert.equal(t.rings.vault.ring!.unsure.length, 0, 'and goes with the next lock that is opened'); assert.equal(b.told.filter((x) => x.lapsed).length, 1);
 });

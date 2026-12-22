@@ -374,3 +374,15 @@ test('nothing opens what was sealed before: the page says so, a new lock begins 
   await touchPaper(a, next); assert.match((await ok(a, { step: 'afresh' })).line!, /new lock is ready/); assert.equal(whole(a.e.store), was, 'no record was touched'); assert.equal((await a.e.once('sealed', {})).gone, undefined); assert.equal((await panRow(a)).set, true); await touchPaper(a, next); assert.match((await step(a, { step: 'show', kind: 'pan' })).line!, /nothing opens it now/);
   assert.ok((await sealPan(a, next, TWO, true)).ok); assert.equal((await seePan(a, next)).value, TWO); await round(a, b); assert.equal((await seePan(b, next)).value, TWO, 'and on the other device');
 });
+
+// ---- a new key for everybody ----
+
+test('a new key to the records that does not open here: copying stops, the page and the bell say from which device it came, and words are still kept', async () => {
+  const { t, a, b, paper } = await two(), c = t.device('Pixel', { phone: true, web: false }); await ok(c, { step: 'enter', paper }); await round(c, a, b);
+  const { rekey, follows, signed } = await import('../../crypto/src/ring.ts'), { holder } = await import('@vidura/crypto'), { account } = await c.e.vault(c.joins), { ring, key } = account.lock, me = account.holders.find((h) => h.me)!.id, out = account.holders.find((h) => h.kind === 'passkey')!.id, noise = (n: number) => Buffer.from(rand(n)).toString('base64url');
+  const k = await rekey(ring.ring, ring.epoch + 1, key, [...ring.members.values()].filter((m) => m.id !== out)); for (const id of Object.keys(k.part.wraps)) if (id !== me) k.part.wraps[id] = { enc: noise(1120), ct: noise(48) };
+  assert.deepEqual(await account.call('ringAdd', { vault: [signed({ ...follows(ring, me, t.time), kind: 'remove', ids: [out], ...k.part }, await holder(c.seeds.kept.get('vault') as never))], sealed: [] }), {});
+  const sent = () => [...t.server.spaces.values()][0].log.length; await round(a); const before = sent(); await write(a, 'After the change'); await round(a); assert.equal(sent(), before, 'nothing goes out under the old key, and nothing under one that does not open');
+  const s = await status(a); assert.equal(s.stopped, 'fault'); assert.match(s.copy!, /changed from Pixel, and the new one does not open here.*safe on this device/); assert.match((await a.e.once('bell', {})).notice!.text, /changed from Pixel/); assert.ok((await notes(a)).includes('After the change'));
+  a.e.stop(); await a.e.idle(); const again = t.device('Chrome on Linux', { sql: a.sql, seeds: a.seeds }); again.d.cut = true; await round(again); assert.match((await status(again)).copy!, /changed from Pixel/, 'after a restart without a connection too');
+});

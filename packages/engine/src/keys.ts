@@ -2,7 +2,7 @@
 // It has a way of its own beside views and commands. A page keeps what those give back and draws it again, and a key must never be in there.
 // What was touched or typed is used for one step and then dropped. Nothing here is written down, except an invite that still waits for a connection.
 import { type Bytes, newLinkSecret, parseRecovery, PRF_INPUT, unb64, b64, TooNew } from '@vidura/crypto';
-import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut, Unopenable } from '@vidura/sync';
+import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut, Strange, Unopenable } from '@vidura/sync';
 import type { Id } from '@vidura/core';
 import { L } from './lines.ts';
 import type { Vault } from './vault.ts';
@@ -77,7 +77,7 @@ function why(e: unknown): string | undefined {
   if (e instanceof Forgotten) return L.keys.forgotten;
   if (e instanceof Removed) return L.keys.removed;
   if (e instanceof Outdated || e instanceof TooNew) return L.keys.update;
-  if (e instanceof Fault) return L.keys.fault;
+  if (e instanceof Fault || e instanceof Strange) return L.keys.fault;
   if (e instanceof Unopenable) return L.keys.sealedLost;
   if (e instanceof Refused) return ({ code: L.keys.code, lone: L.keys.lone, full: L.keys.tooMany, unknown: L.keys.notOurs, gone: L.keys.forgotten, taken: L.keys.notFound } as Record<string, string>)[e.why] ?? L.keys.fault;
   return undefined;
@@ -132,7 +132,7 @@ export function keysOf(o: KeysOf) {
       case 'renew': { try { await account.renew(true); } finally { shut(v); } o.changed('joined'); await v.go(); return { ok: true, line: L.keys.renewed }; }
       case 'wrote': {
         // Without a connection it is remembered, and done with the next round.
-        try { await account.wroteDown(); } catch (e) { if (e instanceof Refused && e.why === 'unknown') return { ok: false, line: L.keys.tooLate }; if (!(e instanceof Offline || e instanceof Resting)) throw e; }
+        try { await account.wroteDown(); } catch (e) { if (e instanceof Refused && e.why === 'unknown') return { ok: false, line: L.keys.tooLate }; if (!(e instanceof Offline || e instanceof Resting) || !account.remembered) throw e; }
         o.changed('ring'); void v.go(); return { ok: true };
       }
       case 'goOn': return await v.goOn() ? { ok: true, line: L.keys.wentOn } : { ok: false, line: L.keys.failed };

@@ -1,6 +1,6 @@
 // The decisions the server makes, as functions without storage. The Worker calls these, and so does the vault in memory that the
 // tests use, so what is tested is what runs. test/suite.ts asks both the same questions.
-import { type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasSpare, lapsed, nextRing, ownerId, quarter } from '@vidura/crypto/server';
+import { type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasSpare, lapsed, mayInSealed, nextRing, ownerId, quarter } from '@vidura/crypto/server';
 import { LIMITS, type No, type TicketKind } from './protocol.ts';
 
 /** What the server remembers of one device: its last number, and the first 16 bytes of the SHA-256 of that box. */
@@ -76,6 +76,7 @@ export async function takeRings(kept: Rings, changes: Changes, now: number, by?:
     for (const c of changes.sealed) {
       const { n } = says(c);
       if (n === 0) { if (anew || sealed?.ring === vault.sealed) return { no: 'behind' }; sealed = null; anew = true; } else if (!sealed || n !== sealed.n + 1) return { no: 'behind' };
+      if (!mayInSealed(vault, says(c))) return { no: 'bad' };
       const s = await nextRing(sealed, c, 'sealed');
       if (s.ring.sealed || s.in.some((m) => !vault!.members.has(ownerId(m.id)))) return { no: 'bad' };
       count(sealed, s, c); sealed = s.ring;

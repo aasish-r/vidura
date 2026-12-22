@@ -2,40 +2,18 @@
 // Order matters. A sealed shape stops everything. Then patterns, then the person's own people, then guesses. A last gate reads the finished request.
 // One Mask lives for one request, so a stand-in means nothing in the next one.
 import { fold, type Id } from '@vidura/core';
-import { ALSO_WORDS, GIVEN } from './names.ts';
+import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
+import { odd, strictly, typed as looksTyped } from './numbers.ts';
+import { ascii, own as ours, sealed, spelled, STAND_INS, strange } from './sealed.ts';
+
+export { blank, sealed, type SealedKind } from './sealed.ts';
 
 export interface Person { id: Id; name: string; also?: string[]; is?: string }   // is: "husband". It travels with the stand-in, the name does not
 export interface Known { people: Person[]; places: string[]; name?: string }   // name: their own
 
-// ---- What must never leave, not even masked
-
-const luhn = (s: string) => [...s].reverse().reduce((t, c, i) => { const d = +c * (i % 2 ? 2 : 1); return t + (d > 9 ? d - 9 : d); }, 0) % 10 === 0;
-export type SealedKind = 'pan' | 'card' | 'aadhaar' | 'tax' | 'code' | 'password';
-export interface SealedHit { kind: SealedKind; text: string }
-
-const PASSWORD = /\b(?:pass ?word|pass ?code|pwd|passwd)\b(?:\s+(?:for|of|to)\s+[\w ]{1,20}?)?\s*(?:is|=|:|hai|-)?\s*["']?([^\s"']{4,})/giu;
-/** Digits of every script as 0 to 9, place for place, so that a match here stands at the same place in the text as it was typed. */
-const ascii = (s: string): string => s.replace(/\p{Nd}/gu, (c) => { if (c.length > 1) return '00'; const n = c.charCodeAt(0), low = n & 15; return String(/\p{Nd}/u.test(String.fromCharCode(n - low)) ? low : low - 6); });
-const GAP = '[\\s.\\-–]{0,2}';
-export function sealed(typed: string): SealedHit[] {
-  const text = ascii(typed), hit: SealedHit[] = [], add = (kind: SealedKind, m: RegExpMatchArray, part = m[0]) => { const at = m.index! + m[0].lastIndexOf(part), t = typed.slice(at, at + part.length); if (!hit.some((h) => h.text === t)) hit.push({ kind, text: t }); };
-  for (const m of text.matchAll(/\b[A-Z]{3}[ABCFGHJLPT][A-Z][ -]?\d{4}[ -]?[A-Z]\b/gi)) add('pan', m);
-  for (const m of text.matchAll(new RegExp(`(?<!\\d)\\d(?:${GAP}\\d){12,18}(?!\\d)`, 'g'))) if (luhn(m[0].replace(/\D/g, ''))) add('card', m);
-  for (const m of text.matchAll(/(?<!\d)\d{4}([\s.–-])\d{4}\1\d{4}(?![\s.–-]?\d)/g)) add('aadhaar', m);
-  for (const m of text.matchAll(/\ba+dh?aa?r\D{0,20}(\d{12})\b/gi)) add('aadhaar', m, m[1]);
-  for (const m of text.matchAll(/(?<!\d)(?:\d{3}-\d{2}-\d{4}|\d{3}\.\d{3}\.\d{3}-\d{2})(?!\d)/g)) add('tax', m);                         // US social security, Brazil's CPF
-  // "The OTP is 482913", "CVV 123", "774120 is the otp". Not "pin code 560001", and not a price beside the word.
-  for (const m of text.matchAll(/\b(?:otp|cvv|cvc|m?pin|one[- ]time (?:code|password)|verification code|passcode)\b(?!\s*code)[^\d.!?\n]{0,40}?(?<!(?:₹|\brs\.?|\binr|\$|€|£) ?)\b(\d{3,8})\b(?![.,]\d)/gi)) add('code', m, m[1]);
-  for (const m of text.matchAll(/(?<![\d.,₹])\b(\d{4,8})\s+(?:is|hai)?\s*(?:the|my|mera|your)?\s*(?:otp|cvv|cvc|m?pin)\b(?!\s*code)/gi)) add('code', m, m[1]);
-  for (const m of text.matchAll(PASSWORD)) if (/\d|[^\p{L}\p{M}.,!?'’-]/u.test(m[1].replace(/[.,!?]+$/, '')) && !/^[₹$€£]?[\d.,]+k?$/.test(m[1])) add('password', m, m[1]);
-  return hit;
-}
-/** The sentence as it may be kept: the number is gone, the rest is hers. */
-export const blank = (text: string): string => sealed(text).reduce((t, h) => t.replaceAll(h.text, '•••'), text);
-
 // ---- Patterns
 
-const KINDS = 'P N PLACE LINK EMAIL UPI IFSC VEHICLE PHONE REF ACCOUNT AMOUNT BIRTH ADDRESS'.split(' ');
+const KINDS = STAND_INS;
 // No word boundary: "Kiran98450 12345" leaves as "P1PHONE1", and both must be found again.
 const TOKEN = new RegExp(`(${KINDS.join('|')})(\\d{1,2})(?!\\d)`, 'g');
 export const STAND_IN = `\\b(?:${KINDS.join('|')})\\d+\\b`;
@@ -55,8 +33,12 @@ const PATTERNS: [string, RegExp][] = [
   ['ADDRESS', new RegExp(`(?:#?\\b\\d+[\\w/-]*, ?)?\\b(?:\\d+(?:st|nd|rd|th) (?:\\p{L}+ )?(?:${STREET})\\b|\\d+[a-z]? \\p{Lu}\\p{L}+ (?:${STREET})\\b)(?:, ?[^,\\n]{2,30}){0,3}`, 'giu')],
 ];
 
+/** A mark inside a word: "blue#moon". */
+const MARKED = /\p{L}[!#$%^*=+_]+\p{L}/u;
+
 // ---- Long numbers. Not a pattern but a count, so a number nobody thought of is caught too
 
+const long = (r: ReturnType<typeof spelled>[number]) => r.said > 2 && r.digits.length > 7;
 /** Eight digits or more, however they are spaced, broken or written. */
 const RUN = /\d(?:[^\p{L}\p{M}\p{N}\uE000\uE001]{0,4}\d){7,}/gu;
 /** `PIECE`: what such a run may be made of without being an account: dates, hours, and sums of money in a list. */
@@ -83,9 +65,11 @@ const list = (s: string) => new Set(s.trim().split(/\s+/));
 const KIN = list('amma appa ammi abbu mummy mum mom mommy papa pa dad daddy maa ma baba dadi nani nana dada bhai didi bhaiya bhabhi chacha chachi mama mami mausi bua uncle aunty aunt auntie sister brother husband wife son daughter boss manager landlord maid mamá mãe pai माँ मां पापा भाई दीदी अम्मा mama baba');
 const BRANDS = list('swiggy zomato uber ola rapido zara myntra amazon flipkart airtel jio hotstar netflix spotify prime bigbasket blinkit zepto metro google gmail slack instagram whatsapp youtube claude vidura tesco lidl aldi ikea toit blue tokai third wave starbucks dmart decathlon croma nykaa irctc indigo paytm gpay phonepe cred visa mastercard paypal apple microsoft zoom teams notion walmart target costco');
 const PLACES = list('goa pune mumbai delhi bengaluru bangalore chennai kolkata hyderabad mysuru mysore pondicherry coorg ooty munnar kerala kochi jaipur udaipur agra lucknow ahmedabad surat indore bhopal nagpur manali shimla ladakh leh rishikesh varanasi amritsar chandigarh gurgaon noida london paris berlin lisbon porto madrid rome oslo bergen dublin leeds chicago york boston dubai singapore bangkok bali tokyo nairobi mombasa lagos india nepal spain france italy portugal norway kenya brazil');
-const COMMON = list(`rs inr usd eur gbp dear customer i i'm i've i'll i'd monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec
+const COMMON = list(`montag dienstag mittwoch donnerstag freitag samstag sonntag lunes martes miércoles jueves viernes sábado domingo lundi mardi mercredi jeudi vendredi samedi dimanche lunedì martedì mercoledì giovedì venerdì sabato domenica januar februar märz mai juni juli oktober dezember rs inr usd eur gbp euro euros dollar dollars pfund franken dear customer i i'm i've i'll i'd monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec
 bp pan otp emi upi pnr ifsc tv ok note q1 q2 q3 q4 hindi english tamil telugu kannada marathi bengali spanish portuguese christmas diwali holi eid pongal onam navratri easter dussehra ganesh god
-rent salary gym dentist doctor passport review bill electricity water gas internet phone dinner lunch breakfast coffee tea milk bread vegetables groceries meeting call office school bank tickets ticket flight train bus cab auto petrol film movie birthday wedding anniversary party gift cake insurance tax taxes loan deposit fund savings run walk yoga guitar swim sleep weight sugar headache migraine tablet medicine period doctor's laptop car bike house home book books form visa trip leave holiday plan week weekend today tomorrow tonight yesterday paid the a an and to for with my`);
+rent salary gym dentist doctor passport review bill electricity water gas internet phone dinner lunch breakfast coffee tea milk bread vegetables groceries meeting call office school bank tickets ticket flight train bus cab auto petrol film movie birthday wedding anniversary party gift cake insurance tax taxes loan deposit fund savings run walk yoga guitar swim sleep weight sugar headache migraine tablet medicine period doctor's laptop car bike house home book books form visa trip leave holiday plan week weekend today tomorrow tonight yesterday paid the a an and to for with my
+new old first last second third next final big small little good best better extra spare own used weekly monthly daily yearly annual family school college university kids baby emergency rainy wholesale honeymoon retirement morning evening afternoon night early late full half free open winter
+nuevo nueva nuevos nuevas viejo vieja novo nova novos novas velho velha neue neuer neues neuen alte alter altes alten nouveau nouvelle vieux vieille nuovo nuova nuovi nuove vecchio vecchia naya nayi purana purani`);
 
 const bare = (w: string) => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/['’]s$/, '');
 /** The Indian scripts share one layout, so a letter in any of them has its Devanagari twin at the same place. */
@@ -103,8 +87,17 @@ function near(a: string, b: string): boolean {
 }
 const SHOP = list('store stores traders medicals medical pharmacy cafe hotel restaurant sweets bakery electricals enterprises services electronics textiles jewellers opticals hospital clinic diagnostics tailors salon kitchen foods mart supermarket motors travels');
 const touching = (gap: string) => /^ ?$/.test(gap);
+/** "dr said": what a doctor does is no name. */
+const DOES = /^(said|says|told|tells|gave|gives|asked|asks|wants|wanted|wrote|called|calls|has|had|is|was|will|did|does|thinks|put|changed|stopped|ne|ko|ka|ki|ke|se|bole|bola|boli)$/;
 const TITLE = /^(dr|mr|mrs|ms|miss|shri|smt|prof|professor|sir|tio|tia|don|doña)$/i, AFTER = /^(uncle|aunty|auntie|aunt|ji|bhai|bhaiya|didi|bhabhi|sir|madam|anna|akka|chechi|chettan|garu|आंटी|अंकल|जी|भाई|दीदी|सर)$/i;
 const PERSON_NEXT = /^(with|w|met|meet|call|called|told|tell|ask|asked|from|visit|thank|paid|owe|named|से|को)$/i, NAMED = /^(called|named|naam|name)$/i;
+/** German writes every noun with a capital, so there a capital proves nothing after an article or an adjective: "das Treppenhaus", "neue Kaffeemaschine". */
+const GERMAN = /(?<!\p{L})(?:der|das|den|dem|ein|eine|einen|einem|einer|ich|mir|mich|und|nicht|für|ist|hat|habe|haben|mein|meine|meinen|dein|deinen|wir|auf|vom|zum|zur|bei|noch|oder|wann|wie|wird|soll|kann)(?!\p{L})/giu, NOUN_NEXT = /^(?:der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|kein\p{L}*|mein\p{L}*|dein\p{L}*|sein\p{L}*|ihr\p{L}*|unser\p{L}*|euer|eure\p{L}*|dies\p{L}*|jed\p{L}*|welch\p{L}*|alle|viel\p{L}*|vom|zum|zur|im|am|beim|ins|ans)$/iu, LOOKS = /^(?:neu|alt|gut|klein|gro[ßs]|schön|letzt|nächst|erst|zweit|ganz|halb|eigen|billig|teur|gebraucht)\p{Ll}*$/iu, ADJECTIVE = /^\p{Ll}{2,}(?:e|en|er|es|em)$/u, NOUN = /(?:ung|heit|keit|schaft|tion|tät|chen)(?:en)?$/;
+const german = (s: string): boolean => new Set((s.toLowerCase().match(GERMAN) ?? [])).size > 1;
+/** The small word that French, Italian and Catalan glue to a name: "d'Élodie", "dall'Elena", "l'Anna", "qu'Anne". "D'Souza" is a name, and has a capital on both sides. */
+const GLUED = /^(?:[cdjlmnst]|qu|jusqu|lorsqu|puisqu|quoiqu|un|all|dall|dell|nell|sull|coll|quell|quest|bell|sant|can)['’](?=\p{L}{2})/iu;
+/** What is glued to the end of a name: "Kiran'll", "Elif'in", and in Hindi typed in a hurry "kiranko". */
+const TAIL = /['’]\p{Ll}+$/u, HINDI_TAIL = /(?:ko|ka|ki|ke|ne|se|ji|la|bhai|didi)$/i;
 const STOP = list('the my our your his her their this that it me him them us you a an some any is was be are not no i we and or but aur ek kal aaj later again back when if tomorrow today tonight now in at on for to of about');
 
 export class Mask {
@@ -134,19 +127,39 @@ export class Mask {
     // "P1" typed by the person stands for itself, and our own numbers start after it.
     for (const m of text.matchAll(TOKEN)) if (!this.made.has(m[0])) { this.count[m[1]] = Math.max(this.count[m[1]] ?? 0, +m[2]); this.made.set(m[0], { text: m[0] }); }
     const held: string[] = [], hold = (t: string) => `\uE000${held.push(t) - 1}\uE001`; let out = text.replace(TOKEN, (t) => hold(t));
+    // "Nine eight four five zero one": a long number said as words is as long as one in figures.
+    for (const r of spelled(out).filter(long).reverse()) out = out.slice(0, r.at) + hold(this.token(r.digits.length === 10 ? 'PHONE' : 'ACCOUNT', out.slice(r.at, r.to))) + out.slice(r.to);
     for (const [kind, re] of PATTERNS) {
       if (kind === 'PHONE') out = this.long(out, hold);                                                    // whole runs first: a rule that took half of one would let the other half go
       out = swap(out, ascii(out), re, (m) => hold(this.token(kind, m)));
     }
     for (const p of this.known.places) out = out.replace(whole(p), (m) => hold(this.token('PLACE', m, p)));
-    // Names of more than one word go first, whole.
-    for (const p of this.known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n)) out = out.replace(whole(n), (m) => hold(this.token('P', m, p)));
+    // Names of more than one word go first, whole, and with an s that lost its apostrophe: "kiran shahs house".
+    for (const p of this.known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n)) out = out.replace(whole(n), (m) => hold(this.token('P', m, p))).replace(whole(`${n}s`), (m) => `${hold(this.token('P', m.slice(0, -1), p))}'s`);
     // "pay Kiran5000": a name we are sure of, with a number straight after it.
     out = out.replace(/(?<![\p{L}\p{N}'’]\p{M}*)\p{L}[\p{L}\p{M}]+(?=\p{Nd})/gu, (m) => { const p = this.find(m), low = bare(m); return p || begins(this.known, m).length || (GIVEN.has(low) && !ALSO_WORDS.has(low) && !COMMON.has(low) && !KIN.has(low) && !PLACES.has(low) && !BRANDS.has(low)) ? hold(this.token('P', m, p)) : m; });
+    out = this.unknown(out, hold, strictly(text));
+    // A sentence about a password: a word nobody here knows may be the one. It goes as a name goes, and comes back.
+    for (const x of strange(out).reverse()) { const w = out.slice(x.at, x.to), low = bare(w); if (this.find(w) || BRANDS.has(low) || PLACES.has(low) || KIN.has(low) || COMMON.has(low) || GIVEN.has(low)) continue; out = out.slice(0, x.at) + hold(this.token('N', w)) + out.slice(x.to); }
     // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
-    const sent = this.names(out, guess).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
+    // Numbers once more: a word that said what one is may have been a name, and has gone.
+    const sent = this.unknown(this.names(out, guess), hold, strictly(text)).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
     for (const m of sent.matchAll(TOKEN)) { const before = sent[m.index - 1] ?? ''; if (/[A-Za-z_]/.test(before)) this.joined.add(before + m[0]); }
     return sent;
+  }
+
+  /** Every number that nobody can say what it is, and whatever looks like a password. It comes back in the answer, so the sentence is filed as it was said. */
+  private unknown(text: string, hold: (t: string) => string, strict: 'code' | 'paper' | ''): string {
+    let out = '', at = 0; const line = text; for (const o of odd(ascii(ours(text)), strict)) { out += text.slice(at, o.at) + this.number(text.slice(o.at, o.to), `${line}|${o.at}`, hold); at = o.to; } text = out + text.slice(at);
+    return text.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]+/gu, (m, at: number) => { const s = m.replace(/[.,!?;:]+$/, ''); return MARKED.test(s) && looksTyped(s) ? this.number(s, `${line}|${at}`, hold) + m.slice(s.length) : m; });
+  }
+
+  private places = new Map<string, string>();
+  /** A mark says nothing of what it hides: not how long it is, and not that two are the same. So each place in each line has a mark of its own, and the same line hidden twice gets the same one.
+   *  A request has room for 99. After that the words are "a number", which nobody can turn back. */
+  private number(typed: string, place: string, hold: (t: string) => string): string {
+    let t = this.places.get(place); if (t) return hold(t);
+    const n = (this.count.NUMBER ?? 0) + 1; if (n > 99) return 'a number'; this.count.NUMBER = n; t = `NUMBER${n}`; this.places.set(place, t); this.made.set(t, { text: typed }); return hold(t);
   }
 
   /** Dates and hours are put into words ("17/12 of 2026"), long amounts keep their place as AMOUNT1, and any other long run is an account of some kind. */
@@ -154,7 +167,8 @@ export class Mask {
     return swap(text, ascii(text), RUN, (run, at) => {
       const money = /^\d+(?:\.\d{1,2})?$/.test(ascii(run)) && (/(?:₹|\brs\.?|\binr|€|£|\$)\s*$/i.test(text.slice(0, at)) || /^\s*(?:rupees|rs|inr|euros?|pounds|dollars)\b/i.test(text.slice(at + run.length))), parts = pieces(run);
       if (money) return hold(this.token('AMOUNT', run)); if (!parts) return hold(this.token(callable(ascii(run), text[at - 1]) ? 'PHONE' : 'ACCOUNT', run));
-      let out = '', said = '', worded = ''; const close = () => { if (worded) { this.worded.set(worded, said); out += worded; said = worded = ''; } };
+      // What we write in the place of a date is held, so that no later rule takes a piece out of our own words.
+      let out = '', said = '', worded = ''; const close = () => { if (worded) { this.worded.set(worded, said); out += hold(worded); said = worded = ''; } };
       parts.forEach((p, i) => {
         const typed = run.slice(p.at, p.to), joins = p.kind === 'gap' && (parts[i - 1]?.kind === 'when' || parts[i + 1]?.kind === 'when');
         if (p.kind === 'when' || joins) { said += typed; worded += joins && parts[i - 1]?.kind !== 'when' ? ' and ' : p.plain; } else { close(); out += p.kind === 'sum' ? hold(this.token('AMOUNT', typed)) : typed; }
@@ -163,31 +177,43 @@ export class Mask {
     });
   }
 
+  /** One line of German is enough: what else goes with this request is in German too. */
+  private german = false;
   private names(text: string, guess: boolean): string {
-    const w = [...text.matchAll(/\p{L}[\p{L}\p{M}'’]*(?![\p{L}\p{M}'’\d])/gu)], titled = w.length > 3 && w.filter((m) => /^\p{Lu}/u.test(m[0])).length / w.length >= 0.6;
+    if (german(text)) this.german = true;
+    const w = [...text.matchAll(/\p{L}[\p{L}\p{M}'’]*(?![\p{L}\p{M}'’\d])/gu)].map((m) => this.unglue(m[0], m.index)), nouns = this.german, titled = w.length > 3 && w.filter((m) => /^\p{Lu}/u.test(m[0])).length / w.length >= 0.6;
     let out = '', at = 0, named = false;
     w.forEach((m, i) => {
       const s = m[0], poss = s.match(/['’]s$/)?.[0] ?? '', word = s.slice(0, s.length - poss.length), low = bare(word), prev = w[i - 1]?.[0] ?? '', next = w[i + 1]?.[0] ?? '';
-      const gap = i ? text.slice(w[i - 1].index + prev.length, m.index) : '', starts = !i || /[.!?\n:]/.test(gap), joins = touching(text.slice(m.index + s.length, w[i + 1]?.index));
+      const gap = i ? text.slice(w[i - 1].index + prev.length, m.index) : '', starts = !m.glued && (!i || /[.!?\n:]|["“«„]$/.test(gap)), joins = touching(text.slice(m.index + s.length, w[i + 1]?.index));
       const p = this.find(word), keep = KIN.has(low) || BRANDS.has(low) || PLACES.has(low) || COMMON.has(low), indic = INDIC.test(word);
-      const cue = (TITLE.test(prev) || (AFTER.test(next) && joins)) && !KIN.has(low) && !STOP.has(low) && low.length > 1;
+      const cue = ((TITLE.test(prev) && !DOES.test(word)) || (AFTER.test(next) && joins)) && !KIN.has(low) && !STOP.has(low) && low.length > 1;
       const listed = GIVEN.has(low) || (indic && [...word].length > 2 && SOUNDS.has(sound(word))), both = ALSO_WORDS.has(low);
+      const owner = p || poss ? [] : lostApostrophe(this.known, word, next && joins ? next : '', !starts && !titled && /^\p{Lu}/u.test(word));
+      if (owner.length) { out += `${text.slice(at, m.index)}${this.token(owner.length > 1 ? 'N' : 'P', word.slice(0, -1), owner.length > 1 ? undefined : owner[0])}'s`; at = m.index + s.length; named = false; return; }
       let kind = '';
       if (p) kind = 'P';
       else if (begins(this.known, word).length) kind = 'N';                                                  // two people are called Kiran: hidden, and tied to neither
       else if (!both && !keep && low.length > 2 && !STOP.has(low) && this.back.has(`name|${low}`)) kind = 'N';                       // hidden once in this request, hidden everywhere in it
       else if (TITLE.test(word) && joins && next) kind = '';                                                   // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
-      else if (this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
+      else if (!PLURAL_TOO.has(low) && this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
       else if (listed && !both && !COMMON.has(low)) kind = 'P';
       else if (both && !starts && (/^\p{Lu}/u.test(word) && !titled || PERSON_NEXT.test(prev)) && !COMMON.has(low)) kind = 'P';
       else if (low === 'may' && /^May$/.test(word) && /^(told|said|called|is|was|asked|has|wants)$/i.test(next)) kind = 'P';
       else if (NAMED.test(prev) && /\b(is|named|naam|name is)\b/i.test(text.slice(0, m.index)) && !keep && !STOP.has(low)) kind = 'P';
       else if (named && touching(gap) && /^\p{Lu}/u.test(word) && !keep && !SHOP.has(low)) kind = 'N';              // the name after a name
-      else if (guess && !keep && !starts && !titled && /^\p{Lu}[\p{Ll}\p{M}]+$/u.test(word)) kind = 'N';              // a capital where none is needed: some name
+      else if (guess && !keep && !starts && !titled && /^(?:\p{Lu}['’])?\p{Lu}[\p{Ll}\p{M}]+$/u.test(word) && !(nouns && (NOUN_NEXT.test(prev) || LOOKS.test(prev) || (ADJECTIVE.test(prev) && NOUN_NEXT.test(w[i - 2]?.[0] ?? '')) || NOUN.test(word)))) kind = 'N';              // a capital where none is needed: some name
       out += text.slice(at, m.index) + (kind ? this.token(kind, word, p) + poss : s); at = m.index + s.length; named = Boolean(kind);
     });
     return out + text.slice(at);
+  }
+  /** The name inside a word that has something glued to it, and where it stands. Every other word comes back as it is. */
+  private unglue(s: string, index: number): { 0: string; index: number; glued?: true } {
+    if (this.find(s.replace(/['’]s$/, ''))) return { 0: s, index };
+    const front = s.match(GLUED)?.[0], rest = front ? s.slice(front.length) : ''; if (front && (this.find(rest.replace(/['’]s$/, '')) || begins(this.known, rest).length || GIVEN.has(bare(rest)) || (/^\p{Lu}/u.test(rest) && !/^\p{Lu}/u.test(front)))) return { 0: rest, index: index + front.length, glued: true };
+    const name = s.replace(TAIL, ''); if (name !== s && !/['’]s$/.test(s) && (this.find(name) || begins(this.known, name).length || GIVEN.has(bare(name)))) return { 0: name, index };
+    const stem = s.replace(HINDI_TAIL, ''); return stem !== s && stem.length > 3 && !GIVEN.has(bare(s)) && this.find(stem) ? { 0: stem, index } : { 0: s, index };
   }
   private find(word: string): Person | undefined {
     const low = bare(word), indic = INDIC.test(word);
@@ -207,13 +233,25 @@ export class Mask {
   who(token: string): { name: string; id?: Id } | undefined { const m = this.made.get(token.match(TOKEN)?.[0] ?? ''); return m && { name: m.text, ...(m.id ? { id: m.id } : {}) }; }
   get size(): number { return this.made.size; }
   /** Somebody hidden here has died, by what their own record says they are: "late wife". */
-  get mourned(): boolean { return [...this.made.values()].some((m) => /\b(late|died|dead|passed away|deceased|in memory)\b/i.test(m.is ?? '')); }
+  get mourned(): boolean { return [...this.made.values()].some((m) => gone(m.is)); }
 }
 /** Those whose full name begins with this word: "kiran" for Kiran Shah and Kiran Rao, also when the word means something else ("will it rain", for who knows a Will Smith: it comes back whole). Not for months, days and the like ("May Chen"). */
 export const begins = (k: Known, word: string): Person[] => {
   const low = bare(word); if (low.length < 3 || TITLE.test(low) || KIN.has(low) || COMMON.has(low) || PLACES.has(low)) return [];
   return k.people.filter((p) => [p.name, ...(p.also ?? [])].some((n) => /\s/.test(n) && bare(n.split(/\s+/)[0]) === low));
 };
+/** Is this word a name, of a person, a place or a brand, and so written with its capital? */
+/** Who somebody is to the person says that they have died: "late brother". */
+export const gone = (is?: string): boolean => /\b(late|died|dead|passed away|deceased|in memory)\b/i.test(is ?? '');
+export const isName = (k: Known, word: string): boolean => { const w = bare(word.replace(/['’]s$/i, '')); return w.length > 1 && (PLACES.has(w) || BRANDS.has(w) || [...k.people.flatMap((p) => [p.name, ...(p.also ?? [])]), ...k.places].some((n) => n.split(/\s+/).some((x) => bare(x) === w)) || KIN.has(w)); };
+/** What an s without its apostrophe can stand before when the word is also an everyday plural: "roses room", "marks birthday". */
+const OWNED = /^(?:place|house|home|room|flat|office|desk|car|bike|phone|number|laptop|bag|birthday|bday|b'day|wedding|engagement|party|funeral|school|class|exam|teacher|team|boss|mom|mum|mother|dad|father|parents|wife|husband|partner|sister|brother|son|daughter|kids?|baby|family|friends?|dog|cat|money|rent|fees?|share|treat|gift|present|turn|idea|message|text|call|email|visit|flight|train|appointment|doctor|operation|surgery|medicines?|tablets?|cake|book|ghar|shaadi|janamdin)$/i;
+/** Whose name this is, when the apostrophe was left out: "ellies room", "ashas place". Nobody, when somebody is called just that ("Thomas"), or when it is an everyday word and nothing says otherwise. */
+export function lostApostrophe(k: Known, word: string, next = '', capital = false): Person[] {
+  const low = bare(word); if (!/^\p{Script=Latin}{3,}s$/iu.test(word) || (PLURAL_TOO.has(low) && !capital && !OWNED.test(next))) return [];
+  const all = (w: string) => { const whole = k.people.filter((p) => [p.name, ...(p.also ?? [])].some((n) => bare(n) === w)); return whole.length ? whole : begins(k, w); };
+  return all(low).length ? [] : all(low.slice(0, -1));
+}
 /** "Amma" on the list of people still names nobody to a stranger, so it is left in. */
 const hideable = (k: Known): Known => ({ places: k.places, people: [...(k.name ? [{ id: 'me', name: k.name, is: 'the person themselves' }] : []), ...k.people.filter((p) => !KIN.has(bare(p.name)))] });
 /** Replace what `re` finds in `seen`, which is the same text with its digits made plain, by the words that stand there in `text`. */
@@ -225,11 +263,15 @@ const whole = (s: string) => new RegExp(`(?<![\\p{L}\\p{M}])${s.replace(/[.*+?^$
 /** The last gate, run on the finished request. A fault in a rule above, or a field somebody forgot to mask, must not be able to send. */
 export function leaks(request: string, known: Known): string[] {
   const found: string[] = sealed(request).map((h) => h.kind); known = hideable(known);
-  if (ascii(request.replace(TOKEN, 'x')).search(RUN) >= 0) found.push('number');                                                // asks nothing of the patterns above, so their holes are not its holes
+  for (const line of request.split('\n')) if (odd(ascii(ours(line))).length) found.push('number');                                                              // whatever field it stands in
+  if (ascii(request.replace(TOKEN, 'x')).search(RUN) >= 0 || spelled(request).some(long)) found.push('number');                                                // asks nothing of the patterns above, so their holes are not its holes
   for (const [kind, re] of PATTERNS) if (!['REF', 'BIRTH', 'ADDRESS'].includes(kind) && ascii(request).search(re) >= 0) found.push(kind.toLowerCase());
   for (const p of known.people) for (const n of [p.name, ...(p.also ?? [])]) if (whole(n).test(request)) found.push('person');
   for (const m of request.matchAll(/[\u0900-\u0d7f]+/g)) if (known.people.some((p) => sound(p.name) === sound(m[0]))) found.push('person');
   for (const m of request.matchAll(/(?<![\p{L}\p{M}\p{N}'’])\p{L}[\p{L}\p{M}]*(?![\p{L}\p{M}])/gu)) if (begins(known, m[0]).length) found.push('person');      // a first name alone is that person too
+  for (const m of request.matchAll(/(?<![\p{L}\p{M}\p{N}'’])(\p{L}[\p{L}\p{M}]*s)(?![\p{L}\p{M}'’])(?= (\p{L}+)|)/giu)) if (lostApostrophe(known, m[1], m[2]).length) found.push('person');      // "ashas place"
+  for (const p of known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n) && whole(`${n}s`).test(request)) found.push('person');
+  for (const m of request.matchAll(/(?<![\p{L}\p{M}])\p{L}{4,}(?![\p{L}\p{M}])/gu)) { const stem = m[0].replace(HINDI_TAIL, ''); if (stem !== m[0] && stem.length > 3 && !GIVEN.has(bare(m[0])) && known.people.some((p) => [p.name, ...(p.also ?? [])].some((n) => bare(n) === bare(stem)))) found.push('person'); }      // "kiranko"
   for (const p of known.places) if (whole(p).test(request)) found.push('place');
   return [...new Set(found)];
 }

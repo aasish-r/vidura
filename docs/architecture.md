@@ -39,7 +39,7 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 2. **One sentence is one change.** Everything a person does becomes one change with one Undo: a tap, a sentence, a choice between futures.
 3. **The engine runs the same with or without a worker, a database, a server or a key.** Tests and the demo use memory. So every screen can be built and tested before sync exists.
 4. **Kotlin moves facts.** Facts go into the inbox and the agenda comes out. The core decides.
-5. **The relay runs jobs, not prompts.** A device sends a job name, its version, masked fields and a ticket.
+5. **The relay runs jobs, not prompts.** A device sends a job name, its version, masked fields and a ticket. The version stands for the fields and the shape of the answer, which every app out there holds. The prompt and the model are the relay's own and change without a new version.
    Nothing is sent before the person has said yes. The answer is a record (`reads:model`), so it holds on every device and has an Undo, and one function in `packages/engine/src/host.ts` refuses every job without it, whoever hands in the way to the relay. After a yes only what waited for that question is read; older sentences are offered.
 
 ## Things every record must allow
@@ -91,7 +91,9 @@ These cost nothing now and are expensive later. The core has the fields already.
 - What somebody takes every day is a medicine at once, also when nobody knows the word, and one question asks. It always has an hour, or it would never ring.
 - The care page rests on a list of phrases on the phone and on the model. The list misses most of what people say sideways, and with no connection it is all there is, so doubt shows the page. The counts are in `docs/design/states.md`.
 - A sentence with a question mark never files money. Code checks it, whatever the model read.
-- Digits of an account or a card never go to a model. Code reads them on the phone.
+- A choice that names nothing ("is it ok to take 3 at once") is never weighed. The phone asks "Of what?", because the thing may be a medicine, or "Do what?".
+- Code decides the form of an answer to a choice: one sentence or two, both options, or a way out. The model writes the words. Five languages besides English and Hindi have every fixed line; any other is read, and answered in English with a sentence that says so ([voice](design/voice.md)).
+- A number goes to a model only when the phone can say what it is: money, a date, an hour, a small count, a measure. Any other goes out as a mark, and beside a word for a code, a card, a login or a paper the sentence stops ([042](decisions/042-a-number-has-to-say-what-it-is.md)). Digits of an account or a card never go.
 - A day when "the money is there" is named only from a fresh balance reading. Show the reading's date and say "before everyday spending". Otherwise say what is not known.
 - The app calls no other company's address. Exchange rates come as a daily file beside the app.
 

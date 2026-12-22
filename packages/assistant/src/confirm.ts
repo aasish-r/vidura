@@ -2,7 +2,9 @@
 import { addDays, dow } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands } from './hands.ts';
+import { abroad, OFTEN_ABROAD } from './abroad.ts';
 import { count, say, type Voice } from './lines.ts';
+import { aroundNow, dayAs } from './tongues.ts';
 import { TODO } from './shapes.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
@@ -10,8 +12,16 @@ const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: '
 const OFTEN = { en: { daily: 'daily', weekdays: 'on weekdays', weekly: 'weekly', monthly: 'monthly' }, hi: { daily: 'roz', weekdays: 'Monday se Friday', weekly: 'har hafte', monthly: 'har mahine' } };
 export const cap = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 
+const HOUR = { morning: '09:00', afternoon: '14:00', evening: '19:00', night: '22:00' }, AT: Record<string, string> = { es: 'a las', pt: 'às', fr: 'à', de: 'um', it: 'alle' };
+function whenAbroad(w: When, h: Speaker, code: string): string {
+  const today = h.me.today, country = h.me.country, monday = addDays(today, -((dow(today) + 6) % 7));
+  if (w.part) return dayAs(code, `${w.day ?? today}T${HOUR[w.part]}`, today, country);
+  const day = w.day ? dayAs(code, w.day, today, country) : w.week ? (w.week === monday || w.week === addDays(monday, 7) ? aroundNow(code, w.week === monday ? 0 : 1, 'week', country) ?? '' : dayAs(code, w.week, today, country)) : w.month ? new Intl.DateTimeFormat(code, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${w.month}-01T00:00:00Z`)) : '';
+  return [day, w.at ? `${AT[code] ?? ''} ${h.f.clock(w.at)}`.trim() : ''].filter(Boolean).join(' ');
+}
 /** "Saturday at 10:00", "tomorrow morning", "next week". Empty when nothing was said about when. */
 export function whenText(w: When, h: Speaker, v: Voice): string {
+  if (v.other) return whenAbroad(w, h, v.other);
   const hi = v.lang === 'hi', today = h.me.today, monday = addDays(today, -((dow(today) + 6) % 7));
   let day = '';
   if (w.day) { day = h.f.day(w.day, { from: today }); if (hi) day = HI[day.toLowerCase()] ?? day; }
@@ -42,11 +52,11 @@ export function inSentence(name: string, article: 'the' | 'one' = 'the'): string
 export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
   if (!deeds.length) return say('kept', {}, v);
   if (deeds.length > 1) {
-    const n = count(deeds.length, v.lang);
+    const n = count(deeds.length, v.other ?? v.lang);
     if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
     const plain = deeds.some((d) => PLAIN.has(d.do)), open = deeds.filter((d) => d.do === 'task' && !d.repeat && !Object.keys(d.when).length);
     const kept = deeds.length === 2 ? say(plain ? 'bothPlain' : 'both', {}, v) : say(plain ? 'severalPlain' : 'several', { n }, v);
-    return !open.length ? kept : `${kept} ${open.length > 1 ? say('someNeedDay', { n: count(open.length, v.lang) }, v) : say(MANY.test(open[0].what) ? 'needDay' : 'needsDay', { thing: cap(aboutWhat(open[0].what)) }, v)}`;
+    return !open.length ? kept : `${kept} ${open.length > 1 ? say('someNeedDay', { n: count(open.length, v.other ?? v.lang) }, v) : say(MANY.test(open[0].what) ? 'needDay' : 'needsDay', { thing: cap(aboutWhat(open[0].what)) }, v)}`;
   }
   const d = deeds[0], thing = cap((d.dose || d.what).trim()), when = whenText(d.when, h, v), day = when || whenText({ day: h.me.today }, h, v);
   const amount = d.money ? h.f.money(d.money.minor, d.money.currency) : '', who = d.who?.name ?? '';
@@ -59,7 +69,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
     case 'task': case 'event': {
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
       if (!when) return say('thingNoDay', { thing }, v);
-      return d.repeat ? say('thingRepeats', { thing, when, often: OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
+      return d.repeat ? say('thingRepeats', { thing, when, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
     }
     case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
     case 'done': return say('done', { thing }, v);

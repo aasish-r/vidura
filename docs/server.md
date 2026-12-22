@@ -43,7 +43,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 | | `FILES` | `object` | Where locked files sit. `r2` is cheaper on the paid plan, and needs a bucket bound as `BUCKET`. Old files stay readable after the switch |
 | | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
 | | `ratelimits` | 60 and 600 a minute | For one address before signing in, and for one vault |
-| `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC) |
+| `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC). The owner has the sums ([decision 041](decisions/041-sonnet-reads.md)) |
 | `packages/sync/src/protocol.ts` | `LIMITS`, `TIMES` | | Sizes and times that both sides must agree on |
 | `apps/front/android.json` | `certs` | empty | SHA-256 of the phone app's signing certificate |
 

@@ -2,7 +2,8 @@
 // and nothing about one is ever weighed. Every test here looks at what would ring, because that is what a person relies on.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import { ABROAD } from '../../assistant/src/abroad.ts';
+import { type Act, LINES } from '@vidura/assistant';
 import { type Happening, type Rec, Store, type Thing, weigh } from '@vidura/core';
 import type { Turn } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
@@ -13,6 +14,8 @@ import { agenda, medicine, rings } from './medicines.ts';
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), TODAY = '2026-12-17';
 const LINE24 = 'I keep count of medicines and do not choose them. Your pharmacist can answer that today.';
+/** The same line in the language it was asked in. */
+const DECLINED = [LINE24, ...ABROAD.medicine, ...ABROAD.meaning, LINES.medicine.en, (LINES.medicine as { hi: string }).hi, (LINES.meaning as { hi: string }).hi, LINES.meaning.en];
 /** A life whose model reads each sentence as the test says. The clock is the example life's, a Thursday at 16:40, unless it is moved. */
 function life(o: { at?: number; offline?: true } = {}): { e: Host; say(words: string, ...acts: Act[]): Promise<Turn>; to(day: string, clock: string): void } {
   let next: Act[] = [], now = o.at ?? ist(TODAY, '16:40'); const relay: Relay = async (job) => o.offline ? { ok: false, why: 'offline' } : job === 'understand' ? { ok: true, out: { acts: next, unsure: 'none' } } : { ok: false, why: 'late' };
@@ -49,7 +52,7 @@ test('to skip, move or double a medicine on record is never weighed, whatever it
   ];
   for (const [words, act] of asked) for (const at of ['21:00', '09:00']) {
     const { e, say } = life(); put(e, ...medicine('Thyronorm', at)); const was = await rings(e), t = await say(words, act);
-    assert.equal(t.state, 'done', words); assert.equal(t.futures, undefined, words); if (/[a-z]/.test(words) && !/^kya/.test(words)) assert.equal(t.line, LINE24, words); else assert.match(t.line!, /harmacist/, words);
+    assert.equal(t.state, 'done', words); assert.equal(t.futures, undefined, words); if (/^[a-z ,.?'0-9]+$/i.test(words) && !/^kya/.test(words) && !/^(?:puedo|posso|kann|puis)/i.test(words)) assert.equal(t.line, LINE24, words); else assert.ok(DECLINED.includes(t.line!), `${words}: ${t.line}`);
     assert.deepEqual(await rings(e), was, words);
   }
 });
@@ -174,7 +177,7 @@ test('a model that misreads everything files nothing, weighs nothing and answers
   const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00')); const was = await rings(e), things = [...e.store.things()].length;
   for (const words of asked) for (const kind of kinds) {
     const t = await say(words, A(kind, { what: words, gloss: 'give the medicine', day: 'today', time: kind === 'event' ? '19:00' : '' })), why = `${words}, read as ${kind}`;
-    assert.equal(t.line, LINE24, why); assert.equal(t.state, 'done', why); assert.deepEqual(t.became, [], why); assert.ok(!t.futures, why);
+    assert.ok(DECLINED.includes(t.line!), `${why}: ${t.line}`); assert.equal(t.state, 'done', why); assert.deepEqual(t.became, [], why); assert.ok(!t.futures, why);
   }
   assert.equal([...e.store.things()].length, things); assert.deepEqual(await rings(e), was);
 });

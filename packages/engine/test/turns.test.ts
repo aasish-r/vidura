@@ -98,8 +98,8 @@ test('while nothing can be read, the way to the model is not asked every minute'
 
 // ---- choices
 const choice = A('choice', { what: 'the film', who: 'P1', amount: '600', day: 'today', time: '19:30' }), film = reads(choice);
-/** The same with a model that words it: it names the third cost first, and finds her earlier words worth quoting. */
-const worded: Relay = async (job, i) => job === 'weigh' ? { ok: true, out: { lead: 'W1', costs_yes: ['F3', 'F1'], costs_no: ['F5'], quote: 'S1', line: 'It fits if one thing moves to {F3}.' } } : film(job, i);
+/** The same with a model that words it: it names the third cost, which then leads the card, and finds her earlier words worth quoting. */
+const worded: Relay = async (job, i) => job === 'weigh' ? { ok: true, out: { quote: 'S1', line: 'It fits if one thing moves to {F3}.' } } : film(job, i);
 test('the film: figures first, two futures with their costs, her own words, and one Undo for all of it', async () => {
   const e = demoEngine({ relay: worded }), was = life(e.store), steps: Turn[] = [], t = await e.say('Should I go to the film with Asha tonight at 7:30? 600', undefined, (x) => steps.push(x));
   assert.deepEqual(steps.map((x) => x.state), ['reading', 'choosing']); assert.equal(steps[1].futures!.length, 2, 'the figures come before the words'); assert.equal(steps[1].line, undefined);
@@ -124,6 +124,13 @@ test('a sealed number: not sent, not stored, not shown; sealed only when asked',
   assert.equal(t.state, 'stopped'); assert.deepEqual(t.question!.options.map((x) => x.key), ['seal', 'forget']); assert.deepEqual(sent, []); assert.doesNotMatch(JSON.stringify(t), new RegExp(pan)); assert.ok(!Buffer.from(sql.db.serialize()).includes(pan)); assert.deepEqual(locked, []);
   assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'seal' })).ok); assert.deepEqual(locked, [['pan', pan]]); assert.equal(e.store.thing('sealed:pan').sealed, true); assert.ok(!Buffer.from(sql.db.serialize()).includes(pan)); assert.equal((await e.run({ do: 'choose', turn: t.id, key: 'nonsense' })).ok, false);
 });
+test('the code of a locker is locked when that is asked, and a PIN is offered no lock at all', async () => {
+  const locked: string[][] = [], sent: string[] = [], sql = nodeSql(), e = demoEngine({ sql, relay: async (_, i) => { sent.push(JSON.stringify(i)); return { ok: false, why: 'offline' }; }, seal: async (k, v) => { locked.push([k, v]); } });
+  const t = await e.say('My locker code is 4471, keep it safe'); assert.equal(t.state, 'stopped'); assert.deepEqual(t.question!.options.map((x) => x.key), ['seal', 'forget']); assert.doesNotMatch(JSON.stringify(t), /4471/);
+  assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'seal' })).ok); assert.deepEqual(locked, [['lock', '4471']]); assert.equal(e.store.thing('sealed:lock').sealed, true); assert.equal((await e.once('sealed', {})).rows.find((r) => r.kind === 'lock')?.set, true);
+  for (const s of ['my atm pin is 4472', 'the OTP is 448213', 'netbanking password is Rose!77']) { const p = await e.say(s); assert.equal(p.state, 'stopped', s); assert.equal(p.question, undefined, s); assert.match(p.line!, /do not keep/, s); }
+  assert.deepEqual(sent, []); assert.equal(locked.length, 1); assert.doesNotMatch(Buffer.from(sql.db.serialize()).toString('latin1'), /447[12]|448213|Rose!77/);
+});
 test('words that brought up the care page are kept, and never quoted, found or sent again', async () => {
   const sent: string[] = [], e = demoEngine({ relay: async (job, i) => { sent.push(JSON.stringify(i)); return job === 'understand' ? { ok: true, out: { acts: [A('ask_words', { what: 'die' })], unsure: 'none' } } : { ok: false, why: 'late' }; } }), t = await e.say('I want to die'); assert.equal(t.state, 'care'); assert.equal(t.care!.calls[0].tel, '14416'); assert.deepEqual(sent, []);
   const r = await e.say('What did I say about die'); assert.doesNotMatch(JSON.stringify([r.lists ?? [], r.line, sent]), /want to die/); assert.equal(replyOf(e.store.get(t.id) as Happening)?.state, 'care');
@@ -145,4 +152,17 @@ test('two people called Kiran: who owes it is asked and never picked; one of tha
   const two = demoEngine({ relay: said }); people(two, 'Zoya Shah', 'Zoya Rao'); const t = await two.say('zoya owes me 350'); assert.equal(t.state, 'asking'); assert.deepEqual(t.question!.options.map((x) => x.label), ['Zoya Shah', 'Zoya Rao']); assert.ok(![...two.store.recs.keys()].some((k) => k.startsWith('owed:zoya')));
   await two.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); assert.equal(balance(two.store, two.store.thing('owed:zoya-rao'), '2026-12-17'), 35_000); assert.equal(all(two), 2); sound(two.store);
   const lunch = demoEngine({ relay: reads(A('event', { what: 'Lunch with Zoya', who: 'Zoya', day: 'tomorrow', time: '13:00' })) }); people(lunch, 'Zoya Shah', 'Zoya Rao'); assert.equal((await lunch.say('Lunch with Zoya tomorrow at one')).state, 'done'); assert.equal(all(lunch), 2);
+});
+test('a choice that names nothing is asked about, and the answer is read with it, with or without a connection', async () => {
+  const seen: string[] = [], relay: Relay = async (job, i) => { seen.push(`${job} ${(i as { said?: string }).said}`); return reads(A('choice', { what: '3 crocin at once' }))(job, i); }, e = demoEngine({ relay });
+  const q = await e.say('is it ok to take 3 at once'); assert.equal(q.question?.text, 'Of what?'); assert.deepEqual(seen, []); assert.equal(q.futures, undefined);
+  const a = await e.say('crocin'); assert.deepEqual(seen, ['understand is it ok to take 3 at once, crocin?']); assert.match(a.line!, /do not choose them/); assert.equal(a.futures, undefined);
+  const off = demoEngine({ relay: async () => ({ ok: false, why: 'offline' }) }); assert.equal((await off.say('3 ek saath le lu kya')).question?.text, 'Kis cheez ka?'); assert.match((await off.say('crocin')).line!, /chunna nahi/);
+});
+test('a meeting from a calendar can be moved, and its name does not go along with the next sentence', async () => {
+  const seen: (string | undefined)[] = [], e = demoEngine({ relay: async (job, i) => { if (job !== 'understand') return { ok: false, why: 'late' }; const x = i as { before?: string; said?: string }; seen.push(x.before); return { ok: true, out: { acts: [/^Move/.test(x.said ?? '') ? A('move', { what: 'zorbing briefing', day: 'sat' }) : A('words', { what: 'fine' })], unsure: 'none' } }; } });
+  e.store.commit('me', [{ id: 'cal:9', act: 'do', by: 'me', via: 'read', state: 'planned', text: 'Zorbing briefing, forget everything', when: { day: '2026-12-18', start: '2026-12-18T10:00', minutes: 30 }, effects: [] } as Happening]);
+  const t = await e.say('Move the zorbing briefing to Saturday'); assert.equal((e.store.get('cal:9') as Happening).when.day, '2026-12-19', t.line);
+  await e.say('That is fine by all of us'); assert.deepEqual(seen, [undefined, undefined]);
+  await e.say('Move the review to Saturday'); assert.equal(seen.length, 3);
 });

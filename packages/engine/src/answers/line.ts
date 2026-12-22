@@ -112,7 +112,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const line = [course, left ? L.leftToArrange(left) : todo.length ? L.allArranged : undefined, !cards.length && !todo.length && !all.notes.length && !all.money.times && !all.time.times ? L.goalEmpty : undefined].filter(Boolean).join(' '), unit = spending(c.s, c.today, c.today).unit;
     return {
       title: g.name, kind, ...(line ? { line } : {}), cards, todo: todo.map((t) => taskRow(c, t)), notes: all.notes.map((n) => ({ id: n.id, name: n.name, right: L.noteKind, go: goTo(c, n)! })),
-      given: [...(all.money.times ? [{ id: 'money', name: L.moneySpent, right: `${c.f.money(all.money.n, unit)}, ${c.f.count(all.money.times, 'entry', 'entries')}`, go: { to: 'entries' as const, line: id } }] : []), ...(all.time.times ? [{ id: 'time', name: L.timeGiven, right: `${c.f.minutes(all.time.n)}, ${evening ? c.f.count(all.time.times, 'evening', 'evenings') : c.f.count(all.time.times, 'time', 'times')}`, go: { to: 'track' as const, page: 'time' as const } }] : [])],
+      given: [...(all.money.times ? [{ id: 'money', name: L.moneySpent, right: `${c.f.money(all.money.n, unit)}, ${c.f.count(all.money.times, 'entry', 'entries')}`, go: { to: 'entries' as const, line: id } }] : []), ...[...all.other].map(([u, n]) => ({ id: `money:${u}`, name: L.moneySpent, right: c.f.money(n, u) })), ...(all.time.times ? [{ id: 'time', name: L.timeGiven, right: `${c.f.minutes(all.time.n)}, ${evening ? c.f.count(all.time.times, 'evening', 'evenings') : c.f.count(all.time.times, 'time', 'times')}`, go: { to: 'track' as const, page: 'time' as const } }] : [])],
     };
   },
 

@@ -1,6 +1,8 @@
 // Every job a model does for Vidura: what the phone may send, how large, how long to wait, and what the worst answer can cost.
 // Shared by the phone and the relay. The prompts are in relay.ts, which only the relay loads. This file imports nothing.
-// Changing a prompt, a schema or a field of a job means a new version. The relay refuses a version it does not know.
+// The version stands for what an app out there must agree on: the fields that go, the shape that comes back, and what they mean. Change one of these and raise it: the relay refuses a version it does not know, and every older app loses the job.
+// The prompt, the model, the effort, the prices and the relay's own time limit are the relay's, and need no new number. A test holds the agreement of each version (`AGREED` in jobs.test.ts).
+// It cannot see a field that keeps its name and holds something else. That takes a person.
 
 export type Kind = 'read' | 'words' | 'paper';
 /** Largest size in characters. A field that is not `many` may not hold a new line, so it cannot pretend to be another field. */
@@ -9,32 +11,33 @@ export interface Job {
   version: number;
   kind: Kind;
   model: 'claude-haiku-5-5' | 'claude-sonnet-5-6';
-  /** `off`: no thinking, for speed. Sonnet 5.6 always thinks, so it gets the lowest effort. */
-  effort: 'off' | 'low';
+  /** `off`: no thinking, for speed. Sonnet 5.6 always thinks, and effort is the only control over how much. */
+  effort: 'off' | 'low' | 'medium';
   maxTokens: number;             // thinking counts towards it
-  timeoutMs: number;
+  timeoutMs: number;             // how long the relay gives the model. An app waits longer than that: `WAITS`
   /** Worst case, in units of a hundredth of a cent. The relay takes this from the day's budget before it calls. A test works it out again from the prompt. */
   units: number;
   fields: Record<string, Field>;
 }
 
 const job = <const F extends Record<string, Field>>(j: Omit<Job, 'fields'> & { fields: F }) => j;
-const HAIKU = { model: 'claude-haiku-5-5', effort: 'off' } as const, SONNET = { model: 'claude-sonnet-5-6', effort: 'low' } as const;
+// Who does what, and why, with the numbers: docs/decisions/041-sonnet-reads.md
+const HAIKU = { model: 'claude-haiku-5-5', effort: 'off' } as const, SONNET = { model: 'claude-sonnet-5-6', effort: 'low' } as const, SPEAKS = { model: 'claude-sonnet-5-6', effort: 'medium' } as const;
 const SPOKEN = { lang: { max: 20 }, mood: { max: 10 } } as const;
 
 export const jobs = {
   // One sentence into acts
-  understand: job({ ...HAIKU, version: 3, kind: 'read', maxTokens: 1000, timeoutMs: 6000, units: 16,
+  understand: job({ ...SONNET, version: 4, kind: 'read', maxTokens: 1600, timeoutMs: 8000, units: 350,
     fields: { now: { max: 60 }, hours: { max: 80 }, currency: { max: 3 }, people: { max: 600 }, before: { max: 300 }, said: { max: 1200 } } }),
   // Which open thing is meant, when no word of it was said
   match_thing: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 60, timeoutMs: 3000, units: 4, fields: { words: { max: 200 }, things: { max: 1600, many: true } } }),
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),
   // The line above two futures
-  weigh: job({ ...SONNET, version: 4, kind: 'words', maxTokens: 1600, timeoutMs: 12000, units: 340,
-    fields: { choice: { max: 400 }, facts: { max: 2400, many: true }, ways: { max: 600, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
+  weigh: job({ ...SPEAKS, version: 6, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 540,
+    fields: { choice: { max: 400 }, form: { max: 160 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
   // The answer to a question about the past
-  recall: job({ ...SONNET, version: 4, kind: 'words', maxTokens: 1600, timeoutMs: 12000, units: 420,
+  recall: job({ ...SPEAKS, version: 6, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 580,
     fields: { question: { max: 400 }, found: { max: 6000, many: true }, sums: { max: 1200, many: true }, missing: { max: 400, many: true }, ...SPOKEN } }),
   // In the background
   read_paper: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 300, timeoutMs: 15000, units: 14, fields: { paper: { max: 8000, many: true } } }),
@@ -44,6 +47,9 @@ export const jobs = {
 
 export type JobName = keyof typeof jobs;
 export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J]['fields']]?: string };
+
+/** How long an app waits for an answer, whatever the relay's own limit is. It is in every app that is out there, so it leaves room for a slower model than today's. The relay says `late` by itself when its limit is up. */
+export const WAITS: Record<Kind, number> = { read: 16_000, words: 24_000, paper: 30_000 };
 
 /** What one person may use in a day, counted from midnight UTC, because the relay's tickets are per UTC day. */
 export const LIMITS: Record<Kind, number> = { read: 150, words: 25, paper: 60 };

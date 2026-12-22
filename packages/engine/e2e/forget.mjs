@@ -50,12 +50,6 @@ for (const n of [2, 3]) await one(n === 2 ? '2 windows, the other behind it' : '
   const others = []; for (let i = 1; i < n; i++) { const p = await open(); await written(p); others.push(p); }
   const a = await open(); await forget(a); await answered(a); for (const p of [a, ...others]) await ended(p);
 });
-/** What a browser holds when Vidura was closed while the store made its empty files, one after the other, at the very first start. */
-const begun = (p, n) => p.evaluate(async (k) => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('.vault', { create: true })).getDirectoryHandle('.opaque', { create: true }); for (let i = 0; i < k; i++) await d.getFileHandle(`begun${i}`, { create: true }); }, n);
-for (const n of [1, 2, 5]) await one(`a first start that was cut off after ${n} of the six empty files: the next one begins all the same, and keeps what is written`, async ({ open, ctx }) => {
-  const p = await bare(ctx); await begun(p, n); const a = await open(false); await until(a, () => window.now?.ready || window.now?.trouble, 'neither a beginning nor a word');
-  assert.deepEqual(await a.evaluate(() => [window.now.ready, window.now.trouble]), [true, undefined]); await written(a); await a.reload(); await ready(a); assert.equal(await rows(a), 3); await forget(a); await answered(a); await ended(a);
-});
 await one('the other window is in the middle of writing', async ({ open }) => {
   const b = await open(); await written(b); const a = await open();
   await b.evaluate(() => { const on = () => { for (let i = 0; i < 20; i++) window.write(`more ${i}`).catch(() => {}); setTimeout(on, 5); }; on(); });

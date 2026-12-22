@@ -61,7 +61,6 @@ const BREAKS = [
   ['a mother is a word', 'packages/assistant/src/who.ts', 'own.some((x) => KIN.has(x))', 'false', '../assistant/who', 'somebody the sentence calls a person'],
   ['any word is a person', 'packages/assistant/src/who.ts', '  return false;\n}', '  return true;\n}', '../assistant/who', 'nothing calls'],
   ['a sum in words is not worked out', 'packages/assistant/src/amounts.ts', '?? worth(s)?.n ?? null', '?? null', '../assistant/sums', 'in a sentence'],
-  ['a first start that was cut off leaves Vidura shut for ever', 'packages/engine/src/browser.ts', 'await pool.reserveMinimumCapacity(POOL.initialCapacity);', '', 'windows', 'a first start that was cut off'],
   ['a source is called on because it was switched on', 'packages/engine/src/answers/you.ts', 'has = came(c, k)', 'has = on', 'phone', 'only once something has come'],
   ['a name in Telugu letters is another name', 'packages/core/src/search.ts', "latin(twin(s.normalize('NFC')))", 'latin(s)', '../core/scripts', 'a name is one name'],
   ['the spoken end of a name is lost', 'packages/core/src/search.ts', "s.replace(SPOKEN, '$1\\u0c3e')", 's', '../core/scripts', 'a name is one name'],

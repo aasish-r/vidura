@@ -51,9 +51,6 @@ export class Vault {
   }
   private async once(key: Uint8Array): Promise<Opened> {
     const pool = await this.files();
-    // At the very first start the library makes its empty files one after the other. Closed after the first of them, it takes that one for all of them at every later start,
-    // and there is no place for the journal: nothing opens, for ever. So what is missing is made up for. It adds empty files and touches none that is there.
-    await pool.reserveMinimumCapacity(POOL.initialCapacity);
     for (let n = 1; n <= MOST; n++) { if (n > 1) await pool.reserveMinimumCapacity(2 * n + 2); try { return this.one(pool, fileOf(n), key); } catch (e) { if (!(e instanceof Unreadable)) throw e; } }
     pool.pauseVfs(); throw new Unreadable();
   }

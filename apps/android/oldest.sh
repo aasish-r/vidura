@@ -11,6 +11,7 @@ grep -q '^OK (' "$pictures/tests.txt" && say pass "Keys, inbox, alarms and calen
 adb shell am start -W -n $app/day.vidura.app.MainActivity >/dev/null; sleep 15
 adb exec-out screencap -p > "$pictures/oldest.png"
 adb shell pidof $app >/dev/null && say pass "It runs" || say fail "It runs"
-adb shell uiautomator dump /data/local/tmp/window.xml >/dev/null; adb shell cat /data/local/tmp/window.xml > "$pictures/window.xml"
+# Looked at twice: the web view tells its words only to someone who has asked before.
+adb shell uiautomator dump /data/local/tmp/window.xml >/dev/null; sleep 5; adb shell uiautomator dump /data/local/tmp/window.xml >/dev/null; adb shell cat /data/local/tmp/window.xml > "$pictures/window.xml"
 grep -q "WebView" "$pictures/window.xml" && grep -q "One update first" "$pictures/window.xml" && say pass "It says that the web view is too old" || say fail "It says that the web view is too old"
 exit $bad

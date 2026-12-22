@@ -3,13 +3,12 @@ import { useSignal } from '@preact/signals';
 import type { Go, Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
-import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, FootNote, Title, Voice } from '../../parts/words.tsx';
+import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.tsx';
 import { PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { Group } from './known.tsx';
@@ -35,15 +34,15 @@ export function YouScreen() {
 type Used = Out<'used'>['groups'][number]['rows'][number];
 /** A tap on a line offers the two things that can be said about it. */
 function UsedRow({ answer, row }: { answer: string; row: Used }) {
-  const open = useSignal(false);
+  const open = useSignal(false), refused = useRefused();
   if (!row.ways) return <ListRow row={row} />;
-  const say = async (how: NonNullable<Used['ways']>[number]['how']) => { open.value = false; const d = await run({ do: 'wrong', answer, id: row.id, how }); if (d.line) announce(d.line); };
+  const say = async (how: NonNullable<Used['ways']>[number]['how']) => { if (refused.told(await run({ do: 'wrong', answer, id: row.id, how })).ok) open.value = false; };
   return (
     <li class="row list-row used-row">
       <button type="button" class="row-in" aria-expanded={open.value} onClick={() => { open.value = !open.value; }}>
         <span class="name" dir="auto">{row.name}{row.note && <span class="note">{row.note}</span>}</span><Chevron to={open.value ? 'down' : 'right'} />
       </button>
-      {open.value && <div class="ways">{row.ways.map((w) => <Button key={w.how} small onClick={() => void say(w.how)}>{w.label}</Button>)}{row.go && <To place={row.go} class="used">{COPY.openIt}</To>}</div>}
+      {open.value && <div class="ways">{row.ways.map((w) => <Button key={w.how} small onClick={() => void say(w.how)}>{w.label}</Button>)}{row.go && <To place={row.go} class="used">{COPY.openIt}</To>}{refused.line}</div>}
     </li>
   );
 }
@@ -64,14 +63,16 @@ export function UsedScreen({ at }: { at: Extract<Go, { to: 'used' }> }) {
 }
 
 type Source = Out<'reads'>['rows'][number];
-const connect = async (source: Exclude<Source['source'], 'files'>, on: boolean) => { const d = await run({ do: 'connect', source, on }); if (d.line) announce(d.line); };
-const Reading = ({ r }: { r: Source }) => (
+function Reading({ r }: { r: Source }) {
+  const refused = useRefused(), connect = async (source: Exclude<Source['source'], 'files'>, on: boolean) => { refused.told(await run({ do: 'connect', source, on })); };
+  return (
   <li class="row list-row"><div class="row-in">
-    <span class="name">{r.name}<span class="note">{r.note}</span></span>
+    <span class="name">{r.name}<span class="note">{r.note}</span>{refused.line}</span>
     {r.source === 'files' || (!r.can && r.on) ? r.right && <span class="right plan strong">{r.right}</span>
       : r.can && (r.on ? <button type="button" class="right plan strong is-on" aria-label={COPY.turnOff(r.name)} onClick={() => void connect(r.source as 'mail', false)}>{r.right}</button> : <Button small onClick={() => void connect(r.source as 'mail', true)}>{COPY.connect}</Button>)}
   </div></li>
-);
+  );
+}
 
 export function ReadsScreen() {
   const v = useView('reads', {});
@@ -86,16 +87,16 @@ export function ReadsScreen() {
   );
 }
 
-/** The yes, and taking it back. It is the same answer that the question at the first sentence gets. */
-const allow = async (on: boolean) => { const d = await run({ do: 'connect', source: 'model', on }); if (d.line) announce(d.line); };
 export function LeavesScreen() {
-  const v = useView('leaves', {});
+  const v = useView('leaves', {}), refused = useRefused();
+  // The yes, and taking it back. It is the same answer that the question at the first sentence gets.
+  const allow = async (on: boolean) => { refused.told(await run({ do: 'connect', source: 'model', on })); };
   return (
     <Page ready={!!v}>
       <BackBar />
       {v && <Title>{v.title}</Title>}
       <Older />
-      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.change!.on)}>{p.change.label}</Button></div>}</section>)}</div>}
+      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}</div>}
       {v && <FootNote>{v.foot}</FootNote>}
       {v && v.log.length > 0 && <Group title={COPY.whatWent} rows={v.log} />}
       <p class="gutter"><a class="used" href={PRIVACY}>{COPY.privacy}</a></p>

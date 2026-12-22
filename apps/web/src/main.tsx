@@ -14,10 +14,11 @@ import { connect, engine } from './engine.ts';
 import { startKeys } from './keys.ts';
 import { keepFiles } from './offline.ts';
 import { joinPhone } from './phone.ts';
+import { putBackRewrites } from './rewrites.ts';
 import { startRouter } from './router.ts';
 import { takeDrops } from './say/hand.ts';
 import { followKeyboard } from './say/keyboard.ts';
-import { draft, resume } from './say/say.ts';
+import { resume } from './say/say.ts';
 import { offer } from './say/say-bar.tsx';
 import { start } from './start.ts';
 import { followTextSize } from './text-size.ts';
@@ -32,6 +33,7 @@ startKeys();
 takeDrops();
 void connect(() => opening);
 if (arrived.invite) void useInvite(arrived.invite);
-// Words shared from another app come after a half-written sentence is back in the bar, and never in its place.
-void resume().then(() => joinPhone(engine, (words) => offer(draft.value ? `${draft.value}\n${words}` : words)));
+// Words shared from another app come after a half-written sentence is back in the bar. `offer` puts them under it.
+void resume().then(() => joinPhone(engine, (words) => offer(words, 'shared')));
+void putBackRewrites();
 keepFiles();

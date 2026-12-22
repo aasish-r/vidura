@@ -64,6 +64,7 @@
 .under { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; font: var(--type-second); color: var(--ink-2); margin-top: -8px; }
 .under a { display: flex; align-items: center; min-height: 48px; text-decoration: underline; text-underline-offset: 2px; }
 .under .button.quiet { text-decoration: none; }
+.under .refused { flex-basis: 100%; padding-inline: 20px; text-align: center; }
 .used { display: inline-flex; align-items: center; min-height: 48px; font: var(--type-second); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
 .in-card { margin: -12px 0; }
 .what-now .lead { min-width: 62px; }
@@ -123,6 +124,7 @@
 .gutter:has(> .voice) + .card, .gutter + .gutter > .button { margin-top: 16px; }
 .gutter + .gutter:has(> h2) { padding-top: 16px; }
 .keys-form { display: grid; gap: 12px; }
+.keys-form .field + .second { margin-top: -6px; }
 .card > p + .pair, .card > .second + .pair, .ticks + .pair { margin-top: 12px; }
 .sealed-list strong { font-weight: 600; }
 .sealed-list .row-in { min-height: 56px; }

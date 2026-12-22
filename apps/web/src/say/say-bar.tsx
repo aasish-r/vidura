@@ -1,5 +1,5 @@
 // The say bar. It is on every page, stays through every move, and sits on the keyboard when there is one.
-import { useSignal } from '@preact/signals';
+import { effect, useSignal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { useView } from '../engine.ts';
@@ -9,21 +9,21 @@ import { ClipIcon, MicIcon, PaperIcon, SendIcon, StopIcon } from '../parts/icons
 import { offering } from '../parts/offer.tsx';
 import { allowRinging, askedToSpeak, wantsToRing } from '../phone.ts';
 import { cover, over, place, uncover } from '../router.ts';
-import { askingName, beginning, greeted } from './first.ts';
+import { add, draft, hearing, listen, stop, write } from './draft.ts';
+import { askingName, beginning } from './first.ts';
 import { hand, moveOn, takes } from './hand.ts';
 import { HandedList } from './handed.tsx';
-import { asGo, draft, send, write } from './say.ts';
-import { fetchSpeech, listen as hear, type Trouble } from './speech.ts';
+import { asGo, bar, sendDraft } from './say.ts';
+import { fetchSpeech, type Trouble } from './speech.ts';
 
 const box = { current: null as HTMLTextAreaElement | null };
 export const focusSay = () => box.current?.focus();
-/** Puts words in the bar, ready to be changed. An example is never sent by itself. */
-export function offer(words: string) {
-  write(words);
-  const b = box.current;
-  if (!b) return;
-  b.focus();
-  requestAnimationFrame(() => b.setSelectionRange(words.length, words.length));
+/** Puts words in the bar, ready to be changed, under what the person has there already. Nothing is ever sent by itself. Answers once they are kept. */
+export function offer(words: string, by: 'example' | 'shared' = 'example'): Promise<void> {
+  const kept = add(words, by === 'example'), b = box.current;
+  // The caret goes to the end now and not a frame later, when somebody may have put it elsewhere.
+  if (b) { b.value = draft.value; b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
+  return kept;
 }
 
 const hour = (at: number) => new Intl.DateTimeFormat(navigator.language, { hour: 'numeric', minute: '2-digit' }).format(at);
@@ -33,7 +33,7 @@ function CouldSay({ could, choose }: { could: string[]; choose: () => void }) {
   return (
     <div class="sheet">
       <h2 id="could">{COPY.youCouldSay}</h2>
-      <ul aria-labelledby="could">{could.map((c) => <li key={c}><button type="button" onClick={() => offer(c)}>{c}</button></li>)}</ul>
+      <ul aria-labelledby="could">{could.map((c) => <li key={c}><button type="button" onClick={() => void offer(c)}>{c}</button></li>)}</ul>
       <button type="button" class="hand-over" onClick={choose}><PaperIcon />{COPY.handOver}</button>
     </div>
   );
@@ -42,13 +42,13 @@ function CouldSay({ could, choose }: { could: string[]; choose: () => void }) {
 export function SayBar() {
   const here = asGo(place.value);
   const offers = useView('couldSay', { here });
-  const hearing = useSignal<(() => void) | undefined>(undefined), trouble = useSignal<Trouble | 'ready' | 'silent' | undefined>(undefined);
+  const trouble = useSignal<Trouble | 'ready' | 'silent' | undefined>(undefined);
   const area = useRef<HTMLTextAreaElement>(null), row = useRef<HTMLFormElement>(null), files = useRef<HTMLInputElement>(null);
   const text = draft.value, first = beginning.value;
   // In the first minute the page itself says what one could say, and stays in sight.
   const hint = first === 'hello' ? askingName.value ? COPY.first.yourName : COPY.ask : offers?.hint ?? COPY.ask, open = over.value && !text && !first;
 
-  useEffect(() => { box.current = area.current; return () => { box.current = null; }; }, []);
+  useEffect(() => { box.current = area.current; bar.held = () => !wide.peek() && document.activeElement === area.current; return () => { box.current = null; bar.held = () => false; }; }, []);
   // Grows with the words, to five lines, and then scrolls.
   const fit = () => {
     const a = area.current; if (!a) return;                                 // measured once more while the page changes under it
@@ -71,33 +71,25 @@ export function SayBar() {
     return () => { seen.disconnect(); document.documentElement.style.removeProperty('--bar'); };
   }, []);
   useEffect(moveOn, [place.value]);
-  useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);
+  // Let go of in the same moment in which the sheet closes. Once the page is painted, somebody may have pressed the bar again, and their letters would fall beside it.
+  useEffect(() => effect(() => { if (!over.value && !wide.peek()) area.current?.blur(); }), []);
 
-  const say = () => {
-    hearing.value?.(); trouble.value = undefined;
-    const said = draft.value.trim();
-    // While the question stands, it may be the answer to it. The words stay in the bar until that is known, a moment later.
-    if (first === 'hello' && said) void greeted(said).then((yes) => { if (yes) write(''); else if (draft.value.trim() === said) send(said); }); else send(said);
-    if (!wide.value) area.current?.blur();
-  };
-  const listen = () => {
-    if (hearing.value) { hearing.value(); return; }
-    trouble.value = undefined;
-    hearing.value = hear((h) => write(h.words), (why) => { hearing.value = undefined; if (why) tell(why); });
-  };
+  const say = () => { trouble.value = undefined; sendDraft(); if (!wide.value) area.current?.blur(); };
+  const speak = () => { if (hearing.value) { stop(); return; } trouble.value = undefined; listen((why) => { if (why) tell(why); }); };
   const tell = (what: Trouble | 'ready' | 'silent') => { trouble.value = what; announce(TROUBLE[what]); };
   const ring = async () => { if (!await allowRinging()) tell('silent'); };
   /** The language is fetched after a yes, because it may cost the person's data. */
   const get = async () => { tell('fetching'); tell(await fetchSpeech() ? 'ready' : 'none'); };
-  useEffect(() => { if (askedToSpeak.value) { askedToSpeak.value = false; if (!hearing.value) listen(); } }, [askedToSpeak.value]);
+  useEffect(() => { if (askedToSpeak.value) { askedToSpeak.value = false; if (!hearing.value) speak(); } }, [askedToSpeak.value]);
   const keys = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); say(); }
+    // The Enter that accepts a word is not the one that sends. Safari may call it over by then, and tells it only by the old number 229.
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!e.isComposing && e.keyCode !== 229) say(); }
     if (e.key === 'Escape') { e.stopPropagation(); if (over.value) uncover(); area.current?.blur(); }
   };
 
   return (
     <>
-      {open && <button type="button" class="scrim" tabIndex={-1} aria-hidden="true" onClick={uncover} />}
+      {open && <button type="button" class="scrim" tabIndex={-1} aria-hidden="true" onClick={() => { area.current?.blur(); uncover(); }} />}
       <search class={`say${open ? ' open' : ''}`}>
         {open && offers && <CouldSay could={offers.could} choose={() => files.current?.click()} />}
         <HandedList />
@@ -110,7 +102,7 @@ export function SayBar() {
             onInput={(e) => write(e.currentTarget.value)} onFocus={cover} onClick={cover} onKeyDown={keys} />
           {text && !hearing.value
             ? <button type="submit" class="speak" aria-label={COPY.send}><SendIcon /></button>
-            : <button type="button" class="speak" aria-label={hearing.value ? COPY.stop : COPY.speak} aria-pressed={!!hearing.value} onClick={listen}>{hearing.value ? <StopIcon /> : <MicIcon />}</button>}
+            : <button type="button" class="speak" aria-label={hearing.value ? COPY.stop : COPY.speak} aria-pressed={hearing.value} onClick={speak}>{hearing.value ? <StopIcon /> : <MicIcon />}</button>}
         </form>
       </search>
     </>

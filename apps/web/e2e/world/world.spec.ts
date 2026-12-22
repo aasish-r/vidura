@@ -106,7 +106,7 @@ test('the key on paper: shown once, a wrong one opens nothing, the right one ope
   await goes(page, '#/devices'); await goes(page, '#/recovery'); await expect(page.getByText('You have a key on paper.')).toBeVisible(); expect(await page.content()).not.toContain(key.slice(0, 4)); await onlyLocked(key, key.replaceAll('-', ''));
   const other = await context.newPage(); await other.goto(at(THREE, '#/enter')); const field = other.getByLabel('Your key on paper');
   const last = key.at(-1)!; await field.fill(key.slice(0, -1) + (last === '0' ? '2' : '0')); await button(other, 'Open').click(); await expect(says(other, 'A letter or two are not right in that key.')).toBeVisible();
-  await field.fill('0000-0000-0000-0000-0000-0000-0000-0000'); await button(other, 'Open').click(); await expect(other.locator('.voice')).toHaveText(/does not open these records|not right in that key/);
+  await field.fill('0000-0000-0000-0000-0000-0000-0000-0000'); await button(other, 'Open').click(); await expect(field).toHaveAccessibleDescription(/does not open these records|not right in that key/);
   await field.fill(key.toLowerCase().replaceAll('-', ' ')); await button(other, 'Open').click(); await expect(says(other, /^Back\. Everything is here up to/)).toBeVisible(SLOW); await hasTask(other, 'Water the plants');
 });
 test('a browser without passkeys says so calmly, and shows the other two ways @anywhere', async ({ context }) => {

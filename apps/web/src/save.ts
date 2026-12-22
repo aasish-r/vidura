@@ -9,3 +9,8 @@ export async function saveFile({ name, type, bytes }: NonNullable<Done['file']>)
   setTimeout(() => URL.revokeObjectURL(url), 60_000);              // the browser reads it after the click
   return true;
 }
+
+/** To the clipboard. false: the browser refused, and the person has to be told, because they will think they have it. */
+export async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}

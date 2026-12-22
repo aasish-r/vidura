@@ -34,7 +34,7 @@ function Column({ day, now, week, onMove }: { day: Day; now?: number; week: Week
         {rest.map(({ block: b, at, tall, lane, lanes, named }) => (
           <li key={b.id} class={`block ${b.kind}${onMove && movable(b) ? ' movable' : ''}`} onPointerDown={pick(b)} onDragStart={(e) => e.preventDefault()} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}>
             <Hidden>{b.time}, </Hidden>
-            {b.go ? <To place={b.go}>{named ? b.name : <Hidden>{b.name}</Hidden>}</To> : <span class={named ? '' : 'hidden'}>{b.name}</span>}
+            {b.go ? <To place={b.go}>{named ? <span class="block-name">{b.name}</span> : <Hidden>{b.name}</Hidden>}</To> : <span class={named ? 'block-name' : 'hidden'}>{b.name}</span>}
             {b.kind === 'done' && <Hidden>, done</Hidden>}{b.kind === 'unmarked' && <Hidden>, not marked</Hidden>}{b.kind === 'new' && <Hidden>, new</Hidden>}
           </li>
         ))}

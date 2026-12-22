@@ -7,7 +7,7 @@ import { Announcer } from './parts/announce.tsx';
 import { Words, wide } from './parts/frame.tsx';
 import { LoadAgain } from './parts/load-again.tsx';
 import { Button } from './parts/words.tsx';
-import { go, over, place } from './router.ts';
+import { go, over, place, uncover } from './router.ts';
 import type { Place, PlaceName } from './routes.ts';
 import { beginning } from './say/first.ts';
 import { draft } from './say/draft.ts';
@@ -85,11 +85,12 @@ export function App() {
   const coming = trouble === 'lost' && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
+  // The open examples close when somebody goes on to the page by Tab. The page is never out of reach behind them.
   // `page` and `heard` stay side by side: whatever changes round them, it is then the bar that is moved and never the page.
   return (
     <>
       {wide.value && <SayBar key="bar" />}
-      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded}>
+      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} onFocusIn={() => { if (faded) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></section>}
         <main key="main">{first ? <FirstMinute /> : <Screen />}</main>

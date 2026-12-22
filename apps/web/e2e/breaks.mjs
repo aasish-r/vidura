@@ -55,6 +55,12 @@ const BREAKS = [
   ['the sealing button has no words to see', 'src/look/screens.css', '.to-lock .button { color: var(--ink); }', '', ' SealedTyped$'],
   ['a group head lies over the tick above it', 'src/look/screens.css', '.groups > section + section { margin-top: 14px; }', '.groups > section + section { margin-top: 6px; }', ' Tasks$'],
   ['the name of a target leaves its card', 'src/look/track.css', 'max(46%, 168px)', '46%', ' HomeGoal$', 'chromium-narrow'],
+  ['Tab does not get past the say bar', 'src/app.tsx', "onFocusIn={() => { if (faded) uncover(); }}", 'inert={faded}', 'Tab leads from the say bar', 'chromium-laptop'],
+  ['the examples stay open over the page somebody went on to', 'src/app.tsx', "if (faded) uncover();", '', 'going on by Tab closes', 'chromium-laptop'],
+  ['the Undo of one week stands under another', 'src/screens/week/week.tsx', '<Movable key={v.days[0].day} v={v} />', '<Movable v={v} />', 'gone when another week is opened', 'chromium-laptop'],
+  ['the list of the week is wider than a small phone', 'src/look/screens.css', "[data-text='large'] .week-list .time { white-space: normal; }", '', 'text at 200% on a small phone'],
+  ['a name in the week is cut through the middle of a line', 'src/look/screens.css', 'max-height: max(1lh, round(down, 100%, 1lh)); overflow: hidden;', 'max-height: 100%; overflow: hidden;', 'names in the week are whole lines'],
+  ['what was left for now has no Undo', 'src/screens/say/turn.tsx', '{chosen.value && <Card', '{chosen.value && !chosen.value && <Card', 'leaving what did not fit'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy
   ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],

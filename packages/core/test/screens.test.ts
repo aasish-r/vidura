@@ -34,3 +34,7 @@ test('PlanWeek: Sunday evening. Nothing overlaps, nothing is late, at most two n
   const c = q.commit('vidura', p.does, { say: 'Six placed' }); for (const h of p.does) if (h.thing && q.thing(h.thing).due) assert.ok(h.when.day <= q.thing(h.thing).due!.day); assert.deepEqual(q.undo(c.at, 'meera').kept, []);
 });
 test('next week, tasks without a day: the rule gives seven where the screen draws five', () => { assert.deepEqual(names(noDay(s, 'meera', TODAY)).sort(), ['Book the dentist', 'Book the flights', 'Book the stay', 'Gift for Amma', 'Investment proofs', 'Passport form', 'Tell the cousins']); assert.equal(ASK.length, 50); });
+test('PlanWeek, two weeks ahead: a way is weighed against what stands on that day, however far it is', () => {
+  const q = meera(), W = { s: q, now: instant('2026-12-17T16:40', IST), zone: IST, me: 'meera' }, seen = planWeek(W, '2026-12-28', '2027-01-03').out.concat(planWeek(W, '2026-12-21', '2026-12-27').out).flatMap((o) => o.ways); assert.ok(seen.length);
+  for (const f of seen) { const n = f.does.find((h) => h.id.startsWith('new:'))!, far = weigh({ ...W, horizon: 60 }, { label: '', add: [{ name: n.text!, when: n.when, into: 'proofs' }] }); assert.deepEqual(f.costs.map((c) => 'id' in c ? c.id : c.k).sort(), far.costs.map((c) => 'id' in c ? c.id : c.k).sort(), n.when.start); }
+});

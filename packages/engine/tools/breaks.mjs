@@ -7,6 +7,8 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../../..'), only = process.argv[2] ?? '';
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['what does not fit comes with one way only', 'packages/engine/src/answers/week.ts', 'ways.length === 1 ? [...ways, leave] : ways', 'ways', 'views', 'what does not fit into the week comes with two ways'],
+  ['what was left for now is taken up in the same week', 'packages/engine/src/commands.ts', "needs: { ...q.needs, notBefore: wall(later, '00:00') }", 'needs: { ...q.needs, minutes: 1 } as never', 'views', 'what does not fit into the week comes with two ways'],
   ['words leave before a yes', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input)", "m !== 'no' ? way!(job, input)", 'yes', 'before a yes nothing leaves'],
   ['words leave after a no', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input)", "m !== 'ask' ? way!(job, input)", 'yes', 'a no is a no'],
   ['older words go with a later yes', 'packages/engine/src/turns.ts', 'filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue;', 'filter((x) => waits(x))) { const h = get(id); if (!h || !waits(h)) continue;', 'yes', 'with no way to a model'],

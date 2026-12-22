@@ -4,7 +4,7 @@ import type { Store } from './store.ts';
 import { giveOf, opens, sideOf, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
-import { addDays, dayOf, instant, offset, span, wall, wallAt } from './time.ts';
+import { addDays, dayNo, dayOf, instant, offset, span, wall, wallAt } from './time.ts';
 
 const name = (s: Store, h: Happening) => h.text ?? (h.thing ? s.thing(h.thing).name : '');
 
@@ -60,7 +60,7 @@ export function whatNow(w: World) {
 export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed: { t: Thing; at: string; why: string[] }[]; out: { t: Thing; ways: Future[] }[] } {
   const { s } = w, end = instant(wall(b, '23:59'), w.zone), from = Math.max(w.now, instant(wall(a, '00:00'), w.zone)), z = offset(w.zone, w.now);
   const has = new Map(s.between(a, b).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing && !h.when.start).map((h) => [h.thing!, h]));
-  const want = [...noDay(s, w.me, today(w)), ...[...has.keys()].map((id) => s.thing(id)).filter((t) => t.role === 'task')].filter((t) => t.minutes);
+  const want = [...noDay(s, w.me, today(w)), ...[...has.keys()].map((id) => s.thing(id)).filter((t) => t.role === 'task')].filter((t) => t.minutes && (has.has(t.id) || !t.needs?.notBefore || instant(t.needs.notBefore, w.zone) <= end));   // what may only begin later is not looked at yet
   const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned').flatMap((h) => { const x = span(h.when, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
   const holds = timed.filter((t) => giveOf(s, t.h) === 'hold'), busy: Block[] = timed.filter((t) => !holds.includes(t)).map((t) => ({ id: t.h.id, name: name(s, t.h), from: t.a, to: t.b }));
   const items: Item[] = want.map((t) => { const h = has.get(t.id), o = opens(w, t, from, h ? Math.min(end, instant(wall(h.when.day, '23:59'), w.zone)) : end);
@@ -69,17 +69,17 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
   const job = { items, busy, now: w.now, zone: z, step: 15, perDay: 2 }, p = search(job), placed: { t: Thing; at: string; why: string[] }[] = [], out: { t: Thing; ways: Future[] }[] = [], does: Happening[] = [];
   for (const [i, t] of want.entries()) { const at = p.at.get(t.id) ?? null; if (at === null) continue; const start = wallAt(at, w.zone), h = has.get(t.id); placed.push({ t, at: start, why: why(items[i], at, job) });
     does.push({ ...(h ?? { id: `plan:${t.id}`, act: 'do', by: 'vidura', via: 'worked', thing: t.id, state: 'planned', effects: [], ...(t.with ? { with: t.with } : {}) }), when: { day: start.slice(0, 10), start, minutes: t.minutes! } }); }
-  // What did not fit: the cheapest place this week that leaves the new plan alone, and the cheapest next week. Two futures, each with its cost.
+  // What did not fit: the cheapest place this week that leaves the new plan alone, and the cheapest in the first later week that has one.
   for (const t of want) if ((p.at.get(t.id) ?? null) === null) {
     const best = (x: number, y: number): Future[] => { const at = opens(w, t, x, y).flatMap(([lo, hi]) => { const r: number[] = []; for (let k = Math.ceil(lo / 60) * 60 - (z % 60 + 60) % 60; k + t.minutes! <= hi; k += 60) if (k >= lo) r.push(k); return r; });
       let top: Future | undefined;                                            // the cheapest, and the earliest of equals: a place that costs nothing ends the search
       for (const k of at.slice(0, 40)) {
-        const start = wallAt(k, w.zone), f = weigh({ ...w, plus: does }, { label: start, add: [{ name: t.name, when: { day: start.slice(0, 10), start, minutes: t.minutes! }, ...(sideOf(s, t) === 'work' ? { into: t.id } : {}) }] });
+        const start = wallAt(k, w.zone), f = weigh({ ...w, plus: does, horizon: Math.max(w.horizon ?? 14, dayNo(start.slice(0, 10)) - dayNo(today(w)) + 7) }, { label: start, add: [{ name: t.name, when: { day: start.slice(0, 10), start, minutes: t.minutes! }, ...(sideOf(s, t) === 'work' ? { into: t.id } : {}) }] });
         if (f.fits && !f.costs.some((c) => 'id' in c && c.id?.startsWith('plan:')) && (!top || f.costs.length < top.costs.length)) top = f;
         if (top && !top.costs.length) break;
       }
       return top ? [top] : []; };
-    let ways: Future[] | undefined; out.push({ t, get ways() { ways ??= [...best(from, end), ...best(end, end + 7 * 1440)]; return ways; } }); }   // weighed only when somebody looks
+    let ways: Future[] | undefined; out.push({ t, get ways() { if (!ways) { let later: Future[] = []; for (let i = 0; i < 4 && !later.length; i++) later = best(end + i * 7 * 1440, end + (i + 1) * 7 * 1440); ways = [...best(from, end), ...later]; } return ways; } }); }   // weighed only when somebody looks
   return { does, placed: placed.sort((x, y) => (x.at < y.at ? -1 : 1)), out };
 }
 

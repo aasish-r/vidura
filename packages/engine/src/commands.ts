@@ -165,6 +165,9 @@ function answered(c: Ctx, id: Id, key: string): Done {
   const other = q?.role === 'note' ? c.s.versions(id, 'text')[0]?.v : undefined;
   if (typeof other === 'string') { if (key !== 'this' && key !== 'both') return nothing; return { ok: true, change: c.s.settle(c.w.me, id, 'text', key === 'this' ? other : `${q!.text ?? ''}\n\n${other}`).at }; }
   if (q?.role === 'rhythm' && q.by === 'vidura') return key === 'stop' ? { ...save(c, [{ ...q, state: 'dropped', closed: c.now, rule: { ...q.rule!, until: c.today } }]), line: L.stepStops } : key === 'keep' ? { ok: true, line: L.stepStays } : nothing;
+  // Left for now: the same field that "from March" fills, so no plan takes it up before that day.
+  const later = /^leave:(\d{4}-\d\d-\d\d)$/.exec(key)?.[1];
+  if (q?.role === 'task' && later) return later > c.today ? { ...save(c, [{ ...q, needs: { ...q.needs, notBefore: wall(later, '00:00') } }]), line: L.leftForNow } : nothing;
   const way = q && waysToPlace(c, q, key); return way ? save(c, toSave(c, way, { task: q })) : nothing;
 }
 /** renewal<2000: the kind of a question, said in words. */

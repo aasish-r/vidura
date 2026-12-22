@@ -43,5 +43,6 @@ export class Till extends DurableObject {
   private note(what: 'asked' | 'kept', job: string): void { const k = `${what}:${job}`, now = Date.now(); if (now - (this.ctx.storage.kv.get<number>(k) ?? 0) >= 600_000) this.ctx.storage.kv.put(k, now); }
   /** Which of these jobs want a keeping call now. */
   cooling(names: string[]): string[] { const at = (k: string) => this.ctx.storage.kv.get<number>(k) ?? 0; return names.filter((n) => due(Date.now(), at(`asked:${n}`), at(`kept:${n}`))); }
-  kept(job: string): void { this.note('kept', job); }
+  /** `found`: the call found something to keep. Says how many times running it did not. */
+  kept(job: string, found: boolean): number { this.note('kept', job); const k = `cold:${job}`, was = this.ctx.storage.kv.get<number>(k) ?? 0, n = found ? 0 : was + 1; if (n !== was) this.ctx.storage.kv.put(k, n); return n; }
 }

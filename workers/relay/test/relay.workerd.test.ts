@@ -156,6 +156,10 @@ describe('the instructions are kept warm', () => {
     const f = model(() => Response.json(message({ usage: kept }))); await reading(); later(50); const was = (await spent())[1]; await tick(); expect((await spent())[1]).toBe(was + 5);
     later(50); await spend(20_000 - (await spent())[1]); await tick(); expect(f).toHaveBeenCalledTimes(2);
   });
+  test('three times running with nothing to keep fails the run, and once found begins the count anew', async () => {
+    const cold = { ...kept, cache_read_input_tokens: 0, cache_creation_input_tokens: 3800 }; let use: object = cold; model(() => Response.json(message({ usage: use }))); await reading();
+    const go = () => { later(50); return tick(); }; await go(); await go(); use = kept; await go(); use = cold; await go(); await go(); await expect(go()).rejects.toThrow('cold three times running: understand'); use = kept; await go();
+  });
   test('a failure costs nothing, says so in the log without a word of ours, and is tried again', async () => {
     model(() => Response.json(message({ usage: kept }))); await reading(); later(50); const was = (await spent())[1], lines: string[] = []; vi.spyOn(console, 'log').mockImplementation((s: string) => { lines.push(s); }); vi.spyOn(console, 'error').mockImplementation((s: string) => { lines.push(s); });
     model(failing(529, 'overloaded_error')); await tick(); expect((await spent())[1]).toBe(was); expect(lines.length).toBe(1); expect(Object.keys(JSON.parse(lines[0]))).toEqual(['event', 'route', 'code', 'ms', 'version']); expect(lines[0]).not.toContain('5ec2e7');

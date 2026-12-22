@@ -1,4 +1,5 @@
 // Looks through everything a server keeps on its disk for words that should not be there, in every form in which they could lie.
+import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -45,12 +46,16 @@ export function rows(dir: string): { table: string; value: Buffer }[] {
   return out;
 }
 /** What is squeezed and not locked opens again for anyone. Where it begins is not known, so every place is tried. */
-function* opened(b: Buffer): Generator<Buffer> {
+function opened(b: Buffer): Buffer[] {
+  // The same bytes open the same way each time, and there are many of them on a disk that every test before has used: each value is opened once.
+  const name = createHash('sha256').update(b).digest('base64'), known = OPENED.get(name); if (known) return known; const all: Buffer[] = [];
   for (let i = 0; i < b.length - 8; i++) {
     let out: Buffer; try { out = inflateRawSync(b.subarray(i), { finishFlush: constants.Z_SYNC_FLUSH, maxOutputLength: 4_000_000 }); } catch { continue; }
-    if (out.length > 8) yield out;
+    if (out.length > 8) all.push(Uint8Array.prototype.slice.call(out) as Buffer);          // a copy: what zlib gives back holds on to a whole block of memory
   }
+  OPENED.set(name, all); return all;
 }
+const OPENED = new Map<string, Buffer[]>();
 /** In which forms these words lie there. Empty: in none that we know. `read`: called after each file, for the test of a disk that changes meanwhile. */
 export function search(dir: string, words: string, read: () => void = () => {}): string[] {
   const all = forms(words), found = new Set<string>(), look = (b: Buffer, how = '') => { for (const [form, f] of all) if (b.includes(f)) found.add(how || form); };

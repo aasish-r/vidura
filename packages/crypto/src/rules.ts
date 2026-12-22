@@ -1,6 +1,6 @@
 // The rules of a keyring: a signed chain of who holds a key. Pure, small, and without the wrapping code,
 // because the server runs these same rules and must stay light. Making changes is in ring.ts.
-import { type Bytes, b64, equal, hash, hex, lp, text, u32, unb64, utf8 } from './bytes.ts'
+import { type Bytes, b64, equal, hash, lp, text, u32, unb64, utf8 } from './bytes.ts'
 
 export type Role = 'owner' | 'member' | 'keeper'
 /** What the holder is. A vault holds devices, passkeys and paper keys. A shared thing holds people. */
@@ -131,17 +131,27 @@ const id: Shape = (v) => typeof v === 'string' && /^~?[\w-]{21}[AQgw](?:\+[\w-]{
 const ids: Shape = (v) => Array.isArray(v) && v.length > 0 && v.length <= MAX_MEMBERS && v.every(id) && new Set(v).size === v.length
 /** A point on the curve of our keys that is written in the one right way and is no trivial one. `low`: the two of those that are not 0, 1 or -1. */
 const P = 2n ** 255n - 19n
-const point = (b: Bytes, low: bigint[]): boolean => { const y = BigInt(`0x${hex(b.slice().reverse())}`) & (2n ** 255n - 1n); return y > 1n && y < P - 1n && !low.includes(y) }
+const point = (key: string, from: number, low: bigint[]): boolean => {
+  let x = '0x'
+  for (let i = 31; i >= 0; i--) x += (key.charCodeAt(from + i) & (i === 31 ? 127 : 255)).toString(16).padStart(2, '0')
+  const y = BigInt(x)
+  return y > 1n && y < P - 1n && !low.includes(y)
+}
+/** The bytes of a key as letters. Its shape has been checked, and unb64 would check it again, which a first request on the free plan has no time for. */
+const raw = (v: unknown): string => atob((v as string).replaceAll('-', '+').replaceAll('_', '/'))
 const LOW_SIGN = [0x05fc536d880238b13933c6d305acdfd5f098eff289f4c345b027b2c28f95e826n, 0x7a03ac9277fdc74ec6cc392cfa53202a0f67100d760b3cba4fd84d3d706a17c7n]
 const LOW_LOCK = [0x00b8495f16056286fdb1329ceb8d09da6ac49ff1fae35616aeb8413b7c7aebe0n, 0x57119fd0dd4e22d8868e1c58c45c44045bef839c55b1d0b1248c50a3bc959c5fn]
 /** Whoever changes the key locks it to everybody who stays, so a key that cannot be locked to would stop them: ML-KEM-768 (numbers of 12 bits, each below 3329), then X25519. */
-const lockable = (k: Bytes): boolean => {
-  for (let i = 0; i < 1152; i += 3) if ((k[i] | ((k[i + 1] & 15) << 8)) >= 3329 || ((k[i + 1] >> 4) | (k[i + 2] << 4)) >= 3329) return false
-  return point(k.subarray(1184), LOW_LOCK)
+const lockable = (k: string): boolean => {
+  for (let i = 0; i < 1152; i += 3) {
+    const b = k.charCodeAt(i + 1)
+    if ((k.charCodeAt(i) | ((b & 15) << 8)) >= 3329 || ((b >> 4) | (k.charCodeAt(i + 2) << 4)) >= 3329) return false
+  }
+  return point(k, 1184, LOW_LOCK)
 }
 const b16 = bin(16), b32 = bin(32), b64Bytes = bin(64), b1216 = bin(1216)
 const MEMBER = fields({
-  id, role: one(...ROLES), kind: one(...KINDS), sign: (v) => b32(v) && point(unb64(v as string), LOW_SIGN), kem: (v) => b1216(v) && lockable(unb64(v as string)), accept: b64Bytes,
+  id, role: one(...ROLES), kind: one(...KINDS), sign: (v) => b32(v) && point(raw(v), 0, LOW_SIGN), kem: (v) => b1216(v) && lockable(raw(v)), accept: b64Bytes,
 }, { invite: one(true) })
 const WRAP = fields({ enc: bin(1120), ct: bin(48) })
 const WRAPS: Shape = (v) => isObject(v) && Object.keys(v).length <= MAX_MEMBERS && Object.entries(v).every(([k, w]) => id(k) && WRAP(w))

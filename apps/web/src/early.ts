@@ -2,12 +2,18 @@
 // page's script takes a break, and that one draws the whole first page in one go: started from there, the engine lost a good tenth of the opening.
 // The thread does nothing before it is told to open (packages/engine/src/worker.ts), so whoever never gets that far has touched no records.
 import records from '@vidura/engine/worker?worker&url';
+import sqlite from '@vidura/engine/sqlite.wasm?url';
 import { demoAt } from './asked.ts';
 import example from './demo/example.ts?worker&url';
 import { ownScript } from './trusted.ts';
 
 // The moment goes along as the thread's name and not in its address. What a thread fetches later shares a file with it by its plain address, and under another one that file would run a second time: two engines in one thread.
-const make = () => new Worker(ownScript(demoAt === null ? records : example), { type: 'module', name: demoAt === null ? 'engine' : `at ${demoAt}` });
+const make = () => {
+  const w = new Worker(ownScript(demoAt === null ? records : example), { type: 'module', name: demoAt === null ? 'engine' : `at ${demoAt}` });
+  // SQLite is made ready beside the thread, while that one reads its own code. If it cannot be, the thread is told so and fetches it itself.
+  if (demoAt === null) void WebAssembly.compileStreaming(fetch(sqlite)).then((module) => { w.postMessage({ k: 'sqlite', module }); }, () => { w.postMessage({ k: 'sqlite' }); });
+  return w;
+};
 let first: Worker | undefined;
 /** A thread that did not load says so once, and maybe before anybody listens. That one is thrown away, and the next one says it again to whoever asked. */
 const lost = () => { first?.terminate(); first = undefined; };

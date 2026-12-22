@@ -8,5 +8,5 @@ export interface Sqlite {
   capi: { sqlite3mc_vfs_create(vfs: string, makeDefault: number): number };
   oo1: { DB: new (o: { filename: string; flags: string; vfs?: string }) => Database };
 }
-declare const init: (o?: { print?: () => void; printErr?: () => void; locateFile?: (name: string) => string }) => Promise<Sqlite>;
+declare const init: (o?: { print?: () => void; printErr?: () => void; locateFile?: (name: string) => string; instantiateWasm?: (imports: WebAssembly.Imports, done: (i: WebAssembly.Instance, m: WebAssembly.Module) => void) => void }) => Promise<Sqlite>;
 export default init;

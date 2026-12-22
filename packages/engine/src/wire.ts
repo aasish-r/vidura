@@ -14,13 +14,15 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   /** This window's own name among the others, and the life it held before. The client sets both. */
   id?: string; life?: string;
   /** Which version of the app this is. */
-  made?: string }
+  made?: string;
+  /** SQLite comes in a message of its own (`Ask`, 'sqlite'), made ready by whoever started the thread. Left out: the thread fetches it. */
+  sqlite?: true }
 export type Ask =
   | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'agenda'; n: number } | { k: 'stop'; n: number }
   | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }
   | { k: 'take'; n: number; facts: Fact[]; files: [string, Bytes | null][] }
   | { k: 'keys'; n: number; s: KeyStep } | { k: 'seed'; n: number; seed: Uint8Array | null; failed?: true | 'cancelled'; lock?: 'yes' | 'no' | 'none' }
-  | { k: 'open'; with: Start } | { k: 'front' } | { k: 'away' };
+  | { k: 'sqlite'; module?: WebAssembly.Module } | { k: 'open'; with: Start } | { k: 'front' } | { k: 'away' };
 export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: number; turn: Turn } | { k: 'back'; n: number; out: unknown } | { k: 'fault'; n: number; what: string }
   /** Only in the phone's shell: load a seed from its hardware, or keep one there. */
   | { k: 'seed'; n: number; which: 'vault' | 'sealed'; keep?: Uint8Array }
@@ -127,7 +129,7 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
   const hear = (m: Ask) => {
     if (m.k === 'seed' && locks.has(m.n)) { locks.get(m.n)!(m.lock ?? 'no'); locks.delete(m.n); return; }
     if (m.k === 'seed') { const w = seeds.get(m.n); seeds.delete(m.n); if (m.failed) w?.no(new Error(m.failed === 'cancelled' ? 'cancelled' : 'the phone could not open its lock')); else w?.yes(m.seed); return; }
-    if (m.k === 'open' || m.k === 'front' || m.k === 'away') return;                               // for the worker itself
+    if (m.k === 'open' || m.k === 'sqlite' || m.k === 'front' || m.k === 'away') return;                               // for the worker itself
     if (m.k === 'watch' || m.k === 'status' || m.k === 'agenda') { const h: Held = { ask: m }; held.set(m.n, h); if (engine) begin(h); else if (shown && m.k === 'status') tell({ k: 'draw', n: m.n, out: shown }); else glance(h); return; }
     if (m.k === 'stop') { held.get(m.n)?.stop?.(); held.delete(m.n); return; }
     if (!engine) { if (shut(shown)) refuse(m); else waiting.push(m); return; }

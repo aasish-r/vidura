@@ -69,7 +69,7 @@ function early(): Plugin {
     name: 'vidura-early',
     transformIndexHtml: { order: 'post', handler(_, { bundle, filename }) {
       if (!bundle || !/(^|\/)index\.html$/.test(filename)) return [];
-      const file = Object.values(bundle).find((f) => f.type === 'chunk' && f.name === 'early'); if (!file) throw new Error('no file starts the engine');
+      const file = Object.values(bundle).find((f) => f.type === 'chunk' && f.isEntry && f.name === 'early'); if (!file) throw new Error('no file starts the engine');
       return [{ tag: 'script', attrs: { type: 'module', crossorigin: '', src: `./${file.fileName}` }, injectTo: 'head-prepend' as const }];
     } },
   };

@@ -37,7 +37,9 @@
     "apps/front/*.ts",
     "apps/android/*.ts",
     "apps/android/test",
-    "workers/*.ts"
+    "workers/*.ts",
+    "tools/*/*.ts",
+    "tools/*/test"
   ],
   "exclude": ["workers/vitest.config.ts"]
 }

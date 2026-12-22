@@ -1,6 +1,6 @@
 // How much of today's free limits the whole Cloudflare account has used. The limits are shared with the account's other
 // projects, so this counts everything, and fails at half: a failed workflow is a mail to whoever watches the repository.
-//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/usage.ts     (the token needs Account Analytics: Read)
+//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/usage.ts     (the token needs Account Analytics: Read and Cloudflare Pages: Read)
 import { pathToFileURL } from 'node:url';
 
 interface Sums { requests?: number; rowsWritten?: number; storedBytes?: number }
@@ -16,6 +16,11 @@ export function usage(a: Account): { name: string; used: number; of: number }[] 
     { name: 'bytes stored', used: Math.max(0, ...a.durableObjectsSqlStorageGroups.map((r) => r.max.storedBytes ?? 0)), of: 5_000_000_000 },
   ];
 }
+/** How many preview deployments there are. A preview lives below the real address, so its code could ask for a real person's passkey. An answer that says nothing is not a none. */
+export function previews(answer: { success?: boolean; result?: unknown }): number {
+  if (!answer.success || !Array.isArray(answer.result)) throw new Error('Cloudflare did not say whether there is a preview');
+  return answer.result.length;
+}
 const QUERY = `query($account: string!, $day: Date!, $from: Time!) { viewer { accounts(filter: { accountTag: $account }) {
   workersInvocationsAdaptive(limit: 1000, filter: { datetime_geq: $from }) { sum { requests } }
   pagesFunctionsInvocationsAdaptiveGroups(limit: 1000, filter: { datetime_geq: $from }) { sum { requests } }
@@ -26,10 +31,15 @@ const QUERY = `query($account: string!, $day: Date!, $from: Time!) { viewer { ac
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const day = new Date().toISOString().slice(0, 10), { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
-  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ query: QUERY, variables: { account, day, from: `${day}T00:00:00Z` } }) });
+  if (!account || !token) { process.stdout.write('There is no token here, so nothing was looked at.\n'); process.exit(0); }
+  const API = 'https://api.cloudflare.com/client/v4', authorization = `Bearer ${token}`;
+  const r = await fetch(`${API}/graphql`, { method: 'POST', headers: { authorization, 'content-type': 'application/json' }, body: JSON.stringify({ query: QUERY, variables: { account, day, from: `${day}T00:00:00Z` } }) });
   const { data, errors } = await r.json() as { data?: { viewer: { accounts: Account[] } }; errors?: { message: string }[] | null };
   if (!data || errors?.length) throw new Error(errors?.map((e) => e.message).join('; ') ?? `status ${r.status}`);
   const all = usage(data.viewer.accounts[0]);
   for (const u of all) process.stdout.write(`${u.name.padEnd(16)} ${String(u.used).padStart(12)} of ${u.of}  ${Math.round((100 * u.used) / u.of)}%\n`);
   if (all.some((u) => u.used >= u.of / 2)) { process.stdout.write('Half of a free limit is gone. docs/server.md says what to do.\n'); process.exitCode = 1; }
+  const p = await fetch(`${API}/accounts/${account}/pages/projects/vidura-app/deployments?env=preview`, { headers: { authorization } });
+  const n = previews(await p.json() as { success?: boolean });
+  if (n) { process.stdout.write('There is a preview deployment. docs/server.md says how to delete it, at once.\n'); process.exitCode = 1; }
 }

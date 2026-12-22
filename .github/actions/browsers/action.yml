@@ -11,7 +11,7 @@ runs:
       env: { NAMES: '${{ inputs.names }}' }
       run: echo "key=browsers-$(node -p "require('playwright/package.json').version")-${NAMES// /-}" >> "$GITHUB_OUTPUT"
     - id: kept
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with: { path: ~/.cache/ms-playwright, key: '${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.key }}' }
     - if: steps.kept.outputs.cache-hit != 'true'
       shell: bash
@@ -19,7 +19,7 @@ runs:
       run: npx playwright install $NAMES
     # Kept at once, and not at the end: a red test must not throw them away.
     - if: steps.kept.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with: { path: ~/.cache/ms-playwright, key: '${{ steps.kept.outputs.cache-primary-key }}' }
     - shell: bash
       env: { NAMES: '${{ inputs.names }}' }

@@ -12,11 +12,11 @@ jobs:
     timeout-minutes: 15
     strategy: { fail-fast: false, matrix: { browser: [chromium, webkit, firefox] } }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - run: npm install --no-save --no-audit --no-fund playwright@1.66.1
+      - run: npm ci --ignore-scripts
       - uses: ./.github/actions/browsers
         with: { names: '${{ matrix.browser }}' }
       - name: Two tabs, reloads, a crash, a lost store
@@ -28,21 +28,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: node packages/engine/tools/breaks.mjs
   # Mac minutes are slow, so this one runs only when what lies between the engine and the browser's files has changed.
   changed:
     runs-on: ubuntu-latest
     outputs: { store: '${{ steps.look.outputs.store }}' }
     steps:
-      - uses: actions/checkout@v5
-        with: { fetch-depth: 0 }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
       - id: look
+        env: { BEFORE: '${{ github.event.before }}' }
         run: |
-          from='${{ github.event.before }}'; git cat-file -e "$from" 2>/dev/null || from=HEAD~1
+          from=$BEFORE; git cat-file -e "$from" 2>/dev/null || from=HEAD~1
           git diff --quiet "$from" HEAD -- packages/engine/src/worker.ts packages/engine/src/browser.ts packages/engine/src/client.ts packages/engine/vendor packages/engine/e2e || echo store=yes >> "$GITHUB_OUTPUT"
   apple:
     needs: changed
@@ -50,8 +52,9 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: 24 }
       - name: Boot a simulated iPhone
         run: |

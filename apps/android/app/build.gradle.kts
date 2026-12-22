@@ -17,30 +17,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["host"] = host
     }
-    signingConfigs {
-        // The workflow writes the key to a file and names it here. Without one, Android's own debug key is used.
-        providers.environmentVariable("KEYSTORE").orNull?.takeIf { it.isNotEmpty() }?.let { path ->
-            create("ours") {
-                storeFile = file(path)
-                storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").get()
-                keyAlias = providers.environmentVariable("KEY_ALIAS").get()
-                keyPassword = storePassword
-            }
-        }
-    }
-    val key = signingConfigs.findByName("ours") ?: signingConfigs.getByName("debug")
     buildFeatures { buildConfig = true }   // for the one line of log that only the debug app writes
     buildTypes {
         debug {
             // A name of its own: it can be read over USB, so it must never be able to replace the app that holds someone's records.
             applicationIdSuffix = ".debug"
-            signingConfig = key
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = key
+            signingConfig = signingConfigs.getByName("debug")   // a stand-in. sign.sh puts the real signature in its place, where no build runs
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }

@@ -1,0 +1,75 @@
+// The rules for everything that runs in GitHub Actions. A workflow that breaks one fails `npm run check`.
+
+/** The jobs that may hold a secret, and which. A new line here is a decision, so say in the commit why the job needs it. */
+export const SECRETS: Record<string, string[]> = {
+  'deploy.yml/deploy': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'],
+  'deploy.yml/live': ['OWNER_KEY'],
+  'usage.yml/usage': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
+  'android.yml/release': ['ANDROID_KEYSTORE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS'],
+  'paid.yml/ask': ['ANTHROPIC_API_KEY'],
+};
+/** The jobs that may change the repository. */
+export const WRITERS = ['shots.yml/keep'];
+/** What `npx` may start: programs that package-lock.json holds, so that nothing is fetched by name. */
+const PROGRAMS = ['playwright', 'vite', 'wrangler'];
+/** Beside a secret no build and no test runs: they bring in many packages, and each could read what the job holds. */
+const BUSY = /\bnpm (run|test|exec)\b|\bnpx (vite|playwright)\b|gradlew|--test\b/;
+
+interface Job { name: string; text: string }
+const code = (yaml: string) => yaml.split('\n').map((l) => l.replace(/(^|\s)#.*$/, '')).join('\n');
+
+/** Each job, and what stands before the first one. */
+function parts(yaml: string): { head: string; jobs: Job[] } {
+  const [head, body = ''] = yaml.split(/^jobs:[ \t]*$/m);
+  const jobs = body.split(/^(?= {2}[\w-]+:[ \t]*$)/m).slice(1).map((text) => ({ name: /[\w-]+/.exec(text)![0], text }));
+  return { head, jobs };
+}
+/** The text of every `run`, on one line or on many. */
+function runs(yaml: string): string[] {
+  const lines = yaml.split('\n'), out: string[] = [];
+  lines.forEach((l, i) => {
+    const m = /^(\s*(?:- )?)run:\s*(.*)$/.exec(l); if (!m) return;
+    if (!/^[|>]/.test(m[2])) { out.push(m[2]); return; }
+    let to = i + 1; while (to < lines.length && (!lines[to].trim() || /^\s*/.exec(lines[to])![0].length > m[1].length)) to++;
+    out.push(lines.slice(i + 1, to).join('\n'));
+  });
+  return out;
+}
+
+/** What is wrong with one file, in words. Empty when all is well. `name` is the file's name without its folder. */
+export function faults(name: string, yaml: string): string[] {
+  const bad: string[] = [], text = code(yaml), action = !/^jobs:/m.test(text), { head, jobs } = parts(text);
+  const say = (what: string, where = '') => bad.push(`${name}${where && `/${where}`}: ${what}`);
+
+  for (const [, what, note] of yaml.matchAll(/^[^#\n]*\buses:\s*(\S+)([^\n]*)$/gm)) {
+    if (what.startsWith('./')) continue;
+    if (!/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(what)) say(`${what} is not named by its full commit`);
+    else if (!/^ # v\d+\.\d+\.\d+$/.test(note)) say(`${what} does not say its version`);
+  }
+  for (const r of runs(text)) {
+    for (const [cmd] of r.matchAll(/\bnpm (ci|i|install|add)\b[^\n;&|]*/g)) if (!/^npm ci( .*)? --ignore-scripts( |$)/.test(cmd) && cmd.trim() !== 'npm ci --ignore-scripts') say(`"${cmd.trim()}" is not "npm ci --ignore-scripts"`);
+    for (const [, program] of r.matchAll(/\bnpx\s+(\S+)/g)) if (!PROGRAMS.includes(program)) say(`npx ${program} may fetch a program that package-lock.json does not hold`);
+    if (/\bnpm exec\b|\b(pnpm|yarn|bunx?) /.test(r)) say('packages come only through npm ci');
+    if (/\$\{\{[^}]*\b(github\.event|github\.head_ref|github\.ref_name|inputs)\b/.test(r) && !action) say('text from outside stands inside a command. Hand it over in env');
+  }
+  if (action) return bad;
+
+  if (/\b(pull_request_target|workflow_run|issue_comment)\b/.test(head)) say('starts with our rights for somebody else\'s code or words');
+  if (!/^permissions:\s*\{ contents: read \}\s*$/m.test(head)) say('does not begin with permissions: { contents: read }');
+  if (/\bsecrets\b/.test(head)) say('a secret stands above the jobs, where every step gets it');
+  for (const { name: job, text: t } of jobs) {
+    const key = `${name}/${job}`, writes = WRITERS.includes(key);
+    if (/^\s+permissions:/m.test(t) && !(writes && /^ {4}permissions: \{ contents: write \}\s*$/m.test(t))) say('asks for more rights', job);
+    if (writes && runs(t).some((r) => /\b(npm|npx|node)\b/.test(r))) say('may write, and runs more than git', job);
+    if (!writes) for (const part of t.split(/^(?=\s+- )/m)) if (/uses: actions\/checkout@/.test(part) && !/persist-credentials: false/.test(part)) say('leaves the token of the run on the disk', job);
+    if (/\bsecrets\b(?!\.\w)|\bsecrets: inherit\b/.test(t)) say('takes secrets without naming them', job);
+    const held = [...new Set([...t.matchAll(/\bsecrets\.(\w+)/g)].map((m) => m[1]))], may = SECRETS[key] ?? [];
+    for (const s of held) if (!may.includes(s)) say(`${s} is not on the list for this job`, job);
+    if (!held.length) continue;
+    if (/^ {4}env:.*\bsecrets\b|^ {4}env:\s*$(\n {6,}.*)*\bsecrets\b/m.test(t)) say('a secret is given to the whole job, and not to the step that needs it', job);
+    if (runs(t).some((r) => BUSY.test(r))) say('builds or tests beside a secret', job);
+    if (runs(t).some((r) => /\$\{\{[^}]*\bsecrets\b/.test(r))) say('a secret stands inside a command. Hand it over in env', job);
+    if (/uses: (actions\/cache|\S+@\S+)/.test(t.replace(/uses: actions\/(checkout|setup-node|download-artifact|upload-artifact)@\S+/g, '')) || /\bcache:/.test(t)) say('uses a cache or a foreign action beside a secret', job);
+  }
+  return bad;
+}

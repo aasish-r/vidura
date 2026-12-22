@@ -1,5 +1,6 @@
 // The whole service on one machine: the app as it is built, our own function in front, the real vault and relay in Cloudflare's local
 // runtime, and a stand-in for the model. Every key here was made up for tests. `node e2e/world/world.mjs`, after `vite build`.
+//   WORLD=4270 moves all of these ports together, so that several worlds can stand side by side.
 //   4180: for the test itself: invites, what the model was sent, taking the connection away, putting the server back
 //   4181, 4182, 4183: the same service through three doors. A browser keeps the records of each apart, so each is a device of its own, and
 //   a passkey made at one works at the others, because a passkey belongs to a name and not to a port.
@@ -15,7 +16,9 @@ import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
 import { HEADERS } from '../../../front/policy.ts';
 import { lies, search } from './search.ts';
 
-const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(root, 'apps/web/dist'), INSIDE = 4170, DOORS = [4181, 4182, 4183];
+const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(root, 'apps/web/dist'), BASE = Number(process.env.WORLD ?? 4170), INSIDE = BASE, DOORS = [BASE + 11, BASE + 12, BASE + 13];
+/** MODEL=http://…: what the relay asks a model goes there and not to the stand-in. For the personas (evals/personas/play.mjs), which holds the key and counts the tokens. No key ever comes in here. */
+const REAL = process.env.MODEL;
 const OWNER = 'an owner key that only the tests use', settings = (f) => JSON.parse(readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
 const bundle = async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
 
@@ -63,12 +66,15 @@ export class Vault extends Real { async push(items, who) { const r = await this.
 /** Without it: the service before its owner has set a key for the model. */
 let key = true;
 const limits = { ...vault.vars, APP_HOST: 'localhost' };
+/** How far the server's clock is ahead of this machine's. The app puts its own clock right by the server's, so whoever plays another day has to move both. */
+let ahead = 0;
+const moved = (script) => (ahead ? `{ const R = Date, now = () => R.now() + ${ahead}; globalThis.Date = new Proxy(R, { construct: (t, a, n) => Reflect.construct(t, a.length ? a : [now()], n), apply: () => new R(now()).toString(), get: (t, k) => (k === 'now' ? now : Reflect.get(t, k)) }); }\n${script}` : script);
 const options = () => ({ ...convertV4MiniflareOptions({
   port: INSIDE, host: '127.0.0.1', workers: [
-    { name: 'front', modules: true, script: scripts.front, compatibilityDate: front.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
-    { name: 'vault', modules: true, script: scripts.vault, compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), serviceBindings: { TAP: tap }, bindings: { ...limits, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
+    { name: 'front', modules: true, script: moved(scripts.front), compatibilityDate: front.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
+    { name: 'vault', modules: true, script: moved(scripts.vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), serviceBindings: { TAP: tap }, bindings: { ...limits, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
       ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
-    { name: 'relay', modules: true, script: scripts.relay, compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', ...(key ? { MODEL_KEY: 'a model key that only the tests use' } : {}) }, outboundService: model },
+    { name: 'relay', modules: true, script: moved(scripts.relay), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', ...(key ? { MODEL_KEY: 'a model key that only the tests use' } : {}) }, outboundService: REAL ? async (req) => { const r = await fetch(REAL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await req.text() }); return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } }); } : model },
   ],
 }), resourcePersistencePath: kept });
 let mf = new Miniflare(options()); await mf.ready;
@@ -107,6 +113,8 @@ const controls = {
   /** Takes the key for the model away, or sets it. Nothing else is touched, as with `wrangler secret put`. */
   key: async (has) => { if (key === (has === 'yes')) return; key = has === 'yes'; await mf.setOptions(options()); },
   limits: async (json) => { if (Object.entries(JSON.parse(json)).every(([k, v]) => limits[k] === v)) return; Object.assign(limits, JSON.parse(json)); await mf.setOptions(options()); },
+  /** Another day, for the whole server: so many milliseconds ahead of this machine. */
+  ahead: async (ms) => { ahead = Number(ms); await mf.setOptions(options()); await mf.ready; },
   /** Remember the server as it is now, and later put it back to that. Nothing else changes: the same address, the same keys. */
   async remember() { await mf.dispose(); rmSync(early, { recursive: true, force: true }); cpSync(kept, early, { recursive: true }); mf = new Miniflare(options()); await mf.ready; },
   async putBack() { await mf.dispose(); rmSync(kept, { recursive: true, force: true }); cpSync(early, kept, { recursive: true }); mf = new Miniflare(options()); await mf.ready; },
@@ -114,5 +122,5 @@ const controls = {
 http.createServer(async (req, res) => {
   const [, name, more = ''] = req.url.split('/');
   try { const out = Object.hasOwn(controls, name) ? await controls[name](decodeURIComponent(more)) : 'ready'; res.end(JSON.stringify(out ?? null)); } catch (e) { res.statusCode = 500; res.end(String(e)); }
-}).listen(4180, '127.0.0.1', () => { console.log('the world is up'); });
+}).listen(BASE + 10, '127.0.0.1', () => { console.log('the world is up'); });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { void mf.dispose().finally(() => { rmSync(disk, { recursive: true, force: true }); process.exit(0); }); });

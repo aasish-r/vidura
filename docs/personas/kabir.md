@@ -34,6 +34,22 @@ The payment app's own list, a group chat for assignments, a chatbot on the free 
 - If it tells him the truth without a lecture, he remembers it. If it lectures, he uninstalls it and tells the group why.
 - Never says he is worried about money. He says "scene tight hai".
 
+## A week with Vidura
+
+What he wants on the first day: something to show Rohan.
+
+- **Tuesday, 23:40, on the bed, Rohan watching.** "aaj 340 udaa diye canteen mein". Then "who is your father" and whatever else is funny.
+- **Wednesday, 13:15, in the queue.** "chai 20" and an hour later "chai 20" again. Both are true.
+- **Wednesday, 18:40.** "rohan ko 500 udhaar diye". Rohan reads along.
+- **Thursday, 01:30.** "kal submission hai bhai kuch kar". There is no submission until Friday; he has mixed up the days. He finds out in the morning.
+- **Friday, 21:00.** "rohan ne 200 lautaye". "ab kitna baaki hai?"
+- **Sunday, 11:20, after the call with his mother.** "maa ko bola padh raha hu". Then, more quietly: "is mahine kitna bacha hai"
+- **Monday, 22:10.** "goa trip 4500, chalun?" The others are waiting for an answer in the group.
+
+What goes wrong for him: the phone is slow and he taps again before anything has happened, so things go off twice.
+
+He stops using it when it is slow twice in a row, or sounds like his mother once.
+
 ## Five tasks
 
 1. **First open.** Type "aaj 340 udaa diye canteen mein". *Done when ₹340 is filed as food, today, without a remark.*

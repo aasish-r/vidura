@@ -30,7 +30,7 @@ const short = (d: string) => { if (/^(tmrw|tmw)$/i.test(d.trim())) return 'tomor
 
 /** What stands at the end about when: "on Tuesday at four", "every morning", "at eight". The rest is what it is about. */
 export function ending(words: string, today?: Day): { what: string; day?: string; until?: string; time?: string; repeat?: Act['repeat'] } | null {
-  let what = words, day: string | undefined, said: string | undefined, repeat: Act['repeat'] | undefined, part: string | undefined;
+  let what = words.replace(/,? (?:please|pls)$/i, ''), day: string | undefined, said: string | undefined, repeat: Act['repeat'] | undefined, part: string | undefined;
   for (let m: RegExpMatchArray | null, i = 0; i < 3; i++) {
     m = !said ? what.match(new RegExp(String.raw`^(.+?),? (?:at|by) ${HOUR}$`, 'i')) ?? what.match(/^(.+?),? (\d{1,2}(?::[0-5]\d)? ?[ap]m)$/i) : null;
     if (m) { what = m[1]; said = m[2]; continue; }
@@ -60,10 +60,10 @@ export function ending(words: string, today?: Day): { what: string; day?: string
 /** "On Friday at five, haircut" is "haircut on Friday at five". Only when a day stands first. */
 const LEADS = new RegExp(String.raw`^((?:${DAY}|${DATE}|${NTH})(?:,? at ${HOUR}(?![\w:]))?),? (.+)$`, 'i');
 const ordered = (t: string): string => { const m = t.match(LEADS); return m ? `${m.at(-1)} ${m[1]}` : t; };
-/** An hour that is as often in the morning as in the evening, when the words do not say which. The answer is then asked for, and not guessed. */
+/** An hour that is as often in the morning as in the evening, when the words do not say which. The answer is then asked for, and not guessed. `any`: whatever it is about. */
 const EITHER = /^(?:the |my )?(gym|run|running|jog|walk|swim|swimming|yoga|cycling|workout|practice|train|flight|bus|class|lesson|tuition)\b/i, SAYS = /\b\d{1,2}(?::\d\d)? ?[ap]\.?m\b|\b(morning|afternoon|evening|night|tonight|noon|am|pm)\b/i;
-export function eitherHour(what: string, time: string, said: string): [string, string] | undefined {
-  const h = +time.slice(0, 2) % 12, at = (x: number) => `${String(x).padStart(2, '0')}${time.slice(2)}`; return EITHER.test(what) && h >= 5 && h <= 8 && !SAYS.test(said) && !/\b(0\d|1[3-9]|2[0-3]):\d\d\b/.test(said) ? [at(h), at(h + 12)] : undefined;
+export function eitherHour(what: string, time: string, said: string, any = false): [string, string] | undefined {
+  const h = +time.slice(0, 2) % 12, at = (x: number) => `${String(x).padStart(2, '0')}${time.slice(2)}`; return (any || EITHER.test(what)) && h >= 5 && h <= 8 && !SAYS.test(said) && !/\b(0\d|1[3-9]|2[0-3]):\d\d\b/.test(said) ? [at(h), at(h + 12)] : undefined;
 }
 
 /** Things to do that are Vidura's to remember and not to carry out. "Pay", "book", "text" and "order" ask for more than that, and are not here. */

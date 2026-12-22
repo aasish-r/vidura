@@ -44,6 +44,8 @@ const MANY = /(?:[^s]s|\band\b.*)$/i;
 export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
   if (!deeds.length) return say('kept', {}, v);
   if (deeds.length > 1) {
+    // Two medicines are not only "kept": it is said when each of them rings.
+    if (deeds.length < 5 && deeds.every((d) => d.dose && d.when.at && !d.heard)) return deeds.map((d) => confirm([d], h, plainVoice(v))).join(' ');
     const n = count(deeds.length, v.other ?? v.lang);
     if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
     const plain = deeds.some((d) => PLAIN.has(d.do)), open = deeds.filter((d) => d.do === 'task' && !d.repeat && !Object.keys(d.when).length);

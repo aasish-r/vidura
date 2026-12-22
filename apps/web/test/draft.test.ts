@@ -42,7 +42,7 @@ Object.assign(globalThis, {
   IDBKeyRange: { bound: (from: string) => ({ from }) }, indexedDB: { open: () => answer({ createObjectStore: () => store, transaction }) },
 });
 const { HERE, draft, hearing, listen, stop, write, add } = await import('../src/say/draft.ts');
-const { resume, sendDraft, send } = await import('../src/say/say.ts');
+const { answers, resume, sendDraft, send } = await import('../src/say/say.ts');
 const { act, connect, lastChange, run } = await import('../src/engine.ts');
 const { keep, read } = await import('../src/keep.ts');
 const { go } = await import('../src/router.ts');
@@ -166,7 +166,10 @@ test('half a sentence on its way from a closed window stands in one place after 
 test('a sentence that nobody could read comes back into the bar, and lies in one place after every single write', async () => {
   for (const begun of ['', 'and Asha']) {
     await afresh(); await settled(); found.length = 0; unread = true;
-    try { write('Ring Amma'); sendDraft(); if (begun) write(begun); await settled(); } finally { unread = false; }
+    const told: string[][] = [];
+    const stop = answers.subscribe((all) => { if ([...all.values()].some((t) => t.said === 'Ring Amma' && t.state === 'kept')) told.push([...drawer.keys()]); }); answers.value = new Map(); told.length = 0;
+    try { write('Ring Amma'); sendDraft(); if (begun) write(begun); await settled(); } finally { unread = false; stop(); }
+    assert.ok(told[0]?.includes(HERE) && !told[0].some((k) => k.startsWith('sent:')), `when the page says so, it is so: ${told}`);
     assert.equal(draft.value, begun ? `Ring Amma\n${begun}` : 'Ring Amma'); assert.equal(await kept(), draft.value); assert.deepEqual([...drawer.keys()].filter((k) => k.startsWith('sent:')), [], 'so it is not sent again at the next start');
     const open = async (b: unknown) => { const { iv, data } = b as { iv: BufferSource; data: BufferSource }; return (JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, theKey!, data))) as { text: string }).text; };
     let sentOnce = false;

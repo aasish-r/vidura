@@ -14,7 +14,8 @@ const BREAKS = [
   ['the open hour of a medicine is not on the day', 'src/screens/day/day.tsx', '{v.asks && <Asks asks={v.asks} />}', '', 'the question stands on the day'],
   ['nothing can ring, and nobody says so', 'src/phone.ts', "silent.value = ring === 'no' || ring === 'cannot' ? ring : undefined;", 'silent.value = undefined;', 'notifications are off'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
-  ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
+  ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)))", 'new TextEncoder().encode(JSON.stringify(now)).buffer', 'cannot be read as text'],
+  ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
   ['an older state covers the answer', 'src/screens/say/turn.tsx', "v?.said && v.state !== 'reading'", 'v?.said', ' Ask$'],
   ['a store that will not open is not said', 'src/app.tsx', 'failed.value || (trouble && !coming))', 'failed.value)', 'cannot be opened are said'],
@@ -84,6 +85,7 @@ const BREAKS = [
   ['"Try again" brings the broken version again', 'src/offline.ts', 'if (await loadNewest().catch(() => false)) return;', '', 'says so when the engine fails while it opens'],
   ['a mistake that keeps the records shut leaves no trace', '../../packages/engine/src/client.ts', "if (m.k === 'mistake') mistake(m.what);", '', 'says so when the engine fails while it opens'],
   ['another window keeps the words that were forgotten', 'src/start.ts', 'at === null ? forgetting : undefined', 'undefined', 'every other one lets go'],
+  ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { pdfThread } from '@vidura/money';", "import { pdfThread } from '@vidura/money'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
   ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'and not before'],
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
   ['the privacy page is not kept for offline', 'tools/kept.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],
@@ -156,6 +158,7 @@ const BREAKS = [
   ['whose the other microphone is, is not said', 'src/say/say-bar.tsx', 'maker.value = what ===', 'maker.value = false && what ===', 'the tap itself puts the caret'],
   ['all windows share one place for a half sentence', 'src/say/draft.ts', 'HERE = mine(DRAFT)', 'HERE = DRAFT', 'half a sentence in one window outlives'],
   ['words from a closed window are in two places for a moment', 'src/keep.ts', 'await (take(value, name) || keep(name, undefined));', "await (take(value, '') || undefined); await keep(name, undefined);", 'half a sentence that is taken over'],
+  ['words that could not be read are said to be back before they are', 'src/say/say.ts', 'await putBack({ text: s.text, at: s.at }, waitingAs(s)).catch(() => {});', '', 'when the rules do not load'],
   ['a window takes the words of one that is open', 'src/keep.ts', 'if (!id || !locks) {', 'if (id || !locks) {', 'keeps its half sentence to itself'],
   ['of two rewrites only the newer one is kept', 'src/rewrites.ts', '...(next ? [alone(next)] : [])', '', 'two rewrites of one note'],
   ['what is typed while Save is at work is lost', 'src/parts/rewrite.tsx', 'if (since.trim() === text.trim() || waiting(of) !== turn) {', 'if (since) {', 'letters typed into a note while Save'],
@@ -167,8 +170,11 @@ const BREAKS = [
   ['Hello does not say what it is', 'src/screens/first/first.tsx', '{v.about} <a', '<a', 'from nothing to a first thing'],
   ['an example files itself in the first minute', 'src/screens/first/first.tsx', 'onClick={() => void offer(c)}', "onClick={() => void import('../../say/say.ts').then((m) => m.send(c))}", 'from nothing to a first thing'],
   ['a name is taken for a sentence', 'src/say/say.ts', "if (!said || beginning.value !== 'hello')", "if (said || beginning.value !== 'hello')", 'a name is typed'],
-  ['nobody is asked before words may go', 'src/screens/say/turn.tsx', "status.value?.model === 'ask' && <MayGo", "status.value?.model === 'no' && <MayGo", 'stands under the first sentence'],
+  ['nobody is told who would read it', 'src/parts/leave.tsx', '{w.who} <To', '<To', 'the day of Shanta'],
+  ['nobody is asked before words may go', 'src/screens/say/turn.tsx', "status.value?.model === 'ask' && t.mayGo", "status.value?.model === 'no' && t.mayGo", 'stands under the first sentence'],
   ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
+  ['the no goes out of sight where the text is large', 'src/look/first.css', '.may-go { position: sticky;', '.may-go { position: static;', 'in sight at 390 by 780'],
+  ['somebody says yes to a question they cannot see', 'src/parts/leave.tsx', '<p>{w.ask}</p>\n        <Pair>', '<Pair>', 'in sight at 320 by 568'],
   ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && <div", '{false && <div', 'stands under the first sentence'],
   ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
   ['a file that found no room is called saved', '../../packages/phone/src/android.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'goes where the person says'],
@@ -199,6 +205,11 @@ const BREAKS = [
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 
+// --lines: only whether each line to break is still there, in a second and without a browser. Run it whenever you move a line, and after each merge.
+if (process.argv[2] === '--lines') {
+  const gone = BREAKS.filter(([, file, from]) => { const at = path.join(root, 'apps/web', file); return !existsSync(at) || !readFileSync(at, 'utf8').includes(from); }); for (const [what, file] of gone) console.log(`STALE   ${what}: the line to break is not there any more, in ${file}`);
+  console.log(gone.length ? `${gone.length} of ${BREAKS.length} point at nothing` : `All ${BREAKS.length} lines are there`); process.exit(gone.length ? 1 : 0);
+}
 const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
 // The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.

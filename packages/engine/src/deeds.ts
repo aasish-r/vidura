@@ -119,7 +119,7 @@ class Filing {
    *  One evening's tablet is the same thing for one day, so that it too rings twice and shows no name. */
   private medicine(x0: Deed): void {
     const { c } = this, name = (x0.dose || medicineIn(x0.what) || x0.what).trim(), x = x0, day = x.when.day ?? c.today;
-    const there = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && t.state !== 'dropped' && sameDose(t.name, name)), rule: Rule = x.repeat ? this.rule(x) : { freq: 'day', from: day, until: day, at: x.when.at, minutes: 60 };
+    const there = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && t.state !== 'dropped' && sameDose(t.name, name)), rule: Rule = x.repeat ? { ...this.rule(x), ...(x.when.untilDay ? { until: x.when.untilDay } : {}) } : { freq: 'day', from: day, until: day, at: x.when.at, minutes: 60 };
     // Said twice, it is one medicine: the same hours are not written down a second time, or it would ring for two.
     const facts = (r: Rule) => canon({ freq: r.freq, every: r.every ?? 1, on: [...r.on ?? []].sort(), monthDay: r.monthDay ?? null, at: r.at ?? null, until: r.until ?? null }); if (this.hours(name).some((t) => facts(t.rule!) === facts(rule) && t.rule!.from <= rule.from)) return;
     // Its dose of that day, at another hour: the one that is there is put there. A second one beside it would be a double dose.

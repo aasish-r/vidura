@@ -7,10 +7,11 @@ import { asksHowMuch } from './dosing.ts';
 import { partOf } from './daywords.ts';
 import type { Medicine } from './hands.ts';
 import { later, setLater } from './later.ts';
-import { calledIn, inEnglish, lettersOf, marksQuestion, notLatin, remedyIn, reminds, wordFor } from './remedy.ts';
+import { calledIn, inEnglish, lettersOf, marksQuestion, notLatin, remedyIn, wordFor } from './remedy.ts';
+import { reminds } from './remind.ts';
 
 export const norm = (s: string): string => latinOf(lettersOf(s)).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
-const NOUN = String.raw`(?:tablets?|pills?|medicines?|medications?|meds|capsules?|syrup|insulin|inhalers?|injections?|puffs?|sachets?|(?:eye|ear|nose|nasal) ?drops|drops|dawa+i?|dava+i?|dawaiyan|goli|goliyan|gooli|golee|pastillas?|comprimidos?|medicina|remedio|maathirai|mathirai|marundhu)`;
+const NOUN = String.raw`(?:tablets?|pills?|medicines?|medications?|meds|capsules?|syrup|insulin[ae]?|inchulin|inhalers?|injections?|puffs?|sachets?|(?:eye|ear|nose|nasal) ?drops|drops|dawa+i?|dava+i?|dawaiyan|goli|goliyan|gooli|golee|pastillas?|comprimidos?|medicina|remedio|maathirai|mathirai|marundhu)`;
 /** Buying a medicine is an errand. How much of it to take is not. */
 export const ERRAND = /\b(buy|bought|order|pick up|collect|refill|restock|fetch|cost|price|paid|khareed\w*|kharid\w*|manga\w*|laana|lana|insurance)\b/;
 export const SHOP = /\b(pharmacy|pharmacist|chemist|medical (?:store|shop)|medical se|store|shop|clinic|hospital|reorder|return|prescription for|run(?:ning)? out|get (?:my|the|some|more)|dukaan|dukan)\b/;
@@ -77,6 +78,9 @@ const IS_KNOWN = later(() => new Set(KNOWN.map(fold))), KILLS_PAIN = 'paracetamo
 /** How most of them end. Enough to refuse an answer, and never enough to file anything. */
 const ENDS = /(?:cillin|mycin|floxacin|cycline|prazole|statin|sartan|olol|pril|dipine|formin|gliptin|gliflozin|azepam|zolam|setron|lukast|tidine|oxetine|triptan|parin|azole|sone|solone|profen|cetam|norm|sprin|dol|cet|cid|pan|met|mox)$/;
 const known = (w: string) => IS_KNOWN().has(fold(w));
+/** Does this word say which medicine: a name we know, what it is for, or what it looks like? "Avoid" in "avoid tablet" does not. */
+export const saysWhich = (w: string): boolean => known(w) || COMMON.has(fold(w)) || HELD_IN.has(fold(w));
+const HELD_IN = setLater(() => 'vitamin vitamins multivitamin b12 b6 d3 d c b e k zinc folic acid folate magnesium potassium omega probiotic antibiotic steroid hormone painkiller hypertension thyroxine cardiac nerve muscle bone arthritis gout piles urine prostate depression epilepsy malaria weight appetite small chewable long short daily weekly prescription homeopathic homeopathy ayurvedic herbal'.split(' ').map(fold));
 /** The words in another script that have the consonants of a name on the box, in Latin letters. */
 /** The bones of every name we know, worked out once: a long text asks for them at each of its words. */
 const KNOWN_BONES = setLater(() => [...IS_KNOWN()].map(bones).filter((b) => b.length >= 3));
@@ -93,7 +97,7 @@ export function strange(words: string, names: string[]): boolean {
 
 // ---- 1. never weighed
 
-const ASKS = /[?؟？]|\b(should|shud|shall|can i|could i|may i|am i|do i|would it|is it|safe|ok(?:ay)? (?:to|if)|allowed|what if|what happens|kya|chahiye|sak(?:ta|ti|te|un)\w*|lu+n?|loo?n|du+n?|doo?n|puedo|puede|debo|posso|devo)\b/;
+const ASKS = /[?؟？]|\b(should|shud|shall|can i|could i|may i|am i|do i|would it|is it|safe|ok(?:ay)? (?:to|if)|allowed|what if|what happens|kya|chahiye|sak(?:ta|ti|te|un)\w*|lu+n?|loo?n|du+n?(?! (?:matin|soir|midi|petit|dejeuner|diner))|doo?n|puedo|puede|debo|posso|devo)\b/;
 const CHANGE = /\b(skip\w*|miss(?:ing)?|stop\w*|leave|drop|doubl\w+|half|halve|twice|two|three|2|3|extra|another|one more|less|move|shift|delay|postpone|push|late|later|early|earlier|instead|again|together|with|without|after|before|empty stomach|mix|combine|change|switch|increase|reduce|cut|take|taking|have|chh?od\w*|chh?oot\w*|band|aage|baad|pehle|saath|dugn[ai]|ek aur|kha\w*|le|lena|leni|saltar\w*|dejar|doblar|pular|tomar|dobrar)\b/;
 const RECORD = /\b(did i|have i|when did|how often|how many times|last time|kab li|li thi|liya tha|kitni baar|remind|yaad|when (?:is|do)|what time|kab)\b/, UNSAFE = /\b(should|safe|ok to|okay to)\b/, IT = /\b(it|one|two|them|isko|ise|usko|ek|do (?:le|kha)\w*)\b/;
 const clauses = (s: string) => s.split(/[.!?;,؟？।]+(?:\s|$)|\b(?:and then|but|lekin|par)\b/).filter((c) => c.trim());

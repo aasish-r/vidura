@@ -96,8 +96,8 @@ function typed(c: Ctx, made: Rec[]): Offer | undefined {
 }
 /** Sunday evening: what has no day may be placed. */
 function onDay(c: Ctx): Offer | undefined {
-  const n = noDay(c.s, c.w.me, c.today).length; if (dow(c.today) !== 0 || c.now.slice(11) < '17:00' || !n || !open(c, 'place')) return undefined;
-  return { key: 'place', line: say(n === 1 ? 'sundayPlaceOne' : 'sundayPlace', { n: upper(inWords(n)) }, voice(c)), button: L.offer.place };
+  const all = noDay(c.s, c.w.me, c.today), n = all.length; if (dow(c.today) !== 0 || c.now.slice(11) < '17:00' || !n || !open(c, 'place')) return undefined;
+  return { key: 'place', line: say(n === 1 ? 'sundayPlaceOne' : 'sundayPlace', { n: upper(inWords(n)), thing: all[0].name }, voice(c)), button: L.offer.place };
 }
 
 export const firstViews: Impl<FirstViews> = {

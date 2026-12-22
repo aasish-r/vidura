@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import type { Verb } from '../src/acts.ts';
 import type { Looked, Weighed } from '../src/hands.ts';
+import { LINES } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { again, settle, turn } from '../src/turn.ts';
 import { Engine, me, reading } from './phone.ts';
@@ -90,7 +91,7 @@ test('no model: simple things are filed as heard, the rest is kept, and no two r
     const e = new Engine(); e.down = down; const a = await run('the thing with the landlord is getting complicated', e); assert.equal(a.state, 'kept'); assert.equal(a.keep, 'the thing with the landlord is getting complicated'); assert.equal(a.again, down === 'refused' ? undefined : true); lines.add(a.line!);
     const b = await run('Lunch 400', e); assert.equal(b.line, '₹400, lunch. As heard, and I will check it later.'); assert.ok(b.provisional && b.deeds[0].heard);
   }
-  assert.equal(lines.size, 6, 'broken and refused share one line');
+  assert.equal(lines.size, 7, 'what broke and what was declined are two things'); assert.ok(lines.has(LINES.notMine.en));
   const e = new Engine(); e.down = 'limit'; assert.equal((await run('the landlord again', e)).line, 'Kept. I will read it after 05:30.', 'midnight UTC, in India');
 });
 test('read again later: the same reading says nothing, a different one replaces the change and says so', async () => {

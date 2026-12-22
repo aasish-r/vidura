@@ -61,7 +61,7 @@ The cards under the line already list every cost. The line says what the person 
 - **A cost they named counts**, also when no record has it: four hours of travel, a late fee. When it is the heaviest, it comes first.
 - **Two wishes are two options**, also with no "or" between them: "Anvi wants pizza, Sameer wants dosa".
 - **When somebody has died** there is the line alone: no two cards, no costs in a column, no button. When nothing hangs on it: "That can wait. Nothing needs deciding now."
-- **A choice that names nothing is not weighed.** "Should I just do it" gets "Do what?". "Is it ok to take 3 at once" may be about mangoes or about a medicine, so the phone asks "Of what?" and reads the answer together with the question. If it is a medicine, the limit holds. This needs no model (`nameless.ts`) and no connection.
+- **A choice that names nothing is not weighed.** "Should I just do it" gets "Do what?", and "bring it up or keep quiet" gets "What is it about?". "Is it ok to take 3 at once" may be about mangoes or about a medicine, so the phone asks "Of what?" and reads the answer together with the question. If it is a medicine, the limit holds. This needs no model (`nameless.ts`) and no connection.
 - **Titles are handed over as speech.** "New phone" is a saving pot in the record and "the money for the new phone" in a fact. "Review: Q4 plan" is "the review". Titles in another language than the line stay in quotation marks for the model to bend.
 
 | Say | Not |
@@ -226,6 +226,19 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Nothing can ring on this phone | Notifications are off, so nothing can ring. It waits in your day. Open settings | |
 | Nothing can ring in a browser | A page in a browser cannot ring. It waits in your day. | |
 | A medicine, and no day was said. It is filed, and one tap changes it | {thing}, every day at {time}. Only today | {thing}, har roz {time}. Sirf aaj |
+| Somebody asked to be reminded, and no hour was said or could be read. It stands on the list, with hours to tap | This does not ring yet. When shall I remind you? | Yeh abhi nahi bajega. Kab yaad dilana hai? |
+| A button for an hour of a medicine, when no day was understood | {time}, every day | Roz {time} |
+| What a medicine was said with and nobody understood, before the question | I did not understand “{words}”. | “{words}” samajh nahi aaya. |
+| Of two medicines one is refused, and the other is asked about | This does not ring yet. Shall I ring for “{thing}”? | Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai? |
+| Nobody can tell which one is refused | This does not ring yet. Which one shall I ring for? | Yeh abhi nahi bajega. Kiske liye bajana hai? |
+| Buttons for a medicine with an end or a weekday | {time}, every day until {day} · {time}, every week from {day} | Roz {time}, {day} tak · Har hafte {time}, {day} se |
+| An hour, and nothing to it | What shall I remind you of then? | Us waqt kya yaad dilana hai? |
+| Before the question about the yes: what it is good for, what leaves, that a no is fine, who it is | With an AI service I can read longer sentences too, like this one. It gets what you say and the few records an answer needs, without the names, addresses and numbers I recognise. If not, I still do reminders, lists and money here, and everything you say is kept. The service is Claude, by Anthropic. | Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali. Use aapki baat milti hai, aur jawab ke liye zaroori thode records. Jo naam, pate aur number pehchane jate hain, woh nahi jate. Nahi bhi ho, to reminder, list aur paise ka hisaab yahan chalta rahega, aur aapki har baat rakhi jayegi. Yeh service Anthropic ka Claude hai. |
+| The question, which stands with its two answers | May I ask an AI service to read longer sentences? | Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai? |
+| Its answers, neither bolder than the other | Yes, you may · No, keep it here | Haan, poochh lein · Nahi, yahin rahe |
+| After a no | This I can read here: Lunch 400 | Yeh yahan padha ja sakta hai: Lunch 400 diye |
+
+**For the native readers, first of all:** the question about the yes and what explains it (every line that begins with `mayGo` in `lines.ts` and `abroad.ts`). It is the one thing somebody agrees to, so a wrong tone or a wrong word costs more there than anywhere else.
 | A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |
 | Could not file | I kept your words but could not file them. | Aapki baat rakh li, par samajh nahi paya. |
 | Model refused or failed | That one did not work. Your words are kept. | Yeh nahi hua. Aapki baat rakh li hai. |

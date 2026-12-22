@@ -9,7 +9,7 @@ Walking the eight [personas](../personas/README.md) through the drawn screens on
 1. **The fingerprint comes before the reason.** The canvas note says it follows straight after Hello. Shanta's bank told her never to do that. Ingrid leaves. Nobody has anything worth locking yet.
 2. **Hello does not say that this is an AI, or that words leave the phone.** Ingrid looks for it first. The model provider's [usage policy](https://www.anthropic.com/legal/aup) also requires telling people that they are dealing with an AI, at the start of a session or in the interface.
 3. **Two of the six examples cannot be answered on the first day.** "Where did my money go this month?" and "Can I take Friday off?" need records. A person who taps one meets an empty answer in the first minute.
-4. **Tapping an example files somebody else's life.** "Tap one to try it" on "Remind me to take my tablet at eight" would put a tablet in Kabir's day.
+4. **Tapping an example files somebody else's life.** "Tap one to try it" on "Remind me to take my tablet at eight in the morning" would put a tablet in Kabir's day.
 5. **The first promise cannot be kept as drawn.** "I will ask about the tablet at eight each morning" needs leave to notify. On Android 13 and later a new app's notifications are [off by default](https://developer.android.com/develop/ui/views/notifications/notification-permission) until the person allows them. Nothing on the screen asks. An inexact alarm may also arrive [up to an hour late](https://developer.android.com/develop/background-work/services/alarms); an exact one needs a permission that a new install does not have.
 6. **The money is in rupees and lakhs for everyone.**
 
@@ -112,7 +112,7 @@ Lines need weeks. Until a line has three readings it is a row with a count, not 
 | 5 | Offer to read bank mail, if three payments were typed | "You have typed four payments. Your bank's mail could do that." |
 | Any, once | Offer the "Say it" tile on the phone, after the third sentence that was spoken. Shown on one day only, and never again after a no | "“Say it” can stand among your phone's quick settings. One press there, and I listen." |
 | 6 | Nothing | |
-| 7, Sunday, after 17:00 | Offer to place what has no day | *Three things have no day. Shall I place them?* |
+| 7, Sunday, after 17:00 | Offer to place what has no day | *Three things have no day. Shall I place them?* With one thing, its name: *Call the landlord has no day. Shall I place it?* |
 
 **Two silent days:** nothing. **A week of silence:** nothing. There is no "we miss you". On the return, the day opens at now, one line says what matters, and the days between are blank and not counted.
 

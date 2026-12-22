@@ -1,15 +1,15 @@
 // Every rule that keeps a life safe, and the smallest edit that breaks it. mutate.ts makes each edit in turn and expects a test to fail.
 // `find` must stand exactly once in the file, so a rule that is rewritten has to be looked at again here.
 export interface Mutant { rule: string; file: string; find: string; put: string; tests: Suite }
-export type Suite = 'story' | 'account' | 'edges' | 'crypto' | 'server' | 'going' | 'stops' | 'asked' | 'sizes';
+export type Suite = 'story' | 'account' | 'edges' | 'crypto' | 'server' | 'going' | 'stops' | 'asked' | 'sizes' | 'strict';
 export const SUITES: Record<Suite, string> = {
   story: 'packages/sync/test/sync.test.ts', account: 'packages/sync/test/account.test.ts', edges: 'packages/sync/test/edges.test.ts',
   crypto: 'packages/crypto/test/crypto.test.ts', server: 'packages/crypto/test/server.test.ts',
-  going: 'packages/sync/test/going-on.test.ts', stops: 'packages/sync/test/stops.test.ts', asked: 'packages/sync/test/server.test.ts', sizes: 'packages/crypto/test/sizes.test.ts',
+  going: 'packages/sync/test/going-on.test.ts', stops: 'packages/sync/test/stops.test.ts', asked: 'packages/sync/test/server.test.ts', sizes: 'packages/crypto/test/sizes.test.ts', strict: 'packages/sync/test/strict.test.ts',
 };
-const CORE = 'packages/core/src/store.ts', MERGE = 'packages/core/src/merge.ts', SYNC = 'packages/sync/src/sync.ts', TAKE = 'packages/sync/src/server.ts',
+const STORE = 'packages/core/src/store.ts', CORE = STORE, MERGE = 'packages/core/src/merge.ts', SYNC = 'packages/sync/src/sync.ts', TAKE = 'packages/sync/src/server.ts',
   ACCOUNT = 'packages/sync/src/account.ts', MEMORY = 'packages/sync/src/memory.ts', LOCK = 'packages/crypto/src/envelope.ts', RULES = 'packages/crypto/src/rules.ts',
-  RING = 'packages/crypto/src/ring.ts', GATE = 'packages/crypto/src/server.ts', SESSION = 'packages/crypto/src/session.ts', LINK = 'packages/crypto/src/link.ts', PROTOCOL = 'packages/sync/src/protocol.ts', LOOP = 'packages/sync/src/loop.ts';
+  RING = 'packages/crypto/src/ring.ts', GATE = 'packages/crypto/src/server.ts', SESSION = 'packages/crypto/src/session.ts', LINK = 'packages/crypto/src/link.ts', PROTOCOL = 'packages/sync/src/protocol.ts', LOOP = 'packages/sync/src/loop.ts', FORM = 'packages/sync/src/format.ts', SHAPE = 'packages/core/src/shape.ts';
 const m = (tests: Suite, file: string, rule: string, find: string, put: string): Mutant => ({ tests, file, rule, find, put });
 
 export const MUTANTS: Mutant[] = [
@@ -37,17 +37,17 @@ export const MUTANTS: Mutant[] = [
   m('story', CORE, 'a copied device has not seen what the other wrote since', "if (had) this.seen.set(old, had); else this.seen.delete(old);", ''),
   m('story', MERGE, 'nothing counts as seen while parts are missing', 's.join(p, new Map(joining.before));', 's.join(p);'),
   // ---- the client ----
-  m('story', SYNC, 'a row counts as read only when what it held is on the disk', "    receive(opened.length);\n    // A device that has everything has written it down. Read from the start of that: merging what is here already changes nothing.\n    if (again) { m.ahead = Math.max(m.ahead, m.cursor); m.missing = { ...m.missing!, had: m.missing!.had ?? m.read }; m.epoch = m.missing.epoch; m.cursor = 0; m.read = {}; }\n    if (opened.length) this.#save(m, done ? { done } : {});\n", "    if (opened.length) this.#save(m, done ? { done } : {});\n    receive(opened.length);\n    // A device that has everything has written it down. Read from the start of that: merging what is here already changes nothing.\n    if (again) { m.ahead = Math.max(m.ahead, m.cursor); m.missing = { ...m.missing!, had: m.missing!.had ?? m.read }; m.epoch = m.missing.epoch; m.cursor = 0; m.read = {}; }\n"),
+  m('story', SYNC, 'a row counts as read only when what it held is on the disk', "    receive(opened.length);\n    // A device that has everything has written it down. Read from the start of that: merging what is here already changes nothing.\n    if (again) m.due = true;\n    this.#fromTheStart(m);\n    for (const d of odd) if (!Object.hasOwn(m.odd, d)) m.odd = { ...m.odd, [d]: this.#o.now() };\n    if (m.skip && 'seq' in m.skip && m.cursor >= (m.skip.to ?? m.skip.seq)) m.skip = null;\n    if (opened.length) this.#save(m, done ? { done } : {});\n", "    if (opened.length) this.#save(m, done ? { done } : {});\n    receive(opened.length);\n    // A device that has everything has written it down. Read from the start of that: merging what is here already changes nothing.\n    if (again) m.due = true;\n    this.#fromTheStart(m);\n    for (const d of odd) if (!Object.hasOwn(m.odd, d)) m.odd = { ...m.odd, [d]: this.#o.now() };\n    if (m.skip && 'seq' in m.skip && m.cursor >= (m.skip.to ?? m.skip.seq)) m.skip = null;\n"),
   m('story', SYNC, 'only the log, and nothing of mine still waiting, may be folded', 'if (m.differs || !this.#clean(m, this.waiting) || m.cursor', 'if (m.differs || m.cursor'),
   m('story', SYNC, 'a device that differs does not fold', 'if (m.differs || !this.#clean', 'if (!this.#clean'),
-  m('story', SYNC, 'devices compare what they hold after a fold', 'm.differs = this.#merge.face() !== face;', ''),
+  m('story', SYNC, 'devices compare what they hold after a fold', 'm.differs = !faces.includes(this.#merge.face());', ''),
   m('story', SYNC, 'a new device compares what it was given', 'm.differs = this.#merge.face() !== head.face;', ''),
   m('story', SYNC, 'a missing row is noticed', 'if (seq !== cursor + 1 || n !==', 'if (n !=='),
   m('story', SYNC, 'a missing box is noticed, whatever the rows are called', 'seq !== cursor + 1 || n !== (read[dev] ?? (m.missing?.loose ? n - 1 : 0)) + 1 || e < epoch', 'seq !== cursor + 1 || e < epoch'),
   m('story', SYNC, 'a box under an old key, after a newer one, is refused', ': 0)) + 1 || e < epoch', ': 0)) + 1'),
   m('story', SYNC, 'a server put back in time is noticed', "if (r.head < Math.max(cursor, this.#meta.ahead)) throw new Fault('rolled-back');", ''),
   m('story', SYNC, 'a server that hides the end is noticed', "if (!r.rows.length) throw new Fault('withheld');", 'if (!r.rows.length) return cursor;'),
-  m('story', SYNC, 'a box is on the disk before it is sent', 'this.#save({ n, mark: null, wants: false, has: [], forgets: this.#meta.forgets && this.#store.pending(changes.length + 1).length > changes.length }, { took: changes.length, boxes: [{ n, box }] });', 'const sent = await this.#account.call(\'push\', { items: [{ n, box }] }); if (isNo(sent)) return; this.#save({ n, mark: null, wants: false, has: [], forgets: false }, { took: changes.length });'),
+  m('story', SYNC, 'a box is on the disk before it is sent', 'this.#save({ n, mark: null, wants: false, has: [], ...(has.length ? { hasAt: this.#o.now() } : {}), forgets: this.#meta.forgets && this.#store.pending(changes.length + 1).length > changes.length }, { took: changes.length, boxes: [{ n, box }] });', 'const sent = await this.#account.call(\'push\', { items: [{ n, box }] }); if (isNo(sent)) return; this.#save({ n, mark: null, wants: false, has: [], forgets: false }, { took: changes.length });'),
   m('story', SYNC, 'after a new key, only what did not arrive is sent again', 'if (n > lastN) again.push', 'if (n) again.push'),
   m('story', SYNC, 'a copy that reads its own number finds out', "copied = true; break; }", 'break; }'),
   m('story', SYNC, 'a copy with a locked box finds out before it reads a snapshot', 'if (this.#store.boxes(1).length) {', 'if (!this.#store) {'),
@@ -70,8 +70,32 @@ export const MUTANTS: Mutant[] = [
   m('edges', LOOP, 'and really looked at, not only asked for', 'this.#look = null; this.#sync.retry();', 'this.#look = null;'),
   m('edges', LOOP, 'opening the app does not put it off', 'this.#look ??= this.#clock.now()', 'this.#look = this.#clock.now()'),
   m('edges', LOOP, 'nothing flickers while it is looked at', 'if (!STOPPED.has(this.#status.state)) this.#say(', 'this.#say('),
+  m('strict', MERGE, 'a change that is none counts as empty', 'if (c) s.receive(c); else odd.push(i);', 's.receive(c ?? openChange(b));'),
+  m('strict', FORM, 'a box that is none counts as empty', "throw e instanceof Unfit ? e : new Unfit('not packed as ours');", 'throw e;'),
+  m('strict', FORM, 'what a box says is looked at, too', "if (!like(v, BOX, MORE)) throw new Unfit('no box');", ''),
+  m('strict', SYNC, 'and it is known whose it was', 'if (e instanceof Unfit) odd.add(r.dev);', 'if (e instanceof Unfit) void 0;'),
+  m('strict', FORM, 'what a box unpacks to has a limit', "if (size > most) { await from.cancel().catch(() => {}); throw new Unfit('too much'); }", ''),
+  m('strict', FORM, 'and is counted while it unpacks', "size += value.length; if (size > most) {", 'size += value.length; if (size > most * 60) {'),
+  m('strict', SHAPE, 'no field is called as what a record is found by', "const TAKEN = new Set(['id',", 'const TAKEN = new Set(['),
+  m('strict', SHAPE, 'a name has no comma', '{0,63}$/;', '{0,63}(,.*)?$/;'),
+  m('strict', SHAPE, 'nor may a write say whose field it is', "&& !Object.hasOwn(w, 'id') ", ''),
+  m('strict', SHAPE, 'one field once in a change', 'if (seen.has(key)) return false;', ''),
+  m('strict', SHAPE, 'a stamp is a time', ' && Number.isSafeInteger(parseInt(v.slice(0, 11), 36))', ''),
+  m('strict', SHAPE, 'a well-made name that nobody knows is kept', '&& !TAKEN.has(f);', "&& !TAKEN.has(f) && !/[0-9]/.test(f);"),
+  m('strict', SHAPE, 'a part of a snapshot has a shape as well', '    && (v.i as number) < (v.of as number)', '    || !!v || (v.i as number) < (v.of as number)'),
+  m('strict', STORE, 'a list that is none stops no index', '(Array.isArray(v) ? v.filter((x) => !!x && typeof x === \'object\') : [])', '(v ?? [])'),
+  m('strict', STORE, 'no words are the same as words that are nothing', 'mine.v ??= undefined;', ''),
+  m('strict', SYNC, 'what a newer Vidura wrote may be left out', "const { fault, bad, newer } = this.#meta, skip = fault === 'broken' ? bad : fault ? null : newer;", "const { fault, bad } = this.#meta, skip = fault === 'broken' ? bad : null;"),
+  m('strict', SYNC, 'but only when the person says so', '        else if (opened.length) break;                                                   // first', '        else if (e instanceof TooNew) lost.add(r.seq);\n        else if (opened.length) break;                                                   // first'),
+  m('strict', SYNC, 'one tap is enough for all there is', "|| (skip.dev === r.dev && r.seq > skip.seq && r.seq <= (skip.to ?? 0))", ''),
+  m('strict', SYNC, 'and not for what comes later', 'skip: { ...skip, to: r.head }', 'skip: { ...skip, to: Number.MAX_SAFE_INTEGER }'),
+  m('strict', SYNC, 'nobody makes the others write everything down again and again', 'Math.max(now, last + HELP.fold)', 'now'),
+  m('strict', SYNC, 'nor read it all again', '|| now - m.reread < HELP.read', ''),
+  m('strict', SYNC, 'nor answer each time what they have', 'this.#o.now() - m.hasAt >= HELP.read', 'true'),
+  m('strict', SYNC, 'a fold that never was is not believed', '...(fold && fold.upto <= there ? { fold } : {})', '...(fold ? { fold } : {})'),
+  m('strict', SYNC, 'one false word makes nobody doubt', 'told.set(f.upto, [...told.get(f.upto) ?? [], f.face]);', 'told.set(f.upto, [f.face]);'),
   m('story', SYNC, 'one look at a time', 'this.#look = false; this.#save({ fault: what,', 'this.#save({ fault: what,'),
-  m('story', SYNC, 'a difference is over when it is over', 'm.differs = this.#merge.face() !== face;', 'm.differs ||= this.#merge.face() !== face;'),
+  m('story', SYNC, 'a difference is over when it is over', 'm.differs = !faces.includes(this.#merge.face());', 'm.differs ||= !faces.includes(this.#merge.face());'),
   m('server', RULES, 'a change by a later version is not called false', "throw new TooNew('a kind of change that only a newer Vidura knows')", "no('unknown change')"),
   // ---- the server's two decisions ----
   m('story', TAKE, 'the same push twice is stored once', 'const from = items.findIndex((x) => x.n > last);', 'const from = 0;'),
@@ -198,13 +222,13 @@ export const MUTANTS: Mutant[] = [
   // ---- two devices that meet ----
   m('account', ACCOUNT, 'a server that rests is waited out while two devices meet', 'if (e instanceof Resting) rest = 10_000; else if (', 'if ('),
   // ---- a box that does not open ----
-  m('going', SYNC, 'nothing goes on without a yes', "else if (skip && 'seq' in skip && skip.seq === r.seq) lost = r.seq;", 'else if (r.seq) lost = r.seq;'),
+  m('going', SYNC, 'nothing goes on without a yes', "else if (skip && 'seq' in skip && (skip.seq === r.seq", "else if (!skip || 'seq' in skip && (skip.seq === r.seq"),
   m('going', SYNC, 'what came before the bad box is taken in', 'else if (opened.length) break;', ''),
   m('going', SYNC, 'my own box going bad does not stop me', 'if (x[0] === m.dev) return true;', ''),
   m('going', SYNC, 'those who have what is missing fold first', '(missing && !missing.pool && !forget?.help && (missing.snap || now - missing.at < FOLD.others))', 'false'),
   m('going', SYNC, 'a device that lacks a part of a snapshot never folds', '(holed(m) && !this.#nobody(m)) ||', ''),
   m('going', SYNC, 'whoever has the lost box writes it down again', 'mine: true, seq, help: true };', 'mine: false, seq: 0 };'),
-  m('going', SYNC, 'and the device that lacks it reads that', 'if (again) {', 'if (!m) {'),
+  m('going', SYNC, 'and the device that lacks it reads that', 'if (again) m.due = true;', ''),
   m('going', SYNC, 'after a snapshot whose first part is bad, nothing is assumed about its boxes', 'else m.read = {};', 'else m.read = { [m.dev]: m.n };'),
   m('going', SYNC, 'nor is a second bad part a surprise', 'joining!.head ? { base: joining!.head.read }', 'i ? { base: joining!.head!.read }'),
   m('going', SYNC, 'a snapshot with a hole settles nothing', 'if (!bad && !pool) this.#merge.lacking(', 'if (!pool) this.#merge.lacking('),
@@ -217,7 +241,7 @@ export const MUTANTS: Mutant[] = [
   m('going', SYNC, 'and what one said of an earlier hole is no answer', '(m.less[d] ?? 0) >= m.missing!.snap!', 'd in m.less'),
   m('going', SYNC, 'and not before a day has passed', 'holed(m) && this.#o.now() - m.missing!.at >= FOLD.others &&', 'holed(m) &&'),
   m('going', SYNC, 'it is not over before everybody is in', 'if (!missing?.pool || !inside(this.#account.others(), missing.pool)) return;', 'if (!missing?.pool) return;'),
-  m('going', SYNC, 'each adds what it has, once', 'if (help || add) m.forget', 'if (help) m.forget'),
+  m('going', SYNC, 'each adds what it has, once', 'if (help || add) this.#help(', 'if (help) this.#help('),
   m('going', SYNC, 'also one that has everything after all', '&& dev !== m.dev && !b.fold.pool.includes(m.dev)) {', '&& !m) {'),
   m('going', SYNC, 'whoever is taken out is not waited for', 'this.#together(m); if (!m.missing?.pool) this.#save(m);', ''),
   m('going', SYNC, 'a box that another device may still open stays on the server', 'if (!this.#past(this.#meta) ||', 'if ('),

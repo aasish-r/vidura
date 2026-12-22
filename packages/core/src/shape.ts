@@ -7,8 +7,8 @@ import type { Id } from './schema.ts';
 
 type Obj = Record<string, unknown>;
 type Check = (v: unknown) => boolean;
-/** The name of a field: letters and figures, and a line below as in `sent_…`. No comma and no space, because lists of names are kept as text. */
-const NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+/** The name of a field: letters and figures, and lines as in `sent_…`, which ends in the tag of a device. No comma and no space, because lists of names are kept as text. */
+const NAME = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 /** What a record is found by, and what every object has without anybody having written it. */
 const TAKEN = new Set(['id', 'constructor', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', 'toString', 'valueOf']);
 export const goodName: Check = (f) => typeof f === 'string' && NAME.test(f) && !TAKEN.has(f);
@@ -18,9 +18,9 @@ const text: Check = (v) => typeof v === 'string';
 /** It goes into a table as a name, where half a letter or the sign for the end would come back as something else. */
 const id: Check = (v) => typeof v === 'string' && v.length > 0 && v.length <= LONG_ID && v.isWellFormed() && !v.includes('\0');
 /** Eleven figures that are a time, and the tag of a device. Text that is none would stand above every time there is. */
-const stamp: Check = (v) => typeof v === 'string' && /^[0-9a-z]{11}[0-9a-z]{1,16}$/.test(v) && Number.isSafeInteger(parseInt(v.slice(0, 11), 36));
+const stamp: Check = (v) => typeof v === 'string' && /^[0-9a-z]{11}[0-9a-z-]{1,24}$/.test(v) && Number.isSafeInteger(parseInt(v.slice(0, 11), 36));
 /** Where a value came from or what it replaces. It is only ever compared, and is empty or '0' where nobody knows. */
-const mark: Check = (v) => typeof v === 'string' && /^[0-9a-z]{0,27}$/.test(v), empty: Check = (v) => v === '' || stamp(v), flag: Check = (v) => v === true;
+const mark: Check = (v) => typeof v === 'string' && /^[0-9a-z-]{0,35}$/.test(v), empty: Check = (v) => v === '' || stamp(v), flag: Check = (v) => v === true;
 const some = (one: Check): Check => (v) => Array.isArray(v) && v.every(one);
 const whole: Check = (v) => Number.isSafeInteger(v) && (v as number) >= 0;
 /** Something that comes out of the disk as it went in, and that no walk through it falls over. */
@@ -59,7 +59,7 @@ const REG: [string, Check][] = [['more', some(version)], ['dead', some(mark)], [
 const named = (v: Obj, but?: string): boolean => Object.keys(v).every((f) => f === but || goodName(f));
 const pair = (a: Check, b: Check): Check => (v) => Array.isArray(v) && v.length === 2 && a(v[0]) && b(v[1]);
 const regs: Check = (v) => isObj(v) && named(v) && Object.values(v).every((r) => like(r, [['at', empty], ['src', mark]], REG) && plain(r));
-const record: Check = (v) => isObj(v) && id(v.id) && named(v, 'id') && plain(v), tag: Check = (v) => typeof v === 'string' && /^[0-9a-z]{1,16}$/.test(v);
+const record: Check = (v) => isObj(v) && id(v.id) && named(v, 'id') && plain(v), tag: Check = (v) => typeof v === 'string' && /^[0-9a-z-]{1,24}$/.test(v);
 const gap: Check = (v) => like(v, [['id', text], ['d', tag], ['from', empty]], [['to', stamp], ['over', some(text)]]) && plain(v);
 /** One part of a whole state: see `parts`. */
 export function fitsPart(v: unknown): v is Snapshot & { v: 1; id: string; i: number; of: number } {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deflateRawSync } from 'node:zlib';
 import * as fc from 'fast-check';
-import { type Change, packChange, stampOf } from '@vidura/core';
+import { type Change, mergeOf, packChange, stampOf, Store as Core } from '@vidura/core';
 import { TooNew } from '@vidura/crypto';
 import { encode } from '../src/cbor.ts';
 import { boxIn, boxOut, partIn, UNPACKED, Unfit } from '../src/format.ts';
@@ -88,15 +88,28 @@ test('fifty boxes that do not open need one tap and not fifty', async () => {
 test('a device that says it has folded and has not is not believed, and one that says something false about the records makes nobody doubt', async () => {
   const w = new World(), [a, b, third] = w.devices, c = new Changed(third); a.put('one', { text: 'one' }); a.put('x', { text: 'secret' }); a.forget('x'); await rounds(a, b); for (let i = 0; i < 3; i++) await c.send(pack({ changes: [], fold: { upto: w.space.head, face: 'false' } })); await rounds(a, b);
   w.time += FOLD.mine + 1; await rounds(a, b); assert.ok(w.space.live, 'what was forgotten leaves the server all the same'); const { upto } = w.space.live!, n = w.fresh(); await n.sync.round();
-  await c.send(pack({ changes: [], fold: { upto, face: 'false' } })); await rounds(b, a, n); assert.deepEqual([a, b, n].map((d) => d.sync.differs), [false, false, false]);
+  await c.send(pack({ changes: [], fold: { upto, face: 'false' } })); await rounds(b, a, n); a.put('two', { text: 'x' }); await rounds(a, b, n); assert.ok(await a.sync.fold()); await a.sync.push(); const now = w.space.live!.upto;      // a true word and a false one after it, read together
+  assert.ok(now > upto); await c.send(pack({ changes: [], fold: { upto: now, face: 'false' } })); await rounds(b, n, a); assert.deepEqual([a, b, n].map((d) => d.sync.differs), [false, false, false]);
 });
 test('whoever asks for everything to be written down again gets it now and then, whatever it says, and others are not kept waiting by it', async () => {
-  const w = new World(), [a, b, third] = w.devices, c = new Changed(third), calls: Call[] = []; for (const d of [a, b]) { const real = d.seat.call.bind(d.seat); d.seat.call = ((k: Call, m: never) => { if (k === 'foldEnd' || k === 'part') calls.push(k); return real(k, m); }) as never; }
-  a.put('one', { text: 'one' }); await rounds(a, b); const [mine] = [[a.seat.dev, 1]], count = (k: Call) => calls.filter((x) => x === k).length, hours = 24;
-  for (let i = 0; i < hours * 6; i++) { w.time += 600_000; const { head } = w.space; await c.send(pack({ changes: [], wants: [mine, [a.seat.dev, 1 + i]], has: [mine], lacksMore: i + 1, fold: { upto: Math.max(0, head - 1), face: 'made up', lost: [mine], pool: [third.seat.dev] } })); await a.sync.round(); await b.sync.round(); }
-  assert.ok(count('foldEnd') <= (2 * 2 * hours * 3_600_000) / HELP.fold, `${count('foldEnd')} times in a day`); assert.ok(count('foldEnd') > 0, 'but it does get it'); assert.ok(w.space.log.length < hours * 6 * 3, `${w.space.log.length} boxes`);
+  const w = new World(), [a, b, third] = w.devices, c = new Changed(third), calls: Call[] = []; let boxes = 0; for (const d of [a, b]) { const real = d.seat.call.bind(d.seat); d.seat.call = ((k: Call, m: never) => { if (k === 'push') boxes++; if (k === 'foldEnd' || k === 'part') calls.push(k); return real(k, m); }) as never; }
+  a.put('one', { text: 'one' }); await rounds(a, b); const [mine] = [[a.seat.dev, 1]], count = (k: Call) => calls.filter((x) => x === k).length, hours = 6, times = hours * 30;
+  for (let i = 0; i < times; i++) { w.time += 120_000; const { head } = w.space; await c.send(pack({ changes: [], wants: [mine, [a.seat.dev, 1 + i]], has: [mine], lacksMore: i + 1, fold: { upto: Math.max(0, head - 1), face: 'made up', lost: [mine], pool: [third.seat.dev] } })); await a.sync.round(); await b.sync.round(); }
+  assert.ok(count('foldEnd') <= 2 * Math.ceil((hours * 3_600_000) / HELP.fold + 1), `${count('foldEnd')} times`); assert.ok(count('foldEnd') > 0, 'but it does get it'); assert.ok(boxes <= 2 * (hours * 6 + count('foldEnd') + 2), `${boxes} boxes`);
   // A real wish of somebody else in the middle of it is answered as soon as ever.
   const n = w.fresh(); await rounds(n, a, b); assert.deepEqual([n.sync.fault, n.texts('one')], [null, ['one']]); assert.equal(all(n.core), all(a.core));
+});
+test('a device that folds again and again, and says each time that it lacks the others, does not make them read everything each time', async () => {
+  const w = new World(1_000_000), [a, b, third] = w.devices, c = new Changed(third); let parts = 0; for (const d of [a, b]) { const real = d.seat.call.bind(d.seat); d.seat.call = ((k: Call, m: never) => { if (k === 'part') parts++; return real(k, m); }) as never; }
+  a.put('one', { text: 'one' }); await rounds(a, b); for (let i = 0; i < 60; i++) {
+    w.time += 60_000; await c.good(`g${i}`); await a.sync.round(); await b.sync.round(); const upto = w.space.head, said = { face: a.merge.face(), pool: [third.seat.dev] }, { snap } = await third.seat.call('foldStart', { upto, parts: 1 }) as { snap: number };
+    await third.seat.call('foldPart', { snap, i: 0, box: third.seat.lock.seal({ at: 'part', upto, i: 0, parts: 1 }, pack({ head: { ...said, read: { [a.seat.dev]: 1, [third.seat.dev]: c.n } }, body: a.merge.parts()[0] })) }); await third.seat.call('foldEnd', { snap }); await c.send(pack({ changes: [], fold: { upto, ...said } })); await a.sync.round(); await b.sync.round();
+  }
+  assert.ok(parts <= 2 * (60 * 60_000 / HELP.read + 2), `${parts} times`); for (let i = 0; i < 4; i++) { w.time += HELP.fold; await rounds(a, b); } assert.equal(all(a.core), all(b.core)); assert.ok(b.core.find('g59'));
+});
+test('words that are nothing are no words, whichever came first', () => {
+  const first = { at: stampOf(1000, 'aaaa'), by: 'me', ops: [{ id: 'n', f: 'text', v: null }] } as Change, then = { at: stampOf(2000, 'bbbb'), by: 'me', ops: [{ id: 'n', f: 'text', v: 'x' }] } as Change, of = (...cs: Change[]) => { const s = new Core('cccc', () => 3); for (const c of cs) s.receive(c); return s; };
+  assert.equal(all(of(first, then)), all(of(then, first))); assert.equal(mergeOf(of(first, then)).face(), mergeOf(of(then, first)).face()); const late = of(); mergeOf(late).join(mergeOf(of(then, first)).parts()[0]); assert.equal(all(late), all(of(first, then)));
 });
 
 /** One thing in it is changed, anywhere. */

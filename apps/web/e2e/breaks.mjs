@@ -217,10 +217,14 @@ const BREAKS = [
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 
-// --lines: only whether each line to break is still there, in a second and without a browser. Run it whenever you move a line, and after each merge.
+// --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.
 if (process.argv[2] === '--lines') {
+  /** What Playwright's -g looks at: the project, the file and the test's name, in one line. */
+  const names = (config) => execFileSync('npx', ['playwright', 'test', '-c', config, '--list'], { cwd: path.join(root, 'apps/web'), encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').map((l) => /^\s+\[(.+?)\] › (.+?):\d+:\d+ › (.*)$/.exec(l)).filter(Boolean).map((m) => ({ project: m[1], all: `${m[1]} ${m[2]} ${m.slice(3).join(' ').replaceAll(' › ', ' ')}` }));
+  const tests = { usual: names('e2e/playwright.config.ts'), world: names('e2e/world/world.config.ts') }; if (!tests.usual.length || !tests.world.length) { console.log('Playwright lists no tests, so nothing is known'); process.exit(1); }
   const gone = BREAKS.filter(([, file, from]) => { const at = path.join(root, 'apps/web', file); return !existsSync(at) || !readFileSync(at, 'utf8').includes(from); }); for (const [what, file] of gone) console.log(`STALE   ${what}: the line to break is not there any more, in ${file}`);
-  console.log(gone.length ? `${gone.length} of ${BREAKS.length} point at nothing` : `All ${BREAKS.length} lines are there`); process.exit(gone.length ? 1 : 0);
+  const alone = BREAKS.filter(([, , , , guard, project = 'chromium-light']) => { const r = new RegExp(guard, 'i'); return !(project === 'world' ? tests.world : tests.usual.filter((t) => t.project === project)).some((t) => r.test(t.all)); }); for (const [what, , , , guard] of alone) console.log(`ALONE   ${what}: no test is called "${guard}"`);
+  const bad = new Set([...gone, ...alone]).size; console.log(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} lines are there, and the tests that must notice them`); process.exit(bad ? 1 : 0);
 }
 const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }

@@ -4,7 +4,7 @@ import { b64, inviteCodeHash, isVaultId, makeVaultId, newInviteCode, newSession,
 import { decode } from '@vidura/sync/cbor';
 import { type In, LIVE, OPEN, type Out, TIMES, isCall } from '@vidura/sync/protocol';
 import { takeRings } from '@vidura/sync/server';
-import { log, mac, same, where } from '@vidura/server';
+import { log, mac, marked, same, where } from '@vidura/server';
 import { Refused, Status, WHY, answer, body, read, told } from './answer.ts';
 import { goodChallenge, nameOf, newChallenge } from './challenge.ts';
 import { type Env, doorOf, idKey, vaultOf } from './env.ts';
@@ -31,7 +31,7 @@ export default {
     const why = out.headers.get(WHY);
     if (why) { event = `no-${why}`; out = new Response(out.body, out); out.headers.delete(WHY); }
     log({ event, route, code: out.status, ms: Date.now() - started, version: 1 });
-    return out;
+    return marked(out, env.VERSION);
   },
 } satisfies ExportedHandler<Env>;
 

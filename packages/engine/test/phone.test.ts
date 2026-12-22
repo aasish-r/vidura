@@ -95,3 +95,13 @@ test('a title that somebody else wrote ends, however long they made it', async (
   const e = life(); await e.take([fact(events(['x', '2026-12-30', '10:00', '11:00', 'a'.repeat(50_000)]))], none);
   assert.equal([...e.store.haps()].find((h) => h.id === 'cal:x')!.text!.length, 200);
 });
+
+test('"On" is said of a source only once something has come from it', async () => {
+  const e = life(), row = async (k: string) => (await e.once('reads', {})).rows.find((r) => r.source === k)!, count = async () => JSON.stringify((await e.once('you', {})).groups);
+  await e.run({ do: 'connect', source: 'health', on: true }); await e.run({ do: 'connect', source: 'calendar', on: true });
+  assert.deepEqual([(await row('health')).on, (await row('health')).came, (await row('health')).right], [true, false, 'Not yet']); assert.match(await count(), /None on/);
+  await e.take([fact({ source: 'sleep', kind: 'nights', body: { ...month, nights: [] } })], async () => null); assert.equal((await row('health')).right, 'Not yet', 'an empty source is read, and nothing has come');
+  await e.take([fact({ source: 'weight', kind: 'readings', body: { ...month, readings: [{ at: ist('2026-12-16', '08:00'), grams: 61_500 }] } })], async () => null);
+  assert.deepEqual([(await row('health')).right, (await row('calendar')).right], ['On', 'Not yet']); assert.match(await count(), /1 of \d on/);
+  await e.run({ do: 'connect', source: 'health', on: false }); assert.deepEqual([(await row('health')).came, (await row('health')).right], [false, undefined]);
+});

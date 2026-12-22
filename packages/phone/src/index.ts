@@ -137,22 +137,26 @@ export interface Reminders {
 
 export type SourceName = 'calendar' | 'sleep' | 'steps' | 'weight' | 'cycle' | 'exercise' | 'screen';
 export const SOURCES: readonly SourceName[] = ['calendar', 'sleep', 'steps', 'weight', 'cycle', 'exercise', 'screen'];
+/** What came of reading a source. had: something was read. empty: it may be read, and nothing is there. refused: the leave is given and the phone hands nothing over all the same.
+ *  failed: it could not be read just now. The rest is the leave itself. Only `had` may be called connected. */
+export type SourceState = 'had' | 'empty' | 'refused' | 'failed' | Exclude<Leave, 'yes'>;
 export interface Sources {
   leave(): Promise<Record<SourceName, Leave>>;
   /** Ask for what the person just spoke of and nothing beside it. For `screen` this opens a page of the settings, and the answer comes with the next `leave`. */
   ask(names: SourceName[]): Promise<Record<SourceName, Leave>>;
-  /** Read now. The facts are to be handed on like those from the inbox. */
-  read(names: SourceName[], days?: number): Promise<Fact[]>;
+  /** Read now. The facts are to be handed on like those from the inbox. refused: the phone's own service said no to these, which it may also do while `leave` says yes. */
+  read(names: SourceName[], days?: number): Promise<{ facts: Fact[]; refused: SourceName[] }>;
   /** What the phone may read by itself while the app is closed. The whole list each time; empty is none. */
   follow(names: SourceName[]): Promise<void>;
 }
 
 // ---- hearing ----
 
-/** refused: no leave to use the microphone. none: this device cannot turn speech into words by itself. fetch: it could, once a language is
+/** refused: no leave to use the microphone. none: this device cannot turn speech into words by itself. other: not in the person's first language, but in another one they
+ *  speak. Then nobody listens until they say what they want: one language taken for another gives nonsense that looks right. fetch: it could, once a language is
  *  fetched, and the person should be asked. fetching: that is under way. failed: it broke off for some
  *  other reason, and the person should hear that and not wait. Nothing said at all is no trouble. */
-export type Trouble = 'refused' | 'none' | 'fetch' | 'fetching' | 'failed';
+export type Trouble = 'refused' | 'none' | 'other' | 'fetch' | 'fetching' | 'failed';
 export interface Heard { words: string; final: boolean }
 /** Tags such as "te-IN". `here`: heard now. `could`: once it is fetched. `mine`: what is listened for, and what the phone does not know may stand in it too. */
 export interface Languages { here: string[]; could: string[]; mine: string[] }

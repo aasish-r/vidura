@@ -47,10 +47,10 @@ async function deliver(s: Sent, made = act()) {
 
 /** The engine's word for: the rules for reading a sentence did not load, so nothing of it was read, written down or sent. Over messages only the kind of a fault crosses, as its text. */
 const isNotRead = (e: unknown) => e instanceof Error && (e.name === 'NotRead' || e.message === 'NotRead');
-/** The words go back to where they were said from, above whatever was begun since. They wait in one place only, so they are not sent a second time at the next start. */
-function backInTheBar(s: Sent) {
+/** The words go back to where they were said from, above whatever was begun since. They leave the place where they waited in the same write, so they are not sent a second time at the next start. `away`: until they lie there, there is nothing to take out. */
+function backInTheBar(s: Sent, away: Promise<void>) {
   show({ ...answers.value.get(s.id)!, state: 'kept', line: COPY.notReadYet });
-  void putBack({ text: s.text, at: s.at }).then(() => keep(waitingAs(s), undefined));
+  void away.then(() => putBack({ text: s.text, at: s.at }, waitingAs(s)));
 }
 
 /** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. `stay`: the next one is being written already. */
@@ -61,7 +61,7 @@ export function send(text: string, here = asGo(place.value), stay = false) {
   if (draft.value.trim() === said) sent(away);
   show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });
   go({ to: 'turn', id: s.id }, { replace: place.value.to === 'turn', stay });   // an answer takes the place of the answer it follows
-  deliver(s).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
+  deliver(s).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s, away) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
 }
 
 /** Enter, or the arrow: sends what stands in the bar. While Vidura listens the last words are still on their way, so they are waited for. */
@@ -81,7 +81,7 @@ function sendNow(here: Go | undefined, stay = false) {
 export async function resume() {
   const waiting = await readAll<Sent>('sent:');
   // The app may have closed between putting a sentence away and emptying the bar. It is on its way then, and not half-written.
-  await leftBehind<Half>(DRAFT, (half) => { if (!waiting.some((s) => s.text === half.text.trim())) return putBack(half); });
+  await leftBehind<Half>(DRAFT, (half, from) => !waiting.some((s) => s.text === half.text.trim()) && putBack(half, from));
   allBack();
   void (async () => { for (const s of waiting.sort((a, b) => a.at - b.at)) await deliver(s).catch(() => {}); })();
 }

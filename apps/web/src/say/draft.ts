@@ -16,10 +16,10 @@ const under = (before: string, words: string) => (!before.trim() ? words : words
 let example: string | undefined;
 /** Whether any of the words in the bar were spoken. */
 let heard = false;
-function set(text: string): Promise<void> {
+function set(text: string, from?: string): Promise<void> {
   example = undefined;
   draft.value = text;
-  return keep(HERE, text ? { text, at: Date.now() } satisfies Half : undefined);
+  return keep(HERE, text ? { text, at: Date.now() } satisfies Half : undefined, from);
 }
 
 /** What the person typed. It ends the listening, so that nothing heard later is written over it. */
@@ -72,12 +72,12 @@ export function sent(away: Promise<void>) {
 /** What came back so far. It stands above whatever was typed or heard since the app opened. */
 let returned = '';
 /** At the start, once for each window that left something, the oldest first: so the newest stands last, where the caret is. Answers once it is in this window's own place. */
-export function putBack(half: Half): Promise<void> {
+export function putBack(half: Half, from: string): Promise<void> {
   const all = under(returned, half.text), was = example;
   /** Words that no longer stand under what came back, because somebody has changed that already, are left whole. */
   const join = (t: string) => (returned && `${t}\n`.startsWith(`${returned}\n`) ? under(all, t.slice(returned.length + 1)) : under(half.text, t));
   if (ear) ear.before = join(ear.before);
-  const kept = set(join(draft.value));
+  const kept = set(join(draft.value), from);
   if (was !== undefined) example = join(was);
   returned = all;
   return kept;

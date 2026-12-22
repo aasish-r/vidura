@@ -38,6 +38,13 @@ const factRow = (c: Ctx, t: Thing): Row => ({ id: t.id, name: factText(c, t), no
 const usedBy = (c: Ctx, id: Id): Happening[] => c.s.touching(id).filter((h) => h.act === 'said' && h.effects.some((e) => e.kind === 'uses' && e.thing === id)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? 1 : -1));
 const READS = ['calendar', 'health', 'mail', 'screen'] as const;
 const reads = (c: Ctx, k: string): boolean => { const t = c.s.find(`reads:${k}`); return !!t && t.state !== 'dropped'; };
+/** Has anything ever come from it? That it was switched on is the person's wish and says nothing about it. */
+const CAME: Record<(typeof READS)[number], (h: Happening) => boolean> = {
+  calendar: (h) => h.via === 'read' && (h.id.startsWith('cal:') || (h.act === 'do' && !h.effects.length)), mail: () => false,
+  health: (h) => h.via === 'measured' && (/^(slept|steps|weight|cycle|moved):/.test(h.id) || h.effects.some((e) => ['sleep', 'steps', 'weight', 'cycle', 'exercise'].includes(e.thing))),
+  screen: (h) => h.via === 'measured' && (h.id.startsWith('screen:') || h.effects.some((e) => e.thing === 'screen')),
+};
+const came = (c: Ctx, k: (typeof READS)[number]): boolean => { if (reads(c, k)) for (const r of c.s.recs.values()) if (!r.gone && !isThing(r) && CAME[k](r)) return true; return false; };
 /** What can be read at all. Mail waits for its switch, so nobody is offered it; one that is on is shown, so that it can be turned off. */
 const readable = (c: Ctx) => READS.filter((k) => k !== 'mail' || reads(c, k));
 const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.with && !t.parent);
@@ -59,7 +66,7 @@ function shown(c: Ctx, about: Id): Row[] {
 
 export const youViews: Impl<YouViews> = {
   you(c) {
-    const here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => reads(c, k)).length + (handed(c).length ? 1 : 0);
+    const here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => came(c, k)).length + (handed(c).length ? 1 : 0);
     return {
       name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress,
       groups: [{ title: L.aboutYouHead, rows: [{ id: 'known', name: L.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : L.none, go: { to: 'known' } }, { id: 'sealed', name: L.sealed, note: L.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : L.none, go: { to: 'sealed' } }] },
@@ -121,10 +128,10 @@ export const youViews: Impl<YouViews> = {
 
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
-    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), able = phone || k === 'mail'; return { source: k, name: L.reads[k].name, note: able ? L.reads[k].note : L.onlyOnPhone, on, can: able, ...(on ? { right: L.on } : {}) }; };
+    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), has = came(c, k), able = phone || k === 'mail'; return { source: k, name: L.reads[k].name, note: able ? L.reads[k].note : L.onlyOnPhone, on, came: has, can: able, ...(on ? { right: has ? L.on : L.notYet } : {}) }; };
     return {
       line: L.readsLine(kind, can.length + 1, at), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
-      rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],
+      rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, came: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],
     };
   },
 

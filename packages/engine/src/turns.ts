@@ -1,11 +1,11 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
-import { addDays, currencyOf as unitIn, type Day, doseName, facts, type Future, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, type Thing, wall, ways, weighty, type World, goesBy } from '@vidura/core';
+import { addDays, currencyOf as unitIn, type Day, doseName, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, type Thing, wall, ways, weighty, type World, goesBy } from '@vidura/core';
 import { again, type Answer, blank, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, type Option, type Query, say, sealed, type Sent, settle, tongue, turn, type Voice, type Weighed, type Why, without, written } from '@vidura/assistant';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
 import { causes, turnOf } from './answers/said.ts';
-import { forget, goesWith, happening, moved, toSave } from './commands.ts';
+import { forget, goesWith, happening, marked, moved, toSave } from './commands.ts';
 import { file, legsFor } from './deeds.ts';
 import { upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
@@ -13,7 +13,7 @@ import { earlier, look, named, notFor } from './look.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
 import { anySent, CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
-import { sealedAt } from './sealed.ts';
+import { sealedAt, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 import { faultOf } from './fault.ts';
 import { kept as keeps, together, without as less } from './went.ts';
@@ -25,7 +25,7 @@ export interface Told {
   /** Refuses by itself while words may not leave: see `Host`. */
   relay?: Relay; locale: string; zone: string;
   /** What is to be stored for it. 'finger': the lock has to be opened first. 'none': there is no lock here. */
-  seal(kind: string, value: string, anew?: boolean): Promise<{ locked?: string } | 'finger' | 'lost' | 'none'>;
+  seal(kind: string, value: string, anew?: boolean): Promise<{ locked?: string } | 'finger' | 'lost' | 'none' | 'offline'>;
   /** Is there a lock here at all? Only then is it offered. */
   canSeal(): boolean;
   /** May words go to a model now? */
@@ -106,8 +106,10 @@ export function turnsOf(o: Told): Turns {
       async futures(q) {
         const c = o.ctx(at), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         Object.assign(kept, { weigh: w, at: i, cards: cards(c, w, fs, i), ...(fs.length > 2 ? { more: true as const } : {}), facts: x.facts.map((f) => ({ text: factIn(c, f), ...(f.about ? { about: f.about } : {}) })), ...(quote ? { quote: quote.id } : {}) });
-        return { ...x, ...(quote ? { earlier: quote } : {}) };
+        const { among } = w.spend ? givesWay(c.s, w.spend.unit, c.today) : {};
+        return { ...x, ...(quote ? { earlier: quote } : {}), ...(among ? { among: among.map((t) => ({ id: t.id, name: t.name })) } : {}) };
       },
+      async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
       async look(q) { const c = o.ctx(at), l = look(c, q, id); if (l.ask) kept.ask = l.ask; kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };
@@ -150,11 +152,12 @@ export function turnsOf(o: Told): Turns {
       const held = caught.get(id); if (key !== 'seal' && key !== 'forget') return { ok: false };
       if (key === 'seal' && held) {
         // One came in from another device, or on the Sealed page, after this was asked: ask again.
+        if (sealedValues(o.ctx().s, held.kind).length > 1) return { ok: false, line: L.keys.twoFirst(SEALS[held.kind]) };
         if (!held.over && sealedAt(o.ctx().s, held.kind).thing?.sealed) { held.over = true; const line = L.sealedAlready(SEALS[held.kind]); write(id, { ...r, question: { text: line, options: [{ key: 'seal', label: L.takePlace }, { key: 'forget', label: L.forgetNumber }] } }); return { ok: false, taken: true, line }; }
         const got = await o.seal(held.kind, held.value, held.anew).catch(() => 'none' as const); if (got === 'finger') return { ok: false, need: 'finger' };
         // Nothing opens what was sealed before. Starting again needs a yes of its own.
         if (got === 'lost') { held.anew = true; const line = L.keys.sealAnew; write(id, { ...r, question: { text: line, options: [{ key: 'seal', label: L.takePlace }, { key: 'forget', label: L.forgetNumber }] } }); return { ok: false, taken: true, line }; }
-        if (got === 'none') return { ok: false, line: L.noLock };
+        if (got === 'none') return { ok: false, line: L.noLock }; if (got === 'offline') return { ok: false, line: L.keys.offline };
         o.change((c) => c.s.commit(c.w.me, [sealedLine(c, held.kind, got.locked)], { from: id }));
       }
       caught.delete(id); const line = key === 'seal' ? held ? L.isSealed : L.sayAgain : L.numberGone; write(id, { state: 'done', line }); return { ok: true, line };
@@ -176,8 +179,9 @@ export function turnsOf(o: Told): Turns {
     if (key === 'no') { write(h.id, { ...r, state: 'done', chosen: key, line: L.nothingChanges }); return { ok: true, line: L.nothingChanges }; }
     if (past(c, w)) return { ok: false, line: L.hourPassed };
     if (face(fresh) !== face(drawn)) { write(h.id, { ...r, at: now, cards: fresh }); return { ok: false, line: L.changedSince }; }
+    // `slot`: a deposit out of its rule is on record only from now on, and it is no part of what is bought.
     const f = fs[now], line = chosenLine(c, h.text ?? '', w, f), change = o.change((x) => {
-      const extra = w.spend ? legsFor(x, w.what, w.spend.n, w.spend.unit, h.id, currencyOf(x.s, o.locale, o.zone)) : undefined, next = toSave(x, f, { from: h.id }).map((n) => extra && !x.s.get(n.id) && n.effects.length ? { ...n, effects: extra.effects } : n);
+      const extra = w.spend ? legsFor(x, w.what, w.spend.n, w.spend.unit, h.id, currencyOf(x.s, o.locale, o.zone)) : undefined, next = toSave(x, f, { from: h.id }).map((n) => extra && !x.s.get(n.id) && !n.slot && n.effects.length ? { ...n, effects: extra.effects } : n);
       const ch = x.s.commit(x.w.me, [...(extra?.recs ?? []), ...next], { from: h.id, say: card.label }); return ch.ops.length ? ch.at : undefined;
     });
     write(h.id, { ...r, state: 'done', chosen: key, line, ...(change ? { change, shows: { view: 'changed', in: { change } } } : {}) }); return { ok: true, line, ...(change ? { change } : {}) };

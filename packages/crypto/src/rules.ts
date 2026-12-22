@@ -72,7 +72,7 @@ const when = (at: unknown): boolean => Number.isSafeInteger(at) && (at as number
 /** Lines kept in `told`. A person rarely has more in years. */
 const TOLD = 40
 /** Who came, who went, and the rest each have room of their own: what let somebody in is never pushed out by what did not. */
-const room = (all: Told[]): Told[] => { const of = (...did: Told['did'][]) => all.filter((t) => did.includes(t.did)).slice(-TOLD), keep = new Set([...of('add'), ...of('remove'), ...of('ask', 'stop')]); return all.filter((t) => keep.has(t)) }
+const room = (all: Told[]): Told[] => { const of = (is: (t: Told) => boolean) => all.filter(is).slice(-TOLD), came = (t: Told) => t.did === 'add' && t.who.some((w) => w.kind === 'device'), keep = new Set([...of(came), ...of((t) => t.did === 'add' && !came(t)), ...of((t) => t.did === 'remove'), ...of((t) => t.did === 'ask' || t.did === 'stop')]); return all.filter((t) => keep.has(t)) }
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 export const MAX_MEMBERS = 32
 /** Who holds a key and can be counted on. A key on paper that may never have been seen is not among them. */

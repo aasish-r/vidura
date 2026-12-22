@@ -162,11 +162,15 @@ export function timesADay(said: string): NonNullable<When['at']>[] | undefined {
 
 // ---- 3. taken, or left out
 
-const TAKEN = /\b(took|taken|take|had|have|swallowed|popped|gave|given|injected|applied|done|li|le li|liya|le liya|kha li|kha liya|khayi|khaya|ho gay[ai]|tom[eé]|tomado|tomei)\b/, LEFT = /\b(skipped|skip|skipping|missed|miss|didn'?t|did not|haven'?t|have not|hasn'?t|won'?t|forgot|not|never|without|no|nahi+n?|nhi|na|chh?od\w*|chh?oot\w*|bhool\w*|salt[eé]|olvid[eé])\b/;
+const TAKEN = /\b(took|taken|take|had|have|swallowed|popped|gave|given|injected|applied|done|li|le li|liya|le liya|kha li|kha liya|khayi|khaya|ho gay[ai]|tom[eé]|tomado|tomei)\b/, LEFT = /\b(skipped|skip|skipping|missed|miss|didn'?t|did not|haven'?t|have not|hasn'?t|won'?t|forgot|not|never|without|nahi+n?|nhi|n|chh?od\w*|chh?oot\w*|bh(?:oo|u)l\w*)\b/;
+/** Not taken, in the other languages, without their accents. A "not" that is missed here would tick a dose that nobody took, so it is wide on purpose. */
+const LEFT_ABROAD = /\b(?:nao|pas|nicht|kein\w*|niet|geen|inte|ikke|nie|nem|non|belum|tidak|lupa|nev\w+|\w+[mn]adim|unut\w+|oubli\w*|saut(?:e|ee|er)|olvid\w*|esquec\w+|vergess\w+|vergeten|dimentic\w+|salt(?:e|ado|ada|ato|ata|ei)|pul(?:ei|ado)|perd(?:i|ido|ida)|nakalimutan|sija\w+|siku\w+|chua|quen|glomde|glemte|zapom\w+|elfelejt\w+|unohd\w+|uitat)\b|\b(?:saapid|sapid|pod|eduk|vesuk|teesuk|theesuk)\w*(?:ala|ale|ledu|lla|llai)\b/;
+/** "No" is "in the" in Portuguese ("no almoço"), and "na" is "my" in Telugu. */
+const NO = /\bno\b/, NA = /\bna\b/, NO_IN_THE = /\b(?:tomei|tomado no|remedio)\b/, NA_MY = /\b(?:vesuk|teesuk|theesuk)\w*/;
 const ENDED = /\b(stop\w*|finish\w*|course|over|no longer|not any ?more|quit|discontinue\w*|cancel\w*|delete|remove|for good|for ever|forever|altogether|completely|band|khatam|khatm|hata\w*|dejar|parar)\b/;
 const about = (said: string, m: Medicine | undefined) => (m && clauses(said).find((c) => meant(c, [m], said).length)) || said;
 /** What was said of a dose: taken, left out, or that the whole of it has ended. */
-export const leftOut = (said: string, m?: Medicine): boolean => LEFT.test(norm(about(said, m)));
+export const leftOut = (said: string, m?: Medicine): boolean => { const s = norm(about(said, m)), plain = s.normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i'); return LEFT.test(s) || LEFT_ABROAD.test(plain) || (NO.test(s) && !(NO_IN_THE.test(plain) && !/\bno (?:tom|la|lo|he)\w*/.test(plain))) || (NA.test(s) && !NA_MY.test(s)); };
 export const tookIt = (said: string, m?: Medicine): boolean => TAKEN.test(norm(about(said, m)));
 export const ended = (said: string, m?: Medicine): boolean => ENDED.test(norm(about(said, m)));
 

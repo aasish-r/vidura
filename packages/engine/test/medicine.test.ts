@@ -260,7 +260,7 @@ test('in doubt nothing about a medicine changes, and it asks which one', async (
   assert.deepEqual(doses(e).map((h) => h.state).sort(), ['done', 'planned'], 'the one that was tapped');
 });
 test('one is due and they say that they took it: it is that one, in any script', async () => {
-  for (const [words, what] of [['I took it', 'it'], ['Took my tablet', 'tablet'], ['le li', 'it'], ['kha li', ''], ['ले ली', 'it'], ['दवाई ले ली', 'दवाई'], ['మాత్ర వేసుకున్నాను', 'మాత్ర'], ['Thyronrom le li', 'Thyronrom'], ['थायरोनॉर्म ले ली', 'थायरोनॉर्म']]) {
+  for (const [words, what] of [['I took it', 'it'], ['Took my tablet', 'tablet'], ['Took the night tablet', 'tablet'], ['Took my tablet for today', 'tablet'], ['le li', 'it'], ['kha li', ''], ['ले ली', 'it'], ['दवाई ले ली', 'दवाई'], ['మాత్ర వేసుకున్నాను', 'మాత్ర'], ['నేను నా మాత్ర వేసుకున్నాను', 'మాత్ర'], ['நான் மாத்திரை சாப்பிட்டேன்', 'மாத்திரை'], ['he tomado mi pastilla', 'pastilla'], ['Thyronrom le li', 'Thyronrom'], ['थायरोनॉर्म ले ली', 'थायरोनॉर्म']]) {
     const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '23:00')); to(TODAY, '20:10'); await say(words, A('log', { what })); assert.deepEqual(doses(e).map((h) => `${h.thing} ${h.state}`).sort(), ['bptabletday planned', 'thyronormday done'], words);
   }
 });
@@ -277,4 +277,13 @@ test('a repair puts a medicine right only when it is one', async () => {
 test('a course that ended is not one of those that fit', async () => {
   const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('Azithral', '21:00', { rule: { freq: 'day', from: '2026-12-01', until: '2026-12-10', at: '21:00' } })); e.change(() => e.store.commit('meera', [...e.store.things()].filter((t) => /vitamin|inhaler/.test(t.id)).map((t) => ({ ...t, state: 'dropped' as const }))));
   await say('Took my tablet yesterday', A('log', { what: 'tablet', day: '-1d' })); assert.deepEqual(doses(e, '2026-12-16').map((h) => `${h.thing} ${h.state}`), ['thyronormday done']);
+});
+test('a medicine of another name is written down as it was said, and is none of ours', async () => {
+  for (const [words, what] of [['Took the blood pressure tablet at 8', 'blood pressure tablet'], ['Took the blood pressure tablet at 8', 'tablet'], ['took a tablet for the knee', 'tablet'], ['took two of the pressure tablets', 'tablet'], ['Took a Crocin tablet', 'Crocin tablet'], ['बीपी की गोली ले ली', 'बीपी की गोली'], ['తలనొప్పి టాబ్లెట్ వేసుకున్నాను', 'తలనొప్పి టాబ్లెట్']]) {
+    const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00')); to(TODAY, '20:10'); const t = await say(words, A('log', { what })); assert.equal(t.state, 'done', words); assert.equal(t.became.length, 1, words); assert.deepEqual(doses(e).map((h) => h.state), ['planned'], words);
+  }
+});
+test('the question which one says the hour it heard, and only one that was said', async () => {
+  const ask = async (words: string, time: string) => { const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '20:15')); to(TODAY, '20:30'); const t = await say(words, A('log', { what: 'tablet', time })); assert.equal(t.state, 'asking', words); return t.question!.text; };
+  assert.match(await ask('Took my tablet at 8', '20:00'), /20:00\. Which one\?$/); assert.match(await ask('8 baje dawai li', '20:00'), /20:00\. Kaun si\?$/); assert.equal(await ask('Took my tablet', '20:00'), 'Which one?');
 });

@@ -194,4 +194,15 @@ test('whoever asks and stops over and over pushes nobody out of the list of who 
   for (let i = 0; i < 60; i++) { await a.askPaper(); await a.stopPaper(); } assert.deepEqual(came(), was); const line = a.told.filter((x) => x.did === 'ask' || x.did === 'stop'); assert.deepEqual(line.map((x) => [x.did, x.times]), [['stop', 60]]);
   // Stopped by another device is a line of its own, and stays one.
   for (let i = 0; i < 12; i++) { await a.askPaper(); await other.stopPaper(); await a.refresh(); } assert.deepEqual(came(), was); assert.equal(a.told.filter((x) => x.times).length, 1); await other.refresh(); assert.deepEqual(other.told.map((x) => x.n), a.told.map((x) => x.n)); void t;
+  // Nor do keys that are made and made again.
+  const u = new Town(), one = await u.open(new Browser()); await one.begin(u.server.invite()); const guest = await u.open(new Browser()); await guest.enterWithPaper(await one.newPaper()); await one.refresh();
+  for (let i = 0; i < 45; i++) { if (i % 4 === 0) u.time += DAY; await one.newPaper(); } assert.ok(one.told.some((x) => x.did === 'add' && x.who[0].id === mine(guest)));
+});
+test('a browser in which nothing opens the sealed values any more begins a new lock with the key on paper, and only with it', async () => {
+  const { t, a, paper, key } = await scene(true, true), pass = a.holders.find((h) => h.kind === 'passkey')!.id; assert.equal(a.sealedGone, false); await a.askPaper(); t.time += 3 * DAY + 900_000; const next = await a.newPaper(); await a.wroteDown(); await a.unlock(next); await a.remove([pass]); a.shut();
+  // The second device of the scene is a phone that has a key of its own to them, so not all is lost before it goes too.
+  assert.equal(a.sealedGone, false); await a.sealAnew(); await a.unlock(next); await a.remove([a.holders.find((h) => h.kind === 'device' && !h.me)!.id]); a.shut(); assert.equal(a.sealedGone, true);
+  const now = () => encode([t.rings.vault.changes, t.rings.sealed.changes].map((r) => r.map((c) => c.sig))), before = now(); await assert.rejects(a.sealAnew(), Shut); await a.unlock(paper); await assert.rejects(a.sealAnew(), Shut); assert.equal(await a.unlock(key.answer()), false); await assert.rejects(a.sealAnew(), Shut); assert.deepEqual(now(), before);
+  assert.equal(await a.unlock(next), true); await a.sealAnew(); assert.equal(a.sealedGone, false); a.shut(); await assert.rejects(a.sealed(), Shut); assert.equal(await a.unlock(next), true); await a.sealed(true); assert.deepEqual(kinds(a), ['device', 'paper']);
+  const phone = await t.open(new Phone()); await phone.enterWithPaper(next); assert.equal(phone.opensSealed, true, 'whoever comes in with that key opens them too');
 });

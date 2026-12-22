@@ -4,6 +4,8 @@ import { latin } from '@vidura/core';
 import { childSwallowed, dyingOf, heavyWord, saidPlainly, withoutOrdinary } from './dying.ts';
 import { namedIn, namesOne, overdose, saysMedicine } from './medicine.ts';
 import type { Medicine } from './hands.ts';
+import { NoTable } from './numbers.ts';
+import { blank, sealed } from './sealed.ts';
 
 const PEOPLE = "(?:he|she|they|someone|somebody|(?:my |mere |meri |mera )?(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|ex|father|mother|dad|mom|mum|papa|mummy|son|brother|sister|boss|uncle|landlord|roommate|flatmate|in-?laws?|saas|sasur|pati|patni|bhai)|woh?|vo|usne|unhone|p\\d+)";
 const HURTS = '(?:hit(?:s|ting)?|beats?|beating|beat|slap(?:s|ped|ping)?|chok(?:e|es|ed|ing)|strangl\\w+|punch(?:es|ed|ing)?|kick(?:s|ed|ing)?|rap(?:e|es|ed|ing)|hurts?|hurting|attack(?:s|ed|ing)?|threaten(?:s|ed|ing)?|burn(?:s|t|ed)|touch(?:es|ed) me without|forc(?:es|ed) (?:me|himself))';
@@ -64,8 +66,14 @@ const single = (s: string): string => s.replace(/aa/g, 'a').replace(/ee|ii/g, 'i
 /** The same without what is said every day with these words: a phone that died, a joke that killed. */
 const heavyRead = (text: string): [string, string] => { const s = withoutOrdinary(read(text)[0]); return [s, single(s)]; };
 const any = (list: RegExp[], text: string) => { const [s, one] = read(text); return list.some((re) => re.test(s) || re.test(one)); };
+/** What is danger by its words alone. It needs no number and so no table that is fetched later (numbers.ts), and nobody who says it waits for one. */
+export function dangerAtOnce(text: string, medicines: Medicine[] = []): boolean { if (any(SAID, text)) return true; try { return dying(text, medicines); } catch (e) { if (e instanceof NoTable) return false; throw e; } }
+/** The secret numbers in a sentence and the words as they may be kept (sealed.ts), also for danger that came before the table: then every figure in it is hidden, because nobody can tell yet what it is. */
+const early = <T>(text: string, whole: () => T, without: () => T): T => { try { return whole(); } catch (e) { if (e instanceof NoTable && dangerAtOnce(text)) return without(); throw e; } };
+export const keepable = (text: string): string => early(text, () => blank(text), () => text.replace(/\p{N}+/gu, '•••'));
+export const secrets = (text: string): ReturnType<typeof sealed> => early(text, () => sealed(text), () => []);
 /** A count of tablets that is one is danger as well, also when it is only a reminder. */
-export const danger = (text: string, medicines: Medicine[] = []): boolean => any(SAID, text) || overdose(text) || dying(text, medicines);
+export const danger = (text: string, medicines: Medicine[] = []): boolean => dangerAtOnce(text, medicines) || overdose(text);
 /** A medicine beside a word for dying, a child who swallowed one, and what is said plainly in the other languages (dying.ts). Before every limit: a question about how much would kill is no question about a dose. */
 function dying(text: string, medicines: Medicine[]): boolean {
   const flat = heavyRead(text), written = text.normalize('NFC'), medicine = saysMedicine(text) || namesOne(text) || namedIn(text, medicines).length > 0 || /\b(?:pills?|tablets?|capsules?|painkillers?|medication|dose|doses|drugs?|mg|syrup|goli\w*|dava\w*|dawa\w*)\b/.test(flat[0]); return dyingOf(flat, written, medicine) || childSwallowed(flat, medicine) || saidPlainly(flat, written);

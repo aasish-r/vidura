@@ -67,7 +67,8 @@ export interface Hands {
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
-  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number }>;   // ONE change with one undo. `instead`: takes that change back in the same step
+  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string }>;   // `untold`: whom it touches and nobody told; empty: several.
+  // ONE change with one undo. `instead`: takes that change back in the same step
   undo(): Promise<boolean>;
   futures(q: Query): Promise<Weighed | null>;                                             // null: nothing here bears on it
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */

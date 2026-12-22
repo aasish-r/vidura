@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { act, limit, type Reading } from '@vidura/assistant';
+import { act, limit, type Reading, setIndia } from '@vidura/assistant';
 import * as fc from 'fast-check';
+import { INDIA } from '../../assistant/src/india.ts';
 import { createEngine } from '../src/host.ts';
 
 type Row = { id: string; text: string; care: boolean };
@@ -49,4 +50,16 @@ test('nobody here can read it and a heavy word stands in it: the way to the page
   }
   assert.ok(beside >= 3, `${beside}`);
   for (const text of ['my phone died in the middle of the thing with the landlord', 'this traffic is killing me and the thing is not over', 'someone should ask the landlord about the heating']) { const t = await e.say(text); assert.deepEqual([t.state, t.near], ['kept', undefined], text); assert.equal((await e.run({ do: 'choose', turn: t.id, key: 'care' })).ok, false); }
+});
+test('danger waits for no table of number words: not in another script, not beside a name in one, and not when it never comes', async () => {
+  const wrong: string[] = [], rows = readFileSync(new URL('../../../evals/care/plainly.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { text: string });
+  setIndia(undefined); try {
+    let asked = 0; const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', fetches: async () => { asked++; throw new TypeError('Failed to fetch'); }, relay: (async () => ({ ok: false, why: 'late' })) as never });
+    e.store.commit('me', [{ id: 'asha', role: 'person', name: 'आशा', by: 'me', via: 'said' }]); await e.run({ do: 'connect', source: 'model', on: false });
+    for (const { text } of rows) { const t = await e.say(text); if (t.state !== 'care') wrong.push(`${text}: ${t.state} ${t.line ?? ''}`); }
+    assert.deepEqual(wrong, []); assert.equal(asked, 0); 
+    // A figure beside it is hidden in the words that are kept: nobody can tell yet whether it is a card or a PIN.
+    const t = await e.say('मैंने सारी गोलियाँ खा ली हैं, PIN 4471'); assert.equal(t.state, 'care'); assert.ok(!JSON.stringify([...e.store.haps()]).includes('4471'));
+    await assert.rejects(e.say('आज दूध 40'), /table/, 'anything else still waits for it'); assert.ok(asked > 0); e.stop();
+  } finally { setIndia(INDIA); }
 });

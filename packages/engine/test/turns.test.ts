@@ -104,7 +104,7 @@ test('the film: figures first, two futures with their costs, her own words, and 
   const e = demoEngine({ relay: worded }), was = life(e.store), steps: Turn[] = [], t = await e.say('Should I go to the film with Asha tonight at 7:30? 600', undefined, (x) => steps.push(x));
   assert.deepEqual(steps.map((x) => x.state), ['reading', 'choosing']); assert.equal(steps[1].futures!.length, 2, 'the figures come before the words'); assert.equal(steps[1].line, undefined);
   assert.match(t.line!, /^It fits if one thing moves to .*\.$/); const [go, no] = t.futures!, plain = steps[1].futures![0].costs; assert.deepEqual(go.costs, [plain[2], plain[0], plain[1], plain[3]], 'every cost, in the order the answer put them'); assert.deepEqual([go.label, no.label, go.when, go.fits], ['Go', 'Stay in', 'Tonight', true]); assert.deepEqual(go.costs.map((x) => x.kind).sort(), ['money', 'moved', 'moved', 'moved']); assert.deepEqual(no.costs.map((x) => x.text), ['Film with Asha']); assert.match(t.quote!.words, /never regret an evening with Asha/); assert.equal(life(e.store), was, 'weighing writes nothing');
-  const d = await e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.ok(d.ok && d.change); assert.match(d.line!, /Film with Asha is today 19:30/); const h = haps(e, t.id).find((x) => x.text === 'Film with Asha')!; assert.deepEqual(flow(h), [['account', -60_000], ['outings', 60_000]]); sound(e.store);
+  const d = await e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.ok(d.ok && d.change); assert.equal(d.line, 'Done, madam. Asha has not been told; that part is yours.'); const h = haps(e, t.id).find((x) => x.text === 'Film with Asha')!; assert.deepEqual(flow(h), [['account', -60_000], ['outings', 60_000]]); sound(e.store);
   const after = await e.once('turn', { id: t.id }); assert.equal(after.futures, undefined); assert.deepEqual(after.shows, { view: 'changed', in: { change: d.change } }); assert.match((await e.run({ do: 'choose', turn: t.id, key: 'yes' })).line!, /chosen already/);
   await e.run({ do: 'undo', change: d.change! }); assert.equal(life(e.store), was);
 });
@@ -163,6 +163,18 @@ test('two people called Kiran: who owes it is asked and never picked; one of tha
   await two.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); assert.equal(balance(two.store, two.store.thing('owed:zoya-rao'), '2026-12-17'), 35_000); assert.equal(all(two), 2); sound(two.store);
   const lunch = demoEngine({ relay: reads(A('event', { what: 'Lunch with Zoya', who: 'Zoya', day: 'tomorrow', time: '13:00' })) }); people(lunch, 'Zoya Shah', 'Zoya Rao'); assert.equal((await lunch.say('Lunch with Zoya tomorrow at one')).state, 'done'); assert.equal(all(lunch), 2);
 });
+test('a word that nothing calls a person makes nobody new and stays in the text; somebody called, paid or owing is still put on record', async () => {
+  const people = (e: Host) => [...e.store.things()].filter((x) => x.role === 'person').map((x) => x.name), has = (e: Host, n: string) => people(e).includes(n);
+  const say = async (said: string, ...acts: Act[]) => { const e = demoEngine({ relay: reads(...acts) }), n = people(e).length, t = await e.say(said); assert.notEqual(t.state, 'kept', said); sound(e.store); return { e, t, n: people(e).length - n }; };
+  const a = await say('Order the Kelvin tomorrow', A('task', { what: 'order', who: 'Kelvin', day: 'tomorrow' })); assert.equal(a.n, 0); assert.equal(things(a.e, a.t.id)[0].name, 'Order, Kelvin'); assert.equal(things(a.e, a.t.id)[0].about, undefined);
+  const b = await say('Kelvin cake 500', A('spend', { what: 'Kelvin cake', who: 'Kelvin', amount: '500', day: 'today' })); assert.equal(b.n, 0); assert.equal(haps(b.e, b.t.id)[0].text, 'Kelvin cake');
+  const c = await say('Call Zoya tomorrow', A('task', { what: 'call Zoya', who: 'Zoya', day: 'tomorrow' })); assert.equal(c.n, 1); assert.ok(has(c.e, 'Zoya')); assert.equal(things(c.e, c.t.id).find((x) => x.role === 'task')!.name, 'Call Zoya');
+  const d = await say('Zoya, 300, still owing', A('lend', { who: 'Zoya', amount: '300', day: 'today' })); assert.equal(d.n, 1);
+});
+test('a sum with a slip in it is asked for, and the one that was meant is one tap away', async () => {
+  const e = demoEngine({ relay: reads(A('spend', { what: 'rent', amount: '2300', day: 'today' })) }), t = await e.say('paid two thousand three hundrd for rent'); assert.equal(t.state, 'asking'); assert.deepEqual(haps(e, t.id).filter((h) => h.effects.length), []); assert.deepEqual(t.question!.options.map((o) => o.label), ['₹2,300']);
+  await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); const [h] = haps(e, t.id).filter((x) => x.effects.length); assert.equal(flow(h)?.[0][1], -230_000); sound(e.store);
+});
 test('a choice that names nothing is asked about, and the answer is read with it, with or without a connection', async () => {
   const seen: string[] = [], relay: Relay = async (job, i) => { seen.push(`${job} ${(i as { said?: string }).said}`); return reads(A('choice', { what: '3 crocin at once' }))(job, i); }, e = demoEngine({ relay });
   const q = await e.say('is it ok to take 3 at once'); assert.equal(q.question?.text, 'Of what?'); assert.deepEqual(seen, []); assert.equal(q.futures, undefined);
@@ -175,4 +187,27 @@ test('a meeting from a calendar can be moved, and its name does not go along wit
   const t = await e.say('Move the zorbing briefing to Saturday'); assert.equal((e.store.get('cal:9') as Happening).when.day, '2026-12-19', t.line);
   await e.say('That is fine by all of us'); assert.deepEqual(seen, [undefined, undefined]);
   await e.say('Move the review to Saturday'); assert.equal(seen.length, 3);
+});
+
+// ---- who has not been told
+
+const NOT = 'has not been told; that part is yours.';
+test('after a choice that touches somebody else, Vidura says that they have not been told, in two sentences, as it is drawn', async () => {
+  for (const [said, act, line] of [
+    ['Asha wants to see a film tonight. Should I say yes?', A('choice', { what: 'film', who: 'P1', day: 'today', part: 'night' } as Partial<Act>), `Done, madam. Asha ${NOT}`],
+    ['Should I go to the film with Zoya tonight at 19:30?', A('choice', { what: 'film with Zoya', day: 'today', time: '19:30' }), `Done, madam. Zoya ${NOT}`],
+    ['Should I go for a swim tonight at 19:30?', A('choice', { what: 'swim', day: 'today', time: '19:30' }), /^Done\. Swim is today 19:30/],
+    ['Should I call Asha tonight at 21:00?', A('choice', { what: 'call Asha', day: 'today', time: '21:00' }), /^Done\. Call Asha is today 21:00/],
+    ['Should I buy a present for Asha for 900?', A('choice', { what: 'present for Asha', amount: '900', day: 'today' }), /^Done, madam\.$/],
+  ] as const) {
+    const e = demoEngine({ relay: reads(act) }), t = await e.say(said); assert.equal(t.state, 'choosing', said); const d = await e.run({ do: 'choose', turn: t.id, key: 'yes' });
+    assert.ok(d.ok); if (typeof line === 'string') assert.equal(d.line, line); else { assert.match(d.line!, line); assert.ok(!/been told/.test(d.line!), said); }
+  }
+  const e = demoEngine({ relay: reads(A('choice', { what: 'film', who: 'P1', day: 'today', time: '19:30' })) }), t = await e.say('Film with Asha tonight at 19:30, should I?'), d = await e.run({ do: 'choose', turn: t.id, key: 'no' }); assert.equal(d.line, 'Nothing changes.');
+});
+test('after a move that touches somebody else the same is said, however it was moved; an errand of her own that only names them says nothing', async () => {
+  const say = async (said: string, act: Act) => { const e = demoEngine({ relay: reads(act) }); return (await e.say(said)).line!; }, tap = async (id: string, day: string | null = '2026-12-20') => (await demoEngine().run({ do: 'move', id, day })).line;
+  assert.equal(await say('Move Asha to Sunday', A('move', { what: 'Asha', day: 'sun' })), `Asha is now Sun, madam. Asha ${NOT}`.replace('Sun,', (await say('Move Asha to Sunday', A('move', { what: 'Asha', day: 'sun' }))).match(/is now (.+?), madam/)![1] + ','));
+  assert.ok(!/been told/.test(await say('Move the review to Saturday', A('move', { what: 'the review', day: 'sat' }))));
+  assert.equal(await tap('satasha'), `Asha ${NOT}`); assert.equal(await tap('flats1'), `Arjun ${NOT}`, 'shared with him'); assert.equal(await tap('satrun'), undefined); assert.equal(await tap('call', '2026-12-18'), undefined, 'to call Amma is her own errand'); assert.equal(await tap('gift', '2026-12-18'), undefined);
 });

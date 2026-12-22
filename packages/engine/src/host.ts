@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong } from '@vidura/core';
+import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { calmly } from './calm.ts';
 import { answers } from './answers/index.ts';
@@ -8,6 +8,7 @@ import { book, data } from './book.ts';
 import { run } from './commands.ts';
 import { createFormat, type Format, spoken } from './format.ts';
 import { L, SEALS } from './lines.ts';
+import { own as called } from './own-lock.ts';
 import { filed } from './inbox.ts';
 import { agendaOf } from './agenda.ts';
 import { isPdf, papersOf, type Reader, type Shared } from './papers.ts';
@@ -19,9 +20,11 @@ import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant/lines';
 import { noted, wished } from './answers/first.ts';
+import { NotRead } from './not-read.ts';
 import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
 import { countryOf } from './place.ts';
-import { CONSENT, covered, isHeld, waits } from './reply.ts';
+import { CONSENT, covered, isHeld, replyOf, waits, WAITS_DAYS } from './reply.ts';
+import { even, uneven } from './twins.ts';
 import type { Sql } from './sql.ts';
 import type * as Reading from './reading.ts';
 import type { Telling } from './telling.ts';
@@ -50,6 +53,8 @@ export interface Options {
   made?: string;
   /** The rules for reading a sentence, a file of its own. Left out: it is fetched here. A test hands over one that does not come. */
   reading?(): Promise<typeof Reading>;
+  /** How the table of number words is fetched. For the tests. */
+  fetches?(): Promise<void>;
   /** When the first day stands on the page. What waits to be read, and with it the rules, comes after that. A sentence, a choice and an answer fetch the rules at once. */
   shown?: Promise<unknown>;
   /** How long this has been running, in milliseconds, by something that nobody can set. Left out: the clock. */
@@ -69,7 +74,7 @@ export interface Options {
   /** The way to a vault and to the relay behind it. Opened when this device has a place in one, or when `keys` first asks. Left out: this device stays alone. */
   joins?: Joins;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
-  papers?: Pick<Reader, 'thread' | 'secrets'>;
+  papers?: Pick<Reader, 'thread' | 'secrets' | 'rules'>;
 }
 /** `base`: the app's own address. `name`: what to call this device in the list of devices. `post`: one question to the relay, with nothing that says who asks. */
 export interface Joins extends VaultSetup { base: string; name: string; post: Way['post']; reaches?: Way['reaches'];
@@ -98,11 +103,13 @@ export interface Host extends Engine {
 const calm: Voice = { address: '', lang: 'en' };
 /** How many old changes are tidied in one go. On a slow phone that is about a twentieth of a second. */
 const TIDY = 250;
-/** The rules for reading a sentence could not be fetched. Nothing was read, written down or sent: whoever said it still has the words. The page knows it by its name (apps/web/src/say/say.ts). */
-export class NotRead extends Error { override name = 'NotRead'; }
+export { NotRead };
 /** More than one change can carry. */
 class TooLong extends Error {}
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; failed?: () => void; last?: string }
+
+/** Beside the name of a way in that is on one device and nowhere else. */
+const STAYS = 'stays', TWICE = 'twice';
 
 export function createEngine(o: Options): Host {
   const me = o.me ?? 'me', country = countryOf(o.locale, o.zone), f: Format = createFormat(country ? `en-${country}` : o.locale);      // the country they are in, not the English their phone was sold with
@@ -177,7 +184,7 @@ export function createEngine(o: Options): Host {
     const now = countsNow(); if (now) c.counts = now; if (telling) c.telling = telling;
     c.wrote = (at) => {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
-      return { where: where ?? L.keys.aDevice, when: `${spoken(f, w.slice(0, 10), c.today)} at ${f.clock(w)}` };
+      return { where: where ?? L.keys.aDevice, when: `${spoken(f, livedOn(c.w, w), c.today)} at ${f.clock(w)}` };
     };
     if (papers) c.papers = () => papers.open(c); return c;
   };
@@ -188,20 +195,23 @@ export function createEngine(o: Options): Host {
   const lockHere = (): NonNullable<Status['lock']> => vault?.status(bare()).lock ?? (o.joins && !o.joins.seeds.drop ? 'here' : 'none');
   /** Who else holds the records, as the ring says it, with the names this person's own records give them. */
   const around = (s: Store): Partial<Place> => {
-    if (!o.joins) return {}; const every = vault?.account.holders ?? [], all = every.filter((h) => !h.unsure), named = (id: Id) => s.find(`holder:${id}`), day = (ms: number) => wallAt(Math.floor(ms / 60_000), o.zone).slice(0, 10), today = day(vault?.account.now() ?? o.clock()), since = (h: { since: number }) => L.keys.since(f.day(day(h.since), { from: today }));
-    const ds = all.filter((h) => h.kind === 'device'), ways = every.filter((h) => h.kind !== 'device');
+    if (!o.joins) return {}; const every = vault?.account.holders ?? [], all = every.filter((h) => !h.unsure), named = (id: Id) => s.find(`holder:${id}`), at = (ms: number) => wallAt(Math.floor(ms / 60_000), o.zone), now = vault?.account.now() ?? o.clock(), here: World = { s, now: Math.floor(now / 60_000), zone: o.zone, me }, today = dayToday(here), day = (ms: number) => ms > now ? at(ms).slice(0, 10) : livedOn(here, at(ms)), since = (h: { since: number }) => L.keys.since(f.day(day(h.since), { from: today }));
+    const stays = (id: Id) => named(id)?.text === STAYS, ds = all.filter((h) => h.kind === 'device'), ways = every.filter((h) => h.kind !== 'device');
     const v = vault?.status(bare());
     const last = vault?.copied(), old = v && (v.stopped ? v.copy : v.sync !== 'synced' && last !== undefined && o.clock() - last > 3 * 864e5 ? L.noCopySince(v.lastSynced ?? '') : undefined);
-    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, ...(vault?.account.sealedGone ? { sealedGone: true as const } : {}), paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h), thisOne: h.me })) } : {}), ways: ways.map((h) => ({ id: h.id, name: h.kind === 'paper' ? L.keys.paper : L.keys.passkey, note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today)} at ${f.clock(wallAt(Math.floor(h.until / 60_000), o.zone))}`) : since(h), ...(h.unsure ? { unsure: true as const } : {}) })), ...whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins!.name : named(id)?.name ?? L.keys.aDevice), f, day, today) };
+    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone || (vault?.account.vault && ds.length <= 1 && all.length > 1 && all.every((h) => h.kind === 'device' || stays(h.id))) ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, ...(vault?.account.sealedGone ? { sealedGone: true as const } : {}), paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h), thisOne: h.me })) } : {}), ways: ways.map((h) => ({ id: h.id, name: h.kind === 'paper' ? L.keys.paper : L.keys.passkey, note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today, at(h.until))} at ${f.clock(at(h.until))}`) : stays(h.id) ? `${L.keys.staysHere}. ${since(h)}` : since(h), ...(h.unsure ? { unsure: true as const } : {}), ...(stays(h.id) ? { stays: true as const } : {}), ...(h.kind === 'paper' || named(h.id)?.text === TWICE ? { lasts: true as const } : {}) })), ...whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins!.name : named(id)?.name ?? L.keys.aDevice), f, day, today) };
   };
   /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. */
   const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || h.kind !== 'device') && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : h.kind === 'paper' ? L.keys.paper : L.keys.passkey, by: me, via: 'said' as const, made: ctx().now })))); };
+  /** What this thread holds beside the records goes with them. */
+  const nothingHeld = () => { files.clear(); papers?.clear(); taken = []; mistakes = []; counting = undefined; };
   const theKeys = async () => {
     // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
     const { keysOf } = await import('./keys.ts');
     keys ??= keysOf({
-      vault: joined, base: o.joins!.base, app: o.place?.().kind === 'phone', nameOf: (id) => life.store.find(`holder:${id}`)?.name ?? L.keys.aDevice,
+      vault: joined, own: o.place?.().own, base: o.joins!.base, app: o.place?.().kind === 'phone', nameOf: (id) => life.store.find(`holder:${id}`)?.name ?? L.keys.aDevice,
       invite: { get: () => inviteHeld, set(code) { inviteHeld = code; if (o.sql) o.sql.transaction([code ? keep('invite', code) : { sql: "DELETE FROM kept WHERE k = 'invite'" }]); } },
+      kept(id, only) { const s = life.store, t = s.find(`holder:${id}`); if (t) try { change(() => s.commit(me, [{ ...t, text: only ? STAYS : TWICE }])); } catch { /* then it is not said in the list. The person has been told just now */ } },
       changed(what) { try { nameThem(); } catch { /* a name is not worth a failure */ } refresh(); if (what === 'joined') readWaiting(true); },
       async reveal(kind) {
         const all = sealedValues(life.store, kind); if (!all.length) return undefined; const got = await opened(all, all.length > 1); if (all.length === 1) return { value: got[0] };
@@ -214,7 +224,7 @@ export function createEngine(o: Options): Host {
         // One that nothing opens is not chosen over one that opens. Where none does, either may stay, so that there is room again for a new one.
         if (!got[i] && got.some(Boolean)) return false; settle(kind, key); return true;
       },
-      upTo() { const at = Math.max(0, ...[...life.store.seen].filter(([d]) => d !== life.store.device).map(([, s]) => timeOf(s))); if (!at) return ''; const w = wallAt(Math.floor(at / 60_000_000), o.zone), c = bare(); return `${spoken(f, w.slice(0, 10), c.today)} at ${f.clock(w)}`; },
+      upTo() { const at = Math.max(0, ...[...life.store.seen].filter(([d]) => d !== life.store.device).map(([, s]) => timeOf(s))); if (!at) return ''; const w = wallAt(Math.floor(at / 60_000_000), o.zone), c = bare(); return `${spoken(f, livedOn(c.w, w), c.today)} at ${f.clock(w)}`; },
     });
     return keys;
   };
@@ -253,8 +263,8 @@ export function createEngine(o: Options): Host {
    * What waited from before is taken up first, or the look for it would find the early sentence too and read it a second time.
    */
   let rules: Promise<{ turns: Turns; addressIn: typeof Reading.addressIn; practise: typeof Reading.practise; telling: Telling }> | undefined, reads: Turns | undefined, telling: Telling | undefined;
-  const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); if (!over) busy(reads.again().catch(() => {})); telling = m.telling; if (mayCount()) refresh(); return { turns: reads, addressIn: m.addressIn, practise: m.practise, telling: m.telling }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
-  const told = { ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none') } satisfies Told, said = new Set<Promise<unknown>>();
+  const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); if (!over) busy(takeUp().catch(() => {})); telling = m.telling; if (mayCount()) refresh(); return { turns: reads, addressIn: m.addressIn, practise: m.practise, telling: m.telling }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
+  const told = { ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), met: () => { met(); } } satisfies Told, said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
     const fn = answers[view] as ((c: Ctx, input: In<K>) => Out<K>) | undefined; if (!fn) throw new Error(`no such view: ${view}`);
@@ -318,10 +328,22 @@ export function createEngine(o: Options): Host {
         const line = L.allForgotten(o.place?.().kind ?? 'web', !!ctx().joined);
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
-        files.clear(); papers?.clear(); taken = []; mistakes = []; counting = undefined; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
+        nothingHeld(); if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
+      // This device alone empties itself. Nothing is asked of the server but a last round, and the records live on wherever else they are.
+      case 'leaveHere': {
+        const v = vault ?? (hasPlace() ? await joined() : undefined); if (!o.wipe || !v?.account.vault) return { ok: false };
+        await v.go().catch(() => {}); refresh(); const { place } = ctx(), others = (place.devices ?? []).some((d) => !d.thisOne), { account } = v;
+        if (!others && !place.ways?.some((w) => !w.unsure && w.lasts)) return { ok: false, line: called(L.keys.leaveLone, place.own) };
+        // What lies on this device alone would go with it: files are not copied yet, and what is sealed needs somebody else who opens it.
+        if (!cmd.without && life.store.things('file').some((t) => bytesOf(t.id))) return { ok: false, line: L.keys.leaveFiles, files: true };
+        if (account.holders.some((h) => h.me && h.sealed) && !account.holders.some((h) => !h.me && h.sealed)) return { ok: false, line: called(L.keys.leaveSealed, place.own) };
+        if (v.status(bare()).sync !== 'synced' || v.stopped()) return { ok: false, line: L.keys.leaveWaits };
+        keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld();
+        return await o.wipe(L.keys.leftHere) === false ? { ok: false, line: L.notEmptied } : { ok: true, line: L.keys.leftHere };
+      }
       case 'holdBack': { counts.stop(); return { ok: true, line: L.counts.held }; }
       case 'tell': {
-        const { never, shown } = (await read()).telling, text = plain(cmd.words), no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };
+        const { never, shown, wants, fetch } = (await read()).telling, text = plain(cmd.words); if (wants(ctx(), text)) await (o.fetches ?? fetch)().catch(() => { throw new NotRead('the table did not come'); }); const no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };
         if (!cmd.sure) return { ok: true, shown: shown(ctx(), text) };
         const k = readCounting(), month = new Date(o.clock()).toISOString().slice(0, 7), next = nextWords(k, month), m = next && toldWords({ kind: cmd.kind, words: text, first: next.first, on: on() }); if (!next) return { ok: false, line: L.tell.many }; if (!m) return { ok: false, line: L.notWritten };
         try {
@@ -358,14 +380,30 @@ export function createEngine(o: Options): Host {
 
   /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */
   const busy = (p: Promise<unknown>) => { said.add(p); void p.finally(() => said.delete(p)); };
+  /**
+   * What another device has made of a sentence comes in before this one reads it: so it is read once, and asked about once. For three seconds at the most, because
+   * whoever has no connection must not wait for it. Two that read at the same moment all the same are made one afterwards (twins.ts).
+   */
+  const CATCH_UP = 3000; let catching: Promise<unknown> | undefined;
+  const caughtUp = (): Promise<unknown> | undefined => {
+    const c = bare(), some = (vault || joining || hasPlace()) && c.s.between(addDays(c.today, -WAITS_DAYS), c.today).some((h) => (waits(h) && !isHeld(h)) || replyOf(h)?.state === 'reading'), last = vault?.heard() ? vault.copied() : undefined;
+    if (!some || (last !== undefined && Math.abs(o.clock() - last) < 20_000)) return undefined;
+    catching ??= Promise.race([(async () => { await (vault ?? await joined()).go(); })().catch(() => { /* said in Status */ }), new Promise((go) => { setTimeout(go, CATCH_UP); })]).finally(() => { catching = undefined; }); return catching;
+  };
+  const takeUp = (now?: true): Promise<void> => { const first = caughtUp(), go = () => (over ? Promise.resolve() : reads!.again(now)); return first ? first.then(go) : go(); };
+  /** Something came in from another device, or the work on a sentence has ended: every sentence has one answer again. */
+  const met = () => {
+    if (over) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
+    for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) return; }
+  };
   const readWaiting = (now?: true) => {
-    const inAMinute = () => { /* it waits, and is tried again then */ }; if (reads) { busy(reads.again(now).catch(inAMinute)); return; }
+    const inAMinute = () => { /* it waits, and is tried again then */ }; if (reads) { busy(takeUp(now).catch(inAMinute)); return; }
     // With the rules comes the first look at what waits. Nobody who asks whether all is done waits for a day that is not shown yet.
     const fetch = () => { if (!over) busy(read().catch(inAMinute)); }; if (o.shown) void o.shown.then(fetch); else fetch();
   };
   /** So is a paper that was shared and not filed. */
   const readShared = () => { for (const p of papers?.wake() ?? []) busy(p); };
-  ruled(); if (o.shown) void o.shown.then(() => { if (!over) tidy(); }); else tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared);
+  ruled(); if (o.shown) void o.shown.then(() => { if (!over) tidy(); }); else tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared); later(met);
   const hasPlace = (): boolean => hasSlot('me');
   /** The keys are fetched after the first page is drawn, and nothing waits for them. */
   const wake = async (): Promise<void> => {
@@ -388,7 +426,7 @@ export function createEngine(o: Options): Host {
     },
     async once(view, input) { const n = life.store.aside().length, out = steady(() => answer(ctx(), view, input)); if (life.store.aside().length > n) later(refresh); return out; },
     async vault(setup) {
-      const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh() { refresh(); sayAgain(); }, up: () => { readWaiting(true); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
+      const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh() { refresh(); later(() => { met(); sayAgain(); }); }, up: () => { readWaiting(true); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
       // The records went to another window while this opened: the copy here must not go on.
       if (over) { opened.stop(); throw new Error('the records are elsewhere now'); } vault = opened;
       return vault;

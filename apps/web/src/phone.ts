@@ -1,4 +1,5 @@
 // The device the app runs on: a browser, or the phone's shell. Screens and the engine reach everything a phone can do through here.
+import { canPrf, shell } from './can-prf.ts';
 import { signal } from '@preact/signals';
 import type { Device, Engine, Out } from '@vidura/engine';
 import type { Agenda, Fact, Leave, Opened, Phone, SourceName, SourceState } from '@vidura/phone';
@@ -43,8 +44,8 @@ export const safariPage = (n: { userAgent: string; maxTouchPoints: number; stand
   n.standalone === false && (/iPhone|iPad|iPod/.test(n.userAgent) || (/Macintosh/.test(n.userAgent) && n.maxTouchPoints > 1)) && /Version\/[\d.]+.* Safari\//.test(n.userAgent);
 /** What this device could still do for them. The engine offers only that. */
 export async function can(): Promise<Can> {
-  const p = await phone, { ring } = await p.reminders.leave(), tile = await speaksOften() && await p.tile() === 'ask';
-  return { ...(ring === 'ask' || ring === 'cannot' ? { ring } : {}), ...(safariPage(navigator) ? { home: true as const } : {}), ...(tile ? { tile: true as const } : {}) };
+  const p = await phone, { ring } = await p.reminders.leave(), finger = shell || await canPrf(), tile = await speaksOften() && await p.tile() === 'ask';
+  return { ...(finger ? { finger: true as const } : {}), ...(ring === 'ask' || ring === 'cannot' ? { ring } : {}), ...(safariPage(navigator) ? { home: true as const } : {}), ...(tile ? { tile: true as const } : {}) };
 }
 
 /** The phone's own question. true: Vidura may ring now. */

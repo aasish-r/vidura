@@ -17,6 +17,10 @@ Walking the eight [personas](../personas/README.md) through the drawn screens on
 
 ### Hello · 0 seconds
 
+> **I have used Vidura before**
+
+This stands above everything, small and underlined. Whoever comes back has read the rest once, and at a slow reading speed that page was most of the wait. One tap asks for their own lock. (23 December, I1.)
+
 > *Good evening. I am Vidura. I keep track of things so that you do not have to.*
 
 Under it, in `meta`, new:
@@ -65,10 +69,12 @@ The card "Now in your Vidura", with where each thing went, and Undo. Then **one*
 | Order | If | Vidura says | Button |
 | --- | --- | --- | --- |
 | 1 | Something has a time | To ring you at eight, I need your phone's leave. | Allow |
-| 2 | The browser may forget, or this is the third thing kept | Lock this with your fingerprint. It then opens on your other devices too, and I never receive the fingerprint. | Lock it |
+| 2 | The browser may forget, or this is the third thing kept. Again after a week, while one lost device would take everything | Lock this with your fingerprint. It can then open on your other devices too, and I never receive the fingerprint. | Lock it |
 | 3 | A connection bears on what was said | Doctor's appointments can come from your calendar. | Connect |
 
 > That is all the setup there is.
+
+This line is said only once something besides this one device opens the records.
 
 If the phone says no to 1: *Then I will not ring. The tablet waits in your day.* It is not asked again unless the person asks for a reminder.
 

@@ -25,7 +25,7 @@ To make the pictures again: `cd apps/web && npx vite build --mode pictures && no
 
 ## Wrong, and not mended
 
-**After a choice, Vidura does not say who has not been told.** The philosophy and the drawing `Fit` have "Asha has not been told; that part is yours." The app says "Done. Film with Asha is today 19:30." and stops. The sentence exists in every language and is used only when somebody asks for a message. The lead has decided that it comes back; it is built next.
+**After a choice, Vidura does not say who has not been told.** The philosophy and the drawing `Fit` have "Asha has not been told; that part is yours." The app says "Done. Film with Asha is today 19:30." and stops. The sentence exists in every language and is used only when somebody asks for a message. The lead has decided that it comes back; see the end of this page.
 
 ## Different for a reason
 
@@ -66,7 +66,7 @@ The lead's answers of 22 December, 15:50, are built on `build/walk2`:
 1. **What Vidura reads, in a browser** says "Read by your phone. The newest came today at 15:30", and "On" only where it can be read.
 2. **The example is looked at on her laptop,** so Sealed and Your devices speak of this device.
 3. **The button says what it does.**
-4. **Asha has not been told** waits until another team's work on the same file is joined.
+4. **"Done, madam. Asha has not been told; that part is yours."** stands after a choice, and after every move or cancelling that touches somebody else, whether it was said, tapped or dragged. Two sentences at the most: what moved stands in the list. With several people it is "Nobody has been told". It is not said where only the person's own errand names somebody, as in "Call Asha" or "a present for Asha". Built on `build/not-told`.
 
 **Open: the last four digits of a sealed card.** They are drawn. For a card those four digits are the whole sealed fact and part of the password to its statements, so showing them would leave nothing behind the lock. The lead has been asked.
 

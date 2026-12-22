@@ -21,6 +21,7 @@ export interface Act {
   time: string;
   until: string;
   repeat: string;
+  offers?: Money[];              // set by code only: what a sum in words may have been, where a word has a slip in it or two readings differ. It is offered, and never filed by itself
 }
 export const UNSURE = ['none', 'what', 'who', 'when', 'amount', 'meaning'] as const;
 export type Unsure = (typeof UNSURE)[number];
@@ -42,7 +43,8 @@ export interface When {
   untilDay?: Day;
   untilAt?: Clock;
 }
-export interface Who { name: string; id?: Id }   // no id: someone not on the list of people
+/** No `id`: someone not on the list of people. `unsure`: nothing in the sentence says that it is a person, so it may be a word heard wrongly, and nobody new is made of it. */
+export interface Who { name: string; id?: Id; unsure?: true }
 
 /** One checked act. The engine turns it into records and has nothing left to parse, guess or add up. */
 export interface Deed {

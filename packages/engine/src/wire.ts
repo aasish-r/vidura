@@ -1,4 +1,5 @@
 // The same Engine over messages. A page holds a `connect`ed engine; the worker holds the real one behind `serve`.
+import type { OwnLock } from './own-lock.ts';
 import { canon, type Id } from '@vidura/core';
 import type { Command, Engine, Go, Status, Turn, ViewName } from './api.ts';
 import type { KeyStep } from './keys.ts';
@@ -13,6 +14,10 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   joins?: { base: string; host: string; name: string; keeps?: true };
   /** This window's own name among the others, and the life it held before. The client sets both. */
   id?: string; life?: string;
+  /** When somebody last looked at this window (`Ask`, 'front'). 0: it was opened behind the others. */
+  looked?: number;
+  /** What somebody's own lock is on this device. */
+  own?: OwnLock;
   /** Which version of the app this is. */
   made?: string;
   /** SQLite comes in a message of its own (`Ask`, 'sqlite'), made ready by whoever started the thread. Left out: the thread fetches it. */
@@ -22,7 +27,7 @@ export type Ask =
   | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }
   | { k: 'take'; n: number; facts: Fact[]; files: [string, Bytes | null][] }
   | { k: 'keys'; n: number; s: KeyStep } | { k: 'seed'; n: number; seed: Uint8Array | null; failed?: true | 'cancelled'; lock?: 'yes' | 'no' | 'none' }
-  | { k: 'sqlite'; module?: WebAssembly.Module } | { k: 'open'; with: Start } | { k: 'front' } | { k: 'away' };
+  | { k: 'sqlite'; module?: WebAssembly.Module } | { k: 'open'; with: Start } | { k: 'front'; at: number } | { k: 'away' };
 export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: number; turn: Turn } | { k: 'back'; n: number; out: unknown } | { k: 'fault'; n: number; what: string }
   /** Only in the phone's shell: load a seed from its hardware, or keep one there. */
   | { k: 'seed'; n: number; which: 'vault' | 'sealed'; keep?: Uint8Array }
@@ -38,7 +43,8 @@ export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: numb
 export const CHANNEL = 'vidura-db';
 /** Every window holds a share of this lock for as long as it shows or keeps anything. Whoever gets it whole knows that no window does. */
 export const WINDOWS = 'vidura-windows';
-export type Word = 'please' | 'have' | { is: 'forget'; by: string; life: string; line: string } | { is: 'held' } | { is: 'gone'; line: string };
+/** `looked` goes before 'please' and 'have', in a word of its own: a window of an older version knows those two as they are. */
+export type Word = 'please' | 'have' | { is: 'looked'; at: number } | { is: 'forget'; by: string; life: string; line: string } | { is: 'held' } | { is: 'gone'; line: string };
 /** Where the phone's shell keeps seeds. The same shape as in packages/phone. */
 export interface Shell { load(which: 'vault' | 'sealed'): Promise<Uint8Array | null>; save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>; prove?(): Promise<'yes' | 'no' | 'none'> }
 

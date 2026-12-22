@@ -1,7 +1,7 @@
 // How this device answers for its person, after a yes: one message in seven days at most, drawn from the public list, seen a day before it goes.
 // There is no diary of what was tapped. Every answer is worked out from the records in the moment it is drawn (docs/measuring/how.md).
 // It knows no rule about a sentence: those are in telling.ts, and come after the first day.
-import { addDays, type Day, dayNo, type Happening, isMoney, type Stamp, timeOf } from '@vidura/core';
+import { addDays, type Day, dayNo, type Happening, isMoney, type Stamp, timeOf, livedOn } from '@vidura/core';
 import { AGAIN, type Message, message, QUESTIONS, type Question, spoken as turned, STAYS, type Stay, type Used, WORDS_A_MONTH, written } from '@vidura/assistant/counting';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -22,7 +22,7 @@ export const nothing = (): Counting => ({ asked: {}, stays: [], went: [] });
 const SPAN = 28;
 const mark = (c: Ctx, h: Happening): boolean => h.act === 'do' && h.state === 'done' && h.via !== 'measured' && h.via !== 'read' && !!c.s.find(h.thing);
 /** Somebody marked as done what they had given Vidura on an earlier day. */
-const earlier = (c: Ctx, h: Happening): boolean => { const t = c.s.find(h.thing)!; return mark(c, h) && (t.role === 'task' || t.role === 'rhythm') && !!t.made && t.made.slice(0, 10) < h.when.day; };
+const earlier = (c: Ctx, h: Happening): boolean => { const t = c.s.find(h.thing)!; return mark(c, h) && (t.role === 'task' || t.role === 'rhythm') && !!t.made && livedOn(c.w, t.made) < h.when.day; };
 const chosen = (h: Happening): boolean => h.act === 'said' && !!replyOf(h)?.chosen;
 const recalled = (h: Happening): boolean => { const r = h.act === 'said' ? replyOf(h) : undefined; return r?.state === 'done' && !!(r.sums?.length || r.show?.length); };
 const hour = (c: Ctx, h: Happening): boolean => !!h.when.start || !!c.s.find(h.thing)?.rule?.at;

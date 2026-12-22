@@ -1,7 +1,7 @@
 // How a record looks as a row, wherever it is listed.
-import { addDays, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy } from '@vidura/core';
+import { addDays, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
-import { weekday } from '../format.ts';
+import { weekday, tonight } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
 import type { Ctx } from '../views/types.ts';
 
@@ -72,7 +72,7 @@ export function dayRow(c: Ctx, h: Happening): Row {
   if (t?.role === 'task') { row.tick = 'open'; if (h.when.start && h.when.minutes && h.when.minutes >= 45) row.right = planned(c, h.when.minutes); }
   else if (!t && h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); }
   const was = h.moves?.at(-1);
-  if (was && was.at.slice(0, 10) === c.today && was.from.start && was.from.day === h.when.day && was.from.start !== h.when.start) row.note = `was ${c.f.clock(was.from.start)}`;
+  if (was && livedOn(c.w, was.at) === c.today && was.from.start && was.from.day === h.when.day && was.from.start !== h.when.start) row.note = `was ${c.f.clock(was.from.start)}`;
   if (!h.when.start && t?.due?.day === c.today) { row.right = 'last day'; row.tone = 'attention'; }
   return row;
 }
@@ -93,12 +93,12 @@ export const nextDay = (c: Ctx, t: Thing): Happening | undefined => c.s.touching
 export function taskRow(c: Ctx, t: Thing): Row {
   const row: Row = { id: t.id, name: t.name, go: { to: 'task', id: t.id }, tone: 'plain' };
   if (t.with && t.holder !== c.w.me) row.note = t.holder ? `${c.s.find(t.holder)?.name ?? 'Someone else'} holds it` : 'no one yet'; else row.tick = t.state === 'done' ? 'done' : 'open';
-  if (t.state === 'done') return { ...row, tone: 'done', ...(t.closed ? { right: c.f.day(t.closed.slice(0, 10), { from: c.today }) } : {}) };
+  if (t.state === 'done') return { ...row, tone: 'done', ...(t.closed ? { right: c.f.day(livedOn(c.w, t.closed), { from: c.today }) } : {}) };
   if (t.rule) return { ...row, right: ruleText(c, t.rule) };
   const h = nextDay(c, t), due = t.due?.day, day = (d: string) => c.f.day(d, { from: c.today });
   if (due === c.today) return { ...row, right: 'today, last day', tone: 'attention' };
   if (due && due < c.today && !h) return { ...row, right: `was due ${day(due)}`, tone: 'attention' };
-  if (h) return { ...row, right: h.when.start && h.when.day === c.today ? `today ${c.f.clock(h.when.start)}` : day(h.when.day) };
+  if (h) return { ...row, right: h.when.start && h.when.day === c.today ? `today ${c.f.clock(h.when.start)}` : tonight(h.when.start, c.today) ? `tonight ${c.f.clock(h.when.start!)}` : day(h.when.day) };
   if (due) return { ...row, right: dayNo(due) - dayNo(c.today) < 7 ? `no day, due ${weekday(due).slice(0, 3)}` : `by ${day(due)}` };
   return { ...row, right: 'no day' };
 }

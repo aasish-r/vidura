@@ -5,6 +5,7 @@ import type { KeyBack, KeyStep } from '@vidura/engine';
 import type { Start } from '@vidura/engine/client';
 import type { PrfInput } from '@vidura/phone';
 import { COPY } from './copy.ts';
+import { canPrf, shell } from './can-prf.ts';
 import { deviceName } from './device-name.ts';
 import { engine, status } from './engine.ts';
 import { demoAt } from './keep.ts';
@@ -12,7 +13,7 @@ import { turnedAway } from './offline.ts';
 import { phone } from './phone.ts';
 
 declare const __HOST__: string;
-export const shell = 'Capacitor' in globalThis;
+export { shell };
 
 /** The way to a vault. Someone else's life has none. */
 export const joins = (): Start['joins'] => demoAt !== null ? undefined
@@ -32,12 +33,6 @@ export async function getReady() {
   const [{ ask: got }, can] = await Promise.all([step({ step: 'ask' }), shell || canPrf()]);
   ask = got; passkeys.value = can && !!got;
 }
-async function canPrf(): Promise<boolean> {
-  const P = (globalThis as { PublicKeyCredential?: { getClientCapabilities?: () => Promise<Record<string, boolean>> } }).PublicKeyCredential;
-  if (!P) return false;
-  const can = await P.getClientCapabilities?.().catch(() => undefined);
-  return can?.['extension:prf'] !== false;
-}
 
 type Answer = NonNullable<Extract<KeyStep, { step: 'finger' }>['with']>;
 /** Hands the passkey's answer to one step. Its secrets are emptied here as soon as the worker has them. */
@@ -45,6 +40,10 @@ async function hand(a: Answer | null, to: (a: Answer) => KeyStep): Promise<KeyBa
   if (!a) return { ok: false, line: COPY.keys.nothing };
   try { return await step(to(a)); } finally { a.prf?.vault.fill(0); a.prf?.sealed.fill(0); }
 }
+/** Somebody tapped "I have used Vidura before". The page for coming in asks for the finger by itself then, once. */
+export const comingIn = signal(false);
+/** What is said on the day after somebody has come in. It goes with the first step away from there. */
+export const cameBack = signal('');
 /** Only straight from a tap. */
 export async function touch(to: (a: Answer) => KeyStep): Promise<KeyBack> {
   if (!ask) { await getReady(); if (!ask) return { ok: false, line: COPY.keys.moved }; }

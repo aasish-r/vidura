@@ -57,7 +57,7 @@ const speech: Speech = {
       r.lang = navigator.language; r.interimResults = true; r.processLocally = true;
       let trouble: Trouble | undefined;
       r.onresult = (e) => { const parts = Array.from(e.results); on({ words: parts.map((p) => p[0].transcript).join('').trim(), final: parts.every((p) => p.isFinal) }); };
-      r.onerror = (e) => { if (e.error === 'not-allowed') trouble = 'refused'; else if (e.error !== 'aborted' && e.error !== 'no-speech') trouble = 'none'; };
+      r.onerror = (e) => { if (e.error === 'not-allowed') trouble = 'refused'; else if (e.error === 'language-not-supported') trouble = 'none'; else if (e.error !== 'aborted' && e.error !== 'no-speech') trouble = 'failed'; };
       r.onend = () => ended(trouble);
       stop = () => r.stop();
       r.start();

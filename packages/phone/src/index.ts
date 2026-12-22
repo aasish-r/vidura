@@ -138,8 +138,9 @@ export interface Sources {
 // ---- hearing ----
 
 /** refused: no leave to use the microphone. none: this device cannot turn speech into words by itself. fetch: it could, once a language is
- *  fetched, and the person should be asked. fetching: that is under way. */
-export type Trouble = 'refused' | 'none' | 'fetch' | 'fetching';
+ *  fetched, and the person should be asked. fetching: that is under way. failed: it broke off for some
+ *  other reason, and the person should hear that and not wait. Nothing said at all is no trouble. */
+export type Trouble = 'refused' | 'none' | 'fetch' | 'fetching' | 'failed';
 export interface Heard { words: string; final: boolean }
 /** Speech becomes words on the device or not at all. */
 export interface Speech {

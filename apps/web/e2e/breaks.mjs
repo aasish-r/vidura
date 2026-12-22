@@ -7,6 +7,8 @@ import path from 'node:path';
 const here = path.resolve(import.meta.dirname, '..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
+  ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/say.ts', 'void keep(DRAFT, text ?', 'void Promise.resolve(text ?', 'half-written sentence'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'void keep(waitingAs(s), s)', 'void Promise.resolve()', 'sent as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
@@ -45,8 +47,8 @@ const BREAKS = [
   ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'not measured are named'],
   ['lanes are laid after the goals and not under them', 'src/look/track.css', 'grid-auto-flow: column dense;', 'grid-auto-flow: column;', 'stands under its own goal'],
   ['a name lies on the line of now', 'src/parts/drawing.tsx', 'm.ahead && m.x > d.now + 0.03', 'm.ahead', 'lies on another: Money'],
-  ['December stands under October', 'src/look/track.css', '.weeks p span:not(:first-child, :last-child) { display: none; }', '', 'on one row', 'chromium-large'],
-  ['a month lies on Now', 'src/parts/drawing.tsx', 'top + high > line - high - 2', 'false', 'a month steps aside'],
+  ['December stands under October', 'src/look/track.css', '.weeks p span:not(:first-child, :last-child) { display: none; }', '', 'months of a drawing', 'chromium-large'],
+  ['a month lies on Now', 'src/parts/drawing.tsx', 'top + high > line - high - 2', 'false', 'months beside a line'],
   ['two months lie on each other', 'src/parts/drawing.tsx', 'top + high > next', 'false', 'the later one is named'],
   ['the arrow says Track for Money', 'src/parts/frame.tsx', '? PAGES[p.page] : NAMES[p.to]', '? NAMES.track : NAMES[p.to]', 'arrow names'],
   ['notes beside a line lie on each other', 'src/parts/drawing.tsx', 'for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + high[i - 1]);', 'for (const [i, m] of d.marks.entries()) out[i] = m.x * tall - 8;', 'lies on another'],
@@ -57,7 +59,7 @@ const BREAKS = [
   ['a question about a paper is lost on the way', 'src/say/hand.ts', "handed.value.filter((h) => !h.done || h.done.asks); };", 'handed.value.filter((h) => !h.done); };', 'leaves a question open'],
   ['a dropped file takes the page away', 'src/say/hand.ts', "    e.preventDefault();\n    hand(", '    hand(', 'picture that is dropped'],
   ['any kind of file is taken', 'src/say/hand.ts', "!type.startsWith('image/')", 'false', 'picture that is dropped'],
-  ['large text is not large', 'e2e/pictures.spec.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
+  ['large text is not large', 'e2e/screens.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
   // the first minute
   ['a new person meets an empty day', 'src/app.tsx', 'if (first) return', 'if (first && !first) return', 'from nothing to a first thing'],
   ['Hello does not say what it is', 'src/screens/first/first.tsx', '{v.about} <a', '<a', 'from nothing to a first thing'],

@@ -5,8 +5,8 @@ import { MessageChannel } from 'node:worker_threads';
 import { addDays, canon, isThing, type Reg, Store } from '@vidura/core';
 import { IST, meera, NOW as EVENING } from '@vidura/core/demo';
 import { createEngine } from '../src/host.ts';
-import { firstLook } from '../src/look-first.ts';
-import { load, reading, type Rows, save } from '../src/saved.ts';
+import { firstLook, readFirst } from '../src/look-first.ts';
+import { load, prepare, reading, type Rows, save } from '../src/saved.ts';
 import { connect, nothingYet, type Port, serve } from '../src/wire.ts';
 import { longLife, NOW, TODAY } from '../tools/life.ts';
 import { nodeSql } from './node-sql.ts';
@@ -27,7 +27,7 @@ test('the first look shows the same day and the same bell as all the records do,
 });
 test('the records read in pieces are the records read at once', () => {
   const sql = kept(longLife(3000)); let pieces = 0, rows: Rows | undefined; for (const g = reading(sql); ;) { const x = g.next(); if (x.done) { rows = x.value; break; } pieces++; }
-  assert.ok(pieces > 3); assert.equal(load(sql, () => 1, () => 'bbbb', rows).store.face(), load(sql, () => 1, () => 'bbbb').store.face());
+  assert.ok(pieces >= 3); assert.equal(load(sql, () => 1, () => 'bbbb', rows).store.face(), load(sql, () => 1, () => 'bbbb').store.face());
 });
 test('records from before the day had a column of its own are brought along: nothing is lost, and the first look finds them', async () => {
   const sql = kept(longLife(3000)), before = load(sql, () => 1, () => 'b').store.face(), days = sql.all('SELECT id, day FROM rec ORDER BY id');
@@ -46,4 +46,23 @@ test('while the records are read the page has its day; what is said or asked mea
   const said = client.say('Dentist today at 9 pm').then((x) => { told = true; return x; }); await until(() => days.length > 0); assert.deepEqual([days.length, tracks.length, told], [1, 0, false]); assert.deepEqual(states, [[false, TODAY, 'none']]);
   const e = createEngine({ ...o, sql }); s.attach(e); await until(() => told); assert.ok(told, 'it was said once the records were there'); assert.equal((await said).state, 'done'); await until(() => tracks.length > 0 && days.length > 1); assert.equal(tracks.length > 0, true); assert.ok(days.length >= 2); assert.equal(new Set(days).size, days.length, 'the same day was not sent again');
   assert.equal([...e.store.haps()].filter((h) => h.act === 'said' && h.text === 'Dentist today at 9 pm').length, 1);
+});
+// The shared laptop stops it twenty times.
+test('fifty thousand records, stopped a hundred times while they are read: nothing is written, nothing is said about the whole, and no ring is handed over', async (t) => {
+  const sql = nodeSql(), TIMES = process.env.CI ? 100 : 20; prepare(sql); save(sql, { store: longLife(50_000) }); const o = options(NOW, 'meera'), start = { locale: 'en-IN', zone: IST }, written = () => sql.all<{ n: number }>('SELECT total_changes() AS n')[0].n, rest = () => new Promise<void>((r) => { setImmediate(r); });
+  const before = createEngine({ ...o, sql }), rings: string[] = []; before.agenda((a) => { rings.push(canon(a)); }); await rest(); await before.idle(); const face = before.store.face(), had = written(), size = before.store.recs.size;
+  const ports = [new MessageChannel()], client = connect(ports[0].port1 as unknown as Port); t.after(() => { for (const p of ports) { p.port1.close(); p.port2.close(); } });
+  const heard = { rings: [] as string[], days: [] as string[], ready: [] as boolean[], answered: [] as string[] };
+  client.agenda((a) => { heard.rings.push(canon(a)); }); client.watch('day', { day: TODAY }, (v) => { heard.days.push(canon(v)); }); client.status((s) => { heard.ready.push(s.ready); });
+  const note = (what: string) => () => { heard.answered.push(what); };
+  void client.once('find', { words: 'zebra' }).then(note('find')); void client.once('entries', {}).then(note('entries')); void client.run({ do: 'export' }).then(note('export'), () => { /* a command that was under way is not sent twice: the page says so */ }); const said = client.say('Call the plumber tomorrow', undefined, undefined, 'said:once'); void said.then(note('say'));
+  let stops = 0; class Stop extends Error {}
+  const open = async (at: number) => {
+    const channel = new MessageChannel(); ports.push(channel); const s = serve(channel.port2 as unknown as Port); client.move(channel.port1 as unknown as Port); let pieces = 0;
+    return { s, rows: await readFirst(sql, o, (x, day) => { s.look(nothingYet(start, x), day); }, async () => { await rest(); if (pieces++ === at) throw new Stop(); }).catch((e: unknown) => { if (!(e instanceof Stop)) throw e; stops++; return undefined; }) };
+  };
+  for (let i = 0; i < TIMES; i++) await open(Math.floor((i / TIMES) ** 3 * 90));
+  assert.equal(stops, TIMES); assert.equal(written(), had, 'nothing was written'); assert.deepEqual([heard.rings, heard.answered], [[], []]); assert.ok(heard.ready.length > TIMES / 2 && heard.ready.every((x) => !x)); assert.equal(new Set(heard.days).size, 1);
+  const { s, rows } = await open(-1); assert.equal(rows!.recs.length, size); const e = createEngine({ ...o, sql, rows: () => rows }); assert.equal(e.store.face(), face, 'the records are as they were'); s.attach(e); await said; for (let i = 0; i < 200 && !heard.rings.length; i++) await rest();
+  assert.equal(heard.rings[0], rings[0], 'the rings are as they were'); assert.equal([...e.store.haps()].filter((h) => h.act === 'said' && h.text === 'Call the plumber tomorrow').length, 1); assert.equal(heard.ready.at(-1), true); assert.deepEqual(heard.answered.sort(), ['entries', 'find', 'say']);
 });

@@ -17,11 +17,11 @@ const LANES = [
     engine: [...['chromium', 'webkit'].flatMap((b) => [{ run: node('packages/engine/e2e/tabs.mjs', b) }, { run: node('packages/engine/e2e/papers/run.mjs', b) }]), { run: node('packages/engine/tools/breaks.mjs') }] },
   { check: [{ run: npm('check') }],
     evals: [['run.mjs', 'gold', '--by'], ['run.mjs', 'reader', '--show', '--min', '1'], ['run.mjs', 'recorded', '--set', 'all', '--show', '--by', '--min', '0.92'], ['spoken.mjs', 'recorded', '--show', '--min', '0.9'], ['small.mjs', 'recorded']]
-      .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([{ run: node('evals/care/score.mjs', '--show') }, { run: node('evals/masking/score.mjs', '--show') }]),
-    // As on GitHub: five times 4,000 histories, each with dice of its own, boxes that do not open, every rule and every promise of the server broken once, and a life of 50,000 records.
-    sync: [...times(5, () => ({ run: node('--test', 'packages/sync/test/sync.test.ts'), env: { RUNS: '4000' } })), { run: node('--test', '--test-name-pattern', 'whatever box', 'packages/sync/test/going-on.test.ts'), env: { RUNS: '1500' } }, { run: node('packages/sync/tools/mutate.ts') }, { run: node('workers/breaks.mjs') }, { run: node('packages/sync/tools/bench.ts', '50000') }] },
+      .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([{ run: node('evals/care/score.mjs', '--show') }, { run: node('evals/masking/score.mjs', '--show') }]), },
 ];
-const ALL = LANES.flatMap((l) => Object.keys(l)), wanted = process.argv.slice(2), unknown = wanted.filter((w) => !ALL.includes(w));
+/** Alone on the machine, after the lanes, because it takes every processor: as on GitHub, five times 4,000 histories, each with dice of its own, every rule broken once, boxes that do not open, the server's promises, and a life of 50,000 records. A list in the list runs together. */
+const LAST = { sync: [times(5, () => ({ run: node('--test', 'packages/sync/test/sync.test.ts'), env: { RUNS: '4000' } })), times(4, (i) => ({ run: node('packages/sync/tools/mutate.ts'), env: { SHARE: `${i}/4` } })), [{ run: node('--test', '--test-name-pattern', 'whatever box', 'packages/sync/test/going-on.test.ts'), env: { RUNS: '1500' } }, { run: node('workers/breaks.mjs') }], { run: node('packages/sync/tools/bench.ts', '50000') }] };
+const ALL = [...LANES, LAST].flatMap((l) => Object.keys(l)), wanted = process.argv.slice(2), unknown = wanted.filter((w) => !ALL.includes(w));
 if (unknown.length) { console.log(`There is no ${unknown.join(', ')}. There are: ${ALL.join(' ')}`); process.exit(1); }
 const clean = () => git('status', '--porcelain') === '';
 if (!clean()) { console.log('Commit first: the line speaks about a commit, and here is something that is in none.'); process.exit(1); }
@@ -36,7 +36,7 @@ const step = (s, cwd, log) => new Promise((done) => {
 });
 const tidy = () => {
   for (const p of running) try { process.kill(-p.pid, 'SIGKILL'); } catch { /* gone already */ }
-  for (const i of LANES.keys()) if (existsSync(path.join(home, `lane${i}`))) git('worktree', 'remove', '--force', path.join(home, `lane${i}`));
+  for (const i of [...LANES, LAST].keys()) if (existsSync(path.join(home, `lane${i}`))) git('worktree', 'remove', '--force', path.join(home, `lane${i}`));
 };
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { tidy(); process.exit(1); });
 
@@ -48,13 +48,13 @@ async function lane(jobs, i) {
   try { execFileSync('cp', ['-al', path.join(root, 'node_modules'), at], { stdio: 'pipe' }); } catch { rmSync(path.join(at, 'node_modules'), { recursive: true, force: true }); execFileSync('cp', ['-a', path.join(root, 'node_modules'), at]); }
   for (const [name, steps] of mine) {
     const from = Date.now(), log = path.join(home, `${name}.log`); let ok = true;
-    for (const s of steps) if (!await step(s, at, log)) { ok = false; break; }
+    for (const s of steps) if ((await Promise.all([s].flat().map((one) => step(one, at, log)))).includes(false)) { ok = false; break; }
     (ok ? green : red).push(name); console.log(`${ok ? 'green' : 'RED  '} ${name.padEnd(9)} ${minutes(from)}   ${log}`);
     if (!ok) console.log(readFileSync(log, 'utf8').slice(-2500));
   }
 }
 console.log(`${wanted.length ? wanted.join(' ') : ALL.join(' ')} on ${head.slice(0, 7)}, ${availableParallelism()} processors`);
-try { await Promise.all(LANES.map(lane)); } finally { tidy(); }
+try { await Promise.all(LANES.map(lane)); await lane(LAST, LANES.length); } finally { tidy(); }
 console.log(`${minutes(since)} in all`);
 if (red.length) { console.log(`Red: ${red.join(', ')}. No line is written.`); process.exit(1); }
 if (git('rev-parse', 'HEAD') !== head || !clean()) { console.log('Green, but the tree has changed meanwhile, so no line is written.'); process.exit(1); }

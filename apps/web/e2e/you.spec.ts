@@ -203,6 +203,14 @@ usual('records that no key opens are left alone: the page says so, and offers th
   await expect(page.getByRole('heading', { name: 'Gone from this device now.' })).toBeVisible(); await page.getByRole('button', { name: 'Begin again' }).click(); await expect(page.locator('.beginning')).toBeVisible();
 });
 
+usual('records that a mistake of ours keeps shut are never offered to be forgotten', async ({ page }) => {
+  await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
+  await page.route(/worker-[\w-]+\.js$/, async (r) => { const got = await r.fetch(), was = await got.text(), now = was.replace('SELECT v FROM kept', 'SELECT nothing FROM kept'); expect(now).not.toBe(was); await r.fulfill({ response: got, headers: { ...got.headers(), 'cache-control': 'no-store' }, body: now }); });
+  await page.reload(); await expect(page.getByRole('heading', { name: 'Your records are here, and I cannot open them. I have changed nothing.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible(); await expect(page.getByRole('button')).toHaveCount(1);
+  await page.unrouteAll(); await page.getByRole('button', { name: 'Try again' }).click(); await expect(page.getByText('ladder', { exact: false }).first()).toBeVisible();
+});
+
 test('Night shows her words when something was said, and leads to them', async ({ page }) => {
   await page.goto('/?demo=2026-12-18T07:10#/night/2026-12-17');
   await page.getByRole('link', { name: 'Your words', exact: false }).click();

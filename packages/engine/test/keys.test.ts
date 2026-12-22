@@ -67,6 +67,13 @@ test('a paper key comes back once, opens a new device, and a wrong one says what
   assert.match((await step(b, { step: 'enter', paper: paper!.replace(/.$/, (c) => (c === '0' ? '2' : '0')) })).line!, /A letter or two/); assert.match((await step(b, { step: 'enter', paper: foreign })).line!, /does not open these/);
   assert.equal((await status(b)).sync, 'none'); await ok(b, { step: 'enter', paper: paper!.toLowerCase().replaceAll('-', ' ') }); await round(b); assert.deepEqual(await notes(b), ['Said before the invite']);
 });
+test('the page asks for two things at once when it opens: the link begun in one of them is known to the yes', async () => {
+  const { t, a } = await begun(); await ok(a, { step: 'paper' }); const b = t.device('Laptop'), secret = (await ok(a, { step: 'code' })).secret!, other = ok(a, { step: 'link', secret });
+  await Promise.all([ok(b, { step: 'link', secret }), ok(b, { step: 'ask' }), other]); const [, y] = await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]); assert.match(y.line!, /You are in/);
+});
+test('what was said a moment ago is said to be waiting, until the server has it', async () => {
+  const { a } = await begun(); assert.match((await status(a)).copy!, /^Last locked copy/); await write(a, 'Just now'); const s = await status(a); assert.equal(s.sync, 'waiting'); assert.doesNotMatch(s.copy!, /^Last locked copy/); await round(a); assert.match((await status(a)).copy!, /^Last locked copy/); assert.equal((await status(a)).sync, 'synced');
+});
 test('six digits: the same on both, nothing before both said yes, and a no opens nothing', async () => {
   const { t, a } = await begun(), b = t.device('Laptop'); assert.match((await step(a, { step: 'link', secret: (await ok(a, { step: 'code' })).secret! })).line!, /First make a key on paper/);
   await ok(a, { step: 'paper' }); const code = await ok(b, { step: 'code' }), secret = code.secret!; assert.equal(code.link, `https://app.example/link#${secret}`);

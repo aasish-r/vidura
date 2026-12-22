@@ -192,6 +192,8 @@ const BREAKS = [
   ['the last day is not kept', 'packages/assistant/src/rhythm.ts', 'out.until = next(days(m[1] ?? m[2])[0]);', '', 'medicine-days', 'rings on the days that were said'],
   ['the days are not on the button of the hour', 'packages/assistant/src/turn.ts', 'label: hasDays(p.deed) ?', 'label: false ?', 'medicine-days', 'its button carries the days'],
   ['the day that is left out goes on ringing by the older rule', 'packages/engine/src/deeds.ts', 'if (same) { this.put({ ...same, rule }); return; }', '', 'medicine-days', 'now without Sundays'],
+  ['what a reader left out is filed without a word', 'packages/assistant/src/turn.ts', "const over = 'tier' in r ? '' : unheard(said, r.acts, x0, h.me);", "const over = '';", 'medicine-days', 'what a reader left out is named'],
+  ['another thing in the sentence is taken for a part of the medicine', 'packages/assistant/src/turn.ts', 'filter((x) => drug(x) || !small(x).some((w) => others.has(w)))', 'filter(() => true)', 'medicine-days', 'what a reader left out is named'],
   // Two medicines are one only when their whole names are the same (#57).
   ['a new medicine is filed as the one beside it', 'packages/assistant/src/medicine.ts', "there = oneOf(of(['same']))", "there = oneOf(meant(bare, medicines, `take ${bare}`))", 'medicine-names', 'never filed as the one beside it'],
   ['a name that is close is not asked about', 'packages/assistant/src/turn.ts', 'if (drug.like) { behind', 'if (false as boolean) { behind', 'medicine-names', 'never filed as the one beside it'],

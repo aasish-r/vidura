@@ -208,6 +208,13 @@ async function aboutDose(whole: string, h: Hands, g: Apart, named?: string): Pro
 }
 /** What a button for a medicine does, so that nobody taps "every day" without having read it. */
 const does = (time: string, d: Deed, h: Hands, v: Voice): string => d.days || (d.repeat === 'daily' && d.when.day) ? `${time}, ${daysText(d, h, v)}` : (d.when.untilDay ? say('eachDayUntil', { time, day: whenText({ day: d.when.untilDay }, h, v) }, v) : d.repeat === 'weekly' && d.when.day ? say('eachWeekFrom', { time, day: whenText({ day: d.when.day }, h, v) }, v) : d.repeat === 'daily' ? say('eachDayAt', { time }, v) : d.when.day ? cap(whenText(d.when, h, v)) : time);
+/** The words about a medicine that a reader put into none of its fields and into nothing else that it read: "three times a week", "unless I fast". */
+function unheard(said: string, acts: Act[], own: Act, me: Me): string {
+  const meds = me.medicines ?? [], small = (t: string) => plainWords(t).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], drug = (t: string) => saysMedicine(t) || namesOne(t) || namedIn(t, meds).length > 0, others = new Set(acts.filter((a) => a !== own).flatMap((a) => [a.what, a.gloss, a.who, a.amount]).flatMap(small).filter((w) => w.length > 1)), mine = new Set([own.what, own.gloss].flatMap(small));
+  // A piece of the sentence about something else that was read has its own place: "and paid 600 for dinner".
+  const kept = others.size ? said.split(JOINED).filter((x) => drug(x) || !small(x).some((w) => others.has(w))).join(', ') : said, over = takenApart(kept, me.today, meds, namesOf(me)).over;
+  return over.split(/,\s*/).filter((piece) => small(piece).some((w) => w.length > 1 && !mine.has(w))).join(', ');
+}
 /** Nobody can tell how far the no reaches, so it is asked with every name. Until then none of them rings. */
 function whichDose(parts: string[], whole: string, h: Hands): Answer {
   const v = voiceFor(h.me.address, whole), options = parts.flatMap((x) => {
@@ -352,6 +359,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       // Read on the phone alone: "8 am and 8 pm", or one hour with no word beside it that says it is one.
       const each = doses?.[i]?.hours, may = open.length ? open : each?.length === 1 && each[0].length > 1 ? each[0].filter(ahead) : [];
       if (each && each.length > 1 && !p.question) { const { at: _, ...rest } = when, got = atHours({ deed: { ...dose, when: rest }, need: 'time', ...(times ? { times } : {}), ...(unsaid ? { every: true } : {}) }, each, h, v); if ('deeds' in got) p.deeds.push(...got.deeds); else p.question = got.question; continue; }
+      // A reader has no field for "I left something out". What was said about this medicine and is in none of its fields is named, and nothing is filed before that (gate.ts).
+      const over = 'tier' in r ? '' : unheard(said, r.acts, x0, h.me); if (over) { const a = await aboutDose(said, h, { ...takenApart(said, h.me.today, h.me.medicines ?? [], namesOf(h.me)), over, ...(days ? { days } : {}), rest: [drug.name, ...(when.at ? [`at ${when.at}`] : may.length ? [`at ${+may[0].slice(0, 2) % 12 || 12}${may[0].slice(2)}`] : when.part ? [when.part] : [])].join(' ') }, drug.name); if (a.question) { behind(a.question); continue; } }
       if (!when.at) {
         const q = askTime({ deed: dose, need: 'time', ...(times ? { times } : {}), ...(unsaid ? { every: true } : {}), ...(drug.sure ? {} : { unsure: true }), ...(drug.like ? { like: drug.like } : {}) }, h, v, may);
         behind(q); continue;

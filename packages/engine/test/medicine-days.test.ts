@@ -47,3 +47,16 @@ test('one day alone is a date, and a day with nothing about it is none', () => {
   for (const s of ['thyroid tablet at 6 pm on Monday', 'the sun was out', 'comprimido às 6 da manhã no domingo', 'thyroid tablet at 6 pm three times a week', 'tablet for 3 days', 'pastilla a las 6 el lunes', 'sat with Asha, wed in May']) assert.equal(rhythmIn(s, '2026-12-22'), undefined, s);
   assert.deepEqual(rhythmIn('at 6 pm but never on Sunday', '2026-12-22'), { on: [1, 2, 3, 4, 5, 6], rest: 'at 6 pm' });
 });
+test('with a model: what a reader left out is named, nothing is filed before that, and the question rings', async () => {
+  const wrong: string[] = [];
+  for (const left of ['three times a week', 'unless I fast', 'during Ramzan', 'as long as it hurts', 'if I have not eaten', 'when the doctor says so', 'once a month', 'not with milk', 'on blurdays', 'zonder zondag']) for (const [when, time] of [['at 6 pm', '18:00'], ['at 6', '18:00']]) {
+    const { e, rings, say } = life([{ time }]), words = `thyroid tablet ${when} ${left}`, t = await say(words); if ((await rings()).length) wrong.push(`filed: ${words} | ${t.line}`);
+    const asks = (t.question?.text ?? '').toLowerCase(); if (!left.toLowerCase().split(' ').filter((w) => w.length > 3).every((w) => asks.includes(w))) wrong.push(`not named: ${words} | ${t.question?.text}`);
+    let open = 0; const stop = e.agenda((a) => { open = a.entries.filter((x) => !x.after && x.about?.startsWith('hour@')).length; }); await new Promise((r) => { setTimeout(r, 3); }); stop(); if (!open) wrong.push(`silent: ${words}`);
+  }
+  // What belongs to something else in the sentence was not left out.
+  for (const [words, ...more] of [['thyroid tablet at 6 pm and call Asha', { what: 'call Asha', time: '', repeat: '' }], ['Please remind me to take my thyroid tablet at 6 pm every day, thank you'], ['thyroid tablet at 6 pm, and paid 600 for dinner', { do: 'spend', what: 'dinner', amount: '600', time: '', repeat: '' }], ['मुझे थायरॉइड की गोली शाम 6 बजे याद दिलाना'], ['నాకు థైరాయిడ్ మాత్ర సాయంత్రం 6 కి గుర్తు చేయి'], ['எனக்கு தைராய்டு மாத்திரை மாலை 6 மணிக்கு ஞாபகப்படுத்து'], ['Recuérdame tomar la pastilla de la tiroides a las 18:00 todos los días']] as [string, Partial<Act>?][]) {
+    const { rings, say } = life([{ ...(/thyroid/.test(words) ? {} : { what: /[^\x00-\u024f]/.test(words) ? words.match(/\S*(?:गोली|మాత్ర|மாத்திரை)\S*/)![0] : 'pastilla de la tiroides', gloss: 'thyroid tablet' }) }, ...more.filter((x) => !!x) as Partial<Act>[]]), t = await say(words); if ((await rings()).length !== 22) wrong.push(`not filed: ${words} | ${t.line} ${t.question?.text ?? ''}`);
+  }
+  assert.deepEqual(wrong, []);
+});

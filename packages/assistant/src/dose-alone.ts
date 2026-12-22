@@ -17,6 +17,19 @@ const ROUND = new Set(('remind reminder me to of about for take taking have need
   + 'erinner erinnere mich an meine mein die das den nehmen nehme nimm ich jeden jede tag taglich um uhr am und bitte '
   + 'ricordami prendere prendo ogni giorno tutti i giorni il mia mio alle ore di per favore mealbreakfast meallunch mealdinner mealany '
   + 'gantalaku gantalaki gantala gantaku gantege gante manikku maniku manikk mani vajata vajta vaje vagye vage tay ta roju rojoo pratiroju dinamum tinamum tinamu pratidin protidin roj dararoj daroj pratidina dinavu divasavum ennum').split(' '));
+/** To ask for a reminder, to take, every day, please and thank you, in the other languages, as `plain` writes them. They say nothing that a medicine would have to keep to. No word for "not" and none for a day is here. No native speaker has read them. */
+const ASKING = new Set((
+  'naku maku gurtu cheyi cheyandi cheyyi cheyyandi cheyu gurtucheyi gurtucheyandi vesukovali vesukovalani tisukovali tisukovalani prati roju pratiroju dayachesi ki ku gantalaku gantaku ani undi '
+  + 'enakku en napakappatuttu napakappatuttunkal napakappatuttavum ninaivuttu ninaivuttunkal ninaivupatuttu ninaivupatuttunkal chappit etukk pot tinamum tinam ovvoru nalum nal tayavucheytu ventum etuttukkoll '
+  + 'nanage nanna nenapisu nenapisi nenapu madu madi tagobeku tegedukollabeku tegedukollalu tagollalu prati dina pratidina dayavittu '
+  + 'enikk enre ormmippikkanan ormmippikku ormmippikkuka ormmappetuttanan kalikkanan kalikkan etukkanan ella divasavun divasena dayavayi '
+  + 'mala majhi majhe athavan kar kara karun de dya ghyayachi ghyayala ghenyachi dararoj roj dar divashi kripaya '
+  + 'amake amar mane kariye karabe dio dao debe diyo khete khaoyar khabo habe roj pratidin prati din daya kare '
+  + 'mane mari yad karavajo karavo karav apavajo apavo levani leva levi dararoj roj dar divase kripa karine '
+  + 'mainun meri yad karao karauna karava dio divao laini lain roj har din rojana kirapa karake '
+  + 'mujhe meri yad dilana dilao dila dena do leni lena lene khana khani khane hai ke lie roj rojana har din ki kripaya '
+  + 'مجھے میری یاد دلانا دلاو دلا دینا لینی لینا کھانی ہے روز روزانہ ہر دن کی کے لیے '
+  + 'thank you thanks thankyou kindly dhanyavad shukriya gracias porfavor obrigado obrigada merci danke grazie bitte favor eraan herinner mij mijn nemen innemen elke dag dagelijks graag paminn mig om att ta varje tack przypomnij mi wziac codziennie dziekuje prosze').split(' '));
 const DAILY = /\b(?:(?:every|each) ?(?:day|morning|afternoon|evening|night)|har (?:subah|dopahar|shaam|sham|raat|rat)|cada (?:manana|tarde|noche|manha|noite)|todas (?:las|as) (?:mananas|tardes|noches|manhas|noites)|(?:tous|toutes) les (?:matins|soirs|nuits)|chaque (?:matin|soir|nuit)|jeden (?:morgen|abend)|jede nacht|ogni (?:mattina|sera|notte)|daily|roz|rozana|har din|cada dia|todos (?:los|os) dias|tous les jours|chaque jour|jeden tag|taglich|ogni giorno|tutti i giorni)\b/;
 /** Its words, with an hour kept in one piece: 6, 6:30, 6 am. */
 const wordsOf = (s: string): string[] => figures(s).replace(/([ap])\.\s?m\b\.?/g, '$1m').replace(/(\d)(?=ta\p{L}*(?!\p{L}))/gu, '$1 ').replace(/(\d)\.(?=\d\d\b)/g, '$1:').match(/\d{1,2}:\d\d|\d+(?=[ap]m\b)|[\p{L}\p{N}'-]+/gu) ?? [];
@@ -83,7 +96,7 @@ export function wordsLeft(raw: string, name = ''): string {
   const s = mealed(plain(raw.trim().replace(/[.!]+$/, ''))), w = wordsOf(s), own = new Set(wordsOf(plain(name))), as = raw.match(/(?:[\p{L}\p{M}\p{N}'-]|\u200c|\u200d)+/gu) ?? [];
   // "Thyroid and BP tablet": both say which. The "other" of "every other day" does not.
   const names = (i: number): boolean => saysWhich(w[i]) && w.slice(i + 1, i + 4).some((y, k, near) => saysMedicine(y) && near.slice(0, k).every((z) => saysWhich(z) || /^(?:and|aur|y|e|et|und|ki|ka)$/.test(z)));
-  const odd = new Set(w.filter((x, i) => !ROUND.has(x) && !isPart(x) && !isHour(w, i) && !(isAmount(w, i, isNumber) && (isMeasure(w[i + 1] ?? '') || saysMedicine(w[i + 1] ?? ''))) && !isMeasure(x) && !own.has(x) && !saysMedicine(x) && !names(i) && !/^\d/.test(x) && x.length > 1));
+  const odd = new Set(w.filter((x, i) => !ROUND.has(x) && !ASKING.has(x) && !isPart(x) && !isHour(w, i) && !(isAmount(w, i, isNumber) && (isMeasure(w[i + 1] ?? '') || saysMedicine(w[i + 1] ?? ''))) && !isMeasure(x) && !own.has(x) && !saysMedicine(x) && !names(i) && !/^\d/.test(x) && x.length > 1));
   const at = as.map((x) => odd.has(plain(x))), runs: string[] = []; for (let i = 0; i < as.length; i++) {
     if (!at[i]) continue; let a = i, b = i; while (a > 0 && /^(?:for|on|not|but|only|from|until|every|each|in|with|a|the|next|to|\d+)$/i.test(as[a - 1])) a--;
     for (let k = b + 1; k <= b + 4 && k < as.length && !/^\d/.test(as[k]); k++) if (at[k]) b = k; if (/^(?:other|alternate|second|third)$/i.test(as[b]) && /^days?$/i.test(as[b + 1] ?? '')) b++; runs.push(as.slice(a, b + 1).join(' ')); i = b;

@@ -57,6 +57,8 @@ for (const seed of [1, 2, 3, 4, 5, 6]) {
     const word = () => `w${++n}x`, one = <T>(of: readonly T[]) => of[Math.floor(roll() * of.length)];
     /** The app is closed only when the drawer has had its moment. A letter typed in the same instant is another matter. */
     const settled = async () => { await expect.poll(() => shell(page, (s) => s.waiting())).toBe(0); await page.waitForTimeout(150); };
+    /** The bar is let go of when the page changes. Nobody has pressed it again and typed five letters ten milliseconds later. */
+    const moved = () => expect(bar(page)).not.toBeFocused({ timeout: 300 }).catch(() => {});
     const often = ['type', 'type', 'type', 'speak', 'hear', 'hear', 'hear', 'hear', 'stop', 'share', 'example', 'example', 'send', 'send', 'takeOut', 'leave', 'leave', 'back', 'reload'] as const;
     const does: Record<(typeof often)[number], () => Promise<void>> = {
       async type() { const w = word(); await bar(page).focus(); await bar(page).evaluate((t: HTMLTextAreaElement) => t.setSelectionRange(t.value.length, t.value.length)); await page.keyboard.type(` ${w}`); given.add(w); },
@@ -67,8 +69,8 @@ for (const seed of [1, 2, 3, 4, 5, 6]) {
       async example() { await bar(page).focus(); const e = page.locator('.examples button, .sheet li button').first(); if (await e.isVisible()) await e.click({ timeout: 1000 }).catch(() => {}); },
       async send() { await bar(page).press('Enter'); },
       async takeOut() { const was = await bar(page).evaluate((t: HTMLTextAreaElement) => { const was = t.value; t.value = ''; t.dispatchEvent(new InputEvent('input', { bubbles: true })); return was; }); for (const w of was.match(/w\d+x/g) ?? []) given.delete(w); },
-      async leave() { const to = one(['#/track', '#/notes', '#/tasks', '#/today', '#/you']); await page.evaluate((h) => { location.hash = h; }, to); gone++; },
-      async back() { if (gone > 0) { gone--; await page.goBack(); } },
+      async leave() { const to = one(['#/track', '#/notes', '#/tasks', '#/today', '#/you']); if (page.url().endsWith(to)) return; await page.evaluate((h) => { location.hash = h; }, to); gone++; await moved(); },
+      async back() { if (gone > 0) { gone--; await page.goBack(); await moved(); } },
       async reload() { await settled(); await page.reload(); await expect(bar(page)).toBeVisible(); await page.waitForTimeout(roll() * 400); },
     };
     for (let i = 0; i < 45; i++) { const s = one(often); steps.push(s); await does[s](); if (roll() < 0.5) await page.waitForTimeout(roll() * 90); }

@@ -60,7 +60,7 @@ const BREAKS = [
   ['shared words take the place of the draft', 'src/say/draft.ts', 'const kept = set(under(before, words));', 'const kept = set(words);', 'under half a sentence, and the last words'],
   ['what is heard is written over what was typed', 'src/say/draft.ts', 'export function write(text: string) { deaf();', 'export function write(text: string) {', 'not written over by what is heard'],
   ['Enter does not wait for the last words', 'src/say/say.ts', 'if (hearing.value) void heardOut()', 'if (hearing.value && !here) void heardOut()', 'under half a sentence, and the last words'],
-  ['a word is lost in some order', 'src/say/draft.ts', "return keep(DRAFT, text ? { text, at: Date.now() }", "return keep(DRAFT, text && !text.includes('\n') ? { text, at: Date.now() }", 'in whatever order'],
+  ['a word is lost in some order', 'src/say/draft.ts', "return keep(DRAFT, text ? { text, at: Date.now() }", "return keep(DRAFT, text && !text.includes('\\n') ? { text, at: Date.now() }", 'in whatever order'],
   ['examples stack', 'src/say/draft.ts', 'const before = example ?? draft.value;', 'const before = draft.value;', 'an example goes under'],
   ['a button of its own empties the bar', 'src/say/say.ts', 'if (draft.value.trim() === said) sent(away);', 'sent(away);', 'an example goes under'],
   ['the Enter that accepts a word sends', 'src/say/say-bar.tsx', '!e.isComposing && e.keyCode !== 229', '!e.isComposing', 'the Enter that accepts'],

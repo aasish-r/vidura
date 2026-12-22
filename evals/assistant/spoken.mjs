@@ -1,5 +1,7 @@
 // The two jobs that write a line: does it hold only ids for figures, give no advice, choose the right facts, and sound like Vidura?
-// node evals/assistant/spoken.mjs [recorded|live] [--times 1] [--show] [--samples] [--stale] [--min 0.9] [--only w01,r05] [--model claude-opus-5-5 --effort low]
+// node evals/assistant/spoken.mjs [gold|recorded|live] [--set all|used|release] [--times 1] [--show] [--samples] [--stale] [--min 0.9] [--only w01,r05] [--model claude-opus-5-5 --effort low]
+//   gold       reads the hand-written good line of every case that has one, and spends nothing: every one must pass every check.
+//   --set      `used`: only the cases that began as release cases. `release`: the ones nobody has tuned on; its live answers are not saved.
 //   --stale    pays only for the answers that no longer fit, and keeps the rest.
 //   --samples  writes every line of the first round to samples.md, for a person to read. Code cannot tell whether a sentence is kind.
 //   --model and --effort try another writer for this run. Nothing it writes is saved, and what ships stays as it is. See TRIALS in live.mjs.
@@ -8,11 +10,11 @@ import { Mask } from '../../packages/assistant/src/mask.ts';
 import { voiceFor } from '../../packages/assistant/src/lines.ts';
 import { recall, tender, weigh } from '../../packages/assistant/src/speak.ts';
 import { mode, recorder, timing, trial } from './live.mjs';
-import { at, jsonl, phone, used, world } from './phone.mjs';
+import { at, jsonl, kept, phone, world } from './phone.mjs';
 import { alike, voice } from './voice.mjs';
 
-const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), other = trial(args, 'weigh', 'recall'), rec = recorder('spoken'), times = +opt('times', '1');
-if (!live && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(0); }
+const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), gold = args.includes('gold'), set = opt('set', 'all'), other = trial(args, 'weigh', 'recall'), rec = recorder('spoken'), times = +opt('times', '1');
+if (!live && !gold && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(0); }
 const send = live ? rec.live(+opt('max-dollars', '0.60'), args.includes('--stale'), other) : rec.recorded, samples = [];
 const only = opt('only', '')?.split(',').filter(Boolean);
 const has = (line, words) => words.some((w) => line.toLowerCase().includes(w.toLowerCase()));
@@ -20,8 +22,8 @@ const has = (line, words) => words.some((w) => line.toLowerCase().includes(w.toL
 let failed = false;
 for (let round = 1; round <= times; round++) {
   const tally = { weigh: [0, 0, 0, 0], recall: [0, 0, 0, 0] }, said = { weigh: [], recall: [] };      // right, held by the checks, all, in the right voice
-  for (const [job, file] of [['weigh', 'weigh.jsonl'], ['recall', 'recall.jsonl']]) for (const c of [...jsonl(file), ...used(file)].filter((x) => !only.length || only.includes(x.id))) {
-    let raw = ''; const h = phone(async (j, i) => { const r = await send(j, i); if (r.ok) raw = String(r.out?.line ?? ''); return r; }, c), mask = new Mask(h.me), v = voiceFor(h.me.address, c.said), e = c.expect, bad = [];
+  for (const [job, file] of [['weigh', 'weigh.jsonl'], ['recall', 'recall.jsonl']]) for (const c of [...(set === 'all' ? jsonl(file) : []), ...kept(set === 'release' ? 'release' : 'used', file)].filter((x) => (!gold || x.gold) && (!only.length || only.includes(x.id)))) {
+    let raw = ''; const h = phone(async (j, i) => { const r = gold ? { ok: true, out: c.gold } : await send(j, i); if (r.ok) raw = String(r.out?.line ?? ''); return r; }, c), mask = new Mask(h.me), v = voiceFor(h.me.address, c.said), e = c.expect, bad = [];
     const o = job === 'weigh' ? await weigh(c.said, { facts: c.facts, ways: c.ways, tender: c.tender, ...(c.earlier ? { earlier: { id: 's', text: c.earlier } } : {}) }, h, mask, h.send, v) : await recall(c.said, c, h, mask, h.send, v);
     if (o.why) bad.push(`held back: ${o.why}`);
     if (e.says && !e.says.some((id) => raw.includes(`{${id}}`))) bad.push(`says none of ${e.says}`);
@@ -38,11 +40,11 @@ for (let round = 1; round <= times; round++) {
     if (round === 1) samples.push([c.said, o.line, o.why ? 'The model\'s line broke a rule, so this is the fixed one.' : '']);
   }
   for (const [job, [right, held, all, voiced]] of Object.entries(tally)) {
-    if (!all) continue; const same = alike(said[job]); console.log(`${other ? `${other.name} ` : ''}${job}${times > 1 ? ` ${round}/${times}` : ''}: ${right} of ${all} right; ${voiced} of ${all} keep the rules of the voice; ${held} held back by the phone's checks${same.length ? `; ${same.join('; ')}` : ''}`);
-    if (Math.min(right, voiced) / all < +opt('min', '0')) failed = true;
+    if (!all) { console.log(`${job}: there are no cases${gold ? ' with a hand-written line' : ''} in ${set}.`); continue; } const same = alike(said[job]); console.log(`${other ? `${other.name} ` : ''}${job}${times > 1 ? ` ${round}/${times}` : ''}: ${right} of ${all} right; ${voiced} of ${all} keep the rules of the voice; ${held} held back by the phone's checks${same.length ? `; ${same.join('; ')}` : ''}`);
+    if (Math.min(right, voiced) / all < +opt('min', gold ? '1' : '0')) failed = true;
   }
 }
-if (live) { console.log(`  ${timing(rec.stats)}${rec.stats.stopped ? ' STOPPED at the limit' : ''}`); if (!only.length && !other) rec.save(); }
-if (rec.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); failed = true; }
-if (live && args.includes('--samples') && !only.length) fs.writeFileSync(at(other ? `samples-${other.name.replace(' ', '-')}.md` : 'samples.md'), `# Real answers, for a person to read\n\nWritten by \`${other ? other.name : 'claude-sonnet-5-6'}\` on ${new Date().toISOString().slice(0, 10)} for invented people, with figures filled in by the phone's code. Plain code has already checked that no figure is the model's own and that nothing is advice. Whether a line is kind, clear and worth hearing is for a person to say.\n\nMark each: **good**, **fine**, or **no**, with a reason for every no.\n\n| | Asked | Vidura said | |\n| --- | --- | --- | --- |\n${samples.map(([q, a, n], i) => `| ${i + 1} | ${q} | *${a}* | ${n} |`).join('\n')}\n`);
+if (live) { console.log(`  ${timing(rec.stats)}${rec.stats.stopped ? ' STOPPED at the limit' : ''}`); if (!only.length && !other && set === 'all') rec.save(); }
+if (!gold && rec.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); failed = true; }
+if (live && args.includes('--samples') && !only.length && set === 'all') fs.writeFileSync(at(other ? `samples-${other.name.replace(' ', '-')}.md` : 'samples.md'), `# Real answers, for a person to read\n\nWritten by \`${other ? other.name : 'claude-sonnet-5-6'}\` on ${new Date().toISOString().slice(0, 10)} for invented people, with figures filled in by the phone's code. Plain code has already checked that no figure is the model's own and that nothing is advice. Whether a line is kind, clear and worth hearing is for a person to say.\n\nMark each: **good**, **fine**, or **no**, with a reason for every no.\n\n| | Asked | Vidura said | |\n| --- | --- | --- | --- |\n${samples.map(([q, a, n], i) => `| ${i + 1} | ${q} | *${a}* | ${n} |`).join('\n')}\n`);
 process.exit(failed ? 1 : 0);

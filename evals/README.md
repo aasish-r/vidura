@@ -6,7 +6,8 @@ Invented people only. Every line here was written by hand for this repository, e
 | --- | --- |
 | `assistant/cases/` | 120 things a person might say, with the acts Vidura should read from each. 92 English, 24 Hindi in Latin letters, 2 in Devanagari, 1 Spanish, 1 Tamil in Latin letters. 80 are for tuning, 40 are held back. |
 | `assistant/fresh/` | 60 more, written before any result was seen: 41 English, 15 Hindi in Latin letters, and one each in Devanagari, Portuguese, Spanish and Tamil |
-| `assistant/used/` | 80 sentences, 24 choices and 24 questions about eight other people (`people.json`). They were release cases until an independent reader had marked them and quoted them. They are now for tuning. The hand-written good lines were left out, because some use wording that is no longer wanted |
+| `assistant/used/` | 160 sentences, 48 choices and 48 questions about eighteen other people (`people.json`). They were release cases until their answers were read and led to changes. Free to tune on. Every choice and question has a good line written by hand |
+| `assistant/release/` | Not here now. New release cases about people nobody has tuned on go there, with a README. **Do not tune on them.** The runners say so when there are none |
 | `assistant/weigh.jsonl`, `recall.jsonl` | 21 choices and 26 questions, with the facts a good answer picks |
 | `assistant/samples.md` | 95 real answers, for a person to read and mark |
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
@@ -22,6 +23,9 @@ These need `npm ci` and no key:
 
 ```
 node evals/assistant/run.mjs gold --by                      # do the cases and the scorer agree?
+node evals/assistant/run.mjs gold --set release             # the same, for the release cases
+node evals/assistant/spoken.mjs gold                        # good lines written by hand: do they pass?
+node evals/assistant/run.mjs gold --set used                # the first release set, now used. spoken.mjs takes --set used too
 node evals/assistant/run.mjs reader --show                  # the on-device reader
 node evals/assistant/run.mjs recorded --set all --show      # saved answers: reading
 node evals/assistant/spoken.mjs recorded --show             # saved answers: weigh and recall
@@ -106,7 +110,7 @@ An independent reader marked 88 answers to unseen cases: 38 good, 23 fine, 27 no
 - `score.mjs` pairs the acts by best fit, not in the order they were written.
 - Weak lines that pass: "A day off misses gym this once" (`w04`), "an hour and 20 minutes of sleep is at stake" (`w11`), "L'autre solution", which does not say what the other way is (`w18`), and a quotation run into the next sentence (`r16`). For `r16` a mended prompt was tried once and read better, but there was no money left to record it, so it is not in.
 - No native speaker has read the Spanish, Portuguese, French or Hindi lines.
-- The reader quoted many release cases. Those that led to a change should move to the older set and be replaced, and four of them speak of money not earned as money taken. That is still to do: this round was not allowed to open that folder.
+- The reader quoted many release cases. Those that led to a change should move to the older set and be replaced, and four of them speak of money not earned as money taken. That is still to do: this round was not allowed to open that folder. *Done since: the whole set is now `used/`, the four are mended, and `release/` holds new ones.*
 
 This round cost 0.35 dollars.
 

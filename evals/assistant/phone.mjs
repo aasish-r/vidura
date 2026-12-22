@@ -4,9 +4,8 @@ export const at = (f) => new URL(f, import.meta.url);
 export const json = (f) => JSON.parse(fs.readFileSync(at(f), 'utf8'));
 export const jsonl = (f) => fs.readFileSync(at(f), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 export const world = json('world.json');
-const others = json('used/people.json');
-/** Release cases that have been opened. Each names its person, whose clock, currency and open tasks stand in for Meera's. */
-export const used = (file) => jsonl(`used/${file}`).map((c) => ({ ...c, world: others[c.person] }));
+/** The cases of `release/` and `used/`. Each names its person, and that person's world stands in for Meera's. There is nothing in `release/` once its cases have moved to `used/`. */
+export const kept = (set, f) => { if (!fs.existsSync(at(`${set}/${f}`))) return []; const people = json(`${set}/people.json`); return jsonl(`${set}/${f}`).map((c) => ({ ...c, world: people[c.person] })); };
 const money = (n, c) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: c, minimumFractionDigits: n % 100 ? 2 : 0 }).format(n / 100);
 const day = (d, o) => (d === o?.from ? 'today' : new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`)));
 export const f = { money, day, minutes: (n) => (n < 60 ? `${n} minutes` : `${Math.floor(n / 60)}h${n % 60 ? ` ${n % 60}m` : ''}`), amount: (n, u) => `${n} ${u}`, clock: (c) => c.slice(-5) };

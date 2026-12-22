@@ -5,7 +5,7 @@ import './look/screens.css';
 import './look/wide.css';
 import { render } from 'preact';
 import { App } from './app.tsx';
-import { connect, engine, run } from './engine.ts';
+import { connect, engine } from './engine.ts';
 import { startKeys } from './keys.ts';
 import { keepFiles } from './offline.ts';
 import { joinPhone } from './phone.ts';
@@ -24,5 +24,5 @@ followKeyboard();
 startKeys();
 void connect(start);
 // Words shared from another app come after a half-written sentence is back in the bar, and never in its place.
-void resume().then(() => joinPhone(engine, (words) => offer(draft.value ? `${draft.value}\n${words}` : words), run));
+void resume().then(() => joinPhone(engine, (words) => offer(draft.value ? `${draft.value}\n${words}` : words)));
 keepFiles();

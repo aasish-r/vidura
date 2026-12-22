@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import android.os.Build.VERSION.SDK_INT
 import android.provider.CalendarContract.CALLER_IS_SYNCADAPTER
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
@@ -107,7 +108,7 @@ class OnTheEmulatorTest {
     }
 
     @Test fun oneAnswerTakesTheRingAwayFilesTheTapAndEndsTheSecondRing() {
-        may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
         val a = agenda(entry("one", now - 1000, "tablet"), entry("two", now + 12_000, "tablet"), entry("other", now - 1000, null))
         Bell.set(ctx, a); shows("both ring", "tablet", "#other")
         Bell.answer(ctx, "one", "tablet", "taken"); shows("the answered one is gone", "#other")

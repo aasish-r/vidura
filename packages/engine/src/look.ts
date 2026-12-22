@@ -2,7 +2,7 @@
 import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, spending, standing, terms, type Thing } from '@vidura/core';
 import type { Found, Looked, Query, Sum } from '@vidura/assistant';
 import { ofDay } from './answers/drawing.ts';
-import { cameTo, nameOf, nextDay, strip } from './answers/rows.ts';
+import { cameTo, nameOf, nextDay, outsider, strip } from './answers/rows.ts';
 import { standingText } from './answers/track.ts';
 import { spoken, upper } from './format.ts';
 import { L } from './lines.ts';
@@ -51,12 +51,13 @@ const SPEND = /\b(spen[dt]|spending|kharch\w*|paid|cost|expenses?)\b/i, WHEN = /
 /** `not`: the sentence that asks. */
 export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] } {
   let ask: Thing['ask']; const out = notFor(c, q.said), found: Found[] = [], sums: Sum[] = [], missing: string[] = [], { a, b, said, given } = stretch(c, q), what = [q.what, q.who?.name].filter(Boolean).join(' '), all = `${q.said} ${q.what}`, until = b < c.today ? b : c.today;
-  const words = (from: Found['from'][], fits: (r: Rec) => boolean = () => true) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !out.has(x.r.id) && fits(x.r)).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); };
+  const words = (from: Found['from'][], fits: (r: Rec) => boolean = () => true) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !out.has(x.r.id) && fits(x.r)).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / '), ...by(h.r) }); };
+  const by = (r: Rec): Pick<Found, 'by'> => { const o = outsider(c, r); return o ? { by: o.who ? `from ${o.who}` : 'shared with them' } : {}; };
   const row = (h: Happening): Found => ({ id: h.id, at: h.when.day, from: 'record', text: [h.when.start && c.f.clock(h.when.start), nameOf(c.s, h), h.state === 'done' && cameTo(c, h)].filter(Boolean).join(', ') });
   if (q.do === 'ask_words') {
     words(['said', 'note']); words(['known'], (r) => !isThing(r) || !r.always); if (!found.length) words(['record']);
     // A line came from a sentence that may name nothing: "Make it 1.2 lakh." It is part of what was said.
-    for (const f of found.filter((x) => x.from === 'known').slice(0, 5)) for (const x of (c.s.find(f.id)?.from ?? [])) { const r = c.s.get(x.id), h = r && !out.has(x.id) && x.id !== not && !found.some((y) => y.id === x.id) ? hit(c, r) : undefined; if (h?.from === 'said' && (!given || (h.at >= a && h.at <= b))) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); }
+    for (const f of found.filter((x) => x.from === 'known').slice(0, 5)) for (const x of (c.s.find(f.id)?.from ?? [])) { const r = c.s.get(x.id), h = r && !out.has(x.id) && x.id !== not && !found.some((y) => y.id === x.id) ? hit(c, r) : undefined; if (h?.from === 'said' && (!given || (h.at >= a && h.at <= b))) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / '), ...by(h.r) }); }
   }
   else if (q.do === 'ask_known') words(['known', 'note']);
   else {
@@ -139,7 +140,7 @@ export function notFor(c: Ctx, said: string): Set<Id> {
 }
 /** Their own words after an earlier choice like this one: what they said about it later, not what they asked. */
 export function earlier(c: Ctx, words: string, not: Id, out: Set<Id> = new Set()): { id: Id; text: string } | undefined {
-  const h = best(words, search(c, words, { from: ['said'], not })).filter((x) => !isThing(x.r) && !out.has(x.r.id) && !x.text.includes('?') && x.text.length <= 280 && !(x.r as Happening).reply?.line && x.at <= c.today && dayNo(c.today) - dayNo(x.at) <= 400)[0]; return h && { id: h.r.id, text: h.text };
+  const h = best(words, search(c, words, { from: ['said'], not })).filter((x) => !isThing(x.r) && !outsider(c, x.r) && !out.has(x.r.id) && !x.text.includes('?') && x.text.length <= 280 && !(x.r as Happening).reply?.line && x.at <= c.today && dayNo(c.today) - dayNo(x.at) <= 400)[0]; return h && { id: h.r.id, text: h.text };
 }
 /** Things a sentence may mean by a name. `note` tells two of the same name apart by their day. */
 export function named(c: Ctx, words: string, among: 'open' | 'entry' | 'known'): { id: Id; name: string; note?: string }[] {

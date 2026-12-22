@@ -205,7 +205,7 @@ export const L = {
   searchAll: 'Search what you said, your notes and what I know.', searchKnown: 'Search what I know.',
   foundIn: (n: number) => `${inWords(n)} ${n === 1 ? 'place' : 'places'}.`,
   foundNone: (words: string) => `I found nothing about ${words} in what you said, your notes or what I know.`, foundNoneKnown: (words: string) => `I know nothing about ${words}.`,
-  youSaid: 'You said', aNoteGroup: 'A note', notesGroup: 'Notes', whatIKnow: 'What Vidura knows', iKnow: 'What I know', inRecords: 'In your records',
+  youSaid: 'You said', sharedWithYou: 'Shared with you', fromWhom: (who: string) => `From ${who}`, fromShared: (name: string) => `From “${name}”, shared with you`, aNoteGroup: 'A note', notesGroup: 'Notes', whatIKnow: 'What Vidura knows', iKnow: 'What I know', inRecords: 'In your records',
   searchedHere: (kind: 'phone' | 'web', sent: number) => `Searched on this ${kind === 'phone' ? 'phone' : 'device'}, by word and by date.${sent ? ` ${upper(inWords(sent))} ${sent === 1 ? 'line' : 'lines'} went to the model to word this.` : ''}`,
   hangsOn: (role: string) => `Hangs on the ${role}`, fromThisNote: 'What I know from it', keptWithNote: 'Kept with this note.', keptAsNote: 'Kept as a note.', aPicture: 'A picture', forgetNote: 'Forget this note for good? Nothing brings it back.',
   saidOn: (day: string) => `You said so ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}.`, beforeThat: (was: string) => `Before that: ${was}`,

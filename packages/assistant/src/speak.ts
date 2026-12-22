@@ -1,7 +1,7 @@
 // The two places where a model's words reach the page: a choice, and a question about the past.
 // It sees ids where figures are. The phone fills them in, and falls back to a fixed sentence when a line breaks a rule.
 import type { Fact } from '@vidura/core';
-import type { Hands, Looked, Reply, Weighed } from './hands.ts';
+import type { Found, Hands, Looked, Reply, Weighed } from './hands.ts';
 import { lineFaults } from './check.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
 import { cap, inSentence, plainVoice } from './confirm.ts';
@@ -92,8 +92,13 @@ const WHEN = /\b(when|what (date|day)|which (date|day)|how long (ago|since|has i
 /** "Nothing for July" says zero, and about money it is false. A gap is something not known. */
 const LIKE_ZERO = /(?<!\p{L})(?:nothing(?! about| you | here )|none|zero|nil|no (?:entries|spending|money)|nada|nichts|rien|kuch nahi|kuch nahin)(?!\p{L})[^.]*\{M\d|\{M\d+\}[^.]*(?<!\p{L})(?:nothing(?! about| you | here )|zero|nil|kuch nahi|kuch nahin)(?!\p{L})/iu;
 export interface Recalled { line: string; show: string[]; none: boolean; why?: string }
+const YOU_SAID = /\b(you|you'd|you've|you had|you have) (said|told|wrote|mentioned|noted|asked)\b|\b(your|in your) (own )?words\b|\baapne (kaha|bataya|likha|bola)\b/i;
+/** "You said" about rows that somebody else wrote. Of the rows it names, or of all where it names none, one must be the person's own. */
+function callsTheirs(line: string, found: Found[], show: string[]): boolean {
+  if (!YOU_SAID.test(line)) return false; const named = [...show, ...(line.match(/R\d+/g) ?? [])].flatMap((id) => (id[0] === 'R' && found[parseInt(id.slice(1), 10) - 1]) || []), rows = named.length ? named : found; return rows.length > 0 && rows.every((f) => f.by);
+}
 export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Recalled> {
-  for (const t of [said, ...l.found.map((f) => f.text), ...l.sums.map((s) => s.covers)]) mask.hide(one(t, 400));        // see `weigh`
+  for (const t of [said, ...l.found.flatMap((f) => (f.by ? [f.text, f.by] : [f.text])), ...l.sums.map((s) => s.covers)]) mask.hide(one(t, 400));        // see `weigh`
   const lang = spoken(v), values: Record<string, Said> = {}, quotes: string[] = [], hints: string[] = [], found = l.found.slice(-30), today = h.me.today, o = { lang, country: h.me.country, exact: WHEN.test(said) };
   /** What the model is told that a value is. `of`: a word that code could not put into the language of the answer. */
   const told = (s: Said, k: string) => (s.of ? `"${s.text}" and then "${s.of}", in the language of the answer: write {${k}} and your word for it` : `"${s.text}"`);
@@ -105,7 +110,7 @@ export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send
       if (day) hint += ` [{${k}} is "${values[k].text}", ${day > today ? 'still ahead' : day < today ? 'gone by' : 'today'}]`; else if (long) hint += ` [{${k}} is ${told(values[k], k)}]`; return `{${k}}${m.endsWith(' ') ? ' ' : ''}`;
     }); return [out, hint];
   };
-  const rows = found.map((r, i) => { const id = `R${i + 1}`, [text, hint] = hidden(id, r.text, r.from === 'record'); values[id] = moment(r.at.slice(0, 10), today, o); quotes.push(text); hints.push(hint, values[id].text); return `${id} ${r.from} on {${id}} ("${values[id].text}"): ${text}${hint}`; });
+  const rows = found.map((r, i) => { const id = `R${i + 1}`, [text, hint] = hidden(id, r.text, r.from === 'record'); values[id] = moment(r.at.slice(0, 10), today, o); quotes.push(text); hints.push(hint, values[id].text); return `${id} ${r.from}${r.by ? `, not their words, ${mask.hide(one(r.by, 60))}` : ''} on {${id}} ("${values[id].text}"): ${text}${hint}`; });
   const sums = l.sums.map((s, i) => { const id = `C${i + 1}`, [covers, hint] = hidden(id, s.covers, true), small = s.kind === 'a count' && /^\d{1,2}$/.test(s.value) && +s.value > 0 && +s.value < 13; values[id] = small ? plain(count(+s.value, lang).toLowerCase()) : filled(s.value, today, o); const row = `${id} ${s.kind}${s.kind === 'a day' || values[id].of ? ` (${told(values[id], id)})` : ''}: ${covers}${hint}`; hints.push(row); return row; });
   const missing = l.missing.map((m, i) => { const x = gap(m, today, o); values[`M${i + 1}`] = x; const row = `M${i + 1} ${told(x, `M${i + 1}`)}: not seen`; hints.push(row); return row; });
   /** No line from a model, or one that broke a rule. The first figure the phone worked out still answers more than "This is what I have." */
@@ -117,6 +122,6 @@ export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send
   const r = await send('recall', { question: one(mask.hide(said), 400), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v), mood: mood(gentle, lost) });
   const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
   const got = r.out as { line?: unknown; show?: unknown; enough?: unknown }, written = typeof got?.line === 'string' ? got.line.trim() : '', shown = mask.show(written);
-  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said)], lang), ...shown.bad, ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : [])]; if (faults.length) return { ...below, why: faults.join('; ') };
+  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said)], lang), ...shown.bad, ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(callsTheirs(written, found, strings(got?.show)) ? ['calls the words of somebody else their own'] : [])]; if (faults.length) return { ...below, why: faults.join('; ') };
   return { line: fill(shown.text, values, speaker, lang), show: strings(got.show).flatMap((id) => found[+id.slice(1) - 1] && id[0] === 'R' ? [found[+id.slice(1) - 1].id] : []), none: String(got.enough).toLowerCase() === 'no' };
 }

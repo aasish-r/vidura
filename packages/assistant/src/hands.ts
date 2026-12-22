@@ -32,7 +32,8 @@ export type Why = 'offline' | 'late' | 'limit' | 'resting' | 'refused' | 'broken
 export type Reply = { ok: true; out: unknown } | { ok: false; why: Why };
 
 /** A line the search found. The engine may hand over a whole record: only these four fields are ever read. */
-export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string }
+/** `by`: words that are not the person's own, and where they came from: "from Kiran", "shared with them". The model is told, and no line may call them the person's words. */
+export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string; by?: string }
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string }
 export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock } }

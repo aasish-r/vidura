@@ -4,7 +4,7 @@ import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { spoken, upper } from '../format.ts';
 import { L, to } from '../lines.ts';
-import { goTo, inSentence, nextDay, planned, ruleText, taskRow } from './rows.ts';
+import { goTo, inSentence, nextDay, planned, ruleText, taskRow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
@@ -66,6 +66,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
 export function source(c: Ctx, from: Source[] | undefined): { text: string; go?: Row['go'] } | undefined {
   const s = from?.at(-1), r = s && c.s.get(s.id); if (!s) return undefined;
   const h = r && !('role' in r) ? r as Happening : undefined, t = r && 'role' in r ? r as Thing : undefined, day = h?.when.day ?? t?.made?.slice(0, 10), when = day ? spoken(c.f, day, c.today) : undefined, go = goTo(c, r);
+  const theirs = outsider(c, r); if (theirs) return { text: theirs.who ? `${L.fromWhom(theirs.who)}${when ? `, ${when}` : ''}.` : `${L.sharedWithYou}${when ? ` ${when}` : ''}.`, ...(go ? { go } : {}) };
   const text = s.as === 'said' ? `You said it${when ? ` ${when}` : ''}${h?.when.start ? `, ${c.f.clock(h.when.start)}` : ''}.` : s.as === 'note' ? `From your note${t ? ` “${t.name}”` : ''}.` : s.as === 'device' ? 'Measured on this phone.' : s.as === 'helper' ? 'From a helper.' : `Read on this phone from ${s.as === 'statement' ? 'a statement' : 'a mail'}${when ? ` of ${when}` : ''}.`;
   return { text, ...(go ? { go } : {}) };
 }

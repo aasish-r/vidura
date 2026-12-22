@@ -8,7 +8,7 @@ import type { YouViews } from '../views/you.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { shortDate } from './drawing.ts';
 import { someNames } from './line.ts';
-import { dayRow, goTo, nameOf } from './rows.ts';
+import { dayRow, goTo, nameOf, outsider } from './rows.ts';
 import { atText } from './said.ts';
 
 export const ON_CARD = 20;
@@ -27,9 +27,9 @@ function shelf(c: Ctx, t: Thing): Shelf {
   for (let p: Thing | undefined = a; p; p = c.s.find(p.parent)) { if (p.id === 'work') return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
 }
 /** Where a line came from, in a few words. */
-function whence(c: Ctx, t: Thing): string {
+export function whence(c: Ctx, t: Thing): string {
   const day = t.made && spoken(c.f, t.made.slice(0, 10), c.today), src = t.from?.[0], of = src && c.s.get(src.id); if (t.via === 'worked') return L.workedOut;
-  return of && isThing(of) && of.role === 'note' ? L.fromNote(of.name) : day ? L.saidOn(day) : L.youToldMe;
+  return of && isThing(of) && of.role === 'note' ? outsider(c, of) ? L.fromShared(of.name) : L.fromNote(of.name) : day ? L.saidOn(day) : L.youToldMe;
 }
 const factRow = (c: Ctx, t: Thing): Row => ({ id: t.id, name: factText(c, t), note: whence(c, t), go: { to: 'fact', id: t.id } });
 const usedBy = (c: Ctx, id: Id): Happening[] => c.s.touching(id).filter((h) => h.act === 'said' && h.effects.some((e) => e.kind === 'uses' && e.thing === id)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? 1 : -1));
@@ -94,7 +94,7 @@ export const youViews: Impl<YouViews> = {
     return {
       source: t.via === 'worked' ? L.workedOut : L.youToldMe, words: t.id === 'address' ? t.text ?? '' : t.name, ask: was ? L.forgetWithOld : L.forgetFact, foot: L.factFoot(c.place.kind, !!c.joined, !!src && isThing(src) && src.role === 'note'),
       text: factText(c, t), about: t.about === c.w.me ? L.you : c.s.find(t.about)?.name ?? '', always: !!t.always || t.id === 'address', since: t.made ? `${c.f.day(t.made.slice(0, 10), { long: true }).replace(/^\S+ /, '')} ${t.made.slice(0, 4)}` : L.unknown,
-      from: { text: t.via === 'worked' ? L.workedOut : src ? isThing(src) ? L.yourNote(src.name) : L.quote(src.text ?? '') : L.youToldMe, ...(go ? { go } : {}) },
+      from: { text: t.via === 'worked' ? L.workedOut : src ? isThing(src) ? outsider(c, src) ? L.fromShared(src.name) : L.yourNote(src.name) : L.quote(src.text ?? '') : L.youToldMe, ...(go ? { go } : {}) },
       replaces: was ? [{ id: was.id, name: was.name, note: L.neverUsed }] : [], usedIn: usedBy(c, id).slice(0, 20).map((h) => ({ id: h.id, name: h.text ?? '', lead: shortDate(c, h.when.day), go: { to: 'turn', id: h.id } })),
     };
   },

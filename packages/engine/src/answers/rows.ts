@@ -3,8 +3,16 @@ import { addDays, dayNo, type Happening, instant, isMoney, isThing, type Rec, ty
 import { readsAlone } from '@vidura/assistant';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday } from '../format.ts';
-import { EXAMPLES } from '../lines.ts';
+import { EXAMPLES, L } from '../lines.ts';
 import type { Ctx } from '../views/types.ts';
+
+/** The name under a row that somebody else wrote. */
+export const fromWhom = (c: Ctx, r: Rec): { note?: string } => { const o = outsider(c, r); return o?.who ? { note: L.fromWhom(o.who) } : {}; };
+/** Who words came from, when they are not the person's own: somebody they share with, by name, or nobody we know, for what was shared from another app or read in a mail. `who` is empty then. Asked wherever a page, an answer or a model is told whose words these are. */
+export function outsider(c: Ctx, r: Rec | undefined): { who: string } | undefined {
+  if (!r || (isThing(r) ? r.role !== 'note' && r.role !== 'known' : r.act !== 'said')) return undefined;
+  const by = r.by === c.w.me ? undefined : c.s.find(r.by), who = by?.role === 'person' ? by.name : ''; return who || r.via === 'sent' || (r.via === 'read' && !(isThing(r) && r.role === 'known')) ? { who } : undefined;
+}
 
 export { inSentence } from '@vidura/assistant';
 export const nameOf = (s: Store, h: Happening): string => h.text ?? s.find(h.thing)?.name ?? '';

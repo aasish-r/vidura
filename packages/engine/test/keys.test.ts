@@ -364,7 +364,7 @@ test('one that knew of the other takes its place and is no question; two that ch
 test('a statement is opened with either of two that were sealed apart', async () => {
   const { a, b, paper } = await apart(); for (const [x, value] of [[a, '1991-03-07'], [b, '1991-03-08']] as const) { await touchPaper(x, paper); assert.ok((await x.e.run({ do: 'seal', kind: 'born', value })).ok); } a.d.cut = false; b.d.cut = false; await round(a, b, a);
   const bytes = accountPdf(month(true).account, 'lined', { lock: { with: 'aes-128', password: 'MEER0703' } }), d = await a.e.run({ do: 'file', name: 'december.pdf', type: 'application/pdf', bytes }); assert.equal(d.asks?.finger, true); await touchPaper(a, paper);
-  let r = await a.e.run({ do: 'paper', paper: d.asks!.paper, key: 'finger', option: 'open' }); for (let i = 0; r.asks && i < 5; i++) r = await a.e.run({ do: 'paper', paper: r.asks.paper, key: r.asks.key, option: r.asks.options[0].key }); assert.ok(r.change, r.line);
+  let r = await a.e.run({ do: 'paper', paper: d.asks!.paper, key: 'finger', option: 'open' }); for (let i = 0; r.asks && i < 5; i++) r = await a.e.run({ do: 'paper', paper: r.asks.paper, key: r.asks.key, option: r.asks.options[0].key }); assert.ok(r.change, r.line); assert.match(r.line!, /entries/, 'it was read, and not only kept');
 });
 test('nothing opens what was sealed before: the page says so, a new lock begins only with the lock, the old ones stay, and there is room for new ones', async () => {
   const { t, a, b, paper } = await two(); await sealPan(a, paper, ONE); await round(a, b); assert.equal((await a.e.once('sealed', {})).gone, undefined);

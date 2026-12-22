@@ -146,7 +146,7 @@ export const youViews: Impl<YouViews> = {
 
   recovery(c) {
     const more = !!c.place.ways?.some((w) => w.name === L.keys.passkey) || (c.place.devices?.length ?? 0) > 1, to = c.address ? `, ${c.address}` : '';
-    return { ...(c.place.asked ? { asked: c.place.asked } : {}), about: L.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : more ? L.keyLast(to) : L.keyWarning(c.place.kind, to) };
+    return { ...(c.place.asked ? { asked: c.place.asked } : {}), ...(c.place.devices?.some((d) => d.thisOne && d.guest) ? { without: L.keys.withoutGuest } : {}), about: L.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : more ? L.keyLast(to) : L.keyWarning(c.place.kind, to) };
   },
 
   devices(c) {
@@ -158,7 +158,7 @@ export const youViews: Impl<YouViews> = {
   },
   device(c, { id }) {
     const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
-    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [] };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [], ...(d?.guest && !d.thisOne && !c.place.devices!.some((x) => x.thisOne && x.guest) ? { guest: L.keys.yours } : {}) };
   },
 };
 

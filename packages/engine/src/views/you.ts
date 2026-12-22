@@ -28,9 +28,9 @@ export interface YouViews {
     counts?: { next?: Row; goes: Text; hold: Text; went: Row[]; list: { title: Text; note: Text; rows: Text[] }[] };
     /** The box for a line to the people who make Vidura. */
     tell?: { title: Text; note: Text; max: number } } };
-  recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean;
-    /** A key on paper that waits its three days. `here`: on this device, where it can be made once it is `ready`. */ asked?: { line: Line; here: boolean; ready: boolean } } };   // can: false before there is a vault to open
+  recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean; /** What asking for a key without a lock means for a guest. */ without?: Text;
+    /** A key on paper that waits its days. `here`: on this device, where it can be made once it is `ready`. */ asked?: { line: Line; here: boolean; ready: boolean } } };   // can: false before there is a vault to open
   /** Who can open these records. `link`: a second device can be let in now. */
   devices: { in: Record<string, never>; out: { line?: Line; copy: Text; devices: Row[]; ways: Row[]; link: boolean; passkey: boolean } };
-  device: { in: { id: string }; out: { name: Text; note: Text; thisOne: boolean; is: 'device' | 'passkey' | 'paper' | 'gone'; lost: Text[] } };
+  device: { in: { id: string }; out: { name: Text; note: Text; thisOne: boolean; is: 'device' | 'passkey' | 'paper' | 'gone'; lost: Text[]; /** It is a guest here, and one tap says that it is the person's own (`keys`, step `vouch`). */ guest?: Text } };
 }

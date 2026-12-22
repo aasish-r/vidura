@@ -2,7 +2,7 @@
 // It has a way of its own beside views and commands. A page keeps what those give back and draws it again, and a key must never be in there.
 // What was touched or typed is used for one step and then dropped. Nothing here is written down, except an invite that still waits for a connection.
 import { type Bytes, newLinkSecret, parseRecovery, PRF_INPUT, unb64, b64, TooNew } from '@vidura/crypto';
-import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut, Unopenable } from '@vidura/sync';
+import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut, Strange, Unopenable } from '@vidura/sync';
 import type { Id } from '@vidura/core';
 import { L } from './lines.ts';
 import type { Vault } from './vault.ts';
@@ -26,6 +26,7 @@ export type KeyStep =
   | { step: 'link'; secret: string }                              // the same code on both devices. Answers with the six digits
   | { step: 'yes' } | { step: 'no' }                              // the digits are the same, or not. On the new device `yes` waits for the other one's yes
   | { step: 'remove'; id: string }                                // a lost device, or a way in that is not to be used again
+  | { step: 'vouch'; id: string }                                 // a device that came in with a key nobody has confirmed is one of the person's own
   | { step: 'hear' }                                              // ask the server now, because somebody looks at what may have changed. The pages draw what came
   | { step: 'keep'; kind: string; key: string }                   // of two that were sealed apart, this one is right. The other goes
   | { step: 'afresh' }                                            // nothing opens what was sealed before (`Status.sealedGone`): begin a new lock. The old ones stay where they are
@@ -33,7 +34,7 @@ export type KeyStep =
 /** Every step, and whether it could change who can open the records. test/gate.test.ts tries each that does at a shut lock, so a new one has to be put here. */
 export const STEPS = {
   invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, enter: false, wait: false, stop: false, keep: false,
-  passkey: true, paper: true, wrote: true, link: true, yes: true, remove: true, renew: true, afresh: true,
+  passkey: true, paper: true, wrote: true, link: true, yes: true, remove: true, vouch: true, renew: true, afresh: true,
 } as const satisfies Record<KeyStep['step'], boolean>;
 export interface KeyBack {
   ok: boolean; line?: string;
@@ -77,9 +78,9 @@ function why(e: unknown): string | undefined {
   if (e instanceof Forgotten) return L.keys.forgotten;
   if (e instanceof Removed) return L.keys.removed;
   if (e instanceof Outdated || e instanceof TooNew) return L.keys.update;
-  if (e instanceof Fault) return L.keys.fault;
+  if (e instanceof Fault || e instanceof Strange) return L.keys.fault;
   if (e instanceof Unopenable) return L.keys.sealedLost;
-  if (e instanceof Refused) return ({ code: L.keys.code, lone: L.keys.lone, full: L.keys.tooMany, unknown: L.keys.notOurs, gone: L.keys.forgotten, taken: L.keys.notFound } as Record<string, string>)[e.why] ?? L.keys.fault;
+  if (e instanceof Refused) return ({ code: L.keys.code, lone: L.keys.lone, full: L.keys.tooMany, near: L.keys.near, unknown: L.keys.notOurs, gone: L.keys.forgotten, taken: L.keys.notFound } as Record<string, string>)[e.why] ?? L.keys.fault;
   return undefined;
 }
 
@@ -132,7 +133,7 @@ export function keysOf(o: KeysOf) {
       case 'renew': { try { await account.renew(true); } finally { shut(v); } o.changed('joined'); await v.go(); return { ok: true, line: L.keys.renewed }; }
       case 'wrote': {
         // Without a connection it is remembered, and done with the next round.
-        try { await account.wroteDown(); } catch (e) { if (e instanceof Refused && e.why === 'unknown') return { ok: false, line: L.keys.tooLate }; if (!(e instanceof Offline || e instanceof Resting)) throw e; }
+        try { await account.wroteDown(); } catch (e) { if (e instanceof Refused && e.why === 'unknown') return { ok: false, line: L.keys.tooLate }; if (!(e instanceof Offline || e instanceof Resting) || !account.remembered) throw e; }
         o.changed('ring'); void v.go(); return { ok: true };
       }
       case 'goOn': return await v.goOn() ? { ok: true, line: L.keys.wentOn } : { ok: false, line: L.keys.failed };
@@ -162,6 +163,7 @@ export function keysOf(o: KeysOf) {
         try { whole = await account.remove([s.id]); } finally { shut(v); }
         o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? L.keys.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: L.keys.sealedLeft };
       }
+      case 'vouch': { try { await account.vouch(s.id); } finally { shut(v); } o.changed('ring'); void v.go(); return { ok: true, line: L.keys.vouched }; }
       case 'hear': { await v.go(); return { ok: true }; }
       case 'keep': { try { return await o.settle(s.kind, s.key) ? { ok: true, line: L.keys.chosen } : { ok: false, line: L.keys.sealedLost }; } finally { shut(v); } }
       case 'afresh': { try { await account.sealAnew(); } finally { shut(v); } o.changed('ring'); void v.go(); return account.sealedGone ? { ok: false, line: L.keys.failed } : { ok: true, line: L.keys.begunAfresh }; }

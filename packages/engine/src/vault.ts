@@ -92,6 +92,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const stopped = (): NonNullable<Status['stopped']> | undefined => { const s = loop?.status, kept = sync?.fault;
     // No answer is no all-clear: what stopped the copying stands until it has been looked at and fits.
     return !s || s.state === 'working' || SAID[s.state] ? kept ? kept === 'broken' ? 'broken' : 'fault' : undefined : s.what === 'broken' ? 'broken' : s.state as NonNullable<Status['stopped']>; };
+  const said = (why: NonNullable<Status['stopped']>): string => { const by = why === 'fault' ? account.strange : undefined; return by === undefined ? L.copy.stopped[why] : L.copy.strange(o.life().store.find(`holder:${by}`)?.name ?? L.keys.aDevice); };
   if (account.vault) begin();
   return {
     account,
@@ -108,7 +109,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     },
     async goOn() { if (!sync?.goOn()) return false; await loop!.now(); return true; },
     async again() { if (!sync || !loop) return false; sync.retry(); await loop.now(); if (sync.fault && SAID[loop.status.state]) throw new Offline('nobody answered'); return !sync.fault; },
-    stopped() { const why = stopped(); return why && L.copy.stopped[why]; },
+    stopped() { const why = stopped(); return why && said(why); },
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); }, end() { over = true; hush(); loop?.stop(); },
@@ -125,7 +126,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
       const why = stopped();
       const last = copied === undefined ? undefined : moment(c, copied);
-      const copy = why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? L.copy.stopped[why] : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
+      const copy = why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? said(why) : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
       return { sync: shown, copy, ...base, ...(why ? { stopped: why } : {}), ...(last === undefined ? {} : { lastSynced: last }) };
     },
   };

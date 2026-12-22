@@ -33,7 +33,9 @@ export const LIMITS = {
 /** Requests in a minute. `address`: before signing in, from one address (on IPv6, one network). `link`: the same, for looking into a mailbox, which two devices
  *  in one home do every other second. `session`: for one signed-in session, so that nobody else's requests use up its minute. */
 export const PER_MINUTE = { address: 60, link: 120, session: 600 } as const;
-export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
+/** `near`: so long after another device was in use nobody who came in as a guest gets a key by waiting. `again`: a device signs in anew after this, so the server knows by what it keeps
+ *  anyway who has come by, give or take these days. */
+export const TIMES = { near: 30 * 86_400_000, again: 5 * 86_400_000, challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
   /** A file whose parts stopped coming goes away after this long, counted in whole days. */
   halfFile: 2 * 86_400_000,
   /** A reminder's hour is a multiple of this many seconds, so the server learns roughly when and not exactly. */
@@ -41,6 +43,7 @@ export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox:
 
 /** Why the server said no. Each is something the client knows how to deal with. */
 export type Why =
+  | 'near'        // ringAdd: a guest waits for a key on paper, and another device has been in use lately. It is vouched for there, and not by waiting
   | 'code'        // begin: the invite code is unknown or already used by someone else
   | 'unknown'     // there is no such vault, note or mailbox. session: this holder is not in the ring
   | 'proof'       // session: the signature or the challenge is not good. Any call that is not in READS: it is not signed by this session's holder

@@ -6,7 +6,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -138,7 +138,7 @@ export class MemoryServer {
   async #ringAdd(s: Space, changes: Changes, by: string): Promise<void> {
     const { vault, sealed } = s.rings, kept = { vault: vault.ring, sealed: sealed.ring };
     if (isRepeat({ vault: vault.changes.at(-1)?.sig, sealed: sealed.changes.at(-1)?.sig }, changes)) return;
-    const took = await takeRings(kept, changes, this.now(), by);
+    const took = await takeRings(kept, changes, this.now(), by, usedLately(this.now(), [...s.sessions.values()], [...s.sent].map(([dev, x]) => ({ dev, day: x.day })), vault.ring!));
     if ('no' in took) return refuse(took.no, took);
     if (vault.ring !== kept.vault || sealed.ring !== kept.sealed) return refuse('behind');        // someone was quicker while the signatures were checked
     if (took.counted.changes) { if (!ringsFit(s.bytes, s.ringBytes, took.counted.bytes)) refuse('full'); this.#spend(s, 'writes', took.counted.changes); }

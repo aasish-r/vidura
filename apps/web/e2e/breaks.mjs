@@ -12,7 +12,7 @@ const BREAKS = [
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
-  ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
+  ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
   ['an older state covers the answer', 'src/screens/say/turn.tsx', "v?.said && v.state !== 'reading'", 'v?.said', ' Ask$'],
   ['a store that will not open is not said', 'src/app.tsx', 'failed.value || (trouble && !coming))', 'failed.value)', 'cannot be opened are said'],

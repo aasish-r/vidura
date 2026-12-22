@@ -19,6 +19,8 @@ What counts is the tree, not the commit. A team that closes has the newest `buil
 
 **`npm run tested` does it:** it runs all of that, each part in a copy of the tree of its own, side by side on more than four processors and one lane after the other on fewer, and writes the line in a commit when everything was green. `npm run tested -- check world` runs a part, and the line names that part only. It never pushes. `pictures` is in it too: all pages in both browsers, without the lead's look at them.
 
+**The Mac** is the one machine we wait for, up to a quarter of an hour, and sometimes GitHub has none. `engine.yml`, started by hand on a team's branch, asks for it only when the branch changed what lies between the engine and the browser's files since it left `trial/next` (the list is in the workflow). On `trial/next` it always runs, so nothing reaches `build/first` without it. To have it anyway: `-f mac=true`. "The job was not acquired by Runner" is no red test: start that job again.
+
 A run on `build/first` and `build/ui` is not cut off by the next push. The one after it waits, and only the newest of those that wait is run.
 
 The lead compares: when the tree that would be joined is the tree that was tested, the join is a fast-forward, its last commit says `[skip ci]`, and only what the machine could not do is started by hand. When it is another tree, because somebody else joined meanwhile, everything runs once. Three times two branches that were green alone were red together.

@@ -3,6 +3,9 @@
     <!-- Capacitor puts this theme on by its name. The colours change with the phone's light and dark. -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/canvas</item>
+        <!-- Android 12 to 14 draw the bars beside the page. From 15 on the page lies under them, and these two do nothing. -->
+        <item name="android:statusBarColor">@color/canvas</item>
+        <item name="android:navigationBarColor">@color/canvas</item>
         <item name="android:windowLightStatusBar">@bool/by_day</item>
         <item name="android:windowLightNavigationBar">@bool/by_day</item>
         <item name="android:colorAccent">@color/now</item>

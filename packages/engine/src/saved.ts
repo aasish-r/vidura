@@ -1,6 +1,6 @@
 // The records on disk. Everything a change touched is written in one transaction, so a stop at any moment leaves the state before it or after it.
 // The store in memory answers every question; the tables exist to start again from, and to search.
-import { addDays, type Change, type Day, fold, type Id, isThing, type Joining, type Rec, type Reg, type Snapshot, type Stamp, Store } from '@vidura/core';
+import { addDays, type Change, type Day, fold, type Id, isThing, type Joining, type Rec, type Reg, type Stamp, Store, type Written } from '@vidura/core';
 import type { Sql } from './sql.ts';
 
 export interface Statement { sql: string; args?: unknown[] }
@@ -47,14 +47,17 @@ function* all<T extends object>(sql: Sql, table: string, by: string, columns: st
 }
 /** Nearly every record was written by one change. Its stamp is kept once, before the names of its fields, and not twice for each of them. */
 const written = (regs: Record<string, Reg>): string => { const names = Object.keys(regs), at = names.length ? regs[names[0]].at : ''; return JSON.stringify(at && names.every((f) => regs[f].at === at && regs[f].src === at && Object.keys(regs[f]).length === 2) ? [at, names.join(' ')] : regs); };
-const readRegs = (s: string): Record<string, Reg> => { const x = JSON.parse(s) as Record<string, Reg> | [Stamp, string]; return Array.isArray(x) ? Object.fromEntries(x[1].split(' ').map((f) => [f, { at: x[0], src: x[0] }])) : x; };
+/** A change that is too old to be undone holds only which fields it wrote. They are most of the log after some years, so they are written short: each record once. */
+type Short = Omit<Change, 'ops' | 'old'> & { wrote: [Id, string][] };
+const short = (c: Change): Change | Short => { if (!c.old || c.ops.some((o) => Object.keys(o).length !== 2)) return c; const { ops, old: _, ...rest } = c, wrote: [Id, string][] = []; for (const o of ops) { const last = wrote.at(-1); if (last?.[0] === o.id) last[1] += ` ${o.f}`; else wrote.push([o.id, o.f]); } return { ...rest, wrote }; };
+const readChange = (s: string): Change => { const c = JSON.parse(s) as Change | Short; if (!('wrote' in c)) return c; const { wrote, ...rest } = c; return { ...rest, old: true, ops: wrote.flatMap(([id, fs]) => fs.split(' ').map((f) => ({ id, f }))) }; };
 /** What is on disk, read but not yet a store. */
-export interface Rows { recs: Rec[]; regs: [Id, Record<string, Reg>][]; log: Change[] }
+export interface Rows { recs: Rec[]; regs: [Id, Record<string, Reg> | Written][]; log: Change[] }
 /** The reading takes seconds after some years, so it is done in pieces, and between two of them the worker can answer. Nothing may be written meanwhile. */
 export function* reading(sql: Sql): Generator<void, Rows> {
   prepare(sql); const out: Rows = { recs: [], regs: [], log: [] };
-  for (const rows of all<{ n: number; id: Id; body: string | null; stamps: string }>(sql, 'rec', 'n', 'n, id, body, stamps', 0)) { for (const r of rows) { if (r.body) out.recs.push(JSON.parse(r.body) as Rec); out.regs.push([r.id, readRegs(r.stamps)]); } yield; }
-  for (const rows of all<{ key: string; body: string }>(sql, 'log', 'key', 'key, body', '')) { for (const x of rows) out.log.push(JSON.parse(x.body) as Change); yield; }
+  for (const rows of all<{ n: number; id: Id; body: string | null; stamps: string }>(sql, 'rec', 'n', 'n, id, body, stamps', 0)) { for (const r of rows) { if (r.body) out.recs.push(JSON.parse(r.body) as Rec); out.regs.push([r.id, JSON.parse(r.stamps) as Record<string, Reg> | Written]); } yield; }
+  for (const rows of all<{ key: string; body: string }>(sql, 'log', 'key', 'key, body', '')) { for (const x of rows) out.log.push(readChange(x.body)); yield; }
   return out;
 }
 const whole = (sql: Sql): Rows => { const g = reading(sql); for (;;) { const x = g.next(); if (x.done) return x.value; } };
@@ -79,7 +82,7 @@ export function load(sql: Sql, clock: () => number, tag: () => string, rows?: Ro
   const kept = new Map(sql.all<{ k: string; v: string }>('SELECT k, v FROM kept').map((x) => [x.k, x.v])), read = <T>(k: string): T | undefined => kept.has(k) ? JSON.parse(kept.get(k)!) as T : undefined;
   let device = read<string>('device'); if (!device) { device = tag(); sql.run('INSERT INTO kept VALUES (?, ?)', ['device', JSON.stringify(device)]); }
   const store = new Store(device, clock), { recs, regs, log } = rows ?? whole(sql);
-  const snap: Snapshot = { recs, regs, forgotten: sql.all<{ id: Id }>('SELECT id FROM forgotten').map((x) => x.id), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [] };
+  const snap = { recs, regs, forgotten: sql.all<{ id: Id }>('SELECT id FROM forgotten').map((x) => x.id), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [] };
   store.restore(snap, log);
   const joining = read<Joining>('joining'); return { store, ...(joining ? { joining } : {}) };
 }
@@ -95,7 +98,7 @@ export function save(sql: Sql, { store, joining }: Life, more: Statement[] = [])
     if (text) out.push({ sql: 'INSERT INTO words(rowid, text, fold) SELECT n, ?, ? FROM rec WHERE id = ?', args: [text, fold(text), id] });
   }
   // A change of mine that was given a new stamp leaves its old row behind.
-  for (const key of log) { const c = store.log.get(key); out.push(c ? { sql: 'INSERT INTO log VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET body = excluded.body', args: [key, JSON.stringify(c)] } : { sql: 'DELETE FROM log WHERE key = ?', args: [key] }); }
+  for (const key of log) { const c = store.log.get(key); out.push(c ? { sql: 'INSERT INTO log VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET body = excluded.body', args: [key, JSON.stringify(short(c))] } : { sql: 'DELETE FROM log WHERE key = ?', args: [key] }); }
   if (!out.length && !more.length && !seen) return;
   if (seen) out.push(keep('device', store.device), keep('seen', [...store.seen]), keep('floor', [...store.floor]), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
   sql.transaction([...out, ...more]);

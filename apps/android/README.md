@@ -25,7 +25,7 @@ cd apps/android && ./gradlew assembleDebug        # needs JDK 21 and the Android
 
 `build.ts` copies the web app in, writes the page's rules into it and bundles the readers. Capacitor's own command-line tool is not used.
 
-CI (`.github/workflows/android.yml`) builds both APKs, runs the Kotlin tests, and tries the app on an emulator with `emulator.sh`. [ON-DEVICE.md](ON-DEVICE.md) is for a real phone.
+CI (`.github/workflows/android.yml`) builds both APKs, runs the Kotlin tests, breaks one rule at a time to see them fail (`breaks.mjs`), and tries the app on an emulator with `emulator.sh`. `oldest.sh` tries Android 12 with the web view it came with. [ON-DEVICE.md](ON-DEVICE.md) is for a real phone.
 
 ## Signing
 

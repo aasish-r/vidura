@@ -29,6 +29,7 @@ android {
         }
     }
     val key = signingConfigs.findByName("ours") ?: signingConfigs.getByName("debug")
+    buildFeatures { buildConfig = true }   // for the one line of log that only the debug app writes
     buildTypes {
         debug {
             // A name of its own: it can be read over USB, so it must never be able to replace the app that holds someone's records.

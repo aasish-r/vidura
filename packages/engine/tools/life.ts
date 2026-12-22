@@ -15,10 +15,10 @@ function past(n: number): Rec[] {
   }
   return out;
 }
-/** Written as a life is: a change for each thing, on its own day, all of them still in the log. */
-/** `me`: the name the engine gives the person whose device this is. */
+/** Written as a life is: a change for each thing, on its own day. Changes older than a month lose their values at the first start, as they do in any life.
+ * `me`: the name the engine gives the person whose device this is. */
 export function longLife(count: number, me = 'meera'): Store {
-  let clock = NOW; const store = new Store('phone', () => clock); const mine = <T>(x: T): T => JSON.parse(JSON.stringify(x).replaceAll('"meera"', JSON.stringify(me))) as T; store.join(mine(demoEngine().store.snapshot()));
-  for (const r of past(count - store.recs.size).reverse()) { clock = Date.parse(`${'role' in r ? r.made! : r.when.start ?? `${r.when.day}T09:00`}:00Z`); const n = Number(r.id.slice(4)), said = n % 6 && r.via === 'said' ? `past${n - (n % 6)}` : undefined; store.commit(me, [mine(said ? { ...r, from: [{ id: said, as: 'said' as const }] } : r)], said ? { from: said } : {}); }
-  clock = NOW; return store;
+  let clock = NOW; const store = new Store('phone', () => clock); const mine = <T>(x: T): T => JSON.parse(JSON.stringify(x).replaceAll('"meera"', JSON.stringify(me))) as T, month = mine(demoEngine().store.snapshot());
+  for (const r of past(count - month.recs.length).reverse()) { clock = Date.parse(`${'role' in r ? r.made! : r.when.start ?? `${r.when.day}T09:00`}:00Z`); const n = Number(r.id.slice(4)), said = n % 6 && r.via === 'said' ? `past${n - (n % 6)}` : undefined; store.commit(me, [mine(said ? { ...r, from: [{ id: said, as: 'said' as const }] } : r)], said ? { from: said } : {}); }
+  clock = NOW; store.join(month); return store;                                 // last, because a clock never goes back
 }

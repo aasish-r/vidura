@@ -69,7 +69,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 | refuses everything | Noticed. The app works alone, and says after three days since when there is no copy |
 | **sends a browser a changed app** | **Not noticed.** A web page comes from its server each time, and a changed one could read whatever it opens. The phone app carries its own files. This is the best reason to use the phone app for what is most private |
 
-**What this does not do yet.** A server that was put back is noticed and not healed: each device goes on alone. If every way in that opens sealed facts is lost, they are lost, and there is no page that starts them afresh.
+**What this does not do yet.** A server that was put back is noticed and not healed: each device goes on alone. If every way in that opens sealed facts is lost, they are lost, and there is no page that starts them afresh. There is room for one sealed fact of each kind. A second one asks before it takes the place, but two devices that seal the same kind while apart end with one of the two, and nobody is told.
 
 ## Scope of the first release
 

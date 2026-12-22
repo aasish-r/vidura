@@ -20,8 +20,10 @@ What should come of a wrongly heard sentence is what the **heard** words say. No
 
 ```
 node evals/heard/run.mjs --show            # the phone alone, then a perfect reader with our engine behind it. No key
-node evals/heard/run.mjs live --show ...   # the model. The lead starts it
+node evals/heard/run.mjs real --show       # scores what the real reader answered, from answers.jsonl. No key
 ```
+
+Asking the real reader is `ask.mjs --set heard` in the workflow "Paid answers", and the lead decides when. An answer belongs to one exact question. When the instructions or what is hidden change, it no longer fits and is counted as missing.
 
 `--check` fails when a figure is worse than the one written down in `run.mjs`. `npm run tested` and the workflow "Evaluation sets" run it so.
 
@@ -39,3 +41,35 @@ In the evening of the work, after V4 had mended what the first run found. Before
 So with no connection a spoken sentence is safe and hardly ever understood. A person who speaks needs the model, or types.
 
 What is behind the misses, and whose they are, stands in [decision 132](../../docs/decisions/132-a-wrong-word-that-looks-right.md).
+
+## The real reader, asked once, 22 December 2026
+
+355 questions (run 51092139165). The sentences, what should come of them, the typed twins (`typed.txt`) and the scorer were pushed before the first was asked. 94 tokens out for one, the middle wait 1.0 s, the 95th 1.8 s.
+
+**Speaking cost 6 of 102.** Typed with care 101 were understood, spoken 96. All six are one cause: a sum said in words in Telugu, Tamil, Spanish, Portuguese or French. The reader copies it rightly, the phone cannot work it out and asks "How much was it?" No sum was filed that nobody said.
+
+| | Typed with care | The same, spoken, Latin letters | Spoken, own script |
+| --- | --- | --- | --- |
+| English | 24 of 24 | 24 of 24 | |
+| Hindi with English | 21 of 21 | 21 of 21 | 21 of 21 |
+| Telugu with English | 21 of 21 | 19 of 21 | 19 of 21 |
+| Tamil with English | 12 of 12 | 11 of 12 | 11 of 12 |
+| Six other languages of India with English | 12 of 12 | 12 of 12 | 12 of 12 |
+| Spanish, Portuguese, German, French, Italian, Swahili | 11 of 12 | 9 of 12 | |
+
+| Kind | Typed with care | The same, spoken, Latin letters |
+| --- | --- | --- |
+| No full stops, several things in one breath | 12 of 12 | 12 of 12 |
+| Put right in the middle ("no, Tuesday") | 8 of 9 | 9 of 9 |
+| Two languages mixed | 66 of 66 | 63 of 66 |
+| A sum in words | 14 of 14 | 8 of 14 |
+| Begins with "um" | 7 of 7 | 5 of 7, both of them sums in words |
+
+Heard wrongly: 87 of 92 were read as the words stood, which is all a reader can do. Whether the person sees it is the page's part (above). Telugu that an iPhone heard as English: 3 of 5, and the rest was kept as words.
+
+**What the score hides.** The key looks only at the fields it names. Looked at by hand:
+- **A medicine at an hour, with no day said:** in 5 of 7 writings the reader puts "today", and then it rings today and never again. The line says "today", so it is not hidden, but nobody said it.
+- **Everyday words taken for names.** In an Indian script a few common words sound like a given name, and capitalised German nouns look like one. They are hidden from the reader. Five sentences in an Indian script and the one miss among the typed ones come from it. It errs on the safe side: too much is hidden, not too little.
+- **A misheard word can become a person.** One did, in English that was meant as Telugu.
+
+**What it is not.** The sentences are short and plain, and one hand wrote them, their keys and their twins. No voice, no recogniser and no native speaker was near. It says that missing full stops, a correction in the middle and a mixture of two languages do not trouble the reader. It does not say how well a phone hears.

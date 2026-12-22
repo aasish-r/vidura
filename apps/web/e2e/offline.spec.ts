@@ -26,6 +26,8 @@ test('the app opens again, and with no connection', async ({ page, context, brow
   test.skip(browserName !== 'chromium', 'WebKit in Playwright cannot go offline with a service worker');
   await context.setOffline(true);
   await page.goto('/#/tasks/personal'); await page.reload(); await expect(ladder(page)).toBeVisible();
+  // The rules for reading a sentence are a file of their own, fetched after the first day. It is among the files that were kept.
+  await tell(page, 'Buy a broom by Friday'); await page.goto('/#/tasks/personal'); await expect(page.getByText('Buy a broom', { exact: true })).toBeVisible();
   for (const name of ['/privacy', '/privacy.html']) { await page.goto(name); await expect(page.getByRole('heading', { name: 'What we cannot promise' })).toBeVisible(); }
   // An invite can be opened in a train. The app keeps it until there is a connection.
   await page.goto('/i#ABCDEFGHJK'); await expect(page.locator('main .voice', { hasText: 'Your invite is kept.' })).toBeVisible();
@@ -40,7 +42,7 @@ test('nothing for a later day is fetched while the first screen waits for its re
   await page.evaluate(() => navigator.serviceWorker.ready);
   const kept = await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(new URL(r.url).pathname); return all; });
   expect(kept).toContain('/'); expect(kept.some((f) => f.includes('pdf-thread')), 'a statement can be read with no connection').toBe(true);
-  expect(kept.filter((f) => /example/.test(f))).toEqual([]);
+  expect(kept.filter((f) => /example/.test(f))).toEqual([]); expect(kept.filter((f) => /assets\/reading-/.test(f)).length, 'the rules are there with no connection, and once').toBe(1);
 });
 
 test('the two fonts of the first words are asked for by the page itself, once', async ({ page }) => {
@@ -94,7 +96,7 @@ test.describe('a new version', () => {
   /** The files with changing names that this window was given, told apart by version. */
   const uses = (page: Page) => page.evaluate(() => [...new Set([...performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname), ...[...document.scripts].map((s) => new URL(s.src).pathname)])].filter((p) => p.startsWith('/assets/')));
   /** What a person can need of one version and the other does not have. The example life and our own pages are not kept. */
-  const only = (one: string, other: string) => { const has = new Set(assets(other)); return assets(one).filter((f) => !has.has(f) && !/example|parts|long/.test(f)); };
+  const only = (one: string, other: string) => { const has = new Set(assets(other)), kept = readFileSync(path.join(one, 'sw.js'), 'utf8'); return assets(one).filter((f) => !has.has(f) && kept.includes(f)); };
   /** The window a person looks at asks for the records. */
   const front = async (page: Page) => { await page.bringToFront(); await page.evaluate(() => { dispatchEvent(new Event('focus')); }); };
 

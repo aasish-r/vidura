@@ -18,6 +18,8 @@ jobs:
       - run: npm run types
       - run: npm run lint -- --diagnostic-level=error
       - run: npm run test:workers
+      - name: What the engine weighs, and what it costs before the first record
+        run: npm run opening -w @vidura/web
       - name: Take one protection away at a time, and expect its test to fail
         run: node tools/safe/breaks.mjs
   # Every file of `npm test`, dealt out to four machines. Together they run what one ran before, as often as before.

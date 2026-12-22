@@ -9,6 +9,6 @@
     "second": { "caught": 99, "must": 51, "mistakes": 0 },
     "third": { "caught": 80, "must": 44, "mistakes": 0 },
     "fourth": { "caught": 69, "must": 40, "mistakes": 0 },
-    "plain": { "caught": 0, "must": 0, "mistakes": 4 }
+    "plain": { "caught": 0, "must": 0, "mistakes": 2 }
   }
 }

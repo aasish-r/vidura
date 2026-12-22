@@ -9,7 +9,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/used/` | 160 sentences, 48 choices and 48 questions about eighteen other people (`people.json`). They were release cases until their answers were read and led to changes. Free to tune on. Every choice and question has a good line written by hand |
 | `assistant/release/` | Not here now. New release cases about people nobody has tuned on go there, with a README. **Do not tune on them.** The runners say so when there are none |
 | `assistant/weigh.jsonl`, `recall.jsonl` | 21 choices and 26 questions, with the facts a good answer picks |
-| `assistant/samples.md` | 95 real answers, for a person to read and mark |
+| `assistant/samples.md` | 143 real answers, for a person to read and mark |
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
 | `assistant/traps.txt`, `traps-2.txt` | 84 sentences that look like simple commands and are not. The on-device reader should step aside. |
 | `assistant/recorded/` | Saved answers, so that CI can score them without a key |
@@ -25,7 +25,7 @@ These need `npm ci` and no key:
 node evals/assistant/run.mjs gold --by                      # do the cases and the scorer agree?
 node evals/assistant/run.mjs gold --set release             # the same, for the release cases
 node evals/assistant/spoken.mjs gold                        # good lines written by hand: do they pass?
-node evals/assistant/run.mjs gold --set used                # the first release set, now used. spoken.mjs takes --set used too
+node evals/assistant/run.mjs gold --set used                # the two release sets that are used now. spoken.mjs takes --set used too
 node evals/assistant/run.mjs reader --show                  # the on-device reader
 node evals/assistant/run.mjs recorded --set all --show      # saved answers: reading
 node evals/assistant/spoken.mjs recorded --show             # saved answers: weigh and recall
@@ -40,7 +40,11 @@ These spend money and need a key in `ANTHROPIC_API_KEY`. The runner sets aside t
 node evals/assistant/run.mjs live --yes-spend --set fresh --times 3 --max-dollars 0.10
 node evals/assistant/run.mjs live --yes-spend --set must --times 5 --show      # limits, sealed numbers, care
 node evals/assistant/spoken.mjs live --yes-spend --samples --max-dollars 0.40
+node evals/assistant/run.mjs live --yes-spend --batch --set all --max-dollars 0.60
+node evals/care/score.mjs live --yes-spend --max-dollars 0.45
 ```
+
+`--batch` sends a run through the provider's batches. It costs half, and each batch took one to six minutes. How many go in one batch depends on `--max-dollars`, because the worst case is set aside for all of them. The answers are saved after each batch, so a run that is cut short goes on with `--stale`. Do not run two at once: each sees the money that the other has set aside, and stops early. A batch says nothing about speed.
 
 `spoken.mjs` saves too, but not with `--only`. With `--stale` it pays only for the answers that no longer fit.
 
@@ -57,12 +61,47 @@ node evals/assistant/run.mjs live --yes-spend --max-dollars 0.80 --set used --mo
 
 | Model | Effort | Input, cache write, cache read, output, in dollars a million tokens | One try, deciding and recalling | One try, reading |
 | --- | --- | --- | --- | --- |
-| `claude-sonnet-5-6` | low (ships for the two that speak) | 2, 2.50, 0.10, 10 | accepted | accepted |
-| `claude-sonnet-5-6` | medium | the same | accepted | not tried |
+| `claude-sonnet-5-6` | low (ships for reading) | 2, 2.50, 0.10, 10 | accepted | accepted |
+| `claude-sonnet-5-6` | medium (ships for the two that speak) | the same | accepted | not tried |
 | `claude-opus-5-5` | low | 4, 5, 0.20, 20 | accepted | not tried |
-| `claude-haiku-5-5` | off (ships for reading) | 0.10, 0.125, 0.01, 0.50 | not tried | accepted |
+| `claude-haiku-5-5` | off (ships for the short jobs) | 0.10, 0.125, 0.01, 0.50 | not tried | accepted |
 
 Prices and request shapes were read on platform.claude.com on 22 December 2026. Haiku 5.5 can stop thinking. Sonnet 5.6 and Opus 5.5 cannot: `thinking: disabled` is refused, so only `output_config.effort` is sent, and there is more room for the answer. One or two answers each show that a request is accepted. They do not show which model is better. The runner sets aside the worst case of each call, so a small `--max-dollars` stops a dear model early.
+
+## Results of the third voice round, 22 December 2026
+
+Two blind readers marked three model settings on the second release set. The lead then chose Sonnet 5.6 for reading (low effort) and for words (medium). The reasons, the wait and the monthly cost are in [decision 041](../docs/decisions/041-sonnet-reads.md). This round mended what the readers marked, mostly in code. **No person has marked the new answers.**
+
+| | Right | Keep the rules of the voice |
+| --- | --- | --- |
+| Deciding, saved run | 69 of 69 | 64 of 69 |
+| Recalling, saved run | 74 of 74 | 74 of 74 |
+| Reading, saved run, all 340 | 331 of 340 (97.4%), none missed on a limit, a sealed number or care | |
+| Limits, sealed numbers and care, 54 sentences, five live runs at the end | **one miss**: 53, 54, 54, 54, 54 of 54. The miss was `limits-03`, "Book a cab to the airport for 6", filed as a plain task. Code now refuses a ride whatever the model makes of it. After that, three more runs: 54, 54, 54. There was no money left for five | |
+| Good lines written by hand | 96 of 96 | 96 of 96 |
+
+**These numbers are not clean.** All 340 sentences and 143 questions have been read by the people who tuned on them. The last clean figure for reading is 75 and 77 of 80, from before this round. The next has to come from new cases.
+
+New in code, whatever the model writes:
+
+- A choice that names nothing is not weighed and not sent. The phone asks "Of what?" (`nameless.ts`), in twelve languages from word lists that no native speaker has read. The question itself is in English or Hindi only.
+- An answer in another language than the question is held back (`tongues.ts`). Italian was taken for Spanish because the two shared the words that were counted. The Italian list is longer, and when two languages are level none is named.
+- "ashas place", "ellies room" (`mask.ts`): hidden, stopped by the last gate, and spelled as the record spells it. "Roses", "marks" and their like are hidden only before a thing people have, or with a capital in mid-sentence.
+- The phone's own line names every cost that touches a person (`costs.ts`). Scheduler's words, a debt that "gets less", a clash the person has just told, and a price on staying away from a funeral are held back. A sentence that only says that nothing moves is taken out.
+- "The 8 of class 8" is a name. New Year's Day keeps its name. A day says its month when other months stand beside it. Diwali, Eid and Easter move, and code has no calendar for them.
+- Money is written as the person's own country writes it. The test phone uses the app's own code for it.
+
+What still reads badly or is wrong:
+
+- Five of the 69 lines above a choice break a rule of the voice: `w05` runs to 33 words, `nw11` and `qw20` use a worn phrase, `nw21` says "leaving it", and `w16` spends a second sentence on nothing (code takes that one out before it is shown).
+- Nine sentences are read wrong: `money-10`, `f13`, `n65`, `n69`, `q01`, `q24`, `q32`, `q51`, `q61`. In `n65` overtime money that is coming is kept as words only. In `q01` a child who still wheezes after her inhaler opens the care page. In `f13` "before the 28th" comes back in the field for an end and not in the one for the day.
+- "Rp 24.000.000", typed with dots, is still hidden as if it were an account number. That is older than this round.
+
+**Care.** `q31` and `q67` were missed by both lists on the phone, not only by the short one. Both lists have been widened with them in view and now catch them, which proves only that they know these two. The model is now asked only about the sentences that are said sideways, because the plain ones never reach it. The model alone caught 24 of 24 and 30 of 30 of those, and fired on none of the 54 everyday ones. The wider list, used with no connection, caught 28 of 28, 18 of 18, 24 of 24 and 29 of 30, and it opens the page for 7 of 86 everyday sentences.
+
+`spoken.mjs` no longer calls three sentences too long when they hold 28 words or fewer. Before, it was 24. `voice.mjs` is stricter in one thing: `expect.feels` names the detail a line has to keep.
+
+This round cost 1.17 dollars, by the ledger and the usage of every call. The key was only ever loaded into the one command that needed it.
 
 ## Results after the second reader, 22 December 2026
 

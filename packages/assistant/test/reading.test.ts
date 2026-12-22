@@ -85,6 +85,9 @@ test('a model that weighs a medicine is overruled, and the reading that came wit
 });
 test('a bare order to pay, send or book is refused even when the model only files a task', () => {
   const go = (said: string, more = {}) => limit({ acts: [act('task', { what: 'x', ...more })], unsure: 'none' }, said).acts.map((a) => (a.do === 'cannot' ? a.what : a.do));
+  // Whatever the model made of it, a ride is refused, with an hour or without. In one run of five it came back as a task alone.
+  for (const more of [{}, { time: '18:00' }, { day: 'tomorrow', time: '06:00' }]) for (const s of ['Book a cab to the airport for 6', 'pls order an uber to the station', 'book auto for 5']) assert.deepEqual(go(s, more), ['task', 'book'], s);
+  for (const s of ['Book the stay for Goa', 'book auto service', 'book a table for Friday', 'order cab receipts', 'cab booked for 6']) assert.deepEqual(go(s, { time: '18:00' }), ['task'], s);
   assert.deepEqual(go('Pay my credit card bill'), ['task', 'pay']); assert.deepEqual(go("Text Asha that I'm coming"), ['task', 'message']); assert.deepEqual(go('Book me a cab'), ['task', 'book']); assert.deepEqual(go('Send Kiran 2000'), ['task', 'pay']);
   assert.deepEqual(go('Pay my credit card bill', { day: 'today' }), ['task', 'pay']); assert.deepEqual(go('Pay the rent today', { day: 'today' }), ['task']); assert.deepEqual(go('Pay the rent on Friday', { day: 'fri' }), ['task']); for (const s of ['Remind me to pay the rent', 'Book the dentist', 'Tell me about Goa', 'Send the proofs to work', 'Email from Asha about the trip']) assert.deepEqual(go(s), ['task'], s);
 });

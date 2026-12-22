@@ -41,9 +41,9 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 | `workers/vault/wrangler.jsonc` | `APP_HOST` | `vidura-app.pages.dev` | Where the app lives. Every sign-in names it |
 | | `ALSO_HOSTS` | empty | Other addresses that still answer, with spaces between. Used during [a move](moving.md) |
 | | `FILES` | `object` | Where locked files sit. `r2` is cheaper on the paid plan, and needs a bucket bound as `BUCKET`. Old files stay readable after the switch |
-| | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
+| | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day. All of the first two cost about $0.38 when the instructions are in the provider's cache, and about $1.90 when they never are |
 | | `ratelimits` | 60 and 600 a minute | For one address before signing in, and for one vault |
-| `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC) |
+| `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC). 2 dollars is about 1,000 readings, or 10 to 31 people who say 25 sentences each. The sums are in [decision 041](decisions/041-sonnet-reads.md) |
 | `packages/sync/src/protocol.ts` | `LIMITS`, `TIMES` | | Sizes and times that both sides must agree on |
 | `apps/front/android.json` | `certs` | empty | SHA-256 of the phone app's signing certificate |
 

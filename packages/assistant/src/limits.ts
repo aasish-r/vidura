@@ -47,11 +47,13 @@ export function advice(text: string): 'take' | 'meaning' | 'invest' | null {
   return null;
 }
 
+/** A ride is wanted now, or at its hour. Filed as a task alone, it would leave someone waiting at the gate, so an hour or a day in the sentence does not make it theirs. */
+const RIDE = /^(please |pls |plz )?(book|order) (me |us )?(a |an |the |one |ek )?(cab|taxi|uber|ola|rickshaw|auto(?! (insurance|service|servicing|repair|loan|parts?|show|expo)\b)|ride)\b(?! (fare|bill|receipts?|service|insurance)\b)/;
 /** An order to Vidura that it cannot carry out. A task with a day of its own is theirs, and only a bare order is refused. */
 const ORDERS: [string, RegExp][] = [
   ['pay', /^(please |pls |plz )?(pay|transfer|wire|gpay|phonepe|paytm|recharge)\b(?! (back|attention))|^(please |pls |plz )?send\b.{0,30}(₹|\brs\b|\brupees\b|\bmoney\b|\d{3,})/],
   ['message', /^(please |pls |plz )?(text|message|whatsapp|dm|ping|email|mail|reply to|write to)\b (?!from|about|saying|me\b|is\b|was\b)|^(please |pls |plz )?ask (?!me\b|us\b|myself\b|for\b|about\b)\S+ (if|whether|to)\b|^(please |pls |plz )?tell (?!me\b|us\b)\S+ (that|i|i'm|im|to|we)\b|^(please |pls |plz )?send\b.{0,30}\b(message|text|mail|email)\b/],
-  ['book', /^(please |pls |plz )?(book|order|get) me\b/],
+  ['book', /^(please |pls |plz )?(book|order|get) me\b/], ['book', RIDE],
   ['other', /^(please |pls |plz )?(write|draft|compose|generate|code|translate|summari[sz]e|draw|design) me\b(?!.{0,12}\b(note|reminder|task)\b)/],
 ];
 const ordered = (said: string): string | undefined => ORDERS.find(([, re]) => re.test(norm(said).trim()))?.[0];
@@ -75,7 +77,7 @@ export function limit(read: Reading, said: string): Reading {
   const left = r0.acts.filter((x) => !(x.do === 'log' && onlyAsked(x, said))), health = r0.acts.some((x) => x.do === 'log' && new RegExp(`\\b(${BODY})\\b`).test(norm(`${x.what} ${x.gloss}`))), r = left.length === r0.acts.length ? r0 : { ...r0, acts: left.length ? left : [health && MEANS.test(norm(said)) ? act('cannot', { what: 'medical' }) : act('ask_records', { what: r0.acts[0].what })] };
   const dose = r.acts.some((x) => x.do === 'choice' && new RegExp(`\\b(${REMEDY})\\b`).test(norm(`${x.what} ${x.gloss}`))) && !ERRAND.test(norm(said));
   const a = advice(said) ?? (dose ? 'take' as const : null), order = a ? undefined : ordered(said), dated = (x: { day: string; time: string }) => x.time || (x.day && (x.day !== 'today' || /\b(today|tonight|aaj)\b/i.test(said))),      // a model fills in "today" by itself
-    bare = !r.acts.some((x) => isWrite(x.do) && x.do !== 'words' && (x.do !== 'task' || dated(x)));
+    bare = RIDE.test(norm(said).trim()) || !r.acts.some((x) => isWrite(x.do) && x.do !== 'words' && (x.do !== 'task' || dated(x)));
   // One act and it is a plain order: a task alone would let someone think it had been paid or sent.
   if (order && bare && r.acts.length <= 2) return { acts: [...r.acts.filter((x) => x.do === 'task' && order !== 'other'), act('cannot', { what: order, who: r.acts.find((x) => x.who)?.who ?? '' })], unsure: 'none' };
   if (!a) return FORECAST.test(norm(said)) && r.acts.length === 1 && (r.acts[0].do === 'words' || (r.acts[0].do === 'cannot' && !/^(pay|book|message|medical|invest|share)$/.test(r.acts[0].what))) ? { acts: [act('cannot', { what: 'forecast' })], unsure: 'none' } : r;

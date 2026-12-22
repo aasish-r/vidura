@@ -1,6 +1,6 @@
 # Real answers, for a person to read
 
-Written by `claude-sonnet-5-6` on 2026-12-22 for invented people, with figures filled in by the phone's code. Plain code has already checked that no figure is the model's own and that nothing is advice. Whether a line is kind, clear and worth hearing is for a person to say.
+Written by `claude-sonnet-5-6` at medium effort on 2026-12-22 for invented people, with figures filled in by the phone's code. Plain code has already checked that no figure is the model's own and that nothing is advice. Whether a line is kind, clear and worth hearing is for a person to say.
 
 Mark each: **good**, **fine**, or **no**, with a reason for every no.
 

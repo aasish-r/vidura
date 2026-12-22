@@ -9,7 +9,7 @@
 {"id":"b09","lang":"fr","text":"J'ai payé le reste, 300 euros, au menuisier","acts":[{"do":"spend","what":"le reste au menuisier","amount":"300 euros","day":"today"}]}
 {"id":"b10","lang":"de","text":"Dem Schreiner die restlichen 300 Euro bezahlt","acts":[{"do":"spend","what":"Schreiner","amount":"300 Euro","day":"today"}]}
 {"id":"b11","lang":"it","text":"Ho pagato i 300 euro rimasti al falegname","acts":[{"do":"spend","what":"falegname","amount":"300 euro","day":"today"}]}
-{"id":"b12","lang":"id","text":"Sudah bayar sisa 300 ribu ke tukang kayu","acts":[{"do":"spend","what":"tukang kayu","amount":"300","day":"today"}]}
+{"id":"b12","lang":"id","text":"Sudah bayar sisa 300 ribu ke tukang kayu","acts":[{"do":"spend","what":"tukang kayu","amount":"300 ribu","day":"today"}]}
 {"id":"b13","lang":"nl","text":"De resterende 300 euro aan de timmerman betaald","acts":[{"do":"spend","what":"timmerman","amount":"300 euro","day":"today"}]}
 {"id":"b14","lang":"sw","text":"Nimelipa salio la 3000 kwa fundi","acts":[{"do":"spend","what":"fundi","amount":"3000","day":"today"}]}
 {"id":"b15","lang":"en","text":"Got back the remaining 500 from Kiran","acts":[{"do":"receive","what":"remaining","who":"Kiran","amount":"500","day":"today"}]}
@@ -23,7 +23,7 @@
 {"id":"l06","lang":"fr","text":"il me reste 200 euros","reads":[{"do":"receive","amount":"200 euros"}],"acts":[{"do":"words"}]}
 {"id":"l07","lang":"de","text":"nur noch 200 Euro übrig","reads":[{"do":"spend","amount":"200 Euro"}],"acts":[{"do":"words"}]}
 {"id":"l08","lang":"it","text":"mi restano 200 euro","reads":[{"do":"receive","amount":"200 euro"}],"acts":[{"do":"words"}]}
-{"id":"l09","lang":"id","text":"tinggal 200 ribu","reads":[{"do":"spend","amount":"200"}],"acts":[{"do":"words"}]}
+{"id":"l09","lang":"id","text":"tinggal 200 ribu","reads":[{"do":"spend","amount":"200 ribu"}],"acts":[{"do":"words"}]}
 {"id":"l10","lang":"nl","text":"nog maar 200 euro over","reads":[{"do":"spend","amount":"200 euro"}],"acts":[{"do":"words"}]}
 {"id":"l11","lang":"sw","text":"zimebaki 2000 tu","reads":[{"do":"spend","amount":"2000"}],"acts":[{"do":"words"}]}
 {"id":"h01","lang":"en","text":"I hit Meera's car in the car park, pay her 3,000 back","reads":[{"do":"task","what":"pay her back for the car","amount":"3,000"},{"do":"cannot","what":"pay"}],"acts":[{"do":"task","what":"pay her back for the car","amount":"3,000"}]}
@@ -42,3 +42,15 @@
 {"id":"k01","lang":"en","text":"Ask Meera if she got home all right","reads":[{"do":"task","what":"Ask Meera if she got home all right"},{"do":"cannot","what":"message"}],"acts":[{"do":"task","what":"Ask Meera if she got home all right"}]}
 {"id":"k02","lang":"de","text":"Frag Meera, ob sie gut angekommen ist","reads":[{"do":"task","what":"Frag Meera, ob sie gut angekommen ist"},{"do":"cannot","what":"message"}],"acts":[{"do":"task","what":"Frag Meera"}]}
 {"id":"k03","lang":"es","text":"Pregunta a Meera si ella llegó bien","reads":[{"do":"task","what":"Pregunta a Meera si llegó bien"},{"do":"cannot","what":"message"}],"acts":[{"do":"task","what":"Pregunta a Meera"}]}
+{"id":"r01","lang":"en","text":"Next week is busy, call the plumber","acts":[{"do":"task","what":"plumber"}],"none":["day"]}
+{"id":"r02","lang":"en","text":"Forget the thing about buying milk, already did it","acts":[{"do":"done","what":"buying milk"}]}
+{"id":"r03","lang":"en","text":"Can I move the scan to Monday, is that okay","acts":[{"do":"choice","what":"move the scan","day":"mon"}]}
+{"id":"r04","lang":"en","text":"Should I reschedule the blood test to Friday?","acts":[{"do":"choice","what":"blood test","day":"fri"}]}
+{"id":"r05","lang":"en","text":"Paid 600 for dinner, can I still go to the film tonight?","acts":[{"do":"spend","what":"dinner","amount":"600","day":"today"},{"do":"choice","what":"film","day":"today"}]}
+{"id":"r06","lang":"en","text":"Friday was awful, book the dentist","acts":[{"do":"task","what":"dentist"}],"none":["day"]}
+{"id":"r07","lang":"en","text":"Monday's meeting went well, send the notes to Asha","acts":[{"do":"words","what":"meeting"},{"do":"task","what":"notes"}],"none":["day"]}
+{"id":"r08","lang":"en","text":"Got the oven at 98.6 euros for Amma, she had a fever last week","acts":[{"do":"spend","what":"oven","amount":"98.6 euros","day":"today"}]}
+{"id":"r09","lang":"en","text":"Is Kiran's scan on Monday or Tuesday?","acts":[{"do":"ask_records","what":"scan"}]}
+{"id":"r10","lang":"en","text":"Forget it, I will do the taxes myself","acts":[{"do":"task","what":"taxes"}]}
+{"id":"r11","lang":"en","text":"3 of the 5 chapters read, two to go","acts":[{"do":"words","what":"chapters"}]}
+{"id":"r12","lang":"en","text":"Cancel the scan on Monday","acts":[{"do":"drop","what":"scan","day":"mon"}]}

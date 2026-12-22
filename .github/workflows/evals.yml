@@ -32,6 +32,7 @@ jobs:
       - run: node evals/care/score.mjs --show
       - run: node evals/masking/score.mjs --show
       - run: node evals/masking/secrets.mjs --show
+      - run: node evals/assistant/perfect.mjs --min 0.99 --lost 0
   # On its own, so that a stale answer elsewhere does not hide it. No model is asked.
   guard:
     runs-on: ubuntu-latest

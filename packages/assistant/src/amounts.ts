@@ -3,7 +3,9 @@
 import { latin } from '@vidura/core';
 import type { Measure, Money } from './acts.ts';
 
-const UNIT: Record<string, number> = { sau: 100, hundred: 100, k: 1e3, hazaar: 1e3, hazar: 1e3, hajar: 1e3, hajaar: 1e3, thousand: 1e3, elfu: 1e3, mil: 1e3, lakh: 1e5, lac: 1e5, lakhs: 1e5, l: 1e5, crore: 1e7, crores: 1e7, cr: 1e7, m: 1e6, mn: 1e6, million: 1e6 };
+const UNIT: Record<string, number> = { sau: 100, hundred: 100, k: 1e3, hazaar: 1e3, hazar: 1e3, hajar: 1e3, hajaar: 1e3, thousand: 1e3, elfu: 1e3, mil: 1e3, ribu: 1e3, rb: 1e3, tausend: 1e3, mila: 1e3, duizend: 1e3, tusen: 1e3, bin: 1e3, laki: 1e5, juta: 1e6, jt: 1e6, hundert: 100, honderd: 100, ratus: 100,  lakh: 1e5, lac: 1e5, lakhs: 1e5, l: 1e5, crore: 1e7, crores: 1e7, cr: 1e7, m: 1e6, mn: 1e6, million: 1e6 };
+/** These are thousands in one place and everyday words in another: "500 mila" is Hindi for "got 500", and "bin" is without. They count only with the money of their own country. */
+const ONLY_WITH: Record<string, string> = { mila: 'EUR CHF', bin: 'TRY', laki: 'KES TZS UGX' };
 /** The only units that mean something with no number before them: "sau rupaye". "Mil gaye" is not a thousand. */
 const ALONE = new Set('sau hundred hazaar hazar hajar hajaar thousand lakh lac crore'.split(' '));
 const NUM: Record<string, number> = {
@@ -69,7 +71,7 @@ function number(s: string, currency: string): number | null {
     else if (t in NUM) cur = cur !== null && cur >= 20 && cur % 10 === 0 && NUM[t] < 10 ? cur + NUM[t] : cur === null ? NUM[t] : Number.NaN;
     else if (t in HALVES) cur = HALVES[t];
     else if (t in SHIFT) shift = SHIFT[t];
-    else if (t in UNIT && (cur !== null || ALONE.has(t))) { total += ((cur ?? 1) + shift) * UNIT[t]; cur = null; shift = 0; scaled = true; }
+    else if (t in UNIT && (!Object.hasOwn(ONLY_WITH, t) || ONLY_WITH[t].split(' ').includes(currency)) && (cur !== null || ALONE.has(t))) { total += ((cur ?? 1) + shift) * UNIT[t]; cur = null; shift = 0; scaled = true; }
     else return null;                                              // anything unknown: refuse, never guess
   }
   if (cur !== null) total += cur + shift; else if (!scaled) return null;
@@ -81,7 +83,7 @@ const COINS = String.raw`(?:kr\b|kronor|kroner|kronen|sek|nok|dkk|€|euros?|eur
 const GAPS = new RegExp(String.raw`(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?=(?:,\d{1,2})?[ \u00a0\u202f]?${COINS})|(?<=(?:€|£|\$|kr\.?|rp|zł)[ \u00a0]?)\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)`, 'giu');
 /** "500 mil gaye" is Hindi for "got 500", and no half a million. */
 const GOT = /(?<!\p{L})mil(?=\s+(?:ga|gy|chuk|rah|ja|jaa|sak|k(?:ar|e)?(?!\p{L})|na(?!\p{L})|nahi|liy|gae))/giu;
-const closed = (s: string): string => s.replace(GOT, 'mila').replace(GAPS, (m) => m.replace(/\D/g, ''));
+const closed = (s: string): string => s.replace(GOT, 'milgaya').replace(GAPS, (m) => m.replace(/\D/g, ''));
 /** Every amount in a sentence. Always the longest phrase: "paune do sau" is 175, and never also "do sau", 200.
  *  `sure` is false for a lone number word, because "do" is also "give" and "one" is also "that one". */
 export function amountsIn(text: string, usual = 'INR'): (Parsed & { sure: boolean; text: string })[] {

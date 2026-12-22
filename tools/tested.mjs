@@ -17,7 +17,7 @@ const LANES = [
     engine: [...['chromium', 'webkit'].flatMap((b) => [{ run: node('packages/engine/e2e/tabs.mjs', b) }, { run: node('packages/engine/e2e/papers/run.mjs', b) }]), { run: node('packages/engine/tools/breaks.mjs') }] },
   { check: [{ run: npm('check') }],
     evals: [['run.mjs', 'gold', '--by'], ['run.mjs', 'reader', '--show', '--min', '1'], ['run.mjs', 'recorded', '--set', 'all', '--show', '--by', '--min', '0.92'], ['spoken.mjs', 'recorded', '--show', '--min', '0.9'], ['small.mjs', 'recorded']]
-      .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([{ run: node('evals/care/score.mjs', '--show') }, { run: node('evals/masking/score.mjs', '--show') }, { run: node('evals/masking/secrets.mjs', '--show') }, { run: node('evals/guard/score.mjs', '--floor') }]),
+      .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([{ run: node('evals/care/score.mjs', '--show') }, { run: node('evals/masking/score.mjs', '--show') }, { run: node('evals/masking/secrets.mjs', '--show') }, { run: node('evals/assistant/perfect.mjs', '--min', '0.99', '--lost', '0') }, { run: node('evals/guard/score.mjs', '--floor') }]),
     // As on GitHub: five times 4,000 histories, each with dice of its own, every rule broken once, and a life of 50,000 records.
     sync: [...times(5, () => ({ run: node('--test', 'packages/sync/test/sync.test.ts'), env: { RUNS: '4000' } })), { run: node('packages/sync/tools/mutate.ts') }, { run: node('packages/sync/tools/bench.ts', '50000') }] },
 ];

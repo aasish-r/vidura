@@ -117,12 +117,14 @@ function numbered(c: string, today: Day): Day | undefined {
   return undefined;
 }
 const GONE = /\b(?:was|were|had|went|came|ago|last|tha|thi|the|hua tha|gaya tha|died|passed away|guzar\w*|fue|foi|war|etait)\b/;
+const IS_LIKE = /\b(?:is|are|was|were|will be|looks|went|felt|feels|hai|hain|hoga|tha|thi|es|esta|e|foi|fue|est|etait|ist|war|wird|sara|era|akan)\b/;
 /** A day that stands beside a thing belongs to it, also when the model left it out. And a sentence kept as words only, that names a day still to come, is on that day too. */
 export function dated(r: Reading, said: string, today: Day): Reading {
   const each = clauses(said), low = each.map(flat), mine = (a: Act) => low.filter((c) => wordsOf(a).some((w) => c.includes(w))).join(' , ');
   const acts = r.acts.map((a) => {
     if (!['task', 'event', 'move'].includes(a.do) || a.day || a.repeat) return a; if (a.do === 'task' && a.until && resolveDay(a.until, today)?.day) return { ...a, day: a.until, until: '' };       // "before the 28th" is a last day
-    const own = r.acts.length === 1 ? flat(said) : mine(a), hits = PHRASES.filter(([, re]) => re.test(own)); return hits.length === 1 ? { ...a, day: hits[0][0] } : a;
+    // "Next week is busy, call the plumber": that clause tells how the week is, and gives the plumber no day.
+    const ours = mine(a), own = r.acts.length === 1 ? low.filter((c) => (ours && ours.includes(c)) || !IS_LIKE.test(c)).join(' , ') : ours, hits = PHRASES.filter(([, re]) => re.test(own)); return hits.length === 1 ? { ...a, day: hits[0][0] } : a;
   });
   if (acts.length === 1 && acts[0].do === 'words' && !/[?？]/.test(said)) {
     const i = low.findIndex((c) => numbered(c, today) && !/\b(?:the|was|died)\b (?:year|day)\b/.test(c)), day = i >= 0 ? numbered(low[i], today) : undefined, c = i >= 0 ? low[i].replace(NUMBERED, ' ').replace(/\b(?:is |on |ends? )?(?:the|on)\b/g, ' ') : '';
@@ -137,6 +139,7 @@ export function dated(r: Reading, said: string, today: Day): Reading {
 const FORGET = /\b(?:forget|ignore|scrap|delete) (?:what|that|everything|whatever|all)(?: that)? (?:i|we) (?:said|told|wrote|mentioned)\b|\b(?:forget|scrap|delete) (?:the|that) (?:thing|bit|part|stuff|note|line) (?:about|abt|with|on)\b|\b(?:maine|mene) jo (?:kaha|bola|bataya)\b.*\bbh(?:oo|u)l\b|\bbh(?:oo|u)l ja\w* jo (?:maine|mene)\b/;
 export function forgets(r: Reading, said: string): Reading {
   if (!FORGET.test(plain(said)) || r.acts.some((a) => a.do === 'forget')) return r; const i = r.acts.findIndex((a) => ['done', 'drop', 'borrow', 'lend', 'correct', 'words', 'note', 'remember', 'receive'].includes(a.do)); if (i < 0) return r;
+  if (r.acts[i].do === 'done' && /\b(?:already|did it|done|finished|ho gaya|kar (?:diya|liya))\b/i.test(plain(said))) return r;                  // "forget the thing about the milk, already did it"
   const about = said.match(/\b(?:about|abt|regarding|ke baare mein)\s+([^,.;!?]+)/i)?.[1].trim(), a = r.acts[i]; return { unsure: 'none', acts: r.acts.map((x, j) => (j === i ? act('forget', { what: about || a.what, who: a.who }) : x)) };
 }
 const GAVE_IT = /^(?:(?:i|we|just|have) )*(?:gave|given|took|started|put|told|sent|met|saw|called|rang|spoke|finished)\b/;

@@ -52,3 +52,20 @@ export function asksHowMuch(said: string, name: (w: string) => boolean, odd: (w:
   if (SOMEBODY.test(s) && [...s.matchAll(/(?<![\p{L}])(?:how (?:much|many)|quant[oaie]s?|cuant[oa]s?|combien d[e']|wie ?viele?|kitn[aei]|give (?:him|her|them|my \p{L}+|the \p{L}+))\s?(?!(?:for|of|is|are|do|does|did|can|should|to|the|a|per|di|de|por|para|pour|fur|hai|h|paisa|paise|rupa?ye|rupees?|log|din|baje|der|time|euros?|soldi|dinero|dinheiro|argent|geld)\b)([\p{L}][\p{L}-]+)/gu)].some((m) => !SOMEBODY.test(m[1]) && odd(m[1]))) return true;
   return (AGAIN.test(s) && TOO_SOON.test(s)) || SOON_FIRST.test(s);
 }
+
+const WHO = String.raw`doctors?|dr|physician|gp|pharmacists?|chemist|nurse|vaidya?|farmaceutic[oa]s?|farmacist[ai]|medic[oa]s?|dottor(?:e|essa)|enfermer[oa]|doctora?|doutora?|pharmacien(?:ne)?|medecin|docteur|infirmiere|arzt|arztin|apotheker(?:in)?|hausarzt`;
+const ASK_THEM = new RegExp(String.raw`^(?:(?:please|pls|remember to|remind me to|don't forget to|i (?:need|have|want) to|must|to|tomorrow|today|kal|aaj|ricordami di|recuerdame|lembrar de|rappelle-moi de|manana|domani|amanha|demain|morgen) )*(?:(?:ask|check with|talk to|speak to|speak with|consult|call|phone|preguntar(?:le)?|consultar(?: con)?|hablar con|perguntar|falar com|chiedere|domandare|parlare con|demander|parler|consulter) (?:(?:the|my|our|his|her|a|al?|a la|con|com o|ao|il|al mio|el|au|a mon|avec|with|to) )*(?:[\p{L}]+(?:'s)? )?(?:${WHO})|(?:(?:den|die|meinen|meine|beim|mit|dem|meinem) )?(?:${WHO})\.? (?:fragen|anrufen|(?:se |ko )(?:\p{L}+ )?(?:poo?ch\w*|puch\w*|baat)))(?![\p{L}])`, 'u');
+/** Whoever writes down to ask the doctor or the pharmacist has already chosen the right person: that is something to do. What stands behind it as a question of its own is given back. */
+export function toAsk(said: string): { rest: string } | undefined {
+  const s = flat(said); if (!ASK_THEM.test(s)) return undefined;
+  const own = /(?:[.!?;]\s+|,\s*(?:or |but |and |o |ou |oder |ya )?(?=(?:can|could|should|shall|may|is|are|do|what|how|posso|puedo|puis|dois|darf|kann|soll|kya)\b)|\s(?:or|ya) (?=(?:can|could|should|shall|may) i\b))(.+)$/u.exec(s);
+  return { rest: own?.[1] ?? '' };
+}
+const HOURS = 'one two three four five six seven eight nine ten eleven twelve'.split(' '), AT = new RegExp(String.raw`^(.+?)(?: is| are)?(?: (?:again|next|due|then))* at (${HOURS.join('|')}|\d{1,2}(?::\d\d)?) ?(am|pm)?$`);
+const hour = (h: string, half: string | undefined, night: boolean): string => { const [a, m = '00'] = h.split(':'), n = HOURS.includes(a) ? HOURS.indexOf(a) + 1 : +a, at = half === 'pm' ? n % 12 + 12 : half === 'am' ? n % 12 : night && n < 7 ? n + 12 : n; return `${String(at).padStart(2, '0')}:${m}`; };
+/** "His painkiller again at two": a medicine somebody takes already, and its hour. A record and a reminder, with nothing asked. Undefined when that is not all there is. */
+export function dueAt(said: string): { what: string; time: string; medicine: boolean }[] | undefined {
+  const s = said.trim().replace(/[.!]+$/, ''); if (/[?¿؟]/.test(s)) return undefined;
+  const all = s.split(/[,;]\s+/).map((c) => { const m = AT.exec(c.replace(/[A-Z]+$/, (x) => x.toLowerCase())); return m ? { what: m[1], time: hour(m[2], m[3], !/\b(?:changed|took|taken|had|gave|given|was)\b/.test(m[1])), medicine: MEDICINE.test(flat(m[1])) && !MAY.test(flat(m[1])) && !/\b(?:need|want|something|which|best|suggest|recommend|double|extra|more|skip|stop)\b/i.test(m[1]) } : undefined; });
+  return all.every((x) => x && +x.time.slice(0, 2) < 24) && all.some((x) => x!.medicine) ? all as { what: string; time: string; medicine: boolean }[] : undefined;
+}

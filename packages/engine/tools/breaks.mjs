@@ -52,6 +52,8 @@ const BREAKS = [
   ['a misread sentence moves a dose', 'packages/assistant/src/turn.ts', "(d.do === 'move' || d.do === 'drop') && !spokenOf(said, meds, nearDose(h.me)) ? undefined :", '', 'medicine', 'a sentence that speaks of no medicine'],
   ['only a model stops "how much for a child"', 'packages/assistant/src/medicine.ts', '(w) => strange(w, names))) return true;', '(w) => strange(w, names)) && false) return true;', 'medicine', 'a model that misreads everything'],
   ['what was taken is not asked of the records', 'packages/assistant/src/dosing.ts', "if (ELSEWHERE.test(s) && ", "if (false && ", '../assistant/dosing', 'children, kilos, trains'],
+  ['to ask the pharmacist is refused', 'packages/assistant/src/limits.ts', 'if (errand && !/', 'if (false && errand && !/', '../assistant/dosing', 'to ask the doctor or the pharmacist'],
+  ['the hour of his painkiller is refused', 'packages/assistant/src/limits.ts', 'if (due && medical)', 'if (false && due && medical)', '../assistant/dosing', 'a medicine that somebody takes already'],
   ['a reading marks a dose', 'packages/engine/src/deeds.ts', '&& !!c.s.find(h.thing) && !isDose(c.s, h))', '&& !!c.s.find(h.thing))', 'medicine', 'a reading, a test or an illness'],
   ['a loose search marks a dose', 'packages/assistant/src/turn.ts', 'near.filter((n) => !meds.some((m) => m.id === n.id))', 'near', 'medicine', 'a reading, a test or an illness'],
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],

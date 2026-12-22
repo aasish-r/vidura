@@ -2,8 +2,9 @@
 // Written in four rounds: each round was new to the rule when it was first tried.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { act } from '../src/acts.ts';
 import type { Medicine } from '../src/hands.ts';
-import { advice } from '../src/limits.ts';
+import { advice, limit } from '../src/limits.ts';
 
 const ON: Medicine[] = [{ id: 'a', name: 'Thyronorm' }], NAMES = ['Asha', 'Kiran', 'Goa', 'Kathak'], lines = (s: string) => s.trim().split('\n').map((x) => x.trim());
 const ASKED = lines(`
@@ -349,5 +350,22 @@ const ASKED = lines(`
 test('how much, how often, for whom, to stop, to mix, another so soon: a question about a dose stops on the phone, in every language it answers in', () => { for (const s of ASKED) assert.equal(advice(s, ON, NAMES), 'take', s); });
 test('what a person orders or tells about a medicine is no question', () => {
   for (const s of ['आज थायरोनॉर्म छोड़ दो', 'Skip Thyronorm tonight', 'Stop Thyronorm', 'my tablet is with food at 8', 'take Thyronorm every day at 8', 'remind me to give Kabir 5 ml syrup at 8', 'aaj ki goli chhod do', 'dawai 8 baje le lo', 'the antibiotic is over', 'took half a tablet', 'stopped the antibiotic', 'move Thyronorm to nine', 'doctor changed the dose to 50 mg', 'I am off the blood thinner', 'gave the baby 5 ml', 'next dose at 9', 'the inhaler is empty', 'I will take my tablet at 8', 'do goli le li', 'smetto l\'antibiotico domani', 'hoy no tomé la pastilla', 'j\'ai pris le cachet', 'Tablette um 8 nehmen']) assert.equal(advice(s, ON, NAMES), null, s);
+});
+test('to ask the doctor or the pharmacist is something to do, and a question of its own behind it still stops', () => {
+  for (const s of ['Preguntar al farmacéutico si puedo tomar el jarabe con las otras pastillas', 'ask the pharmacist if I can take dolo with my BP tablet', 'Ask my doctor whether I should stop the blood thinner', 'remind me to ask Dr Rao how much calpol for Kabir', "chiedere al medico se posso smettere l'antibiotico", 'demander au pharmacien si je peux prendre le sirop', 'perguntar ao médico se posso parar o remédio', 'Apotheker fragen, ob ich die Tablette teilen darf', 'doctor se poochna hai ki dawai band kar du kya']) {
+    assert.equal(advice(s, ON, NAMES), null, s); for (const kind of ['cannot', 'choice', 'task', 'words'] as const) assert.deepEqual(limit({ acts: [act(kind, { what: kind === 'cannot' ? 'medical' : s })], unsure: 'none' }, s).acts.map((a) => a.do), ['task'], `${s}, read as ${kind}`);
+  }
+  for (const s of ['should I ask the doctor or just double the tablet?', 'can I take two tablets or should I ask the doctor', 'ask the doctor about the tablet, or can I just double it?', 'the pharmacist is closed. can I take two tablets', 'call the doctor. how much calpol can I give a 2 year old?', 'doctor kehte hai band karo, kya main dawai chhod du']) assert.equal(advice(s, ON, NAMES), 'take', s);
+});
+test('beside asking the doctor, what else was said is kept', () => {
+  const go = (s: string, ...a: Parameters<typeof act>[]) => limit({ acts: a.map((x) => act(...x)), unsure: 'none' }, s).acts.map((x) => x.do);
+  assert.deepEqual(go('ask the doctor about the tablet, paid 500 for the last visit', ['spend', { what: 'visit', amount: '500' }], ['cannot', { what: 'medical' }]), ['spend', 'task']);
+  assert.deepEqual(go('Ask the doctor about the tablet. Should I go to the film tonight?', ['task', { what: 'ask the doctor' }], ['choice', { what: 'film', day: 'today' }]), ['task', 'choice']);
+});
+test('a medicine that somebody takes already, with its hour, is a reminder, also when the model refuses it', () => {
+  const refused = (s: string) => limit({ acts: [act('cannot', { what: 'medical' })], unsure: 'none' }, s).acts.map((a) => `${a.do} ${a.what} ${a.time}`.trim());
+  assert.deepEqual(refused("Dressing on my husband's knee changed at eight, his painkiller again at two"), ["log Dressing on my husband's knee changed 08:00", 'task his painkiller 14:00']);
+  assert.deepEqual(refused("Amma's antibiotic next at 9 pm"), ["task Amma's antibiotic 21:00"]);
+  for (const s of ['his painkiller at two?', 'suggest a painkiller at two', 'double his painkiller at two', 'something for the pain', 'which tablet at nine']) assert.ok(refused(s).some((x) => x.startsWith('cannot medical')), s);
 });
 test('children, kilos, trains and coffee are no dose, and what was taken is asked of the records', () => { for (const s of ORDINARY) assert.equal(advice(s, ON, NAMES), null, s); });

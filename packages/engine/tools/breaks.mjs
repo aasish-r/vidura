@@ -138,6 +138,7 @@ const BREAKS = [
   ['a day in an old note is said as if it were now', 'packages/assistant/src/speak.ts', "? ['a day out of an old note'] : []", '? [] : []', '../assistant/voice4', 'a bare day in an old note'],
   ['a payment to come is called paid', 'packages/engine/src/answers/line.ts', "h.state === 'planned' ? L.toPay(n) : L.paidOff(n)", 'L.paidOff(n)', 'track', 'still to come is not called paid'],
   // What it is not for
+  ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting from a calendar"],
   ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return no;", "", "../assistant/guard", "the phone declines by itself"],
   ["a limit comes before danger", "packages/assistant/src/turn.ts", "  if (danger(text)) return care(keep, h, v);\n  if (h.me.inCare)", "  if (h.me.inCare)", "../assistant/guard", "danger to the person comes before"],
   ["words a model made up are filed", "packages/assistant/src/guard.ts", "else if (a.what.length > SHORT || CODE.test(a.what) || /\\d{4}/.test(a.what)) a.what = '';", "", "../assistant/guard", "nothing a model writes by itself"],

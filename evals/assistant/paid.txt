@@ -1,2 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as gprobe2 --ways lite35-minimal,lite35-low,lite31-minimal,lite31-low,flash38-low,helium-minimal,helium-low,hydrogen-low --jobs understand --only n10,n78,h76 --max-dollars 0.4
+ask.mjs --as gprobe3 --ways lite31-minimal --jobs understand --only n10 --max-dollars 0.4

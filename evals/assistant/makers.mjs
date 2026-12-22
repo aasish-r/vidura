@@ -59,7 +59,7 @@ export async function askMaker(w, b, signal) {
   if (m.answer) got = m.answer(req);
   else {
     const r = await fetch(m.url, { method: 'POST', signal, redirect: 'error', headers: { 'content-type': 'application/json', ...(m.headers ? m.headers() : { authorization: `Bearer ${process.env[m.key]}` }) }, body: JSON.stringify(req) });
-    if (!r.ok) throw new Error(`${w.maker} answered ${r.status}${r.status === 400 && m.why ? ` ${m.why(await r.json().catch(() => ({})))}` : ''}`);   // never the body: it could repeat what was sent
+    if (!r.ok) throw new Error(`${w.maker} answered ${r.status}${/^40[0-4]$/.test(r.status) && m.why ? ` ${m.why(await r.json().catch(() => ({})))}` : ''}`);   // never the body: it could repeat what was sent
     got = await r.json();
   }
   return m.read(got, b.output_config.format.schema);

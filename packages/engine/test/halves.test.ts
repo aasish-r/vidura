@@ -64,3 +64,8 @@ test('the rules are fetched after the first day, and at once when somebody speak
   await tick(); assert.equal(p1.asked, 0); day(); await tick(); await p.e.idle(); assert.equal(p1.asked, 1); await p.e.say('Lunch 400'); assert.equal(p1.asked, 1);
   const q1 = { asked: 0 }, q = person(async () => { q1.asked++; return reading; }, { shown: new Promise(() => {}) }); await tick(); assert.equal(q1.asked, 0); assert.equal((await q.e.say('Lunch 400')).state, 'done'); assert.equal(q1.asked, 1); assert.equal(replyOf(q.said()[0] as never)?.state, 'done'); q.e.stop();
 });
+test('the practice after the first day writes nothing down and sends nothing, and a sentence said in the middle of it is answered', async () => {
+  const p = person(); await p.e.run({ do: 'connect', source: 'model', on: true }); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]); let said: Promise<{ state: string }> | undefined, n = 0;
+  await p.e.ready(async () => { n++; if (n === 40) { assert.equal(JSON.stringify([...p.e.store.recs.values()]), before); assert.deepEqual(p.went, []); said = p.e.say('Paid 600 for dinner'); } await tick(); });
+  assert.ok(n > 50); assert.equal((await said!).state, 'done'); assert.equal(p.said().length, 1); assert.ok(p.went.every((x) => !/landlord|milk/.test(x)));
+});

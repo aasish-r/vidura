@@ -15,7 +15,9 @@ export function sought(source: () => string, flags: string): Sought & { all(s: s
   const get = later(() => new RegExp(source(), flags));
   return { all: (s) => { get().lastIndex = 0; return [...s.matchAll(get())]; }, test: (s) => get().test(s), exec: (s) => get().exec(s), get lastIndex() { return get().lastIndex; }, set lastIndex(n) { get().lastIndex = n; } };
 }
+/** Runs an expression on a few harmless words. To build one costs nothing: a browser reads it when it first runs, and again, for good, when it runs a second time. And it does all that once for plain letters and once for words with any other sign in them, such as ₹. */
+export const warm = (re: { test(s: string): boolean; lastIndex?: number }): void => { for (const s of ['lunch 400', 'lunch ₹400']) for (let i = 0; i < 2; i++) { if (re.lastIndex !== undefined) re.lastIndex = 0; re.test(s); } if (re.lastIndex !== undefined) re.lastIndex = 0; };
 /** Makes what is still waiting, one after the other. `breath` lets a sentence in between two of them. */
-export async function makeReady(breath: () => Promise<void>): Promise<void> { for (let get = waiting.shift(); get; get = waiting.shift()) { get(); await breath(); } }
+export async function makeReady(breath: () => Promise<void>): Promise<void> { for (let get = waiting.shift(); get; get = waiting.shift()) { const it = get(); if (it instanceof RegExp) warm(it); await breath(); } }
 /** How much nobody has asked for yet. For the tests. */
 export const stillWaiting = (): number => waiting.length;

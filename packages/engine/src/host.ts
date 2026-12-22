@@ -72,7 +72,7 @@ export interface Host extends Engine {
   ctx(): Ctx;
   /** One change to the records, written whole or not at all. `more` goes in the same transaction: what sync or the phone must remember with it. */
   change<T>(work: () => T, more?: (out: T) => Statement[]): T;
-  /** The first day stands there: fetch the rules for the next sentence and make what they need, bit by bit. `breath`: lets everything else have its turn. */
+  /** The first day stands there: fetch the rules, and let them read a few sentences that nobody said, bit by bit, so that the first real one does not pay for all of them. `breath`: lets everything else have its turn. */
   ready(breath: () => Promise<void>): Promise<void>;
   /** The clock moved on: draw again what changed because of it. Called once a minute, and when the app comes back to the front. */
   tick(): void;
@@ -215,8 +215,8 @@ export function createEngine(o: Options): Host {
    * The rules come after the first day, in a file of their own. Whatever a person says, picks or answers goes through `read`, and `read` gives it to nobody
    * before they are there. So a sentence that is said early waits, and one that cannot be read is not written down, not answered and not sent.
    */
-  let rules: Promise<{ turns: Turns; addressIn: typeof Reading.addressIn; makeReady: typeof Reading.makeReady }> | undefined, reads: Turns | undefined;
-  const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); return { turns: reads, addressIn: m.addressIn, makeReady: m.makeReady }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
+  let rules: Promise<{ turns: Turns; addressIn: typeof Reading.addressIn; practise: typeof Reading.practise }> | undefined, reads: Turns | undefined;
+  const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); return { turns: reads, addressIn: m.addressIn, practise: m.practise }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
   const told = { ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none') } satisfies Told, said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -314,7 +314,7 @@ export function createEngine(o: Options): Host {
     if (vault || joining || hasPlace()) await joined().then((v) => v.go()).catch(() => { /* said in Status */ });
   };
   const host: Host = {
-    async ready(breath) { if (!over) await (await read()).makeReady(breath); },
+    async ready(breath) { if (!over) await (await read()).practise(breath); },
     async wake() { await wake(); if (!over) readWaiting(true); }, stop() { over = true; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };

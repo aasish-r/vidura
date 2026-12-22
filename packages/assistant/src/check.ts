@@ -22,6 +22,8 @@ export function toReading(out: unknown): Reading | null {
     a.repeat = a.repeat.toLowerCase(); if (!REPEATS.includes(a.repeat)) a.repeat = '';
     acts.push(a);
   }
+  // Whoever says nothing about a doubt has not said that there is none.
+  if (typeof o.unsure !== 'string') return null;
   return { acts, unsure: UNSURE.find((u) => u === String(o.unsure).toLowerCase()) ?? 'none' };
 }
 

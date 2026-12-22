@@ -44,10 +44,11 @@ export function SealedScreen() {
           {kept.map((r) => {
             const seen = shown.value?.kind === r.kind ? shown.value.value : undefined;
             return (
+              // The row is drawn a moment before the sealing has reported back. Until then the lock takes no other work, and the button says so.
               <li key={r.kind} class="row">
                 <div class="row-in">
                   <span class="name"><strong>{r.name}</strong><span class="note">{r.use}</span></span>
-                  <button type="button" class="sealed-value" aria-label={seen === undefined ? `${S.show} ${r.name}` : `${S.hide} ${r.name}`} onClick={() => { if (seen === undefined) void show(r.kind); else shown.value = undefined; }}>{seen ?? S.dots}</button>
+                  <button type="button" class="sealed-value" aria-label={seen === undefined ? `${S.show} ${r.name}` : `${S.hide} ${r.name}`} aria-disabled={seen === undefined && lock.busy} onClick={() => { if (seen === undefined) void show(r.kind); else shown.value = undefined; }}>{seen ?? S.dots}</button>
                 </div>
                 {seen !== undefined && <Button look="text" onClick={() => { shown.value = undefined; if (r.id) void run({ do: 'forget', id: r.id }); }}>{S.forget}</Button>}
               </li>

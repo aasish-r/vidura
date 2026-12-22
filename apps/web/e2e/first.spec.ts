@@ -20,8 +20,8 @@ test('from nothing to a first thing in its place, on this device alone, in well 
   await expect(page.getByRole('navigation')).toHaveCount(0);                      // nothing to look round in yet
   await button(page, 'Madam').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Madam, then. What should I keep an eye on? One thing is enough, or everything at once.');
-  await button(page, 'Remind me to take my tablet at eight').click();
-  await expect(bar(page)).toHaveValue('Remind me to take my tablet at eight');    // an example is put in the bar, and files nothing
+  await button(page, 'Remind me to take my tablet every morning at eight').click();
+  await expect(bar(page)).toHaveValue('Remind me to take my tablet every morning at eight');    // an example is put in the bar, and files nothing
   await expect(page.locator('.turn')).toHaveCount(0);
   await tell(page, 'Dentist tomorrow at four, and call the landlord');        // not a weekday: said on that day it could be two, and would be asked
   await expect(page.locator('.turn .said')).toHaveText('Dentist tomorrow at four, and call the landlord');

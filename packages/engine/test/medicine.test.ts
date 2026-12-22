@@ -85,7 +85,7 @@ test('twenty tablets are caught on the phone before anything is filed', async ()
 const daily = (what: string, time: string) => A('task', { what: `take ${what}`, time, repeat: 'daily' });
 test('no to "is that a medicine?" makes it an ordinary plan, yes changes nothing, and Undo takes either back', async () => {
   for (const key of ['yes', 'no']) {
-    const { e, say } = life(), was = e.store.between('2026-12-18', '2026-12-18').length, t = await say('Take Korvanil every day at eight', daily('Korvanil', '20:00')); assert.deepEqual(t.question?.options.map((o) => o.label), ['Yes', 'No']); assert.match(t.line!, /Korvanil/);
+    const { e, say } = life(), was = e.store.between('2026-12-18', '2026-12-18').length, t = await say('Take Korvanil every day at eight in the evening', daily('Korvanil', '20:00')); assert.deepEqual(t.question?.options.map((o) => o.label), ['Yes', 'No']); assert.match(t.line!, /Korvanil/);
     const d = await e.run({ do: 'choose', turn: t.id, key }); assert.ok(d.ok && d.change, 'there is something to take back'); const after = await e.once('turn', { id: t.id }); assert.equal(after.question, undefined);
     assert.deepEqual(await tonight(e), key === 'yes' ? ['20:00', '20:30'] : []); if (key === 'no') assert.equal((await agenda(e)).entries.filter((x) => x.title === 'Take Korvanil' && x.at === ist(TODAY, '20:00')).length, 1); assert.equal(e.store.between('2026-12-18', '2026-12-18').length, was + 1, 'one thing, and not two');
     await e.run({ do: 'undo', change: d.change! }); assert.equal(e.store.between('2026-12-18', '2026-12-18').length, was); assert.deepEqual(await tonight(e), []);
@@ -231,7 +231,7 @@ test('a word of the body is no medicine because a tablet is named after it', asy
 });
 test('a medicine said in any script rings every day, twice each time, and shows no name', async () => {
   const said: [words: string, what: string, gloss?: string][] = [['shaam ki dawai 8 baje yaad dilana', 'shaam ki dawai'], ['शाम की दवाई 8 बजे याद दिलाना', 'शाम की दवाई'], ['raatri 8 ki tablet gurthu cheyi', 'raatri tablet'], ['రాత్రి 8 కి టాబ్లెట్ గుర్తు చేయి', 'టాబ్లెట్'], ['రాత్రి 8 కి మాత్ర గుర్తు చేయి', 'మాత్ర', 'tablet'],
-    ['இரவு 8 மணிக்கு மாத்திரை ஞாபகப்படுத்து', 'மாத்திரை'], ['iravu 8 manikku maathirai', 'maathirai'], ['ರಾತ್ರಿ 8 ಗಂಟೆಗೆ ಮಾತ್ರೆ', 'ಮಾತ್ರೆ'], ['രാത്രി 8 മണിക്ക് ഗുളിക', 'ഗുളിക'], ['রাত 8 টায় ওষুধ', 'ওষুধ'], ['રાત્રે 8 વાગે ગોળી', 'ગોળી'], ['ਰਾਤ 8 ਵਜੇ ਦਵਾਈ', 'ਦਵਾਈ'], ['रात्री 8 वाजता गोळी', 'गोळी'], ['夜8時に薬', '薬'], ['таблетка в 8 вечера', 'таблетка'], ['حبة الضغط الساعة 8', 'حبة الضغط'], ['ማታ 2 ሰዓት ክኒን', 'ክኒን', 'pill'], ['Blutdrucktablette um 20 Uhr', 'Blutdrucktablette']];
+    ['இரவு 8 மணிக்கு மாத்திரை ஞாபகப்படுத்து', 'மாத்திரை'], ['iravu 8 manikku maathirai', 'maathirai'], ['ರಾತ್ರಿ 8 ಗಂಟೆಗೆ ಮಾತ್ರೆ', 'ಮಾತ್ರೆ'], ['രാത്രി 8 മണിക്ക് ഗുളിക', 'ഗുളിക'], ['রাত 8 টায় ওষুধ', 'ওষুধ'], ['રાત્રે 8 વાગે ગોળી', 'ગોળી'], ['ਰਾਤ 8 ਵਜੇ ਦਵਾਈ', 'ਦਵਾਈ'], ['रात्री 8 वाजता गोळी', 'गोळी'], ['夜8時に薬', '薬'], ['таблетка в 8 вечера', 'таблетка'], ['حبة الضغط الساعة 8 مساء', 'حبة الضغط'], ['ማታ 2 ሰዓት ክኒን', 'ክኒን', 'pill'], ['Blutdrucktablette um 20 Uhr', 'Blutdrucktablette']];
   for (const [words, what, gloss] of said) {
     const { e, say } = life(), t = await say(words, A('task', { what, time: '20:00', ...(gloss ? { gloss } : {}) }));
     for (const day of [TODAY, '2026-12-18', '2026-12-24']) assert.deepEqual(await tonight(e, day), ['20:00', '20:30'], `${words}, on ${day}: ${t.line}`);

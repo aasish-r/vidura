@@ -90,6 +90,11 @@ export const LINES = table({
   todayWord: { en: 'Today', hi: 'Aaj' },
   whichHour: { en: '{a}, or {b}?', hi: '{a}, ya {b}?' },
   whatTime: { en: 'At what time, for {thing}?', hi: '{thing} kitne baje?' },
+  // Asked with its likely hours as buttons, none of them chosen beforehand.
+  eachMorning: { en: 'At what time each morning?', hi: 'Roz subah kitne baje?' }, eachAfternoon: { en: 'At what time each afternoon?', hi: 'Roz dopahar kitne baje?' },
+  eachEvening: { en: 'At what time each evening?', hi: 'Roz shaam kitne baje?' }, eachNight: { en: 'At what time each night?', hi: 'Roz raat kitne baje?' },
+  anotherTime: { en: 'Another time', hi: 'Koi aur waqt' },
+  onlyToday: { en: 'Only today', hi: 'Sirf aaj' },
   whichTimes: { en: 'At what times, for {thing}?', hi: '{thing} kis kis waqt?' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
   howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },

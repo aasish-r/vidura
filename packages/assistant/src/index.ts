@@ -10,6 +10,7 @@ export { addressAsked, read, readsAlone, type Opens } from './reader.ts';
 export { inSentence } from './confirm.ts';
 export { medicineIn } from './shapes.ts';
 export { meant, overdose } from './medicine.ts';
-export { again, settle, turn, without } from './turn.ts';
+export { again, askTime, atHours, settle, turn, without } from './turn.ts';
+export { hoursIn } from './which.ts';
 export * from './guess.ts';
 export * from './background.ts';

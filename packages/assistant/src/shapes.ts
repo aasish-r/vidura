@@ -34,8 +34,10 @@ export function ending(words: string, today?: Day): { what: string; day?: string
   for (let m: RegExpMatchArray | null, i = 0; i < 3; i++) {
     m = !said ? what.match(new RegExp(String.raw`^(.+?),? (?:at|by) ${HOUR}$`, 'i')) ?? what.match(/^(.+?),? (\d{1,2}(?::[0-5]\d)? ?[ap]m)$/i) : null;
     if (m) { what = m[1]; said = m[2]; continue; }
+    m = !said ? what.match(new RegExp(String.raw`^(.+?),? at ${HOUR} (?:in the (morning|afternoon|evening)|at (night))$`, 'i')) : null;
+    if (m) { what = m[1]; said = m[2]; part = (m[3] ?? m[4]).toLowerCase(); continue; }
     m = !day && !repeat ? what.match(new RegExp(String.raw`^(.+?),? (?:every (day|morning|evening|night|${DAYS})|(daily))$`, 'i')) : null;
-    if (m) { what = m[1]; const e = (m[2] ?? 'day').toLowerCase(); if (/day$/.test(e) && e !== 'day') { repeat = 'weekly'; day = short(e); } else { repeat = 'daily'; part = e; } continue; }
+    if (m) { what = m[1]; const e = (m[2] ?? 'day').toLowerCase(); if (/day$/.test(e) && e !== 'day') { repeat = 'weekly'; day = short(e); } else { repeat = 'daily'; if (e !== 'day' || !part) part = e; } continue; }
     m = !day && !repeat && today ? what.match(new RegExp(String.raw`^(.+?),? ${DATE}$`, 'i')) : null;
     if (m && today) {
       const month = String(MONTHS.findIndex((x) => x.startsWith(m![3].toLowerCase())) + 1).padStart(2, '0'), date = `${month}-${m[2].padStart(2, '0')}`; what = m[1]; day = `${+today.slice(0, 4) + (date < today.slice(5) ? 1 : 0)}-${date}`; continue;
@@ -48,7 +50,7 @@ export function ending(words: string, today?: Day): { what: string; day?: string
     if (m) { what = m[1]; day = short(m[2]); continue; }
     break;
   }
-  const time = said ? hour(said, part === 'evening' || part === 'night' || day === 'tonight' || EVENING.test(what) ? 'evening' : 'ahead') : part === 'morning' ? '08:00' : part === 'evening' ? '19:00' : part === 'night' ? '21:00' : undefined;
+  const time = said ? hour(said, part === 'morning' ? 'up' : part === 'evening' || part === 'afternoon' || part === 'night' || day === 'tonight' || EVENING.test(what) ? 'evening' : 'ahead') : part === 'morning' ? '08:00' : part === 'evening' ? '19:00' : part === 'night' ? '21:00' : undefined;
   if (time === null) return null; if (day === 'tonight') day = 'today';
   // "By Friday" is its last day and not its day. Any other small word left at the end belongs to a sentence that was not understood.
   const by = day && !time && !repeat && /^(.+?),? by$/i.exec(what); if (by) return { what: by[1].trim(), until: day }; if (day && /\b(by|before|until|till|after|since|from|than|the|a|an|every)$/i.test(what)) return null;

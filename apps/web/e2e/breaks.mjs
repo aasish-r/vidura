@@ -33,7 +33,7 @@ const BREAKS = [
   ['files for later come before the first screen', 'src/offline.ts', 'if (!failed.value && !status.value?.ready && !status.value?.trouble) return;', '', 'waits for its records'],
   ['the page does not ask for its fonts', 'vite.config.ts', 'tokens(), fonts(), ', 'tokens(), ', 'two fonts'],
   ['one part that will not go keeps the others', 'src/engine.ts', '.then((x) => x !== false, () => false)', '.then((x) => x !== false)', 'goes on to its end'],
-  ['a way out that broke off says nothing', 'src/screens/say/turn.tsx', 'catch { said.value = COPY.notFinished; }', 'catch { void 0; }', 'breaks off says so'],
+  ['a way out that broke off says nothing', 'src/screens/say/turn.tsx', 'catch { d = { ok: false }; said.value = COPY.notFinished; }', 'catch { d = { ok: false }; }', 'breaks off says so'],
   ['grey words are too faint', '../../docs/design/tokens.json', '"ink2": "#5B6168"', '"ink2": "#9AA0A6"', ' Main$'],
   ['a heading level is skipped', 'src/screens/say/turn.tsx', 'futures={futures} level={2}', 'futures={futures} level={3}', ' Ask$'],
   ['words run into their neighbour', 'src/look/screens.css', '.what-now .lead { min-width: 62px; }', '.what-now .lead { min-width: 0; width: 30px; }', 'WhatNow'],

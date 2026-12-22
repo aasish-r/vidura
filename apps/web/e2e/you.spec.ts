@@ -148,6 +148,8 @@ usual('"Forget everything" says that all is gone when it is gone, and not before
   await tell(page, 'Buy a ladder by Friday');
   await expect(page.locator('.turn .voice')).toBeVisible();
   const key = await lockedKey(page);
+  // Asked first: the page makes the lock ready then, and that reads from the same place.
+  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click(); await expect(page.getByRole('button', { name: 'Yes, forget it all' })).toBeVisible(); await page.waitForTimeout(1000);
   // The place where the key lies is held for a while, as a slow disk would hold it.
   await page.evaluate(() => new Promise<void>((held, no) => {
     const o = indexedDB.open('vidura'), w = window as unknown as { letGo?: boolean };
@@ -158,8 +160,7 @@ usual('"Forget everything" says that all is gone when it is gone, and not before
       again();
     };
   }));
-  await tell(page, 'Forget everything');
-  await page.getByRole('button', { name: 'Forget everything' }).click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click();
+  await page.getByRole('button', { name: 'Yes, forget it all' }).click();
   await page.waitForTimeout(1000);
   await expect(page.getByRole('button', { name: 'Begin again' }), 'the key is still there').toHaveCount(0);
   // Now the key may go, and the page's own drawer is held.

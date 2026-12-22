@@ -4,6 +4,7 @@ import { fold } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import { DIGITS } from './digits.ts';
 import type { Medicine } from './hands.ts';
+import { inEnglish } from './remedy.ts';
 import { leftOut, meant, namedIn, norm, saysMedicine, tookIt, unnamed } from './medicine.ts';
 
 /** `m`: this one. `ask`: several fit, or none, and these are offered. `words`: it is about no medicine that anybody spoke of, so what was said is kept. */
@@ -14,7 +15,7 @@ const VERB = /^(?:took|taken|take|taking|had|swallowed|popped|gave|given|skip|sk
 const HELPS = /^(?:no|not|nahi|nahin|nhi|did|do|didnt|dont|havent|hasnt|wont|without|ho|gaya|gayi|buy)$/;
 const IT = /^(?:it|this|that|them|one|isko|ise|usko|use|yeh|ye|woh|wo|vo|eso|isso|lo|la|le|es|sie|ihn)$/;
 /** What says when, how or how politely, and names nothing. */
-const SMALL = /^(?:\d+(?:am|pm)?|am|pm|a|an|the|my|to|at|by|for|on|in|of|off|out|up|and|is|was|be|will|ill|i|ive|im|me|we|have|has|just|already|yet|now|then|again|late|later|early|earlier|only|also|too|so|because|please|pls|ok|okay|yes|yeah|today|todays|tonight|tonights|tomorrow|tomorrows|yesterday|morning|evening|night|afternoon|noon|midnight|time|hour|hours|minutes|min|mins|ago|half|quarter|past|oclock|day|daily|every|once|twice|instead|dose|doses|main|maine|mene|mera|meri|mere|hai|hain|hu|hoon|tha|thi|ko|ka|ki|ke|se|pe|par|ab|abhi|aaj|kal|raat|subah|shaam|dopahar|baje|bhi|aur|toh|to|kyunki|der|pehle|baad|ghante|sir|madam|sorry|wait|actually|meant|mean|instead|correction|wrong|galat|nope|nahi|no|hoy|hoje|oggi|heute|ya|ja|oui|si|sim)$/;
+const SMALL = /^(?:\d+(?:am|pm)?|am|pm|a|an|the|my|to|at|by|for|on|in|of|off|out|up|and|is|was|be|will|ill|i|ive|im|me|we|have|has|just|already|yet|now|then|again|late|later|early|earlier|only|also|too|so|because|please|pls|ok|okay|yes|yeah|today|todays|tonight|tonights|tomorrow|tomorrows|yesterday|morning|evening|night|afternoon|noon|midnight|time|hour|hours|minutes|min|mins|ago|half|quarter|past|oclock|day|daily|every|once|twice|instead|dose|doses|main|maine|mainne|mene|nenu|nan|naan|nanu|njan|ami|yo|eu|je|jai|ich|io|mi|mis|meu|minha|mon|ma|mes|meine|meinen|mia|naa|naaku|enakku|enoda|nanna|ente|amar|majhi|maari|mera|meri|mere|hai|hain|hu|hoon|tha|thi|ko|ka|ki|ke|se|pe|par|ab|abhi|aaj|kal|raat|raatri|ratri|iravu|kaalai|night|udayam|podhunna|sakali|shokal|savare|savere|subah|shaam|dopahar|baje|bhi|aur|toh|to|kyunki|der|pehle|baad|ghante|sir|madam|sorry|wait|actually|meant|mean|instead|correction|wrong|galat|nope|nahi|no|hoy|hoje|oggi|heute|ya|ja|oui|si|sim)$/;
 const REPAIR = /^(?:no|nope|nahi|nahin|na|sorry|wait|actually|i meant|i mean|correction|wrong|galat|not)\b/;
 const HOURS = new Map<string, number>(); for (const row of Object.values(DIGITS)) row.split('|').slice(0, 10).forEach((ws, n) => { for (const w of ws.trim().split(/\s+/)) { const k = norm(w); if (k && !HOURS.has(k)) HOURS.set(k, n); } });
 for (const [n, ws] of [[2, 'do'], [10, 'ten das dus diez dez dix zehn dieci padi pathu hattu'], [11, 'eleven gyarah gyara once onze elf undici padakondu pathinonnu'], [12, 'twelve barah bara baarah doce doze douze zwolf dodici noon midnight midday dopahar mediodia mezzogiorno mittag mitternacht minuit midi']] as const) for (const w of ws.split(' ')) HOURS.set(w, n);
@@ -36,6 +37,11 @@ export function aboutIt(said: string): boolean {
   // "Skipped it because of the gym": the verb has its object, and what follows is why.
   return w.some((x, i) => IT.test(x) && ((at[i - 1] && !/^(?:li|la)$/.test(w[i - 1])) || at[i + 1]));
 }
+/** "The blood pressure tablet", "BP ki goli", "tablet for the knee": the word for medicine with a name beside it. */
+function otherName(said: string): boolean {
+  const w = tokens(inEnglish(said)), named = (x: string | undefined) => !!x && !saysMedicine(x) && content(x).length > 0;
+  return w.some((x, i) => { if (!saysMedicine(x)) return false; let b = i - 1; while (/^(?:ki|ka|ke|chi|cha|wali|vali|wala)$/.test(w[b] ?? '')) b--; let a = i + 1; const of = /^(?:for|para|pour|fur|per|gegen|contra)$/.test(w[a] ?? ''); while (of && /^(?:for|para|pour|fur|per|gegen|contra|the|my|la|el|le|die|den)$/.test(w[a] ?? '')) a++; return named(w[b]) || (of && named(w[a])); });
+}
 /** Several records of one medicine are one: by name, or because one record has two names. */
 const distinct = (list: Medicine[]): Medicine[] => { const out: Medicine[] = []; for (const m of list) if (!out.some((o) => o.id === m.id || fold(o.name) === fold(m.name))) out.push(m); return out; };
 
@@ -53,6 +59,8 @@ export function which(d: Pick<Deed, 'do' | 'what' | 'gloss' | 'measure' | 'money
   const m0 = distinct(loose.length ? loose : beside ? meant(d.gloss!, all, `${d.gloss} ${said}`) : []), one = m0.length === 1 ? m0[0] : undefined;
   if (one && named.some((m) => m.id === one.id || fold(m.name) === fold(one.name))) return { m: one };
   if (!named.length && !noun) return !some || !marks ? undefined : one && (tookIt(said) || leftOut(said)) && tokens(said).some((w) => norm(one.name).split(' ').some((n) => fold(n) === fold(w))) ? asks([one]) : 'words';
+  // "Took the blood pressure tablet", and there is none on record: it has a name of its own, so none of ours is meant and nothing is in doubt. It is written down as it was said.
+  if (!one && !named.length && otherName(said)) return undefined;
   const fit = distinct(named.length ? named : marks ? (o.today ? (due.length ? due : waits) : meds) : o.today && waits.length ? waits : meds);
   return fit.length === 1 && (!one || fold(one.name) === fold(fit[0].name) || one.id === fit[0].id) ? { m: fit[0] } : asks(fit);
 }

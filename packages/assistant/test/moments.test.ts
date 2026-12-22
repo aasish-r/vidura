@@ -16,6 +16,7 @@ test('a day is said the way people say it, from where they stand', () => {
     ['2026-12-16', 'yesterday', 'kal'], ['2026-12-11', 'last Friday', 'pichhle Friday'], ['2026-12-01', 'the 1st', '1 tareekh'], ['2026-11-18', '18 November', '18 November'], ['2026-10-01', 'the start of October', 'October ki shuruaat'], ['2026-07-04', 'July', 'July'], ['2025-07-04', 'July 2025', 'July 2025']] as const) {
     assert.equal(moment(at, today).text, en, at); assert.equal(moment(at, today, { lang: 'hi' }).text, hi, at);
   }
+  for (const [at, en] of [['2026-12-18T00:30', 'tonight'], ['2026-12-17T00:30', 'last night'], ['2026-12-20T00:30', 'Saturday night'], ['2026-12-18T04:00', 'tomorrow morning']] as const) assert.equal(moment(at, today).text, en, at);
   assert.equal(moment('2026-07-04', today, { exact: true }).text, '4 July', 'they asked when'); assert.equal(moment('2027-02-05', today, { country: 'US' }).text, 'February 5');
 });
 test('within a week there is never a number in a day, and a written date comes back as itself', async () => {
@@ -43,6 +44,7 @@ test('the part of a day that was asked about stays with the day', () => {
 });
 test('in any other language code writes the platform\'s own form, or plain digits, and never English', () => {
   const es = { lang: 'es' }, at = (s: string, lang: string) => filled(s, today, { lang }).text;
+  assert.equal(moment('2026-12-18T00:30', today, es).text, moment('2026-12-17T22:00', today, es).text, 'half past midnight is of this night');
   assert.equal(moment('2026-12-16', today, es).text, 'ayer'); assert.match(moment('2026-12-19T10:00', today, es).text, /^sábado por la mañana$/); assert.equal(moment('2026-07-04', today, es).text, '4 de julio', 'the day is never dropped'); assert.match(moment('2026-07-04', today, { lang: 'xx' }).text, /^0?4\/0?7$/);
   assert.equal(length(120, 'pt'), '2 horas'); assert.equal(length(90, 'xx'), '1 h 30 min'); assert.equal(at('6h 20m', 'xx'), '6 h 20 min'); assert.match(at('1 to 17 November', 'pt'), /^1\s?–\s?17 de novembro$/);
   assert.deepEqual(filled('two nights', today, es), { text: '2', as: 'plain', of: 'nights' }); assert.deepEqual(filled('most of the week', today, es), { text: '', as: 'plain', of: 'most of the week' });

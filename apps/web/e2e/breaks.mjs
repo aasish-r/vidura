@@ -155,7 +155,7 @@ const BREAKS = [
   ['a refusal is only spoken', 'src/parts/words.tsx', '{why}</p> : null', '{why && null}</p> : null', 'said where it was pressed'],
   ['a refused Undo says nothing', 'src/parts/words.tsx', 'if (!d.ok) { refused.told(d); return; }', 'if (!d.ok) return;', 'an Undo that is refused'],
   ['Undo leaves an empty line', 'src/parts/words.tsx', 'd.line ?? COPY.undone', "d.line ?? ''", 'Not today stays'],
-  ['Not today leaves the page', 'src/screens/tasks/tasks.tsx', 'say(COPY.offToday); }', 'back(); }', 'Not today stays'],
+  ['Not today leaves the page', 'src/screens/tasks/tasks.tsx', 'say(said); }', 'back(); }', 'Not today stays'],
   ['only quarter hours', 'src/screens/tasks/tasks.tsx', 'name="time" type="time"', 'name="time" type="time" step={900}', '17:40'],
   ['focus is lost when something opens', 'src/parts/words.tsx', '    to?.focus();\n', '', 'takes the place of its button'],
   ['a failed copy is not said', 'src/save.ts', 'catch { return false; }', 'catch { return true; }', 'a copy that did not happen'],

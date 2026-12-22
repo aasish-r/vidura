@@ -1,6 +1,6 @@
 // Which language a sentence is in, when it is neither English nor Hindi, and how the platform writes a day or a length of time there.
 // Vidura's own fixed sentences exist in English and in Hindi. A line that a model writes can be in any language, and what code puts into it has to be in the same one.
-import { addDays, type Day, dayNo, latinOf, type Wall } from '@vidura/core';
+import { addDays, type Day, dayNo, fold, latinOf, type Wall } from '@vidura/core';
 
 const words = (s: string) => new Set(s.split(' '));
 /** Small everyday words that point to one language. Words that are also English or Hindi in Latin letters are left out. */
@@ -122,13 +122,17 @@ const ENDINGS: Record<string, string> = {
   hu: 'nak|nek|val|vel|\\p{L}al|\\p{L}el|t|at|et|ot|öt|hoz|hez|höz|tól|től|ról|ről|nál|nél|ra|re|ba|be|ban|ben|ból|ből|ért|é|éval|ig|ék|éknak|éknál', tr: "['’](?:a|e|ya|ye|ı|i|u|ü|yı|yi|yu|yü|nın|nin|nun|nün|ın|in|un|ün|da|de|ta|te|dan|den|tan|ten|la|le|yla|yle)", fi: 'n|lle|lla|lta|lle|ssa|sta|a|ä|lle|ksi',
   ta: 'kku|ku|oda|kitta|ode|a', te: 'ki|ku|ni|nu|tho|to|di', kn: 'ge|na|nige|alli|du|inda', ml: 'inu|nu|inte|nte|ude|odu|e', bn: 'er|r|ke|der|te', mr: 'la|cha|chi|che|ne|shi|sathi', gu: 'ne|no|ni|na|nu|e', pa: 'nu|da|di|de|ne',
 };
+const heard = (w: string) => fold(w).replace(/a+$/, '');
+/** The same for names written in their own letters: "বাবাইয়ের" is Babai's, "വള്ളിയുടെ" Valli's. The ending stays behind a hyphen, because it says whose. */
+const OWN_ENDINGS = /(?:யோடு?|யோட|வோடு?|வோட|ோடு?|ோட|க்கு|வுக்கு|யுக்கு|ுக்கு|யின்|வின்|ின்|யை|வை|கிட்ட|యొక్క|కి|కు|ని|తో|గారి|ಗೆ|ನಿಗೆ|ಳಿಗೆ|ಯ|ನ|ಳ|ಜೊತೆ|യുടെ|ന്റെ|ിന്റെ|ക്ക്|യ്ക്ക്|ിന്|യെ|യോട്|വിനു|വിന്|ിനു|നു|വിനെ|നെ|വിന്റെ|য়ের|ের|র|কে|য়|ને|નો|ની|નું|નાં|ના|ਨੂੰ|ਦਾ|ਦੀ|ਦੇ|ଙ୍କ|ଙ୍କୁ|କୁ|ର|ला|चा|ची|चे|च्या|ने|शी)$/u;
 const plainly = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function bareNames(text: string, names: string[], code: string | undefined): string {
+  if (/[\u0900-\u0d7f]/.test(text)) { const sounds = new Set(names.filter((n) => n.length > 2 && !/\s/.test(n)).map((n) => heard(n))); text = text.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { if (sounds.has(heard(w))) return w; for (let s = w, i = 0; i < 2; i++) { const end = s.match(OWN_ENDINGS); if (!end || end.index! < 2) break; s = s.slice(0, end.index); if (sounds.has(heard(s))) return `${s}-${w.slice(s.length)}`; } return w; }); }
   const ends = code && ENDINGS[code]; if (!ends) return text; const known = new Set(names.map((n) => n.toLowerCase()));
   return names.filter((n) => n.length > 2 && !/\s/.test(n)).reduce((s, n) => s.replace(new RegExp(`(?<![\\p{L}\\p{M}])(${plainly(n)})-?(?:${ends})(?![\\p{L}\\p{M}])`, 'giu'), (m, own: string) => (known.has(m.toLowerCase()) ? m : own)), text);
 }
 /** Words in a script of India, outside quotation marks, in Latin letters: for whoever is answered in English, a name has to be readable there. `all`: a title in quotation marks as well, in a line that code wrote. */
-export const readable = (line: string, all = false): string => line.split(/(["“][^"”]*["”])/).map((part, i) => (i % 2 && !all ? part : part.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { const s = latinOf(w); return s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()); }))).join('');
+export const readable = (line: string, all = false): string => line.replace(/(?<=[\u0900-\u0d7f])-(?=[\u0900-\u0d7f])/g, '').split(/(["“][^"”]*["”])/).map((part, i) => (i % 2 && !all ? part : part.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { const s = latinOf(w); return s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()); }))).join('');
 
 /** The code of a language by its English name, as a model gives it: "Kannada". Nothing for a name nobody knows. */
 const CODES = 'en hi es pt fr de it pl nl sv id sw fil tr hu ro cs fi vi ta te kn ml bn or mr ne gu pa ur ar uk ru el he th ko ja zh am si no da is et lv lt sk sl hr sr bs bg mk sq ca eu gl cy ga mt af zu xh yo ig ha so rw mg ms jv su ceb my km lo ka hy az kk uz mn fa ps ku pcm as sd ks'.split(' ');

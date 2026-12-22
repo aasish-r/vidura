@@ -6,6 +6,7 @@ import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
 import { odd, strictly, typed as looksTyped } from './numbers.ts';
 import { type Row, pieces as spelledRows } from './pieces.ts';
 import { plainForm } from './plain.ts';
+import { foreign } from './tongues.ts';
 import { ascii, own as ours, sealed, spelled, STAND_INS, strange } from './sealed.ts';
 
 export { blank, sealed, type SealedKind } from './sealed.ts';
@@ -64,7 +65,7 @@ function pieces(run: string): { kind: 'when' | 'sum' | 'gap'; at: number; to: nu
 
 const list = (s: string) => new Set(s.trim().split(/\s+/));
 /** Words that carry meaning and name nobody by themselves. */
-const KIN = list('amma appa ammi abbu mummy mum mom mommy papa pa dad daddy maa ma baba dadi nani nana dada bhai didi bhaiya bhabhi chacha chachi mama mami mausi bua uncle aunty aunt auntie sister brother husband wife son daughter boss manager landlord maid mamá mãe pai माँ मां पापा भाई दीदी अम्मा mama baba');
+const KIN = list('amma appa ammi abbu mummy mum mom mommy papa pa dad daddy maa ma baba dadi nani nana dada bhai didi bhaiya bhabhi chacha chachi mama mami mausi bua uncle aunty aunt auntie sister brother husband wife son daughter boss manager landlord maid mamá mãe pai माँ मां पापा भाई दीदी अम्मा அம்மா அப்பா அண்ணா அக்கா అమ్మ నాన్న అక్క అన్న ಅಮ್ಮ ಅಪ್ಪ ಅಕ್ಕ ಅಣ್ಣ അമ്മ അച്ഛൻ ചേച്ചി ചേട്ടൻ মা বাবা দাদা দিদি મમ્મી પપ્પા ભાઈ ਮਾਂ ਪਾਪਾ امی ابو mama baba');
 const BRANDS = list('swiggy zomato uber ola rapido zara myntra amazon flipkart airtel jio hotstar netflix spotify prime bigbasket blinkit zepto metro google gmail slack instagram whatsapp youtube claude vidura tesco lidl aldi ikea toit blue tokai third wave starbucks dmart decathlon croma nykaa irctc indigo paytm gpay phonepe cred visa mastercard paypal apple microsoft zoom teams notion walmart target costco');
 const PLACES = list('goa pune mumbai delhi bengaluru bangalore chennai kolkata hyderabad mysuru mysore pondicherry coorg ooty munnar kerala kochi jaipur udaipur agra lucknow ahmedabad surat indore bhopal nagpur manali shimla ladakh leh rishikesh varanasi amritsar chandigarh gurgaon noida london paris berlin lisbon porto madrid rome oslo bergen dublin leeds chicago york boston dubai singapore bangkok bali tokyo nairobi mombasa lagos india nepal spain france italy portugal norway kenya brazil');
 const COMMON = list(`montag dienstag mittwoch donnerstag freitag samstag sonntag lunes martes miércoles jueves viernes sábado domingo lundi mardi mercredi jeudi vendredi samedi dimanche lunedì martedì mercoledì giovedì venerdì sabato domenica januar februar märz mai juni juli oktober dezember rs inr usd eur gbp euro euros dollar dollars pfund franken dear customer i i'm i've i'll i'd monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec
@@ -78,7 +79,7 @@ const bare = (w: string) => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u
 const devanagari = (s: string) => [...s].map((c) => { const n = c.codePointAt(0)!; return n >= 0x0980 && n <= 0x0d7f ? String.fromCodePoint(0x0900 + (n & 0x7f)) : c; }).join('');
 const INDIC = /[\u0900-\u0d7f]/;
 /** How a word sounds, whatever script it is in. Used only across scripts: in one script the spelling itself is compared. */
-const sound = (w: string) => fold(devanagari(w));
+const sound = (w: string) => fold(devanagari(w)).replace(/(?<=.{3})a+$/, '');
 const SOUNDS = new Set([...GIVEN].map(sound));
 
 /** One letter apart, for names of five letters or more. */
@@ -100,7 +101,10 @@ const german = (s: string): boolean => new Set((s.toLowerCase().match(GERMAN) ??
 const GLUED = /^(?:[cdjlmnst]|qu|jusqu|lorsqu|puisqu|quoiqu|un|all|dall|dell|nell|sull|coll|quell|quest|bell|sant|can)['’](?=\p{L}{2})/iu;
 /** What is glued to the end of a name: "Kiran'll", "Elif'in", and in Hindi typed in a hurry "kiranko". */
 const TAIL = /['’]\p{Ll}+$/u, HINDI_TAIL = /(?:ko|ka|ki|ke|ne|se|ji|la|bhai|didi)$/i;
-const STOP = list('the my our your his her their this that it me him them us you a an some any is was be are not no i we and or but aur ek kal aaj later again back when if tomorrow today tonight now in at on for to of about');
+const STOP = list('the my our your his her their this that it me him them us you a an some any is was be are not no i we and or but aur ek kal aaj later again back when if tomorrow today tonight now in at on for to of about ya');
+
+/** "Ik ben allergisch", "ben hastayım": the small word for "I am" and for "I", which elsewhere is somebody's name. In small letters only. In Dutch only beside "I" or "you", in Turkish when the sentence is Turkish. */
+const I_AM = (word: string, prev: string, next: string, text: string) => word === 'ben' && (/^(?:ik|je|jij)$/i.test(prev) || /^(?:ik|je|jij)$/i.test(next) || foreign(text) === 'tr' || /(?<!\p{L})\p{L}{2,}(?:[ıiuü]yor[ıu]?m|[yd]?[ıiuü]m)(?!\p{L})/iu.test(text) && /[ışğ]/i.test(text));
 
 /** Something unseen, or a ring or a stroke, right behind a digit. */
 const DISGUISED = /\p{N}[\p{Cf}\p{Cc}\p{M}\p{Default_Ignorable_Code_Point}]/u;
@@ -213,12 +217,13 @@ export class Mask {
       if (owner.length) { out += `${text.slice(at, m.index)}${this.token(owner.length > 1 ? 'N' : 'P', word.slice(0, -1), owner.length > 1 ? undefined : owner[0])}'s`; at = m.index + s.length; named = false; return; }
       let kind = '';
       if (p) kind = 'P';
+      else if (I_AM(word, prev, next, text)) kind = '';
       else if (begins(this.known, word).length) kind = 'N';                                                  // two people are called Kiran: hidden, and tied to neither
       else if (!both && !keep && low.length > 2 && !STOP.has(low) && this.back.has(`name|${low}`)) kind = 'N';                       // hidden once in this request, hidden everywhere in it
       else if (TITLE.test(word) && joins && next) kind = '';                                                   // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
       else if (!PLURAL_TOO.has(low) && this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
-      else if (listed && !both && !COMMON.has(low)) kind = 'P';
+      else if (listed && !both && !COMMON.has(low) && !(indic && KIN.has(low))) kind = 'P';
       else if (both && !starts && (/^\p{Lu}/u.test(word) && !titled || PERSON_NEXT.test(prev)) && !COMMON.has(low)) kind = 'P';
       else if (low === 'may' && /^May$/.test(word) && /^(told|said|called|is|was|asked|has|wants)$/i.test(next)) kind = 'P';
       else if (NAMED.test(prev) && /\b(is|named|naam|name is)\b/i.test(text.slice(0, m.index)) && !keep && !STOP.has(low)) kind = 'P';

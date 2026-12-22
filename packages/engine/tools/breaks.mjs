@@ -76,7 +76,7 @@ const BREAKS = [
   ['the bell does not let go of a paper', 'packages/engine/src/papers.ts', 'o.change(() => {}, () => [mark([paper])]); return { ok: true }; }', 'return { ok: true }; }', 'papers', 'the bell lets go'],
   ['an open question compares every line again', 'packages/engine/src/papers.ts', "weighed(c, w, 'questions'); w.found", 'weighed(c, w); w.found', 'papers', 'a tick stays under'],
   ['the question is worked out again though nothing changed', 'packages/engine/src/papers.ts', 'w.found?.of !== c.s || w.found.at !== at', 'true', 'papers', 'worked out once'],
-  ['the question is not worked out again when the records changed', 'packages/engine/src/papers.ts', 'w.found?.of !== c.s || w.found.at !== at', 'w.found?.of !== c.s', 'papers', 'settles itself'],
+  ['the question is not worked out again when the records changed', 'packages/engine/src/papers.ts', 'w.found?.of !== c.s || w.found.at !== at', 'w.found?.of !== c.s', 'papers', 'worked out once'],
   ['a paper asks though it can never be filed', 'packages/engine/src/papers.ts', 'if (asks && !w.counted) count(c, w);', '', 'papers', 'asks nothing: it is said at once'],
   ['an answer that cannot be filed brings the question back', 'packages/engine/src/papers.ts', '{ waiting.delete(paper); for (const id of w.from ?? []) begin(id, true); }', '{ waiting.delete(paper); }', 'papers', 'ends the question'],
   ['a disk that refused loses the question', 'packages/engine/src/papers.ts', 'if (e instanceof TooLong) { waiting.delete(paper);', 'waiting.delete(paper); {', 'papers', 'ends the question'],

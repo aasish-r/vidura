@@ -87,7 +87,8 @@ async function connect() {
     return await page<number>('1', 2) === 1;                        // a page whose process has ended is still listed for a moment, and never answers
   });
 }
-function send(method: string, params: object = {}, seconds = 30, sessionId?: string): Promise<Answer> {
+async function send(method: string, params: object = {}, seconds = 30, sessionId?: string): Promise<Answer> {
+  if (socket?.readyState !== WebSocket.OPEN) throw new Error('the app is not running, or the page was closed');   // or it would look like a page that hangs
   const id = ++asked;
   return new Promise((ok, no) => {
     const late = setTimeout(() => { waiting.delete(id); no(new Error('the page did not answer')); }, seconds * 1000);
@@ -363,8 +364,26 @@ if (byHand) {
     await example();
     const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(['none', 'fetch', 'fetching', 'failed'].includes(ended), ended); return ended;
   });
+  await check('Health: a leave that Android gives and does not keep is called a refusal, and not "nothing there"', async () => {
+    const names = ['weight', 'steps'], rights = ['READ_WEIGHT', 'READ_STEPS'].map((r) => `android.permission.health.${r}`);
+    const look = async () => { const raw = JSON.parse((await kotlin<{ raw: string }>('Sources', 'read', { names, days: 7 }, 60)).raw) as { refused?: string[] } & Record<string, unknown>, may = await kotlin<Record<string, string>>('Sources', 'leave'); return `leave ${names.map((n) => may[n]).join()}, refused ${(raw.refused ?? []).join() || 'none'}, read ${names.filter((n) => n in raw).join() || 'none'}`; };
+    const NO = 'leave yes,yes, refused weight,steps, read none', YES = 'leave yes,yes, refused none, read weight,steps';
+    await start(); if ((await kotlin<Record<string, string>>('Sources', 'leave')).weight === 'cannot') return 'no Health Connect here';
+    const none = await look(); must(none === 'leave ask,ask, refused weight,steps, read none', `before any leave: ${none}`);
+    const afresh = async () => { stop(); for (const r of rights) { trySh(`pm clear-permission-flags ${APP} ${r} revoked-compat`); trySh(`pm revoke ${APP} ${r}`); sh(`pm grant ${APP} ${r}`); } await wait(3000); await start(); await wait(2000); };
+    await afresh(); const yes = await look(); must(yes === YES, `with the leave: ${yes}`);
+    // Android keeps a second note of each leave, and its service goes by that. Ways to make the two disagree, as they do by themselves now and then.
+    const ways: [string, () => void][] = [['compat', () => { for (const r of rights) sh(`pm set-permission-flags ${APP} ${r} revoked-compat`); }], ['package', () => { sh(`appops set ${APP} READ_WRITE_HEALTH_DATA ignore`); }], ['uid', () => { sh(`appops set --uid ${APP} READ_WRITE_HEALTH_DATA ignore`); }]];
+    const seen: string[] = []; let way = '';
+    for (const [name, lose] of ways) { try { lose(); } catch (e) { seen.push(`${name}: ${(e as Error).message.slice(0, 80)}`); continue; } await wait(2000); await start(); await wait(1500); const l = await look(); seen.push(`${name}: ${l} (${trySh(`appops get ${APP} READ_WRITE_HEALTH_DATA`).replaceAll(/\s+/g, ' ').trim()})`); if (l === NO) { way = name; break; } }
+    if (!way) return `nothing here makes the two notes disagree, so no refusal was seen: ${seen.join('; ')}`;
+    // What would bring it back? Tried here, so that nobody is told to do something that does not help.
+    stop(); await start(); await wait(2000); const again = await look(); stop(); for (const r of rights) { trySh(`pm revoke ${APP} ${r}`); sh(`pm grant ${APP} ${r}`); } await wait(3000); await start(); await wait(2000); const offOn = await look();
+    trySh(`appops set --uid ${APP} READ_WRITE_HEALTH_DATA allow`); trySh(`appops set ${APP} READ_WRITE_HEALTH_DATA default`); await afresh(); const end = await look(); stop(); for (const r of rights) trySh(`pm revoke ${APP} ${r}`); await start(); must(end === YES, `it did not come back: ${end}`);
+    return `lost by ${way}. After a new start: ${again === NO ? 'still refused' : again}. After off and on: ${offOn === YES ? 'read again' : offOn}. ${seen.join('; ')}`;
+  });
   await check('Telugu first and English second: nobody listens in English before the person says so', async () => {
-    const { can, here, could } = await hears(), all = [...here, ...could]; if (!can || all.some((x) => x.startsWith('te')) || !all.some((x) => x.startsWith('en'))) return 'this phone is no case for it';
+    await start(); const { can, here, could } = await hears(), all = [...here, ...could]; if (!can || all.some((x) => x.startsWith('te')) || !all.some((x) => x.startsWith('en'))) return 'this phone is no case for it';
     const ended = (languages: string[]) => page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ${JSON.stringify(languages)}, hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60);
     const both = await ended(['te-IN', 'en-IN']), alone = await ended(['te-IN']); must(both === 'other' && alone === 'none', `both: ${both}, alone: ${alone}`); return undefined;
   });

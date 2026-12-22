@@ -1,3 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as short --ways sonnet-low-short --new --max-dollars 0.76
-ask.mjs --as others2 --ways flash-high,pro-low --take 40 --max-dollars 0.24
+ask.mjs --as today --ways today --new --max-dollars 1

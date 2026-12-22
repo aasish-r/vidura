@@ -12,7 +12,7 @@ Every trial had a first line of its own in its instructions, so that nothing els
 | --- | --- |
 | A keeping call: a real request with the word "." and room for one token. 3,764 written for an hour | 3,764 read, nothing written. The next one the same |
 | A real question, kept for an hour, and 390 seconds of nothing | 3,764 read |
-| A keeping call, and another one 21 minutes later | 3,763 read |
+| A keeping call, and another one 25 minutes later | 3,763 read |
 | A real question kept for five minutes, as before, and 390 seconds of nothing | nothing read, 3,764 written again |
 | A call of no tokens at all, which has to leave the form of the answer out: 2,681 written | nothing read, 3,767 written |
 

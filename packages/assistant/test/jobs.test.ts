@@ -25,7 +25,9 @@ test('only the two models this product may use, with settings each of them accep
   for (const n of names) {
     const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6)$/); if (b.model === 'claude-sonnet-5-6') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, n === 'understand' ? 'low' : 'medium'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
     type Shape = { type?: string; additionalProperties?: boolean; required?: string[]; properties?: Record<string, Shape>; items?: Shape };
-    const strict = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties ?? {})); for (const p of Object.values(s.properties ?? {})) strict(p); } if (s.items) strict(s.items); }; strict(b.output_config.format.schema as Shape);
+    const strict = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties ?? {})); for (const p of Object.values(s.properties ?? {})) strict(p); } if (s.items) strict(s.items); }; strict(body(n, {}, 'whole').output_config.format.schema as Shape);
+    // In the short form a field may be left out, and none may be added.
+    const closed = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); for (const k of s.required!) assert.ok(k in s.properties!); for (const p of Object.values(s.properties!)) closed(p); } if (s.items) closed(s.items); }; closed(b.output_config.format.schema as Shape);
   }
 });
 /** What an app and the relay agree on, for every version that an app may still hold. A line is never changed: a new version gets a new line.

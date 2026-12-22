@@ -56,6 +56,8 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
     if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
     const plain = deeds.some((d) => PLAIN.has(d.do)), open = deeds.filter((d) => d.do === 'task' && !d.repeat && !Object.keys(d.when).length);
     const kept = deeds.length === 2 ? say(plain ? 'bothPlain' : 'both', {}, v) : say(plain ? 'severalPlain' : 'several', { n }, v);
+    // "4,000 of it is Bilal's": said as it was said, and not as a debt.
+    const part = deeds.find((d) => d.part && d.money && d.who?.name); if (part && !open.length) return `${kept} ${say('partTheirs', { amount: h.f.money(part.money!.minor, part.money!.currency), who: cap(part.who!.name) }, v)}`;
     return !open.length ? kept : `${kept} ${open.length > 1 ? say('someNeedDay', { n: count(open.length, v.other ?? v.lang) }, v) : say(MANY.test(open[0].what) ? 'needDay' : 'needsDay', { thing: cap(aboutWhat(open[0].what)) }, v)}`;
   }
   const d = deeds[0], thing = cap((d.dose || d.what).trim()), when = whenText(d.when, h, v), day = when || whenText({ day: h.me.today }, h, v);
@@ -65,7 +67,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
     case 'spend': return d.what ? say('money', { amount, kind: d.what, day }, v) : say('moneyBare', { amount, day }, v);
     case 'receive': return d.what ? say('moneyIn', { amount, kind: d.what, day }, v) : say('moneyInBare', { amount, day }, v);
     case 'lend': return who ? say('owedToYou', { who: cap(who), amount }, v) : say('owedToYouBare', { amount }, v);
-    case 'borrow': return who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
+    case 'borrow': return d.part && who ? say('partTheirs', { who: cap(who), amount }, v) : who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
       const thing = cap([(d.dose || d.what).trim(), amount].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);

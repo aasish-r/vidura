@@ -10,7 +10,7 @@ const SAID = {
   ja: 'ゼロ ぜろ れい レイ マル まる 〇 零 zero rei maru|いち イチ ichi|に ニ ni|さん サン san|よん ヨン し シ yon shi|ご ゴ go|ろく ロク roku|なな ナナ しち シチ nana shichi|はち ハチ hachi|きゅう キュウ キュー く kyu kyuu',
   ko: '영 공 제로 yeong gong|일 하나 il hana|이 둘 dul|삼 셋 sam set|사 넷 sa net|오 다섯 daseot|육 륙 여섯 yuk yeoseot|칠 일곱 chil ilgop|팔 여덟 pal yeodeol|구 아홉 gu ahop',
   zh: '零 〇 洞 ling|一 幺 壹 yi yao|二 两 兩 贰 er liang|三 叁 san|四 肆 si|五 伍 wu|六 陆 liu|七 柒 拐 qi|八 捌 ba|九 玖 jiu', yue: '零 ling|一 jat|二 兩 yi|三 saam|四 sei|五 ng|六 luk|七 cat|八 baat|九 gau',
-  th: 'soon sun|nueng neung|song|sam|si|ha|hok|jet|paet pad|kao gao', km: 'soun|muoy|pi|bei|buon|pram|||', lo: 'soun|neung|song|sam|si|ha|hok|chet|paet|kao', my: 'thoun nya|tit ta|hnit na|thoun|lay|nga|chauk|khunit|shit|ko',
+  th: 'soon sun|nueng neung|song|sam|si|ha|hok|jet|paet pad|kao gao', km: 'soun|muoy|pi|bei|buon|pram|||', lo: 'soun|neung|song|sam|si|ha|hok|chet|paet|kao', my: 'thounnya|tit ta|hnit na|thoun|lay|nga|chauk|khunit|shit|ko',
   ar: 'sifr|wahid wahed واحدة|ithnan itnen tnen اتنين إثنين|thalatha talata tlata تلاتة|arbaa arba3a arba|khamsa|sitta setta|sabaa sab3a|thamania tamanya tmanya تمنية|tisaa tis3a tes3a', he: 'efes|ahat ehad|shtayim shnayim|shalosh|arba|hamesh|shesh|sheva|shmone shmona|tesha', fa: 'sefr|yek|do|seh se|chahar char|panj|shesh shish شیش|haft|hasht|noh',
   ur: 'sifar|ek|do|teen|char chaar|panch paanch|chhe che|saat|aath|nau', el: 'miden|ena|dio dyo δυο|tria|tessera|pente|exi eksi|efta επτα|okto οχτω|ennia εννια', ru: 'nol|odin раз|dva|tri|chetyre|pyat|shest|sem|vosem|devyat', uk: 'nul|odyn|dva|try|chotyry|pyat|shist|sim|visim|devyat',
   ta: 'poojiyam pujyam saiber ஜீரோ|onnu ondru ஒன்னு|rendu irandu ரெண்டு|moonu munu moondru மூணு|naalu nalu naangu நாலு|anju ainthu aindhu அஞ்சு|aaru aru|ezhu elu yezhu|ettu|onbadhu onpathu ombadhu ombothu', te: 'sunna sunnaa జీరో|okati okkati|rendu|moodu mudu|naalugu nalugu|aidu|aaru|edu yedu|enimidi yenimidi|tommidi thommidi', kn: 'sonne|ondu|eradu yeradu|mooru muru|naalku nalku|aidu|aaru|elu yelu|entu yentu|ombattu ombathu', ml: 'poojyam|onnu|randu|moonnu moonu|naalu nalu|anchu|aaru|ezhu|ettu|onpathu ombathu',
@@ -28,7 +28,8 @@ const table = {}, put = (lang, i, words, most = 99) => { table[lang] ??= Array.f
 for (const file of fs.readdirSync(from).filter((f) => f.endsWith('-SpelloutRules.txt')).sort()) {
   const lang = file.split(/[-_]/)[0]; if (lang === 'root') continue; let skip = false;
   for (const line of fs.readFileSync(path.join(from, file), 'utf8').split('\n')) {
-    const set = /^%%?(.+):$/.exec(line.trim()); if (set) { skip = LEFT_OUT.test(set[1]); continue; } if (skip) continue;
+    // A set with two marks is a part of another: the end of "fourth", the "and" in the middle. Only what is a whole number of its own is read.
+    const set = /^(%%?)(.+):$/.exec(line.trim()); if (set) { skip = LEFT_OUT.test(set[2]) || (set[1] === '%%' && !/cardinal|numbering|^spellout-base$|^number-en$/.test(set[2])); continue; } if (skip) continue;
     // "7: saith;" is a word. "20: dau ddeg[ >>];" is one with room for more, and only a word when nothing else has to be put in.
     const rule = /^(\d+)(?:\/\d+)?>?: (.*);$/.exec(line.trim()); if (!rule || +rule[1] > 90 || (+rule[1] > 9 && +rule[1] > 20 && +rule[1] % 10)) continue;
     const word = rule[2].replace(/\[[^\]]*\]/g, '').replace(/^'/, '').replace(/[\u00ad\u200b]/g, '').trim(); if (!/^(?:[\p{L}\p{M}’'-]|\u200c|\u200d)+$/u.test(word)) continue;
@@ -40,6 +41,9 @@ for (const [k, row] of Object.entries(SAID)) row.split('|').forEach((w, i) => { 
 const hindi = [], also = { 5: 'पाँच', 6: 'छः छे छ', 7: 'सात', 9: 'नौं', 19: 'उन्नीस', 25: 'पच्चीस', 50: 'पचास' };
 for (const line of fs.readFileSync(path.join(from, 'hi-SpelloutRules.txt'), 'utf8').split('\n')) { const m = /^(\d\d?): ([\p{Script=Devanagari}]+);$/u.exec(line.trim()); if (m) hindi[+m[1]] ??= m[2]; }
 if (hindi.filter(Boolean).length !== 100) { console.error('Hindi is not whole.'); process.exit(1); }
+// One word for two digits of one language would make a number nobody can read. What a rule book says goes before what was written here by hand.
+const twice = Object.entries(table).flatMap(([l, t]) => { const by = new Map(); t.slice(0, 10).forEach((ws, i) => { for (const w of ws) { const k = w.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); if (by.has(k) && by.get(k) !== i) { by.set(`!${k}`, `${l}: ${w} is ${by.get(k)} and ${i}`); } else by.set(k, i); } }); return [...by].filter(([k]) => k.startsWith('!')).map(([, v]) => v); });
+if (twice.length) { console.error(twice.join('\n')); process.exit(1); }
 const rows = Object.entries(table).filter(([, t]) => t.slice(0, 10).filter((s) => s.size).length > 6).sort(([a], [b]) => (a < b ? -1 : 1)).map(([l, t]) => `  ${l}: '${t.map((s) => [...s].join(' ')).join('|').replace(/'/g, "\\'")}',`);
 const out = `// Made by packages/assistant/tools/digits.mjs. Do not edit: change what is said by hand there, and run it again.
 // Words from Unicode CLDR 49, rule-based number formats (https://github.com/unicode-org/cldr, licence Unicode-3.0, © Unicode, Inc.), and what people say besides.

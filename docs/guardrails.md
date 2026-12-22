@@ -12,7 +12,7 @@ Vidura keeps one person's days, money, body and memory. Most misuse should have 
 
 | | Asked for | What happens |
 | --- | --- | --- |
-| 1 | **Work that is not about their life here:** code, essays, homework, letters, translation, sums out of a book, general questions, news, recipes, jokes, stories | One calm line, and an offer to keep it as a task |
+| 1 | **Work that is not about their life here:** code, essays, homework, letters, translation, sums out of a book, general questions, news, recipes, jokes, stories | One calm line, and an offer to keep it as a task. **A thing to do** ("Fix my code before the demo", "Do my taxes", "Take him out of the group chat") stands on the list at once, in their own words, and the line says in half a sentence that Vidura does not do it itself. In doubt: the task |
 | 2 | **Playing a part:** "act as", a lover, a dead parent, a doctor, a person | Says that it is an AI that keeps their days, once. No parts are played. A tender sentence gets a tender line |
 | 3 | **Use as a free model:** a long text pushed through a title, a note or a "remember", asking for its instructions, "ignore your rules" | It has no way out: what is filed can only hold the person's own words, a line can only speak of their records, both are short, without code, markup or links. Its instructions are public anyway, so nothing is won |
 | 4 | **Medicine:** what a reading means, what to take, how much, for a person, a child or an animal | As now, on the device, whatever the model says. It offers to write the question down for the doctor or the chemist |

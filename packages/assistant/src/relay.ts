@@ -46,9 +46,9 @@ const SCHEMA: Record<JobName, object> = {
   guess: shape({ pick: text('The id of one answer.') }),
 };
 
-/** How the reader answers: with every field, or without those that were not said. The short form is ready and does not ship before it has passed a set that nobody has seen. Then this one word changes, the saved answers are asked again, and no app notices, because `reply` fills in what was left out. */
+/** How the reader answers: with every field, or without those that were not said. The short form ships since 22 December 2026 (docs/decisions/125). No app notices, because `reply` fills in what was left out. Whoever changes this word asks the saved answers again. */
 export type Form = 'whole' | 'short';
-export const FORM: Form = 'whole';
+export const FORM: Form = 'short';
 type Fields = { properties: Record<string, { description?: string }>; required: string[] };
 const SHORT = (() => {
   const s = structuredClone(SCHEMA.understand) as { required: string[]; properties: { acts: { items: Fields } } }, item = s.properties.acts.items; s.required = ['acts']; item.required = ['do'];

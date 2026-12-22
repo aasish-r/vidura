@@ -18,6 +18,12 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a short usual word between two numbers is let through', 'packages/assistant/src/amounts.ts', 'if (more || !usualWord) for', 'if (!usualWord) for', '../assistant/half', 'a word between two numbers cuts'],
+  ['a word with a hyphen is taken whole', 'packages/assistant/src/amounts.ts', '(/\\d/.test(x) ? [x] : x.split(', '(x ? [x] : x.split(', '../assistant/half', 'a word between two numbers cuts'],
+  ['a sum in words overrules the reader', 'packages/assistant/src/check.ts', 'if (got && !/', 'if (false && got && !/', '../assistant/half', 'never overrules a reader'],
+  ['a slip in the last word is not seen', 'packages/assistant/src/amounts.ts', 'const v = sum(left, [c], right);', 'const v = more ? sum(left, [c], right) : undefined;', '../assistant/half', 'a word between two numbers cuts'],
+  ['a slip in the first word is not seen', 'packages/assistant/src/amounts.ts', 'const v = sum([c], w.slice(at + 1, to));', 'const v = undefined as number | undefined;', '../assistant/half', 'a word between two numbers cuts'],
+  ['euros are offered as rupees', 'packages/assistant/src/amounts.ts', 'const currency = as?.currency ?? usual; return could', 'const currency = usual; return could', '../assistant/half', 'in the money they name'],
   ['a sentence is read before the table it needs is there', 'packages/engine/src/turns.ts', "lacksIndia(texts.join('\\n')) ||", 'false ||', 'halves', 'waits for it: until then'],
   ['a name on record in letters of India is overlooked', 'packages/engine/src/turns.ts', '|| lacksIndia(JSON.stringify(meOf(o, id, undefined, at)))', '|| false', 'halves', 'an English sentence waits too'],
   ['a table that did not come is no matter', 'packages/engine/src/turns.ts', "throw new NotRead('the table did not come'); })", "/* go on */ })", 'halves', 'a table that does not come'],

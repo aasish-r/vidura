@@ -98,7 +98,8 @@ const TYPED = since(() => { const all = new Map<string, { langs: Set<string>; tw
 /** Words that mean something else far more often, spelled as `hand` spells them. */
 const OTHERWISE = list('siter senti sentis costi cialis tetis cotis conti contis coter cursi corsi testi tentis trepa tripa biali bialis covis cornu iruptio curlis tetris tiris pensat cosat cesti pstis');
 /** One spelling for many: a short "a" between two consonants is written by one hand and left out by the next. */
-const hand = (w: string): string => fold(w).replace(/(?<=[^aeiou])a(?=[^aeiou]+[aeiou])/g, '');
+const heardAs = new Map<string, string>();
+const hand = (w: string): string => { const had = heardAs.get(w); if (had !== undefined) return had; const h = fold(w).replace(/(?<=[^aeiou])a(?=[^aeiou]+[aeiou])/g, ''); if (heardAs.size > 2000) heardAs.clear(); heardAs.set(w, h); return h; };
 /** Hindi in Latin letters is spelled as each hand likes: "sattaavan", "unees". Two vowels are one, and so are two consonants. */
 const squeeze = (k: string) => k.replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([^aeiou])\1/g, '$1'), SQUEEZED = since(() => new Map([...WORDS()].filter(([k, w]) => k.length > 3 && w.langs.has('hi')).map(([k, w]) => [squeeze(k), w])));
 /** Hundreds and thousands: what stands beside one of these is a quantity, unless a code is spoken of. */

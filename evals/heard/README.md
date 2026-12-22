@@ -76,4 +76,6 @@ Heard wrongly: 87 of 92 were read as the words stood, which is all a reader can 
 
 A name that is not on record makes somebody new only when the sentence calls it a person: with, to, from, call, a birthday, a family word. Otherwise it stays in the text. In all used sets this kept two words from becoming people, "San José" (a feast) and "Oil", and lost no real one. It does not catch a misheard word that stands where a name stands: "call Chelsea" still makes a person of that name, and Undo takes it back.
 
+**With a slip in it.** `slips.mjs` writes 4,000 sums in words in each of five languages, with one letter of one word lost, wrong or changed with its neighbour. Wrong and certain on the phone alone: English 37, Spanish 37, Portuguese 7, French 5, Telugu 0. What is left are slips that make another usual word: "two" to "to", "uno" to "no", "dois" to "dos". Behind a reader that is right none is filed wrong. Of 4,205 sentences without such a slip 2 lose a sum to it. It does not say how often people slip.
+
 **What it is not.** The sentences are short and plain, and one hand wrote them, their keys and their twins. No voice, no recogniser and no native speaker was near. It says that missing full stops, a correction in the middle and a mixture of two languages do not trouble the reader. It does not say how well a phone hears.

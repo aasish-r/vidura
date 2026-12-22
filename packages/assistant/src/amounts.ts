@@ -143,8 +143,11 @@ function scan(text: string, usual: string): { sums: (Parsed & { sure: boolean; t
   // A word with a hyphen is looked at in its pieces: "sixante-quatorze".
   for (const x of whole) (/\d/.test(x) ? [x] : x.split(/(?<=[\p{L}\p{M}])[-\u2010\u2011]+(?=\p{L})/u)).forEach((y, k) => { w.push(y); tied.push(k > 0); });
   const said = (from: number, to: number) => w.slice(from, to).reduce((s, x, k) => (k ? `${s}${tied[from + k] ? '-' : ' '}${x}` : x), ''), inNumber = (x: string | undefined) => x !== undefined && (/\d/.test(x) || x in NUM || x in UNIT || x in HALVES || x in SHIFT || isWorth(x)), out: Parts['sums'] = [], cuts: ReturnType<typeof scan>['cuts'] = [];
-  const runs = (from: number) => { let k = from; while (k < w.length && k < from + 24 && (inNumber(w[k]) || (JOINS.test(w[k]) && inNumber(w[k + 1])))) k++; return k; };
-  for (let i = 0; i < w.length; i++) for (let n = Math.min(Math.max(6, Math.min(20, runs(i) - i + 1)), w.length - i); n > 0; n--) {
+  // No number has the same word twice in a row, or two figures side by side. Without this, a page of "one one one" is looked at twenty times over.
+  const runs = (from: number) => { let k = from; while (k < w.length && k < from + 24 && !(k > from && (w[k] === w[k - 1] || (/\d/.test(w[k]) && /\d/.test(w[k - 1])))) && (inNumber(w[k]) || (JOINS.test(w[k]) && inNumber(w[k + 1])))) k++; return k; };
+  /** A number of more than six words has a hundred or a thousand in it. */
+  const reach = (i: number) => { const n = Math.min(20, runs(i) - i + 1); return n > 6 && w.slice(i, i + n).some((x) => (x in UNIT && UNIT[x] >= 100) || worth(x)?.scaled) ? n : 6; };
+  for (let i = 0; i < w.length; i++) for (let n = Math.min(reach(i), w.length - i); n > 0; n--) {
     const phrase = said(i, i + n), a = parseAmount(phrase, usual);
     if (a) {
       // "Aaru sau", "do sau aravai": a word for a number that cannot be read here, beside one that can. Then nobody knows the sum, least of all as the smaller half of it. It is asked for.

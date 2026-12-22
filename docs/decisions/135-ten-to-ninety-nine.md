@@ -25,7 +25,17 @@ Hindi keeps the whole list it had before, in `digits.ts`. Telugu and Tamil had m
 
 **Latin letters.** Nobody lists how people type these words, so there is no second source for it. They are compared by sound, with the short "a" left out: "panchvis" and "panchavees" are one. That holds only from five letters on, because of the shorter ones "stays", "star" and "aadhaar" would have been numbers. Against word lists of English, French and Spanish some thirty more were found and are left out by name. So a short number in Latin letters, "bavis", is missed in Marathi.
 
-**What was dangerous.** Half a sum that looks like a whole one. When "এক হাজার" could be read, "এক হাজার দুশো", 1,200, became a certain 1,000, and "dos mil trecientos", with one letter missing, 2,000. So a sum in words that an unknown word touches is no sum. It is asked for, whatever the reader says. In the languages of India any unknown word does that, apart from a short list of what is done with money. In English, Spanish, Portuguese, French and Hindi in Latin letters only one that looks like a slip of a number does: two letters off in a long word, one in a short one, or a word that begins with a number. When the reader's sum is what the words say with that slip mended, it is offered, one tap away. In 4,192 sentences of the sets this cuts one, a blood pressure, where it changes nothing.
+**What was dangerous.** Half a sum that looks like a whole one. When "এক হাজার" could be read, "এক হাজার দুশো", 1,200, became a certain 1,000. V4 threw dice, one letter of one word lost, wrong or changed with its neighbour, and up to 56 in 100 such sums came out wrong and certain. The lead's four rules:
+1. **A word between two numbers cuts the sum,** however short and usual it is, when it would be one sum with a number word in its place. "Tres mi trescientos" is asked for. "Two hundred for two shirts" stays two hundred.
+2. **A word with a hyphen is looked at in its pieces.**
+3. **A sum in words never overrules a reader who gives another figure.** It is asked, with both to tap. Figures still do.
+4. **The first and the last word** cut too when they are one letter from a number word and no usual word of that language.
+
+In the languages of India any unknown word behind a sum cuts it, because they join hundreds into one word and not every such word is in the table. Before a sum it does so only where the number of a thousand is missing, or where it looks like a slip.
+
+When the words can mean only one sum with the slip mended, that one is offered, in the money that the sentence names. It is never filed by itself.
+
+`evals/heard/slips.mjs` holds the bars: behind a reader that is right 0 wrong sums filed, on the phone alone at most 1 in 100 wrong and certain, and at most 1 in 200 sentences without a slip asked for nothing. It says today's figures.
 
 **A file of its own.** The table is 13 KB, `packages/assistant/src/india.ts`, and is fetched when a sentence needs it. This is the lead's decision, because every opening would have paid for it.
 - **When it is needed** is told by the script, or by the words of the table as they are typed in Latin letters. That list, 3 KB, is made from the table by a program, and a test compares the two.

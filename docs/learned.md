@@ -8,8 +8,9 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 
 | What | For | How it was proven | Last used |
 | --- | --- | --- | --- |
-| `blind-reading` | Judging what a model writes, or comparing two models | Round 1: without it the known mistake was made again. Three traps added in round 2, not tried on agents | 22 Dec 2026, by L1 |
+| `blind-reading` | Judging what a model writes, or comparing two models | Round 1: without it the known mistake was made again. Round 3: the script takes one writer alone and asks for the screens. Same result as before, a third fewer calls | 22 Dec 2026, by L1 |
 | `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped | 22 Dec 2026, by L1 |
+| `joining-branches` | A script: which branches clash, and what a merge joined wrongly without a conflict | Round 3: on 92 real merges it found all five with doubled entries, in about two seconds each. An agent without it found the same by hand, so only the script and a page on how to read it are kept | 22 Dec 2026, by L1 |
 
 ## Thrown out
 
@@ -18,7 +19,6 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | `red-run`: a skill for reading a red run, with a script | Round 1: no difference |
 | `test-the-tests`: how to think about deliberate breaks, with a runner that changed files | Round 1: no difference, and the agent without it wrote a better runner. That runner's idea is in `deliberate-breaks` |
 | `cloud-teams`: running teams in cloud sessions, with a handover page to fill in | Round 1: no difference but one line. What it knew stands below |
-
 | `slow-on-long-text`: finding code that gets far slower as its text gets longer, with a script | Round 2: no difference, and the agent without it wrote the steadier test |
 
 ## Known, and too small for a skill
@@ -27,7 +27,13 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 - Seconds judge the machine. Compare a text with one four times as long: straight code takes about four times the work, quadratic code sixteen. Repeat each call until it has used 60 ms of the process's own time, because that clock ticks coarsely and a short call reads 0. Counting the steps of the patterns instead of time is steadier still, and more work to write.
 - Two agents each found triggers that the other did not. A list of short repeated pieces is never the whole list.
 
+**A test that is green by luck** (no skill: round 2 tried one on just this, and it made no difference)
+- Make the rare moment happen and do not wait for it. #53 came once in dozens of runs. With a test that holds the wiping open until the new window stands in line, it came three times of three, and the question whose fault it was took minutes.
+- Some tests are right only by day. Between 18:30 and 22:30 UTC it is after midnight in India, and two tests were red for that alone. A test of a limit for each minute was red when the minute turned in the middle of it.
+- Two suites that share a fixed port turn each other red. One at a time on one machine.
+
 **Teams in the cloud**
+- **Before you take up what is nobody's, say so on the board in one line.** Three times on 22 December two sessions mended the same thing.
 - **Say in the brief how long the last answer may be, and put long results on a branch.** Ours were cut off at about 2,000 characters. This is the one thing an agent did not find by itself.
 - A session that a usage limit stopped was woken after the reset by `claude -p "<message>" --cloud <session id>`, with its memory and its unpushed files. The message is queued and no answer comes back. The first message should only save: commit, push, report. When the machine has been [taken back](https://code.claude.com/docs/en/claude-code-on-the-web#environment-expired), the conversation is still there and unpushed files are not, so push every half hour.
 - "Succeeded" in the list of runs [only means](https://code.claude.com/docs/en/routines) that the session ended without an error of its own. A run stopped by a limit was listed so. Believe the last push.
@@ -68,3 +74,25 @@ Read: the board since 09:00, the lead's notes, the ideas. Again one agent for ea
 - The four kinds of `MISSED` now named in the skill all happened here today. No agent was tried on them.
 
 **Slow on long text.** The case: 0ab7e97, the commit before V4 made long texts quick again. Both agents named the same five slow functions, with causes by line, and wrote a test that is red there and does not go by the clock on the wall. With: 26 calls. Without: 22, and it counted steps where the other measured time. Thrown out. The script found the same functions in a minute, and stays out as well: nobody needed it.
+
+## Round 3, 22 December 2026, evening
+
+Read: the 221 posts since 14:40, the lead's notes, the ideas, the unblocker's page, what was merged into `trial/next`. One agent for each side again, on copies that hold nothing later.
+
+**Joining branches, the script.** The case: 92 merges of this day.
+- `look`: 84 say nothing, eight say something. Five are the merges that left entries standing twice in the lists of planted faults, three of them mended later in commits that say so. It also names the planted fault whose test had been taken out on the other branch, which came out only when the long run in the browsers did not notice it. One more is a planted fault that pointed at an old line and was mended the same day. Two are code that only moved to another file: false alarms.
+- `plan` on eleven waiting branches: 1.3 seconds, 14 pairs that clash. The hourly session had named the same number after trying them by hand.
+- Two of its versions were thrown away on the way: one took minutes, one gave ten false alarms for each merge.
+
+**Joining branches, with agents.** The case: `walk2`, `heal2`, `quick3`, `what-went` and `faster` onto 86a7857.
+- Without: all three wrong entries found and mended, by comparing the lists by hand. 36 calls.
+- With: the same three found, by the script right after the merge. 26 calls. Both ran about half an hour, nearly all of it tests.
+- **No difference in the result.** The first version of the page also held advice on how to join. That made no difference and is gone.
+
+**Blind reading.** The case: the 48 answers of the seventh set, as the model gave them, without the line that the app adds to 15 of them. This line had been missing in a readers' file for the second time this day, after the skill was on `main`. A likely reason: `blind.mjs` refused a set with one writer, so such a file was made by hand.
+- With the skill as it was: the line is there in all 15. The script refused, and the agent wrote one of its own. 45 calls, 309,000 tokens.
+- With the new one: the same 15. 30 calls, 253,000 tokens.
+- Tried without agents: with the line taken out of the readers' file, the script refuses and names all 15 cases.
+- What it cannot see: screens that somebody made from the same file as the entries.
+
+**Deliberate breaks.** One line more: a test can look too early, and then it finds nothing whether the code is sound or not. Three planted leaks went unnoticed that way today. Not tried on an agent.

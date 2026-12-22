@@ -140,10 +140,13 @@ export const L = {
   waited: (weeks: number) => `This has waited ${inWords(weeks)} weeks. Give it a day, or let it go?`,
   // track
   onCourse: (n: number, tightest: string | undefined, a: string) => n === 1 ? `On course${a}.` : `${n === 2 ? 'Both' : `All ${inWords(n)}`} on course${a}.${tightest ? ` ${tightest} has the least room.` : ''}`,
+  inMonth: (n: string, month: string) => `${n} in ${month}`, aMonth: (n: string) => `${n} a month`,
+  planShort: (name: string, by: string, day: string) => `What is planned for ${name} is ${by} short for ${day}.`,
   behind: (name: string, by: string) => `${name} is ${by} behind its path.`,
   overUsual: (month: string, by: string, over: boolean, why: string | undefined, a: string) => `${month} is ${by} ${over ? 'over' : 'under'} the usual by this day${a}.${why ? ` ${why} accounts for it.` : ''}`,
   firstMoney: (what: string) => `${what}. I will say where the month went once there is a month.`,
-  bodyThen: (now: string, when: string, then: string, month: string) => `${now} on ${when}. ${then} in ${month}.`,
+  /** What changed, and nothing about whether that is good. */
+  bodyMoved: (all: { name: string; by: string; how: 'lower' | 'higher' | 'shorter' | 'longer' }[], month: string, a: string) => all.map((x, i) => (i ? `${x.name} is ${x.by} ${x.how}.` : `${x.name} is ${x.by} ${x.how} than in ${month}${a}.`)).join(' '),
   countThisMonth: (n: number, one: string, many: string) => `${upper(inWords(n))} ${n === 1 ? one : many} this month.`,
   matched: (a: string, b: string, each: string, address: string) => `${a} matched ${b} last week${address}: ${each} each.`,
   tookMore: (a: string, x: string, b: string, y: string) => `${a} took ${x} last week, and ${b} ${y}.`,
@@ -162,7 +165,7 @@ export const L = {
   courseFor: (day: string) => `On course for ${day}.`,
   aiming: (aim: string, day: string) => `Aiming for ${aim} by ${day}.`,
   behindBy: (by: string) => `It is ${by} behind its path.`,
-  putIn: (n: string) => `put in ${n}`, paidOff: (n: string) => `paid ${n}`, tookOut: (n: string) => `took out ${n}`, madeSmaller: 'made smaller',
+  putIn: (n: string) => `put in ${n}`, paidOff: (n: string) => `paid ${n}`, toPay: (n: string) => `${n} to pay`, tookOut: (n: string) => `took out ${n}`, madeSmaller: 'made smaller',
   yourCall: 'your call', noteKind: 'note', goalKind: 'Goal', projectKind: 'Project', everything: 'Every entry, balances and loans', itsEntries: 'Every entry on it', stepKept: (kept: number, of: number) => `Kept on ${kept} of ${of} days`, byDay: (n: string, day: string) => `${n} by ${day}`, ofAll: (n: string) => `of ${n}`,
   weekOf: (day: string) => `week of ${day}`, brokeIn: 'What broke into it this week',
   step: {
@@ -173,7 +176,7 @@ export const L = {
     other: 'It is kept, and the line has not moved. Another step may do more.',
     rest: 'It did not take, even at its smallest. I would leave it for four weeks.',
   },
-  stepStops: 'Put down. The line goes on without it.', stepStays: 'It stays as it is.',
+  stopStep: 'Stop this step', stepStops: 'Stopped. The line goes on without it.', stepStays: 'It stays as it is.',
   leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.', goalEmpty: 'Nothing is on it yet. Say what you want to see move, or what has to be done.',
   moneySpent: 'Money spent', timeGiven: 'Time given',
   // entries, have and owe

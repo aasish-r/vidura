@@ -1,9 +1,11 @@
 // What Track promises, and handing over a file, in a real browser.
 import { Buffer } from 'node:buffer';
 import { test as base, expect, type Locator, type Page } from './errors.ts';
+import { demoEngine } from '@vidura/engine/demo';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
 import { say } from './screens.ts';
+import { stands } from './track.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
@@ -57,6 +59,31 @@ test('days that were not measured are named, seen and heard', async ({ page, loo
   await expect(steps.locator('figcaption')).toContainText('No data from Mon 9 Nov to Fri 13 Nov.');
 });
 
+/** How many lanes each goal has. Four fit beside each other on a phone; with more the row scrolls and the page does not. */
+for (const goals of [[1], [2, 1], [1, 1, 1], [2, 2], [3, 2, 1]]) {
+  test(`every lane stands under its own goal, inside the page: ${goals.join(' and ')}`, async ({ page, look }, info) => {
+    test.skip(look !== 'light' && look !== 'laptop');
+    const v = await demoEngine().once('track', { page: 'goals' }), one = v.groups[0].cards[0];
+    const groups = goals.map((n, g) => ({ ...v.groups[0], name: `Goal ${g}`, cards: Array.from({ length: n }, (_, i) => ({ ...one, id: `${g}-${i}`, name: `Line ${g}-${i}` })) }));
+    await stands(page, 'track', { ...v, groups });
+    await page.goto('/?demo#/track');
+    await expect(page.locator('.lane')).toHaveCount(goals.reduce((a, b) => a + b));
+    if (goals.length === 3 && goals[0] === 3) await page.screenshot({ path: `pictures/${info.project.name}/ManyLanes.png` });
+    const box = (sel: string) => page.locator(sel).evaluateAll((all) => all.map((e) => { const b = e.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom) }; }));
+    const heads = await box('.lane-group'), lanes = await box('.lane-box'), [row] = await box('.lane-row'), width = page.viewportSize()!.width;
+    let at = 0;
+    for (const [g, n] of goals.entries()) {
+      expect(lanes[at].left, `the first lane of goal ${g}`).toBe(heads[g].left);
+      expect(lanes[at + n - 1].right, `the last lane of goal ${g}`).toBe(heads[g].right);
+      expect(lanes[at].top).toBeGreaterThanOrEqual(heads[g].bottom);
+      at += n;
+    }
+    expect(lanes[0].left).toBe(row.left);
+    expect(row.right).toBeLessThanOrEqual(width);
+    if (at <= 4) expect(lanes[at - 1].right).toBeLessThanOrEqual(row.right);
+  });
+}
+
 /** Words that lie on each other. */
 const touching = (words: Locator) => words.evaluateAll((all) => {
   const boxes = all.flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter((b) => b.width > 1).map((b) => ({ b, e })); }), out: string[] = [];
@@ -73,6 +100,14 @@ for (const [name, at] of [['a fund', '#/line/fund'], ['a habit with steps', '#/l
     expect(await touching(page.locator('.chart-notes li, .chart .goal-text, .chart .now-text, .chart-scale span, .chart .guide-text, .chart .no-data, .chart .usual-text'))).toEqual([]);
     for (const lane of await page.locator('.lane').all()) expect(await touching(lane.locator('.lane-box .goal-text, .lane-box .due > span, .lane-box .ends, .lane-box .no-data, .lane-box .usual-text'))).toEqual([]);
     expect(await touching(page.locator('.lane-scale span'))).toEqual([]);
+    // No word lies on the line of now, and no stroke leaves its white ground.
+    const crossed = await page.evaluate(() => [...document.querySelectorAll('.lane-box, .chart')].flatMap((box) => {
+      const now = box.querySelector('.lane-now')!.getBoundingClientRect(), own = box.getBoundingClientRect();
+      const words = [...box.querySelectorAll('.goal-text, .due > span, .ends, .no-data, .usual-text, .chart-notes li')].filter((e) => { const b = e.getBoundingClientRect(); return b.top < now.top - 1 && b.bottom > now.bottom + 1; }).map((e) => `on now: ${e.textContent}`);
+      const out = [...box.querySelectorAll('.lived, .strokes .ahead')].filter((e) => { const b = e.getBoundingClientRect(); return b.top < own.top + 2 || b.bottom > own.bottom || b.left < own.left || b.right > own.right; }).map(() => `a stroke leaves ${own.top}`);
+      return [...words, ...out];
+    }));
+    expect(crossed).toEqual([]);
   });
 }
 
@@ -94,7 +129,7 @@ test('the answer to a step stands where the question was, and can be undone', as
   await page.goto('/?demo#/line/deep');
   const step = page.locator('.step');
   await expect(step.getByText('The one step in play')).toBeVisible();
-  await step.getByRole('button').first().click();
+  await step.getByRole('button', { name: 'Stop this step' }).click();
   await expect(step.getByRole('button', { name: 'Undo' })).toBeVisible();
   await expect(step.getByText('The one step in play')).toHaveCount(0);
 });

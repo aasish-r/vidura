@@ -30,7 +30,8 @@ function lived(c: Ctx, t: Thing, over: Stretch, per: Per, steps: boolean): Lived
   if (held(t)) {
     // A balance holds until it moves, and it is known from the day it was written down and not before.
     const since = daysRead(c, t)[0], made = t.made?.slice(0, 10), first = made ? (since && since < made ? since : made) : over.from, all = history(c.s, t, 'day', first > over.from ? first : over.from, c.today).filter((p) => p.v !== null);
-    const turns = all.filter((p, i) => !i || i === all.length - 1 || p.v !== all[i - 1].v || (steps && p.v !== all[i + 1].v));
+    // Joined, only the turns are kept. As steps, the old balance still stands on the day of the new one, so the line goes straight across.
+    const turns = all.flatMap((p, i) => { const moved = !!i && p.v !== all[i - 1].v; return !i || i === all.length - 1 || moved ? [...(steps && moved ? [{ ...p, v: all[i - 1].v }] : []), p] : []; });
     return { strokes: turns.length ? [turns] : [], gaps: [] };
   }
   const read = daysRead(c, t), holes = missing(read, c.today).filter((m) => m.to >= over.from), last = (d: Day) => { const e = addDays(nextBucket(d, per), -1); return e > c.today ? c.today : e; };
@@ -60,12 +61,13 @@ export interface How {
   per?: Per; marks?: Dated[]; near?: number;
   steps?: true;                                                                         // a balance as it moved, on the day it moved. Without it the turns are joined
   points?: Point[]; unit?: string;                                                      // a line that is worked out from others, such as all spending
+  span?: number;                                                                        // how many days each of those points stands for
   ends?: string[];
 }
 export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | undefined {
   const unit = o.unit ?? t.line!.unit, x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), loan = t.line!.kind === 'loan', up = (v: number) => (loan ? -v : v);
   const was = o.points ? { strokes: strokes(o.points), gaps: [] as Lived['gaps'] } : lived(c, t, over, o.per ?? 'week', !!o.steps), ps = was.strokes.flat(); if (!ps.length) return undefined;
-  if (o.points) was.gaps = was.strokes.slice(1).map((s, i) => { const a = was.strokes[i].at(-1)!.day, b = s[0].day; return { a, b, from: addDays(a, 1), to: addDays(b, -7) }; });      // each point stands for the seven days up to it
+  if (o.points) was.gaps = was.strokes.slice(1).map((s, i) => { const a = was.strokes[i].at(-1)!.day, b = s[0].day; return { a, b, from: addDays(a, 1), to: addDays(b, -(o.span ?? 7)) }; });
   const own = path(c.s, t, c.today), more = !own && loan && !o.points ? decided(c, t, ps.at(-1)!.v!, over.to) : undefined, plan = own ? own.points.filter((p) => p.day <= over.to) : more && more.length > 1 ? more : undefined;
   // A deposit is a step: nothing until its day, and then all of it.
   const ahead = plan && (own?.shape === 'steps' ? [...plan.flatMap((p, i) => (i ? [{ day: p.day, v: plan[i - 1].v }, p] : [p])), ...(t.target && t.target.by <= over.to && plan.at(-1)!.day < t.target.by ? [{ day: t.target.by, v: plan.at(-1)!.v }] : [])] : plan);
@@ -77,7 +79,7 @@ export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | un
   const gaps = was.gaps.map((g) => ({ from: x(g.a), to: x(g.b), text: L.noData, said: L.noDataFor(g.from === g.to ? at(g.from) : `${at(g.from)} ${L.paper.to} ${at(g.to)}`, g.from === g.to) }));
   const first = line[0][0], end = line.at(-1)!.at(-1)!, same = ps.length === 1 || first.at === end.at;
   return {
-    lived: line, ...(route ? { path: route } : {}), now: x(c.today), months: months.filter((m, i) => m.text !== months[i - 1]?.text), ...(target ? { target } : {}),
+    lived: line, ...(route ? { path: route } : {}), now: x(c.today), months: months.filter((m, i) => m.text !== months[i - 1]?.text), ...(target ? { target } : {}), ...(/^\d{4}$/.test(months[0]?.text ?? '') ? { years: true as const } : {}),
     marks: placed(c, (o.marks ?? []).filter((m) => m.day >= over.from && m.day < over.to), x, [...line.flat()], route, o.near ?? NEAR), ...(gaps.length ? { gaps } : {}), ...(o.ends ? { ends: o.ends } : {}),
     said: [same ? L.standsAt(end.value, end.at) : L.wentFrom(first.value, first.at, end.value, end.at), ...gaps.map((g) => g.said), t.target ? L.aiming(c.f.amount(t.target.value, unit), long(c, t.target.by)) : ''].filter(Boolean).join(' '),
   };

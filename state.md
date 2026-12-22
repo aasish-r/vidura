@@ -2,6 +2,40 @@
 
 Neutral by rule: no open weakness is described here.
 
+## Round 5 · 22 December 2026
+
+**Commit:** `trial/next` 77ed91f.
+
+**Open findings:** critical 0 · high 2 · medium 4 · low 9. One of the medium ones is in a branch that is not joined. Five are new this round, one was closed. Details went to the owner. **Because of the high and medium ones, `trial/next` cannot become `build/first` yet.**
+
+**Round 4**, the same day, looked only at mends that are not joined yet. It has no entry of its own here.
+
+**Looked at closely**
+- What is new since 79b8a7e: the measuring on both servers and on the device, the script that puts Vidura online with its workflows, the tables of the vault, syncing where no device has everything, what went to a model and what stays of it, the draft in the page, what the phone says of its sources.
+- Area 6: the readers of papers and of mail, with files and headers of our own.
+- Area 11: the guardrails with some eighty fresh sentences in eleven languages, against a reader that files what it is told to.
+- Area 12: the measuring with numbers.
+- GitHub's settings as far as this machine may see them, and the 15 workflows.
+
+**Held when tried**
+- What was forgotten is gone from the answer that used it, from the list of what went, from the disk and from the file for the person.
+- Answers about a life go past the coin on the device, so none is certain, whatever is added around it.
+- 263 tests of the servers, and those of counting, forgetting, what went and the keys, 139 in all, pass.
+- Every action is pinned to a commit, each package has a checksum, and none has a known weakness. No secret lies in a job that is not on the list. Two branches cannot be rewritten or deleted, and the board is closed to outsiders.
+
+**Read and not run**
+- The script that puts Vidura online: no Cloudflare account was asked anything.
+- Syncing where no device has everything.
+- What changed in the Android app.
+
+**Not looked at**
+- Area 7, sharing: it is not in the first release.
+- No phone, no emulator, no browser, no live service, no real model.
+- pdf.js itself was not given random files, only our own code around it.
+- GitHub's environments, secrets, rights of Actions and the results of its code scan: this machine may not see them.
+
+**Next:** the open mends first. Then random files for pdf.js in a browser, syncing where no device has everything against a server that lies, and the app on an emulator.
+
 ## Round 3 · 22 December 2026
 
 **Commit:** `trial/next` 79b8a7e.

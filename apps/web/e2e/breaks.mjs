@@ -109,17 +109,21 @@ const all = Array.from({ length: lanes }, (_, i) => copy(i));
 const share = (list, one) => { let next = 0; return Promise.all(all.map(async (lane) => { while (next < list.length) await one(lane, list[next++]); })); };
 const stop = (why) => { console.log(why); process.exit(1); };
 
-// A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken, and with as much going on beside it as later.
+// A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken, and with as much going on beside it as later. What a test guards that fails by itself is not proved; the rest still is.
 await Promise.all(all.map(async (lane) => { if (!(await build(lane)).ok) stop('It does not build, so no break proves anything'); }));
-const healthy = [];
+const healthy = [], red = new Map();
 for (const project of new Set(mine.map((b) => b[5] ?? 'chromium-light'))) {
   const guards = [...new Set(mine.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]))];
   for (let i = 0; i < guards.length; i += place === 'world' ? guards.length : 5) healthy.push([project, guards.slice(i, place === 'world' ? undefined : i + 5).join('|')]);
 }
-await share(healthy, async (lane, [project, guards]) => { const { ok, out } = await test(lane, project, guards); if (!ok) stop(`Tests fail with nothing broken (${project}), so no break proves anything\n${out.slice(-1500)}`); });
+await share(healthy, async (lane, [project, guards]) => { const { ok, out } = await test(lane, project, guards); if (ok) return;
+  const names = [...new Set([...out.matchAll(/^\s+\d+\) (\[.*?)[ ─]*$/gm)].map((m) => m[1]))]; red.set(project, [...(red.get(project) ?? []), ...names]);
+  console.log(`Tests fail with nothing broken (${project})\n${names.join('\n')}\n${out.slice(-9000)}`); if (!names.length) stop('No test says its name, so no break proves anything');
+});
 
 let missed = 0;
 await share(mine, async (lane, [what, name, from, to, guard, project = 'chromium-light']) => {
+  if (red.get(project)?.some((t) => new RegExp(guard).test(t))) { console.log(`UNKNOWN ${what}: its test fails by itself`); missed++; return; }
   const file = path.join(lane.here, name), was = readFileSync(file, 'utf8');
   if (!was.includes(from)) { console.log(`STALE   ${what}: the line to break is not there any more`); missed++; return; }
   writeFileSync(file, was.replace(from, () => to));

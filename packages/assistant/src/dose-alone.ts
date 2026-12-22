@@ -33,7 +33,7 @@ const someDay = (said: string): boolean => daySaid(said.replace(/\b(?:de|por) la
 const NO_NAME = /^(?:doctor|dr|said|says|told|tell|ask|he|she|they|we|you|it|is|was|new|which|what|when|if|not|no|never|don'?t|stop|skip|miss|took|taken|after|before|with|without|until|or|but|than|instead|double|half|two|three|once|next|last|nahi|mat|band|nicht|kein\w*|sin|sem|sans|ohne|senza|charge|charger|cover|screen)$/;
 const JOINS = /^(?:ki|ka|ke|de|del|da|do|para|pour|per|for|fur|gegen|contre|contra)$/, THE = /^(?:the|my|la|el|los|las|o|a|os|as|le|les|il|lo|die|den|das|mi|minha|meine|ma|mia)$/;
 
-/** `act`: with one hour, that one or the earlier of the two it can be. The question about it is asked where a medicine is filed (turn.ts). `hours`: every one that was said, with two for one that can be of the morning or of the evening. */
+/** `act`: with its hour only where one was said that can be no other. The question about any other is asked where a medicine is filed (turn.ts). `hours`: every one that was said, with two for one that can be of the morning or of the evening. */
 export interface DoseAlone { act: Act; hours: string[][] }
 /** `asked`: they tapped "Make it a task", so words that say nothing about when may stand beside it: "BP tablet, 9 pm, daily, the white one". A day may not, because then it is not every day's. */
 export function doseAlone(raw: string, medicines: Medicine[] = [], names: string[] = [], asked = false): DoseAlone | undefined {
@@ -51,7 +51,7 @@ export function doseAlone(raw: string, medicines: Medicine[] = [], names: string
   const hours = hoursOf(rest); if (hours.length > 4 || (!hours.length && !often && !asked && !partSaid(rest.join(' ')) && !DAILY.test(s) && !/^(?:please )?(?:remind|yaad|recuerda|lembr|rappel|erinner|ricorda)/.test(s))) return undefined;
   // Its name as it was written, with its capitals and its accents.
   const as = wordsOf(text), from = as.findIndex((_, k) => w.slice(a, b + 1).every((x, j) => plain(as[k + j] ?? '') === x)), what = from < 0 ? w.slice(a, b + 1).join(' ') : as.slice(from, from + b - a + 1).join(' ');
-  const made = act('task', { what, ...(often || DAILY.test(s) ? { repeat: 'daily' as const } : {}), ...(hours.length === 1 ? { time: hours[0][0] } : {}) }), is = doseIn({ ...made, repeat: 'daily' }, medicines, names); return is?.sure && (i >= 0 || is.name.toLowerCase() === what.toLowerCase()) ? { act: made, hours } : undefined;
+  const made = act('task', { what, ...(often || DAILY.test(s) ? { repeat: 'daily' as const } : {}), ...(hours.length === 1 && hours[0].length === 1 ? { time: hours[0][0] } : {}) }), is = doseIn({ ...made, repeat: 'daily' }, medicines, names); return is?.sure && (i >= 0 || is.name.toLowerCase() === what.toLowerCase()) ? { act: made, hours } : undefined;
 }
 /** "Every day at 6 in the morning, please": when, and not what. */
 export function onlyWhen(raw: string): boolean {

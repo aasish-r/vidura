@@ -420,6 +420,7 @@ const BREAKS = [
   // The first day after a no
   ['a no about a medicine is read as a yes', 'packages/assistant/src/dose-alone.ts', 'SHOP.test(s) || saysNo(text) ||', 'SHOP.test(s) ||', '../assistant/dose-alone', 'a no is never read as a yes'],
   ['a no about a medicine becomes a dose as a task', 'packages/assistant/src/turn.ts', 'refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words))', 'refused = false', 'first-no', 'a no about a medicine is no dose'],
+  ['an hour that can be two is written down as the earlier one', 'packages/assistant/src/dose-alone.ts', 'hours.length === 1 && hours[0].length === 1 ?', 'hours.length === 1 ?', '../assistant/dose-alone', 'can be two is written down'],
   ['how much is taken for an hour', 'packages/assistant/src/dose-alone.ts', "w.filter((x) => /^\\d/.test(x)).length === 1", 'true', '../assistant/dose-alone', 'how much is not an hour'],
   ['a day in front of a tablet is not seen', 'packages/assistant/src/dose-alone.ts', '|| someDay(text)) return undefined;', ') return undefined;', '../assistant/dose-alone', 'a day in front of the word'],
   ['a word that nobody knows does not stop a dose from being read', 'packages/assistant/src/dose-alone.ts', ": !rest.every((x) => x === ',' || round(x)))) return undefined;", ": false)) return undefined;", '../assistant/dose-alone', 'any word that is on no list'],

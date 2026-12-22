@@ -25,6 +25,7 @@ test('a no is never read as a yes, in any language: not by itself, and not when 
     for (const asked of [false, true]) assert.equal(doseAlone(said, [], [], asked), undefined, `${said} (${asked})`);
   assert.deepEqual(doseAlone('remédio no almoço às 13:00')?.hours ?? 'unread', 'unread', 'a meal is on no list yet, so it is left');
 });
+test('an hour that can be two is written down as none of them', () => { assert.equal(doseAlone('remind me about the tablet at 9')?.act.time, ''); assert.equal(doseAlone('thyroid tablet at 6 in the morning')?.act.time, '06:00'); });
 test('how much is not an hour, and a day in front of the word is a day', () => {
   assert.deepEqual(doseAlone('insulin 10 at 8')?.hours ?? [['08:00', '20:00']], [['08:00', '20:00']]); assert.deepEqual(doseAlone('thyroid tablet 6')?.hours, [['06:00', '18:00']], 'the only figure');
   for (const said of ['insulin 10 8', 'insulin 10 at 8 and 12']) assert.ok(!(doseAlone(said)?.hours ?? []).flat().some((h) => h === '10:00' || h === '22:00'), said);

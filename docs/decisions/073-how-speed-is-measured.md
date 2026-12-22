@@ -19,7 +19,7 @@ A made-up life of 50,000 records, in Chromium whose processes are stopped three 
 
 A sentence is never answered from a part of the records, so the one said as the day appears waits for the rest. A measure that finds nothing is red.
 
-**A slow machine can prove that we are fast enough, and never that we are too slow.** GitHub's machines differ by half: the same code opened 300 records in 711 ms on one and 1,139 on another. When that takes more than 850 ms, the middle one of three (the first is always a cold one), and a figure is over its limit, the job says "slow machine, not judged", prints every figure all the same, stays red, and is started again. When every figure is inside its limit even there, it is green. Until 09:15 on 22 December such a run was red as well: 2712e53 was, by 6 ms, with the first day at 667 of 1,000 ms.
+**A slow machine can prove that we are fast enough, and never that we are too slow.** GitHub's machines differ by half: the same code opened 300 records in 711 ms on one and 1,139 on another. When that takes more than 850 ms, the middle one of three (the first is always a cold one), and a figure is over its limit, the job says "slow machine, not judged", prints every figure all the same, and on GitHub a second machine measures at once (`speed-again`), with the same limits. Its word counts: over a limit there is red, also when it was slow itself. Anywhere else it is red and started again by hand. When every figure is inside its limit even there, it is green. Until 09:15 on 22 December such a run was red as well: 2712e53 was, by 6 ms, with the first day at 667 of 1,000 ms.
 
 ## What changed on 22 December, with the old and the new number
 

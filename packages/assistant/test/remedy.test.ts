@@ -2,7 +2,7 @@
 // No native speaker has read these words.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { doseIn } from '../src/medicine.ts';
+import { doseIn, leftOut } from '../src/medicine.ts';
 
 const at8 = (what: string, gloss = '') => doseIn({ what, gloss, time: '20:00', day: '', repeat: '' }, [], ['Asha', 'Kiran']), lines = (s: string) => s.trim().split('\n').map((x) => x.trim());
 /** language | in Latin letters | in its own script. What a reader puts in `what` for "remind me of ... at eight". */
@@ -113,3 +113,8 @@ prendre le train
 le lekh
 cuore
 `)) assert.equal(at8(w), undefined, w); });
+// "I have not taken it" read as "taken" hides a missed medicine. Every language here has both.
+const NOT_TAKEN = ["não tomei o remédio","hoje nao tomei o comprimido","esqueci o remédio","no tomé la pastilla","se me olvidó la pastilla","je n'ai pas pris le cachet","j'ai oublié mon comprimé","ich habe die Tablette nicht genommen","Tablette vergessen","keine Tablette genommen","non ho preso la medicina","ho dimenticato la pastiglia","ik heb de pil niet genomen","jag tog inte medicinen","jeg har ikke tatt medisinen","nie wziąłem tabletki","nevzal jsem si prášek","nem vettem be a gyógyszert","saya belum minum obat","ilacımı almadım","ilacımı unuttum","не принял таблетку","забыл таблетку","не випив ліки","δεν πήρα το χάπι","لم آخذ الدواء","قرصم رو نخوردم","לא לקחתי את הכדור","薬を飲まなかった","薬を飲み忘れた","没吃药","약 안 먹었어","ลืมกินยา","ไม่ได้กินยา","na tablet vesukoledu","dawai na li","न दवाई ली","दवाई नहीं ली","मैंने दवा छोड़ दी","औषध घेतले नाही","మాత్ర వేసుకోలేదు","மாத்திரை சாப்பிடவில்லை","maathirai saapidala","ಮಾತ್ರೆ ತಗೊಂಡಿಲ್ಲ","ഗുളിക കഴിച്ചില്ല","ওষুধ খাইনি","ওষুধ খেতে ভুলে গেছি","દવા નથી લીધી","ਦਵਾਈ ਨਹੀਂ ਲਈ","دوا نہیں لی","quên uống thuốc","chưa uống thuốc","nakalimutan ko ang gamot","sijanywa dawa","ho saltato la pillola","I didn't take my tablet","sauté mon comprimé"];
+const IS_TAKEN = ["tomei o remédio no almoço","he tomado mi pastilla","tomé la pastilla","j'ai pris mon cachet","Tablette genommen","ho preso la medicina","ik heb de pil genomen","jag tog medicinen","minum obat tadi","ilacımı aldım","принял таблетку","πήρα το χάπι","أخذت الدواء","לקחתי את הכדור","薬を飲んだ","吃了药","약 먹었어","กินยาแล้ว","నేను నా మాత్ర వేసుకున్నాను","naa tablet vesukunnanu","na tablet vesukunna","நான் மாத்திரை சாப்பிட்டேன்","ಮಾತ್ರೆ ತಗೊಂಡೆ","ഗുളിക കഴിച്ചു","ওষুধ খেয়েছি","દવા લીધી","ਦਵਾਈ ਲੈ ਲਈ","दवाई ले ली","औषध घेतले","دوا لے لی","uống thuốc rồi","uminom ako ng gamot","nimekunywa dawa","took my tablet"];
+test('not taken is never taken, in every language we read', () => { for (const s of NOT_TAKEN) assert.ok(leftOut(s), s); });
+test('and taken is not left out', () => { for (const s of IS_TAKEN) assert.ok(!leftOut(s), s); });

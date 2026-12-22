@@ -76,6 +76,13 @@ test('over HTTP: one address per call, no ids in it, and every way of failing ha
   status = 200; body = new TextEncoder().encode('<html>Welcome to the hotel'); await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), Offline);
   net.fetch = async () => { throw new TypeError('no network'); }; await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), Offline);
 });
+test('a first request that the runtime ended is sent again by itself, three times at most, and nothing else is', async () => {
+  const ends = (n: number, status = 502, headers = {}) => { const seen: Uint8Array[] = []; return { seen, t: httpTransport('https://app.example', { fetch: async (_, init) => { seen.push(new Uint8Array(init!.body as Uint8Array)); return seen.length <= n ? new Response(null, { status, headers }) : new Response(new Uint8Array(encode({ no: 'code' }))); } }) }; };
+  const begin = { code: 'ABCDEFGHJK', ring: [], sealed: [] }, two = ends(2); assert.deepEqual(await two.t.call('begin', begin), { no: 'code' }); assert.equal(two.seen.length, 3); assert.deepEqual(two.seen[2], two.seen[0], 'the very same bytes');
+  const three = ends(3, 503); await three.t.call('begin', begin); assert.equal(three.seen.length, 4); const four = ends(4); await assert.rejects(four.t.call('begin', begin), Offline); assert.equal(four.seen.length, 4);
+  const rest = ends(9, 503, { 'retry-after': '60' }); await assert.rejects(rest.t.call('begin', begin), Resting); assert.equal(rest.seen.length, 1, 'whoever asks for a rest gets it');
+  const push = ends(9); await assert.rejects(push.t.call('push', { items: [] }), Offline); assert.equal(push.seen.length, 1, 'later the loop waits longer each time');
+});
 test('a socket carries its token as the first message, never in the address, and a dead one is found out', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] });
   class Fake { url: string; protocols: string[]; readyState = 1; sent: string[] = []; closed = false; onopen = () => {}; onclose = () => {}; onmessage = (_: { data: unknown }) => {}; constructor(url: string, protocols: string[]) { this.url = url; this.protocols = protocols; made.push(this); } send(x: string) { this.sent.push(x); } close() { this.closed = true; } }

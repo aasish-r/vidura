@@ -71,12 +71,11 @@ describe('a stranger', () => {
     expect(await call('session', { vault: l.vault, key: l.phone.h.signPub, challenge: (await call('challenge', { vault: l.vault })).challenge!, sig: rand(64) })).toEqual({ no: 'proof' });
     expect(await rows()).toEqual(before);
   });
-  test('is slowed down by address', async () => {
-    const address = '2001:db8:ffff::1', codes: number[] = [];
-    // Sixty a minute, by the clock: when a new minute begins on the way, the first sixty-five may all pass.
-    for (let i = 0; i < 130 && codes.at(-1) !== 429; i++) codes.push((await raw('find', encode({ name: rand(16) }), { address })).status);
-    expect(codes.filter((c) => c === 429).length).toBeGreaterThan(0);
-    expect(codes[0]).toBe(200);
+  test('is slowed down by address', { timeout: 40_000 }, async () => {
+    // Sixty a minute, by the clock, so all of them have to fall into one.
+    await roomInMinute(); const address = '2001:db8:ffff::1', codes: number[] = [];
+    for (let i = 0; i < 65; i++) codes.push((await raw('find', encode({ name: rand(16) }), { address })).status);
+    expect(codes).toEqual([...Array(60).fill(200), ...Array(5).fill(429)]);
     const slow = await raw('find', encode({ name: rand(16) }), { address });
     expect([slow.status, slow.headers.get('retry-after')]).toEqual([429, '60']);
   });
@@ -332,7 +331,7 @@ describe('meeting without being signed in', () => {
     const l = await newLife(), t = l.phone.token, [name, waits, fresh] = [rand(16), rand(16), rand(16)], note = rand(72), finds = async (n: Uint8Array) => (await call('find', { name: n })).no ?? 'found', { me: id } = await letIn(l, 'paper', true, (paper) => call('paperPut', { id: paper, name, note }, t)), web = await letIn(l, 'device');
     await call('paperPut', { id: 'waits', name: waits, note: rand(72) }, t);
     // As it lay on the disk: without the column, two steps done. Then it wakes under new code.
-    const step = await inside(t, (v, s) => { s.storage.sql.exec('ALTER TABLE paper DROP COLUMN who'); s.storage.kv.put('step', 2); (v as unknown as { upgrade(from: number): void }).upgrade(2); return [s.storage.kv.get('step'), s.storage.sql.exec('SELECT count(*) AS c FROM paper WHERE who IS NULL').one().c]; }); expect(step).toEqual([STEPS.length, 2]);
+    const step = await inside(t, (v, s) => { s.storage.sql.exec('ALTER TABLE paper DROP COLUMN who'); s.storage.sql.exec('DROP TABLE month'); s.storage.kv.put('step', 2); (v as unknown as { upgrade(from: number): void }).upgrade(2); return [s.storage.kv.get('step'), s.storage.sql.exec('SELECT count(*) AS c FROM paper WHERE who IS NULL').one().c]; }); expect(step).toEqual([STEPS.length, 2]);
     expect(await finds(name)).toBe('found'); expect(await call('paperPut', { id, name, note }, t)).toEqual({}); expect(await call('paperPut', { id, name: rand(16), note }, web.token)).toEqual({ no: 'taken' });
     expect(await call('paperPut', { id: 'new', name: fresh, note }, t)).toEqual({}); expect([await finds(name), await finds(waits), await finds(fresh)]).toEqual(['found', 'unknown', 'found']); expect(await takeOut(l, [id])).toEqual({}); expect(await finds(name)).toBe('unknown');
   });

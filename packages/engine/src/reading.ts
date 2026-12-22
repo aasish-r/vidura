@@ -3,3 +3,4 @@
 export { practise } from '@vidura/assistant';
 export { addressIn } from './greet.ts';
 export { turnsOf } from './turns.ts';
+export { telling } from './telling.ts';

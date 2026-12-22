@@ -43,6 +43,7 @@ async function run(start: Start): Promise<void> {
   const { joins } = start, seedsOf = (k: Beside) => (joins?.keeps ? page.shell : k.seeds) as Joins['seeds'], roads: Omit<Joins, 'seeds'> | undefined = joins && {
     base: joins.base, host: joins.host, name: joins.name, transport: async () => (await import('@vidura/sync')).httpTransport(joins.base),
     reaches: () => navigator.onLine, post: (body, signal) => posted(`${joins.base}/v1/ask`, body, signal),
+    async send(to, body) { const r = await fetch(`${joins.base}/v1/${to}`, { method: 'POST', body, headers: { 'content-type': 'application/json' }, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('no answer'); return r.json(); },
   };
   /** Everything goes, in every window, while nobody else can hold the records. `kept`: what lies beside them. false: this browser let go of nothing. */
   const wiping = async (kept: Beside, line: string): Promise<boolean> => {

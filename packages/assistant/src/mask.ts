@@ -261,6 +261,8 @@ export class Mask {
 
   /** One line for each stand-in the reader may need to understand: "P1: husband". */
   legend(): string { return [...this.made].filter(([t]) => /^[PN]\d/.test(t)).map(([t, m]) => `${t}: ${(m.is && this.hide(m.is)) ?? (t[0] === 'P' ? 'a person' : 'a name')}`).join('; ') || 'none'; }
+  /** Whose words stand in the legend: those of the people whose records say who they are. */
+  whose(): Id[] { return [...this.made.values()].flatMap((m) => (m.is && m.id ? [m.id] : [])); }
   /** Put the words back. `bad` names stand-ins this phone never made: an answer that holds one is thrown away. */
   show(text: string): { text: string; bad: string[] } {
     const bad: string[] = []; for (const [w, typed] of [...this.worded].sort(([a], [b]) => b.length - a.length)) text = text.replaceAll(w, typed);   // the longest first: one may begin with another

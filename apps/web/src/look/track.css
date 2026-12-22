@@ -56,7 +56,8 @@
 .chart-in { position: absolute; inset: 0 14% 0 20%; }
 .noted .chart-in { inset: 0 52.5% 0 8%; }
 /* The name of a target stands at its right, so there has to be room for it. */
-.aimed .chart-in { inset: 0 46% 0 16%; }
+.aimed .chart-in { inset: 0 max(46%, 168px) 0 16%; }
+.aimed .goal-text { width: max-content; max-width: 9.75rem; white-space: normal; }
 .chart-scale { position: absolute; inset: 0 auto 0 12px; font: var(--type-chart); color: var(--ink-2); }
 .chart-scale span { position: absolute; }
 .chart .usual-text { left: calc(50% + 32px); right: auto; transform: translateY(-50%); }
@@ -192,7 +193,7 @@
   .chart-notes li { position: static; }
   .leaders { display: none; }
   .noted .chart-in { inset: 0 30% 0 12%; }
-  .chart-in .goal-text { transform: translate(-50%, 10px); }
+  .chart-in .goal-text { transform: translate(-50%, 10px); max-width: none; white-space: nowrap; }
   .spark-card { grid-template-columns: minmax(0, 1fr); }
   .entry-in { flex-wrap: wrap; gap: 0 12px; padding-block: 8px; }
   .entry .name { flex-basis: 100%; }

@@ -25,6 +25,8 @@ const tooWide = (page: Page) => page.evaluate(() => {
     const style = getComputedStyle(e);
     if (style.overflowY === 'hidden' && e.scrollHeight > e.clientHeight + 2 && e.textContent && !e.closest('.block')) out.push(`cut: ${e.className}: ${e.textContent.slice(0, 40)}`);
   }
+  // The name of a target that leaves the card its line is drawn on.
+  for (const e of document.querySelectorAll('.chart .goal-text')) { const own = e.getBoundingClientRect(), card = e.closest('.chart')!.getBoundingClientRect(); if (own.right > card.right || own.left < card.left) out.push(`out of its card: ${e.textContent} ${Math.round(own.right)} of ${Math.round(card.right)}`); }
   // Words that run out of their own box, over what stands beside them.
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {

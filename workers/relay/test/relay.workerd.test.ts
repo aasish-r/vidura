@@ -125,7 +125,7 @@ describe('when the model\'s side says no', () => {
 
 describe('the instructions are kept warm', () => {
   const MIN = 60_000, kept = { input_tokens: 9, output_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 3800 };
-  const tick = () => relay.scheduled!({} as never, E as never, {} as never) as Promise<void>;
+  const tick = () => relay.scheduled({} as never, E as never);
   const later = (min: number) => vi.setSystemTime(Date.now() + min * MIN);
   const reading = async () => ask({ job: 'understand', version: jobs.understand.version, input: { said: 'words 5ec2e7' }, ticket: await ticket() }).then(settled);
   /** The real price, and the hour, are written down after the answer has gone out. */

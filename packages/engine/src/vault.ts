@@ -1,5 +1,5 @@
 // Sync, joined to the records. A change and the parcel that will carry it are written in one transaction, and so are a row from the server and what it held.
-import { type Change, mergeOf, packChange, deviceOf, type Stamp, wallAt } from '@vidura/core';
+import { type Change, mergeOf, openChange, packChange, deviceOf, type Stamp, wallAt } from '@vidura/core';
 import { Account, type Clockwork, Loop, MemoryStore, type Seeds, type State, type Statement, type Store, Sync, sqlStore, tagOf, type Transport } from '@vidura/sync';
 import type { Status } from './api.ts';
 import { spoken } from './format.ts';
@@ -45,7 +45,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   let told = ''; const last = (): Stamp => (o.sql ? kept<Stamp>(o.sql, 'told') : told) ?? '';
   const send = (changes: Change[]): Statement[] => {
     gather = []; told = changes.at(-1)!.at;
-    try { sync!.add(changes.map(packChange) as never, changes.some((c) => c.forget)); return [...gather, keep('told', told)]; } finally { gather = undefined; }
+    try { sync!.add(changes.map((c) => ({ at: c.at, change: packChange(c) })), changes.some((c) => c.forget)); return [...gather, keep('told', told)]; } finally { gather = undefined; }
   };
 
   function begin(): void {
@@ -54,7 +54,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     sync = new Sync({ store, merge: face, account, now: o.clock, onEarly: draw, onWork: () => loop?.work() });
     // Something may have been said between the start of the engine and the moment the keys were there. It is in the log, and is sent now.
     const late = first ? [] : [...o.life().store.log.values()].filter((c) => !c.old && c.at > last() && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
-    if (all.length) sync.add(all); else if (late.length) landed(send(late)); else landed([]);
+    if (all.length) sync.add(all.map((change) => ({ at: openChange(change).at, change }))); else if (late.length) landed(send(late)); else landed([]);
     if (first) { told = o.life().store.seen.get(o.life().store.device) ?? ''; landed([keep('told', told)]); }
     loop = new Loop(sync, () => !!account.vault, (s) => { if (GONE.has(s.state)) hush(); seen = false; o.refresh(); }, o.clockwork); hush = account.listen((head) => loop?.heard(head));
   }
@@ -64,7 +64,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); },
     send: (changes) => (sync && changes.length ? send(changes) : []),
-    reopened() { merge = mergeOf(o.life().store, o.life()); },
+    reopened() { merge = mergeOf(o.life().store, o.life()); sync?.reread(); },
     status(c) {
       const s = loop?.status; if (!s) return { sync: 'none' }; shown = SAID[s.state] ?? (s.state === 'working' ? shown === 'none' ? 'waiting' : shown : 'waiting');
       const stopped = s.state !== 'working' && !SAID[s.state] ? { stopped: s.state as NonNullable<Status['stopped']> } : {};

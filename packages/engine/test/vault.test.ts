@@ -42,6 +42,10 @@ test('a disk that fails while a parcel is written: neither the words nor the par
   const { a, b, va, vb, sql } = await two(), real = sql.a!.transaction.bind(sql.a); sql.a!.step = (s) => { if (/sync_pending/.test(s)) throw new Error('full'); }; assert.equal((await write(a, 'Never kept')).ok, false); delete sql.a!.step; sql.a!.transaction = real; assert.ok((await write(a, 'Kept')).ok); await va.go(); await vb.go(); assert.deepEqual(await notes(b), ['Kept', 'Laptop, alone', 'Said long before']); assert.equal(a.store.face(), b.store.face());
   sql.b!.step = () => { throw new Error('full'); }; await write(a, 'For the other'); await va.go(); await vb.go(); delete sql.b!.step; assert.ok(!(await notes(b)).includes('For the other')); await vb.go(); assert.ok((await notes(b)).includes('For the other') || (await sync(b)) !== 'synced', 'it does not say synced when it is not');
 });
+test('a write that failed, and then a clock set back: the next words are kept and sent', async () => {
+  const { t, a, b, va, vb, sql } = await two(); t.time += 86_400_000; sql.a!.step = (s) => { if (/sync_pending/.test(s)) throw new Error('full'); }; assert.equal((await write(a, 'Never kept')).ok, false); delete sql.a!.step;
+  t.time -= 86_400_000; assert.ok((await write(a, 'Kept')).ok); await va.go(); await vb.go(); assert.deepEqual(await notes(b), ['Kept', 'Laptop, alone', 'Said long before']); assert.equal(a.store.face(), b.store.face());
+});
 test('forget everything takes the copy on the server first, and says so when it cannot be reached', async () => {
   const { t, a, vb, b } = await two(); t.cut = true; const no = await a.run({ do: 'forgetEverything', sure: true }); assert.equal(no.ok, false); assert.match(no.line!, /nothing is forgotten yet/); assert.equal((await notes(a)).length, 2); t.cut = false; assert.ok((await a.run({ do: 'forgetEverything', sure: true })).ok); await vb.go(); let s: unknown; b.status((x) => { s = x.stopped; }); await Promise.resolve(); assert.equal(s, 'forgotten'); assert.equal((await notes(b)).length, 2, 'this device still has its own, and the app asks');
 });

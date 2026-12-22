@@ -27,6 +27,7 @@ const LANES = [
         { run: node('evals/assistant/perfect.mjs', '--min', '0.99', '--lost', '0') },
         { run: node('evals/heard/run.mjs', '--show', '--check') },
         { run: node('evals/guard/score.mjs', '--floor') },
+        { run: node('--test', 'evals/assistant/test/*.test.mjs') },
       ]), },
 ];
 /** Alone on the machine, after the lanes, because it takes every processor: as on GitHub, five times 4,000 histories, each with dice of its own, every rule broken once, boxes that do not open, the server's promises, and a life of 50,000 records. A list in the list runs together. */

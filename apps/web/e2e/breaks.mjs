@@ -101,6 +101,8 @@ const BREAKS = [
   ['examples stack', 'src/say/draft.ts', 'const before = example ?? draft.value;', 'const before = draft.value;', 'an example goes under'],
   ['a button of its own empties the bar', 'src/say/say.ts', 'if (draft.value.trim() === said) sent(away);', 'sent(away);', 'an example goes under'],
   ['the Enter that accepts a word sends', 'src/say/say-bar.tsx', '!e.isComposing && e.keyCode !== 229', '!e.isComposing', 'the Enter that accepts'],
+  ['an answer is not told to a screen reader', 'src/screens/say/turn.tsx', "if (t?.line && t.state !== 'reading') announce(t.line);", 'void t;', 'told to a screen reader once: something filed'],
+  ['an answer is told again with every look at it', 'src/screens/say/turn.tsx', "announce(t.line); }, [t?.line]);", "announce(t.line); }, [t]);", 'told to a screen reader once'],
   ['a language the phone cannot hear looks as if it could', 'src/screens/you/speaks.tsx', "knows(could, t) ? busy.value ? S.fetching : S.could : S.not", "knows(could, t) ? busy.value ? S.fetching : S.could : S.heard", 'cannot hear is said to be one'],
   ['a language is fetched without being asked for', 'src/screens/you/speaks.tsx', 'await (await phone).speech.speaks(all); await look();', 'await (await phone).speech.speaks(all); await (await phone).speech.fetch(); await look();', 'fetched only when they ask'],
   ['a rewrite is lost with its page', 'src/rewrites.ts', 'put(r); void keep(of, r);', 'void r;', 'being rewritten is there'],

@@ -4,6 +4,7 @@ import type { Locator } from '@playwright/test';
 import { COPY, NAMES, PAGES } from '../src/copy.ts';
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
+import { SITE } from './port.ts';
 import { emptyDay } from './screens.ts';
 import { stands } from './track.ts';
 
@@ -264,7 +265,7 @@ test('the page does not grow while the sheet is open', async ({ page }) => {
 
 test('the page does not scroll away behind the open sheet', async ({ browser, look, browserName }) => {
   test.skip(look !== 'light' || browserName !== 'chromium', 'only Chromium can be given a finger that swipes');
-  const context = await browser.newContext({ viewport: { width: 390, height: 620 }, hasTouch: true, isMobile: true, baseURL: 'http://localhost:4173', locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), page = await context.newPage();
+  const context = await browser.newContext({ viewport: { width: 390, height: 620 }, hasTouch: true, isMobile: true, baseURL: SITE, locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), page = await context.newPage();
   await open(page, '#/entries');
   const cdp = await context.newCDPSession(page);
   /** A finger that moves up by 150 px. */
@@ -404,7 +405,7 @@ test('an unfolded phone is not told to drag, and its rows are as tall as a finge
   test.skip(look !== 'laptop' || browserName !== 'chromium', 'only Chromium plays a finger in place of the mouse');
   await open(page);
   await expect(page.getByText('Drag a block to move it', { exact: false })).toBeVisible();   // with a mouse it is told
-  const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, hasTouch: true, isMobile: true, baseURL: 'http://localhost:4173', locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), unfolded = await context.newPage();
+  const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, hasTouch: true, isMobile: true, baseURL: SITE, locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), unfolded = await context.newPage();
   await open(unfolded);
   expect(await unfolded.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
   await expect(unfolded.locator('.timetable')).toBeVisible();

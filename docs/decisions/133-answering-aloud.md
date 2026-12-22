@@ -1,6 +1,6 @@
 # 133 · Whether Vidura ever answers aloud
 
-Open. The owner decides. E1's recommendation, 22 December 2026: **no, not by itself, and nothing is built for the first testers.**
+**Decided, 22 December 2026: not now.** The owner's decision, on E1's recommendation. No button, no setting, and no voice in the background. What we owe people with a screen reader stays: every answer is announced properly, once.
 
 **Who is near.** Vidura's answers hold a balance, a medicine, a friend who has asked twice, a bad day. A screen is seen by one person. A voice is heard by the room: a husband, a child, a colleague, a stranger on the bus. The person who asked knows who is there. Vidura does not, and it must not guess. The makers of speakers for the home met this and put such answers behind a setting: with Google's, if voices are not told apart and personal results are on, ["anyone can access your personal results"](https://support.google.com/googlehome/answer/16687976). Apple reads messages aloud by itself [only into headphones that are being worn](https://support.apple.com/en-us/102536).
 
@@ -19,7 +19,7 @@ Open. The owner decides. E1's recommendation, 22 December 2026: **no, not by its
 3. *When asked aloud: "read it to me".* No new button, no setting. The person asks for this one answer.
 4. *An answer in voice whenever the question came by voice.* What speakers do. Wrong here: people dictate in rooms where they would never have it read back.
 
-**Recommendation.** None of them now. If testers ask for it, option 3 first.
+**Chosen.** None of them now. If testers ask for it, option 3 comes first: "read it to me", for one answer.
 
 **If it is ever built, all of this has to be true**
 1. It speaks only when asked, for one answer, and never because a sentence came by voice.
@@ -31,4 +31,4 @@ Open. The owner decides. E1's recommendation, 22 December 2026: **no, not by its
 7. The numbers to call when somebody is in danger are never read out by it.
 8. Somebody who grew up with the language has listened to the voice say our lines. A calm sentence in a cheerful voice is not calm.
 
-**What would change our mind.** Three of the first testers who ask for it unprompted, or one who cannot read the answers without it.
+**When we come back to it.** When three of the first testers ask for it unprompted, or one cannot read the answers without it.

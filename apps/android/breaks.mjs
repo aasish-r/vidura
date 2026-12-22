@@ -13,6 +13,7 @@ const BREAKS = [
   ['"Later" settles the tablet', 'Rings.kt', 'if (closes) this else answered(fact, key)', 'answered(fact, key)'],
   ['the microphone goes quiet without a word', 'Speech.kt', 'if (asked) "" else "failed"', '""'],
   ['a chosen language is lost when the app is closed at once', 'Speech.kt', 'return kept.commit()', 'kept.apply(); return true'],
+  ['nonsense that looks right: the second language is listened for in the place of the first', 'Speech.kt', 'among(wanted.take(1), all).isEmpty() -> "other"', 'false -> "other"'],
   ['another language is listened for in the place of a missing one', 'Speech.kt', '}.distinct()', '}.distinct().ifEmpty { has.take(1) }'],
   ['a link of another host opens the app', 'Guard.kt', ' && l.host == BuildConfig.HOST', ''],
   ['a link to any place opens the app', 'Guard.kt', ' && l.path in setOf("/i", "/link")', ''],

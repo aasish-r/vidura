@@ -10,7 +10,8 @@
     "lint": "node apps/web/tools/colours.ts && biome lint .",
     "test": "node --test ${SHARD:+--test-shard=$SHARD} 'packages/*/test/**/*.test.ts' 'workers/*/test/**/*.unit.test.ts' 'apps/*/test/**/*.test.ts' 'tools/*/test/**/*.test.ts'",
     "test:workers": "vitest run --root workers",
-    "check": "npm run types && npm run lint && npm test && npm run test:workers && npm run opening -w @vidura/web",
+    "lines": "node packages/engine/tools/breaks.mjs --lines && node apps/web/e2e/breaks.mjs --lines",
+    "check": "npm run types && npm run lint && npm run lines && npm test && npm run test:workers && npm run opening -w @vidura/web",
     "tested": "node tools/tested.mjs"
   },
   "devDependencies": {

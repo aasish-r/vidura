@@ -48,5 +48,5 @@ export function useLock(ways = false) {
       </form>
     </Card>
   ) : line.value ? <p class="foot" role="status">{line.value}</p> : null;
-  return { open, ask, gate, busy: busy.value };
+  return { open, ask, gate, busy: busy.value, /** It was asked for, and has not opened. */ shut: !!waits.value };
 }

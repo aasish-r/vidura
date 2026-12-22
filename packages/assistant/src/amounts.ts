@@ -94,6 +94,10 @@ const GOT = /(?<!\p{L})mil(?=\s+(?:ga|gy|chuk|rah|ja|jaa|sak|k(?:ar|e)?(?!\p{L})
 const closed = (s: string): string => s.replace(GOT, 'milgaya').replace(GAPS, (m) => m.replace(/\D/g, ''));
 /** What stands before "sau" or "hundred" and is no number, though it is one in some language far away. */
 const LINK = new Set('pe par ke ka ki ko se ne me mein aur bhi hi to ya yaar the a an of for in on at and or paid pay spent gave got cost costs diye diya liye lage kal aaj'.split(' '));
+/** Read by the tables of numbers.ts, in a language of India, and by nothing else. */
+const byWorth = (phrase: string, currency: string): '' | 'whole' | 'part' => (number(phrase, currency) === null && worth(phrase)?.indian) || '';
+/** Hundreds joined to their number in Telugu and Tamil: "aidondalu", "ఐదొందలు". */
+const JOINED = /.(?:[ou]nd[ao]l[au]|vand[ao]l[au]|n+oo?ru|ొందల\p{M}*|వందల\p{M}*|நூற\p{M}*)$/u;
 /** Every amount in a sentence. Always the longest phrase: "paune do sau" is 175, and never also "do sau", 200.
  *  `sure` is false for a lone number word, because "do" is also "give" and "one" is also "that one". */
 export function amountsIn(text: string, usual = 'INR'): (Parsed & { sure: boolean; text: string })[] {
@@ -107,6 +111,8 @@ export function amountsIn(text: string, usual = 'INR'): (Parsed & { sure: boolea
       const before = w[i - 1] ?? ';', after = w[i + n] ?? ';', strange = (x: string) => x !== ';' && !everyday(x) && !(x in UNIT);
       if ((ALONE.has(w[i]) && !LINK.has(before) && !(before in UNIT) && digitWord(before)) || (!/^[\d.,]+$/.test(phrase) && !(after in NUM) && after.length > 3 && !LINK.has(after) && !(after in UNIT) && digitWord(after))) { i += n - 1; break; }
       if (ALONE.has(w[i]) && strange(before) && /\p{L}/u.test(before)) { out.push({ ...a, text: phrase, sure: false }); i += n - 1; break; }   // "umpteen hundred", "chai sau": believed only when the reader says so too
+      // "এক হাজার দুশো", "एक हजार पंच्याहत्तर": a language of India joins a number into one word, and not every such word is in the table. So a sum worked out by it is sure only where nothing unknown touches it.
+      const by = byWorth(phrase, usual), touches = (x: string) => (by === 'part' ? strange(x) : by === 'whole' && JOINED.test(x)); if (touches(before) || touches(after)) { out.push({ ...a, text: phrase, sure: false }); i += n - 1; break; }
       out.push({ ...a, text: phrase, sure: /\d/.test(phrase) || w.slice(i, i + n).some((x) => ALONE.has(x)) || (n > 1 && w.slice(i, i + n).some((_, k, all) => worth(all.slice(0, k + 1).join(' '))?.scaled)) }); i += n - 1; break; }
   }
   return out;

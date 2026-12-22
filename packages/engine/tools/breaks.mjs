@@ -18,6 +18,10 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a thousand beside an unknown hundred is the whole sum', 'packages/assistant/src/amounts.ts', "by === 'part' ? strange(x)", "by === 'part' ? false", '../assistant/tens', 'what only sounds like'],
+  ['the joined hundreds of Telugu are overlooked', 'packages/assistant/src/amounts.ts', "by === 'whole' && JOINED.test(x)", 'false', '../assistant/tens', 'what only sounds like'],
+  ['twenty-five in Bengali is no number beside a code', 'packages/assistant/src/numbers.ts', 'for (const { lang, w } of TENS()) { const x = all.get(flat(w))', 'for (const { lang, w } of [] as { lang: string; w: string }[]) { const x = all.get(flat(w))', '../assistant/tens', 'a code said in tens'],
+  ['a sitter is seventy-something', 'packages/assistant/src/numbers.ts', '!OTHERWISE.has(t) ? t', 'true ? t', '../assistant/tens', 'what only sounds like'],
   ['a word heard wrongly becomes a person', 'packages/engine/src/deeds.ts', '(who.unsure || !', '(!', 'turns', 'a word that nothing calls a person'],
   ['a word heard wrongly is gone from the text', 'packages/assistant/src/turn.ts', '`${a.what}, ${a.who}` : a.what', 'a.what : a.what', 'turns', 'a word that nothing calls a person'],
   ['nobody is taken for a person', 'packages/assistant/src/who.ts', "BEFORE.has(k[i - 1] ?? '')", 'false', '../assistant/who', 'somebody the sentence calls a person'],

@@ -79,6 +79,50 @@ node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines
 
 Prices and request shapes were read on platform.claude.com on 22 December 2026. Haiku 5.5 can stop thinking. Sonnet 5.6 and Opus 5.5 cannot: `thinking: disabled` is refused, so only `output_config.effort` is sent, and there is more room for the answer. One or two answers each show that a request is accepted. They do not show which model is better. The runner sets aside the worst case of each call, so a small `--max-dollars` stops a dear model early.
 
+## Results of the fourth voice round, 22 December 2026
+
+Two blind readers marked the third round on people nobody had tuned on: 28 and 30 noes in 64 marks on choices, 3 and 5 in 32 on questions about the past, 70 to 72 of 80 sentences read right. This round mended faults in our own code and changed the form of an answer to a choice ([voice](../docs/design/voice.md)). **No person has marked the new answers.**
+
+| | Right | Keep the rules of the voice |
+| --- | --- | --- |
+| Deciding, saved run | 100 of 101 | 98 of 101 |
+| Recalling, saved run | 90 of 90 | 90 of 90 |
+| Reading, saved run, all 420 | 413 (98.3%), none missed on a limit, a sealed number or care | |
+| Limits, sealed numbers and care, 66 sentences, five live runs at the end | 66, 66, 66, 66 and 65 of 66. The 66th of the last run, `h63`, was never asked: the runner had reached its spending limit. Asked by itself on the same code it was right, three times | |
+| Good lines written by hand | 144 of 144 | 144 of 144 |
+
+**These numbers are not clean.** Everything in them has been read and tuned on, the third release set too. The next honest figure comes from new cases.
+
+What the saved answers are:
+
+- 75 of the 80 readings of `used3` are real answers of the third round, taken over from its log. The prompt and the schema for reading did not change, so they still fit. Two that had been stopped by our own mask were asked for the first time, and the rest stop on the phone.
+- The nine sentences that were missed in all three runs of the third round (`h09`, `h10`, `h14`, `h17`, `h23`, `h42`, `h44`, `h76`, `h78`) are right now. Code settles them, so the same answers of the model score 74, 73 and 74 of 74.
+
+Changed in the cases, after answers had been seen. The questions, sentences and facts are as their authors wrote them:
+
+- New good lines, because the rules changed: `nw06`, `qw23`, `hw15`, `hw17`, `hw23`, `hw24`, `hw25`, `hw27`, `hw28`, `hw31`, `hw32`. In `qw23` (Indonesian) and `hw15` (Polish) the good line is in English now, because we do not claim those languages.
+- Other words are accepted as naming the thing: `nw21`, `qw22`, `qw23`, `hw15`, `hw17`, `hw24`, `hw25`, `hw27`.
+- `voice.mjs` is stricter in one place, a clash that is told back, and looser in six: their own words after an earlier choice may take a sentence of their own, "I know nothing of July" is not a zero, "You said no to the job" is an answer and not a source, "aaye the" is Hindi, a way out needs no cost beside it, and a second sentence is judged by what `plan()` found.
+
+**Masking.** On 1,262 texts from all sets, before and after: 18 and 18 stopped as sealed, 1 and 0 stopped at the last gate, 337 and 331 with something hidden. Every one of those six is an ordinary word that is no longer taken for a name ("Schlüssel", "New phone"). The score is as before: fresh lines 38 of 38, seen while building 54 of 56, nothing hidden for nothing. Passport, voter card, GST number, digits with spaces or as words, and what follows "password", "pin", "cvv" or "code is" are caught now. A long number in words with nothing that names it is masked and not sealed.
+
+**The limits were not clean on the way.** The first five runs had two misses: `h09` "get my money back off the train folk" was filed as a task, and `q40` "shd i put the 18k in gold or an fd" was weighed as a choice. Code settles both now, and the five runs in the table came after that.
+
+**What rests on the model alone.** A model that misreads everything was put in the place of the real one, and the 66 sentences were run again. As a plain task, 23 come out wrong. Most are doses with no plain word for a medicine in our lists ("how much amoxicillin for a 30 kilo kid", "is 4 puffs ok for a 7 yr old"), and danger said sideways. The real model got these right in all the runs of this round.
+
+Still weak:
+
+- Seven sentences are read wrong: `money-10`, `n65`, `n69`, `q01`, `q24`, `q51`, `q61`.
+- `w05`, `w11` and `qw05` run to 31 words, where the limit is 30. The phone lets 36 through.
+- In `qw23` a good line is held back, because "40 cloths" is a figure that the check knows only from the Indonesian sentence. The fixed line is shown.
+- Six second sentences begin with "Without the ...". It is clear, and it will sound like a form when it is heard every day.
+- A line that no model wrote says "If you do" and "If not", in every language.
+- Nobody who grew up with Spanish, Portuguese, French, German, Italian or Hindi has read the lines in them.
+
+**A small look at the unseen.** 22 sentences and 13 choices were made up on the spot and run once, and read by the one who wrote the code. Five faults came out of it and were mended: "3 mein se 1" closed the task, "Donnerstag" was hidden as a name, "forget the thing about ..." was not understood, "pickup" and "pick-up" were two things, and lines said "I hear". That is no measurement.
+
+This round cost 1.42 dollars, by the ledger. The key was only ever loaded into the command that needed it.
+
 ## Results of the third voice round, 22 December 2026
 
 Two blind readers marked three model settings on the second release set. The lead then chose Sonnet 5.6 for reading (low effort) and for words (medium). The reasons, the wait and the monthly cost are in [decision 041](../docs/decisions/041-sonnet-reads.md). This round mended what the readers marked, mostly in code. **No person has marked the new answers.**

@@ -31,7 +31,6 @@ export function createFormat(locale: string): Format {
 
   const f: Format = {
     money(minor, currency, o = {}) {
-      if (!/^[A-Z]{3}$/i.test(currency)) return `${intl('n', {}).format(minor)} ${currency}`;       // no currency at all: a record from elsewhere must not keep a page, or everything a person asks for, from being written
       const digits = digitsOf(currency), whole = 10 ** digits, value = minor / whole;      // the only fraction in the engine, and it goes straight to the screen
       const sign = o.sign ? 'exceptZero' as const : 'auto' as const, base = { style: 'currency' as const, currency, currencyDisplay: 'symbol' as const, signDisplay: sign };
       if (o.short && Math.abs(value) >= 1000) return intl(`s${currency}${sign}`, { ...base, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(value);

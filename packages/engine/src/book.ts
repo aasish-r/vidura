@@ -10,7 +10,9 @@ import type { Ctx } from './views/types.ts';
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TITLES: [Thing['role'], string][] = [['goal', 'Goals'], ['project', 'Projects'], ['task', 'Tasks'], ['rhythm', 'What repeats'], ['line', 'Lines and accounts'], ['known', 'What Vidura knows'], ['person', 'People'], ['note', 'Notes'], ['question', 'Questions'], ['file', 'Files'], ['card', 'Cards kept on a page'], ['group', 'Groups'], ['helper', 'Helpers'], ['place', 'Places'], ['service', 'Services'], ['side', 'Sides']];
 
-export function book(c: Ctx): string {
+export function book(at: Ctx): string {
+  // On a page of the app a record with a unit that is none is set aside (064). Here everything is asked for, so it is written as it stands, and never keeps the rest from being written.
+  const money: Ctx['f']['money'] = (n, unit, o) => (/^[A-Z]{3}$/i.test(unit) ? at.f.money(n, unit, o) : `${n} ${unit}`), c: Ctx = { ...at, f: { ...at.f, money } };
   const things = [...c.s.things()].sort((a, b) => ((a.made ?? '') + a.name + a.id < (b.made ?? '') + b.name + b.id ? -1 : 1)), days = new Map<string, Happening[]>(), date = (d: string) => c.f.day(d, { long: true, from: addDays(d, -400) });
   for (const h of [...c.s.haps()].sort((a, b) => ((a.when.start ?? a.when.day) + a.id < (b.when.start ?? b.when.day) + b.id ? -1 : 1))) days.set(h.when.day, [...days.get(h.when.day) ?? [], h]);
   const facts = (t: Thing) => [t.state && t.state !== 'open' ? t.state : '', t.due ? `due ${date(t.due.day)}` : '', t.rule ? ruleText(c, t.rule) : '', t.line ? standingText(c, t) ?? '' : '', t.parent ? c.s.find(t.parent)?.name ?? '' : '', t.sealed ? 'sealed: the value is not in this file' : ''].filter(Boolean).join(' · ');

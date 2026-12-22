@@ -16,3 +16,6 @@ test('whatever a record holds, the page to read has no tag but its own, and noth
 async function page(records: ReturnType<typeof meera>): Promise<string> {
   const e = createEngine({ records, me: 'meera', clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN' }), d = await e.run({ do: 'export', as: 'page' }); assert.ok(d.file, d.line); return new TextDecoder().decode(d.file.bytes);
 }
+test('one record with a unit that is none does not keep everything else from being written', async () => {
+  const records = meera(); records.restore({ ...records.snapshot(), recs: [...records.recs.values()].map((r) => (r.id === 'food' && 'line' in r ? { ...r, line: { ...r.line!, unit: '!' } } : r)) }); assert.match(await page(records), /Day by day/);
+});

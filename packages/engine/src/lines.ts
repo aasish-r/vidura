@@ -263,8 +263,8 @@ export const L = {
     withoutSealed: 'It opens your records, and not what is sealed.', sealedLost: 'That was sealed with a lock that has gone, and nothing opens it now. Tell me it once more, and I will seal it again.',
     sealAnew: 'What you sealed before no longer opens, on any device. Shall I start again with this one?', fault: 'The server’s answer does not fit what is here, so I did not go on. Nothing was changed.',
     waits: 'Asked for. Until then every device of yours says so, and any of them can stop it.', tooLate: 'That key waited more than a day for a yes, so it has ended. The one before it still works. A new one can be made.', stoppedIt: 'Stopped. No new key is made.', renewed: 'This is a device of its own now, and copying goes on.',
-    asked: (where: string | undefined, from: string) => `A new key on paper was asked for on ${where ?? 'this device'}. It can be made there from ${from}. If that was not you, stop it.`,
-    askedReady: (where: string | undefined) => `A new key on paper was asked for on ${where ?? 'this device'}, and can be made there now. If that was not you, stop it.`,
+    asked: (where: string | undefined, from: string) => `A new key on paper was asked for on ${where ?? 'this device'}. It can be made ${where ? 'there' : 'here'} from ${from}. If that was not you, stop it.`,
+    askedReady: (where: string | undefined) => `A new key on paper was asked for on ${where ?? 'this device'}, and can be made ${where ? 'there' : 'here'} now. If that was not you, stop it.`,
     /** `until`: when it ends by itself if nobody confirms it. */
     unsure: (since: string, until: string | undefined) => `Not confirmed yet. ${since}${until ? `. It ends ${until} by itself` : ''}`,
     /** Who came and who went. One row each, and the day beside it. */

@@ -17,7 +17,7 @@ export function AskedCard() {
   if (!line || seen.value || place.value.to === 'recovery') return null;
   const stop = async () => { const d = await step({ step: 'stop' }); said.value = d.ok ? '' : d.line ?? COPY.keys.failed; if (d.line) announce(d.line); };
   return (
-    <Card>
+    <Card label={COPY.keys.told}>
       <Voice>{line}</Voice>
       {said.value && <p class="second">{said.value}</p>}
       <Pair><Button look="main" small onClick={() => void stop()}>{COPY.keys.asked.stop}</Button><Button small onClick={() => { seen.value = true; }}>{COPY.keys.asked.leave}</Button></Pair>

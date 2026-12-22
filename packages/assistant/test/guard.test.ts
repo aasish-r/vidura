@@ -61,6 +61,9 @@ test('nothing a model writes by itself is filed', async () => {
     for (const d of e.changes.flatMap((c) => c.deeds)) for (const x of [d.what, d.gloss ?? '', d.who?.name ?? '']) assert.doesNotMatch(x, /Mughal|def |evil|98450|http/, `${verb}: ${x}`);
   }
 });
+test('a mark that a model makes up is neither filed nor shown', async () => {
+  for (const what of ['{0}', '{x}', '<b>', '=', 'a|b']) for (const verb of ['spend', 'task', 'remember'] as const) { const e = new Engine({ understand: reading([verb, { what, amount: verb === 'spend' ? '600' : '' }]) }), a = await run('paid 600 at the shop', e); assert.ok(!JSON.stringify([a.line, e.changes]).includes(what.replace(/"/g, '')) , `${verb} ${what}: ${a.line}`); }
+});
 test('what nobody named is not changed, dropped or forgotten', async () => {
   for (const verb of ['drop', 'done', 'forget', 'move'] as const) { const e = new Engine({ understand: reading([verb, { what: 'Passport form', day: 'fri' }]) }), a = await run('thanks a lot', e); assert.ok(e.changes.every((c) => c.deeds.every((d) => d.do === 'words')), verb); assert.equal(a.question, undefined, verb); }
 });

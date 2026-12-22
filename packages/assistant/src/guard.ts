@@ -289,7 +289,7 @@ export function ownWords(r: Reading, said: string, people: Person[], before = ''
   for (const a0 of r.acts) {
     const a = { ...a0, gloss: a0.gloss.length > most || CODE.test(a0.gloss) || /[()[\];]/.test(a0.gloss) ? '' : a0.gloss };
     if (!isWrite(a.do)) { if (!own(a.what, said) && (a.what.length > 60 || CODE.test(a.what))) a.what = ''; acts.push(a); continue; }
-    const mine = own(a.what, said) && a.what.length <= said.length + 12;
+    const mine = own(a.what, said) && a.what.length <= said.length + 12 && (!CODE.test(a.what) || said.includes(a.what));   // "{0}" is a mark of its own, and nobody said it
     if (!mine) {
       // What is changed must have been named, now or in the sentence before, and then "it" is enough.
       if (['move', 'done', 'drop', 'forget'].includes(a.do) && !(a.do === 'move' && a.what.length <= SHORT && tokens(said).length > 5) && !(a.gloss && own(a.gloss, said))) { if (own(a.what, before)) a.what = ''; else { acts.push(act('words', { what: said.slice(0, 200) })); continue; } }

@@ -83,9 +83,27 @@ test('an answer never holds a password, a sealed fact or the text of a file it c
 const threadOf = (code: string): Thread & { stopped: boolean; end(): Promise<number> } => {
   const { port1, port2 } = new MessageChannel(), w = new NodeWorker(code, { eval: true, workerData: { port: port2 }, transferList: [port2] }), t = { port: port1 as unknown as Worker, stopped: false, stop() { t.stopped = true; void w.terminate(); port1.close(); }, end: async () => { port1.close(); return w.terminate(); } }; w.on('error', () => {}); return t;
 };
-const pdfOn = () => threadOf(`import(${JSON.stringify(import.meta.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs'))}).then((m) => m.WorkerMessageHandler.initializeFromPort(require('node:worker_threads').workerData.port))`);
+const pdfOn = () => threadOf(`import(${JSON.stringify(import.meta.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs'))}).then(async (m) => { const { port } = require('node:worker_threads').workerData; m.WorkerMessageHandler.initializeFromPort(port); (await import(${JSON.stringify(new URL('../src/work.ts', import.meta.url).href)})).listen(port); })`);
 test('on its own thread the answer is the same, and a file that never ends is ended', async () => {
   const t = pdfOn();
   assert.deepEqual(await quick(accountPdf(small), 8000, { thread: t }), await readPaper(accountPdf(small), { thread: 'here', pack: IN, today: '2027-01-20' })); assert.equal(t.stopped, false); await t.end();
   const loop = threadOf(`require('node:worker_threads').workerData.port.on('message', () => { for (;;); })`), p = await quick(accountPdf(small), 3000, { thread: loop, limits: { ms: 700 } }); assert.ok(!p.ok && p.why === 'too slow'); assert.equal(loop.stopped, true); await loop.end();
+});
+test('a paper with very many figures for one label is not read, and one with some is', async () => {
+  const many = (n: number, before = 5_000_000): Uint8Array => { const row = (s: string, v: string): Word[] => [{ x: 10, y: 0, s }, { x: 300, y: 0, s: v }], all = [...Array.from({ length: n }, (_, i) => row('Total amount due', `${1000 + i}.00`)), ...Array.from({ length: n }, (_, i) => row('Previous balance', `${before + i}.00`)), [{ x: 10, y: 0, s: 'Date' }, { x: 100, y: 0, s: 'Description' }, { x: 300, y: 0, s: 'Amount' }], [{ x: 10, y: 0, s: '01/12/2026' }, { x: 100, y: 0, s: 'SHOP' }, { x: 300, y: 0, s: '10.00' }]] as Word[][];
+    const pages: { words: Word[] }[] = []; for (let i = 0; i < all.length; i += 270) pages.push({ words: all.slice(i, i + 270).flatMap((r, k) => r.map((w) => ({ ...w, y: 10 + k * 3, size: 2 }))) }); return writePdf({ pages }); };
+  // Their sums fit, so only the number of figures speaks against the second one.
+  const some = await quick(many(40, 990)), more = await quick(many(60, 990)); assert.ok(some.ok, JSON.stringify(some)); assert.deepEqual([more.ok, 'why' in more && more.why], [false, 'unread']);
+  for (const n of [60, 1000, 14_000]) { const p = await quick(many(n), 15_000); assert.deepEqual([p.ok, 'why' in p && p.why], [false, 'unread'], `${n}`); }
+});
+test('what is done with the words is under the same clock: a step of ours that never ends is ended too', async () => {
+  const stuck = threadOf(`import(${JSON.stringify(import.meta.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs'))}).then((m) => { const { port } = require('node:worker_threads').workerData; m.WorkerMessageHandler.initializeFromPort(port); port.on('message', (d) => { if (d.work) for (;;); }); })`);
+  const t = performance.now(), p = await quick(accountPdf(small), 6000, { thread: stuck, limits: { ms: 2500 } }); assert.ok(!p.ok && p.why === 'too slow', JSON.stringify(p)); assert.ok(performance.now() - t < 3500); assert.equal(stuck.stopped, true); await stuck.end();
+});
+test('nothing of a file is looked at in the thread that asks for it', async () => {
+  const t = pdfOn(), real = String.prototype.matchAll; let here = 0; String.prototype.matchAll = function (this: string, re: RegExp) { here++; return real.call(this, re); } as never;
+  try { assert.ok((await readPaper(accountPdf(small), { thread: t, pack: IN, today: '2027-01-20' })).ok); } finally { String.prototype.matchAll = real; await t.end(); } assert.equal(here, 0);
+});
+test('a paper that adds up and has more lines than could ever be filed is turned away before the engine sees them', async () => {
+  const txs = Array.from({ length: 5200 }, (_, i) => ({ day: `2026-12-${String(1 + Math.floor(i / 400)).padStart(2, '0')}`, n: -100, words: `S${i}` })), p = await quick(accountPdf({ ...small, opening: 100_000_000, to: '2026-12-17', txs }), 20_000, { limits: { pages: 400 } }); assert.deepEqual([p.ok, 'why' in p && p.why], [false, 'too big']);
 });

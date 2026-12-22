@@ -109,3 +109,22 @@ test('a row that nobody can read is shown as it is printed, the file is kept, an
   const before = face(e), d = await hand(e, new Uint8Array(Buffer.from(text.replaceAll('5,123.00', '5,123:00'), 'latin1'))); assert.ok(d.ok); let last = d; while (last.asks) last = await pick(e, last, 'file');
   assert.match(last.line!, /^I have kept the file, but I could not read it\. This line on it I could not read: ".*CORNER SHOP.*5,123:00.*"\.$/); assert.equal(face(e), before); assert.equal(stored(e).length, 1);
 });
+const give = (e: Host, id: string, b: Uint8Array) => e.take([{ id, v: 1, source: 'share', kind: 'file', at: NOW, zone: 'Asia/Kolkata', body: { name: `${id}.pdf`, type: 'application/pdf', size: b.length } } as never], async () => b as never), opens = (e: Host) => e.once('bell', {}).then((b) => b.questions.filter((q) => q.asks));
+test('a paper whose reading ended the app is never read by itself again: it is kept, the bell says so, and it can be opened by hand', async () => {
+  const sql = nodeSql(), good = accountPdf(month(true).account); let calls = 0; const dies = { thread: () => { calls++; return { port: { addEventListener() {}, removeEventListener() {}, postMessage() {} } as unknown as Worker, stop() {} }; } };
+  // The first app never hears back about it, and is gone in the middle. What it had written is all that the next one knows.
+  const one = engine(meera(), { sql, papers: dies }); await give(one, 'bad', good); await give(one, 'next', accountPdf({ ...month(true).account, ends: '9999', holder: 'ARJUN SAMPLE' })); for (let i = 0; i < 40 && !calls; i++) await new Promise((r) => { setTimeout(r, 5); }); assert.equal(calls, 1, 'one at a time'); one.stop();
+  let again = 0; const two = createEngine({ sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => { again++; return 'here'; } } }); await two.idle(); await new Promise((r) => { setTimeout(r, 20); }); await two.idle();
+  assert.equal(again, 1, 'only the other one is read'); assert.equal(two.store.find('in:bad')?.role, 'file'); const bell = await opens(two), bad = bell.find((q) => q.id === 'unread:in:bad')!; assert.equal(bad.title, 'bad.pdf'); assert.equal(bad.asks!.text, 'I could not read this paper. It is kept as a file.'); assert.equal(bell.length, 2);
+  assert.ok((await two.run({ do: 'read', id: 'in:bad' })).change, 'by hand it is read'); assert.ok(!(await opens(two)).some((q) => q.id === 'unread:in:bad'));
+});
+test('the bell lets go of a paper that could not be read, and the file stays', async () => {
+  const sql = nodeSql(), one = engine(meera(), { sql, papers: { thread: () => ({ port: { addEventListener() {}, removeEventListener() {}, postMessage() {} } as unknown as Worker, stop() {} }) } }); await give(one, 'bad', accountPdf(month(true).account)); await new Promise((r) => { setTimeout(r, 50); }); one.stop();
+  const two = createEngine({ sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }); await two.idle(); const [q] = await opens(two);
+  assert.ok((await two.run({ do: 'paper', paper: q.asks!.paper, key: q.asks!.key, option: 'leave' })).ok); assert.deepEqual(await opens(two), []); assert.equal(two.store.find('in:bad')?.role, 'file'); assert.equal(stored(two).length, 1);
+});
+test('a paper that was read and can never be filed is tried once, and not at every start', async () => {
+  const sql = nodeSql(), pdf = accountPdf(month(true).account), e = engine(meera(), { sql });
+  const refuse = e.store.rule; e.store.rule = (r, get) => ('role' in r && r.role === 'file' && r.id.startsWith('file:') ? ['never'] : refuse?.(r, get) ?? []); await give(e, 'long', pdf); await e.idle(); await e.idle(); e.stop();
+  let calls = 0; const two = createEngine({ sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => { calls++; return 'here'; } } }); await Promise.resolve(); await two.idle(); assert.equal(calls, 0); assert.deepEqual((await opens(two)).map((q) => q.id), ['unread:in:long']);
+});

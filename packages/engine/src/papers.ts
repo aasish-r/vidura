@@ -14,7 +14,8 @@ interface Handed { bytes: Uint8Array; type: string; name: string; from?: Id[] }
 /** `open`: it has asked something before. From then on it is never filed without an answer. `shut`: sealed facts might open it, and the finger was missing. */
 interface Waiting extends Handed { paper: Paper; answers: Answers; open?: boolean; shut?: boolean }
 /** A shared file that is not filed yet: still to be read, or read and `asked`. After it is filed or put away an asked one stays here, so that it asks again when that is undone. */
-export interface Shared { id: Id; asked?: true }
+/** `begun`: its reading was begun. It is taken away when the reading ends. If it stands there at a start, the reading ended the app, and it is never read by itself again. */
+export interface Shared { id: Id; asked?: true; begun?: true }
 export interface Reader {
   ctx(): Ctx; locale: string; zone: string;
   change<T>(work: () => T, more?: (out: T) => Statement[]): T;
@@ -29,12 +30,14 @@ export interface Reader {
   /** Keep these bytes under this id, in the same transaction as the record. */
   stored(id: Id, bytes: Uint8Array): Statement[];
   bytes(id: Id): Uint8Array | undefined;
+  /** The records are about to go to another window: nothing more is begun. */
+  over?(): boolean;
   /** The shared files as they were left. */
   shared(): Shared[];
 }
 
 /** The key of the question that is left when the paper's own has settled itself. */
-const SHALL = 'shall', FINGER = 'finger';
+const SHALL = 'shall', FINGER = 'finger', UNREAD = 'unread';
 /** Something about the paper itself was answered, and not only whether to unlock it. */
 const settled = (a: Answers): boolean => Object.keys(a).some((k) => k !== FINGER);
 export const isPdf = (b: Uint8Array): boolean => String.fromCharCode(...b.subarray(0, 5)) === '%PDF-';
@@ -75,7 +78,7 @@ export function papersOf(o: Reader) {
   /** Papers with a question open. In memory only: a shared file is read again after a restart, and any other can be handed over again. */
   const waiting = new Map<Id, Waiting>(); let era = 0;
   /** All that is kept of a question is which file it is about. What a paper says is in the paper. */
-  let shared = o.shared(); const reading = new Set<Id>(), failed = new Set<Id>();
+  let shared = o.shared(); const reading = new Set<Id>(), failed = new Set<Id>(), stuck = new Set<Id>();
   /** The list with these files marked, or taken off it. A file that was forgotten for good leaves it too. */
   const mark = (from: Id[] = [], asked?: true): Statement => {
     shared = [...shared.filter((x) => !from.includes(x.id) && o.ctx().s.recs.has(x.id)), ...(asked ? from.map((id) => ({ id, asked })) : [])]; return keep('shared', shared);
@@ -120,9 +123,19 @@ export function papersOf(o: Reader) {
     const c = o.ctx(), mine = era, thread = o.thread();
     // pdf.js takes the bytes away to its own thread, and these are still to be kept.
     const paper = await readPaper(h.bytes.slice(), { pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
-    return mine === era ? go({ ...h, paper, answers, ...(open ? { open } : {}), ...(!paper.ok && paper.why === 'locked' && o.shut?.() ? { shut: true } : {}) }) : { ok: false };   // everything was forgotten while it was read
+    if (mine !== era) return { ok: false };   // everything was forgotten while it was read
+    // Read, and it cannot be filed: more than one change can hold, for example. It would fail again at every start, so it is marked as one that could not be read.
+    // The mark is taken away only when it is filed too: comparing it with what is here is done in this thread.
+    let done: Done; try { done = go({ ...h, paper, answers, ...(open ? { open } : {}), ...(!paper.ok && paper.why === 'locked' && o.shut?.() ? { shut: true } : {}) }); } catch (e) { for (const id of h.from ?? []) if (shared.some((x) => x.id === id)) stuck.add(id); throw e; }
+    for (const id of h.from ?? []) if (shared.some((x) => x.id === id && x.begun)) begin(id);
+    return done;
   };
   const there = (c: Ctx, id: Id) => !!c.s.find(id);
+  /** Written before the reading and after it, each by itself, so that a reading which ends everything leaves its mark. */
+  const begin = (id: Id, begun?: true) => { o.change(() => {}, () => { shared = shared.map(({ begun: _, ...x }) => (x.id !== id ? { ...x, ...(_ ? { begun: _ } : {}) } : { ...x, ...(begun ? { begun } : {}) })); return [keep('shared', shared)]; }); };
+  /** One at a time: were two begun when one of them ends the app, nobody could say which it was. */
+  let turn: Promise<unknown> = Promise.resolve();
+  const unreadable = (c: Ctx): Shared[] => shared.filter((x) => x.begun && !reading.has(x.id) && there(c, x.id));
   return {
     hand,
     /** A file was shared and is about to be kept: it is to be read, also if the app is stopped before that. */
@@ -130,19 +143,24 @@ export function papersOf(o: Reader) {
     /** Reads what is still to be read, and what asked something before a restart or before an undo. */
     wake(): Promise<unknown>[] {
       const c = o.ctx(), open = new Set([...waiting.values()].flatMap((w) => w.from ?? []));
-      return shared.filter(({ id }) => there(c, id) && !open.has(id) && !reading.has(id) && !failed.has(id)).map(({ id, asked }) => {
-        const t = c.s.find(id), bytes = o.bytes(id); reading.add(id);
-        return (t && bytes ? hand({ bytes, type: t.file?.type ?? '', name: t.name, from: [id] }, asked) : Promise.reject(new Error('no bytes'))).catch(() => { failed.add(id); }).finally(() => reading.delete(id));
+      return shared.filter(({ id, begun }) => !begun && there(c, id) && !open.has(id) && !reading.has(id) && !failed.has(id)).map(({ id, asked }) => {
+        reading.add(id); const mine = era;
+        const read = async () => {
+          const t = o.ctx().s.find(id), bytes = o.bytes(id); if (mine !== era || o.over?.()) return; if (!t || !bytes) throw new Error('no bytes');
+          begin(id, true); await hand({ bytes, type: t.file?.type ?? '', name: t.name, from: [id] }, asked);
+        };
+        const done = turn.then(read).catch(() => { failed.add(id); if (mine === era) begin(id, stuck.has(id) || undefined); }).catch(() => { /* a disk that refuses says so where something is written for a person */ }).finally(() => reading.delete(id)); turn = done; return done;
       });
     },
     /** What the bell shows: a line for each shared paper that asks something. */
     open(c: Ctx): { id: Id; title: string; asks: Asks }[] {
-      return [...waiting].flatMap(([id, w]) => {
+      return [...unreadable(c).map(({ id }) => ({ id: `unread:${id}`, title: c.s.find(id)!.name, asks: { paper: id, key: UNREAD, text: L.paper.unreadable, options: [{ key: 'leave', label: L.paper.option.leave }] } })), ...[...waiting].flatMap(([id, w]) => {
         const asks = w.from?.some((x) => there(c, x)) ? weighed(c, w).asks : undefined; if (!asks) return [];
         const s = w.paper.ok && !w.paper.either && !w.paper.damaged ? w.paper.statements[0] : undefined; return [{ id, title: L.paper.here(s && c.f.month(s.to, { long: true })), asks: { paper: id, ...asks } }];
-      });
+      })];
     },
     answer(paper: Id, key: string, option: string): Done | Promise<Done> {
+      if (key === UNREAD) { if (!shared.some((x) => x.id === paper && x.begun)) return { ok: false }; o.change(() => {}, () => [mark([paper])]); return { ok: true }; }
       const w = waiting.get(paper); if (w && key === FINGER && option === 'open') return hand({ bytes: w.bytes, type: w.type, name: w.name, ...(w.from ? { from: w.from } : {}) }, w.open, { [FINGER]: 'open' });
       return w ? go({ ...w, answers: { ...w.answers, [key]: option } }) : { ok: false, line: L.paper.again };
     },

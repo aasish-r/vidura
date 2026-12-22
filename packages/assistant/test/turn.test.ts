@@ -167,7 +167,7 @@ test('only four named fields of a record ever go out', async () => {
 });
 test('nothing found is said plainly, after one wider search', async () => {
   const e = asking('ask_words', {}); let looks = 0; e.more.look = async () => { looks++; return { found: [], sums: [], missing: [] }; }; const a = await run('what was the goa budget again', e); assert.equal(looks, 2); assert.equal(a.line, 'I found nothing about goa budget in what you said, your notes or what I know.');
-  assert.equal((await run('how did I sleep, all of it', asking('ask_records', { missing: ['Monday and Tuesday'] }))).line, 'Nothing was noted for Monday and Tuesday, so I cannot say.');
+  assert.equal((await run('how did I sleep, all of it', asking('ask_records', { missing: ['Monday and Tuesday'] }))).line, 'I do not know about Monday and Tuesday, so I cannot say.');
 });
 test('whether a tablet was taken is never worded by a model', async () => {
   for (const [is, line] of [['taken', 'Yes. You marked it at 08:12.'], ['unmarked', 'It is not marked. I cannot tell whether you took it.'], ['later', 'Not yet. It is due at 08:12.']] as const) { const e = asking('ask_records', { dose: { is, at: '08:12' } }), a = await run('did I take my tablet?', e); assert.equal(a.line, line); assert.ok(!e.sent.some((s) => s.job === 'recall')); }

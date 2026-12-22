@@ -15,6 +15,7 @@ import { begins, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { gap } from './moments.ts';
 import { read as readHere } from './reader.ts';
 import { lines, recall, type Send, tender, weigh } from './speak.ts';
+import { fever, lastDay, leftOver } from './told.ts';
 
 const LONGEST = jobs.understand.fields.said.max;
 /** Only a PAN opens anything, so only a PAN may be offered a place under Sealed. The others are blanked and not kept. */
@@ -37,7 +38,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   }
   const more = h.me.asked && fillIn(text, h.me.asked, h); if (more) return commit([more], h, v, keep, []);
 
-  const here = readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name });
+  const here = readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address });
   if (here?.tier === 'command' && !advice(text)) {
     if (here.address !== undefined) return { ...await commit([{ do: 'address', what: here.address, when: {} }], h, { ...v, address: here.address }, keep, []), address: here.address };
     return { ...await carryOut(here, text, h, new Mask(h.me), v, keep, []), ...(here.opens ? { opens: here.opens } : {}) };
@@ -83,6 +84,7 @@ export async function settle(o: Option, said: string, h: Hands): Promise<Answer>
 
 // ---- Asking the model
 
+const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount)\d{1,2}(?![\p{L}\p{N}])/gu;                             // a stand-in in small letters would be shown as it is
 /** A sentence as acts, with names put back and our limits applied. The evaluation set scores exactly this. */
 export async function understand(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<{ reading: Reading } | { why: Why | 'leak' | 'doubt' }> {
   const said = mask.hide(text.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ')), before = h.me.last ? mask.hide(h.me.last.text.replace(/\s+/g, ' ')).slice(0, 300) : '';
@@ -90,8 +92,9 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const r = await sender(h, sent)('understand', { now, hours: mask.hide(h.me.hours).slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) });
   if (!r.ok) return { why: r.why };
   const raw = toReading(r.out); if (!raw) return { why: 'doubt' };
-  const bad: string[] = [], acts: Act[] = [], shown = { ...raw, acts: raw.acts.map((a) => { const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(o[f]); if (s.bad.length) bad.push('a stand-in nobody made'); o[f] = s.text; } return o; }) };
-  const reading = ticked(unasked(pushed(sold(owed(settleAmount(shown, text, h.me.currency), text), text, h.me.currency), text), text, h.me.currency), text, h.me.open.map((o) => o.name), h.me.currency);
+  const bad: string[] = [], acts: Act[] = [], shown = { ...raw, acts: raw.acts.map((a) => { const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(o[f]); if (s.bad.length || (s.text.match(LOOSE_ID) ?? []).some((x) => !text.toLowerCase().includes(x))) bad.push('a stand-in nobody made'); o[f] = s.text; } return o; }) };
+  const money = unasked(pushed(sold(owed(settleAmount(shown, text, h.me.currency), text), text, h.me.currency), text), text, h.me.currency);
+  const reading = ticked(lastDay(fever(leftOver(money, text, h.me.currency), text), text, h.me.today), text, h.me.open.map((o) => o.name), h.me.currency);
   for (const a of reading.acts) {
     // An amount that was not said now is taken out: copied from the last sentence, or worked out in a model's head. A row that needs one then asks for it.
     const o = heard(a, text, h.me.currency) ? a : { ...a, amount: '' };

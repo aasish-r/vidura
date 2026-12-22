@@ -111,9 +111,9 @@ test('the last gate stops a request that somebody forgot to mask', () => {
 // ---- A fixed line from core's own facts
 test("the fixed line reads core's facts as core writes them", () => {
   const go = { fits: true, costs: [{ k: 'moved', id: 'a', name: 'Guitar', from: { day: '2026-12-17' }, to: { day: '2026-12-19' } }, { k: 'fund', id: 'g', name: 'Goa', n: 70000 }] } as unknown as Future, no = { fits: true, costs: [] } as unknown as Future, h = new Engine().hands();
-  assert.equal(fixedLine(facts(go, no), h, { address: 'madam' }), 'It fits, madam, if Guitar moves to Saturday.');
-  const dry = { ...go, costs: [...go.costs, { k: 'below', n: 50000 }] } as unknown as Future; assert.equal(fixedLine(facts(dry, no), h, { address: 'madam' }), 'The account would be ₹500 short before the next money comes in.');
-  const late = { fits: false, costs: [{ k: 'late', id: 'p', name: 'Passport form' }] } as unknown as Future; assert.equal(fixedLine(facts(late, no), h, { address: '' }), 'Then Passport form has no place before its last day.');
+  assert.equal(fixedLine(facts(go, no, () => 'INR'), h, { address: 'madam' }), 'It fits, madam, if Guitar moves to Saturday.');
+  const dry = { ...go, costs: [...go.costs, { k: 'below', n: 50000 }] } as unknown as Future; assert.equal(fixedLine(facts(dry, no, () => 'INR'), h, { address: 'madam' }), 'The account would be ₹500 short before the next money comes in.');
+  const late = { fits: false, costs: [{ k: 'late', id: 'p', name: 'Passport form' }] } as unknown as Future; assert.equal(fixedLine(facts(late, no, () => 'INR'), h, { address: '' }), 'Then Passport form has no place before its last day.');
 });
 
 // ---- Background jobs

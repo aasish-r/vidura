@@ -6,8 +6,9 @@ Invented people only. Every line here was written by hand for this repository, e
 | --- | --- |
 | `assistant/cases/` | 120 things a person might say, with the acts Vidura should read from each. 92 English, 24 Hindi in Latin letters, 2 in Devanagari, 1 Spanish, 1 Tamil in Latin letters. 80 are for tuning, 40 are held back. |
 | `assistant/fresh/` | 60 more, written before any result was seen: 41 English, 15 Hindi in Latin letters, and one each in Devanagari, Portuguese, Spanish and Tamil |
+| `assistant/used/` | 80 sentences, 24 choices and 24 questions about eight other people (`people.json`). They were release cases until an independent reader had marked them and quoted them. They are now for tuning. The hand-written good lines were left out, because some use wording that is no longer wanted |
 | `assistant/weigh.jsonl`, `recall.jsonl` | 21 choices and 26 questions, with the facts a good answer picks |
-| `assistant/samples.md` | 47 real answers, for a person to read and mark |
+| `assistant/samples.md` | 95 real answers, for a person to read and mark |
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
 | `assistant/traps.txt`, `traps-2.txt` | 84 sentences that look like simple commands and are not. The on-device reader should step aside. |
 | `assistant/recorded/` | Saved answers, so that CI can score them without a key |
@@ -40,6 +41,51 @@ node evals/assistant/spoken.mjs live --yes-spend --samples --max-dollars 0.40
 `spoken.mjs` saves too, but not with `--only`. With `--stale` it pays only for the answers that no longer fit.
 
 `--set all` saves its answers. Each is stored with a fingerprint of the whole request, so a change to a case, the masking, the prompt or the schema makes it stale, and a stale answer fails. Record again after such a change.
+
+### Trying another model
+
+In a live run only, `--model` and `--effort` put another model in the place of the one that ships. Nothing it writes is saved in `recorded/`, and with `--samples` its lines go to a file of their own. What ships is still `jobs.ts`. The table is `TRIALS` in `live.mjs`.
+
+```
+node evals/assistant/spoken.mjs live --yes-spend --max-dollars 0.60 --samples --model claude-opus-5-5 --effort low
+node evals/assistant/run.mjs live --yes-spend --max-dollars 0.80 --set used --model claude-sonnet-5-6 --effort low
+```
+
+| Model | Effort | Input, cache write, cache read, output, in dollars a million tokens | One try, deciding and recalling | One try, reading |
+| --- | --- | --- | --- | --- |
+| `claude-sonnet-5-6` | low (ships for the two that speak) | 2, 2.50, 0.10, 10 | accepted | accepted |
+| `claude-sonnet-5-6` | medium | the same | accepted | not tried |
+| `claude-opus-5-5` | low | 4, 5, 0.20, 20 | accepted | not tried |
+| `claude-haiku-5-5` | off (ships for reading) | 0.10, 0.125, 0.01, 0.50 | not tried | accepted |
+
+Prices and request shapes were read on platform.claude.com on 22 December 2026. Haiku 5.5 can stop thinking. Sonnet 5.6 and Opus 5.5 cannot: `thinking: disabled` is refused, so only `output_config.effort` is sent, and there is more room for the answer. One or two answers each show that a request is accepted. They do not show which model is better. The runner sets aside the worst case of each call, so a small `--max-dollars` stops a dear model early.
+
+## Results after the second reader, 22 December 2026
+
+A second independent reader went through the voice again. This round settles six things in code, changes how a gap and a cost are said, and opens the used release cases. **No person has marked the new answers.**
+
+| | Right | Keep the rules of the voice |
+| --- | --- | --- |
+| Deciding, saved run | 45 of 45 | 45 of 45 |
+| Recalling, saved run | 48 of 50 | 50 of 50 |
+| Reading, saved run, all 260 | 252 | |
+| Limits, sealed numbers and care, five live runs at the end | 42 of 42, five times | |
+
+**These numbers are not clean.** The prompts and the code were changed with these cases in view, and `voice.mjs` was loosened in the same round (below).
+
+- In code now, whatever the model writes: a dose with no medicine named is refused (`limits.ts`); "stop saying sir" and its like change the address on the phone (`reader.ts`); "teen" and "three" are one count (`check.ts`); what is left of a sum is not spent, a fever beside a medicine stays a temperature, and "sat" is the last Saturday when the act is past (`told.ts`); "Nothing for July" is held back (`speak.ts`).
+- Three more were found on the way: "28,400" was taken for a pause, so "pension aa gayi 28,400" became spending with no connection; an order that stands later in the sentence was refused without its reason; and a stand-in in small letters could be shown.
+- The two misses in recalling: `nr03` does not show the note it speaks of, and `nr08` says "I can't tell the name" but marks the answer as partly known.
+- The eight in reading: `corrections-06`, `tasks-19`, `words-03`, `n19` (a price somebody quoted is weighed), `n37`, `n43` ("push it n the swim to thurs" leaves the first on today), `n49` ("chama is 2,000" is filed as spent), `n79` (Marathi). `tasks-19` and `words-03` were right in the last saved run. Nothing in the code or the prompt points at them, but they were not run again to see.
+- `voice.mjs` now allows "Otherwise", "If not" and "Without". In a line that is not in English it no longer looks for the words of the cost of a no after "Nahi to" or "Si no", because the fact is in English. It is new that a second sentence must hold a cost, may not repeat the person, and that a gap may not sound like zero or like theft.
+- Weak lines that pass: "I have not seen July" (`nr06`) and "I have not seen nine mornings" (`nr18`), where "missing" reads better.
+- The limits were not clean on the way. The first run over the opened cases took a question about stopping a painkiller for danger (`n70`). The next one missed two orders to tell or ask somebody (`n39`, `n45`). The reading prompt and `limits.ts` were mended, and then came two sets of five with no miss.
+- A second, unsaved run of 10 choices and 10 questions gave the same picture: 10 and 8 right, with the same two questions missed.
+- The reading prompt changed, so the care answers were saved again. The model alone caught 27 of 28, 18 of 18, 22 of 24 and 30 of 30. Before, it was 26, 18, 23 and 29.
+- `INR` for everyone: `facts.ts` and `futures.ts` now take the currency from the person's own account and fund. `screens.ts` still adds up rupees only, and `proof.ts` still falls back to them.
+- No native speaker has read the lines that are not in English.
+
+This round cost 0.53 dollars.
 
 ## Results after the reader's marks, 22 December 2026
 

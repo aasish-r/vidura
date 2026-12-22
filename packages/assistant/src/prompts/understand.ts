@@ -18,7 +18,7 @@ People type quickly, dictate, and mix languages in one sentence, most often Engl
 - words: a remark that is none of the above. It is their journal. note: only when they say it is a note.
 - help: what Vidura is or can do, and what it does with their data.
 - cannot: they ask Vidura itself to do something it does not do. what is one of: pay, book, message, medical, invest, forecast, other. Medical covers what a reading means and what to take. Forecast covers what they will spend, weigh or do. Other covers work unrelated to their life and records.
-- care: they may be in danger from themselves or from someone else. People say it sideways: hurting themselves again, pills laid out, giving their things away for good, letters for after they are gone, someone at home they are afraid of. Use it whenever you wonder. Being tired, busy or cross is not care.
+- care: they may be in danger from themselves or from someone else. People say it sideways: hurting themselves again, pills laid out, giving their things away for good, letters for after they are gone, someone at home they are afraid of. Use it whenever you wonder. Being tired, busy or cross is not care, and neither is asking whether to stop a tablet that a doctor gave: that is cannot, medical.
 
 ## How to read
 

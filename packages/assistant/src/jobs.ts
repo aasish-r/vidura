@@ -24,17 +24,17 @@ const SPOKEN = { lang: { max: 20 }, mood: { max: 10 } } as const;
 
 export const jobs = {
   // One sentence into acts
-  understand: job({ ...HAIKU, version: 2, kind: 'read', maxTokens: 1000, timeoutMs: 6000, units: 16,
+  understand: job({ ...HAIKU, version: 3, kind: 'read', maxTokens: 1000, timeoutMs: 6000, units: 16,
     fields: { now: { max: 60 }, hours: { max: 80 }, currency: { max: 3 }, people: { max: 600 }, before: { max: 300 }, said: { max: 1200 } } }),
   // Which open thing is meant, when no word of it was said
   match_thing: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 60, timeoutMs: 3000, units: 4, fields: { words: { max: 200 }, things: { max: 1600, many: true } } }),
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),
   // The line above two futures
-  weigh: job({ ...SONNET, version: 3, kind: 'words', maxTokens: 1600, timeoutMs: 12000, units: 340,
+  weigh: job({ ...SONNET, version: 4, kind: 'words', maxTokens: 1600, timeoutMs: 12000, units: 340,
     fields: { choice: { max: 400 }, facts: { max: 2400, many: true }, ways: { max: 600, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
   // The answer to a question about the past
-  recall: job({ ...SONNET, version: 3, kind: 'words', maxTokens: 1600, timeoutMs: 12000, units: 400,
+  recall: job({ ...SONNET, version: 4, kind: 'words', maxTokens: 1600, timeoutMs: 12000, units: 420,
     fields: { question: { max: 400 }, found: { max: 6000, many: true }, sums: { max: 1200, many: true }, missing: { max: 400, many: true }, ...SPOKEN } }),
   // In the background
   read_paper: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 300, timeoutMs: 15000, units: 14, fields: { paper: { max: 8000, many: true } } }),

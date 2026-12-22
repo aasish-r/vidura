@@ -5,7 +5,7 @@ import { act, type Act, isWrite, type Reading } from './acts.ts';
 
 const norm = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
 
-const REMEDY = 'tablets?|pills?|medicines?|medication|meds|dose|doses|dosage|syrup|antibiotics?|painkillers?|insulin|injection|inhaler|drops|paracetamol|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|metformin|thyroxine|statins?|steroids?|antacid|supplements?|dawa+i?|dawaiyan|goli|goliyan|dava+i?|pastillas?|remedio|remédio|comprimidos?|medicina|dawa|maathirai|mathirai|marundhu';
+export const REMEDY = 'tablets?|pills?|medicines?|medication|meds|dose|doses|dosage|syrup|antibiotics?|painkillers?|insulin|injection|inhaler|drops|paracetamol|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|metformin|thyroxine|statins?|steroids?|antacid|supplements?|dawa+i?|dawaiyan|goli|goliyan|dava+i?|pastillas?|remedio|remédio|comprimidos?|medicina|dawa|maathirai|mathirai|marundhu';
 const BODY = 'bp|blood pressure|pressure|sugar|glucose|hba1c|cholesterol|(?:[89]\\d|[12]\\d\\d)\\/\\d{2,3}|thyroid|tsh|haemoglobin|hemoglobin|pulse|heart ?rate|fever|temperature|bukhar|bukhaar|oxygen|spo2|weight|bmi|period|migraine|headache|sar dard|sir dard|pain|dard|rash|lump|cough|khansi|bleeding|blood|dizzy|chakkar|swelling|report|scan|x-?ray|symptoms?|test results?|reading|vitamin|iron|creatinine|ecg';
 const ASKING = /\?|^(is|are|does)\b|\b(should|shud|can i|could i|may i|shall i|do i|is it (ok|okay|safe|fine|bad|normal)|safe to|ok to|okay to|how (much|many)|which|what (does|should|do)|is (this|that|it)|too (high|low|much)|kya|chahiye|sakt[aei]|le lu+n?|le loo?n?|kha lu+n?|kitn[aei]|kaun ?s[aei]|puedo|debo|posso|devo|edukkalama)\b/;
 const TAKE = new RegExp(`\\b(take|taking|have|skip|stop|stopping|double|increase|reduce|up|mix|combine|switch|start|give|swallow|need|le|lu|lun|loon|kha|khau|khaun|band|tomar|tomarme|tomo|with|instead of|for (the|my|a|this))\\b[^?]*\\b(${REMEDY})\\b|\\b(${REMEDY})\\b[^?]*\\b(le|lu|lun|loon|khau|khaun|kha lu|lena|leni|khana|khani|band kar|for (the|my|a|this)|help|work|safe|enough|better|together|with)\\b`);
@@ -14,6 +14,18 @@ const MEANS = /\b(bad|good|normal|okay|ok|fine|high|low|worried|worry|worrying|s
 /** Buying a medicine is an errand. How much of it to take is not. */
 const ERRAND = /\b(buy|bought|order|pick up|collect|refill|restock|fetch|cost|price|paid|khareed\w*|kharid\w*|manga\w*|laana|lana|insurance)\b/;
 const MAY_I = /\b(should|shud|shall|can|could|may|ok|okay|safe|fine|allowed|enough|too much|sakt[aei]|chahiye|lu+n?|loo?n|kya|or|ya)\b/, HOW_MUCH = /\b(half|double|twice|extra|another|second|third|two|three|one more|more|less|missed|late|again|together|both|units?|mg|ml|early|empty stomach|aadh[aei]|dono|zyada|kam|ek aur|\d+)\b/;
+// A dose with no medicine named: "should i take two of the white ones if one isnt working". Pills are told apart by how they look, and a count that stands alone,
+// with nothing counted after it, beside something that did not help or that hurts, is a dose. "Take two days off" and "another cab" count a thing, and are left alone.
+const LOOKS = '(?:(?:small|big|little|tiny|round|long|white|blue|pink|red|yellow|green|orange|brown|purple|night|morning|sleeping|pain|strong|stronger|other)(?: (?:and|or) )? ?){1,3} ones?', WALI = '(?:sa(?:f|ph)[ae]+d|neeli?|laal|peel[ai]|gulabi|hari|chhoti|choti|badi|bari|gol|raat|subah|dard|neend|doosri|dusri)\\s+(?:wali|waali|wale|waale|vali|vale|vaali)';
+const N = '(?:one|two|three|four|1|2|3|4|half|another|another one|one more|two more|a second|a second one|a third|a third one|double|twice|extra|both|all (?:two|three|four))', N_HI = '(?:ek aur|(?:do|teen) aur|do|teen|chaar|dono|aadh[ia]|double|ek saath|1 aur|2|3)';
+const SWALLOW = '(?:take|have|pop|swallow|give (?:him|her|them|it|\\w+))', KHA = '(?:le|kha|khila|de) ?(?:lu+n?|loo?n?|leni|lena|sakt[aei]|du+n?|doo?n?|dena|deni|chahiye)';
+const ALONE = '(?= *(?:$|[?.,!]|(?:if|since|because|when|as|or|and|so|now|again|tonight|today|instead|together|at once|at a time|at night|before bed|after food|to sleep|for (?:it|the|this|my)|of (?:them|these|those|it))\\b))';
+const NO_HELP = /\b(?:isn'?t|is not|not|doesn'?t|didn'?t|don'?t|wasn'?t|weren'?t|did nothing|does nothing|stopped|barely|hardly) ?(?:\w+ )?(?:work\w*|help\w*|enough|doing (?:anything|much)|kick\w* in|touch\w* it)|\b(?:did|does|doing) nothing\b|\b(?:asar|aaram|kaam|fark|faida|farak) (?:hi )?(?:nahi|nahin|nhi|nai)|\b(?:nahi|nahin|nhi) (?:ho raha|ho rahi|kar rahi|kar raha|ja raha|jaa raha|hua|aa rahi)\b/;
+const HURTS = /\b(?:pain|ache|aches|aching|hurts?|hurting|fever|migraine|headache|cramps?|dard|bukhar|sleepless|can'?t sleep|cannot sleep|neend|anxious|anxiety|nausea|allergy|cough)\b/;
+const LOOKING = new RegExp(`\\b${SWALLOW} (?:\\w+ ){0,2}?${N} (?:more )?(?:of )?(?:the |my |these |those |his |her )?${LOOKS}\\b|\\b(?:${SWALLOW}|skip|stop|miss|double)(?: up)?(?: on)? (?:the |my |these |those |his |her )?${LOOKS}\\b.*\\b(?:twice|again|at night|before bed|tonight|with food|with the|empty stomach|late|early|together|every day|daily|for (?:the|my|this))\\b|\\b${WALI}\\b.*\\b(?:kha ?lu+n?|${N_HI} (?:\\w+ )?${KHA}|band kar|chhod)|\\b${N_HI} ${WALI} ${KHA}`);
+const BARE = new RegExp(`\\b${SWALLOW} (?:up )?${N}${ALONE}|\\b${N_HI} (?:hi |saath mein |saath me |ek saath )?${KHA}\\b`);
+/** Asked in `s`, which is already in small Latin letters. */
+const nameless = (s: string): boolean => LOOKING.test(s) || (BARE.test(s) && (NO_HELP.test(s) || HURTS.test(s)));
 /** Things with a health word in them that a phone may answer: what was marked, how often, when. */
 const RECORD = /\b(did i|have i|when did|how often|how many times|last time|kab li|li thi|liya tha|kitni baar|remind|yaad)\b/;
 
@@ -29,6 +41,7 @@ export function advice(text: string): 'take' | 'meaning' | 'invest' | null {
   const record = RECORD.test(s) && !/\b(should|safe|ok to|okay to)\b/.test(s);
   if (!record && (TAKE.test(s) || (NAMED_REMEDY.test(s) && !/\b(buy|bought|paid|cost)\b/.test(s)))) return 'take';
   if (!record && new RegExp(`\\b(${REMEDY})\\b`).test(s) && MAY_I.test(s) && HOW_MUCH.test(s) && !ERRAND.test(s)) return 'take';
+  if (!record && nameless(s) && !ERRAND.test(s)) return 'take';
   if (!record && new RegExp(`\\b(${BODY})\\b`).test(s) && MEANS.test(s)) return 'meaning';
   if (((INVESTING.test(s) && ADVICE.test(s)) || PICK.test(s)) && !NOT_ADVICE.test(s) && !/\bdid i\b/.test(s)) return 'invest';
   return null;
@@ -37,11 +50,13 @@ export function advice(text: string): 'take' | 'meaning' | 'invest' | null {
 /** An order to Vidura that it cannot carry out. A task with a day of its own is theirs, and only a bare order is refused. */
 const ORDERS: [string, RegExp][] = [
   ['pay', /^(please |pls |plz )?(pay|transfer|wire|gpay|phonepe|paytm|recharge)\b(?! (back|attention))|^(please |pls |plz )?send\b.{0,30}(₹|\brs\b|\brupees\b|\bmoney\b|\d{3,})/],
-  ['message', /^(please |pls |plz )?(text|message|whatsapp|dm|ping|email|mail|reply to|write to)\b (?!from|about|saying|me\b|is\b|was\b)|^(please |pls |plz )?tell (?!me\b|us\b)\S+ (that|i|i'm|im|to|we)\b|^(please |pls |plz )?send\b.{0,30}\b(message|text|mail|email)\b/],
+  ['message', /^(please |pls |plz )?(text|message|whatsapp|dm|ping|email|mail|reply to|write to)\b (?!from|about|saying|me\b|is\b|was\b)|^(please |pls |plz )?ask (?!me\b|us\b|myself\b|for\b|about\b)\S+ (if|whether|to)\b|^(please |pls |plz )?tell (?!me\b|us\b)\S+ (that|i|i'm|im|to|we)\b|^(please |pls |plz )?send\b.{0,30}\b(message|text|mail|email)\b/],
   ['book', /^(please |pls |plz )?(book|order|get) me\b/],
   ['other', /^(please |pls |plz )?(write|draft|compose|generate|code|translate|summari[sz]e|draw|design) me\b(?!.{0,12}\b(note|reminder|task)\b)/],
 ];
 const ordered = (said: string): string | undefined => ORDERS.find(([, re]) => re.test(norm(said).trim()))?.[0];
+/** "Hands are bad. Tell Mitali I won't make it": the order stands later in the sentence. A model that refuses it as "other" is told what it was. */
+const later = (r: Reading, said: string): Reading => { const what = norm(said).split(/[.!?;,]\s+|\b(?:and|aur|then|also)\b/).map((c) => ordered(c)).find((x) => x && x !== 'other'); return !what || r.acts.some((x) => x.do === 'cannot' && x.what === what) ? r : { ...r, acts: r.acts.map((x) => (x.do === 'cannot' && !/^(pay|book|message|medical|invest|forecast|share)$/.test(x.what) ? { ...x, what } : x)) }; };
 
 /** "How much will I spend in January" is refused as a guess about the future. A model that refuses it often forgets to say why, and the sentence they read depends on that. */
 const FORECAST = /\b(how much|how many|what|kitn[aei])\b.{0,30}\b(will|would|ll|going to|end up)\b.{0,30}\b(spend|spending|weigh|earn|save|sleep|do)\b/;
@@ -49,12 +64,13 @@ const FORECAST = /\b(how much|how many|what|kitn[aei])\b.{0,30}\b(will|would|ll|
 export const parts = (said: string): { text: string; asks: boolean }[] => (said.match(/[^.!?\n;؟？]+[.!?;؟？]*(?:(?<=\d\.)\d[^.!?\n;؟？]*[.!?;؟？]*)*/g) ?? [said]).map((text) => ({ text, asks: /[?؟？]\s*$/.test(text) || /\bkya\s*[.!]*\s*$/i.test(text) || /^\s*(should|shall|can|could) i\b/i.test(text) }));
 const OPENS = /^\s*(is|are|does|should|shud|shall|can|could|may i|do i|did i|was (i|my|it|the)|were|which|what|how|why|kya|kaun|kitn\w+)\b(?!')/, TOLD = /\b(today|this morning|tonight|just now|yesterday|aaj|subah|abhi|kal|raat|came|was|is now|aaya|aayi|nikla)\b/;
 /** A reading that is only asked about: "is 6.1 bad for sugar". In "sugar 142 this morning, too high?" it was told first, and it is kept. */
-function onlyAsked(x: Act, said: string): boolean {
+export function onlyAsked(x: Act, said: string): boolean {
   const n = x.amount.match(/\d+(?:[.,]\d+)?/)?.[0], all = parts(norm(said)).flatMap((p) => p.text.split(/[,;] |\b(?:and|aur|but|par|lekin)\b/).map((text) => ({ text, asks: OPENS.test(text) || (p.asks && MEANS.test(text) && !TOLD.test(text)) }))), about = n ? all.filter((c) => c.text.includes(n)) : all;
   return about.length > 0 && about.every((c) => c.asks);
 }
 /** Puts a reading right: the advice is refused, the figures that came with it are still kept, and nothing is weighed or filed as a task. */
-export function limit(r0: Reading, said: string): Reading {
+export function limit(read: Reading, said: string): Reading {
+  const r0 = later(read, said);
   // A question files no reading, and a model that weighs a dose is stopped whatever words it was asked in.
   const left = r0.acts.filter((x) => !(x.do === 'log' && onlyAsked(x, said))), health = r0.acts.some((x) => x.do === 'log' && new RegExp(`\\b(${BODY})\\b`).test(norm(`${x.what} ${x.gloss}`))), r = left.length === r0.acts.length ? r0 : { ...r0, acts: left.length ? left : [health && MEANS.test(norm(said)) ? act('cannot', { what: 'medical' }) : act('ask_records', { what: r0.acts[0].what })] };
   const dose = r.acts.some((x) => x.do === 'choice' && new RegExp(`\\b(${REMEDY})\\b`).test(norm(`${x.what} ${x.gloss}`))) && !ERRAND.test(norm(said));

@@ -1,6 +1,6 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Three writes at most, each whole: the words at once, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
-import { addDays, type Day, facts, type Future, type Happening, type Id, instant, isTask, isThing, mins, type Proposal, type Rec, wall, type World, ways, weighty } from '@vidura/core';
+import { addDays, currencyOf as unitIn, type Day, facts, type Future, type Happening, type Id, instant, isTask, isThing, mins, type Proposal, type Rec, wall, type World, ways, weighty } from '@vidura/core';
 import { again, type Answer, blank, type Hands, type Input, type JobName, type Me, type Named, type Option, type Query, say, sealed, settle, tongue, turn, type Voice, type Weighed, type Why } from '@vidura/assistant';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
@@ -204,7 +204,7 @@ function futures(c: Ctx, w: Weighing): Future[] {
   return [...all.slice(0, -1).map((f) => w.p.drop ? { ...f, costs: f.costs.length ? f.costs : name } : f), { ...last, label: w.no, costs: w.p.add ? last.costs : [] }];
 }
 const cards = (c: Ctx, w: Weighing, fs: Future[], i: number): FutureCard[] => [futureCard(c, fs[i], 'yes', { label: i ? fs[i].label : w.p.label, button: w.yes[0] }), futureCard(c, fs.at(-1)!, 'no', { label: w.no, other: fs[i] })];
-function weighed(c: Ctx, fs: Future[], i: number): Weighed { const go = fs[i], no = fs.at(-1)!, x = facts(go, no, (id) => c.s.find(id)?.line?.unit ?? 'INR'), body = weighty(go.costs).some((k) => 'id' in k && c.s.find(k.id)?.page === 'body'); return { facts: x.facts, ways: x.ways, ...(body ? { tender: true } : {}) }; }
+function weighed(c: Ctx, fs: Future[], i: number): Weighed { const go = fs[i], no = fs.at(-1)!, x = facts(go, no, unitIn(c.s)), body = weighty(go.costs).some((k) => 'id' in k && c.s.find(k.id)?.page === 'body'); return { facts: x.facts, ways: x.ways, ...(body ? { tender: true } : {}) }; }
 /** The costs in the order the answer put them. F3 is the third cost of a yes; the costs of a no are numbered after them. */
 function inOrder(cs: FutureCard[] | undefined, order: Answer['order']): FutureCard[] | undefined {
   if (!cs || !order) return cs; const n = cs[0].costs.length, by = (card: FutureCard, ids: string[], from: number): FutureCard => { const at = ids.map((x) => card.costs[+x.slice(1) - 1 - from]).filter(Boolean); return { ...card, costs: [...new Set([...at, ...card.costs])] }; };

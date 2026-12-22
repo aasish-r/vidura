@@ -16,6 +16,7 @@ import { back, go } from '../../router.ts';
 import { saveFile } from '../../save.ts';
 import { answers, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
+import { useLock } from '../keys/gate.tsx';
 import { opens } from '../left.ts';
 
 /** Runs a choice made on this page. If it leads somewhere, the page follows. */
@@ -23,6 +24,7 @@ async function decide(c: Command) {
   const d = await run(c);
   if (d.line) announce(d.line);
   if (d.ok && d.go) go(d.go);
+  return d;
 }
 
 /** Says that it is being read, but only if reading takes a second. */
@@ -109,9 +111,10 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
 
 /** A question back, or a number that was stopped before it went anywhere. */
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
-  const buttons = <Pair>{q.options.map((o, i) => <Button key={o.key} small look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} onClick={() => void decide({ do: 'choose', turn: t.id, key: o.key })}>{o.label}</Button>)}</Pair>;
+  const lock = useLock(), choose = (key: string) => () => decide({ do: 'choose', turn: t.id, key });
+  const buttons = <Pair>{q.options.map((o, i) => <Button key={o.key} small look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)())}>{o.label}</Button>)}</Pair>;
   if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}</div>;
-  return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card><FootNote>{COPY.caught}</FootNote></>;
+  return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
 }
 
 /** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.

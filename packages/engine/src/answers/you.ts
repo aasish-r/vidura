@@ -58,10 +58,10 @@ export const youViews: Impl<YouViews> = {
   you(c) {
     const here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => reads(c, k)).length + (handed(c).length ? 1 : 0);
     return {
-      name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress, devices: c.place.devices ?? [{ id: 'this', name: here === 'phone' ? L.thisPhone : L.thisDevice, note: '', thisOne: true }],
+      name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress,
       groups: [{ title: L.aboutYouHead, rows: [{ id: 'known', name: L.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : L.none, go: { to: 'known' } }, { id: 'sealed', name: L.sealed, note: L.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : L.none, go: { to: 'sealed' } }] },
         { title: L.connected, rows: [{ id: 'reads', name: L.whatIRead, right: L.someOn(on, can.length + 1), go: { to: 'reads' } }] },
-        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'recovery', name: L.recoveryKey, right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }] }],
+        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.yourDevices, note: c.place.copy ?? L.copy.none, go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }] }],
       exits: [{ id: 'export', name: L.exits.all, note: L.exits.allNote, say: L.exits.all }, { id: 'forget', name: L.exits.none, note: L.exits.noneNote, say: L.exits.none }],
     };
   },
@@ -114,7 +114,7 @@ export const youViews: Impl<YouViews> = {
     };
   },
 
-  sealed: (c) => ({ rows: Object.entries(SEALS).map(([kind, name]) => ({ kind, name, use: L.sealUse[kind], set: !!c.s.find(`sealed:${kind}`)?.sealed })) }),
+  sealed: (c) => ({ note: L.keys.sealedNote[c.place.lock ?? 'none'], rows: Object.entries(SEALS).map(([kind, name]) => ({ kind, name, use: L.sealUse[kind], set: !!c.s.find(`sealed:${kind}`)?.sealed })) }),
 
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
@@ -130,7 +130,19 @@ export const youViews: Impl<YouViews> = {
     return { title: L.whatLeavesTitle(c.place.kind), promises: L.promises(c.place.kind, !!c.joined, c.model), foot: L.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
   },
 
-  recovery: (c) => ({ state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : L.keyWarning(c.place.kind, c.address ? `, ${c.address}` : '') }),
+  recovery: (c) => ({ about: L.keyAbout(c.place.kind, !!c.place.ways?.some((w) => w.name === L.keys.passkey) || (c.place.devices?.length ?? 0) > 1), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : L.keyWarning(c.place.kind, c.address ? `, ${c.address}` : '') }),
+
+  devices(c) {
+    const ds = c.place.devices ?? [], ways = c.place.ways ?? [];
+    return {
+      ...(c.place.alone ? { line: L.keys.alone } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.length > 0, passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey),
+      devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.map((w) => ({ id: w.id, name: w.name, note: w.note, go: w.name === L.keys.paper ? { to: 'recovery' as const } : { to: 'device' as const, id: w.id } })),
+    };
+  },
+  device(c, { id }) {
+    const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [] };
+  },
 };
 
 /** What there is and what did not go: health, notes and money, named only when the answer had nothing of theirs. */

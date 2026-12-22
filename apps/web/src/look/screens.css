@@ -118,3 +118,25 @@
 .dots i { width: 11px; height: 11px; border-radius: 6px; background: var(--plan); }
 .dots .miss { background: none; border: 2px solid var(--attention); }
 .question > .voice + .pair { margin-top: 16px; }
+
+/* Keys: sealed facts, the key on paper, devices */
+.keys-form { display: grid; gap: 12px; }
+.card > p + .pair, .card > .second + .pair, .ticks + .pair { margin-top: 12px; }
+.sealed-list strong { font-weight: 600; }
+.sealed-value { flex: none; max-width: 60%; min-height: 48px; min-width: 48px; font: var(--type-meta); color: var(--ink-2); letter-spacing: 1px; text-align: right; overflow-wrap: anywhere; }
+.to-lock { margin: 12px 16px 0; background: var(--said); color: var(--on-said); border-radius: var(--radius-card); padding: 14px 16px; display: grid; gap: 10px; }
+.to-lock p { font: var(--type-meta); }
+.to-lock select, .to-lock .into { min-height: 48px; width: 100%; border: 1px solid var(--field); border-radius: var(--radius-band); padding: 0 14px; background: none; color: inherit; font: var(--type-body); }
+.to-lock option { background: var(--surface); color: var(--ink); }
+.to-lock .into { display: flex; align-items: center; gap: 10px; }
+.to-lock .into:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.to-lock input { flex: 1; min-width: 0; min-height: 46px; border: 0; background: none; color: inherit; outline: none; font: inherit; }
+.to-lock input::placeholder { color: inherit; opacity: 1; }
+.ticks li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font: var(--type-body); }
+.ticks .plan { min-height: 20px; display: grid; place-items: center; }
+.paper-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5em, 1fr)); gap: 8px 12px; padding: 8px 0 12px; font: var(--type-title); font-variant-numeric: tabular-nums; user-select: all; }
+.digits { font: var(--type-title); font-variant-numeric: tabular-nums; padding: 12px 0; }
+.code { display: block; width: min(100%, 260px); margin: 12px auto; border-radius: var(--radius-band); background: var(--surface); }
+.code path { fill: var(--ink); }
+@media (prefers-color-scheme: dark) { .code { background: var(--ink); } .code path { fill: var(--canvas); } }
+.notice a { text-decoration: underline; }

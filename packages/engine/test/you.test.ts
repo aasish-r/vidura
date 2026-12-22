@@ -138,3 +138,8 @@ test('"Forget everything": says first what goes and what stays, does nothing by 
   await e.say(FILM); assert.match((await e.once('turn', { id: t.id })).line!, /provider deletes what it read within 30 days, unless/, 'something has been sent since, so it says so now');
   const d = await e.run({ do: 'forgetEverything', sure: true }); assert.deepEqual(d, { ok: true, line: 'Gone from this device now.' }); assert.equal(e.store.recs.size, 0); assert.equal([...e.store.things()].filter(isThing).length, 0);
 });
+test('words that went to a model and were forgotten since still count when everything is forgotten, and undo does not see them', async () => {
+  const e = demoEngine({ relay: film }), t = await e.say(FILM); await e.run({ do: 'forget', id: t.id }); assert.equal(e.store.get(t.id), undefined);
+  assert.match((await e.say('Forget everything')).line!, /provider deletes what it read within 30 days/); await e.run({ do: 'write', text: 'A note' }); await e.run({ do: 'forget', id: (await e.say(FILM)).id });
+  await e.say('Undo'); assert.ok(!notes(e).some((n) => n.name === 'A note'), 'the note is the last change');
+});

@@ -1,0 +1,133 @@
+// Everything about keys that a page can ask for: an invite, a passkey, the paper key, coming back, linking, a lost device, and showing what is sealed.
+// It has a way of its own beside views and commands. A page keeps what those give back and draws it again, and a key must never be in there.
+// What was touched or typed is used for one step and then dropped. Nothing here is written down, except an invite that still waits for a connection.
+import { type Bytes, newLinkSecret, parseRecovery, PRF_INPUT, unb64, b64, TooNew } from '@vidura/crypto';
+import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut } from '@vidura/sync';
+import type { Id } from '@vidura/core';
+import { L } from './lines.ts';
+import type { Vault } from './vault.ts';
+
+/** What the browser or the phone gave back after a finger, a face or a code. The same shape as in packages/phone. `prf` opens the vault: it is passed on at once and kept nowhere. */
+export interface Touched { credential: Bytes; host: string; vault: Bytes; prf?: { vault: Bytes; sealed: Bytes } }
+export type KeyStep =
+  | { step: 'invite'; code: string }                              // from the address of an invite. Without a connection it is kept and used later
+  | { step: 'ask' }                                               // what a passkey has to be asked. Ask for it before the tap, because a browser opens its sheet only right after one
+  | { step: 'passkey'; made: Touched }                            // one was made: let it in
+  | { step: 'finger'; with?: Touched; paper?: string }            // opens the lock of the sealed facts for the next step or command, for a minute at most
+  | { step: 'paper'; without?: true }                             // make a key on paper. It comes back once, in `paper`. without: nothing at hand opens the sealed facts, and the person knows that the new key will not either
+  | { step: 'enter'; with?: Touched; paper?: string }             // "I have used Vidura before"
+  | { step: 'code' }                                              // a new code for a second device, to show
+  | { step: 'link'; secret: string }                              // the same code on both devices. Answers with the six digits
+  | { step: 'yes' } | { step: 'no' }                              // the digits are the same, or not. On the new device `yes` waits for the other one's yes
+  | { step: 'remove'; id: string }                                // a lost device, or a way in that is not to be used again
+  | { step: 'show'; kind: string };                               // one sealed fact, for the eyes
+export interface KeyBack {
+  ok: boolean; line?: string;
+  /** Touch the passkey or type the paper key (`finger`), and then ask again. */
+  need?: 'finger';
+  ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes } };
+  paper?: string; link?: string; secret?: string; digits?: string; side?: 'old' | 'new'; value?: string;
+}
+
+export interface KeysOf {
+  /** Opens this device's place if it is not open yet. */
+  vault(): Promise<Vault>;
+  /** The app's own address, for the link in a code. */
+  base: string;
+  /** Remember an invite that could not be used yet. */
+  invite: { get(): string | undefined; set(code: string | undefined): void };
+  /** This device is in a vault now, or something was let in or taken out. */
+  changed(what: 'joined' | 'ring'): void;
+  /** One sealed fact. undefined: there is none. */
+  reveal(kind: string): Promise<string | undefined>;
+  /** The newest thing another device wrote, ready to say. */
+  upTo(): string;
+  nameOf(id: Id): string;
+}
+
+const MINUTE = 60_000;
+/** Why it did not work, in words a person can use. Undefined: a mistake of ours. */
+function why(e: unknown): string | undefined {
+  if (e instanceof Offline) return L.keys.offline;
+  if (e instanceof Resting) return L.keys.resting;
+  if (e instanceof LinkFailed) return L.keys.notFound;
+  if (e instanceof Forgotten) return L.keys.forgotten;
+  if (e instanceof Removed) return L.keys.removed;
+  if (e instanceof Outdated || e instanceof TooNew) return L.keys.update;
+  if (e instanceof Fault) return L.keys.fault;
+  if (e instanceof Refused) return ({ code: L.keys.code, lone: L.keys.lone, full: L.keys.tooMany, unknown: L.keys.notOurs, gone: L.keys.forgotten, taken: L.keys.notFound } as Record<string, string>)[e.why] ?? L.keys.fault;
+  return undefined;
+}
+
+export function keysOf(o: KeysOf) {
+  let linking: { stop: AbortController; yes?: () => Promise<void>; side: 'old' | 'new' } | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+  const end = () => { linking?.stop.abort(); linking = undefined; };
+  /** The lock is shut again after the step it was opened for. */
+  const shut = (v: Vault) => { clearTimeout(timer); v.account.shut(); };
+
+  async function begin(code: string): Promise<KeyBack> {
+    const v = await o.vault(); if (v.account.vault) { o.invite.set(undefined); return { ok: true }; }
+    o.invite.set(code);
+    try { await v.account.begin(code); } catch (e) {
+      if (e instanceof Offline || e instanceof Resting) return { ok: true, line: L.keys.inviteWaits };
+      o.invite.set(undefined); throw e;
+    }
+    o.invite.set(undefined); o.changed('joined'); void v.go(); return { ok: true };
+  }
+
+  async function step(s: KeyStep): Promise<KeyBack> {
+    if (s.step === 'invite') return begin(s.code);
+    const v = await o.vault(), { account } = v;
+    switch (s.step) {
+      case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT } };
+      case 'finger': {
+        const by = s.with ?? s.paper; if (!by) return { ok: false };
+        if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: L.keys.mistyped };
+        if (!await account.unlock(by)) return { ok: false, line: s.with && !s.with.prf ? L.keys.noSecret : L.keys.notOurs };
+        clearTimeout(timer); timer = setTimeout(() => { account.shut(); }, MINUTE); return { ok: true };
+      }
+      case 'passkey': {
+        const made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
+        if (!made) return { ok: false, line: L.keys.noSecret }; o.changed('ring'); void v.go(); return { ok: true, line: L.keys.locked };
+      }
+      case 'paper': { const paper = await account.newPaper(s.without); shut(v); o.changed('ring'); void v.go(); return { ok: true, paper }; }
+      case 'enter': {
+        if (account.vault) return { ok: false, line: L.keys.already };
+        if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: L.keys.mistyped };
+        const inside = s.with ? await account.enterWithPasskey({ create: async () => s.with!, get: async () => s.with! }) : await account.enterWithPaper(s.paper ?? '');
+        if (!inside) return { ok: false, line: s.with ? L.keys.noSecret : L.keys.notOurs };
+        o.invite.set(undefined); o.changed('joined'); await v.go();
+        return { ok: true, line: L.keys.back(o.upTo()) };
+      }
+      case 'code': { const secret = b64(newLinkSecret()); return { ok: true, secret, link: `${o.base}/link#${secret}` }; }
+      case 'link': {
+        end(); let secret: Bytes; try { secret = unb64(s.secret); } catch { return { ok: false, line: L.keys.notFound }; } if (secret.length !== 32) return { ok: false, line: L.keys.notFound };
+        const stop = new AbortController(), side = account.vault ? 'old' as const : 'new' as const; linking = { stop, side }; const mine = linking;
+        const { digits, yes } = side === 'old' ? await account.linkOther(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.letIn })) : await account.linkHere(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.come }));
+        shut(v); if (linking !== mine) return { ok: false }; mine.yes = yes; return { ok: true, digits: `${digits.slice(0, 3)} ${digits.slice(3)}`, side };
+      }
+      case 'yes': {
+        const mine = linking; if (!mine?.yes) return { ok: false, line: L.keys.notFound }; await mine.yes(); if (linking === mine) linking = undefined;
+        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'new' ? L.keys.joined : L.keys.letIn };
+      }
+      case 'no': end(); shut(v); return { ok: true, line: L.keys.nothingOpened };
+      case 'remove': {
+        const kind = account.holders.find((h) => h.id === s.id)?.kind; let whole: boolean;
+        try { whole = await account.remove([s.id]); } finally { shut(v); }
+        o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? L.keys.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: L.keys.sealedLeft };
+      }
+      case 'show': { try { const value = await o.reveal(s.kind); return value === undefined ? { ok: false } : { ok: true, value }; } finally { shut(v); } }
+    }
+  }
+  return {
+    begin,
+    async step(s: KeyStep): Promise<KeyBack> {
+      try { return await step(s); } catch (e) {
+        if (e instanceof Shut) return { ok: false, need: 'finger' };
+        return { ok: false, line: why(e) ?? L.keys.failed };
+      }
+    },
+    /** Everything is being forgotten, or the records move to another window. */
+    end() { end(); clearTimeout(timer); },
+  };
+}

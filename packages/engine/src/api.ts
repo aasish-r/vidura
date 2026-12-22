@@ -1,11 +1,13 @@
 // The whole contract between a screen and the engine. A screen watches views, sends commands and says sentences.
 // It never computes a total, a date, a sentence or a cost: if it needs one, the view gives it.
+import type { KeyBack, KeyStep } from './keys.ts';
 import type { Desk } from './phone.ts';
 import type { Clock, Day, Id } from '@vidura/core';
 import type { Views } from './views/index.ts';
 import type { Drawing } from './views/track.ts';
 
 export type { Drawing } from './views/track.ts';
+export type { KeyBack, KeyStep, Touched } from './keys.ts';
 
 export type { Views } from './views/index.ts';
 export type ViewName = keyof Views;
@@ -23,7 +25,8 @@ export type Go =
   | { to: 'tasks'; side?: 'work' | 'personal' | 'shared' } | { to: 'task'; id: Id }
   | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
-  | { to: 'you' } | { to: 'known'; about?: Id } | { to: 'card' } | { to: 'fact'; id: Id } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' } | { to: 'recovery' };
+  | { to: 'you' } | { to: 'known'; about?: Id } | { to: 'card' } | { to: 'fact'; id: Id } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' } | { to: 'recovery' }
+  | { to: 'devices' } | { to: 'device'; id: string } | { to: 'link' } | { to: 'enter' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
 
 /** One row that stands for a record, wherever it is listed. */
 export interface Row {
@@ -101,14 +104,19 @@ export type Command =
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
   | { do: 'forgetEverything'; sure: true };
 
-export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks }
+export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
+  need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
-export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[] }
+export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[];
+  finger?: true }                                                // open the lock with `keys` (step `finger`) before `open` is sent
 
 export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
   stopped?: 'full' | 'lone' | 'update' | 'removed' | 'forgotten' | 'fault';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up
+  copy?: Text;                                                   // one ready sentence about the locked copy on the server. Absent in a window that can have none
+  lock?: 'here' | 'passkey' | 'paper' | 'none';                  // what opens sealed facts on this device. here: the device asks for the finger by itself. The next two: the page asks, and hands it over with `keys`
+  alone?: true;                                                  // nothing but this one device opens the records: no passkey, no key on paper, no second device
   model?: 'ask' | 'yes' | 'no';                                  // may words go to a model? ask: nobody has been asked. Absent while there is no way to one, because then there is nothing to ask
   older?: Line;                                                  // after a yes: sentences from before it wait, and are read only with `readOlder`
   start?: 'hello' | 'say';                                       // the first minute. hello: nobody has said how to be addressed. say: that is answered, and nothing has been said yet
@@ -124,6 +132,8 @@ export interface Engine extends Desk {
   watch<K extends ViewName>(view: K, input: In<K>, draw: (out: Out<K>) => void): () => void;
   once<K extends ViewName>(view: K, input: In<K>): Promise<Out<K>>;
   run(c: Command): Promise<Done>;
+  /** Everything about keys. Never through a view or a command: a page keeps what those give back. */
+  keys(s: KeyStep): Promise<KeyBack>;
   /** `here`: the screen it was said on, so "move it to Friday" knows what "it" is.
    *  `id`: made by the screen and used as the turn's id. The same id twice is one sentence, so a screen may send again after a crash. */
   say(text: string, here?: Go, onStep?: (t: Turn) => void, id?: Id): Promise<Turn>;

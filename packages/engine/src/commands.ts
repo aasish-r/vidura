@@ -89,6 +89,11 @@ function clearable(c: Ctx, h: Happening): boolean {
 }
 /** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. With something known goes what it had replaced, which said the same less well.
  *  Money that moved stays, or an account would no longer add up. A sentence whose answer only used the thing stays too: those are the person's words. */
+/** Forgets for good. That words of it once went to a model stays known, and nothing about them: "Forget everything" must say that a provider still has something. */
+export function forget(c: Ctx, ids: Id[]): void {
+  const went = ids.some((id) => { const r = c.s.get(id); return !!r && !('role' in r) && !!(r.reply as { sent?: unknown[] } | undefined)?.sent?.length; });
+  c.s.forget(ids, c.w.me); if (went && !c.s.find('reads:went')) c.s.commit('vidura', [{ id: 'reads:went', role: 'service', name: 'model', by: 'vidura', via: 'said', state: 'dropped' }]);
+}
 export const goesWith = (c: Ctx, id: Id): Id[] => c.s.find(id) ? [...replacedBy(c, id), ...c.s.touching(id).filter((h) => !(h.act === 'said' && h.thing !== id) && !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id)] : [];
 function replacedBy(c: Ctx, id: Id): Id[] { const out: Id[] = []; for (let t = c.s.find(id); t?.role === 'known' && t.replaces && !out.includes(t.replaces); t = c.s.find(t.replaces)) out.push(t.replaces); return out.filter((x) => c.s.find(x)?.role === 'known'); }
 
@@ -108,7 +113,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
     }
     case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
-    case 'forget': { if (!c.s.get(cmd.id)) return nothing; c.s.forget([cmd.id, ...goesWith(c, cmd.id)], c.w.me); return { ok: true, line: L.forgotten(!!c.joined) }; }
+    case 'forget': { if (!c.s.get(cmd.id)) return nothing; forget(c, [cmd.id, ...goesWith(c, cmd.id)]); return { ok: true, line: L.forgotten(!!c.joined) }; }
     case 'answer': return answered(c, cmd.id, cmd.key);
     case 'pin': {
       const h = c.s.get(cmd.answer), ask = h && !('role' in h) ? h.reply?.ask as Thing['ask'] : undefined; if (!ask || !h || 'role' in h) return nothing;

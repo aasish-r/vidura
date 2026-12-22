@@ -36,7 +36,8 @@ export const blank = (text: string): string => sealed(text).reduce((t, h) => t.r
 // ---- Patterns
 
 const KINDS = 'P N PLACE LINK EMAIL UPI IFSC VEHICLE PHONE REF ACCOUNT AMOUNT BIRTH ADDRESS'.split(' ');
-const TOKEN = new RegExp(`\\b(${KINDS.join('|')})(\\d{1,2})\\b`, 'g');
+// No word boundary: "Kiran98450 12345" leaves as "P1PHONE1", and both must be found again.
+const TOKEN = new RegExp(`(${KINDS.join('|')})(\\d{1,2})(?!\\d)`, 'g');
 export const STAND_IN = `\\b(?:${KINDS.join('|')})\\d+\\b`;
 const STREET = 'cross|main|street|st|road|rd|lane|avenue|ave|layout|colony|sector|phase|block|gali|marg|chowk|nagar|vihar|enclave|residency|apartments?|towers?|society|heights';
 const PATTERNS: [string, RegExp][] = [
@@ -111,6 +112,7 @@ export class Mask {
   private made = new Map<string, { text: string; id?: Id; is?: string }>();
   private count: Record<string, number> = {};
   private worded = new Map<string, string>();      // "17/12 of 2026" back to "17/12/2026"
+  private joined = new Set<string>();              // "xACCOUNT1": stand-ins that follow a letter, so that "STEP1" in an answer is left alone
   private known: Known;
   constructor(known: Known) { this.known = hideable(known); }
 
@@ -137,7 +139,12 @@ export class Mask {
     for (const p of this.known.places) out = out.replace(whole(p), (m) => hold(this.token('PLACE', m, p)));
     // Names of more than one word go first, whole.
     for (const p of this.known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n)) out = out.replace(whole(n), (m) => hold(this.token('P', m, p)));
-    return this.names(out, guess).replace(/\uE000(\d+)\uE001/g, (_, i) => held[+i]);
+    // "pay Kiran5000": a name we are sure of, with a number straight after it.
+    out = out.replace(/(?<![\p{L}\p{N}'’]\p{M}*)\p{L}[\p{L}\p{M}]+(?=\p{Nd})/gu, (m) => { const p = this.find(m), low = bare(m); return p || (GIVEN.has(low) && !ALSO_WORDS.has(low) && !COMMON.has(low) && !KIN.has(low) && !PLACES.has(low) && !BRANDS.has(low)) ? hold(this.token('P', m, p)) : m; });
+    // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
+    const sent = this.names(out, guess).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
+    for (const m of sent.matchAll(TOKEN)) { const before = sent[m.index - 1] ?? ''; if (/[A-Za-z_]/.test(before)) this.joined.add(before + m[0]); }
+    return sent;
   }
 
   /** Dates and hours are put into words ("17/12 of 2026"), long amounts keep their place as AMOUNT1, and any other long run is an account of some kind. */
@@ -155,7 +162,7 @@ export class Mask {
   }
 
   private names(text: string, guess: boolean): string {
-    const w = [...text.matchAll(/[\p{L}\p{M}][\p{L}\p{M}'’]*(?![\p{L}\p{M}'’\d])/gu)], titled = w.length > 3 && w.filter((m) => /^\p{Lu}/u.test(m[0])).length / w.length >= 0.6;
+    const w = [...text.matchAll(/\p{L}[\p{L}\p{M}'’]*(?![\p{L}\p{M}'’\d])/gu)], titled = w.length > 3 && w.filter((m) => /^\p{Lu}/u.test(m[0])).length / w.length >= 0.6;
     let out = '', at = 0, named = false;
     w.forEach((m, i) => {
       const s = m[0], poss = s.match(/['’]s$/)?.[0] ?? '', word = s.slice(0, s.length - poss.length), low = bare(word), prev = w[i - 1]?.[0] ?? '', next = w[i + 1]?.[0] ?? '';
@@ -165,7 +172,7 @@ export class Mask {
       const listed = GIVEN.has(low) || (indic && [...word].length > 2 && SOUNDS.has(sound(word))), both = ALSO_WORDS.has(low);
       let kind = '';
       if (p) kind = 'P';
-      else if (!both && !keep && !STOP.has(low) && this.back.has(`name|${low}`)) kind = 'N';                       // hidden once in this request, hidden everywhere in it
+      else if (!both && !keep && low.length > 2 && !STOP.has(low) && this.back.has(`name|${low}`)) kind = 'N';                       // hidden once in this request, hidden everywhere in it
       else if (TITLE.test(word) && joins && next) kind = '';                                                   // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
       else if (this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
@@ -192,8 +199,8 @@ export class Mask {
   legend(): string { return [...this.made].filter(([t]) => /^[PN]\d/.test(t)).map(([t, m]) => `${t}: ${(m.is && this.hide(m.is)) ?? (t[0] === 'P' ? 'a person' : 'a name')}`).join('; ') || 'none'; }
   /** Put the words back. `bad` names stand-ins this phone never made: an answer that holds one is thrown away. */
   show(text: string): { text: string; bad: string[] } {
-    const bad: string[] = []; for (const [w, typed] of this.worded) text = text.replaceAll(w, typed);
-    const out = text.replace(TOKEN, (t) => { const m = this.made.get(t); if (!m) bad.push(t); return m?.text ?? t; }); return { text: out, bad };
+    const bad: string[] = []; for (const [w, typed] of [...this.worded].sort(([a], [b]) => b.length - a.length)) text = text.replaceAll(w, typed);   // the longest first: one may begin with another
+    const out = text.replace(TOKEN, (t, _k, _n, at: number) => { const before = text[at - 1] ?? ''; if (/[A-Za-z_]/.test(before) && !this.joined.has(before + t)) return t; const m = this.made.get(t); if (!m) bad.push(t); return m?.text ?? t; }); return { text: out, bad };
   }
   who(token: string): { name: string; id?: Id } | undefined { const m = this.made.get(token.match(TOKEN)?.[0] ?? ''); return m && { name: m.text, ...(m.id ? { id: m.id } : {}) }; }
   get size(): number { return this.made.size; }

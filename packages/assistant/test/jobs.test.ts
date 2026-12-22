@@ -46,9 +46,17 @@ test('nothing listed in the masking cases leaves, and every line comes back, wit
   }
   assert.ok(missed <= 3, `${missed} got through`);
 });
+const loose = (s: string) => s.replaceAll('आशा', 'Asha').toLowerCase();
 test('whatever a sentence holds, hiding and showing gives it back', async () => {
-  const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'आशा', 'P1', 'N2', '+91 98450 12345', 'x@y.com', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज'), fc.string({ maxLength: 8, unit: 'grapheme' }));
-  await fc.assert(fc.property(fc.array(bit, { maxLength: 10 }).map((x) => x.join(' ')), (s) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); assert.equal(back.text, recorded(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 500 });
+  const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'आशा', 'P1', 'N2', '+91 98450 12345', 'x@y.com', '5000', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज'), fc.string({ maxLength: 8, unit: 'grapheme' }));
+  // Two names run together ("AshaKiran") may not be hidden. The gate then stops the request, so nothing leaves.
+  await fc.assert(fc.property(fc.tuple(fc.array(bit, { maxLength: 10 }), fc.constantFrom(' ', '')).map(([x, gap]) => ({ s: x.join(gap), gap })), ({ s, gap }) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); if (gap) assert.equal(back.text, recorded(s)); else assert.equal(loose(back.text), loose(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('number')); if (gap) assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 2000 });
+});
+test('a name or a number typed without a space is hidden, and comes back', () => {
+  for (const t of ['Kiran98450 12345', 'call Dr Menon98450 12345', 'आशा9845012345', 'pay Kiran5000', 'pay Kiran5000 and Kiran 5000', 'Kiran5000, Asha200', 'x50100234567890y', 'ܐ Ç០ +91 98450 12345', 'MAP1 and Asha', 'STEP1 with Kiran98450 12345']) {
+    const m = new Mask(me), h = m.hide(t); assert.deepEqual(m.show(h), { text: t, bad: [] }, h); assert.deepEqual(leaks(h, me), [], h); assert.doesNotMatch(h, /kiran|asha|आशा|menon|\d{5}/i);
+  }
+  const m = new Mask(me); m.hide('dinner with Kiran'); assert.deepEqual(m.show('STEP1 is done'), { text: 'STEP1 is done', bad: [] }); assert.deepEqual(m.show('P9 called').bad, ['P9']);
 });
 test('a person written in another script is the same person, and a near miss is not', () => {
   const m = new Mask(me), t = m.hide('आशा और Asha से मिली'); assert.doesNotMatch(t, /आशा|Asha/); assert.equal(m.legend(), 'P1: close friend');

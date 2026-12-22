@@ -102,4 +102,13 @@ export const MUTANTS: Mutant[] = [
   m('account', MEMORY, 'also on an open line', 'if (r.out.includes(l.member)) { s.lines.delete(l); l.ended(); }', ';'),
   m('account', MEMORY, 'no second device before something else opens the vault', "case 'linkOpen': if (!hasSpare(ring())) return { no: 'lone' };", "case 'linkOpen':"),
   m('account', MEMORY, 'a session speaks for one holder', "if (which === 'vault' && r.by !== by.member) return { no: 'bad' };", ''),
+
+  // ---- a browser, which cannot keep a key behind a fingerprint ----
+  m('account', ACCOUNT, 'nothing is sealed while a browser still has a key to it', 'const bare = [...ring!.members.keys()].filter(isBare);', 'const bare: string[] = [];'),
+  m('account', ACCOUNT, "a browser's own key never opens a sealed value", "if (this.#s.seeds.drop && !this.#opener) throw new Shut('sealed');", ''),
+  m('account', ACCOUNT, 'a browser that is linked gets no key to them', "if (!isBare(entry.id)) await this.#change('sealed'", "await this.#change('sealed'"),
+  m('account', ACCOUNT, 'nor one that comes in by itself', "this.#s.seeds.drop ? ['vault'] as const : ['sealed', 'vault'] as const", "['sealed', 'vault'] as const"),
+  m('account', ACCOUNT, 'a sealed value under a newer key is opened after asking for the key', 'if (!(e instanceof NewerKey) || !this.#vault) throw e;', 'throw e;'),
+  m('account', ACCOUNT, 'a new vault is not begun over one whose key has gone', "if (s.store.slot('vault')) throw new KeyLost('no key');", ''),
+  m('account', ACCOUNT, 'what was touched is forgotten after use', 'shut(): void { this.#opener = null; }', 'shut(): void { }'),
 ];

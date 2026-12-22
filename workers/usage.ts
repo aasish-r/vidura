@@ -3,8 +3,9 @@
 //   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/usage.ts     (the token needs Account Analytics: Read and Cloudflare Pages: Read)
 import { pathToFileURL } from 'node:url';
 
-interface Sums { requests?: number; rowsWritten?: number; storedBytes?: number; payloadSize?: number; metadataSize?: number }
-interface Account { workersInvocationsAdaptive: { sum: Sums }[]; pagesFunctionsInvocationsAdaptiveGroups: { sum: Sums }[]; durableObjectsInvocationsAdaptiveGroups: { sum: Sums }[]; durableObjectsPeriodicGroups: { sum: Sums }[]; durableObjectsSqlStorageGroups: { max: Sums }[]; r2StorageAdaptiveGroups: { max: Sums; dimensions: { bucketName: string } }[]; r2OperationsAdaptiveGroups: { sum: Sums; dimensions: { actionType: string } }[] }
+interface Sums { requests?: number; errors?: number; rowsWritten?: number; storedBytes?: number; payloadSize?: number; metadataSize?: number }
+interface Workers { workersInvocationsAdaptive: { sum: Sums; dimensions: { scriptName: string } }[] }
+interface Account extends Workers { pagesFunctionsInvocationsAdaptiveGroups: { sum: Sums }[]; durableObjectsInvocationsAdaptiveGroups: { sum: Sums }[]; durableObjectsPeriodicGroups: { sum: Sums }[]; durableObjectsSqlStorageGroups: { max: Sums }[]; r2StorageAdaptiveGroups: { max: Sums; dimensions: { bucketName: string } }[]; r2OperationsAdaptiveGroups: { sum: Sums; dimensions: { actionType: string } }[] }
 
 /** R2 counts reading apart and deleting not at all. What is on neither list counts as writing, which is the smaller allowance: a new name must not go unseen. */
 const READING = new Set(['HeadBucket', 'HeadObject', 'GetObject', 'UsageSummary', 'GetBucketEncryption', 'GetBucketLocation', 'GetBucketCors', 'GetBucketLifecycleConfiguration']), FREE = new Set(['DeleteObject', 'DeleteObjects', 'DeleteBucket', 'AbortMultipartUpload']);
@@ -24,13 +25,15 @@ export function usage(a: Account): { name: string; used: number; of: number }[] 
     { name: 'R2 reads, month', used: r2((x) => READING.has(x)), of: 10_000_000 },
   ];
 }
+/** The relay catches every error of a request, so one that is counted here comes from its clock: the fixed instructions went cold three times running (decision 121). */
+export const faults = (a: Workers): number => a.workersInvocationsAdaptive.reduce((n, r) => n + (r.dimensions.scriptName === 'vidura-relay' ? r.sum.errors ?? 0 : 0), 0);
 /** How many preview deployments there are. A preview lives below the real address, so its code could ask for a real person's passkey. An answer that says nothing is not a none. */
 export function previews(answer: { success?: boolean; result?: unknown }): number {
   if (!answer.success || !Array.isArray(answer.result)) throw new Error('Cloudflare did not say whether there is a preview');
   return answer.result.length;
 }
 const QUERY = `query($account: string!, $day: Date!, $from: Time!, $month: Time!) { viewer { accounts(filter: { accountTag: $account }) {
-  workersInvocationsAdaptive(limit: 1000, filter: { datetime_geq: $from }) { sum { requests } }
+  workersInvocationsAdaptive(limit: 1000, filter: { datetime_geq: $from }) { sum { requests errors } dimensions { scriptName } }
   pagesFunctionsInvocationsAdaptiveGroups(limit: 1000, filter: { datetime_geq: $from }) { sum { requests } }
   durableObjectsInvocationsAdaptiveGroups(limit: 1000, filter: { date_geq: $day }) { sum { requests } }
   durableObjectsPeriodicGroups(limit: 1000, filter: { date_geq: $day }) { sum { rowsWritten } }
@@ -49,6 +52,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const all = usage(data.viewer.accounts[0]);
   for (const u of all) process.stdout.write(`${u.name.padEnd(16)} ${String(u.used).padStart(12)} of ${u.of}  ${Math.round((100 * u.used) / u.of)}%\n`);
   if (all.some((u) => u.used >= u.of / 2)) { process.stdout.write('Half of a free limit is gone. docs/server.md says what to do.\n'); process.exitCode = 1; }
+  const cold = faults(data.viewer.accounts[0]); if (cold) { process.stdout.write(`The relay's clock ended in an error ${cold} times: the instructions do not stay warm. Decision 121 says what that means.\n`); process.exitCode = 1; }
   const p = await fetch(`${API}/accounts/${account}/pages/projects/vidura-app/deployments?env=preview`, { headers: { authorization } });
   const n = previews(await p.json() as { success?: boolean });
   if (n) { process.stdout.write('There is a preview deployment. docs/server.md says how to delete it, at once.\n'); process.exitCode = 1; }

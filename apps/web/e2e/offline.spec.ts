@@ -1,6 +1,6 @@
 // The files that are kept in a browser: they open the app with no connection, and a new version takes their place without anyone losing a word.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, type Page, test as base, usualWindow } from './errors.ts';
@@ -53,6 +53,35 @@ test('the two fonts of the first words are asked for by the page itself, once', 
     go(); await expect(page.locator('.first .voice-first')).toBeVisible(); await page.waitForTimeout(4000);
     expect(said, 'a font that was fetched and not used').toEqual([]); expect(fonts(), 'fetched once, though used in many places').toEqual(['inter-basic', 'newsreader-italic-basic']);
   } finally { await s.close(); }
+});
+
+/** Here something is broken on purpose, so an error that nobody caught is what is asked for. */
+const broken = test.extend({ uncaught: async ({ browserName: _ }, use) => { await use(undefined); } });
+broken.describe('a version with a mistake of ours in it', () => {
+  const dist = path.resolve(import.meta.dirname, '../dist'), MINE = 'I cannot show this page properly. The mistake is mine, and your records are safe.', SHUT = 'Your records are here, and I cannot open them. I have changed nothing.';
+  for (const [wrong, what, line, kind] of [['view', 'a view fails in the engine', MINE, /^TypeError worker-/], ['page', 'a page fails while it is drawn', MINE, /^TypeError index-/], ['start', 'the engine fails while it opens', SHUT, /^RangeError worker-/]] as const) broken(`says so when ${what}, "Try again" brings the mended one, and it leaves a trace without a word of anyone's`, async ({ page }, info) => {
+    broken.setTimeout(120_000); broken.skip(!info.project.name.endsWith('light'));
+    const bad = mkdtempSync(path.join(tmpdir(), 'vidura-wrong-')); execFileSync('node', ['e2e/later.ts', bad, wrong], { cwd: path.dirname(dist), stdio: 'inherit', timeout: 120_000 });
+    const s = await site(dist);
+    /** What happens when all windows were closed: the version that the site has now comes in. */
+    const next = () => page.evaluate(async () => { const r = (await navigator.serviceWorker.getRegistration())!; await r.update(); const w = r.installing ?? r.waiting; if (!w) throw new Error('nothing new'); await new Promise<void>((yes) => { const look = () => { if (w.state === 'installed') w.postMessage('come in'); if (w.state === 'activated') yes(); }; w.addEventListener('statechange', look); look(); }); });
+    try {
+      await begun(page, s.at); s.put(bad); await next(); await page.goto(`${s.at}/#/today`); await page.reload();
+      const says = page.getByRole('main').getByText(line); await expect(says).toBeVisible();
+      if (wrong !== 'start') {
+        // The rest goes on, and what is wrong is said only where it is.
+        await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toBeVisible(); await expect(says).toHaveCount(0);
+        await page.goto(`${s.at}/#/today`); await expect(says).toBeVisible();
+      }
+      s.put(dist); await page.reload(); await expect(says, 'a reload alone brings the same version').toBeVisible();
+      await page.getByRole('main').getByRole('button', { name: 'Try again' }).click(); await expect(page.locator('.day')).toBeVisible({ timeout: 30_000 }); await expect(says).toHaveCount(0);
+      await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toBeVisible();
+      await page.goto(`${s.at}/#/leaves`); const version = /version (\w{7})\./.exec(await page.getByText('This is version', { exact: false }).innerText())![1];
+      await tell(page, 'Give me everything'); const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save the file for programs' }).click()]);
+      const all = JSON.parse(readFileSync(await file.path(), 'utf8')) as { app: string; mistakes: { at: string; made: string; what: string }[] };
+      expect(all.app).toBe(version); expect(all.mistakes.some((m) => kind.test(m.what) && m.made === version && /^\d{4}-\d\d-\d\dT\d\d$/.test(m.at)), JSON.stringify(all.mistakes)).toBe(true); expect(JSON.stringify(all.mistakes)).not.toMatch(/ladder/);
+    } finally { await s.close(); rmSync(bad, { recursive: true, force: true }); }
+  });
 });
 
 test.describe('a new version', () => {

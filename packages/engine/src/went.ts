@@ -53,8 +53,3 @@ export function kept(out: unknown, text: string): string {
     return JSON.stringify(sealed(all.join(' ')).length ? walk(clean, (s) => (/^(?:acts|unsure|do|what|gloss|who|amount|day|time|until|repeat|line|quote|show|enough|words|id)$/.test(s) ? s : HIDDEN)) : clean) ?? '';
   } catch { return HIDDEN; }
 }
-/** Which mistake of ours it was, and where, as our own server writes it down too: never its message, which may hold somebody's words. */
-export function faultOf(e: unknown): string {
-  const name = e instanceof Error && /^\w{1,40}$/.test(e.name) ? e.name : 'Error', at = e instanceof Error ? /([\w.-]{1,60}\.[cm]?[jt]s):(\d+):(\d+)/.exec(e.stack?.split('\n').find((l) => /\.[cm]?[jt]s:\d+:\d+/.test(l) && !l.includes(e.message || '\0')) ?? '') : null;
-  return at ? `${name} ${at[1]}:${at[2]}:${at[3]}` : name;
-}

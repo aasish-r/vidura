@@ -1,4 +1,4 @@
-// Everything a team's machine can test, side by side, and one line in a commit that says so: `npm run tested`, or `npm run tested -- check world` for a part.
+// Everything a team's machine can test, and one line in a commit that says so: `npm run tested`, or `npm run tested -- check world` for a part.
 // The line names only what ran and was green on exactly this tree (docs/testing.md). It commits and never pushes.
 import { spawn, execFileSync } from 'node:child_process';
 import { createWriteStream, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -27,6 +27,7 @@ const LANES = [
         { run: node('evals/assistant/perfect.mjs', '--min', '0.99', '--lost', '0') },
         { run: node('evals/heard/run.mjs', '--show', '--check') },
         { run: node('evals/guard/score.mjs', '--floor') },
+        { run: node('--test', 'evals/assistant/test/*.test.mjs') },
       ]), },
 ];
 /** Alone on the machine, after the lanes, because it takes every processor: as on GitHub, five times 4,000 histories, each with dice of its own, every rule broken once, boxes that do not open, the server's promises, and a life of 50,000 records. A list in the list runs together. */
@@ -64,7 +65,9 @@ async function lane(jobs, i) {
   }
 }
 console.log(`${wanted.length ? wanted.join(' ') : ALL.join(' ')} on ${head.slice(0, 7)}, ${availableParallelism()} processors`);
-try { await Promise.all(LANES.map(lane)); await lane(LAST, LANES.length); } finally { tidy(); }
+// With four processors or fewer one lane runs after the other: beside each other they take each other's time, and a test that waits too long fails for that alone. SIDE_BY_SIDE=1 asks for the old way.
+const crowded = availableParallelism() <= 4 && process.env.SIDE_BY_SIDE !== '1';
+try { if (crowded) for (const [i, l] of LANES.entries()) await lane(l, i); else await Promise.all(LANES.map(lane)); await lane(LAST, LANES.length); } finally { tidy(); }
 console.log(`${minutes(since)} in all`);
 if (red.length) { console.log(`Red: ${red.join(', ')}. No line is written.`); process.exit(1); }
 if (git('rev-parse', 'HEAD') !== head || !clean()) { console.log('Green, but the tree has changed meanwhile, so no line is written.'); process.exit(1); }

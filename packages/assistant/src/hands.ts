@@ -32,7 +32,8 @@ export interface Took { field: string; row?: number; of: Id[] }
 /** `outside`: somebody else wrote the name, as in a meeting from a calendar. It is shown, and never sent along with the next sentence. */
 export interface Named { id: Id; name: string; note?: string; outside?: true }           // note tells two of the same name apart: "Saturday"
 /** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
-export interface Medicine extends Named { daily?: true; over?: true }
+/** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
+export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. */
 export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { need: 'what'; said: string };
 

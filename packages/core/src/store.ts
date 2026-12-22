@@ -346,8 +346,9 @@ export class Store {
   private untake(theirs: boolean): Id[] {
     const out: Id[] = [];
     for (const r of this.recs.values()) {
-      if (isThing(r) || r.act !== 'said') continue; let next: Record<string, unknown> | undefined;
-      for (const [f, v] of Object.entries(r)) { const left = this.clean(f, v, theirs && deviceOf(this.regs.get(r.id)?.[f]?.at ?? '') === this.device); if (left !== v) { next ??= { ...r }; next[f] = left; } }
+      // Not asked whether it is a sentence: what made it one may still be on its way from another device.
+      let next: Record<string, unknown> | undefined;
+      for (const f in r) { if (!holdsTaken(f)) continue; const v = (r as unknown as Record<string, unknown>)[f], left = this.clean(f, v, theirs && deviceOf(this.regs.get(r.id)?.[f]?.at ?? '') === this.device); if (left !== v) { next ??= { ...r }; next[f] = left; } }
       if (next) { this.recs.set(r.id, next as unknown as Rec); this.dirty.recs.add(r.id); out.push(r.id); }
     }
     for (const [k, x] of this.log) { const ops = x.ops.map((o) => this.cleanOp(o, false)); if (ops.some((o, i) => o !== x.ops[i])) { this.log.set(k, { ...x, ops }); this.dirty.log.add(k); } }

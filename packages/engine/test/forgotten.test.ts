@@ -1,7 +1,7 @@
 // "Forget" is a promise: what is forgotten leaves every question that took it along, on every device and in the locked copy, whatever kind of record it was.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import { type Act, jobs } from '@vidura/assistant';
 import type { Rec } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
@@ -52,6 +52,13 @@ for (const [kind, recs, said, act, job] of KINDS) test(`forgetting ${kind} takes
 test('an answer that was worded from it is taken out, and says why', async () => {
   const [, recs, said, act] = KINDS[0], { e } = made(parrot(act)); await yes(e); e.change(() => e.store.commit('me', recs)); const t = await e.say(said); assert.match(t.line!, HOLDS); await e.run({ do: 'forget', id: 'x' });
   const after = await e.once('turn', { id: t.id }); assert.equal(after.line, 'This answer used something you have since forgotten.'); assert.doesNotMatch(JSON.stringify(after), HOLDS); assert.doesNotMatch((await e.run({ do: 'export', as: 'page' } as never)).file ? new TextDecoder().decode((await e.run({ do: 'export', as: 'data' })).file!.bytes) : '', HOLDS);
+});
+test('the hours of work go along by the name of what they are from', async () => {
+  const { e, went } = made(parrot(A('words', { what: 'x' }))); await yes(e); e.change(() => e.store.commit('me', [T('x', 'rhythm', 'Work', { give: 'hold', rule: { freq: 'week', on: [1, 2, 3, 4, 5], at: '09:15', minutes: 500, from: '2026-01-01' } })])); const t = await e.say('Not the small ones, the other kind'); assert.match(went[0].input.hours, /09:15/); await e.run({ do: 'forget', id: 'x' }); assert.doesNotMatch(JSON.stringify(e.store.get(t.id)), /09:15/); assert.match(await request(e, t.id), /a repeating plan that has since been forgotten/);
+});
+test('every field of every job is known: whoever adds one says here whose words it holds', () => {
+  const theirs = ['now', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums'], background = ['read_paper', 'file_entry', 'guess'];      // those hang on no sentence, and no engine asks them yet
+  for (const [job, { fields }] of Object.entries(jobs)) if (!background.includes(job)) for (const f of Object.keys(fields)) assert.ok(theirs.includes(f) || taken.includes(f), `${job}.${f}`);
 });
 /** A clock that goes on, so that the sentence before is the one before. */
 const going = () => { let at = Date.UTC(2026, 11, 17, 6, 30); return () => (at += 20_000); };

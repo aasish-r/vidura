@@ -1,13 +1,26 @@
 // The version after this one, for the tests of a new version: the same app, whose records have one table more, as a real later release would.
 //   node e2e/later.ts <folder>
+// With a third word it is this version with one mistake of ours in it: `view`, `page` or `start`.
+//   node e2e/later.ts <folder> view
 import { build, type Plugin } from 'vite';
 
-const outDir = process.argv[2];
+const outDir = process.argv[2], wrong = process.argv[3];
+/** Which file, what stands there, and what comes after it. The message holds a word that no trace may hold. */
+const WRONG: Record<string, [string, RegExp, string]> = {
+  view: ['/packages/engine/src/host.ts', /const fn = answers\[view\][^\n]*\n/, "if (view === 'day') throw new TypeError('the ladder');\n"],
+  page: ['/apps/web/src/screens/day/day.tsx', /export function DayScreen\([^\n]*\{\n/, "if (at) throw new TypeError('the ladder');\n"],
+  start: ['/packages/engine/src/host.ts', /export function createEngine\([^\n]*\{\n/, "if (o.sql) throw new RangeError('the ladder');\n"],
+};
 if (!outDir) throw new Error('where to?');
 let found = false;
 const later: Plugin = {
   name: 'vidura-later', enforce: 'pre',
   transform(code, id) {
+    if (wrong) {
+      const [file, where, more] = WRONG[wrong]; if (!id.endsWith(file)) return undefined;
+      const out = code.replace(where, (x) => x + more); if (out === code) throw new Error('that line is not where it was');
+      found = true; return out;
+    }
     if (!id.endsWith('/packages/engine/src/saved.ts')) return undefined;
     const out = code.replace(/\]\];(\s+export const VERSION)/, "], ['CREATE TABLE later (x TEXT)']];$1");
     if (out === code) throw new Error('the steps of the records are not where they were');

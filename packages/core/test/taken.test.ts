@@ -28,5 +28,5 @@ test('whatever the order: all devices end alike, and no word of what was forgott
     }
     for (let i = 0; i < 2; i++) for (let d = 0; d < 3; d++) for (let of = 0; of < 3; of++) if (of !== d) hear(d, of, 99);
     for (const s of ss) { assert.equal(mergeOf(s).face(), mergeOf(ss[0]).face()); for (const id of s.forgotten) assert.ok(!all(s).includes(`SECRET ${id}`), id); }
-  }), { numRuns: Number(process.env.RUNS ?? 500) });
+  }), { numRuns: Number(process.env.RUNS ?? 500), examples: [[[{ k: 'ask', d: 2, q: 'q', from: ['a'] }, { k: 'join', d: 1, of: 2 }, { k: 'ask', d: 1, q: 'q', from: ['b'] }, { k: 'forget', d: 1, id: 'b' }]]] });
 });

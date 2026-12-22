@@ -10,6 +10,8 @@ export { idOf, readPaper, type ReadWith } from './read.ts';
 export type { Due, Line, Paper, Statement } from './statement.ts';
 export type { Known } from './draft.ts';
 export { explain, propose, type Answers, type Filing, type Need } from './file.ts';
-export { doubt, share, teach, type Doubt } from './categories.ts';
+export { doubt, owedBy, past, share, sort, teach, UNSORTED, type Doubt } from './categories.ts';
+/** For a payment that was said: the same lines and the same shops as one that was read. */
+export { Draft, moves } from './draft.ts';
 export { commitTo, repeats, type Repeat } from './ahead.ts';
 export { check, fromGmail, MAIL, proposeMail, readMail, type Copied, type Learned, type Mail, type MailFact } from './mail.ts';

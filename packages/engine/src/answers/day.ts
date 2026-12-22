@@ -2,6 +2,7 @@ import { addDays, day as dayOf, dayNo, dow, giveOf, type Day, type Happening, is
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
+import { replyOf, waits } from '../reply.ts';
 import { L, to } from '../lines.ts';
 import { dayRow, inSentence, nameOf, strip } from './rows.ts';
 
@@ -82,11 +83,11 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
       ...(bare ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
       ...(isToday ? { rest: restOfWeek(c) } : {}),
-      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(String(h.reply!.waits)) })) } : {}),
+      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(replyOf(h)!.waits!) })) } : {}),
     };
   },
 };
 /** The first day anything was written down, so that a first week can be told from an empty one. */
 const firstDay = (c: Ctx): Day | undefined => { let first: Day | undefined; for (const t of c.s.things()) { const d = t.made?.slice(0, 10); if (d && (!first || d < first)) first = d; } return first; };
 /** Sentences that were kept and not read yet, because there was no connection or the day's readings were used up. */
-const unread = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'said' && !!h.reply?.waits);
+const unread = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter(waits);

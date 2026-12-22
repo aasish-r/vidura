@@ -1,0 +1,30 @@
+// What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
+import type { Day, Happening, Id, Proposal, Thing } from '@vidura/core';
+import type { Answer, Deed, Option, Pending } from '@vidura/assistant';
+import type { FutureCard, Go, Turn } from './api.ts';
+
+/** A choice as it was put: enough to weigh it again when one way is taken, because life may have moved since. */
+export interface Weighing { p: Proposal; flexible: boolean; no: string; yes: string[]; what: string; spend?: { n: number; unit: string } }
+export interface Reply {
+  state: Turn['state'];
+  line?: string;
+  change?: string;
+  deeds?: Deed[];
+  question?: { text: string; options: Option[] };
+  pending?: Pending;
+  weigh?: Weighing; at?: number; cards?: FutureCard[]; more?: true; chosen?: string;   // at: which of the ways is shown beside staying
+  quote?: Id;
+  show?: Id[];                   // records that were the answer
+  sums?: { value: string; covers: string }[];   // the figures behind a line, as they were worked out then
+  ask?: Thing['ask'];            // what `pin` keeps
+  shows?: Turn['shows']; go?: Go;
+  care?: Turn['care']; sealedKind?: string;
+  sent?: Answer['sent']; uses?: Id[]; facts?: { text: string; about?: Id }[];
+  waits?: Waits; provisional?: true;
+}
+/** Why a sentence is still to be read. `stopped`: the app ended while it was being read. */
+export type Waits = 'offline' | 'late' | 'limit' | 'resting' | 'old' | 'stopped';
+export const replyOf = (h: Happening | undefined): Reply | undefined => h?.reply as Reply | undefined;
+/** Said, and still waiting to be read. */
+export const waits = (h: Happening): boolean => h.act === 'said' && !!replyOf(h)?.waits;
+export interface Spoken { said: string; day: Day; at: string }

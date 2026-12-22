@@ -1,14 +1,16 @@
 // What was said, word for word, and what each sentence became.
 import { type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec } from '@vidura/core';
 import type { Go, Row, Turn } from '../api.ts';
+import { upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
+import { type Reply, replyOf } from '../reply.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { dayRow, goTo, spent, taskRow } from './rows.ts';
 
 export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'said');
 /** The records a sentence made, and the changes it caused. */
-const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: c.s.witnessedBy(id).filter((r) => r.id !== id), changed: [...c.s.log.values()].filter((x) => x.from === id && !x.undoes) });
+export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: c.s.witnessedBy(id).filter((r) => r.id !== id), changed: [...c.s.log.values()].filter((x) => x.from === id && !x.undoes) });
 const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causes(c, id).changed.flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'state').map((o) => o.id)))].filter((x) => x !== id);
 /** Kept as words and as nothing else: no record, no change, no answer. */
 export const onlyWords = (c: Ctx, h: Happening): boolean => !h.reply?.line && !causes(c, h.id).made.length && !changedIds(c, h.id).length;
@@ -27,8 +29,25 @@ export const becameRows = (c: Ctx, id: Id): Row[] => {
   return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? r.role === 'task' ? taskRow(c, r) : { id: r.id, name: r.name, note: L.kinds[r.role] ?? r.role, ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: c.f.day(r.when.day, { from: c.today }) } : {}) });
 };
 export const atText = (c: Ctx, h: Happening): string => `${h.when.day === c.today || dayNo(c.today) - dayNo(h.when.day) < 7 ? c.f.day(h.when.day, { long: true }).split(/,? /)[0] : c.f.day(h.when.day, { from: c.today })}${h.when.start ? `, ${c.f.clock(h.when.start)}` : ''}`;
-/** What the reply kept, drawn again. The rows are read fresh, because a record may have moved since. */
-export const turnOf = (c: Ctx, h: Happening): Turn => ({ ...(h.reply as Partial<Turn> | undefined), id: h.id, said: h.text ?? '', at: atText(c, h), state: (h.reply?.state as Turn['state'] | undefined) ?? 'kept', became: becameRows(c, h.id) });
+/** What an answer took with it to the model, how many lines in all. Nothing was sent: nothing is said about it. */
+export const usedCount = (c: Ctx, r: Reply): number => r.sent?.length ? (r.uses?.length ?? 0) + (r.facts?.length ?? 0) + (r.sent.some((x) => x.job === 'weigh') ? [...c.s.things()].filter((t) => t.always && t.state !== 'dropped' && t.id !== 'address').length : 0) : 0;
+/** An answer, drawn again. Its words and its figures are the ones it gave; the rows are read fresh, because a record may have moved since. */
+export function turnOf(c: Ctx, h: Happening): Turn {
+  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && [...c.s.log.values()].some((x) => x.undoes === r.change), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, r);
+  const found = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x).map((x) => foundRow(c, x)) ?? [], sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
+  const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...(found.length ? [{ title: L.whatIFound, rows: found }] : [])];
+  return {
+    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: becameRows(c, h.id), ...(r.line ? { line: r.line } : {}), ...(r.change && !back ? { change: r.change } : {}),
+    ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: r.question.text, options: r.question.options.map(({ key, label }) => ({ key, label })) } } : {}),
+    ...(lists.length ? { lists } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && !back ? { shows: r.shows } : {}),
+    ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(r.provisional ? { provisional: true as const } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),
+  };
+}
+/** A record that was found, in a list of what was found: its words, and its day. */
+export function foundRow(c: Ctx, r: Rec): Row {
+  const go = goTo(c, r), day = isThing(r) ? r.made?.slice(0, 10) : r.when.day, right = day ? { right: c.f.day(day, { from: c.today }) } : {};
+  return { id: r.id, name: isThing(r) ? r.name : r.text ?? dayRow(c, r).name, ...(isThing(r) ? { note: L.kinds[r.role] ?? r.role } : {}), ...right, ...(go ? { go } : {}) };
+}
 
 export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldSay'> = {
   words: (c, { day }) => ({ title: c.f.day(day, { long: true }), rows: saidOn(c, day).map((h) => ({ id: h.id, name: h.text ?? '', note: becameText(c, h), ...(h.when.start ? { time: { from: c.f.clock(h.when.start) } } : {}), go: h.reply?.line ? { to: 'turn' as const, id: h.id } : { to: 'said' as const, id: h.id } })) }),

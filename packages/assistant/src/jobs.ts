@@ -40,9 +40,6 @@ export const jobs = {
   read_paper: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 300, timeoutMs: 15000, units: 14, fields: { paper: { max: 8000, many: true } } }),
   file_entry: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 40, timeoutMs: 10000, units: 3, fields: { shop: { max: 80 }, size: { max: 20 }, before: { max: 400, many: true }, kinds: { max: 1000, many: true } } }),
   guess: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 40, timeoutMs: 10000, units: 4, fields: { question: { max: 200 }, answers: { max: 400, many: true }, like: { max: 1000, many: true }, known: { max: 400, many: true } } }),
-  suggest_known: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 500, timeoutMs: 20000, units: 12, fields: { words: { max: 6000, many: true } } }),
-  day_line: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 150, timeoutMs: 15000, units: 4, fields: { counts: { max: 800, many: true } } }),
-  coach_step: job({ ...SONNET, version: 1, kind: 'words', maxTokens: 1200, timeoutMs: 20000, units: 200, fields: { line: { max: 200 }, judged: { max: 200 }, history: { max: 1000, many: true }, steps: { max: 800, many: true }, lang: { max: 20 } } }),
 } satisfies Record<string, Job>;
 
 export type JobName = keyof typeof jobs;

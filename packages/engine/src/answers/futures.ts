@@ -1,5 +1,5 @@
 // A future as a card: how the stretch of day would look, and what it costs in words. The arithmetic is core's; nothing is worked out here.
-import { type Cost as Price, dayNo, type Future, type Happening, isMoney, type Thing } from '@vidura/core';
+import { type Cost as Price, dayNo, type Future, type Happening, isMoney, type Thing, weighty } from '@vidura/core';
 import type { Cost, FutureCard, Row } from '../api.ts';
 import { upper, weekday } from '../format.ts';
 import { L } from '../lines.ts';
@@ -30,7 +30,8 @@ export function price(c: Ctx, x: Price): Cost {
 /** "Tonight" for what begins in the evening of this day; else the day itself. */
 export const stretch = (c: Ctx, h: Happening | undefined): string | undefined => !h ? undefined : h.when.day !== c.today ? upper(moment(c, { day: h.when.day })) : (h.when.start?.slice(11) ?? '') >= '17:00' ? 'Tonight' : 'Today';
 
-export interface CardOptions { label?: string; button?: string; next?: string; other?: Future }
+/** `costs`: in the order that matters most for this choice. */
+export interface CardOptions { costs?: Price[]; label?: string; button?: string; next?: string; other?: Future }
 /** `other`: for the way that changes nothing, the way it stands against. Its rows are what would stay. */
 export function futureCard(c: Ctx, f: Future, key: string, o: CardOptions = {}): FutureCard {
   const isNew = (h: Happening) => !c.s.get(h.id) && !h.slot, fresh = f.does.filter((h) => isNew(h) && h.when.start), anchor = fresh[0] ?? o.other?.does.find((h) => isNew(h) && h.when.start);
@@ -38,7 +39,7 @@ export function futureCard(c: Ctx, f: Future, key: string, o: CardOptions = {}):
   const day: Row[] = [...fresh, ...kept].sort((a, b) => (a.when.start! < b.when.start! ? -1 : 1)).map((h) => ({ ...dayRow(c, h), name: nameOf(c.s, h), tone: 'plan' as const }));
   const label = o.label ?? f.label, when = stretch(c, anchor);
   return {
-    key, label, fits: f.fits, ...(when ? { when } : {}), day, costs: f.costs.map((x) => price(c, x)),
+    key, label, fits: f.fits, ...(when ? { when } : {}), day, costs: (o.costs ?? weighty(f.costs)).map((x) => price(c, x)),
     lines: f.lines.map((l) => ({ id: l.id, name: l.name, before: ends(c, c.s.thing(l.id), l.before.ends), after: ends(c, c.s.thing(l.id), l.after.ends) })),
     ...(o.next ? { next: o.next } : {}), button: o.button ?? label,
   };

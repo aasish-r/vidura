@@ -1,3 +1,3 @@
 { "name": "@vidura/engine", "version": "0.0.0", "private": true, "type": "module", "sideEffects": false,
-  "exports": { ".": "./src/api.ts", "./client": "./src/client.ts", "./host": "./src/host.ts", "./wire": "./src/wire.ts", "./worker": "./src/worker.ts", "./demo": "./src/demo.ts" },
-  "dependencies": { "@vidura/core": "*" } }
+  "exports": { ".": "./src/api.ts", "./client": "./src/client.ts", "./host": "./src/host.ts", "./wire": "./src/wire.ts", "./worker": "./src/worker.ts", "./relay": "./src/relay.ts", "./demo": "./src/demo.ts" },
+  "dependencies": { "@vidura/assistant": "*", "@vidura/core": "*", "@vidura/money": "*" } }

@@ -18,9 +18,11 @@ function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
   const all = hs.map(one).filter((x) => x.end > 0 && x.at < 1440 && (asleep(x.h) || x.h.when.day === d)), holds = all.filter((x) => x.hold);
   // A measured night and the plan for the same night are one night, and the measured one is what happened.
   const nights = all.filter((x) => asleep(x.h)), seen = nights.filter((x) => x.h.state === 'done');
-  return all.filter((x) => asleep(x.h) ? x.h.state === 'done' || (span(x.h.when, c.w.zone)![1] > c.w.now && !seen.some((y) => y.at < x.end && x.at < y.end))
-      : x.hold || !(holds.some((y) => y.at <= x.at && y.end >= x.end && (sideOf(c.s, c.s.find(x.h.thing)) !== 'personal')) || x.h.effects.some((e) => e.thing === 'screen' || c.s.find(e.thing)?.serves)))
-    .map(({ h, at, end, hold }) => ({ id: h.id, name: asleep(h) ? 'Sleep' : nameOf(c.s, h), at: Math.max(0, at), minutes: Math.min(1440, end) - Math.max(0, at), end: Math.min(1440, end),
+  // A routine nobody marked on a day that is over is left out. A week of dashed boxes would say failure, and nobody said that.
+  const quiet = (h: Happening) => h.state === 'planned' && h.when.day < c.today && c.s.find(h.thing)?.role === 'rhythm' && !asleep(h) && giveOf(c.s, h) !== 'hold';
+  return all.filter((x) => !quiet(x.h) && (asleep(x.h) ? x.h.state === 'done' || (span(x.h.when, c.w.zone)![1] > c.w.now && !seen.some((y) => y.at < x.end && x.at < y.end))
+      : x.hold || !(holds.some((y) => y.at <= x.at && y.end >= x.end && (sideOf(c.s, c.s.find(x.h.thing)) !== 'personal')) || x.h.effects.some((e) => e.thing === 'screen' || c.s.find(e.thing)?.serves))))
+    .map(({ h, at, end, hold }) => ({ id: h.id, name: asleep(h) ? h.state === 'done' && end <= 1440 && h.when.minutes ? c.f.minutes(h.when.minutes) : 'Sleep' : nameOf(c.s, h), at: Math.max(0, at), minutes: Math.min(1440, end) - Math.max(0, at), end: Math.min(1440, end),
       kind: asleep(h) ? h.state === 'done' ? 'sleep' as const : 'sleepAhead' as const : h.state === 'done' ? 'done' as const : hold || giveOf(c.s, h) === 'fixed' ? 'fixed' as const : span(h.when, c.w.zone)![1] <= c.w.now ? 'unmarked' as const : 'planned' as const,
       time: `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(span(h.when, c.w.zone)![1], c.w.zone))}`, ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 }
@@ -43,7 +45,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
   week(c, { day }) {
     const [mon, sun] = weekOf(day), days: Day[] = []; for (let d = mon; d <= sun; d = addDays(d, 1)) days.push(d);
     const cols = days.map((d) => ({ d, blocks: blocksOf(c, d) })), awake = cols.flatMap((x) => x.blocks).filter((b) => !b.kind.startsWith('sleep'));
-    const top = Math.floor(Math.min(360, ...awake.map((b) => b.at)) / 60) * 60, bottom = Math.max(1440, ...awake.map((b) => b.end)), clock = (m: number) => c.f.clock(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    const top = Math.floor(Math.min(300, ...awake.map((b) => b.at)) / 60) * 60, bottom = Math.max(1440, ...awake.map((b) => b.end)), clock = (m: number) => c.f.clock(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
     const hours = []; for (let m = top; m < bottom; m += 180) hours.push({ at: m - top, label: clock(m).slice(0, 2) });
     const shorts = days.filter((d) => d <= c.today).flatMap((d) => { const h = nightBefore(c, d); return h && isShort(c, h) ? [d] : []; }), loose = noDay(c.s, c.w.me, c.today);
     const now = minuteOf(c.now, c.today) - top;

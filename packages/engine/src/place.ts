@@ -1,0 +1,20 @@
+// Where a person lives, as far as a clock and a language can tell: it settles the money a bare "400" is in and whom the care page names.
+// The clock comes first. Many phones in India are set to American English.
+import { homeUnit, type Store } from '@vidura/core';
+import { packs, type Pack } from '@vidura/money';
+
+const ZONES: Record<string, string> = {
+  'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN', 'Asia/Dubai': 'AE', 'Asia/Singapore': 'SG', 'Asia/Tokyo': 'JP', 'Africa/Nairobi': 'KE', 'America/Sao_Paulo': 'BR', 'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'America/Toronto': 'CA', 'America/Vancouver': 'CA',
+  'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US', 'America/Phoenix': 'US',
+  'Europe/London': 'GB', 'Europe/Dublin': 'IE', 'Europe/Berlin': 'DE', 'Europe/Paris': 'FR', 'Europe/Madrid': 'ES', 'Europe/Rome': 'IT', 'Europe/Amsterdam': 'NL', 'Europe/Lisbon': 'PT', 'Europe/Vienna': 'AT', 'Europe/Brussels': 'BE', 'Europe/Helsinki': 'FI',
+};
+const MONEY: Record<string, string> = { IN: 'INR', AE: 'AED', SG: 'SGD', JP: 'JPY', KE: 'KES', BR: 'BRL', AU: 'AUD', CA: 'CAD', US: 'USD', GB: 'GBP' }, EURO = new Set(['IE', 'DE', 'FR', 'ES', 'IT', 'NL', 'PT', 'AT', 'BE', 'FI']);
+
+export const countryOf = (locale: string, zone: string): string => ZONES[zone] ?? /-([A-Z]{2})\b/.exec(locale)?.[1] ?? '';
+/** The currency of the account they use, and before there is one, of the country they are in. */
+export function currencyOf(s: Store, locale: string, zone: string): string {
+  const held = homeUnit(s); if (held) return held;
+  const country = countryOf(locale, zone); return MONEY[country] ?? (EURO.has(country) ? 'EUR' : 'USD');
+}
+/** The words of a country about money. Without a pack the lines are the same and no shop is known. */
+export const packOf = (unit: string): Pack => Object.values(packs).find((p) => p.unit === unit) ?? { ...packs.IN, country: '', unit, shops: [], issuers: [], mails: [] };

@@ -1,0 +1,16 @@
+// node apple.mjs safari ios   Safari on the Mac and in the simulated iPhone, the encrypted build. Nothing drives them: the page reports, and this counts.
+import { execFileSync } from 'node:child_process';
+import { serve } from './serve.mjs';
+
+const seen = {}, ended = {}, server = await serve(8811, (r) => { seen[r.on] = [...seen[r.on] ?? [], r]; if (r.last) ended[r.on]?.(); }); let failed = 0;
+const say = (ok, name, note = '') => { if (!ok) failed++; process.stdout.write(`${ok ? 'ok   ' : 'FAIL '} ${name}${note ? ` · ${note}` : ''}\n`); };
+for (const on of process.argv.slice(2)) {
+  const url = `http://localhost:8811/packages/engine/e2e/self.html?on=${on}`, done = Promise.race([new Promise((r) => { ended[on] = () => r(true); }), new Promise((r) => setTimeout(r, 300_000, false))]);
+  execFileSync(on === 'ios' ? 'xcrun' : 'open', on === 'ios' ? ['simctl', 'openurl', 'booted', url] : ['-a', 'Safari', url]);
+  const whole = await done, all = seen[on] ?? [], rows = (from, to) => all.filter((r) => r.n >= from && r.n <= to), five = (xs, n) => xs.length === n && xs.every((r) => r.rows === 5); process.stdout.write(`${on}\n`);
+  if (!whole) say(false, 'it went through every step', `${all.length} steps were reported`); for (const r of all) if (r.error) say(false, `step ${r.n}`, r.error);
+  say(five(rows(0, 0), 1) && all[0].first === true, 'a first start is empty, and keeps what is written', all[0]?.forgets ? 'it says that it keeps nothing' : ''); say(five(rows(1, 5), 5), 'left by a link and opened again, five times'); say(five(rows(6, 10), 5), 'five reloads');
+  say(five(rows(11, 11), 2), 'come back with the Back button', rows(11, 11).at(-1)?.back); const p = all.at(-1)?.pools;
+  say(p?.careful.heldFails && p.careful.afterHeld === 3 && p.careful.brokenFails && p.careful.after === 3, 'a start that fails leaves the store alone'); say(p?.careless.brokenFails && p.careless.after === 0, 'without the option it is deleted, so the option is needed', JSON.stringify(p?.careless));
+}
+server.close(); process.exit(failed ? 1 : 0);

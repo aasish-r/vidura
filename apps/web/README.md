@@ -53,6 +53,6 @@ Every push to `build/**` draws each screen in Chromium and WebKit: light, dark a
 
 `e2e/breaks.mjs` breaks one rule at a time in CI and expects its test to fail. A new promise gets a line there.
 
-## What is still a stand-in
+## The demo
 
-`src/stand-in` answers the sentences of the demo, because the engine does not read them yet, and tells the evening after the film. Everything else in the demo is the engine's own. When `say` is real, the folder goes and the demo is `demoEngine` alone. Without `?demo` the page opens the person's own records.
+`/?demo` is Meera's life in the real engine, in memory. `src/demo/life.ts` makes up one thing only: the model, because a demo has no account to ask one with. A few sentences have their reading written there. Any other sentence that the device cannot read by itself is kept, and says so. `/?demo=2026-12-18T07:10` opens the next morning, after she has lived the evening.

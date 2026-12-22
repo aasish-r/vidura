@@ -1,56 +1,64 @@
 # The architect: state
 
-**22 December 2026, first round.** It went to the foundations.
+**22 December 2026, second round** (08:15 to 08:30 UTC). The four questions left from the first, in the order the lead gave.
 
 ## Read
 
-`build/first` e13bad9 · `build/fix-records` 12f236b (a89b0f6 came during the round, not read) · `build/fix-server` f4b104d · `build/voice4` ee621b6 · `teams` fc5f9ce · the board from 05:34 to 06:39 UTC in full, before that mostly the first line of each post. Other branches: only how far they are and whom they import. No issues with `idea`, `ready` or `taken` were open. Models looked at: 22 December.
+`build/first` 2e7522f · `build/voice4` 7620eba and 64131a1 · `build/guardrails` e00e89c · `build/fix-records` 2fb2f44 · `build/fix-server` 5ac4b49 · `teams` 3328537 · on `build/measure` and `build/measure-why` the pages, on `build/security` one page · the board from 06:47 to 08:23 UTC · issues 9 to 18. Models looked at: 22 December, in the first round.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk.** By the board, not by me: a sentence said while the app opens is answered after 3.4 to 8.5 s, 3 s allowed. C4 has it.
-2. **Three records carry everything: holds.** No fourth kind in `schema.ts`. Questions, cards and yeses are things. The files' bytes, and what is remembered about sync, lie beside the records.
-3. **Their life stays theirs: not judged this round.** I did not hold the privacy page against the code. C2, C3 and V3 have tests there.
-4. **Nothing that can hurt: at risk.** V1 to V3 mend the known findings. New: an older phone rings half of a dose it does not understand (002).
-5. **Calm: not judged this round.** I looked at no picture. One untrue alarm is in 004.
-6. **The right model for each job: at risk.** The model is one row, but each better prompt shuts out older apps (003). No rule that exists because a model is weak is marked as such: a search in `assistant` found none, while `limits.ts` and `told.ts` hold over 200 dense lines on `build/voice4`.
-7. **Cloudflare from end to end: holds by its shape.** Vault, relay and front only. I did not measure the budget. Decision 041 says 2 dollars a day pays for 10 to 31 people.
-8. **Version 0 that can grow: broken in one place, good in most.** Nothing proves that today's records open tomorrow (001).
+1. **One thing said takes its place in a minute: at risk, better.** By the board, not by me: speed on `build/first` holds in Chromium, and the first visit in WebKit has still to be measured on a real iPhone. New: "Paid the balance 3000 to the carpenter" does not take its place at all (006).
+2. **Three records carry everything: holds.** No new kind in what I read. What was asked of a model stands on the sentence it answered.
+3. **Their life stays theirs: at risk.** One promise of the privacy page is untrue: what is sent when a sentence is read later is not always written down (007). The security review keeps its own findings.
+4. **Nothing that can hurt: at risk.** V1 and K1 are at work. New: a payment is lost without a word (006), and a record can be there on one device and gone on the other once a later version adds a field of words (008).
+5. **Calm: not judged.** I looked at no picture in two rounds.
+6. **The right model for each job: at risk.** Issue 11 is built on `build/voice4`. Sixteen rules correct the reader after it has answered. Nine of them are worth nothing with Sonnet on 500 sentences, and none is marked (010).
+7. **Cloudflare from end to end: holds by its shape.** Cost will be counted by O1. I measured nothing.
+8. **Version 0 that can grow: at risk.** Issues 10 and 12 are built and wait to be joined. The saved life (issue 9) waits for them. What a model answered is thrown away, and that cannot be made up later (009).
 
 ## Proposals
 
 | | When | State |
 | --- | --- | --- |
-| [001](proposals/001-a-saved-life-that-never-changes.md) A life saved by the first release, opened by every later one | now | new |
-| [002](proposals/002-a-record-says-who-can-read-it.md) A record can say that an older Vidura must leave it alone | now | new |
-| [003](proposals/003-a-better-prompt-does-not-shut-out-older-apps.md) A better prompt does not shut out older apps | before testers | new |
-| [004](proposals/004-copying-that-stops-can-start-again.md) Copying that has stopped can start again | before testers | new |
-| [005](proposals/005-try-opus-5-6-on-the-two-that-speak.md) Try Opus 5.6 on the two jobs that speak | later | new |
+| 001 A life saved by the first release | before testers | accepted, issue 9, ready |
+| 002 A record says who can read it | now | accepted, issue 10, on `build/fix-records` |
+| 003 A better prompt does not shut out older apps | before testers | accepted, issue 11, on `build/voice4` |
+| 004 Copying that stopped can start again | before testers | accepted, issue 12, on `build/fix-server` |
+| 005 Try Opus 5.6 on the two that speak | later | accepted, issue 13: compared once, Sonnet stays for now |
+| [006](proposals/006-a-payment-that-was-said-is-filed.md) A payment that was said is filed | **now** | new |
+| [007](proposals/007-what-was-sent-is-always-written-down.md) What was sent is always written down | **now** | new |
+| [008](proposals/008-a-later-field-of-own-words.md) A later field for a person's own words merges on the first release too | **now** | new |
+| [009](proposals/009-what-came-back-is-kept.md) What came back from the model is kept from the first day | before testers | new |
+| [010](proposals/010-rules-that-mend-the-model-can-be-switched-off.md) Rules that mend today's model can be switched off and measured | later | new |
 
-## How many places one must touch
-
-Tried on `build/first`, counted, thrown away.
-
-| Change | Places | Does something say so? |
-| --- | --- | --- |
-| Another model for a job, one we use already | 1 row in `jobs.ts` | a test, for the worst cost |
-| A model that is new to us | `jobs.ts`, `relay.ts` (price), a test, `TRIALS` in the evaluations | the compiler and tests, but not for `TRIALS`: its prices are a second copy |
-| A page | 6 files: `api.ts`, a view, its answer, `routes.ts`, `copy.ts`, `app.tsx`, and the new screen | the compiler names every one |
-| A kind of evidence | `schema.ts`, `proof.ts`, and the reader that brings it | **nothing.** The compiler is silent when `proof.ts` is forgotten, and it then outranks a statement (002) |
-| A source on the phone | `phone/index.ts`, `readers.ts`, `Sources.kt`, `engine/phone.ts`, `inbox.ts`, `apps/web/src/phone.ts` | not by the compiler |
-| A language for Vidura's own sentences | 218 lines in `assistant/lines.ts` (134 have Hindi), and about 36 places in four files that ask "is it Hindi?" | only for the lines |
-| A language for the whole app | also about 246 lines in `engine/lines.ts`, 58 in `copy.ts` and 8 on Android, in English only | nothing. Nobody has asked for it |
+008 is best done before the saved life of issue 9 is made.
 
 ## Looked at and found good
 
-- **Borders.** Every import in `packages`, `apps` and `workers` fits the table in `docs/architecture.md`. The example life and the tests reach further, on purpose. `build/fix-records` writes the exact table and tests it.
-- **Unknown fields and kinds** survive the disk, a change beside them, a snapshot and an export, and that is tested. About 2,200 commands on marked records lost none outside a field that is written whole.
-- **The database** has numbered steps and refuses a file from a later version, untouched. A newer box says "update" and is kept shut.
-- **The crypto** has fixed examples, and every label carries a version.
+**The privacy page against the code of `build/fix-server`.** These lines are true:
+- It has no script and sets no cookie.
+- What the server can see: each table of the vault is in the list, except files and reminders. The app sends neither yet. When it does, the page needs two lines more.
+- The log has five fields and no words, ids or addresses, and one function writes it.
+- Speech is asked for on the device only, in the browser and on Android.
+- Nothing asks a model in the background: the jobs for papers, for filing and for guesses exist, and the engine calls none.
+- The sum of a statement's entry does not go to the model, and a test holds that.
+- An ordinary sentence takes along the day, the working hours, the currency and the people named in it. No others.
+
+**When `build/voice4` is joined,** the page has to change: "Everyday amounts … are not swapped" is no longer so for a bare number (042). It promises less than is done, so nobody is misled. When `build/measure` is joined, the list of what the server sees grows.
+
+**A line that is not known to an older app does no harm:** one more field in the relay's answer is ignored.
+
+**The rules after the reader spoil no saved sentence.** They do spoil ones that nobody had written down (010).
+
+## Not looked at
+
+Pictures and calm. The lines on the page about backups, retention, the browser's key and the two files of "Give me everything". The checks on the lines of `weigh` and `recall`. A real bad day from end to end, from a tester's phone to a mended version. `build/k1`, `build/you`, `build/ui-*`, `trial/ui`, `build/android` and `build/fix-medicine`. The whole test suites on any branch.
 
 ## Next time
 
-1. Rules that exist because of today's model: list them, and see what each is worth with Sonnet reading.
-2. The privacy page, line by line against the code.
-3. A tester's first bad day: what we could see, and what they could send us.
-4. `WORDS` in `schema.ts`: a later version that adds a field of a person's own words gets another checksum than an older one after two devices meet (seen in a small program). With 004 as it is, folding would then stop in silence.
+1. The joined pages (`build/ui`): how much one must understand to change one of them, and whether a later page gets the protections of `guard.ts` by itself.
+2. The checks on what `weigh` and `recall` write, in the same way as 010.
+3. Two branches, one thing: what `guard.ts` and `limits.ts` both decide, and in which order.
+4. A bad day from end to end, once 009 is settled.
+5. Decisions whose reason has gone: 040 and 041 speak of rules made for Haiku.

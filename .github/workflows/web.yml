@@ -13,7 +13,7 @@ jobs:
   pictures:
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    strategy: { fail-fast: false, matrix: { browser: [chromium, webkit] } }
+    strategy: { fail-fast: false, matrix: { browser: [chromium, webkit], half: [1, 2] } }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
@@ -30,13 +30,13 @@ jobs:
         timeout-minutes: 12
       - name: Pictures, behaviour and accessibility
         working-directory: apps/web
-        run: npm run pictures -- --project '${{ matrix.browser }}-*'
+        run: npm run pictures -- --project '${{ matrix.browser }}-*' --shard '${{ matrix.half }}/2'
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: ${{ !cancelled() }}
-        with: { name: 'pictures-${{ matrix.browser }}', path: apps/web/pictures, retention-days: 3, if-no-files-found: ignore }
+        with: { name: 'pictures-${{ matrix.browser }}-${{ matrix.half }}', path: apps/web/pictures, retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()
-        with: { name: 'traces-${{ matrix.browser }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+        with: { name: 'traces-${{ matrix.browser }}-${{ matrix.half }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
   # Both browsers' pictures together, and beside the drawn ones, also when a test was red.
   sheets:
     if: ${{ !cancelled() }}

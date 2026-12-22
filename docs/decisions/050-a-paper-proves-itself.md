@@ -1,0 +1,16 @@
+# 050 · A paper proves itself, or it is not read
+
+**Choice.** A statement is filed only when its own numbers add up: each line moves the running balance to the next one printed, a card's lines lead from the old total to the new one, an app's lines reach its printed totals. If they do not, Vidura says she could not read it. She never files "most of it". Reading is done on the device with pdf.js, which gives words and places; our code finds the columns.
+
+**Weighed**
+- *A template for each bank.* Exact, until the bank moves a column. Many banks, no samples, and nobody to keep them up to date.
+- *A model reads the page.* Handles any shape, but the whole statement would leave the device, and a wrong digit looks like a right one.
+- *Header words, then arithmetic (chosen).* New banks work unseen, and a misread column fails the sum instead of becoming an entry.
+
+**What comes with it**
+- pdf.js (`pdfjs-dist`, Apache-2.0) is a large dependency, about 515 KB compressed. It is loaded when a file is opened and never before. It runs on a thread that can be ended, because a small file can unpack into a huge one.
+- A paper printed without an opening balance cannot prove its first line. That line is counted as unread and said so.
+- A payment app's paper without totals proves nothing, so it may only explain payments that share a reference with the bank.
+- Pictures of statements are refused. There is no text in them to check.
+
+**What would change our mind.** Real statements from the first people: if more than one in five from common banks comes back "unread", we add hints for that bank to the country pack, as data.

@@ -89,7 +89,7 @@ export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Pas
   out.counts.lines += lines.length; const count = new Map<string, number>();
   if (w.add) for (const l of left) {
     const what = [account, l.day, l.n, w.unit, l.ref ?? shopKey(d, l.payee)].join('|'), nth = (count.get(what) ?? 0) + 1; count.set(what, nth);
-    const id = `pay:${tag(`${what}|${nth}`)}`; if (d.get(id)) { out.counts.agreed++; continue; }                                                               // she has changed this very entry since. Hers stands
+    const id = `pay:${tag(`${what}|${nth}`)}`; if (d.get(id) || d.k.s.forgotten.has(id)) { out.counts.agreed++; continue; }                                     // she has changed or forgotten this very entry since. Hers stands
     const h = { ...land(d, l, account, w, seen), id }; d.set(h); pool.set(h.id, h); used.add(h.id); out.counts.added++;
     if (h.effects.some((e) => e.thing === d.find(UNSORTED, w.unit))) out.unsorted.push({ id: h.id, payee: l.payee, ...(l.person ? { person: true } : {}) });
   }

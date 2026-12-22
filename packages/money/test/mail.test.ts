@@ -24,12 +24,12 @@ test('only the signature Google checked is believed', () => {
   assert.equal(by([...signed('evil.example'), ...signed('hdfcbank.net')]), 'nothing', 'a second header is the sender\'s own'); assert.equal(by(signed('nothdfcbank.net')), 'nothing'); assert.deepEqual(signers({ id: 'm', headers: [['authentication-results', 'mx.google.com; dkim=pass header.d=a.example; dkim=pass header.i=@b.example']] }), ['a.example', 'b.example']);
 });
 test('a model may only point at words in the mail', () => {
-  const f = read(MAILS.at(-1)!.mail); assert.ok(f.is === 'unread'); const good = { amount: '1,499.00', currency: 'Rs.', date: '18-12-26', payee: 'HOTSTAR SAMPLE', ends: '4321', reference: '600000000999' }, got = check(f, good, IN)!;
+  const f = read(MAILS.at(-1)!.mail); assert.ok(f.is === 'unread'); const good = { amount: 'Rs.1,499.00', date: '18-12-26', shop: 'HOTSTAR SAMPLE', ends: '4321' }, got = check(f, good, IN)!;
   assert.deepEqual([got.fact.line.n, got.fact.line.day, got.fact.line.payee, got.fact.ends, got.fact.sure], [-149_900, '2026-12-18', 'Hotstar Sample', '4321', false]);
-  for (const bad of [{ amount: '1,500.00' }, { payee: 'Netflix' }, { date: '19-12-26' }, { currency: 'USD' }, { reference: 'made-up' }, { payee: undefined }, { amount: 5 as unknown as string }]) assert.equal(check(f, { ...good, ...bad }, IN), undefined, JSON.stringify(bad));
+  for (const bad of [{ amount: 'Rs.1,500.00' }, { amount: '1,499.00' }, { shop: 'Netflix' }, { date: '19-12-26' }, { ends: '9999' }, { shop: undefined }, { amount: 5 as unknown as string }]) assert.equal(check(f, { ...good, ...bad }, IN), undefined, JSON.stringify(bad));
   assert.ok(!/Meera|1,?499|4321|999|HOTSTAR|\d{2}/.test(got.learned.text), got.learned.text);
   const next = read(mail('hdfc', 'Dear Meera Sample, you spent Rs.250.00 with BLUE TOKAI on 19-12-26 using card 4321. Ref 600000001000.'), { learned: [got.learned] }); assert.ok(next.is === 'entry'); assert.deepEqual([next.line.n, next.line.payee, next.line.day, next.ends], [-25_000, 'Blue Tokai', '2026-12-19', '4321']);
-  const two = read(mail('hdfc', 'You spent Rs.10.00 with A SHOP on 18-12-26. Win Rs.5,000.00 today.')); assert.ok(two.is === 'unread'); assert.equal(check(two, { amount: '10.00', currency: 'Rs.', date: '18-12-26', payee: 'A SHOP' }, IN), undefined, 'the other figure is not explained');
+  const two = read(mail('hdfc', 'You spent Rs.10.00 with A SHOP on 18-12-26. Win Rs.5,000.00 today.')); assert.ok(two.is === 'unread'); assert.equal(check(two, { amount: 'Rs.10.00', date: '18-12-26', shop: 'A SHOP' }, IN), undefined, 'the other figure is not explained');
 });
 test('mails to records: known accounts are filed, unknown ones are asked about once, and the statement has the last word', async () => {
   const s = meera(), facts = [mail('hdfc', 'Rs.612.40 is debited from your HDFC Bank Credit Card ending 4321 towards SAMPLE BISTRO on 16 Dec, 2026 at 20:10:00.'), MAILS[6].mail, MAILS[8].mail, mail('axis', 'Amount Debited: INR 50.00 Account Number: XX5678 Date & Time: 16-12-26, 19:12:55 IST Transaction Info: UPI/P2M/600000000177/Tea Sample')].map((m) => read(m));

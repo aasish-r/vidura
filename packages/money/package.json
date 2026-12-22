@@ -1,3 +1,4 @@
 { "name": "@vidura/money", "version": "0.0.0", "private": true, "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": { ".": "./src/index.ts",
+    "./fixtures": "./test/make/index.ts" },
   "dependencies": { "@vidura/core": "*", "pdfjs-dist": "6.5.438" } }

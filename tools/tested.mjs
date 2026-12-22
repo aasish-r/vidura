@@ -18,8 +18,8 @@ const LANES = [
   { check: [{ run: npm('check') }],
     evals: [['run.mjs', 'gold', '--by'], ['run.mjs', 'reader', '--show', '--min', '1'], ['run.mjs', 'recorded', '--set', 'all', '--show', '--by', '--min', '0.92'], ['spoken.mjs', 'recorded', '--show', '--min', '0.9'], ['small.mjs', 'recorded']]
       .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([{ run: node('evals/care/score.mjs', '--show') }, { run: node('evals/masking/score.mjs', '--show') }]),
-    // As on GitHub: five times 4,000 histories, each with dice of its own, every rule broken once, and a life of 50,000 records.
-    sync: [...times(5, () => ({ run: node('--test', 'packages/sync/test/sync.test.ts'), env: { RUNS: '4000' } })), { run: node('packages/sync/tools/mutate.ts') }, { run: node('packages/sync/tools/bench.ts', '50000') }] },
+    // As on GitHub: five times 4,000 histories, each with dice of its own, boxes that do not open, every rule and every promise of the server broken once, and a life of 50,000 records.
+    sync: [...times(5, () => ({ run: node('--test', 'packages/sync/test/sync.test.ts'), env: { RUNS: '4000' } })), { run: node('--test', '--test-name-pattern', 'whatever box', 'packages/sync/test/going-on.test.ts'), env: { RUNS: '1500' } }, { run: node('packages/sync/tools/mutate.ts') }, { run: node('workers/breaks.mjs') }, { run: node('packages/sync/tools/bench.ts', '50000') }] },
 ];
 const ALL = LANES.flatMap((l) => Object.keys(l)), wanted = process.argv.slice(2), unknown = wanted.filter((w) => !ALL.includes(w));
 if (unknown.length) { console.log(`There is no ${unknown.join(', ')}. There are: ${ALL.join(' ')}`); process.exit(1); }

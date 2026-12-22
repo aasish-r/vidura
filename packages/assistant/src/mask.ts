@@ -103,6 +103,8 @@ function near(a: string, b: string): boolean {
 }
 const SHOP = list('store stores traders medicals medical pharmacy cafe hotel restaurant sweets bakery electricals enterprises services electronics textiles jewellers opticals hospital clinic diagnostics tailors salon kitchen foods mart supermarket motors travels');
 const touching = (gap: string) => /^ ?$/.test(gap);
+/** "dr said": what a doctor does is no name. */
+const DOES = /^(said|says|told|tells|gave|gives|asked|asks|wants|wanted|wrote|called|calls|has|had|is|was|will|did|does|thinks|put|changed|stopped|ne|ko|ka|ki|ke|se|bole|bola|boli)$/;
 const TITLE = /^(dr|mr|mrs|ms|miss|shri|smt|prof|professor|sir|tio|tia|don|doña)$/i, AFTER = /^(uncle|aunty|auntie|aunt|ji|bhai|bhaiya|didi|bhabhi|sir|madam|anna|akka|chechi|chettan|garu|आंटी|अंकल|जी|भाई|दीदी|सर)$/i;
 const PERSON_NEXT = /^(with|w|met|meet|call|called|told|tell|ask|asked|from|visit|thank|paid|owe|named|से|को)$/i, NAMED = /^(called|named|naam|name)$/i;
 const STOP = list('the my our your his her their this that it me him them us you a an some any is was be are not no i we and or but aur ek kal aaj later again back when if tomorrow today tonight now in at on for to of about');
@@ -170,7 +172,7 @@ export class Mask {
       const s = m[0], poss = s.match(/['’]s$/)?.[0] ?? '', word = s.slice(0, s.length - poss.length), low = bare(word), prev = w[i - 1]?.[0] ?? '', next = w[i + 1]?.[0] ?? '';
       const gap = i ? text.slice(w[i - 1].index + prev.length, m.index) : '', starts = !i || /[.!?\n:]/.test(gap), joins = touching(text.slice(m.index + s.length, w[i + 1]?.index));
       const p = this.find(word), keep = KIN.has(low) || BRANDS.has(low) || PLACES.has(low) || COMMON.has(low), indic = INDIC.test(word);
-      const cue = (TITLE.test(prev) || (AFTER.test(next) && joins)) && !KIN.has(low) && !STOP.has(low) && low.length > 1;
+      const cue = ((TITLE.test(prev) && !DOES.test(word)) || (AFTER.test(next) && joins)) && !KIN.has(low) && !STOP.has(low) && low.length > 1;
       const listed = GIVEN.has(low) || (indic && [...word].length > 2 && SOUNDS.has(sound(word))), both = ALSO_WORDS.has(low);
       const owner = p || poss ? [] : lostApostrophe(this.known, word, next && joins ? next : '', !starts && !titled && /^\p{Lu}/u.test(word));
       if (owner.length) { out += `${text.slice(at, m.index)}${this.token(owner.length > 1 ? 'N' : 'P', word.slice(0, -1), owner.length > 1 ? undefined : owner[0])}'s`; at = m.index + s.length; named = false; return; }

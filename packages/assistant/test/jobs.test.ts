@@ -146,12 +146,18 @@ test("a line may not speak like a scheduler, shrink a debt, or tell them the cla
   for (const s of ['There is {F1} less to pay the hospital with.', 'It leaves {F1} less for the hospital.']) assert.deepEqual(misspoken(s, debt, '', false), [], s);
   assert.equal(misspoken('The asthma review is at the same hour.', hour, 'parents evening thurs? thats when the asthma review is', false).length, 1); assert.deepEqual(misspoken('The asthma review is at the same hour.', hour, 'can i go to parents evening', false), []);
   assert.ok(misspoken('You can go. Otherwise the family is alone.', [], '', true).length);
-  assert.equal(quiet('Football takes {F1} from the class money, and no day has to change.'), 'Football takes {F1} from the class money.'); assert.equal(quiet('The evening is free. Nothing has to move.'), 'The evening is free.'); assert.equal(quiet('Nothing has to move.'), 'Nothing has to move.');
+  assert.equal(quiet('Football takes {F1} from the class money, and no day has to change.'), 'Football takes {F1} from the class money.'); assert.equal(quiet('The evening is free. Nothing has to move.'), 'The evening is free.'); assert.equal(quiet('Nothing has to move.'), 'Nothing has to move.'); assert.equal(quiet('The watch takes {F1} from the home fund. Saying no means going without it.'), 'The watch takes {F1} from the home fund.'); assert.equal(quiet('Football takes {F1}. A no means he misses his friends.'), 'Football takes {F1}. Saying no means he misses his friends.');
   assert.equal(told(f('less', '{F1} less for the rent'), whose.me), '{F1} less to pay the rent with'); assert.equal(told(f('moved', 'Mark the class 8 papers, moved to {F1}'), whose.me), 'marking the class 8 papers, moved to {F1}'); assert.equal(told(f('moved', 'Water bill, moved to {F1}'), whose.me), 'water bill, moved to {F1}');
 });
 test('the 8 of "class 8" is a name, and any other lone figure is still an invented one', () => {
   const given = ['Mark the class 8 papers, moved to {F1}']; assert.deepEqual(lineFaults('Going leaves the class 8 papers for {F1}.', ['F1'], [], given), []);
   for (const s of ['Going leaves 8 papers for {F1}.', 'The class 9 papers wait.', 'The papers wait until 8.']) assert.ok(lineFaults(s, ['F1'], [], [...given, 'home until 8']).includes('a figure of its own'), s);
+});
+test('"you two" counts nobody, and an order somebody gave themselves is not ours', () => {
+  for (const l of ['On {R1}. You two sat till the lights went out.', 'On {R1} you said you must pay for the class.']) assert.deepEqual(lineFaults(l, ['R1']), [], l);
+  assert.deepEqual(lineFaults('{R1} since January.', ['R1'], [], ['how much since jan']), []); assert.ok(lineFaults('{R1} since January.', ['R1'], [], ['how much since june']).length);
+  assert.equal(new Mask({ people: [], places: [] }).hide('not morning. dr said so, dr rao too'), 'not morning. dr said so, dr P1 too');
+  for (const l of ['You must pay for the class.', 'Two of them came on {R1}.', 'You went two times.']) assert.ok(lineFaults(l, ['R1']).length, l);
 });
 test('a line in another language than the question is not shown', () => {
   assert.ok(strays('La revisión de la moto vence el 12 de marzo, según lo que dijiste.', 'it')); assert.ok(strays('El turno es a la misma hora que la cresima.', 'it')); assert.ok(strays('The sleepover takes the place of the climbing club.', 'it')); assert.ok(strays('Nahi to subah ki bus roz neend leti rahegi.', 'en'));

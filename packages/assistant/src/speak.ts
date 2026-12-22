@@ -103,7 +103,7 @@ export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send
   const lost = mask.mourned || grief(`${said} ${found.map((f) => f.text).join(' ')}`), gentle = lost || tender(`${said} ${found.map((f) => f.text).join(' ')} ${l.sums.map((s) => s.covers).join(' ')}`), speaker = gentle ? plainVoice(v) : v, all = [...found.map((f) => f.id)];
   const r = await send('recall', { question: one(mask.hide(said), 400), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v), mood: mood(gentle, lost) });
   const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
-  const got = r.out as { line?: unknown; show?: unknown; enough?: unknown }, written = typeof got?.line === 'string' ? got.line.trim() : '', shown = mask.show(written);
+  const got = r.out as { line?: unknown; show?: unknown; enough?: unknown }, written = (typeof got?.line === 'string' ? got.line.trim() : '').replace(/\bI have nothing (?:from|for|on|about) (?=\{M\d+\})/g, 'I know nothing about '), shown = mask.show(written);
   const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said)], lang), ...shown.bad, ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : [])]; if (faults.length) return { ...below, why: faults.join('; ') };
   return { line: fill(shown.text, values, speaker, lang), show: strings(got.show).flatMap((id) => found[+id.slice(1) - 1] && id[0] === 'R' ? [found[+id.slice(1) - 1].id] : []), none: String(got.enough).toLowerCase() === 'no' };
 }

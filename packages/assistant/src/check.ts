@@ -130,7 +130,11 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   // Three short sentences are read as fast as two long ones, so words are counted, and sentences only when there are many words.
   const long = line.trim().split(/\s+/).length, parts = sentences(bare); if (long > LONGEST_LINE || parts > 4 || (parts > 2 && long > 28)) bad.push('too long');
   if (/\b(an?|saying) (no|yes) gives? up\b/i.test(bare)) bad.push('a worn phrase');
-  const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase())), told = worths(seen);
+  // "You two sat till late" counts nobody, and "you said you must pay" is their own order to themselves.
+  bare = bare.replace(/\b(you|we|they|these|those|the) two\b(?= (?:of|sat|went|had|were|have|are|did|spoke|talked|met|ate|sang|walked)\b)/gi, '$1').replace(/\b(you (?:said|wrote|told me|thought|noted)(?: that)?) (?:you|it|this) (?:must|should|had to|have to|has to|needed to|needs? to)\b/gi, '$1');
+  // "Since jan" in the question lets the answer say January.
+  const months = [...seen.matchAll(/\b(jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|mon|tues?|wed|thur?s?|fri|sat|sun)\b/g)].map((m) => m[1].slice(0, 3)), short = (w: string) => months.includes(w.toLowerCase().slice(0, 3));
+  const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()) && !(re === DAYS && short(w))), told = worths(seen);
   if ((bare.match(COUNTED) ?? []).map((w) => w.toLowerCase().split(' ')[0]).some((w) => !shown.has(w) && !told.has(WORTH.get(w) ?? 0))) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
   if (lang && COUNTED_IN[lang] && own(COUNTED_IN[lang])) bad.push('a count of its own'); if (lang && weekdays(lang).some((d) => bare.toLowerCase().includes(d.toLowerCase()) && !seen.includes(d.toLowerCase()))) bad.push('a day of its own');
   const o = oversteps(bare); if (o) bad.push(o);

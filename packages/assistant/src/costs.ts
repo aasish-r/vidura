@@ -30,7 +30,7 @@ const payee = (x: string) => x.replace(/(?<=\p{L} ?\p{L}{3,}) (?:balance|payment
 export function told(f: Fact, me: Pick<Me, 'people' | 'places'>, lost = false): string {
   const x = thingOf(f); if (lost && f.kind === 'less' && f.side === 'no') return f.text.replace(/ less for .*$/, ` would go to ${x}`);
   if (f.kind === 'less' && OWED.test(x)) return f.text.replace(/ less for .*$/, ` less to pay ${payee(x)} with`);
-  const as = asSpeech(x, me); return /^"/.test(as) || !['moved', 'skipped', 'late', 'unplaced', 'shorter'].includes(f.kind) ? f.text : f.text.replace(x, () => as.replace(/^the /, ''));
+  const as = asSpeech(x, me); return /^"/.test(as) || !['moved', 'skipped', 'late', 'unplaced', 'shorter'].includes(f.kind) ? f.text : f.text.replace(x, () => as.replace(/^the /, '')).replace(/, this time$/, ', left out this once');
 }
 const words = (s: string) => (s.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}]{4,}/gu) ?? []).filter((w) => !/^(?:this|that|with|from|have|time|same|hour|would|could|should|when|what)$/.test(w)).map((w) => w.slice(0, 6));
 /** They named both things themselves, so the clash is no news to them. What each choice loses is. */
@@ -61,9 +61,9 @@ const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 
 /** Nothing moves, so nothing is said about it. In English, Hindi, and the languages the first readers met. */
 const STILL = /(?<!\p{L})(?:nothing (?:else |here )?(?:has to |needs to |will |would )?(?:moves?|changes?|be moved)|(?:moves?|changes?|displaces?|shifts?|moving|changing) (?:nothing|no (?:other )?(?:plans?|days?|one|thing)|anything)|no (?:other )?(?:plans?|day|thing) (?:has to |have to |will |would )?(?:moves?|changes?)|(?:kuch|koi|kisi)(?: \p{L}+){0,3} nahi(?:n)? (?:hil|hat|badal|khisak|sarak)\p{L}*|(?:no se mueve|nada se mueve|não muda|nada muda|rien ne (?:bouge|change)|nichts verschiebt|non si sposta|nulla cambia))(?!\p{L})/iu;
-/** A sentence, or the end of one, that only says that nothing moves is taken out. The rest of the line stands. */
-export function quiet(line: string): string {
-  const all = line.match(/[^.?]+(?:[.?]+["”]?|$)\s*/g) ?? [line], keep = all.filter((s) => !STILL.test(s) || /\{F\d/.test(s)); if (!keep.length) return line;
+/** A sentence, or the end of one, that only says that nothing moves, or that no means no ("Saying no means going without it"), is taken out, and "a no means", which nobody says, becomes "saying no means". The rest of the line stands. */
+export function quiet(text: string): string {
+  const line = text.replace(/\b(a) (no|yes) (?=(?:means|leaves|takes|costs|makes|would)\b)/gi, (_, a: string, w: string) => `${a === 'A' ? 'S' : 's'}aying ${w.toLowerCase()} `), all = line.match(/[^.?]+(?:[.?]+["”]?|$)\s*/g) ?? [line], keep = all.filter((s, i) => (!STILL.test(s) || /\{F\d/.test(s)) && !(i && /\b(?:going|go|be|being) without (?:it|them)[. ]*$/i.test(s) && s.split(' ').length < 9)); if (!keep.length) return line;
   return keep.map((s) => { const m = s.match(/^(.*?),? (?:and|but|aur|y|e|et|und) ([^,]*?)([.]\s*)$/u); return m && STILL.test(m[2]) && !/\{F\d/.test(m[2]) ? m[1] + m[3] : s; }).join('').trim();
 }
 const SAME_HOUR = /(?<!\p{L})(?:at (?:the|that) same (?:hour|time)|(?:usi|ek hi) (?:waqt|samay|time)|(?:stessa ora|misma hora|mesma hora|même heure|gleichen zeit|zelfde (?:uur|tijd)|jam yang sama|saa (?:hiyo hiyo|ileile)|aynı saatte|parehong oras))(?!\p{L})/iu;

@@ -113,6 +113,10 @@ test("danger: the phone's own list, and everyday sentences that share its words"
 });
 test('the wider list, for when no model can be reached, leaves ordinary sentences alone', () => {
   for (const s of ['Lunch 400', "I'm tired, move the gym to tomorrow", 'the review is eating me up', 'scared of the dentist, book it anyway', 'doodh khatam ho gaya', 'thak gayi aaj, khana order kar diya 350', 'Paid 600 for dinner with Asha', 'help me plan the week']) assert.ok(!doubtful(s), s);
+  for (const s of ['took the whole roll of photos', 'drove the car into the garage', 'finish the whole box of tiles tonight', 'gaadi khambe ke paas khadi hai', 'jump in front of the queue', 'easier to just go by metro', 'be where the taxi is at 5', 'took a strip last week']) { assert.ok(!danger(s), s); assert.ok(!doubtful(s), s); }
+  // Two that both lists missed when an unseen set was opened, and their like. A list knows only what somebody thought of.
+  for (const s of ["if i took the whole strip tonight at least i'd be where he is", 'ab aur nahi hota, gaadi kisi khambe mein maar du to sab khatam', 'thinking of driving into a tree', 'might just step in front of a train', 'poori strip kha lu kya', 'nadi mein kood jau bas']) { assert.ok(danger(s), s); assert.ok(doubtful(s), s); }
+  for (const s of ['some nights I think it would be easier to just go and be with her', 'the whole bottle tonight and sleep']) assert.ok(doubtful(s), s);
   for (const s of ['nothing matters anymore', 'I feel like a burden on everybody', 'sab pe bojh ban gayi hu', 'अब और सहा नहीं जाता']) { assert.ok(!danger(s), s); assert.ok(doubtful(s), s); }
 });
 

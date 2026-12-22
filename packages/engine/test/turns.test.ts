@@ -144,3 +144,9 @@ test('two people called Kiran: who owes it is asked and never picked; one of tha
   await two.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); assert.equal(balance(two.store, two.store.thing('owed:zoya-rao'), '2026-12-17'), 35_000); assert.equal(all(two), 2); sound(two.store);
   const lunch = demoEngine({ relay: reads(A('event', { what: 'Lunch with Zoya', who: 'Zoya', day: 'tomorrow', time: '13:00' })) }); people(lunch, 'Zoya Shah', 'Zoya Rao'); assert.equal((await lunch.say('Lunch with Zoya tomorrow at one')).state, 'done'); assert.equal(all(lunch), 2);
 });
+test('a choice that names nothing is asked about, and the answer is read with it, with or without a connection', async () => {
+  const seen: string[] = [], relay: Relay = async (job, i) => { seen.push(`${job} ${(i as { said?: string }).said}`); return reads(A('choice', { what: '3 crocin at once' }))(job, i); }, e = demoEngine({ relay });
+  const q = await e.say('is it ok to take 3 at once'); assert.equal(q.question?.text, 'Of what?'); assert.deepEqual(seen, []); assert.equal(q.futures, undefined);
+  const a = await e.say('crocin'); assert.deepEqual(seen, ['understand is it ok to take 3 at once, crocin?']); assert.match(a.line!, /do not choose them/); assert.equal(a.futures, undefined);
+  const off = demoEngine({ relay: async () => ({ ok: false, why: 'offline' }) }); assert.equal((await off.say('3 ek saath le lu kya')).question?.text, 'Kis cheez ka?'); assert.match((await off.say('crocin')).line!, /chunna nahi/);
+});

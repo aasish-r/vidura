@@ -22,7 +22,7 @@ const has = (line, words) => words.some((w) => line.toLowerCase().includes(w.toL
 
 const JOBS = [['weigh', 'weigh.jsonl'], ['recall', 'recall.jsonl']], casesOf = (file) => [...(set === 'all' ? jsonl(file) : []), ...kept(set === 'release' ? 'release' : 'used', file)].filter((x) => (!gold || x.gold) && (!only.length || only.includes(x.id)));
 const run = (job, c, h, mask, v) => (job === 'weigh' ? weigh(c.said, { facts: c.facts, ways: c.ways, tender: c.tender, ...(c.earlier ? { earlier: { id: 's', text: c.earlier } } : {}) }, h, mask, h.send, v) : recall(c.said, c, h, mask, h.send, v));
-if (live && args.includes('--batch') && !other) send = await rec.batch(+opt('max-dollars', '0.60'), args.includes('--stale'), async (s) => { for (let i = 0; i < times; i++) for (const [job, file] of JOBS) for (const c of casesOf(file)) { const h = phone(s, c); await run(job, c, h, new Mask(h.me), voiceFor(h.me.address, c.said)); } });
+if (live && args.includes('--batch') && !other) send = await rec.batch(+opt('max-dollars', '0.60'), args.includes('--stale'), async (s) => { for (let i = 0; i < times; i++) for (const [job, file] of JOBS) for (const c of casesOf(file)) { const h = phone(s, c); await run(job, c, h, new Mask(h.me), voiceFor(h.me.address, c.said)); } }, set === 'all' && times === 1);
 let failed = false;
 for (let round = 1; round <= times; round++) {
   const tally = { weigh: [0, 0, 0, 0], recall: [0, 0, 0, 0] }, said = { weigh: [], recall: [] };      // right, held by the checks, all, in the right voice

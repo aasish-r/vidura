@@ -38,6 +38,7 @@ export function recorder(set) {
   const used = new Map(), stats = { ms: [], units: 0, calls: 0, stale: 0, stopped: false, broken: 0, tokens: [] };
   /** Input, written to the cache, read from it, and output. The monthly cost in docs/decisions/041 is worked out from these. */
   const tally = (job, u) => { stats.calls++; stats.tokens.push([job, u.input_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0, u.output_tokens]); };
+  const write = (m) => { fs.mkdirSync(at('recorded/'), { recursive: true }); fs.writeFileSync(file, `${[...m.values()].map((r) => JSON.stringify(r)).join('\n')}\n`); };
   return {
     stats, exists: saved.size > 0,
     recorded: async (job, input) => { const r = saved.get(key(body(job, input))); if (!r) { stats.stale++; return { ok: false, why: 'broken' }; } return r.out === null ? { ok: false, why: 'refused' } : { ok: true, out: r.out }; },
@@ -58,8 +59,9 @@ export function recorder(set) {
       };
     },
     /** `--batch`: every request of a run at once, at half the price, and up to an hour to wait. `ask(send)` runs the cases with whatever `send` it is given: here only to see what they ask.
-     *  A batch is only as large as the money left for this run can pay for at its worst, so a long run goes in several. */
-    async batch(limit, keep, ask) {
+     *  A batch is only as large as the money left for this run can pay for at its worst, so a long run goes in several.
+     *  `whole`: write what has come back after each one, so that a run that is cut short can go on with --stale. */
+    async batch(limit, keep, ask, whole = false) {
       const max = Math.min(CEILING, dollars() + limit), live = this.live(limit, keep), want = [], answers = new Map();
       await ask(async (job, input) => { const b = body(job, input), k = key(b); if (!(keep && saved.get(k))) want.push({ job, input, b, k }); return { ok: false, why: 'offline' }; });
       const client = new (await import('@anthropic-ai/sdk')).default({ maxRetries: 2 }), put = (x, r) => answers.set(x.k, [...(answers.get(x.k) ?? []), r]);
@@ -77,11 +79,12 @@ export function recorder(set) {
           put(x, known ? { ok: true, out: r.out } : r.no === 'refused' ? { ok: false, why: 'refused' } : null);
         }
         add(Math.ceil(cost) - hold); stats.units += Math.ceil(cost); console.log(`  a batch of ${some.length}: $${(cost / 1e4).toFixed(4)}`);
+        if (whole) { for (const x of some) { const r = answers.get(x.k)?.at(-1); if (r && (r.ok || r.why === 'refused')) saved.set(x.k, { key: x.k, job: x.job, out: r.ok ? r.out : null }); } write(saved); }
       }
       // What came back broken is asked once more in the ordinary way, as on the phone.
       return async (job, input) => { const k = key(body(job, input)), r = answers.get(k)?.shift() ?? await live(job, input); if (r.ok || r.why === 'refused') used.set(k, { key: k, job, out: r.ok ? r.out : null }); return r; };
     },
-    save() { fs.mkdirSync(at('recorded/'), { recursive: true }); fs.writeFileSync(file, `${[...used.values()].map((r) => JSON.stringify(r)).join('\n')}\n`); },
+    save() { write(used); },
   };
 }
 const perJob = (rows) => [...Map.groupBy(rows, (r) => r[0])].map(([job, r]) => { const mean = (i) => Math.round(r.reduce((n, x) => n + x[i], 0) / r.length); return `${job} ${r.length}x, tokens ${mean(1)} in, ${mean(2)} written, ${mean(3)} from the cache, ${mean(4)} out`; }).join('; ');

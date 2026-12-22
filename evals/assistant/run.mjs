@@ -39,7 +39,7 @@ const answer = kind === 'gold' ? gold : kind === 'reader' ? (c) => { const r = r
 
 /** Four at a time. */
 const once = async () => { const outs = []; for (let i = 0; i < cases.length; i += 4) outs.push(...await Promise.all(cases.slice(i, i + 4).map(answer))); return outs; };
-if (live && args.includes('--batch') && !other) send = await rec.batch(+opt('max-dollars', '0.30'), args.includes('--stale'), async (s) => { send = s; for (let i = 0; i < times; i++) await once(); });
+if (live && args.includes('--batch') && !other) send = await rec.batch(+opt('max-dollars', '0.30'), args.includes('--stale'), async (s) => { send = s; for (let i = 0; i < times; i++) await once(); }, set === 'all' && times === 1);
 
 let failed = false;
 for (let round = 1; round <= times; round++) {

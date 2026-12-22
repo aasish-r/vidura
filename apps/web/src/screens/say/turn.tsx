@@ -15,7 +15,8 @@ import { OfferCard } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
-import { saveFile } from '../../save.ts';
+import { Saving } from '../../parts/saving.tsx';
+import { saveAll } from '../../save.ts';
 import { answers, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
@@ -146,8 +147,7 @@ function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
     busy.value = true;
     try {
       said.value = '';
-      const d = await run(c), saved = d.file ? await saveFile(d.file) : '';
-      said.value = d.line ?? saved;
+      said.value = c.do === 'export' ? await saveAll(c) : (await run(c)).line ?? '';
     } catch { said.value = COPY.notFinished; } finally { busy.value = false; }
     if (said.value) announce(said.value);
   };
@@ -156,6 +156,7 @@ function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
       {how === 'export'
         ? <><Button look="main" onClick={() => void act({ do: 'export', as: 'page' })}>{COPY.savePage}</Button><Button onClick={() => void act({ do: 'export', as: 'data' })}>{COPY.saveData}</Button></>
         : <><Button look="firm" onClick={() => void act({ do: 'forgetEverything', sure: true })}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button></>}
+      <Saving />
       {said.value && <p class="second">{said.value}</p>}
     </div>
   );

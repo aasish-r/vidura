@@ -97,11 +97,19 @@ test('a shared file arrives whole, however many parts it takes', async () => {
 
 test('a file goes out whole and in order, and one that breaks off is taken back and not called saved', async () => {
   const life = new Uint8Array(PART * 2 + 77).map((_, i) => (i * 31) % 251), file = { name: 'vidura.html', type: 'text/html', bytes: life };
-  const place = (more: Record<string, (o: Record<string, unknown>) => unknown> = {}) => { const parts: Uint8Array[] = []; return { parts, b: bridge({ 'Save.open': () => ({ open: true }), 'Save.write': (o) => { parts.push(unb64(o.data as string)); return {}; }, 'Save.close': () => ({}), 'Save.drop': () => ({}), ...more }) }; };
+  const place = (more: Record<string, (o: Record<string, unknown>) => unknown> = {}) => { const parts: Uint8Array[] = []; return { parts, b: bridge({ 'Save.open': () => ({ open: true }), 'Save.write': (o) => { parts.push(unb64(o.data as string)); return {}; }, 'Save.close': () => ({}), 'Save.drop': () => ({ gone: true }), ...more }) }; };
   const good = place(); assert.equal(await androidPhone('h', good.b).save(file), 'saved'); assert.deepEqual(Buffer.concat(good.parts), Buffer.from(life)); assert.deepEqual(good.b.calls, ['Save.open', 'Save.write', 'Save.write', 'Save.write', 'Save.close']);
   const shut = place({ 'Save.open': () => ({ open: false }) }); assert.equal(await androidPhone('h', shut.b).save(file), 'closed'); assert.deepEqual(shut.b.calls, ['Save.open']);
   const no = (code: string) => () => { throw Object.assign(new Error(code), { code }); };
   for (const [step, code, says] of [['Save.write', 'full', 'full'], ['Save.close', 'full', 'full'], ['Save.write', 'IOException', 'failed'], ['Save.open', 'busy', 'failed']] as const) { const { b } = place({ [step]: no(code) }); assert.equal(await androidPhone('h', b).save(file), says, `${step} ${code}`); assert.equal(b.calls.at(-1), 'Save.drop'); }
+});
+
+test('a file tells how far it is, can be stopped even when the place no longer answers, and what could not be taken away is said', async () => {
+  const file = { name: 'vidura.html', type: 'text/html', bytes: new Uint8Array(PART * 3) }, plain = { 'Save.open': () => ({ open: true }), 'Save.write': () => ({}), 'Save.close': () => ({}), 'Save.drop': () => ({ gone: true }) };
+  const far: number[] = []; assert.equal(await androidPhone('h', bridge(plain)).save(file, { on: (n) => { far.push(n); }, stop: new AbortController().signal }), 'saved'); assert.deepEqual(far, [0, PART, PART * 2, PART * 3]);
+  const end = new AbortController(); let n = 0; const b = bridge({ ...plain, 'Save.write': () => (++n === 2 ? new Promise(() => { setTimeout(() => { end.abort(); }); }) : {}) });
+  assert.equal(await androidPhone('h', b).save(file, { on: () => {}, stop: end.signal }), 'stopped'); assert.deepEqual(b.calls, ['Save.open', 'Save.write', 'Save.write', 'Save.drop']);
+  const full = { ...plain, 'Save.write': () => { throw Object.assign(new Error('full'), { code: 'full' }); } }; assert.equal(await androidPhone('h', bridge({ ...full, 'Save.drop': () => ({ gone: false }) })).save(file), 'half', 'nothing is called gone that is not');
 });
 
 test('speech: words come as they are heard, the end comes once, and its reason is told', () => {

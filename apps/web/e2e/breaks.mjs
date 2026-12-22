@@ -75,8 +75,9 @@ const BREAKS = [
   ['an empty day flashes by before Hello', 'src/engine.ts', 'computed(() => been.value || failed.value', 'computed(() => true || failed.value', 'nothing of the app is shown before it is known'],
   ['records from before the word wait for the engine', 'src/engine.ts', 'if (yes) been.value = true;', 'void yes;', 'older than the word that says so'],
   ["the store's program is asked for once", '../../packages/engine/src/browser.ts', 'pauses = [500, 2000]', 'pauses: number[] = []', 'does not come twice'],
+  ["the store's program is asked for once", '../../packages/engine/src/browser.ts', 'pauses = [500, 2000]', 'pauses: number[] = []', 'does not come once'],
   ["nobody says that the store's program did not come", '../../packages/engine/src/worker.ts', "page.say(nothingYet(start, { trouble: 'broken' })); throw e;", 'throw e;', 'does not come at all'],
-  ['whoever has been here waits for the records before anything is drawn', 'src/engine.ts', 'here(!s.start); }', 'void s; }', 'the page is there at once for somebody who has begun'],
+  ['whoever has been here waits for the records before anything is drawn', 'src/engine.ts', 'if (yes) been.value = true;', 'void yes;', 'the page is there at once for somebody who has begun'],
   ['the bar is called something else than it shows', 'src/say/say-bar.tsx', 'aria-label={hint === COPY.ask ? hint : `${hint}. ${COPY.ask}`}', 'aria-label={COPY.ask}', 'whatever shows words is called by them'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy

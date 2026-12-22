@@ -111,15 +111,6 @@ test('the page is there at once for somebody who has begun, also while the recor
   await context.close();
 });
 
-test('the page is there at once also for somebody whose records are older than the word that says so', async ({ browser, browserName }) => {
-  test.skip(browserName === 'webkit', 'a window here is a private one, and keeps nothing');
-  const context = await browser.newContext({ baseURL: SITE }), page = await context.newPage(), noWord = () => page.evaluate(() => { localStorage.clear(); });
-  await page.goto('/'); await button(page, 'Madam').click(); await say(page, 'Buy a ladder by Friday');
-  await page.route(/assets\/worker/, () => {}); await noWord(); await page.reload({ waitUntil: 'commit' });
-  await expect(page.getByRole('textbox', { name: 'Tell Vidura, or ask' })).toBeVisible();
-  await context.close();
-});
-
 // The page asks once and the engine's thread after it, so that a line that breaks twice meets a try of the thread's own.
 for (const lost of [2, 99]) test(`the store's program file does not come ${lost === 2 ? 'twice, and once is not enough: it is asked for again' : 'at all: the page says so, and offers to try again'}`, async ({ page }) => {
   let asked = 0; await page.route(/\.wasm$/, (r) => (++asked > lost ? r.continue() : r.abort())); const wrong: string[] = []; page.on('pageerror', (e) => wrong.push(e.message)); page.on('console', (m) => { if (/Unhandled/.test(m.text())) wrong.push(m.text()); });

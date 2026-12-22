@@ -12,6 +12,8 @@ import { type Ask, nothingYet, type Port, serve, type Start } from './wire.ts';
 const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), between = new BroadcastChannel(LOCK), random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 /** Lets the messages in that came meanwhile. A timer would wait four milliseconds each time. */
 const breath = () => new Promise<void>((go) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
+/** How far the opening is. Only `npm run speed` looks, from outside. */
+const at = (what: string) => { performance.mark(what); };
 /** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start. */
 let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe = false;
 
@@ -24,7 +26,7 @@ async function run(start: Start): Promise<void> {
   if (!safe) { host = createEngine({ ...life, about: () => ({ forgets: true }) }); page.attach(host); return; }
   // The other ways of storing files start threads of their own and need headers that this page does not send.
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
-  const lib = await init({ print() {}, printErr() {}, locateFile: () => new URL('../vendor/sqlite3.wasm', import.meta.url).href }), vault = new Vault(lib); let kept = safe;
+  const lib = await init({ print() {}, printErr() {}, locateFile: () => new URL('../vendor/sqlite3.wasm', import.meta.url).href }), vault = new Vault(lib); let kept = safe; at('sqlite');
 
   // On the phone the shell keeps the seeds, in the hardware. In a browser they stay here, where no script of the page can read them.
   const { joins } = start, way: Joins | undefined = joins && {
@@ -38,14 +40,14 @@ async function run(start: Start): Promise<void> {
       if (e instanceof Unreadable) { page.say(nothingYet(start, { trouble: 'unreadable' })); throw e; }
       page.say(nothingYet(start, { trouble: 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return;      // never an empty store instead: try again
     }
-    const { had } = kept; let marked = had;
+    at('file'); const { had } = kept; let marked = had;
     const about = (): Partial<Status> => (had && host && !host.store.recs.size && !host.store.forgotten.size ? { trouble: 'lost', first: false } : {});
     const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
     let rows: Rows | undefined;
-    try { rows = await readFirst(db.sql, life, (s, day) => page.look(nothingYet(start, s), day), breath); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
+    try { rows = await readFirst(db.sql, life, (s, day) => { page.look(nothingYet(start, s), day); at('look'); }, breath); at('read'); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
     try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe() { wipe = true; letGo?.(); } }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
-    want = false; page.attach(host); between.postMessage('have');
+    want = false; page.attach(host); at('engine'); between.postMessage('have');
     await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
     letGo = undefined; asked = false; page.detach(); host.stop(); await host.idle(); host = undefined;
     // The note that there were records goes first: a stop after it leaves nothing that looks like a loss.

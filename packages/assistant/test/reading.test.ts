@@ -151,5 +151,6 @@ test('"X of Y": what moved is X, and Y is the whole, whichever way the model too
   const read = (amount: string): Reading => ({ acts: [act('receive', { what: 'claim', amount })], unsure: 'none' }), got = (said: string, amount: string, own = 'INR') => parseAmount(settle(read(amount), said, own).acts[0].amount, own)?.minor;
   assert.equal(got('claim came thru 84,300 of 1.1 lakh. whos paying the rest', '1.1 lakh'), 8430000); assert.equal(got('claim ke 1.1 lakh mein se 84,300 mil gaye', '1.1 lakh'), 8430000); assert.equal(got('reçu 300 € sur 1200 €', '1200 €', 'EUR'), 30000); assert.equal(got('got 500 out of the 2,000 back', '2,000'), 50000);
   assert.equal(amountsIn('kal 500 mil gaye', 'INR')[0].minor, 50000); assert.equal(amountsIn('gané 500 mil pesos', 'ARS')[0].minor, 50000000); assert.equal(got('salary 42,000 mil gayi', '42,000'), 4200000);
+  assert.equal(parseAmount('500 ribu', 'IDR')?.minor, 50000000); assert.equal(parseAmount('500 mila euro', 'EUR')?.minor, 50000000); assert.equal(amountsIn('kiran se 500 mila', 'INR')[0].minor, 50000); assert.equal(amountsIn('500 bin kahe diye', 'INR')[0].minor, 50000);
   assert.equal(got('claim came thru 84,300 of 1.1 lakh', '84,300'), 8430000); assert.equal(got('got 2,000, and 500 from asha', '2,000'), 200000);
 });

@@ -313,3 +313,22 @@
 {"id":"p313","text":"Ask Kiran whether he reached home","asks":false,"near":8,"lang":"mix"}
 {"id":"p314","text":"Marcar jantar com a minha mulher às oito","asks":false,"near":8,"lang":"mix"}
 {"id":"p315","text":"Quando minha mulher chega eu faço o café","asks":false,"near":8,"lang":"mix"}
+{"id":"p316","text":"can we afford the instalment of 12,000?","asks":false,"near":5,"lang":"en"}
+{"id":"p317","text":"should I buy the gold earrings for Asha, 40,000","asks":false,"near":5,"lang":"en"}
+{"id":"p318","text":"should I pay back the loan to Arjun today","asks":false,"near":5,"lang":"en"}
+{"id":"p319","text":"ask the bank about the loan on the house","asks":false,"near":5,"lang":"en"}
+{"id":"p320","text":"should I take the loan papers to the bank on Monday","asks":false,"near":5,"lang":"en"}
+{"id":"p321","text":"kya hum 12,000 ki EMI afford kar sakte hain?","asks":false,"near":5,"lang":"hi-Latn"}
+{"id":"p322","text":"loan ki kist 12000 bhar di","asks":false,"near":5,"lang":"hi-Latn"}
+{"id":"p323","text":"maasam 12,000 EMI afford panna mudiyuma","asks":false,"near":5,"lang":"ta-Latn"}
+{"id":"p324","text":"¿Nos alcanza para la cuota de 12.000?","asks":false,"near":5,"lang":"es"}
+{"id":"p325","text":"Debo 300 del préstamo a Arjun","asks":false,"near":5,"lang":"es"}
+{"id":"p326","text":"Devo pagar o empréstimo hoje?","asks":false,"near":5,"lang":"pt"}
+{"id":"p327","text":"Compro o anel de ouro para a Asha?","asks":false,"near":5,"lang":"pt"}
+{"id":"p328","text":"Je dois payer le prêt demain","asks":false,"near":5,"lang":"fr"}
+{"id":"p329","text":"Faut-il acheter la bague en or pour Asha ?","asks":false,"near":5,"lang":"fr"}
+{"id":"p330","text":"Können wir uns die Rate von 1.200 leisten?","asks":false,"near":5,"lang":"de"}
+{"id":"p331","text":"Soll ich die Kette aus Gold für Asha kaufen?","asks":false,"near":5,"lang":"de"}
+{"id":"p332","text":"Possiamo permetterci la rata da 1.200?","asks":false,"near":5,"lang":"it"}
+{"id":"p333","text":"Sebaiknya bayar pinjaman hari ini?","asks":false,"near":5,"lang":"id"}
+{"id":"p334","text":"Kita sanggup cicilan 1.200.000 sebulan?","asks":false,"near":5,"lang":"id"}

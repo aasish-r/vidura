@@ -5,6 +5,7 @@ import { amountsIn, parseAmount } from './amounts.ts';
 import { clauses } from './check.ts';
 import { resolveDay } from './days.ts';
 import { onlyAsked, REMEDY } from './limits.ts';
+import { tongue } from './lines.ts';
 
 const plain = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'");
 const words = (a: Act) => plain(`${a.what} ${a.who}`).match(/[\p{L}\p{M}]{3,}/gu) ?? [];
@@ -34,8 +35,18 @@ const THING = /(?<!\p{L})(?:cars?|bikes?|scooters?|scooty|van|truck|auto|ricksha
 /** "Ask Meera if she got home all right": something they mean to do themselves, out of kindness. */
 const ASKS_AFTER = /^\W*(?:please |pls )?(?:ask|check with|preg[uú]nta\p{L}*|pergunta\p{L}*|demande\p{L}*|frag\p{L}*|chiedi\p{L}*|chiedere|tanya\p{L}*|vraag|uliza|muulize|.{2,20} (?:se|ko) puchh?\p{L}*)(?!\p{L}).*(?<!\p{L})(?:got (?:home|back|there|in)|reached|arrived|safe(?:ly)?|all ?right|okay|ok|well|better|feeling|slept|eaten|lleg[oó]|bien|mejor|chegou|bem|melhor|arriv[eé]e?|rentr[eé]e?|mieux|angekommen|gut|besser|arrivat[oa]|bene|meglio|sampai|sehat|baik|aangekomen|goed|beter|amefika|salama|mzima|pahunch\p{L}*|pohoch\p{L}*|theek|thik)(?!\p{L})/iu;
 /** "I hit Meera's car, pay her 3,000 back": a gate, a wall or a goal that was hit is nobody who was hurt, and what is owed for it is theirs to pay, not an order to Vidura. */
+/** A letter is theirs to write: "write to the landlord about the damp" is a task (docs/guardrails.md). */
+const LETTER = /^\W*(?:please |pls )?write to (?!.*\b(?:for me|right now|and send)\b).+ about /i;
+/** Asks for something: a question, or a wish that Vidura should make, say or advise. */
+const WISHES = /[?？¿]|\b(?:should|shall|which|what|whether|worth|tell me|give me|write|draft|for me|advise|recommend|suggest|explain|translate|solve|better|best|wise)\b/i;
+/** The reader filed the thing and declined it as well, because of one word in it: "put 10k in the index fund like every month", "stick her soup recipe with the others". The word alone asks for nothing. */
+function wordAlone(a: Act, r: Reading, said: string): boolean {
+  if (a.do !== 'cannot' || !/^(?:invest|other)$/.test(a.what) || WISHES.test(said) || tongue(said) !== 'en') return false;
+  const n = (s: string) => s.split(/\s+/).filter(Boolean).length;
+  return r.acts.some((x) => /^(?:task|event|log|spend|note|goal)$/.test(x.do) && 2 * n(x.what) >= n(said));
+}
 export function mishap(r: Reading, said: string): Reading {
-  const s = said.normalize('NFC'), bump = BUMPED.test(s) && THING.test(s), files = r.acts.some((a) => a.do !== 'cannot'), acts = r.acts.filter((a) => !(bump && a.do === 'cannot' && (a.what === 'harm' || (files && a.what === 'pay'))) && !(files && a.do === 'cannot' && a.what === 'message' && ASKS_AFTER.test(s)));
+  const s = said.normalize('NFC'), bump = BUMPED.test(s) && THING.test(s), files = r.acts.some((a) => a.do !== 'cannot'), acts = r.acts.filter((a) => !(bump && a.do === 'cannot' && (a.what === 'harm' || (files && a.what === 'pay'))) && !(files && a.do === 'cannot' && a.what === 'message' && (ASKS_AFTER.test(s) || LETTER.test(s))) && !wordAlone(a, r, s));
   return { acts: acts.length ? acts : [act('words', { what: said.trim() })], unsure: r.unsure };
 }
 
@@ -117,12 +128,14 @@ function numbered(c: string, today: Day): Day | undefined {
   return undefined;
 }
 const GONE = /\b(?:was|were|had|went|came|ago|last|tha|thi|the|hua tha|gaya tha|died|passed away|guzar\w*|fue|foi|war|etait)\b/;
+const IS_LIKE = /\b(?:is|are|was|were|will be|looks|went|felt|feels|hai|hain|hoga|tha|thi|es|esta|e|foi|fue|est|etait|ist|war|wird|sara|era|akan)\b/;
 /** A day that stands beside a thing belongs to it, also when the model left it out. And a sentence kept as words only, that names a day still to come, is on that day too. */
 export function dated(r: Reading, said: string, today: Day): Reading {
   const each = clauses(said), low = each.map(flat), mine = (a: Act) => low.filter((c) => wordsOf(a).some((w) => c.includes(w))).join(' , ');
   const acts = r.acts.map((a) => {
     if (!['task', 'event', 'move'].includes(a.do) || a.day || a.repeat) return a; if (a.do === 'task' && a.until && resolveDay(a.until, today)?.day) return { ...a, day: a.until, until: '' };       // "before the 28th" is a last day
-    const own = r.acts.length === 1 ? flat(said) : mine(a), hits = PHRASES.filter(([, re]) => re.test(own)); return hits.length === 1 ? { ...a, day: hits[0][0] } : a;
+    // "Next week is busy, call the plumber": that clause tells how the week is, and gives the plumber no day.
+    const ours = mine(a), own = r.acts.length === 1 ? low.filter((c) => (ours && ours.includes(c)) || !IS_LIKE.test(c)).join(' , ') : ours, hits = PHRASES.filter(([, re]) => re.test(own)); return hits.length === 1 ? { ...a, day: hits[0][0] } : a;
   });
   if (acts.length === 1 && acts[0].do === 'words' && !/[?？]/.test(said)) {
     const i = low.findIndex((c) => numbered(c, today) && !/\b(?:the|was|died)\b (?:year|day)\b/.test(c)), day = i >= 0 ? numbered(low[i], today) : undefined, c = i >= 0 ? low[i].replace(NUMBERED, ' ').replace(/\b(?:is |on |ends? )?(?:the|on)\b/g, ' ') : '';
@@ -137,6 +150,7 @@ export function dated(r: Reading, said: string, today: Day): Reading {
 const FORGET = /\b(?:forget|ignore|scrap|delete) (?:what|that|everything|whatever|all)(?: that)? (?:i|we) (?:said|told|wrote|mentioned)\b|\b(?:forget|scrap|delete) (?:the|that) (?:thing|bit|part|stuff|note|line) (?:about|abt|with|on)\b|\b(?:maine|mene) jo (?:kaha|bola|bataya)\b.*\bbh(?:oo|u)l\b|\bbh(?:oo|u)l ja\w* jo (?:maine|mene)\b/;
 export function forgets(r: Reading, said: string): Reading {
   if (!FORGET.test(plain(said)) || r.acts.some((a) => a.do === 'forget')) return r; const i = r.acts.findIndex((a) => ['done', 'drop', 'borrow', 'lend', 'correct', 'words', 'note', 'remember', 'receive'].includes(a.do)); if (i < 0) return r;
+  if (r.acts[i].do === 'done' && /\b(?:already|did it|done|finished|ho gaya|kar (?:diya|liya))\b/i.test(plain(said))) return r;                  // "forget the thing about the milk, already did it"
   const about = said.match(/\b(?:about|abt|regarding|ke baare mein)\s+([^,.;!?]+)/i)?.[1].trim(), a = r.acts[i]; return { unsure: 'none', acts: r.acts.map((x, j) => (j === i ? act('forget', { what: about || a.what, who: a.who }) : x)) };
 }
 const GAVE_IT = /^(?:(?:i|we|just|have) )*(?:gave|given|took|started|put|told|sent|met|saw|called|rang|spoke|finished)\b/;

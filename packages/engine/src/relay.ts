@@ -39,7 +39,7 @@ export function relayOver(way: Way, clock: () => number = Date.now): Relay {
         if (way.reaches?.() === false) return no('offline');
         if (!noted) { leaves?.(); noted = true; }
         const got = await way.post({ job, version, input, ticket: held[kind].shift() }, signal).catch((e: unknown) => { if (!(e instanceof NotSent)) went = true; throw e; }) as { out?: unknown; no?: string; by?: unknown } | null;
-        went = true; by = typeof got?.by === 'string' && /^[\w.: -]{1,80}$/.test(got.by) ? got.by : undefined;
+        went = true; by = typeof got?.by === 'string' && /^[\w.:/ -]{1,80}$/.test(got.by) ? got.by : undefined;
         if (got && 'out' in got) return { ok: true, out: got.out, ...(by ? { by } : {}) };
         const not = got?.no ?? 'garbled';
         if (not === 'stale' || not === 'spent' || not === 'ticket') { held[kind].length = 0; continue; }

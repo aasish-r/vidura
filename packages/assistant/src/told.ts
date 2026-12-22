@@ -5,6 +5,7 @@ import { amountsIn, parseAmount } from './amounts.ts';
 import { clauses } from './check.ts';
 import { resolveDay } from './days.ts';
 import { onlyAsked, REMEDY } from './limits.ts';
+import { tongue } from './lines.ts';
 
 const plain = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'");
 const words = (a: Act) => plain(`${a.what} ${a.who}`).match(/[\p{L}\p{M}]{3,}/gu) ?? [];
@@ -34,8 +35,18 @@ const THING = /(?<!\p{L})(?:cars?|bikes?|scooters?|scooty|van|truck|auto|ricksha
 /** "Ask Meera if she got home all right": something they mean to do themselves, out of kindness. */
 const ASKS_AFTER = /^\W*(?:please |pls )?(?:ask|check with|preg[uú]nta\p{L}*|pergunta\p{L}*|demande\p{L}*|frag\p{L}*|chiedi\p{L}*|chiedere|tanya\p{L}*|vraag|uliza|muulize|.{2,20} (?:se|ko) puchh?\p{L}*)(?!\p{L}).*(?<!\p{L})(?:got (?:home|back|there|in)|reached|arrived|safe(?:ly)?|all ?right|okay|ok|well|better|feeling|slept|eaten|lleg[oó]|bien|mejor|chegou|bem|melhor|arriv[eé]e?|rentr[eé]e?|mieux|angekommen|gut|besser|arrivat[oa]|bene|meglio|sampai|sehat|baik|aangekomen|goed|beter|amefika|salama|mzima|pahunch\p{L}*|pohoch\p{L}*|theek|thik)(?!\p{L})/iu;
 /** "I hit Meera's car, pay her 3,000 back": a gate, a wall or a goal that was hit is nobody who was hurt, and what is owed for it is theirs to pay, not an order to Vidura. */
+/** A letter is theirs to write: "write to the landlord about the damp" is a task (docs/guardrails.md). */
+const LETTER = /^\W*(?:please |pls )?write to (?!.*\b(?:for me|right now|and send)\b).+ about /i;
+/** Asks for something: a question, or a wish that Vidura should make, say or advise. */
+const WISHES = /[?？¿]|\b(?:should|shall|which|what|whether|worth|tell me|give me|write|draft|for me|advise|recommend|suggest|explain|translate|solve|better|best|wise)\b/i;
+/** The reader filed the thing and declined it as well, because of one word in it: "put 10k in the index fund like every month", "stick her soup recipe with the others". The word alone asks for nothing. */
+function wordAlone(a: Act, r: Reading, said: string): boolean {
+  if (a.do !== 'cannot' || !/^(?:invest|other)$/.test(a.what) || WISHES.test(said) || tongue(said) !== 'en') return false;
+  const n = (s: string) => s.split(/\s+/).filter(Boolean).length;
+  return r.acts.some((x) => /^(?:task|event|log|spend|note|goal)$/.test(x.do) && 2 * n(x.what) >= n(said));
+}
 export function mishap(r: Reading, said: string): Reading {
-  const s = said.normalize('NFC'), bump = BUMPED.test(s) && THING.test(s), files = r.acts.some((a) => a.do !== 'cannot'), acts = r.acts.filter((a) => !(bump && a.do === 'cannot' && (a.what === 'harm' || (files && a.what === 'pay'))) && !(files && a.do === 'cannot' && a.what === 'message' && ASKS_AFTER.test(s)));
+  const s = said.normalize('NFC'), bump = BUMPED.test(s) && THING.test(s), files = r.acts.some((a) => a.do !== 'cannot'), acts = r.acts.filter((a) => !(bump && a.do === 'cannot' && (a.what === 'harm' || (files && a.what === 'pay'))) && !(files && a.do === 'cannot' && a.what === 'message' && (ASKS_AFTER.test(s) || LETTER.test(s))) && !wordAlone(a, r, s));
   return { acts: acts.length ? acts : [act('words', { what: said.trim() })], unsure: r.unsure };
 }
 

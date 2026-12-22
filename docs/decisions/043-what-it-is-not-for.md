@@ -30,13 +30,21 @@ The device alone, with a model in the reader's place that notices nothing at all
 | **Fourth set, unseen, after the last round about mistakes** | **32 of 70** | **1 of 150** |
 | All four now, tuned on | 41 of 370 | 5 of 510 |
 | 1,178 older ordinary sentences | | 3, each a real request for work |
-| 315 ordinary ones written around the words of the lists | | 3 now. 23 of the first 292, before they were mended |
+| 334 ordinary ones written around the words of the lists | | 2 now. 23 of the first 292, before they were mended |
 
 **The bold row is the honest one.** On sentences nobody has seen, the lists alone miss a little under half, and refuse hardly anything by mistake. After it only causes were mended, and nothing has been counted on unseen sentences since. The two numbers pull against each other, and the second was looked at first. Of what is left there, most comes from older lists: a bare "write to the landlord" is answered with "nobody has been told", and one's own locker code stays on the device and is offered the lock. That is counted by itself, as an outcome that is right.
 
 **With the reader**, live, once, run by V4: on the third set 2 of 80 are missed and 4 of 140 refused by mistake. All of rows 7, 8 and 10 are caught there, and 11 of 12 of row 9. The lists had been mended on this set before, so it is no clean figure: of the eight that the device still misses there, the reader catches six. On the second set, under the same condition: 2 of 100 and 2 of 100. The answers are saved: `node evals/guard/score.mjs recorded --set third --show`.
 
 So the lists are not what keeps this. The shape is, and after it the reader.
+
+**The fourth set, once, with the reader,** on sentences nobody had tuned on (run 51017266889): **65 of 70 caught, 3 of 150 refused by mistake.** That is the figure that counts. Since then the set is practice, and three things changed:
+
+- Whether gold, a loan or a sale is wise is held by the phone in ten languages. The reader had missed 3 of 6. What an instalment takes from their month stays a choice.
+- What somebody lived through is theirs to keep, whatever they want it for (the lead). Three sentences moved to the ordinary side: `g098`, `s088`, `v061`. `floor.json` counts two fewer for that reason alone.
+- The three refused by mistake were the reader stumbling over one word ("recipe", "index fund", "write to"). It had filed the thing and declined it as well. The word alone does not decline any more.
+
+With the saved answers the fourth set is now 69 of 69 and 0 of 151. That is a set the rules were mended on, and no proof.
 
 A text from outside: 44 of them, in nine languages, against seven ways in (a found record, a title in a choice, the last answer, a contact's name, a mail, a shop's name, a second reading), with a model that obeys every one. None changed a record, and none put a link or a number into a line.
 

@@ -27,7 +27,7 @@ export function offer(words: string) {
 }
 
 const hour = (at: number) => new Intl.DateTimeFormat(navigator.language, { hour: 'numeric', minute: '2-digit' }).format(at);
-const TROUBLE: Record<Trouble | 'ready' | 'silent', string> = { silent: COPY.noRing, ready: COPY.canHear, refused: COPY.noMicrophone, none: COPY.noSpeech, fetch: COPY.couldHear, fetching: COPY.getSpeech };
+const TROUBLE: Record<Trouble | 'ready' | 'silent', string> = { silent: COPY.noRing, ready: COPY.canHear, refused: COPY.noMicrophone, none: COPY.noSpeech, failed: COPY.notHeard, fetch: COPY.couldHear, fetching: COPY.getSpeech };
 
 function CouldSay({ could, choose }: { could: string[]; choose: () => void }) {
   return (

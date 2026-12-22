@@ -81,6 +81,8 @@
 .moved { padding-top: 18px; }
 .moved .list-row, .undo-row { min-height: 44px; }
 .undo-row { padding-top: 12px; }
+.now-gives { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-block: 4px 16px; }
+.giving { display: grid; justify-items: start; gap: 12px; padding-top: 16px; }
 .placed + .card { margin-top: 10px; }
 .placed .lead { min-width: 50px; }
 .placed .list-row { min-height: 40px; }
@@ -130,6 +132,8 @@
 .gutter:has(> .voice) + .card, .gutter + .gutter > .button { margin-top: 16px; }
 .gutter + .gutter:has(> h2) { padding-top: 16px; }
 .keys-form { display: grid; gap: 12px; }
+.apart-row { display: grid; gap: 10px; padding-block: 12px; }
+.apart-row .row-in > .name { font-variant-numeric: tabular-nums; }
 .keys-form .field + .second { margin-top: -6px; }
 /* The lock, asked for under the card or in the card that needs it. */
 .card + .card:has(.keys-form) { margin-top: 10px; }

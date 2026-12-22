@@ -4,12 +4,14 @@ import { useSignal } from '@preact/signals';
 import type { Command, Go, Out, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
-import { run, useView } from '../../engine.ts';
+import { run, status, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Futures } from '../../parts/futures.tsx';
 import { LockIcon } from '../../parts/icons.tsx';
+import { MakeTask, MayGo, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
+import { OfferCard } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Said, Undo, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
@@ -154,26 +156,43 @@ function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
   );
 }
 
+/** The first answer of all says where each thing went, with the way back beside it. */
+const NowInVidura = ({ t, title }: { t: Turn; title: string }) => (
+  <Card label={title}>
+    <h2 class="label">{title}</h2>
+    <ul class="rows ruled now-in arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul>
+    {t.change && <Undo key={t.change} change={t.change} />}
+  </Card>
+);
+
 export function Answer({ t }: { t: Turn }) {
-  const care = t.state === 'care', rows = !t.shows && !care && t.became.length > 0;
+  const care = t.state === 'care', rows = !t.shows && !care && t.became.length > 0 && !t.first, said = useSignal(false);
+  // Said yes to, and on its way: the line that asked for the yes has had its answer.
+  const going = said.value && t.unread === 'unasked';
   return (
     <>
       <div class="turn">
         <Said>{t.said}</Said>
-        {t.state === 'reading' && !t.line && <Reading />}
-        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && <Voice heading>{t.line}</Voice>}
+        {((t.state === 'reading' && !t.line) || going) && <Reading />}
+        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
+      {t.unread === 'unasked' && status.value?.model === 'ask' && <MayGo onYes={() => { said.value = true; }} />}
+      {said.value && !going && <Older />}
+      {t.unread === 'held' && t.state === 'kept' && <div class="gutter"><MakeTask turn={t.id} /></div>}
+      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && <FootNote>{COPY.first.alone} <To place={{ to: 'enter' }}>{COPY.first.invite}</To></FootNote>}
       {t.care && <Care care={t.care} />}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.shows && <Shown shows={t.shows} />}
+      {t.first && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
       {t.leaving && <Leaving how={t.leaving} />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
-      {t.change && t.state === 'done' && t.shows?.view !== 'planned' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
-      {t.foot && <FootNote>{t.foot}</FootNote>}
+      {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {t.became.length > 0 && !care && <OfferCard key={t.id} turn={t.id} />}
+      {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
     </>
   );

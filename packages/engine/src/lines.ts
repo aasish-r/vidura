@@ -120,13 +120,21 @@ export const L = {
   first: {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
     about: 'I am software that uses AI, and I am for adults, 18 and over. Your records are kept locked on this device. No sentence goes to an AI model before you say yes.',
-    title: 'People say things like', foot: 'Tap one to change it. Anything you say works.',
-    now: 'Now in your Vidura', allSetup: 'That is all the setup there is.', noRing: 'A page in a browser cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?',
+    title: 'People say things like', foot: 'Tap one to change it, or say your own.',
+    now: 'Now in your Vidura', allSetup: 'That is all the setup there is.', noRing: 'A page in a browser cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?', unless: ', unless you say otherwise',
+    will: {
+      say: (a: string, what: string) => `Noted${a}. I will ${what}.`,
+      ask: (what: string, time: string) => `ask about the ${what} ${time}`, repeat: (what: string, time: string) => `put ${what} in your day ${time}`,
+      hold: (when: string, what: string) => `keep ${when} for ${what}`, until: (what: string, day: string) => `keep ${what} in sight until ${day}`, noDay: (what: string) => `keep ${what} on your list until it has a day`,
+      count: (sum: string, kind: string | undefined) => `count ${sum}${kind ? ` under ${kind}` : ' in this month'}`, tally: (what: string) => `count the ${what} as you mention them`, line: (what: string) => `draw your ${what} from today on`,
+      goal: (what: string) => `keep a line for ${what} on Track`, note: 'keep your words in Notes',
+    },
   },
   where: { today: 'in your day', week: 'in your week', later: 'on its day', from: (day: string) => `from ${day}`, none: 'no day yet', track: 'on Track', notes: 'in Notes', known: 'I will remember' },
   at: 'at', by: 'by', countedWhenSaid: 'counted when you tell me',
   offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', connect: 'Connect', giveOne: 'Give me one', place: 'Place them' },
-  waitingFor: (why: string) => why === 'limit' ? 'Kept. I will read it after midnight.' : why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
+  notRead: 'Kept as you said it, and not read.',
+  waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
   pile: (n: number, was: number | undefined, a: string) => `${upper(inWords(n))} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
   atWork: (n: number, today: string[], a: string) => `${upper(inWords(n))} at work${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
@@ -282,4 +290,6 @@ export const EXAMPLES = {
   first: ['Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet at eight', 'Paid 600 for dinner', 'I want to save for a trip by March', 'Count my headaches', 'What can you do?'],
   week: ['Move my run to evenings on Fridays', 'Plan my week', 'What is free on Saturday?'], tasks: ['Remind me to pay the electricity bill', 'Move the review to Saturday morning', 'What has waited longest?'],
   notes: ['The long run felt easy today', 'What did I say about the budget?'], you: ['What do you know about me?', 'Call me by my name', 'I never want calls after ten'],
-  goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'] };
+  goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'],
+  // In place of what only a model reads, for somebody who has not said yes to one.
+  alone: { evening: ['What can you do?'], week: ['Dentist on Tuesday at four', 'What now?'], tasks: ['Buy milk and eggs', 'Call the landlord on Friday at five'], notes: ['Note: the blue tiles, not the green'], money: ['Pay rent on the 5th'], time: ['What now?'] } };

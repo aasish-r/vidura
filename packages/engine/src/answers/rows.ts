@@ -1,7 +1,9 @@
 // How a record looks as a row, wherever it is listed.
 import { addDays, dayNo, type Happening, instant, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt } from '@vidura/core';
+import { readsAlone } from '@vidura/assistant';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday } from '../format.ts';
+import { EXAMPLES } from '../lines.ts';
 import type { Ctx } from '../views/types.ts';
 
 export { inSentence } from '@vidura/assistant';
@@ -105,4 +107,9 @@ export function strip(c: Ctx, day: string): Strip {
   for (let i = 1; i <= n; i++) if (i === n || bar[i] !== bar[start]) { parts.push({ kind: kinds[bar[start]], share: (i - start) / n }); start = i; }
   const free = bar.reduce((a, x) => a + (x ? 0 : 1), 0);
   return { parts, spoken: `${c.f.minutes(Math.round(free / 30) * 30)} free` };
+}
+/** Vidura suggests only what it can read. Without a yes to a model that is what this device reads by itself. */
+export function suggest(c: Ctx, all: string[], alone: string[] = []): string[] {
+  const name = c.s.find(c.w.me)?.name ?? '', named = all.filter((x) => name || x !== EXAMPLES.you[1]); if (c.model === 'yes') return named;
+  return [...new Set([...named.filter((x) => readsAlone(x, { name, address: c.address, today: c.today })), ...alone])];
 }

@@ -1,0 +1,75 @@
+// The promises of the first minute, tested in a real browser on records of its own: nothing is asked for first, nothing is guessed, nothing leaves.
+import { test as base, expect, type Page } from './errors.ts';
+import type { Look } from './playwright.config.ts';
+
+const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
+test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
+const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
+const tell = async (page: Page, words: string) => { await bar(page).fill(words); await page.keyboard.press('Enter'); };
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const HARD = 'Someone should ask the landlord about the heating';
+
+test('from nothing to a first thing in its place, on this device alone, in well under a minute', async ({ page }) => {
+  const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET' || !r.url().startsWith('http://localhost:4173/')) sent.push(`${r.method()} ${r.url()}`); });
+  const began = Date.now(); await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('I am Vidura. I keep track of things');
+  for (const words of ['software that uses AI', 'adults, 18 and over', 'before you say yes']) await expect(page.locator('.notice')).toContainText(words);
+  await expect(page.locator('.notice a')).toHaveAttribute('href', './privacy');
+  await expect(page.getByRole('navigation')).toHaveCount(0);                      // nothing to look round in yet
+  await button(page, 'Madam').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Madam, then. What should I keep an eye on? One thing is enough, or everything at once.');
+  await button(page, 'Remind me to take my tablet at eight').click();
+  await expect(bar(page)).toHaveValue('Remind me to take my tablet at eight');    // an example is put in the bar, and files nothing
+  await expect(page.locator('.turn')).toHaveCount(0);
+  await tell(page, 'Dentist tomorrow at four, and call the landlord');        // not a weekday: said on that day it could be two, and would be asked
+  await expect(page.locator('.turn .said')).toHaveText('Dentist tomorrow at four, and call the landlord');
+  const card = page.getByRole('region', { name: 'Now in your Vidura' });
+  await expect(card.getByRole('listitem')).toHaveCount(2); await expect(card).toContainText('Dentist'); await expect(card).toContainText('16:00'); await expect(card).toContainText('no day yet');
+  await expect(page.locator('.turn .voice')).toHaveText('Noted, madam. I will keep tomorrow at 16:00 for the dentist, and keep calling the landlord on your list until it has a day.');
+  await expect(page.getByText('That is all the setup there is.', { exact: false })).toBeVisible();
+  expect(Date.now() - began, 'the app\'s own share of the minute').toBeLessThan(15_000);
+  expect(sent, 'nothing left the device').toEqual([]);
+  // The way back is beside what was made, and the first minute is over.
+  await card.getByRole('button', { name: 'Undo' }).click(); await expect(page.getByText('Dentist', { exact: true })).toHaveCount(0);
+  await page.goto('/'); await expect(page.locator('.day')).toBeVisible(); await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible();
+});
+
+test('a name is typed, never guessed, and a sentence in place of the answer is a sentence', async ({ page }) => {
+  await page.goto('/'); await button(page, 'By my name').click();
+  await expect(bar(page)).toBeFocused(); await expect(bar(page)).toHaveAttribute('placeholder', 'Your name');
+  await tell(page, 'Meera'); await expect(page.getByRole('heading', { level: 1 })).toContainText('Meera, then.'); await expect(bar(page)).toHaveValue('');
+  await page.context().clearCookies(); await page.goto('/?demo=new');
+  await tell(page, 'Paid 600 for dinner'); await expect(page.locator('.turn .voice')).toContainText('₹600'); await expect(page.locator('.turn .voice')).not.toContainText(/madam|sir/i);
+});
+
+test('the question before anything goes to a model stands under the first sentence that needs it, once, and a no is kept', async ({ page }) => {
+  await page.goto('/?demo=new'); await button(page, 'Madam').click();
+  await tell(page, 'Paid 600 for dinner'); await expect(page.getByText('Now in your Vidura')).toBeVisible(); await expect(button(page, 'Yes, they may')).toHaveCount(0);
+  await tell(page, HARD); await expect(page.locator('.turn .voice')).toHaveText('Kept. To read that, I need your yes.');
+  await expect(page.getByRole('link', { name: 'What leaves, and when' })).toBeVisible();
+  const [yes, no] = await Promise.all(['Yes, they may', 'No, keep them here'].map((n) => button(page, n).evaluate((b) => { const s = getComputedStyle(b), r = b.getBoundingClientRect(); return [s.backgroundColor, s.borderColor, s.fontWeight, Math.round(r.width), Math.round(r.height)].join(' '); })));
+  expect(yes, 'a no is as near as a yes').toBe(no);
+  await button(page, 'No, keep them here').click(); await expect(page.locator('.turn .voice')).toHaveText('Kept, and not read. On this device alone I read only simple things.');
+  await tell(page, HARD); await expect(page.locator('.turn .voice')).toContainText('Kept, and not read'); await expect(button(page, 'Yes, they may')).toHaveCount(0);
+  await button(page, 'Make it a task').click(); await expect(button(page, 'Make it a task')).toHaveCount(0); await expect(page.getByRole('main').getByText(HARD)).toHaveCount(2); await expect(button(page, 'Undo')).toBeVisible();
+});
+test('after a yes the sentence is read where it stands', async ({ page }) => {
+  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD);
+  await button(page, 'Yes, they may').click(); await expect(page.getByText('Now in your Vidura')).toBeVisible(); await expect(page.getByText('landlord about the heating')).toHaveCount(2);
+});
+
+test('on an iPhone in Safari the Home Screen is offered after the first useful thing, with its reason, and once', async ({ browser }) => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+  const context = await browser.newContext({ userAgent: IPHONE, viewport: { width: 390, height: 844 }, baseURL: 'http://localhost:4173', locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), page = await context.newPage();
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: false }));
+  const offer = page.getByText('Home Screen', { exact: false });
+  await page.goto('/?demo=new'); await expect(button(page, 'Madam')).toBeVisible(); await expect(offer).toHaveCount(0); await button(page, 'Madam').click(); await expect(offer).toHaveCount(0);
+  await tell(page, 'Paid 600 for dinner'); await expect(offer).toContainText('seven days'); await expect(offer).toContainText('starts empty');
+  await button(page, 'Show me how').click(); await expect(page.getByText('Press Share, then Add to Home Screen.', { exact: false })).toBeVisible();
+  await tell(page, 'Paid 80 for tea'); await expect(page.locator('.turn .voice')).toContainText('₹80'); await expect(offer).toHaveCount(0);
+  await context.close();
+});
+test('no other browser is offered an icon', async ({ page }) => {
+  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'Paid 600 for dinner');
+  await expect(page.getByText('Now in your Vidura')).toBeVisible(); await page.waitForTimeout(200); await expect(page.locator('.offer')).toHaveCount(0);
+});

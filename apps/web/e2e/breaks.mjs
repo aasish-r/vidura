@@ -15,7 +15,7 @@ const BREAKS = [
   ['a store that will not open is not said', 'src/app.tsx', 'failed.value || (trouble && !coming))', 'failed.value)', 'cannot be opened are said'],
   ['an address without its record is opened', 'src/routes.ts', 'else if (NEEDED.has(field)) return', 'else if (field === LEFT_OUT) return', 'leads nowhere'],
   ['the number to call is not written out', 'src/screens/say/turn.tsx', '{COPY.call(c.tel)}', '{c.name}', 'numbers to call'],
-  ['a paper is answered with the wrong option', 'src/parts/paper.tsx', 'onAnswer(o.key)', 'onAnswer(asks.options[0].key)', 'waits in the bell'],
+  ['a paper is answered with the wrong option', 'src/parts/paper.tsx', 'void pick(o.key)', 'void pick(asks.options[0].key)', 'waits in the bell'],
   ['the ground stops at the bar', 'src/look/parts.css', 'inset: 0 -100vw;', 'inset: 0;', 'on its side'],
   ['a page never gets its records', 'src/engine.ts', 'remember(key, out); draw({ key, out });', 'void out;', ' Said$'],
   ['the page waits for the first answer', 'src/main.tsx', "render(<App />, document.getElementById('app')!);", "void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
@@ -33,6 +33,7 @@ const BREAKS = [
   // Notes, You and the page about privacy
   ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],
   ['a file on a note lies loose', 'src/say/hand.ts', '...(here ? { here } : {})', '...(here ? {} : { here })', 'stands on that note'],
+  ['the last button hides under a high bar', 'src/say/say-bar.tsx', "'--bar', `${form.offsetHeight}px`", "'--bar', '48px'", ' NoteForget$', 'chromium-large'],
   ['forgetting does not ask', 'src/parts/words.tsx', 'onClick={() => setAsking(true)}', 'onClick={onYes}', 'changed and forgotten'],
   ['a corrected line is lost from view', 'src/screens/you/known.tsx', "if (d.go) go(d.go, { replace: true });", '', 'corrected on its page'],
   ['a line cannot be left out', 'src/screens/you/you.tsx', "{ do: 'wrong', answer, id: row.id, how }", "{ do: 'wrong', answer, id: answer, how }", 'left out of the next answer'],
@@ -54,6 +55,16 @@ const BREAKS = [
   ['a dropped file takes the page away', 'src/say/hand.ts', "    e.preventDefault();\n    hand(", '    hand(', 'picture that is dropped'],
   ['any kind of file is taken', 'src/say/hand.ts', "!type.startsWith('image/')", 'false', 'picture that is dropped'],
   ['large text is not large', 'e2e/pictures.spec.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
+  // the first minute
+  ['a new person meets an empty day', 'src/app.tsx', 'if (first) return', 'if (first && !first) return', 'from nothing to a first thing'],
+  ['Hello does not say what it is', 'src/screens/first/first.tsx', '{v.about} <a', '<a', 'from nothing to a first thing'],
+  ['an example files itself in the first minute', 'src/screens/first/first.tsx', 'onClick={() => offer(c)}', "onClick={() => void import('../../say/say.ts').then((m) => m.send(c))}", 'from nothing to a first thing'],
+  ['a name is taken for a sentence', 'src/say/say-bar.tsx', "if (first === 'hello' && said)", "if (first === 'say' && said && !said)", 'a name is typed'],
+  ['nobody is asked before words may go', 'src/screens/say/turn.tsx', "status.value?.model === 'ask' && <MayGo", "status.value?.model === 'no' && <MayGo", 'stands under the first sentence'],
+  ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
+  ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && <div", '{false && <div', 'stands under the first sentence'],
+  ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
+  ['an offer is not remembered', 'src/parts/offer.tsx', "void note({ do: 'offered', key: o.key, how }); };", 'void how; };', 'on an iPhone in Safari'],
   // These need the server too. They run in the workflow's job "world".
   ['words leave beside the locked box, as text', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = b.changes[0] ?? new Uint8Array(), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
   ['words leave beside the locked box, as base64', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = new TextEncoder().encode(btoa(String.fromCharCode(...(b.changes[0] ?? [])))), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],

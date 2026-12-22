@@ -65,7 +65,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: ['chrome144', 'safari18'],
     manifest: true,
-    // The page of parts is for us, not for a release.
-    rollupOptions: { input: ['index.html', 'privacy.html', 'src/sw.ts', ...(mode === 'pictures' ? ['parts.html'] : [])], output: { entryFileNames: (c) => (c.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') } },
+    // The page of parts and the long life to measure with are for us, not for a release.
+    rollupOptions: { input: ['index.html', 'privacy.html', 'src/sw.ts', ...(mode === 'pictures' ? ['parts.html', 'long.html'] : [])], output: { entryFileNames: (c) => (c.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') } },
   },
 }));

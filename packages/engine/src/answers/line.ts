@@ -10,7 +10,7 @@ import { weekOf } from './day.ts';
 import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, shortDate, sixMonths, type Stretch } from './drawing.ts';
-import { goTo, nameOf, nextDay, ruleText, spent, taskRow } from './rows.ts';
+import { goTo, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
 import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, monthStart, standingText, whereItWent, young } from './track.ts';
 
 // ---- a line
@@ -151,7 +151,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     return {
       title: t ? t.name : L.everyEntry, ...(goalId ? {} : { month: label(now) }), ...(said ? { line: said } : {}), groups: days.map((d) => ({ title: goalId || d.slice(0, 7) !== now ? c.f.day(d, { long: true, from: c.today }) : `${weekday(d)} ${+d.slice(8)}`, rows: hs.filter((h) => h.when.day === d).map(row) })),
       months: all.slice(0, 24).map((m) => ({ key: m, label: label(m) })), ...(before ? { before } : {}), ...(after ? { after } : {}), ...(open ? { uncovered: open } : {}),
-      ...(all.length < 2 && !n && !goalId ? { examples: EXAMPLES.money } : {}), foot: [n ? '' : goalId ? L.nothingServes : L.noEntries, s.other.size && !own && !goalId ? L.otherMoney([...s.other].map(([u, v]) => c.f.money(v, u))) : '', L.counted].filter(Boolean).join(' '),
+      ...(all.length < 2 && !n && !goalId ? { examples: suggest(c, EXAMPLES.money, EXAMPLES.alone.money) } : {}), foot: [n ? '' : goalId ? L.nothingServes : L.noEntries, s.other.size && !own && !goalId ? L.otherMoney([...s.other].map(([u, v]) => c.f.money(v, u))) : '', L.counted].filter(Boolean).join(' '),
     };
   },
 
@@ -173,7 +173,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
       ...(name ? { name } : {}), about: kept.filter((t) => t.role === 'known').map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
       medicines: kept.filter((t) => t.line?.unit === 'dose').map((t) => { const r = rule(t), n = r ? `${ruleText(c, r)}${r.at ? `, ${c.f.clock(r.at)}` : ''}` : t.text; return { id: t.id, name: t.name, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
       papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [t.made && long(c, t.made.slice(0, 10)), kind(t)].filter(Boolean).join(', ') })),
-      coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: L.noHealth, examples: EXAMPLES.body }),
+      coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: L.noHealth, examples: suggest(c, EXAMPLES.body) }),
     };
   },
 };

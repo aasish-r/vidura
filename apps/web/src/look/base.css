@@ -1,6 +1,6 @@
 @import './fonts.css';
 
-:root { --keyboard: 0px; --roof: env(safe-area-inset-top, 0px); --top: calc(50px + var(--roof)); --say: 80px; --pressed: color-mix(in srgb, var(--ink) 6%, transparent); --safe: env(safe-area-inset-bottom, 0px); --left: env(safe-area-inset-left, 0px); --right: env(safe-area-inset-right, 0px); }
+:root { --keyboard: 0px; --roof: env(safe-area-inset-top, 0px); --top: calc(50px + var(--roof)); --say: max(80px, calc(var(--bar, 48px) + 32px)); --pressed: color-mix(in srgb, var(--ink) 6%, transparent); --safe: env(safe-area-inset-bottom, 0px); --left: env(safe-area-inset-left, 0px); --right: env(safe-area-inset-right, 0px); }
 @media (prefers-color-scheme: dark) { :root { --pressed: color-mix(in srgb, var(--ink) 10%, transparent); } }
 
 *, *::before, *::after { box-sizing: border-box; }

@@ -1,0 +1,46 @@
+// One thing worth doing, said once under an answer or on the day. The engine picks it and remembers it; one a day at most.
+import { signal, useSignal } from '@preact/signals';
+import type { Command, Offer, Out } from '@vidura/engine';
+import { useEffect } from 'preact/hooks';
+import { COPY } from '../copy.ts';
+import { engine, useView } from '../engine.ts';
+import { allowRinging, type Can, can } from '../phone.ts';
+import { go } from '../router.ts';
+import { send } from '../say/say.ts';
+import { opens } from '../screens/left.ts';
+import { announce } from './announce.tsx';
+import { Button } from './words.tsx';
+
+/** What is offered on the open page. The say bar does not ask the same thing under it. */
+export const offering = signal<Offer['key'] | undefined>(undefined);
+/** Not through `run`: it is no change of the person's, so Ctrl+Z must not take it back. */
+const note = async (c: Command) => (await engine).run(c);
+
+export function OfferCard({ turn }: { turn?: string }) {
+  const device = useSignal<Can | undefined>(undefined);
+  useEffect(() => { void can().then((d) => { device.value = d; }); }, []);
+  return device.value ? <Offered turn={turn} device={device.value} /> : null;
+}
+
+function Offered({ turn, device }: { turn?: string; device: Can }) {
+  const v: Out<'offer'> | undefined = useView('offer', { ...(turn ? { turn } : {}), device });
+  // Once it is answered the engine has nothing more to offer. What was answered stays here until the page is left.
+  const answered = useSignal<string | undefined>(undefined);
+  const o = v?.offer && (!v.offer.go || opens(v.offer.go)) ? v.offer : undefined, key = o?.key;
+  useEffect(() => {
+    if (!key) return;
+    offering.value = key;
+    void note({ do: 'offered', key, how: 'seen' });
+    return () => { offering.value = undefined; };
+  }, [key]);
+  if (answered.value !== undefined) return answered.value ? <div class="card offer"><p role="status">{answered.value}</p></div> : null;
+  if (!o) return null;
+  const end = (words: string, how: 'taken' | 'no' = 'taken') => { answered.value = words; if (words) announce(words); void note({ do: 'offered', key: o.key, how }); };
+  const take = async () => {
+    if (o.key === 'ring') { const yes = await allowRinging(); end(yes ? COPY.willRing : COPY.noRing, yes ? 'taken' : 'no'); }
+    else if (o.key === 'calendar' || o.key === 'health') { const d = await note({ do: 'connect', source: o.key, on: true }); if (d.ok) end(d.line ?? ''); }
+    else if (o.more) end(o.more);
+    else { end(''); if (o.go) go(o.go); else send(COPY.planMyWeek); }
+  };
+  return <div class="card offer"><p>{o.line}</p><Button small onClick={() => void take()}>{o.button}</Button></div>;
+}

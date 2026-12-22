@@ -36,7 +36,7 @@ export function resolveWhen(a: Act, o: { today: Day; now: Wall; said: string }):
   // "Gym at 6", said at 16:40, is this evening. A model that writes 06:00 for it is put right here, unless the person said morning.
   if (AHEAD.has(a.do) && !a.repeat && when.at && (when.day ?? o.today) === o.today && o.now.slice(0, 10) === o.today) {
     const h = +when.at.slice(0, 2), later = `${String(h + 12).padStart(2, '0')}${when.at.slice(2)}`;
-    if (h < 12 && when.at < o.now.slice(11, 16) && later > o.now.slice(11, 16) && !/\b(am|a\.m|morning|subah|was|had|were|tha|thi)\b/i.test(o.said)) when.at = later as Clock;
+    if (h < 12 && when.at < o.now.slice(11, 16) && later > o.now.slice(11, 16) && !/\d ?a\.?m\b|\b(am|a\.m|morning|subah|was|had|were|tha|thi)\b/i.test(o.said)) when.at = later as Clock;
   }
   // An hour with no day is today's, or tomorrow's when today's has passed.
   if ((a.do === 'task' || a.do === 'event') && when.at && !a.repeat && !when.day && !when.week && !when.month) when.day = o.today === o.now.slice(0, 10) && when.at <= o.now.slice(11, 16) ? addDays(o.today, 1) : o.today;

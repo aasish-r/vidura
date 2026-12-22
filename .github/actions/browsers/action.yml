@@ -1,0 +1,26 @@
+# Browsers for a test. They are kept under the version of Playwright, so a job fetches them once and not each time.
+name: Browsers
+description: Install Playwright's browsers, from the cache when they are there
+inputs:
+  names: { description: 'chromium, webkit, firefox, with spaces between', required: true }
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      env: { NAMES: '${{ inputs.names }}' }
+      run: echo "key=browsers-$(node -p "require('playwright/package.json').version")-${NAMES// /-}" >> "$GITHUB_OUTPUT"
+    - id: kept
+      uses: actions/cache/restore@v4
+      with: { path: ~/.cache/ms-playwright, key: '${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.key }}' }
+    - if: steps.kept.outputs.cache-hit != 'true'
+      shell: bash
+      env: { NAMES: '${{ inputs.names }}' }
+      run: npx playwright install $NAMES
+    # Kept at once, and not at the end: a red test must not throw them away.
+    - if: steps.kept.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with: { path: ~/.cache/ms-playwright, key: '${{ steps.kept.outputs.cache-primary-key }}' }
+    - shell: bash
+      env: { NAMES: '${{ inputs.names }}' }
+      run: npx playwright install-deps $NAMES

@@ -1,7 +1,7 @@
 // What Track promises, and handing over a file, in a real browser.
 import { Buffer } from 'node:buffer';
-import { test as base, expect, type Locator, type Page } from './errors.ts';
 import { demoEngine } from '@vidura/engine/demo';
+import { test as base, expect, type Locator, type Page } from './errors.ts';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
 import { say } from './screens.ts';
@@ -148,7 +148,7 @@ test('where there is nothing yet, no figure is shown, and an example only fills 
 
 test('a statement that is chosen is read here, said, and undone', async ({ page, look }, info) => {
   small(look);
-  await page.goto('/');
+  await page.goto('/#/track');
   await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() });
   const one = page.locator('.handed-one');
   await expect(one).toContainText('All are new.', { timeout: 20_000 });
@@ -162,7 +162,7 @@ test('a statement that is chosen is read here, said, and undone', async ({ page,
 
 test('a paper that leaves a question open asks, and nothing is kept from "Leave it"', async ({ page, look }, info) => {
   small(look);
-  await page.goto('/');
+  await page.goto('/#/track');
   // One byte is wrong, so its own checksum does not hold.
   await choose(page, { name: 'damaged.pdf', mimeType: 'application/pdf', buffer: ((b) => { b[b.lastIndexOf('\nendstream') - 1] ^= 1; return b; })(pdf()) });
   const card = page.locator('.handed .question');

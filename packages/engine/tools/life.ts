@@ -10,14 +10,15 @@ function past(n: number): Rec[] {
   for (let i = 0; out.length < n; i++) {
     const day = addDays('2026-08-31', -Math.floor(i / 24)), at = `${day}T${String(8 + (i % 12)).padStart(2, '0')}:15`, id = `past${i}`, text = `${word(i)} ${word(i + 3)} ${word(i * 5 + 1)}`;
     const h = (more: Partial<Happening>): Happening => ({ id, ...base, via: 'said', text, when: { day, start: at }, effects: [], ...more });
-    out.push(i % 6 === 0 ? h({ act: 'said', text: `Went to the ${text} and it was a long day, ${word(i + 9)} again` }) : i % 6 === 1 ? h({ via: 'read', when: { day }, effects: [{ thing: 'account', kind: 'moves', n: -(10_000 + i), unit: 'INR' }, { thing: i % 4 ? 'food' : 'travel', kind: 'moves', n: 10_000 + i, unit: 'INR' }] })
+    out.push(i % 6 === 0 ? h({ act: 'said', text: `Went to the ${text} and it was a long day, ${word(i + 9)} again`, reply: { state: 'done', line: `Noted. ${text}, today.` } }) : i % 6 === 1 ? h({ via: 'read', when: { day }, effects: [{ thing: 'account', kind: 'moves', n: -(10_000 + i), unit: 'INR' }, { thing: i % 4 ? 'food' : 'travel', kind: 'moves', n: 10_000 + i, unit: 'INR' }] })
       : i % 6 === 2 ? h({ via: 'measured', when: { day }, effects: [{ thing: 'steps', kind: 'reads', n: 6_000 + (i % 3_000), unit: 'count' }] }) : i % 6 === 3 ? { id, role: 'note', name: text, text: `${text}. ${word(i + 2)} and ${word(i + 5)}.`, by: 'meera', via: 'said', made: at } : i % 6 === 4 ? { id, role: 'task', name: text, by: 'meera', via: 'said', made: at, state: 'done', closed: at } : h({ when: { day, start: at, minutes: 45 } }));
   }
   return out;
 }
 /** Written as a life is: a change for each thing, on its own day, all of them still in the log. */
-export function longLife(count: number, demo = demoEngine().store): Store {
-  let clock = NOW; const store = new Store('phone', () => clock); store.join(demo.snapshot());
-  for (const r of past(count - store.recs.size).reverse()) { clock = Date.parse(`${'role' in r ? r.made! : r.when.start ?? `${r.when.day}T09:00`}:00Z`); store.commit('meera', [r]); }
+/** `me`: the name the engine gives the person whose device this is. */
+export function longLife(count: number, me = 'meera'): Store {
+  let clock = NOW; const store = new Store('phone', () => clock); const mine = <T>(x: T): T => JSON.parse(JSON.stringify(x).replaceAll('"meera"', JSON.stringify(me))) as T; store.join(mine(demoEngine().store.snapshot()));
+  for (const r of past(count - store.recs.size).reverse()) { clock = Date.parse(`${'role' in r ? r.made! : r.when.start ?? `${r.when.day}T09:00`}:00Z`); const n = Number(r.id.slice(4)), said = n % 6 && r.via === 'said' ? `past${n - (n % 6)}` : undefined; store.commit(me, [mine(said ? { ...r, from: [{ id: said, as: 'said' as const }] } : r)], said ? { from: said } : {}); }
   clock = NOW; return store;
 }

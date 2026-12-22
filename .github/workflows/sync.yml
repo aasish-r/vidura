@@ -5,7 +5,7 @@ on:
   push: { branches: [main, build/first, build/ui], paths: ['packages/core/src/store.ts', 'packages/core/src/merge.ts', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/sync.yml'] }
   workflow_dispatch:
 permissions: { contents: read }
-# A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of six.
+# A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'sync-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
 jobs:
   histories:

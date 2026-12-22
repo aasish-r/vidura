@@ -123,7 +123,7 @@ else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_anim
 trySh(`pm clear --user 0 ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
-await check('The app starts, for the first time', async () => { const ms = await start(); await drawn(); await picture('01-first'); return `${ms} ms to the first picture`; });
+await check('The app starts, for the first time', async () => { const ms = await start(); await drawn(); await wait(1500); await picture('01-first'); return `${ms} ms to the first picture`; });
 await check('It runs from the phone and reaches nothing but Vidura', async () => {
   must(await page<string>('location.origin') === 'https://localhost', 'another origin');
   const refused = await page<string>("fetch('https://example.com/').then(() => 'reached', () => 'refused')"); must(refused === 'refused', 'example.com could be reached');
@@ -269,7 +269,8 @@ if (byHand) {
 } else {
   await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
   await check('Speech that this device does not have is said, and not taken elsewhere', async () => {
-    trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`); await start(); await example();
+    trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`); stop(); await start();   // stopped first: the tile's own listening would end this one
+    await example();
     const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(['none', 'fetch', 'fetching', 'failed'].includes(ended), ended); return ended;
   });
   await check('The records still open after the screen lock is taken away, and after a new one is set', async () => {

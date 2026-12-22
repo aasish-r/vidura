@@ -410,7 +410,7 @@ const BREAKS = [
   ["records: which row of a paper could not be read is not said", 'packages/money/src/statement.ts', "if (lost.length) return { because: 'sums', rows: lost };", "if (lost.length) return 'sums';", 'papers', "shown as it is printed"],
   // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
   ['the other windows are not told that everything is being forgotten', 'packages/engine/src/worker.ts', "others({ is: 'forget', by: start.id ?? '', life: kept.life, line });", '', 'windows', '2 windows'],
-  ['a key is used again from one turn to the next', 'packages/engine/src/worker.ts', 'const near = beside(start.key, knew);', 'const near: Promise<Beside> = ((self as never as { b: Promise<Beside> }).b ??= beside(start.key, knew));', 'windows', '2 windows'],
+  ['a key is used again from one turn to the next', 'packages/engine/src/worker.ts', 'const near = beside(start.key, knew);', 'const near: Promise<Beside> = ((self as never as { b: Promise<Beside> }).b ??= beside(start.key, knew));', 'windows', 'a window that slept'],
   ['gone is said while a window holds on', 'packages/engine/src/worker.ts', 'await alone; clearTimeout(slow);', 'clearTimeout(slow);', 'windows', 'cannot let go is waited for'],
   ['a window goes on with a life that is gone', 'packages/engine/src/browser.ts', 'knew !== undefined && was !== knew ? {}', 'false ? {}', 'windows', 'that slept finds out'],
   ['a wiping that stopped halfway is not finished', 'packages/engine/src/browser.ts', 'unfinished !== undefined ? { unfinished }', 'false ? { unfinished }', 'windows', 'after a wiping that was asked for'],

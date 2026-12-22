@@ -159,6 +159,7 @@ const BREAKS = [
   ["no hour was said, and nothing rings about it", "packages/engine/src/open-hour.ts", "[NO_HOUR.map(next).sort()[0]]", "[]", 'open-hour', "with only a part of the day"],
   ["of two medicines in one sentence the second is lost", "packages/assistant/src/turn.ts", "if (p.question?.rings) p.question.next = [...p.question.next ?? [], q]; else", "if (p.question?.rings) continue; else", 'open-hour', "two medicines in one sentence"],
   ["the second medicine rings only after the first is answered", "packages/engine/src/agenda.ts", "for (const x of behind) for", "for (const x of []) for", 'open-hour', "two medicines in one sentence"],
+  ['a pocket ends a reminder for good', 'packages/engine/src/agenda.ts', '...(o === none ? {} : { whileLocked: true as const })', 'whileLocked: true as const', 'open-hour', 'nobody answers for two days'],
   ['eight is taken for the morning', 'packages/assistant/src/which.ts', "if (early === late) out.push([pad(h % 12, m), pad(h % 12 + 12, m)].sort());", "if (early === late) out.push([pad(h % 12, m)]);", 'dose-question', 'eight is of the morning'],
   ['a question mark of another script is none', 'packages/assistant/src/remedy.ts', "[?？؟⸮՞፧]", "[?]", 'dose-question', 'a question about a dose is answered by nobody'],
   ['a second dose beside the one of that day', 'packages/engine/src/deeds.ts', 'const due = x.repeat ? undefined :', 'const due = true ? undefined :', 'medicine', 'one evening'],

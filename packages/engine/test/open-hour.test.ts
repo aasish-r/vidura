@@ -36,7 +36,7 @@ test('nobody answers for two days: it rings at both hours, once each, and nothin
   for (const [words, what, time, hours] of OPEN) {
     const { e, to, say } = life(), t = await say(words, A('task', { what, time })); assert.equal(t.state, 'asking', words); assert.equal(t.became.length, 0, words);
     const rs = await asked(e); assert.deepEqual(rs.map(when), hours, words); assert.deepEqual(await doses(e), [], words);
-    for (const x of rs) { assert.ok(x.exact); assert.match(x.locked, /^You asked me to remind you at \d+\. Morning or evening\?$/); assert.equal(x.buttons.length, 3); assert.equal(x.buttons[2].key, 'none'); assert.ok(x.buttons.every((b) => b.whileLocked)); assert.ok(![x.title, x.body, x.locked].join().includes(what)); }
+    for (const x of rs) { assert.ok(x.exact); assert.match(x.locked, /^You asked me to remind you at \d+\. Morning or evening\?$/); assert.equal(x.buttons.length, 3); assert.equal(x.buttons[2].key, 'none'); assert.deepEqual(x.buttons.map((b) => !!b.whileLocked), [true, true, false], 'no pocket ends a reminder for good'); assert.ok(![x.title, x.body, x.locked].join().includes(what)); }
     to('2026-12-17', '23:30'); assert.deepEqual((await asked(e)).filter((x) => x.at > ist('2026-12-17', '23:30')).map(when), hours.filter((x) => x > '12-17T23:30'), words);
     for (const [d, at] of [['2026-12-18', '22:00'], ['2026-12-19', '10:00']]) {
       to(d, at); const v = await day(e, d); assert.equal(v.asks?.length, 1, `${words}, ${d}`); assert.deepEqual(v.asks![0].options.map((o) => o.key).slice(-2), ['other', 'none']); assert.deepEqual(await doses(e), [], words);

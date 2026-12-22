@@ -6,6 +6,7 @@ import { type DayPart, partOf } from './daywords.ts';
 import { DIGITS } from './digits.ts';
 import { figures, isAmount } from './amount.ts';
 import type { Medicine } from './hands.ts';
+import { likeness } from './alike.ts';
 import { later } from './later.ts';
 import { byMeal, mealed, plain } from './meals.ts';
 import { inEnglish } from './remedy.ts';
@@ -102,9 +103,11 @@ export function which(d: Pick<Deed, 'do' | 'what' | 'gloss' | 'measure' | 'money
     if (!marks) return named.length && !named.some((m) => m.id === o.near!.id) ? (distinct(named).length === 1 ? { m: named[0] } : asks(named)) : { m: o.near! };
     const fit = distinct(named.length ? named : due); return fit.length === 1 ? { m: fit[0] } : asks(fit);
   }
-  const loose = meant(d.what, all, `${d.what} ${said}`), some = loose.length > 0 || unnamed(d.what), beside = !!d.gloss && (meant(d.gloss, all, `${d.gloss} ${said}`).length > 0 || unnamed(d.gloss)); if (!some && !beside) return undefined;
+  const mine = all.filter((m) => likeness(d.what, m.name, true) !== 'other' && likeness(said, m.name) !== 'other'), loose = meant(d.what, mine, `${d.what} ${said}`), some = loose.length > 0 || unnamed(d.what), beside = !!d.gloss && (meant(d.gloss, all, `${d.gloss} ${said}`).length > 0 || unnamed(d.gloss)); if (!some && !beside) return undefined;
   const m0 = distinct(loose.length ? loose : beside ? meant(d.gloss!, all, `${d.gloss} ${said}`) : []), one = m0.length === 1 ? m0[0] : undefined;
   if (one && named.some((m) => m.id === one.id || fold(m.name) === fold(one.name))) return { m: one };
+  // A name with a slip in it may be another one's, so it is asked about and marks nothing.
+  const close = named.length ? [] : distinct(loose.filter((m) => likeness(said, m.name) === 'near')); if (close.length) return asks(close);
   if (!named.length && !noun) return !some || !marks ? undefined : one && (tookIt(said) || leftOut(said)) && tokens(said).some((w) => norm(one.name).split(' ').some((n) => fold(n) === fold(w))) ? asks([one]) : 'words';
   // "Took the blood pressure tablet", and there is none on record: it has a name of its own, so none of ours is meant and nothing is in doubt. It is written down as it was said.
   if (!one && !named.length && otherName(said)) return undefined;

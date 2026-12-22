@@ -261,8 +261,12 @@ test('in doubt nothing about a medicine changes, and it asks which one', async (
   const { e, say, to } = life(); put(e, ...two); to(TODAY, '20:30'); const t = await say('Took my tablet', A('log', { what: 'tablet' })), key = t.question!.options.find((o) => o.label === 'BP tablet')!.key; await e.run({ do: 'choose', turn: t.id, key });
   assert.deepEqual(doses(e).map((h) => h.state).sort(), ['done', 'planned'], 'the one that was tapped');
 });
+// "Thyronrom", with two letters changed, was in this list and ticked Thyronorm. One letter can be another medicine, so it is asked now (#57): below, and in medicine-names.test.ts.
+test('a name with a slip in it ticks nothing, and it asks for the one it is close to', async () => {
+  const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '23:00')); to(TODAY, '20:10'); const t = await say('Thyronrom le li', A('log', { what: 'Thyronrom' })); assert.ok(doses(e).every((h) => h.state === 'planned')); const o = t.question?.options.find((x) => x.label.startsWith('Thyronorm')); assert.ok(o, t.line); await e.run({ do: 'choose', turn: t.id, key: o.key }); assert.deepEqual(doses(e).map((h) => `${h.thing} ${h.state}`), ['thyronormday done', 'bptabletday planned']);
+});
 test('one is due and they say that they took it: it is that one, in any script', async () => {
-  for (const [words, what] of [['I took it', 'it'], ['Took my tablet', 'tablet'], ['Took the night tablet', 'tablet'], ['Took my tablet for today', 'tablet'], ['le li', 'it'], ['kha li', ''], ['ले ली', 'it'], ['दवाई ले ली', 'दवाई'], ['మాత్ర వేసుకున్నాను', 'మాత్ర'], ['నేను నా మాత్ర వేసుకున్నాను', 'మాత్ర'], ['நான் மாத்திரை சாப்பிட்டேன்', 'மாத்திரை'], ['he tomado mi pastilla', 'pastilla'], ['Thyronrom le li', 'Thyronrom'], ['थायरोनॉर्म ले ली', 'थायरोनॉर्म']]) {
+  for (const [words, what] of [['I took it', 'it'], ['Took my tablet', 'tablet'], ['Took the night tablet', 'tablet'], ['Took my tablet for today', 'tablet'], ['le li', 'it'], ['kha li', ''], ['ले ली', 'it'], ['दवाई ले ली', 'दवाई'], ['మాత్ర వేసుకున్నాను', 'మాత్ర'], ['నేను నా మాత్ర వేసుకున్నాను', 'మాత్ర'], ['நான் மாத்திரை சாப்பிட்டேன்', 'மாத்திரை'], ['he tomado mi pastilla', 'pastilla'], ['थायरोनॉर्म ले ली', 'थायरोनॉर्म']]) {
     const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '23:00')); to(TODAY, '20:10'); await say(words, A('log', { what })); assert.deepEqual(doses(e).map((h) => `${h.thing} ${h.state}`).sort(), ['bptabletday planned', 'thyronormday done'], words);
   }
 });

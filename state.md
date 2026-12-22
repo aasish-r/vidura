@@ -21,7 +21,7 @@ The brief says that some 25 runs wait, that a browser run takes 28 minutes, and 
 2. `build/voice4`, `build/guardrails`, `build/weigh`, in this order. Then `build/ear`, `build/measure-joined`. `build/ui-frame` e7c0f58 is in already.
 3. `build/what-went` (W1): not finished, W1 said so at 13:42.
 4. One whole run on one commit, Android with it, and `trial/next` becomes `build/first`.
-5. #9, the saved life. Free to take. Then `main` from nothing, and real devices.
+5. #9, the saved life: last of all, after the final join and #45, by the lead's word of 13:44. Not to be taken before. Then `main` from nothing, and real devices.
 
 ## Chokes
 
@@ -45,4 +45,3 @@ The brief says that some 25 runs wait, that a browser run takes 28 minutes, and 
 
 1. Look at the board: is this session still joining? Then join nothing.
 2. The order above.
-3. `trials` of other teams: M1 has two written answers to mend on `build/weigh`.

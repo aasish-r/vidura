@@ -17,6 +17,7 @@ import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant';
 import { addressIn, noted } from './answers/first.ts';
+import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
 import { countryOf } from './place.ts';
 import { CONSENT, covered, isHeld, waits } from './reply.ts';
 import type { Sql } from './sql.ts';
@@ -41,10 +42,12 @@ export interface Options {
   about?(): Partial<Status>;
   /** The kind of device, the others in the vault, and whether a paper key exists. Asked for each time something is drawn. */
   place?(): Place;
+  /** Which version of the app this is. It stands beside each mistake that is noted, and in the file for another program. */
+  made?: string;
   /** After each write to disk. */
   saved?(): void;
-  /** Remove everything on this device and start again. It answers when that is over. false: the records are still here. */
-  wipe?(): Promise<boolean | void>;
+  /** Remove everything on this device, in every window, and start again. `line`: what is said at the end. It answers when that is over. false: the records are still here. */
+  wipe?(line: string): Promise<boolean | void>;
   /** The way to the model. Left out: everything is read on this device alone, and the rest waits. */
   relay?: Relay;
   /** Whether there is a way to a model at this moment, such as an account that may ask. Left out: there is one if there is a relay. */
@@ -81,7 +84,7 @@ const calm: Voice = { address: '', lang: 'en' };
 const TIDY = 250;
 /** More than one change can carry. */
 class TooLong extends Error {}
-interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; last?: string }
+interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; failed?: () => void; last?: string }
 
 export function createEngine(o: Options): Host {
   const me = o.me ?? 'me', country = countryOf(o.locale, o.zone), f: Format = createFormat(country ? `en-${country}` : o.locale);      // the country they are in, not the English their phone was sold with
@@ -126,7 +129,13 @@ export function createEngine(o: Options): Host {
   const newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   /** `at`: as it was when a sentence was said, for one that is read later. */
   const bare = (): Ctx => { const store = life.store, w: World = { s: store, now: Math.floor(o.clock() / 60_000), zone: o.zone, me }; return { s: store, w, f, place: { kind: 'web' }, address: '', country: countryOf(o.locale, o.zone), today: dayToday(w), now: wallAt(w.now, w.zone), id: newId }; };
-  const steady = calmly(() => life.store);
+  /** Our own mistakes on this device: ten at most, beside the records and under their lock, and never among them, so they are not copied anywhere. */
+  let mistakes: Mistake[] = (o.sql && kept<Mistake[]>(o.sql, 'mistakes')) ?? [];
+  const note = (m: Mistake) => { const next = withMistake(mistakes, m); if (next === mistakes) return; mistakes = next; try { o.sql?.transaction([keep('mistakes', mistakes)]); } catch { /* a disk that takes nothing takes this neither */ } };
+  const mistake = (e: unknown) => { if (!(e instanceof TooLong)) note({ at: wallAt(Math.floor(o.clock() / 60_000), o.zone).slice(0, 13), made: o.made ?? '', what: faultOf(e) }); };
+  const steady = calmly(() => life.store, mistake);
+  /** Still thrown where it is seen, on its own. */
+  const cannotDraw = (w: Watch, e: unknown) => { delete w.last; mistake(e); w.failed?.(); queueMicrotask(() => { throw e; }); };
   const ctx = (at?: { day: Day; now: string }): Ctx => steady(() => ctxNow(at));
   const ctxNow = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
@@ -186,7 +195,7 @@ export function createEngine(o: Options): Host {
   const refresh = () => {
     const before = life.store.aside().length;
     // A page that cannot be drawn is a mistake of ours. It must not stop the other pages, or make a change look as if it had failed: it is thrown on its own, where it is seen.
-    const all = () => { for (const w of watches) try { const out = steady(() => w.make(ctx())), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { queueMicrotask(() => { throw e; }); } };
+    const all = () => { for (const w of watches) try { const out = steady(() => w.make(ctx())), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { cannotDraw(w, e); } };
     all(); if (life.store.aside().length > before) all();                         // what was drawn before one was left out knows it now
     readShared();
   };
@@ -226,7 +235,7 @@ export function createEngine(o: Options): Host {
         if (cmd.key === ASIDE) return cmd.option === 'forget' && life.store.aside().some((r) => r.id === cmd.paper) ? change(() => { life.store.forget(cmd.paper, me); return { ok: true }; }) : { ok: false };
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       case 'export': {
-        const c = ctx(), text = (s: string) => new TextEncoder().encode(s); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, bytesOf)) } };
+        const c = ctx(), text = (s: string) => new TextEncoder().encode(s); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, bytesOf, { ...(o.made ? { made: o.made } : {}), mistakes })) } };
         return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: text(book(c)) } };
       }
       case 'choose': return turns.choose(cmd.turn, cmd.key);
@@ -235,10 +244,11 @@ export function createEngine(o: Options): Host {
         const line = L.allForgotten(o.place?.().kind ?? 'web', !!ctx().joined);
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
-        files.clear(); papers?.clear(); taken = []; if (o.wipe) { if (await o.wipe() === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
+        files.clear(); papers?.clear(); taken = []; mistakes = []; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
       case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { turns.answered(cmd.on); readWaiting(); } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       case 'greet': { const as = addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
+      case 'mistake': { const { at, made, what } = cmd, m = { at, made, what }; if (!isMistake(m)) return { ok: false }; note(m); return { ok: true }; }
       case 'offered': return change(() => { const c = ctx(), rs = noted(c, cmd.key, cmd.how); if (rs.length) c.s.commit(me, rs); return { ok: true }; });
       case 'readOlder': turns.release(); readWaiting(); return { ok: true };
       default: return change(() => run(ctx(), cmd));
@@ -247,7 +257,7 @@ export function createEngine(o: Options): Host {
   /** The first drawing is never made during the call, here or through a worker, so a screen meets one order of events. */
   const later = (x: () => void) => { queueMicrotask(x); };
 
-  const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void) => { const w: Watch = { make, draw }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); if (life.store.aside().length > n) refresh(); } }); return () => { watches.delete(w); }; };
+  const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void, failed?: () => void) => { const w: Watch = { make, draw, ...(failed ? { failed } : {}) }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) try { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); if (life.store.aside().length > n) refresh(); } catch (e) { cannotDraw(w, e); } }); return () => { watches.delete(w); }; };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
@@ -275,10 +285,10 @@ export function createEngine(o: Options): Host {
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
     },
     get store() { return life.store; }, ctx, change, tick() { tidy(); refresh(); readWaiting(); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
-    watch: (view, input, draw) => watching((c) => answer(c, view, input), draw as never),
+    watch: (view, input, draw, failed) => watching((c) => answer(c, view, input), draw as never, failed),
     agenda: (draw: (a: Agenda) => void) => watching(agendaOf, draw as never),
     async take(facts, bytes) {
-      const done: string[] = []; for (const f of facts) try { await file(f, bytes); done.push(f.id); } catch { /* it stays in the phone's inbox and is handed over again; the others go on */ } return done;
+      const done: string[] = []; for (const f of facts) try { await file(f, bytes); done.push(f.id); } catch (e) { mistake(e); /* it stays in the phone's inbox and is handed over again; the others go on */ } return done;
     },
     async once(view, input) { const n = life.store.aside().length, out = steady(() => answer(ctx(), view, input)); if (life.store.aside().length > n) later(refresh); return out; },
     async vault(setup) {
@@ -287,13 +297,13 @@ export function createEngine(o: Options): Host {
       if (over) { opened.stop(); throw new Error('the records are elsewhere now'); } vault = opened;
       return vault;
     },
-    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } },
+    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } },
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
       const p = turns.say(text, here, onStep, id); said.add(p); try { return await p; } finally { said.delete(p); }
     },
-    status: (draw) => watching(status, draw as never),
+    status: (draw, failed) => watching(status, draw as never, failed),
   };
   later(() => { void wake(); }); return host;
 }

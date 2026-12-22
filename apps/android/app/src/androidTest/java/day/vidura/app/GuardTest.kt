@@ -11,6 +11,8 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build.VERSION.SDK_INT
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
@@ -84,6 +86,14 @@ class GuardTest {
         val own = s.bridge.getPlugin("WebView").methods.map { it.name } - setOf("addListener", "removeListener", "removeAllListeners", "checkPermissions", "requestPermissions")
         assertEquals("what is left of Capacitor's own", emptyList<String>(), own)
         for (name in listOf("Shell", "Keys", "Passkeys", "Inbox", "Reminders", "Sources", "Speech")) assertTrue(name, s.bridge.getPlugin(name).pluginClass.name.startsWith("day.vidura.app."))
+    }
+
+    @Test fun aWordFromAKeyboardStaysAWord() = screen { s ->
+        fun page(script: String): String { var got: String? = null; test.runOnMainSync { s.bridge.webView.evaluateJavascript(script) { got = it } }; until("the page answers") { got != null }; return got!! }
+        @Suppress("DEPRECATION") fun type(word: String) { onScreen { s.bridge.webView.dispatchKeyEvent(KeyEvent(SystemClock.uptimeMillis(), word, -1, 0)) }; Thread.sleep(300) }
+        until("a box to type in") { page("(() => { if (document.readyState !== 'complete') return false; const t = document.querySelector('#typed') ?? document.body.appendChild(Object.assign(document.createElement('textarea'), { id: 'typed' })); t.focus(); return document.activeElement === t; })()") == "true" }
+        type("bread"); assertEquals("a plain word arrives", "\"bread\"", page("document.querySelector('#typed').value"))
+        type("'; globalThis.ran = 1; '"); assertEquals("null", page("globalThis.ran")); assertEquals("\"bread\"", page("document.querySelector('#typed').value"))
     }
 
     @Test fun theKeyboardIsAskedToLearnNothing() = screen { s ->

@@ -72,7 +72,13 @@ const BREAKS = [
   ['a fever of 101 is a hundred and one tablets', 'packages/assistant/src/medicine.ts', 'if (apart(i, i + 1 + j)) continue;', '', '../assistant/medicine', 'a reading beside a medicine'],
   ['twenty tablets with no word for taking them are filed', 'packages/assistant/src/turn.ts', "a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me))", "a.do === 'care'", 'medicine', 'twenty tablets are caught'],
   ['"undo" reaches back to a medicine', 'packages/engine/src/turns.ts', '|| overMedicine(c, last, id)', '', 'medicine', '"undo" takes back what was said last'],
-  ['a misread sentence moves a dose', 'packages/assistant/src/turn.ts', "(d.do === 'move' || d.do === 'drop') && !spokenOf(said, meds, nearDose(h.me)) ? undefined :", '', 'medicine', 'the second place: a wrong reading'],
+  ['a misread sentence moves a dose', 'packages/assistant/src/which.ts', "if (!named.length && !noun) return", "if (false) return", 'medicine', 'the second place: a wrong reading'],
+  ['"it" is the last medicine whatever was said', 'packages/assistant/src/which.ts', "if (!aboutIt(said) && !named.length) return 'words';", '', 'medicine', '"it", right after a medicine'],
+  ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'a wrong reading ticks no dose'],
+  ['any correction changes the last medicine', 'packages/assistant/src/turn.ts', "if (near && d.do === 'correct' && !repairs(", "if (false && near && !repairs(", 'medicine', 'a repair puts a medicine right only'],
+  ['two are due and the first is ticked', 'packages/assistant/src/which.ts', "const fit = distinct(named.length ? named : due); return fit.length === 1 ?", "const fit = distinct(named.length ? named : due); return fit.length ?", 'medicine', 'in doubt nothing about a medicine changes'],
+  ['an hour that nobody said is written to a dose', 'packages/assistant/src/turn.ts', "&& when.at && !hourSaid(when.at, said)) delete when.at;", "&& false) delete when.at;", 'medicine', 'an hour that nobody said'],
+  ['the heart is a heart tablet', 'packages/assistant/src/medicine.ts', "return meant(said, medicines).filter((m) => {", "return meant(said, medicines).filter((m) => { if (m) return true;", 'medicine', 'a word of the body is no medicine'],
   ['a name that nobody said is moved or dropped', 'packages/assistant/src/guard.ts', "if (['move', 'done', 'drop', 'forget'].includes(a.do) && !(a.do === 'move'", "if (false && !(a.do === 'move'", 'medicine', 'the first place: a name that nobody said'],
   ['only a model stops "how much for a child"', 'packages/assistant/src/medicine.ts', '(w) => strange(w, names))) return true;', '(w) => strange(w, names)) && false) return true;', 'medicine', 'a model that misreads everything'],
   ['what was taken is not asked of the records', 'packages/assistant/src/dosing.ts', "if (ELSEWHERE.test(s) && ", "if (false && ", '../assistant/dosing', 'children, kilos, trains'],
@@ -90,14 +96,14 @@ const BREAKS = [
   ['a dose skipped today ends the medicine', 'packages/assistant/src/turn.ts', 'ended(said, m) && !when.day ? when :', '!when.day ? when :', 'medicine', 'taken and left out'],
   ['"it" marks a dose that is not due', 'packages/engine/src/deeds.ts', "x.what === 'it' || names(all) > 1", 'names(all) > 1', 'medicine', 'taken and left out'],
   ['a dose put on a day that has one', 'packages/engine/src/commands.ts', 'if (from?.slot && day !== from.when.day &&', 'if (false && from?.slot && day !== from.when.day &&', 'medicine', 'what the person orders'],
-  ['tomorrow takes the dose of today', 'packages/assistant/src/turn.ts', 'if (m!.daily && (', 'if (false && (', 'medicine', 'what the person orders'],
+  ['tomorrow takes the dose of today', 'packages/assistant/src/turn.ts', 'if (m.daily && (', 'if (false && (', 'medicine', 'what the person orders'],
   ['two devices make two doses of one', 'packages/engine/src/agenda.ts', 'names.findIndex((y) => sameDose(x, y)) === i', 'true', 'medicine', 'said twice'],
   ['a dose said twice is two', 'packages/engine/src/deeds.ts', 'facts(t.rule!) === facts(rule) &&', 'false &&', 'medicine', 'said twice'],
   ['a new name leaves the old one on the dose', 'packages/engine/src/commands.ts', 'next.name !== t.name ? renamed(c, next, t) : [next]', 'false ? [] : [next]', 'medicine', 'a medicine renamed'],
   ['a forgotten medicine goes on ringing: a dose of nothing', 'packages/engine/src/commands.ts', '[...hours, ...[id, ...hours]', '[...[id]', 'medicine', 'a medicine renamed'],
   ['a dose without an hour', 'packages/assistant/src/turn.ts', 'when: { ...when, at: t } });', 'when });', 'medicine', 'always gets an hour'],
   ['a second dose beside the one of that day', 'packages/engine/src/deeds.ts', 'const due = x.repeat ? undefined :', 'const due = true ? undefined :', 'medicine', 'always gets an hour'],
-  ['a course that is over is "my tablet": a dose of last week', 'packages/assistant/src/medicine.ts', 'medicines.filter((x) => !x.over)', 'medicines', 'medicine', 'a course that is over'],
+  ['a course that is over is "my tablet": a dose of last week', 'packages/assistant/src/which.ts', 'all.filter((m) => !m.over)', 'all', 'medicine', 'a course that ended'],
   ['a dose after the last day is lost', 'packages/engine/src/deeds.ts', '.some((t) => !t.rule!.until || t.rule!.until >= day)', '.length', 'medicine', 'a course that is over'],
   ['a dose is offered when nobody named one', 'packages/assistant/src/turn.ts', "open = h.me.open.filter((o) => !own.has(o.id)).slice(0, 5); if (d.do !== 'correct'", "open = h.me.open.slice(0, 5); if (d.do !== 'correct'", 'medicine', 'a course that is over'],
   ['in many lives, a dose is moved by a plan', 'packages/core/src/futures.ts', '&& !isDose(s, h) && !p.drop', '&& !p.drop', 'medicine-life', 'whatever else is said'],
@@ -145,7 +151,7 @@ const BREAKS = [
   ['the files of a forgotten note stay', 'packages/engine/src/commands.ts', "(c.s.find(id)!.role === 'note' ? ", '(false ? ', 'you', 'a file handed over on a note'],
   ['what was forgotten is taken for never sent', 'packages/engine/src/commands.ts', "if (went && !c.s.find(WENT))", 'if (false)', 'you', 'words that went to a model and were forgotten'],
   ['what goes and what stays is not said first', 'packages/engine/src/answers/said.ts', "line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) :", 'line:', 'you', '"Forget everything"'],
-  ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (await o.wipe() === false)', 'if ((void o.wipe(), true) === false)', 'you', 'is said when it is gone'],
+  ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (await o.wipe(line) === false)', 'if ((void o.wipe(line), true) === false)', 'you', 'is said when it is gone'],
   // Keys, devices and what is sealed
   ['everything is said to be here before it came', 'packages/engine/src/keys.ts', 'return v.copied() !== undefined ? all :', 'return all ? all :', 'keys', 'the records have not come'],
   ['what has not come is called nothing', 'packages/engine/src/answers/you.ts', 'c.place.coming || c.place.behind ? L.keys.sealedNotHere', 'false ? L.keys.sealedNotHere', 'keys', 'the records have not come'],
@@ -336,9 +342,22 @@ const BREAKS = [
   ["records: a page that fails on one record stays shut", 'packages/engine/src/calm.ts', "if (id === undefined) throw e;", "throw e;", 'odd', "a zone that is none"],
   ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c)]", "]", 'odd', "a task with a bad date"],
   ["records: which row of a paper could not be read is not said", 'packages/money/src/statement.ts', "if (lost.length) return { because: 'sums', rows: lost };", "if (lost.length) return 'sums';", 'papers', "shown as it is printed"],
+  // A mistake of ours
+  ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
+  ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],
+  ['what an error said is kept', 'packages/engine/src/fault.ts', 'return at ? `${name} ', 'return at ? `${(e as Error).message} ', 'fault', 'the kind and the place'],
+  ['what the page hands over is not looked at', 'packages/engine/src/host.ts', 'if (!isMistake(m)) return { ok: false };', '', 'fault', 'could not be written down'],
+  ['mistakes outlive forgetting', 'packages/engine/src/host.ts', 'taken = []; mistakes = [];', 'taken = [];', 'fault', 'takes the mistakes along'],
+  // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
+  ['the other windows are not told that everything is being forgotten', 'packages/engine/src/worker.ts', "others({ is: 'forget', by: start.id ?? '', life: kept.life, line });", '', 'windows', '2 windows'],
+  ['a key is used again from one turn to the next', 'packages/engine/src/worker.ts', 'const near = beside(start.key, knew);', 'const near: Promise<Beside> = ((self as never as { b: Promise<Beside> }).b ??= beside(start.key, knew));', 'windows', '2 windows'],
+  ['gone is said while a window holds on', 'packages/engine/src/worker.ts', 'await alone; clearTimeout(slow);', 'clearTimeout(slow);', 'windows', 'cannot let go is waited for'],
+  ['a window goes on with a life that is gone', 'packages/engine/src/browser.ts', 'knew !== undefined && was !== knew ? {}', 'false ? {}', 'windows', 'that slept finds out'],
+  ['a wiping that stopped halfway is not finished', 'packages/engine/src/browser.ts', 'unfinished !== undefined ? { unfinished }', 'false ? { unfinished }', 'windows', 'after a wiping that was asked for'],
+  ['a store that nobody asked to forget is removed', 'packages/engine/src/browser.ts', "if (n > 1) await pool.reserveMinimumCapacity(2 * n + 2);", 'if (n > 1) await pool.wipeFiles();', 'windows', 'nobody asked to forget'],
 ];
 
-const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
+const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
 /** Where a test's name stands. The questions to the server stand in a file of their own, because the real one is asked them too. */
 const words = (file) => [testOf(file), ...(file === '../sync/server' ? ['packages/sync/test/suite.ts'] : [])].map((f) => path.join(root, f)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
 /** Runs one test, with one line broken or none. `failed` only when the test itself ran and failed: a fault that does not parse, or a test that never ran, proves nothing. */
@@ -352,6 +371,13 @@ const run = (file, guard, broken) => new Promise((done) => {
     done(!mine.length ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : mine.some((l) => /^\s*not ok/.test(l)) ? 'failed' : 'did not finish');
   });
 });
+/** The same with real windows of a browser. The small server that hands them the code breaks the line on its way, so again no file is changed. One after the other: they share a port. */
+let turn = Promise.resolve();
+const windows = (guard, broken) => { const mine = turn.then(() => new Promise((done) => {
+  const seen = path.join(home, `${count++}`), env = { ...process.env, ...(broken ? { BREAK_SERVED: JSON.stringify({ ...broken, seen }) } : {}) };
+  const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, timeout: 180_000 }); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
+  p.on('close', (code, signal) => done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'));
+})); turn = mine; return mine; };
 const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only)), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };
 async function one([what, name, from, to, file, guard]) {
@@ -360,9 +386,9 @@ async function one([what, name, from, to, file, guard]) {
   if (!words(file).includes(guard)) return no('STALE  ', what, 'its test is not there');
   if (quick) return;
   // A test that fails by itself would seem to notice everything. Several breaks share a test, and it is asked once.
-  const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, run(file, guard));
+  const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, file === 'windows' ? windows(guard) : run(file, guard));
   const before = await healthy.get(key); if (before !== 'passed') return no('STALE  ', what, `with nothing broken its test ${before}`);
-  const after = await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
+  const after = file === 'windows' ? await windows(guard, { file: name, from, to }) : await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
   if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
 }
 await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < all.length) await one(all[next++]); }));

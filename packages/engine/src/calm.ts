@@ -12,11 +12,11 @@ function culprit(s: Store, work: () => unknown): Id | undefined {
 }
 const MOST = 20;
 /** Does the work, and when it fails on a record, leaves that one out and does it again. */
-export function calmly(store: () => Store): <T>(work: () => T) => T {
+export function calmly(store: () => Store, seen: (e: unknown) => void = () => {}): <T>(work: () => T) => T {
   let looking = false;
   return (work) => {
     for (let n = 0; ; n++) try { return work(); } catch (e) {
-      if (looking || n === MOST) throw e; looking = true; let id: Id | undefined; try { id = culprit(store(), work); } finally { looking = false; } if (id === undefined) throw e; store().leave(id);
+      if (looking || n === MOST) throw e; looking = true; let id: Id | undefined; try { id = culprit(store(), work); } finally { looking = false; } if (id === undefined) throw e; seen(e); store().leave(id);
     }
   };
 }

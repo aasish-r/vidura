@@ -94,7 +94,7 @@ test('the answer to a step stands where the question was, and can be undone', as
   await page.goto('/?demo#/line/deep');
   const step = page.locator('.step');
   await expect(step.getByText('The one step in play')).toBeVisible();
-  await step.getByRole('button').first().click();
+  await step.getByRole('button', { name: 'Put it down' }).click();
   await expect(step.getByRole('button', { name: 'Undo' })).toBeVisible();
   await expect(step.getByText('The one step in play')).toHaveCount(0);
 });

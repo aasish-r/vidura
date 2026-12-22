@@ -119,6 +119,7 @@ export const L = {
   waited: (weeks: number) => `This has waited ${inWords(weeks)} weeks. Give it a day, or let it go?`,
   // track
   onCourse: (n: number, tightest: string | undefined, a: string) => n === 1 ? `On course${a}.` : `${n === 2 ? 'Both' : `All ${inWords(n)}`} on course${a}.${tightest ? ` ${tightest} has the least room.` : ''}`,
+  planShort: (name: string, by: string, day: string) => `What is planned for ${name} is ${by} short for ${day}.`,
   behind: (name: string, by: string) => `${name} is ${by} behind its path.`,
   overUsual: (month: string, by: string, over: boolean, why: string | undefined, a: string) => `${month} is ${by} ${over ? 'over' : 'under'} the usual by this day${a}.${why ? ` ${why} accounts for it.` : ''}`,
   firstMoney: (what: string) => `${what}. I will say where the month went once there is a month.`,
@@ -141,7 +142,7 @@ export const L = {
   courseFor: (day: string) => `On course for ${day}.`,
   aiming: (aim: string, day: string) => `Aiming for ${aim} by ${day}.`,
   behindBy: (by: string) => `It is ${by} behind its path.`,
-  putIn: (n: string) => `put in ${n}`, paidOff: (n: string) => `paid ${n}`, tookOut: (n: string) => `took out ${n}`, madeSmaller: 'made smaller',
+  putIn: (n: string) => `put in ${n}`, paidOff: (n: string) => `paid ${n}`, toPay: (n: string) => `${n} to pay`, tookOut: (n: string) => `took out ${n}`, madeSmaller: 'made smaller',
   yourCall: 'your call', noteKind: 'note', goalKind: 'Goal', projectKind: 'Project', everything: 'Every entry, balances and loans', itsEntries: 'Every entry on it', stepKept: (kept: number, of: number) => `Kept on ${kept} of ${of} days`, byDay: (n: string, day: string) => `${n} by ${day}`, ofAll: (n: string) => `of ${n}`,
   weekOf: (day: string) => `week of ${day}`, brokeIn: 'What broke into it this week',
   step: {

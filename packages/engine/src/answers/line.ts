@@ -4,12 +4,12 @@ import type { Line, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
 import { UNSORTED } from '@vidura/money';
-import type { Drawing, TrackViews } from '../views/track.ts';
+import type { Card, Drawing, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { weekOf } from './day.ts';
 import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
-import { clearsIn, type Dated, draw, held, long, shortDate, sixMonths } from './drawing.ts';
+import { clearsIn, type Dated, daysRead, draw, held, long, shortDate, sixMonths, type Stretch } from './drawing.ts';
 import { goTo, nameOf, nextDay, ruleText, spent, taskRow } from './rows.ts';
 import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, monthStart, standingText, whereItWent, young } from './track.ts';
 
@@ -30,7 +30,7 @@ function lineText(c: Ctx, t: Thing): string {
 /** Dated marks: money put in or taken out, the coach's steps, and notes that hang on the line itself. */
 function marksOf(c: Ctx, t: Thing): Dated[] {
   const at = (day: Day, name: string, more: Partial<Dated> = {}): Dated => { const when = shortDate(c, day); return { day, when, name, text: [`${when} · ${name}`, more.note].filter(Boolean).join('. '), ...more }; }, u = t.line!.unit, all = steps(c, t);
-  const money = !held(t) ? [] : [...c.s.touching(t.id).filter((h) => h.state === 'done'), ...c.s.between(c.today, addDays(c.today, 420)).filter((h) => h.state === 'planned')].flatMap((h) => h.effects.filter((e) => e.thing === t.id && e.kind === 'moves' && e.unit === u).map((e) => { const paid = t.line!.kind === 'loan' && e.n! > 0, n = c.f.money(Math.abs(e.n!), u); return at(h.when.day, paid ? L.paidOff(n) : e.n! > 0 ? L.putIn(n) : L.tookOut(n), h.state === 'planned' ? { ahead: true } : {}); }));
+  const money = !held(t) ? [] : [...c.s.touching(t.id).filter((h) => h.state === 'done'), ...c.s.between(c.today, addDays(c.today, 420)).filter((h) => h.state === 'planned')].flatMap((h) => h.effects.filter((e) => e.thing === t.id && e.kind === 'moves' && e.unit === u).map((e) => { const paid = t.line!.kind === 'loan' && e.n! > 0, n = c.f.money(Math.abs(e.n!), u); return at(h.when.day, paid ? h.state === 'planned' ? L.toPay(n) : L.paidOff(n) : e.n! > 0 ? L.putIn(n) : L.tookOut(n), h.state === 'planned' ? { ahead: true } : {}); }));
   const notes = c.s.things('note').filter((n) => n.made && n.parent === t.id).map((n) => at(n.made!.slice(0, 10), n.name));
   const step = all.map((s) => { const days = daysOf(c, s).filter((d) => d.kept !== null), open = s.state === 'open', when = `${shortDate(c, s.rule!.from)}${s.replaces ? ` · ${L.madeSmaller}` : ''}`, note = !open && days.length ? L.stepKept(days.filter((d) => d.kept).length, days.length) : undefined; return { ...at(s.rule!.from, s.name, note ? { note } : {}), when, text: [`${when} · ${s.name}`, note].filter(Boolean).join('. '), ...(open ? { plan: true as const, strong: true as const } : {}) }; });
   return [...money, ...step, ...notes].sort((a, b) => (a.day < b.day ? -1 : 1));
@@ -95,11 +95,19 @@ function oweNote(c: Ctx, t: Thing, v: number): string | undefined {
   const m = clearsIn(c, t, v); return m && L.clears(`${c.f.month(m, { long: true })} ${m.slice(0, 4)}`);
 }
 
+/** How much time a line's own page shows: up to its target, or half a year behind it, and never months before its first day. */
+function stretchOf(c: Ctx, t: Thing): Stretch {
+  const six = sixMonths(c.today), by = t.target?.by, far = by && by > six.to, first = held(t) ? undefined : daysRead(c, t)[0], from = far && t.target!.since < six.from ? t.target!.since : by || held(t) ? six.from : addDays(monthStart(c.today), -150);
+  return { from: first && !far && first > from ? addDays(first, -7) : from, to: by ? addDays(by, 14) : held(t) ? six.to : addDays(c.today, 14) };
+}
+/** On the goal's page a target that is years away has its whole path, as on the line's own page. */
+const farCard = (c: Ctx, t: Thing, k: Card): Card => { const d = t.target && t.target.by > sixMonths(c.today).to ? draw(c, t, stretchOf(c, t), { ...(held(t) ? { steps: true as const } : {}) }) : undefined; return d ? { ...k, drawing: d } : k; };
+
 export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'haveOwe' | 'health'> = {
   goal(c, { id }) {
     const g = c.s.find(id); if (g?.role !== 'goal' && g?.role !== 'project') return { title: '', cards: [], todo: [], given: [], notes: [] }; const kind = g.role === 'goal' ? L.goalKind : L.projectKind;
     const all = goal(c.s, id), order = (t: Thing) => `${t.state === 'done' ? 1 : 0}${nextDay(c, t)?.when.day ?? t.due?.day ?? '9'}${t.id}`, todo = all.tasks.filter((t) => t.state !== 'dropped').sort((a, b) => (order(a) < order(b) ? -1 : 1)), left = todo.filter((t) => t.state !== 'done').length;
-    const cards = all.lines.map((t) => lineCard(c, t)).filter((x) => !!x), course = courseLine(c, all.lines, true), evening = c.s.touching(id).filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves' && e.unit === 'min')).every((h) => (h.when.start?.slice(11) ?? '') >= '17:00');
+    const cards = all.lines.flatMap((t) => { const k = lineCard(c, t); return k ? [farCard(c, t, k)] : []; }), course = courseLine(c, all.lines, true), evening = c.s.touching(id).filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves' && e.unit === 'min')).every((h) => (h.when.start?.slice(11) ?? '') >= '17:00');
     const line = [course, left ? L.leftToArrange(left) : todo.length ? L.allArranged : undefined, !cards.length && !todo.length && !all.notes.length && !all.money.times && !all.time.times ? L.goalEmpty : undefined].filter(Boolean).join(' '), unit = spending(c.s, c.today, c.today).unit;
     return {
       title: g.name, kind, ...(line ? { line } : {}), cards, todo: todo.map((t) => taskRow(c, t)), notes: all.notes.map((n) => ({ id: n.id, name: n.name, right: L.noteKind, go: goTo(c, n)! })),
@@ -109,7 +117,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
 
   line(c, { id }) {
     const t = c.s.find(id); if (!t?.line) return { title: '', text: L.noneYet, list: [] };
-    const up = c.s.find(t.parent), six = sixMonths(c.today), far = t.target && t.target.by > six.to, over = far ? { from: t.target!.since < six.from ? t.target!.since : six.from, to: addDays(t.target!.by, 14) } : t.target || held(t) ? six : { from: addDays(monthStart(c.today), -150), to: addDays(c.today, 14) };
+    const up = c.s.find(t.parent), over = stretchOf(c, t);
     const cycle = t.line.unit === 'cycle' ? cycleAt(c, t) : undefined, few = !held(t) && readings(c, t) < 3, drawing: Drawing | undefined = cycle ? cycleDrawing(c, cycle) : few ? undefined : draw(c, t, over, { ...(t.line.shape === 'sum' ? { per: 'month' as const } : young(c, t) ? { per: 'day' as const } : {}), ...(held(t) ? { steps: true as const } : {}), marks: marksOf(c, t), near: 0.046 });
     const step = stepOf(c, t), broke = brokeOf(c, t), kinds = t.takesSpare ? whereItWent(c, monthStart(c.today), c.today) : [], asks = asksOn(c, t), money = isMoney(t.line.unit), mine = [...c.s.touching(t.id)].some((h) => isEntry(c, h, t.id)), note = held(t) ? uncoveredText(c, [t], monthStart(c.today), c.today) : '';
     const links: Row[] = [...(money && mine ? [{ id: 'entries', name: L.itsEntries, go: { to: 'entries' as const, line: t.id } }] : []), ...(money ? [{ id: 'money', name: L.everything, go: { to: 'track' as const, page: 'money' as const } }] : [])];
@@ -151,7 +159,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const row = (note: (t: Thing, v: number) => string | undefined) => ({ t, v }: { t: Thing; v: number }): Row => { const n = note(t, v), who = t.about && c.s.find(t.about)?.name; return { id: t.id, name: who ? (v > 0 ? L.owesMe(who) : L.iOwe(who)) : t.name, right: c.f.money(Math.abs(v), t.line!.unit), go: { to: 'line', id: t.id }, ...(n ? { note: n } : {}) }; };
     const free = notPromised(c), fund = c.s.things().find((t) => t.takesSpare && !t.with);
     return {
-      day: c.f.day(c.today, { long: true }), have: sort(all.have).map(row(old)), owe: sort(all.owe).map(row((t, v) => oweNote(c, t, v) ?? old(t))), foot: all.have.length || all.owe.length ? L.figuresFrom : L.noBalances, ...(all.have.length || all.owe.length ? {} : { examples: EXAMPLES.money }),
+      day: c.f.day(c.today, { long: true }), have: sort(all.have).map(row(old)), owe: sort(all.owe).map(row((t, v) => oweNote(c, t, v) ?? old(t))), foot: all.have.length || all.owe.length ? L.figuresFrom : L.noBalances,
       ...(free ? { free: { text: L.notPromised(c.f.money(free.n, free.unit)), note: [L.beforeSpending(long(c, free.day)), fund ? L.shrinks(fund.name) : ''].filter(Boolean).join(' ') } } : {}),
     };
   },

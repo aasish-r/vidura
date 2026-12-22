@@ -93,6 +93,10 @@ export function autumn(s: Store): Rec[] {
   change('electricity', { made: '2026-12-17T08:05', text: 'For November', from: [{ id: 'said1', as: 'said' }], does: pay('account', 'bills', 1_840) });
   did(H(at('2026-12-17', '08:06'), { act: 'comment', thing: 'electricity', text: 'Pay after the salary lands.' }));
 
+  // The home they save for together. Both see what it stands at, on the first of each month; the bonus came in April.
+  change('homefund', { made: '2026-01-01T09:00' });
+  for (let m = 2, v = 800_000; m <= 12; m++) { v += m === 5 ? 170_000 : 45_000; did(H({ day: `2026-${String(m).padStart(2, '0')}-01` }, { act: 'reading', with: 'arjun', text: 'Home together', effects: [reads('homefund', rs(v), 'INR')] })); }
+
   // Notes, papers and her own words.
   const note = (id: Id, name: string, day: string, text: string, more: Partial<Thing> = {}) => out.push(T(id, 'note', name, { text, made: `${day}T20:00`, ...more }));
   change('places', { made: '2026-12-15T20:00', text: 'Palolem at sunrise, before the crowds. The spice farm near Ponda. Book a day ahead. That café in Assagao with the long table.' }); change('balcony', { made: '2026-05-03T20:00' });

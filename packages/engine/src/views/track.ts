@@ -11,7 +11,7 @@ export interface Mark { x: number; text: Text; y?: number; when?: Text; name?: T
 export interface Drawing {
   lived: { x: number; y: number; at: Text; value: Text }[][]; path?: { x: number; y: number }[]; now: number;
   target?: { x: number; y: number; text: Text; value?: Text; amount?: Text; day?: Text; full?: Text };          // text: 3h a day · 31 Jan. value: 3h. amount: 3h a day. day: 31 Jan. full: the amount unshortened, with the day
-  months: { x: number; text: Text }[]; marks: Mark[]; gaps?: { from: number; to: number; text: Text; said: Text }[]; blocks?: { x: number; text: Text; ahead?: true }[]; ends?: Text[]; said?: Text;
+  months: { x: number; text: Text }[]; marks: Mark[]; gaps?: { from: number; to: number; text: Text; said: Text }[]; blocks?: { x: number; text: Text; ahead?: true }[]; years?: true; ends?: Text[]; said?: Text;
 }
 export interface Bar { label: Text; share: number; text: Text; unseen?: true }                                 // unseen: the part of a whole that nobody saw
 /** `of`: the amount aimed for, after the figure. `aim`: the target and its day. `weeks`: the last twelve weeks of something that is counted; `before`: nobody was counting yet. */

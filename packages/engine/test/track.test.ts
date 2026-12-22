@@ -62,7 +62,7 @@ test('a line says which question waits on it, and leads to its entries and to Mo
 test('something counted has twelve weeks: noted, none noted, and not counted yet', async () => {
   const e = demoEngine(); put(e, line('migraine', 'Migraine', 'count', 'sum'), ...['2026-10-20', '2026-12-05', '2026-12-14'].map((d) => read('migraine', d, 1, 'count', d === '2026-12-14' ? { when: { day: d, start: `${d}T15:00`, minutes: 300 } } : {})));
   const t = await page(e, 'body'), k = t.groups[0].cards[0]; assert.equal(k.id, 'migraine');
-  assert.deepEqual(k.weeks!.map((w) => w.is), ['before', 'before', 'before', 'noted', 'none', 'none', 'none', 'none', 'none', 'noted', 'none', 'noted']); assert.deepEqual(k.months, ['September', 'November', 'December']); assert.equal(k.note, 'Last one: Monday 14 December, about five hours.');
+  assert.deepEqual(k.weeks!.map((w) => w.is), ['before', 'before', 'before', 'noted', 'none', 'none', 'none', 'none', 'none', 'noted', 'none', 'noted']); assert.deepEqual(k.months, ['October', 'November', 'December']); assert.equal(k.note, 'Last one: Monday 14 December, about five hours.');
 });
 test('the cycle ahead is "your usual", and only when the past ones were regular', async () => {
   const e = demoEngine(), k = await card(e, 'body', 'cycle'); assert.deepEqual(k.drawing!.blocks!.map((b) => !!b.ahead), [false, false, false, true, true]); assert.deepEqual(k.drawing!.ends, ['near 4 Jan']); put(e, read('cycle', '2026-11-20', 1, 'cycle')); const odd = await card(e, 'body', 'cycle'); assert.ok(odd.drawing!.blocks!.every((b) => !b.ahead)); assert.equal(odd.drawing!.ends, undefined);
@@ -88,4 +88,17 @@ test('entries lead to the month before and the month after, and no further than 
 test('in the week, work hours that have begun are lived and not planned, and the hours read 06, 09, 12', async () => {
   const w = await demoEngine().once('week', { day: '2026-12-17' }), work = w.days.map((d) => d.blocks.find((b) => b.id.startsWith('hours@'))?.kind); assert.deepEqual(work, ['done', 'done', 'done', 'done', 'fixed', undefined, undefined]); assert.deepEqual(w.hours.map((h) => h.label), ['06', '09', '12', '15', '18', '21']); assert.equal(w.hours[0].at, (6 - +w.from.slice(0, 2)) * 60);
   const next = await demoEngine().once('week', { day: '2026-12-21' }); assert.ok(next.days.every((d) => d.blocks.every((b) => b.kind !== 'done')));
+});
+test('a deposit is one straight step on its own day', async () => {
+  const d = (await demoEngine().once('line', { id: 'fund' })).drawing!, ps = d.lived.flat(); for (const [i, p] of ps.entries()) if (i && p.y !== ps[i - 1].y) assert.equal(p.x, ps[i - 1].x, `it slopes to ${p.at}`);
+});
+test('a goal that is years away is drawn whole on its own page, in years, and ends at the figure beside it', async () => {
+  const g = await demoEngine().once('goal', { id: 'home' }), k = g.cards[0]; assert.equal(k.drawing!.years, true); assert.deepEqual(k.drawing!.months.map((m) => m.text), ['2026', '2027', '2028']); assert.ok(k.drawing!.target); assert.equal(k.drawing!.lived.flat().at(-1)!.value, k.value); assert.match(g.line!, /is planned for Home together is ₹10,80,000 short for 30 June 2028/);
+  assert.equal((await demoEngine().once('goal', { id: 'goa' })).cards[0].drawing!.years, undefined);
+});
+test('a payment that is still to come is not called paid', async () => {
+  const ms = (await demoEngine().once('line', { id: 'loan' })).drawing!.marks; assert.ok(ms.some((m) => m.ahead) && ms.some((m) => !m.ahead)); for (const m of ms) assert.equal(/paid/.test(m.text), !m.ahead, m.text);
+});
+test('a line’s own page begins where its readings do, and work hours are shares of all of them', async () => {
+  assert.ok((await demoEngine().once('line', { id: 'steps' })).drawing!.lived[0][0].x < 0.15); const w = (await page(demoEngine(), 'time')).groups[0].cards.find((k) => k.id === 'workhours')!; assert.ok(Math.abs(w.bars!.reduce((n, b) => n + b.share, 0) - 1) < 1e-9);
 });

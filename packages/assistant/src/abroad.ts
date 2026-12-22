@@ -32,6 +32,7 @@ export const ABROAD: Record<string, Row> = {
   needsDay: ['{thing}: falta el día.', '{thing}: falta o dia.', '{thing} : il manque le jour.', '{thing}: Der Tag fehlt noch.', '{thing}: manca il giorno.'],
   needDay: ['{thing}: falta el día.', '{thing}: falta o dia.', '{thing} : il manque le jour.', '{thing}: Der Tag fehlt noch.', '{thing}: manca il giorno.'],
   someNeedDay: ['Sin día todavía: {n}.', 'Ainda sem dia: {n}.', 'Encore sans jour : {n}.', 'Noch ohne Tag: {n}.', 'Ancora senza giorno: {n}.'],
+  thingOn: ['{thing}, {days}, a las {time}.', '{thing}, {days}, às {time}.', '{thing}, {days}, à {time}.', '{thing}, {days}, um {time}.', '{thing}, {days}, alle {time}.'],
   tablet: ['{thing}, cada día a las {time}.', '{thing}, todos os dias às {time}.', '{thing}, chaque jour à {time}.', '{thing}, jeden Tag um {time}.', '{thing}, ogni giorno alle {time}.'],
   slept: ['Anotado. Sueño de {from} a {to}.', 'Anotado. Sono das {from} às {to}.', 'Noté. Sommeil de {from} à {to}.', 'Notiert. Schlaf von {from} bis {to}.', 'Annotato. Sonno dalle {from} alle {to}.'],
   todayWord: ['Hoy', 'Hoje', "Aujourd'hui", 'Heute', 'Oggi'],

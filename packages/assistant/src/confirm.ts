@@ -1,5 +1,5 @@
 // What Vidura says after writing something down. Fixed sentences only: no model words a confirmation.
-import { addDays, dow } from '@vidura/core';
+import { addDays, type Day, dow } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands } from './hands.ts';
 import { abroad, OFTEN_ABROAD } from './abroad.ts';
@@ -7,6 +7,7 @@ import { count, say, type Voice } from './lines.ts';
 import { aroundNow, dayAs } from './tongues.ts';
 import { inSentence } from './phrase.ts';
 import { TODO } from './shapes.ts';
+import { rhythmText } from './rhythm.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
 const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: 'kal' }, PARTS = { morning: 'subah', afternoon: 'dopahar', evening: 'shaam', night: 'raat' };
@@ -40,6 +41,10 @@ export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });
 /** "Call the landlord" is about the landlord. A title is not read out as if it were a name. */
 export const aboutWhat = (what: string): string => what.trim().replace(new RegExp(`^${TODO} (?=\\S)`, 'i'), '');
 const MANY = /(?:[^s]s|\band\b.*)$/i;
+/** On more than one day a week, not on every day, or with a first or a last day: then the days are said in full. */
+export const hasDays = (d: Deed): boolean => !!d.days || (!!d.dose && !!d.repeat && (!!d.when.untilDay || (d.repeat === 'daily' && !!d.when.day)));
+/** "every day but Sunday", "every Monday and Thursday, until Friday", "every day, from Monday". */
+export const daysText = (d: Deed, h: Speaker, v: Voice): string => { const code = v.other ?? v.lang ?? 'en', day = (x: string) => whenText({ day: x as Day }, h, v), text = rhythmText({ ...d.days, ...(d.when.day ? { from: d.when.day } : {}), ...(d.when.untilDay ? { until: d.when.untilDay } : {}) }, code, day), often = d.days ? '' : abroad(OFTEN_ABROAD, d.repeat ?? 'daily', v.other) ?? (v.lang === 'hi' ? OFTEN.hi : { ...OFTEN.en, daily: 'every day', weekly: 'every week', monthly: 'every month' })[d.repeat ?? 'daily']; return [often, text].filter(Boolean).join(', '); };
 /** The one or two sentences after a change. `v` says how they are addressed and in which language. */
 export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
   if (!deeds.length) return say('kept', {}, v);
@@ -64,6 +69,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
     case 'borrow': return d.part && who ? say('partTheirs', { who: cap(who), amount }, v) : who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
       const thing = cap([(d.dose || d.what).trim(), amount].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
+      if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h, v), time: h.f.clock(d.when.at) }, v);
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
       if (!when) return say('thingNoDay', { thing }, v);
       return d.repeat ? say('thingRepeats', { thing, when, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);

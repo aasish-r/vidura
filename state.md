@@ -43,7 +43,7 @@
 - Speech is asked for on the device only, in the browser and on Android.
 - Nothing asks a model in the background: the jobs for papers, for filing and for guesses exist, and the engine calls none.
 - The sum of a statement's entry does not go to the model, and a test holds that.
-- An ordinary sentence takes along the day, the working hours, the currency and the people named in it. No others.
+- An ordinary sentence takes along the day, the working hours, the currency and Vidura's own last line, masked. "Lunch 400" named nobody, and nobody from the list of people went with it.
 
 **When `build/voice4` is joined,** the page has to change: "Everyday amounts … are not swapped" is no longer so for a bare number (042). It promises less than is done, so nobody is misled. When `build/measure` is joined, the list of what the server sees grows.
 

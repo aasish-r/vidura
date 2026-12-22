@@ -4,20 +4,21 @@ import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { status } from '../../engine.ts';
-import { getReady, passkeys, step, touch } from '../../lock.ts';
+import { getReady, passkeys, shell, step, touch } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
 import { Button, Card, Field } from '../../parts/words.tsx';
 
 type Back = { ok: boolean; line?: string; need?: 'finger' };
 const G = COPY.keys.gate;
 
+/** `ways`: the work changes who can open the records. A phone asks for its own lock then, whatever became of its key to sealed facts. */
 /** `open` does the work behind the lock. `gate` is what to draw where the work was asked for: nothing, until the lock did not open by itself. */
-export function useLock() {
-  const waits = useSignal<(() => Promise<Back>) | undefined>(undefined), line = useSignal(''), busy = useSignal(false), typed = useSignal('');
+export function useLock(ways = false) {
+  const waits = useSignal<(() => Promise<Back>) | undefined>(undefined), line = useSignal(''), wrong = useSignal(''), busy = useSignal(false), typed = useSignal('');
   useEffect(() => { void getReady(); }, []);
   const say = (words: string | undefined) => { line.value = words ?? ''; if (words) announce(words); };
   const work = async (what: () => Promise<Back>) => {
-    waits.value = undefined; line.value = '';
+    waits.value = undefined; line.value = ''; wrong.value = '';
     const d = await what();
     waits.value = d.need ? what : undefined;
     if (d.need) say(d.line ?? G.finger); else say(d.ok ? undefined : d.line);
@@ -28,24 +29,25 @@ export function useLock() {
     if (d.ok) return work(what);
     waits.value = what; say(d.line);
   };
-  const open = (what: () => Promise<Back>) => once(() => (status.value?.lock === 'passkey' && passkeys.value ? finger(what) : work(what)));
+  const open = (what: () => Promise<Back>) => once(() => (!(ways && shell) && status.value?.lock === 'passkey' && passkeys.value ? finger(what) : work(what)));
   /** The work was tried, not from a tap, and needs the lock. */
   const ask = (what: () => Promise<Back>) => { waits.value = what; say(G.finger); };
   const paper = () => once(async () => {
+    wrong.value = '';
     const what = waits.value, d = await step({ step: 'finger', paper: typed.value });
-    if (!d.ok) { say(d.line); return; }
+    if (!d.ok) { wrong.value = d.line ?? COPY.keys.failed; return; }   // said at its field
     typed.value = '';
     if (what) await work(what);
   });
   const gate = waits.value ? (
     <Card label={G.finger}>
       <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void paper(); }}>
-        {line.value && <p role="status">{line.value}</p>}
+        {line.value && <p>{line.value}</p>}
         {passkeys.value && <Button look="main" onClick={() => { const what = waits.value; if (what) void once(() => finger(what)); }}>{G.passkey}</Button>}
-        <Field label={passkeys.value ? G.paper : G.paperOnly} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; }} />
-        <div class="pair"><Button type="submit" small disabled={!typed.value.trim()}>{G.open}</Button><Button small onClick={() => { waits.value = undefined; typed.value = ''; say(undefined); }}>{COPY.keys.notNow}</Button></div>
+        <Field label={passkeys.value ? G.paper : G.paperOnly} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} />
+        <div class="pair"><Button type="submit" small disabled={!typed.value.trim()}>{G.open}</Button><Button small onClick={() => { waits.value = undefined; typed.value = ''; wrong.value = ''; say(undefined); }}>{COPY.keys.notNow}</Button></div>
       </form>
     </Card>
-  ) : line.value ? <p class="foot" role="status">{line.value}</p> : null;
-  return { open, ask, gate, busy: busy.value };
+  ) : line.value ? <p class="foot">{line.value}</p> : null;
+  return { open, ask, gate, busy: busy.value, /** It was asked for, and has not opened. */ shut: !!waits.value };
 }

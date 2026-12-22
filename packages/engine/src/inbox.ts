@@ -12,6 +12,8 @@ type Next = Rec | { id: Id; gone: true };
 const PHONE = 'vidura';
 const DAY = /^\d{4}-\d\d-\d\d$/, LARGEST = 25_000_000;
 
+/** A title that somebody else wrote: an invitation, a file from another app. It is as long as they liked, and here it ends. */
+const titled = (s: string): string => s.length > 200 ? `${s.slice(0, 199)}…` : s;
 /** What one fact writes. `c` is the life at the moment it happened, `bytes` the shared file. Answers with the id under which those bytes are to be kept. */
 export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefined {
   const at = (ms: number) => wallAt(Math.floor(ms / 60_000), c.w.zone), min = (a: number, b: number) => Math.round((b - a) / 60_000);
@@ -24,11 +26,11 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
       const base = { id: `in:${f.id}`, by: c.w.me, via: 'read' as const, made: c.now };
       if (f.kind === 'text') { const text = f.body.text.trim(); if (text) c.s.commit(c.w.me, [{ ...base, role: 'note', name: title(text), text }]); return; }
       if (!bytes) return; const fits = bytes.length > 0 && bytes.length <= LARGEST;
-      c.s.commit(c.w.me, [fits ? { ...base, role: 'file', name: f.body.name, file: { type: f.body.type, size: bytes.length } } : { ...base, role: 'note', name: title(f.body.name), text: L.fileSize }]);
+      c.s.commit(c.w.me, [fits ? { ...base, role: 'file', name: titled(f.body.name), file: { type: f.body.type, size: bytes.length } } : { ...base, role: 'note', name: title(f.body.name), text: L.fileSize }]);
       return fits ? base.id : undefined;
     }
     case 'calendar': if (!off('calendar')) replace(c, 'cal:', at(f.body.from), at(f.body.to), f.body.events.flatMap((e): Happening[] => {
-      const base = { act: 'do' as const, by: c.w.me, via: 'read' as const, state: 'planned' as const, give: 'fixed' as const, text: e.title, effects: [] };
+      const base = { act: 'do' as const, by: c.w.me, via: 'read' as const, state: 'planned' as const, give: 'fixed' as const, text: titled(e.title), effects: [] };
       if ('from' in e) { const start = at(e.from); return [{ ...base, id: `cal:${e.id}`, when: { day: start.slice(0, 10), start, minutes: min(e.from, e.to) } }]; }
       return DAY.test(e.day) && DAY.test(e.last) ? Array.from({ length: Math.max(0, Math.min(60, dayNo(e.last) - dayNo(e.day))) + 1 }, (_, i) => ({ ...base, id: `cal:${e.id}${i ? `:${i}` : ''}`, when: { day: addDays(e.day, i) } })) : [];
     })); return;
@@ -58,7 +60,7 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
     case 'exercise': {
       if (off('health')) return; const id = lineOf(c, 'exercise', 'Exercise', 'min', 'mean', 'time');
       replace(c, 'moved:', at(f.body.from), at(f.body.to), f.body.sessions.map((s) => {
-        const start = at(s.from), n = min(s.from, s.to), day = start.slice(0, 10), when = { day, start, minutes: n }, text = s.title ?? s.what.charAt(0).toUpperCase() + s.what.slice(1), did: Effect = { thing: id.id, kind: 'reads', n, unit: 'min' };
+        const start = at(s.from), n = min(s.from, s.to), day = start.slice(0, 10), when = { day, start, minutes: n }, text = s.title !== undefined ? titled(s.title) : s.what.charAt(0).toUpperCase() + s.what.slice(1), did: Effect = { thing: id.id, kind: 'reads', n, unit: 'min' };
         // A run that was planned for that day is that run, and not a second one beside it.
         const plan = c.s.between(day, day).find((h) => { const t = c.s.find(h.thing); return h.slot && t?.role === 'rhythm' && !isDose(c.s, h) && (h.state === 'planned' || (h.via === 'measured' && h.when.start === start)) && t.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && s.what.startsWith(w)); });
         return plan ? { ...plan, via: 'measured' as const, state: 'done' as const, when, effects: [...plan.effects.filter((e) => e.thing !== id.id), did] } : measured(`moved:${start}`, when, text, [did]);

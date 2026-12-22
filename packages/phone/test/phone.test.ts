@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Passkeys as CryptoPasskeys } from '@vidura/crypto';
 import type { Seeds } from '@vidura/sync';
 import * as fc from 'fast-check';
-import { androidPhone, type Bridge, languages, replyFrom } from '../src/android.ts';
+import { androidPhone, type Bridge, languages, PART, replyFrom } from '../src/android.ts';
 import { b64url, unb64 } from '../src/bytes.ts';
 import type { Agenda, Fact, Nudge, Phone } from '../src/index.ts';
 import { type Desk, join, reader } from '../src/join.ts';
@@ -15,9 +15,9 @@ const PRF = { vault: of(1), sealed: of(2) };
 const tick = () => new Promise((r) => { setTimeout(r, 0); });
 
 test('the phone hands over what crypto and sync ask for, without either side importing the other', () => {
-  const p = webPhone('example.test');
-  const passkeys: CryptoPasskeys = p.passkeys, seeds: Seeds = p.keys;
-  assert.ok(passkeys && seeds);
+  const web = webPhone('example.test'), phone = androidPhone('example.test', bridge({})), passkeys: CryptoPasskeys[] = [web.passkeys, phone.passkeys], seeds: Seeds = phone.keys!;
+  assert.ok(passkeys.every(Boolean) && seeds); assert.equal('drop' in seeds, false, 'without `drop`, sync takes it for a device with a fingerprint');
+  assert.equal(web.keys, undefined, 'a browser cannot keep a sealed seed, so it offers no keys that would fail halfway through joining');
 });
 
 test('base64 goes both ways, in either alphabet', async () => {
@@ -51,20 +51,32 @@ test('Android’s answer is read, and half of the values counts as none', () => 
   assert.equal(replyFrom(json({ first: 'Aw' })).prf, undefined);
 });
 
-test('Hindi and English together in India, and otherwise the phone’s own language', () => {
-  assert.deepEqual(languages(['en-IN']), ['en-IN', 'hi-IN']);
-  assert.deepEqual(languages(['en-US', 'hi-IN']), ['en-IN', 'hi-IN']);
-  assert.deepEqual(languages(['pt-BR', 'en-US']), ['pt-BR']);
+test('the phone’s own languages are listened for, in their order, and none is guessed from the country', () => {
+  assert.deepEqual(languages(['te-IN', 'en-IN']), ['te-IN', 'en-IN']);
+  assert.deepEqual(languages(['en-IN']), ['en-IN'], 'Hindi is not everybody’s in India');
+  assert.deepEqual(languages(['ta-IN', 'en-IN', 'en-US', 'hi-IN', 'ml-IN']), ['ta-IN', 'en-IN', 'hi-IN']);
+  assert.deepEqual(languages(['pt-BR', 'pt', 'en-US']), ['pt-BR', 'en-US']);
   assert.deepEqual(languages([]), ['en-US']);
+});
+
+test('what the person says they speak comes before the settings, and a phone that cannot say is not guessed for', async () => {
+  Object.defineProperty(globalThis.navigator, 'languages', { value: ['en-IN'], configurable: true });
+  const kept: unknown[] = [], b = bridge({ 'Speech.languages': () => ({ here: ['en-IN'], could: ['te-IN'], mine: kept.at(-1) ?? [] }), 'Speech.speaks': (o) => { kept.push(o.languages); return {}; } }), { speech } = androidPhone('h', b);
+  assert.deepEqual((await speech.languages())!.mine, ['en-IN']);
+  await speech.speaks(['te-IN', 'en-IN', 'hi-IN', 'ta-IN']);
+  assert.deepEqual((await speech.languages())!.mine, ['te-IN', 'en-IN', 'hi-IN'], 'three at most');
+  assert.equal(await androidPhone('h', bridge({ 'Speech.languages': () => ({}) })).speech.languages(), undefined);
+  assert.equal(await androidPhone('h', bridge({})).speech.languages(), undefined);
 });
 
 test('a browser says cannot, and never yes', async () => {
   const p = webPhone('h.test');
   assert.deepEqual([...new Set(Object.values(await p.sources.leave()))], ['cannot']);
-  assert.equal((await p.reminders.leave()).ring, 'cannot'); assert.equal(await p.keys.canSeal(), 'cannot'); assert.equal(await p.keys.load('sealed'), null); assert.equal(await p.offerTile(), 'cannot');
+  assert.equal((await p.reminders.leave()).ring, 'cannot'); assert.equal(await p.offerTile(), 'cannot'); assert.equal(await p.tile(), 'cannot'); assert.equal(await p.save({ name: 'a', type: 'b', bytes: of(1) }), 'cannot');
   const why = await new Promise((ended) => { p.speech.listen(() => {}, ended); });
   assert.equal(why, 'none', 'no speech on the device means no speech, not speech elsewhere');
   assert.equal(await p.speech.fetch(), false);
+  assert.equal('keys' in p, false, 'no keys that it could not use anyway: it has no lock that waits for a finger');
 });
 
 /** A stand-in for Capacitor's bridge, answering as the Kotlin side does. */
@@ -83,6 +95,15 @@ test('a shared file arrives whole, however many parts it takes', async () => {
   assert.equal(await androidPhone('h', bridge({ 'Inbox.bytes': () => ({ more: false }) })).inbox.bytes('gone'), null);
 });
 
+test('a file goes out whole and in order, and one that breaks off is taken back and not called saved', async () => {
+  const life = new Uint8Array(PART * 2 + 77).map((_, i) => (i * 31) % 251), file = { name: 'vidura.html', type: 'text/html', bytes: life };
+  const place = (more: Record<string, (o: Record<string, unknown>) => unknown> = {}) => { const parts: Uint8Array[] = []; return { parts, b: bridge({ 'Save.open': () => ({ open: true }), 'Save.write': (o) => { parts.push(unb64(o.data as string)); return {}; }, 'Save.close': () => ({}), 'Save.drop': () => ({}), ...more }) }; };
+  const good = place(); assert.equal(await androidPhone('h', good.b).save(file), 'saved'); assert.deepEqual(Buffer.concat(good.parts), Buffer.from(life)); assert.deepEqual(good.b.calls, ['Save.open', 'Save.write', 'Save.write', 'Save.write', 'Save.close']);
+  const shut = place({ 'Save.open': () => ({ open: false }) }); assert.equal(await androidPhone('h', shut.b).save(file), 'closed'); assert.deepEqual(shut.b.calls, ['Save.open']);
+  const no = (code: string) => () => { throw Object.assign(new Error(code), { code }); };
+  for (const [step, code, says] of [['Save.write', 'full', 'full'], ['Save.close', 'full', 'full'], ['Save.write', 'IOException', 'failed'], ['Save.open', 'busy', 'failed']] as const) { const { b } = place({ [step]: no(code) }); assert.equal(await androidPhone('h', b).save(file), says, `${step} ${code}`); assert.equal(b.calls.at(-1), 'Save.drop'); }
+});
+
 test('speech: words come as they are heard, the end comes once, and its reason is told', () => {
   Object.defineProperty(globalThis.navigator, 'languages', { value: ['en-IN'], configurable: true });
   const b = bridge({ 'Speech.stop': () => ({}) }), heard: string[] = [], ends: unknown[] = [];
@@ -92,8 +113,13 @@ test('speech: words come as they are heard, the end comes once, and its reason i
 });
 
 test('an empty seed is none here, and a failure is not', async () => {
-  assert.equal(await androidPhone('h', bridge({ 'Keys.load': () => ({}) })).keys.load('vault'), null);
-  await assert.rejects(androidPhone('h', bridge({ 'Keys.load': () => { throw new Error('unreadable'); } })).keys.load('vault'));
+  assert.equal(await androidPhone('h', bridge({ 'Keys.load': () => ({}) })).keys!.load('vault'), null);
+  await assert.rejects(androidPhone('h', bridge({ 'Keys.load': () => { throw new Error('unreadable'); } })).keys!.load('vault'));
+});
+test('the phone’s lock: only its own yes is a yes, only its own word means that there is none, and a closed prompt is no lost key', async () => {
+  for (const [says, is] of [[{ lock: 'yes' }, 'yes'], [{ lock: 'none' }, 'none'], [{ lock: 'no' }, 'no'], [{}, 'no'], [{ lock: 'perhaps' }, 'no']] as const) assert.equal(await androidPhone('h', bridge({ 'Keys.prove': () => says })).keys!.prove(), is);
+  assert.equal(await androidPhone('h', bridge({ 'Keys.prove': () => { throw new Error('none'); } })).keys!.prove(), 'no');
+  for (const how of ['load', 'save'] as const) { const { keys } = androidPhone('h', bridge({ [`Keys.${how}`]: () => { throw Object.assign(new Error('x'), { code: 'cancelled' }); } })); await assert.rejects(how === 'load' ? keys!.load('sealed') : keys!.save('sealed', of(1)), /^Error: cancelled$/); }
 });
 
 /** A phone whose inbox lives in this test. */

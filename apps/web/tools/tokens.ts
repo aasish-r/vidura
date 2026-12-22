@@ -31,14 +31,8 @@ export const themeColours = (t: Tokens = tokens) => [
   { media: '(prefers-color-scheme: dark)', content: t.color.dark.canvas },
 ];
 
-/** A day between two sleeps, with now across it. */
-export function icon(t: Tokens = tokens): string {
-  const c = t.color.light;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${c.canvas}"/><g fill="${c.sleep}"><rect x="12" y="13" width="40" height="10" rx="4"/><rect x="12" y="41" width="40" height="10" rx="4"/></g><rect x="12" y="30.5" width="40" height="3" rx="1.5" fill="${c.plan}"/></svg>\n`;
-}
-
 export const webManifest = (t: Tokens = tokens) => JSON.stringify({
-  name: 'Vidura', short_name: 'Vidura', start_url: './', scope: './', display: 'standalone',
+  id: './', name: 'Vidura', short_name: 'Vidura', start_url: './', scope: './', display: 'standalone',
   background_color: t.color.light.canvas, theme_color: t.color.light.canvas,
   icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }],
 });

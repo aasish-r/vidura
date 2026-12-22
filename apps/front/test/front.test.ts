@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { files, site } from '../build.ts';
+import { pages } from '../pages.ts';
 import { onRequest } from '../functions/v1/[[path]].ts';
 
 const settings = readFileSync(new URL('../../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), android = readFileSync(new URL('../android.json', import.meta.url), 'utf8');
@@ -37,7 +38,7 @@ test('the phone app may call from its own page, and no other site may', async ()
   const from = (origin: string, method = 'POST') => pass('/v1/pull', { method, ...(method === 'POST' ? { body: 'b' } : {}), headers: { origin } });
   const ok = (await from('https://localhost')).answer.headers;
   assert.equal(ok.get('access-control-allow-origin'), 'https://localhost'); assert.equal(ok.get('access-control-expose-headers'), 'retry-after'); assert.equal(ok.get('access-control-allow-credentials'), null);
-  const ask = await from('https://localhost', 'OPTIONS'); assert.equal(ask.answer.status, 204); assert.equal(ask.got.length, 0); assert.equal(ask.answer.headers.get('access-control-allow-headers'), 'authorization, content-type');
+  const ask = await from('https://localhost', 'OPTIONS'); assert.equal(ask.answer.status, 204); assert.equal(ask.got.length, 0); assert.equal(ask.answer.headers.get('access-control-allow-headers'), 'authorization, content-type, x-proof');
   for (const origin of ['http://localhost', 'https://localhost.example', 'https://localhost:8443', 'https://x.vidura-app.pages.dev', 'null']) {
     assert.equal((await from(origin)).answer.headers.get('access-control-allow-origin'), null, origin); assert.equal((await from(origin, 'OPTIONS')).answer.status, 403, origin);
   }
@@ -47,9 +48,18 @@ test('the files the address needs come from the settings', () => {
   const now = files(site(settings, android)), host = /"APP_HOST": "([^"]+)"/.exec(settings)![1];
   assert.deepEqual(JSON.parse(now['.well-known/webauthn']), { origins: [`https://${host}`] });
   assert.deepEqual(JSON.parse(now['_routes.json']).include, ['/v1/*']);
-  for (const part of ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "require-trusted-types-for 'script'", 'trusted-types vidura', "frame-ancestors 'none'", 'Referrer-Policy: no-referrer']) assert.ok(now._headers.includes(part), part);
+  for (const part of ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "require-trusted-types-for 'script'", 'trusted-types vidura', "frame-ancestors 'none'", 'Referrer-Policy: no-referrer', 'Cross-Origin-Opener-Policy: same-origin', 'Cross-Origin-Resource-Policy: same-origin']) assert.ok(now._headers.includes(part), part);
+  // Everything a page could ask for is off, but for the microphone and the passkeys. A new one is a decision.
+  const on = /Permissions-Policy: (.*)/.exec(now._headers)![1].split(', ').filter((p) => !p.endsWith('=()'));
+  assert.deepEqual(on, ['microphone=(self)', 'publickey-credentials-get=(self)', 'publickey-credentials-create=(self)']);
   for (const bad of ['unsafe-inline', "'unsafe-eval'", 'http:', '*.']) assert.ok(!now._headers.includes(bad), bad);
   assert.ok(now._headers.split('\n').every((l) => l.length < 2000), 'Pages takes 2,000 characters a line');
+});
+test('the servers of our tests answer for a file as Pages does', () => {
+  const there = ['/index.html', '/privacy.html', '/404.html', '/sw.js', '/assets/a.js'], ask = (path: string) => pages(path, (f) => there.includes(f));
+  assert.deepEqual(['/', '/i', '/link', '/privacy', '/sw.js', '/assets/a.js'].map((p) => ask(p).file), ['/index.html', '/index.html', '/index.html', '/privacy.html', '/sw.js', '/assets/a.js']);
+  assert.deepEqual(['/index.html', '/index', '/privacy.html', '/404.html'].map((p) => ask(p).to), ['/', '/', '/privacy', '/404'], 'a page has one address, and every other name of it is sent on');
+  for (const none of ['/nothing', '/nothing.html', '/assets/', '/assets/b.js']) assert.deepEqual(ask(none), {}, none);
 });
 test('moving is two settings: the old address then lets the new one use its passkeys', () => {
   const moved = settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "vidura.day"').replace('"ALSO_HOSTS": ""', '"ALSO_HOSTS": "vidura-app.pages.dev"');

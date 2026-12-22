@@ -7,17 +7,21 @@ import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from 
 import { createEngine, type Host, type Joins } from './host.ts';
 import { posted } from './post.ts';
 import { readFirst } from './look-first.ts';
+import { L } from './lines.ts';
 import { Newer, type Rows } from './saved.ts';
 import type { Place } from './views/types.ts';
-import { type Ask, nothingYet, type Port, serve, type Start } from './wire.ts';
+import { type Ask, CHANNEL, nothingYet, type Port, serve, type Start, type Tell, WINDOWS, type Word } from './wire.ts';
 
-const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), between = new BroadcastChannel(LOCK), random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), between = new BroadcastChannel(CHANNEL), random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 /** Lets the messages in that came meanwhile. A timer would wait four milliseconds each time. */
 const breath = () => new Promise<void>((go) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
 /** How far the opening is. Only `npm run speed` looks, from outside. */
 const at = (what: string) => { performance.mark(what); };
-/** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start, and whoever asked waits until it is. */
-let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe: { gone(): void; not(e: unknown): void } | undefined;
+/** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start, and whoever asked waits for the answer. */
+let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe: { line: string; gone(yes: boolean): void } | undefined;
+const tell = (m: Tell) => port.postMessage(m), others = (m: Word) => between.postMessage(m);
+/** One part that will not go must not keep the others. */
+const went = async (part: () => unknown) => { try { await part(); return true; } catch { return false; } };
 
 async function run(start: Start): Promise<void> {
   const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, random, zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
@@ -25,53 +29,81 @@ async function run(start: Start): Promise<void> {
   // The other ways of storing files start threads of their own and need headers that this page does not send.
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
   const sqlite = init({ print() {}, printErr() {}, locateFile: () => new URL('../vendor/sqlite3.wasm', import.meta.url).href }); sqlite.catch(() => { /* it is waited for below, and fails there */ });
-  let safe: Beside | undefined; const keeps = hasStorage(), near = beside(start.key); near.catch(() => { /* so here */ });
-  // The first question about a zone makes the browser fetch what it knows of zones, a good part of a tenth of a second on a slow phone. The thread has nothing to do now, and the first day needs it.
-  try { wallAt(0, start.zone); } catch { /* a zone it does not know is met where it matters */ }
-  try { if (await keeps) safe = await near; } catch { /* no place to keep a key: the same as a private window */ }
-  // A private window keeps nothing after it closes. It works, and says so.
-  if (!safe) { host = createEngine({ ...life, about: () => ({ forgets: true }) }); page.attach(host); return; }
-  const lib = await sqlite, vault = new Vault(lib); let kept = safe; at('sqlite');
+  const keeps = hasStorage(); let vault: Vault | undefined, knew = start.life, way: Joins | undefined;
 
   // On the phone the shell keeps the seeds, in the hardware. In a browser they stay here, where no script of the page can read them.
-  const { joins } = start, way: Joins | undefined = joins && {
-    base: joins.base, host: joins.host, name: joins.name, transport: async () => (await import('@vidura/sync')).httpTransport(joins.base), seeds: (joins.keeps ? page.shell : kept.seeds) as Joins['seeds'],
+  const { joins } = start, seedsOf = (k: Beside) => (joins?.keeps ? page.shell : k.seeds) as Joins['seeds'], roads: Omit<Joins, 'seeds'> | undefined = joins && {
+    base: joins.base, host: joins.host, name: joins.name, transport: async () => (await import('@vidura/sync')).httpTransport(joins.base),
     reaches: () => navigator.onLine, post: (body, signal) => posted(`${joins.base}/v1/ask`, body, signal),
   };
-  /** Hold the records for as long as nobody else asks for them. Then wait for our next turn. */
-  const hold = async (): Promise<void> => {
-    let db: Opened;
+  /** Everything goes, in every window, while nobody else can hold the records. `kept`: what lies beside them. false: this browser let go of nothing. */
+  const wiping = async (kept: Beside, line: string): Promise<boolean> => {
+    // First the key goes, and that this was asked for is written down. A stop at any moment after it leaves work for whoever comes next, and no store that nobody can open.
+    const key = await went(() => kept.forget(line)); if (!key) await went(() => kept.mark(false));      // so that an empty store is not called a loss
+    // Asked for before the others are told, so nobody who comes later gets a share before this is over.
+    let free = () => {}; const alone = new Promise<void>((yes) => { void navigator.locks.request(WINDOWS, () => { yes(); return new Promise<void>((r) => { free = r; }); }); });
+    await navigator.locks.query(); others({ is: 'forget', by: start.id ?? '', life: kept.life, line });
+    const files = await went(async () => { vault ??= new Vault(await sqlite); await vault.empty(); });
+    const slow = setTimeout(() => { page.say(nothingYet(start, { trouble: 'held' })); others({ is: 'held' }); }, 6000);
+    await alone; clearTimeout(slow);
+    if (files) await went(() => kept.forgotten());
+    // Without its key a file cannot be opened, so either of the two is enough. On the phone the shell empties the rest.
+    const gone = files || key || !!start.key; page.drop();
+    if (gone) others({ is: 'gone', line });
+    free(); return gone;
+  };
+  /** Hold the records for as long as nobody else asks for them. Then wait for our next turn. `alone`: this window keeps nothing. `over`: what it held was forgotten, and it begins nothing by itself. */
+  const hold = async (): Promise<'next' | 'alone' | 'over'> => {
+    let kept: Beside; const near = beside(start.key, knew); near.catch(() => { /* it is waited for below, and fails there */ });
+    try { if (!await keeps) return 'alone'; kept = await near; } catch { if (!vault) return 'alone'; page.say(nothingYet(start, { trouble: 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return 'next'; }
+    try {
+      if (!kept.over) return await held(kept);
+      const line = kept.over.unfinished; if (line === undefined) { tell({ k: 'gone', line: L.allForgotten('web', false) }); return 'over'; }
+      page.say(nothingYet(start, { trouble: 'forgetting' })); if (await wiping(kept, line)) return 'over';
+      await new Promise((r) => { setTimeout(r, 3000); }); return 'next';
+    } finally { kept.close(); }
+  };
+  const held = async (kept: Beside): Promise<'next'> => {
+    let db: Opened; knew = kept.life; tell({ k: 'life', life: knew }); way = roads && { ...roads, seeds: seedsOf(kept) };
+    if (!vault) { vault = new Vault(await sqlite); at('sqlite'); }
     try { db = await vault.open(kept.key); } catch (e) {
       if (e instanceof Unreadable) { page.say(nothingYet(start, { trouble: 'unreadable' })); throw e; }
-      page.say(nothingYet(start, { trouble: 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return;      // never an empty store instead: try again
+      page.say(nothingYet(start, { trouble: 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return 'next';      // never an empty store instead: try again
     }
     at('file'); const { had } = kept; let marked = had;
-    const about = (): Partial<Status> => (had && host && !host.store.recs.size && !host.store.forgotten.size ? { trouble: 'lost', first: false } : {});
+    const about = (): Partial<Status> => ((had || db.beside) && host && !host.store.recs.size && !host.store.forgotten.size ? { trouble: db.beside ? 'unreadable' : 'lost', first: false } : {});
     const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
     let rows: Rows | undefined;
     try { rows = await readFirst(db.sql, life, (s, day) => { page.look(nothingYet(start, s), day); at('look'); }, breath); at('read'); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
-    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: () => new Promise((gone, not) => { wipe = { gone, not }; letGo?.(); }) }); }
+    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
-    want = false; page.attach(host); at('engine'); between.postMessage('have');
+    want = false; page.attach(host); at('engine'); others('have');
     await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
     letGo = undefined; asked = false; page.detach(); host.stop(); await host.idle(); host = undefined;
-    // The note that there were records goes first: a stop after it leaves nothing that looks like a loss.
-    if (wipe) {
-      const { gone, not } = wipe; wipe = undefined; want = true;
-      // "Gone" is said when it is gone. Whoever closes the window after reading it leaves nothing behind.
-      try { await kept.mark(false); db.erase(); await kept.clear(); } catch (e) { page.say(nothingYet(start, { trouble: 'broken' })); not(e); throw e; }
-      gone(); kept = await beside(start.key); if (way && joins && !joins.keeps) way.seeds = kept.seeds as Joins['seeds'];
-    } else { db.close(); page.say(nothingYet(start, { trouble: 'elsewhere' })); }
+    db.close();
+    // "Gone" is said when it is gone. Whoever closes the window after reading it leaves nothing behind.
+    if (wipe) { const { line, gone } = wipe; wipe = undefined; want = true; const yes = await wiping(kept, line); if (yes) knew = undefined; gone(yes); }
+    else page.say(nothingYet(start, { trouble: 'elsewhere' }));
+    return 'next';
   };
   // The tab in front asks; the one that has the records lets go. A tab that was waiting longer may get them first, and is then asked in turn.
-  between.onmessage = (e) => { if (e.data === 'please') { asked = !!host; letGo?.(); } else if (want && !host) between.postMessage('please'); };
-  between.postMessage('please');
-  for (;;) await navigator.locks.request(LOCK, hold);
+  between.onmessage = ({ data }: MessageEvent<Word>) => { if (data === 'please') { asked = !!host; letGo?.(); } else if (data === 'have' && want && !host) others('please'); };
+  others('please');
+  const turn = () => navigator.locks.request(LOCK, hold); let first: ReturnType<typeof turn> | undefined = turn();
+  // The first question about a zone makes the browser fetch what it knows of zones, a good part of a tenth of a second on a slow phone. The thread has nothing to do now, and the first day needs it.
+  try { wallAt(0, start.zone); } catch { /* a zone it does not know is met where it matters */ }
+  for (;;) {
+    const end = await (first ?? turn()); first = undefined;
+    if (end === 'over') return;
+    // A private window keeps nothing after it closes. It works, and says so.
+    if (end === 'alone') { host = createEngine({ ...life, about: () => ({ forgets: true }) }); page.attach(host); return; }
+  }
 }
+// No origin to ask for: only the page that started this thread holds the other end, and it can start none but our own (trusted.ts).
 port.addEventListener('message', (e) => {
   const m = e.data as Ask;
   if (m.k === 'open') void run(m.with).catch(() => { /* the page has been told what is wrong, and nothing on disk was touched */ });
-  if (m.k === 'front') { if (host) { host.tick(); void host.wake(); } else { want = true; between.postMessage('please'); } }
+  if (m.k === 'front') { if (host) { host.tick(); void host.wake(); } else { want = true; others('please'); } }
   if (m.k === 'away') void host?.wake();
 });
 // A phone comes out of a tunnel: send, take in, and read what waits, without waiting for the next minute.

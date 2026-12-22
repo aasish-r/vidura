@@ -54,9 +54,13 @@ async function begun(page: Page) {
 }
 /** The other device in the list, once it is there. Under the list stand the other ways in, and before the server has been heard the first row of all is one of those. */
 const otherDevice = (page: Page) => page.locator('section').filter({ has: page.getByRole('heading', { name: 'Devices', exact: true }) }).locator('.list-row a').first();
+/** She closes the passkey's sheet, or opens it again. */
+const sheet = (page: Page, how: 'closed' | 'open') => page.evaluate((h) => { const k = navigator.credentials as CredentialsContainer & { real?: typeof navigator.credentials.get }; k.real ??= k.get.bind(k); k.get = h === 'closed' ? async () => { throw new DOMException('closed', 'NotAllowedError'); } : k.real; }, how);
+const typeKey = async (page: Page, key: string) => { await page.getByLabel(/our key on paper$/).fill(key); await button(page, 'Open').click(); };
 async function lockIt(page: Page) { await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, 'Locked with your fingerprint')).toBeVisible(); }
 async function comeIn(page: Page, door: number) { await page.goto(at(door, '#/enter')); await button(page, 'Use my passkey').click(); await expect(says(page, /^Back\. Everything is here up to/)).toBeVisible(SLOW); }
-async function paperKey(page: Page): Promise<string> { await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await expect(page.locator('[data-paper]')).toBeVisible(); return (await page.locator('[data-paper]').textContent())!; }
+/** It counts only once she has said that she has it on paper. */
+async function paperKey(page: Page): Promise<string> { await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await expect(page.locator('[data-paper]')).toBeVisible(); const key = (await page.locator('[data-paper]').textContent())!; await button(page, 'I have written it down').click(); await expect(page.locator('[data-paper]')).toHaveCount(0); return key; }
 
 const arrived = () => expect.poll(async () => { const all = await world<string[]>('sent'); return all.length > 0 && await world<boolean>('lies', all.at(-1)!); }, { message: 'the newest box is in its row on the disk', timeout: 60_000 }).toBe(true);
 /** The box that arrived last lies in the server's log, and none of these words lies anywhere on its disk, in any form we know. */
@@ -101,12 +105,19 @@ test('one is lost: it is shut out from the other, gets nothing new, and says so'
   await say(page, 'Remind me to paint the fence'); await lost.goto(at(TWO, '#/devices')); await expect(lost.locator('.title p')).toHaveText(/shut out from another one/, SLOW);
   await goes(lost, '#/tasks/personal'); await expect(lost.getByText('Water the plants')).toBeVisible(); await expect(lost.getByText('Paint the fence')).toHaveCount(0); await expect(button(lost, 'Give me everything')).toHaveCount(0);
 });
+test('a piece of the copy that does not open: the device says so, goes on without it after a tap, and shows the rest', async ({ context }) => {
+  const page = await context.newPage(); await begun(page); const key = await paperKey(page), sent = async () => (await world<string[]>('sent')).length, before = await sent();
+  await world('leak', JSON.stringify({ words: ['spoiled'], form: 'text' })); await say(page, 'Remind me to wind the clock'); await expect.poll(sent, SLOW).toBeGreaterThan(before); await world('leak'); await say(page, 'Remind me to feed the birds'); await goes(page, '#/devices'); await copied(page);
+  const other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await other.getByLabel('Your key on paper').fill(key); await button(other, 'Open').click(); await expect(says(other, /^You are in\. One piece .* does not open/)).toBeVisible(SLOW);
+  await goes(other, '#/devices'); await expect(other.locator('.title p')).toHaveText(/does not open/, SLOW); await button(other, 'Go on without it').click(); await expect(button(other, 'Go on without it')).toHaveCount(0, SLOW);
+  await hasTask(other, 'Feed the birds'); await expect(other.getByText('Water the plants')).toBeVisible();
+});
 test('the key on paper: shown once, a wrong one opens nothing, the right one opens everything @anywhere', async ({ context }) => {
   const page = await context.newPage(); await begun(page); const key = await paperKey(page); expect(key).toMatch(/^([0-9A-Z]{4}-){7}[0-9A-Z]{4}$/);
   await goes(page, '#/devices'); await goes(page, '#/recovery'); await expect(page.getByText('You have a key on paper.')).toBeVisible(); expect(await page.content()).not.toContain(key.slice(0, 4)); await onlyLocked(key, key.replaceAll('-', ''));
   const other = await context.newPage(); await other.goto(at(THREE, '#/enter')); const field = other.getByLabel('Your key on paper');
   const last = key.at(-1)!; await field.fill(key.slice(0, -1) + (last === '0' ? '2' : '0')); await button(other, 'Open').click(); await expect(says(other, 'A letter or two are not right in that key.')).toBeVisible();
-  await field.fill('0000-0000-0000-0000-0000-0000-0000-0000'); await button(other, 'Open').click(); await expect(other.locator('.voice')).toHaveText(/does not open these records|not right in that key/);
+  await field.fill('0000-0000-0000-0000-0000-0000-0000-0000'); await button(other, 'Open').click(); await expect(field).toHaveAccessibleDescription(/does not open these records|not right in that key/);
   await field.fill(key.toLowerCase().replaceAll('-', ' ')); await button(other, 'Open').click(); await expect(says(other, /^Back\. Everything is here up to/)).toBeVisible(SLOW); await hasTask(other, 'Water the plants');
 });
 test('a browser without passkeys says so calmly, and shows the other two ways @anywhere', async ({ context }) => {
@@ -125,9 +136,14 @@ test('the browser is asked to keep the records, by the page, once something is k
   test.skip(browserName !== 'chromium'); const page = await context.newPage(); await page.addInitScript(() => { navigator.storage.persist = async () => { (globalThis as { asked?: number }).asked = ((globalThis as { asked?: number }).asked ?? 0) + 1; return false; }; }); const asked = () => page.evaluate(() => (globalThis as { asked?: number }).asked ?? 0);
   await page.goto(at(THREE)); await expect(page.locator('.page-in')).toBeVisible(); await page.waitForTimeout(500); expect(await asked()).toBe(0); await say(page, 'Remind me to water the plants'); await expect.poll(asked).toBe(1); await goes(page, '#/devices'); await expect(says(page, 'This browser may clear what it keeps')).toBeVisible(); await button(page, 'Ask it to keep my records').click(); await expect.poll(asked).toBe(2);
 });
+/** What is on the clipboard, pasted as a person would. Our own page may not read it. */
+async function pasted(page: Page): Promise<string> {
+  await expect(button(page, 'Copied')).toBeVisible(); await page.evaluate(() => { const t = document.createElement('textarea'); t.id = 'pasted'; document.body.append(t); t.focus(); }); await page.keyboard.press('ControlOrMeta+v');
+  const box = page.locator('#pasted'); await expect(box).not.toHaveValue(''); const words = await box.inputValue(); await box.evaluate((t) => { t.remove(); }); return words;
+}
 test('a second device with six digits: the same on both, and in only after both said yes', async ({ context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']); const page = await context.newPage(); await begun(page); await paperKey(page); await goes(page, '#/devices'); await button(page, 'Let another device in').click(); await expect(page.locator('svg.code')).toBeVisible();
-  await button(page, 'Copy the link instead').click(); const link = await page.evaluate(() => navigator.clipboard.readText()); expect(link).toMatch(/^http:\/\/localhost:4181\/link#[\w-]{43}$/);
+  await context.grantPermissions(['clipboard-write']); const page = await context.newPage(); await begun(page); const key = await paperKey(page); await goes(page, '#/devices'); await button(page, 'Let another device in').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await expect(page.locator('svg.code')).toHaveCount(0); await typeKey(page, key); await expect(page.locator('svg.code')).toBeVisible(SLOW);
+  await button(page, 'Copy the link instead').click(); const link = await pasted(page); expect(link).toMatch(/^http:\/\/localhost:4181\/link#[\w-]{43}$/);
   const other = await context.newPage(); await other.goto(at(TWO, `link${new URL(link).hash}`)); await expect(other.locator('[data-digits]')).toHaveText(/^\d{3} \d{3}$/, SLOW); expect(other.url()).not.toContain(new URL(link).hash.slice(1)); await expect(page.locator('[data-digits]')).toHaveText((await other.locator('[data-digits]').textContent())!, SLOW);
   await button(other, 'It is the same').click(); await other.waitForTimeout(1500); await expect(says(other, 'You are in.')).toHaveCount(0); await button(page, 'It is the same').click();
   await expect(says(page, /^It is in\./)).toBeVisible(SLOW); await expect(says(other, /^You are in\./)).toBeVisible(SLOW); await hasTask(other, 'Water the plants');
@@ -151,6 +167,7 @@ test('a server put back to an earlier day: the app still opens, keeps new words,
   const page = await context.newPage(); await begun(page); await world('remember'); await say(page, 'Remind me to sweep the yard'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Waiting|^Last/); await copied(page); await page.waitForTimeout(1500); await copied(page);
   await world('putBack'); await say(page, 'Remind me to fix the tap'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/does not fit what is here/, SLOW);
   await page.reload(); await expect(page.locator('.title p')).toHaveText(/does not fit what is here/, SLOW); await say(page, 'Remind me to count the chairs'); await hasTask(page, 'Count the chairs'); await expect(page.getByText('Sweep the yard')).toBeVisible();
+  await goes(page, '#/devices'); await button(page, 'Try again').click(); await expect(says(page, /^I looked again\./)).toBeVisible(SLOW); await expect(button(page, 'Try again')).toBeFocused();
   await goes(page, '#/bell'); await expect(page.locator('.notice')).toHaveText(/does not fit what is here/); await goes(page, '#/devices'); const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Give me everything').click()]); const all = readFileSync(await file.path(), 'utf8'); for (const x of ['Water the plants', 'Sweep the yard', 'Fix the tap', 'Count the chairs']) expect(all).toContain(x);
 });
 test('two tabs of one browser: the vault goes with the records to the tab in front, and nothing is lost or sent twice', async ({ context }) => {
@@ -179,6 +196,35 @@ test('no connection, a busy model and a used-up day are each said in their own w
   const page = await context.newPage(); await begun(page); await sayYes(page); await world('cut', `${ONE}`); await say(page, HARD); await expect(says(page, 'Kept on this device. I will read it when there is a connection.')).toBeVisible(SLOW); expect(await heard()).toEqual([]);
   await world('mend', `${ONE}`); await hasTask(page, 'Oil the gate', { timeout: 110_000 });
   await world('limits', '{"LIMIT_READ":"0"}'); await page.goto(at(TWO, `i#${await world<string>('invite')}`)); await goes(page, '#/devices'); await copied(page); await sayYes(page); await say(page, HARD); await expect(says(page, /^Kept\. I will read it after \d/)).toBeVisible(SLOW); await world('limits', '{"LIMIT_READ":"150"}');
+});
+test('somebody at an open browser: with the sheet closed no key is made and nobody is taken out, and what they ask for is on every page of the other device, where one tap ends it', async ({ context }) => {
+  const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const one = await context.newPage(); await one.goto(at(ONE)); await sheet(page, 'closed');
+  await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await expect(button(page, 'I have neither. Ask for a new key')).toBeVisible(SLOW); await expect(page.locator('[data-paper]')).toHaveCount(0);
+  await goes(page, '#/devices'); await otherDevice(page).click(); await button(page, 'Shut it out').click(); await expect(says(page, 'Nothing was opened.')).toBeVisible(SLOW); await expect(says(page, /^Shut out/)).toHaveCount(0); await goes(page, '#/devices'); await expect(page.locator('.list-row')).toHaveCount(3);
+  await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await button(page, 'I have neither. Ask for a new key').click(); await expect(says(page, /^A new key on paper was asked for on this device\. It can be made here from/)).toBeVisible(SLOW); await expect(page.locator('[data-paper]')).toHaveCount(0);
+  // The other one is open on its day, and nobody touches it.
+  await expect(says(one, /^A new key on paper was asked for on Chrome/)).toBeVisible(SLOW); await goes(one, '#/notes'); await expect(says(one, /^A new key on paper was asked for/)).toBeVisible(); await button(one, 'It was me').click(); await expect(says(one, /^A new key on paper was asked for/)).toHaveCount(0);
+  await one.reload(); await button(one, 'Stop it').click(); await expect(says(one, /^A new key on paper was asked for/)).toHaveCount(0, SLOW); await goes(one, '#/bell'); await expect(says(one, 'The new key on paper was stopped')).toBeVisible(SLOW); await expect(says(one, 'A new key on paper was asked for')).toBeVisible();
+  await goes(page, '#/notes'); await goes(page, '#/recovery'); await expect(says(page, /^A new key on paper was asked for/)).toHaveCount(0, SLOW);
+  await sheet(page, 'open'); await button(page, 'Show my key').click(); await expect(page.locator('[data-paper]')).toBeVisible(SLOW);
+});
+test('a stop that came while the line of the other device was down is heard when the line is back, and the words stand only once the server has it', async ({ context }) => {
+  const all = () => world<Record<string, string[]>>('changes'), others = Object.keys(await all()), page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const one = await context.newPage(), last = async () => { const mine = Object.entries(await all()).filter(([f]) => !others.includes(f)); expect(mine).toHaveLength(1); return mine[0][1].at(-1); }; await one.goto(at(ONE)); await sheet(page, 'closed');
+  await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await button(page, 'I have neither. Ask for a new key').click(); await expect(says(page, /^A new key on paper was asked for on this device/)).toBeVisible(SLOW); await expect(button(one, 'Stop it')).toBeVisible(SLOW); expect(await last()).toBe('ask');
+  // Without a connection nothing is stopped, and that is what stands there. (The script for keys comes with the first page about them; here no service worker keeps it.)
+  await goes(one, '#/devices'); await expect(one.locator('.list-row')).toHaveCount(3, SLOW); await one.waitForTimeout(500); await world('cut', `${ONE}`); await button(one, 'Stop it').click(); await expect(says(one, 'That needs a connection. Nothing was changed.')).toBeVisible(SLOW); await expect(says(one, /^A new key on paper was asked for/)).toBeVisible(); await world('mend', `${ONE}`);
+  await page.waitForTimeout(3000); await world('cut', `${TWO}`); await button(one, 'Stop it').click(); await expect(says(one, /^A new key on paper was asked for/)).toHaveCount(0, SLOW); expect(await last()).toBe('stop');
+  await world('mend', `${TWO}`); await expect(says(page, /^A new key on paper was asked for/)).toHaveCount(0, SLOW); await expect(page.locator('[data-paper]')).toHaveCount(0);
+});
+test('a new key on paper: it is in the list and in the bell of the other device before anybody confirms it, the old one works meanwhile, and it can be closed there', async ({ context }) => {
+  const page = await withFinger(context); await begun(page); const old = await paperKey(page); await goes(page, '#/recovery'); await button(page, 'Make a new key').click(); await typeKey(page, old); await expect(page.locator('[data-paper]')).toBeVisible(SLOW); const fresh = (await page.locator('[data-paper]').textContent())!; expect(fresh).not.toBe(old);
+  const other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await typeKey(other, old); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW); await goes(other, '#/devices'); await expect(other.getByText(/^Not confirmed yet\. Since today\. It ends tomorrow at \d/)).toBeVisible(SLOW);
+  await goes(other, '#/bell'); await expect(other.getByRole('heading', { name: 'Who can open your records' })).toBeVisible(); await expect(says(other, 'A key on paper was made')).toBeVisible();
+  await goes(other, '#/devices'); await other.locator('.list-row').filter({ hasText: 'Not confirmed yet' }).locator('a').click(); await button(other, 'Close this way in').click(); await typeKey(other, old); await expect(says(other, 'That way in is closed.')).toBeVisible(SLOW);
+  const third = await context.newPage(); await third.goto(at(THREE, '#/enter')); await typeKey(third, fresh); await expect(says(third, /does not open these records/)).toBeVisible(SLOW); await typeKey(third, old); await expect(says(third, /^Back\. Everything is here/)).toBeVisible(SLOW);
+});
+test('a passkey beside a key on paper: the lock is asked for before the passkey is made', async ({ context }) => {
+  const page = await withFinger(context); await begun(page); const key = await paperKey(page); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await typeKey(page, key); await expect(says(page, 'Locked with your fingerprint')).toBeVisible(SLOW); await comeIn(page, TWO);
 });
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);

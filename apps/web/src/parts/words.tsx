@@ -1,6 +1,7 @@
 // Lines, notes, buttons, cards: the small parts that every screen uses.
 import type { ComponentChildren, JSX } from 'preact';
-import { useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { Done } from '@vidura/engine';
 import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
 import { announce } from './announce.tsx';
@@ -26,17 +27,47 @@ type ButtonProps = { look?: 'main' | 'plain' | 'firm' | 'text'; small?: boolean;
 export const Button = ({ look = 'plain', small, class: more, children, ...rest }: ButtonProps) => <button type="button" {...rest} class={['button', look, small && 'small', more].filter(Boolean).join(' ')}>{children}</button>;
 export const Pair = ({ children }: { children: ComponentChildren }) => <div class="pair">{children}</div>;
 
+const nobodyHasFocus = () => !document.activeElement || document.activeElement === document.body;
+/** What came of a press, told once. Where the pressed button is gone, the line that took its place gets the focus and is read for that. Otherwise it is announced. */
+export function useSaid() {
+  const line = useRef<HTMLParagraphElement>(null);
+  return { line, say(words: string) { requestAnimationFrame(() => { if (line.current && nobodyHasFocus()) line.current.focus(); else announce(words); }); } };
+}
+
+/** What was refused, and why, under the button that was pressed. */
+export function useRefused() {
+  const [why, setWhy] = useState('');
+  const say = (words: string) => { setWhy(words); announce(words); };
+  return {
+    say, clear: () => setWhy(''), line: why ? <p class="second refused">{why}</p> : null,
+    told(d: Done): Done { if (!d.ok) say(d.line ?? COPY.keys.failed); else { setWhy(''); if (d.line) announce(d.line); } return d; },
+  };
+}
+
+/** A form or a question that opens where its button was. After a press the focus goes to it, and to the button again when it closes. Never when the page is first drawn. */
+export function useInPlace() {
+  const button = useRef<HTMLButtonElement>(null), box = useRef<HTMLElement | null>(null), pressed = useRef<'open' | 'shut' | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!pressed.current) return;
+    const to = pressed.current === 'open' ? box.current : button.current ?? document.querySelector<HTMLElement>('main [data-lead]');
+    pressed.current = undefined;
+    to?.focus();
+    if (to instanceof HTMLTextAreaElement || to instanceof HTMLInputElement) to.setSelectionRange(to.value.length, to.value.length);
+  });
+  return { button, box, opened() { pressed.current = 'open'; }, closed() { pressed.current = 'shut'; } };
+}
+
 /** Undo sits where the change was made. After it, the button is gone and one line says so. */
-export function Undo({ change, label = COPY.undo, look = 'plain' }: { change: string; label?: string; look?: 'plain' | 'text' }) {
-  const [undone, setUndone] = useState<string>();
-  if (undone !== undefined) return <p class="undone" role="status">{undone}</p>;
+export function Undo({ change, label = COPY.undo, look = 'plain', onDone }: { change: string; label?: string; look?: 'plain' | 'text'; onDone?: () => void }) {
+  const [undone, setUndone] = useState<string>(), refused = useRefused(), { line, say } = useSaid();
+  if (undone !== undefined) return <p class="undone" tabIndex={-1} ref={line}>{undone}</p>;
   const undo = async () => {
     const d = await run({ do: 'undo', change });
-    if (!d.ok) return;
-    setUndone(d.line ?? '');
-    if (d.line) announce(d.line);
+    if (!d.ok) { refused.told(d); return; }
+    const words = d.line ?? COPY.undone;
+    setUndone(words); say(words); onDone?.();
   };
-  return <Button look={look} small onClick={() => void undo()}>{label}</Button>;
+  return <><Button look={look} small onClick={() => void undo()}>{label}</Button>{refused.line}</>;
 }
 
 /** One of a few. Real radio buttons, so arrow keys work. */
@@ -52,15 +83,29 @@ export function Segmented<K extends string>({ name, options, value, onPick }: { 
 }
 
 /** The one question that comes before the act, because nothing brings it back. Asked where the button was, once. */
-export function Forget({ ask, onYes, look = 'plain' }: { ask: string; onYes: () => void; look?: 'plain' | 'text' }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) return <Button look={look} onClick={() => setAsking(true)}>{COPY.forgetIt}</Button>;
+export function Forget({ ask, onYes, look = 'plain' }: { ask: string; onYes: () => Promise<Done>; look?: 'plain' | 'text' }) {
+  const [asking, setAsking] = useState(false), refused = useRefused(), { button, box, opened, closed } = useInPlace();
+  if (!asking) return <Button look={look} ref={button} onClick={() => { setAsking(true); opened(); }}>{COPY.forgetIt}</Button>;
   return (
-    <fieldset class="forget" aria-label={ask}>
+    <fieldset class="forget" aria-label={ask} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}>
       <p>{ask}</p>
-      <Pair><Button look="firm" onClick={onYes}>{COPY.forgetIt}</Button><Button onClick={() => setAsking(false)}>{COPY.keepIt}</Button></Pair>
+      <Pair><Button look="firm" onClick={() => void onYes().then(refused.told)}>{COPY.forgetIt}</Button><Button onClick={() => { setAsking(false); refused.clear(); closed(); }}>{COPY.keepIt}</Button></Pair>
+      {refused.line}
     </fieldset>
   );
 }
 
-export const Field = ({ label, ...rest }: { label: string } & JSX.IntrinsicElements['input']) => <label class="field"><span>{label}</span><input {...rest} /></label>;
+/** `wrong`: why what was typed was refused. It stands under the field, and the field is where the person is then. */
+export function Field({ label, wrong, ...rest }: { label: string; wrong?: string } & JSX.IntrinsicElements['input']) {
+  const id = useId(), input = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (!wrong) return;
+    if (document.activeElement === input.current) announce(wrong); else input.current?.focus();   // coming to a field reads what is said about it
+  }, [wrong]);
+  return (
+    <>
+      <label class="field"><span>{label}</span><input {...rest} ref={input} aria-invalid={wrong ? true : undefined} aria-describedby={wrong ? id : undefined} /></label>
+      {wrong && <p class="second" id={id}>{wrong}</p>}
+    </>
+  );
+}

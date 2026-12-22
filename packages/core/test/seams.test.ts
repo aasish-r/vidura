@@ -5,7 +5,7 @@ import { at, H, meera, pay, rs, T, TODAY, world } from '../src/meera.ts';
 import { agreed, stay, weigh } from '../src/futures.ts';
 import { balance } from '../src/lines.ts';
 import { currencyOf, facts, pick } from '../src/facts.ts';
-import { join, rescale, witness } from '../src/proof.ts';
+import { join, rescale, trust, witness } from '../src/proof.ts';
 import { history } from '../src/lines.ts';
 import { search } from '../src/plan.ts';
 import { Store } from '../src/store.ts';
@@ -33,7 +33,7 @@ test('money not earned is less for the fund, and is never said to be taken from 
   assert.ok(!f.facts.some((x) => x.kind === 'fund')); assert.ok(go.does.every((h) => wrong(h, w.s.get).length === 0)); assert.equal(balance(w.s, w.s.thing('fund'), TODAY), rs(74_000), 'nothing has moved yet');
 });
 test('money in the facts is in the currency of the account and the fund, not in rupees for everyone', () => {
-  const s = new Store('wanjiru-phone', () => 1); s.commit('wanjiru', [T('wanjiru', 'person', 'Wanjiru'), T('account', 'line', 'Till', { line: { unit: 'KES', shape: 'level', kind: 'account', start: 100_000 } }), T('stock', 'line', 'Stock money', { line: { unit: 'KES', shape: 'level', kind: 'fund', start: 0 } }), T('abroad', 'line', 'Paris fund', { line: { unit: 'EUR', shape: 'level', kind: 'fund', start: 0 } })]);
+  const s = new Store('wanjiru-phone', () => 1); s.commit('wanjiru', [T('wanjiru', 'person', 'Wanjiru'), T('account', 'line', 'Till', { line: { unit: 'KES', shape: 'level', kind: 'account', start: 100_000 } }), T('stock', 'line', 'Stock money', { line: { unit: 'KES', shape: 'level', kind: 'fund', start: 0 } }), T('abroad', 'line', 'Paris fund', { line: { unit: 'EUR', shape: 'level', kind: 'fund', start: 0 } }), H({ day: TODAY }, { act: 'reading', state: 'done', text: 'Till', effects: [{ thing: 'account', kind: 'reads', n: 100_000, unit: 'KES' }] })]);
   const w = { ...world(), s, me: 'wanjiru' }, unit = currencyOf(s), p: Proposal = { label: 'Take it', add: [{ name: 'Sugar', when: { day: TODAY }, spend: 900_000 }] }, go = weigh(w, p);
   assert.deepEqual(facts(go, stay(p), unit).facts[0].value, { n: 800_000, unit: 'KES' }); assert.ok(go.does[0].effects.every((e) => e.unit === 'KES'));
   const e: Proposal = { label: 'Work', add: [{ name: 'Market day', when: { day: TODAY }, earn: { n: 5000, fund: 'stock' } }, { name: 'Translation', when: { day: TODAY }, earn: { n: 700, fund: 'abroad' } }] }, both = weigh(w, e);
@@ -92,4 +92,10 @@ test('money: a balance printed on a statement replaces the sum, for a line drawn
 });
 test('a stamp that is no time does not spoil the clock: what is written after it still wins', () => {
   for (const at of ['~~~~~~~~~~~other1', 'zzzzzzzzzzzother1', '']) { const s = new Store('a', () => 5); s.receive({ at, by: 'm', ops: [{ id: 'x', f: 'name', v: 'odd' }] }); const c = s.commit('m', [T('y', 'note', 'Mine')]); assert.match(c.at, /^[0-9a-z]{11}a$/); assert.ok(s.commit('m', [T('y', 'note', 'Later')]).at > c.at); }
+});
+test('a kind of witness that a later version added is trusted least, and a statement still corrects it', () => {
+  const photo = 'photo' as 'said', at600 = (as: 'said'): Happening => ({ ...H({ day: TODAY }, {}), state: 'done', effects: pay('account', 'food', 600), from: [{ id: 'w', as, n: rs(600), unit: 'INR' }] }), paid = (h: Happening) => h.effects.find((e) => e.thing === 'food')!.n;
+  for (const known of ['statement', 'bank mail', 'app', 'shop mail', 'device', 'note', 'said', 'helper'] as const) assert.ok(trust(known) > trust(photo), known);
+  assert.equal(paid(witness(at600(photo), { src: { id: 'st', as: 'statement', n: 61_240, unit: 'INR' }, unit: 'INR' }).next), 61_240);
+  assert.equal(paid(witness(at600('said'), { src: { id: 'ph', as: photo, n: 1, unit: 'INR' }, unit: 'INR' }).next), rs(600), 'and it corrects nobody');
 });

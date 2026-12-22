@@ -14,15 +14,22 @@ test('no two blocks are drawn on top of each other', async () => {
       const sideways = a.lane / a.lanes < (b.lane + 1) / b.lanes && b.lane / b.lanes < (a.lane + 1) / a.lanes;
       assert.ok(!(sideways && meet(a.at, a.tall, b.at, b.tall)), JSON.stringify([a, b]));
     }
-  }));
+  }), { examples: [[[{ at: 1, minutes: 20 }, { at: 0, minutes: 5 }, { at: 21, minutes: 5 }, { at: 0, minutes: 5 }, { at: 21, minutes: 5 }]]] });   // three beside each other, then two: found by chance
 });
 
 test('a block is never drawn shorter than it is, nor moved', async () => {
   await fc.assert(fc.property(blocks, (all) => { for (const p of layOut(all)) { assert.ok(p.tall >= p.block.minutes); assert.equal(p.at, p.block.at); } }));
 });
 
+test('only whole lines of a name are drawn: as many as fit, and none where not one does', async () => {
+  const px = (minutes: number) => (minutes * 26) / 60;
+  await fc.assert(fc.property(blocks, (all) => { for (const p of layOut(all)) if (p.named) assert.ok(p.lines >= 1 && p.lines * 14 + 2 <= px(p.tall), JSON.stringify(p)); }));
+  assert.deepEqual([60, 90, 120, 480].map((minutes) => layOut([{ at: 0, minutes }])[0].lines), [1, 2, 3, 14]);
+  assert.equal(layOut([{ at: 960, minutes: 30 }, { at: 990, minutes: 60 }])[0].named, false);
+});
+
 test('a short call has room for its name when nothing follows', () => {
-  assert.equal(layOut([{ at: 960, minutes: 25 }])[0].tall, 50);
+  assert.equal(layOut([{ at: 960, minutes: 25 }])[0].tall, 60);
   assert.equal(layOut([{ at: 960, minutes: 25 }, { at: 990, minutes: 60 }])[0].tall, 30);
   assert.equal(layOut([{ at: 0, minutes: 10 }])[0].named, false);
 });

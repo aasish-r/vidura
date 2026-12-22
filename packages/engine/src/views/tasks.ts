@@ -10,6 +10,8 @@ export interface TaskViews {
   } };
   /** Waiting on you: what needs an answer, and nothing else. */
   bell: { in: Record<string, never>; out: { notice?: { text: Text; go: Go }; line: Line; tasks: Row[];
+    /** Who can open the records changed: one row for each who came or went, for two weeks. */
+    told?: { rows: Row[]; foot: Text };
     /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */
     questions: { id: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text;
       asks?: Asks;                                                 // a paper that waits: `title` says which, `asks` what is not known. No futures. Answered with the command `paper`

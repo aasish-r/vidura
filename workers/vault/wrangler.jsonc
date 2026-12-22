@@ -14,7 +14,8 @@
   "durable_objects": { "bindings": [{ "name": "VAULT", "class_name": "Vault" }, { "name": "DOOR", "class_name": "Door" }] },
   "ratelimits": [
     { "name": "BY_ADDRESS", "namespace_id": "7101", "simple": { "limit": 60, "period": 60 } },
-    { "name": "BY_VAULT", "namespace_id": "7102", "simple": { "limit": 600, "period": 60 } }
+    { "name": "BY_LINK", "namespace_id": "7103", "simple": { "limit": 120, "period": 60 } },
+    { "name": "BY_SESSION", "namespace_id": "7104", "simple": { "limit": 600, "period": 60 } }
   ],
   // Cloudflare's own request logs hold addresses and headers. They stay off, and so do traces.
   "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },

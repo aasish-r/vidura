@@ -89,6 +89,13 @@ test('one offer under an answer, for something this device can do, and one a day
   p.to('2026-12-18T10:00'); const three = await p.e.say('Meeting on Monday at five'); assert.equal(await of(three.id, { ring: 'ask' }), 'calendar', 'left alone on two days, it does not come back');
   await p.e.run({ do: 'offered', key: 'calendar', how: 'no' }); assert.equal(await of(three.id), undefined, 'a no is a no at once');
 });
+test('the tile is offered on one day only, after everything that matters more, and never again after an answer', async () => {
+  const start = () => { const p = person(WED, phone); return { ...p, of: async (words: string, device: object = { tile: true }) => (await p.e.once('offer', { turn: (await p.e.say(words)).id, device })).offer }; };
+  const a = start(); assert.equal(await a.of('Buy milk', {}), undefined, 'nobody has spoken three times'); assert.equal((await a.of('Dentist on Tuesday at four', { tile: true, ring: 'ask' }))?.key, 'ring');
+  const o = await a.of('Buy bread'); assert.deepEqual([o?.key, o?.button], ['tile', 'Add it']); await a.e.run({ do: 'offered', key: 'tile', how: 'seen' }); assert.equal((await a.of('Buy rice'))?.key, 'tile', 'it stays for the day');
+  a.to('2026-12-17T10:00'); assert.equal(await a.of('Buy tea'), undefined, 'left alone once, it does not come back');
+  const b = start(); await b.e.run({ do: 'offered', key: 'tile', how: 'no' }); assert.equal(await b.of('Buy milk'), undefined); b.to('2027-03-01T10:00'); assert.equal(await b.of('Buy milk'), undefined, 'a no holds');
+});
 test('the Home Screen is offered once in Safari, with its reason, after the first useful thing and never once an empty icon would be a loss', async () => {
   const { e, to } = person(WED), of = async (id: string) => (await e.once('offer', { turn: id, device: iphone })).offer; assert.equal((await e.once('offer', { device: iphone })).offer, undefined, 'not before anything was said');
   assert.equal(await of((await e.say('What can you do?')).id), undefined); const first = await of((await e.say('Paid 600 for dinner')).id); assert.equal(first?.key, 'home'); assert.match(first!.line, /seven days/); assert.match(first!.line, /starts empty/); assert.match(first!.more!, /Add to Home Screen/);

@@ -1,14 +1,12 @@
 // The promises of Notes and You, and of the page about privacy, tested in a real browser.
-import { mkdtempSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { test as base, expect, type Page } from './errors.ts';
+import { test as base, expect, type Page, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
+const usual = test.extend(usualWindow);
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 const tell = async (page: Page, words: string) => { await bar(page).fill(words); await page.keyboard.press('Enter'); };
 
@@ -105,15 +103,6 @@ const lockedKey = (page: Page) => page.evaluate(() => new Promise<string>((yes, 
   o.onerror = () => no(o.error);
   o.onsuccess = () => { const r = o.result.transaction('beside').objectStore('beside').get('key'); r.onsuccess = () => { o.result.close(); yes([...new Uint8Array((r.result as { box?: ArrayBuffer } | undefined)?.box ?? new ArrayBuffer(0))].join()); }; };
 }));
-/** Playwright's WebKit windows are private ones, and those keep nothing that could be forgotten. A person's usual window has a folder of its own. */
-const usual = test.extend({
-  context: async ({ context, browserName, playwright, viewport, locale, timezoneId, colorScheme, baseURL }, use) => {
-    if (browserName !== 'webkit') { await use(context); return; }
-    const own = await playwright.webkit.launchPersistentContext(mkdtempSync(path.join(tmpdir(), 'usual-')), { viewport, locale, timezoneId, colorScheme, baseURL, reducedMotion: 'reduce' });
-    await use(own); await own.close();
-  },
-});
-
 usual('"Forget everything" does nothing until its own button is pressed, and then nothing is left on the device', async ({ page }) => {
   await page.goto('/#/tasks');
   await tell(page, 'Buy a ladder by Friday');
@@ -135,6 +124,22 @@ usual('"Forget everything" does nothing until its own button is pressed, and the
   await expect(page.getByText('ladder')).toHaveCount(0);
 });
 
+for (const how of ['refuses to open or to delete', 'holds on to'] as const) usual(`"Forget everything" goes on to its end when the browser ${how} what was being typed, and says so`, async ({ page }) => {
+  if (how === 'holds on to') await page.addInitScript(() => { const o = indexedDB.open('vidura-page', 1); o.onupgradeneeded = () => { o.result.createObjectStore('kept'); }; Object.assign(globalThis, { o }); });      // a window that does not let go
+  else await page.addInitScript(() => { for (const what of ['open', 'deleteDatabase'] as const) { const real = IDBFactory.prototype[what]; IDBFactory.prototype[what] = function (this: IDBFactory, name: string, ...more: []) { if (name === 'vidura-page') throw new DOMException('no', 'UnknownError'); return real.call(this, name, ...more); }; } });
+  await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
+  await page.evaluate(() => { sessionStorage.setItem('scrolls', '[]'); });
+  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click();
+  await expect(page.getByRole('button', { name: 'Begin again' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Some words you were typing may still be in this browser.', { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+});
+test('a way out that breaks off says so, and can be pressed again', async ({ page }) => {
+  await page.goto('/?demo'); await tell(page, 'Give me everything');
+  await page.getByRole('button', { name: 'Save the page to read' }).evaluate((b: HTMLElement) => { b.click(); setTimeout(() => { dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow')); }); });
+  await expect(page.getByText('That did not finish. Try again.').first()).toBeVisible();
+  const saved = page.waitForEvent('download'); await page.getByRole('button', { name: 'Save the page to read' }).click(); await saved;
+});
 usual('"Forget everything" says that all is gone when it is gone, and not before', async ({ page }) => {
   await page.goto('/#/tasks');
   await tell(page, 'Buy a ladder by Friday');
@@ -168,6 +173,42 @@ usual('"Forget everything" says that all is gone when it is gone, and not before
   await expect(page.getByRole('button', { name: 'Begin again' }), 'the words in the drawer are still there').toHaveCount(0);
   await page.evaluate(() => (window as unknown as { shut: () => void }).shut());
   await expect(page.getByRole('button', { name: 'Begin again' })).toBeVisible();
+});
+
+usual('"Forget everything" in one window: every other one lets go, says the same, and all begin again', async ({ page, context }) => {
+  await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
+  const others = [await context.newPage(), await context.newPage()];
+  for (const p of others) { await p.goto('/#/tasks'); await expect(p.getByText('ladder', { exact: false }).first()).toBeVisible(); await bar(p).fill('half a sentence'); }
+  await page.bringToFront(); await page.evaluate(() => { dispatchEvent(new Event('focus')); });
+  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click();
+  for (const p of [page, ...others]) {
+    await expect(p.getByRole('heading', { name: 'Gone from this device now.' })).toBeVisible(); await expect(p.getByText('Some words you were typing', { exact: false })).toHaveCount(0);
+    await expect(p.locator('body')).not.toContainText(/ladder|half a sentence/); expect(await p.evaluate(() => sessionStorage.length)).toBe(0);
+  }
+  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain('vidura-page');
+  await page.getByRole('button', { name: 'Begin again' }).click(); await expect(page.locator('.beginning')).toBeVisible();
+  for (const p of others) await p.close(); await page.reload(); await expect(page.locator('.beginning')).toBeVisible(); await expect(bar(page)).toHaveValue('');
+});
+
+usual('records that no key opens are left alone: the page says so, and offers the locked copy or to forget them, which asks first', async ({ page }) => {
+  await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
+  await page.goto('/privacy');
+  await page.evaluate(() => new Promise<void>((yes, no) => { const o = indexedDB.open('vidura'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('beside', 'readwrite'); t.objectStore('beside').delete('key'); t.oncomplete = () => { o.result.close(); yes(); }; }; }));
+  await page.goto('/#/tasks');
+  await expect(page.getByRole('heading', { name: 'Your records are here, and I cannot open them. I have changed nothing.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open them from your locked copy' }).click(); await expect(page.getByRole('heading', { name: 'I have used Vidura before' })).toBeVisible();
+  await page.goBack(); await page.getByRole('button', { name: 'Forget it' }).click(); await expect(page.getByText('nobody can bring them back', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Keep it' }).click(); await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click();
+  await expect(page.getByRole('heading', { name: 'Gone from this device now.' })).toBeVisible(); await page.getByRole('button', { name: 'Begin again' }).click(); await expect(page.locator('.beginning')).toBeVisible();
+});
+
+usual('records that a mistake of ours keeps shut are never offered to be forgotten', async ({ page }) => {
+  await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
+  await page.route(/worker-[\w-]+\.js$/, async (r) => { const got = await r.fetch(), was = await got.text(), now = was.replace('SELECT v FROM kept', 'SELECT nothing FROM kept'); expect(now).not.toBe(was); await r.fulfill({ response: got, headers: { ...got.headers(), 'cache-control': 'no-store' }, body: now }); });
+  await page.reload(); await expect(page.getByRole('heading', { name: 'Your records are here, and I cannot open them. I have changed nothing.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible(); await expect(page.getByRole('button')).toHaveCount(1);
+  await page.unrouteAll(); await page.getByRole('button', { name: 'Try again' }).click(); await expect(page.getByText('ladder', { exact: false }).first()).toBeVisible();
 });
 
 test('Night shows her words when something was said, and leads to them', async ({ page }) => {

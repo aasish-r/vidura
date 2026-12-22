@@ -1,7 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
 import { useSignal } from '@preact/signals';
-import type { Command, Go, Out, Turn } from '@vidura/engine';
+import type { Command, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
@@ -13,7 +13,7 @@ import { MakeTask, MayGo, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { OfferCard } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
-import { Button, Card, FootNote, Pair, Said, Undo, Voice } from '../../parts/words.tsx';
+import { Button, Card, FootNote, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { saveFile } from '../../save.ts';
 import { answers, show } from '../../say/say.ts';
@@ -42,7 +42,7 @@ function Changed({ change }: { change: string }) {
   return (
     <>
       <div class="day">
-        <ol class="rows plain">{v.now && <NowRow at={v.now} />}{v.rows.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}</ol>
+        <ol role="list" class="rows plain">{v.now && <NowRow at={v.now} />}{v.rows.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}</ol>
         {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
       </div>
       {v.moved && <section class="gutter moved"><h2 class="label">{v.moved.title}</h2><Rows>{v.moved.rows.map(({ time: _, ...r }) => <ListRow key={r.id} row={r} />)}</Rows></section>}
@@ -51,8 +51,9 @@ function Changed({ change }: { change: string }) {
 }
 
 function Planned({ change }: { change: string }) {
-  const v = useView('planned', { change });
+  const v = useView('planned', { change }), chosen = useSignal<{ change: string; name: string; line: string } | undefined>(undefined), refused = useRefused();
   if (!v) return null;
+  const answer = async (row: Row, f: FutureCard) => { const d = refused.told(await run({ do: 'answer', id: row.id, key: f.key })); if (d.ok && d.change) chosen.value = { change: d.change, name: row.name, line: d.line ?? f.label }; };
   return (
     <>
       <section class="gutter placed"><h2 class="label">{v.title}</h2><Rows>{v.placed.map(({ note: day, ...r }) => <ListRow key={r.id} row={r} lead={day} />)}</Rows></section>
@@ -60,9 +61,11 @@ function Planned({ change }: { change: string }) {
         <Card key={row.id} label={row.name}>
           <div class="card-head"><h2>{row.name}</h2>{row.right && <span class="cost">{row.right}</span>}</div>
           {row.note && <p class="second">{row.note}</p>}
-          <Futures futures={futures} size="small" lead onChoose={(key) => void decide({ do: 'answer', id: row.id, key })} />
+          <Futures futures={futures} size="small" lead onChoose={(key) => void answer(row, futures.find((f) => f.key === key)!)} />
         </Card>
       ))}
+      {chosen.value && <Card label={chosen.value.name}><h2>{chosen.value.name}</h2><p class="second">{chosen.value.line}</p><Undo key={chosen.value.change} change={chosen.value.change} /></Card>}
+      {refused.line && <div class="gutter">{refused.line}</div>}
       <div class="gutter"><Undo change={change} label={v.undo} look="text" /></div>
     </>
   );
@@ -81,7 +84,7 @@ function WhatNow() {
   const lead = (words: string, look: string) => <span class={look}>{words}</span>;
   return (
     <>
-      <Card><ul class="rows ruled in-card what-now">
+      <Card><ul role="list" class="rows ruled in-card what-now">
         {v.can.map((r, i) => <ListRow key={r.id} row={r} lead={lead(i ? COPY.thenThis : COPY.nowThis, 'is-plan')} />)}
         {v.shut.map((r) => <ListRow key={r.id} row={{ ...r, tone: 'done' }} lead={lead(COPY.notToday, 'is-quiet')} />)}
       </ul></Card>
@@ -123,7 +126,7 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
 const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
   <div class="gutter-card care">
-    <ul>{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
+    <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
     <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>
     {care.foot && <p class="second">{care.foot}</p>}
     <Button look="text" onClick={focusSay}>{care.stay}</Button>
@@ -132,24 +135,26 @@ const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
 
 /** "What can you do?" A tap puts the sentence in the bar, to be changed and sent by the person. */
 const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
-  <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => offer(s)}>{s}</button></li>)}</Rows></section>)}</div>
+  <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => void offer(s)}>{s}</button></li>)}</Rows></section>)}</div>
 );
 
 /** The two ways out. What goes and what stays is the line above; here is the one place that does it. */
 function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
   const said = useSignal(''), busy = useSignal(false);
-  const act = async (c: Command, after = '') => {
+  const act = async (c: Command) => {
     if (busy.value) return;
     busy.value = true;
-    const d = await run(c), saved = !d.file || await saveFile(d.file);
-    busy.value = false;
-    said.value = d.line ?? (saved ? after : COPY.cannotSave);
+    try {
+      said.value = '';
+      const d = await run(c), saved = d.file ? await saveFile(d.file) : '';
+      said.value = d.line ?? saved;
+    } catch { said.value = COPY.notFinished; } finally { busy.value = false; }
     if (said.value) announce(said.value);
   };
   return (
     <div class="gutter-card stack leaving">
       {how === 'export'
-        ? <><Button look="main" onClick={() => void act({ do: 'export', as: 'page' }, COPY.saved)}>{COPY.savePage}</Button><Button onClick={() => void act({ do: 'export', as: 'data' }, COPY.saved)}>{COPY.saveData}</Button></>
+        ? <><Button look="main" onClick={() => void act({ do: 'export', as: 'page' })}>{COPY.savePage}</Button><Button onClick={() => void act({ do: 'export', as: 'data' })}>{COPY.saveData}</Button></>
         : <><Button look="firm" onClick={() => void act({ do: 'forgetEverything', sure: true })}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button></>}
       {said.value && <p class="second">{said.value}</p>}
     </div>
@@ -160,7 +165,7 @@ function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
 const NowInVidura = ({ t, title }: { t: Turn; title: string }) => (
   <Card label={title}>
     <h2 class="label">{title}</h2>
-    <ul class="rows ruled now-in arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul>
+    <ul role="list" class="rows ruled now-in arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul>
     {t.change && <Undo key={t.change} change={t.change} />}
   </Card>
 );
@@ -186,7 +191,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.shows && <Shown shows={t.shows} />}
       {t.first && <NowInVidura t={t} title={t.first.title} />}
-      {rows && <Card><ul class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
+      {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
       {t.leaving && <Leaving how={t.leaving} />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}

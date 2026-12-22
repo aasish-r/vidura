@@ -39,7 +39,9 @@ export function HealthScreen() {
 | `parts/link.tsx` | `To`, a real link to a place |
 | `engine.ts` | `useView`, `run` for a command, `status` |
 | `screens/keys/gate.tsx` | `useLock`: `ask` opens the lock for one step, `gate` is what to draw meanwhile. `LockOffer` in `devices.tsx` offers a passkey or a paper key |
-| `say/` | `send` a sentence; `offer` puts words in the bar and sends nothing |
+| `say/` | `send` a sentence; `offer` puts words under what stands in the bar and sends nothing. `draft.ts` is the only place that writes to the bar |
+| `parts/rewrite.tsx`, `rewrites.ts` | `useRewrite` and `Rewrite`: words changed where they stand, kept until they are saved or left |
+| `parts/words.tsx` | `useRefused`: a refusal under its button. `useInPlace`: focus for what opens where its button was. `Undo`, `Forget` |
 
 ## Rules the build checks
 
@@ -56,6 +58,20 @@ Every push to `build/**` draws each screen in Chromium and WebKit: light, dark a
 `e2e/world` walks the whole way in browsers against our real workers in Cloudflare's local runtime, with a stand-in for the model: invites, passkeys (Chromium's virtual ones), linking, sealing, the relay, a server that was put back. `npm run world` in CI, after a build. Its three doors are three ports, so each one is a device of its own. Every browser test imports `test` from `e2e/errors.ts`, which fails on an error that nobody caught.
 
 `e2e/breaks.mjs` breaks one rule at a time in CI and expects its test to fail. A new promise gets a line there.
+
+## By hand: does a browser offer to save a sealed fact?
+
+A sealed fact is typed into a field that shows dots, and a browser may take that for a password. No scripted browser shows such an offer, so a person has to look, on the real address, before testers start. In the Android app the web view is closed to password managers, and a test on the emulator holds that.
+
+Do this in Chrome signed in to a Google account, and in Safari on an iPhone or a Mac with iCloud passwords on. Use a made-up PAN such as `AAAAA0000A`, never a real one.
+
+1. Open Vidura with an invite and make a passkey or a paper key. Open the page Sealed.
+2. Choose PAN, tap into the field and type nothing. Is a saved password or a code from a message suggested, or filled in?
+3. Type the made-up PAN and press "Seal it". Does the browser offer to save a password, now or in its address bar?
+4. Go to Day, then load the page again. The offer often comes only when the page changes.
+5. Look in the browser's list of passwords for Vidura's address. Then forget the PAN on the page Sealed.
+
+Nothing offered, filled in or listed: write that down with the browser's version. Anything else is a fault: try `autocomplete="one-time-code"` on that field in `src/screens/keys/sealed.tsx`, and keep it only if the offer is gone and no code from a message is suggested.
 
 ## The page about privacy
 

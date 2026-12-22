@@ -88,6 +88,8 @@ function everywhere(): Wide {
   wide = { has: (k) => by.has(k), get: (k) => { const had = seen.get(k); if (had) return had; const s = by.get(k); if (!s) return undefined; const all = s.split(' '), x = { langs: new Set(all.map((l) => l.replace('2', ''))), two: all.every((l) => l.endsWith('2')) }; seen.set(k, x); return x; } };
   return wide;
 }
+/** Is it a word for a number in some language of the table? */
+export const digitWord = (w: string): boolean => everywhere().has(plainly(w));
 /** Scripts that put no space between words. */
 const UNSPACED = /[〇\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 /** What counts something after figures in those scripts: a year, a day, an hour, people, money. */

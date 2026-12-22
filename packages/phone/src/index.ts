@@ -19,20 +19,29 @@ export interface Phone {
   start(): Promise<Start>;
   /** Told while the app is open: it was opened again in some way, or facts are waiting. Returns the way to stop. */
   on(tell: (n: Nudge) => void): () => void;
-  readonly keys: Keys;
+  /** Left out in a browser. What a browser keeps, and where, is the engine's work (packages/engine/src/browser.ts). */
+  readonly keys?: Keys;
   readonly passkeys: Passkeys;
   readonly inbox: Inbox;
   readonly reminders: Reminders;
   readonly sources: Sources;
   readonly speech: Speech;
-  /** Offer the "Say it" tile among the phone's quick settings. Once, and not on the first day. */
+  /** Puts a secret on the clipboard. On the phone no preview shows it, and it is taken off again after a minute, once Vidura is looked at. A browser can do neither. */
+  copy(secret: string): Promise<void>;
+  /** The "Say it" tile among the phone's quick settings. ask: it could be there and is not. */
+  tile(): Promise<Exclude<Leave, 'no'>>;
+  /** Shows the phone's own question about it. Once, and only after a yes to ours. */
   offerTile(): Promise<'added' | 'no' | 'cannot'>;
+  /** Puts a file where the person says, through the device's own sheet. closed: they closed the sheet. full: no room for all of it. After anything but 'saved' nothing of it is left there. */
+  save(file: { name: string; type: string; bytes: Bytes }): Promise<Saved>;
   /** The page of the device's settings where a no can be turned round. */
   settings(of: 'app' | 'reminders' | 'health' | 'screen'): Promise<void>;
   /** The last step of "Forget everything", after the engine's own. On the phone Android empties the app and closes it, so this never answers there. */
   forget(): Promise<void>;
 }
 
+/** cannot: this device has no such sheet, and a browser keeps a download by itself. */
+export type Saved = 'saved' | 'closed' | 'full' | 'failed' | 'cannot';
 /** database: the key of the encrypted database. Left out where the engine keeps its own, as in a browser. */
 export interface Start { opened: Opened; facts: number; database?: Bytes }
 /** How the app came to be open. listen: from the tile, and the microphone is already on. `go` is the agenda's own word, handed back. */
@@ -41,12 +50,13 @@ export type Nudge = { is: 'opened'; opened: Opened } | { is: 'facts' };
 
 // ---- keys ----
 
-/** The same shape as `Seeds` in @vidura/sync, so it can be handed over as it is. */
+/** `Seeds` in @vidura/sync, for a phone. `save` of the sealed seed asks for a fingerprint and throws when the person says no. */
 export interface Keys {
-  /** 'sealed' asks for a fingerprint, every time. null: there is none here, or the person said no.
-   *  Throws when a seed is here and its lock no longer opens. That is never the same as "none here". */
+  /** 'sealed' asks for a fingerprint, every time. null: there is none here. Throws `cancelled` when the person said no, and anything else when a seed is here and its lock no longer opens. Neither is ever the same as "none here". */
   load(which: 'vault' | 'sealed'): Promise<Bytes | null>;
   save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>;
+  /** The phone's own lock, asked now: a finger, a face or its code. none: the phone itself says that no lock is set up on it. Whatever is unclear is a no. */
+  prove(): Promise<'yes' | 'no' | 'none'>;
   /** Can this device keep something behind a fingerprint? ask: it could, once a fingerprint is added in its settings. */
   canSeal(): Promise<Leave>;
 }
@@ -141,10 +151,16 @@ export interface Sources {
  *  other reason, and the person should hear that and not wait. Nothing said at all is no trouble. */
 export type Trouble = 'refused' | 'none' | 'fetch' | 'fetching' | 'failed';
 export interface Heard { words: string; final: boolean }
+/** Tags such as "te-IN". `here`: heard now. `could`: once it is fetched. `mine`: what is listened for, and what the phone does not know may stand in it too. */
+export interface Languages { here: string[]; could: string[]; mine: string[] }
 /** Speech becomes words on the device or not at all. */
 export interface Speech {
   /** `hints`: names of her people, goals and projects. They stay on the device. */
   listen(on: (h: Heard) => void, ended: (why?: Trouble) => void, hints?: string[]): () => void;
   /** Fetch the language, after the person said yes. true: it is there now. */
   fetch(): Promise<boolean>;
+  /** What this phone can turn into words by itself, as it says so. undefined: it cannot say, or there is nothing to choose. */
+  languages(): Promise<Languages | undefined>;
+  /** The languages the person speaks, the main one first. They stay on this phone. Empty: those of the phone's own settings. */
+  speaks(all: string[]): Promise<void>;
 }

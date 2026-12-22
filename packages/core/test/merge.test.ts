@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
 import { H, T, at } from '../src/make.ts';
+import { meera } from '../src/meera.ts';
 import { mergeOf, openChange, packChange } from '../src/merge.ts';
-import type { Happening, Thing } from '../src/schema.ts';
+import type { Happening, Rec, Thing } from '../src/schema.ts';
 import { deviceOf, Store, type Change } from '../src/store.ts';
 
 const NOTES = ['n1', 'n2', 'n3'], TAGS = ['aaaa', 'bbbb', 'cccc'];
@@ -107,4 +108,19 @@ test('a snapshot from a phone that had not heard of an edit does not bring the r
 test('a change travels whole: every op, in its order, with whatever a later version adds', async () => {
   const text = fc.string({ maxLength: 5 }), op = fc.record({ id: fc.constantFrom('a', 'b'), f: fc.constantFrom('name', 'text', 'gone'), v: fc.option(fc.oneof(text, fc.integer(), fc.constant(null), fc.record({ day: text }), fc.array(text)), { nil: undefined }), was: fc.option(text, { nil: undefined }), src: fc.option(text, { nil: undefined }), later: fc.option(text, { nil: undefined }) }, { requiredKeys: ['id', 'f'] });
   await fc.assert(fc.property(fc.record({ at: text, by: text, forget: fc.array(text), new: text, ops: fc.array(op) }, { requiredKeys: ['at', 'by', 'ops'] }), (c) => { assert.deepEqual(openChange(packChange(c as Change)), JSON.parse(JSON.stringify(c))); }), { numRuns: 500 });
+});
+test('a record whose kind changes stands in one list, here and after it was read from disk', () => {
+  // Another version, or two devices with one id: what was a thing is a happening now, and may become a thing again.
+  const s = meera(), thing: Rec = { id: 'turns', role: 'note', name: 'Boat', by: 'meera', via: 'said' }, hap: Rec = { id: 'turns', act: 'said', text: 'Boat', state: 'done', effects: [], when: { day: '2026-12-10' }, by: 'meera', via: 'said' };
+  const lists = (x: Store) => [x.things().filter((r) => r.id === 'turns').length, [...x.haps()].filter((r) => r.id === 'turns').length];
+  for (const [r, is] of [[thing, [1, 0]], [hap, [0, 1]], [thing, [1, 0]]] as const) { s.commit('meera', [r]); assert.deepEqual(lists(s), is); const again = new Store('again', () => 0); again.restore(structuredClone(s.snapshot())); assert.deepEqual(lists(again), is); }
+});
+test('a field for own words that only a later version knows is merged here as it is merged there', () => {
+  // `whyWords` stands for a field that no version knows yet. Both devices are of today: what they do with it is what the first release will do for good.
+  const by = 'meera', of = (s: Store) => s.recs.get('n') as unknown as { whyWords?: string; gone?: true }, apart = (a: (s: Store) => Change, b: (s: Store) => Change): [Store, Store] => {
+    let t = 1000; const one = new Store('aaaa', () => t++), two = new Store('bbbb', () => t++), first = one.commit(by, [{ id: 'n', role: 'note', name: 'Tea', by, via: 'said', whyWords: 'first' } as Rec]); two.receive(first);
+    const x = a(one), y = b(two); one.receive(y); two.receive(x); return [one, two];
+  }, says = (w: string) => (s: Store) => s.commit(by, [{ ...s.recs.get('n')!, whyWords: w } as unknown as Rec]);
+  for (const s of apart(says('mine'), says('yours'))) { assert.equal(of(s).whyWords, 'yours'); assert.deepEqual(s.versions('n', 'whyWords').map((x) => x.v), ['mine'], 'both are kept'); }
+  for (const s of apart(says('still wanted'), (x) => x.commit(by, [{ id: 'n', gone: true }]))) { assert.ok(!of(s).gone, 'words written meanwhile keep the record'); assert.equal(of(s).whyWords, 'still wanted'); }
 });

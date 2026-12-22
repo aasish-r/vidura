@@ -14,6 +14,10 @@ export interface Merge {
   face(): string;
   /** Old values may leave the undo history: everything before this moment, in milliseconds. */
   trim(before: number): void;
+  /** The next changes of these devices never arrive here: a box that does not open, `id`. */
+  lack(id: string, tags: string[]): void;
+  /** Only these are still lacking: the others came with a snapshot. */
+  lacking(ids: string[]): void;
   /** This device goes on under another tag. Takes its changes that were never sent, and gives them back as they must be sent now. */
   renumber(tag: string, unsent: Bytes[]): Bytes[];
 }

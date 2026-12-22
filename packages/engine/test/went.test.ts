@@ -121,7 +121,7 @@ async function town() {
     const v = await e.vault({ seeds: wallet(), transport, host: 'app.example', clockwork: { now: () => time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async () => { await new Promise((d) => { setImmediate(d); }); } }); return { e, went, way, v };
   };
   const link = async (from: typeof a, to: typeof a) => { const secret = newLinkSecret(), [old, fresh] = await Promise.all([from.v.account.linkOther(secret), to.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]); };
-  const a = await device('a', sql.a, () => task), b = await device('b', sql.b, () => task); await a.v.account.begin(server.invite()); await a.v.go(); await a.v.account.newPaper(); await link(a, b); await b.v.go(); await yes(a.e); await a.v.go(); await b.v.go();
+  const a = await device('a', sql.a, () => task), b = await device('b', sql.b, () => task); await a.v.account.begin(server.invite()); await a.v.go(); await a.v.account.newPaper(); await a.v.account.wroteDown(); await link(a, b); await b.v.go(); await yes(a.e); await a.v.go(); await b.v.go();
   return { a, b, sql, cut, device, link, later: (ms: number) => { time += ms; } };
 }
 test('on the other device and in the locked copy it is the same, and one forget takes it from everywhere', async () => {

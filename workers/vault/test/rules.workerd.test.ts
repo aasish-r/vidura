@@ -4,8 +4,8 @@ import { rand } from '@vidura/crypto';
 import { encode } from '@vidura/sync/cbor';
 import { type Call, LIMITS, OPEN, isCall } from '@vidura/sync/protocol';
 import { readTicket } from '@vidura/server';
-import { goodEndpoint } from '../src/webpush.ts';
-import { E, type Life, box, call, door, inside, letIn, newLife, raw, rowsWritten, session, stubOf } from './client.ts';
+import { goodEndpoint } from '@vidura/sync/server';
+import { E, type Life, box, call, door, inside, letIn, newLife, proofOf, raw, rowsWritten, session, stubOf } from './client.ts';
 
 const NOON = Date.UTC(2036, 11, 17, 12);
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: NOON }); });
@@ -18,7 +18,7 @@ const bodies = (l: Life): Record<Call, Record<string, unknown>> => {
     begin: { code: 'ABCDEFGHJK', ring: [change], sealed: [] }, challenge: { vault: l.vault }, session: { vault: l.vault, key: rand(32), challenge: rand(32), sig: rand(64) },
     find: { name }, linkPut: { name, slot: 'old1', body: rand(5) }, linkGet: { name, slot: 'old1' }, pushKey: {},
     push: { items: [{ n: 1, box: b }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: b }, foldEnd: { snap: 1 },
-    ring: { which: 'vault', after: -1 }, ringAdd: { which: 'vault', change }, linkOpen: { name }, paperPut: { name, note: rand(72) },
+    ring: { which: 'vault', after: -1 }, ringAdd: { vault: [change], sealed: [] }, linkOpen: { name }, paperPut: { id: 'x', name, note: rand(72) },
     filePut: { file: name, i: 0, parts: 1, box: b }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
     tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, erase: { sure: true },
   };
@@ -71,7 +71,8 @@ describe('the log', () => {
     const l = await newLife();
     lines.length = 0;
     const address = '2001:db8:5ec2e7::9', put = all(l);
-    for (const [name, b] of put) await raw(name, encode(b), { token: l.phone.token, address });
+    const proofs: string[] = [];
+    for (const [name, b] of put) { const bytes = encode(b), proof = proofOf(name, bytes, l.phone.token)!; proofs.push(proof); await raw(name, bytes, { token: l.phone.token, proof, address }); }
     await raw('secret-path/5ec2e7?q=5ec2e7', 'x', { address });
     await raw('invites', encode({ count: 1, days: 1 }), { headers: { 'x-owner': 'a wrong key 5ec2e7' } });
     // An error of our own making, whose message holds content.
@@ -86,7 +87,7 @@ describe('the log', () => {
       expect(o.route === 'none' || o.route === 'invites' || isCall(String(o.route))).toBe(true);
       expect(String(o.event)).toMatch(/^(ok|error|turned-away|no-[a-z-]+)$/);
       expect(String(o.code)).toMatch(/^(\d{3}|[A-Za-z]+( [\w.-]+\.(ts|js|mjs):\d+)?)$/);
-      for (const secret of ['5ec2e7', 'lunch', l.phone.token, l.phone.token.split('.')[0], l.phone.me]) expect(s).not.toContain(secret);
+      for (const secret of [...proofs, '5ec2e7', 'lunch', l.phone.token, l.phone.token.split('.')[0], l.phone.me]) expect(s).not.toContain(secret);
     }
   });
 });
@@ -173,6 +174,11 @@ describe('reminders', () => {
     expect([await waiting(l), await inside(t, (_, s) => s.storage.getAlarm())]).toEqual([0, null]);
     expect(await call('remind', { set: [{ id: 9, at, body }], drop: [] }, t)).toEqual({});
   });
+  test('sent again cost nothing, because a browser sends all of them each time it opens', async () => {
+    const l = await ready(), t = l.phone.token, set = [{ id: 7, at, body }, { id: 8, at: at + 300, body }], ask = (s = set) => call('remind', { set: s, drop: [] }, t), rows = (f: () => Promise<unknown>) => rowsWritten(stubOf(t) as never, f);
+    await ask(); expect(await rows(() => ask())).toBe(0); expect(await rows(() => call('endpoint', { url }, t))).toBe(0); expect(await rows(() => call('remind', { set: [], drop: [99] }, t))).toBe(0);
+    expect(await rows(() => ask([{ id: 7, at, body: new Uint8Array([4]) }]))).toBeGreaterThan(0); expect(await waiting(l)).toBe(2);
+  });
   test('keep to five-minute marks and to 200', async () => {
     const l = await ready(), t = l.phone.token, many = (n: number, from: number) => Array.from({ length: n }, (_, i) => ({ id: from + i, at, body }));
     expect(await call('remind', { set: [{ id: 1, at: at + 1, body }], drop: [] }, t)).toEqual({ no: 'bad' });
@@ -218,8 +224,8 @@ test('rows written by each step', async () => {
   await count('fetch a note (door)', () => call('linkGet', { name, slot: 'new1' }), door());
   await count('a stranger asks for what is not there (door)', async () => { await call('find', { name: rand(16) }); await call('linkGet', { name: rand(16), slot: 'old1' }); await call('linkPut', { name: rand(16), slot: 'old1', body: rand(9) }); }, door());
   expect(got).toEqual({
-    'sign in': 1, 'push one box, the first ever': 2, 'push it again': 0, 'push one box': 2, 'push 100 boxes': 101, pull: 0, 'fold 102 boxes into 6 parts': 110,
-    'add a holder and sign it in': 4, '50 tickets': 1, 'set the push address': 1, 'one reminder': 2, 'a later reminder': 1, 'one part of a file': 1,
+    'sign in': 1, 'push one box, the first ever': 2, 'push it again': 0, 'push one box': 2, 'push 100 boxes': 101, pull: 0, 'fold 102 boxes into 6 parts': 117,
+    'add a holder and sign it in': 5, '50 tickets': 1, 'set the push address': 2, 'one reminder': 3, 'a later reminder': 2, 'one part of a file': 2,
     'open a mailbox (door)': 2, 'leave a note (door)': 1, 'fetch a note (door)': 0, 'a stranger asks for what is not there (door)': 0,
   });
 });

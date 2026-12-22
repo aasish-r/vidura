@@ -151,7 +151,7 @@ export class Mask {
   /** Every number that nobody can say what it is, and whatever looks like a password. It comes back in the answer, so the sentence is filed as it was said. */
   private unknown(text: string, hold: (t: string) => string, strict: 'code' | 'paper' | ''): string {
     let out = '', at = 0; const line = text; for (const o of odd(ascii(ours(text)), strict)) { out += text.slice(at, o.at) + this.number(text.slice(o.at, o.to), `${line}|${o.at}`, hold); at = o.to; } text = out + text.slice(at);
-    return text.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]+/gu, (m, at: number) => { const s = m.replace(/[.,!?;:]+$/, ''); return MARKED.test(s) && looksTyped(s) ? this.number(s, `${line}|${at}`, hold) + m.slice(s.length) : m; });
+    return text.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]+/gu, (m, at: number) => { const s = m.replace(/[.,!?;:]+$/, ''); return MARKED.test(s) && looksTyped(s) ? this.number(s, `typed|${text}|${at}`, hold) + m.slice(s.length) : m; });
   }
 
   private places = new Map<string, string>();
@@ -242,6 +242,13 @@ export const begins = (k: Known, word: string): Person[] => {
   const low = bare(word); if (low.length < 3 || TITLE.test(low) || KIN.has(low) || COMMON.has(low) || PLACES.has(low)) return [];
   return k.people.filter((p) => [p.name, ...(p.also ?? [])].some((n) => /\s/.test(n) && bare(n.split(/\s+/)[0]) === low));
 };
+/** Everybody on record who may be meant by a name: spelled the same, or sounding the same in the letters of another script ("किरण" and "కిరణ్" are Kiran), or the first of two names. Two who fit are both given back, so that it is asked. */
+export const whoIs = (k: Known, name: string): Person[] => {
+  const names = (p: Person) => [p.name, ...(p.also ?? [])], same = k.people.filter((p) => names(p).some((n) => n.toLowerCase() === name.toLowerCase())); if (same.length) return same.slice(0, 1);
+  if (INDIC.test(name) || k.people.some((p) => INDIC.test(p.name))) { const by = k.people.filter((p) => names(p).some((n) => (scriptOf(n) !== scriptOf(name)) && [n, ...(/\s/.test(n) ? [n.split(/\s+/)[0]] : [])].some((x) => sound(x) === sound(name)))); if (by.length) return by; }
+  return begins(k, name);
+};
+const scriptOf = (s: string): number => { const c = /[\u0900-\u0d7f]/.exec(s)?.[0].charCodeAt(0); return c ? c >> 7 : 0; };
 /** Is this word a name, of a person, a place or a brand, and so written with its capital? */
 /** Who somebody is to the person says that they have died: "late brother". */
 export const gone = (is?: string): boolean => /\b(late|died|dead|passed away|deceased|in memory)\b/i.test(is ?? '');

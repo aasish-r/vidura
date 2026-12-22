@@ -38,8 +38,11 @@ export const b64 = (b: Bytes): string => {
 }
 export const unb64 = (s: string): Bytes => {
   if (!/^[A-Za-z0-9_-]*$/.test(s)) throw new Error('bad base64url')
-  const out = Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))
-  if (b64(out) !== s) throw new Error('non-canonical base64url')
+  const raw = atob(s.replaceAll('-', '+').replaceAll('_', '/')), out = new Uint8Array(raw.length)
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i)
+  // Four letters are three bytes in one way only. What is left at the end has bits that say nothing, and they must be 0.
+  const whole = Math.floor(s.length / 4)
+  if (b64(out.subarray(whole * 3)) !== s.slice(whole * 4)) throw new Error('non-canonical base64url')
   return out
 }
 export const hex = (b: Bytes): string => [...b].map((x) => x.toString(16).padStart(2, '0')).join('')

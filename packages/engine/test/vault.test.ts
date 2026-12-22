@@ -14,7 +14,7 @@ class Town {
   time = Date.UTC(2026, 11, 17, 11, 12); server = new MemoryServer(() => this.time); cut = false; bytes: Uint8Array[] = [];
   transport = this.server.transport((_, b) => { this.bytes.push(b); if (this.cut) throw new Offline('cut'); });
   engine(sql?: NodeSql): Host { return createEngine({ clock: () => (this.time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(sql ? { sql } : {}) }); }
-  vault(e: Host, seeds: Seeds) { return e.vault({ seeds, transport: this.transport, host: 'app.example', clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async () => { await new Promise((d) => { setImmediate(d); }); } }); }
+  vault(e: Host, seeds: Seeds) { return e.vault({ seeds, transport: this.transport, host: 'app.example', clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async (ms) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); } }); }
 }
 type Vault = Awaited<ReturnType<Town['vault']>>;
 const link = async (from: Vault, to: Vault) => { const secret = newLinkSecret(), [old, fresh] = await Promise.all([from.account.linkOther(secret), to.account.linkHere(secret)]); assert.equal(old.digits, fresh.digits); await Promise.all([old.letIn(), fresh.come()]); };
@@ -22,7 +22,7 @@ const notes = async (e: Host) => (await e.once('notes', {})).items.map((n) => n.
 /** A phone that was used alone for a while, and then a vault with a second device in it, also used alone before. */
 async function two(sql: { a?: NodeSql; b?: NodeSql } = { a: nodeSql(), b: nodeSql() }) {
   const t = new Town(), a = t.engine(sql.a), b = t.engine(sql.b), seeds = { a: wallet(), b: wallet() }; await write(a, 'Said long before', 'old'); await write(a, 'A secret that was forgotten', 'gone'); await a.run({ do: 'forget', id: 'gone' }); await write(b, 'Laptop, alone');
-  const va = await t.vault(a, seeds.a); assert.equal(await sync(a), 'none'); await va.account.begin(t.server.invite()); await va.go(); assert.equal(await sync(a), 'synced'); await va.account.newPaper();
+  const va = await t.vault(a, seeds.a); assert.equal(await sync(a), 'none'); await va.account.begin(t.server.invite()); await va.go(); assert.equal(await sync(a), 'synced'); await va.account.newPaper(); await va.account.wroteDown();
   const vb = await t.vault(b, seeds.b); await link(va, vb); await vb.go(); await va.go(); return { t, a, b, va, vb, seeds, sql };
 }
 

@@ -47,9 +47,10 @@ export async function body(req: Request, max: number): Promise<Bytes> {
   return all;
 }
 /** A message with exactly the parts it should have. One part more, such as a passkey's unlocking value, and it is refused. */
-export async function read<K extends Call>(req: Request, call: K): Promise<In<K>> {
+export function parse<K extends Call>(bytes: Uint8Array, call: K): In<K> {
   let v: unknown;
-  try { v = decode(await body(req, LIMITS.body)); } catch (e) { if (e instanceof Status) throw e; throw new Refused('bad'); }
+  try { v = decode(bytes); } catch { throw new Refused('bad'); }
   if (!fits(call, v)) throw new Refused('bad');
   return v;
 }
+export const read = async <K extends Call>(req: Request, call: K): Promise<In<K>> => parse(await body(req, LIMITS.body), call);

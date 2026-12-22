@@ -7,6 +7,7 @@
 // Where a box belongs is bound into its lock. A server that moves, swaps, renumbers or relabels one is caught.
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js'
 import { type Bytes, concat, derive, lp, rand, u32, utf8 } from './bytes.ts'
+import { TooNew } from './rules.ts'
 
 export type Place =
   | { at: 'box'; dev: number; n: number }                          // device `dev`'s n-th box
@@ -58,8 +59,6 @@ export function sealWith(key: Bytes, epoch: number, space: Bytes, place: Place, 
   const head = concat(new Uint8Array([1, 1]), u32(epoch), nonce)
   return concat(head, xchacha20poly1305(key, nonce, bound(head, space, place)).encrypt(pad(plain)))
 }
-/** Written by a newer Vidura. Keep the bytes, change nothing, ask for an update. */
-export class TooNew extends Error {}
 /** The key epoch a box was locked under. The server reads this too, and refuses an old one. */
 export function epochOf(box: Bytes): number {
   if (box.length < LOCK_BYTES) throw new Error('short box')

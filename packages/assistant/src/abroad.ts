@@ -87,6 +87,8 @@ export const ABROAD: Record<string, Row> = {
   forgetForGood: ['¿Olvidar esto para siempre? {thing}', 'Esquecer isto para sempre? {thing}', 'Oublier ceci pour de bon ? {thing}', 'Das für immer vergessen? {thing}', 'Dimenticare questo per sempre? {thing}'],
   fitsFree: ['Hay tiempo para eso{, address}.', 'Há tempo para isso{, address}.', 'Il y a le temps pour cela{, address}.', 'Dafür ist Zeit{, address}.', "C'è tempo per questo{, address}."],
   ifYes: ['Si lo haces, {costs}.', 'Se fizer, {costs}.', 'Si oui, {costs}.', 'Wenn ja: {costs}.', 'Se lo fai, {costs}.'],
+  ifThis: ['Si es {thing}, {costs}.', 'Se for {thing}, {costs}.', "Si c'est {thing}, {costs}.", 'Bei {thing}: {costs}.', 'Se è {thing}, {costs}.'],
+  oneOrOther: ['Si es {a}, se pierde {b}. Si es {b}, se pierde {a}.', 'Se for {a}, perde-se {b}. Se for {b}, perde-se {a}.', "Si c'est {a}, {b} est à manquer. Si c'est {b}, c'est {a}.", 'Bei {a} fällt {b} aus. Bei {b} fällt {a} aus.', 'Se è {a}, salta {b}. Se è {b}, salta {a}.'],
   ifNo: ['Si no, {costs}.', 'Se não, {costs}.', 'Sinon, {costs}.', 'Wenn nicht: {costs}.', 'Se no, {costs}.'],
   restBelow: ['Lo demás está abajo.', 'O resto está abaixo.', 'Le reste est en dessous.', 'Der Rest steht darunter.', 'Il resto è qui sotto.'],
   nothingBetween: ['Nada de lo que me has contado inclina la balanza hacia un lado u otro.', 'Nada do que você me contou pesa mais para um lado ou para o outro.', "Rien de ce que vous m'avez dit ne penche d'un côté ou de l'autre.", 'Nichts, was du mir erzählt hast, spricht eher für das eine oder das andere.', 'Niente di quello che mi hai detto pesa più da una parte o dall\'altra.'],

@@ -16,31 +16,19 @@ android {
         versionName = "0.1.$build"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["host"] = host
+        buildConfigField("String", "HOST", "\"$host\"")
     }
-    signingConfigs {
-        // The workflow writes the key to a file and names it here. Without one, Android's own debug key is used.
-        providers.environmentVariable("KEYSTORE").orNull?.takeIf { it.isNotEmpty() }?.let { path ->
-            create("ours") {
-                storeFile = file(path)
-                storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").get()
-                keyAlias = providers.environmentVariable("KEY_ALIAS").get()
-                keyPassword = storePassword
-            }
-        }
-    }
-    val key = signingConfigs.findByName("ours") ?: signingConfigs.getByName("debug")
-    buildFeatures { buildConfig = true }   // for the one line of log that only the debug app writes
+    buildFeatures { buildConfig = true }   // for the one line of log that only the debug app writes, and for our address
     buildTypes {
         debug {
             // A name of its own: it can be read over USB, so it must never be able to replace the app that holds someone's records.
             applicationIdSuffix = ".debug"
-            signingConfig = key
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = key
+            signingConfig = signingConfigs.getByName("debug")   // a stand-in. sign.sh puts the real signature in its place, where no build runs
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
@@ -62,3 +50,27 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
+
+// What is in the app that people install, by name and version. It is compared with ../shipped.txt, and a release with something new in it is not built.
+// After a change that is meant: SHIPPED=write ./gradlew shipped
+val shipped = tasks.register("shipped") {
+    val list = file("../shipped.txt"); val write = providers.environmentVariable("SHIPPED").orNull == "write"
+    val head = "# The libraries in the Android app, beside its page (apps/web/shipped.txt). Made by the build, changed on purpose:\n#   SHIPPED=write ./gradlew shipped\n# A new line needs a decision record (AGENTS.md, \"Least of everything\").\n"
+    val names = configurations.named("releaseRuntimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent }.map { root ->
+        val seen = linkedSetOf(root); val next = ArrayDeque(seen)
+        while (next.isNotEmpty()) for (d in next.removeFirst().dependencies) when (d) {
+            is org.gradle.api.artifacts.result.ResolvedDependencyResult -> if (seen.add(d.selected)) next.add(d.selected)
+            else -> throw GradleException("cannot tell what ${d.requested} brings")
+        }
+        seen.map { it.id }.filterIsInstance<org.gradle.api.artifacts.component.ModuleComponentIdentifier>().map { "${it.group}:${it.module} ${it.version}" }.distinct().sorted()
+    }
+    inputs.property("names", names); inputs.property("list", providers.fileContents(layout.projectDirectory.file("../shipped.txt")).asText.orElse(""))
+    doLast {
+        val now = names.get()
+        if (write) { list.writeText(head + now.joinToString("\n") + "\n"); return@doLast }
+        val listed = list.readLines().filter { it.isNotBlank() && !it.startsWith("#") }
+        val wrong = (now - listed.toSet()).map { "$it would reach people's phones and is not in shipped.txt" } + (listed - now.toSet()).map { "$it is in shipped.txt and not in the app" }
+        if (wrong.isNotEmpty()) throw GradleException(wrong.joinToString("\n") + "\nIf that is meant: SHIPPED=write ./gradlew shipped")
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(shipped) }

@@ -3,17 +3,16 @@ import type { Go, Out } from '@vidura/engine';
 import { useRef } from 'preact/hooks';
 import { COPY, SIDES } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
-import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { Facts, GroupHead, TaskRow } from '../../parts/rows.tsx';
-import { Button, Field, Pair, Title, Undo, Voice } from '../../parts/words.tsx';
+import { Button, Field, Pair, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { focusSay } from '../../say/say-bar.tsx';
 import { withTicked } from './ticked.ts';
 
 type Group = Out<'tasks'>['groups'][number];
-const Tasks = ({ g, onTick }: { g: Group; onTick: (id: string) => void }) => <ul class="rows plain">{g.rows.map((r) => <TaskRow key={r.id} row={r} onTick={onTick} />)}</ul>;
+const Tasks = ({ g, onTick }: { g: Group; onTick: (id: string) => void }) => <ul role="list" class="rows plain">{g.rows.map((r) => <TaskRow key={r.id} row={r} onTick={onTick} />)}</ul>;
 
 export function TasksScreen({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
   const side = at.side === 'work' ? 'work' : 'personal';
@@ -36,40 +35,53 @@ export function TasksScreen({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
   );
 }
 
-/** Another day or hour, by tapping. Saying it, or dragging its block on a laptop, does the same. */
-function Move({ id }: { id: string }) {
-  const open = useSignal(false), change = useSignal<string | undefined>(undefined);
+type Task = Out<'task'>;
+/** What can be done with it, and what was just done, with the way back. Another day or hour is a form here; saying it, or dragging its block on a laptop, does the same. */
+function Acts({ id, v }: { id: string; v: Task }) {
+  const did = useSignal<{ change?: string; said?: string }>({}), open = useSignal(false), refused = useRefused(), place = useInPlace(), { line, say } = useSaid();
+  const press = async (key: Task['buttons'][number]['key']) => {
+    if (key === 'place') { focusSay(); return; }
+    did.value = {};
+    if (key === 'not-today') {
+      const d = await run({ do: 'move', id, day: null });
+      // No line and nothing changed: it had no day to be taken from, as something that is due today and was put off before.
+      if (!d.ok && d.line) refused.told(d); else { refused.clear(); did.value = { change: d.change, said: COPY.offToday }; say(COPY.offToday); }
+      return;
+    }
+    const d = refused.told(await run({ do: 'tick', id, done: key === 'done' }));
+    if (d.ok) { if (d.go) go(d.go); else if (key === 'done') back(); }
+  };
   const move = async (e: SubmitEvent) => {
     e.preventDefault();
     const said = new FormData(e.currentTarget as HTMLFormElement), day = String(said.get('day')), at = String(said.get('time'));
-    const d = await run({ do: 'move', id, day, ...(at ? { at } : {}) });
-    if (d.line) announce(d.line);
-    if (d.ok) { open.value = false; change.value = d.change; }
+    const d = refused.told(await run({ do: 'move', id, day, ...(at ? { at } : {}) }));
+    if (d.ok) { open.value = false; place.closed(); did.value = { change: d.change }; }
   };
   return (
-    <div class="moving">
-      {!open.value && <Button look="text" onClick={() => { open.value = true; change.value = undefined; }}>{COPY.move}</Button>}
-      {!open.value && change.value && <Undo key={change.value} change={change.value} look="text" />}
-      {open.value && (
-        <form onSubmit={(e) => void move(e)}>
-          <Pair><Field label={COPY.day} name="day" type="date" required defaultValue={status.value?.dayAt} /><Field label={COPY.time} name="time" type="time" step={900} /></Pair>
-          <Button type="submit" small>{COPY.moveIt}</Button>
-        </form>
+    <div class="gutter-card">
+      <Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key)}>{b.label}</Button>)}</Pair>
+      {!v.done && (
+        <div class="moving">
+          {did.value.said && <p class="undone" tabIndex={-1} ref={line}>{did.value.said}</p>}
+          {did.value.change && <Undo key={did.value.change} change={did.value.change} look="text" onDone={() => { did.value = { change: did.value.change }; }} />}
+          {!open.value && <Button look="text" ref={place.button} onClick={() => { open.value = true; did.value = {}; refused.clear(); place.opened(); }}>{COPY.move}</Button>}
+          {open.value && (
+            <form aria-label={COPY.move} tabIndex={-1} ref={place.box as { current: HTMLFormElement | null }} onSubmit={(e) => void move(e)}>
+              <Pair><Field label={COPY.day} name="day" type="date" required defaultValue={status.value?.dayAt} /><Field label={COPY.time} name="time" type="time" /></Pair>
+              <Button type="submit" small>{COPY.moveIt}</Button>
+            </form>
+          )}
+        </div>
       )}
+      {refused.line}
     </div>
   );
 }
 
 export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
   const v = useView('task', { id: at.id });
-  const press = async (key: Out<'task'>['buttons'][number]['key']) => {
-    if (key === 'place') { focusSay(); return; }
-    const d = await run(key === 'not-today' ? { do: 'move', id: at.id, day: null } : { do: 'tick', id: at.id, done: key === 'done' });
-    if (d.line) announce(d.line);
-    if (d.go) go(d.go); else if (d.ok && key !== 'reopen') back();
-  };
   return (
-    <Page ready={!!v} title={v?.title}>
+    <Page ready={!!v}>
       <BackBar right={status.value?.moment} />
       {v && (
         <>
@@ -82,7 +94,7 @@ export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
               {v.thread.map((c) => <div key={c.when + c.text}><p class="label">{c.who} · {c.when}</p><p dir="auto">{c.text}</p></div>)}
             </section>
           )}
-          <div class="gutter-card"><Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key)}>{b.label}</Button>)}</Pair>{!v.done && <Move id={at.id} />}</div>
+          <Acts key={at.id} id={at.id} v={v} />
         </>
       )}
     </Page>

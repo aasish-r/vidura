@@ -4,7 +4,7 @@ import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { spoken, upper } from '../format.ts';
 import { L, to } from '../lines.ts';
-import { goTo, inSentence, nextDay, planned, ruleText, taskRow } from './rows.ts';
+import { goTo, inSentence, nextDay, planned, ruleText, taskRow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
@@ -13,7 +13,7 @@ function pileOn(c: Ctx, side: string, day: Day): number | undefined {
   if (all.some((t) => !t.made || (!isTask(t) && !t.closed))) return undefined;
   return all.filter((t) => t.made!.slice(0, 10) <= day && (!t.closed || t.closed.slice(0, 10) > day)).length;
 }
-const age = (c: Ctx, id: string) => `${c.s.thing(id).made ?? '9'}|${id}`;
+const age = (c: Ctx, id: string) => `${c.s.find(id)?.made ?? '9'}|${id}`;
 /** Soonest first: its day, then its deadline, then the order it was written down. The same on every device. */
 export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.rule ? '9' : '1'}|${nextDay(c, t)?.when.day ?? '9'}|${t.due?.day ?? '9'}|${t.made ?? '9'}|${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
 
@@ -28,7 +28,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       counts: { work: all.work.length, personal: all.personal.length },
       line: !shown.length ? L.sideEmpty : side === 'work' ? L.atWork(mine.length, today, a) : L.pile(mine.length, pileOn(c, side, addDays(c.today, -30)), a),
       groups: [
-        ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.thing(id); return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: inOrder(c, ts).map((t) => taskRow(c, t)) }; }),
+        ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.find(id)!; return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: inOrder(c, ts).map((t) => taskRow(c, t)) }; }),
         ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: inOrder(c, loose).map((t) => taskRow(c, t)) }] : []),
       ],
     };
@@ -66,6 +66,8 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
 export function source(c: Ctx, from: Source[] | undefined): { text: string; go?: Row['go'] } | undefined {
   const s = from?.at(-1), r = s && c.s.get(s.id); if (!s) return undefined;
   const h = r && !('role' in r) ? r as Happening : undefined, t = r && 'role' in r ? r as Thing : undefined, day = h?.when.day ?? t?.made?.slice(0, 10), when = day ? spoken(c.f, day, c.today) : undefined, go = goTo(c, r);
-  const text = s.as === 'said' ? `You said it${when ? ` ${when}` : ''}${h?.when.start ? `, ${c.f.clock(h.when.start)}` : ''}.` : s.as === 'note' ? `From your note${t ? ` “${t.name}”` : ''}.` : s.as === 'device' ? 'Measured on this phone.' : s.as === 'helper' ? 'From a helper.' : `Read on this phone from ${s.as === 'statement' ? 'a statement' : 'a mail'}${when ? ` of ${when}` : ''}.`;
+  const theirs = outsider(c, r); if (theirs) return { text: theirs.who ? `${L.fromWhom(theirs.who)}${when ? `, ${when}` : ''}.` : `${L.sharedWithYou}${when ? ` ${when}` : ''}.`, ...(go ? { go } : {}) };
+  const read = s.as === 'statement' || s.as === 'app' ? 'a statement' : s.as === 'bank mail' || s.as === 'shop mail' ? 'a mail' : undefined; if (!read && !['said', 'note', 'device', 'helper'].includes(s.as)) return undefined;   // a kind of witness that a later version added
+  const text = s.as === 'said' ? `You said it${when ? ` ${when}` : ''}${h?.when.start ? `, ${c.f.clock(h.when.start)}` : ''}.` : s.as === 'note' ? `From your note${t ? ` “${t.name}”` : ''}.` : s.as === 'device' ? 'Measured on this phone.' : s.as === 'helper' ? 'From a helper.' : `Read on this phone from ${read}${when ? ` of ${when}` : ''}.`;
   return { text, ...(go ? { go } : {}) };
 }

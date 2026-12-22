@@ -24,8 +24,13 @@ async function openDrawer(): Promise<{ db: IDBDatabase; key: CryptoKey }> {
   return { db, key: there ?? mine };
 }
 
-let opened: ReturnType<typeof openDrawer> | undefined;
-const drawer = () => (opened ??= openDrawer());
+let opened: ReturnType<typeof openDrawer> | undefined, over = false;
+/** A browser that refused once is asked again the next time. */
+function drawer() {
+  if (over) return Promise.reject(new Error('forgotten'));
+  opened ??= openDrawer().catch((e: unknown) => { opened = undefined; throw e; });
+  return opened;
+}
 
 export async function read<T>(name: string): Promise<T | undefined> {
   try {
@@ -36,13 +41,39 @@ export async function read<T>(name: string): Promise<T | undefined> {
   } catch { return undefined; }                                    // a browser that keeps nothing still works, for as long as it is open
 }
 
-/** Everything whose name begins so, oldest name first. */
-export async function readAll<T>(start: string): Promise<T[]> {
+async function namesOf(start: string): Promise<string[]> {
   try {
     const { db } = await drawer();
-    const names = await done(db.transaction(STORE).objectStore(STORE).getAllKeys(IDBKeyRange.bound(start, `${start}\uffff`)));
-    return (await Promise.all(names.map((n) => read<T>(String(n))))).filter((x) => x !== undefined);
+    return (await done(db.transaction(STORE).objectStore(STORE).getAllKeys(IDBKeyRange.bound(start, `${start}\uffff`)))).map(String);
   } catch { return []; }
+}
+/** Everything whose name begins so, oldest name first. */
+export const readAll = async <T>(start: string): Promise<T[]> => (await Promise.all((await namesOf(start)).map((n) => read<T>(n)))).filter((x) => x !== undefined);
+
+// ---- a place for each window ----
+
+/** Two windows of one browser share the drawer, and neither may write over the other's words. So what is being written stands in a place of this window's own. */
+const me = crypto.randomUUID(), OWN = '@';
+export const mine = (what: string) => `${what}${OWN}${me}`;
+const locks = globalThis.navigator?.locks, lockOf = (id: string) => `${drawerName}${OWN}${id}`;
+/** Held for as long as this window lives. A browser lets go of it when the window ends, however it ends. */
+void locks?.request(lockOf(me), () => new Promise<void>(() => {})).catch(() => {});
+/** Who this tab was before it was loaded again. Its end may be a moment away, so it is waited for longer than for a window that may well be open. */
+const before = (() => { try { const id = sessionStorage.getItem('window'); sessionStorage.setItem('window', me); return id; } catch { return null; } })();
+
+/** What windows that are gone have left under names that begin so, the oldest first. `take` puts each where it belongs now, and only then it leaves its old place. A window that is open keeps its own. */
+export async function leftBehind<T extends { at: number }>(start: string, take: (left: T) => Promise<void> | void): Promise<void> {
+  const names = (await namesOf(start)).filter((n) => !n.endsWith(me)), windows = Map.groupBy(names, (n) => n.split(OWN)[1] ?? '');
+  const free: { name: string; value: T }[] = [], held: (() => void)[] = [];
+  await Promise.all([...windows].map(([id, theirs]) => new Promise<void>((looked) => {
+    const look = async () => { for (const name of theirs) { const value = await read<T>(name); if (value) free.push({ name, value }); } };
+    if (!id || !locks) { void look().then(looked); return; }
+    // Its lock is kept until all is taken over, so that two windows that open together do not both take it.
+    locks.request(lockOf(id), { signal: AbortSignal.timeout(id === before ? 1000 : 300) }, async () => { await look(); looked(); await new Promise<void>((yes) => { held.push(yes); }); }).catch(() => looked());
+  })));
+  try {
+    for (const { name, value } of free.sort((a, b) => a.value.at - b.value.at)) { await take(value); await keep(name, undefined); }
+  } finally { for (const go of held) go(); }
 }
 
 const next = new Map<string, unknown>();
@@ -71,10 +102,15 @@ export function keep(name: string, value: unknown): Promise<void> {
   return work;
 }
 
-/** Part of "Forget everything": the drawer and its key are gone. */
-export async function forgetDrawer() {
-  const { db } = await drawer();
-  db.close();
+/** Everything that was given to `keep` so far has been put away, or could not be. */
+export const settled = async (): Promise<void> => { await Promise.all(writing.values()); };
+
+/** Part of "Forget everything": the drawer and its key are gone, and this window puts nothing into a new one. false: the browser did not let go of them. */
+export async function forgetDrawer(): Promise<boolean> {
+  const { db } = await (opened ?? Promise.resolve({ db: undefined })).catch(() => ({ db: undefined }));
+  over = true; db?.close();
   opened = undefined;
-  await done(indexedDB.deleteDatabase(drawerName));
+  return done(indexedDB.deleteDatabase(drawerName)).then(() => true);
 }
+/** Nothing was forgotten after all, so the drawer is used as before. */
+export const drawerAgain = () => { over = false; };

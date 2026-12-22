@@ -283,10 +283,10 @@ test('every step about keys that could change who opens the records: with the lo
   const { t, a, b } = await two(), left = await a.e.once('devices', {}), other = left.devices.find((d) => d.go)!.id, ask = (await ok(a, { step: 'ask' })).ask!, before = rings(t); assert.equal(ask.first, true, 'the page opens the lock before it makes a passkey');
   const tries: { [K in KeyStep['step'] as (typeof STEPS)[K] extends true ? K : never]: KeyStep[] } = {
     passkey: [{ step: 'passkey', made: new Finger().touch(ask) }], paper: [{ step: 'paper' }], wrote: [{ step: 'wrote' }], link: [{ step: 'link', secret: (await ok(a, { step: 'code' })).secret! }], yes: [{ step: 'yes' }],
-    remove: [other, ...left.ways.map((w) => w.id)].map((id) => ({ step: 'remove' as const, id })), renew: [{ step: 'renew' }],
+    remove: [other, ...left.ways.map((w) => w.id)].map((id) => ({ step: 'remove' as const, id })), renew: [{ step: 'renew' }], afresh: [{ step: 'afresh' }],
   };
   assert.deepEqual(Object.keys(tries).sort(), Object.entries(STEPS).filter(([, x]) => x).map(([k]) => k).sort());
-  for (const s of Object.values(tries).flat()) { const back = await step(a, s); if (s.step !== 'wrote' && s.step !== 'yes') assert.deepEqual([back.ok, back.need], [false, 'finger'], s.step); assert.equal(back.paper, undefined); assert.equal(rings(t), before, s.step); }
+  for (const s of Object.values(tries).flat()) { const back = await step(a, s); if (s.step !== 'wrote' && s.step !== 'yes' && s.step !== 'afresh') assert.deepEqual([back.ok, back.need], [false, 'finger'], s.step); assert.equal(back.paper, undefined); assert.equal(rings(t), before, s.step); }
   // Something that is no lock of this vault opens nothing either.
   assert.equal((await step(a, { step: 'finger', with: new Finger().touch(ask) })).ok, false); assert.equal((await step(a, { step: 'paper' })).need, 'finger'); assert.equal(rings(t), before); await round(b); assert.equal((await status(b)).stopped, undefined);
 });
@@ -325,4 +325,52 @@ test('a device whose clock is a day wrong: the days it shows of who came are the
     const { t, a } = await begun(), b = t.device('Phone', { off }), paper = await paperKey(a); await ok(b, { step: 'enter', paper }); await round(b); assert.deepEqual((await b.e.once('devices', {})).devices.map((d) => d.note), ['Since today', 'This one']); assert.equal((await b.e.once('bell', {})).told!.rows[0].right, 'today');
     await ok(b, { step: 'wait' }); await round(b, a); assert.match((await status(b)).asked!, /from Sunday/); assert.match((await status(a)).asked!, /from Sunday/); t.time += 2.5 * DAYS; await round(b); assert.equal((await step(b, { step: 'paper' })).need, 'finger'); t.time += DAYS; await round(b); assert.ok((await ok(b, { step: 'paper' })).paper);
   }
+});
+
+// ---- two devices that seal the same kind while apart ----
+
+const sealPan = async (x: Dev, paper: string, value: string, over?: true) => { await touchPaper(x, paper); return x.e.run({ do: 'seal', kind: 'pan', value, ...(over ? { over } : {}) }); }, panRow = async (x: Dev) => (await x.e.once('sealed', {})).rows.find((r) => r.kind === 'pan')!;
+const seePan = async (x: Dev, paper: string) => { await touchPaper(x, paper); return ok(x, { step: 'show', kind: 'pan' }); }, bellPan = async (x: Dev) => (await x.e.once('bell', {})).tasks.filter((r) => r.id === 'apart:pan');
+const ONE = 'ABCPE1234F', TWO = 'ABCPE9999F';
+/** Two browsers that have both heard of the lock, and then lose sight of each other. */
+async function apart() { const { t, a, b, paper } = await two(); await touchPaper(a, paper); await a.e.run({ do: 'seal', kind: 'name', value: 'Meera Sample' }); await round(a, b);
+  // The first who seals changes the lock. A device that has not heard of that cannot seal without a connection, and says that and nothing else.
+  b.d.cut = true; const no = await sealPan(b, paper, ONE); assert.deepEqual([no.ok, no.line], [false, 'That needs a connection. Nothing was changed.']); b.d.cut = false; await touchPaper(b, paper); assert.equal((await ok(b, { step: 'show', kind: 'name' })).value, 'Meera Sample'); a.d.cut = true; b.d.cut = true; return { t, a, b, paper }; }
+test('two devices that seal a number of the same kind while apart: both are kept on both, in either order, the page says where and when, the bell holds it without the number, and she chooses with the lock', async () => {
+  for (const first of ['a', 'b'] as const) {
+    const { t, a, b, paper } = await apart(), before = new Map([[a, (await status(a)).bell], [b, (await status(b)).bell]]); assert.ok((await sealPan(a, paper, ONE)).ok); t.time += 3_600_000; assert.ok((await sealPan(b, paper, TWO)).ok);
+    for (const x of first === 'a' ? [a, b] : [b, a]) { x.d.cut = false; await round(x); } await round(a, b, a); assert.equal(a.e.store.face(), b.e.store.face());
+    for (const x of [a, b]) {
+      const r = await panRow(x), [note, ...more] = await bellPan(x); assert.equal(more.length, 0); assert.deepEqual(r.apart!.map((y) => y.note.replace(/\d\d:\d\d$/, '')), ['On Safari on iPhone, today at ', 'On Chrome on Linux, today at ']); assert.deepEqual([note.name, note.go], ['PAN: two were sealed', { to: 'sealed' }]); assert.equal((await status(x)).bell, before.get(x)! + 1);
+      assert.ok(!/ABCPE/.test(JSON.stringify([await x.e.once('sealed', {}), await x.e.once('bell', {}), whole(x.e.store), x.sql.all('SELECT * FROM kept')])), 'the numbers stand nowhere in the open');
+      assert.equal((await step(x, { step: 'show', kind: 'pan' })).need, 'finger'); assert.deepEqual((await seePan(x, paper)).values!.map((v) => v.value), [TWO, ONE]);
+      // A third finds no room, and takes the place of neither.
+      const no = await sealPan(x, paper, 'ABCPE5555F', true); assert.equal(no.ok, false); assert.match(no.line!, /Say under Sealed which one is right/); assert.equal((await panRow(x)).apart!.length, 2);
+    }
+    const key = (await panRow(a)).apart![first === 'a' ? 1 : 0].key, right = first === 'a' ? ONE : TWO; assert.equal((await step(a, { step: 'keep', kind: 'pan', key })).need, 'finger'); assert.equal((await panRow(a)).apart!.length, 2, 'not without the lock');
+    await touchPaper(a, paper); assert.match((await ok(a, { step: 'keep', kind: 'pan', key })).line!, /^Kept/); await round(a, b); for (const x of [a, b]) { assert.equal((await panRow(x)).apart, undefined); assert.deepEqual(await bellPan(x), []); assert.equal((await seePan(x, paper)).value, right); }
+  }
+});
+test('the same number sealed twice while apart is no question: it is seen when the lock opens, and one is kept', async () => {
+  const { a, b, paper } = await apart(); await sealPan(a, paper, ONE); await sealPan(b, paper, ONE); a.d.cut = false; b.d.cut = false; await round(a, b, a); assert.equal((await panRow(a)).apart!.length, 2);
+  const seen = await seePan(a, paper); assert.deepEqual([seen.value, seen.values], [ONE, undefined]); assert.match(seen.line!, /the same/); await round(a, b); for (const x of [a, b]) assert.equal((await panRow(x)).apart, undefined);
+});
+test('one that knew of the other takes its place and is no question; two that chose apart are asked once more; and it is all there after a restart', async () => {
+  const { t, a, b, paper } = await apart(); a.d.cut = false; b.d.cut = false; await sealPan(a, paper, ONE); await round(a, b); assert.ok((await sealPan(b, paper, TWO, true)).ok); await round(b, a); assert.equal((await panRow(a)).apart, undefined); assert.equal((await seePan(a, paper)).value, TWO);
+  a.d.cut = true; b.d.cut = true; await sealPan(a, paper, ONE, true); await sealPan(b, paper, 'ABCPE5555F', true); a.d.cut = false; b.d.cut = false; await round(a, b, a); const keys = (await panRow(a)).apart!.map((x) => x.key); assert.equal(keys.length, 2);
+  a.d.cut = true; b.d.cut = true; for (const [x, key] of [[a, keys[0]], [b, keys[1]]] as const) { await touchPaper(x, paper); await ok(x, { step: 'keep', kind: 'pan', key }); } a.d.cut = false; b.d.cut = false; await round(a, b, a);
+  a.e.stop(); await a.e.idle(); const again = t.device('Chrome on Linux', { sql: a.sql, seeds: a.seeds }); await round(again, b); for (const x of [again, b]) assert.equal((await panRow(x)).apart!.length, 2, 'neither choice is dropped without a word'); assert.deepEqual((await seePan(again, paper)).values!.map((v) => v.value).sort(), [ONE, 'ABCPE5555F']);
+});
+test('a statement is opened with either of two that were sealed apart', async () => {
+  const { a, b, paper } = await apart(); for (const [x, value] of [[a, '1991-03-07'], [b, '1991-03-08']] as const) { await touchPaper(x, paper); assert.ok((await x.e.run({ do: 'seal', kind: 'born', value })).ok); } a.d.cut = false; b.d.cut = false; await round(a, b, a);
+  const bytes = accountPdf(month(true).account, 'lined', { lock: { with: 'aes-128', password: 'MEER0703' } }), d = await a.e.run({ do: 'file', name: 'december.pdf', type: 'application/pdf', bytes }); assert.equal(d.asks?.finger, true); await touchPaper(a, paper);
+  let r = await a.e.run({ do: 'paper', paper: d.asks!.paper, key: 'finger', option: 'open' }); for (let i = 0; r.asks && i < 5; i++) r = await a.e.run({ do: 'paper', paper: r.asks.paper, key: r.asks.key, option: r.asks.options[0].key }); assert.ok(r.change, r.line);
+});
+test('nothing opens what was sealed before: the page says so, a new lock begins only with the lock, the old ones stay, and there is room for new ones', async () => {
+  const { t, a, b, paper } = await two(); await sealPan(a, paper, ONE); await round(a, b); assert.equal((await a.e.once('sealed', {})).gone, undefined);
+  // Neither passkey nor paper is at hand: a new key after three days, and then the old ways in are taken out.
+  await ok(a, { step: 'wait' }); t.time += 3 * DAYS + 900_000; await round(a); const next = (await ok(a, { step: 'paper' })).paper!; await ok(a, { step: 'wrote' }); const old = (await a.e.once('devices', {})).ways.find((w) => w.name === 'Passkey')!.id; await touchPaper(a, next); await ok(a, { step: 'remove', id: old }).catch(() => {});
+  assert.match((await a.e.once('sealed', {})).gone!, /not erased/); const was = whole(a.e.store), ring = rings(t); assert.equal((await step(a, { step: 'afresh' })).need, 'finger'); assert.equal(rings(t), ring);
+  await touchPaper(a, next); assert.match((await ok(a, { step: 'afresh' })).line!, /new lock is ready/); assert.equal(whole(a.e.store), was, 'no record was touched'); assert.equal((await a.e.once('sealed', {})).gone, undefined); assert.equal((await panRow(a)).set, true); await touchPaper(a, next); assert.match((await step(a, { step: 'show', kind: 'pan' })).line!, /nothing opens it now/);
+  assert.ok((await sealPan(a, next, TWO, true)).ok); assert.equal((await seePan(a, next)).value, TWO); await round(a, b); assert.equal((await seePan(b, next)).value, TWO, 'and on the other device');
 });

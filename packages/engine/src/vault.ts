@@ -26,8 +26,8 @@ export interface Vault {
   reopened(): void;
   status(c: Ctx): Pick<Status, 'sync' | 'lastSynced' | 'stopped' | 'copy' | 'lock' | 'alone'>;
   /** Lock one fact with the second key, or open it. 'finger': the lock has to be opened first. It is shut again after each. */
-  /** 'lost': nothing opens what was sealed before. With `anew`, because the person said so, the lock starts again and that stays shut for ever. */
-  conceal(id: Id, value: string, anew?: boolean): Promise<{ locked: string } | 'finger' | 'lost'>;
+  /** 'offline': another device changed the lock, and this one has to hear of it first. 'lost': nothing opens what was sealed before. With `anew`, because the person said so, the lock starts again and that stays shut for ever. */
+  conceal(id: Id, value: string, anew?: boolean): Promise<{ locked: string } | 'finger' | 'lost' | 'offline'>;
   /** `some`: a value that nothing opens any more comes back empty, and does not stop the others. */
   reveal(facts: { id: Id; locked: string }[], some?: boolean): Promise<string[] | 'finger'>;
   /** One piece of the copy does not open, and the person said to go on without it. */
@@ -98,8 +98,8 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     async conceal(id, value, anew) {
       const lock = async () => ({ locked: b64(await account.conceal(id, 'locked', new Sealed(value))) });
       try { return await lock(); } catch (e) {
-        if (!(e instanceof Shut)) throw e; if (!account.sealedGone) return 'finger'; if (!anew) return 'lost';
-        try { await account.sealAnew(); return await lock(); } catch (x) { if (x instanceof Shut) return 'finger'; throw x; }
+        if (e instanceof Offline) return 'offline'; if (!(e instanceof Shut)) throw e; if (!account.sealedGone) return 'finger'; if (!anew) return 'lost';
+        try { await account.sealAnew(); return await lock(); } catch (x) { if (x instanceof Shut) return 'finger'; if (x instanceof Offline) return 'offline'; throw x; }
       } finally { account.shut(); }
     },
     async reveal(facts, some) {

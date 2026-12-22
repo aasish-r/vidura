@@ -130,6 +130,8 @@
 .gutter:has(> .voice) + .card, .gutter + .gutter > .button { margin-top: 16px; }
 .gutter + .gutter:has(> h2) { padding-top: 16px; }
 .keys-form { display: grid; gap: 12px; }
+.apart-row { display: grid; gap: 10px; }
+.apart-row .row-in > .name { font-variant-numeric: tabular-nums; }
 .keys-form .field + .second { margin-top: -6px; }
 /* The lock, asked for under the card or in the card that needs it. */
 .card + .card:has(.keys-form) { margin-top: 10px; }

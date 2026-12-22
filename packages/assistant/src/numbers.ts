@@ -95,6 +95,8 @@ export interface Odd { at: number; to: number; digits: number; how: 'digits' | '
 /** Numbers in `text` that are not known to be ordinary. Digits of every script must have been made plain, and stand-ins blanked out, place for place.
  *  `of`: a code, a card or a login is spoken of, or a paper. Then what looks like a price, a year or a small count is not believed without its sign, its month or its unit. */
 export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
+  // Each line by itself, as the last gate reads them: a sign on the next line says nothing about this one.
+  if (text.includes('\n')) { let at = 0; return text.split('\n').flatMap((line) => { const found = odd(line, of).map((o) => ({ ...o, at: o.at + at, to: o.to + at })); at += line.length + 1; return found; }); }
   const strict = of !== '';
   const all: Bit[] = [...text.matchAll(/[^\s\uE002]+/gu)].flatMap((m) => split(m[0], m.index)), out: Odd[] = [], put = (a: number, b: number, how: Odd['how']) => { const s = all.slice(a, b); if (s.length) out.push({ at: s[0].at, to: s.at(-1)!.to, digits: s.reduce((n, x) => n + x.digits, 0), how }); };
   const near = (i: number, re: RegExp) => Boolean(all[i] && re.test(all[i].plain)), known = new Array<boolean>(all.length).fill(false);
@@ -134,7 +136,7 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
     if (!strict && CLOCK.test(s) && ([-3, -2, -1, 1, 2, 3].some((n) => near(i + n, TIMED)) || [1, 2, 3, 4].some((n) => near(i - n, WEEKDAY) || near(i - n, MONTH) || near(i - n, /^\d{1,2}(?:st|nd|rd|th)$/)))) return true;
     // "His locker opens with 31-08-22"
     if (of === 'code' && DATED.test(s) && s.length > 5 && near(i - 1, WITH)) return false;
-    const d = DATED.exec(s); if (d && d[2] === '.' && !/\..*\./.test(s) && !near(i - 1, WEEKDAY) && !near(i - 1, DAYLY)) { if (!(CLOCK.test(s) && (near(i - 1, CLOCKED) || near(i + 1, HOURS)))) return near(i - 1, MEASURED) || near(i - 2, MEASURED); return true; }
+    const d = DATED.exec(s); if (d && d[2] === '.' && !/\..*\./.test(s) && !near(i - 1, WEEKDAY) && !near(i - 1, DAYLY) && !near(i + 1, /^of$/)) { if (!(CLOCK.test(s) && (near(i - 1, CLOCKED) || near(i + 1, HOURS)))) return near(i - 1, MEASURED) || near(i - 2, MEASURED); return true; }
     if ((d && day(d[1], d[3]) && !(strict && !d[0].slice(d[1].length + 1).includes(d[2]) && !near(i - 1, MONTH) && !(near(i + 1, /^of$/) && near(i + 2, YEAR)))) || ISO.test(s) || HOUR.test(s)) return true;
     if (CLOCK.test(s) && (/[:h]/.test(s) || near(i + 1, HOURS) || near(i - 1, WEEKDAY) || near(i - 1, CLOCKED))) return true;
     // "Pickup code QT7 44K": two of them side by side are one code.
@@ -170,7 +172,7 @@ function split(raw: string, at: number): Bit[] {
   if (!s) return []; if (/\{[A-Z]+\d+[a-z]?\}/.test(s)) return s.split(/(\{[A-Z]+\d+[a-z]?\})/).flatMap((p, i, a) => (i % 2 || !p ? [] : split(p, from + a.slice(0, i).join('').length)));
   if (/\d/.test(s)) {
     // "pin:4821", "lunch,340", "code=4821": the word and the number are two things. "Wattle!77" is one.
-    const cut = /^(\p{L}[\p{L}'’]*)([:=,/]+)(.*\d.*)$/u.exec(s); if (cut) return [...split(cut[1], from), ...split(cut[3], from + cut[1].length + cut[2].length)];
+    const cut = /^(\p{L}[\p{L}'’]*)([:=,/.]+)(.*\d.*)$/u.exec(s); if (cut) return [...split(cut[1], from), ...split(cut[3], from + cut[1].length + cut[2].length)];
     const n = s.replace(/\D/g, '').length; return [{ at: from, to: from + s.length, text: s, plain: s, digits: n, pure: /^\d+$/.test(s) }];
   }
   const part = [...s.matchAll(/[\p{L}\p{M}'’]+|[^\p{L}\p{M}'’]+/gu)], bits = part.filter((m) => /\p{L}/u.test(m[0])).map((m): Bit => { const w = counted(m[0]); return { at: from + m.index, to: from + m.index + m[0].length, text: m[0], plain: m[0], digits: w ? (w.two ? 2 : 1) : 0, pure: false, ...(w ? { words: w.langs } : {}) }; });

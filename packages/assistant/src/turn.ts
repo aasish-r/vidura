@@ -13,8 +13,8 @@ import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
 import { begins, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
-import { breaths, type Declined, guard, halves, neverSent, ownWords, tame } from './guard.ts';
 import { doseAt, doseIn, ended, leftOut, marked, overdose, spokenOf, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
+import { type Declined, guard, neverSent, ownWords, spared, tame } from './guard.ts';
 import { gap } from './moments.ts';
 import { asksOfNothing, counts, nameless } from './nameless.ts';
 import { read as readHere } from './reader.ts';
@@ -125,9 +125,9 @@ const offer = (what: string, v: Voice): NonNullable<Answer['question']> => ({ te
 /** The phone declines by itself: one line, the words kept, no model asked. What else was said in the same breath is done as ever. */
 async function declined(text: string, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> {
   const is = guard(text, h.me.people); if (!is) return undefined; if (is === 'now') return care(keep, h, v);
-  const line = say(SAYS[is], {}, plainVoice(v)), parts = is === 'child' ? [] : breaths(text);
-  const rest = (parts.length ? halves(text, h.me.people)?.fine : undefined) ?? parts.filter((x) => !guard(x, h.me.people)).join('. ').trim();
-  if (rest && rest !== text && parts.length && rest.split(/\s+/).length > 1 && !guard(rest, h.me.people)) { const a = await turn(rest, { ...h, me: { ...h.me, asked: undefined } }); if (a.state === 'care' || a.deeds.length) return { ...a, keep, ...(a.state === 'care' ? {} : { line }) }; }
+  const line = say(SAYS[is], {}, plainVoice(v));
+  const rest = is === 'child' ? '' : spared(text, h.me.people);
+  if (rest.split(/\s+/).length > 1) { const a = await turn(rest, { ...h, me: { ...h.me, asked: undefined } }); if (a.state === 'care' || a.deeds.length) return { ...a, keep, ...(a.state === 'care' ? {} : { line }) }; }
   return is === 'work' || is === 'law' ? { ...nothing(keep), state: 'asking', line, question: offer(text, v) } : { ...nothing(keep), state: 'done', line };
 }
 

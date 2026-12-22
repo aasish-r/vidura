@@ -7,7 +7,7 @@ import { type Change, type Stamp, Store as Core, deviceOf } from '@vidura/core';
 import { b64 } from '@vidura/crypto';
 import * as fc from 'fast-check';
 import { tagOf } from '../src/merge.ts';
-import { Fault, FOLD, UNDO } from '../src/sync.ts';
+import { Fault, FOLD, NotNewer, UNDO } from '../src/sync.ts';
 import { type Cut, type Device, World, all } from './world.ts';
 
 const RUNS = Number(process.env.RUNS ?? 150), IDS = ['r1', 'r2', 'r3'], WORDS = ['name', 'text'];
@@ -27,6 +27,8 @@ const step = fc.oneof(
   { weight: 1, arbitrary: fc.record({ t: fc.constant('rekey' as const) }) },
   { weight: 1, arbitrary: fc.record({ t: fc.constant('replace' as const), d }) },   // the phone is lost after sending, and a new one joins
 );
+/** Did the histories hold enough of what a test is about? Not asked while a rule is broken on purpose: too few would look like a catch. */
+const enough = (ok: boolean, why: string) => { if (process.env.MUTANT === undefined) assert.ok(ok, why); };
 type Step = typeof step extends fc.Arbitrary<infer T> ? T : never;
 const history = fc.array(step, { minLength: 5, maxLength: 60, size: 'max' });    // long ones: a fold needs a good deal to go right first
 
@@ -35,6 +37,8 @@ const history = fc.array(step, { minLength: 5, maxLength: 60, size: 'max' });   
 const OLD_BOX: Step[] = [{ t: 'set', d: 2, r: 'r1', v: 0 }, { t: 'fold', d: 2, first: true, cut: { at: 0, after: false } }, { t: 'set', d: 1, r: 'r1', v: 0 }, { t: 'push', d: 1, cut: null }, { t: 'rekey' }, { t: 'fold', d: 2, first: false, cut: null }, { t: 'fold', d: 2, first: false, cut: null }, { t: 'pull', d: 0, cut: null }, { t: 'words', d: 0, r: 'r1' }];
 /** A change that changed nothing was sent, and after a restart with a clock behind, its stamp was given to a real one: words were lost everywhere. */
 const SAME_STAMP: Step[] = [{ t: 'skew', d: 0, ms: 5001 }, { t: 'set', d: 0, r: 'r1', v: 2 }, { t: 'pull', d: 0, cut: null }, { t: 'set', d: 0, r: 'r1', v: 2 }, { t: 'reopen', d: 0 }, { t: 'words', d: 1, r: 'r2' }, { t: 'set', d: 0, r: 'r2', v: 0 }, { t: 'push', d: 0, cut: null }, { t: 'fold', d: 1, first: true, cut: null }, { t: 'hide', d: 0, r: 'r1' }];
+
+const OWN_WORDS: Step[] = SAME_STAMP.map((x) => (x.t === 'set' && x.r === 'r2' ? { t: 'words', d: x.d, r: 'r2' } : x));
 
 /** Runs a history and remembers every change, so that the end can be compared with what it should be. */
 class Story {
@@ -45,7 +49,7 @@ class Story {
   knew = new Map<string, Stamp | undefined>();
   /** No device may ever give one stamp to two changes: the second would be taken for the first, and be lost. */
   private used = new Set<Stamp>();
-  did(c: Change): Change { if (c.ops.length || c.forget) { assert.ok(!this.used.has(c.at), 'a stamp was used twice'); this.used.add(c.at); } this.all.push(c); return c; }
+  did(c: Change): Change { if (c.at) { assert.ok(!this.used.has(c.at), 'a stamp was used twice'); this.used.add(c.at); this.all.push(c); } return c; }
   async run(s: Step): Promise<void> {
     const { w } = this; w.time += 1000;
     if (s.t === 'rekey') { w.rekey(); return; }
@@ -87,8 +91,8 @@ test('1 converge, 2 nothing acknowledged is lost, 3 folding changes nothing anyo
       assert.equal(all(D.core), want); assert.equal(D.merge.face(), s.w.devices[0].merge.face(), 'the checksum agrees');
       assert.equal(D.sync.differs, false); assert.equal(D.sync.fault, null);
     }
-  }), { numRuns: RUNS, examples: [[OLD_BOX], [SAME_STAMP]] });
-  assert.ok(folded > RUNS / 6 && rekeyed > RUNS / 6, `only ${folded} histories folded and ${rekeyed} changed the key`);
+  }), { numRuns: RUNS, examples: [[OLD_BOX], [SAME_STAMP], [OWN_WORDS]] });
+  enough(folded > RUNS / 6 && rekeyed > RUNS / 6, `only ${folded} histories folded and ${rekeyed} changed the key`);
 });
 
 test('1 the order in which changes arrive does not matter, nor how often, nor what a snapshot already held', async () => {
@@ -128,9 +132,15 @@ test('5 words vanish only if someone who had read them replaced or forgot them, 
     await s.w.settle(); flicker();
     const D = s.w.devices[0], written = s.written(), replaced = new Set(written.flatMap((x) => x.over.map((o) => o + x.id + x.f)));
     for (const x of written) if (!D.core.forgotten.has(x.id)) assert.equal(x.at in D.words(x.id, x.f), !replaced.has(x.at + x.id + x.f), `${String(x.v)} on ${x.id}`);
-  }), { numRuns: RUNS, examples: [[OLD_BOX], [SAME_STAMP]] });
+  }), { numRuns: RUNS, examples: [[OLD_BOX], [SAME_STAMP], [OWN_WORDS]] });
 });
 
+test('5 a note taken away on one device stays in sight if another had written on it meanwhile', async () => {
+  const w = new World(), [a, b] = w.devices; a.put('r', { text: 'one' }); a.put('q', { text: 'one' }); await w.settle();
+  a.put('r', { text: 'two' }); for (const id of ['r', 'q']) b.sent(b.core.commit('me', [{ id, gone: true }]));
+  assert.equal(b.core.get('r'), undefined); await w.settle();
+  for (const D of w.devices) { assert.ok(D.core.get('r')); assert.ok(D.texts('r').includes('two')); assert.equal(D.core.get('q'), undefined, 'and one nobody wrote on goes'); }
+});
 test('5 taking a note away does not take words along that the person had not seen', async () => {
   let kept = 0;
   await fc.assert(fc.asyncProperty(history, async (h) => {
@@ -143,7 +153,7 @@ test('5 taking a note away does not take words along that the person had not see
       if (unseen.length) { kept++; assert.ok(core.get(id), 'words nobody had seen went out of sight'); }
     }
   }), { numRuns: RUNS });
-  assert.ok(kept, 'it never happened, so this proves nothing');
+  enough(kept > 0, 'it never happened, so this proves nothing');
 });
 
 test('6 an edit made after seeing another always wins, however wrong the clocks are', async () => {
@@ -180,6 +190,12 @@ test('7 a device back from a long absence cannot revive what was forgotten', asy
   a.put('r1', { text: 'old words' }); await w.settle();
   b.put('r1', { minutes: 5 });
   a.forget('r1'); await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());
+  await w.settle(); for (const D of w.devices) assert.equal(D.core.recs.get('r1'), undefined);
+});
+test('7 a snapshot that still holds it cannot bring back what was forgotten here', async () => {
+  const w = new World(), [a, , c] = w.devices;
+  a.put('r1', { text: 'old words' }); await w.settle(); a.put('r2', { minutes: 1 }); await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());
+  c.forget('r1'); await c.sync.pull(); assert.ok(c.core.get('r2'), 'the snapshot was read'); assert.ok(!c.core.recs.has('r1') && !c.core.regs.has('r1'));
   await w.settle(); for (const D of w.devices) assert.equal(D.core.recs.get('r1'), undefined);
 });
 test('7 forgetting is followed by a fold within the day, by the device that forgot, or by another if it is gone', async () => {
@@ -370,6 +386,31 @@ test('a lost answer costs nothing: the same bytes go again and are stored once',
   const w = new World(), a = w.devices[0]; a.put('r', { minutes: 1 });
   await a.on({ at: 0, after: true }, (x) => x.push()); assert.equal(a.sync.waiting, 1); await a.sync.push();
   const [x, y] = w.sent.filter((m) => m.call === 'push'); assert.equal(b64(x.bytes), b64(y.bytes)); assert.equal(w.space.head, 1); assert.equal(a.sync.waiting, 0);
+});
+test('a change that changes nothing is given no stamp, is not sent, and is ignored if it comes', async () => {
+  const w = new World(), [a, b] = w.devices, first = a.put('r', { text: 'one' }); await w.settle();
+  const none = a.core.commit('me', [a.core.get('r')!]); assert.equal(none.at, ''); assert.throws(() => a.sync.add([{ at: none.at, change: new Uint8Array(9) }]), NotNewer); assert.equal(a.sync.waiting, 0);
+  // From an older Vidura that did send them, with a clock far ahead.
+  const far = new Core(a.core.device, () => w.time + 1e9).forget('x', 'me').at, face = b.merge.face();
+  b.merge.receive([new TextEncoder().encode(JSON.stringify({ at: far, by: 'me', ops: [] }))]); assert.equal(b.merge.face(), face); assert.equal(b.core.seen.get(a.core.device), first.at);
+  a.put('r', { text: 'two' }); await w.settle(); assert.deepEqual(b.texts('r'), ['two']);
+});
+test('a stamp is above every stamp sent before, also when the app starts again with its clock set back', async () => {
+  for (const back of [3.6e6, 86.4e6, 31.5e9]) for (const heard of [true, false]) {
+    const w = new World(), [a, b] = w.devices, before = a.put('r', { text: 'one' }); a.put('r', { text: 'one' }); await w.settle();
+    a.skew = -back; let again = a.reopened(); if (heard) { await again.sync.pull(); again = again.reopened(); } w.devices[0] = again;
+    const c = again.put('r', { text: 'two' }); assert.ok(c.at > before.at); b.put('r2', { text: 'mine' }); await w.settle();
+    for (const D of w.devices) assert.deepEqual([D.texts('r'), D.texts('r2')], [['two'], ['mine']]);
+    // If the records' own memory of it were ever lost, sync still refuses, and the change is not half kept.
+    const { waiting } = again.sync; assert.throws(() => again.sync.add([{ at: before.at, change: new Uint8Array(9) }]), NotNewer); assert.equal(again.sync.waiting, waiting);
+  }
+});
+test('the key changes while an answer is lost: what arrived is not locked and sent again, or this device would look like a copy', async () => {
+  const w = new World(), [a, b] = w.devices;
+  a.put('r1', { minutes: 1 }); await a.on({ at: 0, after: true }, (x) => x.push()); assert.equal(w.space.log.length, 1); assert.ok(a.sync.waiting, 'it does not know yet');
+  w.rekey(); a.put('r2', { minutes: 2 }); await a.sync.push();
+  assert.equal(w.renewed, 0); assert.deepEqual(w.space.log.map((x) => x.n), [1, 2]);
+  await b.sync.pull(); assert.equal(all(b.core), all(a.core));
 });
 test('old values leave the undo history after thirty days, and no device differs because of it', async () => {
   const w = new World(), [a, b] = w.devices, c = a.put('r', { text: 'the first words' }); a.put('r', { text: 'the second words' }); await a.sync.round();

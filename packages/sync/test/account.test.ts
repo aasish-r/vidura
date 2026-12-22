@@ -33,7 +33,7 @@ class Town {
   async device(store = new Disk(), wallet = new Wallet()) {
     const account = await Account.open({ store, seeds: wallet, transport: this.transport, host: 'app.example', wait: async () => { await new Promise((d) => { setImmediate(d); }); } });
     const { core, merge } = store.open(tagOf(account.dev), () => this.time), sync = new Sync({ store, merge, account, now: () => this.time });
-    const sent = (c: Change) => sync.add([packChange(c)], !!c.forget);
+    const sent = (c: Change) => sync.add([{ at: c.at, change: packChange(c) }], !!c.forget);
     return {
       account, sync, store, wallet, core, merge, forget: (id: string) => sent(core.forget(id, 'me')),
       put: (id: string, fields: Partial<Thing>) => sent(core.commit('me', [{ id, role: 'note', name: '', by: 'me', via: 'said', ...core.find(id), ...fields }])),

@@ -105,5 +105,5 @@ test('a comment in the tables may be mended, a step may be added, and nothing el
   const a = steps('export const STEPS = [`\n  CREATE TABLE a (x);  -- one\n`, `\n  CREATE TABLE b (y);\n`];')!; assert.deepEqual(a, ['CREATE TABLE a (x);', 'CREATE TABLE b (y);']);
   assert.equal(carries(a.slice(0, 1), a), true); assert.equal(carries(a, a.slice(0, 1)), false); assert.equal(carries(['CREATE TABLE a (z);'], a), false); assert.equal(carries([], a), false); assert.equal(carries(undefined, a), false); assert.equal(steps('something else'), undefined);
   const here = steps(readFileSync(path.join(HERE, 'workers/vault/src/tables.ts'), 'utf8')); assert.equal(carries(steps(FIRST), here), false, 'nothing made before the opening goes on'); assert.equal(carries(steps(OLD.steps), here), true);
-  assert.equal(steps(readFileSync(path.join(HERE, 'workers/vault/src/tables.ts'), 'utf8'))!.length, 3);
+  assert.equal(steps(readFileSync(path.join(HERE, 'workers/vault/src/tables.ts'), 'utf8'))!.length, 4);
 });

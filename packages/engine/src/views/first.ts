@@ -8,8 +8,12 @@ export interface Device {
 }
 /** One thing worth doing, said once under an answer or on the day. A screen draws one at most. */
 export interface Offer {
-  key: 'ring' | 'home' | 'keep' | 'calendar' | 'health' | 'statement' | 'place' | 'tile';
+  key: 'ring' | 'home' | 'keep' | 'calendar' | 'health' | 'statement' | 'place' | 'tile' | 'counts' | 'wish';
   line: Line; button: Text;
+  no?: Text;                 // a second button beside the first, and as near: for a question where a no is an answer
+  words?: Text;              // for `wish`: what would go to the people who make Vidura. It can be changed, and goes only with `tell`
+  max?: number;              // how long it may be
+  about?: Text[];            // what a person must know before they say yes
   more?: Text;               // what the button uncovers, when the person has to do it themselves
   go?: Go;                   // where the button leads
 }

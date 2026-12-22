@@ -32,7 +32,7 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 | `apps/web` | `engine`, `phone`, `preact`, `@preact/signals`, and two things only: `@vidura/money/pdf-thread` (the thread that reads a paper, which the bundler must see) and a type from `assistant`, for the example life. A screen asks through the engine's types and its client. The rest of `engine` is for the files that start it: the worker, the relay's address, the database and the example life | any other package |
 | `apps/android` | `phone` (its readers, for work with no screen). Its tests also use `@vidura/money/fixtures` | rules about a person's life, in Kotlin |
 | `tools/safe` | nothing | anything that ships. It holds the rules for workflows and packages, and `npm run check` tries them |
-| `workers/relay` | `@vidura/server`, `@vidura/assistant/jobs` (the job table), `@vidura/assistant/relay`, `@anthropic-ai/sdk` | `core`, `engine`, the rest of `assistant` |
+| `workers/relay` | `@vidura/server`, `@vidura/assistant/jobs` (the job table), `@vidura/assistant/relay`, `@vidura/assistant/counting` (the public list of what a device may say about use, and no records), `@anthropic-ai/sdk` | `core`, `engine`, the rest of `assistant` |
 | `workers/vault` | `@vidura/server`, `@vidura/crypto/server` (checking signatures), `@vidura/sync/protocol`, `@vidura/sync/cbor` and `@vidura/sync/server` (the messages, and what to store) | `core`, `engine`, the rest of `sync` and `crypto` |
 
 `packages/core/test/imports.test.ts` reads this table and every `import` in the sources. A name in the second column is a whole package; `@vidura/x/y` is that one door of it.

@@ -105,11 +105,13 @@ export function reply(message: Message, form: Form = FORM): { out: unknown } | {
 /** Dollars per million tokens: input, cache write for five minutes, for an hour, cache read, output. From platform.claude.com, 22 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
 const PRICE: Record<Job['model'], [number, number, number, number, number]> = { 'claude-haiku-5-5': [0.1, 0.125, 0.2, 0.01, 0.5], 'claude-sonnet-5-6': [2, 2.5, 4, 0.1, 10] };
 export interface Usage { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation?: { ephemeral_1h_input_tokens: number } | null }
-/** What a call cost, in units of a hundredth of a cent, rounded up. */
-export function units(name: JobName, u: Usage): number {
+/** What a call cost, in billionths of a dollar: a whole number, so that sums of many calls stay exact. */
+export function nanos(name: JobName, u: Usage): number {
   const [i, w, hour, r, o] = PRICE[jobs[name].model], written = u.cache_creation_input_tokens ?? 0, long = u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
-  return Math.ceil((u.input_tokens * i + (written - long) * w + long * hour + (u.cache_read_input_tokens ?? 0) * r + u.output_tokens * o) / 100);
+  return Math.round((u.input_tokens * i + (written - long) * w + long * hour + (u.cache_read_input_tokens ?? 0) * r + u.output_tokens * o) * 1000);
 }
+/** The same in units of a hundredth of a cent, rounded up. */
+export const units = (name: JobName, u: Usage): number => Math.ceil(nanos(name, u) / 100_000);
 /** The fixed part of a request, in tokens, and rather too many than too few. */
 const shared = (name: JobName) => Math.ceil((promptOf(name, FORM).length + JSON.stringify(schemaOf(name, FORM)).length) / 2.5 + 300);
 /** The most a call can cost. Prompts are English, at 2.5 characters a token. A person's words may be in any script, so one token a character. */

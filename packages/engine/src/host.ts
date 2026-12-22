@@ -12,6 +12,8 @@ import { filed } from './inbox.ts';
 import { agendaOf } from './agenda.ts';
 import { isPdf, papersOf, type Reader, type Shared } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
+import { COUNTS, type Counting, countsFrom, never, nextWords, nothing, shown } from './counting.ts';
+import { plain, type Used, words as toldWords } from '@vidura/assistant/counting';
 import { keep, kept, type Life, load, type Rows, save, type Statement } from './saved.ts';
 import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
@@ -52,6 +54,8 @@ export interface Options {
   relay?: Relay;
   /** Whether there is a way to a model at this moment, such as an account that may ask. Left out: there is one if there is a relay. */
   reach?(): boolean;
+  /** The way for one answer about use, or a line to the makers. It carries nothing that says who. Left out: the one that comes with `joins`. */
+  send?: Joins['send'];
   /** Lock a value with the second key, the one no model and no list ever sees. Without keys nothing can be sealed. */
   seal?(kind: string, value: string): Promise<void>;
   /** The way to a vault and to the relay behind it. Opened when this device has a place in one, or when `keys` first asks. Left out: this device stays alone. */
@@ -60,7 +64,9 @@ export interface Options {
   papers?: Pick<Reader, 'thread' | 'secrets'>;
 }
 /** `base`: the app's own address. `name`: what to call this device in the list of devices. `post`: one question to the relay, with nothing that says who asks. */
-export interface Joins extends VaultSetup { base: string; name: string; post: Way['post']; reaches?: Way['reaches'] }
+export interface Joins extends VaultSetup { base: string; name: string; post: Way['post']; reaches?: Way['reaches'];
+  /** One message to a place that is no vault. Gives back the parsed answer, and throws when nothing got through. */
+  send(to: 'count' | 'words', body: string): Promise<unknown> }
 /** What the worker and the tests may do beyond the contract. */
 export interface Host extends Engine {
   readonly store: Store;
@@ -140,6 +146,7 @@ export function createEngine(o: Options): Host {
   const ctxNow = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
     const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    const told = countsNow(); if (told) c.counts = told;
     c.wrote = (at) => {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
       return { where: where ?? L.keys.aDevice, when: `${spoken(f, w.slice(0, 10), c.today)} at ${f.clock(w)}` };
@@ -194,7 +201,7 @@ export function createEngine(o: Options): Host {
     wantsFinger = false; const all = Object.keys(SEALS).flatMap((k) => sealedValues(life.store, k).map((t) => ({ k, t }))); if (!o.joins || !all.length) return undefined;
     const got = await (await joined()).reveal(all.map(({ t }) => t), true); if (got === 'finger') { wantsFinger = true; return undefined; } return Object.fromEntries(Object.keys(SEALS).flatMap((k) => { const mine = got.filter((v, i) => all[i].k === k && v); return mine.length ? [[k, mine]] : []; })) as Secrets;
   };
-  const way: Relay | undefined = o.relay ?? (o.joins && relayOver({ post: o.joins.post, ...(o.joins.reaches ? { reaches: o.joins.reaches } : {}), async tickets(kind) { const { account } = await joined(); if (!account.vault) throw new Error('no vault'); const r = await account.call('tickets', { kind }); return 'no' in r ? 'full' : r.tickets; } }));
+  const own = o.joins && relayOver({ post: o.joins.post, ...(o.joins.reaches ? { reaches: o.joins.reaches } : {}), async tickets(kind) { const { account } = await joined(); if (!account.vault) throw new Error('no vault'); const r = await account.call('tickets', { kind }); return 'no' in r ? 'full' : r.tickets; } }), way: Relay | undefined = o.relay ?? own;
   /** An account may ask. Before the vault is open, whether this device has one is read from the disk. */
   const reached = (): boolean => !!o.relay || hasVault();
   /** Is there a locked copy on the server? An invite that still waits for a connection has made none. */
@@ -202,6 +209,16 @@ export function createEngine(o: Options): Host {
   /** May words leave for a model? The person says so once, and nothing goes before that, whoever asks: every job passes here. */
   const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!way || (o.reach ?? reached)() === false) return 'alone'; const t = life.store.find(CONSENT); return !t ? 'ask' : t.state === 'open' ? 'yes' : 'no'; };
   const relay: Relay = async (job, input, leaves) => { const m = model(); return m === 'yes' ? way!(job, input, leaves) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
+  // ---- how Vidura is used: one answer a week, after a yes that was said on this device
+  let counting: Counting | undefined;
+  const send = o.send ?? o.joins?.send, readCounting = (): Counting => counting ??= (o.sql && kept<Counting>(o.sql, 'counting')) ?? nothing(), writeCounting = (k: Counting) => { counting = k; o.sql?.transaction([keep('counting', k)]); refresh(); };
+  const on = (): Used => (o.place?.().kind === 'phone' ? 'android' : /\b(iPhone|iPad)\b/.test(o.joins?.name ?? '') ? 'iphone' : 'web');
+  /** Asked again right before anything leaves. A no, an Undo or a yes on another device is a newer write, and then this one is silent. */
+  const mayCount = (): 'ask' | 'yes' | 'elsewhere' | 'no' | undefined => { if (!send || (!o.send && !hasVault())) return undefined; const t = life.store.find(COUNTS); return !t ? 'ask' : t.state !== 'open' ? 'no' : readCounting().yes && readCounting().yes === life.store.writes(COUNTS).at(-1) ? 'yes' : 'elsewhere'; };
+  const counts = countsFrom({ ctx: () => ctx(), clock: o.clock, random: o.random, on: () => on(), read: readCounting, write: writeCounting, may: () => !over && mayCount() === 'yes', post: (m) => send!('count', m) });
+  const countNow = () => { busy(counts.go().catch(() => { /* the next look tries again */ })); };
+  /** Everything the page may show about it. */
+  const countsNow = (): NonNullable<Ctx['counts']> | undefined => { const state = mayCount(); if (!state) return undefined; const { next, went } = readCounting(), day = (ms: number) => wallAt(Math.floor(ms / 60_000), o.zone).slice(0, 10); return { state, ...(state === 'yes' && next ? { next: { m: next.m, ...(next.truth === undefined ? {} : { truth: next.truth }), day: day(next.due) } } : {}), went }; };
   const turns = turnsOf({ ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none') }), said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -264,8 +281,22 @@ export function createEngine(o: Options): Host {
         const line = L.allForgotten(o.place?.().kind ?? 'web', !!ctx().joined);
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
-        files.clear(); papers?.clear(); taken = []; mistakes = []; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
-      case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { turns.answered(cmd.on); readWaiting(); } return done; }
+        files.clear(); papers?.clear(); taken = []; mistakes = []; counting = undefined; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
+      case 'holdBack': { counts.stop(); return { ok: true, line: L.counts.held }; }
+      case 'tell': {
+        const text = plain(cmd.words), no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };
+        if (!cmd.sure) return { ok: true, shown: shown(ctx(), text) };
+        const k = readCounting(), month = new Date(o.clock()).toISOString().slice(0, 7), next = nextWords(k, month), m = next && toldWords({ kind: cmd.kind, words: text, first: next.first, on: on() }); if (!next) return { ok: false, line: L.tell.many }; if (!m) return { ok: false, line: L.notWritten };
+        try {
+          // A ticket can be yesterday's. Then one more, and no third.
+          type Got = { ok?: boolean; no?: string } | null; let got = null as Got;
+          for (const afresh of [false, true]) { const ticket = own ? await own.ticket('read', afresh) : ''; if (ticket === undefined) break; got = await send('words', JSON.stringify({ ...m, ticket })) as Got; if (!['stale', 'spent', 'ticket'].includes(got?.no ?? '')) break; }
+          if (!got?.ok) return { ok: false, line: L.tell.full };
+        } catch { return { ok: false, line: L.tell.offline }; }
+        writeCounting(next.after); return { ok: true, line: L.tell.sent };
+      }
+      case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { turns.answered(cmd.on); readWaiting(); }
+        if (cmd.source === 'counts') { const { yes: _, next: __, ...rest } = readCounting(), at = life.store.writes(COUNTS).at(-1); writeCounting(cmd.on && at ? { ...rest, yes: at } : rest); if (cmd.on) countNow(); return { ...done, ok: true, line: cmd.on ? L.counts.said : L.counts.saidNo }; } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       case 'greet': { const as = addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
       case 'mistake': { const { at, made, what } = cmd, m = { at, made, what }; if (!isMistake(m)) return { ok: false }; note(m); return { ok: true }; }
@@ -299,12 +330,12 @@ export function createEngine(o: Options): Host {
     if (vault || joining || hasPlace()) await joined().then((v) => v.go()).catch(() => { /* said in Status */ });
   };
   const host: Host = {
-    async wake() { await wake(); if (!over) readWaiting(true); }, stop() { over = true; keys?.end(); vault?.stop(); },
+    async wake() { await wake(); if (!over) { readWaiting(true); countNow(); } }, stop() { over = true; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
     },
-    get store() { return life.store; }, ctx, change, tick() { tidy(); refresh(); readWaiting(); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
+    get store() { return life.store; }, ctx, change, tick() { tidy(); refresh(); readWaiting(); countNow(); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
     watch: (view, input, draw, failed) => watching((c) => answer(c, view, input), draw as never, failed),
     agenda: (draw: (a: Agenda) => void) => watching(agendaOf, draw as never),
     async take(facts, bytes) {

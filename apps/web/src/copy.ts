@@ -49,6 +49,7 @@ export const COPY = {
   correctIt: 'Correct it', putOnCard: 'Put it on the card that goes with every answer', offCard: 'Take it off the card', about: 'About', cameFrom: 'Came from', beforeThat: 'Before that', whereUsed: 'Where it was used',
   searchKnown: 'Search what Vidura knows', restComes: 'The rest comes only with its subject', toldMe: 'You told me', workedAfresh: 'Worked out afresh from your days',
   wordForWordSent: 'What went, word for word', openIt: 'Open it', connect: 'Connect', turnOff: (name: string) => `${name} is on. Turn it off`, whatWent: 'What went, and when',
+  makers: { next: 'What goes next', went: 'What went to the people who make Vidura', all: 'Read the questions', wish: 'It is a wish: something Vidura cannot do', look: 'Show me what goes', thisGoes: 'This is all that goes, with the month and the kind of phone. Read it: I do not recognise every name. Change it as you like.', send: 'Send it', leave: 'Leave it' },
   always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
   savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', savedThere: 'Saved where you chose.', noRoom: 'There is no room for it there. Nothing was saved.', notSaved: 'That did not finish, and nothing was saved. Try again.', 
   makingFile: 'Making the file.', savingNow: 'Saving.', savingSoFar: (done: number, all: number) => `Saving. ${done} of ${all} MB.`, stopSaving: 'Stop', savingStopped: 'Stopped. Nothing was saved.',

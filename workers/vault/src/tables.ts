@@ -22,5 +22,9 @@ export const STEPS = [`
 `, `
   -- A file that is not whole yet. until: the date it goes, if no more of it comes.
   CREATE TABLE half   (file BLOB PRIMARY KEY, parts INTEGER NOT NULL, until INTEGER NOT NULL) STRICT, WITHOUT ROWID;
+`, `
+  -- What this month's tickets weigh together, and the step the door was told. One row, written over when a month begins. Without the row nobody is counted here: a check of ours.
+  CREATE TABLE month  (one INTEGER PRIMARY KEY, month TEXT NOT NULL, weight INTEGER NOT NULL, step INTEGER) STRICT;
+  INSERT INTO month VALUES(1, '', 0, NULL);
 `];
 export const PART = 1000, RING = 1_000_000, REMIND = 2 ** 32;

@@ -22,11 +22,20 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - When each device last signed in.
 - How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough. Of a file that is not whole yet, the date it goes if no more of it comes. With `FILES = "r2"` the bucket also notes when each part came, which the vault itself does not.
 - For a browser that wants reminders: the address of its push service, and the hour of each waiting reminder to the nearest five minutes. The words are locked.
-- How many model calls of each kind it took tickets for today.
+- How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 
 **Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
 
 **For the model:** the masked words, while the call lasts. They are not stored or logged. The day's used tickets are kept until midnight UTC, and a ticket names nobody. For each of three jobs the relay keeps when anybody last asked for it, to ten minutes, for the whole service together.
+
+**Sums** (no person, no id, and no time finer than what is said here; [how it is measured](measuring/how.md)):
+
+- In the relay: for each hour, kind of call, version, model and end: how many calls, tokens, dollars, and how long they took. After eight days the hours of a day become one sum, by the first call or look after that. Days go after 400 days.
+- At the door: for each month, how many people stand on which step of use, how many invites were given out and used, by the owner's word for the batch, and how many vaults were forgotten. For a day after an invite is used, its word can still be read beside it. Then that goes.
+- What devices say **after a yes**: for each month and question, how many yes and how many no, by Android app, iPhone or other browser; and how many are still here after so many days, by the month they began. One yes or no in four is turned round on the device. The whole list of questions is [`counting.ts`](../packages/assistant/src/counting.ts). The relay adds the answer to a number and keeps nothing else of it.
+- What somebody **chose to tell us**: the words, the month, whether it is a wish, and where it is used. They go with the third month after they came.
+
+An answer and a wish leave no line in the log. Months go after three years. Nothing is given out before a month is over, no split of people below twenty, no question below a hundred answers.
 
 **Cloudflare itself** sees each request's internet address, as any host does. We keep none. The vault uses the address for one minute, to slow down strangers.
 
@@ -106,6 +115,8 @@ Set with `npx wrangler secret put NAME --config workers/<worker>/wrangler.jsonc`
 | vault, relay | `TICKET_KEY` | Random, the same in both | Today's tickets stop working |
 | vault | `OWNER_KEY` | Random, 32 characters or more. Makes invites | Make a new one |
 | vault | `VAPID` | A P-256 key as JWK. Signs reminders | Every browser must allow reminders again |
+| vault, relay | `COUNT_KEY` | Random, 32 characters or more, the same in both. Reads the sums and what people told us, and opens nothing else | Make a new one. Without it nobody can read them, and counting goes on |
+| vault | `USE_STEPS` | The owner's weights and steps of use, as JSON: `read`, `words`, `paper`, `at` (the first is 1) | Without it only "took a ticket this month" or not is counted |
 | relay | `MODEL_KEY` | The model provider's key | The relay answers "resting", and the app works without a model |
 
 Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is the last stop behind `DAY_DOLLARS`.
@@ -134,7 +145,12 @@ To make invites:
 
 ```sh
 OWNER_KEY=... node workers/invite.ts https://vidura-app.pages.dev 5 14     # five codes, good for 14 days
+OWNER_KEY=... node workers/invite.ts https://vidura-app.pages.dev 50 14 forum     # the same with a word for the batch, to see later how many of them came
 ```
+
+Do not give a batch of one a word: it would name somebody. The word `check` is for our own checks, which are counted nowhere.
+
+To read the sums, for the owner's page: `COUNT_KEY=... node workers/sums.ts https://vidura-app.pages.dev sums.json`, and with `words` behind it what people told us. [`sums.example.json`](../workers/sums.example.json) shows the file with invented numbers.
 
 ## Limits of the free plan
 
@@ -154,11 +170,13 @@ Rows written, counted in Cloudflare's runtime and checked by [a test](../workers
 | --- | --- |
 | Push one box · again after a lost answer · 100 boxes | 2 · 0 · 101 |
 | Pull | 0 |
-| Fold 102 boxes into 6 parts | 110 |
+| Fold 102 boxes into 6 parts | 117 |
 | Sign in | 1 |
 | Let in or take out a holder | 3 or more |
-| 50 tickets | 1 |
-| One model call | 2 |
+| 50 tickets | 2 |
+| One model call | 3, and one more after others were turned away |
+| The first visit of a month, or another step of use | 1 more in the vault, and 1 or 2 at the door |
+| An answer about use · words | 2 · 3, with their ticket |
 | A reminder · the next one due | 1 · 2 |
 | One part of a file · in a bucket, the first of several, one between, the last · forget one of three parts | 2 · 3, 2, 3 · 4 |
 | A file of one part, in a bucket. One more when it is the first that waits | 4 |

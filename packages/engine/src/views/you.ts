@@ -23,7 +23,11 @@ export interface YouViews {
     /** Two devices sealed one each without knowing of the other. Both are kept until one is chosen (`keys`, step `keep`). The newest first. */ apart?: { key: string; note: Text }[] }[];
     /** Nothing opens these any more, on any device. `keys` can begin afresh (step `afresh`). */ gone?: Line } };   // id: for `forget`, when it is set
   reads: { in: Record<string, never>; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; can: boolean; right?: Text }[]; line: Line; foot: Text; leaves: Row } };
-  leaves: { in: Record<string, never>; out: { title: Text; promises: { id: 'vault' | 'model' | 'never'; title: Text; text: Text; when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[] } };
+  leaves: { in: Record<string, never>; out: { title: Text; promises: { id: 'vault' | 'model' | 'counts' | 'makers' | 'never'; title: Text; text: Text; when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[];
+    /** One answer a week. `next`: what goes next, and can be held back. `list`: every question there is, with its kind. */
+    counts?: { next?: Row; goes: Text; hold: Text; went: Row[]; list: { title: Text; note: Text; rows: Text[] }[] };
+    /** The box for a line to the people who make Vidura. */
+    tell?: { title: Text; note: Text; max: number } } };
   recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean;
     /** A key on paper that waits its three days. `here`: on this device, where it can be made once it is `ready`. */ asked?: { line: Line; here: boolean; ready: boolean } } };   // can: false before there is a vault to open
   /** Who can open these records. `link`: a second device can be let in now. */

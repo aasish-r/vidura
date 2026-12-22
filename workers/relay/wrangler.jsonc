@@ -7,12 +7,12 @@
   // Reached only through the Pages project's service binding.
   "workers_dev": false,
   "preview_urls": false,
-  "exports": { "Till": { "type": "durable-object", "storage": "sqlite" } },
-  "durable_objects": { "bindings": [{ "name": "TILL", "class_name": "Till" }] },
+  "exports": { "Till": { "type": "durable-object", "storage": "sqlite" }, "Tally": { "type": "durable-object", "storage": "sqlite" } },
+  "durable_objects": { "bindings": [{ "name": "TILL", "class_name": "Till" }, { "name": "TALLY", "class_name": "Tally" }] },
   "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },
   // Looks whether the fixed instructions want a call that keeps them warm: docs/decisions/121.
   "triggers": { "crons": ["*/10 * * * *"] },
-  // MODEL_KEY, the third secret, is not listed as required: until the owner sets it, the relay answers "resting".
+  // Not listed as required: MODEL_KEY, without which the relay answers "resting", and COUNT_KEY, without which nobody can read the sums.
   "secrets": { "required": ["TICKET_KEY"] },
   // What the whole service may spend on models in one day (UTC), in dollars.
   "vars": { "DAY_DOLLARS": "2" }

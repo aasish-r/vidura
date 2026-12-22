@@ -18,16 +18,18 @@ const WHY: Record<string, Why> = { job: 'old', version: 'old', input: 'broken', 
 
 /** Calls in one minute. Nobody talks this fast: a sentence takes two seconds to read, so somebody who reaches it is a loop, or has shown us a wrong limit. */
 export const A_MINUTE: Record<Kind, number> = { read: 30, words: 8, paper: 20 };
-export function relayOver(way: Way, clock: () => number = Date.now): Relay {
+/** The relay, and one ticket by itself, for a line to the people who make Vidura. */
+export function relayOver(way: Way, clock: () => number = Date.now): Relay & { ticket(kind: Kind, afresh?: boolean): Promise<string | undefined> } {
   const held: Record<Kind, string[]> = { read: [], words: [], paper: [] }, lately: Record<Kind, number[]> = { read: [], words: [], paper: [] }, last: Partial<Record<Kind, Promise<unknown>>> = {};
   // The day's limit is kept by the vault, which gives out the tickets. This one is kept here, so the server learns nothing more about anybody.
   const mayAsk = (kind: Kind) => { const now = clock(); lately[kind] = lately[kind].filter((t) => now - t < 60_000 && t <= now); if (lately[kind].length >= A_MINUTE[kind]) return false; lately[kind].push(now); return true; };
-  return (job, input, leaves) => {
+  const relay: Relay = (job, input, leaves) => {
     const { kind } = jobs[job]; if (!mayAsk(kind)) return Promise.resolve({ ok: false, why: 'fast' });
     if (kind === 'read') return ask(job, input, leaves);
     // The heavy ones go one after the other. The next begins when this one is over, however it ended.
     const next = (last[kind] ?? Promise.resolve()).then(() => ask(job, input, leaves)); last[kind] = next; return next;
   };
+  return Object.assign(relay, { async ticket(kind: Kind, afresh = false) { if (afresh) held[kind].length = 0; if (!held[kind].length) { const more = await way.tickets(kind); if (more !== 'full') held[kind].push(...more); } return held[kind].shift(); } });
   async function ask(job: JobName, input: Input, leaves?: () => void): Promise<Reply> {
     const { kind, version } = jobs[job], signal = AbortSignal.timeout(WAITS[kind]); let noted = false, went = false, by: string | undefined;
     const no = (why: Why): Reply => ({ ok: false, why, ...(went ? { went: true as const } : {}), ...(by ? { by } : {}) });

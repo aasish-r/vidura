@@ -14,6 +14,7 @@ import { PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { Group } from './known.tsx';
 import { Speaks } from './speaks.tsx';
+import { Counted, TellMakers } from './makers.tsx';
 
 export function YouScreen() {
   const v = useView('you', {});
@@ -92,15 +93,17 @@ export function ReadsScreen() {
 
 export function LeavesScreen() {
   const v = useView('leaves', {}), refused = useRefused();
-  // The yes, and taking it back. It is the same answer that the question at the first sentence gets.
-  const allow = async (on: boolean) => { refused.told(await run({ do: 'connect', source: 'model', on })); };
+  // The yes, and taking it back. It is the same answer that the question at the first sentence, or on the day, gets.
+  const allow = async (source: 'model' | 'counts', on: boolean) => { refused.told(await run({ do: 'connect', source, on })); };
   return (
     <Page ready={!!v}>
       <BackBar />
       {v && <Title>{v.title}</Title>}
       <Older />
-      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}</div>}
+      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.id === 'counts' ? 'counts' : 'model', p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}</div>}
       {v && <FootNote>{v.foot}</FootNote>}
+      {v?.counts && <Counted v={v.counts} />}
+      {v?.tell && <TellMakers v={v.tell} />}
       {v && v.log.length > 0 && <Group title={COPY.whatWent} rows={v.log} />}
       <p class="gutter"><a class="used" href={PRIVACY}>{COPY.privacy}</a></p>
       {MADE && <FootNote>{COPY.version(MADE)}</FootNote>}

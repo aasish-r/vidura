@@ -81,3 +81,14 @@ summary { display: flex; align-items: center; min-height: 48px; font: var(--type
   .known-facts dl > div { grid-template-columns: minmax(0, 1fr); }
   .note-row .lead { width: 100%; }
 }
+.questions ul { margin: 6px 0 12px; padding-inline-start: 18px; font: var(--type-second); }
+.questions li + li { margin-top: 6px; }
+.questions h2 { font: var(--type-body-strong); }
+.makers .card { margin: 0; }
+.makers .second { display: block; margin: 0 0 10px; }
+.makers textarea { min-height: 6lh; }
+.tick-line { display: flex; align-items: center; gap: 10px; min-height: 48px; font: var(--type-second); }
+.tick-line input { flex: none; width: 20px; height: 20px; }
+.counted .name { display: block; overflow: visible; -webkit-line-clamp: none; }
+.counted .second { padding: 8px 0 10px; }
+.may-count { margin-bottom: 12px; }

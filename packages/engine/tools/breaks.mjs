@@ -56,6 +56,7 @@ const BREAKS = [
   ['a title is read aloud', 'packages/assistant/src/costs.ts', 'if (label && !doing) return', 'if (label && doing) return', '../assistant/turn', 'a choice with no connection still shows both futures'],
   ['a kept sentence goes on asking for a yes it has', 'packages/engine/src/turns.ts', "line = r.state === 'kept' ? without(", "line = r.state === 'reading' ? without(", 'yes', 'a kept sentence says why'],
   ['a sentence too old to be read is still promised', 'packages/engine/src/reply.ts', 'h.when.day < addDays(today, -WAITS_DAYS)', 'h.when.day < addDays(today, -9999)', 'yes', 'a kept sentence says why'],
+  ['a medicine in Hindi letters goes to the makers', 'packages/engine/src/counting.ts', 'WORDS.test(s) || saysMedicine(s)', 'WORDS.test(s)', 'counting', 'a line with danger, a medicine or a secret'],
   // Which fund gives way
   ['one goal of their own does not give way', 'packages/core/src/futures.ts', '{ one: own[0] }', '{}', 'gives', 'one goal of their own'],
   ['of several one is taken without a word', 'packages/core/src/futures.ts', 'return own.length > 1 ? { among:', 'return own.length > 9 ? { among:', 'gives', 'of several the choice asks once'],
@@ -162,7 +163,7 @@ const BREAKS = [
   ['a wrong line is used again', 'packages/engine/src/commands.ts', "[{ ...rest, state: 'dropped', closed: c.now }]), line: L.notUsedAgain", "[{ ...rest }]), line: L.notUsedAgain", 'you', '"this is wrong"'],
   ['mail is offered before its switch', 'packages/engine/src/answers/you.ts', "k !== 'mail' || reads(c, k)", 'true', 'you', 'what cannot be done here'],
   ['a locked copy is claimed when there is none', 'packages/engine/src/lines.ts', "joined ? { id: 'vault' as const", "kind ? { id: 'vault' as const", 'you', 'a locked copy is spoken of only'],
-  ['the page does not say that nothing goes', 'packages/engine/src/answers/you.ts', '!!c.joined, c.model)', "!!c.joined, 'yes')", 'you', 'the yes to a model is shown'],
+  ['the page does not say that nothing goes', 'packages/engine/src/answers/you.ts', '!!c.joined, c.model, c.counts', "!!c.joined, 'yes', c.counts", 'you', 'the yes to a model is shown'],
   ['the file for programs leaves the papers out', 'packages/engine/src/book.ts', "for (const t of c.s.things('file')) {", 'for (const t of [] as Thing[]) {', 'you', '"Give me everything"'],
   ['the sum of an entry goes to the model', 'packages/assistant/src/speak.ts', 'const row = `${id} ${s.kind}', 'const row = `${id} ${s.value} ${s.kind}', 'you', 'an entry of a statement'],
   ['the files of a forgotten note stay', 'packages/engine/src/commands.ts', "(c.s.find(id)!.role === 'note' ? ", '(false ? ', 'you', 'a file handed over on a note'],
@@ -377,6 +378,23 @@ const BREAKS = [
   ['what an error said is kept', 'packages/engine/src/fault.ts', 'return at ? `${name} ', 'return at ? `${(e as Error).message} ', 'fault', 'the kind and the place'],
   ['what the page hands over is not looked at', 'packages/engine/src/host.ts', 'if (!isMistake(m)) return { ok: false };', '', 'fault', 'could not be written down'],
   ['mistakes outlive forgetting', 'packages/engine/src/host.ts', 'taken = []; mistakes = [];', 'taken = [];', 'fault', 'takes the mistakes along'],
+  // How Vidura is used
+  ['an answer leaves before a yes', 'packages/engine/src/host.ts', "may: () => !over && mayCount() === 'yes'", "may: () => !over && mayCount() !== 'no'", 'counting', 'nothing leaves before a yes'],
+  ['an answer leaves after a no', 'packages/engine/src/host.ts', "may: () => !over && mayCount() === 'yes'", "may: () => !over && mayCount() !== 'ask'", 'counting', 'a yes counts on the device it was said on'],
+  ['a yes from another device counts here', 'packages/engine/src/host.ts', 'readCounting().yes === life.store.writes(COUNTS).at(-1) ?', 'true ?', 'counting', 'a yes counts on the device it was said on'],
+  ['an answer goes before it was seen for a day', 'packages/engine/src/counting.ts', 'due = now + DAY + dice(24) * HOUR', 'due = now + dice(24) * HOUR', 'counting', 'one message in seven days at most'],
+  ['more than one answer a week', 'packages/engine/src/counting.ts', '(k.last ?? 0) + 6 * DAY', '(k.last ?? 0) + 2 * DAY', 'counting', 'one message in seven days at most'],
+  ['something beside the list leaves', 'packages/assistant/src/counting.ts', '{ ask: m.ask, yes: m.yes, on: m.on }', '{ ask: m.ask, yes: m.yes, on: m.on, n: 1 }', 'counting', 'on the public list'],
+  ['the app hides a question', 'packages/engine/src/answers/you.ts', '.filter((q) => q.about === about).map((q) => q.ask);', '.filter((q) => q.about === about).map((q) => q.ask).slice(1);', 'counting', 'the list in the app is the list in the code'],
+  ['the coin is never thrown', 'packages/assistant/src/counting.ts', 'byte % TURNED === 0 ? !truth : truth', 'byte % TURNED === 9 ? !truth : truth', 'counting', 'one answer in four is turned round'],
+  ['the page keeps quiet about a turned answer', 'packages/engine/src/answers/you.ts', 'truth !== undefined && truth !== m.yes ?', 'false ?', 'counting', 'one answer in four is turned round'],
+  ['a question is asked again at once', 'packages/engine/src/counting.ts', '>= AGAIN[QUESTIONS[q].about]', '>= 0', 'counting', 'comes again only after its time'],
+  ['a no is asked again', 'packages/engine/src/host.ts', "return !t ? 'ask' : t.state !== 'open' ? 'no'", "return !t || t.state !== 'open' ? 'ask'", 'counting', 'a no is not asked again'],
+  ['somebody is asked in a bad time', 'packages/engine/src/answers/first.ts', '&& calm(c) ?', '?', 'counting', 'nobody is asked in a bad time'],
+  ['what was held back is drawn again', 'packages/engine/src/counting.ts', 'asked: { ...k.asked, [ask]: c.today }', 'asked: k.asked', 'counting', 'held back stays'],
+  ['words go before they were shown', 'packages/engine/src/host.ts', 'if (!cmd.sure) return { ok: true, shown', 'if (false) return { ok: true, shown', 'counting', 'nothing goes before the tap'],
+  ['a line about a medicine goes', 'packages/engine/src/counting.ts', "MEDICINE.test(text) || advice(text) ? 'medicine'", "false ? 'medicine'", 'counting', 'a medicine or a secret'],
+  ['one person fills the box', 'packages/engine/src/counting.ts', 'return n >= WORDS_A_MONTH ? undefined', 'return n >= 1e9 ? undefined', 'counting', 'five lines a month'],
 ];
 
 const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

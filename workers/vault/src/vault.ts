@@ -3,8 +3,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
-import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, isCall } from '@vidura/sync/protocol';
-import { log, makeTicket, today, where } from '@vidura/server';
+import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
+import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
 import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
@@ -49,8 +49,8 @@ export class Vault extends DurableObject<Env> {
   // --- Coming in: called by the Worker, which has checked the vault's id -----------------------------------------------
 
   /** The invite is spent and the changes are checked. A second call with the same ring is a lost answer, and changes nothing. */
-  begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }): void {
-    if (this.made) return;
+  begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }): boolean {
+    if (this.made) return false;
     this.upgrade(0);
     this.ctx.storage.transactionSync(() => {
       [vault, sealed].forEach((r, w) => {
@@ -58,6 +58,22 @@ export class Vault extends DurableObject<Env> {
         if (r.ring) this.sql.exec('INSERT INTO holders VALUES(?, ?)', w, buf(r.ring));
       });
     });
+    return true;
+  }
+  /** A check of ours, and no person: it is left out of every sum. */
+  uncounted(): void { this.sql.exec('DELETE FROM month'); }
+  /**
+   * Somebody was here this month, and `given` tickets went to them. The door is told when that moves them to another step of use, and when it was the last of a day's tickets: which step or kind, and not who.
+   * Nobody waits for this, and nothing fails because of it.
+   */
+  private counted(given = 0, kind: TicketKind = 'read', last?: TicketKind): void {
+    try {
+      const steps = stepsFrom(this.env.USE_STEPS), more = given * steps[kind], month = monthOf(Date.now()), door = doorOf(this.env), row = this.rows<{ month: string; weight: number; step: number | null }>('SELECT month, weight, step FROM month')[0]; if (!row) return;
+      const here = row.month === month, weight = (here ? row.weight : 0) + more, step = stepOf(steps.at, weight); if (here && !more) return;
+      this.sql.exec('UPDATE month SET month = ?, weight = ?, step = ?', month, weight, step);
+      const tell = (p: Promise<void>) => this.ctx.waitUntil(p.catch((e: unknown) => { log({ event: 'error', route: 'counted', code: where(e), ms: 0, version: 1 }); }));
+      if (!here || step !== row.step) tell(door.step(month, here ? row.step : null, step)); if (last) tell(door.last(last));
+    } catch (e) { log({ event: 'error', route: 'counted', code: where(e), ms: 0, version: 1 }); }
   }
 
   /** The Worker has checked that the challenge is ours, for this vault, and fresh. `used` is its random part. */
@@ -76,6 +92,7 @@ export class Vault extends DurableObject<Env> {
       this.sql.exec(`DELETE FROM session WHERE since < ? OR (since < ? AND member = ? AND keep NOT IN
         (SELECT keep FROM session WHERE member = ? ORDER BY since DESC LIMIT 2))`, now - TIMES.session, now - TIMES.challenge, member, member);
       this.sql.exec('INSERT INTO session VALUES(?, ?, ?, ?)', buf(keep), buf(used), member, now);
+      this.counted();
       return 'ok';
     });
   }
@@ -162,6 +179,7 @@ export class Vault extends DurableObject<Env> {
     tickets: async ({ kind }) => {
       const most = Number({ read: this.env.LIMIT_READ, words: this.env.LIMIT_WORDS, paper: this.env.LIMIT_PAPER }[kind]);
       const got = this.spend(kind, 0, most), day = today(Date.now());
+      this.counted(got, kind, this.rows<Record<string, number>>('SELECT read, words, paper FROM allow')[0][kind] >= most ? kind : undefined);
       return { day, tickets: await Promise.all(Array.from({ length: got }, () => makeTicket(this.env.TICKET_KEY, day, kind))) };
     },
     endpoint: async ({ url }, who) => {
@@ -417,7 +435,7 @@ export class Vault extends DurableObject<Env> {
     const names = this.papers().map((p) => p.name), ring = unb64(this.ring(0)!.ring);
     // Closed first: what else is on its way finds no vault, and leaves nothing behind at the door or in the bucket.
     this.made = false;
-    try { await doorOf(this.env).forget(names, ring); await this.files.forget(); } catch (e) { this.made = true; throw e; }
+    try { await doorOf(this.env).forget(names, ring); await this.files.forget(); if (this.rows('SELECT 1 FROM month').length) await doorOf(this.env).left(); } catch (e) { this.made = true; throw e; }
     for (const ws of this.ctx.getWebSockets()) ws.close(4001, 'signed out');
     await this.ctx.storage.deleteAll();
     return {};

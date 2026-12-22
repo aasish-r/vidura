@@ -4,6 +4,7 @@ import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goes
 import type { Row } from '../api.ts';
 import { spoken, upper, weekday } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
+import { type Message, QUESTIONS, WORDS_MAX } from '@vidura/assistant/counting';
 import { replyOf } from '../reply.ts';
 import type { YouViews } from '../views/you.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -130,7 +131,7 @@ export const youViews: Impl<YouViews> = {
 
   leaves(c) {
     const sent = [...c.s.haps()].filter((h) => h.act === 'said' && replyOf(h)?.sent?.length).sort((a, b) => ((a.when.start ?? '') < (b.when.start ?? '') ? 1 : -1)).slice(0, 30);
-    return { title: L.whatLeavesTitle(c.place.kind), promises: L.promises(c.place.kind, !!c.joined, c.model), foot: L.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
+    return { title: L.whatLeavesTitle(c.place.kind), promises: L.promises(c.place.kind, !!c.joined, c.model, c.counts?.state), ...(c.counts ? { counts: countsOf(c, c.counts), tell: { title: L.tell.title, note: L.tell.note, max: WORDS_MAX } } : {}), foot: L.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
   },
 
   recovery(c) {
@@ -150,6 +151,19 @@ export const youViews: Impl<YouViews> = {
     return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [] };
   },
 };
+
+/** What goes next, what went, and the whole list. The list is the one the device draws from, so that nothing can be asked that does not stand here. */
+function countsOf(c: Ctx, k: NonNullable<Ctx['counts']>): NonNullable<YouViews['leaves']['out']['counts']> {
+  const month = (m: string) => `${c.f.month(m, { long: true })} ${m.slice(0, 4)}`;
+  const row = (id: string, m: Message, truth: boolean | undefined, right?: string): Row => ({ ...('stay' in m
+    ? { id, name: m.stay ? L.counts.here(m.stay, !!m.relies) : L.counts.saidYes, note: upper(L.counts.with(month(m.joined), m.on)) }
+    : { id, name: QUESTIONS[m.ask].ask, note: [`${L.counts.answer(m.yes)}${truth !== undefined && truth !== m.yes ? `, ${L.counts.turned}` : ''}`, L.counts.with('', m.on)].join(', ') }), ...(right ? { right } : {}) });
+  const of = (about: 'product' | 'life') => Object.values(QUESTIONS).filter((q) => q.about === about).map((q) => q.ask);
+  return {
+    ...(k.next ? { next: row('next', k.next.m, k.next.truth) } : {}), goes: k.next ? L.counts.goes(c.f.day(k.next.day, { from: c.today })) : '', hold: L.counts.hold, went: k.went.map((x, i) => row(`went:${i}`, x.m, x.truth, c.f.day(x.day, { from: c.today }))),
+    list: [{ title: L.counts.product, note: L.counts.productNote, rows: of('product') }, { title: L.counts.life, note: L.counts.lifeNote, rows: of('life') }, { title: L.counts.stay, note: L.counts.stayNote, rows: L.counts.stays }],
+  };
+}
 
 /** What there is and what did not go: health, notes and money, named only when the answer had nothing of theirs. */
 function outOf(c: Ctx, h: Happening): string[] {

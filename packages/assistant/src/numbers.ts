@@ -246,6 +246,7 @@ export const firstFrom = (all: { at: number }[], at: number): number => { let a 
  *  `of`: a code, a card or a login is spoken of, or a paper. Then what looks like a price, a year or a small count is not believed without its sign, its month or its unit. */
 const NEAR_DAY = new Even(/^(?:tomorrow|tmrw|tonight|today|kal|aaj|parso|mañana|hoy|amanhã|hoje|demain|aujourd['’]hui|morgen|heute|domani|oggi|besok|kesho|leo|imorgon|i\s?morgen|yarın|bugün|jutro|dziś|завтра|сегодня|कल|आज|repu|naalaikku|naale)$/iu);
 export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
+  text = text.replace(/(?<!\p{L})um(?= \d{1,2}(?:[:.]\d\d)? ?uhr(?!\p{L}))/giu, 'at');      // "um 17 Uhr" is five in the afternoon, and not "one, seventeen" in Portuguese
   // Each line by itself, as the last gate reads them: a sign on the next line says nothing about this one.
   if (text.includes('\n')) { let at = 0; return text.split('\n').flatMap((line) => { const found = odd(line, of).map((o) => ({ ...o, at: o.at + at, to: o.to + at })); at += line.length + 1; return found; }); }
   const strict = of !== '';

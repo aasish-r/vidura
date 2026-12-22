@@ -3,7 +3,7 @@
 //   --max-tokens  the cap: tokens in, written and out, and a hundredth of those from the cache. No way here costs more for one than HUNDREDTH says, so the cap in money inside is never looser.
 //   --set     `care`: the sentences of evals/care that a model is asked about
 //             `heard`: the spoken sentences of evals/heard, and the same ones typed
-//             `release`, `used5` and `used6` are asked alone and never belong to `all`
+//             `release`, `used5`, `used6` and `used7` are asked alone and never belong to `all`
 //   --as      the name of the file: recorded/ways-<name>.jsonl. The workflow keeps that folder.
 //   --take    of the sentences that are not strict ones, only so many, spread over the languages. The same ones every time.
 //   --new     leave out what a way was asked already and trials/ holds
@@ -34,7 +34,7 @@ export function spread(all, take) {
   for (let i = 0; some.length < take && by.some((l) => l[i]); i++) for (const l of by) if (l[i] && some.length < take) some.push(l[i]);
   return all.filter((c) => must(c) || some.includes(c));
 }
-const ALONE = /^(?:release|used[56])$/;
+const ALONE = /^(?:release|used[567])$/;
 export const said = (job, alone = '') => alone && alone !== 'all' ? kept(alone, `${job}.jsonl`).map((c) => ({ ...c, set: alone })) : [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
 /** Every request that these cases lead to, found by running the phone's own code with nobody at the other end. */
 export async function questions(names, { set = 'all', take = 0, only = [] } = {}) {

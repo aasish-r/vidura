@@ -34,6 +34,22 @@ An exercise book, the messages of her payment service, a calendar on the wall, v
 - Would never read a paragraph, open a settings page or connect a mailbox: her money is not in it.
 - Says when annoyed: "Sasa hii ni nini?" and closes it.
 
+## A week with Vidura
+
+What she wants on the first day: to say a job once, with the money, and have the sum right.
+
+- **Monday, 13:20, between two clients.** "Kamau wedding 9 Jan, 60k, half paid". Then "Paid 4,500 for lace and 300 for the matatu". She checks both sums before she puts it down.
+- **Tuesday, 10:40, hands full of satin, speaking.** "Mama Otieno anataka dresses mbili zaidi, Saturday, nimesema ndiyo". Ten minutes later: "no wait, it was three".
+- **Wednesday, 16:05.** The bundle is finished. "Nimepata deposit ya Wanjiru, 15k". She buys data at 19:00 and looks whether it is still there.
+- **Thursday, 12:30.** "Who has not paid me?"
+- **Friday, 08:10.** A school wants 40 costumes by the 23rd. "Can I say yes to forty costumes?"
+- **Saturday, 22:20, feet aching.** "30k cash from Kamau, the rest is Monday". One line and to bed.
+- **Sunday, 15:00, with the exercise book open.** What came in this week, and what is hers after materials. She adds it up on paper beside it.
+
+What goes wrong for her: she says one figure wrongly and notices a day later. A client rings in the middle, always.
+
+She stops using it when a sum does not agree with the exercise book and it cannot say why.
+
 ## Five tasks
 
 1. **First open.** Get Vidura to remember the Kamau wedding: 9 January, KSh 60,000, half paid. *Done when the day, the sum and what is still owed are all right, in shillings.*

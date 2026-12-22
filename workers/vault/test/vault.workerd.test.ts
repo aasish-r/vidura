@@ -6,6 +6,7 @@ import { encode } from '@vidura/sync/cbor';
 import { LIMITS, TIMES } from '@vidura/sync/protocol';
 import { Door } from '../src/door.ts';
 import { placeOf } from '../src/index.ts';
+import { STEPS } from '../src/tables.ts';
 import { E, HOST, box, call, inside, invite, letIn, main, newLife, raw, roomInMinute, session, takeOut } from './client.ts';
 
 // Far ahead of the real clock, which the runtime uses for alarms: here an alarm runs when a test says so.
@@ -327,8 +328,16 @@ describe('meeting without being signed in', () => {
     await runDurableObjectAlarm(door as never);
     expect(await inDoor((s) => s.exec('SELECT count(*) AS c FROM box').one().c)).toBe(0);
   });
+  test('a vault from before a note said who left it goes on: its keys on paper open it, are kept, and leave with their note', async () => {
+    const l = await newLife(), t = l.phone.token, [name, waits, fresh] = [rand(16), rand(16), rand(16)], note = rand(72), finds = async (n: Uint8Array) => (await call('find', { name: n })).no ?? 'found', { me: id } = await letIn(l, 'paper', true, (paper) => call('paperPut', { id: paper, name, note }, t)), web = await letIn(l, 'device');
+    await call('paperPut', { id: 'waits', name: waits, note: rand(72) }, t);
+    // As it lay on the disk: without the column, two steps done. Then it wakes under new code.
+    const step = await inside(t, (v, s) => { s.storage.sql.exec('ALTER TABLE paper DROP COLUMN who'); s.storage.kv.put('step', 2); (v as unknown as { upgrade(from: number): void }).upgrade(2); return [s.storage.kv.get('step'), s.storage.sql.exec('SELECT count(*) AS c FROM paper WHERE who IS NULL').one().c]; }); expect(step).toEqual([STEPS.length, 2]);
+    expect(await finds(name)).toBe('found'); expect(await call('paperPut', { id, name, note }, t)).toEqual({}); expect(await call('paperPut', { id, name: rand(16), note }, web.token)).toEqual({ no: 'taken' });
+    expect(await call('paperPut', { id: 'new', name: fresh, note }, t)).toEqual({}); expect([await finds(name), await finds(waits), await finds(fresh)]).toEqual(['found', 'unknown', 'found']); expect(await takeOut(l, [id])).toEqual({}); expect(await finds(name)).toBe('unknown');
+  });
   test('a paper key finds its vault, until another replaces it', async () => {
-    const l = await newLife(), { me: id } = await letIn(l, 'paper'), t = l.phone.token, secret = rand(16), name = paperName(secret), next = rand(16), note = paperNote(secret, l.vault), other = await newLife();
+    const l = await newLife(), t = l.phone.token, secret = rand(16), name = paperName(secret), next = rand(16), note = paperNote(secret, l.vault), other = await newLife(), { me: id } = await letIn(l, 'paper', true, (paper) => call('paperPut', { id: paper, name, note }, t));
     for (let i = 0; i < 2; i++) expect(await call('paperPut', { id, name, note }, t)).toEqual({});
     expect(await call('paperPut', { id, name, note: rand(72) }, other.phone.token)).toEqual({ no: 'taken' });
     expect(readPaperNote(secret, (await call('find', { name })).note!)).toEqual(l.vault);
@@ -344,7 +353,7 @@ describe('leaving', () => {
   test('everything goes at once, and nothing grows back', async () => {
     const l = await newLife(), t = l.phone.token, name = rand(16), line = await listen(l.vault, t);
     await call('push', { items: [box(l, l.phone)] }, t);
-    await call('paperPut', { id: l.phone.me, name, note: rand(72) }, t);
+    await call('paperPut', { id: 'coming', name, note: rand(72) }, t);
     await call('filePut', { file: rand(16), i: 0, parts: 1, box: box(l, l.phone, 100, 1).box }, t);
     expect(await call('erase', { sure: true }, t, true)).toEqual({ no: 'proof' });                  // a stolen token
     const now = t;

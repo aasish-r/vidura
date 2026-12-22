@@ -1,0 +1,656 @@
+{
+  "about": "Nineteen invented people for the release cases. Every case names one of them. No real person is meant.",
+  "surat": {
+    "about": "A diamond polisher in Surat who shares a house loan with his brother",
+    "now": "2028-01-11T13:20:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Hetal",
+        "is": "wife"
+      },
+      {
+        "name": "Jigar",
+        "is": "brother, in the same house"
+      },
+      {
+        "name": "Kanu",
+        "is": "works at the next bench"
+      }
+    ],
+    "kin_words": [
+      "Bapuji"
+    ],
+    "places": [
+      "Varachha"
+    ],
+    "hours": "Mon-Sat 08:00-19:00",
+    "lights_out": "22:30",
+    "open": [
+      "House loan instalment",
+      "Lamp for the bench",
+      "Kite string",
+      "Bapuji's spectacles"
+    ]
+  },
+  "kolhapur": {
+    "about": "A woman who runs a flour mill in Kolhapur",
+    "now": "2028-02-16T18:45:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Sanjay",
+        "is": "brother"
+      },
+      {
+        "name": "Anagha",
+        "is": "daughter, thirteen"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Shahupuri"
+    ],
+    "hours": "Mon-Sat 08:00-20:00",
+    "lights_out": "22:00",
+    "open": [
+      "Mill belt",
+      "Power bill",
+      "Anagha: running shoes",
+      "Ration sacks"
+    ]
+  },
+  "thrissur": {
+    "about": "A temple drummer in Thrissur in the festival season",
+    "now": "2028-03-22T11:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Biju",
+        "is": "plays beside him"
+      },
+      {
+        "name": "Devika",
+        "is": "wife"
+      },
+      {
+        "name": "Unni",
+        "is": "pupil, twelve"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Ollur"
+    ],
+    "hours": "No fixed hours",
+    "lights_out": "23:30",
+    "open": [
+      "Drum skin",
+      "Festival list",
+      "Devika: blood test",
+      "Unni's lesson"
+    ]
+  },
+  "guntur": {
+    "about": "A chilli farmer near Guntur who shares a pump",
+    "now": "2028-02-29T06:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Venkat",
+        "is": "neighbour, shares the pump"
+      },
+      {
+        "name": "Sarayu",
+        "is": "daughter, at college"
+      },
+      {
+        "name": "Ramana",
+        "is": "works in the field"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Prathipadu"
+    ],
+    "hours": "Every day 05:30-17:00",
+    "lights_out": "21:00",
+    "open": [
+      "Spray pump",
+      "Cold storage receipt",
+      "Sarayu: exam fee",
+      "Crop loan"
+    ]
+  },
+  "hubballi": {
+    "about": "A saleswoman in a saree shop in Hubballi with a son of six",
+    "now": "2028-06-09T20:10:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Manjula",
+        "is": "colleague"
+      },
+      {
+        "name": "Pavan",
+        "is": "son, six"
+      }
+    ],
+    "kin_words": [
+      "Akka"
+    ],
+    "places": [
+      "Vidyanagar"
+    ],
+    "hours": "Mon-Sat 10:00-20:00",
+    "lights_out": "22:30",
+    "open": [
+      "Chit fund",
+      "Pavan: admission",
+      "Blouse stitching",
+      "Stock tags"
+    ]
+  },
+  "coimbatore": {
+    "about": "The half owner of a lathe workshop in Coimbatore",
+    "now": "2028-07-18T21:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Senthil",
+        "is": "owns the other half"
+      },
+      {
+        "name": "Kavin",
+        "is": "son, eleven"
+      }
+    ],
+    "kin_words": [
+      "Appa"
+    ],
+    "places": [
+      "Ganapathy"
+    ],
+    "hours": "Mon-Sat 09:00-19:00",
+    "lights_out": "22:45",
+    "open": [
+      "Lathe order",
+      "Power tariff form",
+      "Kavin: science model",
+      "Oil for the lathe"
+    ]
+  },
+  "bolpur": {
+    "about": "A cook of school lunches in Bolpur",
+    "now": "2028-05-03T15:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Shampa",
+        "is": "cooks with her"
+      },
+      {
+        "name": "Tuhin",
+        "is": "son, nineteen"
+      }
+    ],
+    "kin_words": [
+      "Didi"
+    ],
+    "places": [
+      "Sriniketan"
+    ],
+    "hours": "Mon-Sat 07:00-14:30",
+    "lights_out": "21:45",
+    "open": [
+      "Egg account",
+      "Gas register",
+      "Ration card form",
+      "Mend the fan"
+    ]
+  },
+  "jalandhar": {
+    "about": "A woman who stitches footballs at home in Jalandhar",
+    "now": "2028-01-27T17:10:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Balwinder",
+        "is": "contractor"
+      },
+      {
+        "name": "Simran",
+        "is": "daughter, ten"
+      },
+      {
+        "name": "Harman",
+        "is": "cousin, abroad"
+      }
+    ],
+    "kin_words": [
+      "Bibi"
+    ],
+    "places": [
+      "Basti Nau"
+    ],
+    "hours": "Mon-Sat 09:00-18:00",
+    "lights_out": "22:00",
+    "open": [
+      "Needle packet",
+      "Simran: school trip",
+      "Light bill",
+      "Finished balls"
+    ]
+  },
+  "chilika": {
+    "about": "A boatman on Chilika who shares a boat with his brother",
+    "now": "2028-01-05T16:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Sukanta",
+        "is": "brother, shares the boat"
+      },
+      {
+        "name": "Minati",
+        "is": "wife"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Balugaon"
+    ],
+    "hours": "Every day 06:00-16:00",
+    "lights_out": "20:45",
+    "open": [
+      "Boat engine",
+      "Life jackets",
+      "Boat licence",
+      "Paint the oars"
+    ]
+  },
+  "srinagar": {
+    "about": "A walnut wood carver in Srinagar",
+    "now": "2028-04-19T16:15:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Bilal",
+        "is": "apprentice"
+      },
+      {
+        "name": "Shazia",
+        "is": "sister, to be married in June"
+      }
+    ],
+    "kin_words": [
+      "Abba"
+    ],
+    "places": [
+      "Rainawari"
+    ],
+    "hours": "Sat-Thu 09:30-18:00",
+    "lights_out": "23:00",
+    "open": [
+      "Jewellery box order",
+      "Sharpen the chisels",
+      "Shazia's wedding",
+      "Shop signboard"
+    ]
+  },
+  "patna": {
+    "about": "A physics tutor in Patna who rents a hall with another teacher",
+    "now": "2028-08-21T22:20:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Ritika",
+        "is": "wife"
+      },
+      {
+        "name": "Aman",
+        "is": "student, eighteen"
+      },
+      {
+        "name": "Pankaj",
+        "is": "teaches maths, shares the hall"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Kankarbagh"
+    ],
+    "hours": "Mon-Sat 06:00-11:00 and 16:00-20:00",
+    "lights_out": "23:45",
+    "open": [
+      "Test paper",
+      "Hall rent",
+      "Projector",
+      "Water filter"
+    ]
+  },
+  "mumbai": {
+    "about": "A film sound recordist in Mumbai who shares a flat with two others",
+    "now": "2028-10-05T23:40:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Zoya",
+        "is": "flatmate"
+      },
+      {
+        "name": "Pratik",
+        "is": "flatmate"
+      },
+      {
+        "name": "Nandini",
+        "is": "director"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Versova"
+    ],
+    "hours": "No fixed hours",
+    "lights_out": "01:30",
+    "open": [
+      "Boom pole",
+      "Invoice for the short film",
+      "Cook's salary",
+      "Flat deposit"
+    ]
+  },
+  "belfast": {
+    "about": "A window cleaner in Belfast with a daughter of five",
+    "now": "2028-03-01T17:05:00+00:00",
+    "zone": "Europe/London",
+    "country": "GB",
+    "locale": "en-GB",
+    "currency": "GBP",
+    "address": "",
+    "people": [
+      {
+        "name": "Niamh",
+        "is": "partner"
+      },
+      {
+        "name": "Cormac",
+        "is": "works the ladder with him"
+      },
+      {
+        "name": "Erin",
+        "is": "daughter, five"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Ormeau"
+    ],
+    "hours": "Mon-Fri 08:00-16:30",
+    "lights_out": "22:45",
+    "open": [
+      "Van insurance",
+      "Squeegee rubbers",
+      "Erin: swimming bag",
+      "Tax return"
+    ]
+  },
+  "stjohns": {
+    "about": "A snowplough driver in St. John's whose father died in the autumn",
+    "now": "2028-02-10T13:00:00-03:30",
+    "zone": "America/St_Johns",
+    "country": "CA",
+    "locale": "en-CA",
+    "currency": "CAD",
+    "address": "",
+    "people": [
+      {
+        "name": "Gerard",
+        "is": "brother"
+      },
+      {
+        "name": "Maureen",
+        "is": "wife"
+      },
+      {
+        "name": "Colin",
+        "is": "drives the other shift"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Kilbride"
+    ],
+    "hours": "On call, mostly 03:00-13:00",
+    "lights_out": "20:30",
+    "open": [
+      "Plough blade",
+      "Oil tank",
+      "Truck loan",
+      "Dad's truck"
+    ]
+  },
+  "savannah": {
+    "about": "A church organist in Savannah",
+    "now": "2028-09-20T19:15:00-04:00",
+    "zone": "America/New_York",
+    "country": "US",
+    "locale": "en-US",
+    "currency": "USD",
+    "address": "",
+    "people": [
+      {
+        "name": "Delphine",
+        "is": "choir director"
+      },
+      {
+        "name": "Marcus",
+        "is": "husband"
+      },
+      {
+        "name": "Otis",
+        "is": "neighbor"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Thunderbolt"
+    ],
+    "hours": "Sun, Wed and by the wedding",
+    "lights_out": "23:15",
+    "open": [
+      "Organ tuning",
+      "Wedding music",
+      "Property tax",
+      "Music stand"
+    ]
+  },
+  "durban": {
+    "about": "A surfing instructor in Durban",
+    "now": "2028-11-14T12:30:00+02:00",
+    "zone": "Africa/Johannesburg",
+    "country": "ZA",
+    "locale": "en-ZA",
+    "currency": "ZAR",
+    "address": "",
+    "people": [
+      {
+        "name": "Sipho",
+        "is": "runs the hut"
+      },
+      {
+        "name": "Lindiwe",
+        "is": "girlfriend"
+      },
+      {
+        "name": "Kyle",
+        "is": "other instructor"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Addington"
+    ],
+    "hours": "Tue-Sun 06:00-14:00",
+    "lights_out": "21:30",
+    "open": [
+      "Wax and leashes",
+      "Wetsuit repair",
+      "First aid course",
+      "Kitty for the hut"
+    ]
+  },
+  "malaga": {
+    "about": "A bicycle courier in Málaga with a daughter of four",
+    "now": "2028-07-06T19:00:00+02:00",
+    "zone": "Europe/Madrid",
+    "country": "ES",
+    "locale": "es-ES",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Yulieth",
+        "is": "hija, cuatro"
+      },
+      {
+        "name": "Wilmer",
+        "is": "compañero de reparto"
+      },
+      {
+        "name": "Nubia",
+        "is": "madre"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Huelin"
+    ],
+    "hours": "Mon-Sat 12:00-18:00",
+    "lights_out": "23:30",
+    "open": [
+      "Cadena nueva",
+      "Médico de Nubia",
+      "Matrícula de Yulieth",
+      "Luz trasera"
+    ]
+  },
+  "lyon": {
+    "about": "A puppeteer in Lyon with a son of eight",
+    "now": "2028-12-07T15:00:00+01:00",
+    "zone": "Europe/Paris",
+    "country": "FR",
+    "locale": "fr-FR",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Margaux",
+        "is": "compagne"
+      },
+      {
+        "name": "Basile",
+        "is": "fils, huit ans"
+      },
+      {
+        "name": "Thibaut",
+        "is": "associé"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Croix-Rousse"
+    ],
+    "hours": "Tue-Sat 10:00-18:00",
+    "lights_out": "23:45",
+    "open": [
+      "Rideau de scène",
+      "Dossier de subvention",
+      "Marionnette du loup",
+      "Cadeau pour Basile"
+    ]
+  },
+  "budapest": {
+    "about": "A swimming coach in Budapest",
+    "now": "2028-05-22T08:30:00+02:00",
+    "zone": "Europe/Budapest",
+    "country": "HU",
+    "locale": "hu-HU",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Réka",
+        "is": "barátnő"
+      },
+      {
+        "name": "Áron",
+        "is": "tanítvány, tizenöt"
+      },
+      {
+        "name": "Zoli",
+        "is": "másik edző"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Újpest"
+    ],
+    "hours": "Mon-Fri 06:00-10:00 and 15:00-19:00",
+    "lights_out": "22:00",
+    "open": [
+      "Versenynaptár",
+      "Stopper",
+      "Bérletek",
+      "Fogorvos"
+    ]
+  }
+}

@@ -53,9 +53,9 @@ test('today is what ships, and every way starts from it', () => {
 });
 test('the short form says the same, and comes back as the agreed one', () => {
   for (const way of ['sonnet-low-short', 'sonnet-low-lean']) {
-  const b = request(way, 'understand', input), was = body('understand', input), lines = (t) => t.system[0].text.split('\n').filter((l) => l.startsWith('{"acts"')).map((l) => JSON.parse(l));
+  const b = request(way, 'understand', input), was = body('understand', input, 'whole'), lines = (t) => t.system[0].text.split('\n').filter((l) => l.startsWith('{"acts"')).map((l) => JSON.parse(l));
   assert.deepEqual(lines(b).map(widened), lines(was)); assert.ok(b.system[0].text.length < was.system[0].text.length); for (const l of lines(b)) assert.ok(toReading(widened(l)));
-  assert.deepEqual(was, body('understand', input));
+  assert.deepEqual(was, body('understand', input, 'whole'));
   for (const l of lines(b)) for (const a of l.acts) assert.ok(b.output_config.format.schema.properties.acts.items.required.every((k) => k in a));
   }
 });
@@ -73,8 +73,8 @@ test('no unseen case is ever asked', async () => {
   assert.ok(sentences().every((c) => c.set !== 'release')); assert.ok((await questions(['understand', 'weigh', 'recall'])).length > 600);
   const some = spread(sentences(), 40); assert.deepEqual(some, spread(sentences(), 40)); assert.ok(new Set(some.map((c) => c.lang)).size > 15);
 });
-test('the file for Cloudflare holds used sentences with the instructions of today, and any of its ways to answer is read', () => {
-  const f = json('cloudflare.json'), sets = new Map(sentences().map((c) => [c.id, c.set])), b = body('understand', {}); assert.equal(f.questions.length, 60); assert.ok(f.questions.every((q) => /^used/.test(sets.get(q.id)))); assert.equal(f.instructions, nameless(b.system[0].text)); assert.deepEqual(f.schema, b.output_config.format.schema); assert.doesNotMatch(JSON.stringify(f), /vidura/i);
+test('the file for Cloudflare holds used sentences with the instructions in the whole form, and any of its ways to answer is read', () => {
+  const f = json('cloudflare.json'), sets = new Map(sentences().map((c) => [c.id, c.set])), b = body('understand', {}, 'whole'); assert.equal(f.questions.length, 60); assert.ok(f.questions.every((q) => /^used/.test(sets.get(q.id)))); assert.equal(f.instructions, nameless(b.system[0].text)); assert.deepEqual(f.schema, b.output_config.format.schema); assert.doesNotMatch(JSON.stringify(f), /vidura/i);
   const q = f.questions[0], good = { acts: [], unsure: 'none' }, read = (got) => rowOf('gemma-off', q, got, 1, f.form, f.schema), text = JSON.stringify(good); assert.equal(bodyOf(f, q.said).messages[1].content, q.said);
   for (const got of [{ result: { response: good } }, { result: { response: text } }, { response: good }, { result: { choices: [{ finish_reason: 'stop', message: { content: text } }], usage: { prompt_tokens: 5, completion_tokens: 2 } } }]) assert.deepEqual(read(got).out, good);
   for (const got of [null, {}, { result: { response: 'Sure!' } }, { result: { response: { acts: [] } } }]) assert.equal(read(got).no, 'garbled');

@@ -145,6 +145,8 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   bare = bare.replace(/(?<!\p{L})(\p{L}{3,}) at \d{1,2}(?::\d{2})?(?![\p{N}%]|[.,:]\d)/giu, (m) => (new RegExp(`(?<!\\p{L})${m}(?!\\p{N}|[.,:]\\d)`, 'iu').test(seen) ? '' : m));
   // The 8 of "class 8" is part of a name when the same two words stand in what was given. "At 8" is not.
   bare = bare.replace(/(?<!\p{L})(\p{L}{2,}) (\d{1,2})(?![\p{N}%]|[.,:]\d)/gu, (m, w: string) => (!TELLS.test(w) && new RegExp(`(?<!\\p{L})${w} ${m.slice(w.length + 1)}(?!\\p{N}|[.,:]\\d)`, 'iu').test(seen) ? w : m));
+  // "No 40 wants her gutters done": a house by its number, and the line may call it that.
+  bare = bare.replace(/(?<!\p{L})(?:number|no\.?|house|flat|room|nr\.?|numéro|número|hausnummer) (\d{1,4})(?![\p{N}%]|[.,:]\d)/giu, (m, n: string) => (new RegExp(`(?<!\\p{L})(?:number|no\\.?|house|flat|room|nr\\.?|n[uú]m[eé]ro|hausnummer|#) ?${n}(?!\\p{N}|[.,:]\\d)`, 'iu').test(seen) ? '' : m));
   if (!line.trim()) bad.push('empty');
   if (/\p{Nd}/u.test(bare.replace(/(?<![\p{L}\p{N}])(?=\p{N}*\p{L})[\p{L}\p{N}]+/gu, (w) => (/^(?:P|N|PLACE)\d{1,2}$/.test(w) || NAMED_SO.test(w) || shown.has(w.toLowerCase()) ? '' : w)))) bad.push('a figure of its own');
   if (/https?:|www\.|\]\(|[<>*_#`]/.test(bare)) bad.push('a link or markup');

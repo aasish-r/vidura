@@ -98,7 +98,8 @@ export interface Calls {
   ringAdd: { in: { vault: Signed[]; sealed: Signed[] }; out: Ok };
   linkOpen: { in: { name: Bytes }; out: Ok };
   /** Where `find` looks. `id` is the holder the paper key is, or is about to be: leave the note first, and let the key in after, so that a key in the ring can
-   *  always be used. The note goes when the holder leaves the ring, and one whose holder never came goes with the next paperPut. */
+   *  always be used. The note goes when the holder leaves the ring, and one whose holder never came goes with the next that the same holder leaves. 'taken': it is
+   *  for a key that came with another one, or that somebody else is bringing. */
   paperPut: { in: { id: string; name: Bytes; note: Bytes }; out: Ok };
   filePut: { in: { file: Bytes; i: number; parts: number; box: Bytes }; out: Ok };
   fileGet: { in: { file: Bytes; i: number }; out: { box: Bytes; parts: number } };

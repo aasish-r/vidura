@@ -78,7 +78,7 @@ export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
           ) : (
             <article class="card note-page">
               <h1 tabIndex={-1} data-lead dir="auto">{v.title}</h1>
-              {v.text && <p class="long" dir="auto">{v.text}</p>}
+              {v.text && v.text.split(/\n{2,}/).map((p) => <p key={p} class="long" dir="auto">{p}</p>)}
               {v.files.length > 0 && <ul class="files">{v.files.map((f) => <li key={f.id} class="file-chip"><FileIcon />{f.name}</li>)}</ul>}
             </article>
           )}

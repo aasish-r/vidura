@@ -9,7 +9,7 @@ concurrency: { group: 'web-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   pictures:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

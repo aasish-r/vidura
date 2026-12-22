@@ -67,7 +67,8 @@ test('what time does not cure is not tried again at once, and only one round run
 async function refusing(call: string) {
   const w = new World(), a = w.devices[0], hands = new Hands(), start = w.time; let no = true; a.put('one', { text: 'one' }); await a.sync.round();
   const real = a.seat.call.bind(a.seat); let tries = 0; a.seat.call = (async (c: Call, body: never) => { w.time = start + hands.t; if (c === call) { tries++; if (no) return { no: 'bad' }; } return real(c, body); }) as never;
-  const l = new Loop(a.sync, () => true, () => {}, hands), hear = async (ms: number) => { for (let left = ms; left > 0; left -= 60_000) { await hands.pass(Math.min(left, 60_000)); w.time = start + hands.t; await new Promise((d) => { setTimeout(d, 2); }); } };
+  let busy = false; const round = a.sync.round.bind(a.sync); a.sync.round = async () => { busy = true; try { await round(); } finally { busy = false; } };
+  const l = new Loop(a.sync, () => true, () => {}, hands), hear = async (ms: number) => { for (let left = ms; left > 0; left -= 60_000) { await hands.pass(Math.min(left, 60_000)); w.time = start + hands.t; do await new Promise((d) => { setImmediate(d); }); while (busy); } };      // a round takes as long as it takes, also on a busy machine
   return { w, a, l, hear, fits: () => { no = false; }, tries: () => tries };
 }
 test('a plain no is waited for, and goes by itself: for an hour nothing is called wrong, and nothing is lost', async () => {

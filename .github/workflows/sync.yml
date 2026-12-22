@@ -1,11 +1,13 @@
 name: Sync, the long way
 # Random histories by the thousand, every rule broken on purpose, and a new device with 50,000 records. Too slow for every push elsewhere.
 on:
-  # Only where syncing itself is worked on, and where everything comes together. Elsewhere: gh workflow run sync.yml --ref <branch>
-  push: { branches: [main, build/first, build/ui, build/fix-server, build/fix-records, build/ui-load], paths: ['packages/core/src/store.ts', 'packages/core/src/merge.ts', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/sync.yml'] }
+  # Only where everything comes together. It needs no browser, so a team that changes syncing runs it on its own machine
+  # before it closes: RUNS=4000 node --test packages/sync/test/sync.test.ts, and node packages/sync/tools/mutate.ts. By hand here: gh workflow run sync.yml --ref <branch>
+  push: { branches: [main, build/first], paths: ['packages/core/src/store.ts', 'packages/core/src/merge.ts', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/sync.yml'] }
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: 'sync-${{ github.ref }}', cancel-in-progress: true }
+# A newer push stops the run of the one before, but not on build/first: every team waits for its answer, and it is pushed too often to ever give one.
+concurrency: { group: 'sync-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' }}" }
 jobs:
   histories:
     runs-on: ubuntu-latest

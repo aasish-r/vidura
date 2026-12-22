@@ -5,7 +5,8 @@ on:
     paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/engine.yml']
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: true }
+# A newer push stops the run of the one before, but not on build/first: every team waits for its answer, and it is pushed too often to ever give one.
+concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' }}" }
 jobs:
   tabs:
     runs-on: ubuntu-latest

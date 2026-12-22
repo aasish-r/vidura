@@ -35,6 +35,8 @@
     "apps/web/e2e",
     "apps/web/vite.config.ts",
     "apps/front/*.ts",
+    "apps/android/*.ts",
+    "apps/android/test",
     "workers/*.ts"
   ],
   "exclude": ["workers/vitest.config.ts"]

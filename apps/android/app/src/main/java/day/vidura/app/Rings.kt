@@ -1,0 +1,85 @@
+package day.vidura.app
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One entry of the agenda, exactly as the core wrote it. See `Entry` in packages/phone/src/index.ts. */
+data class Ring(
+    val id: String, val at: Long, val until: Long, val exact: Boolean, val about: String?,
+    val title: String, val body: String?, val locked: String, val buttons: List<Button>, val go: String?,
+) {
+    data class Button(val key: String, val label: String, val whileLocked: Boolean)
+
+    /** What an answer settles: everything about the same thing, or this ring alone. Also its place on the screen, so a second ring takes the place of the first. */
+    val key get() = about ?: "#$id"
+
+    fun json(): JSONObject = JSONObject().put("id", id).put("at", at).put("until", until).put("exact", exact).put("about", about).put("title", title).put("body", body)
+        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked) })).put("go", go)
+
+    companion object {
+        fun of(o: JSONObject) = Ring(
+            o.getString("id"), o.getLong("at"), o.getLong("until"), o.getBoolean("exact"), o.text("about"), o.getString("title"), o.text("body"), o.getString("locked"),
+            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked")) }, o.text("go"),
+        )
+    }
+}
+
+/** A ring that was shown: enough to answer for it after the agenda has moved on. */
+data class Shown(val at: Long, val key: String, val go: String?)
+
+/** An answer that was given on a notification. `filed` once the core has it. */
+data class Answer(val key: String, val filed: Boolean)
+
+/**
+ * What is to ring, what has rung, and what was answered. Pure: a time goes in and a new state comes out.
+ * It knows nothing about medicines. It knows only that an answer to a ring ends every other ring with the same `about`.
+ */
+data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, Shown> = emptyMap(), val answers: Map<String, Answer> = emptyMap()) {
+    private val settled get() = answers.values.mapTo(HashSet()) { it.key }
+
+    private fun waiting() = settled.let { done -> entries.filter { it.id !in shown && it.key !in done } }
+
+    /** What has to be shown now. Late is better than never, until `until`. */
+    fun due(now: Long) = waiting().filter { it.at <= now && now < it.until }.sortedBy { it.at }
+
+    /** When to wake up next, for the exact rings or for the rest. */
+    fun next(now: Long, exact: Boolean) = waiting().filter { it.exact == exact && it.at > now }.minOfOrNull { it.at }
+
+    fun shown(rings: List<Ring>) = copy(shown = shown + rings.map { it.id to Shown(it.at, it.key, it.go) })
+
+    /** `fact` is the id under which the answer waits in the inbox. */
+    fun answered(fact: String, key: String) = copy(answers = answers + (fact to Answer(key, false)))
+    fun unanswered(fact: String) = copy(answers = answers - fact)
+
+    /** The core has these answers on disk. They go on holding until it has written an agenda that knows of them. */
+    fun filed(facts: Collection<String>) = copy(answers = answers.mapValues { (id, a) -> if (id in facts) a.copy(filed = true) else a })
+
+    /** The core's new agenda. An answer it has not filed yet still holds, or a tablet that was taken would ring again. */
+    fun replaced(by: List<Ring>, now: Long) = Rings(
+        by, shown.filterValues { it.at > now - KEEP }, answers.filterValues { !it.filed },
+    )
+
+    fun json(): String = JSONObject()
+        .put("entries", JSONArray(entries.map { it.json() }))
+        .put("shown", JSONObject(shown.mapValues { (_, s) -> JSONObject().put("at", s.at).put("key", s.key).put("go", s.go) }))
+        .put("answers", JSONObject(answers.mapValues { (_, a) -> JSONObject().put("key", a.key).put("filed", a.filed) })).toString()
+
+    companion object {
+        private const val KEEP = 3 * 86_400_000L
+
+        fun of(text: String): Rings = JSONObject(text).let { o ->
+            Rings(
+                entries(o.getJSONArray("entries")),
+                o.getJSONObject("shown").map { Shown(it.getLong("at"), it.getString("key"), it.text("go")) },
+                o.getJSONObject("answers").map { Answer(it.getString("key"), it.getBoolean("filed")) },
+            )
+        }
+        fun entries(a: JSONArray) = a.objects().map(Ring::of)
+    }
+}
+
+/** A text that may be missing. Android's own `optString` turns a missing one into the word "null". */
+fun JSONObject.text(name: String): String? = if (isNull(name)) null else getString(name)
+fun JSONArray.objects() = List(length()) { getJSONObject(it) }
+fun JSONArray.strings() = List(length()) { getString(it) }
+private fun <T> JSONObject.map(read: (JSONObject) -> T): Map<String, T> = keys().asSequence().associateWith { read(getJSONObject(it)) }

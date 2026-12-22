@@ -1,2 +1,2 @@
 { "name": "@vidura/phone", "version": "0.0.0", "private": true, "type": "module", "sideEffects": false,
-  "exports": { ".": "./src/index.ts", "./here": "./src/here.ts", "./web": "./src/web.ts", "./android": "./src/android.ts", "./readers": "./src/readers.ts", "./background": "./src/background.ts" } }
+  "exports": { ".": "./src/index.ts", "./here": "./src/here.ts", "./web": "./src/web.ts", "./android": "./src/android.ts", "./join": "./src/join.ts", "./readers": "./src/readers.ts", "./background": "./src/background.ts" } }

@@ -10,7 +10,7 @@
       "packages/**",
       "apps/**",
       "workers/**",
-      "!**/android/**",
+      "!apps/android/app/src/main/assets",
       "!packages/engine/vendor"
     ]
   },

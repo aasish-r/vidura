@@ -1,0 +1,53 @@
+package day.vidura.app
+
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import android.hardware.biometrics.BiometricPrompt
+import android.os.CancellationSignal
+import android.security.keystore.KeyPermanentlyInvalidatedException
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+import javax.crypto.Cipher
+
+/** The seeds of the vault and of the sealed values, kept for the core. */
+@CapacitorPlugin(name = "Keys")
+class KeysPlugin : Plugin() {
+    @PluginMethod
+    fun load(call: PluginCall) {
+        val name = call.getString("which")!!
+        if (!Secrets.there(context, name)) return call.resolve()
+        if (name != Secrets.SEALED) return call.answer { json("seed" to Secrets.load(context, name)!!.base64()) }
+        // After a new fingerprint this key is gone for good. The page is told that, and not "none here".
+        val open = try { Locks.decryptor(Locks.Name.SEAL, Secrets.sealedNonce(context)) } catch (_: KeyPermanentlyInvalidatedException) { return call.failed(Unreadable()) } catch (e: Exception) { return call.failed(e) }
+        touch(open, no = { call.resolve() }) { call.answer { json("seed" to Secrets.loadSealed(context, it).base64()) } }
+    }
+
+    @PluginMethod
+    fun save(call: PluginCall) {
+        val name = call.getString("which")!!; val seed = call.getString("seed")!!.bytes()
+        if (name != Secrets.SEALED) return call.answer { Secrets.save(context, name, seed); null }
+        val open = try { encryptor() } catch (e: Exception) { return call.failed(e) }
+        touch(open, no = { call.reject("cancelled", "cancelled") }) { call.answer { Secrets.saveSealed(context, seed, it); null } }
+    }
+    /** Saving again is how the seal comes back after a new fingerprint, so here the dead key is replaced. */
+    private fun encryptor(): Cipher = try { Locks.encryptor(Locks.Name.SEAL) } catch (_: KeyPermanentlyInvalidatedException) { Locks.remove(Locks.Name.SEAL); Locks.encryptor(Locks.Name.SEAL) }
+
+    @PluginMethod
+    fun canSeal(call: PluginCall) = call.resolve(json("leave" to when (context.getSystemService(BiometricManager::class.java).canAuthenticate(BIOMETRIC_STRONG)) {
+        BiometricManager.BIOMETRIC_SUCCESS -> "yes"
+        BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "ask"
+        else -> "cannot"
+    }))
+
+    private fun touch(key: Cipher, no: () -> Unit, yes: (Cipher) -> Unit) = activity.runOnUiThread {
+        val screen = context.mainExecutor
+        BiometricPrompt.Builder(context).setTitle(context.getString(R.string.touch)).setAllowedAuthenticators(BIOMETRIC_STRONG)
+            .setNegativeButton(context.getString(android.R.string.cancel), screen) { _, _ -> no() }.build()
+            .authenticate(BiometricPrompt.CryptoObject(key), CancellationSignal(), screen, object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = yes(result.cryptoObject.cipher)
+                override fun onAuthenticationError(code: Int, text: CharSequence) = no()
+            })
+    }
+}

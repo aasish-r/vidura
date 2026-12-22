@@ -1,0 +1,167 @@
+package day.vidura.app
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.ModelDownloadListener
+import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
+
+/**
+ * Speech into words, on the phone. Only the recogniser that works without a connection is ever made; the other one, which may send the
+ * voice away, is not used anywhere in this app. Where a language is missing the page is told, and offers to fetch it.
+ * Everything here runs on the main thread, as Android asks.
+ */
+object Ear {
+    /** `words` so far, or `ended` with the reason. */
+    fun interface Hears { fun hear(words: String?, final: Boolean, ended: String?) }
+
+    private val main = Handler(Looper.getMainLooper())
+    private var recogniser: SpeechRecognizer? = null
+    private var hears: Hears? = null
+    private var words = ""
+
+    fun possible(ctx: Context) = SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx)
+    fun allowed(ctx: Context) = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    /** The tile was pressed: listen at once, while the page is still coming. The page joins in with `listen` and gets what was heard till then. */
+    fun fromTile(ctx: Context) {
+        val languages = Kept.of(ctx).getString("languages", null)?.split(',') ?: return   // the first time, the page says which
+        if (recogniser == null && possible(ctx) && allowed(ctx)) begin(ctx.applicationContext, languages, emptyList())
+    }
+
+    fun listen(ctx: Context, languages: List<String>, hints: List<String>, to: Hears) {
+        hears?.hear(null, false, "")
+        hears = to
+        if (recogniser != null) { if (words.isNotEmpty()) to.hear(words, false, null) } else begin(ctx.applicationContext, languages, hints)
+    }
+
+    /** The last words still come, and then the end. */
+    fun stop() { recogniser?.stopListening() }
+
+    private fun begin(ctx: Context, languages: List<String>, hints: List<String>) {
+        val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx); recogniser = r; words = ""
+        fun start(spoken: List<String>) { r.setRecognitionListener(Listener(r)); r.startListening(ask(spoken, hints)) }
+        if (Build.VERSION.SDK_INT < 33) return start(languages)   // Android 12 cannot say what it has. The recogniser says it by failing
+        support(ctx, r, languages) { s ->
+            if (recogniser !== r) return@support
+            val possible = if (s == null) languages else languages.filter { it in s.installedOnDeviceLanguages + s.pendingOnDeviceLanguages + s.supportedOnDeviceLanguages }
+            val missing = if (s == null) emptyList() else possible - s.installedOnDeviceLanguages.toSet()
+            when {
+                possible.isEmpty() -> end(r, "none")
+                missing.isEmpty() -> start(possible)
+                else -> end(r, if (s!!.pendingOnDeviceLanguages.containsAll(missing)) "fetching" else "fetch")
+            }
+        }
+    }
+
+    private fun ask(languages: List<String>, hints: List<String> = emptyList()) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, languages.first())
+        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        if (Build.VERSION.SDK_INT >= 33 && hints.isNotEmpty()) putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(hints))
+        if (Build.VERSION.SDK_INT >= 34 && languages.size > 1) {   // English and Hindi within one sentence
+            putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, RecognizerIntent.LANGUAGE_SWITCH_HIGH_PRECISION)
+            putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES, ArrayList(languages))
+        }
+    }
+
+    /** null: the recogniser could not say. */
+    private fun support(ctx: Context, r: SpeechRecognizer, languages: List<String>, then: (RecognitionSupport?) -> Unit) {
+        if (Build.VERSION.SDK_INT >= 33) r.checkRecognitionSupport(ask(languages), ctx.mainExecutor, object : RecognitionSupportCallback {
+            override fun onSupportResult(s: RecognitionSupport) = then(s)
+            override fun onError(error: Int) = then(null)
+        })
+    }
+
+    private fun end(r: SpeechRecognizer, why: String) {
+        if (recogniser !== r) return
+        recogniser = null; r.destroy()
+        hears?.hear(null, false, why); hears = null
+    }
+
+    private class Listener(private val r: SpeechRecognizer) : RecognitionListener {
+        private fun best(b: Bundle?) = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+        override fun onPartialResults(b: Bundle?) { best(b).let { if (it.isNotEmpty() && recogniser === r) { words = it; hears?.hear(it, false, null) } } }
+        override fun onResults(b: Bundle?) { best(b).let { if (it.isNotEmpty()) hears?.hear(it, true, null) }; end(r, "") }
+        override fun onError(error: Int) = end(r, when (error) {
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "refused"
+            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "none"
+            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "fetch"
+            else -> ""   // nothing was said, or it was stopped. The bar goes back to rest and that is all
+        })
+        override fun onReadyForSpeech(p: Bundle?) {}
+        override fun onBeginningOfSpeech() {}
+        override fun onRmsChanged(db: Float) {}
+        override fun onBufferReceived(b: ByteArray?) {}
+        override fun onEndOfSpeech() {}
+        override fun onEvent(type: Int, p: Bundle?) {}
+    }
+
+    /** Fetches the languages that are missing, one after the other. true: they are all there now. */
+    fun fetch(ctx: Context, languages: List<String>, then: (Boolean) -> Unit) {
+        if (Build.VERSION.SDK_INT < 33 || !possible(ctx)) return then(false)
+        val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
+        fun over(there: Boolean) { r.destroy(); then(there) }
+        support(ctx, r, languages) { s ->
+            val missing = ArrayDeque(if (s == null) emptyList() else languages.filter { it in s.supportedOnDeviceLanguages + s.pendingOnDeviceLanguages && it !in s.installedOnDeviceLanguages })
+            fun next() {
+                val one = missing.removeFirstOrNull() ?: return over(s != null)
+                if (Build.VERSION.SDK_INT < 34) { r.triggerModelDownload(ask(listOf(one))); return if (missing.isEmpty()) over(false) else next() }   // Android 13 does not say when it is done
+                r.triggerModelDownload(ask(listOf(one)), ctx.mainExecutor, object : ModelDownloadListener {
+                    override fun onProgress(percent: Int) {}
+                    override fun onSuccess() = next()
+                    override fun onScheduled() { over(false) }
+                    override fun onError(error: Int) = over(false)
+                })
+            }
+            next()
+        }
+    }
+
+    fun onMain(work: () -> Unit) { main.post(work) }
+}
+
+@CapacitorPlugin(name = "Speech", permissions = [Permission(alias = "ear", strings = [Manifest.permission.RECORD_AUDIO])])
+class SpeechPlugin : Plugin() {
+    @PluginMethod(returnType = PluginMethod.RETURN_CALLBACK)
+    fun listen(call: PluginCall) {
+        call.setKeepAlive(true)
+        when {
+            !Ear.possible(context) -> say(call, null, false, "none")
+            Ear.allowed(context) -> hear(call)
+            mayAsk(Manifest.permission.RECORD_AUDIO) == "no" -> say(call, null, false, "refused")
+            else -> { asked(Manifest.permission.RECORD_AUDIO); requestPermissionForAlias("ear", call, "answered") }
+        }
+    }
+    @PermissionCallback
+    fun answered(call: PluginCall) { if (Ear.allowed(context)) hear(call) else say(call, null, false, "refused") }
+
+    private fun hear(call: PluginCall) {
+        val languages = call.strings("languages"); Kept.of(context).edit().putString("languages", languages.joinToString(",")).apply()
+        Ear.onMain { Ear.listen(context, languages, call.strings("hints")) { words, final, ended -> say(call, words, final, ended) } }
+    }
+    private fun say(call: PluginCall, words: String?, final: Boolean, ended: String?) {
+        call.resolve(if (ended != null) json("ended" to ended) else json("words" to words, "final" to final))
+        if (ended != null) call.release(bridge)
+    }
+
+    @PluginMethod
+    fun stop(call: PluginCall) { Ear.onMain { Ear.stop(); call.resolve() } }
+    @PluginMethod
+    fun fetch(call: PluginCall) { Ear.onMain { Ear.fetch(context, call.strings("languages")) { call.resolve(json("there" to it)) } } }
+}

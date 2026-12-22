@@ -58,3 +58,9 @@ test('a question about keys that was on its way when the records moved is answer
   const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); let asked = 0; s.attach({ ...demoEngine({ at: Date.UTC(2026, 11, 17, 11, 12) }), keys: () => { asked++; return new Promise(() => {}); } } as never); const q = client.keys({ step: 'paper' }); await rest(); assert.equal(asked, 1);
   const two = new MessageChannel(); client.move(two.port1 as unknown as Port); await assert.rejects(q); for (const p of [port1, port2, two.port1, two.port2]) p.close();
 });
+test('when the page is covered, the worker is told to send what is waiting, and it does not ask for the records', async (t) => {
+  const { openEngine } = await import('../src/client.ts'), told: string[] = [], heard = new Map<string, () => void>(), page = { visibilityState: 'visible', addEventListener: (k: string, f: () => void) => { heard.set(k, f); } }, g = globalThis as Record<string, unknown>;
+  g.document = page; g.addEventListener = () => {}; t.after(() => { delete g.document; delete g.addEventListener; });
+  openEngine(() => ({ addEventListener() {}, postMessage(m: { k: string }) { told.push(m.k); }, terminate() {} }) as unknown as Worker, { locale: 'en-IN', zone: 'Asia/Kolkata' });
+  heard.get('visibilitychange')!(); page.visibilityState = 'hidden'; heard.get('visibilitychange')!(); assert.deepEqual(told.filter((k) => k === 'front' || k === 'away'), ['front', 'away']);
+});

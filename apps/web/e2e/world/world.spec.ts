@@ -61,7 +61,7 @@ test('two browsers, one life: what is said in one is in the other, and the serve
   const one = await context.newPage(); await one.goto(at(ONE)); await say(one, 'Remind me to call the bank'); await hasTask(page, 'Call the bank'); await say(page, 'Remind me to oil the door'); await hasTask(one, 'Oil the door');
   await goes(one, '#/devices'); await expect(one.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible(); await expect(one.locator('.list-row')).toHaveCount(3);
   for (const words of ['Water the plants', 'Call the bank', 'Oil the door']) expect(await world('holds', words), words).toBe(false);
-  expect(await world('holds', 'vault'), 'the search does find what is there').toBe(true);
+  expect(await world('holds', 'CREATE TABLE'), 'the search does find what is there').toBe(true);
 });
 test('one is offline: its words are kept there and said to be waiting, and arrive when it is back', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const one = await context.newPage(); await one.goto(at(ONE));
@@ -110,8 +110,8 @@ test('sealed: typed into the lock, dots until the passkey opens it, never on the
   const page = await withFinger(context); await begun(page); await goes(page, '#/sealed'); await expect(page.getByText('Nothing is sealed yet.')).toBeVisible(); await expect(says(page, 'This browser has no lock for these yet.')).toBeVisible(); await lockIt(page); await goes(page, '#/sealed');
   await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); await expect(button(page, 'Show PAN')).toBeVisible(SLOW); expect(await page.locator('body').innerText()).not.toContain('ABCPE1234F');
   await button(page, 'Show PAN').click(); await expect(button(page, 'Hide PAN')).toHaveText('ABCPE1234F'); await button(page, 'Hide PAN').click(); expect(await page.locator('body').innerText()).not.toContain('ABCPE1234F');
-  await comeIn(page, TWO); await goes(page, '#/sealed'); await button(page, 'Show PAN').click(); await expect(button(page, 'Hide PAN')).toHaveText('ABCPE1234F');
-  await say(page, 'My PAN is ABCPE9876K'); await expect(page.getByText('Keep it sealed?')).toBeVisible(); await button(page, 'Seal it').click(); await expect(page.getByText('Keep it sealed?')).toHaveCount(0); await goes(page, '#/sealed'); await button(page, 'Show PAN').click(); await expect(button(page, 'Hide PAN')).toHaveText('ABCPE9876K');
+  await goes(page, '#/devices'); await copied(page); await comeIn(page, TWO); await goes(page, '#/sealed'); await button(page, 'Show PAN').click(); await expect(button(page, 'Hide PAN')).toHaveText('ABCPE1234F');
+  await say(page, 'My PAN is ABCPE9876K'); await expect(page.getByText('PAN: one is sealed already', { exact: false }).first()).toBeVisible(); await button(page, 'Put it in its place').click(); await expect(page.getByText('Keep it sealed?')).toHaveCount(0); await goes(page, '#/sealed'); await button(page, 'Show PAN').click(); await expect(button(page, 'Hide PAN')).toHaveText('ABCPE9876K');
   for (const x of ['ABCPE1234F', 'ABCPE9876K']) expect(await world('holds', x)).toBe(false); expect(JSON.stringify(await world('heard'))).not.toMatch(/ABCPE/);
 });
 test('a server put back to an earlier day: the app still opens, keeps new words, and gives everything', async ({ context }) => {

@@ -1,5 +1,5 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
-import type { Day, Happening, Id, Proposal, Stamp, Store, Thing } from '@vidura/core';
+import { addDays, type Day, type Happening, type Id, type Proposal, type Stamp, type Store, type Thing } from '@vidura/core';
 import type { Answer, Deed, Option, Pending } from '@vidura/assistant';
 import type { FutureCard, Go, Turn } from './api.ts';
 
@@ -30,6 +30,9 @@ export type Waits = 'offline' | 'late' | 'limit' | 'resting' | 'old' | 'stopped'
 export const replyOf = (h: Happening | undefined): Reply | undefined => h?.reply as Reply | undefined;
 /** Said, and still waiting to be read. */
 export const waits = (h: Happening): boolean => h.act === 'said' && !!replyOf(h)?.waits;
+/** A sentence waits this many days to be read. After that it stays as it was said, and nothing may promise otherwise. */
+export const WAITS_DAYS = 30;
+export const waitedOut = (h: Happening, today: Day): boolean => waits(h) && replyOf(h)!.state === 'kept' && h.when.day < addDays(today, -WAITS_DAYS);
 export const isHeld = (h: Happening): boolean => waits(h) && replyOf(h)!.waits === 'held';
 export const CONSENT = 'reads:model';
 /**

@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine, type Options } from '../src/host.ts';
+import type { Go } from '../src/api.ts';
 import { EXAMPLES } from '../src/lines.ts';
+import { nodeSql } from './node-sql.ts';
 
 /** A new person. `at` moves their clock. */
 function person(at: string, o: Partial<Options> = {}) {
@@ -30,6 +32,30 @@ test('every example works on the first day, on this device alone', async () => {
   };
   assert.deepEqual(EXAMPLES.first, Object.keys(want)); const { e } = person(WED); assert.deepEqual((await e.once('begin', {})).could, EXAMPLES.first);
   for (const [words, rows] of Object.entries(want)) { const { e } = person(WED), t = await e.say(words); assert.ok(t.state === 'done' || t.state === 'asking', `${words}: ${t.line}`); assert.equal(t.unread, undefined); assert.deepEqual(t.became.map((r) => [r.name, r.note, r.right]), rows, words); assert.equal(!!t.first, rows.length > 0, words); }
+});
+test('what the words leave open is asked with both answers to tap, and never guessed', async () => {
+  const at = '2026-12-22T08:43', ask = async (words: string, when = at) => { const { e } = person(when), t = await e.say(words); return { e, t, labels: t.question?.options.map((o) => o.label) }; };   // a Tuesday morning
+  const one = await ask('Dentist on Tuesday at four'); assert.deepEqual([one.t.state, one.t.question?.text, one.labels], ['asking', 'Which day, for the dentist?', ['Today', 'Tuesday 29 December']]); await one.e.run({ do: 'choose', turn: one.t.id, key: 'next' });
+  assert.deepEqual((await one.e.once('turn', { id: one.t.id })).became.map((r) => [r.name, r.note]), [['Dentist', 'Tuesday 29 December, 16:00']]); const typed = await ask('Dentist on Tuesday at four'); await typed.e.say('today'); assert.equal((await typed.e.once('day', { day: '2026-12-22' })).below[0]?.name, 'Dentist');
+  assert.deepEqual((await ask('Gym tomorrow at 6')).labels, ['06:00', '18:00']); for (const [words, note, when] of [['Gym 7am', 'Wednesday 23 December, 07:00'], ['Gym tomorrow at 6 in the evening', undefined], ['Dentist on Tuesday at four', 'Tuesday 29 December, 16:00', '2026-12-22T16:30'], ['Dentist tomorrow at four', 'Wednesday 23 December, 16:00']]) { const { t } = await ask(words!, when); if (note) assert.deepEqual([t.state, t.became[0]?.note], ['done', note], words); else assert.notEqual(t.state, 'asking'); }
+});
+test('everything Vidura suggests is read by the device itself, on every page and at any hour, for somebody who has not said yes', async () => {
+  const places: (Go | undefined)[] = [undefined, ...(['notes', 'tasks', 'week', 'you', 'known', 'card', 'health', 'entries', 'haveOwe', 'bell', 'track'] as const).map((to) => ({ to }) as Go), ...(['goals', 'money', 'body', 'time'] as const).map((page) => ({ to: 'track', page }) as Go)], tried = new Set<string>();
+  for (const [at, first] of [['2026-12-16T08:30', 'What can you do?'], ['2026-12-22T21:00', 'Paid 600 for dinner']] as const) for (const here of places) {
+    const { e } = person(at); await e.say(first); const { hint, could: bar } = await e.once('couldSay', { here }); assert.ok(bar.length > 0, JSON.stringify(here));
+    const shown = here?.to === 'track' ? (await e.once('track', here.page ? { page: here.page } : {})).examples : here?.to === 'entries' || here?.to === 'haveOwe' || here?.to === 'health' ? (await e.once(here.to, {})).examples : [], could = [...bar, ...shown ?? []];
+    for (const words of [...could, ...(/\d|^Dentist|^Move/.test(hint) ? [hint] : [])]) { const key = `${at} ${words}`; if (tried.has(key)) continue; tried.add(key); const p = person(at); await p.e.say(first); const t = await p.e.say(words); assert.ok(t.state === 'done' || (t.state === 'asking' && t.question), `${words}: ${t.state}, ${t.line}`); assert.equal(t.unread, undefined, words); }
+  }
+  assert.ok(tried.size > 12);
+});
+test('empty, with no way to a model: the first two sentences, and a restart', async () => {
+  const sql = nodeSql(), clock = () => Date.parse('2026-12-22T08:43:00+05:30'), made = () => createEngine({ sql, clock, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+  const a = made(); await a.say('Dentist on Friday at four'); const lunch = await a.say('Lunch 400'); assert.deepEqual([lunch.line, lunch.unread, lunch.provisional], ['₹400, lunch, today.', undefined, undefined]);
+  for (const e of [a, made()]) { const d = await e.once('day', { day: '2026-12-22' }); assert.equal(d.waiting, undefined); assert.equal(d.empty, undefined); assert.equal(d.line, 'The dentist is on Friday. Nothing is fixed today.'); assert.ok(![...d.above, ...d.below].some((r) => /waiting/.test(r.right ?? '')) ); }
+});
+test('after two things said the day is not "nothing yet"', async () => {
+  const { e } = person(WED); assert.match((await e.once('day', { day: '2026-12-16' })).empty!, /^Nothing yet/); await e.say('What can you do?'); const one = (await e.once('day', { day: '2026-12-16' })).empty; assert.ok(one && !/^Nothing yet/.test(one), one);
+  await e.say('Lunch 400'); const d = await e.once('day', { day: '2026-12-16' }); assert.doesNotMatch(`${d.empty} ${d.line}`, /Nothing yet/); assert.equal(d.waiting, undefined);
 });
 test('the first sentence says where each thing went; the next one is an answer like any other', async () => {
   const { e } = person(WED), t = await e.say('Dentist on Tuesday at four, and call the landlord'); assert.equal(t.line, 'Two things, both kept. The landlord still needs a day.');

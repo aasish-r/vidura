@@ -63,4 +63,4 @@ Every push to `build/**` draws each screen in Chromium and WebKit: light, dark a
 
 ## The demo
 
-`/?demo` is Meera's life in the real engine, in memory. `src/demo/life.ts` makes up one thing only: the model, because a demo has no account to ask one with. A few sentences have their reading written there. Any other sentence that the device cannot read by itself is kept, and says so. `/?demo=2026-12-18T07:10` opens the next morning, after she has lived the evening.
+`/?demo` is Meera's life in the real engine, in memory. `src/demo/life.ts` makes up one thing only: the model, because a demo has no account to ask one with. A few sentences have their reading written there. Any other sentence that the device cannot read by itself is kept, and says so. `/?demo=2026-12-18T07:10` opens the next morning, after she has lived the evening. `/?demo=new` is the first minute of somebody with nothing yet, who has not said yes to a model.

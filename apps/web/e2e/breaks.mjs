@@ -55,6 +55,15 @@ const BREAKS = [
   ['a dropped file takes the page away', 'src/say/hand.ts', "    e.preventDefault();\n    hand(", '    hand(', 'picture that is dropped'],
   ['any kind of file is taken', 'src/say/hand.ts', "!type.startsWith('image/')", 'false', 'picture that is dropped'],
   ['large text is not large', 'e2e/pictures.spec.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
+  // the first minute
+  ['a new person meets an empty day', 'src/app.tsx', 'if (first) return', 'if (first && !first) return', 'from nothing to a first thing'],
+  ['Hello does not say what it is', 'src/screens/first/first.tsx', '{v.about} <a', '<a', 'from nothing to a first thing'],
+  ['an example files itself in the first minute', 'src/screens/first/first.tsx', 'onClick={() => offer(c)}', "onClick={() => void import('../../say/say.ts').then((m) => m.send(c))}", 'from nothing to a first thing'],
+  ['a name is taken for a sentence', 'src/say/say-bar.tsx', "if (first === 'hello' && said)", "if (first === 'say' && said && !said)", 'a name is typed'],
+  ['nobody is asked before words may go', 'src/screens/say/turn.tsx', "status.value?.model === 'ask' && <MayGo", "status.value?.model === 'no' && <MayGo", 'stands under the first sentence'],
+  ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
+  ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
+  ['an offer is not remembered', 'src/parts/offer.tsx', "void note({ do: 'offered', key: o.key, how }); };", 'void how; };', 'on an iPhone in Safari'],
   // These need the server too. They run in the workflow's job "world".
   ['the browser is never asked to keep the records', 'src/engine.ts', 'void (ASKS_ALOUD ?', 'void (true ?', 'asked to keep the records', 'world'],
   ['what came of locking is gone before it is read', 'src/screens/keys/devices.tsx', 'if (done.value) return', 'if (done.value && when) return', 'two browsers, one life', 'world'],

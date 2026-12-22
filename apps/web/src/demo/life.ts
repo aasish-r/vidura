@@ -2,7 +2,7 @@
 // a few sentences have their reading and their wording written here, in the shape a model gives them. The engine does all the rest.
 import type { Act } from '@vidura/assistant';
 import { demoEngine } from '@vidura/engine/demo';
-import type { Host, Options } from '@vidura/engine/host';
+import { createEngine, type Host, type Options } from '@vidura/engine/host';
 import type { Relay } from '@vidura/engine/relay';
 
 const act = (does: Act['do'], more: Partial<Act>): Act => ({ do: does, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
@@ -10,6 +10,7 @@ const act = (does: Act['do'], more: Partial<Act>): Act => ({ do: does, what: '',
 const READ: [RegExp, Act[]][] = [
   [/see a film/i, [act('choice', { what: 'a film', who: 'P1', amount: '600', day: 'today', time: '19:30' })]],
   [/drinks/i, [act('choice', { what: 'team drinks', amount: '1200', day: 'today', time: '19:30', until: '22:30' })]],
+  [/landlord.*about/i, [act('task', { what: 'Write to the landlord about the heating' })]],
   [/good film/i, [act('words', { what: 'Good film. Tired, but glad I went.' })]],
 ];
 
@@ -29,6 +30,12 @@ const model = async (job: Parameters<Relay>[0], input: Parameters<Relay>[1]): Re
 };
 
 const at = (moment: string) => Date.parse(`${moment}:00+05:30`), THURSDAY = '2026-12-17T16:42';
+
+/** `?demo=new`: somebody's first minute, with nothing kept yet and nothing agreed to. The records are gone with the window, so it can be walked through again and again. */
+export const newLife = (): Host => {
+  const now = at('2026-12-17T18:42');
+  return createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job, input) => { await new Promise((r) => setTimeout(r, 250)); return model(job, input); } });
+};
 
 /** Her phone and her laptop. A demo has no vault, so these are only for the eyes. */
 const HERS: NonNullable<ReturnType<NonNullable<Options['place']>>> = {

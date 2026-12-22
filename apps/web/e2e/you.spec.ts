@@ -130,7 +130,7 @@ usual('"Forget everything" does nothing until its own button is pressed, and the
   expect(await lockedKey(page), 'the key is gone, so nobody can open what the disk still holds').not.toBe(key);
   expect(await page.evaluate(() => sessionStorage.length + localStorage.length)).toBe(0);
   await page.getByRole('button', { name: 'Begin again' }).click();
-  await expect(page.getByText('Nothing yet.', { exact: false })).toBeVisible();
+  await expect(page.locator('.first')).toBeVisible();                              // the first minute, as for anyone who is new
   await expect(page.getByText('ladder')).toHaveCount(0);
 });
 

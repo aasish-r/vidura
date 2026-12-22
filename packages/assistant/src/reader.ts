@@ -5,6 +5,7 @@
 import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
+import { advice } from './limits.ts';
 import { ending, JOINED, shape } from './shapes.ts';
 
 /** Things only the app can open or start. The engine turns each into a page or a command. */
@@ -105,6 +106,9 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   if (is(/^(?:took (?:the|my) (?:tablet|medicine|pill)|dawai (?:le li|kha li))$/)) return act('log', { what: 'tablet', day: 'today' });
   return null;
 }
+
+/** Whether the phone can read this by itself. What is suggested to somebody who has not said yes to a model must be. */
+export const readsAlone = (raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): boolean => !advice(raw) && read(raw, o) !== null;
 
 /** `open`: titles of open things on this phone. Danger, sealed numbers and advice are looked for before this is called. */
 export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): Read | null {

@@ -6,8 +6,10 @@ import { useView } from '../engine.ts';
 import { announce } from '../parts/announce.tsx';
 import { wide } from '../parts/frame.tsx';
 import { ClipIcon, MicIcon, PaperIcon, SendIcon, StopIcon } from '../parts/icons.tsx';
+import { offering } from '../parts/offer.tsx';
 import { allowRinging, askedToSpeak, wantsToRing } from '../phone.ts';
 import { cover, over, place, uncover } from '../router.ts';
+import { askingName, beginning, greeted } from './first.ts';
 import { hand, moveOn, takes } from './hand.ts';
 import { HandedList } from './handed.tsx';
 import { asGo, draft, send, write } from './say.ts';
@@ -42,7 +44,9 @@ export function SayBar() {
   const offers = useView('couldSay', { here });
   const hearing = useSignal<(() => void) | undefined>(undefined), trouble = useSignal<Trouble | 'ready' | 'silent' | undefined>(undefined);
   const area = useRef<HTMLTextAreaElement>(null), row = useRef<HTMLFormElement>(null), files = useRef<HTMLInputElement>(null);
-  const text = draft.value, hint = offers?.hint ?? COPY.ask, open = over.value && !text;
+  const text = draft.value, first = beginning.value;
+  // In the first minute the page itself says what one could say, and stays in sight.
+  const hint = first === 'hello' ? askingName.value ? COPY.first.yourName : COPY.ask : offers?.hint ?? COPY.ask, open = over.value && !text && !first;
 
   useEffect(() => { box.current = area.current; return () => { box.current = null; }; }, []);
   // Grows with the words, to five lines, and then scrolls.
@@ -69,7 +73,13 @@ export function SayBar() {
   useEffect(moveOn, [place.value]);
   useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);
 
-  const say = () => { hearing.value?.(); trouble.value = undefined; send(draft.value); if (!wide.value) area.current?.blur(); };
+  const say = () => {
+    hearing.value?.(); trouble.value = undefined;
+    const said = draft.value.trim();
+    // While the question stands, it may be the answer to it. The words stay in the bar until that is known, a moment later.
+    if (first === 'hello' && said) void greeted(said).then((yes) => { if (yes) write(''); else if (draft.value.trim() === said) send(said); }); else send(said);
+    if (!wide.value) area.current?.blur();
+  };
   const listen = () => {
     if (hearing.value) { hearing.value(); return; }
     trouble.value = undefined;
@@ -92,7 +102,7 @@ export function SayBar() {
         {open && offers && <CouldSay could={offers.could} choose={() => files.current?.click()} />}
         <HandedList />
         <input ref={files} type="file" hidden multiple accept={takes} aria-label={COPY.handOver} onChange={(e) => { const f = e.currentTarget; if (f.files?.length) hand([...f.files]); f.value = ''; if (over.value) uncover(); }} />
-        {!trouble.value && wantsToRing.value && <p class="trouble">{COPY.toRing(hour(wantsToRing.value))} <button type="button" onClick={ring}>{COPY.allow}</button></p>}
+        {!trouble.value && wantsToRing.value && offering.value !== 'ring' && <p class="trouble">{COPY.toRing(hour(wantsToRing.value))} <button type="button" onClick={ring}>{COPY.allow}</button></p>}
         {trouble.value && <p class="trouble">{TROUBLE[trouble.value]}{trouble.value === 'fetch' && <> <button type="button" onClick={get}>{COPY.fetchIt}</button></>}</p>}
         <form ref={row} onSubmit={(e) => { e.preventDefault(); say(); }}>
           {(here?.to === 'notes' || here?.to === 'note') && <button type="button" class="clip" aria-label={COPY.handOver} onClick={() => files.current?.click()}><ClipIcon /></button>}

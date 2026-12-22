@@ -5,11 +5,12 @@ import { test as base, expect, type Page } from './errors.ts';
 import { placeAt } from '../src/routes.ts';
 import { opens } from '../src/screens/left.ts';
 import type { Look } from './playwright.config.ts';
-import { LAPTOP as FIRST_LAPTOP, open, PHONE as FIRST } from './screens.ts';
+import { FIRST, FIRST_LAPTOP } from './first.ts';
+import { LAPTOP as MAIN_LAPTOP, open, PHONE as MAIN } from './screens.ts';
 import { TRACK, TRACK_LAPTOP } from './track.ts';
 import { YOU, YOU_LAPTOP } from './you.ts';
 
-const PHONE = [...FIRST, ...TRACK, ...YOU], LAPTOP = [...FIRST_LAPTOP, ...TRACK_LAPTOP, ...YOU_LAPTOP];
+const PHONE = [...MAIN, ...FIRST, ...TRACK, ...YOU], LAPTOP = [...MAIN_LAPTOP, ...FIRST_LAPTOP, ...TRACK_LAPTOP, ...YOU_LAPTOP];
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 
 /** Anything whose right edge is off the page, unless it sits in a stretch that is meant to scroll sideways or is only heard. */

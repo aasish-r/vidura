@@ -22,6 +22,9 @@ class MainActivity : BridgeActivity() {
         super.onCreate(null)   // The page comes back from its records and not from a saved copy of the view
         val web = bridge ?: return
 
+        // Paper from the first moment, and not a white flash until the page has drawn itself.
+        web.webView.setBackgroundColor(getColor(R.color.canvas))
+
         // The page keeps its steps in the browser's history, and an open sheet is one of them. With none left, back is Android's own, with its own animation.
         val back = object : OnBackPressedCallback(false) { override fun handleOnBackPressed() = web.webView.goBack() }
         onBackPressedDispatcher.addCallback(this, back)

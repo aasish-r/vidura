@@ -96,7 +96,7 @@ async function page<T>(script: string, seconds = 30): Promise<T> {
 /** One call to one of our Kotlin plugins, as `android.ts` makes it. */
 const kotlin = <T>(plugin: string, method: string, o: object = {}, seconds = 30) => page<T>(`Capacitor.nativePromise(${JSON.stringify(plugin)}, ${JSON.stringify(method)}, ${JSON.stringify(o)}).catch((e) => { throw e.code || e.message; })`, seconds);
 const drawn = () => until('the page is drawn', 30, () => page<boolean>("document.querySelector('.say textarea') !== null && document.fonts.status === 'loaded'"));
-async function start(): Promise<number> { const ms = Number(sh(`am start -W -n ${SCREEN}`).match(/TotalTime: (\d+)/)?.[1] ?? 0); await connect(); return ms; }
+async function start(): Promise<number> { if (locked()) await unlock(); const ms = Number(sh(`am start -W -n ${SCREEN}`).match(/TotalTime: (\d+)/)?.[1] ?? 0); await connect(); return ms; }
 /** Meera's example day. Nothing of the person's is touched while it is open, and it leaves the agenda and the inbox to this script. */
 async function example(place = '') { await page(`location.href = '/?demo${place}'`); await wait(1500); await connect(); await drawn(); }
 const stop = () => { sh(`am force-stop ${APP}`); };
@@ -110,7 +110,7 @@ const setAgenda = (entries: object[], over: string[] = []) => kotlin('Reminders'
 
 line(`${sh('getprop ro.product.model')}, Android ${sh('getprop ro.build.version.release')} (${sh('getprop ro.build.version.sdk')}), WebView ${sh('dumpsys webviewupdate').match(/Current WebView package.*?, ([\d.]+)/)?.[1] ?? 'unknown'}`);
 if (byHand) await please('Connect the charger, unlock the phone and keep it in your hand.');
-else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_animation_scale 0'); sh('settings put global transition_animation_scale 0'); }
+else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_animation_scale 0'); sh('settings put global transition_animation_scale 0'); sh('settings put system screen_off_timeout 1800000'); }
 trySh(`pm clear ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
@@ -123,12 +123,13 @@ await check('It runs from the phone and reaches nothing but Vidura', async () =>
 await check('Words said are there after the app is stopped', async () => {
   await page(`(() => { const t = document.querySelector('.say textarea'); t.focus(); t.value = 'Buy milk for the week'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`);
   await wait(300); await page("document.querySelector('.say form').requestSubmit()"); await wait(2500); stop(); const ms = await start(); await drawn();
-  const day = sh('date +%Y-%m-%d'); await page(`location.hash = '#/words/${day}'`);
-  await until('the words', 15, () => page<boolean>("document.body.innerText.includes('Buy milk for the week')")); return `started again in ${ms} ms`;
+  // Before five in the morning it is still yesterday.
+  const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 5 * 3600e3)"); await page(`location.hash = '#/words/${day}'`);
+  await until('the words', 20, () => page<boolean>("document.body.innerText.includes('Buy milk for the week')")); return `started again in ${ms} ms`;
 });
 await check('Speed: the page, five cold starts', async () => {
   const all: number[] = [];
-  for (let i = 0; i < 5; i++) { stop(); await wait(1500); await start(); await drawn(); all.push(await page<number>("Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime)")); }
+  for (let i = 0; i < 5; i++) { stop(); await wait(1500); await start(); await drawn(); all.push(await until('the first picture', 10, () => page<number>("Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime)"))); }
   all.sort((a, b) => a - b); must(!byHand || all[2] < 1000, `the middle one took ${all[2]} ms from the page's own start, and 1000 is the limit`); return `words on the screen after ${all.join(', ')} ms, from the page's own start`;
 });
 await check('Memory', async () => {
@@ -182,21 +183,21 @@ await check('A medicine rings on time with the screen off and the phone asleep, 
 });
 await check('"Taken" works on the locked phone, without opening it, and ends the second ring', async () => {
   sh('input keyevent 224'); await wait(1500); await picture('03-locked');
-  if (byHand) await please('Do NOT unlock. Press "Taken" on the locked screen (open the notification with a small swipe down if you must).'); else await press('Taken');
+  if (byHand) await please('Do NOT unlock. Press "Taken" on the locked screen (open the notification with a small swipe down if you must).'); else { await press('Expand'); await wait(800); await picture('03-locked-open'); await press('Taken'); }
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'tablet')); must(locked(), 'the phone was opened'); await wait(byHand ? 70_000 : 65_000); must(ringing().length === 0, 'it rang again');
   await unlock(); await connect(); const f = (await inbox()).filter((x) => x.source === 'reminder'); must(f.length === 1 && f[0].body.entry === 'one' && f[0].body.button === 'taken', `in the inbox: ${f.length}`); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });
 await check('A reminder opens the app when it is pressed', async () => {
-  const at = now() - 1000; await setAgenda([{ ...ring('open', at, 'open'), go: '{"to":"tasks"}' }]); must(ringing().some((x) => x.key === 'open'), 'it did not ring'); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1200); await picture('04-shade');
+  if (locked()) await unlock(); await connect(); const at = now() - 1000; await setAgenda([{ ...ring('open', at, 'open'), go: '{"to":"tasks"}' }]); must(ringing().some((x) => x.key === 'open'), 'it did not ring'); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1200); await picture('04-shade');
   if (byHand) await please('Press the Vidura notification itself.'); else await press('Vitamin D, one tablet');
   await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); await setAgenda([], ['open']); return undefined;
 });
 await check('After a restart it rings before the phone is opened once', async () => {
-  await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
+  await start(); await example(); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
   const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')); must(r.text === 'Tablet, 08:00', `it says "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
   sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
-  if (byHand) await please('Press "Taken", still without unlocking.'); else await press('Taken');
+  if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand'); await wait(800); await press('Taken'); }
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
   const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });
@@ -228,7 +229,7 @@ if (byHand) {
   await check('The tile, from a locked phone', async () => { await kotlin('Shell', 'offerTile', {}, 60); await lock(); await please('Pull down the quick settings on the locked phone, press "Say it", unlock, and speak a few words.'); await yes('Did the app open and was it already listening?'); return undefined; });
   await check('In the hand: keyboard, scrolling, large text, dark', async () => { await start(); await yes('Open and close the keyboard a few times, scroll the example day, try the largest text and the dark theme in the settings. Is it steady, with nothing cut off or hidden behind the bars?'); return undefined; });
 } else {
-  await check('The tile opens the app', async () => { sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1500); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
+  await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1500); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
   await check('Speech that this device does not have is said, and not taken elsewhere', async () => {
     await connect(); trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`);
     const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(ended === 'none' || ended === 'fetch', ended); return ended;
@@ -244,10 +245,16 @@ if (byHand) {
     const key = async () => { await start(); await example(); return (await kotlin<{ database: string }>('Shell', 'start')).database; }, one = await key();
     stop(); sh(`locksettings clear --old ${PIN}`); must(await key() === one, 'not without a screen lock'); stop(); sh(`locksettings set-pin ${PIN}`); must(await key() === one, 'not with a new one'); return undefined;
   });
+  await check('The say bar sits on the keyboard, and the page keeps clear of the bars', async () => {
+    await start(); await example(); const roof = await page<number>("parseFloat(getComputedStyle(document.querySelector('.top-bar')).paddingTop)"); must(roof > 20, `the first line begins ${roof} px from the edge`);
+    await press('Tell Vidura, or ask'); await until('the keyboard', 10, () => /mInputShown=true/.test(sh('dumpsys input_method'))); await wait(1500); await picture('12-keyboard');
+    const m = await page<{ bar: number; seen: number; page: number; shift: string }>("({ bar: Math.round(document.querySelector('.say').getBoundingClientRect().bottom), seen: Math.round(visualViewport.height + visualViewport.offsetTop), page: innerHeight, shift: document.documentElement.style.getPropertyValue('--keyboard') })");
+    must(Math.abs(m.bar - m.seen) <= 2, JSON.stringify(m)); return JSON.stringify(m);
+  });
   // Pictures of the example day, to be looked at.
   await check('Pictures', async () => {
     await start(); await example(); await wait(2500); await picture('10-day'); await page("location.hash = '#/tasks'"); await wait(900); await picture('11-tasks');
-    await page("location.hash = '#/'"); await wait(900); await press('Tell Vidura, or ask').catch(() => page("document.querySelector('.say textarea').focus()")); await wait(2500); await picture('12-keyboard'); sh('input keyevent 4'); await wait(700); sh('input keyevent 4');
+   
     sh('cmd uimode night yes'); await wait(1500); await start(); await example(); await wait(1500); await picture('13-dark'); stop(); sh(`am start -n ${SCREEN}`); await wait(120); await picture('14-splash-dark'); sh('cmd uimode night no');
     sh('settings put system font_scale 2.0'); stop(); await start(); await example(); await wait(1500); await picture('15-large'); sh('settings put system font_scale 1.0');
     stop(); sh(`am start -n ${SCREEN}`); await wait(120); await picture('16-splash'); sh(`am start -n ${APP}/day.vidura.app.WhyActivity`); await wait(1500); await picture('17-why-health'); return undefined;

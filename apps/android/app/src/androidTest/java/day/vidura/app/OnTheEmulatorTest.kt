@@ -99,16 +99,21 @@ class OnTheEmulatorTest {
     private fun entry(id: String, at: Long, about: String?) = JSONObject().put("id", id).put("at", at).put("until", at + 3_600_000).put("exact", true).put("about", about)
         .put("title", "Vidura").put("body", "Vitamin D, after food").put("locked", "Tablet, 08:00").put("buttons", JSONArray().put(JSONObject().put("key", "taken").put("label", "Taken").put("whileLocked", true)))
     private fun agenda(vararg e: JSONObject, over: List<String> = emptyList()) = JSONObject().put("entries", JSONArray(e.toList())).put("over", JSONArray(over))
-    private fun shown(): List<String> { Thread.sleep(700); return notes.activeNotifications.map { it.tag } }
+    /** Android takes its time to show and to take away, more so on a slow machine. */
+    private fun shows(what: String, vararg tags: String) {
+        val end = System.currentTimeMillis() + 8000; var now: Set<String>
+        do { Thread.sleep(300); now = notes.activeNotifications.mapTo(HashSet()) { it.tag } } while (now != tags.toSet() && System.currentTimeMillis() < end)
+        assertEquals(what, tags.toSet(), now)
+    }
 
     @Test fun oneAnswerTakesTheRingAwayFilesTheTapAndEndsTheSecondRing() {
         may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
-        val a = agenda(entry("one", now - 1000, "tablet"), entry("two", now + 1500, "tablet"), entry("other", now - 1000, null))
-        Bell.set(ctx, a); assertEquals(setOf("tablet", "#other"), shown().toSet())
-        Bell.answer(ctx, "one", "tablet", "taken"); assertEquals(listOf("#other"), shown())
+        val a = agenda(entry("one", now - 1000, "tablet"), entry("two", now + 12_000, "tablet"), entry("other", now - 1000, null))
+        Bell.set(ctx, a); shows("both ring", "tablet", "#other")
+        Bell.answer(ctx, "one", "tablet", "taken"); shows("the answered one is gone", "#other")
         val fact = Inbox.take(ctx).single(); assertEquals("answered", fact.getString("kind")); assertEquals("one", fact.getJSONObject("body").getString("entry")); assertEquals("taken", fact.getJSONObject("body").getString("button"))
-        Thread.sleep(1500); Bell.set(ctx, a); assertEquals("the second ring of the same tablet", listOf("#other"), shown())
-        Bell.set(ctx, agenda(over = listOf("#other"))); assertEquals(emptyList<String>(), shown())
+        Thread.sleep(maxOf(0, now + 14_000 - System.currentTimeMillis())); Bell.set(ctx, a); shows("the second ring of the same tablet stays away", "#other")
+        Bell.set(ctx, agenda(over = listOf("#other"))); shows("what was marked in the app is taken off the screen")
     }
 
     // ---- what the phone knows ----
@@ -121,7 +126,11 @@ class OnTheEmulatorTest {
     @Test fun healthConnectIsReadAndADayWithNothingIsUnknownNotZero() {
         assumeTrue("no Health Connect here", Sources.healthThere(ctx))
         val kinds = listOf(SleepSessionRecord::class, StepsRecord::class, WeightRecord::class, MenstruationFlowRecord::class, ExerciseSessionRecord::class)
-        may(*kinds.map { HealthPermission.getWritePermission(it) }.toTypedArray(), *Sources.HEALTH.keys.flatMap { Sources.needs(it) }.toTypedArray())
+        // Through Health Connect's own call, as its screen does it: only then do the steps this app writes count in its sums.
+        val manager = ctx.getSystemService("healthconnect"); val give = manager.javaClass.getMethod("grantHealthPermission", String::class.java, String::class.java)
+        test.uiAutomation.adoptShellPermissionIdentity("android.permission.MANAGE_HEALTH_PERMISSIONS")
+        for (p in kinds.map { HealthPermission.getWritePermission(it) } + Sources.HEALTH.keys.flatMap { Sources.needs(it) }) give.invoke(manager, ctx.packageName, p)
+        test.uiAutomation.dropShellPermissionIdentity()
         val zone = ZoneId.systemDefault(); val day = LocalDate.now().minusDays(2); fun at(h: Double) = day.atStartOfDay(zone).toInstant().plusSeconds((h * 3600).toLong())
         val offset = zone.rules.getOffset(at(0.0)); val by = Metadata.manualEntry()
         val stages = listOf(SleepSessionRecord.Stage(at(1.0), at(3.0), SleepSessionRecord.STAGE_TYPE_DEEP), SleepSessionRecord.Stage(at(3.0), at(3.5), SleepSessionRecord.STAGE_TYPE_AWAKE), SleepSessionRecord.Stage(at(3.5), at(7.0), SleepSessionRecord.STAGE_TYPE_LIGHT))

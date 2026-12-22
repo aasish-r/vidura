@@ -1,5 +1,5 @@
 /* ---- The frame ---- */
-.top-bar { position: sticky; top: 0; z-index: 2; background: var(--canvas); padding: 6px 20px 0; }
+.top-bar { position: sticky; top: 0; z-index: 2; background: var(--canvas); padding: calc(6px + var(--roof)) 20px 0; }
 .words, .words .four { display: flex; align-items: center; column-gap: 22px; }
 .words a { display: flex; align-items: center; min-height: 44px; color: var(--ink-2); font: var(--type-body); }
 .words a[aria-current] { color: var(--ink); font: var(--type-body-strong); }
@@ -8,7 +8,7 @@
 .words .initial { min-width: 48px; justify-content: center; margin: 0 -9px 0 -17px; }
 .initial span { min-width: 30px; min-height: 30px; border-radius: 1.5em; border: 1px solid var(--edge-button); background: var(--surface); color: var(--ink); font: var(--type-meta-strong); display: grid; place-items: center; }
 
-.back-bar { position: sticky; top: 0; z-index: 2; background: var(--canvas); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 20px 0; min-height: 50px; color: var(--ink-2); }
+.back-bar { position: sticky; top: 0; z-index: 2; background: var(--canvas); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(4px + var(--roof)) 20px 0; min-height: var(--top); color: var(--ink-2); }
 .back-bar button { display: flex; align-items: center; gap: 6px; min-height: 48px; min-width: 48px; font: var(--type-body); }
 .back-bar .right { font: var(--type-meta); text-align: right; min-width: 0; }
 

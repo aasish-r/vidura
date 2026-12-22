@@ -17,11 +17,11 @@ class KeysPlugin : Plugin() {
     @PluginMethod
     fun load(call: PluginCall) {
         val name = call.getString("which")!!
-        if (!Secrets.there(context, name)) return call.resolve()
+        if (!Secrets.there(context, name)) return call.resolve(json())
         if (name != Secrets.SEALED) return call.answer { json("seed" to Secrets.load(context, name)!!.base64()) }
         // After a new fingerprint this key is gone for good. The page is told that, and not "none here".
         val open = try { Locks.decryptor(Locks.Name.SEAL, Secrets.sealedNonce(context)) } catch (_: KeyPermanentlyInvalidatedException) { return call.failed(Unreadable()) } catch (e: Exception) { return call.failed(e) }
-        touch(open, no = { call.resolve() }) { call.answer { json("seed" to Secrets.loadSealed(context, it).base64()) } }
+        touch(open, no = { call.resolve(json()) }) { call.answer { json("seed" to Secrets.loadSealed(context, it).base64()) } }
     }
 
     @PluginMethod

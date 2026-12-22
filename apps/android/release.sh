@@ -6,7 +6,7 @@ say() { echo "$1  $2"; [ "$1" = pass ] || bad=1; }
 adb install -r "$1" >/dev/null && say pass "The release installs" || say fail "The release installs"
 adb logcat -c; adb shell am start -W -n $app/.MainActivity | grep -E 'TotalTime'; sleep 12
 pid=$(adb shell pidof $app); [ -n "$pid" ] && say pass "The release runs" || say fail "The release runs"
-adb exec-out screencap -p > "$2/20-release.png"
+adb exec-out screencap -p > "$2/20-release.png"; adb shell dumpsys trust | grep deviceLocked
 adb shell cat /proc/net/unix | grep -q "webview_devtools_remote_$pid" && say fail "No door for debugging" || say pass "No door for debugging"
 adb logcat -d --pid="$pid" > "$2/release-log.txt"
 grep -qE 'Capacitor|chromium: \[INFO:CONSOLE' "$2/release-log.txt" && say fail "Nothing of the page in the log" || say pass "Nothing of the page in the log"

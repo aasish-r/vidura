@@ -1,16 +1,16 @@
 // node e2e/speed/run.mjs   How the app feels with 50,000 records on a phone that is four times slower than this machine. Needs `vite build --mode pictures`.
 // A browser's own slowing leaves workers alone, and the engine is a worker. So its processes are stopped for three milliseconds of every four, from outside.
 import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, webkit } from '@playwright/test';
-import { FAIR, judge, MOST_SLOWER } from './judge.ts';
+import { FAIR, judge, middle, MOST_SLOWER } from './judge.ts';
 
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
 /** What is promised, for the slowest of five. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
-const MOST = { opening: 1000, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
+const MOST = { opening: 1000, oneOfFive: 1500, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
 /** The fixed work that every figure is judged beside (judge.ts): a sum, and SQLite as delivered over a table that never changes. Nothing of Vidura is in it.
  *  It was our own opening with 300 records once, and then a slower opening made every machine look slow. If the SQLite in packages/engine/vendor is replaced, the number in judge.ts is measured again. */
 const YARD = path.resolve(import.meta.dirname, '../../../../packages/engine/vendor');
@@ -28,7 +28,7 @@ async function yardstick() {
   await slow.stop(); await c.close(); rmSync(d, { recursive: true, force: true }); return ms;
 }
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], figures = [], yard = [];
-const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); figures.push({ what, unit, slowest, most }); };
+const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(66)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); figures.push({ what, unit, slowest, most }); };
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
 for (let i = 0; ; i++) { if (await fetch(AT).then((r) => r.ok, () => false)) break; if (i > 100) throw new Error('no server'); await wait(100); }
@@ -96,11 +96,18 @@ try {
   }
   say(`Chromium, ${SLOWER} times slower: the same opening with 300 records`, alone, 'ms', MOST.small); say(`Chromium, ${SLOWER} times slower: a fixed piece of work, nothing of ours`, yard, 'ms');
   // Nobody opened the app for years, or the records came from elsewhere: no old value has left the history, and that is done now, for the only time.
-  const away = mkdtempSync(path.join(tmpdir(), 'speed-')); await write(away, '&away'); {
-    const c = await chromium.launchPersistentContext(away, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
-    await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); const day = await page.evaluate(() => window.dayAt), f = await first(page, 'Lunch 399'), parts = await marks(); await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); const g = await first(page, 'Remind me to buy soap'), mb = await held(); await slow.stop(); await c.close(); rmSync(away, { recursive: true, force: true });
-    say(`Chromium, ${SLOWER} times slower: after years away, the first day`, [day], 'ms', MOST.opening); say(`Chromium, ${SLOWER} times slower: after years away, one said at once`, [f.answered], 'ms'); say(`Chromium, ${SLOWER} times slower: after years away, a later one`, [g.answered], 'ms', MOST.answer); say('Chromium: after years away, the engine', [mb], 'MB', MOST.memory); console.log(parts);
+  // Five openings, each on a fresh copy of the same records: one and the same version differs by a quarter from one to the next. The middle one is judged, and the slowest has a limit of its own, because it is the one that a person remembers.
+  const away = mkdtempSync(path.join(tmpdir(), 'speed-')); await write(away, '&away'); const days = [], early1 = [], later = [], held1 = [], when = [];
+  for (let i = 0; i < TIMES; i++) {
+    const d = mkdtempSync(path.join(tmpdir(), 'speed-')); cpSync(away, d, { recursive: true }); execFileSync('sync');
+    const c = await chromium.launchPersistentContext(d, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
+    await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); days.push(await page.evaluate(() => window.dayAt)); early1.push((await first(page, 'Lunch 399')).answered); when.push(await marks());
+    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); later.push((await first(page, 'Remind me to buy soap')).answered); held1.push(await held()); await slow.stop(); await c.close(); rmSync(d, { recursive: true, force: true });
   }
+  rmSync(away, { recursive: true, force: true }); const years = `Chromium, ${SLOWER} times slower: after years away,`;
+  console.log(`${years} the first day: ${days.map((x) => Math.round(x)).join(', ')} ms\n${when.join('\n')}`);
+  say(`${years} the first day, the middle of five`, [middle(days)], 'ms', MOST.opening); say(`${years} the first day, the slowest of five`, [Math.max(...days)], 'ms', MOST.oneOfFive);
+  say(`${years} one said at once`, early1, 'ms'); say(`${years} a later one`, later, 'ms', MOST.answer); say('Chromium: after years away, the engine', held1, 'MB', MOST.memory);
   const opening = [], sentence = [], answered = [], early = [], ticks = [], memory = [], process_ = [];
   for (let i = 0; i < TIMES; i++) {
     const c = await chromium.launchPersistentContext(dir, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
@@ -131,9 +138,10 @@ try {
   say('WebKit, on a machine that never drew with it: painted', cold.painted, 'ms', MOST.cold);
   say('WebKit, at its own speed: the first sentence', warm.painted, 'ms', MOST.sentence);
 } finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
-const fixed = [...yard].sort((a, b) => a - b)[1], { verdict, slower, wrong } = judge(figures, fixed), print = (line) => { told.push(line); console.log(line); };
-print(`The fixed work took ${Math.round(fixed)} ms, on a fair machine ${FAIR}: ${slower === 1 ? 'the plain limits hold' : slower > MOST_SLOWER ? 'too slow to tell what is over a limit' : `a time may be ${Math.round((slower - 1) * 100)}% over its limit here`}`);
-if (slower > 1) for (const f of figures) if (f.unit === 'ms' && f.most) print(`On a fair machine: ${f.what.padEnd(58)} about ${Math.round(f.slowest / slower)} ms, at most ${f.most}`);
+// Before `main` a fast machine is no proof (web.yml sets it there): every limit is taken for a fair machine, both ways.
+const BOTH = process.env.BOTH_WAYS === 'yes', fixed = middle(yard), { verdict, slower, wrong } = judge(figures, fixed, BOTH), print = (line) => { told.push(line); console.log(line); };
+print(`The fixed work took ${Math.round(fixed)} ms, on a fair machine ${FAIR}: ${slower > MOST_SLOWER ? 'too slow to tell what is over a limit' : slower > 1 ? `a time may be ${Math.round((slower - 1) * 100)}% over its limit here` : BOTH ? `a time has to be ${Math.round((1 - slower) * 100)}% under its limit here` : 'the plain limits hold'}`);
+for (const f of figures) if (f.unit === 'ms' && f.most) { const fair = Math.round(f.slowest * FAIR / fixed); print(`On a fair machine: ${f.what.padEnd(66)} about ${fair} ms, at most ${f.most}${fair > f.most ? '   OVER, which counts before main' : ''}`); }
 print(verdict === 'green' ? 'Green' : `${verdict === 'red' ? 'More than promised' : 'Not measured, this machine is too slow'}: ${wrong.join('; ')}`);
 if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });
 // On GitHub another machine measures at once when the first could not tell (web.yml, speed-again). When that one cannot either, it is red: not measured is not green.

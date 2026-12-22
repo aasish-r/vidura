@@ -41,6 +41,12 @@ The reason we believe: these machines have no graphics card, and the drawing lib
 - **The yardstick has nothing of ours in it.** On one machine it took 1,760 ms in the middle beside three versions of the app, whose own opening took 2,080, 3,050 and 3,290. A machine that opened the version of that morning in 850 ms does the fixed work in 720, so 720 is the new number, and the opening with 300 records is a figure with a limit of its own.
 - **A guard that needs no browser and no fast machine**, in `npm run check`: `npm run opening -w @vidura/web`. The engine loads at most 700 KB before the first day (699 in the morning, 1,152 six hours later) and 1,480 with what every opening fetches after it. The reader of PDFs has a figure of its own, 520, because the engine fetches it when a PDF is handed over and not before; a test in the browser counts that. One figure for both, 1,900, let the reader take room from the rules, or the rules from the reader, and nobody saw which. The file that the browser keeps for a day with no connection is another matter: the service worker fetches everything in the quiet after the first day, the reader too, so that a statement can be read in a train. And the engine starts in at most 0.3 of the time that a fixed program takes beside it (0.21 in the morning, 0.82 six hours later, twice each on one machine).
 
+**The first day after years away: five openings, and a fast machine is no proof (the lead, 22 December, evening).** It was opened once in a run and lay at its limit: 918 and 781 ms were green on fast machines and are 1,076 and 1,000 on a fair one; 1,128 was red. On one machine three versions in turn had their middle at 2,273, 2,017 and 2,144 ms over 48 openings, so nothing had become slower, and one and the same version differed by a quarter or more from one opening to the next.
+
+- **The middle of five openings, each on a fresh copy of the same records, at most 1,000 ms. The slowest of the five at most 1,500:** a middle alone would hide the one bad opening that a person remembers.
+- **Every run prints each time for a fair machine,** on a fast one too. For a join the plain limits count, as before. On `build/first` and `main` the fair figure counts, both ways.
+- The aim for that opening is 800, so that it is not red by chance.
+
 ## What we weighed
 
 1. **One limit over everything, as before.** Honest, and red at random for a reason that is not in the app. A test that is red at random hides the day it is red for a reason.

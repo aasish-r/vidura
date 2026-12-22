@@ -58,9 +58,9 @@ Everything works but the answers that a model gives: writing down, plans, money,
 | Figure | Something is wrong when | What then |
 | --- | --- | --- |
 | requests, object requests, rows written | half of the day's limit is gone | [server.md](server.md), "Limits of the free plan" |
-| bytes stored, R2 | half is gone | time for a bucket, or for the $5 plan |
+| bytes stored, R2 | half is gone | time for a bucket, or for the paid plan |
 | vault, processor time | one in a hundred comes near 10 ms | see below |
-| "Ended by the runtime", `exceededResources` | it is there at all | requests took more than 10 ms. A device asks again by itself, so nobody loses anything. When it happens each day, move to the $5 plan |
+| "Ended by the runtime", `exceededResources` | it is there at all | requests took more than 10 ms. A device asks again by itself, so nobody loses anything. When it happens each day, move to the paid plan |
 | "Ended by the runtime", anything else | it is there at all | a Worker is broken: "A bad version is out" |
 | the relay's clock | it is there at all | [decision 121](decisions/121-the-instructions-stay-warm.md) |
 | a preview deployment | it is there at all | delete it at once |

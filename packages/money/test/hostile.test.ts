@@ -7,6 +7,7 @@ import * as fc from 'fast-check';
 import { propose, packs, readPaper, type Paper, type Thread } from '../src/index.ts';
 import { meera } from '@vidura/core/demo';
 import { wrong } from '@vidura/core';
+import { isDamaged } from '../src/damage.ts';
 import { accountPdf, appPdf, cardPdf, type Account } from './make/banks.ts';
 import { month, SECRETS } from './make/month.ts';
 import { writePdf, type Word } from './make/pdf-writer.ts';
@@ -106,4 +107,14 @@ test('nothing of a file is looked at in the thread that asks for it', async () =
 });
 test('a paper that adds up and has more lines than could ever be filed is turned away before the engine sees them', async () => {
   const txs = Array.from({ length: 5200 }, (_, i) => ({ day: `2026-12-${String(1 + Math.floor(i / 400)).padStart(2, '0')}`, n: -100, words: `S${i}` })), p = await quick(accountPdf({ ...small, opening: 100_000_000, to: '2026-12-17', txs }), 20_000, { limits: { pages: 400 } }); assert.deepEqual([p.ok, 'why' in p && p.why], [false, 'too big']);
+});
+test('looking for damage goes through a file once: beginnings that all share one far end, and parts without number', async () => {
+  const good = accountPdf(small), torn = good.slice(); torn[Buffer.from(torn).lastIndexOf('\nendstream') - 1] ^= 1; const join = (...xs: (Uint8Array | string)[]) => new Uint8Array(Buffer.concat(xs.map((x) => (typeof x === 'string' ? Buffer.from(x, 'latin1') : x))));
+  // An unused part of its own stands in front, so that the junk is not taken for the paper's last part.
+  const rows = `9 0 obj <<>>stream\nx\nendstream\n${'>>stream\n'.repeat(80_000)}`, spaces = `<</Filter${' '.repeat(3900)}>>stream\nx\nendstream\n`.repeat(180), none = `${' '.repeat(10)}<<>>stream\nx\nendstream\n`;
+  for (const [name, b] of [['one far end', join(good, rows, 'endstream')], ['no end at all', join(good, rows)], ['spaces', join(good, '9 0 obj ', spaces)], ['parts without number', join(none.repeat(20_000))]] as const) {
+    assert.ok(b.length > 650_000, name); const t = performance.now(); await isDamaged(b); const took = performance.now() - t; assert.ok(took < 1000, `${name}: ${Math.round(took)} ms`);
+  }
+  // What it is for stays: a damaged part is found, also behind plain ones, and a plain part counts like any other.
+  assert.equal(await isDamaged(good), false); assert.equal(await isDamaged(torn), true); assert.equal(await isDamaged(join(none.repeat(100), torn)), true); assert.equal(await isDamaged(join(none.repeat(401), torn)), false);
 });

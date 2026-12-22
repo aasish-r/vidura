@@ -81,6 +81,8 @@ const BREAKS = [
   ['an answer that cannot be filed brings the question back', 'packages/engine/src/papers.ts', '{ waiting.delete(paper); for (const id of w.from ?? []) begin(id, true); }', '{ waiting.delete(paper); }', 'papers', 'ends the question'],
   ['a disk that refused loses the question', 'packages/engine/src/papers.ts', 'if (e instanceof TooLong) { waiting.delete(paper);', 'waiting.delete(paper); {', 'papers', 'ends the question'],
   ['one record keeps the page from being written', 'packages/engine/src/book.ts', 'try { return make(); } catch {', 'return make(); {', 'book', 'a weekday that is none'],
+  ['each beginning is looked for its end anew', 'packages/money/src/damage.ts', 'if (m.index < behind) continue; if (++seen > MOST.streams) return false;', '', '../money/hostile', 'goes through a file once'],
+  ['only packed parts are counted', 'packages/money/src/damage.ts', 'if (++seen > MOST.streams) return false;', '', '../money/hostile', 'goes through a file once'],
   ['a record becomes a part of the page', 'packages/engine/src/book.ts', '<li>${esc([h.when.start', '<li>${String([h.when.start', 'book', 'no tag but its own'],
   ['the page may run what is in it', 'packages/engine/src/book.ts', "default-src 'none'; style-src", 'style-src', 'book', 'no tag but its own'],
   ['old values go before the first day is drawn', 'packages/engine/src/host.ts', 'if (o.shown) void o.shown.then(() => { if (!over) tidy(); }); else tidy();', 'tidy();', 'halves', 'old values leave the history after'],

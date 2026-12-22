@@ -12,6 +12,8 @@
 /* The yes and the no to a model. The page scrolls under them, and they stay above the bar. */
 .may-go { position: sticky; bottom: calc(var(--say) + var(--safe) + var(--keyboard)); z-index: 1; margin: 0 16px; padding: 12px 16px 16px; background: var(--surface); border-radius: 0 0 var(--radius-card) var(--radius-card); }
 .card:has(+ .may-go) { border-end-start-radius: 0; border-end-end-radius: 0; padding-bottom: 0; }
+.may-go .pair { margin-top: 10px; }
+.laptop .may-go { margin-inline: 0; }
 .works { margin-top: 16px; }
 .now-in .list-row { min-height: 54px; }
 .now-in .list-row .row-in { padding-block: 8px; }

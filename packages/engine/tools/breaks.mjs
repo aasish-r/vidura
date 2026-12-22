@@ -28,7 +28,7 @@ const BREAKS = [
   ['older words go with a later yes', 'packages/engine/src/turns.ts', 'filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue;', 'filter((x) => waits(x))) { const h = get(id); if (!h || !waits(h)) continue;', 'yes', 'with no way to a model'],
   ['what waited for the yes is not read', 'packages/engine/src/host.ts', 'turns.answered(cmd.on); readWaiting(); }', 'turns.answered(cmd.on); }', 'yes', 'is read at once after it'],
   ['a missing way is called a question', 'packages/engine/src/host.ts', "...(m === 'alone' ? {} : { model: m })", "model: m === 'alone' ? 'ask' as const : m", 'yes', 'with no way to a model'],
-  ['what was read alone is called a guess', 'packages/assistant/src/turn.ts', "(got.why === 'unasked' || got.why === 'no' || got.why === 'alone')", 'false', 'yes', 'what the device can read alone'],
+  ['what was read alone is called a guess', 'packages/assistant/src/turn.ts', "const mute = got.why === 'unasked' || got.why === 'no' || got.why === 'alone';", 'const mute = false;', 'yes', 'what the device can read alone'],
   ['a new person is not asked how to be addressed', 'packages/engine/src/host.ts', "'say' as const : 'hello' as const", "'say' as const : undefined", 'yes', 'the first minute'],
   ['a no does not end what waited before it', 'packages/engine/src/reply.ts', 'return !after ||', 'return true || !after ||', 'yes', 'a no ends what waited before it'],
   ['a yes that was taken back does not count', 'packages/engine/src/reply.ts', 'open && after === 1 && all.length === 1', 'open && after <= 3 && all.length === 3', 'yes', 'a no ends what waited before it'],
@@ -413,6 +413,14 @@ const BREAKS = [
   ['a window goes on with a life that is gone', 'packages/engine/src/browser.ts', 'knew !== undefined && was !== knew ? {}', 'false ? {}', 'windows', 'that slept finds out'],
   ['a wiping that stopped halfway is not finished', 'packages/engine/src/browser.ts', 'unfinished !== undefined ? { unfinished }', 'false ? { unfinished }', 'windows', 'after a wiping that was asked for'],
   ['a store that nobody asked to forget is removed', 'packages/engine/src/browser.ts', "if (n > 1) await pool.reserveMinimumCapacity(2 * n + 2);", 'if (n > 1) await pool.wipeFiles();', 'windows', 'nobody asked to forget'],
+  // The first day after a no
+  ['a word that nobody knows does not stop a dose from being read', 'packages/assistant/src/dose-alone.ts', ": !rest.every((x) => x === ',' || round(x)))) return undefined;", ": false)) return undefined;", '../assistant/dose-alone', 'any word that is on no list'],
+  ['a word that is an hour somewhere else is one here', 'packages/assistant/src/dose-alone.ts', "&& (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? ''))", '', '../assistant/dose-alone', 'any word that is on no list'],
+  ['a task made of a sentence loses its hour in silence', 'packages/assistant/src/turn.ts', "all.length && CLOCK.test(words) ?", 'false ?', 'first-no', 'keeps what was said'],
+  ['a tablet made a task is no medicine', 'packages/assistant/src/turn.ts', 'loose = doseAlone(words, meds, others, true)', 'loose = undefined as ReturnType<typeof doseAlone>', 'first-no', 'keeps what was said'],
+  ['the question about the yes is in English for everybody', 'packages/engine/src/answers/said.ts', "const v = { ...voiceFor('', h.text ?? '') };", "const v = { ...voiceFor('', '') };", 'first-no', 'one answer, one language'],
+  ['what is said after a no is in English for everybody', 'packages/engine/src/turns.ts', 'voiceFor(c.address, said);', "({ address: c.address, lang: 'en' });", 'first-no', 'one answer, one language'],
+  ['an answer goes to any question of the same minute', 'packages/engine/src/turns.ts', "(s.wrote(a.id, 'text') ?? '') > (s.wrote(b.id, 'text') ?? '')", 'a.id > b.id', 'first-no', 'belongs to the question before it'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

@@ -2,6 +2,7 @@
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
+import { grow } from './screens.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
@@ -56,6 +57,27 @@ test('the question before anything goes to a model stands under the first senten
   await button(page, 'No, keep them here').click(); await expect(page.locator('.turn .voice')).toHaveText('Kept, and not read. On this device alone I read only simple things.');
   await tell(page, HARD); await expect(page.locator('.turn .voice')).toContainText('Kept, and not read'); await expect(button(page, 'Yes, they may')).toHaveCount(0);
   await button(page, 'Make it a task').click(); await expect(button(page, 'Make it a task')).toHaveCount(0); await expect(filed(page)).toHaveText(new RegExp(HARD)); await expect(button(page, 'Undo')).toBeVisible();
+});
+for (const [width, height] of [[320, 568], [390, 780], [780, 390], [1360, 700]] as const) test(`the question, its yes and its no are in sight at ${width} by ${height}, also with large text, wherever the page stands`, async ({ page }) => {
+  await grow(page, 'large'); await page.setViewportSize({ width, height }); await page.goto('/?demo=new'); await button(page, 'Madam').click();
+  for (const [said, ask, yes, no] of [[HARD, 'May your words go to an AI model?', 'Yes, they may', 'No, keep them here'], ['Heute habe ich in der Kantine viel Geld ausgegeben', 'Dürfen deine Worte an ein KI-Modell gehen?', 'Ja, sie dürfen', 'Nein, sie bleiben hier']] as const) {
+    await tell(page, said); await expect(button(page, yes)).toBeVisible(); await expect(page.locator('.may-go p').first()).toHaveText(ask);
+    for (const to of [0, 0.5, 1]) {
+      await page.evaluate((x) => { scrollTo(0, x * document.documentElement.scrollHeight); }, to); await page.waitForTimeout(50);
+      expect(await page.locator('.may-go p').first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.left + 5, r.top + 5)); }), `"${ask}" at ${to}`).toBe(true);
+      for (const name of [yes, no]) expect(await button(page, name).evaluate((b) => { const r = b.getBoundingClientRect(), at = (x: number, y: number) => b.contains(document.elementFromPoint(x, y)); return r.top >= 0 && r.bottom <= innerHeight && at(r.left + r.width / 2, r.top + 3) && at(r.left + r.width / 2, r.bottom - 3); }), `${name} at ${to}`).toBe(true);
+    }
+    // The words above them can all be read: the last line comes out from under the two answers.
+    const last = page.locator('.card:has(+ .may-go) .second'); expect(await last.evaluate((e) => e.getBoundingClientRect().bottom <= document.querySelector('.may-go')!.getBoundingClientRect().top + 1)).toBe(true);
+  }
+});
+test('the first day of somebody who says no: what is offered works, a tablet keeps its hour, and nothing is asked twice', async ({ page }) => {
+  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep them here').click();
+  await expect(page.getByText('This I can read here:')).toBeVisible(); await button(page, 'Lunch 400').click(); await expect(bar(page)).toHaveValue('Lunch 400'); await bar(page).press('Enter'); await expect(page.locator('.turn .voice')).toContainText('₹400');
+  await tell(page, 'My thyroid tablet, at 6, the small one'); await expect(page.locator('.turn .voice')).toContainText('Kept, and not read'); await button(page, 'Make it a task').click();
+  await expect(button(page, '06:00')).toBeVisible(); await expect(button(page, '18:00')).toBeVisible(); await button(page, '06:00').click(); await expect(page.locator('.turn .voice')).toContainText('06:00');
+  await tell(page, 'Every day at 6 in the morning, please.'); await expect(page.getByText('What shall I remind you of then?')).toBeVisible(); await tell(page, 'water the plants'); await expect(page.locator('.turn .voice')).toContainText('06:00');
+  await expect(button(page, 'Yes, they may')).toHaveCount(0);
 });
 test('a new person saves for something each month, asks about a purchase, and the cost names that goal; its page says so', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click();

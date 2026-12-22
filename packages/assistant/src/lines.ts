@@ -183,7 +183,7 @@ export const LINES = table({
   alone: { en: 'Kept. By myself I read only simple things so far.', hi: 'Rakh liya. Abhi yahan sirf simple baatein hi padhi jati hain.' },
   // The question before any words go, and what stands round it. It is what somebody agrees to, so it is wholly in one language.
   mayGo: { en: 'May your words go to an AI model?', hi: 'Kya aapki baatein ek AI model tak ja sakti hain?' },
-  mayGoWhat: { en: 'It is Claude, by Anthropic. It gets what you say and the few records an answer needs. Names, addresses and numbers that I recognise are swapped out first.', hi: 'Yeh Anthropic ka Claude hai. Use aapki baat milti hai, aur jawab ke liye zaroori thode records. Jo naam, pate aur number pehchane jate hain, woh pehle badal diye jate hain.' },
+  mayGoWhat: { en: 'An AI model would read it: Claude, by Anthropic. It gets what you say and the few records an answer needs. Names, addresses and numbers that I recognise are swapped out first.', hi: 'Ise ek AI model padhega: Anthropic ka Claude. Use aapki baat milti hai, aur jawab ke liye zaroori thode records. Jo naam, pate aur number pehchane jate hain, woh pehle badal diye jate hain.' },
   mayGoMore: { en: 'What leaves, and when', hi: 'Kya bahar jata hai, aur kab' },
   mayGoWithout: { en: 'Without it I read only simple sentences, on this device. Everything you say is kept either way.', hi: 'Iske bina sirf simple baatein padhi jati hain, isi device par. Aapki har baat dono haal mein rakhi jati hai.' },
   mayGoYes: { en: 'Yes, they may', hi: 'Haan, ja sakti hain' },

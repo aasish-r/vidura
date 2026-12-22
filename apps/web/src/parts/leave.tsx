@@ -6,7 +6,7 @@ import { run, status } from '../engine.ts';
 import { To } from './link.tsx';
 import { Button, Card, Pair, useRefused } from './words.tsx';
 
-/** The two answers stand still at the lower edge while the words above them scroll, so neither is ever out of sight, however large the text is. */
+/** The question stands with its two answers at the lower edge, while what explains it scrolls above. So neither answer is ever out of sight, however large the text is, and nobody says yes to a question they cannot see. */
 export function MayGo({ words: w, onYes }: { words: NonNullable<Turn['mayGo']>; onYes: () => void }) {
   const busy = useSignal(false), refused = useRefused();
   const answer = async (on: boolean) => {
@@ -19,10 +19,11 @@ export function MayGo({ words: w, onYes }: { words: NonNullable<Turn['mayGo']>; 
   return (
     <>
       <Card label={w.ask}>
-        <p>{w.ask} {w.what} <To place={{ to: 'leaves' }} class="in-line">{w.more}</To></p>
+        <p>{w.what} <To place={{ to: 'leaves' }} class="in-line">{w.more}</To></p>
         <p class="second">{w.without}</p>
       </Card>
       <fieldset class="may-go" aria-label={w.ask}>
+        <p>{w.ask}</p>
         <Pair><Button small onClick={() => void answer(true)}>{w.yes}</Button><Button small onClick={() => void answer(false)}>{w.no}</Button></Pair>
         {refused.line}
       </fieldset>

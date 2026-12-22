@@ -219,6 +219,14 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | A medicine, and no hour was said | At what time, for {thing}? | {thing} kitne baje? |
 | The same, with a part of the day: three hours as buttons, and another | At what time each morning? | Roz subah kitne baje? |
 | The same, for one taken more than once a day | At what times, for {thing}? | {thing} kis kis waqt? |
+| "Make it a task" of a medicine with no hour in it | No hour yet. When? | Abhi koi waqt nahi. Kitne baje? |
+| The same of anything else, with an hour that could not be read | It is on your list. I could not read its hour, so it has none yet. | List mein hai. Iska waqt padha nahi gaya, isliye abhi koi waqt nahi hai. |
+| An hour, and nothing to it | What shall I remind you of then? | Us waqt kya yaad dilana hai? |
+| The question about the yes, which stands with its two answers | May your words go to an AI model? | Kya aapki baatein ek AI model tak ja sakti hain? |
+| Its answers, neither bolder than the other | Yes, they may · No, keep them here | Haan, ja sakti hain · Nahi, yahin rahein |
+| After a no | This I can read here: Lunch 400 | Yeh yahan padha ja sakta hai: Lunch 400 diye |
+
+**For the native readers, first of all:** the question about the yes and what explains it (`mayGo`, `mayGoWhat`, `mayGoWithout` in `lines.ts` and `abroad.ts`). It is the one thing somebody agrees to, so a wrong tone or a wrong word costs more there than anywhere else.
 | A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |
 | Could not file | I kept your words but could not file them. | Aapki baat rakh li, par samajh nahi paya. |
 | Model refused or failed | That one did not work. Your words are kept. | Yeh nahi hua. Aapki baat rakh li hai. |

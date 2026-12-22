@@ -5,6 +5,7 @@
     "build": "vite build",
     "shipped": "SHIPPED=write vite build",
     "size": "node tools/size.ts",
+    "opening": "vite build --logLevel warn && node tools/size.ts && node tools/start.mjs --most 0.3",
     "pictures": "playwright test -c e2e/playwright.config.ts",
     "speed": "node e2e/speed/run.mjs",
     "world": "playwright test -c e2e/world/world.config.ts"

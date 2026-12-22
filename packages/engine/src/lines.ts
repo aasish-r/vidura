@@ -219,6 +219,7 @@ export const L = {
     { title: 'Never', text: 'Sealed things. Your mail and statements themselves: they are read here, and only the entries are kept.' },
     { title: 'What we do not claim', text: `While it works, the model does read the masked text. Vidura does not claim that nothing leaves ${it}.` }]; },
   keyIsKept: 'You have a key on paper. It opens your records if every device is lost. Vidura keeps no copy of it.',
+  keyAbout: (kind: 'phone' | 'web', more: boolean) => more ? 'A way back in that needs no device.' : `The one way back in if this ${kind === 'phone' ? 'phone' : 'device'} is lost.`,
   keyWarning: (kind: 'phone' | 'web', a: string) => `Lose this ${kind === 'phone' ? 'phone' : 'device'} without one${a}, and I cannot let you back in. Nor can anyone else.`,
   noLines: 'A line is one thing you want to see move. Name one, or only count something.',
   tooFew: (n: number) => `${n} so far. A line needs a few more.`,

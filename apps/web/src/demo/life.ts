@@ -2,7 +2,7 @@
 // a few sentences have their reading and their wording written here, in the shape a model gives them. The engine does all the rest.
 import type { Act } from '@vidura/assistant';
 import { demoEngine } from '@vidura/engine/demo';
-import type { Host } from '@vidura/engine/host';
+import type { Host, Options } from '@vidura/engine/host';
 import type { Relay } from '@vidura/engine/relay';
 
 const act = (does: Act['do'], more: Partial<Act>): Act => ({ do: does, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
@@ -26,13 +26,18 @@ const model = async (job: Parameters<Relay>[0], input: Parameters<Relay>[1]): Re
 
 const at = (moment: string) => Date.parse(`${moment}:00+05:30`), THURSDAY = '2026-12-17T16:42';
 
+/** Her phone and her laptop. A demo has no vault, so these are only for the eyes. */
+const HERS: NonNullable<ReturnType<NonNullable<Options['place']>>> = {
+  kind: 'web', vault: true, lock: 'here', copy: 'Last locked copy: 16:40.',
+  devices: [{ id: 'phone', name: 'Vidura on Android', note: 'This one', thisOne: true }, { id: 'laptop', name: 'Chrome on Linux', note: 'Since 3 December', thisOne: false }], ways: [{ id: 'passkey', name: 'Passkey', note: 'Since 3 December' }],
+};
 /** Her life at a moment. From Friday on she has lived Thursday's evening: she asked, she went, and she said how it was. */
 export async function demoLife(moment = THURSDAY): Promise<Host> {
   let now = at(moment), wait = 250; const to = now, lived = to >= at('2026-12-18T00:00');
   if (lived) { now = at(THURSDAY); wait = 0; }
   // A model takes a moment, and the page must look right meanwhile. The evening that is lived beforehand does not wait.
   const relay: Relay = async (job, input) => { if (wait) await new Promise((r) => setTimeout(r, wait)); return model(job, input); };
-  const life = demoEngine({ clock: () => now, relay, seal: async () => {} });
+  const life = demoEngine({ clock: () => now, relay, seal: async () => {}, place: () => HERS });
   if (!lived) return life;
   await life.say('Asha wants to see a film tonight. Should I say yes?', undefined, undefined, 'film');
   const { change } = await life.run({ do: 'choose', turn: 'film', key: 'yes' });

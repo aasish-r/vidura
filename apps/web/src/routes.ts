@@ -13,7 +13,7 @@ const SHAPES: { [K in PlaceName]: readonly FieldsOf<Extract<Place, { to: K }>>[]
   tasks: ['side'], task: ['id'],
   track: ['page'], goal: ['id'], line: ['id'], entries: ['line', 'month'], haveOwe: [], health: [],
   notes: [], note: ['id'], bell: [],
-  you: [], known: ['about'], card: [], fact: ['id'], used: ['answer'], sealed: [], reads: [], leaves: [], recovery: [],
+  you: [], known: ['about'], card: [], fact: ['id'], used: ['answer'], sealed: [], reads: [], leaves: [], recovery: [], devices: [], device: ['id'], link: [], enter: [],
 };
 /** `care` says where a sentence was spoken. It is an answer's page, so it has no address of its own.
  *  Fields that a place cannot do without. An address that lacks one leads to today. */
@@ -60,7 +60,8 @@ export function wordOf(place: Place): Word | undefined {
 export function parentOf(place: Place): Place {
   const word = wordOf(place);
   if (word === 'tasks' || word === 'track' || word === 'notes') return place.to === word ? { to: 'today' } : { to: word };
-  if (['known', 'card', 'sealed', 'reads', 'leaves', 'recovery'].includes(place.to)) return { to: 'you' };
+  if (['known', 'card', 'sealed', 'reads', 'leaves', 'recovery', 'devices'].includes(place.to)) return { to: 'you' };
+  if (place.to === 'device' || place.to === 'link') return { to: 'devices' };
   if (place.to === 'fact') return { to: 'known' };
   return { to: 'today' };
 }

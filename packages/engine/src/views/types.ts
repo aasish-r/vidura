@@ -2,8 +2,8 @@ import type { Store, World } from '@vidura/core';
 import type { Format } from '../format.ts';
 import type { Sql } from '../sql.ts';
 
-/** What only the place it runs in can know. `devices`: those let into the vault, from sync. `paper`: a recovery key has been made. `ways`: what else opens the vault: passkeys, and the key on paper. */
-export interface Place { kind: 'web' | 'phone'; devices?: { id: string; name: string; note: string; thisOne: boolean; phone?: boolean }[]; paper?: boolean; vault?: boolean; alone?: boolean; copy?: string; lock?: 'here' | 'passkey' | 'paper' | 'none'; ways?: { id: string; name: string; note: string }[] }
+/** What only the place it runs in can know. `devices`: those let into the vault, from sync. `paper`: a recovery key has been made. `notice`: the locked copy is days old, or stopped. `ways`: what else opens the vault: passkeys, and the key on paper. */
+export interface Place { kind: 'web' | 'phone'; devices?: { id: string; name: string; note: string; thisOne: boolean; phone?: boolean }[]; paper?: boolean; vault?: boolean; alone?: boolean; copy?: string; notice?: string; lock?: 'here' | 'passkey' | 'paper' | 'none'; ways?: { id: string; name: string; note: string }[] }
 /** What a view may look at. It reads and never writes. `today` is the day being lived, `now` the wall clock. `address` is "madam", "sir", a name, or empty. No `sql`: everything is in memory. */
 export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; address: string; today: string; now: string; /** A new id for a new record. For commands; a view has no use for one. */ id(): string }
 /** One area's views: a function for each, from the records and an input to something ready to draw. */

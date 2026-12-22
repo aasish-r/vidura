@@ -1,0 +1,84 @@
+// Who can open these records, and taking out what is lost.
+import { useSignal } from '@preact/signals';
+import type { Go } from '@vidura/engine';
+import { useEffect } from 'preact/hooks';
+import { COPY, NAMES } from '../../copy.ts';
+import { run, status, useView } from '../../engine.ts';
+import { getReady, makePasskey, passkeys, step } from '../../lock.ts';
+import { announce } from '../../parts/announce.tsx';
+import { BackBar, Page } from '../../parts/frame.tsx';
+import { To } from '../../parts/link.tsx';
+import { ListRow, Rows } from '../../parts/rows.tsx';
+import { Button, Card, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
+import { back, go } from '../../router.ts';
+import { useLock } from './gate.tsx';
+
+const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
+
+/** The offer to lock the records with a fingerprint. Also for the first day, under the first thing that was kept. */
+export function LockOffer({ onDone }: { onDone?: () => void }) {
+  const said = useSignal(''), done = useSignal(false), busy = useSignal(false);
+  useEffect(() => { void getReady(); }, []);
+  const finish = (line: string) => { said.value = line; done.value = true; announce(line); onDone?.(); };
+  const lock = async () => {
+    if (busy.value) return;
+    busy.value = true;
+    try { const d = await makePasskey(); if (d.ok) finish(d.line ?? ''); else { said.value = d.line ?? COPY.keys.failed; announce(said.value); } } finally { busy.value = false; }
+  };
+  if (done.value) return <p class="gutter second" role="status">{said.value}</p>;
+  if (passkeys.value === undefined) return null;
+  if (!passkeys.value) return <Card><p>{LOCK.cannot}</p><To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></Card>;
+  return (
+    <Card>
+      <p>{LOCK.line}</p>
+      {said.value && <p class="second" role="status">{said.value} <To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></p>}
+      <Pair><Button look="main" small disabled={busy.value} onClick={() => void lock()}>{LOCK.yes}</Button><Button small onClick={() => finish(LOCK.no)}>{COPY.keys.notNow}</Button></Pair>
+    </Card>
+  );
+}
+
+/** Everything in one file, for someone whose copy has stopped. Nobody is ever locked out of their own records. */
+async function giveAll() {
+  const { file } = await run({ do: 'export' });
+  if (!file) return;
+  const url = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
+  Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export function DevicesScreen() {
+  const v = useView('devices', {}), s = status.value;
+  return (
+    <Page ready={!!v}>
+      <BackBar />
+      {v && <Title note={v.copy}>{NAMES.devices}</Title>}
+      {v?.line && <div class="gutter"><Voice>{v.line}</Voice></div>}
+      {s?.stopped && <div class="gutter"><Button onClick={() => void giveAll()}>{D.all}</Button></div>}
+      {v?.passkey && !s?.stopped && <LockOffer />}
+      {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+      {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+      {v?.link && <div class="gutter"><Button onClick={() => go({ to: 'link' })}>{D.add}</Button></div>}
+      {v && v.devices.length > 0 && !v.link && <FootNote>{D.lone}</FootNote>}
+      {v && !v.devices.length && <div class="gutter"><Button onClick={() => go({ to: 'enter' })}>{D.enter}</Button></div>}
+    </Page>
+  );
+}
+
+export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
+  const v = useView('device', { id: at.id }), lock = useLock(), line = useSignal('');
+  const out = () => lock.open(async () => { const d = await step({ step: 'remove', id: at.id }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
+  return (
+    <Page ready={!!v} title={v?.name}>
+      <BackBar />
+      {v && <Title note={v.note}>{v.name}</Title>}
+      {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && (v.thisOne ? <p class="gutter second">{ONE.thisOne}</p> : (
+        <Card>
+          <h2 class="strong">{v.is === 'device' ? ONE.lost : ONE.close}</h2>
+          {v.is === 'device' ? v.lost.map((x) => <p key={x} class="second">{x}</p>) : <p class="second">{ONE.closeNote}</p>}
+          <Pair><Button look="main" small disabled={lock.busy} onClick={() => void out()}>{v.is === 'device' ? ONE.out : ONE.close}</Button><Button small onClick={back}>{v.is === 'device' ? ONE.not : COPY.keys.notNow}</Button></Pair>
+        </Card>
+      ))}
+      {!line.value && lock.gate}
+    </Page>
+  );
+}

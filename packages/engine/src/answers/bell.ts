@@ -31,6 +31,7 @@ export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
     const { questions, tasks } = waiting(c), n = questions.length + tasks.length, decided = c.s.things('question').filter((t) => t.state === 'done' && t.closed?.slice(0, 10) === wallAt(c.w.now, c.w.zone).slice(0, 10));
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     return {
+      ...(c.place.notice ? { notice: { text: c.place.notice, go: { to: 'devices' as const } } } : {}),
       line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: tasks.map((t) => taskRow(c, t)),
       questions: [
         ...questions.map((q) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}),

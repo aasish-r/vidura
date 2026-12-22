@@ -9,7 +9,7 @@ export interface YouViews {
   sealed: { in: Record<string, never>; out: { note: Text; rows: { kind: string; name: Text; use: Text; set: boolean }[] } };
   reads: { in: Record<string, never>; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; can: boolean }[] } };
   leaves: { in: Record<string, never>; out: { promises: { title: Text; text: Text }[]; log: Row[] } };
-  recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; note: Text; can: boolean } };   // can: false before there is a vault to open
+  recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean } };   // can: false before there is a vault to open
   /** Who can open these records. `link`: a second device can be let in now. */
   devices: { in: Record<string, never>; out: { line?: Line; copy: Text; devices: Row[]; ways: Row[]; link: boolean; passkey: boolean } };
   device: { in: { id: string }; out: { name: Text; note: Text; thisOne: boolean; is: 'device' | 'passkey' | 'paper' | 'gone'; lost: Text[] } };

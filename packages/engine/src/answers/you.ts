@@ -96,7 +96,7 @@ export const youViews: Impl<YouViews> = {
     return { promises: L.promises(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
   },
 
-  recovery: (c) => ({ can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : L.keyWarning(c.place.kind, c.address ? `, ${c.address}` : '') }),
+  recovery: (c) => ({ about: L.keyAbout(c.place.kind, !!c.place.ways?.some((w) => w.name === L.keys.passkey) || (c.place.devices?.length ?? 0) > 1), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : L.keyWarning(c.place.kind, c.address ? `, ${c.address}` : '') }),
 
   devices(c) {
     const ds = c.place.devices ?? [], ways = c.place.ways ?? [];

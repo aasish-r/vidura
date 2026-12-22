@@ -74,17 +74,22 @@ const ALSO = list('to on do due six no ni un una une uno en et te be a at hat sa
 // ---- Three digits in a row, in any language there is a table for
 
 /** Every word for a digit in some hundred languages (src/digits.ts), and which languages it is one in. Far too many everyday words are among them to look at one alone: three in a row, in one language, are looked at. Made when it is first needed. */
-type Wide = Map<string, { langs: Set<string>; two: boolean }>;
+interface Wide { get(k: string): { langs: Set<string>; two: boolean } | undefined; has(k: string): boolean }
 let wide: Wide | undefined;
 const WIDEST = 14, plainly = (w: string) => flat(w).replace(/[’ʼ`]/g, "'");
+/** The first sentence of a day waits for this, so it holds strings, and makes a set only for a word that was looked up. */
 function everywhere(): Wide {
-  if (wide) return wide; const m: Wide = wide = new Map(), add = (w: string, lang: string, two: boolean) => { for (const k of new Set([plainly(w), plainly(latin(w))])) { const x = m.get(k) ?? { langs: new Set<string>(), two }; x.langs.add(lang); x.two &&= two; m.set(k, x); } };
-  for (const [lang, row] of Object.entries(DIGITS)) row.split('|').forEach((ws, i) => { for (const w of ws.split(' ')) if (w) add(w, lang, i === 10); });
-  for (const [lang, rows] of Object.entries(COUNTING)) rows.forEach((row, i) => { for (const w of row!.trim().split(/\s+/)) add(w, lang, i > 0); });
-  return m;
+  if (wide) return wide; const by = new Map<string, string>(), add = (k: string, lang: string) => { const had = by.get(k); by.set(k, had ? `${had} ${lang}` : lang); };
+  // "2" after a language: two digits.
+  const row = (words: string[], lang: string) => { for (const w of words) { if (!w) continue; const own = plainly(w); add(own, lang); if (/[\u0250-\uffff]/.test(own)) { const l = plainly(latin(w)); if (l !== own) add(l, lang); } } };
+  for (const [lang, all] of Object.entries(DIGITS)) all.split('|').forEach((ws, i) => { row(ws.split(' '), i === 10 ? `${lang}2` : lang); });
+  for (const [lang, rows] of Object.entries(COUNTING)) rows.forEach((ws, i) => { row(ws!.trim().split(/\s+/), i ? `${lang}2` : lang); });
+  const seen = new Map<string, { langs: Set<string>; two: boolean }>();
+  wide = { has: (k) => by.has(k), get: (k) => { const had = seen.get(k); if (had) return had; const s = by.get(k); if (!s) return undefined; const all = s.split(' '), x = { langs: new Set(all.map((l) => l.replace('2', ''))), two: all.every((l) => l.endsWith('2')) }; seen.set(k, x); return x; } };
+  return wide;
 }
 /** Scripts that put no space between words. */
-const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+const UNSPACED = /[〇\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 /** What counts something after figures in those scripts: a year, a day, an hour, people, money. */
 const COUNTER = /^(?:年|月|日|時|时|点|分|秒|人|円|圓|元|块|塊|個|个|回|歳|岁|歲|度|番目|階|층|년|월|일|시|분|명|원|개|번째|살|ปี|วัน|บาท|คน|โมง|นาที)/u;
 interface Row { at: number; to: number; digits: number }
@@ -98,8 +103,9 @@ function together(s: string, whole: boolean): Row | undefined {
     const stack: { i: number; n: number; digits: number; langs: Set<string> | null }[] = [{ i: from, n: 0, digits: 0, langs: null }], seen = new Set<string>();
     while (stack.length) {
       const x = stack.pop()!, key = `${x.i}|${x.n}|${x.langs ? [...x.langs].join() : ''}`; if (seen.has(key) || seen.size > 400) continue; seen.add(key);
-      if (x.n > 2 && (whole ? x.i === k.length && x.i >= 3 * x.n : !COUNTER.test(k.slice(x.i))) && (!best || x.i - from > best.to - best.at)) best = { at: from, to: x.i, digits: x.digits };
-      for (let l = Math.min(WIDEST, k.length - x.i); l > 0; l--) { const w = m.get(k.slice(x.i, x.i + l)); if (!w || (whole && l < 2)) continue; const langs = x.langs ? meet(x.langs, w.langs) : w.langs; if (langs) stack.push({ i: x.i + l, n: x.n + 1, digits: x.digits + (w.two ? 2 : 1), langs }); }
+      let on = false; for (let l = Math.min(WIDEST, k.length - x.i); l > 0; l--) { const w = m.get(k.slice(x.i, x.i + l)); if (!w || (whole && l < 2)) continue; const langs = x.langs ? meet(x.langs, w.langs) : w.langs; if (langs) { on = true; stack.push({ i: x.i + l, n: x.n + 1, digits: x.digits + (w.two ? 2 : 1), langs }); } }
+      // Where the row stops, and not halfway: "二〇二六年" is a year.
+      if (!on && x.n > 2 && (whole ? x.i === k.length && x.i >= 3 * x.n : !COUNTER.test(k.slice(x.i))) && (!best || x.i - from > best.to - best.at)) best = { at: from, to: x.i, digits: x.digits };
     }
   }
   return best;
@@ -107,9 +113,12 @@ function together(s: string, whole: boolean): Row | undefined {
 /** Three or more words for digits side by side, whatever the language and with or without spaces. Nobody has to know which language it is. */
 export function rows(text: string): Row[] {
   const m = everywhere(), out: Row[] = [], words: { at: number; to: number; w?: { langs: Set<string>; two: boolean } }[] = [];
-  for (const x of text.matchAll(/[\p{L}\p{M}'’ʼ\u200c\u200d]+/gu)) {
+  // Some languages write one digit as two words with a dash: "arfineq-marlunnik". Such a word is taken whole when the table has it.
+  // And Arabic typed in Latin letters has figures for sounds: "sab3a".
+  const parts = [...text.matchAll(/(?:[\p{L}\p{M}〇'’ʼ\u200c\u200d]|(?<=\p{L})[2-9](?=\p{L}))+/gu)], each = parts.flatMap((x, i) => { const n = parts[i + 1], p = parts[i - 1], whole = (a?: RegExpMatchArray, b?: RegExpMatchArray) => (a && b && text.slice(a.index! + a[0].length, b.index) === '-' && m.has(plainly(`${a[0]}-${b[0]}`)) ? `${a[0]}-${b[0]}` : ''); return whole(p, x) ? [] : [{ 0: whole(x, n) || x[0], index: x.index! }]; });
+  for (const x of each) {
     const at = x.index, to = at + x[0].length, one = UNSPACED.test(x[0]);
-    const w = m.get(plainly(x[0])) ?? (/[^\u0000-\u024f]/.test(x[0]) ? m.get(plainly(latin(x[0]))) : undefined);
+    const w = m.get(plainly(x[0])) ?? (/[\u0250-\uffff]/.test(x[0]) ? m.get(plainly(latin(x[0]))) : undefined);
     // "Teen ek saath": three together, and not three, one and sixty.
     if (w && /^(?:sa+th|साथ)$/i.test(x[0]) && /(?:^|\s)(?:ek|एक)\s$/i.test(text.slice(0, at))) { words.push({ at, to }); continue; }
     if (w) { words.push({ at, to, w }); continue; }
@@ -122,7 +131,7 @@ export function rows(text: string): Row[] {
     while (j + 1 < words.length && /^[\s,.\-–—/·_、・،]*$/.test(text.slice(words[j].to, words[j + 1].at))) { const n = words[j + 1].w, both = n && meet(langs, n.langs); if (!both) break; langs = both; digits += n.two ? 2 : 1; j++; }
     const run = words.slice(i, j + 1).map((x) => text.slice(x.at, x.to));
     // "No no no", "do be do": small words of Latin letters alone say nothing. One of them has to be long enough to be meant.
-    if (run.length > 2 && (run.some((s) => s.length > 3 || /[^\u0000-\u024f]/.test(s)) || run.length > 3 && run.filter((s) => s.length > 2).length > 1)) out.push({ at: first.at, to: words[j].to, digits });
+    if (run.length > 2 && (run.some((s) => s.length > 3 || /[\u0250-\uffff]/.test(s)) || run.length > 3 && run.filter((s) => s.length > 2).length > 1)) out.push({ at: first.at, to: words[j].to, digits });
     i = j + 1;
   }
   return out;
@@ -178,6 +187,7 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
       if (b.words) { if (!ONE.has(flat(b.plain)) && !ALSO.has(flat(b.plain)) && !scale(next) && !scale(prev) && !near(i + 1, UNIT) && !near(i + 1, CURRENCY)) small.push(i); }
       else if (ordinary(b, i)) known[i] = true; else if (b.digits < 3 && b.pure) { if (strict && !near(i + 1, UNIT) && !near(i + 1, MONTH) && !near(i - 1, MONTH) && !near(i + 1, HOURS) && !near(i - 1, CLOCKED)) small.push(i); } else put(i, i + 1, b.pure ? 'digits' : 'mixed');
     } else if (spoken === 0 ? !group(i, j) : !(scale(next) || scale(prev) || near(j + 1, CURRENCY)) && !(!strict && year(run) && near(i - 1, YEARLY)) && !(run.length === 2 && near(i - 1, CLOCKED) && HALF.test(flat(run[1].plain))) && total > 1) {
+      if (run.every((x) => /^(?:no|na|do|to|so|he)$/i.test(x.plain))) { i = j + 1; continue; }                                        // "No no no"
       if (total > 2 && (strict || spoken > 2 || total > 3 || run.length > spoken)) put(i, j + 1, spoken ? 'words' : 'parts'); else if (strict) for (let x = i; x <= j; x++) if (all[x].digits) small.push(x);                     // "four seven, then nine one"
     }
     i = j + 1;

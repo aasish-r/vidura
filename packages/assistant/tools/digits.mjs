@@ -24,14 +24,14 @@ const SAID = {
 };
 /** At most this many forms of one digit out of the rule book: Finnish has forty-two, and what is said to a phone is the first few. */
 const FORMS = 6, ENOUGH = 30_000;
-const table = {}, put = (lang, i, words, most = 99) => { const t = table[lang] ??= Array.from({ length: 11 }, () => new Set()); for (const w of words) if (w && t[i].size < most && (w.length > 1 || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cherokee}]/u.test(w) || i < 10 && /\P{ASCII}/u.test(w) && !/\p{Script=Georgian}/u.test(w))) t[i].add(w); };
+const table = {}, put = (lang, i, words, most = 99) => { table[lang] ??= Array.from({ length: 11 }, () => new Set()); const t = table[lang]; for (const w of words) if (w && t[i].size < most && (w.length > 1 || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cherokee}]/u.test(w) || i < 10 && /\P{ASCII}/u.test(w) && !/\p{Script=Georgian}/u.test(w))) t[i].add(w); };
 for (const file of fs.readdirSync(from).filter((f) => f.endsWith('-SpelloutRules.txt')).sort()) {
   const lang = file.split(/[-_]/)[0]; if (lang === 'root') continue; let skip = false;
   for (const line of fs.readFileSync(path.join(from, file), 'utf8').split('\n')) {
     const set = /^%%?(.+):$/.exec(line.trim()); if (set) { skip = LEFT_OUT.test(set[1]); continue; } if (skip) continue;
     // "7: saith;" is a word. "20: dau ddeg[ >>];" is one with room for more, and only a word when nothing else has to be put in.
     const rule = /^(\d+)(?:\/\d+)?>?: (.*);$/.exec(line.trim()); if (!rule || +rule[1] > 90 || (+rule[1] > 9 && +rule[1] > 20 && +rule[1] % 10)) continue;
-    const word = rule[2].replace(/\[[^\]]*\]/g, '').replace(/^'/, '').replace(/[\u00ad\u200b]/g, '').trim(); if (!/^[\p{L}\p{M}’'\u200c\u200d-]+$/u.test(word)) continue;
+    const word = rule[2].replace(/\[[^\]]*\]/g, '').replace(/^'/, '').replace(/[\u00ad\u200b]/g, '').trim(); if (!/^(?:[\p{L}\p{M}’'-]|\u200c|\u200d)+$/u.test(word)) continue;
     put(lang, Math.min(+rule[1], 10), [word.toLowerCase().normalize('NFC')], +rule[1] < 10 ? FORMS : 14);
   }
 }

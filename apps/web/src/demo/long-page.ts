@@ -5,4 +5,6 @@ import { ownScript } from '../trusted.ts';
 const w = new Worker(ownScript(worker), { type: 'module' });
 w.addEventListener('message', (e: MessageEvent<string>) => { document.title = e.data; });
 w.addEventListener('error', () => { document.title = 'failed'; });
-w.postMessage(Number(new URLSearchParams(location.search).get('records') ?? 50_000));
+// `away`: nobody has opened the app for years, so no old value has left the history yet.
+const asked = new URLSearchParams(location.search);
+w.postMessage({ records: Number(asked.get('records') ?? 50_000), away: asked.has('away') });

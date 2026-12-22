@@ -7,7 +7,7 @@ const MOST = 1;                                  // dollars for one push, all li
 const lines = fs.readFileSync(at('paid.txt'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')); let sum = 0;
 for (const l of lines) {
   const cap = /--max-dollars (\d?\.\d+|\d)(?: |$)/.exec(l);
-  if (!/^(run|spoken)\.mjs( --?[a-z-]+( [A-Za-z0-9.,-]+)?)*$/.test(l) || !cap) { console.error(`Not a line for this file: ${l}`); process.exit(2); }
+  if (!/^(run\.mjs|spoken\.mjs|\.\.\/guard\/score\.mjs)( --?[a-z-]+( [A-Za-z0-9.,-]+)?)*$/.test(l) || !cap) { console.error(`Not a line for this file: ${l}`); process.exit(2); }
   sum += +cap[1];
 }
 if (sum > MOST) { console.error(`These lines may spend $${sum.toFixed(2)}, and one push at most $${MOST}.`); process.exit(2); }

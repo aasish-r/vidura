@@ -24,7 +24,16 @@ export function toReading(out: unknown): Reading | null {
 }
 
 /** One amount said and one amount read: code's own reading of the words wins. Models slip on "paune do sau"; code does not. */
-export function settle(r0: Reading, said: string, usual: string): Reading {
+export function settle(r00: Reading, said: string, usual: string): Reading { return settled(outOf(r00, said, usual), said, usual); }
+const OF = /^\s*(?:is |was )?(?:out |only )?(?:of|from|de|von|di|sur|su|av|van|z|из)(?: (?:the|a|total|los|las|der|den|les|i|un total de|insgesamt|full))*\s*$/iu, PART_OF = /^\s*(?:mein se|me se|mai se|में से)(?: (?:sirf|bas|abhi))?\s*$/iu;
+/** "84,300 of 1.1 lakh came through": what moved is the first, and the second is the whole it is a part of. Hindi says the whole first: "1.1 lakh mein se 84,300". */
+function outOf(r: Reading, said: string, usual: string): Reading {
+  const low = said.toLowerCase().replace(/[“”"]/g, ' '), all = amountsIn(said, usual).filter((x) => x.sure); if (all.length < 2) return r;
+  let at = 0; const stand = all.map((x) => { const from = low.indexOf(x.text, at), i = from < 0 ? -1 : from; if (i >= 0) at = i + x.text.length; return { ...x, from: i, to: i + x.text.length }; }), pairs: [typeof stand[number], typeof stand[number]][] = [];
+  stand.forEach((x, i) => { const y = stand[i + 1]; if (!y || x.from < 0 || y.from < 0) return; const gap = low.slice(x.to, y.from); if (OF.test(gap) && x.minor < y.minor) pairs.push([x, y]); else if (PART_OF.test(gap) && y.minor < x.minor) pairs.push([y, x]); });
+  return pairs.length ? { ...r, acts: r.acts.map((a) => { const got = a.amount && !MEASURED.has(a.do) ? parseAmount(a.amount, usual) : null, p = got && pairs.find(([, whole]) => whole.minor === got.minor); return p && !r.acts.some((b) => b !== a && parseAmount(b.amount, usual)?.minor === p[0].minor) ? { ...a, amount: p[0].text } : a; }) } : r;
+}
+function settled(r0: Reading, said: string, usual: string): Reading {
   // "2 pens 1,780" was copied whole: the price is the larger figure.
   const price = (a: Act) => { if (!a.amount || MEASURED.has(a.do) || parseAmount(a.amount, usual)) return a; const all = amountsIn(a.amount, usual).filter((x) => x.sure).sort((x, y) => y.minor - x.minor); return all.length > 1 && all[0].minor > all[1].minor ? { ...a, amount: all[0].text } : a; };
   const r = { ...r0, acts: r0.acts.map(price) };

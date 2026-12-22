@@ -15,7 +15,7 @@ test('a number that could be anything goes out as a mark, and comes back as it w
   }
 });
 test('money, days, hours, small counts and measures are known, and go as they are', () => {
-  for (const s of ['paid ₹4500 for it', 'lunch ₹1,200', 'rent 1,200 rupees', '2 lakh by june', '45 euros', '7 240 kr för hyran', 'gym at 6', 'train 19:30', 'train kl 19 30', '8.30 ki bus', 'on the 5.10 start tmrw', 'on 14 jan', 'leave from 14 to 18 March', '19/12', 'since 2024', '3 times', '2 3 din', 'bp 140/90', 'sugar 142', 'ran 5000 steps', 'weight 64.2', 'Q4 plan', '14vi kisht', 'in twenty twenty six', 'march 2025', 'summer 2024', 'temp 101.4', 'leave from 14-18 March', '4.50 euros', 'two hundred forty five rupees', '30-40 people', '50%']) { assert.equal(out(s), s); assert.deepEqual(sealed(s), [], s); }
+  for (const s of ['paid ₹4500 for it', 'lunch ₹1,200', 'rent 1,200 rupees', '2 lakh by june', '45 euros', '7 240 kr för hyran', 'gym at 6', 'train 19:30', 'train kl 19 30', '8.30 ki bus', 'on the 5.10 start tmrw', 'neurologist is on the 3rd now, 11.15', 'on 14 jan', 'leave from 14 to 18 March', '19/12', 'since 2024', '3 times', '2 3 din', 'bp 140/90', 'sugar 142', 'ran 5000 steps', 'weight 64.2', 'Q4 plan', '14vi kisht', 'in twenty twenty six', 'march 2025', 'summer 2024', 'temp 101.4', 'leave from 14-18 March', '4.50 euros', 'two hundred forty five rupees', '30-40 people', '50%']) { assert.equal(out(s), s); assert.deepEqual(sealed(s), [], s); }
 });
 test('beside a code, a card, a login or a paper the sentence stops, in the words of many languages', () => {
   for (const s of ['koden till bankkortet är sju noll två ett', "le code de ma carte bleue c'est 40 72", 'atm ka number saat paanch shunya ek hai', 'anvis aadhaar has 3004 at the end and 1002 2003 in front', 'mygov login is breeandme, pass Wattle!77', 'the locker pin starts with 48 and ends in 21', 'his locker opens with 31-08-22', 'şifrem Karpuz!8', 'kod do domofonu 4 7 1 9', 'пин от карты 4 7 1 9', 'رقم البطاقة السري ٤٧١٩', 'lösen till wifit i stugan är blåbärspaj', 'the wifi is purplekettle', 'La contraseña del wifi de la playa es sandiafria, sin tilde', 'mein Kennwort fürs Portal lautet regenschirmtaube', 'first half of the safe is 48, second half 13']) {
@@ -32,6 +32,9 @@ test('a sentence with a number hidden is filed as it was said', async () => {
 test('a mark says nothing of what it hides: not its length, and not that two are the same', () => {
   assert.equal(out('4821 or 4821 or 90210'), 'NUMBER1 or NUMBER2 or NUMBER3'); const m = new Mask(me), a = m.hide('groceries 1240'); assert.equal(m.hide('groceries 1240'), a); assert.notEqual(m.hide('sofa 1240'), 'sofa NUMBER1');
   const many = Array.from({ length: 130 }, (_, i) => `${5000 + i} or`).join(' '), h = new Mask(me).hide(many); assert.doesNotMatch(h, /\d{3}/); assert.match(h, /a number/); assert.deepEqual(leaks(h, me), []);
+});
+test('a sum that the model could not see is found again: what was ticked off with its price was paid', async () => {
+  const e = new Engine({ understand: reading(['done', { what: 'co-op instalment NUMBER1', day: 'yesterday' }]) }), a = await turn('co-op instalment 4,350 done yesterday', e.hands('turn-1')); assert.equal(a.deeds[0].do, 'spend'); assert.equal(a.deeds[0].what, 'co-op instalment'); assert.deepEqual(a.deeds[0].money, { minor: 435000, currency: 'INR' });
 });
 test('the last gate knows a number that somebody forgot to hide', () => { for (const s of ['said: the shed is 4821', 'before: x\nsaid: sju noll två ett']) assert.ok(leaks(s, me).includes('number'), s); });
 

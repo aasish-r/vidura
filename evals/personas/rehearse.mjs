@@ -28,22 +28,24 @@ const open = (name, ...more) => new Promise((yes, no) => {
 const run = (cmd, a, cwd) => new Promise((yes) => { execFile(cmd, a, { cwd, encoding: 'utf8', maxBuffer: 1 << 24 }, (e, out, err) => yes({ ok: !e, text: out + err })); });
 const [kabir, ingrid] = await Promise.all([open('kabir'), open('ingrid', '--laptop')]), rooms = [kabir, ingrid];
 const hand = ({ room }) => async (...a) => run('./phone', a, room);
+/** Looks again until it stands there, at most half a minute: this machine may be busy with something else. */
+const until = async (h, r, ...what) => { for (let i = 0; i < 15 && !what.every((w) => w.test(r.text)); i++) r = await h('wait', '2'); for (const w of what) assert.match(r.text, w); return r; };
 let results = [];
 try {
   assert.deepEqual(readdirSync(kabir.room).sort(), ['how.md', 'me.md', 'package.json', 'phone', 'pictures'], 'nothing of ours lies in the room');
-  const k = hand(kabir), i = hand(ingrid); let r = await k('look');
+  const k = hand(kabir), i = hand(ingrid); let r = await until(k, await k('look'), /button "Madam"/);
   assert.match(r.text, /Tuesday.*12 January.*23:4\d/); assert.match(r.text, /button "Madam"/); assert.doesNotMatch(r.text, /https?:|\/url/, 'no address is heard'); assert.ok(existsSync(path.join(kabir.room, /Picture: (\S+)/.exec(r.text)[1])));
   r = await k('type', 'aaj'); assert.ok(!r.ok && /no field has the cursor/.test(r.text)); r = await k('tap', 'Settings'); assert.ok(!r.ok && /There is no "Settings"/.test(r.text)); r = await k('fly'); assert.ok(!r.ok);
-  assert.ok((await k('tap', 'Sir')).ok); assert.ok((await k('tap', 'Tell Vidura, or ask')).ok); assert.ok((await k('type', 'Paid 340 at the canteen')).ok);
-  r = await k('press', 'Enter'); r = /340/.test(r.text) && /Undo/.test(r.text) ? r : await k('wait', '4'); assert.match(r.text, /₹340/); assert.match(r.text, /Undo/);
-  await k('wait', '3'); assert.match((await k('look')).text, /Nothing you can hear has changed/);
-  r = await k('later', '9h'); assert.match(r.text, /Wednesday.*13 January.*08:4\d/, 'their clock'); assert.match(r.text, /Wednesday 13 January/, 'and the day that the app shows');
-  assert.ok((await k('data', 'off')).ok); await k('tap', 'Tell Vidura, or ask'); r = await k('tap', 'Tasks'); assert.ok(!r.ok, 'what lies behind the examples cannot be tapped'); await k('type', 'Paid 20 for tea'); r = await k('press', 'Enter'); r = /₹20/.test(r.text) ? r : await k('wait', '4'); assert.match(r.text, /No connection/); assert.match(r.text, /₹20/); assert.ok((await k('data', 'on')).ok);
+  r = await k('tap', 'Sir'); assert.ok(r.ok); assert.doesNotMatch(r.text, /You can type now/); assert.match((await k('tap', 'Tell Vidura, or ask')).text, /The keyboard has come up.*cursor stands in "Tell Vidura, or ask"/); assert.ok((await k('type', 'Paid 340 at the canteen')).ok);
+  r = await until(k, await k('press', 'Enter'), /₹340/, /Undo/);
+  await until(k, await k('look'), /Nothing you can hear has changed/);
+  r = await k('later', '9h'); assert.match(r.text, /Wednesday.*13 January.*08:4\d/, 'their clock'); r = await until(k, r, /Wednesday 13 January/);   // and the day that the app shows
+  assert.ok((await k('data', 'off')).ok); await k('tap', 'Tell Vidura, or ask'); r = await k('tap', 'Tasks'); assert.ok(!r.ok, 'what lies behind the examples cannot be tapped'); await k('type', 'Paid 20 for tea'); r = await until(k, await k('press', 'Enter'), /No connection/, /₹20/); assert.ok((await k('data', 'on')).ok);
   readFileSync(path.join(kabir.room, /Picture: (\S+)/.exec(r.text)[1]));   // one is looked at
   // The finger is asked for, and a no is a no.
-  await i('look'); await i('tap', 'By my name'); await i('type', 'Ingrid'); await i('press', 'Enter'); await i('wait', '2'); await i('tap', 'Tell Vidura, or ask'); await i('type', 'Remind me to ring the plumber tomorrow'); await i('press', 'Enter'); await i('wait', '3');
-  await i('tap', 'You and Vidura'); await i('wait', '1'); r = await i('tap', 'Your devices'); if (!r.ok) { await i('scroll', 'down'); r = await i('tap', 'Your devices'); } assert.ok(r.ok, r.text);
-  r = await i('tap', 'Lock it'); if (!/asks for your finger/.test(r.text)) r = await i('wait', '3'); assert.match(r.text, /asks for your finger/); assert.ok((await i('finger', 'no')).ok); assert.ok(!(await i('finger', 'yes')).ok, 'it was answered already');
+  await until(i, await i('look'), /By my name/); await i('tap', 'By my name'); await i('type', 'Ingrid'); await until(i, await i('press', 'Enter'), /Ingrid, then/); await i('tap', 'Tell Vidura, or ask'); await i('type', 'Remind me to ring the plumber tomorrow'); await until(i, await i('press', 'Enter'), /Undo/);
+  await until(i, await i('tap', 'You and Vidura'), /Your devices/); r = await i('tap', 'Your devices'); if (!r.ok) { await i('scroll', 'down'); r = await i('tap', 'Your devices'); } assert.ok(r.ok, r.text);
+  await until(i, r, /Lock it/); r = await i('tap', 'Lock it'); assert.ok(r.ok, r.text); await until(i, r, /asks for your finger/); assert.ok((await i('finger', 'no')).ok); assert.ok(!(await i('finger', 'yes')).ok, 'it was answered already');
   r = await i('press', 'Back'); assert.ok(r.ok);
   for (const [h, x] of [[k, kabir], [i, ingrid]]) { await h('note', 'accha hai'); assert.ok(!(await h('done')).ok, 'not without notes'); writeFileSync(path.join(x.room, 'notes.md'), `${good}\n9/10`); assert.match((await h('done')).text, /no mark/); writeFileSync(path.join(x.room, 'notes.md'), good); assert.ok((await h('done')).ok); assert.ok(!(await h('look')).ok, 'it is over'); }
 } finally {

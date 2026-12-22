@@ -49,6 +49,7 @@ One line in `evals/assistant/paid.txt` on a `build/voice…` branch, and the wor
 ## What this stage cannot show
 
 - **Nothing rings.** A web page that is closed has no alarm here. Reminders, the lock screen and the tile need the Android app.
+- **The keyboard is told and not drawn.** Without that a tap into a field looked as if nothing had happened, and the first simulated Kabir gave up over it. That was a fault of the stage and not of Vidura.
 - No keyboard covers half the screen, and no real microphone hears a wrong word. `type` stands for both.
 - The fingerprint always works, once they say yes. Shanta's works one time in three.
 - An agent is patient and polite. It finds dead ends, broken promises and words that confuse. It does not know boredom, delight or trust.

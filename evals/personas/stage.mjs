@@ -89,7 +89,9 @@ async function see(does, more) {
   const picture = `${String(++shot).padStart(3, '0')}-${minute()}-simulated.png`; await page.screenshot({ path: path.join(room, 'pictures', picture) }).then(() => utimesSync(path.join(room, 'pictures', picture), new Date(0), new Date()), () => {});
   const aloud = told.splice(0).filter((t, i, all) => t !== all[i - 1]), also = happened.splice(0); write(does, { ...more, picture, ...(aloud.length ? { aloud } : {}), ...(also.length ? { also } : {}) });
   const same = text === last; last = text;
-  return [`${shows(now(), who.zone)}. You have been at it for ${minute()}.${off ? ' No connection.' : ''}`, ...also, ...aloud.map((t) => `Said aloud: ${t}`), same ? 'Nothing you can hear has changed.' : text || 'Nothing is there.', `Picture: pictures/${picture}`].join('\n');
+  // No keyboard is drawn in the picture, so whoever taps a field would think that nothing has happened.
+  const field = await page.evaluate(() => { const e = document.activeElement; return (e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && !/^(checkbox|radio|button|submit|file)$/.test(e.type))) ? e.getAttribute('aria-label') || e.labels?.[0]?.innerText || e.placeholder || 'a field' : ''; }).catch(() => '');
+  return [`${shows(now(), who.zone)}. You have been at it for ${minute()}.${off ? ' No connection.' : ''}`, ...also, ...aloud.map((t) => `Said aloud: ${t}`), ...(field ? [`${who.device === 'phone' ? 'The keyboard has come up from below (it is not in the picture), and the' : 'The'} cursor stands in "${field}". You can type now.`] : []), same ? 'Nothing you can hear has changed.' : text || 'Nothing is there.', `Picture: pictures/${picture}`].join('\n');
 }
 const TAPPED = ['button', 'link', 'textbox', 'checkbox', 'radio', 'searchbox', 'tab', 'switch', 'menuitem', 'combobox'];
 /** Where a finger would really meet it: in its middle, or higher or lower where the middle is covered. Nobody taps what lies under something else or outside the screen. */

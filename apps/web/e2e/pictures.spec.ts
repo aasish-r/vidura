@@ -5,8 +5,10 @@ import { test as base, expect, type Page } from '@playwright/test';
 import { placeAt } from '../src/routes.ts';
 import { opens } from '../src/screens/left.ts';
 import type { Look } from './playwright.config.ts';
-import { LAPTOP, open, PHONE } from './screens.ts';
+import { LAPTOP as FIRST_LAPTOP, open, PHONE as FIRST } from './screens.ts';
+import { YOU, YOU_LAPTOP } from './you.ts';
 
+const PHONE = [...FIRST, ...YOU], LAPTOP = [...FIRST_LAPTOP, ...YOU_LAPTOP];
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 
 /** Anything whose right edge is off the page, unless it sits in a stretch that is meant to scroll sideways or is only heard. */
@@ -79,4 +81,19 @@ test('Parts', async ({ page, look: which }, info) => {
   await page.screenshot({ path: `pictures/${info.project.name}/Parts.png`, fullPage: true });
   expect.soft(await tooWide(page)).toEqual([]);
   expect.soft(await axe(page)).toEqual([]);
+});
+
+// It has no script, so nothing on it can say that it is ready, and nothing needs to.
+test('Privacy', async ({ page, look: which }, info) => {
+  if (isBig(which)) await grow(page, which);
+  const outside: string[] = [], refused: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173/')) outside.push(r.url()); });
+  page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
+  await page.goto('/privacy');
+  await page.evaluate(() => document.fonts.ready);
+  expect.soft(refused).toEqual([]);
+  await page.screenshot({ path: `pictures/${info.project.name}/Privacy.png`, fullPage: true });
+  expect.soft(await tooWide(page)).toEqual([]);
+  expect.soft(await axe(page)).toEqual([]);
+  expect.soft(outside, 'nothing fetched from elsewhere').toEqual([]);
 });

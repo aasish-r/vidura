@@ -17,7 +17,8 @@ export interface Reply {
   show?: Id[];                   // records that were the answer
   sums?: { value: string; covers: string }[];   // the figures behind a line, as they were worked out then
   ask?: Thing['ask'];            // what `pin` keeps
-  shows?: Turn['shows']; go?: Go;
+  shows?: Turn['shows']; go?: Go; could?: true; leaving?: Turn['leaving'];
+  here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
   sent?: Answer['sent']; uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;

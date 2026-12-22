@@ -1,0 +1,17 @@
+/* The privacy page. It needs no script, so it shares the design's values and nothing else with the app. */
+/* tokens */
+@import './fonts.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--canvas); }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: var(--type-body); line-height: 1.55; overflow-wrap: break-word; }
+main { max-width: 640px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 48px; }
+.home a { display: inline-flex; align-items: center; min-height: 48px; font: var(--type-wordmark); color: var(--ink); text-decoration: none; }
+h1 { font: var(--type-title); margin: 12px 0 16px; }
+h2 { font: var(--type-future); font-weight: 600; margin: 32px 0 8px; }
+p { margin: 0 0 12px; }
+ul { margin: 0 0 12px; padding-left: 20px; }
+li { margin-bottom: 8px; }
+a { color: inherit; text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.when { margin-top: 32px; font: var(--type-meta); color: var(--ink-2); }

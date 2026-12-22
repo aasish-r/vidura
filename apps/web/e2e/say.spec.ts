@@ -1,5 +1,6 @@
 // The promises of the say bar and of "back", tested in a real browser.
 import { test as base, expect, type Page } from '@playwright/test';
+import { LEFT } from '../src/screens/left.ts';
 import type { Look } from './playwright.config.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -242,9 +243,11 @@ test('on its side, nothing shows beside the say bar', async ({ page, look }) => 
 });
 
 test('an address of a page that is not built opens the day', async ({ page }) => {
-  await page.goto('/?demo#/track/money');
+  const [one, two] = LEFT;
+  test.skip(!one, 'every page is built');
+  await page.goto(`/?demo#/${one}`);
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
-  await page.evaluate(() => { location.hash = '#/you'; });
+  await page.evaluate((to) => { location.hash = `#/${to}`; }, two ?? one);
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
 });
 

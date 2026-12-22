@@ -61,18 +61,21 @@ export function withAmount(es: Effect[], n: number): Effect[] | undefined {
 const FIELDS: Record<string, (v: unknown, c: Ctx) => boolean> = {
   name: (v) => typeof v === 'string' && !!v.trim(), text: (v) => typeof v === 'string', minutes: (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 1440,
   due: (v) => v === null || (!!v && typeof v === 'object' && isDay((v as { day?: unknown }).day)), day: isDay, amount: (v) => Number.isInteger(v) && (v as number) > 0,
-  parent: (v, c) => typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? ''), into: (v, c) => typeof v === 'string' && c.s.find(v)?.line?.kind === 'spend',
+  parent: (v, c) => v === null || (typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && c.s.find(v)?.line?.kind === 'spend',
 };
 function isDay(v: unknown): boolean { return typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && addDays(v, 0) === v; }
 export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { id: Id; gone: true })[] | undefined {
   if (!Object.keys(set).length || !Object.entries(set).every(([k, v]) => Object.hasOwn(FIELDS, k) && FIELDS[k](v, c))) return undefined;
   const { amount, into, day, due, ...plain } = set as { amount?: number; into?: Id; day?: Day; due?: Thing['due'] | null }, t = c.s.find(id), h = t ? undefined : happening(c, id);
   if (t) {
-    if (into || day) return undefined;
+    if (into || day || (set.parent === null && t.role !== 'note')) return undefined;
     // What is known is not written over. The old line stays as history and is never used again.
-    if (t.role === 'known' && 'text' in plain) { const { always, page, ...old } = t; return [{ ...old, state: 'dropped', closed: c.now }, { ...t, ...plain, id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing]; }
+    if (t.role === 'known' && ('text' in plain || 'name' in plain)) {
+      const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (t.id === 'address') return name === t.text ? undefined : [addressed(c, name)]; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
+      return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing];
+    }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
-    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; return [next];
+    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent; return [next];
   }
   if (!h || (day && day > c.today && h.state === 'done') || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
   const { minutes, ...words } = plain as { minutes?: number; text?: string }; let effects = amount === undefined ? h.effects : withAmount(h.effects, amount); if (!effects) return undefined;
@@ -84,8 +87,10 @@ function clearable(c: Ctx, h: Happening): boolean {
   const t = c.s.find(h.thing), x = span(h.when, c.w.zone);
   return h.act === 'do' && h.state === 'planned' && !(x && x[1] <= c.w.now) && !h.effects.some((e) => e.kind === 'moves') && !isNight(c.s, h) && c.s.find(t?.serves)?.line?.unit !== 'dose' && (t?.holder === undefined || t.holder === c.w.me);
 }
-/** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. Money that moved stays, or an account would no longer add up. */
-export const goesWith = (c: Ctx, id: Id): Id[] => c.s.find(id) ? c.s.touching(id).filter((h) => !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id) : [];
+/** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. With something known goes what it had replaced, which said the same less well.
+ *  Money that moved stays, or an account would no longer add up. A sentence whose answer only used the thing stays too: those are the person's words. */
+export const goesWith = (c: Ctx, id: Id): Id[] => c.s.find(id) ? [...replacedBy(c, id), ...c.s.touching(id).filter((h) => !(h.act === 'said' && h.thing !== id) && !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id)] : [];
+function replacedBy(c: Ctx, id: Id): Id[] { const out: Id[] = []; for (let t = c.s.find(id); t?.role === 'known' && t.replaces && !out.includes(t.replaces); t = c.s.find(t.replaces)) out.push(t.replaces); return out.filter((x) => c.s.find(x)?.role === 'known'); }
 
 const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.log].filter(([k]) => k === change || k.startsWith(`${change}|`)); return !all.length || all.some(([, x]) => x.old || x.forget); };
 /** The name of what an undo left alone, because somebody has changed it since. */
@@ -102,8 +107,8 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       const p = planWeek(c.w, cmd.from, cmd.to), only = cmd.ids === 'all' ? undefined : new Set(cmd.ids);
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
     }
-    case 'edit': { const next = edited(c, cmd.id, cmd.set); return next ? save(c, next) : nothing; }
-    case 'forget': { if (!c.s.get(cmd.id)) return nothing; c.s.forget([cmd.id, ...goesWith(c, cmd.id)], c.w.me); return { ok: true, line: L.forgotten }; }
+    case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
+    case 'forget': { if (!c.s.get(cmd.id)) return nothing; c.s.forget([cmd.id, ...goesWith(c, cmd.id)], c.w.me); return { ok: true, line: L.forgotten(!!c.joined) }; }
     case 'answer': return answered(c, cmd.id, cmd.key);
     case 'pin': {
       const h = c.s.get(cmd.answer), ask = h && !('role' in h) ? h.reply?.ask as Thing['ask'] : undefined; if (!ask || !h || 'role' in h) return nothing;
@@ -115,8 +120,8 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       const { always: _, ...rest } = t; return save(c, [cmd.on ? { ...t, always: true } : rest]);
     }
     case 'wrong': {
-      if (cmd.how === 'untrue') { if (t?.role !== 'known') return nothing; const { always: _, ...rest } = t; return save(c, [{ ...rest, state: 'dropped', closed: c.now }]); }
-      return c.s.get(cmd.id) && c.s.get(cmd.answer) ? save(c, [{ id: `not:${cmd.answer}:${cmd.id}`, act: 'answer', by: c.w.me, via: 'said', thing: cmd.id, instead: cmd.answer, text: 'not for this', state: 'done', effects: [], when: { day: c.today, start: c.now } }]) : nothing;
+      if (cmd.how === 'untrue') { if (t?.role !== 'known') return nothing; const { always: _, ...rest } = t; return { ...save(c, [{ ...rest, state: 'dropped', closed: c.now }]), line: L.notUsedAgain }; }
+      return c.s.get(cmd.id) && c.s.get(cmd.answer) ? { line: L.notForSuch, ...save(c, [{ id: `not:${cmd.answer}:${cmd.id}`, act: 'answer', by: c.w.me, via: 'said', thing: cmd.id, instead: cmd.answer, text: 'not for this', state: 'done', effects: [], when: { day: c.today, start: c.now } }]) } : nothing;
     }
     case 'write': {
       const text = cmd.text.trim(); if (!text) return nothing; const name = title(text), goal = cmd.goal === undefined ? {} : { parent: cmd.goal ?? undefined };

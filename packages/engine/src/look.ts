@@ -48,10 +48,14 @@ const SPEND = /\b(spen[dt]|spending|kharch\w*|paid|cost|expenses?)\b/i, WHEN = /
 
 /** `not`: the sentence that asks. */
 export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] } {
-  let ask: Thing['ask']; const found: Found[] = [], sums: Sum[] = [], missing: string[] = [], { a, b, said, given } = stretch(c, q), what = [q.what, q.who?.name].filter(Boolean).join(' '), all = `${q.said} ${q.what}`, until = b < c.today ? b : c.today;
-  const words = (from: Found['from'][]) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); };
+  let ask: Thing['ask']; const out = notFor(c, q.said), found: Found[] = [], sums: Sum[] = [], missing: string[] = [], { a, b, said, given } = stretch(c, q), what = [q.what, q.who?.name].filter(Boolean).join(' '), all = `${q.said} ${q.what}`, until = b < c.today ? b : c.today;
+  const words = (from: Found['from'][], fits: (r: Rec) => boolean = () => true) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !out.has(x.r.id) && fits(x.r)).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); };
   const row = (h: Happening): Found => ({ id: h.id, at: h.when.day, from: 'record', text: [h.when.start && c.f.clock(h.when.start), nameOf(c.s, h), h.state === 'done' && cameTo(c, h)].filter(Boolean).join(', ') });
-  if (q.do === 'ask_words') { words(['said', 'note']); if (!found.length) words(['known', 'record']); }
+  if (q.do === 'ask_words') {
+    words(['said', 'note']); words(['known'], (r) => !isThing(r) || !r.always); if (!found.length) words(['record']);
+    // A line came from a sentence that may name nothing: "Make it 1.2 lakh." It is part of what was said.
+    for (const f of found.filter((x) => x.from === 'known').slice(0, 5)) for (const x of (c.s.find(f.id)?.from ?? [])) { const r = c.s.get(x.id), h = r && !out.has(x.id) && x.id !== not && !found.some((y) => y.id === x.id) ? hit(c, r) : undefined; if (h?.from === 'said' && (!given || (h.at >= a && h.at <= b))) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); }
+  }
   else if (q.do === 'ask_known') words(['known', 'note']);
   else {
     const lines = c.s.things('line').filter((t) => !t.with && t.state !== 'dropped' && t.name), dose = medicine(c, q, lines); if (dose) return { found, sums, missing, dose };
@@ -115,9 +119,15 @@ const last = (c: Ctx, words: string): Happening | undefined => {
   const p = pick(c.s, words), hs = 'one' in p ? c.s.touching(p.one.id).filter((h) => h.state === 'done' && h.act === 'do') : []; if (hs.length) return hs.sort((x, y) => ((x.when.start ?? x.when.day) < (y.when.start ?? y.when.day) ? -1 : 1)).at(-1);
   const done = best(words, search(c, words, { from: ['record'] })).map((h) => h.r).filter((r): r is Happening => !isThing(r) && r.act === 'do' && r.state === 'done'); return done.sort((x, y) => (x.when.day < y.when.day ? -1 : 1)).at(-1);
 };
+/** What a person said was not for an answer. It is left out when the same is asked again: when at least three in five of its words are those of the first question. */
+export function notFor(c: Ctx, said: string): Set<Id> {
+  const now = new Set(terms(said).map(fold)), out = new Set<Id>(); if (!now.size) return out;
+  for (const h of c.s.haps()) if (h.act === 'answer' && h.instead && h.thing && h.id.startsWith('not:')) { const q = c.s.get(h.instead), ws = q && !isThing(q) ? terms(q.text ?? '').map(fold) : []; if (ws.length && ws.filter((w) => now.has(w)).length >= 0.6 * Math.max(ws.length, now.size)) out.add(h.thing); }
+  return out;
+}
 /** Their own words after an earlier choice like this one: what they said about it later, not what they asked. */
-export function earlier(c: Ctx, words: string, not: Id): { id: Id; text: string } | undefined {
-  const h = best(words, search(c, words, { from: ['said'], not })).filter((x) => !isThing(x.r) && !x.text.includes('?') && x.text.length <= 280 && !(x.r as Happening).reply?.line && x.at <= c.today && dayNo(c.today) - dayNo(x.at) <= 400)[0]; return h && { id: h.r.id, text: h.text };
+export function earlier(c: Ctx, words: string, not: Id, out: Set<Id> = new Set()): { id: Id; text: string } | undefined {
+  const h = best(words, search(c, words, { from: ['said'], not })).filter((x) => !isThing(x.r) && !out.has(x.r.id) && !x.text.includes('?') && x.text.length <= 280 && !(x.r as Happening).reply?.line && x.at <= c.today && dayNo(c.today) - dayNo(x.at) <= 400)[0]; return h && { id: h.r.id, text: h.text };
 }
 /** Things a sentence may mean by a name. `note` tells two of the same name apart by their day. */
 export function named(c: Ctx, words: string, among: 'open' | 'entry' | 'known'): { id: Id; name: string; note?: string }[] {

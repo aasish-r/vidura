@@ -1,6 +1,8 @@
 # The release cases
 
-Written on 22 December 2026 by someone who had not read the prompts, the saved answers, or more than two lines of each older file. No model had been run on them when they were written.
+Written on 22 December 2026 by an author who had not read the prompts, the saved answers or the older cases, beyond two lines of each file for the format and one sample of each kind of fact. No model had been run on them when they were written.
+
+What the author had seen: `evals/README.md`, which quotes a few misses, the lead's notes on the first 33 answers, the scorer, and the code that reads days and amounts and checks a line (`days.ts`, `amounts.ts`, `speak.ts`, part of `check.ts`). One case was mended after a check on the phone's code: its made-up PAN did not have the shape of a real one.
 
 **They are worth something only while nobody tunes on them.** Do not read them to improve a prompt, a word list or a check. If a miss here leads to a change, write that down: from then on the case belongs with the older ones, and a new one takes its place.
 

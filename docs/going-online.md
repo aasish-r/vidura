@@ -39,13 +39,13 @@ What stands there since 21 December 2026 was put there by hand before anybody co
 - **Some:** it stops and names the number. If they are only left over from a check, start `go` once more and put that number into `anew`. That deletes them for good, and the vault begins anew. Invites and secrets stay. If one may be somebody's, speak to them first.
 - **`anew` is over with the first opening.** From then on the vault names its own version, and Pages remembers the ones before, so the script refuses to delete anything, whatever is typed, also after going back to the old version.
 
-**There is no way back to that version once somebody has an account in the new one.** Tried: their devices keep all their records, but nothing is copied and nobody new comes in, until the newer version is there again. Then everything goes on, also what was said meanwhile. The page can go back to "Not open yet" at any time, and then nobody new begins.
+**There is no way back to that version once somebody has an account in the new one.** Tried by hand on 22 December, with the old Workers over the new tables: their devices keep all their records, but nothing is copied and nobody new comes in, until the newer version is there again. Then everything goes on, also what was said meanwhile. The page can go back to "Not open yet" at any time, and then nobody new begins.
 
 From this version on:
 
 - a step of the tables that has run for a person is never changed. A new one is added at the end, and the script stops when that was not kept
 - an older version runs over tables with more columns, because whoever writes a row names its columns. Whether going back is safe is said by the step "Is there a way back" of each deployment
-- three people with everything a person can have are carried from an older version to this one, forward to a later one and back again, at every check: [`going-online.unit.test.ts`](../workers/shared/test/going-online.unit.test.ts)
+- three people with everything a person can have are carried from an older version to this one, forward to a later one and back again, at every check: [`going-online.unit.test.ts`](../workers/shared/test/going-online.unit.test.ts). What the older version left lies beside it as rows, in [`older`](../workers/shared/test/older), so nothing is fetched for it. After a version that brought a new step for the tables, write down one more: `node workers/shared/tools/older.ts <commit>`
 
 ## Without a key for the model
 

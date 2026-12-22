@@ -1,17 +1,20 @@
 // workers/online.ts, from beginning to end: Cloudflare is played, and the service that it puts online is the real one in Cloudflare's local runtime.
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { files, site as page } from '../../../apps/front/build.ts';
 import { askRelay, askVault, carries, go, type Hands, look, type Plan, Stop, steps } from '../../online.ts';
-import { BEFORE, OLD, folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
+import { older } from './lives.ts';
+import { folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
 
 after(tidy);
+/** What is online since 21 December 2026: put there by hand, before anybody could come in. Of it only the tables are kept here, because no vault made with them goes on. It names no version, like everything from before this script. */
+const BEFORE = '1969c6c', FIRST = readFileSync(path.join(import.meta.dirname, 'older/before-1969c6c.txt'), 'utf8'), OLD = older('1012ca0.json');
 const hands = (s: Service): Hands => ({ root: HERE, fetch: (at, init) => fetch(at.replace(/^https:\/\/[^/]+/, s.url), init), wrangler: () => '', api: async () => ({}), old: () => undefined, say: () => {}, wait: async () => {} });
 test('the questions after each part: only the new version answers them rightly', { timeout: 120_000 }, async () => {
-  const p = { version: 'abcdef1', commit: 'abcdef1' }, was = tree(BEFORE), asked = async (from: Record<string, string>, version?: string) => { const s = await service(was, { disk: folder('disk'), from, version }); try { return [await askVault(hands(s), p), await askRelay(hands(s), p)]; } finally { await s.stop(); } };
+  const p = { version: 'abcdef1', commit: 'abcdef1' }, asked = async (from: Record<string, string>, version?: string) => { const s = await service(HERE, { disk: folder('disk'), version: from.vault ? version : '', relayVersion: from.relay ? version : '' }); try { return [await askVault(hands(s), p), await askRelay(hands(s), p)]; } finally { await s.stop(); } };
   const older = 'an older version answers, and not abcdef1';
   assert.deepEqual(await asked({}, 'abcdef1'), [older, older]); assert.deepEqual(await asked({ vault: HERE }, 'abcdef1'), [undefined, older], 'the vault is there and the relay is not yet');
   assert.deepEqual(await asked({ vault: HERE, relay: HERE }, 'abcdef1'), [undefined, undefined], 'both, behind the front from before'); assert.deepEqual(await asked({ vault: HERE, relay: HERE }, '1234567'), Array(2).fill('1234567 answers, and not abcdef1'));
@@ -25,13 +28,13 @@ function site(root: string, version: string): void {
 }
 /** Cloudflare as the script sees it, with the real service behind the address: what is put online there answers from then on. */
 class Cloud implements Hands {
-  root = tree('here'); version = 'abcdef1'; plan: Plan = { version: this.version, commit: this.version.padEnd(40, '0') }; was = tree(BEFORE); disk = folder('disk'); said: string[] = []; did: string[] = [];
-  secrets: Record<string, string[]> = { vault: ['ID_KEY', 'TICKET_KEY', 'OWNER_KEY', 'VAPID'], relay: ['TICKET_KEY'] }; previews: object[] = []; source = BEFORE.slice(0, 7); earlier: string[] = []; filled = 0; counts = true; size = 'Total Upload: 103 KiB / gzip: 30.19 KiB'; bucket = 'Public access via the r2.dev URL is disabled'; model?: Wish['model'];
+  root = tree('here'); version = 'abcdef1'; plan: Plan = { version: this.version, commit: this.version.padEnd(40, '0') }; disk = folder('disk'); said: string[] = []; did: string[] = [];
+  secrets: Record<string, string[]> = { vault: ['ID_KEY', 'TICKET_KEY', 'OWNER_KEY', 'VAPID'], relay: ['TICKET_KEY'] }; previews: object[] = []; source = BEFORE; earlier: string[] = []; filled = 0; counts = true; size = 'Total Upload: 103 KiB / gzip: 30.19 KiB'; bucket = 'Public access via the r2.dev URL is disabled'; model?: Wish['model'];
   /** A part that fails when it is put online, or that comes online broken. */
   breaks?: 'vault' | 'relay' | 'front'; bad?: 'vault' | 'relay' | 'front';
-  now = { vault: this.was, relay: this.was, front: this.was }; names: Record<string, string> = {}; #up?: Promise<Service>;
+  now = { vault: HERE, relay: HERE, front: HERE }; names: Record<string, string> = {}; #up?: Promise<Service>;
   constructor() { site(this.root, this.version); }
-  up(): Promise<Service> { const { names } = this; this.#up ??= service(this.was, { disk: this.disk, from: this.now, version: names.vault, relayVersion: names.relay ?? '', ...(names.front ? { dist: path.join(this.root, 'apps/front/dist') } : {}), ...(this.model ? { model: this.model } : {}) }); return this.#up; }
+  up(): Promise<Service> { const { names } = this; this.#up ??= service(HERE, { disk: this.disk, from: this.now, version: names.vault ?? '', relayVersion: names.relay ?? '', ...(names.front ? { dist: path.join(this.root, 'apps/front/dist') } : {}), ...(this.model ? { model: this.model } : {}) }); return this.#up; }
   async down(): Promise<void> { const s = this.#up; this.#up = undefined; await (await s)?.stop(); }
   #next: Promise<void> = Promise.resolve();
   #put(part: 'vault' | 'relay' | 'front', version: string): void { if (this.breaks === part) throw new Error('wrangler said no'); this.#next = this.down().then(() => { this.now = { ...this.now, [part]: this.root }; this.names = { ...this.names, [part]: this.bad === part ? '7654321' : version }; }); }
@@ -47,7 +50,7 @@ class Cloud implements Hands {
   }
   async api(at: string): ReturnType<Hands['api']> { if (!this.counts) return { success: false }; return { success: true, result: at.includes('/objects') ? Array.from({ length: 3 }, (_, i) => ({ id: `${i}`, hasStoredData: i < this.filled })) : [{ id: 'n', script: 'vidura-vault', class: 'Vault' }, { id: 'd', script: 'vidura-vault', class: 'Door' }] }; }
   async fetch(at: string, init?: RequestInit): Promise<Response> { await this.#next; const { url } = await this.up(); return fetch(at.replace(/^https:\/\/[^/]+/, url), init); }
-  old(commit: string, file: string): string | undefined { try { return execFileSync('git', ['show', `${commit}:${file}`], { cwd: HERE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return undefined; } }
+  old(commit: string, file: string): string | undefined { return file !== 'workers/vault/src/tables.ts' ? undefined : commit === BEFORE ? FIRST : commit === '1012ca0' ? OLD.steps : undefined; }
   say(line: string): void { this.said.push(line); }
   async wait(): Promise<void> { await new Promise((r) => { setImmediate(r); }); }
 }
@@ -84,7 +87,7 @@ test('before anything is changed: whatever is not right ends it, and nothing was
 test('starting anew: only with the number that was counted, and never again once this version is online', { timeout: 120_000 }, async () => {
   const c = new Cloud(); c.filled = 2; c.plan.anew = 2; assert.equal(await run(c), 'all is online'); assert.match(c.did[0], /workers\/vault\/anew\/wrangler\.jsonc/); assert.equal(c.did.length, 4);
   // After the opening somebody went back to the old version, so that one answers and says no name.
-  const back = new Cloud(); back.filled = 2; back.plan.anew = 2; back.earlier = [OLD]; assert.match(await run(back), /people's, and they go on/); assert.deepEqual(back.did, []);
+  const back = new Cloud(); back.filled = 2; back.plan.anew = 2; back.earlier = ['1012ca0']; assert.match(await run(back), /people's, and they go on/); assert.deepEqual(back.did, []);
   // The next deployment. The vault says itself which version it is, whatever Pages thinks.
   c.did = []; c.filled = 2; assert.match(await run(c), /not known which version|people's, and they go on/); assert.deepEqual(c.did, []);
   // A later version, over one that the script put there and that knows its own name.
@@ -94,5 +97,6 @@ test('starting anew: only with the number that was counted, and never again once
 test('a comment in the tables may be mended, a step may be added, and nothing else', () => {
   const a = steps('export const STEPS = [`\n  CREATE TABLE a (x);  -- one\n`, `\n  CREATE TABLE b (y);\n`];')!; assert.deepEqual(a, ['CREATE TABLE a (x);', 'CREATE TABLE b (y);']);
   assert.equal(carries(a.slice(0, 1), a), true); assert.equal(carries(a, a.slice(0, 1)), false); assert.equal(carries(['CREATE TABLE a (z);'], a), false); assert.equal(carries([], a), false); assert.equal(carries(undefined, a), false); assert.equal(steps('something else'), undefined);
+  const here = steps(readFileSync(path.join(HERE, 'workers/vault/src/tables.ts'), 'utf8')); assert.equal(carries(steps(FIRST), here), false, 'nothing made before the opening goes on'); assert.equal(carries(steps(OLD.steps), here), true);
   assert.equal(steps(readFileSync(path.join(HERE, 'workers/vault/src/tables.ts'), 'utf8'))!.length, 3);
 });

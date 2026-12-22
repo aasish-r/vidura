@@ -9,10 +9,6 @@ import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 
 export const HERE = path.resolve(import.meta.dirname, '../../..');
-/** The oldest version whose vaults this one takes over: the last before the tables got their second step. Stays here for as long as anybody could have come from it. */
-export const OLD = '1012ca03';
-/** What was put online on 21 December 2026, before anybody could come in. No vault made there goes on. */
-export const BEFORE = '1969c6c6';
 export const KEYS = {
   ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use',
   VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}',
@@ -22,13 +18,11 @@ export const folder = (name: string): string => { const d = mkdtempSync(path.joi
 export const tidy = (): void => { for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true }); };
 
 const git = (...a: string[]) => execFileSync('git', a, { cwd: HERE, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
-/** The tree of a commit in a folder of its own, or a copy of what lies `here`, with files `changed`. It uses the packages from outside that are installed here, and its own of ours. */
+/** The tree of a commit that this repository knows, in a folder of its own, or a copy of what lies `here`, with files `changed`. It uses the packages from outside that are installed here, and its own of ours. */
 export function tree(commit: string, changed: Record<string, (text: string) => string> = {}): string {
   const at = folder('tree'), parts = ['packages', 'workers', 'apps/front', 'package.json'];
   if (commit === 'here') for (const p of parts) cpSync(path.join(HERE, p), path.join(at, p), { recursive: true, filter: (f) => !/\/(node_modules|dist|\.wrangler)$/.test(f) });
   else {
-    // GitHub's machines copy the newest commit only.
-    try { git('cat-file', '-e', `${commit}^{commit}`); } catch { git('fetch', '--quiet', '--depth=1', 'origin', commit); }
     execFileSync('tar', ['-x', '-C', at], { input: git('archive', commit, ...parts) });
   }
   for (const [f, change] of Object.entries(changed)) writeFileSync(path.join(at, f), change(readFileSync(path.join(at, f), 'utf8')));

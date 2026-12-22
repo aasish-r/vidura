@@ -25,7 +25,7 @@ To make the pictures again: `cd apps/web && npx vite build --mode pictures && no
 
 ## Wrong, and not mended
 
-**After a choice, Vidura does not say who has not been told.** The philosophy and the drawing `Fit` have "Asha has not been told; that part is yours." The app says "Done. Film with Asha is today 19:30." and stops. The sentence exists in every language and is used only when somebody asks for a message. Whether it is said after every choice that names a person, and how it fits into two sentences, belongs to whoever has the answers about a choice in hand (M1).
+**After a choice, Vidura does not say who has not been told.** The philosophy and the drawing `Fit` have "Asha has not been told; that part is yours." The app says "Done. Film with Asha is today 19:30." and stops. The sentence exists in every language and is used only when somebody asks for a message. The lead has decided that it comes back; it is built next.
 
 ## Different for a reason
 
@@ -43,8 +43,10 @@ To make the pictures again: `cd apps/web && npx vite build --mode pictures && no
 | Deep work | "Change it" | "Stop this step" | A step can be stopped, and changed by saying it |
 | Guess | 19 of 20, "Should I stop asking?" | The guess alone | One answer is no record. The count shows from the tenth, the offer from the twentieth |
 | The week cannot hold a task | "Tuesday" and "Next week" | One way and "Leave it for now" | Where only one way is free, leaving it is the other, with its cost (#35) |
-| A choice | "Go, and move the review" | "Go" | The card above the button names what moves |
+| A choice | "Go, and move the review" | The same; with more than one, "Go, and move three things" | In the example three things move. The card above names them |
+| A choice | "₹600 from the Goa fund" | Only when a price was said | Nobody says one in the example's sentence, and an amount that nobody said is never put in |
 | Another evening out | Her words after the last one like it | Not shown without a model | Which words are like this one is the model's to say. Not seen here: the example has recorded answers for 17 December only |
+| The week, phone | A name in every block | What is there every day is an outline without a name | "Win…" every evening is noise. The name is one tap away (the lead, 15:50) |
 | Hello | Three buttons | Also what it is, for whom, and "I have used Vidura before" | People have to know before they begin |
 | Recovery | "Lose this phone and I cannot let you back in" | Says it only when it is true | Meera has a second device and a passkey |
 | How a day closed | "The review and Amma's call moved", "Slept 7h 15m" | "Calling Amma moved", "not seen" | The example life has no record of these two |
@@ -57,17 +59,20 @@ To make the pictures again: `cd apps/web && npx vite build --mode pictures && no
 - **Goal** says what spending does to the next deposit.
 - **An empty life** has no empty box. Track, Every entry and Health offer things to say; the rest say one sentence. An empty Notes page has only the bar, as `states.md` asks.
 
-## For the owner to look at
+## Decided after the walk
 
-1. **What Vidura reads, in a browser:** Calendar says "Only the phone app can read this" and "On". Both are true when the phone reads it, and together they puzzle.
-2. **Sealed in the example** says "Locked on this phone" although the page beside it says "this device". The example is a phone; only the example shows it.
-3. **The week on a phone** cuts long names: "Shor…", "Gro…". The drawing had short names. The day under it has them whole.
-4. **Sealed shows dots only.** Drawn is "Card ending 4321", and [082](../decisions/082-a-browser-does-not-keep-the-sealed-key.md) says that a card's last four digits stand beside it. The page does not show them, so two cards could not be told apart. I left it: what is shown of a sealed thing is not mine to widen.
-5. **"Go"** or "Go, and move the review": the drawing says more on the button.
+The lead's answers of 22 December, 15:50, are built on `build/walk2`:
+
+1. **What Vidura reads, in a browser** says "Read by your phone. The newest came today at 15:30", and "On" only where it can be read.
+2. **The example is looked at on her laptop,** so Sealed and Your devices speak of this device.
+3. **The button says what it does.**
+4. **Asha has not been told** waits until another team's work on the same file is joined.
+
+**Open: the last four digits of a sealed card.** They are drawn. For a card those four digits are the whole sealed fact and part of the password to its statements, so showing them would leave nothing behind the lock. The lead has been asked.
 
 ## Drawn, and not in the first release
 
-Approve, AskOnce, GroupTask, LogFor, People, Shared, SharedAsk, TasksShared (sharing); Errand, ErrandDone, ErrandNeed, HelpAsk, HelpOffer, HelpReady, Helpers (helpers). Kept and Pin (an answer kept on a page) are drawn, are not in the app, and I found no decision about them. Map, MemoryMap and Parts explain the design and are no pages.
+Approve, AskOnce, GroupTask, LogFor, People, Shared, SharedAsk, TasksShared (sharing); Errand, ErrandDone, ErrandNeed, HelpAsk, HelpOffer, HelpReady, Helpers (helpers). Kept and Pin (an answer kept on a page) come later: [issue 52](https://github.com/aasish-r/vidura/issues/52). Map, MemoryMap and Parts explain the design and are no pages.
 
 ## Pictures
 

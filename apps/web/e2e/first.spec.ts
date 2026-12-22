@@ -2,6 +2,7 @@
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
+import { say } from './screens.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
@@ -91,4 +92,21 @@ test('on an iPhone in Safari the Home Screen is offered after the first useful t
 test('no other browser is offered an icon', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'Paid 600 for dinner');
   await expect(page.getByText('Now in your Vidura')).toBeVisible(); await page.waitForTimeout(200); await expect(page.locator('.offer')).toHaveCount(0);
+});
+
+test('nothing of the app is shown before it is known who is there: no day, no words at the top, no bar', async ({ page }) => {
+  let go = () => {}; const held = new Promise<void>((yes) => { go = yes; }); await page.route(/assets\/worker/, async (r) => { await held; await r.continue(); });
+  await page.goto('/', { waitUntil: 'commit' }); await expect(page.locator('main.opening')).toBeAttached();
+  await page.waitForTimeout(300); expect((await page.locator('#app').ariaSnapshot()).replace(/\s|-|main|paragraph|:|Vidura/g, ''), 'its name at most').toBe('');
+  await expect(page.locator('a, button, textarea, .day')).toHaveCount(0);
+  go(); await expect(page.getByRole('button', { name: 'Madam', exact: true })).toBeVisible(); await expect(page.locator('main.opening')).toHaveCount(0);
+});
+
+test('the page is there at once for somebody who has begun, also while the records are on their way, and not after everything was forgotten', async ({ browser, browserName }) => {
+  test.skip(browserName === 'webkit', 'a window here is a private one, and keeps nothing');
+  const context = await browser.newContext({ baseURL: SITE }), page = await context.newPage();
+  await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await say(page, 'Buy a ladder by Friday');
+  await page.route(/assets\/worker/, () => {}); await page.goto('/#/', { waitUntil: 'commit' }); await page.reload({ waitUntil: 'commit' });
+  await expect(page.getByRole('textbox', { name: 'Tell Vidura, or ask' })).toBeVisible(); await expect(page.getByRole('link', { name: 'Tasks' })).toBeVisible();
+  await context.close();
 });

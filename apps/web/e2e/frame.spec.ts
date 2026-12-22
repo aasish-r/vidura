@@ -533,3 +533,15 @@ test('on a laptop small lines begin where the words above them begin, and no lin
   }
   expect(wrong).toEqual([]);
 });
+
+test('whatever shows words is called by them, so that a voice can press it', async ({ page, look }) => {
+  test.skip(look !== 'light' && look !== 'laptop'); const wrong: string[] = [];
+  const look_ = async (at: string) => wrong.push(...await page.evaluate((at) => [...document.querySelectorAll<HTMLElement>('a, button, input, textarea, select')].flatMap((e) => {
+    const name = e.getAttribute('aria-label'); if (!name || !e.checkVisibility()) return [];
+    const seen = ('placeholder' in e ? (e as HTMLInputElement).placeholder : [...e.childNodes].filter((n) => !(n instanceof Element && n.matches('.hidden, svg, [aria-hidden]'))).map((n) => n.textContent).join('')).trim().replace(/\s+/g, ' ');
+    return !/\p{L}{2,}/u.test(seen) || name.toLowerCase().includes(seen.toLowerCase()) ? [] : [`${at} shows "${seen}" and is called "${name}"`];
+  }), at));
+  for (const at of ['', '#/week/2026-12-17', '#/tasks/personal', '#/track', '#/notes', '#/note/places', '#/entries', '#/known', '#/sealed', '#/reads', '#/you', '#/bell', '#/devices']) { await open(page, at); await look_(at || 'day'); }
+  await page.goto('/?demo=new'); await page.getByRole('button', { name: 'By my name' }).click(); await look_('hello, by name'); await page.goto('/?demo=new#/'); await page.reload(); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await look_('the first words');
+  expect(wrong).toEqual([]);
+});

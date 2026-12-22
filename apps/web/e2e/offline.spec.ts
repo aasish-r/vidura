@@ -51,7 +51,7 @@ test('the two fonts of the first words are asked for by the page itself, once', 
   const s = await site(path.resolve(import.meta.dirname, '../dist')), fonts = () => s.asked.filter((f) => /-basic-.*woff2$/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.woff2/g, '')).sort(), said: string[] = [];
   page.on('console', (m) => { if (/preload/.test(m.text())) said.push(m.text()); });
   try {
-    const go = s.hold(/assets\/worker-/); await page.goto(s.at); await expect(bar(page)).toBeVisible(); await expect.poll(fonts).toEqual(['inter-basic', 'newsreader-italic-basic']); expect(s.asked.filter((f) => f.includes('-wide-'))).toEqual([]);
+    const go = s.hold(/assets\/worker-/); await page.goto(s.at); await expect(page.locator('main.opening')).toBeAttached(); await expect.poll(fonts).toEqual(['inter-basic', 'newsreader-italic-basic']); expect(s.asked.filter((f) => f.includes('-wide-'))).toEqual([]);
     go(); await expect(page.locator('.first .voice-first')).toBeVisible(); await page.waitForTimeout(4000);
     expect(said, 'a font that was fetched and not used').toEqual([]); expect(fonts(), 'fetched once, though used in many places').toEqual(['inter-basic', 'newsreader-italic-basic']);
   } finally { await s.close(); }

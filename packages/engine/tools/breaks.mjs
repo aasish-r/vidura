@@ -24,6 +24,8 @@ const BREAKS = [
   ['the tile is offered again and again', 'packages/engine/src/answers/first.ts', "(key === 'tile' ? 1 : 2)", '2', 'first', 'the tile is offered on one day only'],
   ['words leave before a yes', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'no' ? way!(job, input, leaves)", 'yes', 'before a yes nothing leaves'],
   ['words leave after a no', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'ask' ? way!(job, input, leaves)", 'yes', 'a no is a no'],
+  ['the button of a choice hides what else it does', 'packages/engine/src/answers/futures.ts', "key === 'yes' && o.button ? doing(c, o.button, f) : o.button ?? label", 'o.button ?? label', 'views', 'the button of a choice says what else it does'],
+  ['a browser calls "On" what only the phone reads', 'packages/engine/src/answers/you.ts', 'on && (able || !has)', 'on', 'views', 'what the phone reads, seen on another device'],
   ['what does not fit comes with one way only', 'packages/engine/src/answers/week.ts', 'ways.length === 1 ? [...ways, leave] : ways', 'ways', 'views', 'what does not fit into the week comes with two ways'],
   ['what was left for now is taken up in the same week', 'packages/engine/src/commands.ts', "needs: { ...q.needs, notBefore: wall(later, '00:00') }", 'needs: { ...q.needs, minutes: 1 } as never', 'views', 'what does not fit into the week comes with two ways'],
   ['older words go with a later yes', 'packages/engine/src/turns.ts', 'filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue;', 'filter((x) => waits(x))) { const h = get(id); if (!h || !waits(h)) continue;', 'yes', 'with no way to a model'],

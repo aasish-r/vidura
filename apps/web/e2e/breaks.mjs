@@ -82,6 +82,7 @@ const BREAKS = [
   ['"Try again" brings the broken version again', 'src/offline.ts', 'if (await loadNewest().catch(() => false)) return;', '', 'says so when the engine fails while it opens'],
   ['a mistake that keeps the records shut leaves no trace', '../../packages/engine/src/client.ts', "if (m.k === 'mistake') mistake(m.what);", '', 'says so when the engine fails while it opens'],
   ['another window keeps the words that were forgotten', 'src/start.ts', 'at === null ? forgetting : undefined', 'undefined', 'every other one lets go'],
+  ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { pdfThread } from '@vidura/money';", "import { pdfThread } from '@vidura/money'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
   ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'and not before'],
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
   ['the privacy page is not kept for offline', 'tools/kept.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],

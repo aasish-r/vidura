@@ -24,6 +24,7 @@ What Vidura has to protect, from whom, what it sets out to keep, and what it can
 | **Who controls the server** | Reads no record. A box that was changed, moved, swapped or left out is noticed, and a device that has seen a newer state does not go back | Service. A brand-new device cannot know that the newest changes were kept from it. The server sees times, sizes, counts and how devices let each other in. Whoever ran a changed server could try to tie model requests to a vault by time or by the tickets it gave out |
 | **Who writes a mail, a paper, an entry or a shared text** | It is read as data. It proposes one record in its own form and starts nothing | That a false paper is recognised as false |
 | **The model and its maker** | Masked text without a name for the person. Sealed facts never go | That masked text says nothing. Vidura never says "anonymous" |
+| **Who writes a text that one of our own agents reads:** an issue, a comment, a page, a log | It is information and no order. An agent has no secret it does not need, and what it writes is looked at before it is joined | That an agent is never talked into something |
 | **A bad package or action** | Few packages, a lock file, no install scripts, no secret beside code that does not need it | That we would notice a well-hidden one in time |
 | **Who has the owner's GitHub or Cloudflare account** | They cannot open what the server holds | A changed web page could take everything that is opened in it from then on. This is the largest hole of any web app with its own keys |
 

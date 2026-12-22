@@ -6,6 +6,8 @@ One page for the owner. Find the heading, start at step 1, and write down the ho
 
 **What stays safe in all of them:** the server has no key to anybody's records. Whoever takes the server or its keys gets locked boxes, and what [server.md](server.md) lists under "What the server can see". The one exception is below under "The Cloudflare account".
 
+**Which version somebody has** stands at the foot of "What leaves": seven letters, the first of its commit. The file for programs from "Give me everything" says it too, with our last ten mistakes on that device: the hour, the version, the kind and the place. Ask for those lines and not for the whole file, which holds the person's life.
+
 ## A key of the server is lost or stolen
 
 You notice it by: a mail from GitHub that a secret was found, the workflow **Usage** in red, invites you did not make, or a laptop that is gone.
@@ -62,13 +64,16 @@ It costs people the phone's passkey between step 1 and the update. The app itsel
 
 You notice it by: the live check at the end of **Deploy**, people who write, or your own phone.
 
-1. **Can it lose or show records?** Then go back first and ask afterwards. If not, a mended version is better than going back.
-2. **The page:** Cloudflare, Workers & Pages, `vidura-app`, Deployments, the one before, "Rollback to this deployment". Two are kept. Never a preview.
-3. **The Workers,** if they were changed: `npx wrangler rollback --config workers/<worker>/wrangler.jsonc`. Look first whether the bad version changed a table (`workers/vault/src/tables.ts`): then going back needs the lead.
-4. **The phone app** cannot go back: Android takes no lower number. Revert the change on `main`, and the next build is the old code with a higher number.
-5. Revert on `main` in any case. Otherwise the next deployment brings the fault back.
+1. **Is there a way back?** The run of **Deploy** that brought the bad version says it, in its summary. If it says **"there is no way back"**, skip steps 3 to 5: whoever has opened the new version once can open nothing in the older one until a newer one is there again. Nothing is lost, but everybody stands in front of a closed door. Take out the bad part instead, leave the raised number and its step as they are, and publish that. The numbers are `STEPS` in `packages/engine/src/saved.ts`, `FORMAT` in `packages/sync/src/format.ts` and in `packages/core/src/schema.ts`, and `v` of a ring change in `packages/crypto/src/rules.ts`. By hand: `node tools/safe/back.ts <the commit before>`.
+2. **Can it lose or show records?** Then go back first and ask afterwards. If not, a mended version is better than going back.
+3. **The page:** Cloudflare, Workers & Pages, `vidura-app`, Deployments, the one before, "Rollback to this deployment". Two are kept. Never a preview.
+4. **The Workers,** if they were changed: `npx wrangler rollback --config workers/<worker>/wrangler.jsonc`. Look first whether the bad version changed a table (`workers/vault/src/tables.ts`): then going back needs the lead.
+5. **The phone app** cannot go back: Android takes no lower number. Revert the change on `main`, and the next build is the old code with a higher number. Where there is no way back, the old code refuses the records on the phone too: then step 1 holds here as well.
+6. Revert the bad part on `main` in any case. Otherwise the next deployment brings the fault back.
 
 It costs people this: a browser that has the bad version keeps it until all windows of Vidura are closed once. Say so when you write to them. Records are kept on each device, so nobody loses words because of going back.
+
+**So that there is always a way back:** a step for the tables, or a raised number, goes out alone, one release before the code that needs it.
 
 ## Somebody reports a weakness
 
@@ -90,6 +95,7 @@ It comes to **Security, Advisories** of the repository ([SECURITY.md](https://gi
 | The relay without `MODEL_KEY` | Yes: [`resting.workerd.test.ts`](../workers/relay/test/resting.workerd.test.ts) |
 | A new signing key that follows the old one, steps 3 and 4 | Yes, with keys made for it and our own app: Android's tool accepts the result from Android 12 on. Not installed over the old app on a phone |
 | A changed certificate, or none, in `android.json` | Yes, the file that is made: [`front.test.ts`](../apps/front/test/front.test.ts). Not on a phone |
+| Whether there is a way back, for each of the four numbers | Yes, the check: [`back.test.ts`](../tools/safe/test/back.test.ts). What happens without one was tried in Chromium and WebKit for the tables on the device: a closed door, and everything there again with the newer version. For the other three it was only read |
 | Going back to an earlier page or Worker, new tokens, new `VAPID`, the accounts | **No.** They need the live service. Try going back once before the first invite is sent |
 
 ## Get ready now

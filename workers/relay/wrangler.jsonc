@@ -10,6 +10,8 @@
   "exports": { "Till": { "type": "durable-object", "storage": "sqlite" } },
   "durable_objects": { "bindings": [{ "name": "TILL", "class_name": "Till" }] },
   "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },
+  // Looks whether the fixed instructions want a call that keeps them warm: docs/decisions/121.
+  "triggers": { "crons": ["*/10 * * * *"] },
   // MODEL_KEY, the third secret, is not listed as required: until the owner sets it, the relay answers "resting".
   "secrets": { "required": ["TICKET_KEY"] },
   // What the whole service may spend on models in one day (UTC), in dollars.

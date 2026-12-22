@@ -304,7 +304,7 @@ if (byHand) {
   /** A life as large as `size`, through the same plugin, in the same parts as the app. Answers with the kind of the failure, if there was one. */
   const large = async (name: string, size: number) => {
     await page(`(() => { globalThis.went = (async () => { const at = (m, o = {}) => Capacitor.nativePromise('Save', m, o), part = btoa('m'.repeat(1 << 19)).replace(/=+$/, ''); try { await at('open', { name: ${JSON.stringify(name)}, type: 'text/html' }); for (let n = 0; n < ${size}; n += 1 << 19) await at('write', { data: part }); await at('close'); return 'saved'; } catch (e) { await at('drop'); return e.code || e.message; } })(); })()`);
-    await press('Save'); return page<string>('globalThis.went', 120);
+    await press('Save'); return page<string>('globalThis.went', 300);
   };
   const LARGE = 40 << 20;
   await check('A file of 40 MB is saved whole', async () => {
@@ -312,7 +312,11 @@ if (byHand) {
   });
   await check('With no room left it says so, and leaves no half of a file', async () => {
     const free = Number(sh('df -k /data').trim().split('\n').at(-1)!.split(/\s+/)[3]) * 1024;
-    try { sh(`fallocate -l ${free - (15 << 20)} /data/local/tmp/full`); const how = await large('vidura-full.html', LARGE); must(how === 'full', how); must(!there('vidura-full'), 'half a file is left'); } finally { trySh('rm -f /data/local/tmp/full'); } return undefined;
+    // Android keeps some room back for itself and may let a file into it, so this one is larger than that.
+    try {
+      sh(`fallocate -l ${free - (15 << 20)} /data/local/tmp/full`); const left = sh('df -k /data').trim().split('\n').at(-1)!, how = await large('vidura-full.html', LARGE * 12);
+      must(how === 'full', `${how}, ${trySh('stat -c %s /sdcard/Download/vidura-full.html')} bytes of ${LARGE * 12}; before: ${left}; after: ${sh('df -k /data').trim().split('\n').at(-1)}`); must(!there('vidura-full'), 'half a file is left');
+    } finally { trySh('rm -f /data/local/tmp/full /sdcard/Download/vidura-full.html'); } return undefined;
   });
   await check('The phone is asked for the tile, and knows afterwards whether it is there', async () => {
     sh(`cmd statusbar remove-tile ${APP}/day.vidura.app.SayTile`); await start(); await until('not there', 10, async () => (await kotlin<{ tile: string }>('Shell', 'tile')).tile === 'ask');

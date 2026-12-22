@@ -3,6 +3,7 @@ package day.vidura.app
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.Intent
+import android.content.res.AssetFileDescriptor
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.system.ErrnoException
@@ -18,9 +19,14 @@ import java.io.OutputStream
 /** One file on its way to a place the person chose. Until it is closed it can be taken back, and then nothing of it is left. */
 internal class Saving(private val files: ContentResolver, private val at: Uri) {
     private val out: OutputStream = files.openOutputStream(at, "wt") ?: throw IllegalStateException()
-    fun write(part: ByteArray) = out.write(part)
-    /** Some places write only now, so "no room" may come as late as this. */
-    fun close() = out.close()
+    private var sent = 0L
+    fun write(part: ByteArray) { out.write(part); sent += part.size }
+    /** Some places write only now, so "no room" may come as late as this. And whoever keeps the file is asked how large it is: a shorter one was not saved. */
+    fun close() {
+        out.close()
+        val there = files.openAssetFileDescriptor(at, "r")?.use { it.length } ?: AssetFileDescriptor.UNKNOWN_LENGTH
+        if (there != AssetFileDescriptor.UNKNOWN_LENGTH && there != sent) throw IllegalStateException()
+    }
     fun drop() { runCatching { out.close() }; runCatching { DocumentsContract.deleteDocument(files, at) } }
 }
 /** Android says "no room" as the number of an error, somewhere down the row of causes. */

@@ -165,7 +165,7 @@ export const L = {
   noData: 'no data', noDataFor: (days: string, one: boolean) => `No data ${one ? `on ${days}` : `from ${days}`}.`, wentFrom: (a: string, then: string, b: string, now: string) => `From ${a} on ${then} to ${b} ${now === 'today' ? now : `on ${now}`}.`, standsAt: (v: string, at: string) => `${v} ${at === 'today' ? at : `on ${at}`}.`, wentTo: (a: string, then: string, b: string) => `From ${a} on ${then} to ${b}.`,
   left: (n: string) => `${n} left`, eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
   // a line and a goal
-  noneYet: 'Nothing here yet.', unknown: 'not known', noReading: 'no reading', dayOne: 'day one',
+  noneYet: 'Nothing here yet.', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one',
   asOf: (day: string) => `as of ${day}`, countedFrom: (day: string) => `counted from the balance of ${day}`, lately: (v: string) => `${v} on average, over the last four weeks.`, readOn: (day: string) => `read ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}`, latelyIs: 'on average lately', bestIs: 'the best so far', monthIs: 'this month so far',
   marked: (v: string) => `Marked: ${v}.`, noneMarked: 'Nothing is marked yet.', taken: 'taken',
   reached: (now: string, aim: string) => `${now}. The ${aim} is reached.`,

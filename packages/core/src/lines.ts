@@ -68,6 +68,11 @@ export function fresh(s: Store, a: Thing, now: Day): (Standing & { read: Day }) 
 export const strokes = (ps: Point[]): Point[][] => ps.reduce<Point[][]>((o, p) => { if (p.v === null) o.push([]); else (o.at(-1) ?? o[o.push([]) - 1]).push(p); return o; }, [[]]).filter((x) => x.length);
 
 export interface Path { points: { day: Day; v: number; hap?: Id }[]; ends: number; short: number; room: number; shape: 'steps' | 'slope' }
+/** Where a target is measured from: what was said when it was set, or else the last reading before that day or the first one after it. Unknown until there is one, and never zero. */
+export function startOf(s: Store, line: Thing, now: Day): { day: Day; v: number } | undefined {
+  const T = line.target; if (!T) return undefined; if (T.start !== undefined) return { day: T.since, v: T.start };
+  const all = history(s, line, 'day', addDays(T.since, -60), now).filter((p) => p.v !== null && p.seen), first = all.findLast((p) => p.day <= T.since) ?? all[0]; return first && { day: first.day > T.since ? first.day : T.since, v: first.v! };
+}
 /**
  * Below now. A fund climbs by the deposits already decided (steps). A habit has one honest line: from here to the target (slope).
  * `short` is what the plan misses by. `room` is days in hand: how long before the date it gets there, or how far ahead of its slope it stands.
@@ -83,9 +88,9 @@ export function path(s: Store, line: Thing, now: Day, plan?: Happening[]): Path 
     return { points, ends: v, short: Math.max(0, T.value - v), room: got ? dayNo(T.by) - dayNo(got) : -1, shape: 'steps' };
   }
   const at = standing(s, line, now); if (!at) return undefined;            // the same figure its card shows
-  const cur = at.v;
-  const rate = (T.value - T.start) / Math.max(1, dayNo(T.by) - dayNo(T.since)), due = T.start + rate * (dayNo(now) - dayNo(T.since));
-  const room = Math.round((cur - due) / rate);
+  const cur = at.v, from = startOf(s, line, now); if (!from) return undefined;
+  const rate = (T.value - from.v) / Math.max(1, dayNo(T.by) - dayNo(from.day)), due = from.v + rate * (dayNo(now) - dayNo(from.day));
+  const room = rate ? Math.round((cur - due) / rate) : dayNo(T.by) - dayNo(now);
   return { points: [{ day: now, v: cur }, { day: T.by, v: T.value }], ends: T.value, short: room < 0 ? Math.round(due - cur) : 0, room, shape: 'slope' };
 }
 

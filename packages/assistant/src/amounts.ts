@@ -94,3 +94,8 @@ export function parseMeasure(raw: string): Measure | null {
   if (unit) return { text, n: Math.round(n * unit[2]), unit: unit[1] };
   return Number.isInteger(n) ? { text, n, unit: 'count' } : { text, n: Math.round(n * 10), unit: 'tenth' };
 }
+/** What a goal aims for, when that is kilos, kilometres or hours and no sum of money. "10k", "2m" and "pounds" are money, unless the words are about a run or a weight. */
+export function goalIn(a: { what: string; gloss: string; amount: string }, said: string): Measure | undefined {
+  const m = parseMeasure(a.amount), body = /\b(run|running|walk|walking|jog|jogging|cycle|cycling|swim|swimming|weigh|weight|wazan|marathon)\b/i.test(`${a.what} ${a.gloss} ${said}`);
+  return m?.unit && ['g', 'm', 'min'].includes(m.unit) && (body || !/\d\s*(k|m|pounds)$/i.test(a.amount.trim())) ? m : undefined;
+}

@@ -26,7 +26,7 @@ export function standingText(c: Ctx, t: Thing): string | undefined {
 export function lineCard(c: Ctx, t: Thing): Card | undefined {
   if (t.line!.unit === 'cycle') return cycleCard(c, t);
   if (t.line!.unit === 'count' && t.line!.shape === 'sum') return countCard(c, t);
-  const at = standing(c.s, t, c.today), value = standingText(c, t); if (!at || !value) return undefined;
+  const at = standing(c.s, t, c.today), value = standingText(c, t); if (!at || !value) return t.line!.kind === 'fund' ? { id: t.id, name: t.name, value: L.notSaid, note: L.howMuchThere, ...(t.target ? { aim: L.byDay(c.f.amount(t.target.value, t.line!.unit), long(c, t.target.by)) } : {}), go: { to: 'line', id: t.id } } : undefined;   // a fund is there before anybody says what it holds
   const base: Card = { id: t.id, name: t.name, value, go: { to: 'line', id: t.id } }, holds = at.is === 'balance', u = t.line!.unit, monthly = holds ? monthlyInto(c, t) : undefined;
   const old = oldBalance(c, t), note = [monthly ? `${c.f.money(monthly, u)} a month` : '', old].filter(Boolean).join(', '); if (note) base.note = note;
   if (t.target) { base.aim = L.byDay(`${c.f.amount(t.target.value, u)}${at.is === 'mean' ? ' a day' : ''}`, long(c, t.target.by)); if (holds) base.of = L.ofAll(c.f.amount(t.target.value, u)); }

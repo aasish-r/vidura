@@ -41,7 +41,7 @@ export interface Rule {                                             // the part 
   freq: 'day' | 'week' | 'month'; every?: number; on?: number[]; monthDay?: number; // 31 = last day
   from: Day; until?: Day; at?: Clock; minutes?: number; zone?: string;
 }
-export interface Target { value: number; by: Day; since: Day; start: number } // since/start: where the person stood when they set it
+export interface Target { value: number; by: Day; since: Day; start?: number } // since/start: where the person stood when they set it. No start: nobody said, and the first reading is where it begins
 
 export interface Thing extends Base {
   role: Role;

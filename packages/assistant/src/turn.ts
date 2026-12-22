@@ -2,7 +2,7 @@
 // The order is the safety of it. Danger first, then numbers that must not travel, then exact commands, then the model, then our own limits on what it wrote.
 import { addDays, dow, instant, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Query, type Reading } from './acts.ts';
-import { decimals, parseAmount, parseMeasure } from './amounts.ts';
+import { decimals, goalIn, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
 import { cap, confirm, described, inSentence, plainVoice, whenText } from './confirm.ts';
@@ -170,7 +170,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
         if (!money) { wonder(say('howMuch', {}, v), [], { deed: d, need: 'amount' }); continue; }
         if ((d.do === 'lend' || d.do === 'borrow') && !d.who && unsure.is === 'who') { wonder(say('whoWasIt', {}, v), [], { deed: d, need: 'who' }); continue; }
         break;
-      case 'log': d.when = when.day || bad ? when : { ...when, day: h.me.today }; if (a.amount) { const m = parseMeasure(a.amount); if (m) d.measure = m; } break;
+      case 'log': d.when = when.day || bad ? when : { ...when, day: h.me.today }; if (a.amount) { const m = parseMeasure(a.amount); if (m) d.measure = m; else { const held = parseAmount(a.amount, h.me.currency); if (held) d.money = held; } } break;   // "the trip fund has ₹20,000" is a reading too
+      case 'goal': { const m = goalIn(a, said); if (m) { d.measure = m; delete d.money; } break; }
       case 'event': if (!when.day && !when.week && !when.month && !bad) d.do = 'task'; break;                 // no day to stand in: it waits with the tasks
       case 'move': case 'done': case 'drop': case 'correct': case 'forget': {
         const found = await target(d, h, mask, sent);

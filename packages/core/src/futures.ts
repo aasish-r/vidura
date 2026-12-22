@@ -166,8 +166,8 @@ export function weigh(w0: World, p: Proposal): Future {
   // 6. Every line with a path that this future bends.
   const lines: Future['lines'] = [];
   for (const t of s.things()) if (t.target && t.line?.kind === 'fund') {
-    const to = t.target.by, base = s.between(today, to), before = path(s, t, today, base)!, after = path(s, t, today, merge(s, base, does))!;
-    if (before.ends !== after.ends) lines.push({ id: t.id, name: t.name, before, after });
+    const to = t.target.by, base = s.between(today, to), before = path(s, t, today, base), after = path(s, t, today, merge(s, base, does));
+    if (before && after && before.ends !== after.ends) lines.push({ id: t.id, name: t.name, before, after });
   }
   if (ask.size) fits = false;
   return { label: p.label, does, costs, lines, fits, ask: [...ask], tell, ...(unknown ? { unknown } : {}), proven };

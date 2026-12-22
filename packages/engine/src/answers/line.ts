@@ -1,5 +1,5 @@
 // The pages under Track: a goal, a line, every entry, what is had and owed, and the health record. A figure that Track shows too comes from the same function.
-import { addDays, committed, type Day, fresh, goal, type Happening, haveOwe, history, type Id, isMoney, judge, nextBucket, path, spending, standing, type StepDay, type Thing } from '@vidura/core';
+import { addDays, committed, type Day, fresh, goal, type Happening, haveOwe, history, type Id, isMoney, judge, nextBucket, path, spending, standing, startOf, type StepDay, type Thing } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
@@ -19,11 +19,11 @@ import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, mon
 const readings = (c: Ctx, t: Thing): number => new Set(c.s.touching(t.id).filter((h) => h.state === 'done' && h.when.day <= c.today).map((h) => h.when.day)).size;
 function lineText(c: Ctx, t: Thing): string {
   if (t.line!.unit === 'cycle') return upper(cycleText(c, t) ?? L.noneYet);
-  const at = standing(c.s, t, c.today), value = standingText(c, t), u = t.line!.unit; if (u === 'dose') return value ? L.marked(value) : L.noneMarked; if (!at || !value) return L.noneYet;
+  const at = standing(c.s, t, c.today), value = standingText(c, t), u = t.line!.unit; if (u === 'dose') return value ? L.marked(value) : L.noneMarked; if (!at || !value) return [t.target ? L.aiming(c.f.amount(t.target.value, u), long(c, t.target.by)) : '', t.line!.kind === 'fund' ? L.howMuchThere : L.noneYet].filter(Boolean).join(' ');
   if (!held(t) && readings(c, t) < 3) return L.tooFew(readings(c, t)); if (at.is === 'total' && !at.n) return `${upper(L.noneNoted(`in ${c.f.month(c.today, { long: true })}`))}.`;
   if (!t.target) return at.is === 'last' ? `${value} on ${spoken(c.f, at.day, c.today)}.` : at.is === 'balance' ? `${value}, ${ofDay(c, at)}.` : at.is === 'mean' ? L.lately(value) : `${upper(value)}.`;
   const p = path(c.s, t, c.today), aim = c.f.amount(t.target.value, u), by = long(c, t.target.by);
-  if (at.v >= t.target.value && t.target.value > t.target.start) return L.reached(value, aim);
+  if (at.v >= t.target.value && (held(t) || t.target.value > (startOf(c.s, t, c.today)?.v ?? Infinity))) return L.reached(value, aim);
   if (at.is === 'balance') return `${c.f.amount(at.v, u)} of ${aim}. ${p && p.short > 0 ? L.shortBy(c.f.amount(p.short, u), by) : L.courseFor(by)}`;
   return `${value} now. ${L.aiming(aim, by)}${p && p.short > 0 ? ` ${L.behindBy(c.f.amount(p.short, u))}` : ''}`;
 }
@@ -42,7 +42,7 @@ function stepOf(c: Ctx, t: Thing): TrackViews['line']['out']['step'] {
   const all = steps(c, t), s = all.find((x) => x.state === 'open'); if (!s) return undefined;
   const from = s.rule!.from, days = daysOf(c, s);
   const values = (a: Day, b: Day) => history(c.s, t, 'day', a, b).map((p) => p.v), median = (v: (number | null)[]) => { const x = v.filter((n) => n !== null).sort((a, b) => a - b); return x.length ? c.f.amount(x[Math.floor(x.length / 2)], t.line!.unit) : L.unknown; };
-  const before = values(addDays(from, -28), addDays(from, -1)), since = values(from, c.today), v = judge(days, before, since, all.length, !t.target || t.target.value >= t.target.start), last = days.filter((d) => d.kept !== null).slice(-10), kept = last.filter((d) => d.kept).length;
+  const before = values(addDays(from, -28), addDays(from, -1)), since = values(from, c.today), v = judge(days, before, since, all.length, !t.target || t.target.value >= (startOf(c.s, t, c.today)?.v ?? -Infinity)), last = days.filter((d) => d.kept !== null).slice(-10), kept = last.filter((d) => d.kept).length;
   const line = v.is === 'keep' ? L.step.keep(kept, last.length, to(c.address)) : v.is === 'watch' ? L.step.watch : L.step[v.is];
   return { id: s.id, text: `${s.name}.`, before: median(before), since: median(since), line, buttons: v.is === 'keep' || v.is === 'watch' ? [{ key: 'keep', label: 'Keep it' }, { key: 'stop', label: L.stopStep }] : [{ key: 'stop', label: L.stopStep }, { key: 'keep', label: 'Keep it' }] };
 }

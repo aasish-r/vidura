@@ -13,7 +13,8 @@ const add = (n) => fs.writeFileSync(LEDGER, JSON.stringify({ units: spent() + n 
 export const dollars = () => spent() / 1e4;
 /** A purse for one run, on the same ledger and under the same ceiling. The worst case goes out before a call, and what is left of it comes back after. */
 export const budget = (limit) => { let own = 0; return { has: (n) => (own + n) / 1e4 <= limit && dollars() + n / 1e4 <= CEILING, add: (n) => { own += n; add(n); } }; };
-const key = (b) => createHash('sha256').update(JSON.stringify(b)).digest('hex').slice(0, 16);
+// How long the instructions are kept in the cache changes no answer, so it is no part of the fingerprint.
+const key = (b) => createHash('sha256').update(JSON.stringify({ ...b, system: b.system.map((s) => ({ ...s, cache_control: { type: 'ephemeral' } })) })).digest('hex').slice(0, 16);
 
 /** What may be tried in place of the model that ships, in a test and nowhere else. Shapes and prices are from platform.claude.com, read on 22 December 2026:
  *  dollars per million tokens for input, cache write, cache read and output. Haiku 5.5 may stop thinking ("disabled"). Sonnet 5.6, Opus 5.5 and Opus 5.6 always think:
@@ -28,7 +29,7 @@ const ROOM = { off: 0, low: 1600, medium: 3200, high: 6400 };
 export function trial(args, ...jobs) {
   const opt = (n) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : undefined), model = opt('model'), effort = opt('effort'); if (!model && !effort) return undefined;
   const t = TRIALS[model]; if (!t?.efforts.includes(effort) || !args.includes('live')) { console.error(`Only in a live run, and one of: ${Object.entries(TRIALS).map(([m, x]) => `--model ${m} --effort ${x.efforts.join('|')}`).join(', ')}`); process.exit(2); }
-  const cost = (u) => Math.ceil((u.input_tokens * t.price[0] + (u.cache_creation_input_tokens ?? 0) * t.price[1] + (u.cache_read_input_tokens ?? 0) * t.price[2] + u.output_tokens * t.price[3]) / 100);
+  const cost = (u) => Math.ceil((u.input_tokens * t.price[0] + (u.cache_creation_input_tokens ?? 0) * t.price[0] * 2 + (u.cache_read_input_tokens ?? 0) * t.price[2] + u.output_tokens * t.price[3]) / 100);
   return {
     name: `${model} ${effort}`, takes: (job) => jobs.includes(job), cost,
     body: (b) => { const { thinking: _, ...rest } = b; return { ...rest, model, max_tokens: Math.max(b.max_tokens, ROOM[effort]), ...(effort === 'off' ? { thinking: { type: 'disabled' } } : {}), output_config: { format: b.output_config.format, ...(effort === 'off' ? {} : { effort }) } }; },

@@ -39,18 +39,19 @@ if (process.argv[1]?.endsWith('ask.mjs')) {
   if (!/^[a-z0-9-]+$/.test(as) || ways.some((w) => !WAYS[w]) || names.some((j) => !jobs[j])) { console.error('--as needs a name in small letters, --ways and --jobs names that exist.'); process.exit(2); }
   const want = await questions(names, { set: opt('set', 'all'), take: +opt('take', '0'), only: opt('only', '').split(',').filter(Boolean) }), rows = [], till = budget(+opt('max-dollars', '0.3'));
   // Another maker has a small purse of its own inside the cap of the run.
-  const others = budget(Math.min(+opt('max-dollars', '0.3'), 0.4)); let stopped = 0, failed = 0;
+  const others = budget(Math.min(+opt('max-dollars', '0.3'), 0.4)); let stopped = 0, failed = 0, busy = 0;
   const client = new (await import('@anthropic-ai/sdk')).default({ maxRetries: 0, logLevel: 'off' });
   async function one({ way, job, id, input, q, round }) {
     const w = WAYS[way], b = request(way, job, input), price = priceOf(way, b), purse = [till, ...(w.maker === 'claude' ? [] : [others])], tokens = [0, 0, 0, 0, 0]; let ms = 0, r = null, tries = 0;
     for (; tries < 2 && (!r || r.no === 'garbled' || r.no === 'busy'); tries++) {                                  // a second try for an answer that cannot be read, as on the phone
-      const hold = heaviest(price, b); if (!purse.every((p) => p.has(hold))) { stopped++; if (!r) return; break; } for (const p of purse) p.add(hold);
+      const hold = heaviest(price, b); while (busy && !purse.every((p) => p.has(hold))) await new Promise((f) => setTimeout(f, 100));      // what others hold back mostly comes back
+      if (!purse.every((p) => p.has(hold))) { stopped++; if (!r) return; break; } for (const p of purse) p.add(hold); busy++;
       const t = performance.now(); try {
         if (w.maker === 'claude') { const m = await client.messages.create(b, { timeout: 60_000 }), u = m.usage; r = { ...reply(m), tokens: [u.input_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0, u.output_tokens, u.output_tokens_details?.thinking_tokens ?? 0] }; }
         else r = await askMaker(w, b, AbortSignal.timeout(60_000));
         for (const p of purse) p.add(weight(price, r.tokens) - hold); r.tokens.forEach((n, i) => { tokens[i] += n; });
       } catch (e) { r = { no: 'busy' }; failed++; if (failed < 4) console.log(`  ${way}: ${e.constructor.name} ${e.status ?? ''} ${String(e.error?.error?.message ?? (w.maker === 'claude' ? '' : e.message)).slice(0, 160)}`); }
-      ms += performance.now() - t;
+      busy--; ms += performance.now() - t;
     }
     rows.push({ way, job, id, q, form: mark({ ...b, messages: 0 }), round, ...('out' in r ? { out: w.form === 'short' ? widened(r.out) : r.out } : { no: r.no }), tokens, ms: Math.round(ms), tries });
   }

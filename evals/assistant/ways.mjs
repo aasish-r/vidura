@@ -21,6 +21,7 @@ const claude = (model, effort, price, more = {}) => ({ maker: 'claude', model, e
 export const WAYS = {
   today: { maker: 'claude' },
   'sonnet-low': claude('claude-sonnet-5-6', 'low', SONNET), 'sonnet-low-short': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short' }),
+  'sonnet-medium': claude('claude-sonnet-5-6', 'medium', SONNET),
   'haiku-off': claude('claude-haiku-5-5', 'off', HAIKU), 'haiku-low': claude('claude-haiku-5-5', 'low', HAIKU), 'haiku-medium': claude('claude-haiku-5-5', 'medium', HAIKU), 'haiku-high': claude('claude-haiku-5-5', 'high', HAIKU),
   'haiku-low-short': claude('claude-haiku-5-5', 'low', HAIKU, { form: 'short' }), 'haiku-medium-short': claude('claude-haiku-5-5', 'medium', HAIKU, { form: 'short' }),
   standin: { maker: 'standin', model: 'nobody', effort: 'off', price: HAIKU, think: {} },

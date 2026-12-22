@@ -5,7 +5,7 @@ import { test as base, expect, type Page } from '@playwright/test';
 import { placeAt } from '../src/routes.ts';
 import { opens } from '../src/screens/left.ts';
 import type { Look } from './playwright.config.ts';
-import { LAPTOP as FIRST_LAPTOP, open, PHONE as FIRST } from './screens.ts';
+import { LAPTOP as FIRST_LAPTOP, PHONE as FIRST, grow, isBig, open } from './screens.ts';
 import { TRACK, TRACK_LAPTOP } from './track.ts';
 
 const PHONE = [...FIRST, ...TRACK], LAPTOP = [...FIRST_LAPTOP, ...TRACK_LAPTOP];
@@ -35,17 +35,6 @@ const tooWide = (page: Page) => page.evaluate(() => {
   }
   return out;
 });
-
-/** Text at twice the size, set before the page draws anything. The html element is not there yet when this runs, so it waits for it. */
-const grow = (page: Page, which: Look) => page.addInitScript((zoomed) => {
-  new MutationObserver((_, watcher) => {
-    if (!document.documentElement) return;
-    watcher.disconnect();
-    if (zoomed) document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%');
-    else document.documentElement.style.fontSize = '200%';
-  }).observe(document, { childList: true });
-}, which === 'zoomed');
-const isBig = (which: Look) => which === 'large' || which === 'zoomed';
 
 /** Without this, a picture of "large text" could show usual text and pass. A line of text is 20 px high at the usual size. */
 const lineHeight = (page: Page) => page.evaluate(() => document.querySelector<HTMLElement>('.probe')!.offsetHeight);

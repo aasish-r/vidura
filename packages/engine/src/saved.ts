@@ -41,23 +41,27 @@ export const searchable = (r: Rec): string => r.gone ? '' : isThing(r) ? [r.name
 
 /** `joining`: another device's state that is only half here. */
 export interface Life { store: Store; joining?: Joining }
-/** A whole table, a thousand rows at a time and in order: the text of fifty thousand records at once is more memory than the records take. */
-function* all<T extends object>(sql: Sql, table: string, by: string, columns: string, first: string | number): Generator<T[]> {
-  for (let after = first; ;) { const rows = sql.all<T>(`SELECT ${columns} FROM ${table} WHERE ${by} > ? ORDER BY ${by} LIMIT 1000`, [after]); yield rows; if (rows.length < 1000) return; after = (rows.at(-1) as Record<string, string | number>)[by]; }
+/** A whole table, a thousand rows at a time and in order: the text of fifty thousand records at once is more memory than the records take.
+ *  The rows of a piece come as one JSON text. In a browser each cell of its own is a walk between two languages, and those took longer than the reading. */
+function* all<T>(sql: Sql, table: string, by: string, row: string, first: string | number): Generator<T[]> {
+  for (let after = first; ;) {
+    const { n, last, rows } = sql.all<{ n: number; last: string | number; rows: string }>(`SELECT count(*) AS n, max(${by}) AS last, '[' || group_concat(${row}, ',') || ']' AS rows FROM (SELECT * FROM ${table} WHERE ${by} > ? ORDER BY ${by} LIMIT 1000)`, [after])[0];
+    if (n) yield JSON.parse(rows) as T[]; if (n < 1000) return; after = last;
+  }
 }
 /** Nearly every record was written by one change. Its stamp is kept once, before the names of its fields, and not twice for each of them. */
 const written = (regs: Record<string, Reg>): string => { const names = Object.keys(regs), at = names.length ? regs[names[0]].at : ''; return JSON.stringify(at && names.every((f) => regs[f].at === at && regs[f].src === at && Object.keys(regs[f]).length === 2) ? [at, names.join(' ')] : regs); };
 /** A change that is too old to be undone holds only which fields it wrote. They are most of the log after some years, so they are written short: each record once. */
 type Short = Omit<Change, 'ops' | 'old'> & { wrote: [Id, string][] };
 const short = (c: Change): Change | Short => { if (!c.old || c.ops.some((o) => Object.keys(o).length !== 2)) return c; const { ops, old: _, ...rest } = c, wrote: [Id, string][] = []; for (const o of ops) { const last = wrote.at(-1); if (last?.[0] === o.id) last[1] += ` ${o.f}`; else wrote.push([o.id, o.f]); } return { ...rest, wrote }; };
-const readChange = (s: string): Change => { const c = JSON.parse(s) as Change | Short; if (!('wrote' in c)) return c; const { wrote, ...rest } = c; return { ...rest, old: true, ops: wrote.flatMap(([id, fs]) => fs.split(' ').map((f) => ({ id, f }))) }; };
+const readChange = (c: Change | Short): Change => { if (!('wrote' in c)) return c; const { wrote, ...rest } = c; return { ...rest, old: true, ops: wrote.flatMap(([id, fs]) => fs.split(' ').map((f) => ({ id, f }))) }; };
 /** What is on disk, read but not yet a store. */
 export interface Rows { recs: Rec[]; regs: [Id, Record<string, Reg> | Written][]; log: Change[] }
 /** The reading takes seconds after some years, so it is done in pieces, and between two of them the worker can answer. Nothing may be written meanwhile. */
 export function* reading(sql: Sql): Generator<void, Rows> {
   prepare(sql); const out: Rows = { recs: [], regs: [], log: [] };
-  for (const rows of all<{ n: number; id: Id; body: string | null; stamps: string }>(sql, 'rec', 'n', 'n, id, body, stamps', 0)) { for (const r of rows) { if (r.body) out.recs.push(JSON.parse(r.body) as Rec); out.regs.push([r.id, JSON.parse(r.stamps) as Record<string, Reg> | Written]); } yield; }
-  for (const rows of all<{ key: string; body: string }>(sql, 'log', 'key', 'key, body', '')) { for (const x of rows) out.log.push(readChange(x.body)); yield; }
+  for (const rows of all<[Id, Rec | null, Record<string, Reg> | Written]>(sql, 'rec', 'n', "'[' || json_quote(id) || ',' || coalesce(body, 'null') || ',' || stamps || ']'", 0)) { for (const [id, r, stamps] of rows) { if (r) out.recs.push(r); out.regs.push([id, stamps]); } yield; }
+  for (const rows of all<Change | Short>(sql, 'log', 'key', 'body', '')) { for (const x of rows) out.log.push(readChange(x)); yield; }
   return out;
 }
 const whole = (sql: Sql): Rows => { const g = reading(sql); for (;;) { const x = g.next(); if (x.done) return x.value; } };

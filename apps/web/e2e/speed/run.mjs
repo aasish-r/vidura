@@ -68,7 +68,7 @@ try {
   { // the long life is written once, at full speed
     const c = await chromium.launchPersistentContext(dir, LOOK), p = await c.newPage(); await p.goto(`${AT}/long.html?records=${RECORDS}`); await p.waitForFunction(() => /^(written|failed)/.test(document.title), undefined, { timeout: 300_000 });
     const title = await p.title(); console.log(title); if (title.startsWith('failed')) throw new Error(title); await c.close();
-    const d = await chromium.launchPersistentContext(dir, LOOK), q = await d.newPage(); await q.goto(AT); await q.locator('.day .row').first().waitFor({ timeout: 120_000 }); await wait(2000); await d.close();      // the first start of a day tidies the log
+    const d = await chromium.launchPersistentContext(dir, LOOK), q = await d.newPage(); await q.goto(`${AT}/#/tasks/personal`); await q.locator('.task-row').first().waitFor({ timeout: 120_000 }); await wait(5000); await d.close();      // the first start of a day tidies the log
   }
   const alone = [];                                                             // how much of the opening is not about how much there is
   for (let i = 0; i < 3; i++) {
@@ -82,7 +82,7 @@ try {
     await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); opening.push(await page.evaluate(() => window.dayAt)); const frame = await page.evaluate(() => Math.round(window.frameAt ?? 0)); memory.push(await held());
     const f = await first(page, `Lunch ${400 + i}`); sentence.push(f.drawn); answered.push(f.answered); const parts = await marks(); await wait(1500);
     await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held());
-    console.log(`${i + 1}: the page's frame ${frame} ms, day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-1))} ms, answered ${answered.at(-1)} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')}MB; ${parts}`);
+    console.log(`${i + 1}: the page's frame ${frame} ms, day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-1))} ms, answered ${Math.round(answered.at(-1))} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')}MB; ${parts}`);
     process_.push(Math.max(...slow.pids().map(peak))); await slow.stop(); await c.close();
   }
   say(`Chromium, ${SLOWER} times slower: opening to the first day`, opening, 'ms', MOST.opening);

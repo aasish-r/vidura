@@ -194,8 +194,8 @@ test('somebody at an open browser: with the sheet closed no key is made and nobo
 test('a stop that came while the line of the other device was down is heard when the line is back, and the words stand only once the server has it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const one = await context.newPage(), last = async () => (await world<string[][]>('changes'))[0]?.at(-1); await one.goto(at(ONE)); await sheet(page, 'closed');
   await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await button(page, 'I have neither. Ask for a new key').click(); await expect(says(page, /^A new key on paper was asked for on this device/)).toBeVisible(SLOW); await expect(button(one, 'Stop it')).toBeVisible(SLOW); expect(await last()).toMatch(/:ask$/);
-  // Without a connection nothing is stopped, and that is what stands there.
-  await world('cut', `${ONE}`); await button(one, 'Stop it').click(); await expect(says(one, 'That needs a connection. Nothing was changed.')).toBeVisible(SLOW); await expect(says(one, /^A new key on paper was asked for/)).toBeVisible(); await world('mend', `${ONE}`);
+  // Without a connection nothing is stopped, and that is what stands there. (The script for keys comes with the first page about them; here no service worker keeps it.)
+  await goes(one, '#/devices'); await expect(one.locator('.list-row')).toHaveCount(3, SLOW); await one.waitForTimeout(500); await world('cut', `${ONE}`); await button(one, 'Stop it').click(); await expect(says(one, 'That needs a connection. Nothing was changed.')).toBeVisible(SLOW); await expect(says(one, /^A new key on paper was asked for/)).toBeVisible(); await world('mend', `${ONE}`);
   await page.waitForTimeout(3000); await world('cut', `${TWO}`); await button(one, 'Stop it').click(); await expect(says(one, /^A new key on paper was asked for/)).toHaveCount(0, SLOW); expect(await last()).toMatch(/:stop$/);
   await world('mend', `${TWO}`); await expect(says(page, /^A new key on paper was asked for/)).toHaveCount(0, SLOW); await expect(page.locator('[data-paper]')).toHaveCount(0);
 });

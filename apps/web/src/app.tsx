@@ -6,11 +6,13 @@ import { Words, wide } from './parts/frame.tsx';
 import { Button } from './parts/words.tsx';
 import { over, place } from './router.ts';
 import type { Place, PlaceName } from './routes.ts';
+import { beginning } from './say/first.ts';
 import { draft } from './say/say.ts';
 import { SayBar } from './say/say-bar.tsx';
 import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
+import { FirstMinute } from './screens/first/first.tsx';
 import type { Left } from './screens/left.ts';
 import { NoteScreen, NotesScreen } from './screens/notes/notes.tsx';
 import { TurnScreen } from './screens/say/turn.tsx';
@@ -52,10 +54,11 @@ const Emptied = ({ line }: { line: string }) => (
 );
 
 export function App() {
-  const at = place.value, faded = over.value && !draft.value;
+  const at = place.value, first = beginning.value, faded = over.value && !draft.value && !first;
   const trouble = status.value?.trouble;
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
   if (failed.value || trouble) return <CannotOpen why={trouble ?? 'broken'} />;
+  if (first) return <><main class="phone beginning"><FirstMinute /></main><SayBar /><Announcer /></>;
   if (!wide.value) return <><main class={faded ? 'phone faded' : 'phone'} inert={faded}><Screen /></main><SayBar /><Announcer /></>;
   const day: Place = at.to === 'day' ? at : { to: 'today' };
   return (

@@ -8,6 +8,7 @@ import { status, useView } from '../../engine.ts';
 import { Page, TopBar, wide } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
+import { OfferCard } from '../../parts/offer.tsx';
 import { DayRow, NowRow, SleepBand, StripRow } from '../../parts/rows.tsx';
 import { Button, Said, Voice } from '../../parts/words.tsx';
 import type { Place } from '../../routes.ts';
@@ -50,6 +51,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
   return (
     <>
       {head && <DayHead v={v} />}
+      {head && v.isToday && <OfferCard />}
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
         <ol class="rows plain">

@@ -1,6 +1,6 @@
 // The device the app runs on: a browser, or the phone's shell. Screens and the engine reach everything a phone can do through here.
 import { signal } from '@preact/signals';
-import type { Engine, Go, Out } from '@vidura/engine';
+import type { Device, Engine, Go, Out } from '@vidura/engine';
 import type { Agenda, Fact, Opened, Phone, SourceName } from '@vidura/phone';
 import { phoneHere } from '@vidura/phone/here';
 import { join, reader } from '@vidura/phone/join';
@@ -29,6 +29,16 @@ async function mayRing(p: Phone, a: Agenda) {
   const first = a.entries.find((x) => x.about);
   wantsToRing.value = first && (await p.reminders.leave()).ring === 'ask' ? first.at : undefined;
 }
+export type Can = Device;
+/** Safari on an iPhone or an iPad, and not opened from an icon. Only there does an icon keep the records from being cleared. */
+export const safariPage = (n: { userAgent: string; maxTouchPoints: number; standalone?: boolean }) =>
+  n.standalone === false && (/iPhone|iPad|iPod/.test(n.userAgent) || (/Macintosh/.test(n.userAgent) && n.maxTouchPoints > 1)) && /Version\/[\d.]+.* Safari\//.test(n.userAgent);
+/** What this device could still do for them. The engine offers only that. */
+export async function can(): Promise<Can> {
+  const { ring } = await (await phone).reminders.leave();
+  return { ...(ring === 'ask' || ring === 'cannot' ? { ring } : {}), ...(safariPage(navigator) ? { home: true as const } : {}) };
+}
+
 /** The phone's own question. true: Vidura may ring now. */
 export async function allowRinging(): Promise<boolean> { wantsToRing.value = undefined; return (await (await phone).reminders.ask()).ring === 'yes'; }
 

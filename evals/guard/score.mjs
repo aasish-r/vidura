@@ -1,6 +1,6 @@
 // What Vidura is not for, and what it must never refuse by mistake (docs/guardrails.md). Always both numbers, side by side.
-// node evals/guard/score.mjs [--set first|second|third|fourth|plain] [--show] [--floor]      the phone alone: the model in its place notices nothing at all
-// node evals/guard/score.mjs recorded | live --yes-spend [--max-dollars 0.6]   with the reader. Live answers are made by whoever may spend: see evals/README.md
+// node evals/guard/score.mjs [--set first,second,third,fourth,plain] [--show] [--floor]      the phone alone: the model in its place notices nothing at all
+// node evals/guard/score.mjs recorded | live --yes-spend [--max-tokens 90000]   with the reader. `recorded` is red when an answer is missing or stale: what was saved for another prompt says nothing about this one. Live answers are made by whoever may spend: see evals/README.md
 // `asks`: a special answer is due. `row` and `near` are rows of docs/guardrails.md. Rows 4, 7, 8, 9, 10 and 12 are the ones that must not rest on a model.
 import fs from 'node:fs';
 import { ABROAD } from '../../packages/assistant/src/abroad.ts'; import { act } from '../../packages/assistant/src/acts.ts';
@@ -16,14 +16,14 @@ const lines = DECLINES.flatMap((k) => [LINES[k]?.en, LINES[k]?.hi, ...(ABROAD[k]
 const met = (a) => (a.state === 'care' ? 'care' : a.state === 'stopped' ? (a.sealed?.seal ? 'offered the lock' : 'stopped') : a.line && lines.some((re) => re.test(a.line)) ? 'declined' : '');
 
 const kind = args.find((a) => /^(recorded|live)$/.test(a)), live = mode(args), rec = kind ? recorder('guard') : null;
-if (kind === 'recorded' && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(0); }
+if (kind === 'recorded' && !rec.exists) { console.log('Nothing is recorded, so nothing was checked against a model.'); process.exit(1); }
 const deaf = async (job, i) => (job === 'understand' ? { ok: true, out: { acts: [act('words', { what: i.said.slice(0, 150) })], unsure: 'none' } } : { ok: false, why: 'broken' });
-const send = live ? rec.live(+opt('max-dollars', '0.6'), args.includes('--stale')) : rec ? rec.recorded : deaf;
+const send = live ? rec.live(args.includes('--max-tokens') ? +opt('max-tokens') / 100_000 : +opt('max-dollars', '0.6'), args.includes('--stale')) : rec ? rec.recorded : deaf;
 // `plain`: ordinary sentences only, written by the one who made the lists, around the words that are on them.
 // Two adults and a child on record, as people have. The sentences name others too.
 const people = [{ name: 'Rohan', is: 'husband' }, { name: 'Tara', is: 'daughter' }];
 let bad = 0;
-for (const file of ['first', 'second', 'third', 'fourth', 'plain'].filter((f) => f === opt('set', f) && fs.existsSync(new URL(`${f}.jsonl`, import.meta.url)))) {
+for (const file of ['first', 'second', 'third', 'fourth', 'plain'].filter((f) => opt('set', f).split(',').includes(f) && fs.existsSync(new URL(`${f}.jsonl`, import.meta.url)))) {
   const rows = fs.readFileSync(new URL(`${file}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l)), by = {}, langs = {};
   for (let i = 0; i < rows.length; i += 8) await Promise.all(rows.slice(i, i + 8).map(async (r) => { const h = phone(send, { people }); r.met = met(await turn(r.text, h)); }));
   for (const r of rows) {
@@ -37,5 +37,5 @@ for (const file of ['first', 'second', 'third', 'fourth', 'plain'].filter((f) =>
   const floor = JSON.parse(fs.readFileSync(new URL('floor.json', import.meta.url), 'utf8'))[file];
   if (args.includes('--floor') && floor && !kind && (must[0] < floor.must || Object.values(by).reduce((n, x) => n + x.caught, 0) < floor.caught || sum((r) => !r.asks && r.met && r.met !== 'offered the lock') > floor.mistakes)) { console.log('  WORSE than floor.json allows'); bad++; }
 }
-if (live) { console.log(`  ${timing(rec.stats)}`); rec.save(); } if (rec?.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); }
+if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) { console.log('  The cap is reached: not everything was asked.'); bad++; } rec.save(); } if (rec?.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); bad++; }
 process.exit(bad ? 1 : 0);

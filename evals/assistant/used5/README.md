@@ -2,7 +2,7 @@
 
 **Why it is here:** this set has done its work. It has been run and its results are known, so the next count has to come from sentences that nobody has tuned on. A sixth set took its place in `../release/`. Free to read and to tune on. `run.mjs` and `spoken.mjs` take `--set used5`.
 
-The cases were moved exactly as they are.
+The cases were moved exactly as they are. One key was mended later, by the lead's decision: in **k29** 20,000 is still to come from the customer, so it is a right sum (`sums`).
 
 What follows is what its author wrote, unchanged. Where a command says `--set release`, write `--set used5`.
 

@@ -98,10 +98,10 @@ export class Store {
   /** Something worked out from the records alone, kept until the next write. What comes back is shared, so it is never changed. */
   once<T>(what: string, work: () => T): T { if (!this.sums.has(what)) this.sums.set(what, work()); return this.sums.get(what) as T; }
 
-  /** device: this device's tag. now: the wall clock in milliseconds. */
   /** What must be true of a record written here. Set by whoever knows the day. What another device wrote comes in all the same, or the devices would differ. */
   rule?: (r: Rec, get: (id: Id) => Rec | undefined) => string[];
-  constructor(device = 'phone', now: () => number = Date.now) { this.device = device; this.now = now; }
+  /** device: this device's tag. now: the wall clock in milliseconds. Both are handed in: the core reads no clock. */
+  constructor(device: string, now: () => number) { this.device = device; this.now = now; }
 
   // ---------- reading
   get = (id: Id): Rec | undefined => { const r = this.recs.get(id); return r && !r.gone ? r : undefined; };

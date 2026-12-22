@@ -23,15 +23,18 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 | Package | May import | Never |
 | --- | --- | --- |
 | `core` | nothing | the clock, random numbers, the network. They are passed in |
-| `crypto` | noble, hpke | `core` |
-| `money` | `core` | the network |
+| `crypto` | `hpke`, `@noble/*`, `@panva/hpke-noble` | `core` |
+| `money` | `core`, `pdfjs-dist` (in the thread that reads a paper) | the network |
 | `assistant` | `core` | the network. It builds a request and reads an answer; the engine sends it |
 | `sync` | `crypto` | `core`. It moves sealed parcels, and does not know what is in them. Its tests run against the real `core` |
-| `engine` | all of the above | the page: no `document`, no `window` |
+| `engine` | `core`, `crypto`, `money`, `assistant`, `sync` | the page: no `document`, no `window` |
 | `phone` | nothing | what a fact means. It hands facts over and rings what the core wrote |
-| `apps/web` | `engine` types and client only, `phone` | any other package |
-| `apps/android` | `phone` (its readers, for work with no screen) | rules about a person's life, in Kotlin |
-| `workers/*` | `@vidura/crypto/server` (checking signatures), `@vidura/sync/protocol`, `/cbor` and `/server` (the messages, and what to store), the job table in `assistant` | `core`, `engine`, the rest of `sync` and `crypto` |
+| `apps/web` | `engine`, `phone`, `preact`, `@preact/signals`, and two things only: `@vidura/money/pdf-thread` (the thread that reads a paper, which the bundler must see) and a type from `assistant`, for the example life. A screen asks through the engine's types and its client. The rest of `engine` is for the files that start it: the worker, the relay's address, the database and the example life | any other package |
+| `apps/android` | `phone` (its readers, for work with no screen). Its tests also use `@vidura/money/fixtures` | rules about a person's life, in Kotlin |
+| `workers/relay` | `@vidura/server`, `@vidura/assistant/jobs` (the job table), `@vidura/assistant/relay`, `@anthropic-ai/sdk` | `core`, `engine`, the rest of `assistant` |
+| `workers/vault` | `@vidura/server`, `@vidura/crypto/server` (checking signatures), `@vidura/sync/protocol`, `@vidura/sync/cbor` and `@vidura/sync/server` (the messages, and what to store) | `core`, `engine`, the rest of `sync` and `crypto` |
+
+`packages/core/test/imports.test.ts` reads this table and every `import` in the sources. A name in the second column is a whole package; `@vidura/x/y` is that one door of it.
 
 ## The five seams
 

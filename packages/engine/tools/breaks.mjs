@@ -18,6 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a hundred joined to its number is no number', 'packages/assistant/src/amounts.ts', 'cur === null && !shift && joined(t)', 'false && joined(t)', '../assistant/tens', 'two to nine hundred in one word'],
+  ['an unknown joined hundred behind a Hindi thousand is overlooked', 'packages/assistant/src/amounts.ts', "&& !inNumber(w[to])) end = runs(to + 1);", "&& !inNumber(w[to])) end = -1;", '../assistant/tens', 'what only sounds like'],
   ['a short usual word between two numbers is let through', 'packages/assistant/src/amounts.ts', 'if (more || !usualWord) for', 'if (!usualWord) for', '../assistant/half', 'a word between two numbers cuts'],
   ['a word with a hyphen is taken whole', 'packages/assistant/src/amounts.ts', '(/\\d/.test(x) ? [x] : x.split(', '(x ? [x] : x.split(', '../assistant/half', 'a word between two numbers cuts'],
   ['a sum in words overrules the reader', 'packages/assistant/src/check.ts', 'if (got && !/', 'if (false && got && !/', '../assistant/half', 'never overrules a reader'],

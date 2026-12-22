@@ -33,6 +33,8 @@ Hindi keeps the whole list it had before, in `digits.ts`. Telugu and Tamil had m
 
 In the languages of India any unknown word behind a sum cuts it, because they join hundreds into one word and not every such word is in the table. Before a sum it does so only where the number of a thousand is missing, or where it looks like a slip.
 
+**Joined hundreds.** Marathi, Gujarati, Bengali, Kannada, Malayalam, Telugu and Hindi as it is typed write two to nine hundred as one word: "दोनशे", "পাঁচশো", "paanso". They stand in the table, natively and as people type them. The two sources agree on their worth everywhere and on the spelling mostly; where they differ both spellings are in, because the worth is not in doubt. The Latin forms and the joined hundreds of Telugu have no source but this team, and no native speaker has read them. "Ek hajar" is Hindi, Marathi and Gujarati alike. Behind it a word that ends as a joined hundred and is not known cuts the sum. Any other word does not, or every "do hazaar kiraya" would be asked for.
+
 When the words can mean only one sum with the slip mended, that one is offered, in the money that the sentence names. It is never filed by itself.
 
 `evals/heard/slips.mjs` holds the bars: behind a reader that is right 0 wrong sums filed, on the phone alone at most 1 in 100 wrong and certain, and at most 1 in 200 sentences without a slip asked for nothing. It says today's figures.

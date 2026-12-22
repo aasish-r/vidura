@@ -10,8 +10,9 @@ const ROWS: [string, string, string, string, boolean][] = [
   ['pagué dos mil trecientos por el alquiler', 'dos mil', 'dos mil trecientos', '2300', true],
   ['paguei dois mil quinhetos de aluguel', 'dois mil', 'dois mil quinhetos', '2500', true],
   ['payé deux mille quatrecent pour le loyer', 'deux mille', 'deux mille quatrecent', '2400', true],
-  ['दोन हजार तीनशे दिले', 'दोन हजार', 'दोन हजार तीनशे', '2300', false],
-  ['এক হাজার দুশো দিলাম', 'এক হাজার', 'এক হাজার দুশো', '1200', false],
+  // V4's two are read whole now (tens.test.ts). These hold one with a slip in it.
+  ['दोन हजार तेनशे दिले', 'दोन हजार', 'दोन हजार तेनशे', '2300', true],
+  ['এক হাজার দুঈশো দিলাম', 'এক হাজার', 'এক হাজার দুঈশো', '1200', true],
   ['paid two thousand three hundrd for rent', 'two thousand', 'two thousand three hundrd', '2300', true],
   ['paid two thousand three hundrd for rent', 'two thousand three', 'two thousand three hundrd', '2300', true],
   ['paid two thousand tree hundred for rent', 'two thousand', 'two thousand tree hundred', '2300', true],

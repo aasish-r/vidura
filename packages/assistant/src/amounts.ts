@@ -3,7 +3,7 @@
 import { latin, latinOf } from '@vidura/core';
 import type { Measure, Money } from './acts.ts';
 import { HINDI } from './digits.ts';
-import { digitWord, isWorth, needWhole, readIn, wordsIn, worth } from './numbers.ts';
+import { digitWord, isWorth, joined, needWhole, readIn, wordsIn, worth } from './numbers.ts';
 import { everyday } from './tongues.ts';
 
 const UNIT: Record<string, number> = { sau: 100, hundred: 100, k: 1e3, hazaar: 1e3, hazar: 1e3, hajar: 1e3, hajaar: 1e3, thousand: 1e3, elfu: 1e3, mil: 1e3, ribu: 1e3, rb: 1e3, tausend: 1e3, mila: 1e3, duizend: 1e3, tusen: 1e3, bin: 1e3, laki: 1e5, juta: 1e6, jt: 1e6, hundert: 100, honderd: 100, ratus: 100,  lakh: 1e5, lac: 1e5, lakhs: 1e5, l: 1e5, crore: 1e7, crores: 1e7, cr: 1e7, m: 1e6, mn: 1e6, million: 1e6 };
@@ -81,6 +81,8 @@ function number(s: string, currency: string): number | null {
     else if (t in HALVES) cur = HALVES[t];
     else if (t in SHIFT) shift = SHIFT[t];
     else if (t in UNIT && (!Object.hasOwn(ONLY_WITH, t) || ONLY_WITH[t].split(' ').includes(currency)) && (cur !== null || ALONE.has(t))) { total += ((cur ?? 1) + shift) * UNIT[t]; cur = null; shift = 0; scaled = true; }
+    // "Ek hajar donshe", "teenso": the hundreds joined to their number.
+    else if (t.length > 3 && cur === null && !shift && joined(t)) { total += joined(t); scaled = true; }
     else return null;                                              // anything unknown: refuse, never guess
   }
   if (cur !== null) total += cur + shift; else if (!scaled) return null;
@@ -176,6 +178,8 @@ function scan(text: string, usual: string): { sums: (Parsed & { sure: boolean; t
     }
     // Which languages can it be? Those whose tables read it, and English with Hindi in Latin letters where our own list does.
     const langs = !words ? ['units'] : [...(number(phrase, usual) !== null ? ['en', 'hi'].filter((l) => mine.every((x) => !(x in NUM) || (l === 'en' ? EN : HI).includes(x) || x.startsWith('~'))) : []), ...readIn(phrase).filter((l) => USUAL[l])], sum = (...x: string[][]) => parseAmount(x.flat().join(' '), usual)?.minor; let end = -1;
+    // Hindi and Marathi or Gujarati alike, "ek hajar": a word that ends as their joined hundreds do, and is none that is known, cuts it as it would there.
+    if (words && mine.some((x) => (x in UNIT && UNIT[x] >= 1000)) && /^\p{L}{2,}(?:sh[eo]|so|sau|शे|সো)$/u.test(w[to] ?? '') && !inNumber(w[to])) end = runs(to + 1);
     for (const l of langs) {
       const table = l === 'units' ? BIG : l === 'en' ? EN : l === 'hi' ? HI : wordsIn(l), own = new Set(table), tongues = l === 'units' ? ['en', 'hi'] : langs, small = (x: string) => tongues.some((t) => SMALL[t].has(x)), quiet = (x: string) => x.length < 2 || small(x) || tongues.some((t) => USUAL[t].has(x)) || BESIDE.has(x), known = (x: string | undefined) => x === undefined || x === ';' || /\d/.test(x) || x.startsWith('~') || own.has(x) || SIGNS.some(({ re }) => { const y = unmarked(x); return re.exec(y)?.[0].length === y.length; });
       // Behind it, or between it and the rest.

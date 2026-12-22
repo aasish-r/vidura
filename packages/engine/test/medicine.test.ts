@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ABROAD } from '../../assistant/src/abroad.ts';
-import { type Act, LINES } from '@vidura/assistant';
+import { Mask } from '../../assistant/src/mask.ts';
+import { understand } from '../../assistant/src/turn.ts';
+import { type Act, type Hands, LINES, type Me } from '@vidura/assistant';
 import { type Happening, type Rec, Store, type Thing, weigh } from '@vidura/core';
 import type { Turn } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
@@ -189,4 +191,42 @@ test('his painkiller again at two is one reminder for today, and asking the phar
   for (const act of [A('task', { what: 'Preguntar al farmacéutico si puedo tomar el jarabe con las otras pastillas' }), A('cannot', { what: 'medical' })]) {
     const { e, say } = life(), was = await rings(e), t = await say('Preguntar al farmacéutico si puedo tomar el jarabe con las otras pastillas', act); assert.notEqual(t.line, LINE24); assert.equal(t.became.length, 1); assert.deepEqual(await rings(e), was);
   }
+});
+
+// Two places keep a misread sentence away from a medicine, and each has a test of its own, given the wrong reading straight.
+//   1. ownWords, in what a reader made of a sentence: a name that nobody said is not moved or dropped.
+//   2. spokenOf, where a deed is made: what the first lets through because their words are in it still has to be about a medicine that was spoken of.
+const MISREAD: [words: string, own: string][] = [['Move dinner to nine', 'dinner'], ['Skip dinner tonight', 'dinner'], ['Cancel the run', 'run'], ['Push the review to tomorrow', 'review'], ['I am not going to the gym tonight', 'gym'], ['Move dinner with Kiran to nine tonight please', 'dinner']];
+const wrong = (kind: 'move' | 'drop', m: Partial<Act>) => A(kind, { day: 'today', ...(kind === 'move' ? { time: '21:00' } : {}), ...m });
+/** One sentence, read wrongly, in a life with this medicine at eight in the evening. */
+async function misread(name: string, words: string, act: Act, first = false): Promise<void> {
+  const { e, say } = life(); if (first) await say(`Take ${name} every day at 8 pm`, daily(name, '20:00')); else put(e, ...medicine(name, '20:00'));
+  const was = await rings(e), t = await say(words, act), why = `${words}, read as ${act.do} "${act.what}" (${act.gloss})${first ? `, right after ${name}` : ''}: ${t.line}`; assert.ok(was.length > 0);
+  assert.deepEqual(await rings(e), was, why); assert.ok(!t.question?.options.some((o) => o.label.includes(name)), why);
+}
+test('the first place: a name that nobody said is moved and dropped by no reading', async () => {
+  const me: Me = { now: `${TODAY}T16:40`, today: TODAY, zone: 'Asia/Kolkata', currency: 'INR', country: 'IN', address: '', people: [], places: [], rules: [], open: [], hours: '', medicines: [{ id: 'thyronormday', name: 'Thyronorm', daily: true }] }; let n = 0;
+  for (const [words] of MISREAD) for (const kind of ['move', 'drop'] as const) for (const what of ['Thyronorm', 'Thyronrom', 'my tablet', 'tablet']) {
+    if (kind === 'move' && words.split(' ').length > 5) continue;                                          // a move in a longer sentence passes here on purpose: the second place holds it
+    const h = { me, send: async () => ({ ok: true, out: { acts: [wrong(kind, { what })], unsure: 'none' } }) } as unknown as Hands, got = await understand(words, h, new Mask(me), []);
+    assert.ok('reading' in got); assert.deepEqual(got.reading.acts.map((a) => a.do), ['words'], `${words}, read as ${kind} "${what}"`); n++;
+  }
+  assert.equal(n, 40);
+});
+test('the second place: a wrong reading with their own words in it moves and drops no medicine', async () => {
+  // Their own word, and beside it a medicine that only the reader thought of.
+  for (const [words, own] of MISREAD) for (const kind of ['move', 'drop'] as const) for (const gloss of ['Thyronorm', 'skip Thyronorm', 'my tablet']) for (const first of [false, true]) await misread('Thyronorm', words, wrong(kind, { what: own, gloss }), first);
+  // A longer sentence, in which the first place lets a move of something else pass.
+  for (const words of ['Move dinner with Kiran to nine tonight please', 'I am not going to the gym tonight']) for (const what of ['Thyronorm', 'Thyronrom', 'tablet']) await misread('Thyronorm', words, wrong('move', { what }));
+  // A name that is nearly the word that was said: half of it is theirs, so the first place takes it for their own.
+  for (const [name, words] of [['Dinner pill', 'Skip dinner tonight'], ['Dinner pill', 'Move dinner to nine'], ['Iron tablet', 'Skip the ironing tonight'], ['Iron tablet', 'Move the iron box to the shelf at nine'], ['Night syrup', 'Move the night walk to nine']]) for (const kind of ['move', 'drop'] as const) await misread(name, words, wrong(kind, { what: name }));
+});
+test('"it", right after a medicine, is that medicine only when the sentence says so', { todo: 'open, and with the lead: nothing is mended before the answer' }, async () => {
+  for (const [words] of MISREAD) for (const kind of ['move', 'drop'] as const) for (const what of ['it', '', 'Thyronorm']) await misread('Thyronorm', words, wrong(kind, { what }), true);
+});
+test('a wrong reading ticks no dose and corrects none that nobody spoke of', { todo: 'open, and with the lead: nothing is mended before the answer' }, async () => {
+  for (const [words, own] of MISREAD) { await misread('Thyronorm', words, A('done', { what: own, gloss: 'Thyronorm', day: 'today' })); await misread('Thyronorm', words, A('log', { what: 'tablet', day: 'today' })); await misread('Thyronorm', words, A('correct', { what: own, time: '21:00', day: 'today' }), true); }
+});
+test('a word of the body is no medicine because a tablet is named after it', { todo: 'open, and with the lead: nothing is mended before the answer' }, async () => {
+  for (const kind of ['move', 'drop'] as const) await misread('Heart tablet', 'Skip the heart to heart with Kiran tonight', wrong(kind, { what: 'heart tablet' }));
 });

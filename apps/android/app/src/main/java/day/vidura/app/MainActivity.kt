@@ -22,6 +22,8 @@ class MainActivity : BridgeActivity() {
         super.onCreate(null)   // The page comes back from its records and not from a saved copy of the view
         val web = bridge ?: return
 
+        // Capacitor would make room for the bars and the keyboard here, and the web view (144 and later) does the same inside the page: together it is twice.
+        // So `insetsHandling` is off in capacitor.config.json, and the page keeps clear of both by itself.
         // Paper from the first moment, and not a white flash until the page has drawn itself.
         web.webView.setBackgroundColor(getColor(R.color.canvas))
 

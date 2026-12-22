@@ -67,4 +67,4 @@ These need time, not a script. Write `pass` or `fail` beside each.
 - [ ] Two medicines, one in the morning and one in the evening, with the phone lying unused. Both ring to the minute.
 - [ ] The battery page in the settings after a day: Vidura under 2%.
 - [ ] A new version installed over the old one with `adb install -r`: the records are there and the evening's medicine still rings.
-- [ ] The release build (`out/app-release.apk`): starts, icon and first picture in light and in dark.
+- [ ] The release build: `apps/android/release.sh out/app-release.apk /tmp` prints its own `pass` and `fail` lines. Then look at the icon and the first picture, in light and in dark.

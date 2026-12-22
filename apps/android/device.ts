@@ -53,11 +53,13 @@ async function unlock() {
 /** Finds a word on the screen, whichever app drew it, and presses it. */
 async function press(words: string) {
   const at = await until(`"${words}" on the screen`, 12, () => {
-    sh('uiautomator dump /sdcard/window.xml'); const m = sh('cat /sdcard/window.xml').match(new RegExp(`(?:text|content-desc)="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
+    sh('uiautomator dump /data/local/tmp/window.xml'); const m = sh('cat /data/local/tmp/window.xml').match(new RegExp(`(?:text|content-desc)="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
     return m?.slice(1).map(Number);
   });
   sh(`input tap ${(at[0] + at[2]) / 2} ${(at[1] + at[3]) / 2}`);
 }
+/** Presses a part of the page with a finger, and not with script. */
+async function tap(part: string) { const [x, y] = await page<number[]>(`(() => { const r = document.querySelector(${JSON.stringify(part)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map((n) => Math.round(n * devicePixelRatio)); })()`); sh(`input tap ${x} ${y}`); }
 /** The notifications of our app: what each one says. */
 const ringing = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter((r) => r.includes(`pkg=${APP} `)).map((r) => ({ key: r.match(/ tag=(\S+)/)?.[1] ?? '', text: r.match(/android\.text=String \((.*)\)/)?.[1] ?? '', whole: r }));
 
@@ -229,14 +231,15 @@ if (byHand) {
   await check('The tile, from a locked phone', async () => { await kotlin('Shell', 'offerTile', {}, 60); await lock(); await please('Pull down the quick settings on the locked phone, press "Say it", unlock, and speak a few words.'); await yes('Did the app open and was it already listening?'); return undefined; });
   await check('In the hand: keyboard, scrolling, large text, dark', async () => { await start(); await yes('Open and close the keyboard a few times, scroll the example day, try the largest text and the dark theme in the settings. Is it steady, with nothing cut off or hidden behind the bars?'); return undefined; });
 } else {
-  await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1500); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
+  await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
   await check('Speech that this device does not have is said, and not taken elsewhere', async () => {
-    await connect(); trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`);
+    trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`); await start(); await example();
     const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(ended === 'none' || ended === 'fetch', ended); return ended;
   });
   await check('A PDF shared from another app arrives whole', async () => {
     const file = join(folder, 'bill.pdf'), bytes = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); writeFileSync(file, bytes); adb('push', file, '/sdcard/Download/bill.pdf');
-    const uri = sh('content call --uri content://media --method scan_file --arg /sdcard/Download/bill.pdf').match(/content:\/\/[^}\s]+/)?.[0]; must(uri, 'the emulator has no address for the file');
+    const said = trySh('content call --uri content://media --method scan_file --arg /sdcard/Download/bill.pdf'), id = trySh("content query --uri content://media/external/file --projection _id:_display_name").match(/_id=(\d+), _display_name=bill\.pdf/)?.[1];
+    must(id, `the emulator has no address for the file: ${said}`); const uri = `content://media/external/file/${id}`; await start(); await example();
     sh(`am start -W -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
     const f = await until('the paper in the inbox', 15, async () => (await inbox()).find((x) => x.kind === 'file')); must(f.body.size === bytes.length && f.body.name === 'bill.pdf', JSON.stringify(f.body));
     const parts = await Promise.all([0, 1].map((part) => kotlin<{ data: string; more: boolean }>('Inbox', 'bytes', { id: f.id, part }))); must(Buffer.concat(parts.map((p) => Buffer.from(p.data, 'base64'))).equals(bytes) && parts[0].more && !parts[1].more, 'it is not the same file'); await kotlin('Inbox', 'done', { ids: [f.id] }); return undefined;
@@ -247,17 +250,19 @@ if (byHand) {
   });
   await check('The say bar sits on the keyboard, and the page keeps clear of the bars', async () => {
     await start(); await example(); const roof = await page<number>("parseFloat(getComputedStyle(document.querySelector('.top-bar')).paddingTop)"); must(roof > 20, `the first line begins ${roof} px from the edge`);
-    await press('Tell Vidura, or ask'); await until('the keyboard', 10, () => /mInputShown=true/.test(sh('dumpsys input_method'))); await wait(1500); await picture('12-keyboard');
+    await tap('.say textarea'); await until('the keyboard', 10, () => /mInputShown=true/.test(sh('dumpsys input_method'))); await wait(1500); await picture('12-keyboard');
     const m = await page<{ bar: number; seen: number; page: number; shift: string }>("({ bar: Math.round(document.querySelector('.say').getBoundingClientRect().bottom), seen: Math.round(visualViewport.height + visualViewport.offsetTop), page: innerHeight, shift: document.documentElement.style.getPropertyValue('--keyboard') })");
     must(Math.abs(m.bar - m.seen) <= 2, JSON.stringify(m)); return JSON.stringify(m);
   });
+  /** Three pictures as fast as the phone itself can take them. */
+  const splash = async (name: string) => { stop(); await wait(1500); sh(`am start -n ${SCREEN} & for i in 1 2 3 4; do screencap -p /data/local/tmp/$i.png; done; wait`); for (const i of [1, 2, 3, 4]) adb('pull', `/data/local/tmp/${i}.png`, join(folder, `${name}-${i}.png`)); };
   // Pictures of the example day, to be looked at.
   await check('Pictures', async () => {
     await start(); await example(); await wait(2500); await picture('10-day'); await page("location.hash = '#/tasks'"); await wait(900); await picture('11-tasks');
    
-    sh('cmd uimode night yes'); await wait(1500); await start(); await example(); await wait(1500); await picture('13-dark'); stop(); sh(`am start -n ${SCREEN}`); await wait(120); await picture('14-splash-dark'); sh('cmd uimode night no');
+    sh('cmd uimode night yes'); await wait(1500); await start(); await example(); await wait(1500); await picture('13-dark'); await splash('14-splash-dark'); sh('cmd uimode night no');
     sh('settings put system font_scale 2.0'); stop(); await start(); await example(); await wait(1500); await picture('15-large'); sh('settings put system font_scale 1.0');
-    stop(); sh(`am start -n ${SCREEN}`); await wait(120); await picture('16-splash'); sh(`am start -n ${APP}/day.vidura.app.WhyActivity`); await wait(1500); await picture('17-why-health'); return undefined;
+    await splash('16-splash'); sh(`am start -n ${APP}/day.vidura.app.WhyActivity`); await wait(4000); await picture('17-why-health'); return undefined;
   });
 }
 await check('Forget everything leaves nothing behind', async () => {

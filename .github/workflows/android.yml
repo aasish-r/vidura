@@ -84,7 +84,7 @@ jobs:
       - uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: '37.0'
-          target: google_apis
+          target: google_apis_playstore   # built as phones are sold, so what a release may not do can be checked too
           arch: x86_64
           profile: pixel_7
           cores: 4

@@ -5,4 +5,5 @@
     <color name="ink">#ECEEEA</color>
     <color name="mark">#596168</color>
     <color name="now">#6CC0A2</color>
+    <bool name="by_day">false</bool>
 </resources>

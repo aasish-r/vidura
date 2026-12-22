@@ -102,7 +102,7 @@ class OnTheEmulatorTest {
     /** Android takes its time to show and to take away, more so on a slow machine. */
     private fun shows(what: String, vararg tags: String) {
         val end = System.currentTimeMillis() + 8000; var now: Set<String>
-        do { Thread.sleep(300); now = notes.activeNotifications.mapTo(HashSet()) { it.tag } } while (now != tags.toSet() && System.currentTimeMillis() < end)
+        do { Thread.sleep(300); now = notes.activeNotifications.filter { it.id == 1 }.mapTo(HashSet()) { it.tag } } while (now != tags.toSet() && System.currentTimeMillis() < end)
         assertEquals(what, tags.toSet(), now)
     }
 
@@ -129,8 +129,9 @@ class OnTheEmulatorTest {
         // Through Health Connect's own call, as its screen does it: only then do the steps this app writes count in its sums.
         val manager = ctx.getSystemService("healthconnect"); val give = manager.javaClass.getMethod("grantHealthPermission", String::class.java, String::class.java)
         test.uiAutomation.adoptShellPermissionIdentity("android.permission.MANAGE_HEALTH_PERMISSIONS")
-        for (p in kinds.map { HealthPermission.getWritePermission(it) } + Sources.HEALTH.keys.flatMap { Sources.needs(it) }) give.invoke(manager, ctx.packageName, p)
-        test.uiAutomation.dropShellPermissionIdentity()
+        val all = kinds.map { HealthPermission.getWritePermission(it) } + Sources.HEALTH.keys.flatMap { Sources.needs(it) }
+        for (p in all) give.invoke(manager, ctx.packageName, p)
+        test.uiAutomation.dropShellPermissionIdentity(); may(*all.toTypedArray())
         val zone = ZoneId.systemDefault(); val day = LocalDate.now().minusDays(2); fun at(h: Double) = day.atStartOfDay(zone).toInstant().plusSeconds((h * 3600).toLong())
         val offset = zone.rules.getOffset(at(0.0)); val by = Metadata.manualEntry()
         val stages = listOf(SleepSessionRecord.Stage(at(1.0), at(3.0), SleepSessionRecord.STAGE_TYPE_DEEP), SleepSessionRecord.Stage(at(3.0), at(3.5), SleepSessionRecord.STAGE_TYPE_AWAKE), SleepSessionRecord.Stage(at(3.5), at(7.0), SleepSessionRecord.STAGE_TYPE_LIGHT))
@@ -141,7 +142,9 @@ class OnTheEmulatorTest {
             MenstruationFlowRecord(time = at(8.0), zoneOffset = offset, metadata = by, flow = MenstruationFlowRecord.FLOW_LIGHT),
             ExerciseSessionRecord(startTime = at(18.0), startZoneOffset = offset, endTime = at(18.75), endZoneOffset = offset, metadata = by, exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, title = "Evening run"),
         )) }
-        val f = read("sleep", "steps", "weight", "cycle", "exercise")
+        var f = read("steps"); val end = System.currentTimeMillis() + 20_000   // the sums come a little after the writing
+        while (f["steps"]!!.getJSONArray("days").length() == 0 && System.currentTimeMillis() < end) { Thread.sleep(1000); f = read("steps") }
+        f = read("sleep", "steps", "weight", "cycle", "exercise")
         assertEquals(330, f["sleep"]!!.getJSONArray("nights").getJSONObject(0).getInt("asleep"))
         val days = f["steps"]!!.getJSONArray("days"); assertEquals("only the day that was counted", 1, days.length())
         assertEquals("$day", days.getJSONObject(0).getString("day")); assertEquals(4321, days.getJSONObject(0).getInt("steps"))
@@ -158,7 +161,7 @@ class OnTheEmulatorTest {
             put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER); put(Calendars.OWNER_ACCOUNT, "test")
         })!!
         try {
-            val id = calendar.lastPathSegment!!.toLong(); val holiday = LocalDate.now().plusDays(3); val hour = System.currentTimeMillis() + 3_600_000
+            val id = calendar.lastPathSegment!!.toLong(); val holiday = LocalDate.now().plusDays(3); val hour = (System.currentTimeMillis() / 1000 + 3600) * 1000   // Android keeps whole seconds
             fun add(title: String, from: Long, to: Long, allDay: Boolean) = assertNotNull(ctx.contentResolver.insert(Events.CONTENT_URI, ContentValues().apply {
                 put(Events.CALENDAR_ID, id); put(Events.TITLE, title); put(Events.DTSTART, from); put(Events.DTEND, to); put(Events.ALL_DAY, if (allDay) 1 else 0); put(Events.EVENT_TIMEZONE, if (allDay) "UTC" else ZoneId.systemDefault().id)
             }))

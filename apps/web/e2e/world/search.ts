@@ -23,7 +23,10 @@ export function rows(dir: string): { table: string; value: Buffer }[] {
     for (const [i, f] of files(dir).filter((x) => x.endsWith('.sqlite')).entries()) {
       const at = path.join(to, `${i}.sqlite`); copyFileSync(f, at); if (existsSync(`${f}-wal`)) copyFileSync(`${f}-wal`, `${at}-wal`);
       const db = new DatabaseSync(at);
-      for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]) for (const row of db.prepare(`SELECT * FROM "${name}"`).all()) for (const v of Object.values(row)) if (v instanceof Uint8Array || typeof v === 'string') out.push({ table: name, value: Buffer.from(v as string) });
+      for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]) {
+        const all = db.prepare(`SELECT * FROM "${name}"`); all.setReadBigInts(true);          // a time in microseconds is larger than a number here can be
+        for (const row of all.all()) for (const v of Object.values(row)) if (v instanceof Uint8Array || typeof v === 'string') out.push({ table: name, value: Buffer.from(v as string) });
+      }
       db.close();
     }
   } finally { rmSync(to, { recursive: true, force: true }); }

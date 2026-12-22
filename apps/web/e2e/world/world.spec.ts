@@ -65,7 +65,8 @@ test('the server keeps what is said only locked', async ({ context }) => {
   const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants'); await onlyLocked('Water the plants', 'water the plants');
 });
 for (const form of ['text', 'base64']) test(`if words did leave a device unlocked, as ${form}, the search would find them on the server`, async ({ context }) => {
-  const words = ['Water the plants', 'ABCPE1234F']; await world('leak', JSON.stringify({ words, form })); const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants');
+  // Words of its own for each form: they stay on this server's disk for the tests after it.
+  const words = [`The lamp by the ${form} door`, form === 'text' ? 'ABCPE7777T' : 'ABCPE7777B']; await world('leak', JSON.stringify({ words, form })); const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants');
   await arrived(); for (const w of words) expect(await world('holds', w), w).toEqual([form]);
 });
 test('two browsers, one life: what is said in one is in the other, and the server can read neither', async ({ context }) => {

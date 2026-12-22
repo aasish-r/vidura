@@ -2,6 +2,39 @@
 
 Neutral by rule: no open weakness is described here.
 
+## Round 9 · 23 December 2026
+
+**Commit:** `trial/next` 9e1ea0b8. It has not moved since.
+
+**Open findings:** critical 0 · high 3 · medium 6 · low 11. Several of them are in branches that are not joined, and most mends wait for their join. Four are new this round, one was closed. Details went to the owner. **Because of the high and medium ones, `trial/next` cannot become `build/first` yet.**
+
+**Rounds 6 to 8**, between the last entry and this one, looked at single mends that are not joined. They have no entry of their own here.
+
+**Looked at closely**
+- What is new since 77ed91f in the engine, the syncing, the records and the reading of numbers: one sentence on two devices, ids that are worked out, the table of number words that comes as a file of its own.
+- Forgetting, with two devices and with one that is linked later.
+- Area 6: 25 files made to break pdf.js itself, in a thread of its own, and three of them in Chromium. This was the first time.
+- Texts made to be slow, 24 kinds up to 8,000 signs, through the readers of sums, secrets and names and the guardrails.
+- One mend that is not joined, because the lead had asked for it.
+
+**Held when tried**
+- When the table of number words is missing, nothing goes out for that reason.
+- None of the slow texts took longer than about 0.3 seconds.
+- The project's own tests that I ran: 143, all green.
+
+**Read and not run**
+- What the Android app takes in, saves to a file and keeps out of backups. Its Kotlin has not changed since the last round.
+- GitHub's settings as far as this machine may see them: as in round 5. No open report on packages.
+
+**Not looked at**
+- Area 7, sharing: it is not in the first release.
+- The guardrails and the measuring were not attacked again. Nothing of theirs is new in `trial/next` but how numbers are read.
+- The windows of one browser that hand the records to each other: read only.
+- No phone, no emulator, no WebKit, no live service, no real model. Random damage to files was left to the project's own test.
+- GitHub's environments, secrets, rights of Actions and the results of its code scan: this machine may not see them.
+
+**Next:** the open mends as soon as they are in `trial/next`. Then syncing where no device has everything against a server that lies, the windows of one browser, and the app on an emulator.
+
 ## Round 5 · 22 December 2026
 
 **Commit:** `trial/next` 77ed91f.

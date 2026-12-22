@@ -1,4 +1,3 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as brief --ways sonnet-low-short-brief --take 40 --max-dollars 0.22
-ask.mjs --as writers --ways sonnet-low --jobs weigh,recall --new --max-dollars 0.62
-warm.mjs --long --max-dollars 0.03
+ask.mjs --as short --ways sonnet-low-short --new --max-dollars 0.76
+ask.mjs --as others2 --ways flash-high,pro-low --take 40 --max-dollars 0.24

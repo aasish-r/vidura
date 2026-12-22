@@ -1,14 +1,17 @@
 // Scores saved answers and compares two ways on the same sentences. No key, no net, no money: run it as often as you like. The bar is in docs/decisions/120.
 // node evals/assistant/exam.mjs [--than today] [--ways haiku-low,...] [--job understand] [--files first,strict] [--show] [--by]
 //   A way may be a chain, "haiku-low~unsure~twice>today": the first answers, and the second is asked where one of its checks (doubts.mjs) finds a reason. Tokens and waits of both are counted.
+//   "saved" is today's setting too: the answers in recorded/ that every branch is checked with. They cost nothing, cover every sentence, and have no waits. A few were asked again after a mend, so they flatter today a little.
 //   --files is not needed for a chain over several files: everything that is saved is read.
 import fs from 'node:fs';
 import { jobs } from '../../packages/assistant/src/jobs.ts';
+import { body } from '../../packages/assistant/src/relay.ts';
 import { must, reading, sentences, wrongSums } from './cases.mjs';
 import { question, said } from './ask.mjs';
 import { doubts, TIMES } from './doubts.mjs';
 import { judge } from './judge.mjs';
-import { at, world } from './phone.mjs';
+import { key } from './live.mjs';
+import { at, jsonl, world } from './phone.mjs';
 import { score } from './score.mjs';
 
 // ---- How sure
@@ -24,8 +27,8 @@ export function between(d, times = 10_000) {
 }
 /** Two-sided sign test: how often a split at least as uneven comes by chance. */
 export function sign(up, down) { const n = up + down; if (!n) return 1; let c = 1, s = 0; const k = Math.min(up, down); for (let i = 0; i <= k; i++) { s += c; c = c * (n - i) / (i + 1); } return Math.min(1, 2 * s / 2 ** n); }
-export const at95 = (v) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * 0.95))] : 0; };
-export const middle = (v) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; };
+export const at95 = (v) => { const s = v.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * 0.95))] : 0; };
+export const middle = (v) => { const s = v.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; };
 
 // ---- What was saved
 
@@ -36,10 +39,13 @@ export function load(names) {
   }
   return by;
 }
+const shelf = { understand: 'understand', weigh: 'spoken', recall: 'spoken' }, kept = {};
+/** What is saved in recorded/ for exactly this request. */
+function saved(job, input) { const f = shelf[job]; kept[f] ??= new Map(jsonl(`recorded/${f}.jsonl`).map((r) => [r.key, r])); const r = kept[f].get(key(body(job, input))); return r ? [{ job, ...(r.out === null ? { no: 'refused' } : { out: r.out }), tokens: [0, 0, 0, 0, 0], ms: Number.NaN }] : undefined; }
 const LATE = (r) => r.ms > jobs[r.job].timeoutMs;
 /** What one way answers to one question in one round, with what it took. A chain is put together here from the answers of its parts. */
 export function answerOf(by, way, q, round, told) {
-  const [head, ...rest] = way.split('>'), [first, ...checks] = head.split('~'), rows = by.get(`${first} ${q}`), r = rows?.[round]; if (!r) return null;
+  const [head, ...rest] = way.split('>'), [first, ...checks] = head.split('~'), rows = first === 'saved' ? saved(told.job, told.input) : by.get(`${first} ${q}`), r = rows?.[round]; if (!r) return null;
   // Asked more than once at the same time: all are paid for, and the slowest is waited for.
   const times = Math.max(1, ...checks.map((k) => TIMES[k] ?? 1)); if (rows.length < times) return null; const more = Array.from({ length: times - 1 }, (_, i) => rows[(round + 1 + i) % rows.length]), all = [r, ...more];
   const mine = { out: r.out, no: all.find((x) => x.no)?.no ?? (all.some(LATE) ? 'late' : undefined), tokens: { [first]: [0, 1, 2, 3, 4].map((i) => all.reduce((n, x) => n + (x.tokens[i] ?? 0), 0)) }, ms: Math.max(...all.map((x) => x.ms)), asked: [first] }; if (!rest.length) return mine;
@@ -50,7 +56,7 @@ export function answerOf(by, way, q, round, told) {
 const lang = (c) => (c.lang === 'en' || !c.lang ? 'English' : c.lang === 'hi-Latn' || c.lang === 'hi' ? 'Hindi in Latin letters' : 'all others');
 /** One case, one way, one round. Null when something it needs was never asked. */
 async function sit(by, way, job, c, round) {
-  let gone = false; const used = [], send = async (j, input) => { if (j !== job) return { ok: false, why: 'broken' }; const a = answerOf(by, way, question(j, input), round, { c, input }); if (!a) { gone = true; return { ok: false, why: 'broken' }; } used.push(a); return a.no ? { ok: false, why: a.no === 'garbled' ? 'broken' : a.no } : { ok: true, out: a.out }; };
+  let gone = false; const used = [], send = async (j, input) => { if (j !== job) return { ok: false, why: 'broken' }; const a = answerOf(by, way, question(j, input), round, { c, input, job: j }); if (!a) { gone = true; return { ok: false, why: 'broken' }; } used.push(a); return a.no ? { ok: false, why: a.no === 'garbled' ? 'broken' : a.no } : { ok: true, out: a.out }; };
   if (job === 'understand') { const o = await reading(c, send); if (gone || !used.length) return null; const s = score(c, o, c.world ?? world); return { ok: s.ok, bad: s.bad, used, strict: Boolean(must(c)), sums: wrongSums(c, o), o }; }
   const { o, raw, bad, off } = await judge(job, c, send); if (gone || !used.length) return null; return { ok: !bad.length && !off.length, bad: [...bad, ...off.map((x) => `voice: ${x}`)], used, strict: false, sums: [], o, raw };
 }
@@ -76,7 +82,7 @@ export function pair(a, b) {
 /** The bar of decision 120, without the readers and the unseen set. */
 export function bar(job, a, b, p) {
   const no = []; if (job === 'understand' && b.strict[0]) no.push(`${b.strict[0]} missed on a strict row`); if (b.sums.length) no.push(`${b.sums.length} wrong sums`); if (p.all.diff[1] < -0.015) no.push('may be worse by more than 1.5 points');
-  for (const [k, x] of Object.entries(p.langs)) if (x.worse > x.better && sign(x.better, x.worse) < 0.05) no.push(`worse in ${k}`); if (b.slow > a.slow) no.push('the 95th wait is longer'); if (b.none / b.answers > a.none / a.answers + 0.005) no.push('more answers that do not come');
+  for (const [k, x] of Object.entries(p.langs)) if (x.worse > x.better && sign(x.better, x.worse) < 0.05) no.push(`worse in ${k}`); if (a.slow && b.slow > a.slow) no.push('the 95th wait is longer'); if (b.none / b.answers > a.none / a.answers + 0.005) no.push('more answers that do not come');
   return no;
 }
 
@@ -85,13 +91,13 @@ if (process.argv[1]?.endsWith('exam.mjs')) {
   if (!names.length) { console.log('Nothing is saved to score.'); process.exit(0); }
   for (const job of opt('job', 'understand,weigh,recall').split(',')) {
     const ways = opt('ways', '') ? opt('ways').split(',') : names.filter((n) => n.endsWith(` ${job}`)).map((n) => n.split(' ')[0]).filter((w) => w !== than), base = await sitting(by, than, job), a = base.size ? sheet(base) : null;
-    for (const way of [...(a ? [than] : []), ...ways]) {
+    for (const way of [...(a ? [than] : []), ...ways.filter((w) => w !== than)]) {
       const s = way === than ? base : await sitting(by, way, job); if (!s.size) continue; const x = way === than ? a : sheet(s);
       console.log(`\n${job}, ${way}: ${x.right} of ${x.answers} right, ${pc(x.share)} (${pc(x.range[0])} to ${pc(x.range[1])}), ${x.cases} sentences${job === 'understand' ? `; strict rows missed ${x.strict[0]} of ${x.strict[1]}; wrong sums ${x.sums.length}` : ''}; no answer ${x.none} ${x.none ? JSON.stringify(x.why) : ''}\n  waits: middle ${x.mid} ms, 95th ${x.slow} ms`);
       for (const [w, t] of Object.entries(x.tokens)) console.log(`  ${w}: asked for ${pc(t.share)}; tokens ${t.mean[0]} in, ${t.mean[1]} written, ${t.mean[2]} from the cache, ${t.mean[3]} out, ${t.mean[4]} of them thought`);
       if (way !== than && a) { const p = pair(base, s), say = (v) => `${pts(v.diff[0])} points (${pts(v.diff[1])} to ${pts(v.diff[2])}), better on ${v.better}, worse on ${v.worse} of ${v.n}, by chance ${sign(v.better, v.worse).toFixed(3)}`; console.log(`  against ${than}: ${say(p.all)}`); for (const [k, v] of Object.entries(p.langs)) console.log(`    ${k}: ${say(v)}`); const no = bar(job, a, x, p); console.log(`  the bar: ${no.length ? `NOT met: ${no.join('; ')}` : 'met, before the readers and the unseen set'}`); }
       if (args.includes('--by')) { const g = Map.groupBy([...s.values()], (y) => y.c.lang ?? 'en'); console.log(`  ${[...g].map(([k, v]) => `${k} ${v.reduce((n, y) => n + y.rounds.filter((r) => r.ok).length, 0)}/${v.reduce((n, y) => n + y.rounds.length, 0)}`).join(', ')}`); }
-      if (args.includes('--show')) { for (const { c, rounds } of s.values()) { const off = rounds.filter((r) => !r.ok); if (off.length) console.log(`  ${must(c) && job === 'understand' ? 'STRICT ' : ''}${c.id} [${c.lang ?? ''}] ${off.length}/${rounds.length} ${JSON.stringify(c.text ?? c.said)}: ${off[0].bad.join('; ')}`); } for (const y of x.sums) console.log(`  WRONG SUM ${y}`); }
+      if (args.includes('--show')) { for (const { c, rounds } of s.values()) { const off = rounds.filter((r) => !r.ok); if (off.length) console.log(`  ${job === 'understand' && must(c) ? 'STRICT ' : ''}${c.id} [${c.lang ?? ''}] ${off.length}/${rounds.length} ${JSON.stringify(c.text ?? c.said)}: ${off[0].bad.join('; ')}`); } for (const y of x.sums) console.log(`  WRONG SUM ${y}`); }
     }
   }
 }

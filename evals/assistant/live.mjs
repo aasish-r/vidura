@@ -14,7 +14,7 @@ export const dollars = () => spent() / 1e4;
 /** A purse for one run, on the same ledger and under the same ceiling. The worst case goes out before a call, and what is left of it comes back after. */
 export const budget = (limit) => { let own = 0; return { has: (n) => (own + n) / 1e4 <= limit && dollars() + n / 1e4 <= CEILING, add: (n) => { own += n; add(n); } }; };
 // How long the instructions are kept in the cache changes no answer, so it is no part of the fingerprint.
-const key = (b) => createHash('sha256').update(JSON.stringify({ ...b, system: b.system.map((s) => ({ ...s, cache_control: { type: 'ephemeral' } })) })).digest('hex').slice(0, 16);
+export const key = (b) => createHash('sha256').update(JSON.stringify({ ...b, system: b.system.map((s) => ({ ...s, cache_control: { type: 'ephemeral' } })) })).digest('hex').slice(0, 16);
 
 /** What may be tried in place of the model that ships, in a test and nowhere else. Shapes and prices are from platform.claude.com, read on 22 December 2026:
  *  dollars per million tokens for input, cache write, cache read and output. Haiku 5.5 may stop thinking ("disabled"). Sonnet 5.6, Opus 5.5 and Opus 5.6 always think:

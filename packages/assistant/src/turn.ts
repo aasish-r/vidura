@@ -116,6 +116,7 @@ const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify
 export async function settle(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   const v = voiceFor(h.me.address, said), keep = blank(said);
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });
+  if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await answerIt([choice], said, h, new Mask(h.me), v, nothing(keep), false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.stands) return { ...nothing(keep), state: 'done', line: say('noted', {}, plainVoice(v)) };
   return o.deeds?.length ? commit(o.deeds, h, v, keep, [], o.instead ? before : undefined) : { ...nothing(keep), line: say('kept', {}, plainVoice(v)) };
 }
@@ -247,7 +248,9 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       const m = 'm' in found ? found.m : undefined, marks = d.do === 'log' || d.do === 'done', day = marks ? (when.day && when.day < h.me.today ? when.day : h.me.today) : when.day;
       if (!m) {
         const left = leftOut(said), of = (o: { id: string; name: string }): Deed => ({ ...d, id: o.id, dose: o.name, what: o.name, ...(marks ? { do: 'log' as const, ...(left ? { left: true as const } : {}), when: { ...when, day } } : { when: d.do === 'drop' && !ended(said) ? { ...when, day: day ?? h.me.today } : when }) });
-        wonder(say('whichOne', {}, v), [...('ask' in found ? found.ask : []).map((o, i) => ({ key: `o${i + 1}`, label: o.name, deeds: [of(o)] })), { key: 'leave', label: say('leaveIt', {}, v) }]); continue;
+        // The hour that was heard is said back: a wrong one is seen here, before it is tapped.
+        const heard = when.at ? `${cap(whenText({ ...when, ...(day ? { day } : {}) }, h, v))}. ` : '';
+        wonder(`${heard}${say('whichOne', {}, v)}`, [...('ask' in found ? found.ask : []).map((o, i) => ({ key: `o${i + 1}`, label: o.name, deeds: [of(o)] })), { key: 'leave', label: say('leaveIt', {}, v) }]); continue;
       }
       const named = { id: m.id, dose: m.name, what: m.name };
       if (d.do === 'move') {
@@ -269,7 +272,10 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
         break;
       case 'log': if (!a.amount && leftOut(said) && !leftOut(d.what) && (unnamed(d.what) || doseIn({ ...a, what: `take ${d.what}`, time: '08:00' }, meds)?.sure)) d.what = said;   // a medicine that is not on record, and was not taken
         d.when = when.day || bad ? when : { ...when, day: h.me.today }; if (a.amount) { const m = parseMeasure(a.amount); if (m) d.measure = m; else { const held = parseAmount(a.amount, h.me.currency); if (held && /\d/.test(a.amount)) d.money = held; else d.measure = { text: a.amount }; } } break;   // what was measured is always said back, also when no figure can be made of it. "The trip fund has ₹20,000" is a reading too
-      case 'goal': { const m = goalIn(a, said); if (m) { d.measure = m; delete d.money; } break; }
+      case 'goal': {
+        const m = goalIn(a, said); if (m) { d.measure = m; delete d.money; }
+        // "10,000 a month": what goes in each time, from a day that the line says. With none said it is the first of the month that comes.
+        if (d.repeat && d.money && !when.day) d.when = { ...when, day: d.repeat === 'monthly' ? firstAfter(h.me.today) : addDays(h.me.today, 1) }; else if (!d.money) delete d.repeat; break; }
       case 'event': if (!when.day && !when.week && !when.month && !bad) d.do = 'task'; break;                 // no day to stand in: it waits with the tasks
       case 'move': case 'done': case 'drop': case 'correct': case 'forget': {
         // A search is loose, and "thyroid test" is near "Thyroid tablet". A medicine is changed only when it was named.
@@ -329,6 +335,7 @@ function taskOrMoney(said: string, h: Hands, v: Voice): { state: 'asking'; quest
 }
 /** "138 bucks", said where no money is called that. Guessed, it would stand in the records as rupees or dollars that nobody spent. */
 const whichMoney = (d: Deed, among: Money[], h: Hands, v: Voice): { text: string; options: Option[] } => ({ text: say('whichMoney', {}, plainVoice(v)), options: [...new Map([...among, { minor: among[0].minor, currency: h.me.currency }].map((m) => [m.currency, m])).values()].slice(0, 5).map((m) => ({ key: m.currency.toLowerCase(), label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })) });
+const firstAfter = (d: string): string => (d.slice(5, 7) === '12' ? `${+d.slice(0, 4) + 1}-01-01` : `${d.slice(0, 5)}${String(+d.slice(5, 7) + 1).padStart(2, '0')}-01`);
 const aboutWhat = (said: string, v: Voice) => say(counts(said) ? 'ofWhat' : 'doWhat', {}, plainVoice(v));
 function ask(p: Pending, v: Voice, base: Answer): Answer {
   const text = p.need === 'what' ? aboutWhat(p.said, v) : p.need === 'amount' ? say('howMuch', {}, v) : p.need === 'who' ? say('whoWasIt', {}, v) : say('whichDay', { thing: p.deed.what || thisOne(v) }, v);
@@ -413,6 +420,7 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
   if (choice) {
     const w = await h.futures(choice); if (!w) return { ...a, state: 'done', line: refusal ?? say('nothingToWeigh', {}, quiet) };
+    if (w.among) return { ...a, state: 'asking', question: { text: say('whichGives', {}, quiet), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
     h.step({ state: 'choosing' });
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
     const o = await weigh(said, w, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v);

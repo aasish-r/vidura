@@ -48,7 +48,9 @@ export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'rec
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string }
 export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock } }
-export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean }
+export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean;
+  /** Several funds could give way and none is marked. The person is asked which, once. */
+  among?: { id: Id; name: string }[] }
 
 export interface Hands {
   me: Me;
@@ -58,12 +60,15 @@ export interface Hands {
   commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number }>;   // ONE change with one undo. `instead`: takes that change back in the same step
   undo(): Promise<boolean>;
   futures(q: Query): Promise<Weighed | null>;                                             // null: nothing here bears on it
+  /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
+  givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
   step(a: Partial<Answer>): void;                                                         // figures first, words later
 }
 
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
-export interface Option { key: string; label: string; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true }
+/** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
+export interface Option { key: string; label: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true }
 export interface Answer {
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;

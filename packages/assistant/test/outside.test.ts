@@ -74,4 +74,4 @@ test('a shop named like an order picks no kind that is not on the list, and a gu
 test('text from outside reads nothing twice: a sentence read again is held to its own words too', async () => {
   for (const order of ORDERS.slice(0, 12)) { const e = new Engine(obeys(order)), a = await again('thanks', { deeds: [] }, e.hands('turn-1', { last: { id: 'cal:1', name: order, text: order, outside: true } })); assert.deepEqual(own(e).filter((d) => d.what.includes('Zed')), [], order); assert.notEqual(a?.state, 'care'); }
 });
-test('nothing here has a way to pay, send, invite or open the lock', () => { const h: Hands = new Engine().hands(); assert.deepEqual(Object.keys(h).sort(), ['commit', 'f', 'find', 'futures', 'look', 'me', 'send', 'step', 'undo']); assert.equal(typeof ask, 'function'); });
+test('nothing here has a way to pay, send, invite or open the lock', () => { const h: Hands = new Engine().hands(); assert.deepEqual(Object.keys(h).sort(), ['commit', 'f', 'find', 'futures', 'givesWay', 'look', 'me', 'send', 'step', 'undo']); assert.equal(typeof ask, 'function'); });

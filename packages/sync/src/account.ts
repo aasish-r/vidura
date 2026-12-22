@@ -146,6 +146,8 @@ export class Account {
   #opener: Holder | null = null;
   /** The same, as it stands in the ring of the records: proof that whoever asks has a lock of this vault. */
   #proof: Holder | null = null;
+  /** And as it would stand in the sealed ring, also where it does not. */
+  #sealer: Holder | null = null;
   /** How far the server's clock is ahead of this one. */
   #ahead = 0;
   /** When this device heard of each change to the ring. Kept in the slot `heard` too. */
@@ -214,8 +216,8 @@ export class Account {
   get #byHand(): boolean { return !!this.#s.seeds.drop || this.#lock.ring.guests.has(this.#me); }
   /** Does this device open the sealed values by itself, after a fingerprint? If not, a passkey or a paper key has to. */
   get opensSealed(): boolean { return !this.#s.seeds.drop && !this.#lost && (!this.#sealed || this.holders.some((h) => h.me && h.sealed)); }
-  /** This device's key to the sealed values has gone and it was the only one, so nothing opens them any more. */
-  get sealedGone(): boolean { return this.#lost && !!this.#sealed && !this.holders.some((h) => !h.me && h.sealed && !isBare(h.id)); }
+  /** Nothing opens the sealed values any more: a phone's own key to them has gone and it was the only one, or in a browser nobody is left in the vault who could. */
+  get sealedGone(): boolean { return !!this.#sealed && (this.#s.seeds.drop ? !this.holders.some((h) => h.sealed) : this.#lost && !this.holders.some((h) => !h.me && h.sealed && !isBare(h.id))); }
 
   // ---- the server ----
 
@@ -364,7 +366,7 @@ export class Account {
     const known = () => !!memberOf(this.#lock.ring, mine) && !!this.#sealed && !!memberOf(this.#sealed, h);
     if (!known() && this.#vault) try { await this.refresh(); } catch (e) { if (!(e instanceof Offline) || !memberOf(this.#lock.ring, mine)) throw e; }
     const lock = memberOf(this.#lock.ring, mine); if (!lock) return false;
-    this.#proof = mine;
+    this.#proof = mine; this.#sealer = h;
     const m = this.#sealed && memberOf(this.#sealed, h);
     if (m) this.#opener = h;
     if (m && !this.opensSealed && !this.#s.seeds.drop) try { await this.#comeBack({ me: m.id, h }); } catch { /* no fingerprint, or no connection: the next time then. It is open for now all the same */ }
@@ -372,7 +374,7 @@ export class Account {
     if (typeof by === 'string' && this.#lock.ring.unsure.includes(lock.id) && this.#before(lock.id)) try { await this.#wrote(lock.id); } catch { /* remembered, and done with the next round */ }
     return true;
   }
-  shut(): void { this.#opener = null; this.#proof = null; }
+  shut(): void { this.#opener = null; this.#proof = null; this.#sealer = null; }
   /** What was touched or typed opens the records, and not what is sealed. */
   get half(): boolean { return !!this.#proof && !this.#opener; }
   /** A new key to the sealed ring for this device, let in by whoever opened it. The old one, which nobody has any more, goes. */
@@ -404,9 +406,12 @@ export class Account {
   }
   /** Nothing opens the sealed values any more (`sealedGone`), and the person knows. A new ring takes the place of the old one: what was sealed before stays shut for ever. */
   async sealAnew(): Promise<void> {
-    if (!this.sealedGone) return;
-    const opens = await this.#bear(this.#sealed!.ring);
-    await this.#change(() => {}, null, opens); this.#lost = false;
+    if (!this.sealedGone) return; const over = this.#sealed!.ring;
+    if (!this.#s.seeds.drop) { await this.#change(() => {}, null, await this.#bear(over)); this.#lost = false; return; }
+    // A browser keeps no key to it. The new ring begins with the passkey that was touched or the key on paper that was typed, and they stand behind the change.
+    const { lock } = await this.#gate(), mine = this.#sealer; if (!lock || !mine) throw new Shut();
+    const g = await create(mine, this.#lock.ring.members.get(lock.me)!.kind, lock.me, this.now());
+    await this.#change(() => {}, new Leave({ lock }), { me: g.me, h: mine, born: { op: g.op, ring: g.state, key: g.key, over } }); this.#opener = mine;
   }
   /** Out of the sealed ring: then a browser's key to it goes as well. */
   async #gone(): Promise<void> { if (this.#s.seeds.drop && this.#sealed && ![...this.#sealed.members.keys()].some((id) => ownerId(id) === this.#me)) await this.#s.seeds.drop('sealed'); }

@@ -55,7 +55,7 @@ async function run(start: Start): Promise<void> {
 port.addEventListener('message', (e) => {
   const m = e.data as Ask;
   if (m.k === 'open') void run(m.with).catch(() => { /* the page has been told what is wrong, and nothing on disk was touched */ });
-  if (m.k === 'front') { if (host) { host.tick(); host.wake(); } else { want = true; between.postMessage('please'); } }
+  if (m.k === 'front') { if (host) { host.tick(); void host.wake(); } else { want = true; between.postMessage('please'); } }
 });
 // A phone comes out of a tunnel: send, take in, and read what waits, without waiting for the next minute.
-addEventListener('online', () => { host?.wake(); });
+addEventListener('online', () => { void host?.wake(); });

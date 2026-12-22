@@ -28,7 +28,7 @@ function Column({ day, now, week, onMove }: { day: Day; now?: number; week: Week
       <ul>
         {sleeps.map((b) => (
           <li key={b.id} class={`block ${b.kind}${b.at === 0 && day.shortNight ? ' short-night' : ''}${b.at === 0 ? ' first' : ' last'}`} style={{ top: minutes(b.at), height: minutes(b.minutes) }}>
-            {b.at === 0 && b.minutes >= READABLE ? b.name : <Hidden>{b.name}</Hidden>}
+            {b.at === 0 && b.minutes >= READABLE && <span aria-hidden="true">{b.name.replace(/m$/, '')}</span>}<Hidden>{b.name}</Hidden>
           </li>
         ))}
         {rest.map(({ block: b, at, tall, lane, lanes, named }) => (

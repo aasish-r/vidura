@@ -79,6 +79,7 @@
 .day-line { padding: 4px 20px 16px; }
 .day-row { min-height: 44px; }
 .day-row .name .note { font: var(--type-meta); margin-top: 2px; }
+.day-row:has(.note) .row-in { padding-block: 6px; }                /* two lines are as tall as the row, and would touch the next */
 .day-row .tick { color: var(--ink-2); }
 .tone-done .name { color: var(--ink-2); }
 .day-row.tone-attention .right, .task-row.tone-attention .right, .list-row.tone-attention .right { color: var(--attention); }

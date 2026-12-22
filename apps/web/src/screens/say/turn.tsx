@@ -38,7 +38,7 @@ function Changed({ change }: { change: string }) {
         <ol class="rows plain">{v.now && <NowRow at={v.now} />}{v.rows.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}</ol>
         {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
       </div>
-      {v.moved && <section class="gutter moved"><h2 class="label">{v.moved.title}</h2><Rows>{v.moved.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+      {v.moved && <section class="gutter moved"><h2 class="label">{v.moved.title}</h2><Rows>{v.moved.rows.map(({ time: _, ...r }) => <ListRow key={r.id} row={r} />)}</Rows></section>}
     </>
   );
 }
@@ -59,6 +59,13 @@ function Planned({ change }: { change: string }) {
       <div class="gutter"><Undo change={change} label={v.undo} look="text" /></div>
     </>
   );
+}
+
+/** The line of "What now?" is counted from the clock, so it comes with the view and not with the answer. */
+function NowLine() {
+  const line = useView('whatNow', {})?.line;
+  useEffect(() => { if (line) announce(line); }, [line]);
+  return line ? <Voice heading>{line}</Voice> : null;
 }
 
 function WhatNow() {
@@ -101,7 +108,7 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
   const buttons = <Pair>{q.options.map((o, i) => <Button key={o.key} small look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} onClick={() => void decide({ do: 'choose', turn: t.id, key: o.key })}>{o.label}</Button>)}</Pair>;
   if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}</div>;
-  return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div><p class="second">{q.text}</p>{buttons}</Card><FootNote>{COPY.caught}</FootNote></>;
+  return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card><FootNote>{COPY.caught}</FootNote></>;
 }
 
 /** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody. */
@@ -121,7 +128,7 @@ export function Answer({ t }: { t: Turn }) {
       <div class="turn">
         <Said>{t.said}</Said>
         {t.state === 'reading' && !t.line && <Reading />}
-        {t.line && <Voice heading>{t.line}</Voice>}
+        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
       {t.care && <Care care={t.care} />}
@@ -139,7 +146,9 @@ export function Answer({ t }: { t: Turn }) {
 /** Once the engine has read the sentence it owns the answer: a choice, an undo or a second reading shows here by itself. */
 function Follow({ id }: { id: string }) {
   const v: Out<'turn'> | undefined = useView('turn', { id });
-  useEffect(() => { if (v?.said) show(v); }, [v]);                 // a sentence the engine does not know yet never blanks the one on the page
+  // The records say "reading" until the whole answer is written, while its first figures are on the page already. So that state,
+  // and a sentence the engine does not know yet, never take the place of what is shown.
+  useEffect(() => { if (v?.said && v.state !== 'reading') show(v); }, [v]);
   return null;
 }
 

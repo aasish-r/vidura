@@ -13,9 +13,8 @@ const READ: [RegExp, Act[]][] = [
   [/good film/i, [act('words', { what: 'Good film. Tired, but glad I went.' })]],
 ];
 
-const model: Relay = async (job, input) => {
+const model = async (job: Parameters<Relay>[0], input: Parameters<Relay>[1]): ReturnType<Relay> => {
   const { said = '', choice = '', facts = '' } = input as Record<string, string | undefined>;
-  await new Promise((r) => setTimeout(r, 250));                    // a model takes a moment, and the page must look right meanwhile
   if (job === 'understand') { const acts = READ.find(([words]) => words.test(said))?.[1]; if (acts) return { ok: true, out: { acts, unsure: 'none' } }; }
   if (job === 'weigh') {
     const no = facts.match(/^(F\d+) no/m)?.[1], review = facts.match(/^(F\d+) yes, moved: Review/m)?.[1], rest = [...facts.matchAll(/^(F\d+) yes/gm)].map((m) => m[1]).filter((f) => f !== review);
@@ -29,9 +28,11 @@ const at = (moment: string) => Date.parse(`${moment}:00+05:30`), THURSDAY = '202
 
 /** Her life at a moment. From Friday on she has lived Thursday's evening: she asked, she went, and she said how it was. */
 export async function demoLife(moment = THURSDAY): Promise<Host> {
-  let now = at(moment); const to = now, lived = to >= at('2026-12-18T00:00');
-  if (lived) now = at(THURSDAY);
-  const life = demoEngine({ clock: () => now, relay: model, seal: async () => {} });
+  let now = at(moment), wait = 250; const to = now, lived = to >= at('2026-12-18T00:00');
+  if (lived) { now = at(THURSDAY); wait = 0; }
+  // A model takes a moment, and the page must look right meanwhile. The evening that is lived beforehand does not wait.
+  const relay: Relay = async (job, input) => { if (wait) await new Promise((r) => setTimeout(r, wait)); return model(job, input); };
+  const life = demoEngine({ clock: () => now, relay, seal: async () => {} });
   if (!lived) return life;
   await life.say('Asha wants to see a film tonight. Should I say yes?', undefined, undefined, 'film');
   const { change } = await life.run({ do: 'choose', turn: 'film', key: 'yes' });
@@ -39,6 +40,6 @@ export async function demoLife(moment = THURSDAY): Promise<Host> {
   now = at('2026-12-17T22:31');
   if (film) await life.run({ do: 'tick', id: film.id, done: true });
   await life.say('Good film. Tired, but glad I went.', undefined, undefined, 'after');
-  now = to; life.tick();
+  now = to; wait = 250; life.tick();
   return life;
 }

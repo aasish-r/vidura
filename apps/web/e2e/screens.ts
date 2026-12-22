@@ -6,7 +6,7 @@ export const say = async (page: Page, words: string) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('.turn .voice')).toBeVisible();
 };
-export interface Shot { name: string; at?: string; moment?: string; act?: (page: Page) => Promise<unknown>; ready?: string }
+export interface Shot { name: string; at?: string; moment?: string; act?: (page: Page) => Promise<unknown> }
 
 export const PHONE: Shot[] = [
   { name: 'Main' },
@@ -39,8 +39,12 @@ export const LAPTOP: Shot[] = [
 
 export async function open(page: Page, s: Shot) {
   await page.goto(`/?demo${s.moment ? `=${s.moment}` : ''}${s.at ?? ''}`);
+  // A page whose records have not come is a picture of nothing.
+  const filled = () => expect(page.locator('[aria-busy=true]')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.locator('.page-in > *').nth(1)).toBeVisible();
+  await filled();
   await s.act?.(page);
+  await filled();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(150);
 }

@@ -38,7 +38,7 @@ function Changed({ change }: { change: string }) {
         <ol class="rows plain">{v.now && <NowRow at={v.now} />}{v.rows.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}</ol>
         {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
       </div>
-      {v.moved && <section class="gutter moved"><h2 class="label">{v.moved.title}</h2><Rows>{v.moved.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+      {v.moved && <section class="gutter moved"><h2 class="label">{v.moved.title}</h2><Rows>{v.moved.rows.map(({ time: _, ...r }) => <ListRow key={r.id} row={r} />)}</Rows></section>}
     </>
   );
 }
@@ -108,7 +108,7 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
   const buttons = <Pair>{q.options.map((o, i) => <Button key={o.key} small look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} onClick={() => void decide({ do: 'choose', turn: t.id, key: o.key })}>{o.label}</Button>)}</Pair>;
   if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}</div>;
-  return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div><p class="second">{q.text}</p>{buttons}</Card><FootNote>{COPY.caught}</FootNote></>;
+  return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card><FootNote>{COPY.caught}</FootNote></>;
 }
 
 /** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody. */

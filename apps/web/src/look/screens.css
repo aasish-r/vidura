@@ -43,7 +43,7 @@
 .block.done { background: var(--block-done); color: var(--on-block-done); border-color: transparent; }
 .block.new { border: 1.5px solid var(--plan); color: var(--plan); font-weight: 600; padding-inline: 1px; }
 .block.unmarked { border-style: dashed; color: var(--ink-2); }
-.block.sleep, .block.sleepAhead { border: 0; border-radius: 0; display: grid; place-items: center; background: var(--sleep); color: var(--on-sleep); padding: 0; }
+.block.sleep, .block.sleepAhead { white-space: nowrap; border: 0; border-radius: 0; display: grid; place-items: center; background: var(--sleep); color: var(--on-sleep); padding: 0; }
 .block.sleepAhead { background: var(--sleep-ahead); color: var(--on-sleep-ahead); }
 .block.first { border-radius: var(--radius-column) var(--radius-column) 0 0; }
 .block.last { border-radius: 0 0 var(--radius-column) var(--radius-column); }
@@ -79,6 +79,7 @@
 .placed .list-row { min-height: 40px; }
 .placed .list-row .row-in { padding-block: 9px; }
 .card .second, .card .futures, .card > .pair { margin-top: 10px; }
+.futures:has(> :only-child) { grid-template-columns: 1fr; }
 .card .futures + .pair, .sealed-note + .pair { margin-top: 10px; }
 .care { display: grid; gap: 14px; font: var(--type-future); font-weight: 400; }
 .care ul { display: grid; gap: 10px; }

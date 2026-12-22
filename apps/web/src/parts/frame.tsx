@@ -31,7 +31,7 @@ export function Page({ ready, title, opening, children }: { ready: boolean; titl
     // Someone who listens to the page hears its first line, not the bar above it. Not at the start, when nobody moved.
     if (byMove && !document.activeElement?.closest('.say')) page.current.querySelector<HTMLElement>('[data-lead]')?.focus({ preventScroll: true });
   });
-  return <div class="page-in" ref={page}>{children}</div>;
+  return <div class="page-in" ref={page} aria-busy={!ready}>{children}</div>;
 }
 
 const Waiting = ({ count }: { count: number }) => (

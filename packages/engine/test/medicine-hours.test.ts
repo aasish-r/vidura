@@ -34,3 +34,21 @@ test('the twelve units of the evening are no hour', async () => {
     const e = person(); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(s); assert.equal(t.question!.options.filter((o) => (o.label.match(/\d\d:00/g) ?? []).length > 2).length, 0, s); holds(e, t, { text: s, may: new Set(['08:00', '20:00']), most: 2 });
   }
 });
+/** What people add to a medicine and its hour. `on`: the button itself says it. Otherwise the question has to name it, in the words it was said in. */
+const ADDED = [' not on Sunday', ', not on Sunday', ' only on Mondays', ' from next week', ' every other day', ' on alternate days', ' except Sunday', ' until Friday', ' every second week', ' every Monday and Thursday', ' with a big glass of water', ' if I am at home', ' only today', ' when Asha is away', ' unless I am travelling'], ON = [[' for 5 days', /every day until/], [' for two weeks', /every day until/], [' every Monday', /every week from Mon/]] as const;
+test('what was said and not understood is named beside the button, and no button says the opposite of it', async () => {
+  const s = fc.record({ name: fc.constantFrom('thyroid tablet', 'BP tablet', 'Metformin', 'insulin 10 units'), at: fc.constantFrom('6 am', '9 pm', '8 before breakfast', '6'), add: fc.constantFrom(...ADDED), lead: fc.constantFrom('', 'Remind me to take my ', 'Please remind me about my ') });
+  await fc.assert(fc.asyncProperty(s, async ({ name, at, add, lead }) => {
+    const e = person(), text = `${lead}${name} at ${at}${add}`; await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(text); assert.equal(t.state, 'asking', `${text}: ${t.line}`); assert.equal(e.store.things('rhythm').length, 0, text);
+    assert.ok(t.question!.text.includes(add.replace(/^,? /, '')), `${text}: "${t.question!.text}"`); for (const o of t.question!.options) assert.doesNotMatch(o.label, /Sun|Mon|Thu|Fri/, `${text}: the button "${o.label}"`);
+    // A locked phone names nothing, so there it is only opened.
+    let all: { about?: string; after?: string; buttons: unknown[] }[] = []; const stop = e.agenda((a) => { all = a.entries as never; }); await new Promise((r) => { setTimeout(r, 3); }); stop(); assert.ok(all.filter((x) => x.about?.startsWith('hour@') && !x.after).every((x) => !x.buttons.length), text); e.stop();
+  }), { numRuns: 150 });
+  for (const [add, says] of ON) { const e = person(); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(`Thyronorm and BP tablet at 6 am${add}`); assert.match(t.question!.options[0].label, says, add); e.stop(); }
+});
+test('of two medicines one is not to be taken: only the other is asked about, and where nobody can tell, both names are there and none rings', async () => {
+  const say = async (s: string) => { const e = person(); await e.run({ do: 'connect', source: 'model', on: false }); return { e, t: await e.say(s) }; };
+  for (const s of ['thyroid tablet at 6 before breakfast but not the BP tablet at 9', 'thyroid tablet at 6 am and do not take the BP tablet at 9', 'no BP tablet at 9 but thyroid tablet at 6 am']) { const { e, t } = await say(s); assert.deepEqual([t.state, t.question?.options[0].label], ['asking', '06:00, every day'], s); assert.match(t.question!.text, /thyroid tablet/i); assert.doesNotMatch(JSON.stringify(t.question), /BP|09:00|21:00/, s); assert.equal(e.store.things('rhythm').length, 0); }
+  const { e, t } = await say('no thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast'); assert.deepEqual(t.question!.options.slice(0, 2).map((o) => o.label), ['Thyroid tablet, 06:00, every day', 'BP tablet, 09:00, every day']); assert.equal(e.store.things('rhythm').length, 0);
+  await e.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); assert.deepEqual(e.store.things('rhythm').map((r) => `${r.name} ${r.rule?.at}`), ['BP tablet 09:00']);
+});

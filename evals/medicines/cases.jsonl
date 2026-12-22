@@ -106,8 +106,8 @@
 {"id": "v-24", "lang": "en", "is": "asked", "rings": null, "text": "BP tablet in the evening at 6 before breakfast"}
 {"id": "v-25", "lang": "en", "is": "filed", "rings": ["18:00"], "text": "BP tablet at 6 pm before breakfast"}
 {"id": "v-26", "lang": "en", "is": "asked", "rings": ["06:00", "18:00"], "text": "skip breakfast and take thyroid tablet at 6"}
-{"id": "v-27", "lang": "en", "is": "no", "rings": [], "text": "no thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast"}
-{"id": "v-28", "lang": "en", "is": "no", "rings": [], "text": "thyroid tablet at 6 before breakfast but not the BP tablet at 9"}
+{"id": "v-27", "lang": "en", "is": "asked", "rings": null, "text": "no thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast", "names": "BP tablet"}
+{"id": "v-28", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast but not the BP tablet at 9", "names": "thyroid tablet", "never": "BP"}
 {"id": "v-29", "lang": "en", "is": "no", "rings": [], "text": "stop BP tablet at 9 after breakfast"}
 {"id": "v-30", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "avoid tablet at 6 before breakfast"}
 {"id": "v-31", "lang": "hi", "is": "filed", "rings": ["06:00", "09:00"], "text": "thyroid ki goli 6 baje nashte se pehle aur BP ki goli 9 baje nashte ke baad"}

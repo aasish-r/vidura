@@ -22,7 +22,7 @@ const DAILY = /\b(?:(?:every|each) ?(?:day|morning|afternoon|evening|night)|har 
 const wordsOf = (s: string): string[] => figures(s).replace(/([ap])\.\s?m\b\.?/g, '$1m').replace(/(\d)(?=ta\p{L}*(?!\p{L}))/gu, '$1 ').replace(/(\d)\.(?=\d\d\b)/g, '$1:').match(/\d{1,2}:\d\d|\d+(?=[ap]m\b)|[\p{L}\p{N}'-]+/gu) ?? [];
 const BEFORE = /^(?:at|by|as|las|um|alle|a|and|y|e|et|und|aur)$/, AFTER = /^(?:am|pm|baje|bje|o'?clock|uhr|h|heures?|ore|gant\w+|mani\w*|vaj\w+|vag\w+|ta|tay)$/;
 /** Is the word at this place an hour? A figure is, when it is the only one or stands where an hour stands: in "insulin 10 at 8" the ten is how much. A word is only where an hour can stand: "once" is eleven in Spanish, and "jeden" is one in Polish. */
-const isHour = (w: string[], i: number): boolean => !isAmount(w, i, isNumber) && (/^\d{1,2}(?::\d\d)?$/.test(w[i]) ? hoursIn(w[i]).length > 0 && (/:/.test(w[i]) || w.filter((x) => /^\d/.test(x)).length === 1 || BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '') || isPart(w[i + 1] ?? '') || isPart(w[i - 1] ?? '')) : !ROUND.has(w[i]) && !/'/.test(w[i]) && hoursIn(w[i]).length > 0 && (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '')));
+const isHour = (w: string[], i: number): boolean => !isAmount(w, i, isNumber) && (/^\d{1,2}(?::\d\d)?$/.test(w[i]) ? hoursIn(w[i]).length > 0 && (/:/.test(w[i]) || w.filter((x) => /^\d/.test(x)).length === 1 || BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '') || isPart(w[i + 1] ?? '') || (isPart(w[i - 1] ?? '') && !AFTER.test(w[i - 1]))) : !ROUND.has(w[i]) && !/'/.test(w[i]) && hoursIn(w[i]).length > 0 && (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '')));
 const isPart = (x: string) => /^(?:am|pm)$/.test(x) || partSaid(x) !== undefined;
 /** The hours in these words, and nothing that only looks like one. */
 const hoursOf = (w: string[]): string[][] => { const t = w.filter((x, i) => isHour(w, i) || isPart(x) || /^(?:and|aur|y|et|und|meal\w+)$/.test(x)).join(' '); return hoursIn(t, partSaid(t)); };
@@ -78,3 +78,14 @@ export function onlyWhen(raw: string): boolean {
 }
 /** The hours in a sentence about a medicine that nobody understood wholly, without the figures that say how much. */
 export const hoursSaid = (raw: string, part?: string): string[][] => { const sure = hoursOf(wordsOf(mealed(plain(raw.trim().replace(/[.!]+$/, ''))))); return sure.length ? sure : hoursIn(raw, part ?? partSaid(raw)); };
+/** What was said and has no place in what would ring, as it was written: "not on Sunday", "every other day", "Amma's". `name`: what the medicine is called. */
+export function wordsLeft(raw: string, name = ''): string {
+  const s = mealed(plain(raw.trim().replace(/[.!]+$/, ''))), w = wordsOf(s), own = new Set(wordsOf(plain(name))), as = raw.match(/(?:[\p{L}\p{M}\p{N}'-]|\u200c|\u200d)+/gu) ?? [];
+  // "Thyroid and BP tablet": both say which. The "other" of "every other day" does not.
+  const names = (i: number): boolean => saysWhich(w[i]) && w.slice(i + 1, i + 4).some((y, k, near) => saysMedicine(y) && near.slice(0, k).every((z) => saysWhich(z) || /^(?:and|aur|y|e|et|und|ki|ka)$/.test(z)));
+  const odd = new Set(w.filter((x, i) => !ROUND.has(x) && !isPart(x) && !isHour(w, i) && !(isAmount(w, i, isNumber) && (isMeasure(w[i + 1] ?? '') || saysMedicine(w[i + 1] ?? ''))) && !isMeasure(x) && !own.has(x) && !saysMedicine(x) && !names(i) && !/^\d/.test(x) && x.length > 1));
+  const at = as.map((x) => odd.has(plain(x))), runs: string[] = []; for (let i = 0; i < as.length; i++) {
+    if (!at[i]) continue; let a = i, b = i; while (a > 0 && /^(?:for|on|not|but|only|from|until|every|each|in|with|a|the|next|to|\d+)$/i.test(as[a - 1])) a--;
+    for (let k = b + 1; k <= b + 4 && k < as.length && !/^\d/.test(as[k]); k++) if (at[k]) b = k; if (/^(?:other|alternate|second|third)$/i.test(as[b]) && /^days?$/i.test(as[b + 1] ?? '')) b++; runs.push(as.slice(a, b + 1).join(' ')); i = b;
+  } return runs.join(', ').slice(0, 80);
+}

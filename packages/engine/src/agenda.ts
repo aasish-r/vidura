@@ -53,7 +53,8 @@ export function agendaOf(c: Ctx): Agenda {
   const asking = openHours(c); for (const x of asking.over) over.add(x);
   if (rings(c)) for (const { h, r, about, at, exact, said, behind } of asking.open) {
     const hours = r.question!.options.filter((o) => o.deeds?.length && o.deeds.every((d) => d.when.at)), none = r.question!.options.find((o) => o.key === 'none'), when = h.when.start!;
-    const buttons = hours.length ? [...hours, ...(none ? [none] : [])].slice(0, 3).map((o) => ({ key: o.key, label: o.label, ...(o === none ? {} : { whileLocked: true as const }) })) : [];      // a phone shows three. In a pocket nobody ends a reminder for good: "No reminder" is for an open phone
+    // What was not understood is named in the question, and a locked phone shows none of it: there it is only opened.
+    const buttons = r.question!.aside ? [] : hours.length ? [...hours, ...(none ? [none] : [])].slice(0, 3).map((o) => ({ key: o.key, label: o.label, ...(o === none ? {} : { whileLocked: true as const }) })) : [];      // a phone shows three. In a pocket nobody ends a reminder for good: "No reminder" is for an open phone
     for (const w of at) entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact, about, title: L.oneAnswer, locked: said, buttons, go: go({ to: 'turn', id: h.id }) });
     for (const x of behind) for (const w of x.at) entries.push({ id: `${x.about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: x.exact, about: x.about, title: L.oneAnswer, locked: x.said, buttons: [], go: go({ to: 'turn', id: h.id }) });
     // The app may stay closed after the answer, so the phone has the rings of each answer beforehand.

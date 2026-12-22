@@ -38,7 +38,7 @@ async function withFinger(context: BrowserContext): Promise<Page> {
 /** What the page itself says. The same words stand once more in the line that is only heard. */
 const says = (page: Page, words: string | RegExp) => page.locator('main').getByText(words).first();
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
-const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible(); };
+const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); };   // an answer, or the question back
 const goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
 const copied = (page: Page) => expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
 /** Is it among the tasks? */

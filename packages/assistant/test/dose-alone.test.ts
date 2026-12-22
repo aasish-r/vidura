@@ -1,7 +1,7 @@
 // A medicine and an hour, read on the phone alone. What is not wholly understood is not read, because a dose at a guessed hour is worse than a question.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { doseAlone, dosesAlone, onlyWhen } from '../src/dose-alone.ts';
+import { doseAlone, dosesAlone, hoursSaid, onlyWhen } from '../src/dose-alone.ts';
 import { readsAlone } from '../src/index.ts';
 import { ABROAD, CLAIMED } from '../src/abroad.ts';
 import { LINES } from '../src/lines.ts';
@@ -30,6 +30,9 @@ test('how much is not an hour, and a day in front of the word is a day', () => {
   assert.deepEqual(doseAlone('insulin 10 at 8')?.hours ?? [['08:00', '20:00']], [['08:00', '20:00']]); assert.deepEqual(doseAlone('thyroid tablet 6')?.hours, [['06:00', '18:00']], 'the only figure');
   for (const said of ['insulin 10 8', 'insulin 10 at 8 and 12']) assert.ok(!(doseAlone(said)?.hours ?? []).flat().some((h) => h === '10:00' || h === '22:00'), said);
   for (const said of ['sunday tablet at 8', 'monday thyroid tablet at 6 am', 'itwaar ko goli 8 baje', 'lunes pastilla a las 8', 'dimanche comprimé à 8 heures', 'tablet today at 8']) assert.equal(doseAlone(said), undefined, said);
+});
+test('a figure or a word that stands alone is no hour, also when no unit is beside it', () => {
+  for (const said of ['thyroid tablet at 6 am, 5', 'BP tablet 5 daily 9 pm 3', 'thyroid tablet seven daily at 6 am', 'BP tablet at 9 pm nine']) { assert.equal(doseAlone(said), undefined, said); assert.equal(hoursSaid(said).length, 1, said); }
 });
 test('when, and not what', () => {
   for (const said of ['Every day at 6 in the morning, please.', 'roz subah 6 baje', 'cada día a las 8 de la mañana']) assert.ok(onlyWhen(said), said); for (const said of ['Lunch at 1', 'Every day', 'Move it to 6', 'Every day at 6?']) assert.ok(!onlyWhen(said), said);

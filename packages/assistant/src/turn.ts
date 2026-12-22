@@ -27,7 +27,7 @@ import { type Declined, guard, leaning, neverSent, ownWords, spared, tame } from
 import { gap } from './moments.ts';
 import { askBack, asksOfNothing, nameless } from './nameless.ts';
 import { loosened, unwritten } from './loose.ts';
-import { doseAlone, hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
+import { doseAlone, hoursSaid, wordsLeft, onlyWhen, saysNo } from './dose-alone.ts';
 import { type Read, read as readHere } from './reader.ts';
 import { eitherHour, ending } from './shapes.ts';
 import { shares } from './shares.ts';
@@ -167,29 +167,48 @@ const ASKED = /^(?:please |pls )?(?:remind me|yaad dilana)(?: (?:to|about|of|for
 /** A medicine and an hour are the request, whoever begins the sentence and with whatever word. Only a no, a stop, a skip, an errand, a question or what is over stays out of it. */
 function asksDose(text: string, me: Me): boolean {
   if (/[?？]/.test(text) || text.length > 240 || !(saysMedicine(text) || namesOne(text) || namedIn(text, me.medicines ?? []).length)) return false;
-  const s = mealed(plainWords(text)); return !refusesDose(text, me) && !OVER.test(s) && !ERRAND.test(s) && !SHOP.test(s) && tablet(text, me) !== 'device' && !!(hoursSaid(text).length || partSaid(text) || mealPart(text) || timesADay(text));
+  const s = mealed(plainWords(text)); return refused(text, me) !== 'all' && !OVER.test(s) && !ERRAND.test(s) && !SHOP.test(s) && tablet(text, me) !== 'device' && !!(hoursSaid(text).length || partSaid(text) || mealPart(text) || timesADay(text));
 }
-/** Does a no, a stop or a skip stand beside the medicine itself? "Skip breakfast and take the thyroid tablet at 6" does not, and "BP tablet at 9 pm but not on Sunday" does not either: those are asked, and nothing is filed. "..., mat lena" has nothing of its own to refuse, so it is about the medicine. */
-function refusesDose(text: string, me: Me): boolean {
-  if (!saysNo(mealed(plainWords(text)))) return false; const drug = (x: string) => saysMedicine(x) || namesOne(x) || namedIn(x, me.medicines ?? []).length > 0;
-  return text.split(/[,;]|(?<!\p{L})(?:and|but|aur|lekin|par|y|pero|e|mas|et|mais|und|aber|ma)(?!\p{L})/iu).some((x) => saysNo(mealed(plainWords(x))) && (drug(x) || !plainWords(x).split(/[^\p{L}\p{N}']+/u).some((w) => w.length > 1 && !NO_OBJECT.test(w))));
+/** What a no, a stop or a skip is about. 'none': there is none, or it stands beside something else, as in "skip breakfast and take the thyroid tablet at 6" or "but not on Sunday": the words are asked about as a whole. 'all': the medicine is not to be taken. "..., mat lena" has nothing of its own to refuse, so it is about the medicine.
+ *  `only`: of two medicines this one is not refused. `which`: "no thyroid tablet at 6 and BP tablet at 9", where nobody can tell how far the no reaches. */
+function refused(text: string, me: Me): 'none' | 'all' | { only: string } | { which: string[] } {
+  const no = (x: string) => saysNo(mealed(plainWords(x))), drug = (x: string) => saysMedicine(x) || namesOne(x) || namedIn(x, me.medicines ?? []).length > 0; if (!no(text)) return 'none';
+  const all = text.replace(/\s+(?=not (?:on|in|from|until|this|next|every)(?!\p{L}))/giu, ', ').replace(/\s+(?=((?:sirf |bas )?\p{L}+) ko (?:nahi+n?|mat|band)(?!\p{L}))/giu, (gap, x: string) => (daySaid(x) ? ', ' : gap)).split(/([,;]|(?<!\p{L})(?:and|but|aur|lekin|par|y|pero|e|mas|et|mais|und|aber|ma)(?!\p{L}))/iu), parts = all.flatMap((x, i) => (i % 2 || !x.trim() ? [] : [{ x: x.trim(), no: no(x), drug: drug(x), but: /^(?:but|lekin|par|pero|mas|mais|aber|ma)$/i.test(all[i - 1] ?? '') }])), against = parts.filter((p) => p.no);
+  if (against.some((p) => !p.drug && !plainWords(p.x).split(/[^\p{L}\p{N}']+/u).some((w) => w.length > 1 && !NO_OBJECT.test(w)))) return 'all';
+  if (!against.some((p) => p.drug)) return against.length ? 'none' : 'all'; const free = parts.filter((p) => !p.no && p.drug); if (!free.length) return 'all';
+  // Said after it, or set against it with "but", the no is about its own medicine alone.
+  return free.every((f) => f.but || parts.indexOf(f) < parts.findIndex((p) => p.no)) ? { only: free.map((f) => f.x).join(', ') } : { which: parts.filter((p) => p.drug).map((p) => p.x) };
 }
 const NO_OBJECT = /^(?:no|not|dont|don't|do|does|never|stop\w*|skip\w*|avoid|take|taking|taken|have|it|this|that|them|any|more|anymore|now|please|again|longer|today|for|the|my|to|on|at|in|mat|nahi+n?|na|lena|leni|lene|le|kha\w*|abhi|aaj|band|karo|kar|do|dena|tomar|tomarla|nao|prendre|pas|plus|nicht|mehr|nehmen|non|prendere|will|would|i|ill|won't|want|wont|chahiye|hai|hain)$/;
 const OVER = /\b(?:took|taken|missed|forgot|had|ask\w*|side effects?|liya|li thi|kha li)\b/;
 /** A medicine whose sentence nobody understood wholly: "thyroid tablet at 6 am for 5 days", "thyroid and BP tablet at 6". It is never silence and never a guess. The question rings at the hours that were said, and each of them is a button that says what it does. */
-async function aboutDose(text: string, h: Hands, named?: string): Promise<Answer> {
-  const v = voiceFor(h.me.address, text), keep = blank(text), quiet = plainVoice(v), words = text.replace(/[.!]+$/, ''), bare = words.replace(ASKED, ''), loose = doseAlone(words, h.me.medicines, namesOf(h.me), true), hours = [...new Map((loose?.hours.length ? loose.hours : hoursSaid(words)).map((x) => [x.join(), x])).values()], asking = (question: NonNullable<Answer['question']>): Answer => ({ ...nothing(keep), state: 'asking', question });
+async function aboutDose(whole: string, h: Hands, named?: string): Promise<Answer> {
+  const no = named ? 'none' : refused(whole, h.me), only = typeof no === 'object' && 'only' in no, text = only ? no.only : whole; if (typeof no === 'object' && 'which' in no) return whichDose(no.which, whole, h);
+  const v = voiceFor(h.me.address, whole), keep = blank(whole), quiet = plainVoice(v), words = text.replace(/[.!]+$/, ''), bare = words.replace(ASKED, ''), loose = doseAlone(words, h.me.medicines, namesOf(h.me), true), hours = [...new Map((loose?.hours.length ? loose.hours : hoursSaid(words)).map((x) => [x.join(), x])).values()], asking = (question: NonNullable<Answer['question']>): Answer => ({ ...nothing(keep), state: 'asking', question });
   if (!named && !loose && tablet(text, h.me) === 'unclear') return asking(whichTablet(text, v));
-  const e = ending(bare, h.me.today), when = e?.day || e?.until ? resolveWhen(act('task', { what: bare, day: e.day ?? '', until: e.until ?? '' }), { today: h.me.today, now: h.me.now, said: text }).when : {}, days = DAYS_LONG.exec(plainWords(words)), last = days ? (+days[1] || COUNTED.indexOf(days[1]) + 1) * (/^(?:week|haft)/.test(days[2]) ? 7 : 1) : undefined;
+  const read = ending(bare, h.me.today), over = wordsLeft(DAYS_LONG.test(plainWords(words)) ? words.replace(DAYS_AS_SAID, ' ') : read?.day && read.repeat ? read.what : words, loose?.act.what), aside = over ? { aside: over } : {};
+  // A day among the words that were not understood is no day for a ring: "not on Sunday" is the opposite of Sunday.
+  const e = over && daySaid(over) ? null : read, when = e?.day || e?.until ? resolveWhen(act('task', { what: bare, day: e.day ?? '', until: e.until ?? '' }), { today: h.me.today, now: h.me.now, said: text }).when : {}, days = DAYS_LONG.exec(plainWords(words)), last = days ? (+days[1] || COUNTED.indexOf(days[1]) + 1) * (/^(?:week|haft)/.test(days[2]) ? 7 : 1) : undefined;
   const name = named ?? loose?.act.what ?? bare, repeat = e?.day && e.repeat ? e.repeat as Deed['repeat'] : loose?.act.repeat || last ? 'daily' as const : undefined, part = hours.length ? undefined : partSaid(text) ?? mealPart(text), times = hours.length ? undefined : timesADay(text);
-  const p: Extract<Pending, { need: 'time' }> = { deed: { do: 'task', what: name, dose: name, ...(repeat ? { repeat } : {}), when: { ...(when.day ? { day: when.day } : {}), ...(when.untilDay ? { untilDay: when.untilDay } : {}), ...(part ? { part } : {}) } }, need: 'time', ...(last ? { days: last } : {}), ...(times ? { times } : {}), ...(repeat || when.day ? {} : { every: true }), ...(loose?.odd ? { unsure: true } : {}) }, ringsNot = say('ringsNot', {}, quiet);
-  if (!hours.length) return asking(part || times ? askTime(p, h, v) : { ...withoutHour(askTime(p, h, v, TABLETS)), text: ringsNot });
-  const got = atHours(p, hours, h, v); if (loose && !loose.stray && 'deeds' in got) return filed(got.deeds, p, h, quiet, keep); if (loose && !loose.stray && 'question' in got) return asking(got.question);
+  const p: Extract<Pending, { need: 'time' }> = { deed: { do: 'task', what: name, dose: name, ...(repeat ? { repeat } : {}), when: { ...(when.day ? { day: when.day } : {}), ...(when.untilDay ? { untilDay: when.untilDay } : {}), ...(part ? { part } : {}) } }, need: 'time', ...(last ? { days: last } : {}), ...(times ? { times } : {}), ...(repeat || when.day ? {} : { every: true }), ...(loose?.odd ? { unsure: true } : {}) };
+  const ringsNot = [over && say('notUnderstood', { words: over }, quiet), only ? say('ringsNotFor', { thing: cap(name) }, quiet) : say('ringsNot', {}, quiet)].filter(Boolean).join(' ');
+  if (!hours.length) { const q = part || times ? askTime(p, h, v) : withoutHour(askTime(p, h, v, TABLETS)); return asking({ ...q, ...aside, text: over || only || !(part || times) ? ringsNot : q.text }); }
+  const got = atHours(p, hours, h, v); if (loose && !loose.stray && !only && 'deeds' in got) return filed(got.deeds, p, h, quiet, keep); if (loose && !loose.stray && !only && 'question' in got) return asking(got.question);
   // One hour, or both that it could be, or several with one button for all of them. What each does stands on it, because a day that nobody understood is not to be taken for every day in silence.
   const single = [...new Set(hours.flat())].slice(0, 4), q = 'question' in got ? got.question : askTime(p, h, v, single.slice(0, 3)), all = 'deeds' in got && got.deeds.length > 1 ? [{ key: 't1', label: got.deeds.map((d) => h.f.clock(`${h.me.today}T${d.when.at}`)).join(', '), deeds: got.deeds }] : [];
-  const every = !repeat && !when.day, options = [...all, ...q.options].map((o) => (every && o.deeds ? { ...o, label: say('eachDayAt', { time: o.label }, v) } : o)); return asking({ ...q, options, text: ringsNot, rings: single, pending: { ...q.pending, rings: single } as Pending });
+  const options = [...all, ...q.options].map((o) => (o.deeds?.length ? { ...o, label: does(o.label, o.deeds[0], h, v) } : o)); return asking({ ...q, ...aside, options, text: ringsNot, rings: single, pending: { ...q.pending, rings: single } as Pending });
 }
-const COUNTED = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], DAYS_LONG = /\b(?:for )?(?:the next )?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten) (days?|weeks?|din|hafte|hafton)\b(?! (?:a|per) )/;
+/** What a button for a medicine does, so that nobody taps "every day" without having read it. */
+const does = (time: string, d: Deed, h: Hands, v: Voice): string => (d.when.untilDay ? say('eachDayUntil', { time, day: whenText({ day: d.when.untilDay }, h, v) }, v) : d.repeat === 'weekly' && d.when.day ? say('eachWeekFrom', { time, day: whenText({ day: d.when.day }, h, v) }, v) : d.repeat === 'daily' ? say('eachDayAt', { time }, v) : d.when.day ? cap(whenText(d.when, h, v)) : time);
+/** Nobody can tell how far the no reaches, so it is asked with every name. Until then none of them rings. */
+function whichDose(parts: string[], whole: string, h: Hands): Answer {
+  const v = voiceFor(h.me.address, whole), options = parts.flatMap((x) => {
+    const words = x.replace(ASKED, '').replace(/^(?:no|not|don'?t take|do not take|skip|stop|nahi|mat|kein\p{L}*|pas de|sin|sem|senza|niente)\s+(?:the |my )?/iu, ''), one = doseAlone(words, h.me.medicines, namesOf(h.me), true), name = one?.act.what ?? words, hours = [...new Set((one?.hours.length ? one.hours : hoursSaid(words)).flat())].slice(0, 2);
+    return hours.map((at) => { const deed = atHour({ do: 'task', what: name, dose: name, when: {} }, at, h); return { label: `${cap(name)}, ${does(h.f.clock(`${h.me.today}T${at}`), deed, h, v)}`, deeds: [deed] }; });
+  }).slice(0, 5).map((o, i) => ({ key: `w${i}`, ...o })); const p: Extract<Pending, { need: 'time' }> = { deed: { do: 'task', what: whole, dose: whole, when: {} }, need: 'time', rings: [] };
+  return { ...nothing(blank(whole)), state: 'asking', question: { text: say('ringsWhich', {}, plainVoice(v)), options: [...options, ...none(p, v)], rings: [], aside: whole } };
+}
+const DAYS_AS_SAID = /(?:for )?(?:the next )?(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten) (?:days?|weeks?|din|hafte|hafton)/giu, COUNTED = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], DAYS_LONG = /\b(?:for )?(?:the next )?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten) (days?|weeks?|din|hafte|hafton)\b(?! (?:a|per) )/;
 /** Words about a medicine that is not to be taken, or was: no dose is made of those. */
 const NOT_TAKEN = /\b(?:not|no|never|don'?t|stop\w*|skip\w*|took|taken|missed|forgot|had|doctor|ask\w*|side effects?|nahi+n?|mat|band|sin|sem|sans|ohne|senza|kein\w*|nicht|pas)\b/i;
 const SOME_DAY = /\b(?:today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day|kal|parso)\b/i;

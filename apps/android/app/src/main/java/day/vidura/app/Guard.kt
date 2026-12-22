@@ -16,6 +16,8 @@ import android.view.inputmethod.InputConnection
 import android.webkit.WebSettings
 import android.webkit.WebView
 import com.getcapacitor.CapacitorWebView
+import com.getcapacitor.Plugin
+import com.getcapacitor.annotation.CapacitorPlugin
 import java.net.URI
 import java.net.URISyntaxException
 
@@ -80,6 +82,13 @@ object Guard {
         override fun onActivityDestroyed(a: Activity) = Unit
     }
 }
+
+/**
+ * Stands in the place of Capacitor's own plugin of this name, which can point the page at other files. Ours can do nothing, and it comes later, so it wins.
+ * The two others that Capacitor brings and we do not use, for requests past the page's rules and for cookies, are switched off in capacitor.config.json.
+ */
+@CapacitorPlugin(name = "WebView")
+class NoWebView : Plugin()
 
 /** The web view, with one wish to the keyboard: learn nothing from what is typed here, neither a sealed number nor an ordinary sentence. */
 class QuietWebView(context: Context, attrs: AttributeSet) : CapacitorWebView(context, attrs) {

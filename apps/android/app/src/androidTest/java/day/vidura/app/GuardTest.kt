@@ -21,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +77,13 @@ class GuardTest {
             @Suppress("DEPRECATION") assertFalse("files from files", w.allowFileAccessFromFileURLs || w.allowUniversalAccessFromFileURLs)
             assertFalse("windows by itself", w.javaScriptCanOpenWindowsAutomatically); assertFalse("second windows", w.supportMultipleWindows()); assertEquals(WebSettings.MIXED_CONTENT_NEVER_ALLOW, w.mixedContentMode)
         }
+    }
+
+    @Test fun thePageReachesNothingInKotlinButOurOwn() = screen { s ->
+        for (off in listOf("CapacitorHttp", "CapacitorCookies")) assertNull(off, s.bridge.getPlugin(off))
+        val own = s.bridge.getPlugin("WebView").methods.map { it.name } - setOf("addListener", "removeListener", "removeAllListeners", "checkPermissions", "requestPermissions")
+        assertEquals("what is left of Capacitor's own", emptyList<String>(), own)
+        for (name in listOf("Shell", "Keys", "Passkeys", "Inbox", "Reminders", "Sources", "Speech")) assertTrue(name, s.bridge.getPlugin(name).pluginClass.name.startsWith("day.vidura.app."))
     }
 
     @Test fun theKeyboardIsAskedToLearnNothing() = screen { s ->

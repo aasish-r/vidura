@@ -146,8 +146,8 @@ export class Mask {
   private hidden(text: string, guess: boolean): string {
     this.own(text);
     const held: string[] = [], hold = (t: string) => `\uE000${held.push(t) - 1}\uE001`; let out = text.replace(TOKEN, (t) => hold(t));
-    // "H D F C zero zero zero one two three four": letters and figures said one by one are one number, and go as one.
-    for (const r of mixed(out).reverse()) out = out.slice(0, r.from) + hold(this.token(r.as.some((s) => VEHICLES.test(s)) ? 'VEHICLE' : r.as.some((s) => /^[a-z]{4}0[a-z\d]{6}$/.test(s)) ? 'IFSC' : 'NUMBER', out.slice(r.from, r.to))) + out.slice(r.to);
+    // "H D F C zero zero zero one two three four": letters and figures said one by one are one number, and go as one. A row that can be read as nothing but figures in some language is a number, whatever else it could be: only that one is asked about before it is filed (loose.ts).
+    for (const r of mixed(out).reverse()) out = out.slice(0, r.from) + hold(this.token(r.as.some((s) => /^\d+$/.test(s)) ? 'NUMBER' : r.as.some((s) => VEHICLES.test(s)) ? 'VEHICLE' : r.as.some((s) => /^[a-z]{4}0[a-z\d]{6}$/.test(s)) ? 'IFSC' : 'NUMBER', out.slice(r.from, r.to))) + out.slice(r.to);
     // "Nine eight four five zero one": a long number said as words is as long as one in figures.
     for (const r of spelled(out).filter(long).reverse()) out = out.slice(0, r.at) + hold(this.token(r.digits.length === 10 ? 'PHONE' : 'ACCOUNT', out.slice(r.at, r.to))) + out.slice(r.to);
     for (const [kind, re] of PATTERNS) {

@@ -1,9 +1,15 @@
 // The records on disk. Everything a change touched is written in one transaction, so a stop at any moment leaves the state before it or after it.
 // The store in memory answers every question; the tables exist to start again from, and to search.
-import { addDays, type Change, type Day, fold, type Gap, type Id, isThing, type Joining, type Op, type Rec, type Reg, sound, type Stamp, Store, type Written } from '@vidura/core';
+import { addDays, type Change, type Day, fold, FORMAT, type Gap, type Id, isThing, type Joining, type Op, type Rec, type Reg, sound, type Stamp, Store, type Written } from '@vidura/core';
 import type { Sql } from './sql.ts';
 
 export interface Statement { sql: string; args?: unknown[] }
+const INDEX = [
+  // secure-delete: a word that is forgotten leaves the index at once. An index without its own copy of the text only marks a row as deleted, and
+  // pieces of three letters stay readable in the file until some later tidy-up (measured), so the words are stored here a second time.
+  "CREATE VIRTUAL TABLE words USING fts5(text, fold, tokenize = 'trigram')",
+  "INSERT INTO words(words, rank) VALUES ('secure-delete', 1)",
+];
 /** Each step is run once, in order, and never edited after it has shipped: a later version adds a step. */
 const STEPS: string[][] = [[
   // One row a record: the whole record as JSON with its effects inside, and who wrote each field. A removed record keeps its row, so that it can come back.
@@ -12,10 +18,7 @@ const STEPS: string[][] = [[
   'CREATE TABLE forgotten (id TEXT PRIMARY KEY) WITHOUT ROWID',
   'CREATE TABLE kept (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID',
   'CREATE TABLE file (id TEXT PRIMARY KEY, bytes BLOB NOT NULL)',
-  // secure-delete: a word that is forgotten leaves the index at once. An index without its own copy of the text only marks a row as deleted, and
-  // pieces of three letters stay readable in the file until some later tidy-up (measured), so the words are stored here a second time.
-  "CREATE VIRTUAL TABLE words USING fts5(text, fold, tokenize = 'trigram')",
-  "INSERT INTO words(words, rank) VALUES ('secure-delete', 1)",
+  ...INDEX,
 ], [
   // The day a record is found under when only the first page is wanted: see `glimpse`.
   'ALTER TABLE rec ADD COLUMN day TEXT',
@@ -23,6 +26,14 @@ const STEPS: string[][] = [[
   'CREATE INDEX rec_day ON rec(day)',
 ]];
 export const VERSION = STEPS.length;
+/**
+ * Two things on the disk are no records: the words of the search index, and the day a record is found under at the first look. Code works them out, with
+ * `fold`, `searchable` and `dayOf`, and a step above cannot make them again, because a step is SQL. So whoever changes what one of the three gives adds one
+ * here, and every device makes them again after its update (`remaking`). A test holds what they give and is red until that is done (docs/decisions/089).
+ */
+export const RULES = 1;
+/** The newest `format` this version reads counts as well: a record that was set aside is in no index, and has to come in when it can be read. */
+const NOW_BY = `${RULES}.${FORMAT}`;
 
 /** A later Vidura wrote these records. This one must not touch them. */
 export class Newer extends Error { override name = 'Newer'; }
@@ -31,11 +42,11 @@ export function prepare(sql: Sql): void {
   sql.run('PRAGMA secure_delete = ON');
   const at = sql.all<{ user_version: number }>('PRAGMA user_version')[0].user_version;
   if (at > VERSION) throw new Newer();
-  for (let v = at; v < VERSION; v++) sql.transaction([...STEPS[v].map((s) => ({ sql: s })), { sql: `PRAGMA user_version = ${v + 1}` }]);
+  for (let v = at; v < VERSION; v++) sql.transaction([...STEPS[v].map((s) => ({ sql: s })), ...(at ? [] : [keep('rules', NOW_BY)]), { sql: `PRAGMA user_version = ${v + 1}` }]);
 }
 
 /** Where `glimpse` looks for a record: its day, '' for a thing that is still open, nothing for what it only needs when something names it. */
-const dayOf = (r: Rec): string | null => !sound(r) ? null : !isThing(r) ? r.when.day : r.role === 'note' || r.state === 'done' || r.state === 'dropped' ? null : '';
+export const dayOf = (r: Rec): string | null => !sound(r) ? null : !isThing(r) ? r.when.day : r.role === 'note' || r.state === 'done' || r.state === 'dropped' ? null : '';
 /** What a search may find in a record. A sealed one shows its name only; the value is not in the record at all. */
 export const searchable = (r: Rec): string => r.gone ? '' : isThing(r) ? [r.name, r.sealed ? undefined : r.text].filter(Boolean).join('\n') : r.text ?? '';
 
@@ -85,6 +96,29 @@ export function glimpse(sql: Sql, today: Day, clock: () => number): Store {
   take("day = ''"); take('day BETWEEN ? AND ?', [addDays(today, -31), addDays(today, 15)]);
   for (let i = 0; i < 3; i++) { const ids = [...missing].filter((x) => !had.has(x)); missing.clear(); if (ids.length) take('id IN (SELECT value FROM json_each(?))', [JSON.stringify(ids)]); }
   store.restore({ recs, regs: [], forgotten: gone(sql), seen: [] }); return store;
+}
+/** Were the index and the days worked out as this version does it? A file that does not say so is older than the number. */
+export const current = (sql: Sql): boolean => { prepare(sql); return kept<string>(sql, 'rules') === NOW_BY; };
+const PIECE = 250;
+/**
+ * Makes the index and the days again, one piece at each `next`, the newest records first. Every piece is written by itself with how far it came, so a stop
+ * at any moment loses one piece. The old index is dropped at once and not emptied: to wipe fifty thousand records word by word takes ten times as long.
+ * What is saved meanwhile goes into the new index like everything else. Until the end no search may use it.
+ */
+export function* remaking(sql: Sql, store: () => Store): Generator<void> {
+  const last = kept<{ by: string; below: number }>(sql, 'remade'); let below = last?.by === NOW_BY ? last.below : undefined;
+  if (below === undefined) { below = howMany(sql) + 1; sql.transaction([{ sql: 'DROP TABLE words' }, ...INDEX.map((s) => ({ sql: s })), keep('remade', { by: NOW_BY, below })]); yield; }
+  for (;;) {
+    const rows: { n: number; id: Id }[] = sql.all('SELECT n, id FROM rec WHERE n < ? ORDER BY n DESC LIMIT ?', [below, PIECE]); if (!rows.length) break;
+    const made = rows.map(({ n, id }) => { const r = store().recs.get(id), text = r && sound(r) ? searchable(r) : ''; return [n, text, fold(text), r ? dayOf(r) : null]; }); below = rows.at(-1)!.n; const all = JSON.stringify(made);
+    sql.transaction([
+      { sql: "DELETE FROM words WHERE rowid IN (SELECT json_extract(value, '$[0]') FROM json_each(?))", args: [all] },              // one that was saved since is there already
+      { sql: "INSERT INTO words(rowid, text, fold) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?) WHERE json_extract(value, '$[1]') <> ''", args: [all] },
+      { sql: "UPDATE rec SET day = json_extract(j.value, '$[3]') FROM json_each(?) AS j WHERE rec.n = json_extract(j.value, '$[0]') AND rec.day IS NOT json_extract(j.value, '$[3]')", args: [all] },
+      keep('remade', { by: NOW_BY, below }),
+    ]); yield;
+  }
+  sql.transaction([keep('rules', NOW_BY), { sql: "DELETE FROM kept WHERE k = 'remade'" }]);
 }
 /** Fewer than this are all there before a first look could be drawn. */
 export const MANY = 3000;

@@ -1,0 +1,56 @@
+// Everything kept in words: notes, the words of a day, and the search over all of it.
+import { type Id, type Thing } from '@vidura/core';
+import type { Go, Row } from '../api.ts';
+import { spoken, upper } from '../format.ts';
+import { L } from '../lines.ts';
+import { best, type Hit, search } from '../look.ts';
+import { replyOf } from '../reply.ts';
+import type { NoteViews } from '../views/notes.ts';
+import type { Ctx, Impl } from '../views/types.ts';
+import { shortDate } from './drawing.ts';
+import { goTo } from './rows.ts';
+import { onlyWords } from './said.ts';
+
+const MOST = 300;
+/** What a note is filed under: the goal or project it hangs on, and Health for whatever hangs on something of the body. */
+function shelf(c: Ctx, n: Thing): { key: string; name: string } | undefined { const p = c.s.find(n.parent); return !p ? undefined : p.page === 'body' ? { key: 'body', name: L.health } : p.role === 'goal' || p.role === 'project' ? { key: p.id, name: p.name } : { key: 'tasks', name: L.onTasks }; }
+const files = (c: Ctx, id: Id): Thing[] => [...c.s.things()].filter((t) => t.role === 'file' && t.parent === id);
+/** The text after the title. A title that is only the first line is not said twice. */
+const rest = (n: Thing): string => { const text = (n.text ?? '').trim(), first = text.split('\n')[0].trim(); return (first === n.name ? text.slice(first.length) : text).trim(); };
+
+export const noteViews: Impl<NoteViews> = {
+  notes(c, { filter }) {
+    const all = [...c.s.things()].filter((t) => t.role === 'note' && !t.with), shelves = new Map(all.map((n) => shelf(c, n)).filter((x) => !!x).map((x) => [x.key, x.name]));
+    // What brought up the care page stays on its day, and is not put in front of anyone here.
+    const words = [...c.s.haps()].filter((h) => h.act === 'said' && h.by === c.w.me && !!h.text?.trim() && onlyWords(c, h) && replyOf(h)?.state !== 'care');
+    const noted = all.filter((n) => !filter || filter === shelf(c, n)?.key).map((n) => {
+      const p = c.s.find(n.parent), s = shelf(c, n), fs = files(c, n.id), photos = fs.filter((x) => x.file?.type.startsWith('image/')).length, text = rest(n), task = p?.role === 'task' ? L.onTask(p.name) : undefined;
+      return { at: n.made ?? '', item: { id: n.id, day: n.made ? shortDate(c, n.made.slice(0, 10)) : '', title: n.name, ...(text ? { text: text.length > 160 ? `${text.slice(0, text.lastIndexOf(' ', 160))}…` : text } : {}), mark: [s && s.key !== 'tasks' ? s.name : undefined, task, !fs.length ? undefined : photos === fs.length ? c.f.count(photos, 'photo', 'photos') : c.f.count(fs.length, 'file', 'files')].filter(Boolean).join(', ') || L.aNote, own: false, go: { to: 'note' as const, id: n.id } } };
+    });
+    const own = filter && filter !== 'words' ? [] : words.map((h) => ({ at: h.when.start ?? h.when.day, item: { id: h.id, day: shortDate(c, h.when.day), title: h.text!, mark: L.yourWords, own: true, go: { to: 'said' as const, id: h.id } } }));
+    return {
+      filters: all.length || words.length ? [{ key: '', name: L.all }, ...(words.length ? [{ key: 'words', name: L.yourWordsTab }] : []), ...[...shelves].map(([key, name]) => ({ key, name })).sort((a, b) => (a.name < b.name ? -1 : 1))] : [],
+      items: [...(filter === 'words' ? [] : noted), ...own].sort((a, b) => (a.at + a.item.id < b.at + b.item.id ? 1 : -1)).slice(0, MOST).map((x) => x.item),
+    };
+  },
+
+  note(c, { id }) {
+    const n = c.s.find(id); if (n?.role !== 'note') return { title: '', text: '', when: '', files: [] };
+    const p = c.s.find(n.parent), go = goTo(c, p), other = c.s.versions(id, 'text')[0];
+    return {
+      title: n.name, text: n.text ?? '', when: n.made ? c.f.day(n.made.slice(0, 10), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go } } : {}), files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type })),
+      ...(typeof other?.v === 'string' ? { other: { text: other.v, from: L.otherVersion, buttons: [{ key: 'this', label: L.useThis }, { key: 'both', label: L.keepBoth }] } } : {}),
+    };
+  },
+
+  find(c, { words, within }) {
+    if (!words.trim()) return { line: within ? L.searchKnown : L.searchAll, groups: [] };
+    const hits = best(words, search(c, words, within ? { from: ['known'] } : {})).slice(0, 60), of = (from: Hit['from']) => hits.filter((h) => h.from === from).sort((a, b) => (a.at + a.r.id < b.at + b.r.id ? -1 : 1));
+    const row = (h: Hit): Row => {
+      const go: Go | undefined = goTo(c, h.r), day = h.at === c.today ? 'today' : shortDate(c, h.at); if (h.from !== 'known') return { id: h.r.id, name: 'name' in h.r ? h.r.name : h.r.text ?? '', right: day, ...(go ? { go } : {}) };
+      const t = h.r as Thing, was = c.s.find(t.replaces); const note = [t.made ? L.saidOn(spoken(c.f, t.made.slice(0, 10), c.today)) : '', was ? L.beforeThat(was.name) : ''].filter(Boolean).join(' '); return { id: t.id, name: t.name, ...(note ? { note } : {}), ...(go ? { go } : {}) };
+    };
+    const groups = ([['said', L.youSaid], ['note', of('note').length === 1 ? L.aNoteGroup : L.notesGroup], ['known', L.whatIKnow], ['record', L.inRecords]] as const).map(([from, title]) => ({ title, rows: of(from).map(row) })).filter((g) => g.rows.length);
+    return { line: hits.length ? upper(L.foundIn(hits.length)) : within ? L.foundNoneKnown(words.trim()) : L.foundNone(words.trim()), groups };
+  },
+};

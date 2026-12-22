@@ -17,7 +17,9 @@ export class Draft {
   constructor(k: Known) { this.k = k; }
   get(id: Id): Rec | undefined { return this.put.get(id) ?? this.k.s.get(id); }
   thing(id: Id): Thing | undefined { const r = this.get(id); return r && isThing(r) ? r : undefined; }
-  set(r: Rec): void { if (!this.k.s.forgotten.has(r.id)) this.put.set(r.id, r); }                           // what she had forgotten does not come back with the next statement
+  set(r: Rec): void { this.put.set(r.id, r); }
+  /** An id to make something with. A forgotten one can never be used again, so a line she had forgotten and needs once more gets the next. */
+  free(id: Id): Id { let x = id; for (let i = 2; this.k.s.forgotten.has(x); i++) x = `${id}~${i}`; return x; }
   records(): Rec[] { return [...this.put.values()]; }
   *things(): Generator<Thing> { for (const t of this.k.s.things()) if (!this.put.has(t.id)) yield t; for (const r of this.put.values()) if (isThing(r)) yield r; }
   /** Everything done or planned on these days, with what this draft has changed. */
@@ -33,14 +35,14 @@ export class Draft {
   /** The same, and made now, in this change, if there is none. */
   line(spot: Spot, unit: string): Id {
     const { there, id, name, kind } = this.look(spot, unit); if (there) return there;
-    const spend = kind === 'spend', top = unit === this.k.pack.unit ? 'spending' : `spending-${unit.toLowerCase()}`;
+    const spend = kind === 'spend', top = this.free(unit === this.k.pack.unit ? 'spending' : `spending-${unit.toLowerCase()}`);
     if (spend && !this.get(top)) this.set({ id: top, role: 'line', name: 'Spending', page: 'money', ...this.base(), line: { unit, shape: 'sum', kind: 'spend' } });
     this.set({ id, role: 'line', name, ...this.base(), ...(spend ? { parent: top } : {}), line: { unit, shape: spend || kind === 'income' ? 'sum' : 'level', ...(kind ? { kind } : {}), ...(spot === 'instalments' ? { start: 0 } : {}) } }); return id;     // instalments: seen from their first day, so what is owed is known. Cash is not
   }
   private look(spot: Spot, unit: string) {
     const spend = spot in LINES, income = spot in INCOME, name = spend ? LINES[spot as LineId] : income ? INCOME[spot as keyof typeof INCOME] : spot === 'instalments' ? 'Owed in instalments' : HOLDING[spot as keyof typeof HOLDING];
     const kind = spend ? 'spend' as const : income ? 'income' as const : spot === 'instalments' ? 'loan' as const : undefined, fits = (t?: Thing) => t?.line && t.line.unit === unit && t.line.kind === kind && !t.with;
-    const plain = unit === this.k.pack.unit ? spot : `${spot}-${unit.toLowerCase()}`, id = !this.get(plain) || fits(this.thing(plain)) ? plain : `line:${plain}`, there = fits(this.thing(id)) ? id : [...this.things()].find((t) => t.role === 'line' && fold(t.name) === fold(name) && fits(t))?.id;
+    const plain = unit === this.k.pack.unit ? spot : `${spot}-${unit.toLowerCase()}`, id = this.free(!this.get(plain) || fits(this.thing(plain)) ? plain : `line:${plain}`), there = fits(this.thing(id)) ? id : [...this.things()].find((t) => t.role === 'line' && fold(t.name) === fold(name) && fits(t))?.id;
     return { there, id, name, kind };
   }
   isSpend(id: Id): boolean { return this.thing(id)?.line?.kind === 'spend'; }
@@ -52,6 +54,9 @@ export const moves = (from: Id, to: Id, n: number, unit: string): Effect[] => [{
 export const leg = (h: Happening, thing: Id, unit: string): number => h.effects.reduce((n, e) => (e.thing === thing && e.kind === 'moves' && e.unit === unit ? n + e.n! : n), 0);
 export const total = (h: Happening, unit: string): number => h.effects.reduce((n, e) => (e.kind === 'moves' && e.unit === unit && e.n! > 0 ? n + e.n! : n), 0);
 /** A balance as printed, true at the end of that day. The id is the account and the day, so the end of one month and the start of the next are one record. */
-export const reading = (d: Draft, account: Id, day: Day, n: number, unit: string, file: Id): Happening => ({ id: `read:${account}:${day}`, act: 'reading', state: 'done', ...d.base([{ id: file, as: 'statement', n: Math.abs(n) }]), when: { day, start: wall(day, '23:59') }, effects: [{ thing: account, kind: 'reads', n, unit }] });
+export function reading(d: Draft, account: Id, day: Day, n: number, unit: string, file: Id): Happening {
+  const id = `read:${account}:${day}`, old = d.get(id), from = old && !isThing(old) ? (old.from ?? []).filter((s) => s.id !== file) : [];            // both papers stay as witnesses
+  return { id, act: 'reading', state: 'done', ...d.base([...from, { id: file, as: 'statement', n: Math.abs(n) }]), when: { day, start: wall(day, '23:59') }, effects: [{ thing: account, kind: 'reads', n, unit }] };
+}
 export const gap = (a: Day, b: Day) => Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 864e5);
 export { addDays };

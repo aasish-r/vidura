@@ -64,3 +64,8 @@ test('a snapshot that changes no record is still remembered as taken in', () => 
   const { sql, life } = fresh(), far = new Store('cccc', () => T0); life.store.forget('a', 'me'); save(sql, life); far.commit('me', [note('a', 'x')]);
   for (const p of mergeOf(far).parts()) mergeOf(life.store).join(p); save(sql, life); assert.equal(life.store.floor.size, 1); assert.equal(onDisk(sql), whole(life.store));
 });
+test('a device given a new number starts again with it, and its old rows of the log are gone', () => {
+  const { sql, life } = fresh(), s = life.store; s.commit('me', [note('a', 'sent')]); const mine = s.commit('me', [note('b', 'not sent')]); save(sql, life);
+  const [again] = s.renumber('bbbb', [mine]); save(sql, life);
+  const back = load(sql, () => 0, () => 'cccc').store; assert.equal(back.device, 'bbbb'); assert.ok(back.log.has(again.at)); assert.ok(!back.log.has(mine.at)); assert.equal(whole(back), whole(s));
+});

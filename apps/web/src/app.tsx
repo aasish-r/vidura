@@ -50,9 +50,9 @@ function Screen() {
 }
 
 /** In place of the screens when the records are not at hand. It never looks like a new beginning. */
-const CannotOpen = ({ why }: { why?: keyof typeof COPY.trouble }) => (
+const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
   <main class="cannot">
-    <h1 class="voice">{why ? COPY.trouble[why] : COPY.cannotOpen}</h1>
+    <h1 class="voice">{COPY.trouble[why]}</h1>
     {why !== 'elsewhere' && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
   </main>
 );
@@ -60,7 +60,7 @@ const CannotOpen = ({ why }: { why?: keyof typeof COPY.trouble }) => (
 export function App() {
   const at = place.value, faded = over.value && !draft.value;
   const trouble = status.value?.trouble;
-  if (failed.value || trouble) return <CannotOpen why={trouble} />;
+  if (failed.value || trouble) return <CannotOpen why={trouble ?? 'broken'} />;
   if (!wide.value) return <><main class={faded ? 'phone faded' : 'phone'} inert={faded}><Screen /></main><SayBar /><Announcer /></>;
   const day: Place = at.to === 'day' ? at : { to: 'today' };
   return (

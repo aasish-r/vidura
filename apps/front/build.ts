@@ -1,4 +1,4 @@
-// Puts together what is deployed: the app's own build, or a plain page until there is one, and four files made from settings.
+// Puts together what is deployed: the app's own build, or a plain page until there is one, and five files made from settings.
 //   node build.ts [folder of the app's build]
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,6 +27,9 @@ export function files(s: Site): Record<string, string> {
       target: { namespace: 'android_app', package_name: s.android.package, sha256_cert_fingerprints: s.android.certs },
     }] : []),
     _headers: [rule('/*', HEADERS), rule('/.well-known/*', { 'Content-Type': 'application/json' }), rule('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' })].join('\n'),
+    // An invite is /i#CODE and a new device is /link#SECRET. They have paths of their own so that the phone app can answer to them.
+    // What follows the # never reaches a server.
+    _redirects: '/i / 200\n/link / 200\n',
     // Only these addresses run code and count as requests. Files are free.
     '_routes.json': JSON.stringify({ version: 1, include: ['/v1/*'], exclude: [] }),
   };

@@ -7,13 +7,16 @@ import { type Reply, replyOf } from '../reply.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { dayRow, goTo, spent, taskRow } from './rows.ts';
+import { usedIn } from './you.ts';
 
 export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'said');
 /** The records a sentence made, and the changes it caused. */
 export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: c.s.witnessedBy(id).filter((r) => r.id !== id), changed: [...c.s.log.values()].filter((x) => x.from === id && !x.undoes) });
 const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causes(c, id).changed.flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'state').map((o) => o.id)))].filter((x) => x !== id);
+/** Something was said back that is worth opening again. "Kept." is not. */
+const hasAnswer = (h: Happening): boolean => !!h.reply?.line && replyOf(h)!.state !== 'kept';
 /** Kept as words and as nothing else: no record, no change, no answer. */
-export const onlyWords = (c: Ctx, h: Happening): boolean => !h.reply?.line && !causes(c, h.id).made.length && !changedIds(c, h.id).length;
+export const onlyWords = (c: Ctx, h: Happening): boolean => !hasAnswer(h) && !causes(c, h.id).made.length && !changedIds(c, h.id).length;
 
 function becameText(c: Ctx, h: Happening): string {
   const { made } = causes(c, h.id), moved = changedIds(c, h.id).filter((id) => !made.some((r) => r.id === id)), r = made.find((x) => !isThing(x) || x.role !== 'known') ?? made[0];
@@ -21,7 +24,7 @@ function becameText(c: Ctx, h: Happening): string {
   if (made.length > 1 && !made.every((x) => !isThing(x))) return L.became.some(made.length);
   if (r && !isThing(r)) { const s = spent(r); return s ? L.became.entry(c.f.money(s.n, s.unit), c.s.thing(s.into).name.toLowerCase()) : L.became.planned; }
   if (r && isThing(r)) return L.became.thing(r.role);
-  return h.reply?.line ? L.became.answered : L.became.words;
+  return hasAnswer(h) ? L.became.answered : L.became.words;
 }
 /** The rows of what a sentence made or changed. */
 export const becameRows = (c: Ctx, id: Id): Row[] => {
@@ -30,10 +33,10 @@ export const becameRows = (c: Ctx, id: Id): Row[] => {
 };
 export const atText = (c: Ctx, h: Happening): string => `${h.when.day === c.today || dayNo(c.today) - dayNo(h.when.day) < 7 ? c.f.day(h.when.day, { long: true }).split(/,? /)[0] : c.f.day(h.when.day, { from: c.today })}${h.when.start ? `, ${c.f.clock(h.when.start)}` : ''}`;
 /** What an answer took with it to the model, how many lines in all. Nothing was sent: nothing is said about it. */
-export const usedCount = (c: Ctx, r: Reply): number => r.sent?.length ? (r.uses?.length ?? 0) + (r.facts?.length ?? 0) + (r.sent.some((x) => x.job === 'weigh') ? [...c.s.things()].filter((t) => t.always && t.state !== 'dropped' && t.id !== 'address').length : 0) : 0;
+export const usedCount = (c: Ctx, h: Happening): number => { const u = usedIn(c, h); return u.card.length + u.rows.length; };
 /** An answer, drawn again. Its words and its figures are the ones it gave; the rows are read fresh, because a record may have moved since. */
 export function turnOf(c: Ctx, h: Happening): Turn {
-  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && [...c.s.log.values()].some((x) => x.undoes === r.change), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, r);
+  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && [...c.s.log.values()].some((x) => x.undoes === r.change), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h);
   const found = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x).map((x) => foundRow(c, x)) ?? [], sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...(found.length ? [{ title: L.whatIFound, rows: found }] : [])];
   return {
@@ -50,7 +53,7 @@ export function foundRow(c: Ctx, r: Rec): Row {
 }
 
 export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldSay'> = {
-  words: (c, { day }) => ({ title: c.f.day(day, { long: true }), rows: saidOn(c, day).map((h) => ({ id: h.id, name: h.text ?? '', note: becameText(c, h), ...(h.when.start ? { time: { from: c.f.clock(h.when.start) } } : {}), go: h.reply?.line ? { to: 'turn' as const, id: h.id } : { to: 'said' as const, id: h.id } })) }),
+  words: (c, { day }) => ({ title: c.f.day(day, { long: true }), rows: saidOn(c, day).map((h) => ({ id: h.id, name: h.text ?? '', note: becameText(c, h), ...(h.when.start ? { time: { from: c.f.clock(h.when.start) } } : {}), go: hasAnswer(h) ? { to: 'turn' as const, id: h.id } : { to: 'said' as const, id: h.id } })) }),
   said(c, { id }) {
     const h = c.s.get(id); if (!h || isThing(h)) return { when: '', said: '', editable: false, became: [], onlyWords: true };
     return { when: atText(c, h), said: h.text ?? '', editable: h.by === c.w.me && onlyWords(c, h), became: becameRows(c, id), onlyWords: onlyWords(c, h) };

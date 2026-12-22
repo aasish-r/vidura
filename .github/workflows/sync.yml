@@ -1,0 +1,29 @@
+name: Sync, the long way
+# Random histories by the thousand, every rule broken on purpose, and a new device with 50,000 records. Too slow for every push elsewhere.
+on:
+  push: { paths: ['packages/core/src/store.ts', 'packages/core/src/merge.ts', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/sync.yml'] }
+permissions: { contents: read }
+concurrency: { group: 'sync-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  histories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node --test packages/sync/test/sync.test.ts
+        env: { RUNS: 4000 }
+      - run: node packages/sync/tools/bench.ts 50000
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { share: [0, 1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node packages/sync/tools/mutate.ts
+        env: { SHARE: '${{ matrix.share }}/4' }

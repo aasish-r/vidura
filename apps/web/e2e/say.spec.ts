@@ -13,6 +13,15 @@ test('the frame is drawn while the engine is still on its way', async ({ page })
   await expect(page.getByRole('link', { name: 'Tasks' })).toBeVisible();
 });
 
+test('records that cannot be opened are said, with a way to try again', async ({ page }) => {
+  await page.route(/assets\/worker/, (r) => r.abort());
+  await page.goto('/?demo');
+  await expect(page.getByRole('heading', { name: 'I could not open your records just now.', exact: false })).toBeVisible();
+  await page.unrouteAll();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
+});
+
 test('a sentence is on the page at once, before anyone has read it', async ({ page }) => {
   await page.route(/assets\/(worker|engine)/, () => {});                 // nobody ever reads it, so a sentence that waits for anything never comes
   await page.goto('/?demo', { waitUntil: 'commit' });

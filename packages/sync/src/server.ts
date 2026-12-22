@@ -28,6 +28,8 @@ export function takePush(seat: Seat | undefined, epoch: number, items: { n: numb
   return { from };
 }
 
-/** May this device start a snapshot? It must cover more than the last one, and nothing that is not here. */
-export const takeFold = (head: number, covered: number, upto: number, parts: number): No | null =>
-  upto > head || parts < 1 || parts > LIMITS.parts ? { no: 'bad' } : upto <= covered ? { no: 'behind' } : null;
+/** May this device start a snapshot? It must cover more than the last one, and nothing that is not here. `next` is the box that would come
+ *  right after it, `epoch` the key's number now. That box may not be under an older key: whoever reads the snapshot first, and then a box
+ *  under the key before it, must take that for a box slipped in by someone who was taken out. The device reads on, and folds again. */
+export const takeFold = (head: number, covered: number, upto: number, parts: number, epoch: number, next?: Uint8Array): No | null =>
+  upto > head || parts < 1 || parts > LIMITS.parts ? { no: 'bad' } : upto <= covered ? { no: 'behind' } : next && epochOf(next) < epoch ? { no: 'old-key', epoch } : null;

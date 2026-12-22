@@ -4,16 +4,15 @@ import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
 import { createEngine, type Host } from './host.ts';
 import { Newer } from './saved.ts';
-import { type Ask, type Port, serve, type Start } from './wire.ts';
+import type { Place } from './views/types.ts';
+import { type Ask, nothingYet, type Port, serve, type Start } from './wire.ts';
 
 const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), between = new BroadcastChannel(LOCK), random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 /** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start. */
 let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe = false;
 
-const nothingYet = (start: Start, more: Partial<Status>): Status => ({ ready: false, first: false, sync: 'none', waiting: 0, moment: '', bell: 0, address: '', initial: '', locale: start.locale, dayAt: '', ...more });
-
 async function run(start: Start): Promise<void> {
-  const life = { clock: Date.now, random, zone: start.zone, locale: start.locale };
+  const life = { clock: Date.now, random, zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
   setInterval(() => host?.tick(), 60_000);
   let safe: Beside | undefined;
   try { if (await hasStorage()) safe = await beside(start.key); } catch { /* no place to keep a key: the same as a private window */ }

@@ -101,7 +101,8 @@ export class Store {
   /** Write records as they should now be. Only the fields that differ become ops. */
   commit(by: Id, next: (Rec | { id: Id; gone: true })[], meta: { from?: Id; say?: string } = {}): Change {
     const ops: Op[] = [];
-    for (const r of next) {
+    // A record named twice counts once, as it was named last. Two writes of one field under one stamp would end differently on different devices.
+    for (const r of new Map(next.map((x) => [x.id, x])).values()) {
       const old = (this.recs.get(r.id) ?? {}) as Record<string, unknown>, neu = r as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(WORDS.has(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
@@ -254,7 +255,7 @@ export class Store {
     const old = this.device, to = new Map(unsent.map((c) => [c.at, c.at.slice(0, 11) + device])), n = (s: Stamp) => to.get(s) ?? s;
     const all = <T extends object>(x: T): T => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, STAMPS.has(k) ? (Array.isArray(v) ? v.map(n) : n(v as Stamp)) : v])) as T;
     const change = (c: Change): Change => ({ ...all(c), ops: c.ops.map(all) });
-    this.device = device;
+    this.device = device; this.dirty.seen = true;
     for (const id of new Set(unsent.flatMap((c) => c.ops.map((o) => o.id)))) {
       const regs = this.regs.get(id); if (!regs) continue;
       this.regs.set(id, Object.fromEntries(Object.entries(regs).map(([f, r]) => [f, { ...all(r), ...(r.more ? { more: r.more.map(all) } : {}) }]))); this.dirty.recs.add(id);

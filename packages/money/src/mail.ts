@@ -1,13 +1,13 @@
 // Bank mail, read on the phone. Text in, facts out: no screen, no network, no browser interface, so the same code runs in Android's background engine.
 // Built, and off: see MAIL. A mail is believed for one reason only, the domain that signed it. Nothing written in it is ever followed.
 import type { Day, Id, Source } from '@vidura/core';
-import { DATE, dayOfText } from './dates.ts';
+import { dayOfText } from './dates.ts';
 import { addDays, Draft, gap, leg, moves, total, type Known } from './draft.ts';
 import { bill, fileLines, home, type Answers, type Filing, empty } from './file.ts';
 import { past, sort, UNSORTED } from './categories.ts';
 import { nameOf, noise } from './match.ts';
 import { estimate, parseMinor, type Money } from './money.ts';
-import type { MailPattern, Pack } from './pack.ts';
+import type { Pack } from './pack.ts';
 import { calm, clean, fold, alike, tag } from './text.ts';
 import { currencyOf } from './table.ts';
 import { kindOf, type Line } from './statement.ts';
@@ -16,10 +16,8 @@ import { kindOf, type Line } from './statement.ts';
 export const MAIL = false;
 
 export interface Mail { id: Id; headers: [string, string][]; html?: string; text?: string }
-/** A wording the phone has learned from an answer that code confirmed. It holds the bank's own words, with everything that varies blanked out. Kept on the device. */
-export interface Learned { id: string; issuer: string; text: string; way: 'out' | 'in'; on?: 'card' }
 export type MailFact =
-  | { is: 'entry'; id: Id; issuer: string; pattern: string; unit: string; line: Line; ends?: string; on: 'account' | 'card'; sure: boolean }
+  | { is: 'entry'; id: Id; issuer: string; pattern: string; unit: string; line: Line; ends?: string; on: 'account' | 'card' }
   | { is: 'coming' | 'renews' | 'bill'; id: Id; issuer: string; pattern: string; money?: Money; day: Day; payee: string; ends?: string; on: 'account' | 'card'; words: string }
   | { is: 'nothing'; id: Id; why: 'off' | 'not proven' | 'code' | 'failed' | 'offer' | 'asked' }
   | { is: 'unread'; id: Id; issuer: string; text: string };                                          // from a known bank, in words nobody has read yet. `text` may go to `read_paper`, masked
@@ -49,22 +47,21 @@ export function plain(m: Mail): string {
 // ---- patterns
 const AMOUNT = String.raw`(?<cur>Rs\.?|₹|[A-Z]{3})\s?(?<amount>\d[\d,]*(?:\.\d+)?)`;
 const compiled = new Map<string, RegExp>();
-const re = (text: string) => { const r = compiled.get(text) ?? new RegExp(text.replace('{A}', AMOUNT).replace('{D}', `(?<date>${DATE})`), 'iu'); compiled.set(text, r); return r; };
-type Shape = Pick<MailPattern, 'id' | 'what' | 'text' | 'way' | 'on' | 'kind'>;
+const re = (text: string) => { const r = compiled.get(text) ?? new RegExp(text.replace('{A}', AMOUNT), 'iu'); compiled.set(text, r); return r; };
 
-export function readMail(m: Mail, p: Pack, o: { on?: boolean; learned?: Learned[] } = {}): MailFact {
+export function readMail(m: Mail, p: Pack, o: { on?: boolean } = {}): MailFact {
   const nothing = (why: Extract<MailFact, { is: 'nothing' }>['why']): MailFact => ({ is: 'nothing', id: m.id, why });
   if (!(o.on ?? MAIL)) return nothing('off');
   const issuer = issuerOf(m, p); if (!issuer) return nothing('not proven');
   const text = plain(m); for (const r of p.refuse) if (re(r.text).test(text)) return nothing(r.why);
-  const known: Shape[] = p.mails.filter((x) => x.issuer === '*' || x.issuer === issuer), learned: Shape[] = (o.learned ?? []).filter((l) => l.issuer === issuer).map((l) => ({ ...l, what: 'entry' }));
-  for (const s of [...known, ...learned]) {
+  for (const s of p.mails) {
+    if (s.issuer !== '*' && s.issuer !== issuer) continue;
     const g = re(s.text).exec(text)?.groups; if (!g) continue;
     const got = fields(g, p); if (!got.money || !got.day) return { is: 'unread', id: m.id, issuer, text };
     const on = s.on ?? (/card/i.test(g.on ?? '') ? 'card' : 'account'), common = { id: m.id, issuer, pattern: s.id, ...(got.ends ? { ends: got.ends } : {}), on } as const;
     if (s.what !== 'entry') return { is: s.what, ...common, money: got.money, day: got.day, payee: got.payee, words: sentence(text, g[0] ?? '', got.payee) };
     const n = s.way === 'in' ? got.money.n : -got.money.n;
-    return { is: 'entry', ...common, unit: got.money.unit, sure: true, line: { day: got.day, n, words: sentence(text, g.amount ?? '', got.payee), payee: got.payee, ...(got.ref ? { ref: got.ref } : {}), kind: s.kind ?? kindOf(got.payee, n, on, p) } };
+    return { is: 'entry', ...common, unit: got.money.unit, line: { day: got.day, n, words: sentence(text, g.amount ?? '', got.payee), payee: got.payee, ...(got.ref ? { ref: got.ref } : {}), kind: s.kind ?? kindOf(got.payee, n, on, p) } };
   }
   return { is: 'unread', id: m.id, issuer, text };
 }
@@ -75,31 +72,22 @@ function fields(g: Record<string, string | undefined>, p: Pack) {
 /** The one sentence an entry was read from, kept so that "why do you think this?" has an answer. */
 const sentence = (text: string, amount: string, payee: string): string => { const at = Math.max(0, text.indexOf(amount || payee)), from = Math.max(text.lastIndexOf('. ', at) + 1, at - 120, 0); return clean(text.slice(from, from + 200), 200); };
 
-// ---- an answer from `read_paper`
-/** Words a model copied out of the mail. It is told to copy and never to work anything out. */
-export interface Copied { amount?: string; currency?: string; date?: string; payee?: string; ends?: string; reference?: string }
+// ---- an answer from the `read_paper` job
+const squash = (s: string) => s.toLowerCase().replace(/[\s,]+/g, '');
+/** What the assistant package hands back for a mail no pattern could read. Its fields stand in the mail; it has the last digits from code and not from the model. */
+export interface Answer { is: 'paid' | 'received' | 'returned' | 'due'; shop: string; money: Money; date: string; ends: string }
 /**
- * Believe an answer only as far as the mail itself carries it. Every piece must stand in the text, the amount must stand beside its currency and near a verb for money
- * moving, and every other figure must be explained as a limit or a balance. Which way the money went is read here and never asked of the model.
+ * Believe an answer only as far as the mail carries it. The amount must stand near a verb for money moving, the same way as the answer says, and every other figure in
+ * the mail must be explained as a limit or a balance. Something that is only due is left alone: a stranger's mail read by a model is no commitment.
  */
-export function check(f: Extract<MailFact, { is: 'unread' }>, c: Copied, p: Pack): { fact: Extract<MailFact, { is: 'entry' }>; learned: Learned } | undefined {
-  const { text } = f, there = (s?: string) => !s || text.includes(s); if (!Object.values(c).every((v) => v === undefined || (typeof v === 'string' && there(v)))) return undefined;
-  if (!c.amount || !c.currency || !c.date || !c.payee) return undefined;
-  const all = [...text.matchAll(new RegExp(AMOUNT, 'gu'))].filter((m) => currencyOf(m.groups!.cur, p)), hit = all.find((m) => m.groups!.amount === c.amount && m.groups!.cur === c.currency); if (!hit) return undefined;
-  if (all.some((m) => m !== hit && !p.figures.some((w) => fold(text.slice(Math.max(0, m.index - 60), m.index)).includes(fold(w))))) return undefined;
-  const around = (words: string[]) => Math.min(...words.flatMap((w) => [...text.matchAll(new RegExp(`\\b${w}\\b`, 'gi'))].map((m) => Math.abs(m.index - hit.index)))), out = around(p.verbs.out), inn = around(p.verbs.in); if (Math.min(out, inn) > 80 || out === inn) return undefined;
-  const got = fields({ cur: c.currency, amount: c.amount, date: c.date, payee: c.payee, ref: c.reference && /^\w*\d{8,}\w*$/.test(c.reference) ? c.reference : undefined, ends: c.ends }, p); if (!got.money || !got.day || got.payee.length < 2 || /^\W*$/.test(got.payee)) return undefined;
-  const way = out < inn ? 'out' : 'in', on = /credit card/i.test(text) ? 'card' as const : undefined, n = way === 'in' ? got.money.n : -got.money.n, learned: Learned = { id: `learned:${tag(shapeOf(text, c))}`, issuer: f.issuer, text: shapeOf(text, c), way, ...(on ? { on } : {}) };
-  return { learned, fact: { is: 'entry', id: f.id, issuer: f.issuer, pattern: learned.id, unit: got.money.unit, sure: false, on: on ?? 'account', ...(got.ends ? { ends: got.ends } : {}), line: { day: got.day, n, words: sentence(text, c.amount, got.payee), payee: got.payee, ...(got.ref ? { ref: got.ref } : {}), kind: kindOf(got.payee, n, on ?? 'account', p) } } };
-}
-/** The mail's own words around the pieces, as a pattern. Anything with a digit in it becomes a blank, and it starts at the sentence with the amount, so a greeting is left out. It stays on the device, sealed. */
-function shapeOf(text: string, c: Copied): string {
-  const pieces: [string, string][] = [[c.payee!, '(?<payee>.+?)'], [c.date!, '{D}'], ...(c.ends ? [[c.ends, String.raw`(?<ends>[*X\d]+)`] as [string, string]] : []), ...(c.reference ? [[c.reference, String.raw`(?<ref>\w+)`] as [string, string]] : [])];
-  const at = text.search(new RegExp(`${c.currency!.replace(/[.$]/g, '\\$&')}\\s?${c.amount!.replace(/[.]/g, '\\.')}`)), spots = pieces.map(([s, r]) => ({ from: text.indexOf(s), to: text.indexOf(s) + s.length, r })), money = { from: at, to: text.indexOf(c.amount!, at) + c.amount!.length, r: '{A}' };
-  const all = [money, ...spots].filter((s) => s.from >= 0).sort((a, b) => a.from - b.from).filter((s, i, l) => i === 0 || s.from >= l[i - 1].to);
-  const start = Math.max(text.lastIndexOf('. ', all[0].from) + 2, text.lastIndexOf(', ', all[0].from) + 2, all[0].from - 60, 0), literal = (s: string) => s.split(/(\s+)/).map((w) => (/\d/.test(w) ? String.raw`\S+` : /^\s+$/.test(w) ? String.raw`\s+` : w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
-  let out = '', i = start; for (const s of all) { out += literal(text.slice(i, s.from)) + s.r; i = s.to; }
-  return out + literal(text.slice(i, i + 12).replace(/\S*$/, ''));
+export function check(f: Extract<MailFact, { is: 'unread' }>, a: Answer, p: Pack): Extract<MailFact, { is: 'entry' }> | undefined {
+  const { text } = f, all = [...text.matchAll(new RegExp(AMOUNT, 'gu'))].flatMap((m) => { const unit = currencyOf(m.groups!.cur, p), n = unit && parseMinor(m.groups!.amount, unit, p.decimal); return n ? [{ at: m.index, n, unit, s: m.groups!.amount }] : []; });
+  const hit = all.find((x) => x.n === a.money.n && x.unit === a.money.unit), day = dayOfText(a.date, p.dates), payee = calm(clean(a.shop, 80)); if (!hit || !day || !/\p{L}{2}/u.test(payee) || ![a.shop, a.date].every((s) => squash(text).includes(squash(s)))) return undefined;
+  if (all.some((x) => x.n !== hit.n && !p.figures.some((w) => fold(text.slice(Math.max(0, x.at - 60), x.at)).includes(fold(w))))) return undefined;
+  const near = (words: string[]) => Math.min(...words.flatMap((w) => [...text.matchAll(new RegExp(`\\b${w}\\b`, 'gi'))].map((m) => Math.abs(m.index - hit.at)))), out = near(p.verbs.out), into = near(p.verbs.in);
+  if (Math.min(out, into) > 80 || out === into || a.is === 'due' || (out < into) !== (a.is === 'paid')) return undefined;
+  const on = /credit card/i.test(text) ? 'card' : 'account', n = a.is === 'paid' ? -hit.n : hit.n;
+  return { is: 'entry', id: f.id, issuer: f.issuer, pattern: 'read_paper', unit: hit.unit, on, ...(/^\d{4}$/.test(a.ends) ? { ends: a.ends } : {}), line: { day, n, words: sentence(text, hit.s, payee), payee, kind: a.is === 'returned' ? 'refund' : kindOf(payee, n, on, p) } };
 }
 
 // ---- to records
@@ -108,7 +96,7 @@ function shapeOf(text: string, c: Copied): string {
  * then nothing from it counts. A foreign amount is written with an estimate if the day's rate is there; the statement's own figure replaces it later.
  */
 export function proposeMail(all: MailFact[], k: Known, answers: Answers = {}): Filing {
-  const out = empty(), d = new Draft(k), told = new Set([...k.s.haps()].flatMap((h) => (h.from ?? []).map((s) => s.id))), facts = all.filter((f) => !told.has(f.id)),     // a mail read twice says nothing new
+  const out = empty(), d = new Draft(k), odd = (f: MailFact) => (f.is === 'entry' ? f.line.day > addDays(k.today, 1) || f.line.day < addDays(k.today, -400) : 'day' in f && (f.day < addDays(k.today, -60) || f.day > addDays(k.today, 400))), told = new Set([...k.s.haps()].flatMap((h) => (h.from ?? []).map((s) => s.id))), fresh = all.filter((f) => !told.has(f.id)), facts = fresh.filter((f) => !odd(f)),     // a mail read twice says nothing new, and a day that cannot be right is not used
     seen = past(d), unit = k.pack.unit;
   const account = (f: { issuer: string; ends?: string; on: 'account' | 'card' }): Id | undefined => home(d, { kind: f.on, unit, proof: 'none', from: k.today, to: k.today, lines: [], left: 0, issuer: f.issuer, ...(f.ends ? { ends: f.ends } : {}) }, answers, out, true);
   const groups = Map.groupBy(facts.filter((f) => f.is === 'entry'), (f) => `${f.on}|${f.issuer}|${f.ends ?? ''}`);
@@ -126,7 +114,7 @@ export function proposeMail(all: MailFact[], k: Known, answers: Answers = {}): F
     if (f.is === 'bill') { if (f.money) bill(d, at, { n: f.money.n, by: f.day }, unit, src, addDays(f.day, -30)); continue; }
     commit(d, at, f.payee, f.day, f.money?.n, unit, src, seen);
   }
-  out.counts.unread = facts.filter((f) => f.is === 'unread').length;
+  out.counts.unread = fresh.filter((f) => f.is === 'unread' || odd(f)).length;
   return { ...out, records: d.records() };
 }
 /** Something that will happen because someone has committed to it: the bank's notice before a debit, a shop's renewal date. Drawn below now, exact. */

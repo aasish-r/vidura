@@ -28,8 +28,9 @@ export const COPY = {
   reading: 'Reading that.', kept: 'Your words are kept.',
   noMicrophone: 'I cannot hear you without the microphone. Typing works the same.',
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',
-  cannotOpen: 'I could not open your records just now. They are safe where they are.', again: 'Try again',
+  again: 'Try again',
   trouble: {
+    broken: 'I could not open your records just now. They are safe where they are.',
     lost: 'Your records were in this browser, and they are not here now. Browsers sometimes clear what they keep. Nothing was started over them.',
     unreadable: 'Your records are here, and I cannot open them. I have changed nothing.',
     newer: 'A newer Vidura wrote these records. Load the page again to get it here too.',

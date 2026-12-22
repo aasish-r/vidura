@@ -55,7 +55,7 @@ export interface Answer {
   deeds: Deed[]; change?: string;
   question?: { text: string; options: Option[]; pending?: Pending };
   care?: CareScreen;
-  sealed?: { name: string; seal: boolean };                                               // seal: it may be offered a place under Sealed. A code or a password may not
+  sealed?: { name: string; seal: boolean };                                               // seal: it may be offered a place under Sealed. Only a PAN may
   /** For a choice: which way leads, and the costs on each side, the one that matters most first. */
   order?: { lead: string; yes: string[]; no: string[]; quote?: Id };
   show?: string[];               // ids of the found lines to draw under an answer

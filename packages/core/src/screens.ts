@@ -12,7 +12,9 @@ const name = (s: Store, h: Happening) => h.text ?? (h.thing ? s.thing(h.thing).n
 const onMyDay = (w: World, h: Happening): boolean => {
   const t = h.thing ? w.s.get(h.thing) : undefined;
   if (h.when.start) return !(t && isThing(t) && t.holder && t.holder !== w.me);
-  if (!t || !isThing(t) || h.effects.length) return false;                       // a payment has a day but no hour, and lives on its line
+  if (h.effects.length) return false;                                          // a payment or a count has a day but no hour, and lives on its line
+  if (!h.thing) return true;                                                   // a birthday, a holiday, a dentist whose hour nobody has said
+  if (!t || !isThing(t)) return false;
   return t.role === 'task' || t.role === 'rhythm' && !t.serves && (t.holder === undefined || t.holder === w.me);
 };
 /** One day: done above, not marked, planned below, and what has a day but no hour. */

@@ -5,16 +5,16 @@ import { useEffect, useState } from 'preact/hooks';
 import { forgetDrawer } from './keep.ts';
 
 export const status = signal<Status | undefined>(undefined);
-/** The engine could not start. Its records are untouched; the page says so and offers to try again. */
+/** The engine's script could not be fetched. The records are untouched; the page says so and offers to try again. */
 export const failed = signal(false);
 
 let started: (e: Engine) => void;
 /** Screens may ask before the engine is there. Their questions wait here, and the page is drawn meanwhile. */
 export const engine = new Promise<Engine>((resolve) => { started = resolve; });
 
-export async function connect(start: (onStop: () => void) => Promise<Engine>) {
+export async function connect(start: () => Promise<Engine>) {
   try {
-    const e = await start(() => { failed.value = true; });
+    const e = await start();
     e.status((s) => { status.value = s; });
     started(e);
   } catch {

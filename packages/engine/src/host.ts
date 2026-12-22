@@ -7,12 +7,15 @@ import { book } from './book.ts';
 import { run } from './commands.ts';
 import { createFormat, type Format } from './format.ts';
 import { L, SEALS } from './lines.ts';
-import { type Life, load, save, type Statement } from './saved.ts';
+import { filed } from './inbox.ts';
+import { agendaOf } from './agenda.ts';
+import type { Agenda, Bytes, Fact } from './phone.ts';
+import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
 import type { Relay } from './relay.ts';
 import { waits } from './reply.ts';
 import type { Sql } from './sql.ts';
 import { sealedLine, turnsOf } from './turns.ts';
-import type { Ctx } from './views/types.ts';
+import type { Ctx, Place } from './views/types.ts';
 
 export interface Options {
   /** The life to start from. Left out: an empty one, or what `sql` holds. */
@@ -24,6 +27,8 @@ export interface Options {
   me?: Id;
   /** What only the place it runs in can know: that this window keeps nothing, or that records were lost. */
   about?(): Partial<Status>;
+  /** The kind of device, the others in the vault, and whether a paper key exists. Asked for each time something is drawn. */
+  place?(): Place;
   /** After each write to disk. */
   saved?(): void;
   /** Remove everything on this device and start again. */
@@ -45,7 +50,7 @@ export interface Host extends Engine {
   idle(): Promise<void>;
 }
 
-interface Watch { view: ViewName; input: unknown; draw: (out: never) => void; last?: string }
+interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; last?: string }
 
 export function createEngine(o: Options): Host {
   const me = o.me ?? 'me', f: Format = createFormat(o.locale);
@@ -63,13 +68,15 @@ export function createEngine(o: Options): Host {
   /** Once a day, values older than thirty days leave the undo history. */
   const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; life.store.trim(o.clock() - 30 * 86_400_000); if (o.sql) save(o.sql, life); } };
   const files = new Map<Id, Uint8Array>();                                      // only when there is no database
-  const watches = new Set<Watch>(), statuses = new Set<{ draw: (s: Status) => void; last?: string }>();
+  const watches = new Set<Watch>();
+  /** Facts from the phone that are filed already, the newest last. The phone may hand one over again after a crash, and a second "Taken" would mark a tablet that was unmarked since. */
+  let taken = (o.sql && kept<string[]>(o.sql, 'taken')) ?? [];
 
   const newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   /** `at`: as it was when a sentence was said, for one that is read later. */
   const ctx = (at?: { day: Day; now: string }): Ctx => {
     const store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    return { s: store, w, f, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId };
+    return { s: store, w, f, place: o.place?.() ?? { kind: 'web' }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId };
   };
   const turns = turnsOf({ ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.relay ? { relay: o.relay } : {}), ...(o.seal ? { seal: o.seal } : {}) }), said = new Set<Promise<unknown>>();
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -79,8 +86,8 @@ export function createEngine(o: Options): Host {
   /** Draw again only what really changed. Views are pure, so the same records and clock give the same text. */
   const refresh = () => {
     const c = ctx();
-    for (const w of watches) { const out = answer(c, w.view, w.input as never), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } }
-    if (statuses.size) { const s = status(c), key = canon(s); for (const x of statuses) if (key !== x.last) { x.last = key; x.draw(s); } }
+    // A page that cannot be drawn is a mistake of ours. It must not stop the other pages, or make a change look as if it had failed: it is thrown on its own, where it is seen.
+    for (const w of watches) try { const out = w.make(c), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { queueMicrotask(() => { throw e; }); }
   };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name ?? '';
@@ -100,19 +107,31 @@ export function createEngine(o: Options): Host {
       }
       case 'export': { const c = ctx(); return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: new TextEncoder().encode(book(c)) } }; }
       case 'choose': return turns.choose(cmd.turn, cmd.key);
-      case 'forgetEverything': { files.clear(); if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; refresh(); } return { ok: true, line: L.allForgotten }; }
+      case 'forgetEverything': { files.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; refresh(); } return { ok: true, line: L.allForgotten }; }
       default: return change(() => run(ctx(), cmd));
     }
   };
   /** The first drawing is never made during the call, here or through a worker, so a screen meets one order of events. */
   const later = (x: () => void) => { queueMicrotask(x); };
 
+  const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void) => { const w: Watch = { make, draw }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) { const out = make(ctx()); w.last = canon(out); draw(out as never); } }); return () => { watches.delete(w); }; };
+  /** One fact, in one transaction with the note that it was seen. */
+  const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
+    if (taken.includes(f.id)) return; const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
+    const now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
+    change(() => { id = filed(then, f, shared); if (id && shared && !o.sql) files.set(id, shared); }, () => [keep('taken', next), ...(id && shared ? [{ sql: 'INSERT INTO file VALUES (?, ?) ON CONFLICT(id) DO NOTHING', args: [id, shared] }] : [])]); taken = next;
+  };
+
   /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */
   const readWaiting = () => { const p = turns.again().catch(() => {}); said.add(p); void p.finally(() => said.delete(p)); };
   tidy(); later(readWaiting);
   return {
     get store() { return life.store; }, ctx, change, tick() { tidy(); refresh(); readWaiting(); }, async idle() { while (said.size) await Promise.allSettled(said); },
-    watch(view, input, draw) { const w: Watch = { view, input, draw: draw as never }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) { const out = answer(ctx(), view, input); w.last = canon(out); draw(out); } }); return () => { watches.delete(w); }; },
+    watch: (view, input, draw) => watching((c) => answer(c, view, input), draw as never),
+    agenda: (draw: (a: Agenda) => void) => watching(agendaOf, draw as never),
+    async take(facts, bytes) {
+      const done: string[] = []; for (const f of facts) try { await file(f, bytes); done.push(f.id); } catch { /* it stays in the phone's inbox and is handed over again; the others go on */ } return done;
+    },
     async once(view, input) { return answer(ctx(), view, input); },
     async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch { return { ok: false, line: L.notWritten }; } },
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
@@ -120,6 +139,6 @@ export function createEngine(o: Options): Host {
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
       const p = turns.say(text, here, onStep, id); said.add(p); try { return await p; } finally { said.delete(p); }
     },
-    status(draw) { const x: { draw: (s: Status) => void; last?: string } = { draw }; statuses.add(x); later(() => { if (statuses.has(x) && x.last === undefined) { const s = status(ctx()); x.last = canon(s); draw(s); } }); return () => { statuses.delete(x); }; },
+    status: (draw) => watching(status, draw as never),
   };
 }

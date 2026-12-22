@@ -19,6 +19,6 @@ export function log(l: Line): void {
 export function where(e: unknown): string {
   if (!(e instanceof Error)) return 'thrown value';
   const kind = /^[A-Za-z]{1,40}$/.test(e.name) ? e.name : 'Error';
-  const place = /([\w-]+\.(?:ts|js|mjs)):(\d+)/.exec((e.stack ?? '').split('\n').find((s) => /^\s+at /.test(s)) ?? '');
+  const place = /([\w.-]+\.(?:ts|js|mjs)):(\d+)/.exec((e.stack ?? '').split('\n').find((s) => /^\s+at /.test(s)) ?? '');
   return place ? `${kind} ${place[1]}:${place[2]}` : kind;
 }

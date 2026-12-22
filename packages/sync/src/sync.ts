@@ -82,11 +82,11 @@ export class Sync {
    *  see each other are ordered as they happened. */
   now(): number { return Math.floor(this.#o.now()) + this.#meta.skew; }
 
-  /** A change was made here: it is in the records already, and `change` is its parcel. When this returns both are on the disk, and it
-   *  will be sent. Works offline, and before there is a vault. `forgets`: it is a forget, so the log must be folded soon. */
-  add(change: Uint8Array, forgets = false): void {
-    if (change.length > CHANGE_MAX) throw new TooBig('one change is too large');
-    this.#save(forgets ? { forgets: true, forget: { at: this.#o.now(), mine: true, seq: 0 } } : {}, { pend: [change] });
+  /** These changes were made here: they are in the records already, and this is how they are sent. When this returns, records and
+   *  parcels are on the disk. Works offline, and before there is a vault. `forgets`: one is a forget, so the log must be folded soon. */
+  add(changes: Uint8Array[], forgets = false): void {
+    if (changes.some((c) => c.length > CHANGE_MAX)) throw new TooBig('one change is too large');
+    this.#save(forgets ? { forgets: true, forget: { at: this.#o.now(), mine: true, seq: 0 } } : {}, { pend: changes });
     this.#o.onWork?.();
   }
 
@@ -258,6 +258,9 @@ export class Sync {
 
   /** Merge a snapshot into what is here. It never replaces: unsent work stays. Picks up where it stopped if the connection drops. */
   async #join(snap: Snap): Promise<void> {
+    // Whether I am a copy must be known first. A copy's own unsent work would look as if the other device had seen it, and what that
+    // device wrote before it would count as replaced. Sending settles it: the server compares the boxes.
+    if (this.#store.boxes(1).length) { try { await this.push(); } catch (e) { if (!(e instanceof Full)) throw e; } }
     if (this.#meta.joining?.id !== snap.id) this.#save({ joining: { id: snap.id, next: 0, head: null } });
     for (;;) {
       const { joining } = this.#meta, i = joining!.next;
@@ -266,6 +269,7 @@ export class Sync {
       if (isNo(r)) { if (r.no === 'gone') return; throw new Fault('refused'); }      // replaced meanwhile: the next pull says by what
       const p = await this.#newer(() => this.#openPart(snap, i, r.box)), head = p.head ?? joining!.head, epoch = this.#epoch(r.box);
       if (!head || epoch < this.#meta.epoch) throw new Fault('withheld');
+      if ((head.read[this.#meta.dev] ?? 0) > this.#meta.n) { await this.#account.renew(); await this.settle(); }     // boxes under my number that I never made
       this.#merge.join(p.body);
       this.#save({ epoch, joining: { id: snap.id, next: i + 1, head } });
       if (i === 0 && snap.parts > 1) this.#o.onEarly?.();

@@ -1,0 +1,62 @@
+// The rules that hold whatever is done: money balances, two pages never disagree, nothing unseen is a zero, and every change is one undo.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as fc from 'fast-check';
+import { canon, type Rec, type Store, Store as Records, wrong } from '@vidura/core';
+import type { Command } from '../src/api.ts';
+import { demoEngine } from '../src/demo.ts';
+import { createEngine, type Host } from '../src/host.ts';
+import { nodeSql, onDisk, whole } from './node-sql.ts';
+import { ALL } from './every-view.ts';
+
+const sound = (s: Store) => { const bad = [...s.recs.values()].filter((r) => !r.gone).flatMap((r) => wrong(r, s.get).map((w) => `${r.id}: ${w}`)); assert.deepEqual(bad, []); };
+const rupees = (t: string | undefined): number => Math.round(Number((t ?? '').replace(/[^\d.]/g, '')) * 100);
+/** Everything that two pages both show, compared. */
+async function agree(e: Host): Promise<void> {
+  const money = await e.once('track', { page: 'money' }), all = await e.once('entries', { line: 'spending' }), card = money.groups.flatMap((g) => g.cards).find((x) => x.id === 'spending');
+  if (card) {
+    const total = rupees(card.value.replace(/ in .*/, '')); assert.equal(rupees(/^(\S+) is/.exec(all.line!)![1]), total, 'Track and the entries'); assert.equal(card.bars!.reduce((n, b) => n + rupees(b.text), 0), total, 'the bars and their total');
+    assert.equal(all.groups.flatMap((g) => g.rows).reduce((n, r) => n + rupees(r.right), 0), total, 'the rows and their total'); assert.equal(Number(/these (\d+)|this (one)/.exec(all.line!)![1] ?? 1), all.groups.flatMap((g) => g.rows).length);
+    for (const b of card.bars!) { const t = [...e.store.things()].find((x) => x.line?.kind === 'spend' && x.name === b.label)!; assert.equal(rupees(/^(\S+) is/.exec((await e.once('entries', { line: t.id })).line!)![1]), rupees(b.text), b.label); }
+  }
+  const goals = await e.once('track', { page: 'goals' }), fund = goals.groups.flatMap((g) => g.cards).find((x) => x.id === 'fund'), own = await e.once('line', { id: 'fund' }), have = (await e.once('haveOwe', {})).have.find((r) => r.id === 'fund');
+  if (fund) { assert.ok(own.text.startsWith(fund.value), `${own.text} ${fund.value}`); if (have) assert.equal(have.right, fund.value); assert.equal((await e.once('goal', { id: 'goa' })).cards.find((x) => x.id === 'fund')!.value, fund.value); if (own.kinds && card) assert.deepEqual(own.kinds, card.bars); }
+  let bell = -1; e.status((s) => { bell = s.bell; })(); const b = await e.once('bell', {}); if (bell >= 0) assert.equal(bell, b.tasks.length + b.questions.filter((q) => !q.decided).length, 'the bell and its page');
+  const day = await e.once('day', { day: e.ctx().today }), week = await e.once('week', { day: e.ctx().today }), loose = Number(/(\d+) without/.exec(day.rest?.next?.text ?? '')?.[1] ?? 0); assert.equal(week.noDay.count, loose, 'the week and the day count the same things without a day');
+  const w = await e.once('tasks', { side: 'work' }), p = await e.once('tasks', { side: 'personal' }); assert.deepEqual(w.counts, p.counts); const known = await e.once('known', {}); assert.equal((await e.once('you', {})).rows[0].right, known.groups.length ? known.note.split('.')[0] : '0 things');
+}
+/** Any command on anything, sensible or not. */
+const command = (s: Store) => {
+  const ids = [...s.recs.keys()].filter((k) => !/^h\d/.test(k)).concat(['h24', 'h25', 'h27', 'h32', 'vitaminday@2026-12-20', 'guitar@2026-12-18', 'nobody']), id = fc.constantFrom(...ids), day = fc.constantFrom('2026-12-16', '2026-12-17', '2026-12-18', '2026-12-22', '2027-01-04');
+  const any: fc.Arbitrary<Command>[] = [
+    fc.record({ do: fc.constant('tick' as const), id, done: fc.boolean() }), fc.record({ do: fc.constant('move' as const), id, day: fc.oneof(day, fc.constant(null)), at: fc.constantFrom('07:15', '12:00', '23:30') }), fc.record({ do: fc.constant('forget' as const), id: fc.constantFrom('lunch', 'electricity', 'garden', 'weight', 'goa', 'flights', 'h25', 'shopping', 'amma') }),
+    fc.record({ do: fc.constant('edit' as const), id, set: fc.oneof(fc.record({ amount: fc.integer({ min: -5, max: 9_000_000 }) }), fc.record({ minutes: fc.integer({ min: 0, max: 2000 }) }), fc.record({ into: fc.constantFrom('food', 'travel', 'account') }), fc.record({ day }), fc.record({ due: fc.oneof(fc.record({ day }), fc.constant(null)) }), fc.record({ text: fc.string() })) }),
+    fc.record({ do: fc.constant('answer' as const), id: fc.constantFrom('q-hotstar', 'step2', 'places'), key: fc.constantFrom('way:0', 'way:1', 'stop', 'keep') }), fc.record({ do: fc.constant('place' as const), ids: fc.constant('all' as const), from: fc.constant('2026-12-17'), to: fc.constant('2026-12-20') }),
+    fc.record({ do: fc.constant('always' as const), id, on: fc.boolean() }), fc.record({ do: fc.constant('write' as const), text: fc.string({ maxLength: 30 }) }), fc.record({ do: fc.constant('address' as const), as: fc.constantFrom('', 'sir', 'Meera') }),
+  ]; return fc.oneof(...any);
+};
+test('whatever is done, in any order: money balances, pages agree, every page can be drawn, and each change is one undo', async () => {
+  const start = demoEngine().store.snapshot(), life = () => { const s = new Records('phone', () => Date.UTC(2026, 11, 17, 11, 12)); s.join(start); return s; };
+  await fc.assert(fc.asyncProperty(fc.array(command(life()), { minLength: 1, maxLength: 7 }), async (cs) => {
+    const e = demoEngine({ records: life() });
+    for (const c of cs) {
+      const before = e.store.face(), d = await e.run(c); sound(e.store);
+      if (d.change && c.do !== 'forget') { const after = e.store.face(), u = await e.run({ do: 'undo', change: d.change }); assert.equal(e.store.face(), before, `${canon(c)} is not one undo`); await e.run({ do: 'undo', change: u.change! }); assert.equal(e.store.face(), after, 'and the undo can be undone'); }
+      else if (!d.change && c.do !== 'forget') assert.equal(e.store.face(), before, `${canon(c)} wrote something and did not say so`);
+    }
+    await agree(e); for (const [v, ins] of ALL) if (v !== 'planned') for (const i of ins) { const out = canon(await e.once(v, i as never)); assert.ok(!/undefined|NaN|Infinity/.test(out), v); }
+  }), { numRuns: Number(process.env.RUNS ?? 20) });
+});
+test('nothing that was not seen is a zero: with readings taken away at random, no page says 0 for them', async () => {
+  const start = demoEngine().store.snapshot(); await fc.assert(fc.asyncProperty(fc.integer({ min: 0, max: 100 }), fc.integer(), async (keep, seed) => {
+    const s = new Records('phone', () => Date.UTC(2026, 11, 17, 11, 12)); s.join(start); let x = seed >>> 0; const next = () => { x = (Math.imul(x, 1_664_525) + 1_013_904_223) >>> 0; return x / 2 ** 32; };
+    s.commit('meera', [...s.things()].filter((t) => t.line?.start === 0).map((t) => { const { start: _, ...line } = t.line!; return { ...t, line }; }));       // in this test nobody gave a first figure
+    s.commit('meera', [...s.haps()].filter((h) => h.effects.length && h.act === 'do' && next() * 100 >= keep).map((h) => ({ id: h.id, gone: true as const }))); const e = demoEngine({ records: s });
+    for (const [v, ins] of ALL) for (const i of ins) { const out = canon(await e.once(v, i as never)), at = /"(right|value|text|sleptBefore)":"(₹0|0m|0h|0 kg|0 km|0)( [^"]*)?"/.exec(out); assert.equal(at?.[0], undefined, `${v} ${canon(i)}`); }
+  }), { numRuns: Number(process.env.RUNS ?? 12) });
+});
+test('fields and roles this version does not know survive the disk, a change beside them, and an export', async () => {
+  const sql = nodeSql(), open = () => createEngine({ sql, clock: () => Date.UTC(2026, 11, 17, 11, 12), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), e = open();
+  const odd = [{ id: 'z1', role: 'aura', name: 'From later', by: 'me', via: 'said', shine: { deep: [1, 2] } }, { id: 'z2', role: 'task', name: 'Known role', by: 'me', via: 'said', state: 'open', weather: 'rain' }, { id: 'z3', act: 'hum', by: 'me', via: 'said', state: 'done', when: { day: '2026-12-17', moon: 'full' }, effects: [{ thing: 'z1', kind: 'glows', n: 3, unit: 'lm' }], pitch: 440 }] as unknown as Rec[]; e.change(() => e.store.commit('me', odd));
+  await e.run({ do: 'tick', id: 'z2', done: true }); for (const [v, ins] of ALL) for (const i of ins) await e.once(v, i as never); const again = open(); assert.equal(onDisk(sql), whole(again.store)); assert.deepEqual(again.store.get('z1'), odd[0]); assert.deepEqual(again.store.get('z3'), odd[2]); assert.equal((again.store.get('z2') as unknown as { weather: string }).weather, 'rain'); assert.match(new TextDecoder().decode((await again.run({ do: 'export' })).file!.bytes), /"weather":"rain"/);
+});

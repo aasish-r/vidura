@@ -9,7 +9,7 @@ export interface TrackViews {
   track: { in: { page: Page }; out: { line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; examples: Text[] } };
   goal: { in: { id: string }; out: { title: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[] } };
   line: { in: { id: string }; out: { title: Text; parent?: { name: Text; go: Go }; text: Text; drawing?: Drawing; list: { when: Text; value: Text }[];
-    step?: { text: Text; before: Text; since: Text; line: Line; buttons: { key: string; label: Text }[] }; broke?: { title: Text; rows: Row[] }; kinds?: Card['bars'] } };
+    step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[] }; broke?: { title: Text; rows: Row[] }; kinds?: Card['bars'] } };
   entries: { in: { line?: string; month?: string }; out: { title: Text; line?: Line; groups: { title: Text; rows: Row[] }[]; months: { key: string; label: Text }[]; foot?: Text } };
   haveOwe: { in: Record<string, never>; out: { have: Row[]; owe: Row[]; free?: { text: Text; note: Text }; foot?: Text } };
   health: { in: Record<string, never>; out: { about: Row[]; medicines: Row[]; papers: Row[]; coming: Row[]; line?: Line } };

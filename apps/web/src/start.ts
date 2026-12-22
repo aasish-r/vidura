@@ -6,16 +6,12 @@ import example from './demo/worker.ts?worker&url';
 import { ownScript } from './trusted.ts';
 
 /** This person's records. `?demo` opens Meera's life instead, kept in memory and gone when the window closes; `?demo=2026-12-18T07:10` opens it at that moment. */
-export async function start(onStop: () => void): Promise<Engine> {
+export async function start(): Promise<Engine> {
   const at = new URLSearchParams(location.search).get('demo');
   if (at !== null) useDemoDrawer();
   const { openEngine } = await import('@vidura/engine/client');
   const address = at === null ? records : `${example}?at=${encodeURIComponent(at)}`;
-  const make = () => {
-    const worker = new Worker(ownScript(address), { type: 'module', name: 'engine' });
-    worker.addEventListener('error', onStop);
-    return worker;
-  };
+  const make = () => new Worker(ownScript(address), { type: 'module', name: 'engine' });
   const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
   return openEngine(make, { locale: navigator.language || locale, zone: timeZone });
 }

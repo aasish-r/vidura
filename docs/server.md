@@ -1,0 +1,126 @@
+# The server
+
+Three pieces on Cloudflare. None of them can read a record.
+
+| Piece | Folder | What it does |
+| --- | --- | --- |
+| Pages project `vidura-app` | `apps/front` | The app's files, two well-known files, and one function that hands `/v1/*` on |
+| Worker `vidura-vault` | `workers/vault` | One small database for each person, holding numbered boxes that only their devices can open |
+| Worker `vidura-relay` | `workers/relay` | Asks the model. Knows a job's name, masked words and an anonymous ticket, and not who is asking |
+
+The two Workers have no address of their own. Only the front reaches them. The messages are in [`protocol.ts`](../packages/sync/src/protocol.ts), the jobs in [`jobs.ts`](../packages/assistant/src/jobs.ts).
+
+## What the server can see
+
+This is the whole list. A new column in [`tables.ts`](../workers/vault/src/tables.ts) needs a new line here.
+
+**About one person** (in their own database, named by a random-looking id):
+
+- How many boxes were sent, by which of their devices, how large each is, and in which order. Not when each one came.
+- How many boxes each device sent today, and the date.
+- Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in.
+- When each device last signed in.
+- How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough.
+- For a browser that wants reminders: the address of its push service, and the hour of each waiting reminder to the nearest five minutes. The words are locked.
+- How many model calls of each kind it took tickets for today.
+
+**Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
+
+**For the model:** the masked words, while the call lasts. They are not stored or logged. The day's used tickets are kept until midnight UTC, and a ticket names nobody.
+
+**Cloudflare itself** sees each request's internet address, as any host does. We keep none. The vault uses the address for one minute, to slow down strangers.
+
+**The log** has one line for a request, with five fields: what happened, the name of the call, the status, how long it took, and the protocol's version. No ids, no addresses, no words. One function writes it ([`log.ts`](../workers/shared/src/log.ts)), and tests read every line. Cloudflare's own request logs and traces are off.
+
+"Forget everything" empties a vault at once. Cloudflare keeps a recovery copy of a database for 30 days, and we cannot switch that off.
+
+## Settings
+
+| Where | Name | Now | Meaning |
+| --- | --- | --- | --- |
+| `workers/vault/wrangler.jsonc` | `APP_HOST` | `vidura-app.pages.dev` | Where the app lives. Every sign-in names it |
+| | `ALSO_HOSTS` | empty | Other addresses that still answer, with spaces between. Used during [a move](moving.md) |
+| | `FILES` | `object` | Where locked files sit. `r2` is cheaper on the paid plan, and needs a bucket bound as `BUCKET`. Old files stay readable after the switch |
+| | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
+| | `ratelimits` | 60 and 600 a minute | For one address before signing in, and for one vault |
+| `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC) |
+| `packages/sync/src/protocol.ts` | `LIMITS`, `TIMES` | | Sizes and times that both sides must agree on |
+| `apps/front/android.json` | `certs` | empty | SHA-256 of the phone app's signing certificate |
+
+## Secrets
+
+Set with `npx wrangler secret put NAME --config workers/<worker>/wrangler.jsonc`.
+
+| Worker | Name | What it is | If it is lost or changed |
+| --- | --- | --- | --- |
+| vault | `ID_KEY` | 32 random bytes, base64url. Signs vault ids | **Every vault becomes unreachable. Keep a copy offline** |
+| vault, relay | `TICKET_KEY` | Random, the same in both | Today's tickets stop working |
+| vault | `OWNER_KEY` | Random, 32 characters or more. Makes invites | Make a new one |
+| vault | `VAPID` | A P-256 key as JWK. Signs reminders | Every browser must allow reminders again |
+| relay | `MODEL_KEY` | The model provider's key | The relay answers "resting", and the app works without a model |
+
+Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is the last stop behind `DAY_DOLLARS`.
+
+## Deploying
+
+Only from `main`, with the **Deploy** workflow. It runs all checks, deploys the Workers and then the front, fails if any preview deployment exists, and then walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)).
+
+**Never make a preview deployment of the Pages project.** A preview lives at `something.vidura-app.pages.dev`, below the real address, and a page there can use a real person's passkey. [`move.mjs`](../apps/front/test/move.mjs) shows it in Chromium. Keep the project unconnected to Git, because the connection makes previews by itself. If one exists, delete it at once: `npx wrangler pages deployment delete <id> --project-name vidura-app`.
+
+A real deployment has an address of its own there too, and keeps it. So the workflow takes all but the last two down.
+
+The workflow needs a GitHub environment named `production`, limited to `main`, with these secrets:
+
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN`: an account token with **Workers Scripts: Edit** and **Cloudflare Pages: Edit**, for this one account, and nothing else. With `FILES = "r2"` also **Workers R2 Storage: Edit**. A token cannot be limited to one Worker, so it could also change the account's other projects.
+- `OWNER_KEY`, for the live check
+
+The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read** and **Cloudflare Pages: Read** only, as repository secrets.
+
+By hand, from `main`: `npm run check`, `npm run build --workspace apps/front`, then the three commands under "Deploy" in [`deploy.yml`](../.github/workflows/deploy.yml).
+
+To make invites:
+
+```sh
+OWNER_KEY=... node workers/invite.ts https://vidura-app.pages.dev 5 14     # five codes, good for 14 days
+```
+
+## Limits of the free plan
+
+They are counted for the whole Cloudflare account, which has other projects. A day is a UTC day.
+
+| | A day | A normal person uses about ([R1's estimate](research/r1.md)) |
+| --- | --- | --- |
+| Requests | 100,000 | 40 |
+| Rows written | 100,000 | 140 |
+| CPU time for a request | 10 ms | below 8 ms, see below |
+| Storage | 5 GB in all | 8 MB a year, and files |
+
+Rows written, counted in Cloudflare's runtime and checked by [a test](../workers/vault/test/rules.workerd.test.ts):
+
+| Step | Rows |
+| --- | --- |
+| Push one box · again after a lost answer · 100 boxes | 2 · 0 · 101 |
+| Pull | 0 |
+| Fold 102 boxes into 6 parts | 110 |
+| Sign in | 1 |
+| Let in or remove a holder | 3 or more |
+| 50 tickets | 1 |
+| One model call | 2 |
+| A reminder · the next one due | 1 · 2 |
+| One part of a file | 1 |
+| Open a mailbox · leave a note · fetch one | 2 · 1 · 0 |
+| A stranger with a made-up id, code or ticket | 0, and no database is made |
+
+CPU time, measured on the live service on 22 December 2026 with about 80 calls. The 10 ms count for the Worker. For the database behind it Cloudflare [allows 30 seconds](https://developers.cloudflare.com/durable-objects/platform/limits/).
+
+| Step | In the Worker, most | In the database, middle and most |
+| --- | --- | --- |
+| Make a vault | 8 ms | 1 and 2 ms |
+| Sign in | 1 ms | 3 to 6 ms |
+| Push 100 boxes | 1 ms | 9 and 11 ms |
+| Pull | 1 ms | 1 and 7 ms |
+| Store 1 MB, as a file or a part of a snapshot | 2 ms | 6 and 9 ms |
+| Ask the relay (without a model yet) | 1 ms | |
+
+Few samples: watch the real figures as people come. The **Usage** workflow looks three times a day and fails when half of a limit is gone. Then: look at which project it is; if it is a stranger with a loop, wait for midnight, since vaults are safe and the app works offline; if it is real use, move to the $5 plan.

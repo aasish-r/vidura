@@ -57,9 +57,10 @@ export class Vault extends DurableObject<Env> {
   }
 
   /** The Worker has checked that the challenge is ours, for this vault, and fresh. `used` is its random part. */
-  async signIn(vault: Bytes, key: Bytes, challenge: Bytes, sig: Bytes, used: Bytes, keep: Bytes): Promise<'ok' | 'unknown' | 'proof'> {
+  async signIn(vault: Bytes, key: Bytes, challenge: Bytes, sig: Bytes, used: Bytes, keep: Bytes): Promise<'ok' | 'unknown' | 'proof' | 'gone'> {
     const ring = this.ring(0), sign = b64(key);
-    if (!ring || ![...ring.members.values()].some((m) => m.sign === sign)) return 'unknown';
+    if (!ring) return 'gone';                                         // forgotten: the other devices may say so
+    if (![...ring.members.values()].some((m) => m.sign === sign)) return 'unknown';
     let member = '';
     for (const host of hosts(this.env)) member ||= (await signInOk(ring, host, vault, key, challenge, sig))?.id ?? '';
     if (!member) return 'proof';
@@ -167,6 +168,7 @@ export class Vault extends DurableObject<Env> {
       await this.wake();
       return {};
     },
+    silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
     erase: (_, who) => this.erase(who),
   };
 
@@ -211,11 +213,10 @@ export class Vault extends DurableObject<Env> {
     // The same change again: its answer was lost.
     const last = this.rows<{ sig: ArrayBuffer }>('SELECT sig FROM ring WHERE id = ?', w * RING + (kept?.n ?? 0))[0];
     if (last && equal(new Uint8Array(last.sig), change.sig)) return {};
-    const { by, n } = said(change);
-    if (kept && n !== kept.n + 1) throw new Refused('behind');
-    if (w === 0 && by !== who.member.id) throw new Refused('bad');      // a session speaks for one holder
+    if (kept && numberOf(change) !== kept.n + 1) throw new Refused('behind');
     let step: Awaited<ReturnType<typeof nextRing>>;
     try { step = await nextRing(kept, change); } catch (e) { if (e instanceof RingError) throw new Refused('bad'); throw e; }
+    if (w === 0 && step.by !== who.member.id) throw new Refused('bad');      // a session speaks for one holder
     if (step.out.length) this.fresh(who);
     this.ctx.storage.transactionSync(() => {
       // The check waited for the runtime, so look again: another device may have changed the ring meanwhile.
@@ -281,8 +282,9 @@ export class Vault extends DurableObject<Env> {
   // --- Folding: the only step that deletes boxes ----------------------------------------------------------------------
 
   private foldStart(upto: number, parts: number): Out<'foldStart'> {
-    const no = takeFold(this.head(), this.rows<{ upto: number }>('SELECT upto FROM snap WHERE live = 1')[0]?.upto ?? 0, upto, parts);
-    if (no) throw new Refused(no.no);
+    const no = takeFold(this.head(), this.rows<{ upto: number }>('SELECT upto FROM snap WHERE live = 1')[0]?.upto ?? 0, upto, parts,
+      this.ring(0)!.epoch, this.rows<{ box: ArrayBuffer }>('SELECT box FROM log WHERE seq > ? ORDER BY seq LIMIT 1', upto).map((r) => new Uint8Array(r.box))[0]);
+    if (no) throw new Refused(no.no, no);
     // A random number and not the next one. If numbers came round again, a late part of an abandoned fold could land in a new one.
     const snap = crypto.getRandomValues(new Uint32Array(1))[0];
     this.ctx.storage.transactionSync(() => {
@@ -386,9 +388,9 @@ export class Vault extends DurableObject<Env> {
   }
 }
 
-/** Who a change says it is by, and its number, read before anything is checked. */
-function said(change: Signed): { by?: unknown; n?: unknown } {
-  try { return JSON.parse(new TextDecoder().decode(change.body)) as { by?: unknown; n?: unknown }; } catch { throw new Refused('bad'); }
+/** Which change it says it is, read before anything is checked. */
+function numberOf(change: Signed): unknown {
+  try { return (JSON.parse(new TextDecoder().decode(change.body)) as { n?: unknown }).n; } catch { throw new Refused('bad'); }
 }
 /** The wrapped keys are in the changes themselves. The kept state needs only who is in, the head and the epoch. */
 export const slim = (r: Ring): Ring => ({ ...r, heads: [], wraps: {}, prevKeys: {} });

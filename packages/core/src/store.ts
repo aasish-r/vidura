@@ -297,10 +297,10 @@ export class Store {
     for (const [k, x] of this.log) if (x.ops.some((o) => o.id === id)) { this.log.set(k, { ...x, ops: x.ops.filter((o) => o.id !== id) }); this.dirty.log.add(k); }
   }
 
-  /** Old values leave the undo history. What stays says which fields a sentence changed, and no longer what they held. Returns the changes it emptied. */
-  trim(before: number): Change[] {
+  /** Old values leave the undo history. What stays says which fields a sentence changed, and no longer what they held. Returns the changes it emptied, `most` of them at the most. */
+  trim(before: number, most = Infinity): Change[] {
     const limit = stampOf(before * 1000, ''), out: Change[] = [];
-    for (const [k, c] of this.log) if (!c.old && c.at < limit) { const slim: Change = { ...c, old: true, ops: c.ops.map(({ id, f }) => ({ id, f })) }; this.log.set(k, slim); this.dirty.log.add(k); out.push(slim); }
+    for (const [k, c] of this.log) if (!c.old && c.at < limit) { if (out.length >= most) break; const slim: Change = { ...c, old: true, ops: c.ops.map(({ id, f }) => ({ id, f })) }; this.log.set(k, slim); this.dirty.log.add(k); out.push(slim); }
     return out;
   }
 

@@ -65,17 +65,24 @@ const tick = (page) => page.evaluate(async () => {
 
 const dir = mkdtempSync(path.join(tmpdir(), 'speed-'));
 try {
-  { // the long life is written once, at full speed
-    const c = await chromium.launchPersistentContext(dir, LOOK), p = await c.newPage(); await p.goto(`${AT}/long.html?records=${RECORDS}`); await p.waitForFunction(() => /^(written|failed)/.test(document.title), undefined, { timeout: 300_000 });
+  /** Writes a long life, at full speed. */
+  const write = async (d, how) => {
+    const c = await chromium.launchPersistentContext(d, LOOK), p = await c.newPage(); await p.goto(`${AT}/long.html?records=${RECORDS}${how}`); await p.waitForFunction(() => /^(written|failed)/.test(document.title), undefined, { timeout: 300_000 });
     const title = await p.title(); console.log(title); if (title.startsWith('failed')) throw new Error(title); await c.close();
-    const d = await chromium.launchPersistentContext(dir, LOOK), q = await d.newPage(); await q.goto(`${AT}/#/tasks/personal`); await q.locator('.task-row').first().waitFor({ timeout: 120_000 }); await wait(5000); await d.close();      // the first start of a day tidies the log
-  }
+  };
+  await write(dir, '');
   const alone = [];                                                             // how much of the opening is not about how much there is
   for (let i = 0; i < 3; i++) {
     const d = mkdtempSync(path.join(tmpdir(), 'speed-')), c = await chromium.launchPersistentContext(d, LOOK), p = await c.newPage(); await p.goto(`${AT}/long.html?records=300`); await p.waitForFunction(() => /^(written|failed)/.test(document.title), undefined, { timeout: 60_000 }); await c.close();
     const e = await chromium.launchPersistentContext(d, LOOK), page = e.pages()[0] ?? await e.newPage(); await page.addInitScript(seeDay); const slow = await slowed(e.browser()); await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); alone.push(await page.evaluate(() => window.dayAt)); await slow.stop(); await e.close(); rmSync(d, { recursive: true, force: true });
   }
   say(`Chromium, ${SLOWER} times slower: the same opening with 300 records`, alone, 'ms');
+  // Nobody opened the app for years, or the records came from elsewhere: no old value has left the history, and that is done now, for the only time.
+  const away = mkdtempSync(path.join(tmpdir(), 'speed-')); await write(away, '&away'); {
+    const c = await chromium.launchPersistentContext(away, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
+    await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); const day = await page.evaluate(() => window.dayAt), f = await first(page, 'Lunch 399'), parts = await marks(); await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); const g = await first(page, 'Remind me to buy soap'), mb = await held(); await slow.stop(); await c.close(); rmSync(away, { recursive: true, force: true });
+    say(`Chromium, ${SLOWER} times slower: after years away, the first day`, [day], 'ms', MOST.opening); say(`Chromium, ${SLOWER} times slower: after years away, one said at once`, [f.answered], 'ms'); say(`Chromium, ${SLOWER} times slower: after years away, a later one`, [g.answered], 'ms', MOST.answer); say('Chromium: after years away, the engine', [mb], 'MB', MOST.memory); console.log(parts);
+  }
   const opening = [], sentence = [], answered = [], early = [], ticks = [], memory = [], process_ = [];
   for (let i = 0; i < TIMES; i++) {
     const c = await chromium.launchPersistentContext(dir, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
@@ -93,9 +100,11 @@ try {
   say(`Chromium, ${SLOWER} times slower: one said as the day appears`, early, 'ms', MOST.early);
   say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
   say('Chromium: the most its whole process ever took', process_, 'MB');
-  const w = await webkit.launch(), all = [];
-  for (let i = 0; i < TIMES; i++) { const c = await w.newContext(LOOK), page = await c.newPage(); await page.goto(`${AT}/?demo`); await page.locator('.day .row').first().waitFor(); all.push((await first(page, 'Lunch with the team, 400')).drawn); await c.close(); }
-  await w.close(); say('WebKit, at its own speed: the first sentence', all, 'ms', MOST.sentence);
+  /** How often a program had to wait for a part of itself from the disk, on the whole machine. A stall with many of these is the machine reading WebKit, and one with none is ours. */
+  const fetched = () => Number(readFileSync('/proc/vmstat', 'utf8').match(/pgmajfault (\d+)/)?.[1] ?? 0);
+  const w = await webkit.launch(), all = [], waits = [];
+  for (let i = 0; i < TIMES; i++) { const c = await w.newContext(LOOK), page = await c.newPage(); await page.goto(`${AT}/?demo`); await page.locator('.day .row').first().waitFor(); const had = fetched(); all.push((await first(page, 'Lunch with the team, 400')).drawn); waits.push(fetched() - had); await c.close(); }
+  await w.close(); console.log(`WebKit: waits for the disk during each of these: ${waits.join(', ')}`); say('WebKit, at its own speed: the first sentence', all, 'ms', MOST.sentence);
 } finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
 if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });
 if (wrong.length) { console.log(`\nMore than promised: ${wrong.join('; ')}`); process.exitCode = 1; }

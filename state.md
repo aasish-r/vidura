@@ -60,6 +60,7 @@ After dea1fda came the merge of `build/ui`, which changed no file, and one line 
 
 1. `build/ui` and `trial/keys`: is all of it green on GitHub? What is red goes to its team.
 2. Settle `build/security` with `trial/keys`, and `voice4` with `fix-records`, each in a trial branch, before anybody has to join them.
-3. One Mac job of `build/ui` waited over ten minutes. An old one of `trial/caches`, waiting since 08:56 and needed by nobody, is cancelled. Look whether that was the reason.
+3. **Mac jobs get no machine.** The one of `build/ui` has been in the queue since 09:26 (51022027622), and one of `trial/caches` was given up after 15 minutes. Nothing of ours stood before them. If it still waits, ask whether a join needs it, or only `main`.
 4. The failing test that K1 has: found?
-5. Who takes #9, #16 and #17?
+5. `trial/caches` can go: the lead deletes it.
+6. Who takes #9, #16 and #17?

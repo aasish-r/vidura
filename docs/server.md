@@ -46,7 +46,7 @@ A browser's change of who may open the vault needs a second signature as well, b
 
 So whoever steals a token and no key can fetch locked boxes, and can change, delete and use up nothing. Taking that holder out ends the token at once. ([083](decisions/083-a-token-reads-a-key-writes.md))
 
-The signature names the call, the session and the bytes sent. It does not name a time. Somebody who could also record a whole signed request on its way could send that same one again while the session lasts. Nearly all of them do nothing the second time; an old reminder could come back.
+The signature names the call, the session and the bytes sent.
 
 ## Limits for one person
 

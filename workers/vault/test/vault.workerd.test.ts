@@ -161,6 +161,12 @@ describe('who may open it', () => {
     expect(await call('ringAdd', { vault: [mine], sealed: [] }, l.phone.token)).toEqual({});               // the answer was lost
     expect(await call('ringAdd', { vault: [theirs], sealed: [] }, pass.token)).toEqual({ no: 'behind' });
   });
+  test('two devices change a ring at the same moment: one is stored, the other looks again', async () => {
+    for (let i = 0; i < 5; i++) {
+      const m = await newLife(), key = await letIn(m, 'passkey'), op = async (by: { h: typeof key.h; me: string }) => add(m.ring, by.h, by.me, m.key, memberEntry(m.ring.ring, await holder(), 'paper')), [a, b] = [await op(m.phone), await op(key)];
+      const got = await Promise.all([call('ringAdd', { vault: [a], sealed: [] }, m.phone.token), call('ringAdd', { vault: [b], sealed: [] }, key.token)]); expect(got.map((g) => g.no).sort()).toEqual(['behind', undefined]); expect((await call('ring', { which: 'vault', after: -1 }, m.phone.token)).changes).toHaveLength(3);
+    }
+  });
 });
 
 describe('boxes', () => {

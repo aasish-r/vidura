@@ -156,6 +156,8 @@ export class Account {
   get vault(): Bytes | null { return this.#vault; }
   /** The number this device writes under. */
   get dev(): number { return this.#lock.ring.joined.get(this.#me)!; }
+  /** The numbers of the other devices that belong here now. */
+  others(): number[] { const { members, joined } = this.#lock.ring; return [...members.values()].filter((m) => m.kind === 'device' && m.id !== this.#me).map((m) => joined.get(m.id)!); }
   get holders(): HolderLine[] {
     const { members, unsure } = this.#lock.ring, inside = new Set([...this.#sealed?.members.keys() ?? []].map(ownerId));
     return [...members.values()].map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, sealed: inside.has(m.id), ...(unsure.includes(m.id) ? { unsure: true as const } : {}) }));

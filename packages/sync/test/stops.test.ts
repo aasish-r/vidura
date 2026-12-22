@@ -33,7 +33,7 @@ class Town {
   time = 1_797_000_000_000; server = new MemoryServer(() => this.time);
   async device(disk = new Place(), wallet = new Wallet(), stop = Infinity) {
     const life = new Life(); life.stop = stop; disk.life = life; wallet.life = life;
-    const transport = this.server.transport(() => { life.step(); }), account = await Account.open({ store: disk, seeds: wallet, transport, host: 'app.example', wait: async (ms) => { this.time += ms / 4; if (life.over) throw new Stopped(); await new Promise((d) => { setImmediate(d); }); } });
+    const transport = this.server.transport(() => { life.step(); }), account = await Account.open({ store: disk, seeds: wallet, transport, host: 'app.example', wait: async (ms) => { this.time += ms / 4; if (life.over) throw new Stopped(); await new Promise((d) => { setTimeout(d, ms / 1000); }); } });
     const { core, merge } = disk.open(tagOf(account.dev), () => this.time), sync = new Sync({ store: disk, merge, account, now: () => this.time });
     return { account, sync, core, disk, wallet, life, say: (id: string) => { const c: Change = core.commit('me', [{ id, role: 'note', name: '', by: 'me', via: 'said', text: id } as never]); sync.add([{ at: c.at, change: packChange(c) }]); }, hears: () => [...core.things()].map((t) => t.id).sort() };
   }

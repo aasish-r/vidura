@@ -30,6 +30,8 @@ class Seat implements Access {
   constructor(w: World, me: number, ringN: number) { this.w = w; this.me = me; this.ringN = ringN; this.vault = w.vault; }
   get dev(): number { return this.lock.ring.joined.get(history.ids[this.me])!; }
   get lock(): Lock { return history.locks[this.ringN]; }
+  /** The ring's history holds more devices than a story does. Here those count that have been in it. */
+  others(): number[] { return [...this.w.inside].filter((i) => i !== this.me).map((i) => this.lock.ring.joined.get(history.ids[i])!); }
   async call<K extends Call>(call: K, body: In<K>): Promise<Out<K> | No> {
     if (!this.token) this.token = this.w.signIn(history.ids[this.me]);
     const { token } = this, h = history.holderOf(this.me); return this.w.net.call(call, body, { token, prove: (c, b) => prove(h, token, c, b) });
@@ -71,7 +73,7 @@ export class World {
     if (!after) this.sent.push({ call, bytes });
     if (this.cut && this.cut.after === after && this.cut.at-- <= 0) throw new Offline('cut');
   });
-  devices: Device[]; readonly partSize: number;
+  devices: Device[]; readonly partSize: number; readonly inside = new Set<number>();
   /** partSize 1: every record in a part of its own. */
   constructor(partSize = 1) {
     this.partSize = partSize;
@@ -86,7 +88,7 @@ export class World {
     if (!this.space.rings.vault.ring!.members.has(member)) throw new SignedOut('removed');
     const s = newSession(this.server.secret, this.vault); this.space.sessions.set(b64(s.keep), { member, since: Infinity }); return s.token;
   }
-  join(i: number, disk?: Disk): Device { return new Device(this, new Seat(this, i, history.start), disk); }
+  join(i: number, disk?: Disk): Device { this.inside.add(i); return new Device(this, new Seat(this, i, history.start), disk); }
   /** A brand-new device, which sees only what the server has. */
   fresh(): Device { return this.join(this.nextSpare++); }
   /** Everyone sends and reads until nothing moves. */

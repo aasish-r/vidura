@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
 import { Store as Core, mergeOf } from '@vidura/core';
-import { rand } from '@vidura/crypto';
+import { rand, TooNew } from '@vidura/crypto';
 import { FOLD, Fault } from '../src/sync.ts';
 import { LIMITS } from '../src/protocol.ts';
 import { type Device, World, all } from './world.ts';
@@ -37,11 +37,28 @@ test('my own box went bad on the server: I do not stop, and I write it down afre
   const w = new World(), [a, b] = w.devices; a.put('one', { text: 'one' }); await a.sync.push(); spoil(w, 0); await a.sync.round(); assert.equal(a.sync.fault, null); await willing(b); assert.equal(b.sync.lacks, true); w.time += FOLD.mine + 1; await rounds(a, b);
   assert.deepEqual([b.texts('one'), b.sync.lacks], [['one'], false]); assert.equal(all(a.core), all(b.core));
 });
-test('nobody has what was in the box: after a day the log is folded without it, so no new device stops there, and all agree', async () => {
-  const w = new World(), [a, b, c] = w.devices; c.put('gone', { text: 'gone' }); await c.sync.push(); spoil(w, 0); w.devices.pop(); a.put('one', { text: 'one' }); await willing(a, b); w.time += FOLD.mine + 1; await rounds(a, b); assert.equal(w.space.live, undefined, 'the one who has everything may only be asleep');
-  w.time += FOLD.others; await rounds(a, b); assert.ok(w.space.live); const n = w.fresh(); await n.sync.round(); assert.deepEqual([n.sync.fault, n.texts('one'), n.texts('gone')], [null, ['one'], []]); assert.deepEqual([a, b, n].map((d) => d.sync.differs), [false, false, false]); assert.equal(all(n.core), all(a.core));
-  // The one who has it comes back after all.
-  await rounds(c, a, b, n); w.time += FOLD.mine + 1; await rounds(c, a, b, n); for (const d of [a, b, n]) assert.deepEqual([d.texts('gone'), d.sync.lacks], [['gone'], false]);
+test('nobody can open the box: once every device has met it and its person said go on, the log is folded without it, and no new device stops there', async () => {
+  const w = new World(), [a, b, c] = w.devices; c.put('gone', { text: 'gone' }); await c.sync.push(); spoil(w, 0); a.put('one', { text: 'one' }); await willing(a); w.time += 3 * FOLD.others; await rounds(a); assert.equal(await a.sync.fold(), false); assert.equal(w.space.live, undefined, 'the other two have not said anything');
+  await willing(b, a); w.time += 3 * FOLD.others; await rounds(a, b); assert.equal(w.space.live, undefined, 'the one who has everything may only be asleep');
+  w.inside.delete(2); await rounds(a, b); assert.ok(w.space.live, 'she took that one out: it was lost'); const n = w.fresh(); await n.sync.round(); assert.deepEqual([n.sync.fault, n.texts('one'), n.texts('gone')], [null, ['one'], []]); assert.deepEqual([a, b, n].map((d) => d.sync.differs), [false, false, false]); assert.equal(all(n.core), all(a.core));
+});
+test('good words are never lost by going on: a box that another device can still open stays on the server until that one has read it', async () => {
+  // The writer is gone, one device was handed a spoiled copy, and the third has not been here for a month. The box itself is good.
+  const w = new World(), [a, b, c] = w.devices; c.put('good', { text: 'good' }); await c.sync.push(); w.inside.delete(2); const row = w.space.log[0], good = row.box; spoil(w, 0); a.put('one', { text: 'one' }); a.forget('one'); await willing(a); row.box = good;
+  for (let i = 0; i < 3; i++) { w.time += 10 * FOLD.others; await willing(a); } assert.equal(await a.sync.fold(), false); assert.ok(w.space.log.some((r) => r.box === good), 'it is still there');
+  await rounds(b); assert.deepEqual(b.texts('good'), ['good']); w.time += FOLD.mine + 1; await rounds(b, a); assert.deepEqual([a.texts('good'), a.sync.lacks, a.sync.differs], [['good'], false, false]); assert.equal(all(a.core), all(b.core));
+});
+test('each of two devices has what the other lacks: both have everything in the end', async () => {
+  const w = new World(), [a, b, c] = w.devices; w.inside.delete(2); for (const x of ['p', 'q']) { c.put(x, { text: x }); await c.sync.push(); } const [p, q] = w.space.log, [gp, gq] = [p.box, q.box];
+  spoil(w, 0); await willing(a); p.box = gp; spoil(w, 1); await willing(b); q.box = gq; assert.deepEqual([a.texts('p'), a.texts('q'), b.texts('p'), b.texts('q')], [[], ['q'], ['p'], []]);
+  for (let i = 0; i < 4; i++) { w.time += FOLD.mine + 1; await rounds(a, b); } for (const d of [a, b]) assert.deepEqual([d.texts('p'), d.texts('q'), d.sync.lacks, d.sync.differs], [['p'], ['q'], false, false]);
+});
+test('what a newer Vidura wrote is never offered to be left out', async () => {
+  const w = new World(), [a, b] = w.devices; a.put('one', { text: 'one' }); await a.sync.push(); const row = w.space.log[0]; row.box = b.seat.lock.seal({ at: 'box', dev: a.seat.dev, n: 1 }, new Uint8Array([2, 0]));
+  await assert.rejects(b.sync.round(), TooNew); assert.deepEqual([b.sync.fault, b.sync.goOn(), b.sync.lacks], [null, false, false]);
+});
+test('a key that this device has not fetched yet is fetched, and nobody is asked', async () => {
+  const w = new World(), [a, b] = w.devices; await rounds(a, b); w.rekey(); await a.seat.refresh(); a.put('one', { text: 'one' }); await a.sync.push(); await b.sync.round(); assert.deepEqual([b.sync.fault, b.texts('one')], [null, ['one']]);
 });
 test('a part of a snapshot that does not open: a new device goes on without it, never folds, and gets it from the next one', async () => {
   for (const part of [0, 2]) {

@@ -1,0 +1,30 @@
+// Tests of the tests of the Worker: breaks one promise of the server at a time and expects a test to fail. `node workers/breaks.mjs [words]`
+// It changes files and puts them back, so it runs in CI and not beside someone's work. What the Worker shares with the vault in memory
+// (packages/sync/src/server.ts and @vidura/crypto) is broken by packages/sync/tools/mutate.ts.
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', VAULT = 'workers/vault/src/vault.ts', GATE = 'workers/vault/src/index.ts', DOOR = 'workers/vault/src/door.ts';
+/** What is broken, in which file, what is replaced by what, and a part of the name of the test that must notice. */
+const BREAKS = [
+  ['a stolen token writes and deletes', VAULT, 'if (!READS.has(name) && !await requestOk(', 'if (!READS.has(name) && !name && !await requestOk(', 'a token alone reads'],
+  ['whoever was taken out keeps the session', VAULT, "this.sql.exec('DELETE FROM session WHERE member = ?', id);", '', 'whoever is taken out'],
+  ['a change checked against an older ring is stored', VAULT, "throw new Refused('behind');\n      this.spend('writes', m.vault", "this.made = true;\n      this.spend('writes', m.vault", 'two devices change a ring at the same moment'],
+  ['the note of a paper key stays when the key goes', VAULT, 'await this.tidy((p) => took.went.includes(p.id));', '', 'whoever is taken out'],
+  ['a note that was on its way outlives the vault', VAULT, 'if (!this.made) { await door.drop([name]); throw new Status(401); }', '', 'on its way when everything was forgotten'],
+  ['the same reminders are written again', VAULT, 'return !old || old.at !== r.at ||', 'return true || !old || old.at !== r.at ||', 'sent again cost nothing'],
+  ['a forgotten vault leaves its invite', DOOR, "this.drop(names); this.sql.exec('DELETE FROM invite WHERE ring = ?', buf(ring));", 'this.drop(names); void ring;', 'forgetting takes everything'],
+  ['a made-up token uses up the minute of the owner', GATE, "if (!s) throw new Status(401);\n  await notTooFast(env.BY_SESSION, b64(s.keep));", "await notTooFast(env.BY_SESSION, token?.split('.')[0] ?? '');\n  if (!s) throw new Status(401);", "nobody uses up another"],
+  ['each address of a home has an allowance of its own', GATE, 'placeOf(req.headers', '(req.headers', 'a whole home network'],
+];
+const run = (name) => spawnSync('npx', ['vitest', 'run', '--root', 'workers', '--project', 'vault', '-t', name], { cwd: root, encoding: 'utf8', timeout: 240_000 });
+const say = (s) => process.stdout.write(`${s}\n`), missed = []; let n = 0;
+for (const [what, file, from, to, test] of BREAKS) {
+  if (!what.includes(only)) continue;
+  const at = path.join(root, file), whole = readFileSync(at, 'utf8');
+  if (whole.split(from).length !== 2) { missed.push(`"${what}": its line does not stand once in ${file}`); continue; }
+  let r; try { const before = run(test); if (before.status || !/Tests\s+\d+ passed/.test(before.stdout)) { missed.push(`"${what}": its test is missing, or fails before anything is broken`); continue; } writeFileSync(at, whole.replace(from, () => to)); r = run(test); } finally { writeFileSync(at, whole); }
+  const noticed = r.status !== 0 && /Tests\s+\d+ failed/.test(r.stdout); n++; say(`${noticed ? 'noticed' : 'MISSED '}  ${what}`); if (!noticed) missed.push(`"${what}": no test failed`);
+}
+say(`\n${n} promises broken, ${missed.length} not noticed`); if (missed.length) { say(missed.join('\n')); process.exitCode = 1; }

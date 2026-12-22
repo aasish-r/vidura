@@ -78,6 +78,8 @@ const BREAKS = [
   ['a browser without passkeys is offered one', 'src/lock.ts', 'if (!P) return false;', 'if (!P) return true;', 'without passkeys says so', 'world'],
   ['the page shows what was true of the copy when it was last open', 'src/screens/keys/devices.tsx', 's?.copy ?? v.copy', 'v.copy', 'said to be waiting at once', 'world'],
   ['whoever is stopped cannot take the records along', 'src/screens/keys/devices.tsx', '{s?.stopped && <div', '{false && <div', 'put back to an earlier day', 'world'],
+  ['nobody can go on without the piece that does not open', 'src/screens/keys/devices.tsx', "{s?.stopped === 'broken' && <div", '{false && <div', 'a piece of the copy that does not open', 'world'],
+  ['the paper key that was written down never counts', 'src/screens/keys/recovery.tsx', "const d = await step({ step: 'wrote' }); if (!d.ok)", "const d = { ok: true, line: '' }; if (!d.ok)", 'shown once, a wrong one', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 

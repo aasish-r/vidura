@@ -33,7 +33,7 @@ class Town {
   time = 1_797_000_000_000; server = new MemoryServer(() => this.time); wire: { call: Call; bytes: Bytes }[] = []; dead: ((call: Call, after: boolean) => boolean) | null = null;
   transport = this.server.transport((call, bytes, after) => { if (!after) this.wire.push({ call, bytes }); if (this.dead?.(call, after)) throw new Offline('cut'); });
   async device(store = new Disk(), wallet = new Wallet()) {
-    const account = await Account.open({ store, seeds: wallet, transport: this.transport, host: 'app.example', wait: async () => { await new Promise((d) => { setImmediate(d); }); } });
+    const account = await Account.open({ store, seeds: wallet, transport: this.transport, host: 'app.example', wait: async (ms) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); } });
     const { core, merge } = store.open(tagOf(account.dev), () => this.time), sync = new Sync({ store, merge, account, now: () => this.time });
     const sent = (c: Change) => sync.add([{ at: c.at, change: packChange(c) }], !!c.forget);
     return {

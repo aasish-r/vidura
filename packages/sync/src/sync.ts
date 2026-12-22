@@ -49,13 +49,15 @@ interface Meta {
   skip: Place | null;                   // the person said to go on without this one
   /** This device went on without these boxes. `seq`: the row of the last of them. `epoch`: the newest key epoch before the first. `snap`: part of a snapshot was
    *  lost, so it may lack a great deal, and never folds. `loose`: not even the numbers of the others' boxes are known. `had`: what it had read before
-   *  it began to read again from the start. */
-  missing: { lost: Lost[]; seq: number; epoch: number; at: number; snap?: true; loose?: true; had?: Record<string, number> } | null;
+   *  it began to read again from the start. `base`: what the snapshot with the hole held, so what came after it is known to be here.
+   *  `kept`: another device said that it has these. `said`: what each of the others said that it lacks. */
+  missing: { lost: Lost[]; seq: number; epoch: number; at: number; snap?: true; loose?: true; had?: Record<string, number>; base?: Record<string, number>; kept?: Lost[]; said?: Record<string, Lost[]> } | null;
   ahead: number;                        // the records hold every row up to here, though the cursor went back to read a snapshot
   wants: boolean;                       // and has not asked the others yet to fold
+  has: Lost[];                          // another device lacks these, I have them, and have not said so yet
 }
 const NEW: Meta = {
-  dev: 0, n: 0, skew: 0, newest: '', cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, differs: false, trimmed: 0, fault: null, bad: null, skip: null, missing: null, ahead: 0, wants: false,
+  dev: 0, n: 0, skew: 0, newest: '', cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, differs: false, trimmed: 0, fault: null, bad: null, skip: null, missing: null, ahead: 0, wants: false, has: [],
 };
 
 /** When to fold. */
@@ -69,7 +71,7 @@ const nameOf = ([dev, n]: Lost): string => `${dev}:${n}`, PART = 'part', among =
 const BOX_TEXT = 256_000, MARGIN = 5_000, AT_ONCE = 5_000;
 
 /** What Sync needs of an account: its number, the key, and a way to the server. */
-export type Access = Pick<Account, 'dev' | 'vault' | 'lock' | 'call' | 'follow' | 'refresh' | 'renew'> & Partial<Pick<Account, 'finish'>>;
+export type Access = Pick<Account, 'dev' | 'others' | 'vault' | 'lock' | 'call' | 'follow' | 'refresh' | 'renew'> & Partial<Pick<Account, 'finish'>>;
 
 export interface Options {
   store: Store; merge: Merge; account: Access;
@@ -134,7 +136,7 @@ export class Sync {
     try {
       await this.#account.finish?.(); await this.settle();
       let head = await this.pull();
-      if (this.waiting || this.#meta.mark || this.#meta.wants) { await this.push(); head = await this.pull(); }
+      if (this.waiting || this.#meta.mark || this.#meta.wants || this.#meta.has.length) { await this.push(); head = await this.pull(); }
       if (head === this.#meta.cursor && this.foldDue() && (await this.fold())) { await this.push(); await this.pull(); }
       await this.#dropFiles();
       const now = this.#o.now();
@@ -181,13 +183,13 @@ export class Sync {
   /** Everything written since the last box goes into a new one: about two seconds of work, or as much as fits. */
   async #box(): Promise<void> {
     for (;;) {
-      const all = this.#store.pending(AT_ONCE), { mark, forgets, wants, missing } = this.#meta, changes: Uint8Array[] = [];
-      if (!all.length && !mark && !wants) return;
+      const all = this.#store.pending(AT_ONCE), { mark, forgets, wants, missing, has } = this.#meta, changes: Uint8Array[] = [];
+      if (!all.length && !mark && !wants && !has.length) return;
       // One change may be nearly as long as a box, so what has gathered before it goes alone.
       for (let size = 0; changes.length < all.length && size < BOX_TEXT && (!size || size + all[changes.length].length <= CHANGE_MAX);) { size += all[changes.length].length; changes.push(all[changes.length]); }
-      const n = this.#meta.n + 1, box = await this.#seal(n, { changes, ...(forgets ? { forgets } : {}), ...(mark ? { fold: mark } : {}), ...(wants ? { wants: missing?.snap ? [] : missing?.lost ?? [] } : {}) });
+      const n = this.#meta.n + 1, box = await this.#seal(n, { changes, ...(forgets ? { forgets } : {}), ...(mark ? { fold: mark } : {}), ...(wants ? { wants: missing?.lost ?? [] } : {}), ...(wants && missing?.snap ? { lacksMore: true as const } : {}), ...(has.length ? { has } : {}) });
       // More may have been written during the locking, a forget too, so what is left is asked now.
-      this.#save({ n, mark: null, wants: false, forgets: this.#meta.forgets && this.#store.pending(changes.length + 1).length > changes.length }, { took: changes.length, boxes: [{ n, box }] });
+      this.#save({ n, mark: null, wants: false, has: [], forgets: this.#meta.forgets && this.#store.pending(changes.length + 1).length > changes.length }, { took: changes.length, boxes: [{ n, box }] });
     }
   }
   async #seal(n: number, b: Box) { const plain = await boxOut(b); return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }
@@ -286,7 +288,9 @@ export class Sync {
       if (b.forgets) m.forget = { at: m.forget?.at ?? this.#o.now(), mine: m.forget?.mine ?? false, seq };
       if (b.fold) Object.assign(m, this.#folded(m, b.fold.upto));
       // Someone lacks a box that I have, or folded without it. So I write everything down once more, soon. So does one whose own box went bad.
-      if (seq === mine || (dev !== m.dev && [b.wants, b.fold?.lost].some((x) => x && (x.length ? x.some((y) => this.#has(m, y)) : x === b.wants && !m.missing)))) m.forget = { at: m.forget?.help ? m.forget.at : this.#o.now(), mine: true, seq, help: true };
+      const asked = dev === m.dev ? [] : [...b.wants ?? [], ...b.fold?.lost ?? []].filter((x) => this.#has(m, x));
+      m.has = [...m.has, ...asked.filter((x) => !among(m.has, x))]; if (dev !== m.dev) this.#heard(m, dev, b);
+      if (seq === mine || asked.length || (dev !== m.dev && b.lacksMore && !m.missing)) m.forget = { at: m.forget?.help ? m.forget.at : this.#o.now(), mine: true, seq, help: true };
       if (b.fold && dev !== m.dev && m.missing && b.fold.upto >= m.missing.seq && (m.missing.snap || m.missing.lost.some((x) => !among(b.fold!.lost, x)))) again = true;
       compare(i + 1);
     }
@@ -301,7 +305,26 @@ export class Sync {
     m.missing = { ...m.missing, ...x, lost: [...m.missing?.lost ?? [], ...x.lost], seq: Math.max(x.seq, m.missing?.seq ?? 0), epoch: Math.min(x.epoch, m.missing?.epoch ?? x.epoch), at: this.#o.now() }; m.skip = null; m.wants = true;
   }
   /** Did what was in this box come in here, or was it written here? */
-  #has(m: Meta, x: Lost): boolean { return x[0] === m.dev || (!m.missing?.snap && !among(m.missing?.lost, x) && ((m.missing?.had ?? m.read)[x[0]] ?? 0) >= x[1]); }
+  #has(m: Meta, x: Lost): boolean {
+    if (x[0] === m.dev) return true;
+    const { missing } = m, after = missing?.snap ? missing.base && x[1] > (missing.base[x[0]] ?? 0) : true;
+    return !!after && !among(missing?.lost, x) && ((missing?.had ?? m.read)[x[0]] ?? 0) >= x[1];
+  }
+  /** What another device said about the boxes that I lack. */
+  #heard(m: Meta, dev: number, b: Box): void {
+    if (!m.missing) return;
+    const said = m.missing.said?.[dev] ?? [], more = [...b.wants ?? [], ...b.fold?.lost ?? []].filter((x) => !among(said, x));
+    if (more.length) m.missing.said = { ...m.missing.said, [dev]: [...said, ...more] };
+    if (b.has) m.missing.kept = [...m.missing.kept ?? [], ...b.has];
+  }
+  /**
+   * May I fold past the boxes that I lack? Folding takes them off the server, and a device that has not been here since could still open them.
+   * So each of them is in the records of another device, or every other device in the ring has met it and could not open it either, and its person knows.
+   */
+  #past(m: Meta): boolean {
+    const { missing } = m; if (!missing || missing.seq <= m.folded) return true;
+    const others = this.#account.others(); return missing.lost.every((x) => among(missing.kept, x) || others.every((d) => among(missing.said?.[d], x)));
+  }
   /** Do my records hold what the log holds, and nothing else? Only then can they be compared, or stand in for it. */
   #clean(m: Meta, waiting: number): boolean { return !waiting && !m.mark && !m.joining && m.cursor >= m.ahead && (m.read[m.dev] ?? 0) === m.n; }
   #epoch(box: Uint8Array): number { return new DataView(box.buffer, box.byteOffset).getUint32(2); }
@@ -325,7 +348,7 @@ export class Sync {
       try { p = await this.#newer(() => this.#openPart(snap, i, r.box)); } catch (e) {
         const { skip } = this.#meta; if (!(e instanceof Fault)) throw e;
         if (!skip || !('snap' in skip) || skip.snap !== snap.id || skip.part !== i) throw new Fault('broken', { snap: snap.id, part: i });
-        const m = structuredClone(this.#meta); this.#merge.lack(PART, [...this.#account.lock.ring.joined.values()].map(tagOf)); this.#without(m, { lost: [], seq: snap.upto, epoch: m.epoch, snap: true, ...(i ? {} : { loose: true }) }); m.joining = { ...m.joining!, next: i + 1 }; this.#save(m); continue;
+        const m = structuredClone(this.#meta); this.#merge.lack(PART, [...this.#account.lock.ring.joined.values()].map(tagOf)); this.#without(m, { lost: [], seq: snap.upto, epoch: m.epoch, snap: true, ...(i ? { base: this.#meta.joining!.head!.read } : { loose: true }) }); m.joining = { ...m.joining!, next: i + 1 }; this.#save(m); continue;
       }
       const head = p.head ?? joining!.head, epoch = this.#epoch(r.box);
       if ((!head && !this.#meta.missing?.loose) || epoch < this.#meta.epoch) throw new Fault('withheld');
@@ -339,7 +362,7 @@ export class Sync {
     const help = theirs.some((x) => this.#has(m, x)), lost = [...theirs.filter((x) => !this.#has(m, x)), ...(mine?.lost ?? []).filter((x) => !among(theirs, x) && (mine!.seq > snap.upto || (head?.read[x[0]] ?? 0) < x[1]))];
     if (head) for (const [k, n] of Object.entries(head.read)) m.read[k] = Math.max(n, m.read[k] ?? 0); else m.read = { [m.dev]: m.n };
     // Everything is here again, unless this very snapshot has a hole in it or was made by a device that lacked something.
-    if (bad) m.missing = { ...mine!, lost }; else if (!lost.length) { m.missing = null; m.wants = false; } else m.missing = { lost, seq: Math.max(snap.upto, mine?.seq ?? 0), epoch: Math.min(m.epoch, mine?.epoch ?? m.epoch), at: mine?.at ?? this.#o.now() };
+    if (bad) m.missing = { ...mine!, lost }; else if (!lost.length) { m.missing = null; m.wants = false; } else m.missing = { lost, seq: Math.max(snap.upto, mine?.seq ?? 0), epoch: Math.min(m.epoch, mine?.epoch ?? m.epoch), at: mine?.at ?? this.#o.now(), ...(mine?.said ? { said: mine.said } : {}), ...(mine?.kept ? { kept: mine.kept } : {}) };
     this.#merge.lacking([...lost.map(nameOf), ...(bad ? [PART] : [])]);
     m.cursor = snap.upto; m.joining = null; Object.assign(m, this.#folded(m, snap.upto));
     if (help) m.forget = { at: this.#o.now(), mine: true, seq: snap.upto + 1, help: true };
@@ -353,8 +376,8 @@ export class Sync {
   foldDue(): boolean {
     const { cursor, folded, since, forget, missing } = this.#meta, now = this.#o.now(), waited = forget ? now - forget.at : 0;
     if (now < this.#foldAfter) return false;
-    // Those who have what is missing here go first. After a day nobody has, and then the log is better without a box that stops every new device.
-    if (missing && !forget?.help && (missing.snap || now - missing.at < FOLD.others)) return false;
+    // Those who have what is missing here go first. When nobody can open it, the log is better without a box that stops every new device.
+    if (!this.#past(this.#meta) || (missing && !forget?.help && (missing.snap || now - missing.at < FOLD.others))) return false;
     return (!!missing && !missing.snap && missing.seq > folded && now - missing.at >= FOLD.others) || cursor - folded > FOLD.boxes || since > FOLD.bytes || (!!forget && waited >= (forget.mine ? FOLD.mine : FOLD.others));
   }
   /**

@@ -11,8 +11,8 @@ export const FORMAT = 1;
 export interface Fold { upto: number; face: string; lost?: Lost[] }
 /** A box by its writer's number and its own. */
 export type Lost = [dev: number, n: number];
-/** `forgets`: something in here is a forget, so the log must be folded within the day. `wants`: this device lacks these boxes, and asks one that has them to fold. None are named when part of a snapshot was lost: then it may lack anything. */
-export interface Box { changes: Bytes[]; forgets?: boolean; fold?: Fold; wants?: Lost[] }
+/** `forgets`: something in here is a forget, so the log must be folded within the day. `wants`: this device lacks these boxes, and asks one that has them to fold. `lacksMore`: part of a snapshot was lost to it as well, so it may lack anything. `has`: another device lacks these, and this one has them. */
+export interface Box { changes: Bytes[]; forgets?: boolean; fold?: Fold; wants?: Lost[]; lacksMore?: true; has?: Lost[] }
 /** `read`: per device, the number of its last box inside this snapshot. */
 export interface Head { face: string; read: Record<string, number>; lost?: Lost[] }
 /** `head` is in part 0 only. */

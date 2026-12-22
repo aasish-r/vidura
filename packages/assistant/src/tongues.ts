@@ -93,12 +93,12 @@ function partAs(code: string, when: Wall, today: Day, country?: string): string 
   return !away ? p.today[i] : away === 1 ? p.tomorrow[i] : away > 1 && away < 7 ? p.on(write(code, country, { weekday: 'long' }).format(at(day)), i) : dayAs(code, day, today, country);
 }
 /** "ayer", "sábado", "3 de diciembre", and in plain digits "3/12". The day is always there. */
-export function dayAs(code: string, when: Day | Wall, today: Day, country?: string): string {
+export function dayAs(code: string, when: Day | Wall, today: Day, country?: string, year = false): string {
   const at0 = when.length > 10 ? partAs(code, when, today, country) : undefined; if (at0) return at0;
   const day = when.slice(0, 10), away = dayNo(day) - dayNo(today), clock = when.length > 10 ? `, ${write(code, country, { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).format(new Date(`${day}T${when.slice(11, 16)}:00Z`))}` : '';
   if (code !== 'xx' && Math.abs(away) < 2) return `${new Intl.RelativeTimeFormat(place(code, country), { numeric: 'auto' }).format(away, 'day')}${clock}`;
   if (code !== 'xx' && away > 1 && away < 7) return `${write(code, country, { weekday: 'long' }).format(at(day))}${clock}`;
-  return `${write(code, country, DATED(code, Math.abs(away) > 300)).format(at(day))}${clock}`;
+  return `${write(code, country, DATED(code, year || Math.abs(away) > 300)).format(at(day))}${clock}`;
 }
 export const spanAs = (code: string, from: Day, to: Day, today: Day, country?: string): string => write(code, country, DATED(code, dayNo(today) - dayNo(from) > 300)).formatRange(at(from), at(to));
 /** "2 horas", "1 h 30 min". */

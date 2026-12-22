@@ -2,7 +2,7 @@
 // So somebody new goes on record only when the words around the name say that it is somebody: with, to, from, call, a birthday. Otherwise the word stays in the text. People who are on record already are never asked about here.
 const list = (s: string) => new Set(s.trim().split(/\s+/));
 /** What stands before a person. */
-const BEFORE = list(`dr doctor mr mrs ms miss prof señor señora sr sra herr frau monsieur madame signor signora with to from for call called calling phone ring text message meet met meeting see saw seeing ask asked tell told visit visiting owe owes pay paid lend lent give gave thank invite invited remind hug between by and
+const BEFORE = list(`email emailing mail help helping pick up drop dropping fetch at sister brother cousin friend neighbour neighbor wife husband son daughter nephew niece boss colleague landlord plumber electrician carpenter painter mechanic tailor maid cook driver nurse dentist teacher tutor lawyer dr doctor mr mrs ms miss prof señor señora sr sra herr frau monsieur madame signor signora with to from for call called calling phone ring text message meet met meeting see saw seeing ask asked tell told visit visiting owe owes pay paid lend lent give gave thank invite invited remind hug between by and
   con a de para llamar llama ver y para com ao à do da pra ligar e avec chez pour appeler voir et mit für von bei an und zu treffen per di da chiamare vedere met van voor aan en bellen med till från åt och ringa z do od dla i dengan untuk ke dari dan ile ve na kwa kay kina ni si sa
   से और`);
 /** Called by what they are to somebody: a person wherever the word stands. */

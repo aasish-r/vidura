@@ -1,9 +1,9 @@
 // Turns the words of an amount into whole smallest units. No model does this sum.
 // "1.2 lakh", "1,20,000", "18k", "2 x 350", "840/2", "dhai hazaar", "paune do sau", "45 euros", "KSh 4,500", "12,50 €"
-import { latin } from '@vidura/core';
+import { latin, latinOf } from '@vidura/core';
 import type { Measure, Money } from './acts.ts';
 import { HINDI } from './digits.ts';
-import { digitWord, worth } from './numbers.ts';
+import { digitWord, wordsOf, worth } from './numbers.ts';
 import { everyday } from './tongues.ts';
 
 const UNIT: Record<string, number> = { sau: 100, hundred: 100, k: 1e3, hazaar: 1e3, hazar: 1e3, hajar: 1e3, hajaar: 1e3, thousand: 1e3, elfu: 1e3, mil: 1e3, ribu: 1e3, rb: 1e3, tausend: 1e3, mila: 1e3, duizend: 1e3, tusen: 1e3, bin: 1e3, laki: 1e5, juta: 1e6, jt: 1e6, hundert: 100, honderd: 100, ratus: 100,  lakh: 1e5, lac: 1e5, lakhs: 1e5, l: 1e5, crore: 1e7, crores: 1e7, cr: 1e7, m: 1e6, mn: 1e6, million: 1e6 };
@@ -95,27 +95,56 @@ const closed = (s: string): string => s.replace(GOT, 'milgaya').replace(GAPS, (m
 /** What stands before "sau" or "hundred" and is no number, though it is one in some language far away. */
 const LINK = new Set('pe par ke ka ki ko se ne me mein aur bhi hi to ya yaar the a an of for in on at and or paid pay spent gave got cost costs diye diya liye lage kal aaj'.split(' '));
 /** Read by the tables of numbers.ts, in a language of India, and by nothing else. */
-const byWorth = (phrase: string, currency: string): '' | 'whole' | 'part' => (number(phrase, currency) === null && worth(phrase)?.indian) || '';
-/** Hundreds joined to their number in Telugu and Tamil: "aidondalu", "ఐదొందలు". */
-const JOINED = /.(?:[ou]nd[ao]l[au]|vand[ao]l[au]|n+oo?ru|ొందల\p{M}*|వందల\p{M}*|நூற\p{M}*)$/u;
-/** Every amount in a sentence. Always the longest phrase: "paune do sau" is 175, and never also "do sau", 200.
- *  `sure` is false for a lone number word, because "do" is also "give" and "one" is also "that one". */
-export function amountsIn(text: string, usual = 'INR'): (Parsed & { sure: boolean; text: string })[] {
+const byWorth = (phrase: string, currency: string): boolean => number(phrase, currency) === null && Boolean(worth(phrase)?.indian);
+const latinish = (w: string): string => latinOf(w).toLowerCase();
+/** What stands beside a sum in the languages of India and is no number: what was done with the money, and what money is called. */
+const BESIDE = new Set(`dile dila dili ghetle zale lagle milale bhade kharch rupaye rupay rupees rupya taka dilam diyechi dilo peyechi khoroch aapya apya didha lidha thaya malya ditte dite lage laye mile kotte kotti kodutte bantu sikkitu koduthu kitti ichanu icchanu ichesanu kattanu vachindi ayyindi kuduthen kudutten vandhuchu aachu pannen kosam ku ki
+  दिले दिला दिली घेतले झाले लागले मिळाले भाडे खर्च रुपये रुपया दिए दिया दिये लगे मिले दिइयो টাকা দিলাম দিয়েছি দিলো পেয়েছি লাগলো খরচ ভাড়া આપ્યા દીધા લીધા થયા મળ્યા રૂપિયા ભાડું ખર્ચ ਦਿੱਤੇ ਲੱਗੇ ਮਿਲੇ ਰੁਪਏ ਕਿਰਾਇਆ روپے دیے دیا لگے ملے کرایہ ଦେଲି ଟଙ୍କା ಕೊಟ್ಟೆ ರೂಪಾಯಿ ಬಂತು ಬಾಡಿಗೆ ಖರ್ಚು കൊടുത്തു രൂപ കിട്ടി വാടക ఇచ్చాను ఇచ్చా కట్టాను వచ్చింది అయ్యింది రూపాయలు குடுத்தேன் கொடுத்தேன் ரூபாய் ஆச்சு வந்துச்சு வாடகை`.split(/\s+/).map((w) => latinish(w)));
+/** One letter wrong, missing, too many or two in the wrong order counts as one. */
+function apart(a: string, b: string, most: number): boolean {
+  if (Math.abs(a.length - b.length) > most) return false; let two: number[] = [], one = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const now = [i]; for (let j = 1; j <= b.length; j++) now[j] = Math.min(one[j] + 1, now[j - 1] + 1, one[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1), i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? two[j - 2] + 1 : 99); two = one; one = now; }
+  return one[b.length] <= most;
+}
+const unmarked = (w: string) => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC'), OURS = [...Object.keys(NUM), ...Object.keys(UNIT)].filter((w) => /^[a-z]{3,}$/.test(w));
+/** The number words that this word may be a slip of: "trecientos", "hundrd", "thre". Two letters off in a long word, one in a short one, and of three letters only with the same first. Or it begins with one: "quatrecent" is "quatre cent". */
+function slipOf(w0: string, table: string[]): string[] {
+  const w = unmarked(w0); if (w.length < 3 || !/^\p{L}[\p{L}\p{M}]*$/u.test(w)) return []; const near = (x: string) => table.filter((v) => v.length > 2 && apart(x, v, x.length > 6 && v.length > 6 ? 2 : 1) && (Math.min(x.length, v.length) > 3 || x[0] === v[0]));
+  const whole = near(w), starts = table.filter((v) => v.length > 3 && w.length > v.length + 1 && w.startsWith(v)).flatMap((v) => [v, ...near(w.slice(v.length)).map((x) => `${v} ${x}`)]);
+  return [...whole, ...starts];
+}
+/** Words of other things that are one letter from a number. */
+const NO_SLIP = new Set('for from flour height mighty core tent party the then them tea ton tin tip fix mix sax son sin site sever even event eventful fine nice time tree trees dinner cena cenas tren train cent cents cinema doctor dozen hire lack'.split(' '));
+interface Cut { w: string[]; from: number; to: number; at: number; table: string[] }
+/** Every sum in a sentence, and those that a word nobody knows has cut in two. */
+function scan(text: string, usual: string): { sums: (Parsed & { sure: boolean; text: string })[]; cuts: Cut[] } {
   // A sentence that ends parts two numbers: "2,000. chhe aur bachi hain" is not 2,006.
   // So does a comma before a figure: "3 mil, 7 más" is not 3,007. "One thousand, two hundred", all in words, stays one.
-  const w = plain(closed(text)).replace(/(?<=\d)[.,;](?=\s)|[,;](?=\s+\d)/g, ' ; ').replace(/[?!:"“”()|]|[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), out: ReturnType<typeof amountsIn> = [];
+  const w = plain(closed(text)).replace(/(?<=\d)[.,;](?=\s)|[,;](?=\s+\d)/g, ' ; ').replace(/[?!:"“”()|]|[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), out: Parts['sums'] = [], cuts: Cut[] = [];
   for (let i = 0; i < w.length; i++) for (let n = Math.min(6, w.length - i); n > 0; n--) {
     const phrase = w.slice(i, i + n).join(' '), a = parseAmount(phrase, usual);
     if (a) {
       // "Aaru sau", "do sau aravai": a word for a number that cannot be read here, beside one that can. Then nobody knows the sum, least of all as the smaller half of it. It is asked for.
       const before = w[i - 1] ?? ';', after = w[i + n] ?? ';', strange = (x: string) => x !== ';' && !everyday(x) && !(x in UNIT);
       if ((ALONE.has(w[i]) && !LINK.has(before) && !(before in UNIT) && digitWord(before)) || (!/^[\d.,]+$/.test(phrase) && !(after in NUM) && after.length > 3 && !LINK.has(after) && !(after in UNIT) && digitWord(after))) { i += n - 1; break; }
+      // "Dos mil trecientos", "two thousand three hundrd", "এক হাজার দুশো": a word nobody knows touches a sum in words. Half a sum is no sum, whatever the reader says, and it is asked for. A language of India joins a number into one word, and not every such word is in the table: there any unknown word cuts it. Elsewhere only one that looks like a number.
+      const by = byWorth(phrase, usual), said = w.slice(i, i + n).some((x) => /\p{L}/u.test(x) && (x in NUM || x in UNIT || by || worth(phrase))), table = !said || by ? [] : [...(number(phrase, usual) === null ? wordsOf(phrase).flatMap((x) => [...x]) : OURS)];
+      const cutsIt = (x: string, next = '') => said && x !== ';' && (by ? strange(x) && !LINK.has(x) && !BESIDE.has(latinish(x)) && /\p{L}/u.test(x) : !everyday(x) && !LINK.has(x) && !(NO_SLIP.has(x) && !(next in UNIT)) && !(x in NUM) && !(x in UNIT) && slipOf(x, table).length > 0);
+      const big = w.slice(i, i + n).some((x) => (x in UNIT && UNIT[x] >= 100) || worth(x)?.scaled), at = /^(?:and|y|e|et|aur)$/.test(after) && cutsIt(w[i + n + 1] ?? ';', w[i + n + 2]) ? i + n + 1 : cutsIt(after, w[i + n + 1]) ? i + n : cutsIt(before) ? i - 1 : -1;
+      if (big && at >= 0) { cuts.push({ w, from: i, to: i + n, at, table }); i = Math.max(i + n - 1, at); while (w[i + 1] && parseAmount(w[i + 1], usual) && !/\d/.test(w[i + 1])) i++; break; }
       if (ALONE.has(w[i]) && strange(before) && /\p{L}/u.test(before)) { out.push({ ...a, text: phrase, sure: false }); i += n - 1; break; }   // "umpteen hundred", "chai sau": believed only when the reader says so too
-      // "এক হাজার দুশো", "एक हजार पंच्याहत्तर": a language of India joins a number into one word, and not every such word is in the table. So a sum worked out by it is sure only where nothing unknown touches it.
-      const by = byWorth(phrase, usual), touches = (x: string) => (by === 'part' ? strange(x) : by === 'whole' && JOINED.test(x)); if (touches(before) || touches(after)) { out.push({ ...a, text: phrase, sure: false }); i += n - 1; break; }
       out.push({ ...a, text: phrase, sure: /\d/.test(phrase) || w.slice(i, i + n).some((x) => ALONE.has(x)) || (n > 1 && w.slice(i, i + n).some((_, k, all) => worth(all.slice(0, k + 1).join(' '))?.scaled)) }); i += n - 1; break; }
   }
-  return out;
+  return { sums: out, cuts };
+}
+type Parts = ReturnType<typeof scan>;
+/** Every amount in a sentence. Always the longest phrase: "paune do sau" is 175, and never also "do sau", 200. One that is cut in two is not among them.
+ *  `sure` is false for a lone number word, because "do" is also "give" and "one" is also "that one". */
+export const amountsIn = (text: string, usual = 'INR'): Parts['sums'] => scan(text, usual).sums;
+/** Is this what was said, with one slip mended? "Dos mil trecientos" and 2300. Then it may be offered, and it is never filed by itself. */
+export function mended(text: string, amount: string, usual = 'INR'): boolean {
+  const got = parseAmount(amount, usual); if (!got) return false;
+  return scan(text, usual).cuts.some(({ w, from, to, at, table }) => slipOf(w[at], table).some((x) => { const a = Math.min(from, at), b = Math.max(to, at + 1); for (let end = b; end <= Math.min(w.length, b + 5); end++) if (parseAmount([...w.slice(a, at), x, ...w.slice(at + 1, end)].join(' '), usual)?.minor === got.minor) return true; return false; }));
 }
 
 const SCALE: [RegExp, NonNullable<Measure['unit']>, number][] = [

@@ -2,7 +2,7 @@
 // The order is the safety of it. Danger first, then numbers that must not travel, then exact commands, then the model, then our own limits on what it wrote.
 import { addDays, dow, instant, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
-import { decimals, goalIn, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
+import { decimals, goalIn, mended, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
 import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
@@ -164,7 +164,7 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const filed = ticked(lastDay(fever(leftOver(money, text, h.me.currency), text), text, h.me.today), text, h.me.open.map((o) => o.name), h.me.currency), reading = dated(happened(howMuch(mends(shareOnly(notLent(stillToCome(halfDone(partly(forgets(filed, text), text), text, h.me.open.map((o) => o.name)), text), text, h.me.currency), text), text, h.me.last?.outside ? undefined : h.me.last?.text), text)), text, h.me.today);
   for (const a of reading.acts) {
     // An amount that was not said now is taken out: copied from the last sentence, or worked out in a model's head. A row that needs one then asks for it.
-    const o = heard(a, text, h.me.currency) ? a : { ...a, amount: '' };
+    const o = heard(a, text, h.me.currency) ? a : { ...a, amount: '', ...(mended(text, a.amount, h.me.currency) ? { offer: a.amount } : {}) };
     // One appointment read twice, once for each half of a name, is one appointment.
     if (o.amount && reading.unsure === 'amount') reading.unsure = 'none';                                    // it was said, and code could read it
     if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
@@ -278,7 +278,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':
         d.when = when.day || bad ? when : { ...when, day: h.me.today };
-        if (!money) { wonder(say('howMuch', {}, v), [], { deed: d, need: 'amount' }); continue; }
+        if (!money) { const m = a.offer ? parseAmount(a.offer, h.me.currency) : null; wonder(say('howMuch', {}, v), m && !m.among ? [{ key: 'sum', label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: { minor: m.minor, currency: m.currency } }] }] : [], { deed: d, need: 'amount' }); continue; }
         if (among) { const q = whichMoney(d, among, h, v); wonder(q.text, q.options); continue; }
         if ((d.do === 'lend' || d.do === 'borrow') && !d.who && unsure.is === 'who') { wonder(say('whoWasIt', {}, v), [], { deed: d, need: 'who' }); continue; }
         break;

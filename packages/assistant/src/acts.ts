@@ -21,6 +21,7 @@ export interface Act {
   time: string;
   until: string;
   repeat: string;
+  offer?: string;                // set by code only: a sum the reader gave for words with a slip in them. It is offered, and never filed by itself
 }
 export const UNSURE = ['none', 'what', 'who', 'when', 'amount', 'meaning'] as const;
 export type Unsure = (typeof UNSURE)[number];

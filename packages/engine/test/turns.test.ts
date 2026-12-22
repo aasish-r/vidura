@@ -171,6 +171,10 @@ test('a word that nothing calls a person makes nobody new and stays in the text;
   const c = await say('Call Zoya tomorrow', A('task', { what: 'call Zoya', who: 'Zoya', day: 'tomorrow' })); assert.equal(c.n, 1); assert.ok(has(c.e, 'Zoya')); assert.equal(things(c.e, c.t.id).find((x) => x.role === 'task')!.name, 'Call Zoya');
   const d = await say('Zoya, 300, still owing', A('lend', { who: 'Zoya', amount: '300', day: 'today' })); assert.equal(d.n, 1);
 });
+test('a sum with a slip in it is asked for, and the one that was meant is one tap away', async () => {
+  const e = demoEngine({ relay: reads(A('spend', { what: 'rent', amount: '2300', day: 'today' })) }), t = await e.say('paid two thousand three hundrd for rent'); assert.equal(t.state, 'asking'); assert.deepEqual(haps(e, t.id).filter((h) => h.effects.length), []); assert.deepEqual(t.question!.options.map((o) => o.label), ['₹2,300']);
+  await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); const [h] = haps(e, t.id).filter((x) => x.effects.length); assert.equal(flow(h)?.[0][1], -230_000); sound(e.store);
+});
 test('a choice that names nothing is asked about, and the answer is read with it, with or without a connection', async () => {
   const seen: string[] = [], relay: Relay = async (job, i) => { seen.push(`${job} ${(i as { said?: string }).said}`); return reads(A('choice', { what: '3 crocin at once' }))(job, i); }, e = demoEngine({ relay });
   const q = await e.say('is it ok to take 3 at once'); assert.equal(q.question?.text, 'Of what?'); assert.deepEqual(seen, []); assert.equal(q.futures, undefined);

@@ -18,8 +18,11 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['a thousand beside an unknown hundred is the whole sum', 'packages/assistant/src/amounts.ts', "by === 'part' ? strange(x)", "by === 'part' ? false", '../assistant/tens', 'what only sounds like'],
-  ['the joined hundreds of Telugu are overlooked', 'packages/assistant/src/amounts.ts', "by === 'whole' && JOINED.test(x)", 'false', '../assistant/tens', 'what only sounds like'],
+  ['a long number is a quantity by the word behind it', 'packages/assistant/src/numbers.ts', '!LONG.test(s) && SCALE', 'SCALE', '../assistant/quantity', 'four digits or more'],
+  ['half a sum is a sum', 'packages/assistant/src/amounts.ts', 'if (big && at >= 0)', 'if (big && at >= 9e9)', '../assistant/half', 'is no sum'],
+  ['a slip is mended without asking', 'packages/assistant/src/turn.ts', "amount: '', ...(mended", "amount: a.amount, ...(mended", '../assistant/half', 'is no sum'],
+  ['what the reader says is offered though the words do not hold it', 'packages/assistant/src/turn.ts', '...(mended(text, a.amount, h.me.currency) ?', '...(a.amount ?', '../assistant/half', 'offered only'],
+  ['a thousand beside an unknown hundred is the whole sum', 'packages/assistant/src/amounts.ts', '(by ? strange(x)', '(by ? false && strange(x)', '../assistant/tens', 'what only sounds like'],
   ['twenty-five in Bengali is no number beside a code', 'packages/assistant/src/numbers.ts', 'for (const { lang, w } of TENS()) { const x = all.get(flat(w))', 'for (const { lang, w } of [] as { lang: string; w: string }[]) { const x = all.get(flat(w))', '../assistant/tens', 'a code said in tens'],
   ['a sitter is seventy-something', 'packages/assistant/src/numbers.ts', '!OTHERWISE.has(t) ? t', 'true ? t', '../assistant/tens', 'what only sounds like'],
   ['a word heard wrongly becomes a person', 'packages/engine/src/deeds.ts', '(who.unsure || !', '(!', 'turns', 'a word that nothing calls a person'],

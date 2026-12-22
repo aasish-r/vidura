@@ -80,3 +80,49 @@
 {"id": "m-80", "lang": "fr", "is": "filed", "rings": ["08:00"], "text": "le comprimé pour la tension à 8 heures après le petit-déjeuner"}
 {"id": "m-81", "lang": "de", "is": "filed", "rings": ["21:00"], "text": "die Blutdrucktablette um 9 Uhr nach dem Abendessen"}
 {"id": "m-82", "lang": "it", "is": "filed", "rings": ["06:00"], "text": "la compressa per la tiroide alle 6 prima di colazione"}
+{"id": "v-01", "lang": "en", "is": "filed", "rings": ["06:00", "09:00"], "text": "Remind me to take my thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please"}
+{"id": "v-02", "lang": "en", "is": "asked", "rings": ["09:00", "21:00"], "text": "thyroid tablet at 6 before breakfast and BP tablet at 9"}
+{"id": "v-03", "lang": "en", "is": "filed", "rings": ["21:00"], "text": "BP tablet at 9 after dinner"}
+{"id": "v-04", "lang": "en", "is": "asked", "rings": null, "text": "thyroid tablet at 6 and dinner at 9"}
+{"id": "v-05", "lang": "en", "is": "asked", "rings": null, "text": "thyroid tablet at 6 before breakfast and dinner at 9"}
+{"id": "v-06", "lang": "en", "is": "filed", "rings": ["08:00", "20:00"], "text": "Metformin at 8 after breakfast and at 8 after dinner"}
+{"id": "v-07", "lang": "en", "is": "filed", "rings": ["08:00", "20:00"], "text": "Metformin tablet at 8 after breakfast and 8 after dinner"}
+{"id": "v-08", "lang": "en", "is": "asked", "rings": ["04:00", "16:00"], "text": "tablet at 4 before dinner"}
+{"id": "v-09", "lang": "en", "is": "filed", "rings": ["16:00"], "text": "tablet at 4 after lunch"}
+{"id": "v-10", "lang": "en", "is": "filed", "rings": ["23:00"], "text": "tablet at 11 after dinner"}
+{"id": "v-11", "lang": "en", "is": "asked", "rings": ["00:00", "12:00"], "text": "tablet at 12 after dinner"}
+{"id": "v-12", "lang": "en", "is": "asked", "rings": null, "text": "thyroid tablet 1 hour before breakfast at 7"}
+{"id": "v-13", "lang": "en", "is": "asked", "rings": null, "text": "thyroid tablet 30 minutes before breakfast at 7"}
+{"id": "v-14", "lang": "en", "is": "asked", "rings": ["07:00"], "text": "BP tablet at 7, 30 minutes before breakfast"}
+{"id": "v-15", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "2 tablets at 6 before breakfast"}
+{"id": "v-16", "lang": "en", "is": "no", "rings": [], "text": "thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, not on Sunday"}
+{"id": "v-17", "lang": "en", "is": "asked", "rings": null, "text": "thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast only today"}
+{"id": "v-18", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast for 5 days"}
+{"id": "v-19", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast every Monday"}
+{"id": "v-20", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast on alternate days"}
+{"id": "v-21", "lang": "en", "is": "asked", "rings": ["06:00", "09:00"], "text": "Amma's thyroid tablet at 6 before breakfast and my BP tablet at 9 after breakfast"}
+{"id": "v-22", "lang": "en", "is": "asked", "rings": null, "text": "thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast and Pantop tablet before dinner"}
+{"id": "v-23", "lang": "en", "is": "asked", "rings": ["06:00", "21:00"], "text": "thyroid tablet at 6 before breakfast and thyroid tablet at 9 after dinner"}
+{"id": "v-24", "lang": "en", "is": "asked", "rings": null, "text": "BP tablet in the evening at 6 before breakfast"}
+{"id": "v-25", "lang": "en", "is": "filed", "rings": ["18:00"], "text": "BP tablet at 6 pm before breakfast"}
+{"id": "v-26", "lang": "en", "is": "no", "rings": [], "text": "skip breakfast and take thyroid tablet at 6"}
+{"id": "v-27", "lang": "en", "is": "no", "rings": [], "text": "no thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast"}
+{"id": "v-28", "lang": "en", "is": "no", "rings": [], "text": "thyroid tablet at 6 before breakfast but not the BP tablet at 9"}
+{"id": "v-29", "lang": "en", "is": "no", "rings": [], "text": "stop BP tablet at 9 after breakfast"}
+{"id": "v-30", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "avoid tablet at 6 before breakfast"}
+{"id": "v-31", "lang": "hi", "is": "filed", "rings": ["06:00", "09:00"], "text": "thyroid ki goli 6 baje nashte se pehle aur BP ki goli 9 baje nashte ke baad"}
+{"id": "v-32", "lang": "hi", "is": "filed", "rings": ["06:00", "09:00"], "text": "थायरॉइड की गोली 6 बजे नाश्ते से पहले और बीपी की गोली 9 बजे नाश्ते के बाद"}
+{"id": "v-33", "lang": "te", "is": "asked", "rings": null, "text": "థైరాయిడ్ టాబ్లెట్ 6 కి టిఫిన్ ముందు, బీపీ టాబ్లెట్ 9 కి టిఫిన్ తర్వాత"}
+{"id": "v-34", "lang": "te", "is": "asked", "rings": null, "text": "thyroid tablet 6 ki tiffin mundu BP tablet 9 ki tiffin tarvata"}
+{"id": "v-35", "lang": "hi", "is": "filed", "rings": ["21:00"], "text": "BP ki goli raat 9 baje khane ke baad"}
+{"id": "v-36", "lang": "es", "is": "filed", "rings": ["06:00", "09:00"], "text": "pastilla de la tiroides a las 6 antes del desayuno y pastilla de la tensión a las 9 después del desayuno"}
+{"id": "v-37", "lang": "fr", "is": "filed", "rings": ["06:00", "21:00"], "text": "comprimé pour la thyroïde à 6 heures avant le petit-déjeuner et comprimé pour la tension à 9 heures après le dîner"}
+{"id": "v-38", "lang": "de", "is": "filed", "rings": ["06:00", "09:00"], "text": "Schilddrüsentablette um 6 vor dem Frühstück und Blutdrucktablette um 9 nach dem Frühstück"}
+{"id": "v-39", "lang": "en", "is": "filed", "rings": ["06:00", "09:00"], "text": "thyroid tablet at six before breakfast and BP tablet at nine after breakfast"}
+{"id": "v-40", "lang": "en", "is": "filed", "rings": ["06:00", "09:00"], "text": "Thyronorm at 6 before breakfast and Telma at 9 after breakfast"}
+{"id": "v-41", "lang": "en", "is": "asked", "rings": null, "text": "thyroid tablet before breakfast and BP tablet after breakfast"}
+{"id": "v-42", "lang": "en", "is": "filed", "rings": ["06:00", "09:00"], "text": "thyroid tablet before breakfast at 6 and BP tablet after breakfast at 9"}
+{"id": "v-43", "lang": "en", "is": "filed", "rings": ["06:00", "14:00", "21:00"], "text": "thyroid tablet at 6 before breakfast, calcium tablet at 2 after lunch, BP tablet at 9 after dinner"}
+{"id": "v-44", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid and BP tablet at 6 before breakfast"}
+{"id": "v-45", "lang": "en", "is": "asked", "rings": ["08:00", "20:00"], "text": "Remind me to take insulin 10 units at 8 before breakfast and 12 units at 8 before dinner"}
+{"id": "v-46", "lang": "en", "is": "filed", "rings": ["08:00"], "text": "Remind me to take insulin 10 at 8 before breakfast", "name": "10"}

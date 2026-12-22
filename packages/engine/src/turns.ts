@@ -334,7 +334,7 @@ function futures(c: Ctx, w: Weighing): Future[] {
 }
 const cards = (c: Ctx, w: Weighing, fs: Future[], i: number): FutureCard[] => [futureCard(c, fs[i], 'yes', { label: i ? fs[i].label : w.p.label, button: w.yes[0] }), futureCard(c, fs.at(-1)!, 'no', { label: w.no, other: fs[i] })];
 /** A fact with its value in it, for the page that shows what an answer used. The model gets the value as a stand-in. */
-const factIn = (c: Ctx, f: Weighed['facts'][number]): string => f.text.replace(`{${f.id}}`, f.value ? 'n' in f.value ? c.f.amount(f.value.n, f.value.unit) : `${c.f.day(f.value.at.slice(0, 10), { from: c.today })}${f.value.at.length > 10 ? `, ${c.f.clock(f.value.at)}` : ''}` : '');
+const factIn = (c: Ctx, f: Weighed['facts'][number]): string => f.text.replace(`{${f.id}}`, () => (f.value ? 'n' in f.value ? c.f.amount(f.value.n, f.value.unit) : `${c.f.day(f.value.at.slice(0, 10), { from: c.today })}${f.value.at.length > 10 ? `, ${c.f.clock(f.value.at)}` : ''}` : ''));
 /** The records a way is named after. */
 const costFrom = (w: Weighing, k: Future['costs'][number]): Id[] => 'id' in k ? [k.id] : 'account' in k ? [k.account] : [...w.p.move?.map((m) => m.id) ?? [], ...w.p.drop ?? []];
 const waysFrom = (w: Weighing, fs: Future[]): Id[] => fs.flatMap((f) => [...f.costs.flatMap((k) => costFrom(w, k)), ...f.lines.map((l) => l.id), ...f.does.map((h) => h.id), ...f.does.flatMap((h) => h.thing ?? [])]).concat(w.p.move?.map((m) => m.id) ?? [], w.p.drop ?? []);

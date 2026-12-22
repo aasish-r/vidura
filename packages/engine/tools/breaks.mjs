@@ -49,6 +49,7 @@ const BREAKS = [
   ['after a move nobody hears who was not told', 'packages/engine/src/commands.ts', 'd.ok && who !== undefined ?', 'false ?', 'turns', 'after a move that touches'],
   ['to call Asha later is said to need telling her', 'packages/engine/src/untold.ts', "if (OWN.test(words.trim())) return;", '', 'turns', 'after a choice that touches'],
   ['a said move does not say who was not told', 'packages/assistant/src/turn.ts', 'confirm(deeds, h, v, done.untold)', 'confirm(deeds, h, v)', 'turns', 'after a move that touches'],
+  ["a dollar in somebody's words is taken for an order", 'packages/assistant/src/mask.ts', 'text.replaceAll(w, () => typed)', 'text.replaceAll(w, typed)', '../assistant/jobs', 'a dollar in somebody'],
   ['a source is called on because it was switched on', 'packages/engine/src/answers/you.ts', 'has = came(c, k)', 'has = on', 'phone', 'only once something has come'],
   ['a name in Telugu letters is another name', 'packages/core/src/search.ts', "latin(twin(s.normalize('NFC')))", 'latin(s)', '../core/scripts', 'a name is one name'],
   ['the spoken end of a name is lost', 'packages/core/src/search.ts', "s.replace(SPOKEN, '$1\\u0c3e')", 's', '../core/scripts', 'a name is one name'],

@@ -3,5 +3,5 @@
   "loggingBehavior": "none",
   "server": { "errorPath": "old.html" },
   "android": { "minWebViewVersion": 144 },
-  "plugins": { "SystemBars": { "insetsHandling": "disable" } }
+  "plugins": { "SystemBars": { "insetsHandling": "disable" }, "CapacitorHttp": { "disabled": true }, "CapacitorCookies": { "disabled": true } }
 }

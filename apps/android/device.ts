@@ -3,17 +3,18 @@
 //   node apps/android/device.ts emulator <folder>   in CI, with nobody there. Saves pictures in the folder
 // It talks to the app the way a computer over USB can: adb, and the web view's own debugging door, which only the debug build has.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import { inFront } from './in-front.ts';
 
-const [mode, folder = join(tmpdir(), 'vidura-device')] = process.argv.slice(2), byHand = mode === 'phone';
+const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
 if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
 const APP = 'day.vidura.app.debug', SCREEN = `${APP}/day.vidura.app.MainActivity`, PIN = '1470';
-mkdirSync(folder, { recursive: true });
+const folder = given ?? mkdtempSync(join(tmpdir(), 'vidura-device-')); mkdirSync(folder, { recursive: true });
+if (!given) process.stdout.write(`Pictures and notes go to ${folder}\n`);
 
 // ---- lines ----
 

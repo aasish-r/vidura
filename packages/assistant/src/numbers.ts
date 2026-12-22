@@ -37,8 +37,8 @@ const COUNTING: Record<string, [string, string?, string?, string?]> = {
   sw: ['sufuri sifuri moja mbili tatu nne tano sita saba nane tisa', 'kumi ishirini thelathini arobaini hamsini sitini sabini themanini tisini'],
   ta: ['poojiyam pujyam poojyam saiber onnu ondru onru rendu irandu moonu munu moondru naalu nalu naangu anju ainthu aindhu aaru aru ezhu elu yezhu ettu onbadhu onpathu ombadhu ombothu பூஜ்யம் ஒன்று ஒன்னு இரண்டு ரெண்டு மூன்று மூணு நான்கு நாலு ஐந்து அஞ்சு ஆறு ஏழு எட்டு ஒன்பது', `pathu=10 pathinonnu=11 padhinonnu=11 pannendu=12 pathimoonu=13 pathinaalu=14 pathinanju=15 pathinaaru=16 pathinezhu=17 pathinettu=18 pathombodhu=19 irubadhu=20 iruvathu=20 irubathi=20 muppadhu=30 muppathi=30 naarpadhu=40 narpathu=40 naapadhu=40 naarpathi=40 aimbadhu=50 aimbathi=50 ambadhu=50 arubadhu=60 arubathi=60 aruvathu=60 ezhubadhu=70 ezhubathi=70 enbadhu=80 enbathi=80 thonnooru=90 thonnutri=90
     பத்து=10 பதினொன்று=11 பதினொண்ணு=11 பன்னிரண்டு=12 பன்னெண்டு=12 பதின்மூன்று=13 பதிமூணு=13 பதினான்கு=14 பதினாலு=14 பதினைந்து=15 பதினஞ்சு=15 பதினாறு=16 பதினேழு=17 பதினெட்டு=18 பத்தொன்பது=19 இருபது=20 இருபத்தி=20 இருபத்து=20 முப்பது=30 முப்பத்தி=30 முப்பத்து=30 நாற்பது=40 நாப்பது=40 நாற்பத்தி=40 நாற்பத்து=40 ஐம்பது=50 அம்பது=50 ஐம்பத்தி=50 ஐம்பத்து=50 அறுபது=60 அறுபத்தி=60 அறுபத்து=60 எழுபது=70 எழுபத்தி=70 எழுபத்து=70 எண்பது=80 எண்பத்தி=80 எண்பத்து=80 தொண்ணூறு=90 தொண்ணூற்று=90`,
-    `nooru=100 noothi=100 nootri=100 irunooru=200 munnooru=300 naanooru=400 ainooru=500 ainnooru=500 aynooru=500 arunooru=600 ezhunooru=700 ennooru=800 thollaayiram=900 aayiram=1000 ayiram=1000 latcham=100000
-    நூறு=100 நூத்தி=100 நூற்று=100 இருநூறு=200 முன்னூறு=300 முந்நூறு=300 நானூறு=400 ஐநூறு=500 ஐந்நூறு=500 அறுநூறு=600 எழுநூறு=700 எண்ணூறு=800 தொள்ளாயிரம்=900 ஆயிரம்=1000 லட்சம்=100000`],
+    `nooru=100 noothi=100 nootri=100 irunooru=200 munnooru=300 naanooru=400 irunoothi=200 munnoothi=300 naanoothi=400 ainoothi=500 arunoothi=600 ezhunoothi=700 ennoothi=800 ainooru=500 ainnooru=500 aynooru=500 arunooru=600 ezhunooru=700 ennooru=800 thollaayiram=900 aayiram=1000 ayiram=1000 latcham=100000
+    நூறு=100 நூத்தி=100 நூற்று=100 இருநூறு=200 முன்னூறு=300 இருநூத்தி=200 முன்னூத்தி=300 நானூத்தி=400 ஐநூத்தி=500 அறுநூத்தி=600 எழுநூத்தி=700 எண்ணூத்தி=800 முந்நூறு=300 நானூறு=400 ஐநூறு=500 ஐந்நூறு=500 அறுநூறு=600 எழுநூறு=700 எண்ணூறு=800 தொள்ளாயிரம்=900 ஆயிரம்=1000 லட்சம்=100000`],
   kn: ['sonne sone ondu eradu yeradu mooru muru naalku nalku nalaku aidu aaru aru elu yelu eelu entu yentu ombattu ombathu ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು ಒಂಬತ್ತು', 'hattu=10 ippattu=20 muvattu=30 nalvattu=40 aivattu=50', 'ನೂರ=100 nooru=100 ಇನ್ನೂರ=200 ಸಾವಿರ=1000 ಸಾವಿರದ=1000 ಲಕ್ಷ=100000 ಲಕ್ಷದ=100000 savira=1000 saavira=1000 laksha=100000', 'ಹತ್ತು ಹನ್ನೊಂದು ಹನ್ನೆರಡು ಹದಿಮೂರು ಹದಿನಾಲ್ಕು ಹದಿನೈದು ಹದಿನಾರು ಹದಿನೇಳು ಹದಿನೆಂಟು ಹತ್ತೊಂಬತ್ತು ಇಪ್ಪತ್ತು ಇಪ್ಪತ್ತೊಂದು ಇಪ್ಪತ್ತೆರಡು - - ಇಪ್ಪತ್ತೈದು ಇಪ್ಪತ್ತಾರು ಇಪ್ಪತ್ತೇಳು ಇಪ್ಪತ್ತೆಂಟು ಇಪ್ಪತ್ತೊಂಬತ್ತು ಮೂವತ್ತು ಮೂವತ್ತೊಂದು ಮೂವತ್ತೆರಡು - - ಮೂವತ್ತೈದು ಮೂವತ್ತಾರು ಮೂವತ್ತೇಳು ಮೂವತ್ತೆಂಟು ಮೂವತ್ತೊಂಬತ್ತು ನಲವತ್ತು ನಲವತ್ತೊಂದು ನಲವತ್ತೆರಡು - - ನಲವತ್ತೈದು ನಲವತ್ತಾರು ನಲವತ್ತೇಳು ನಲವತ್ತೆಂಟು ನಲವತ್ತೊಂಬತ್ತು ಐವತ್ತು ಐವತ್ತೊಂದು ಐವತ್ತೆರಡು - - ಐವತ್ತೈದು ಐವತ್ತಾರು ಐವತ್ತೇಳು ಐವತ್ತೆಂಟು ಐವತ್ತೊಂಬತ್ತು ಅರವತ್ತು ಅರವತ್ತೊಂದು ಅರವತ್ತೆರಡು - - ಅರವತ್ತೈದು ಅರವತ್ತಾರು ಅರವತ್ತೇಳು ಅರವತ್ತೆಂಟು ಅರವತ್ತೊಂಬತ್ತು ಎಪ್ಪತ್ತು ಎಪ್ಪತ್ತೊಂದು ಎಪ್ಪತ್ತೆರಡು - - ಎಪ್ಪತ್ತೈದು ಎಪ್ಪತ್ತಾರು ಎಪ್ಪತ್ತೇಳು ಎಪ್ಪತ್ತೆಂಟು ಎಪ್ಪತ್ತೊಂಬತ್ತು ಎಂಬತ್ತು ಎಂಬತ್ತೊಂದು ಎಂಬತ್ತೆರಡು - - ಎಂಬತ್ತೈದು ಎಂಬತ್ತಾರು ಎಂಬತ್ತೇಳು ಎಂಬತ್ತೆಂಟು ಎಂಬತ್ತೊಂಬತ್ತು ತೊಂಬತ್ತು ತೊಂಬತ್ತೊಂದು ತೊಂಬತ್ತೆರಡು - - ತೊಂಬತ್ತೈದು ತೊಂಬತ್ತಾರು ತೊಂಬತ್ತೇಳು ತೊಂಬತ್ತೆಂಟು ತೊಂಬತ್ತೊಂಬತ್ತು'],
   te: ['sunna okati rendu moodu mudu naalugu nalugu aidu aaru edu yedu enimidi yenimidi tommidi thommidi సున్నా ఒకటి రెండు మూడు నాలుగు ఐదు ఆరు ఏడు ఎనిమిది తొమ్మిది', `padi=10 padakondu=11 pannendu=12 padamudu=13 padamoodu=13 padnalugu=14 padhnalugu=14 padihenu=15 padhihenu=15 padaharu=16 padahaaru=16 padihedu=17 paddenimidi=18 pandommidi=19 iravai=20 iruvai=20 muppai=30 nalabhai=40 nalabai=40 yabhai=50 yabai=50 aravai=60 aruvai=60 debbai=70 enabhai=80 enabai=80 tombhai=90 thombai=90
     పది=10 పదకొండు=11 పన్నెండు=12 పదమూడు=13 పద్నాలుగు=14 పదిహేను=15 పదహారు=16 పదిహేడు=17 పద్దెనిమిది=18 పంతొమ్మిది=19 ఇరవై=20 ముప్పై=30 నలభై=40 యాభై=50 అరవై=60 డెబ్బై=70 ఎనభై=80 తొంభై=90`,
@@ -82,8 +82,9 @@ const hand = (w: string): string => fold(w).replace(/(?<=[^aeiou])a(?=[^aeiou]+[
 /** Hindi in Latin letters is spelled as each hand likes: "sattaavan", "unees". Two vowels are one, and so are two consonants. */
 const squeeze = (k: string) => k.replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([^aeiou])\1/g, '$1'), SQUEEZED = later(() => new Map([...WORDS()].filter(([k, w]) => k.length > 3 && w.langs.has('hi')).map(([k, w]) => [squeeze(k), w])));
 /** Hundreds and thousands: what stands beside one of these is a quantity, unless a code is spoken of. */
-const SCALE = list(`hundred hundreds thousand thousands lakh lakhs lac lacs crore crores million millions billion sau hazaar hazar hajar hajaar सौ हज़ार हजार लाख करोड़ cien ciento cientos cientas mil millon millones cem cento centos cent cents mille milliers hundert tausend mila milione hundra hundrede hundre tusen tusind honderd duizend sto sta tysiac tysiace tysiecy yuz bin milyon ratus ribu juta mia elfu laki nooru aayiram nuru savira sataa tuhat сто двести триста пятьсот тысяча тысячи тысяч مئة مية ألف الف آلاف مليون k gross dozen dozens darjan`);
-for (const [, , big] of Object.values(COUNTING)) for (const w of big ? words(big) : []) SCALE.add(flat(w));
+export const SCALE = list(`hundred hundreds thousand thousands lakh lakhs lac lacs crore crores million millions billion sau hazaar hazar hajar hajaar सौ हज़ार हजार लाख करोड़ cien ciento cientos cientas mil millon millones cem cento centos cent cents mille milliers hundert tausend mila milione hundra hundrede hundre tusen tusind honderd duizend sto sta tysiac tysiace tysiecy yuz bin milyon ratus ribu juta mia elfu laki nooru aayiram nuru savira sataa tuhat сто двести триста пятьсот тысяча тысячи тысяч مئة مية ألف الف آلاف مليون k gross dozen dozens darjan`);
+/** Four digits or more, written together: no hundred or thousand behind them makes a quantity of that. Only money or a unit does. */
+const LONG = /\d{4}|\d[.,'’]\d{3}(?!\d)/;
 /** One, in its many forms, is also "a". It counts only beside another number. */
 const ONE = list('one un una une uno um uma ein eins eine een en ett et ek एक ondu onnu oru satu bir jeden jedna один одна واحد واحدة yksi moja isa');
 /** Number words that are everyday words in some other language: "to", "on", "do". */
@@ -135,12 +136,14 @@ function inOne(all: string[], lang: string): { n: number; scaled: boolean } | nu
   }
   const n = total + part + small; return n ? { n, scaled } : null;
 }
-/** What a phrase of number words is worth, when every word of it belongs to one language and all languages that could be meant say the same. Else null, and the person is asked. `scaled`: a hundred or a thousand is in it. `indian`: by a table of a language of India, which knows the whole of its number words or a part of them. */
-export function worth(phrase: string): { n: number; scaled: boolean; indian: '' | 'whole' | 'part' } | null {
+/** What a phrase of number words is worth, when every word of it belongs to one language and all languages that could be meant say the same. Else null, and the person is asked. `scaled`: a hundred or a thousand is in it. `indian`: by a table of a language of India. */
+export function worth(phrase: string): { n: number; scaled: boolean; indian: boolean } | null {
   const all = phrase.toLowerCase().replace(/(?<=\p{L})[-\u2010\u2011](?=\p{L})/gu, ' ').trim().split(/\s+/); if (!all[0] || all.length > 12) return null;
   if (all.some((w) => { const m = means(w); return m.has('') || (!m.size && !Object.values(LINKS).some((l) => l.has(w))); })) return null;
-  const found = Object.keys(LINKS).flatMap((l) => { const x = inOne(all, l); return x ? { ...x, indian: LINKS[l].size ? '' as const : NORTH.has(l) ? 'part' as const : 'whole' as const } : []; }); return found.length && found.every((x) => x.n === found[0].n) ? found[0] : null;
+  const found = Object.keys(LINKS).flatMap((l) => { const x = inOne(all, l); return x ? { ...x, indian: !LINKS[l].size } : []; }); return found.length && found.every((x) => x.n === found[0].n) ? found[0] : null;
 }
+/** The number words of the languages this phrase can be read in, for somebody who looks for a slip of spelling beside it. */
+export function wordsOf(phrase: string): Iterable<string>[] { const all = phrase.toLowerCase().split(/\s+/); return Object.keys(LINKS).filter((l) => inOne(all, l)).map((l) => valued().get(l)!.keys()); }
 
 // ---- Three digits in a row, in any language there is a table for
 
@@ -290,7 +293,7 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
   /** "Two hundred and fifty rupees": the row goes on into a quantity. */
   function counts(r: Row): boolean { const i = firstFrom(all, r.to), before = firstFrom(all, r.at) - 1; if (!strict && near(before, YEARLY) && /^(?:twenty|vingt) (?:twenty|thirty|vingt)/i.test(text.slice(r.at, r.to))) return true; return near(i, CURRENCY) || near(i, UNIT) || near(before, CURRENCY) || Boolean(all[i] && SCALE.has(flat(all[i].plain))); }
   function ordinary(b: Bit, i: number): boolean {
-    const s = b.plain, money = WITH_SIGN.test(s) || near(i + 1, CURRENCY) || near(i - 1, CURRENCY) || (all[i + 1] && SCALE.has(flat(all[i + 1].plain)));
+    const s = b.plain, money = WITH_SIGN.test(s) || near(i + 1, CURRENCY) || near(i - 1, CURRENCY) || (all[i + 1] && !LONG.test(s) && SCALE.has(flat(all[i + 1].plain)));
     if (money && /^[^\p{L}\d]*(?:\p{L}{1,3}\.?)?[^\p{L}\d]?[\d.,'’]+[^\d]{0,5}$/u.test(s)) return true;
     if (near(i + 1, UNIT) && /^[\d.,/-]+$/.test(s)) return true;
     if (near(i + 1, COUNTER) && /^[\d.,:]+$/.test(s) && text.slice(b.to, all[i + 1].at) === '') return true;

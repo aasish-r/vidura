@@ -79,7 +79,9 @@ function number(s: string, currency: string): number | null {
 /** "7 240 kr": a gap for thousands, as Sweden, France and Poland write it. Only beside a word for money: "bus 7 240" is two numbers. */
 const COINS = String.raw`(?:kr\b|kronor|kroner|kronen|sek|nok|dkk|€|euros?|eur|zł|zlot\p{L}*|₽|руб\p{L}*|kč|korun\p{L}*|ft|lei|francs?|chf|usd|\$|£)`;
 const GAPS = new RegExp(String.raw`(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?=(?:,\d{1,2})?[ \u00a0\u202f]?${COINS})|(?<=(?:€|£|\$|kr\.?|rp|zł)[ \u00a0]?)\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)`, 'giu');
-const closed = (s: string): string => s.replace(GAPS, (m) => m.replace(/\D/g, ''));
+/** "500 mil gaye" is Hindi for "got 500", and no half a million. */
+const GOT = /(?<!\p{L})mil(?=\s+(?:ga|gy|chuk|rah|ja|jaa|sak|k(?:ar|e)?(?!\p{L})|na(?!\p{L})|nahi|liy|gae))/giu;
+const closed = (s: string): string => s.replace(GOT, 'mila').replace(GAPS, (m) => m.replace(/\D/g, ''));
 /** Every amount in a sentence. Always the longest phrase: "paune do sau" is 175, and never also "do sau", 200.
  *  `sure` is false for a lone number word, because "do" is also "give" and "one" is also "that one". */
 export function amountsIn(text: string, usual = 'INR'): (Parsed & { sure: boolean; text: string })[] {

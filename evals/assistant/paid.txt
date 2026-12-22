@@ -1,3 +1,3 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-run.mjs --set all --stale --show --acts --max-dollars 0.45
-spoken.mjs --set all --stale --show --max-dollars 0.45
+run.mjs --set all --stale --show --max-dollars 0.10
+../guard/score.mjs --set third --show --by --max-dollars 0.85

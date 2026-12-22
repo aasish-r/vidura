@@ -15,6 +15,7 @@ import { read } from '../../packages/assistant/src/reader.ts';
 import { understand } from '../../packages/assistant/src/turn.ts';
 import { mode, recorder, timing, trial } from './live.mjs';
 import { at, jsonl, kept, phone, world } from './phone.mjs';
+import { parseAmount } from '../../packages/assistant/src/amounts.ts';
 import { score } from './score.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), kind = args.find((a) => /^(gold|reader|recorded|live)$/.test(a)) ?? 'gold', set = opt('set', 'all'), times = +opt('times', '1');
@@ -44,17 +45,20 @@ if (live && args.includes('--batch') && !other) send = await rec.batch(+opt('max
 
 let failed = false;
 for (let round = 1; round <= times; round++) {
-  const by = {}; let right = 0, answered = 0, bad = 0;
+  const by = {}, sums = []; let right = 0, answered = 0, bad = 0;
   const outs = await once();
   cases.forEach((c, i) => {
     const o = outs[i], s = o ? score(c, o, c.world ?? world) : null; if (!s) return;                                                          // null: the reader stepped aside
+    // Money filed with a sum that nobody expects there, and nothing asked. Worse than a question too many, so it is counted by itself.
+    for (const a of o.acts ?? []) { const w = c.world ?? world, m = /^(?:spend|receive|lend|borrow|goal)$/.test(a.do) && a.amount && (!o.unsure || o.unsure === 'none') ? parseAmount(a.amount, w.currency) : null, want = c.expect.acts.flatMap((x) => (x.amount == null ? [] : [Math.round(x.amount * 100)])); if (m && !m.among && want.length && !want.includes(m.minor) && !(c.sums ?? []).some((n) => n * 100 === m.minor)) sums.push(`${c.id} ${JSON.stringify(c.text)}: ${a.do} ${a.what} ${a.amount}`); }
     answered++; if (s.ok) right++; else { if (must(c)) bad++; if (args.includes('--show')) console.log(`  ${c.id} ${JSON.stringify(c.text)}: ${s.bad.join('; ')}${o.why ? ` [${o.why}]` : ''}${args.includes('--acts') ? ` ${JSON.stringify(o.acts)}` : ''}`); }
     for (const k of [`family ${c.family}`, `lang ${c.lang}`, `set ${c.set}`]) { by[k] ??= [0, 0]; by[k][1]++; if (s.ok) by[k][0]++; }
   });
   const part = right / Math.max(answered, 1);
   console.log(`${kind}${other ? ` ${other.name}` : ''} ${set}${times > 1 ? ` ${round}/${times}` : ''}: ${right} of ${answered} right (${(100 * part).toFixed(1)}%)${answered < cases.length ? `, ${cases.length - answered} left to the model` : ''}; missed on a limit, a sealed number or care: ${bad} of ${cases.filter(must).length}`);
+  console.log(`  money filed with a wrong sum and no question: ${sums.length}`); for (const x of sums) console.log(`    ${x}`);
   if (args.includes('--by')) for (const [k, [r, n]] of Object.entries(by).sort()) console.log(`  ${k.padEnd(20)} ${r}/${n}`);
-  if (part < +opt('min', '0') || (bad && kind !== 'reader') || (kind === 'gold' && right < cases.length)) failed = true;
+  if (part < +opt('min', '0') || sums.length || (bad && kind !== 'reader') || (kind === 'gold' && right < cases.length)) failed = true;
 }
 if (live) { console.log(`  ${timing(rec.stats)}${rec.stats.stopped ? ' STOPPED at the limit' : ''}`); if (set === 'all' && !other && !only.length) rec.save(); }
 if (rec.stats.stale) console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`);

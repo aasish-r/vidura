@@ -50,7 +50,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   enterWithPasskey: async (s) => { const k = new Key(); k.vault = s.key.vault; await (await s.t.open(new Browser())).enterWithPasskey(k); },
 };
 /** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
-const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'holderOf', 'alone', 'guarded', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
+const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
 test('every method of Account stands in one of the two lists', () => {
   const named = new Set([...Object.keys(STEPS).map((x) => x.split(',')[0]), ...REST]);
   assert.deepEqual(Object.getOwnPropertyNames(Account.prototype).filter((x) => !named.has(x)), [], 'does it change who can open the records? Then it belongs in STEPS'); assert.deepEqual([...named].filter((x) => !Object.hasOwn(Account.prototype, x)), [], 'gone from Account');
@@ -175,4 +175,23 @@ test('a key that is made at the moment it is stopped: one of the two stands, on 
 test('what changed while the line to a device was down is heard with the first word on the next line', async () => {
   const { a, other } = await scene(true, true), heard: (number | undefined)[] = []; await other.refresh(); let hush = other.listen((_, ring) => { heard.push(ring); }); await a.askPaper(); assert.equal(heard.at(-1), a.lock.ring.n); hush();
   await a.stopPaper(); assert.notEqual(heard.at(-1), a.lock.ring.n); hush = other.listen((_, ring) => { heard.push(ring); }); await new Promise((r) => { setImmediate(r); }); assert.equal(heard.at(-1), a.lock.ring.n); assert.ok(a.lock.ring.n > other.lock.ring.n); hush();
+});
+test('somebody makes the first key on paper at an open device and does not confirm it: elsewhere it lets them in as a guest and no further, and the owner stays', async () => {
+  for (const theirs of [new Browser(), new Phone()]) for (const seeds of [new Browser(), Object.assign(new Phone(), { finger: 'gone', code: 'none' }) as Phone]) {
+    const t = new Town(), a = await t.open(seeds); await a.begin(t.server.invite()); const left = await a.newPaper(); const b = await t.open(theirs); assert.equal(await b.enterWithPaper(left), true); assert.equal(b.guest, true); assert.equal(t.rings.vault.ring!.guests.size, 1);
+    await b.unlock(left); for (const go of [() => b.remove([mine(a)]), () => b.newPaper(), () => b.addPasskey(new Key())]) { await assert.rejects(go(), Shut); await b.unlock(left); } await assert.rejects(b.wroteDown()); b.shut(); for (const go of [() => b.remove([mine(a)]), () => b.newPaper(), () => b.addPasskey(new Key())]) await assert.rejects(go(), Shut, 'with its own finger neither');
+    await a.refresh(); assert.ok(a.holders.some((h) => h.me)); assert.equal(a.told.at(-1)!.by.kind, 'paper');
+    // The owner is as free as before: no lock was there, and none is asked for.
+    await a.remove([mine(b), a.holders.find((h) => h.unsure)!.id]); assert.deepEqual(kinds(a), ['device']); assert.ok(await a.addPasskey(new Key())); await assert.rejects(b.refresh());
+  }
+});
+test('the only device is lost and the key on paper was never confirmed: it reads at once, and shuts the old device out after three days', async () => {
+  const t = new Town(), a = await t.open(new Browser()); await a.begin(t.server.invite()); const left = await a.newPaper(), b = await t.open(new Browser()); await b.enterWithPaper(left); await b.askPaper(); await a.refresh(); assert.equal(a.asked!.by, mine(b)); t.time += 3 * DAY + 900_000;
+  const next = await b.newPaper(); await b.wroteDown(); await b.unlock(next); await b.remove([mine(a)]); assert.deepEqual(kinds(b), ['device', 'paper']); await assert.rejects(a.refresh());
+});
+test('whoever asks and stops over and over pushes nobody out of the list of who came', async () => {
+  const { t, a, other, paper } = await scene(true, true); await a.unlock(paper); await a.addPasskey(new Key()); a.shut(); const came = () => a.told.filter((x) => x.did === 'add').map((x) => x.n), was = came(); assert.ok(was.length >= 5);
+  for (let i = 0; i < 60; i++) { await a.askPaper(); await a.stopPaper(); } assert.deepEqual(came(), was); const line = a.told.filter((x) => x.did === 'ask' || x.did === 'stop'); assert.deepEqual(line.map((x) => [x.did, x.times]), [['stop', 60]]);
+  // Stopped by another device is a line of its own, and stays one.
+  for (let i = 0; i < 12; i++) { await a.askPaper(); await other.stopPaper(); await a.refresh(); } assert.deepEqual(came(), was); assert.equal(a.told.filter((x) => x.times).length, 1); await other.refresh(); assert.deepEqual(other.told.map((x) => x.n), a.told.map((x) => x.n)); void t;
 });

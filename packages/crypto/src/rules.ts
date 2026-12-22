@@ -47,8 +47,8 @@ export type Ring = {
   told: Told[]
 }
 type Who = { id: string; kind: Kind }
-/** `lock`: what was touched or typed for it. `lapsed`: nobody confirmed it. `first`: nothing but one device opened the ring yet, so there was no lock to ask for. */
-export type Told = { n: number; at: number; did: 'add' | 'remove' | 'ask' | 'stop'; who: Who[]; by: Who; lock?: Kind; first?: true; waited?: true; lapsed?: true }
+/** `lock`: what was touched or typed for it. `lapsed`: nobody confirmed it. `times`: on `stop`, how often this device has asked and stopped it by itself, all in this one line. `first`: nothing but one device opened the ring yet, so there was no lock to ask for. */
+export type Told = { n: number; at: number; did: 'add' | 'remove' | 'ask' | 'stop'; who: Who[]; by: Who; lock?: Kind; first?: true; waited?: true; lapsed?: true; times?: number }
 /** A signature the caller must check before believing the step. Split out so that a device can use noble and the server the runtime's own Ed25519. */
 export type Proof = { pub: Bytes; msg: Bytes; sig: Bytes; why: string }
 
@@ -71,6 +71,8 @@ export const accepted = (ring: string, m: Member): Proof =>
 const when = (at: unknown): boolean => Number.isSafeInteger(at) && (at as number) >= 0
 /** Lines kept in `told`. A person rarely has more in years. */
 const TOLD = 40
+/** Who came, who went, and the rest each have room of their own: what let somebody in is never pushed out by what did not. */
+const room = (all: Told[]): Told[] => { const of = (...did: Told['did'][]) => all.filter((t) => did.includes(t.did)).slice(-TOLD), keep = new Set([...of('add'), ...of('remove'), ...of('ask', 'stop')]); return all.filter((t) => keep.has(t)) }
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 export const MAX_MEMBERS = 32
 /** Who holds a key and can be counted on. A key on paper that may never have been seen is not among them. */
@@ -102,9 +104,11 @@ const alone = (r: Ring, op: Exclude<Op, { kind: 'genesis' }>): boolean => {
   const newest = Math.max(-1, ...counted(r).filter((m) => m.kind === 'paper').map((m) => r.joined.get(m.id)!))
   return op.kind === 'remove' && op.ids.every((i) => r.members.get(i)?.kind === 'paper' && r.joined.get(i)! < newest)
 }
-/** Is this holder a lock, which may stand behind a change? A key on paper that nobody has confirmed lets a device in and does nothing more, as long as a
- *  confirmed lock is there: so whoever has only the new key can neither confirm it nor end the old one. */
-export const isLock = (r: Ring, m: Member): boolean => (m.kind === 'passkey' || m.kind === 'paper') && (!r.unsure.includes(m.id) || !hasSpare(r))
+/** Is this holder a lock, which may stand behind a change? A key on paper that nobody has confirmed never is. It lets a device in, as a guest, and does nothing
+ *  more, also where no other lock is there yet: so whoever has only that key can neither confirm it nor take anybody out. */
+export const isLock = (r: Ring, m: Member): boolean => (m.kind === 'passkey' || m.kind === 'paper') && !r.unsure.includes(m.id)
+/** Nothing opens this ring yet but this one device, and those who came in with a key that nobody has confirmed. Then there is no lock to ask it for. A guest is never the one. */
+export const isFirst = (r: Ring, id: string): boolean => !r.guests.has(id) && counted(r).filter((m) => !r.guests.has(m.id)).length <= 1
 /** A key on paper that nobody confirms ends after a day, as long as a confirmed lock is there: then it is on nobody's paper, or on a stranger's. Where nothing
  *  else opens the vault it stays, because it may be all that somebody has when the one device is lost. */
 export const lapsed = (r: Ring, id: string, at: number): boolean => r.unsure.includes(id) && hasSpare(r) && at >= r.since.get(id)! + UNSURE
@@ -197,7 +201,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
   if (author.invite && op.kind !== 'claim') no('an invite can only be claimed')
   const proofs = [by(author.sign)]
   if (!when(op.at)) no('no time')
-  const lone = counted(prev).length <= 1, lock = op.lock && (prev.members.get(op.lock.id) ?? no('that lock is not in the ring'))
+  const lone = isFirst(prev, author.id), lock = op.lock && (prev.members.get(op.lock.id) ?? no('that lock is not in the ring'))
   if (lock) {
     if (!isLock(prev, lock)) no('that is no lock')
     proofs.push({ pub: unb64(lock.sign), msg: lockMsg(op), sig: unb64(op.lock!.sig), why: 'bad lock' })
@@ -213,7 +217,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
   }
   const tell = (did: Told['did'], who: Member[], more: Partial<Told> = {}) => {
     const short = ({ id, kind }: Member): Who => ({ id, kind })
-    next.told = [...next.told, { n: op.n, at: op.at, did, who: who.map(short), by: short(author), ...(lock ? { lock: lock.kind } : {}), ...more }].slice(-TOLD)
+    next.told = room([...next.told, { n: op.n, at: op.at, did, who: who.map(short), by: short(author), ...(lock ? { lock: lock.kind } : {}), ...more }])
   }
   const letIn = (m: Member) => {
     if (prev.past.has(m.id)) no('id already used')
@@ -288,7 +292,12 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       break
     case 'stop':
       if (!prev.asked) no('nothing to stop')
-      tell('stop', [prev.members.get(prev.asked!.by) ?? author]); next.asked = null
+      if (op.by === prev.asked!.by) {
+        // Asked and stopped by the same device: one line for all the times it did, so that these push nothing out of sight.
+        const mine = next.told.filter((t) => t.who[0]?.id === op.by && (t.did === 'ask' || (t.did === 'stop' && t.times))), last = mine.findLast((t) => t.did === 'ask'), before = mine.findLast((t) => t.times)
+        next.told = next.told.filter((t) => t !== last && t !== before); tell('stop', [author], { times: (before?.times ?? 0) + 1 })
+      } else tell('stop', [prev.members.get(prev.asked!.by) ?? author])
+      next.asked = null
       break
     default: throw new TooNew('a kind of change that only a newer Vidura knows')
   }

@@ -14,7 +14,7 @@
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
   type Bytes, type Holder, type Kind, LAPSE, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, type Sealed, type Signed, type Told, UNSURE, WAIT, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
-  deviceId, digits, hasSpare, holder, isBare, isLock, kept, lapsed, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  deviceId, digits, hasSpare, holder, isBare, isFirst, isLock, kept, lapsed, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
@@ -209,7 +209,11 @@ export class Account {
    *  server lets a second device in only when a passkey or a paper key could open the vault too, and says 'lone' until then. */
   get alone(): boolean { return counted(this.#lock.ring).length <= 1; }
   /** Is there a lock that has to be opened by hand before who can open the records is changed here? A phone asks for its own by itself. */
-  get guarded(): boolean { return this.#byHand && !this.alone; }
+  get guarded(): boolean { return this.#byHand && !this.#first; }
+  /** Is there no lock to ask for yet? */
+  get #first(): boolean { return isFirst(this.#lock.ring, this.#me); }
+  /** This device came in with a key on paper that nobody has confirmed. It reads and writes, and changes nothing about who else may. */
+  get guest(): boolean { return this.#lock.ring.guests.has(this.#me); }
   /** A browser, or a device that came in with a key nobody has confirmed: its own finger says nothing about whose vault this is. */
   get #byHand(): boolean { return !!this.#s.seeds.drop || this.#lock.ring.guests.has(this.#me); }
   /** Does this device open the sealed values by itself, after a fingerprint? If not, a passkey or a paper key has to. */
@@ -325,7 +329,7 @@ export class Account {
       if (said === 'yes') return new Leave(); none = said === 'none';
     }
     if (this.#vault) await this.refresh();                                 // another device may have made a lock meanwhile, or stopped the wait
-    if ((none || o.quiet) && this.alone) return new Leave({ opens: none ? await this.#openSealed().catch((e: unknown) => { if (e instanceof Shut) return null; throw e; }) : null });
+    if ((none || o.quiet) && this.#first) return new Leave({ opens: none ? await this.#openSealed().catch((e: unknown) => { if (e instanceof Shut) return null; throw e; }) : null });
     if (o.paper && this.asked?.me && this.asked.ready) return new Leave({ waited: true });
     if (o.quiet) throw new Copied('a copy'); throw new Shut();
   }
@@ -421,7 +425,7 @@ export class Account {
   /** Who opens the sealed ring here and now: what was touched or typed, or this device after a fingerprint. If there is no such ring yet, one that is ready to be made. */
   async #openSealed(): Promise<Opener> {
     if (!this.#sealed && this.#vault) await this.refresh();                // another device may have made it
-    if (!this.#sealed) { if (this.#s.seeds.drop && !this.alone) throw new Shut(); return this.#bear(null); }
+    if (!this.#sealed) { if (this.#s.seeds.drop && !this.#first) throw new Shut(); return this.#bear(null); }
     const by = this.#opener && memberOf(this.#sealed, this.#opener);
     if (by) return { h: this.#opener!, me: by.id };
     if (this.#lost) throw new Shut(true);
@@ -468,7 +472,7 @@ export class Account {
   }
   /** No lock is at hand. A key on paper can be made here in three days, and every device says so until then. */
   async askPaper(): Promise<void> {
-    this.#needVault(); await this.refresh(); if (this.alone) throw new Error('nothing to wait for');
+    this.#needVault(); await this.refresh(); if (this.#first) throw new Error('nothing to wait for');
     if (this.asked) return;
     await this.#change((v) => { v.ask(); }, null);
   }
@@ -491,7 +495,7 @@ export class Account {
   }
   async #wrote(id: string): Promise<void> { this.#s.store.write({ slots: { wrote: utf8(id) } }); await this.#sayWrote(); }
   /** Was this device in before that key was made? One that came in with it does not confirm it. */
-  #before(id: string): boolean { return this.alone || this.dev < (this.#lock.ring.joined.get(id) ?? -1); }
+  #before(id: string): boolean { return this.#first || this.dev < (this.#lock.ring.joined.get(id) ?? -1); }
   /** What a step before this left to do. Sync asks at the start of every round. */
   async finish(): Promise<void> {
     if (!this.#vault) return; await this.#sayWrote();

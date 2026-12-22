@@ -118,12 +118,12 @@ export function createEngine(o: Options): Host {
   /**
    * Once a day, values older than thirty days leave the undo history: some dozens on an ordinary day. After a long absence, or in records that come from
    * elsewhere, there may be fifty thousand, and writing those at once held up the first day for seconds; a stop meanwhile threw all of it away, so the next
-   * opening began again. So they go in pieces, each written by itself, and between two of them everything else has its turn.
+   * opening began again. So they go in pieces, each written by itself, and between two of them everything else has its turn. None before the first day stands there, and none while a sentence is being read.
    */
   const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; if (!tidying) tidyPiece(); } };
   let tidying = false;
   const tidyPiece = () => {
-    tidying = false; if (over) return; const out = life.store.trim(o.clock() - 30 * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length < TIDY) return;
+    tidying = false; if (over) return; if (said.size) { tidying = true; setTimeout(tidyPiece, 50); return; } const out = life.store.trim(o.clock() - 30 * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length < TIDY) return;
     // If the disk refuses, what it holds is still whole, and the next start tries again.
     tidying = true; setTimeout(() => { try { tidyPiece(); } catch { reload(); } }, 50);
   };
@@ -310,7 +310,7 @@ export function createEngine(o: Options): Host {
   };
   /** So is a paper that was shared and not filed. */
   const readShared = () => { for (const p of papers?.wake() ?? []) busy(p); };
-  ruled(); tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared);
+  ruled(); if (o.shown) void o.shown.then(() => { if (!over) tidy(); }); else tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared);
   const hasPlace = (): boolean => hasSlot('me');
   /** The keys are fetched after the first page is drawn, and nothing waits for them. */
   const wake = async (): Promise<void> => {

@@ -24,6 +24,20 @@ Two things made the difference. The bigger file by itself cost about 180 ms. The
 
 To load the rules is not enough. A browser reads a long expression only when it first runs, and all of them together took two seconds on a slow phone, in the first sentence of the day. It does so once for plain letters and once more for words with any other sign in them, such as ₹. So in the quiet after the first day four sentences are read that nobody said (`packages/assistant/src/practice.ts`), in some 240 small pieces with room for everything else between them. Their hands hold nothing: nothing is looked up, written down, sent or shown, and a test says so.
 
+## Expressions that are ready at once
+
+Most of what was left was one flag. With `i` and `u` together a browser works out for every letter class which other letters it stands for, some twenty long lists at 3 to 15 ms each, and each of them up to four times. `packages/assistant/src/even.ts` puts text and words into small letters instead and compares those. And where a text holds only plain letters, "any letter" is a to z, so a light version of the same expression serves it. No word of any list changed. A test goes through all 3,000 letters that have another form, and random sentences are asked both ways.
+
+| Slowed four times, middle of four | Before | After |
+| --- | --- | --- |
+| One said as the day appears, 300 records | 2,130 ms | 1,310 ms |
+| The same with 50,000 records, a life used every day | 3,870 ms | 3,650 ms |
+| The same after years away | 5,240 ms | 4,490 ms |
+
+**With 50,000 records most of that wait is for the records and not for the rules:** the day is drawn from the few around today, and the rest is still being read for about 2.3 seconds. Nothing is written before all of them are there, and that stays. What would shorten it is to read the old half of the history only when somebody asks for it. That is a change to the core and was not made.
+
+**"The first day after years away" says something else than its name.** It is measured in a browser that never opened the app before. The same build needs 1,512 ms for a life used every day and 1,597 for one left for years, both in such a browser. Old values now leave the history only after the first day stands there, and never while a sentence is read.
+
 ## Nothing gets past the rules because they are not there yet
 
 - **There is one way to them,** `read` in `host.ts`. A sentence, a choice and an answer all go through it, and it gives them to nobody before the file is there. So a sentence said early waits. Nothing of it is written down, sent, sealed or answered meanwhile.

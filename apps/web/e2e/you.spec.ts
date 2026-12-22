@@ -1,10 +1,11 @@
 // The promises of Notes and You, and of the page about privacy, tested in a real browser.
 import { readFile } from 'node:fs/promises';
-import { test as base, expect, type Page, usual } from './errors.ts';
+import { test as base, expect, type Page, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
+const usual = test.extend(usualWindow);
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 const tell = async (page: Page, words: string) => { await bar(page).fill(words); await page.keyboard.press('Enter'); };
 

@@ -3,9 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { expect, type Page, usual as test } from './errors.ts';
+import { expect, type Page, test as base, usualWindow } from './errors.ts';
 import { assets, site } from './site.ts';
 
+const test = base.extend(usualWindow);
 test.use({ serviceWorkers: 'allow' });
 test.beforeEach(({ browserName: _ }, info) => { test.skip(!info.project.name.endsWith('light'), 'behaviour does not change with the look'); });
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });

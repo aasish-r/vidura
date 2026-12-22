@@ -6,7 +6,9 @@ const seen = {}, ended = {}, server = await serve(8811, (r) => { seen[r.on] = [.
 const say = (ok, name, note = '') => { if (!ok) failed++; process.stdout.write(`${ok ? 'ok   ' : 'FAIL '} ${name}${note ? ` · ${note}` : ''}\n`); };
 for (const on of process.argv.slice(2)) {
   const url = `http://localhost:8811/packages/engine/e2e/self.html?on=${on}`, done = Promise.race([new Promise((r) => { ended[on] = () => r(true); }), new Promise((r) => setTimeout(r, 300_000, false))]);
-  execFileSync(on === 'ios' ? 'xcrun' : 'open', on === 'ios' ? ['simctl', 'openurl', 'booted', url] : ['-a', 'Safari', url]);
+  if (on !== 'ios') execFileSync('open', ['-a', 'Safari', url]);
+  // A simulator that has just started may take longer than `openurl` waits (ten seconds). It is asked again only while the page has said nothing, so a page that did open is never opened twice unnoticed.
+  else for (let i = 1; !seen.ios; i++) try { execFileSync('xcrun', ['simctl', 'openurl', 'booted', url]); break; } catch (e) { if (i === 8) throw e; process.stdout.write(`the simulator did not answer, attempt ${i}\n`); await new Promise((r) => setTimeout(r, 10_000)); }
   const whole = await done, all = seen[on] ?? [], rows = (from, to) => all.filter((r) => r.n >= from && r.n <= to), five = (xs, n) => xs.length === n && xs.every((r) => r.rows === 5); process.stdout.write(`${on}\n`);
   if (!whole) say(false, 'it went through every step', `${all.length} steps were reported`); for (const r of all) if (r.error) say(false, `step ${r.n}`, r.error);
   say(five(rows(0, 0), 1) && all[0].first === true, 'a first start is empty, and keeps what is written', all[0]?.forgets ? 'it says that it keeps nothing' : ''); say(five(rows(1, 5), 5), 'left by a link and opened again, five times'); say(five(rows(6, 10), 5), 'five reloads');

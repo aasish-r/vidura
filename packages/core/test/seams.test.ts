@@ -24,8 +24,13 @@ test('a place already given is not taken back for an equal newcomer', () => {
 });
 test('the film as facts: ids and values for the phone, words with holes for the model', () => {
   const p: Proposal = { label: 'Go', add: [{ name: 'Film with Asha', when: at(TODAY, '19:30', 170), travel: 30, spend: rs(600), into: 'outings' }] }, f = facts(weigh(world(), p), stay(p));
-  assert.deepEqual(f.facts.map((x) => `${x.id} ${x.side} ${x.text}`), ['F1 yes {F1} from Goa fund', 'F2 yes Review: Q4 plan, moved to {F2}', 'F3 yes Dinner, moved to {F3}', 'F4 yes Call Amma, moved to {F4}', 'F5 yes Wind down is shorter', 'F6 no Film with Asha']);
+  assert.deepEqual(f.facts.map((x) => `${x.id} ${x.side} ${x.text}`), ['F1 yes {F1} from Goa fund', 'F2 yes Review: Q4 plan, moved to {F2}', 'F3 yes Dinner, moved to {F3}', 'F4 yes Call Amma, moved to {F4}', 'F5 yes Wind down is shorter by {F5}', 'F6 no Film with Asha']);
   assert.deepEqual(f.facts[0].value, { n: rs(600), unit: 'INR' }); assert.deepEqual(f.ways, [{ id: 'W1', moves: ['F2', 'F3', 'F4'] }]); assert.ok(f.facts.every((x) => !/\d/.test(x.text.replace(/\{F\d+\}|Q4/g, ''))));
+});
+test('money not earned is less for the fund, and is never said to be taken from it', () => {
+  const p: Proposal = { label: 'Take it', add: [{ name: 'Extra shift', when: at('2026-12-19', '14:00', 240), earn: { n: rs(4000), fund: 'fund' } }] }, w = world(), go = weigh(w, p), no = stay(p, undefined, w.s), f = facts(go, no);
+  assert.deepEqual(no.costs, [{ k: 'less', id: 'fund', name: 'Goa fund', n: rs(4000) }]); const last = f.facts.at(-1)!; assert.equal(last.side, 'no'); assert.equal(last.text, `{${last.id}} less for Goa fund`); assert.deepEqual(last.value, { n: rs(4000), unit: 'INR' });
+  assert.ok(!f.facts.some((x) => x.kind === 'fund')); assert.ok(go.does.every((h) => wrong(h, w.s.get).length === 0)); assert.equal(balance(w.s, w.s.thing('fund'), TODAY), rs(74_000), 'nothing has moved yet');
 });
 test('which one did she mean: one, two, or none', () => {
   const s = meera(), n = (w: string) => { const r = pick(s, w); return 'one' in r ? r.one.name : 'many' in r ? r.many.map((t) => t.name).sort() : 'none'; };
@@ -65,7 +70,7 @@ test('proof: a corrected amount always balances, however it was split', async ()
   await fc.assert(fc.property(fc.array(fc.integer({ min: 1, max: 1e6 }), { minLength: 1, maxLength: 6 }), fc.integer({ min: 100, max: 1e8 }), (shares, total) => { const sum = shares.reduce((a, b) => a + b, 0), e = rescale([{ thing: 'account', kind: 'moves', n: -sum, unit: 'INR' }, ...shares.map((n, i) => ({ thing: 'c' + i, kind: 'moves' as const, n, unit: 'INR' }))], total, 'INR'); assert.equal(e.reduce((a, x) => a + x.n!, 0), 0); assert.equal(-e[0].n!, total); }), { numRuns: 2000 });
 });
 test('a balance is a reading and its date: a statement ends the argument', () => {
-  const s = meera(); s.commit('meera', [H({ day: TODAY, start: `${TODAY}T23:59` }, { state: 'done', via: 'read', text: 'Statement', effects: [{ thing: 'account', kind: 'reads', n: rs(47_950), unit: 'INR' }] }), H(at('2026-12-18', '09:00'), { state: 'done', effects: pay('account', 'food', 50) })]); assert.equal(balance(s, s.get('account') as Thing), rs(47_900));
+  const s = meera(); s.commit('meera', [H({ day: TODAY, start: `${TODAY}T23:59` }, { state: 'done', via: 'read', text: 'Statement', effects: [{ thing: 'account', kind: 'reads', n: rs(47_950), unit: 'INR' }] }), H(at('2026-12-18', '09:00'), { state: 'done', effects: pay('account', 'food', 50) })]); assert.equal(balance(s, s.get('account') as Thing, TODAY), rs(47_950), 'tomorrow is not counted yet'); assert.equal(balance(s, s.get('account') as Thing, '2026-12-18'), rs(47_900));
 });
 test('forget leaves nothing behind: not in the record, not in the undo history, not when an old phone comes back', () => {
   const s = meera(), old = new Store('old-phone', () => 5); for (const c of s.log.values()) old.receive(structuredClone(c)); const late = old.commit('meera', [{ ...old.thing('garden'), name: 'She gardens in big pots.' }]);
@@ -75,5 +80,8 @@ test('forget leaves nothing behind: not in the record, not in the undo history, 
 test('money: a balance printed on a statement replaces the sum, for a line drawn over time as for a balance now', () => {
   const s = new Store('a', () => 1), read = (day: string, n: number) => H({ day, start: `${day}T23:59` }, { act: 'reading', state: 'done', effects: [{ thing: 'account', kind: 'reads', n: rs(n), unit: 'INR' }] });
   s.commit('m', [T('account', 'line', 'Account', { line: { unit: 'INR', shape: 'level', kind: 'account' } }), T('food', 'line', 'Food', { line: { unit: 'INR', shape: 'sum', kind: 'spend' } }), read('2026-12-01', 1000), H({ day: '2026-12-02' }, { state: 'done', effects: pay('account', 'food', 300) }), read('2026-12-03', 650), H({ day: '2026-12-04' }, { state: 'done', effects: pay('account', 'food', 50) })]);
-  assert.equal(balance(s, s.thing('account')), rs(600)); assert.deepEqual(history(s, s.thing('account'), 'day', '2026-12-01', '2026-12-04').map((p) => p.v), [1000, 700, 650, 600].map(rs));
+  assert.equal(balance(s, s.thing('account'), TODAY), rs(600)); assert.deepEqual(history(s, s.thing('account'), 'day', '2026-12-01', '2026-12-04').map((p) => p.v), [1000, 700, 650, 600].map(rs));
+});
+test('a stamp that is no time does not spoil the clock: what is written after it still wins', () => {
+  for (const at of ['~~~~~~~~~~~other1', 'zzzzzzzzzzzother1', '']) { const s = new Store('a', () => 5); s.receive({ at, by: 'm', ops: [{ id: 'x', f: 'name', v: 'odd' }] }); const c = s.commit('m', [T('y', 'note', 'Mine')]); assert.match(c.at, /^[0-9a-z]{11}a$/); assert.ok(s.commit('m', [T('y', 'note', 'Later')]).at > c.at); }
 });

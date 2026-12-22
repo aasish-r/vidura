@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, type Day, digitsOf, type Effect, type Future, type Happening, type Id, isMoney, isNight, planWeek, type Rec, span, type Thing, wall } from '@vidura/core';
+import { addDays, canon, type Day, digitsOf, type Effect, type Future, type Happening, type Id, isMoney, isNight, planWeek, type Rec, span, type Thing, wall } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent } from './answers/rows.ts';
@@ -16,17 +16,27 @@ export function happening(c: Ctx, id: Id): Happening | undefined {
 }
 const save = (c: Ctx, next: (Rec | { id: Id; gone: true })[], by: Id = c.w.me): Done => { const ch = c.s.commit(by, next); return ch.ops.length ? { ok: true, change: ch.at } : nothing; };
 
+/** How it was before it was ticked, for a tick that is taken off again. As the log has it; after thirty days, as the rule or its own plan gives it. */
+function unticked(c: Ctx, h: Happening): Happening {
+  const at = [...c.s.log.values()].filter((x) => !x.old && x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), was = (f: 'when' | 'slot') => at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
+  const { slot: _, ...rest } = h, [when, slot] = [was('when'), was('slot')], open = { ...rest, state: 'planned' as const }, planned = (slot ? slot.was : h.slot) as Day | undefined, kept = planned ? { slot: planned } : {};
+  if (when?.was) return { ...open, ...kept, when: when.was as Happening['when'] };
+  if (!h.slot || (h.moves?.length && h.slot !== h.when.day)) return { ...open, ...kept };
+  const rule = c.s.find(h.thing)?.rule?.at, { start, ...day } = h.when; return { ...open, ...kept, when: { ...day, day: h.slot, ...(rule ? { start: wall(h.slot, rule) } : start && h.slot === h.when.day ? { start } : {}) } };
+}
 /** Ticking a task ticks the day it was planned for, and does what doing it does: a bill that is paid is an entry. */
 export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   const h = happening(c, id), t = h ? c.s.find(h.thing) : c.s.find(id), start = c.now;
+  // Nothing can be done in the future. What was planned for a later day is done now, and that day stays in `slot`, so that a rhythm does not ask for it again.
+  const early = (x: Happening) => x.when.day > c.today ? { slot: x.slot ?? x.when.day, when: { day: c.today, start, ...(x.when.minutes ? { minutes: x.when.minutes } : {}) } } : undefined;
   // Something that repeats, or was read from a calendar. Before its hour it happened now; a medicine is taken when it is ticked, whatever the hour.
   const dose = c.s.find(t?.serves)?.line?.unit === 'dose' && h?.when.day === c.today;
-  if (h && t?.role !== 'task') return [done ? { ...h, state: 'done', ...(h.when.start && (h.when.start > start || dose) ? { when: { ...h.when, start } } : {}) } : { ...h, state: 'planned', ...(t?.rule?.at && h.slot === h.when.day ? { when: { ...h.when, start: wall(h.when.day, t.rule.at) } } : {}) }];
+  if (h && t?.role !== 'task') return [done ? { ...h, state: 'done', ...early(h) ?? (h.when.start && (h.when.start > start || dose) ? { when: { ...h.when, start } } : {}) } : unticked(c, h)];
   if (!t) return [];
-  if (!done) { const { closed: _, ...open } = t; const did = c.s.touching(t.id).filter((x) => x.thing === t.id && x.act === 'do' && x.state === 'done').at(-1); return [{ ...open, state: 'open' }, ...(did ? [{ ...did, state: 'planned' as const, effects: t.does ? [] : did.effects }] : [])]; }
+  if (!done) { const { closed: _, ...open } = t; const did = c.s.touching(t.id).filter((x) => x.thing === t.id && x.act === 'do' && x.state === 'done').at(-1); return [{ ...open, state: 'open' }, ...(did ? [{ ...unticked(c, did), effects: t.does ? [] : did.effects }] : [])]; }
   const plan = h ?? nextDay(c, t), base: Happening = plan ?? { id: `done:${t.id}`, act: 'do', by: c.w.me, via: 'said', thing: t.id, state: 'done', effects: [], when: { day: c.today } };
   const ahead = !base.when.start || base.when.start > start;
-  return [{ ...t, state: 'done', closed: c.now } as Thing, { ...base, state: 'done', ...(ahead ? { when: { day: c.today } } : {}), effects: base.effects.length ? base.effects : t.does ?? [] }];
+  return [{ ...t, state: 'done', closed: c.now } as Thing, { ...base, state: 'done', ...early(base) ?? (ahead ? { when: { day: c.today } } : {}), effects: base.effects.length ? base.effects : t.does ?? [] }];
 }
 
 /** Another day or hour for one thing. `null` takes its day away. */

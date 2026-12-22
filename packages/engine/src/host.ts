@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, type Day, type Id, instant, Store, today as dayToday, wallAt, type World } from '@vidura/core';
+import { addDays, canon, type Day, type Id, instant, LARGEST, packChange, Store, today as dayToday, wallAt, type World, wrong } from '@vidura/core';
 import { waiting } from './answers/bell.ts';
 import { answers } from './answers/index.ts';
 import type { Command, Done, Engine, Go, In, Out, Status, Turn, ViewName } from './api.ts';
@@ -56,6 +56,8 @@ export interface Host extends Engine {
   idle(): Promise<void>;
 }
 
+/** More than one change can carry. */
+class TooLong extends Error {}
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; last?: string }
 
 export function createEngine(o: Options): Host {
@@ -67,14 +69,16 @@ export function createEngine(o: Options): Host {
   const clock = () => vault?.now() ?? o.clock();
   let life: Life = o.sql ? load(o.sql, clock, tag) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '';
   if (o.sql && o.records && !life.store.recs.size) { life.store.join(o.records.snapshot()); save(o.sql, life); }
-  const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) { life = load(o.sql, clock, tag); vault?.reopened(); } };
+  /** Every record written here is held to the core's rules, whoever proposes it: a tick, a sentence, a paper or the phone. */
+  const ruled = () => { life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
+  const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) { life = load(o.sql, clock, tag); ruled(); vault?.reopened(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
    * holds, so a person is never shown something that will be gone after a restart.
    */
   const change = <T>(work: () => T, more?: (out: T) => Statement[]): T => {
     const had = life.store.seen.get(life.store.device) ?? '';
-    try { const out = work(), parcels = vault?.send(life.store.written(had)) ?? []; land([...more?.(out) ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); }
+    try { const out = work(), mine = o.sql ? life.store.written(had) : []; if (mine.some((c) => packChange(c).length > LARGEST)) throw new TooLong(); const parcels = vault?.send(o.sql ? mine : life.store.written(had)) ?? []; land([...more?.(out) ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); }
   };
   /** Once a day, values older than thirty days leave the undo history. */
   const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; life.store.trim(o.clock() - 30 * 86_400_000); if (o.sql) save(o.sql, life); } };
@@ -130,7 +134,7 @@ export function createEngine(o: Options): Host {
       case 'forgetEverything': {
         // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.
         if (vault) { try { await vault.account.erase(); } catch { return { ok: false, line: L.notReached }; } vault.stop(); vault = undefined; }
-        files.clear(); papers?.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; refresh(); } return { ok: true, line: L.allForgotten }; }
+        files.clear(); papers?.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line: L.allForgotten }; }
       default: return change(() => run(ctx(), cmd));
     }
   };
@@ -149,7 +153,7 @@ export function createEngine(o: Options): Host {
 
   /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */
   const readWaiting = () => { const p = turns.again().catch(() => {}); said.add(p); void p.finally(() => said.delete(p)); };
-  tidy(); later(readWaiting);
+  ruled(); tidy(); later(readWaiting);
   return {
     get store() { return life.store; }, ctx, change, tick() { tidy(); refresh(); readWaiting(); }, async idle() { while (said.size) await Promise.allSettled(said); },
     watch: (view, input, draw) => watching((c) => answer(c, view, input), draw as never),
@@ -162,7 +166,7 @@ export function createEngine(o: Options): Host {
       const { openVault } = await import('./vault.ts'); vault = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
       return vault;
     },
-    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch { return { ok: false, line: L.notWritten }; } },
+    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } },
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };

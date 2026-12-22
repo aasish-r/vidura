@@ -103,3 +103,8 @@ test('a snapshot from a phone that had not heard of an edit does not bring the r
   const a = new Store('aaaa', () => 1e12), b = new Store('bbbb', () => 1e12 + 5); b.receive(a.commit('me', [T('n', 'note', 'n', { text: 'old' })])); b.commit('me', [{ ...b.thing('n'), text: 'new' }]);
   for (const p of mergeOf(a).parts()) mergeOf(b).join(p); assert.equal(b.thing('n').text, 'new'); assert.deepEqual(b.versions('n', 'text'), []);
 });
+
+test('a change travels whole: every op, in its order, with whatever a later version adds', async () => {
+  const text = fc.string({ maxLength: 5 }), op = fc.record({ id: fc.constantFrom('a', 'b'), f: fc.constantFrom('name', 'text', 'gone'), v: fc.option(fc.oneof(text, fc.integer(), fc.constant(null), fc.record({ day: text }), fc.array(text)), { nil: undefined }), was: fc.option(text, { nil: undefined }), src: fc.option(text, { nil: undefined }), later: fc.option(text, { nil: undefined }) }, { requiredKeys: ['id', 'f'] });
+  await fc.assert(fc.property(fc.record({ at: text, by: text, forget: fc.array(text), new: text, ops: fc.array(op) }, { requiredKeys: ['at', 'by', 'ops'] }), (c) => { assert.deepEqual(openChange(packChange(c as Change)), JSON.parse(JSON.stringify(c))); }), { numRuns: 500 });
+});

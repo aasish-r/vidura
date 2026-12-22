@@ -19,11 +19,12 @@ export function recorder(set) {
   return {
     stats, exists: saved.size > 0,
     recorded: async (job, input) => { const r = saved.get(key(body(job, input))); if (!r) { stats.stale++; return { ok: false, why: 'broken' }; } return r.out === null ? { ok: false, why: 'refused' } : { ok: true, out: r.out }; },
-    live(limit) {
+    /** With `keep`, an answer that is saved for exactly this request is used again, so only the stale ones are paid for. */
+    live(limit, keep = false) {
       let client; const max = Math.min(CEILING, dollars() + limit);
       return async (job, input) => {
         client ??= new (await import('@anthropic-ai/sdk')).default({ maxRetries: 1 });
-        const b = body(job, input);
+        const b = body(job, input), had = keep && saved.get(key(b)); if (had) { used.set(had.key, had); return had.out === null ? { ok: false, why: 'refused' } : { ok: true, out: had.out }; }
         for (let tries = 0; tries < 2; tries++) {                          // one more try for an answer that cannot be read, as on the phone
           const hold = worst(job); if (dollars() + hold / 1e4 > max) { stats.stopped = true; return { ok: false, why: 'limit' }; }
           add(hold); const t = performance.now(), m = await client.messages.create(b), cost = units(job, m.usage); add(cost - hold);   // if the call throws, the worst case stays on the ledger

@@ -113,5 +113,5 @@ test('AskAgain: ₹1,200 from January\'s deposit as drawn; guitar goes to Saturd
 });
 test('the fixture is itself sound', () => {
   const s = meera(); for (const r of s.recs.values()) assert.deepEqual(wrong(r as Rec, s.get), [], r.id);
-  assert.equal(balance(s, s.get('account') as Thing), rs(48_200)); assert.equal(balance(s, s.get('fund') as Thing), rs(74_000)); assert.ok([...s.things()].every(isThing));
+  assert.equal(balance(s, s.get('account') as Thing, '2026-12-17'), rs(48_200)); assert.equal(balance(s, s.get('fund') as Thing, '2026-12-17'), rs(74_000)); assert.ok([...s.things()].every(isThing));
 });

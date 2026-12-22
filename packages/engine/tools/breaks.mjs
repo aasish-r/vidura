@@ -193,7 +193,7 @@ const BREAKS = [
   ["a no to the digits still lets it in", 'packages/engine/src/keys.ts', "case 'no': end();", "case 'no':", 'keys', "six digits"],
   ["a locked statement is not offered its key", 'packages/engine/src/papers.ts', "&& o.shut?.() ?", "&& false ?", 'keys', "a locked statement opens"],
   ["a shared paper that is left locked is thrown away", 'packages/engine/src/papers.ts', '.some((k) => k !== FINGER)', '.length > 0', 'keys', 'a locked statement that was shared'],
-  ["the vault outlives forgetting", 'packages/engine/src/host.ts', "await all = await (vault ?? await joined()).account.erase() && all;", "await joined();", 'keys', "forget everything: the vault"],
+  ["the vault outlives forgetting", 'packages/engine/src/host.ts', "all = await (vault ?? await joined()).account.erase() && all;", "await joined();", 'keys', "forget everything: the vault"],
   ["a private window asks for an invite", 'packages/engine/src/host.ts', "o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault", "L.keys.noVault", 'keys', "before anything opens"],
   ["the phone's failing lock is called no key", 'packages/engine/src/wire.ts', "if (m.failed) w?.no(new Error(m.failed === 'cancelled' ? 'cancelled' : 'the phone could not open its lock')); else w?.yes(m.seed);", "w?.yes(m.seed);", 'wire', "on the phone the page fetches"],
   ["the time of the last copy is forgotten", 'packages/engine/src/vault.ts', "copied = at; if", "if", 'keys', "an invite makes a place"],

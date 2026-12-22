@@ -47,6 +47,7 @@ export const COPY = {
   always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
   savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', cannotSave: 'The phone app cannot save a file yet. The same page in a browser can.', forgetAll: 'Forget everything', keepAll: 'Keep it all',
   beginAgain: 'Begin again',
+  forgetLocked: 'Forget everything? The records that will not open leave this browser for good. Without a locked copy, nobody can bring them back.',
   notFinished: 'That did not finish. Try again.',
   /** After "Forget everything", when one part would not go. */
   left: {
@@ -65,6 +66,8 @@ export const COPY = {
     unreadable: 'Your records are here, and I cannot open them. I have changed nothing.',
     newer: 'A newer Vidura wrote these records. Load the page again to get it here too.',
     elsewhere: 'Moving here from your other window.',
+    forgetting: 'Everything is being forgotten.',
+    held: 'Another window of this browser still holds your records. Close it, and the rest goes too.',
   },
   keys: {
     moved: 'The records moved to another window. Try again there.', nothing: 'Nothing was opened.', notNow: 'Not now', back: 'Back', failed: 'That did not work. Nothing was changed.',

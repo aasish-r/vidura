@@ -133,6 +133,10 @@ test('"Give me everything": two files made here. The page can be read by a perso
   const all = JSON.parse(data.text) as { records: { id: string }[]; files: { name: string; base64: string }[] }; assert.deepEqual(all.records.map((r) => r.id).sort(), [...e.store.recs.values()].filter((r) => !r.gone).map((r) => r.id).sort());
   assert.deepEqual([...Buffer.from(all.files.find((f) => f.name === 'scan.png')!.base64, 'base64')], [...new Uint8Array(70_000).map((_, i) => i % 251)]);
 });
+test('the page says as many lines go with every answer as are sent, and how to address her is not one of them', async () => {
+  const e = demoEngine({ relay: film }), t = await e.say(FILM), card = await e.once('card', {}), sent = (await e.once('used', { answer: t.id })).always!.note!, n = card.rows.length - 1;
+  assert.equal(card.rows[0].id, 'address'); assert.equal(n, 9); assert.match(sent, /^Nine lines /); assert.match(card.line, /^Nine lines go with every answer\. How I address you stays on this device\./); assert.match((await e.once('known', {})).always.note!, /^Nine lines /);
+});
 test('"Forget everything": says first what goes and what stays, does nothing by being said, and is done by its one button', async () => {
   const e = demoEngine({ relay: film }), n = e.store.recs.size, t = await e.say('Forget everything'); assert.equal(t.leaving, 'forget'); assert.match(t.line!, /^This device will be empty\. There is no other copy/); assert.ok(!/provider/.test(t.line!), 'nothing was ever sent'); assert.ok(e.store.recs.size >= n);
   await e.say(FILM); assert.match((await e.once('turn', { id: t.id })).line!, /provider deletes what it read within 30 days, unless/, 'something has been sent since, so it says so now');

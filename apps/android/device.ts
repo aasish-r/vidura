@@ -417,7 +417,7 @@ if (byHand) {
     try {
       await start(); await drawn();
       // How long the words were away, by the page's own clock, and who else was still there: the page before may take its time to end.
-      const others = await page<number>("navigator.locks.query().then((q) => q.held.filter((l) => l.name.includes('vidura-demo@')).length - 1)"), away = Math.round(await until('the half-written sentence', 10, async () => await page<string>(`${bar}.value`) === words && await page<number>('performance.now()')));
+      const others = await page<number>("navigator.locks.query().then((q) => q.held.filter((l) => l.name.includes('vidura-demo@')).length - 1)"), away = Math.round(Number(await until('the half-written sentence', 10, async () => await page<string>(`${bar}.value`) === words && await page<number>('performance.now()'))));
       await wait(1500); const after = await line(); await picture('19-new-size');
       must(after > before * 1.2, `a line is ${after} px high, and was ${before}`); const at = await page<string>('location.search + location.hash'); must(at === '?demo#/tasks', `it came back at ${at}`);
       must(await page<string>(`${bar}.value`) === words, 'the sentence is there and gone again'); return `a line was ${before} px high and is ${after}; the words were back after ${away} ms, and ${others} page${others === 1 ? '' : 's'} before it had not ended`;

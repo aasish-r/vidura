@@ -169,7 +169,7 @@ const BREAKS = [
   ['the caret comes only when the microphone has answered', 'src/say/say-bar.tsx', "if (cannotHear()) tell('none');", '', 'the tap itself puts the caret'],
   ['whose the other microphone is, is not said', 'src/say/say-bar.tsx', 'maker.value = what ===', 'maker.value = false && what ===', 'the tap itself puts the caret'],
   ['all windows share one place for a half sentence', 'src/say/draft.ts', 'HERE = mine(DRAFT)', 'HERE = DRAFT', 'half a sentence in one window outlives'],
-  ['words from a closed window are in two places for a moment', 'src/keep.ts', 'await (take(value, name) || keep(name, undefined));', "await (take(value, '') || undefined); await keep(name, undefined);", 'half a sentence that is taken over'],
+  ['words from a closed window are in two places for a moment', 'src/keep.ts', 'if (await take(value, name) === false) await keep(name, undefined);', "await take(value, ''); await keep(name, undefined);", 'half a sentence that is taken over'],
   ['words that could not be read are said to be back before they are', 'src/say/say.ts', 'await putBack({ text: s.text, at: s.at }, waitingAs(s)).catch(() => {});', '', 'when the rules do not load'],
   ['a page that comes in place of another does not wait for its words', 'src/keep.ts', 'open.filter((id) => last.includes(id))', '[]', 'however long that one takes'],
   ['the last words of the page before are not looked for', 'src/keep.ts', '(await names()).map(of), ...last]', '(await names()).map(of)]', 'that the page before writes late'],

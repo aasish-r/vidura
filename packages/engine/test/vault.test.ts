@@ -14,7 +14,7 @@ class Town {
   time = Date.UTC(2026, 11, 17, 11, 12); server = new MemoryServer(() => this.time); cut = false; bytes: Uint8Array[] = [];
   transport = this.server.transport((_, b) => { this.bytes.push(b); if (this.cut) throw new Offline('cut'); });
   engine(sql?: NodeSql): Host { return createEngine({ clock: () => (this.time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(sql ? { sql } : {}) }); }
-  vault(e: Host, seeds: Seeds) { return e.vault({ seeds, transport: this.transport, host: 'app.example', clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async () => { await new Promise((d) => { setImmediate(d); }); } }); }
+  vault(e: Host, seeds: Seeds) { return e.vault({ seeds, transport: this.transport, host: 'app.example', clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async (ms) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); } }); }
 }
 type Vault = Awaited<ReturnType<Town['vault']>>;
 const link = async (from: Vault, to: Vault) => { const secret = newLinkSecret(), [old, fresh] = await Promise.all([from.account.linkOther(secret), to.account.linkHere(secret)]); assert.equal(old.digits, fresh.digits); await Promise.all([old.letIn(), fresh.come()]); };

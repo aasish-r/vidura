@@ -70,6 +70,14 @@ const BREAKS = [
   ['a list of the changes still gives old values', 'packages/core/src/store.ts', 'yield [k, !c.old && c.at < limit ? slim(c) : c];', 'yield [k, c];', 'host', 'nobody gets at an old value'],
   ['a letter is not the same in capitals', 'packages/assistant/src/even.ts', '(x) => x.toLowerCase()', '(x) => x', '../assistant/even', 'every letter keeps its place'],
   ['words of another script are looked for with the light expression', 'packages/assistant/src/even.ts', 'plain: PLAIN.test(is)', 'plain: true', '../assistant/even', 'an expression of this kind'],
+  // What was worked out and stored
+  ['a rule for the index changes and nobody notices', 'packages/core/src/search.ts', ".replace(/sh/g, 's')", ".replace(/shh/g, 's')", 'remade', 'the alarm'],
+  ['a record is found under another day and nobody notices', 'packages/engine/src/saved.ts', "r.role === 'note' || r.state === 'done'", "r.state === 'done'", 'remade', 'the alarm'],
+  ['a half-made index is asked', 'packages/engine/src/host.ts', '(o.sql && indexed ?', '(o.sql ?', 'remade', 'a sum over the name of a shop'],
+  ['the index is made before the page', 'packages/engine/src/host.ts', '  const files = new Map<Id, Uint8Array>();', '  remake(); const files = new Map<Id, Uint8Array>();', 'remade', 'after an update every search'],
+  ['after a stop the index is made from the beginning', 'packages/engine/src/saved.ts', "last?.by === NOW_BY ? last.below : undefined", 'undefined', 'remade', 'a stop loses one of them'],
+  ['a word saved meanwhile is there twice', 'packages/engine/src/saved.ts', "DELETE FROM words WHERE rowid IN (SELECT", "DELETE FROM words WHERE 0 AND rowid IN (SELECT", 'remade', 'a stop loses one of them'],
+  ['a later version reads a record and cannot find it', 'packages/engine/src/saved.ts', "kept<string>(sql, 'rules') === NOW_BY", "kept<string>(sql, 'rules')?.split('.')[0] === NOW_BY.split('.')[0]", 'remade', 'only this version can read'],
   // Which fund gives way
   ['one goal of their own does not give way', 'packages/core/src/futures.ts', '{ one: own[0] }', '{}', 'gives', 'one goal of their own'],
   ['of several one is taken without a word', 'packages/core/src/futures.ts', 'return own.length > 1 ? { among:', 'return own.length > 9 ? { among:', 'gives', 'of several the choice asks once'],

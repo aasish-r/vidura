@@ -1,0 +1,155 @@
+// The words in the say bar, with a played recogniser and a drawer in memory. The same promises are tried in a real browser in e2e/words.spec.ts.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { Engine, Status, Turn } from '@vidura/engine';
+import * as fc from 'fast-check';
+
+// ---- what the page's code needs of a browser, and no more ----
+
+/** The drawer's place. Every request answers a moment later, as in a browser. */
+const drawer = new Map<string, unknown>();
+const answer = <T>(result: T) => { const r = { result, onsuccess: null as (() => void) | null }; setImmediate(() => r.onsuccess?.()); return r; };
+const store = {
+  get: (k: string) => answer(drawer.get(k)), put: (v: unknown, k: string) => { drawer.set(k, v); return answer(k); }, delete: (k: string) => { drawer.delete(k); return answer(undefined); },
+  getAllKeys: (r: { from: string }) => answer([...drawer.keys()].filter((k) => k.startsWith(r.from)).sort()),
+};
+/** Hears what the test says, and ends when the test lets it. */
+class Played {
+  static last?: Played;
+  static available = async () => 'available';
+  onresult?: (e: unknown) => void; onend?: () => void; stopped = false;
+  constructor() { Played.last = this; }
+  start() {} stop() { this.stopped = true; }
+  hear(words: string, isFinal = false) { this.onresult?.({ results: [Object.assign([{ transcript: words }], { isFinal })] }); }
+  end() { this.onend?.(); }
+}
+Object.assign(globalThis, {
+  location: { search: '', hostname: 'localhost', hash: '' }, SpeechRecognition: Played, window: { scrollY: 0, scrollTo() {} }, history: { pushState() {}, replaceState() {}, back() {} },
+  IDBKeyRange: { bound: (from: string) => ({ from }) }, indexedDB: { open: () => answer({ createObjectStore: () => store, transaction: () => ({ objectStore: () => store }) }) },
+});
+const { draft, hearing, listen, stop, write, add } = await import('../src/say/draft.ts');
+const { resume, sendDraft, send } = await import('../src/say/say.ts');
+const { connect } = await import('../src/engine.ts');
+const { keep, read } = await import('../src/keep.ts');
+const { go } = await import('../src/router.ts');
+
+/** What reached the engine, by the sentence's id: the same one twice is one sentence. */
+const reached = new Map<string, { text: string; here: unknown }>();
+await connect(async () => ({
+  status: (draw: (s: Status) => void) => { draw({ ready: true, first: false, dayAt: '2026-12-17', moment: '' } as Status); return () => {}; },
+  say: async (text: string, here: unknown, _: unknown, id: string) => { reached.set(id, { text, here }); return { id, said: text, at: '', state: 'done', became: [] } as Turn; },
+} as unknown as Engine));
+
+const settled = () => new Promise((r) => setTimeout(r, 15));
+const kept = async () => (await read<{ text: string }>('draft'))?.text ?? '';
+const sentences = () => [...reached.values()].map((s) => s.text);
+/** Each test begins with an empty bar, nothing sent and nobody listening. */
+const afresh = async () => { write(''); Played.last?.end(); await settled(); drawer.clear(); reached.clear(); };
+
+test('speaking keeps what stands in the bar, and the drawer holds both', async () => {
+  await afresh();
+  write('Call the plumber'); listen(() => {}); await settled();
+  Played.last!.hear('on'); Played.last!.hear('on Saturday morning');
+  assert.equal(draft.value, 'Call the plumber\non Saturday morning');
+  await settled(); assert.equal(await kept(), draft.value);
+});
+
+test('typing while it listens stays, and what is heard later is not written over it', async () => {
+  await afresh();
+  listen(() => {}); await settled(); const ear = Played.last!;
+  ear.hear('lunch with'); write('lunch with Asha');
+  assert.equal(hearing.value, false); assert.equal(ear.stopped, true);
+  ear.hear('lunch with a shark', true); ear.end();
+  assert.equal(draft.value, 'lunch with Asha');
+});
+
+test('Enter while it listens waits for the last words, and sends them once', async () => {
+  await afresh();
+  listen(() => {}); await settled(); const ear = Played.last!;
+  ear.hear('lunch with the team'); sendDraft(); sendDraft();
+  await settled(); assert.deepEqual(sentences(), []); assert.equal(ear.stopped, true);
+  ear.hear('lunch with the team, 400', true); ear.end(); await settled();
+  assert.deepEqual(sentences(), ['lunch with the team, 400']);
+  ear.hear('lunch with the team, 400', true);
+  assert.equal(draft.value, ''); await settled(); assert.equal(await kept(), '');
+});
+
+test('a recogniser that never says it has stopped is waited for about a second', async () => {
+  await afresh();
+  listen(() => {}); await settled(); const ear = Played.last!;
+  ear.hear('gym at seven'); sendDraft();
+  await new Promise((r) => setTimeout(r, 1100));
+  assert.deepEqual(sentences(), ['gym at seven']);
+  ear.hear('gym at seven tomorrow', true); assert.equal(draft.value, '');
+});
+
+test('what was said on a note belongs to that note, also when the page is left while the last words come', async () => {
+  await afresh(); go({ to: 'note', id: 'n1' });
+  listen(() => {}); await settled(); Played.last!.hear('three tomatoes'); sendDraft(); go({ to: 'tasks' });
+  Played.last!.end(); await settled();
+  assert.deepEqual([...reached.values()], [{ text: 'three tomatoes', here: { to: 'note', id: 'n1' } }]);
+});
+
+test('an example goes under half a sentence, and three examples do not stack', async () => {
+  await afresh();
+  void add('What now?', true); void add('Plan my week.', true); assert.equal(draft.value, 'Plan my week.');
+  write('Ring Amma'); void add('What now?', true); void add('Plan my week.', true);
+  assert.equal(draft.value, 'Ring Amma\nPlan my week.');
+  write('Ring Amma\nPlan my week, please.'); void add('What now?', true);
+  assert.equal(draft.value, 'Ring Amma\nPlan my week, please.\nWhat now?');
+});
+
+test('shared words are never taken for an example', async () => {
+  await afresh();
+  await add('Flight AI 860, Goa', false); void add('What now?', true); void add('Plan my week.', true);
+  assert.equal(draft.value, 'Flight AI 860, Goa\nPlan my week.');
+  assert.ok((await kept()).startsWith('Flight AI 860, Goa'));
+  await add('Hotel booked', false); assert.equal(draft.value, 'Flight AI 860, Goa\nHotel booked');
+});
+
+test('a button that sends a sentence of its own leaves the bar alone', async () => {
+  await afresh();
+  write('Ring Amma about'); send('Plan my week.'); await settled();
+  assert.deepEqual(sentences(), ['Plan my week.']); assert.equal(draft.value, 'Ring Amma about'); assert.equal(await kept(), 'Ring Amma about');
+});
+
+test('what the last visit left comes back before what is typed meanwhile, and what was sent does not', async () => {
+  await afresh(); await keep('draft', { text: 'Ring Amma', at: Date.now() });
+  const back = resume(); write('and Asha'); await back; await settled();
+  assert.equal(draft.value, 'Ring Amma\nand Asha'); assert.equal(await kept(), 'Ring Amma\nand Asha');
+  await afresh(); await keep('draft', { text: 'Lunch 400', at: Date.now() }); await keep('sent:x', { id: 'x', text: 'Lunch 400', at: 1 });
+  await resume(); await settled();
+  assert.deepEqual([draft.value, sentences()], ['', ['Lunch 400']]);
+});
+
+type Step = 'type' | 'hear' | 'stop' | 'end' | 'late' | 'share' | 'example' | 'other' | 'enter' | 'button' | 'rest' | 'leave';
+const STEPS: Step[] = ['type', 'type', 'type', 'hear', 'hear', 'hear', 'stop', 'end', 'late', 'share', 'example', 'other', 'enter', 'button', 'rest', 'leave'];
+test('in any order, no word is gone that was not sent, and nothing is sent twice', async () => {
+  await fc.assert(fc.asyncProperty(fc.array(fc.constantFrom(...STEPS), { maxLength: 40 }), async (steps) => {
+    await afresh();
+    const words = new Set<string>(); let n = 0, ear: Played | undefined, heard = '';
+    const word = () => { const w = `w${++n}.`; words.add(w); return w; };
+    for (const s of steps) {
+      if (s === 'type') write(`${draft.value}${draft.value ? ' ' : ''}${word()}`);
+      if (s === 'hear') {
+        if (!hearing.value) { heard = ''; listen(() => {}); await settled(); ear = Played.last; }
+        if (!ear!.stopped) { heard = `${heard} ${word()}`.trim(); ear!.hear(heard); }
+      }
+      if (s === 'stop') stop();
+      if (s === 'end' && ear) { ear.end(); ear = undefined; }
+      if (s === 'late') Played.last?.hear(`${heard} late`, true);
+      if (s === 'share') void add(word(), false);
+      if (s === 'example') void add('An example.', true);
+      if (s === 'other') void add('Another one.', true);
+      if (s === 'enter') sendDraft();
+      if (s === 'button') send('Plan my week.');
+      if (s === 'rest') await settled();
+      if (s === 'leave') go({ to: ++n % 2 ? 'tasks' : 'notes' });
+    }
+    Played.last?.end(); await settled();
+    const sent = sentences(), all = [...sent, draft.value].join('\n');
+    for (const w of words) assert.equal(all.split(w).length - 1, 1, `${w} once in ${JSON.stringify({ sent, bar: draft.value })}`);
+    assert.equal(await kept(), draft.value);
+    assert.deepEqual([...drawer.keys()].filter((k) => k.startsWith('sent:')), []);
+  }), { numRuns: 60 });
+});

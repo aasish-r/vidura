@@ -1,4 +1,5 @@
 // The laptop's three keys: / goes to the say bar, Escape closes what is open at the right, Ctrl+Z is Undo.
+import { COPY } from './copy.ts';
 import { lastChange, run } from './engine.ts';
 import { announce } from './parts/announce.tsx';
 import { wide } from './parts/frame.tsx';
@@ -18,7 +19,7 @@ export function startKeys() {
     }
     if (e.key === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && lastChange.value) {
       e.preventDefault();
-      void run({ do: 'undo', change: lastChange.value }).then((d) => { if (d.line) announce(d.line); });
+      void run({ do: 'undo', change: lastChange.value }).then((d) => announce(d.line ?? (d.ok ? COPY.undone : COPY.keys.failed)));
     }
   });
 }

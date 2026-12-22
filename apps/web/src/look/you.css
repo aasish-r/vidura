@@ -12,7 +12,7 @@ fieldset.forget { padding: 0; }
 .note-row .note:last-child { margin-top: 3px; }
 .note-page { padding: 20px; display: grid; gap: 14px; }
 .stack > .card { margin: 0; }
-.note-page h1 { font: var(--type-title-small); }
+.note-page :is(h1, h2) { font: var(--type-title-small); }
 .long { white-space: pre-line; font: var(--type-card); font-weight: 400; line-height: 1.5; }
 .files { display: flex; flex-wrap: wrap; gap: 8px; }
 .file-chip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--edge-button); border-radius: var(--radius-band); background: var(--canvas); font: var(--type-second); overflow-wrap: anywhere; min-width: 0; }

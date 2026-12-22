@@ -7,7 +7,7 @@ import { Button } from './parts/words.tsx';
 import { go, over, place } from './router.ts';
 import type { Place, PlaceName } from './routes.ts';
 import { beginning } from './say/first.ts';
-import { draft } from './say/say.ts';
+import { draft } from './say/draft.ts';
 import { SayBar } from './say/say-bar.tsx';
 import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';

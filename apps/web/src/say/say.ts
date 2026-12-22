@@ -6,26 +6,17 @@ import { keep, read, readAll } from '../keep.ts';
 import { go, place } from '../router.ts';
 import type { Place } from '../routes.ts';
 import { opens } from '../screens/left.ts';
+import { DRAFT, draft, type Half, hearing, heardOut, putBack, sent, write } from './draft.ts';
+import { beginning, greeted } from './first.ts';
 
 /** On its way to the engine. `id` is also the turn's id, so sending again after a crash files it once. */
 interface Sent { id: string; text: string; at: number; here?: Go }
 
-export const draft = signal('');
 /** Answers of this visit, by turn. Older ones come from the engine's `turn` view. */
 export const answers = signal<ReadonlyMap<string, Turn>>(new Map());
 
-const DRAFT = 'draft';
 /** Each sentence waits in a place of its own, so two windows never overwrite each other's. */
 const waitingAs = (s: Sent) => `sent:${s.id}`;
-
-/** A sentence left half-written is put back for a day. After that it is more likely to surprise than to help. */
-interface Half { text: string; at: number }
-const DAY = 864e5;
-
-export function write(text: string) {
-  draft.value = text;
-  void keep(DRAFT, text ? { text, at: Date.now() } satisfies Half : undefined);
-}
 
 export function show(t: Turn) {
   const all = new Map([...answers.value, [t.id, t]]);
@@ -49,22 +40,33 @@ async function deliver(s: Sent) {
   void keep(waitingAs(s), undefined);
 }
 
-export function send(text: string) {
+/** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. */
+export function send(text: string, here = asGo(place.value)) {
   const said = text.trim();
   if (!said) return;
-  const s: Sent = { id: crypto.randomUUID(), text: said, at: Date.now(), here: asGo(place.value) };
-  // The sentence is put away before the bar is emptied, so at every moment one of the two holds it.
-  void keep(waitingAs(s), s).then(() => { if (!draft.value) void keep(DRAFT, undefined); });
-  draft.value = '';
+  const s: Sent = { id: crypto.randomUUID(), text: said, at: Date.now(), here }, away = keep(waitingAs(s), s);
+  if (draft.value.trim() === said) sent(away);
   show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });
   go({ to: 'turn', id: s.id }, { replace: place.value.to === 'turn' });   // an answer takes the place of the answer it follows
   deliver(s).catch(() => show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined }));   // it still waits in the drawer: tried again at the next start
 }
 
+/** Enter, or the arrow: sends what stands in the bar. While Vidura listens the last words are still on their way, so they are waited for. */
+export function sendDraft() {
+  const here = asGo(place.value);                                  // a page may be left meanwhile, and what was said on a note belongs to that note
+  if (hearing.value) void heardOut().then((all) => { if (all) sendNow(here); }); else sendNow(here);
+}
+function sendNow(here: Go | undefined) {
+  const said = draft.value.trim();
+  if (!said || beginning.value !== 'hello') { send(said, here); return; }
+  // While the question stands, it may be the answer to it. The words stay in the bar until that is known, a moment later.
+  void greeted(said).then((yes) => { if (draft.value.trim() !== said) return; if (yes) write(''); else send(said, here); });
+}
+
 /** At the start: puts back a half-written sentence, and then sends what the last visit did not get to send. Answers once the sentence is back. */
 export async function resume() {
   const [half, waiting] = await Promise.all([read<Half>(DRAFT), readAll<Sent>('sent:')]);
-  if (half && Date.now() - half.at > DAY) void keep(DRAFT, undefined);
-  else if (half && !draft.value) draft.value = half.text;
+  // The app may have closed between putting a sentence away and emptying the bar. It is on its way then, and not half-written.
+  if (half) putBack(half, waiting.some((s) => s.text === half.text.trim()));
   void (async () => { for (const s of waiting.sort((a, b) => a.at - b.at)) await deliver(s).catch(() => {}); })();
 }

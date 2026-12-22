@@ -27,13 +27,13 @@ export function LockOffer({ when, onDone }: { when: boolean; onDone?: () => void
     busy.value = true;
     try { const d = await makePasskey(); if (d.ok) finish(d.line ?? ''); else { said.value = d.line ?? COPY.keys.failed; announce(said.value); } } finally { busy.value = false; }
   };
-  if (done.value) return <p class="gutter second" role="status">{said.value}</p>;
+  if (done.value) return <p class="gutter second">{said.value}</p>;
   if (!when || passkeys.value === undefined) return null;
   if (!passkeys.value) return <Card><p>{LOCK.cannot}</p><To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></Card>;
   return (
     <Card>
       <p>{LOCK.line}</p>
-      {said.value && <p class="second" role="status">{said.value} <To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></p>}
+      {said.value && <p class="second">{said.value} <To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></p>}
       <Pair><Button look="main" small disabled={busy.value} onClick={() => void lock()}>{LOCK.yes}</Button><Button small onClick={() => finish(LOCK.no)}>{COPY.keys.notNow}</Button></Pair>
     </Card>
   );

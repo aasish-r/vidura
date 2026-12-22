@@ -17,7 +17,7 @@ type CardOf = Track['groups'][number]['cards'][number];
 type PageName = NonNullable<Track['page']>;
 
 /** Three things to say where there is nothing yet. A tap puts the words in the say bar and sends nothing. */
-export const Examples = ({ of }: { of: string[] }) => (of.length ? <ul class="rows ruled examples">{of.slice(0, 3).map((x) => <li key={x} class="row"><button type="button" class="row-in" onClick={() => offer(x)}>{x}</button></li>)}</ul> : null);
+export const Examples = ({ of }: { of: string[] }) => (of.length ? <ul class="rows ruled examples">{of.slice(0, 3).map((x) => <li key={x} class="row"><button type="button" class="row-in" onClick={() => void offer(x)}>{x}</button></li>)}</ul> : null);
 
 /** A line with too few readings, or one balance that never moved, is a row: its name, and what there is. */
 const cardRow = (k: CardOf): Row => ({ id: k.id, name: k.name, go: k.go, ...(k.tooFew ? { note: k.tooFew } : { right: k.value, ...(k.note ? { note: k.note } : {}) }) });

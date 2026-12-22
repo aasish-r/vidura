@@ -47,7 +47,7 @@ function FirstSay() {
           <Voice heading first>{v.line}</Voice>
           <section class="people-say" aria-labelledby="say">
             <h2 id="say">{v.title}</h2>
-            <ul>{v.could.map((c) => <li key={c}><button type="button" onClick={() => offer(c)}>{c}</button></li>)}</ul>
+            <ul>{v.could.map((c) => <li key={c}><button type="button" onClick={() => void offer(c)}>{c}</button></li>)}</ul>
             <FootNote>{v.foot}</FootNote>
           </section>
         </div>

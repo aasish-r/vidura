@@ -10,6 +10,7 @@ import { BackBar, Page } from '../../parts/frame.tsx';
 import { Button, Card, Field, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
 import { qr } from '../../qr.ts';
 import { go } from '../../router.ts';
+import { copyText } from '../../save.ts';
 import { useLock } from './gate.tsx';
 
 const K = COPY.keys.link, E = COPY.keys.enter;
@@ -30,21 +31,22 @@ const Code = ({ link }: { link: string }) => {
 };
 
 export function LinkScreen() {
-  const at = useSignal<KeyBack | undefined>(undefined), line = useSignal(''), copied = useSignal(false), busy = useSignal(false), here = useSignal(true), lock = useLock();
+  const at = useSignal<KeyBack | undefined>(undefined), line = useSignal(''), copied = useSignal<boolean | undefined>(undefined), busy = useSignal(false), here = useSignal(true), lock = useLock();
   /** The other device's code, or one of our own, which has a `link` to show. Its secret stays in this page's memory and is used once. */
   const code = useSignal<{ secret: string; link?: string } | undefined>(undefined);
   /** Both devices wait for each other here, for ten minutes. Answers at once when the lock has to be opened before anyone is let in. */
   const wait = async () => {
     const d = await step({ step: 'link', secret: code.value!.secret });
     if (here.value && !d.need) {
-      if (d.ok) at.value = d; else if (d.line) { line.value = d.line; announce(d.line); }
+      if (d.ok) { at.value = d; if (d.digits) announce(`${d.side === 'old' ? K.oldAsks : K.newAsks} ${d.digits.replace(/\D/g, '').split('').join(' ')}`); }   // one by one, so that they are read as digits
+      else if (d.line) { line.value = d.line; announce(d.line); }
     }
     return d;
   };
   const start = async () => {
-    line.value = ''; at.value = undefined; copied.value = false;
+    line.value = ''; at.value = undefined; copied.value = undefined;
     if (arrived.link) { code.value = { secret: arrived.link }; delete arrived.link; }
-    else { const made = await step({ step: 'code' }); if (!made.secret) { line.value = made.line ?? COPY.keys.failed; return; } code.value = { secret: made.secret, link: made.link }; }
+    else { const made = await step({ step: 'code' }); if (!made.secret) { line.value = made.line ?? COPY.keys.failed; announce(line.value); return; } code.value = { secret: made.secret, link: made.link }; }
     if ((await wait()).need) lock.ask(wait);
   };
   useEffect(() => { here.value = true; void start(); return () => { here.value = false; void step({ step: 'no' }); }; }, []);
@@ -53,6 +55,7 @@ export function LinkScreen() {
     busy.value = true;
     try { const d = await step({ step: yes ? 'yes' : 'no' }); line.value = d.line ?? COPY.keys.failed; announce(line.value); at.value = undefined; } finally { busy.value = false; }
   };
+  const copy = async () => { copied.value = await copyText(code.value?.link ?? ''); announce(copied.value ? COPY.keys.recovery.copied : K.notCopied); };
   const old = at.value?.side === 'old';
   return (
     <Page ready title={NAMES.link}>
@@ -73,7 +76,8 @@ export function LinkScreen() {
           <h2 class="strong">{K.show}</h2>
           <Code link={code.value.link} />
           <p class="second">{K.how}</p>
-          <Button look="text" onClick={() => { void navigator.clipboard.writeText(code.value?.link ?? '').then(() => { copied.value = true; }, () => {}); }}>{copied.value ? COPY.keys.recovery.copied : K.copy}</Button>
+          <Button look="text" onClick={() => void copy()}>{copied.value ? COPY.keys.recovery.copied : K.copy}</Button>
+          {copied.value === false && <p class="second">{K.notCopied}</p>}
         </Card>
       ) : !lock.gate && <p class="gutter second" role="status">{K.waiting}</p>}
       {lock.gate}
@@ -82,12 +86,17 @@ export function LinkScreen() {
 }
 
 export function EnterScreen() {
-  const typed = useSignal(''), line = useSignal(''), busy = useSignal(false), inside = useSignal(false);
+  const typed = useSignal(''), wrong = useSignal(''), line = useSignal(''), busy = useSignal(false), inside = useSignal(false);
   useEffect(() => { void getReady(); return () => { typed.value = ''; inviteSaid.value = ''; }; }, []);
-  const come = async (how: () => Promise<KeyBack>) => {
+  /** `paper`: a key was typed, so what is wrong with it stands at its field. */
+  const come = async (how: () => Promise<KeyBack>, paper = false) => {
     if (busy.value) return;
-    busy.value = true;
-    try { const d = await how(); line.value = d.line ?? (d.ok ? '' : COPY.keys.failed); if (d.ok) { inside.value = true; typed.value = ''; } if (line.value) announce(line.value); } finally { busy.value = false; }
+    busy.value = true; line.value = ''; wrong.value = '';
+    try {
+      const d = await how(), said = d.line ?? (d.ok ? '' : COPY.keys.failed);
+      if (d.ok) { inside.value = true; typed.value = ''; }
+      if (paper && !d.ok) wrong.value = said; else { line.value = said; if (said) announce(said); }
+    } finally { busy.value = false; }
   };
   return (
     <Page ready={passkeys.value !== undefined} title={NAMES.enter}>
@@ -99,8 +108,8 @@ export function EnterScreen() {
           <Card>
             <div class="keys-form">
               {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void come(() => touch((a) => ({ step: 'enter', with: a })))}>{E.passkey}</Button> : passkeys.value === false && <p class="second">{E.cannot}</p>}
-              <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void come(() => step({ step: 'enter', paper: typed.value })); }}>
-                <Field label={E.paper} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; }} />
+              <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void come(() => step({ step: 'enter', paper: typed.value }), true); }}>
+                <Field label={E.paper} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} />
                 <Button type="submit" disabled={busy.value || !typed.value.trim()}>{E.open}</Button>
               </form>
               <Button look="text" onClick={() => go({ to: 'link' })}>{E.other}</Button>

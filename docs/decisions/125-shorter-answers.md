@@ -49,9 +49,15 @@ Seen this way the two forms are half a sentence in 453 apart. (This supposes tha
 
 All answers of all forms scored again with them: no wrong sum in 536 answers of today's form and none in 741 of the short one, strict rows 0 of 255, reading -0.1 points (-0.8 to +0.8). **The short form meets the bar on the used sets.** They were seen while the rules were written, so the unseen set has to say it too. The word lists beyond English and Hindi were read by no native speaker.
 
+## In the code since 22 December, and not switched on
+
+V4 took the form over: `understandShort` in `prompts/understand.ts` is made from today's instructions, so a change there reaches both, and `body(job, input, 'short')` in `relay.ts` asks for it. Rule 9 says in the short form whose money it was: "When somebody else paid it, it is one borrow for their own part and no spend." `reply` puts the empty fields back, whichever form was asked for.
+
+**Today's form is the same to the letter, and it ships.** So the saved answers still fit, and the two can be compared: `ask.mjs --ways today,next`. When a set that nobody has seen agrees, `FORM` in `relay.ts` changes by one word, and the saved answers are asked again.
+
 ## What it needs
 
-1. **V4:** the short form in `understand.ts` and its schema, and the relay puts the empty fields back. The rule "a shared cost is one spend for the whole amount and one lend or borrow" asks for the wrong entry when somebody else paid: it should say "one borrow, when they paid".
+1. ~~V4: the short form in the instructions and the schema, the empty fields put back, and rule 9.~~ Done, see above.
 2. The unseen set, once, both forms.
 
 ## Also tried

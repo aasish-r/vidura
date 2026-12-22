@@ -2,7 +2,7 @@
 // The relay adds nothing about the person and logs nothing of what passes through.
 import { type Input, type Job, type JobName, jobs, written } from './jobs.ts';
 import { UNSURE, VERBS } from './acts.ts';
-import { understand } from './prompts/understand.ts';
+import { understand, understandShort } from './prompts/understand.ts';
 import { recall, weigh } from './prompts/speak.ts';
 import { file_entry, guess, match_thing, read_paper, widen_search } from './prompts/small.ts';
 
@@ -46,17 +46,33 @@ const SCHEMA: Record<JobName, object> = {
   guess: shape({ pick: text('The id of one answer.') }),
 };
 
+/** How the reader answers: with every field, or without those that were not said. The short form is ready and does not ship before it has passed a set that nobody has seen. Then this one word changes, the saved answers are asked again, and no app notices, because `reply` fills in what was left out. */
+export type Form = 'whole' | 'short';
+export const FORM: Form = 'whole';
+type Fields = { properties: Record<string, { description?: string }>; required: string[] };
+const SHORT = (() => {
+  const s = structuredClone(SCHEMA.understand) as { required: string[]; properties: { acts: { items: Fields } } }, item = s.properties.acts.items; s.required = ['acts']; item.required = ['do'];
+  for (const p of Object.values(item.properties)) if (p.description) p.description = p.description.replace(/ (?:Otherwise empty|Empty)\.?$/, ''); return s;
+})();
+const promptOf = (name: JobName, form: Form) => (name === 'understand' && form === 'short' ? understandShort : PROMPT[name]), schemaOf = (name: JobName, form: Form): object => (name === 'understand' && form === 'short' ? SHORT : SCHEMA[name]);
+const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repeat'];
+/** What the reader left out stands there empty again. The agreement with the phone is the whole form, whichever one was asked for. Anything that is no list of acts goes through as it came. */
+export function filled(out: unknown): unknown {
+  const o = out as { acts?: unknown; unsure?: unknown } | null; if (!o || typeof o !== 'object' || !Array.isArray(o.acts)) return out;
+  return { ...o, acts: o.acts.map((a) => (a && typeof a === 'object' && !Array.isArray(a) ? { ...Object.fromEntries(FIELDS.map((f) => [f, ''])), ...a } : a)), unsure: o.unsure ?? 'none' };
+}
+
 /** These instructions stay in the maker's cache for an hour, and longer when they are read again within it. The rest are too cheap to be worth it. */
 export const KEPT = (Object.keys(jobs) as JobName[]).filter((n) => jobs[n].model === 'claude-sonnet-5-6');
 
 /** The whole body of a Messages API request. The shared prompt goes first and is cached; everything about the person comes after it. */
-export function body(name: JobName, input: Input) {
+export function body(name: JobName, input: Input, form: Form = FORM) {
   const j: Job = jobs[name];
   return {
     model: j.model, max_tokens: j.maxTokens,
     ...(j.effort === 'off' ? { thinking: { type: 'disabled' as const } } : {}),
-    output_config: { ...(j.effort === 'off' ? {} : { effort: j.effort }), format: { type: 'json_schema' as const, schema: SCHEMA[name] as Record<string, unknown> } },
-    system: [{ type: 'text' as const, text: PROMPT[name], cache_control: { type: 'ephemeral' as const, ...(KEPT.includes(name) ? { ttl: '1h' as const } : {}) } }],
+    output_config: { ...(j.effort === 'off' ? {} : { effort: j.effort }), format: { type: 'json_schema' as const, schema: schemaOf(name, form) as Record<string, unknown> } },
+    system: [{ type: 'text' as const, text: promptOf(name, form), cache_control: { type: 'ephemeral' as const, ...(KEPT.includes(name) ? { ttl: '1h' as const } : {}) } }],
     messages: [{ role: 'user' as const, content: written(name, input) }],
   };
 }
@@ -73,14 +89,14 @@ export const due = (now: number, asked: number, kept: number): boolean => asked 
 /** Eight letters that change when the text does. Not a secret and no protection: it only tells two versions of our own instructions apart. */
 const print = (s: string): string => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(16).padStart(8, '0'); };
 /** Who answers a job today: the model, how hard it thinks, and a fingerprint of the instructions and of the shape that is asked for. It goes back beside the answer, so that a bad reading can be traced to what wrote it. */
-export const by = (name: JobName): string => `${jobs[name].model} ${jobs[name].effort} ${print(PROMPT[name] + JSON.stringify(SCHEMA[name]))}`;
+export const by = (name: JobName): string => `${jobs[name].model} ${jobs[name].effort} ${print(promptOf(name, FORM) + JSON.stringify(schemaOf(name, FORM)))}`;
 
 export interface Message { stop_reason: string | null; content: { type: string; text?: string }[] }
 /** An answer counts only when the model finished it and it is JSON. `garbled` is worth one more try, `refused` is not. */
 export function reply(message: Message): { out: unknown } | { no: 'refused' | 'garbled' } {
   if (message.stop_reason === 'refusal') return { no: 'refused' };
   if (message.stop_reason !== 'end_turn') return { no: 'garbled' };                                       // max_tokens, schema_enforcement_failed
-  try { return { out: JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('')) }; } catch { return { no: 'garbled' }; }
+  try { return { out: filled(JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text ?? '').join(''))) }; } catch { return { no: 'garbled' }; }
 }
 
 /** Dollars per million tokens: input, cache write for five minutes, for an hour, cache read, output. From platform.claude.com, 22 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
@@ -92,7 +108,7 @@ export function units(name: JobName, u: Usage): number {
   return Math.ceil((u.input_tokens * i + (written - long) * w + long * hour + (u.cache_read_input_tokens ?? 0) * r + u.output_tokens * o) / 100);
 }
 /** The fixed part of a request, in tokens, and rather too many than too few. */
-const shared = (name: JobName) => Math.ceil((PROMPT[name].length + JSON.stringify(SCHEMA[name]).length) / 2.5 + 300);
+const shared = (name: JobName) => Math.ceil((promptOf(name, FORM).length + JSON.stringify(schemaOf(name, FORM)).length) / 2.5 + 300);
 /** The most a call can cost. Prompts are English, at 2.5 characters a token. A person's words may be in any script, so one token a character. */
 export function worst(name: JobName): number {
   const j: Job = jobs[name], own = Object.values(j.fields).reduce((n, f) => n + f.max, 0) + 200, fixed = shared(name);

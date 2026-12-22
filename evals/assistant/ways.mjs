@@ -23,6 +23,8 @@ const claude = (model, effort, price, more = {}) => ({ maker: 'claude', model, e
 export const WAYS = {
   today: { maker: 'claude' },
   'sonnet-low': claude('claude-sonnet-5-6', 'low', SONNET), 'sonnet-low-short': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short' }),
+  // The short form as it stands in relay.ts, with the sentence of rule 9 in it: this is the one that would ship.
+  next: { maker: 'claude', ships: 'short' },
   'sonnet-low-lean': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'lean' }),
   'sonnet-low-short-brief': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short', brief: true }),
   'sonnet-medium': claude('claude-sonnet-5-6', 'medium', SONNET),
@@ -38,7 +40,7 @@ export const WAYS = {
 };
 /** The whole request of a way for a job. Every way starts from the body that ships, so a change to a prompt reaches all of them. */
 export function request(name, job, input) {
-  const w = WAYS[name], b = body(job, input); if (name === 'today') return b;
+  const w = WAYS[name], b = body(job, input); if (name === 'today') return b; if (w.ships) return body(job, input, w.ships);
   const { thinking: _, ...rest } = b, off = w.effort === 'off';
   const out = { ...rest, model: w.model, max_tokens: Math.max(b.max_tokens, ROOM[w.effort]), ...(off ? { thinking: { type: 'disabled' } } : {}), output_config: { format: b.output_config.format, ...(off ? {} : { effort: w.effort }) } };
   const f = w.form ? short(out, w.form === 'lean' ? ['do', 'what', 'who', 'amount'] : undefined) : out; return w.brief ? brief(f) : f;

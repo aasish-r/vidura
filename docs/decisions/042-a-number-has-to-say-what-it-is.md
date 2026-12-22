@@ -45,3 +45,25 @@ The page Sealed takes no PIN, one-time code or bank password, by an older rule. 
 
 - Readings that go wrong because the size of a number is hidden. Then the plainest money words would make a bare number known.
 - Stops for nothing above one in fifty in real use, which a person will feel. The words for things with a lock ("door", "gate") would go first: there the number is hidden anyway.
+
+## Added: by its form, and at two gates more
+
+A list of words is never whole, and a set of digits is. So the rule goes by form wherever it can, and it is kept at the place where things are filed as well as at the place where they leave.
+
+1. **The words for 0 to 9 are a closed set,** so there is a table of them: 118 languages, made by `packages/assistant/tools/digits.mjs` from Unicode's CLDR 49 (licence Unicode-3.0) and what people say besides (oh, zwo, meia, ゼロ ハチ, 3arabi). Three in a row in one language are hidden, with or without spaces, and nobody has to know which language it is. A program holds it under 30 KB, because every phone loads it.
+2. **What the mask could not name is not filed in plain words.** It is left out, the errand stays ("drop the form off on Thursday"), and the person is asked once: write it down, or leave it out. This does not depend on what a reader made of the sentence. A number that says what it is (job, lot, quote, flight), a sum, an hour and a measure are filed as before.
+3. **A PIN, a password and a code for one use are stopped** by the word for them in the languages of the table, and a code that nobody calls one by what is said around it: a bank or a message *sent* it, and it is needed *for a moment* or *to confirm*.
+
+| Counted | |
+| --- | --- |
+| Written secrets that get through, all six sets | 0 of 365 |
+| Ordinary sentences stopped for nothing | 1 of 1,241, as before |
+| Ordinary sentences asked about, with the saved answers of the real reader | 0 of 500 |
+| Digit rows found by the wide table in 32,000 lines of our own text | 35, all but two of them real rows of digits |
+| Tests | rows of 4 to 8 digits made up at random over all languages of the table, and a break for each gate |
+
+All sets are practice by now. Only a new writer can say what the figure is worth.
+
+**Weighed and left out:** a place under Sealed for such a number. There is one place for each kind, and an account number that was said is as often somebody else's. **A shortened reference** that a bank prints (`XX1234`) is not asked about: it is made to be written down.
+
+**What would change our mind:** more than one ordinary sentence in fifty asked about in real use. Then a number that stands in the name of a task is filed first and asked about never, and only the long ones are left out.

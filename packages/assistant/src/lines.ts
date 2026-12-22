@@ -77,6 +77,8 @@ export const LINES = table({
   noSuchThing: { en: 'I found nothing open called {words}. Shall I add it?', hi: '{words} naam ka kuch khula nahi mila. Jod dein?' },
   notOnList: { en: 'I found nothing open called {words}. Your words are kept.', hi: '{words} naam ka kuch khula nahi mila. Aapki baat rakh li hai.' },
   addIt: { en: 'Add it', hi: 'Jod dein' },
+  numberOut: { en: 'There is a number in that, and I left it out. Should it be written down too?', hi: 'Usmein ek number tha, woh maine nahi likha. Kya use bhi likh loon?' },
+  leaveOut: { en: 'Leave it out', hi: 'Mat likhiye' }, writeIt: { en: 'Write it down', hi: 'Likh lein' },
   leaveIt: { en: 'Leave it', hi: 'Rehne dein' },
   forgetIt: { en: 'Forget it', hi: 'Bhula dein' },
   keepIt: { en: 'Keep it', hi: 'Rehne dein' },

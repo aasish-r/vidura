@@ -19,6 +19,11 @@ const BREAKS = [
   ['a link to any place opens the app', 'Guard.kt', ' && l.path in setOf("/i", "/link")', ''],
   ['a locked fact opens under another name', 'Envelope.kt', '; updateAAD(name.toByteArray())', ''],
 ];
+// --lines: only whether each line to break is still there. No file is changed and nothing is built (npm run lines).
+if (process.argv[2] === '--lines') {
+  const gone = BREAKS.filter(([, file, from]) => !readFileSync(join(code, file), 'utf8').includes(from)); for (const [what, file] of gone) process.stdout.write(`STALE   ${what}: ${file} no longer holds what it breaks\n`);
+  process.stdout.write(gone.length ? `${gone.length} of ${BREAKS.length} prove nothing\n` : `All ${BREAKS.length} of the Android app are there\n`); process.exit(gone.length ? 1 : 0);
+}
 const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });
 const say = (s) => process.stdout.write(`${s}\n`);
 const first = run();
@@ -26,7 +31,7 @@ if (first.status) { say(`The tests fail before anything is broken.\n${(first.std
 let missed = 0;
 for (const [what, file, from, to] of BREAKS) {
   const path = join(code, file), whole = readFileSync(path, 'utf8');
-  if (!whole.includes(from)) throw new Error(`${file} no longer holds what "${what}" breaks`);
+  if (!whole.includes(from)) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); continue; }     // red at the end, and the ones after it are tried all the same
   writeFileSync(path, whole.replaceAll(from, to)); const r = run(); writeFileSync(path, whole);
   const caught = r.status !== 0 && /tests? completed, \d+ failed/.test(r.stdout + r.stderr);   // it must be a test that fails, and not the build
   if (!caught) { missed++; say((r.stdout + r.stderr).slice(0, 800)); }

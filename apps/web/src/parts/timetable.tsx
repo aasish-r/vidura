@@ -1,7 +1,7 @@
 // The week, seven days side by side. For a screen reader it is seven lists, one day at a time.
 // With large text the grid cannot hold its words, so the same week is a list of days, each with its bar.
 import type { Out } from '@vidura/engine';
-import { clockAt, layOut, READABLE } from './blocks.ts';
+import { clockAt, layOut, NIGHT_LINE } from './blocks.ts';
 import { lift } from './lift.ts';
 import { To } from './link.tsx';
 import { StripRow } from './rows.tsx';
@@ -28,14 +28,14 @@ function Column({ day, now, week, onMove }: { day: Day; now?: number; week: Week
       <ul role="list">
         {sleeps.map((b) => (
           <li key={b.id} class={`block ${b.kind}${b.at === 0 && day.shortNight ? ' short-night' : ''}${b.at === 0 ? ' first' : ' last'}`} style={{ top: minutes(b.at), height: minutes(b.minutes) }}>
-            {b.at === 0 && b.minutes >= READABLE && <span aria-hidden="true">{b.name.replace(/m$/, '')}</span>}<Hidden>{b.name}</Hidden>
+            {b.at === 0 && b.minutes >= NIGHT_LINE && <span aria-hidden="true">{b.name.replace(/m$/, '')}</span>}<Hidden>{b.name}</Hidden>
           </li>
         ))}
         {rest.map(({ block: b, at, tall, lane, lanes, named, lines }) => (
-          <li key={b.id} class={`block ${b.kind}${onMove && movable(b) ? ' movable' : ''}`} onPointerDown={pick(b)} onDragStart={(e) => e.preventDefault()} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%`, '--tall': minutes(tall), '--lines': lines }}>
+          <li key={b.id} class={`block ${b.kind}${b.daily ? ' daily' : ''}${onMove && movable(b) ? ' movable' : ''}`} onPointerDown={pick(b)} onDragStart={(e) => e.preventDefault()} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%`, '--tall': minutes(tall), '--lines': lines }}>
             <Hidden>{b.time}, </Hidden>
             {b.go ? <To place={b.go}>{named ? <span class="name block-name">{b.name}</span> : <Hidden>{b.name}</Hidden>}</To> : <span class={named ? 'name block-name' : 'hidden'}>{b.name}</span>}
-            {b.kind === 'done' && <Hidden>, done</Hidden>}{b.kind === 'unmarked' && <Hidden>, not marked</Hidden>}{b.kind === 'new' && <Hidden>, new</Hidden>}
+            {b.kind === 'done' && <Hidden>, done</Hidden>}{b.kind === 'unmarked' && <Hidden>, not marked</Hidden>}{b.kind === 'new' && <Hidden>, new</Hidden>}{b.daily && <Hidden>, every day</Hidden>}
           </li>
         ))}
         {now !== undefined && <li class="week-now" aria-hidden="true" style={{ top: minutes(now) }} />}

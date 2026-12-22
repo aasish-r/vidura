@@ -73,3 +73,9 @@ test('what does not fit into the week comes with two ways, and leaving it is a r
   await e.run({ do: 'undo', change: next.change! }); assert.ok((await e.run({ do: 'undo', change: left.change! })).ok); assert.deepEqual((await at()).out.map((x) => x.row.id), [o.row.id]);
   assert.equal((await e.run({ do: 'answer', id: o.row.id, key: 'leave:2026-12-01' })).ok, false, 'an old card puts nothing off into the past');
 });
+test('what is there every day of a week steps back; where it moved, or meets something, it does not', async () => {
+  const e = demoEngine(), week = (day = '2026-12-23') => e.once('week', { day }), of = async (name: string, day?: string) => (await week(day)).days.map((d) => d.blocks.filter((b) => b.name === name).map((b) => !!b.daily)).flat();
+  assert.deepEqual(await of('Wind down'), Array(7).fill(true)); assert.deepEqual(await of('Dinner'), [true, false, true, true, false, true, true], 'on Tuesday and Friday it is later'); assert.ok(!(await of('Run')).includes(true)); assert.ok(!(await of('Work')).includes(true), 'five days are not every day');
+  const wed = (await week()).days[2].blocks.find((b) => b.name === 'Wind down')!; assert.ok((await e.run({ do: 'move', id: wed.id, day: '2026-12-23', at: '21:30' })).ok); assert.deepEqual(await of('Wind down'), [true, true, false, true, true, true, true]);
+  const thu = (await week()).days[3].blocks.find((b) => b.name === 'Dinner')!; assert.ok((await e.run({ do: 'move', id: 'review1', day: '2026-12-24', at: '19:30' })).ok); assert.equal((await week()).days[3].blocks.find((b) => b.id === thu.id)?.daily, undefined, 'it meets the review');
+});

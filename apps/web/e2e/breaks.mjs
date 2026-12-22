@@ -65,6 +65,9 @@ const BREAKS = [
   ['the list of the week is wider than a small phone', 'src/look/screens.css', "[data-text='large'] .week-list .time { white-space: normal; }", '', 'text at 200% on a small phone'],
   ['a name in the week is cut through the middle of a line', 'src/look/screens.css', 'max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }', '-webkit-line-clamp: none; display: block; }', 'names in the week are whole lines'],
   ['what was left for now has no Undo', 'src/screens/say/turn.tsx', '{chosen.value && <Card', '{chosen.value && !chosen.value && <Card', 'leaving what did not fit'],
+  ['the name of a target is cut by its lane', 'src/parts/drawing.tsx', 'setTight(own.left < box.left + 2 || own.right > box.right - 2)', 'setTight(false)', 'every lane stands under its own goal, inside the page: 3 and 2 and 1', 'chromium-laptop'],
+  ['the short night does not say how short', 'src/parts/blocks.ts', 'NIGHT_LINE = 35', 'NIGHT_LINE = 60', 'says how long it was'],
+  ['what is there every day stands out in the week', 'src/parts/timetable.tsx', "${b.daily ? ' daily' : ''}", '', 'what is there every day steps back'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy
   ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],

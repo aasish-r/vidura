@@ -490,3 +490,21 @@ test('leaving what did not fit is said on the page, with an Undo that brings the
   await page.locator('main .card').getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(choice).toHaveCount(1);
 });
+
+test('every night of the week that was measured says how long it was, the short one too', async ({ page, look }) => {
+  test.skip(look === 'large' || look === 'zoomed');
+  await open(page, look === 'laptop' ? '' : '#/week/2026-12-17');
+  await expect(page.locator('.block.sleep.first > span[aria-hidden]')).toHaveText(['7h 10', '7h 30', '6h 40', '7h 20']);
+  expect(await page.locator('.block.sleep.first').evaluateAll((all) => all.filter((b) => { const w = b.querySelector('span')!.getBoundingClientRect(), o = b.getBoundingClientRect(); return w.top < o.top - 0.5 || w.bottom > o.bottom + 0.5; }).length)).toBe(0);
+});
+
+test('in the week what is there every day steps back, and what belongs to one day has its fill', async ({ page, look }) => {
+  test.skip(look !== 'light' && look !== 'dark' && look !== 'laptop');
+  await open(page, look === 'laptop' ? '' : '#/week/2026-12-17'); await expect(page.locator('.block.daily').first()).toBeVisible();
+  const seen = await page.locator('.day-column').evaluateAll((days) => days.flatMap((d) => [...d.querySelectorAll<HTMLElement>('.block:not(.sleep, .sleepAhead)')].map((b) => ({ day: d.querySelector('h2 .hidden')!.textContent!.slice(0, 3), name: b.querySelector('.name, a, span:not(.hidden)')!.textContent!, filled: getComputedStyle(b).backgroundColor !== getComputedStyle(b.parentElement!).backgroundColor || getComputedStyle(b).color !== getComputedStyle(document.querySelector('.block.daily')!).color, edge: getComputedStyle(b).borderTopColor !== 'rgba(0, 0, 0, 0)' }))));
+  // Today's own ground is as light as a block, so there it is the words that are grey or dark.
+  expect(seen.filter((b) => b.name === 'Wind down').map((b) => b.filled)).not.toContain(true);
+  expect(seen.filter((b) => b.name === 'Dinner').map((b) => [b.day, b.filled])).toEqual([['Thu', false], ['Fri', true], ['Sat', false], ['Sun', false]]);   // on Fridays it is later, after guitar
+  expect(seen.filter((b) => !['Wind down', 'Dinner'].includes(b.name)).filter((b) => !b.filled)).toEqual([]);
+  expect(seen.filter((b) => !b.filled && !b.edge)).toEqual([]);
+});

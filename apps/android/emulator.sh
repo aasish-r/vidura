@@ -26,6 +26,8 @@ if [ -n "${AGAIN:-}" ]; then
   done | tee "$pictures/checks.txt"
   ! grep -q '^fail' "$pictures/checks.txt"; exit
 fi
+# ONLY=<words>: only the checks of the page with these words in their name.
+if [ -n "${ONLY:-}" ]; then adb logcat -c; node "$here/device.ts" emulator "$pictures" | tee "$pictures/checks.txt"; exit; fi
 adb shell am instrument -w --no-hidden-api-checks day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/tests.txt"
 grep -q '^OK (' "$pictures/tests.txt" || { echo 'fail  The tests against the real keystore, alarms and Health Connect'; bad=1; }
 adb logcat -c

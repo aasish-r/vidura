@@ -9,7 +9,7 @@ import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Futures } from '../../parts/futures.tsx';
 import { LockIcon } from '../../parts/icons.tsx';
-import { MayGo, Older } from '../../parts/leave.tsx';
+import { MakeTask, MayGo, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { OfferCard } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
@@ -179,6 +179,7 @@ export function Answer({ t }: { t: Turn }) {
       </div>
       {t.unread === 'unasked' && status.value?.model === 'ask' && <MayGo onYes={() => { said.value = true; }} />}
       {said.value && !going && <Older />}
+      {t.unread === 'held' && t.state === 'kept' && <div class="gutter"><MakeTask turn={t.id} /></div>}
       {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && <FootNote>{COPY.first.alone} <To place={{ to: 'enter' }}>{COPY.first.invite}</To></FootNote>}
       {t.care && <Care care={t.care} />}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}

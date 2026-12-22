@@ -28,7 +28,7 @@ const EVENING = /\b(dinner|drinks|film|movie|party|concert|bed)\b/i;
 const short = (d: string) => { if (/^(tmrw|tmw)$/i.test(d.trim())) return 'tomorrow'; const m = d.toLowerCase().match(new RegExp(`(next )?(${DAYS})$`)); return m ? (m[1] ? 'next-' : '') + m[2].slice(0, 3) : d.toLowerCase().trim(); };
 
 /** What stands at the end about when: "on Tuesday at four", "every morning", "at eight". The rest is what it is about. */
-export function ending(words: string, today?: Day): { what: string; day?: string; time?: string; repeat?: Act['repeat'] } | null {
+export function ending(words: string, today?: Day): { what: string; day?: string; until?: string; time?: string; repeat?: Act['repeat'] } | null {
   let what = words, day: string | undefined, said: string | undefined, repeat: Act['repeat'] | undefined, part: string | undefined;
   for (let m: RegExpMatchArray | null, i = 0; i < 3; i++) {
     m = !said ? what.match(new RegExp(String.raw`^(.+?),? (?:at|by) ${HOUR}$`, 'i')) ?? what.match(/^(.+?),? (\d{1,2}(?::[0-5]\d)? ?[ap]m)$/i) : null;
@@ -49,6 +49,8 @@ export function ending(words: string, today?: Day): { what: string; day?: string
   }
   const time = said ? hour(said, part === 'evening' || part === 'night' || day === 'tonight' || EVENING.test(what) ? 'evening' : 'ahead') : part === 'morning' ? '08:00' : part === 'evening' ? '19:00' : part === 'night' ? '21:00' : undefined;
   if (time === null) return null; if (day === 'tonight') day = 'today';
+  // "By Friday" is its last day and not its day. Any other small word left at the end belongs to a sentence that was not understood.
+  const by = day && !time && !repeat && /^(.+?),? by$/i.exec(what); if (by) return { what: by[1].trim(), until: day }; if (day && /\b(by|before|until|till|after|since|from|than|the|a|an|every)$/i.test(what)) return null;
   return { what: what.trim(), ...(day ? { day } : {}), ...(time ? { time } : {}), ...(repeat ? { repeat } : {}) };
 }
 

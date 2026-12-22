@@ -25,7 +25,7 @@ test('from nothing to a first thing in its place, on this device alone, in well 
   await expect(page.locator('.turn .said')).toHaveText('Dentist tomorrow at four, and call the landlord');
   const card = page.getByRole('region', { name: 'Now in your Vidura' });
   await expect(card.getByRole('listitem')).toHaveCount(2); await expect(card).toContainText('Dentist'); await expect(card).toContainText('16:00'); await expect(card).toContainText('no day yet');
-  await expect(page.locator('.turn .voice')).toHaveText('Two things, both kept, madam. The landlord still needs a day.');
+  await expect(page.locator('.turn .voice')).toHaveText('Noted, madam. I will keep tomorrow at 16:00 for the dentist, and keep calling the landlord on your list until it has a day.');
   await expect(page.getByText('That is all the setup there is.', { exact: false })).toBeVisible();
   expect(Date.now() - began, 'the app\'s own share of the minute').toBeLessThan(15_000);
   expect(sent, 'nothing left the device').toEqual([]);
@@ -51,6 +51,7 @@ test('the question before anything goes to a model stands under the first senten
   expect(yes, 'a no is as near as a yes').toBe(no);
   await button(page, 'No, keep them here').click(); await expect(page.locator('.turn .voice')).toHaveText('Kept, and not read. On this device alone I read only simple things.');
   await tell(page, HARD); await expect(page.locator('.turn .voice')).toContainText('Kept, and not read'); await expect(button(page, 'Yes, they may')).toHaveCount(0);
+  await button(page, 'Make it a task').click(); await expect(button(page, 'Make it a task')).toHaveCount(0); await expect(page.getByRole('main').getByText(HARD)).toHaveCount(2); await expect(button(page, 'Undo')).toBeVisible();
 });
 test('after a yes the sentence is read where it stands', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD);

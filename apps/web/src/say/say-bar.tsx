@@ -67,8 +67,8 @@ export function SayBar() {
   }, []);
   // With large words the bar is higher than usual. The page ends above it, so that its last button can always be reached.
   useEffect(() => {
-    const seen = new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${row.current!.offsetHeight}px`));
-    seen.observe(row.current!);
+    const form = row.current!, seen = new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${form.offsetHeight}px`));
+    seen.observe(form);
     return () => { seen.disconnect(); document.documentElement.style.removeProperty('--bar'); };
   }, []);
   useEffect(moveOn, [place.value]);

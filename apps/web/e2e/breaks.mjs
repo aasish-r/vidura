@@ -33,7 +33,7 @@ const BREAKS = [
   // Notes, You and the page about privacy
   ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],
   ['a file on a note lies loose', 'src/say/hand.ts', '...(here ? { here } : {})', '...(here ? {} : { here })', 'stands on that note'],
-  ['the last button hides under a high bar', 'src/say/say-bar.tsx', "'--bar', `${row.current!.offsetHeight}px`", "'--bar', '48px'", ' NoteForget$', 'chromium-large'],
+  ['the last button hides under a high bar', 'src/say/say-bar.tsx', "'--bar', `${form.offsetHeight}px`", "'--bar', '48px'", ' NoteForget$', 'chromium-large'],
   ['forgetting does not ask', 'src/parts/words.tsx', 'onClick={() => setAsking(true)}', 'onClick={onYes}', 'changed and forgotten'],
   ['a corrected line is lost from view', 'src/screens/you/known.tsx', "if (d.go) go(d.go, { replace: true });", '', 'corrected on its page'],
   ['a line cannot be left out', 'src/screens/you/you.tsx', "{ do: 'wrong', answer, id: row.id, how }", "{ do: 'wrong', answer, id: answer, how }", 'left out of the next answer'],

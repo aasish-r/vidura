@@ -13,7 +13,7 @@ export const thingOf = (f: Fact) => f.text.replace(/^\{F\d+\}(?: an? \w+)? (?:fr
 const pairs = (s: string) => new Map(s.trim().split(/\s+/).map((x) => x.split(':') as [string, string]));
 const DOING = pairs('buy:buying pay:paying send:sending write:writing finish:finishing submit:submitting clean:cleaning wash:washing get:getting fix:fixing meet:meeting take:taking make:making read:reading renew:renewing cook:cooking pack:packing return:returning collect:collecting ask:asking tell:telling see:seeing prepare:preparing feed:feeding apply:applying register:registering update:updating complete:completing cancel:cancelling sign:signing learn:learning bake:baking pick:picking give:giving go:going find:finding put:putting talk:talking bring:bringing');
 /** Also names of things: "water bill", "review notes". They are something to do only before "the", "my", a name and the like. */
-const EITHER = pairs('call:calling phone:phoning mark:marking book:booking order:ordering review:reviewing check:checking water:watering walk:walking iron:ironing paint:painting plan:planning file:filing print:printing post:posting drop:dropping visit:visiting repair:repairing email:emailing message:messaging text:texting study:studying practise:practising practice:practising draft:drafting sort:sorting reply:replying move:moving schedule:scheduling');
+const EITHER = pairs('call:calling phone:phoning mark:marking book:booking order:ordering review:reviewing check:checking water:watering walk:walking iron:ironing paint:painting plan:planning file:filing print:printing post:posting grade:grading repot:repotting drop:dropping visit:visiting repair:repairing email:emailing message:messaging text:texting study:studying practise:practising practice:practising draft:drafting sort:sorting reply:replying move:moving schedule:scheduling');
 const OBJECT = /^(?:the|a|an|my|our|his|her|their|your|this|that|these|those|some|up|off|out|for|with|to|about|on|all)$/i, BARE = /^(?:the|a|an|my|our|his|her|their|your|this|that|\p{Lu}?[\p{L}]+['’]s|(?:sun|mon|tues|wednes|thurs|fri|satur)day|today|tomorrow|tonight|being|time)$/iu;
 const CAPITAL = /^(?:(?:sun|mon|tues|wednes|thurs|fri|satur)day|christmas|eid|diwali|holi|easter|january|february|march|april|may|june|july|august|september|october|november|december)(?:['’]s)?$/i;
 /** One word alone may be a name or a brand, so only these get a small letter. */
@@ -23,6 +23,8 @@ export function asSpeech(title: string, me: Pick<Me, 'people' | 'places'>, hi = 
   const doing = DOING.get(low) ?? (OBJECT.test(next) || isName(me, next) ? EITHER.get(low) : undefined);
   // "Guddi: school" is a label. Said aloud it is Guddi's school, and "Review: Q4 plan" is the review.
   const label = t.match(/^([^:/|]{2,40}): ([^:/|]+)$/); if (label && !doing) return isName(me, label[1]) || me.people.some((p) => p.name === label[1]) ? `${label[1]}${hi ? ' ka ' : "'s "}${label[2]}` : hi || /\s/.test(label[1]) ? asSpeech(label[1], me, hi) : `the ${label[1].toLowerCase()}`;
+  // "Barry Island with Rhys": two capitals in a row are a name, and have no "the".
+  if (!hi && !doing && !CAPITAL.test(first) && !OBJECT.test(first) && !BARE.test(first) && /^\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+/u.test(t)) return t;
   if (/[:/|]/.test(t) || (hi && doing)) return `"${t}"`; if (doing) return doing + rest; if (hi) return (name ? t : low + rest).replace(/^the /i, '');
   if (!next) return THE.test(low) ? `the ${low}` : BY_ITSELF.test(low) ? low : t; const plain = name ? t : low + rest; return name && /^\p{Lu}\p{Ll}/u.test(first) || BARE.test(first) || /(?<!morn|even|wedd)ing$/.test(low) ? plain : `the ${plain}`;
 }
@@ -68,7 +70,7 @@ export function adds(f: Fact, said: string): boolean {
 }
 /** "Beach or pool?", "praia ou piscina". Not "yes or no", "or not", and not "take it or leave it". */
 const OR: Record<string, RegExp> = { en: / (?:or|ya) /i, es: / (?:o|u) /i, it: / (?:o|oppure) /i, pt: / ou /i, fr: / ou /i, de: / oder /i };
-const NOT_TWO = /(?<!\p{L})(?:yes or (?:no|nah)|ja oder nein|sí o no|si o no|sì o no|sim ou não|oui ou non|haan ya (?:na|nahi)|or (?:not|what|nah|no|is|am|later|so|something|too)|ya (?:nahi|na|nahin|rehne|chhod\p{L}*|abhi)|oder nicht|ou (?:não|pas|non)|o no|(?:take|let) it or leave it|oder was)(?!\p{L})/iu;
+const NOT_TWO = /(?<!\p{L})(?:yes or (?:no|nah)|ja oder nein|sí o no|si o no|sì o no|sim ou não|oui ou non|haan ya (?:na|nahi)|or (?:not|what|nah|no|is|am|later|so|something|too|else|(?:he|she|they|it|we|i|you)(?: will|['’]?ll| would| might|['’]?d))|ya (?:nahi|na|nahin|rehne|chhod\p{L}*|abhi)|oder nicht|ou (?:não|pas|non)|o no|(?:take|let) it or leave it|oder was)(?!\p{L})/iu;
 /** "Anvi wants pizza, Sameer wants dosa": two wishes, and no "or" between them. */
 const TWO_WISHES = /\bwants?\b.+\bwants?\b|\bchahiye\b.+\bchahiye\b/i;
 export const either = (said: string, code = 'en'): boolean => TWO_WISHES.test(said) || (OR[code] ?? OR.en).test(said.replace(/["“][^"”]*["”]/g, '')) && !NOT_TWO.test(said);
@@ -85,12 +87,22 @@ export function byWeight(facts: Fact[], line: string): string[] {
   return facts.map((f) => ({ id: f.id, at: at(f), weight: WEIGHT[f.kind] ?? 9 })).sort((a, b) => a.at - b.at || a.weight - b.weight).map((f) => f.id);
 }
 
+/** What nobody can do in somebody's place: stand before a court, sit an exam, lie on a table, be examined, marry. "Could someone else take one of the two?" is no answer to it. */
+const IN_PERSON = /(?<!\p{L})(?:court|hearing|tribunal|custody|trial|exams?|finals|viva|driving test|interview|audition|surgery|operation|scan|mri|biopsy|chemo\p{L}*|dialysis|check-?up|dentist|doctor|specialist|consultation|therapy|therapist|visa|embassy|biometric\p{L}*|citizenship|oath|wedding|funeral|birth|labou?r|adoption|parents?['’]? evening|adaalat|adalat|peshi|pariksha|imtihan|imtehaan|shaadi|janaza|juicio|tribunal|audiencia|examen|operaci[oó]n|cirug[ií]a|entrevista|boda|entierro|m[eé]dico|dentista|audi[eê]ncia|exame|prova|cirurgia|opera[cç][aã]o|casamento|vel[oó]rio|consulta|audience|proc[eè]s|op[eé]ration|chirurgie|entretien|mariage|obs[eè]ques|gericht\p{L}*|anh[oö]rung|verhandlung|pr[uü]fung|klausur|operation|vorstellungsgespr[aä]ch|hochzeit|beerdigung|zahnarzt|arzttermin|udienza|processo|esame|intervento|colloquio|matrimonio|funerale|rechtszitting|zitting|tentamen|operatie|sollicitatie\p{L}*|bruiloft|r[aä]tteg[aå]ng|prov|br[oö]llop|mahkeme|s[ıi]nav|ameliyat|m[uü]lakat|d[uü][gğ][uü]n|sidang|ujian|operasi|wawancara|mahakama|mtihani|upasuaji|harusi|परीक्षा|अदालत|सुनवाई|ऑपरेशन|शादी)(?!\p{L})/iu;
+const both = (re: RegExp) => (said: string, facts: Fact[]): boolean => facts.some((f) => f.kind === 'clash') && (re.test(said) || facts.some((f) => (f.kind === 'clash' || f.kind === 'without') && re.test(f.text)));
+export const inPerson = both(IN_PERSON);
+/** Of these, what has one hour that no friendly word moves. Then nothing is asked at all. */
+export const noWayOut = both(/(?<!\p{L})(?:court|hearing|tribunal|custody|trial|exams?|finals|viva|surgery|operation|wedding|funeral|citizenship|oath|adaalat|adalat|peshi|pariksha|imtihan|juicio|audiencia|examen|operaci[oó]n|cirug[ií]a|boda|entierro|audi[eê]ncia|exame|cirurgia|opera[cç][aã]o|casamento|procès|op[eé]ration|chirurgie|mariage|obs[eè]ques|gericht\p{L}*|anh[oö]rung|verhandlung|pr[uü]fung|klausur|hochzeit|beerdigung|udienza|processo|esame|intervento|matrimonio|funerale|rechtszitting|zitting|tentamen|operatie|bruiloft|r[aä]tteg[aå]ng|br[oö]llop|mahkeme|s[ıi]nav|ameliyat|sidang|ujian|operasi|mahakama|mtihani|upasuaji|परीक्षा|अदालत|सुनवाई|ऑपरेशन)(?!\p{L})/iu);
+const SOMEBODY_ELSE = /(?<!\p{L})(?:(?:some|any)(?:one|body) else|another person|(?:koi|kisi) aur|alg(?:uien|ui[eé]n) m[aá]s|otra persona|algu[eé]m mais|outra pessoa|quelqu['’]un d['’]autre|jemand ander\p{L}*|qualcun altro|un['’]altra persona)(?!\p{L})/iu;
+
 // ---- The phone's own line
 
 /** Every cost that touches a person is named, and so are the three heaviest. In grief only what makes room for the day. */
 export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, v: Voice, val: (f: Fact) => string, o: { said?: string; lost?: boolean } = {}): string {
   const hi = v.lang === 'hi', code = v.other, p = plan(w, o.said ?? '', code), bare = { ...v, address: '' }, seen = new Mask(h.me as Me), person = (f: Fact) => /\b[PN]\d/.test(seen.hide(thingOf(f))), yes = w.facts.filter((f) => f.side === 'yes' && f.kind !== 'without'), no = w.facts.filter((f) => f.side === 'no');
-  if (p.form === 'told') return say('someoneElse', {}, bare); if (!o.lost && p.form === 'either' && !yes.length && !p.losses.length) return say('nothingBetween', {}, bare);
+  // What was asked about, said aloud. "If you do" says nothing to somebody who named two things.
+  const about = no.find((f) => f.kind === 'without')?.text.split(/[.,](?=\s|$)/)[0].trim(), aloud = (x: string) => (code || v.reads ? quoted(x, h.me, code ?? v.reads!) : asSpeech(x, h.me, hi));
+  if (p.form === 'told' && yes.some((f) => f.kind === 'clash')) { const other = yes.find((f) => f.kind === 'clash'); return about && other && inPerson(o.said ?? '', w.facts) ? upper(say('oneOrOther', { a: aloud(about), b: aloud(thingOf(other)) }, bare)) : say('someoneElse', {}, bare); } if (!o.lost && p.form === 'either' && !yes.length && !p.losses.length) return say('nothingBetween', {}, bare);
   const clause = (f: Fact, as?: 'brings'): string => {
     const x = code || v.reads ? quoted(thingOf(f), h.me, code ?? v.reads!) : f.kind === 'fund' ? purse(thingOf(f), h.me, { hi }) : asSpeech(thingOf(f), h.me, hi), kind = as ?? (f.kind === 'less' && OWED.test(x) ? 'owed' : f.kind === 'shorter' && !f.value ? 'shorterBare' : o.lost && f.kind === 'moved' ? 'canMove' : f.kind);
     const c: { en: string; hi: string } | undefined = COSTS[kind as keyof typeof COSTS]; const many = !v.reads && !/^\p{Ll}+ing /u.test(x) && /[^s]s$/i.test(x.split(/ (?:for|with|of|at|in|from|before|to) |,/)[0].replace(/['’]s$/, ''));
@@ -102,7 +114,7 @@ export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, 
   const named = yes.filter((f, i) => i < 3 || person(f)), left = yes.length - named.length;
   // What is missed: only a person, or what a person asked for, and never the thing they have just named.
   const heard = new Set(words(o.said ?? '')), missed = no.flatMap((f) => { if (f.kind !== 'without') return [clause(f)]; if (!p.losses.includes(f)) return []; const x = f.text.split(/[.,]/)[0].trim(), there = abroad(COSTS_ABROAD, 'without', code); return person(f) && !words(x).every((y) => heard.has(y)) ? [there ? there.replace('{thing}', () => `"${x}"`) : COSTS.without[hi ? 'hi' : 'en'].replace('{thing}', () => asSpeech(x, h.me, hi).replace(/^Being /, 'being '))] : []; }).slice(0, 2);
-  const out = [...(named.length ? [say('ifYes', { costs: join(named.map((f) => clause(f))) }, bare)] : []), ...(missed.length ? [say('ifNo', { costs: join(missed) }, bare)] : [])];
+  const out = [...(named.length ? [upper(p.form === 'either' && about ? say('ifThis', { thing: aloud(about), costs: join(named.map((f) => clause(f))) }, bare) : say('ifYes', { costs: join(named.map((f) => clause(f))) }, bare))] : []), ...(missed.length ? [say('ifNo', { costs: join(missed) }, bare)] : [])];
   if (!out.length) return w.ways.length ? say('fitsFree', {}, v) : say('noPlaceFound', {}, v);
   return `${out.join(' ')}${left ? ` ${say('restBelow', {}, bare)}` : ''}`;
 }
@@ -120,12 +132,19 @@ export function quiet(text: string, one = false): string {
   return keep.map((s) => { const m = s.match(/^(.*?),? (?:and|but|aur|y|e|et|und) ([^,]*?)([.]\s*)$/u); return m && STILL.test(m[2]) && !/\{F\d/.test(m[2]) ? m[1] + m[3] : s; }).join('').trim();
 }
 const SAME_HOUR = /(?<!\p{L})(?:(?:at |on )?(?:the |that |at )?(?:very )?same (?:hour|time)|(?:usi|ek hi) (?:waqt|samay|time)|(?:stessa ora|misma hora|mesma hora|même heure|gleichen zeit|zelfde (?:uur|tijd)|jam yang sama|saa (?:hiyo hiyo|ileile)|aynı saatte|parehong oras))(?!\p{L})/iu;
+/** They named two things, and the line says "do it". */
+const DO_WHICH = /^\W*(?:if you (?:do|don['’]t)|if (?:so|not)|doing (?:it|so|this)|haan ho to|si lo haces|se fizer|si oui|wenn ja|se lo fai)(?!\p{L})/iu;
+/** A feeling that was told is not a cost to be weighed. In a sentence of its own it may stand. Beside a room to paint it becomes an item on a bill. */
+const WEEPS = /(?<!\p{L})(?:cr(?:y|ies|ied|ying)|tears?|weep\p{L}*|sobb\p{L}*|heartbroken|afraid|scared|frightened|ro (?:rahi|raha|deti|deta|padi)|roti|rota|aansu|llor\p{L}+|l[aá]grimas?|miedo|chor(?:a|ar|ou|ando|am)|medo|pleur\p{L}*|larmes?|peur|wein(?:t|en|te)|tr[aä]nen|angst|piang\p{L}+|lacrim\p{L}+|paura|huil(?:t|en)|tranen|gr[aå]ter|menangis|nangis|analia|a[gğ]l[ıi]yor)(?!\p{L})/iu, TASKS = new Set(['moved', 'skipped', 'late', 'unplaced', 'shorter']);
 /** What is wrong with the way a line speaks of the costs. The figures are checked elsewhere. */
 export function misspoken(line: string, facts: Fact[], said: string, lost: boolean, two = false): string[] {
   const bad: string[] = [], own = line.replace(/["“][^"”]*["”]/g, '');
   if ((!two && STILL.test(own)) || /\bfits?,? with(?:out)?\b|\bshorter by\b/i.test(own)) bad.push("a scheduler's words");
   for (const f of facts) if (f.kind === 'less' && OWED.test(thingOf(f)) && new RegExp(`(?<!\\p{L})(?:gets?|has|have|receives?|with|of|goes|queda con|ha|fica com|hat|a|tiene|tem) \\{${f.id}\\} (?:less|menos|in meno|a menos|weniger|de moins)(?! (?:to|towards?|for|para|per|pour|für)(?!\\p{L}))|(?:ko|mein) \\{${f.id}\\} kam (?:mil|ja)`, 'iu').test(own)) bad.push('a debt that seems to shrink');
   if (!lost) for (const f of facts) if (f.kind === 'less' && new RegExp(`\\{${f.id}\\} (?:would |will )?(?:go|goes|come|comes) (?:in)?to\\b`, 'i').test(own)) bad.push('money that never comes in, spoken of as money that does');
+  if (SOMEBODY_ELSE.test(own) && inPerson(said, facts)) bad.push('somebody else in a place that is theirs alone');
+  if (two && DO_WHICH.test(own)) bad.push('does not say which of the two');
+  if (own.split(/(?<=[.?])\s+/).some((s) => WEEPS.test(s) && facts.some((f) => TASKS.has(f.kind) && (s.includes(`{${f.id}}`) || [...stems(thingOf(f))].some((x) => stems(s).has(x)))))) bad.push('somebody who cries, set beside a chore');
   if (SAME_HOUR.test(own) && facts.some((f) => f.kind === 'clash' && theySaid(f, said))) bad.push('tells them the clash they told');
   if (/\b(?:goes on without you|there is room for (?:it|them)|nothing (?:here |much |really )?(?:stands?|speaks?|is|gets?) (?:against|in the way))\b|(?<!\p{L})(?:nada (?:lo )?(?:se opone|impide)|rien ne s['’]y? ?oppose|nichts (?:spricht|steht) (?:dagegen|dem entgegen)|nulla (?:lo )?(?:vieta|impedisce))/iu.test(own)) bad.push('a worn phrase');
   if (lost && /(?<!\p{L})(?:otherwise|or else|if not|nahi to|nahin to|warna|varna|si no|senão|se no|sinon|sonst|kama sivyo|kalau tidak)(?!\p{L})/iu.test(own)) bad.push('a price on staying away, in grief');

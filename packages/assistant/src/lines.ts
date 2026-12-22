@@ -104,6 +104,8 @@ export const LINES = table({
   nothingNow: { en: 'That can wait. Nothing needs deciding now.', hi: 'Yeh ruk sakta hai. Abhi kuch tay nahi karna hai.' },
   someoneElse: { en: 'Could someone else take one of the two, or could one be earlier?', hi: 'Kya dono mein se ek koi aur dekh sakta hai, ya ek pehle ho sakta hai?' },
   ifYes: { en: 'If you do, {costs}.', hi: 'Haan ho to {costs}.' },
+  ifThis: { en: 'If it is {thing}, {costs}.', hi: '{thing} ho to {costs}.' },
+  oneOrOther: { en: 'If it is {a}, {b} is missed. If it is {b}, {a} is missed.', hi: '{a} ho to {b} chhootega. {b} ho to {a} chhootega.' },
   ifNo: { en: 'If not, {costs}.', hi: 'Nahi to {costs}.' },
   restBelow: { en: 'The rest is below.', hi: 'Baaki neeche hai.' },
   noPlaceFound: { en: 'I did not find a place for it. Another day may have one.', hi: 'Iske liye jagah nahi mili. Kisi aur din shayad mile.' },

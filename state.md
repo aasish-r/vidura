@@ -1,64 +1,58 @@
 # The architect: state
 
-**22 December 2026, second round** (08:15 to 08:30 UTC). The four questions left from the first, in the order the lead gave.
+**22 December 2026, third round** (10:15 to 10:28 UTC). The two questions the lead gave: the joined pages, and a bad day from end to end.
 
 ## Read
 
-`build/first` 2e7522f · `build/voice4` 7620eba and 64131a1 · `build/guardrails` e00e89c · `build/fix-records` 2fb2f44 · `build/fix-server` 5ac4b49 · `teams` 3328537 · on `build/measure` and `build/measure-why` the pages, on `build/security` one page · the board from 06:47 to 08:23 UTC · issues 9 to 18. Models looked at: 22 December, in the first round.
+`trial/next` d3f6d25 (everything that is finished, on one branch) · `trial/keys` 649a008 · `build/first` 3b03cc5 · `build/what-went` dd6bf37 · `build/ui-frame` 98712e0 · `main` 65d038a · `teams` 7c67690 · the board from 08:22 to 10:22 UTC · the titles of the open issues, 9 to 38. Models looked at: 22 December, in the first round.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk, better.** By the board, not by me: speed on `build/first` holds in Chromium, and the first visit in WebKit has still to be measured on a real iPhone. New: "Paid the balance 3000 to the carpenter" does not take its place at all (006).
-2. **Three records carry everything: holds.** No new kind in what I read. What was asked of a model stands on the sentence it answered.
-3. **Their life stays theirs: at risk.** One promise of the privacy page is untrue: what is sent when a sentence is read later is not always written down (007). The security review keeps its own findings.
-4. **Nothing that can hurt: at risk.** V1 and K1 are at work. New: a payment is lost without a word (006), and a record can be there on one device and gone on the other once a later version adds a field of words (008).
-5. **Calm: not judged.** I looked at no picture in two rounds.
-6. **The right model for each job: at risk.** Issue 11 is built on `build/voice4`. Sixteen rules correct the reader after it has answered. Nine of them are worth nothing with Sonnet on 500 sentences, and none is marked (010).
-7. **Cloudflare from end to end: holds by its shape.** Cost will be counted by O1. I measured nothing.
-8. **Version 0 that can grow: at risk.** Issues 10 and 12 are built and wait to be joined. The saved life (issue 9) waits for them. What a model answered is thrown away, and that cannot be made up later (009).
+1. **One thing said takes its place in a minute: at risk, better.** Payments that were said are filed now. By the board: 72 of 90 sentences that nobody had tuned on were read right (80 in 100), against 98 in 100 of known ones. The first visit on a real iPhone is still not measured.
+2. **Three records carry everything: holds.** No new kind in what I read.
+3. **Their life stays theirs: better.** What was sent is written down before it goes (007 is built). The security review keeps its own findings.
+4. **Nothing that can hurt: at risk.** Wrong sums said in Hindi words are with V4. New: after a release that changes the tables, going back to the version before locks everybody out (012).
+5. **Calm: at risk.** A page that we broke is empty and says nothing (011). Of the drawings I judged none.
+6. **The right model for each job: holds, better.** A prompt or a model changes in the relay alone (003 is built). Each answer names the model that wrote it. The rules that mend the model are still not marked (010, later).
+7. **Cloudflare from end to end: holds by its shape.** I saw no trial on the live service.
+8. **Version 0 that can grow: better, one thing at risk.** 002, 004 and 008 are in `trial/next`. The saved life (issue 9) waits for the commit of the first testers, as agreed. At risk: a mended version does not reach a person who only reloads (011).
 
 ## Proposals
 
 | | When | State |
 | --- | --- | --- |
-| 001 A life saved by the first release | before testers | accepted, issue 9, ready |
-| 002 A record says who can read it | now | accepted, issue 10, on `build/fix-records` |
-| 003 A better prompt does not shut out older apps | before testers | accepted, issue 11, on `build/voice4` |
-| 004 Copying that stopped can start again | before testers | accepted, issue 12, on `build/fix-server` |
-| 005 Try Opus 5.6 on the two that speak | later | accepted, issue 13: compared once, Sonnet stays for now |
-| [006](proposals/006-a-payment-that-was-said-is-filed.md) A payment that was said is filed | **now** | new |
-| [007](proposals/007-what-was-sent-is-always-written-down.md) What was sent is always written down | **now** | new |
-| [008](proposals/008-a-later-field-of-own-words.md) A later field for a person's own words merges on the first release too | **now** | new |
-| [009](proposals/009-what-came-back-is-kept.md) What came back from the model is kept from the first day | before testers | new |
-| [010](proposals/010-rules-that-mend-the-model-can-be-switched-off.md) Rules that mend today's model can be switched off and measured | later | new |
+| 001 A life saved by the first release | before testers | issue 9, last on purpose |
+| 002 A record says who can read it | now | in `trial/next` |
+| 003 A better prompt does not shut out older apps | before testers | in `trial/next` |
+| 004 Copying that stopped can start again | before testers | in `trial/next` |
+| 005 Try Opus 5.6 on the two that speak | later | issue 13, two rounds done, the readers' marks are in |
+| 006 A payment that was said is filed | now | in `trial/next` |
+| 007 What was sent is always written down | now | in `trial/next` |
+| 008 A later field of a person's own words | now | in `trial/next` |
+| 009 What came back is kept | before testers | in `trial/next` |
+| 010 Rules that mend the model | later | issue 23 has the sentences, the table is later |
+| [011](proposals/011-a-broken-page-says-so.md) A page we broke says so, and "Try again" brings the mended one | **now** | new |
+| [012](proposals/012-going-back-can-lock-people-out.md) Going back can lock people out | **now**, one page | new |
+| [013](proposals/013-a-fault-of-ours-leaves-a-trace.md) A fault of ours leaves a trace, and the app says its version | before testers | new |
 
-008 is best done before the saved life of issue 9 is made.
+"In `trial/next`" means that I found the code there. I did not repeat my own trials on it.
 
 ## Looked at and found good
 
-**The privacy page against the code of `build/fix-server`.** These lines are true:
-- It has no script and sets no cookie.
-- What the server can see: each table of the vault is in the list, except files and reminders. The app sends neither yet. When it does, the page needs two lines more.
-- The log has five fields and no words, ids or addresses, and one function writes it.
-- Speech is asked for on the device only, in the browser and on Android.
-- Nothing asks a model in the background: the jobs for papers, for filing and for guesses exist, and the engine calls none.
-- The sum of a statement's entry does not go to the model, and a test holds that.
-- An ordinary sentence takes along the day, the working hours, the currency and Vidura's own last line, masked. "Lunch 400" named nobody, and nobody from the list of people went with it.
+- **Adding a page.** I added a place to the contract and let the compiler speak: it names three files (`routes.ts`, `copy.ts`, `app.tsx`), and the build stops at a page that only says it is not built. Two things it does not ask for: which of the four words the page belongs to (`wordOf`) and where Back leads (`parentOf`). Left out, no word is marked and Back leads to today, in silence. The page has to be put into the lists of pictures by hand.
+- **The borders.** `trial/next` has a test that reads the table in `docs/architecture.md` and holds every import against it. It need not be done by hand any more.
+- **A ring with a later field.** An older app refuses it as false, and decision 086 says so: a new field comes with a new `v`, and then the app asks to be updated.
+- **A page for bad days** exists before the first bad day (S1).
 
-**When `build/voice4` is joined,** the page has to change: "Everyday amounts … are not swapped" is no longer so for a bare number (042). It promises less than is done, so nobody is misled. When `build/measure` is joined, the list of what the server sees grows.
-
-**A line that is not known to an older app does no harm:** one more field in the relay's answer is ignored.
-
-**The rules after the reader spoil no saved sentence.** They do spoil ones that nobody had written down (010).
+**One hint and no proposal, for U2:** an open form or an Undo cannot pass to the next record on a page whose address has an `id` (`Screen` in `app.tsx`). A page with a day, an answer or a subject in its address does not get that by itself. #31 was one of these and was mended in the week alone. I found no second case that does harm today.
 
 ## Not looked at
 
-Pictures and calm. The lines on the page about backups, retention, the browser's key and the two files of "Give me everything". The checks on the lines of `weigh` and `recall`. A real bad day from end to end, from a tester's phone to a mended version. `build/k1`, `build/you`, `build/ui-*`, `trial/ui`, `build/android` and `build/fix-medicine`. The whole test suites on any branch.
+Pictures against the drawings. A real phone, and the Android app on a bad day. What `weigh` and `recall` write, checked as in 010. `build/measure`, `build/ear`, `build/voice-models` and `build/relay-warm` beyond the board. The whole test suites on any branch. Going back with the other three numbers of 012.
 
 ## Next time
 
-1. The joined pages (`build/ui`): how much one must understand to change one of them, and whether a later page gets the protections of `guard.ts` by itself.
-2. The checks on what `weigh` and `recall` write, in the same way as 010.
-3. Two branches, one thing: what `guard.ts` and `limits.ts` both decide, and in which order.
-4. A bad day from end to end, once 009 is settled.
-5. Decisions whose reason has gone: 040 and 041 speak of rules made for Haiku.
+1. `trial/next` or `build/first` once it is joined: 007 and 009 tried again on it, and the 51 sentences of 010.
+2. The checks on what `weigh` and `recall` write.
+3. Languages: after `build/ear`, how many places one touches to add one, and whether names and number words are folded in one way or in several.
+4. Decisions whose reason has gone: 040 against 041, and the rules made for Haiku.

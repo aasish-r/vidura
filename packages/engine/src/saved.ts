@@ -1,6 +1,6 @@
 // The records on disk. Everything a change touched is written in one transaction, so a stop at any moment leaves the state before it or after it.
 // The store in memory answers every question; the tables exist to start again from, and to search.
-import { addDays, type Change, type Day, fold, type Id, isThing, type Joining, type Rec, type Reg, type Stamp, Store, type Written } from '@vidura/core';
+import { addDays, type Change, type Day, fold, type Id, isThing, type Joining, type Op, type Rec, type Reg, type Stamp, Store, type Written } from '@vidura/core';
 import type { Sql } from './sql.ts';
 
 export interface Statement { sql: string; args?: unknown[] }
@@ -54,14 +54,18 @@ const written = (regs: Record<string, Reg>): string => { const names = Object.ke
 /** A change that is too old to be undone holds only which fields it wrote. They are most of the log after some years, so they are written short: each record once. */
 type Short = Omit<Change, 'ops' | 'old'> & { wrote: [Id, string][] };
 const short = (c: Change): Change | Short => { if (!c.old || c.ops.some((o) => Object.keys(o).length !== 2)) return c; const { ops, old: _, ...rest } = c, wrote: [Id, string][] = []; for (const o of ops) { const last = wrote.at(-1); if (last?.[0] === o.id) last[1] += ` ${o.f}`; else wrote.push([o.id, o.f]); } return { ...rest, wrote }; };
-const readChange = (c: Change | Short): Change => { if (!('wrote' in c)) return c; const { wrote, ...rest } = c; return { ...rest, old: true, ops: wrote.flatMap(([id, fs]) => fs.split(' ').map((f) => ({ id, f }))) }; };
+const readChange = (c: Change | Short, known: Map<string, string[]>): Change => {
+  if (!('wrote' in c)) return c; const { wrote, ...rest } = c, ops: Op[] = [];
+  for (const [id, fs] of wrote) { let names = known.get(fs); if (!names) known.set(fs, names = fs.split(' ')); for (const f of names) ops.push({ id, f }); }
+  return { ...rest, old: true, ops };
+};
 /** What is on disk, read but not yet a store. */
 export interface Rows { recs: Rec[]; regs: [Id, Record<string, Reg> | Written][]; log: Change[] }
 /** The reading takes seconds after some years, so it is done in pieces, and between two of them the worker can answer. Nothing may be written meanwhile. */
 export function* reading(sql: Sql): Generator<void, Rows> {
-  prepare(sql); const out: Rows = { recs: [], regs: [], log: [] };
+  prepare(sql); const out: Rows = { recs: [], regs: [], log: [] }, known = new Map<string, string[]>();
   for (const rows of all<[Id, Rec | null, Record<string, Reg> | Written]>(sql, 'rec', 'n', "'[' || json_quote(id) || ',' || coalesce(body, 'null') || ',' || stamps || ']'", 0)) { for (const [id, r, stamps] of rows) { if (r) out.recs.push(r); out.regs.push([id, stamps]); } yield; }
-  for (const rows of all<Change | Short>(sql, 'log', 'key', 'body', '')) { for (const x of rows) out.log.push(readChange(x)); yield; }
+  for (const rows of all<Change | Short>(sql, 'log', 'key', 'body', '')) { for (const x of rows) out.log.push(readChange(x, known)); yield; }
   return out;
 }
 const whole = (sql: Sql): Rows => { const g = reading(sql); for (;;) { const x = g.next(); if (x.done) return x.value; } };

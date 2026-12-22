@@ -9,7 +9,9 @@ const known = (id: Bytes): PublicKeyCredentialDescriptor[] => [{ type: 'public-k
 function reply(c: PublicKeyCredential): Reply {
   const got = c.getClientExtensionResults().prf?.results, user = (c.response as AuthenticatorAssertionResponse).userHandle;
   const bytes = (b: BufferSource) => new Uint8Array(ArrayBuffer.isView(b) ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b) as Bytes;
-  return { id: new Uint8Array(c.rawId), ...(user?.byteLength ? { user: new Uint8Array(user) } : {}), ...(got?.first && got.second ? { prf: { first: bytes(got.first), second: bytes(got.second) } } : {}) };
+  // When one is made the same bytes are behind a call, which an older browser does not have.
+  const data = (c.response as AuthenticatorAssertionResponse).authenticatorData ?? (c.response as AuthenticatorAttestationResponse).getAuthenticatorData?.(), flags = data && data.byteLength > 32 ? new Uint8Array(data)[32] : undefined;
+  return { id: new Uint8Array(c.rawId), ...(flags === undefined ? {} : { flags }), ...(user?.byteLength ? { user: new Uint8Array(user) } : {}), ...(got?.first && got.second ? { prf: { first: bytes(got.first), second: bytes(got.second) } } : {}) };
 }
 const sheet: Sheet = {
   async create(q) {

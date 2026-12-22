@@ -1,9 +1,9 @@
 // The device the app runs on: a browser, or the phone's shell. Screens and the engine reach everything a phone can do through here.
 import { signal } from '@preact/signals';
 import type { Device, Engine, Out } from '@vidura/engine';
-import type { Agenda, Fact, Opened, Phone, SourceName } from '@vidura/phone';
+import type { Agenda, Fact, Opened, Phone, SourceName, SourceState } from '@vidura/phone';
 import { phoneHere } from '@vidura/phone/here';
-import { join, reader } from '@vidura/phone/join';
+import { join, type Reader, reader } from '@vidura/phone/join';
 import { demoAt } from './keep.ts';
 import { doorIn, placeIn } from './opened.ts';
 import { speaksOften } from './say/spoken.ts';
@@ -51,6 +51,25 @@ export const addTile = async () => (await phone).offerTile().catch(() => 'cannot
 /** What one row of "What Vidura reads" means on the phone. Mail and files are not read there. */
 const READS: Record<Out<'reads'>['rows'][number]['source'], SourceName[]> = { calendar: ['calendar'], health: ['sleep', 'steps', 'weight', 'cycle', 'exercise'], screen: ['screen'], mail: [], files: [] };
 
+/** What came of each source when the phone last looked. Empty in a browser, and until it has looked. It stays on this phone. */
+export const sources = signal<Partial<Record<SourceName, SourceState>>>({});
+let desk: Reader | undefined;
+type Row = keyof typeof READS;
+export type RowState = { is: 'on' | Exclude<SourceState, 'had'>; came: SourceName[]; some: boolean };
+/** One row stands for several sources. It is on as soon as one of them gave something; else the reason that says most is told. */
+export function rowState(source: Row, all = sources.value): RowState | undefined {
+  const mine = READS[source].filter((n) => all[n]); if (!mine.length) return undefined;
+  const came = mine.filter((n) => all[n] === 'had'), any = (s: SourceState) => mine.some((n) => all[n] === s);
+  return { is: came.length ? 'on' : any('refused') ? 'refused' : any('empty') ? 'empty' : any('failed') ? 'failed' : any('ask') ? 'ask' : any('no') ? 'no' : 'cannot', came, some: came.length > 0 && mine.some((n) => !['had', 'empty'].includes(all[n]!)) };
+}
+/** Somebody may have been in the phone's settings meanwhile, or the phone gives now what it refused before. */
+export const lookAgain = () => { void desk?.again(); };
+/** "Connect" on a source that is switched on and that this phone does not allow: its own question, or its settings once it will not ask again. */
+export async function askPhone(source: Row): Promise<void> {
+  const p = await phone, may = await p.sources.leave(), names = READS[source].filter((n) => may[n] !== 'yes' && may[n] !== 'cannot');
+  if (names.some((n) => may[n] === 'ask')) await desk?.ask(names); else await p.settings(source === 'health' || source === 'screen' ? source : 'app').catch(() => {});
+}
+
 /** Facts from the phone to the engine, and what is to ring back to the phone. */
 export async function joinPhone(engine: Promise<Engine>, offer: (words: string) => Promise<void>) {
   const p = await phone;
@@ -66,6 +85,6 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
     },
     agenda: (draw) => e.agenda((a) => { draw(a); void mayRing(p, a); }),
   });
-  const read = reader(p, (facts) => e.take(facts, none));
-  e.watch('reads', {}, ({ rows }) => { void read(rows.filter((r) => r.on).flatMap((r) => READS[r.source])); });
+  const read = desk = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; });
+  e.watch('reads', {}, ({ rows }) => { void read.list(rows.filter((r) => r.on).flatMap((r) => READS[r.source])); });
 }

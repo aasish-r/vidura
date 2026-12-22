@@ -1,6 +1,7 @@
 // You: what is known, what is read, what leaves, and the two ways out. And what one answer used.
 import { useSignal } from '@preact/signals';
 import type { Go, Out } from '@vidura/engine';
+import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { MADE } from '../../mistakes.ts';
@@ -10,6 +11,7 @@ import { Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.tsx';
+import { askPhone, lookAgain, rowState } from '../../phone.ts';
 import { PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { Group } from './known.tsx';
@@ -65,19 +67,29 @@ export function UsedScreen({ at }: { at: Extract<Go, { to: 'used' }> }) {
 }
 
 type Source = Out<'reads'>['rows'][number];
+const list = new Intl.ListFormat('en', { type: 'conjunction' }), upper = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+/** What the phone found wins over what the records know, because it is about now. "On" is said only of what was really read. */
 function Reading({ r }: { r: Source }) {
   const refused = useRefused(), connect = async (source: Exclude<Source['source'], 'files'>, on: boolean) => { refused.told(await run({ do: 'connect', source, on })); };
+  const how = r.on && r.can ? rowState(r.source) : undefined, S = COPY.source, shut = how?.is === 'no' || how?.is === 'ask';
+  const note = !how ? r.note : how.is === 'on' ? how.some ? S.soFar(upper(list.format(how.came.map((n) => S.names[n])))) : r.note : how.is === 'ask' || how.is === 'no' ? r.came ? S.stopped : r.note : how.is === 'empty' && r.came ? r.note : S[how.is];
+  const on = how ? how.is === 'on' || (how.is === 'empty' && r.came) : r.came;
+  const turn = r.source as 'mail';
   return (
   <li class="row list-row"><div class="row-in">
-    <span class="name">{r.name}<span class="note">{r.note}</span>{refused.line}</span>
-    {r.source === 'files' || (!r.can && r.on) ? r.right && <span class="right plan strong">{r.right}</span>
-      : r.can && (r.on ? <button type="button" class="right plan strong is-on" aria-label={COPY.turnOff(r.name)} onClick={() => void connect(r.source as 'mail', false)}>{r.right}</button> : <Button small onClick={() => void connect(r.source as 'mail', true)}>{COPY.connect}</Button>)}
+    <span class="name">{r.name}<span class="note">{note}</span>{(how?.is === 'refused' || how?.is === 'failed') && <button type="button" class="used" onClick={lookAgain}>{S.again}</button>}{refused.line}</span>
+    {r.source === 'files' || (!r.can && r.on) ? r.right && <span class={on ? 'right plan strong' : 'right'}>{r.right}</span>
+      : r.can && (shut ? <Button small onClick={() => void askPhone(r.source)}>{COPY.connect}</Button>
+        : r.on ? <button type="button" class={on ? 'right plan strong is-on' : 'right is-on'} aria-label={on ? COPY.turnOff(r.name) : S.turnOff(r.name)} onClick={() => void connect(turn, false)}>{on ? S.on : S.notYet}</button>
+        : <Button small onClick={() => void connect(turn, true)}>{COPY.connect}</Button>)}
   </div></li>
   );
 }
 
 export function ReadsScreen() {
   const v = useView('reads', {});
+  // The phone's settings are another app. Whoever comes back from there finds what is true now.
+  useEffect(() => { const seen = () => { if (document.visibilityState === 'visible') lookAgain(); }; seen(); document.addEventListener('visibilitychange', seen); return () => document.removeEventListener('visibilitychange', seen); }, []);
   return (
     <Page ready={!!v}>
       <BackBar />

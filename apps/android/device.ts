@@ -363,6 +363,18 @@ if (byHand) {
     await example();
     const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(['none', 'fetch', 'fetching', 'failed'].includes(ended), ended); return ended;
   });
+  await check('Health: a leave that Android gives and does not keep is called a refusal, and not "nothing there"', async () => {
+    const names = ['weight', 'steps'], rights = ['READ_WEIGHT', 'READ_STEPS'].map((r) => `android.permission.health.${r}`), op = (to: string) => trySh(`appops set --uid ${APP} READ_WRITE_HEALTH_DATA ${to}`);
+    const look = async () => { const raw = JSON.parse((await kotlin<{ raw: string }>('Sources', 'read', { names, days: 7 }, 60)).raw) as { refused?: string[] } & Record<string, unknown>, may = await kotlin<Record<string, string>>('Sources', 'leave'); return { may: names.map((n) => may[n]).join(), refused: (raw.refused ?? []).join(), read: names.filter((n) => n in raw).join() }; };
+    await start(); if ((await kotlin<Record<string, string>>('Sources', 'leave')).weight === 'cannot') return 'no Health Connect here';
+    const no = await look(); must(no.may === 'ask,ask' && !no.read, `before any leave: ${JSON.stringify(no)}`);
+    stop(); for (const r of rights) sh(`pm grant ${APP} ${r}`); await wait(3000); await start(); await wait(3000); const yes = await look(); op('ignore'); await wait(1500); const lost = await look();
+    // What would bring it back? Tried here, so that nobody is told to do something that does not help.
+    stop(); await start(); await wait(3000); const again = await look(); stop(); for (const r of rights) { trySh(`pm revoke ${APP} ${r}`); sh(`pm grant ${APP} ${r}`); } await wait(3000); await start(); await wait(3000); const offOn = await look();
+    op('allow'); stop(); for (const r of rights) trySh(`pm revoke ${APP} ${r}`); const all = JSON.stringify({ yes, lost, afterAStart: again, afterOffAndOn: offOn });
+    if (lost.read === 'weight,steps') return `this Android has no such note, so nothing was lost: ${all}`;
+    must(lost.may === 'yes,yes' && lost.refused === 'weight,steps' && !lost.read, all); return all;
+  });
   await check('The records still open after the screen lock is taken away, and after a new one is set', async () => {
     const key = async () => { await start(); await example(); return (await kotlin<{ database: string }>('Shell', 'start')).database; }, one = await key();
     stop(); sh(`locksettings clear --old ${PIN}`); must(await key() === one, 'not without a screen lock'); stop(); sh(`locksettings set-pin ${PIN}`); must(await key() === one, 'not with a new one'); return undefined;

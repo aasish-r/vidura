@@ -357,7 +357,7 @@ test('on a phone its own lock is asked, and says what for', async () => {
 });
 test('forget everything is asked twice, and the second yes counts for a few minutes and behind the lock', async () => {
   const { t, a, f } = await begun(); await lockIt(a, f); assert.equal((await a.e.run({ do: 'forgetEverything', sure: true, again: true })).ok, false, 'a second yes without a first'); const first = await a.e.run({ do: 'forgetEverything', sure: true }); assert.match(first.again!, /every device of yours.*Nobody can bring it back/);
-  t.time += 6 * 60_000; await touch(a, f); assert.ok((await a.e.run({ do: 'forgetEverything', sure: true, again: true })).again, 'too long ago'); assert.equal((await notes(a)).length, 1);
+  t.time += 6 * 60_000; await touch(a, f); assert.ok((await a.e.run({ do: 'forgetEverything', sure: true, again: true })).again, 'too long ago'); assert.equal((await a.e.run({ do: 'forgetEverything', sure: true, again: true })).need, 'finger'); assert.equal((await notes(a)).length, 1);
   await touch(a, f); assert.ok((await a.e.run({ do: 'forgetEverything', sure: true, again: true })).ok); assert.deepEqual(await notes(a), []); assert.equal(t.server.spaces.size, 0);
   const n = new Town(), b = n.device('Chrome'); await write(b, 'Mine'); assert.ok((await forgetAll(b.e)).ok, 'and where nothing locks the records it is still possible');
 });

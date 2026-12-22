@@ -4,6 +4,7 @@
 import type { Day } from '@vidura/core';
 import { act, type Act } from './acts.ts';
 import { parseAmount } from './amounts.ts';
+import { isRequest } from './door.ts';
 
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const HOUR = String.raw`((?:(?:half past |quarter (?:past|to) )?(?:\d{1,2}(?::[0-5]\d)?|${NUMBERS.join('|')})(?: thirty)?)(?: ?[ap]\.?m\.?)?|noon)`;
@@ -85,6 +86,7 @@ const SYMPTOMS = '(?:migraines|headaches|backaches|cramps|dizzy spells|nosebleed
 
 /** One simple sentence, or null. `today` turns "by March" into a month of a year. */
 export function shape(raw: string, today?: Day): Act | null {
+  if (!isRequest(raw)) return null;
   const t = raw.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/^please /i, ''); let m: RegExpMatchArray | null;
   m = t.match(new RegExp(String.raw`^(?:i )?slept (?:from |at )?${HOUR} (?:to|till|until|-) ${HOUR}$`, 'i'));
   if (m) { const time = hour(m[1], 'bed'), until = hour(m[2], 'up'); return time && until ? act('log', { what: 'slept', day: 'today', time, until }) : null; }

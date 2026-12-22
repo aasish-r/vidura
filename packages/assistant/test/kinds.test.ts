@@ -54,3 +54,7 @@ test('a name stands as it is on record, goes out hidden with any ending, and can
 test('a question is never pasted into an answer', async () => {
   const e = new Engine({}), h = e.hands(), s = 'what did grandma call the blue boat', r = await recall(s, { found: [], sums: [], missing: [] }, h, new Mask(h.me), h.send, voiceFor('', s)); assert.equal(r.line, LINES.notTold.en);
 });
+test('a house by its number may be called that, and no other figure comes in with it', async () => {
+  const facts = [f('F1', 'no', 'less', '{F1} less for Boat', 9000)], s = 'no 40 wants her gutters done saturday';
+  assert.equal((await ask(s, facts, { line: 'Without number 40 there is {F1} less for the boat.' })).why, undefined); assert.match((await ask(s, facts, { line: 'Without number 41 there is {F1} less for the boat.' })).why ?? '', /figure of its own/); assert.match((await ask(s, facts, { line: 'It takes 40 minutes, and {F1} less for the boat.' })).why ?? '', /figure of its own/);
+});

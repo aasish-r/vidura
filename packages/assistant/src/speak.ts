@@ -117,7 +117,7 @@ const fill = (line: string, values: Record<string, Said>, v: Voice, lang?: strin
 
 /** Every figure in a line of theirs goes behind an id, so that no figure can come back changed: "{R2a}". */
 const FIGURE = /(?<![\p{L}\p{N}])(?:₹|rs\.?[ \u00a0]?|€[ \u00a0]?|£|\$|[kt]sh[ \u00a0]?|r\$[ \u00a0]?|rp[ \u00a0]?|₱|₦)?\d(?:(?:[\d,]|[\u00a0\u202f](?=\d{3}(?!\d)))*\d)?(?:[.:/]\d+)*(?: ?(?:k|lakh|lac|crore|hazaar|hazar|thousand|million|%|am|pm|kg|km|rupees|euros?|pounds?)\b)?/giu;
-/** They asked when, so the day itself is the answer. In any language but English and Hindi a day always keeps its number, so those need no words here. */
+/** They asked when, so the day itself is the answer. In a language that is only read nobody here can tell whether they did, so there a day is always exact. In any language but English and Hindi a day always keeps its number, so those need no words here. */
 const WHEN = /\b(when|what (date|day)|which (date|day)|how long (ago|since|has it been)|last time|kab|kis (din|tareekh|date)|kitne din|pichhli baar)\b|(?<!\p{L}\p{M}*)(कब|किस दिन)/iu;
 /** "Nothing for July" says zero, and about money it is false. A gap is something not known. */
 const LIKE_ZERO = /(?<!\p{L})(?:(?<!know )nothing(?! about| you | here )|none|zero|nil|no (?:entries|spending|money)|nada|nichts|rien|kuch nahi|kuch nahin)(?!\p{L})[^.]*\{M\d|\{M\d+\}[^.]*(?<!\p{L})(?:(?<!know )nothing(?! about| you | here )|zero|nil|kuch nahi|kuch nahin)(?!\p{L})/iu;
@@ -132,7 +132,7 @@ export async function recall(asked: string, looked: Looked, h: Hands, mask: Mask
   for (const t of [said, ...l.found.flatMap((f) => (f.by ? [f.text, f.by] : [f.text])), ...l.sums.map((s) => s.covers)]) mask.hide(one(t, 400));        // see `weigh`
   const lang = spoken(v), values: Record<string, Said> = {}, quotes: string[] = [], hints: string[] = [], found = l.found.slice(-30), today = h.me.today;
   /** More than one month in the answer: then a day of this month says its month as well. */
-  const months = new Set([today, ...found.map((f) => f.at)].map((d) => (d as Day).slice(0, 7))).size > 1, o = { lang, country: h.me.country, exact: WHEN.test(said), said, months };
+  const months = new Set([today, ...found.map((f) => f.at)].map((d) => (d as Day).slice(0, 7))).size > 1, o = { lang, country: h.me.country, exact: WHEN.test(said) || Boolean(v.reads), said, months };
   /** What the model is told that a value is. `of`: a word that code could not put into the language of the answer. */
   const told = (s: Said, k: string) => (s.of ? `"${s.text}" and then "${s.of}", in the language of the answer: write {${k}} and your word for it` : `"${s.text}"`);
   /** `ours`: a program wrote this text, so a date in it may be said the short way. Their own words stay as they said them. */

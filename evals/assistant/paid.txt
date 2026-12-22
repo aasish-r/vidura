@@ -1,2 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as weigh1 --ways today --jobs weigh,recall --set used6 --max-dollars 0.45
+ask.mjs --as weigh2 --ways today --jobs weigh,recall --set used6 --max-dollars 0.45

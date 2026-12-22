@@ -115,7 +115,7 @@ export const youViews: Impl<YouViews> = {
     };
   },
 
-  sealed: (c) => ({ note: L.keys.sealedNote[c.place.lock ?? 'none'], rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing; return { kind, name, use: L.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}) }; }) }),
+  sealed: (c) => ({ note: L.keys.sealedNote[c.place.lock ?? 'none'], none: c.place.coming || c.place.behind ? L.keys.sealedNotHere : L.keys.sealedNone, rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing; return { kind, name, use: L.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}) }; }) }),
 
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';

@@ -81,6 +81,18 @@ test('one is offline: its words are kept there and said to be waiting, and arriv
   await one.waitForTimeout(3000); await goes(one, '#/tasks/personal'); await expect(one.getByText('Mend the gate')).toHaveCount(0);
   await world('mend', `${TWO}`); await hasTask(one, 'Mend the gate', { timeout: 100_000 }); await goes(page, '#/devices'); await copied(page);
 });
+test('what is not on the server yet is said to be waiting at once, also on a page that was open before', async ({ context }) => {
+  const page = await context.newPage(); await begun(page); await goes(page, '#/tasks/personal'); await expect(page.getByText('Water the plants')).toBeVisible(); await world('cut', `${ONE}`); await say(page, 'Remind me to sweep the yard');
+  // Every word that stands there, from the first frame on.
+  const seen = await page.evaluate(async () => { const all = new Set<string>(); location.hash = '#/devices'; for (let i = 0; i < 40; i++) { await new Promise((r) => { requestAnimationFrame(r); }); const t = document.querySelector('.title p')?.textContent; if (t) all.add(t); } return [...all]; });
+  expect(seen.length).toBeGreaterThan(0); for (const x of seen) expect(x).not.toMatch(/^Last locked copy/);
+});
+test('a sealed fact that comes late shows itself on a page that is open already', async ({ context }) => {
+  const page = await withFinger(context); await begun(page); await lockIt(page); const key = await paperKey(page), other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await other.getByLabel('Your key on paper').fill(key); await button(other, 'Open').click(); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW);
+  await goes(other, '#/sealed'); await expect(says(other, 'Nothing is sealed yet.')).toBeVisible(SLOW); await world('cut', `${TWO}`); await expect(says(other, 'Nothing sealed has reached this device yet.')).toBeVisible(SLOW);
+  await goes(page, '#/sealed'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); await expect(button(page, 'Show PAN')).toBeVisible(SLOW); await goes(page, '#/devices'); await copied(page);
+  await expect(button(other, 'Show PAN')).toHaveCount(0); await world('mend', `${TWO}`); await expect(button(other, 'Show PAN')).toBeVisible({ timeout: 110_000 });
+});
 test('one is lost: it is shut out from the other, gets nothing new, and says so', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO);
   const lost = await context.newPage(); await page.goto(at(ONE, '#/devices')); await page.locator('.list-row a').first().click(); await expect(page.getByText('Is it lost?')).toBeVisible(); await button(page, 'Shut it out').click(); await expect(says(page, /^Shut out\./)).toBeVisible(SLOW);

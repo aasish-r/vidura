@@ -96,6 +96,7 @@ const BREAKS = [
   ['a dose skipped today ends the medicine', 'packages/assistant/src/turn.ts', 'ended(said, m) && !when.day ? when :', '!when.day ? when :', 'medicine', 'taken and left out'],
   ['"it" marks a dose that is not due', 'packages/assistant/src/which.ts', "distinct(named.length ? named : due); return", "distinct(named.length ? named : waits); return", 'medicine', 'taken and left out'],
   ['"not taken" in German is taken', 'packages/assistant/src/medicine.ts', '|| LEFT_ABROAD.test(plain) ||', '||', '../assistant/remedy', 'not taken is never taken'],
+  ['"Which one?" does not say the hour it heard', 'packages/assistant/src/turn.ts', '`${heard}${say(', '`${say(', 'medicine', 'the question which one says the hour'],
   ['a tablet of another name is one of ours', 'packages/assistant/src/which.ts', "if (!one && !named.length && otherName(said))", "if (false && otherName(said))", 'medicine', 'a medicine of another name'],
   ['a dose put on a day that has one', 'packages/engine/src/commands.ts', 'if (from?.slot && day !== from.when.day &&', 'if (false && from?.slot && day !== from.when.day &&', 'medicine', 'what the person orders'],
   ['tomorrow takes the dose of today', 'packages/assistant/src/turn.ts', 'if (m.daily && (', 'if (false && (', 'medicine', 'what the person orders'],

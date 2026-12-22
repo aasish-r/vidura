@@ -283,3 +283,7 @@ test('a medicine of another name is written down as it was said, and is none of 
     const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00')); to(TODAY, '20:10'); const t = await say(words, A('log', { what })); assert.equal(t.state, 'done', words); assert.equal(t.became.length, 1, words); assert.deepEqual(doses(e).map((h) => h.state), ['planned'], words);
   }
 });
+test('the question which one says the hour it heard, and only one that was said', async () => {
+  const ask = async (words: string, time: string) => { const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '20:15')); to(TODAY, '20:30'); const t = await say(words, A('log', { what: 'tablet', time })); assert.equal(t.state, 'asking', words); return t.question!.text; };
+  assert.match(await ask('Took my tablet at 8', '20:00'), /20:00\. Which one\?$/); assert.match(await ask('8 baje dawai li', '20:00'), /20:00\. Kaun si\?$/); assert.equal(await ask('Took my tablet', '20:00'), 'Which one?');
+});

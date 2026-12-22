@@ -41,9 +41,9 @@ test('a comma before a figure parts two sums', () => {
   const all = (s: string) => amountsIn(s).map((x) => x.minor / 100); assert.deepEqual(all('me dieron 3 mil, 7 más en enero'), [3000, 7]); assert.deepEqual(all('5 hazaar, 200 auto ka'), [5000, 200]); assert.deepEqual(all('one thousand, two hundred for the coat'), [1200]);
 });
 test('a doubt about the sum is not asked twice', () => { assert.equal(shares({ acts: [act('receive', { amount: '8k' }), act('lend', { amount: '22' })], unsure: 'amount' }, '8k now, 22 more later', 'INR').unsure, 'none'); });
-test('whatever is said, nothing is added, no sum is changed into another, and a second look changes nothing', () => {
+test('whatever is said, nothing is added, no sum is changed into another, and a second look changes nothing', async () => {
   const amount = fc.constantFrom('', '22', '799', '799/3', '8k', '2 lakh', '₹40', '1,240'), one = fc.record({ do: fc.constantFrom('spend', 'borrow', 'lend', 'receive', 'log', 'task'), who: fc.constantFrom('', 'Omkar'), amount }).map((x) => act(x.do as Act['do'], x));
-  fc.assert(fc.property(fc.array(one, { maxLength: 4 }), fc.array(fc.constantFrom('omkar', 'paid', 'i', 'more', '22', '799', '8k', '2 lakh', 'baaki', ',', '.', 'split', '₹40', '(', '3'), { maxLength: 14 }).map((w) => w.join(' ')), (acts, said) => {
+  await fc.assert(fc.property(fc.array(one, { maxLength: 4 }), fc.array(fc.constantFrom('omkar', 'paid', 'i', 'more', '22', '799', '8k', '2 lakh', 'baaki', ',', '.', 'split', '₹40', '(', '3'), { maxLength: 14 }).map((w) => w.join(' ')), (acts, said) => {
     const r = shares(read(...acts), said, 'INR'); assert.ok(r.acts.length <= acts.length); for (const a of r.acts) assert.ok(acts.some((b) => b.do === a.do && b.who === a.who && (a.amount === b.amount || (a.amount === '' && parseAmount(b.amount, 'INR'))))); assert.deepEqual(shares(r, said, 'INR'), r);
   }), { numRuns: 2000 });
 });

@@ -46,6 +46,34 @@ const versionOf = (r: Reg, v: unknown): Version => ({ at: r.at, src: r.src, v, .
 const INDEXED = new Set(['role', 'from', 'when', 'thing', 'effects']);
 const drops = (f: string, v: unknown) => v === undefined || (v === null && f !== 'holder');
 
+/** How long what stood somewhere before a change can be had back. */
+export const UNDO_DAYS = 30;
+/** What is left of a change after that: that it was made, by whom, and which fields it wrote. No value. */
+const slim = (c: Change): Change => ({ ...c, old: true, ops: c.ops.map(({ id, f }) => ({ id, f })) });
+/**
+ * The changes as a person may see them: one that is older than thirty days comes without its values, by its date and by nothing else, whether they have left the disk already or not.
+ * Undo, a page and an export read here. The store itself, and everything that sends, merges or folds, reads `log`, as it lies there: two devices whose clocks differ must not work with two histories.
+ *
+ * What this device wrote since it was opened is not old, whatever its clock says. A phone that is set a month ahead by mistake can still undo what was said a minute ago.
+ */
+export class History {
+  private log: ReadonlyMap<string, Change>; private wrote = new Map<Stamp, number>();
+  /** The clock of the dates. */
+  now: () => number;
+  /** How long this has been open, in milliseconds, by something that nobody can set. Until somebody gives one it is the clock. */
+  open: () => number;
+  constructor(log: ReadonlyMap<string, Change>, now: () => number) { this.log = log; this.now = now; this.open = now; }
+  /** Written here and now. */
+  add(at: Stamp): void { this.wrote.set(at, this.open()); }
+  moved(to: ReadonlyMap<Stamp, Stamp>): void { for (const [was, at] of to) { const n = this.wrote.get(was); if (n !== undefined) this.wrote.set(at, n); } }
+  /** The stamp before which everything is old, by this clock. */
+  static before(now: number): Stamp { const at = now - UNDO_DAYS * 86_400_000; return at > 0 ? stampOf(at * 1000, '') : ''; }
+  isOld(c: Change, limit = History.before(this.now())): boolean { if (c.old || c.at >= limit) return !!c.old; const n = this.wrote.get(c.at); return n === undefined || this.open() - n >= UNDO_DAYS * 86_400_000; }
+  get(k: string): Change | undefined { const c = this.log.get(k); return c && !c.old && this.isOld(c) ? slim(c) : c; }
+  *entries(): Generator<[string, Change]> { const limit = History.before(this.now()); for (const [k, c] of this.log) yield [k, !c.old && this.isOld(c, limit) ? slim(c) : c]; }
+  *values(): Generator<Change> { for (const [, c] of this.entries()) yield c; }
+  [Symbol.iterator](): Generator<[string, Change]> { return this.entries(); }
+}
 /** The registers of every record. Measured with 50,000 records they were half of all that the engine held, because each field carried its stamp twice
  *  and nearly every record was written by one change, or by two. So a record at rest keeps its field names, in a list that all records of its shape
  *  share, and its stamps once. It is opened when it is asked for, and closed again by `rest`. */
@@ -93,7 +121,9 @@ export const goesBy = (id: Id | undefined, name: Id): boolean => id === name || 
 export class Store {
   recs = new Map<Id, Rec>();
   regs = new Registers();
+  /** Every change, as it lies there. What a person is shown of it is `history`. */
   log = new Map<string, Change>();
+  history: History;
   forgotten = new Set<Id>();
   /** The newest stamp taken in from each device. Each device's changes arrive in order, so everything older has been seen too. */
   seen = new Map<string, Stamp>();
@@ -128,7 +158,7 @@ export class Store {
   /** What must be true of a record written here. Set by whoever knows the day. What another device wrote comes in all the same, or the devices would differ. */
   rule?: (r: Rec, get: (id: Id) => Rec | undefined) => string[];
   /** device: this device's tag. now: the wall clock in milliseconds. Both are handed in: the core reads no clock. */
-  constructor(device: string, now: () => number) { this.device = device; this.now = now; }
+  constructor(device: string, now: () => number) { this.device = device; this.now = now; this.history = new History(this.log, now); }
 
   // ---------- reading
   get = (id: Id): Rec | undefined => { const r = this.recs.get(this.next(id)); return r && !r.gone && !this.hidden(r) ? r : undefined; };
@@ -197,7 +227,7 @@ export class Store {
 
   // ---------- writing
   /** t = max(last + 1, wall clock). So an edit made after seeing another always wins, even when a clock is a year out. */
-  private stamp(): Stamp { this.last = Math.max(this.last + 1, this.now() * 1000); return stampOf(this.last, this.device); }
+  private stamp(): Stamp { this.last = Math.max(this.last + 1, this.now() * 1000); const at = stampOf(this.last, this.device); this.history.add(at); return at; }
 
   /** Write records as they should now be. Only the fields that differ become ops. When nothing differs, `at` is empty: no stamp is taken,
    *  nothing is written, and there is nothing to send. */
@@ -338,7 +368,7 @@ export class Store {
   /** Old values leave the undo history. What stays says which fields a sentence changed, and no longer what they held. Returns the changes it emptied, `most` of them at the most. */
   trim(before: number, most = Infinity): Change[] {
     const limit = stampOf(before * 1000, ''), out: Change[] = [];
-    for (const [k, c] of this.log) if (!c.old && c.at < limit) { if (out.length >= most) break; const slim: Change = { ...c, old: true, ops: c.ops.map(({ id, f }) => ({ id, f })) }; this.log.set(k, slim); this.dirty.log.add(k); out.push(slim); }
+    for (const [k, c] of this.log) if (!c.old && c.at < limit && this.history.isOld(c, limit)) { if (out.length >= most) break; const less = slim(c); this.log.set(k, less); this.dirty.log.add(k); out.push(less); }
     return out;
   }
 
@@ -405,7 +435,7 @@ export class Store {
     const old = this.device, to = new Map(unsent.map((c) => [c.at, c.at.slice(0, 11) + device])), n = (s: Stamp) => to.get(s) ?? s;
     const all = <T extends object>(x: T): T => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, STAMPS.has(k) ? (Array.isArray(v) ? v.map(n) : n(v as Stamp)) : v])) as T;
     const change = (c: Change): Change => ({ ...all(c), ops: c.ops.map(all) });
-    this.device = device; this.dirty.seen = true;
+    this.device = device; this.dirty.seen = true; this.history.moved(to);
     for (const id of new Set(unsent.flatMap((c) => c.ops.map((o) => o.id)))) {
       const regs = this.regs.get(id); if (!regs) continue;
       this.regs.set(id, Object.fromEntries(Object.entries(regs).map(([f, r]) => [f, { ...all(r), ...(r.more ? { more: r.more.map(all) } : {}) }]))); this.dirty.recs.add(id);

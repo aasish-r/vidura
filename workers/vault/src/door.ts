@@ -27,7 +27,7 @@ export class Door extends DurableObject<Env> {
 
   /** `how`: a word of the owner's for a whole batch, such as `friends`. It says which way people come, and goes with the invite. */
   async invite(codes: Uint8Array[], until: number, how = ''): Promise<void> {
-    for (const c of codes) { this.sql.exec('INSERT OR IGNORE INTO invite VALUES(?, ?, NULL)', buf(c), until); if (how) this.sql.exec('INSERT OR IGNORE INTO way VALUES(?, ?)', buf(c), how); }
+    for (const c of codes) { this.sql.exec('INSERT OR IGNORE INTO invite(code, until, ring) VALUES(?, ?, NULL)', buf(c), until); if (how) this.sql.exec('INSERT OR IGNORE INTO way(code, how) VALUES(?, ?)', buf(c), how); }
     if (how !== CHECK) this.count('invited', how, codes.length);
     await this.wake(until);
   }
@@ -49,7 +49,7 @@ export class Door extends DurableObject<Env> {
   }
   /** `mine`: the vault has used this name before, so it may write over it. */
   keep(name: Uint8Array, note: Uint8Array, mine: boolean): boolean {
-    if (this.sql.exec(`INSERT OR ${mine ? 'REPLACE' : 'IGNORE'} INTO note VALUES(?, ?)`, buf(name), buf(note)).rowsWritten) return true;
+    if (this.sql.exec(`INSERT OR ${mine ? 'REPLACE' : 'IGNORE'} INTO note(name, note) VALUES(?, ?)`, buf(name), buf(note)).rowsWritten) return true;
     return same(this.sql.exec<{ note: ArrayBuffer }>('SELECT note FROM note WHERE name = ?', buf(name)).one().note, note);     // its answer was lost
   }
   drop(names: Uint8Array[]): void { for (const n of names) this.sql.exec('DELETE FROM note WHERE name = ?', buf(n)); }
@@ -61,14 +61,14 @@ export class Door extends DurableObject<Env> {
     const now = Date.now();
     if (this.live(name, now)) return;
     this.sql.exec('DELETE FROM box WHERE name = ?', buf(name));
-    this.sql.exec("INSERT INTO box VALUES(?, '', ?, NULL)", buf(name), now + TIMES.mailbox);
+    this.sql.exec("INSERT INTO box(name, slot, until, body) VALUES(?, '', ?, NULL)", buf(name), now + TIMES.mailbox);
     await this.wake(now + TIMES.mailbox);
   }
   /** The first to write a slot has it. Someone who copied the code and comes second finds it taken. */
   put(name: Uint8Array, slot: string, body: Uint8Array): 'ok' | 'unknown' | 'taken' {
     const until = this.live(name, Date.now());
     if (!until) return 'unknown';
-    if (this.sql.exec('INSERT OR IGNORE INTO box VALUES(?, ?, ?, ?)', buf(name), slot, until, buf(body)).rowsWritten) return 'ok';
+    if (this.sql.exec('INSERT OR IGNORE INTO box(name, slot, until, body) VALUES(?, ?, ?, ?)', buf(name), slot, until, buf(body)).rowsWritten) return 'ok';
     const there = this.sql.exec<{ body: ArrayBuffer }>('SELECT body FROM box WHERE name = ? AND slot = ?', buf(name), slot).one().body;
     return same(there, body) ? 'ok' : 'taken';       // the same note again: its answer was lost
   }
@@ -80,7 +80,7 @@ export class Door extends DurableObject<Env> {
 
   // --- Sums of people. Nothing here has an id, and nothing says when, beyond the month ---
 
-  private count(what: 'invited' | 'came' | 'left' | 'last', how: string, n = 1): void { this.sql.exec('INSERT INTO moved VALUES(?, ?, ?, ?) ON CONFLICT DO UPDATE SET n = n + excluded.n', monthOf(Date.now()), what, how, n); }
+  private count(what: 'invited' | 'came' | 'left' | 'last', how: string, n = 1): void { this.sql.exec('INSERT INTO moved(month, what, how, n) VALUES(?, ?, ?, ?) ON CONFLICT DO UPDATE SET n = n + excluded.n', monthOf(Date.now()), what, how, n); }
   /** Which way did the invite come that this code was? Its vault asks once, when it is made. False: a check of ours, and no person. */
   came(code: Uint8Array): boolean {
     const how = this.sql.exec<{ how: string }>('SELECT how FROM way WHERE code = ?', buf(code)).toArray()[0]?.how ?? '';
@@ -93,7 +93,7 @@ export class Door extends DurableObject<Env> {
   step(month: string, from: number | null, to: number): void {
     this.ctx.storage.transactionSync(() => {
       if (from !== null) this.sql.exec('UPDATE people SET n = n - 1 WHERE month = ? AND step = ? AND n > 0', month, from);
-      this.sql.exec('INSERT INTO people VALUES(?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', month, to);
+      this.sql.exec('INSERT INTO people(month, step, n) VALUES(?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', month, to);
     });
   }
   /** For the owner's page: months that are over. The number of people is a total and stands as it is; how they are spread is shown in groups of twenty and more. */

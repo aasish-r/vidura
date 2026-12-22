@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, wallAt, type World, wrong } from '@vidura/core';
+import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong } from '@vidura/core';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { calmly } from './calm.ts';
 import { answers } from './answers/index.ts';
@@ -14,7 +14,7 @@ import { isPdf, papersOf, type Reader, type Shared } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { COUNTS, type Counting, countsFrom, nextWords, nothing } from './counting.ts';
 import { plain, type Used, words as toldWords } from '@vidura/assistant/counting';
-import { keep, kept, type Life, load, type Rows, save, type Statement } from './saved.ts';
+import { current, keep, kept, type Life, load, type Rows, save, type Statement, remaking } from './saved.ts';
 import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant/lines';
@@ -52,6 +52,8 @@ export interface Options {
   reading?(): Promise<typeof Reading>;
   /** When the first day stands on the page. What waits to be read, and with it the rules, comes after that. A sentence, a choice and an answer fetch the rules at once. */
   shown?: Promise<unknown>;
+  /** How long this has been running, in milliseconds, by something that nobody can set. Left out: the clock. */
+  open?(): number;
   /** After each write to disk. */
   saved?(): void;
   /** Remove everything on this device, in every window, and start again. `line`: what is said at the end. It answers when that is over. false: the records are still here. */
@@ -112,7 +114,12 @@ export function createEngine(o: Options): Host {
   let life: Life = o.sql ? load(o.sql, clock, tag, o.rows?.()) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '', over = false;
   if (o.sql && o.records && !life.store.recs.size) { life.store.join(o.records.snapshot()); save(o.sql, life); }
   /** Every record written here is held to the core's rules, whoever proposes it: a tick, a sentence, a paper or the phone. */
-  const ruled = () => { life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
+  /**
+   * What leaves the disk never comes back, so whose clock says that it is old matters. With a vault it is the server's: what it says now, or what it said when this device was last in step.
+   * A device alone has only its own. What is shown goes by the best clock there is at the moment, and shows again when that one is put right.
+   */
+  const sure = (): number => !hasVault() ? o.clock() : vault?.heard() ? clock() : Math.min(vault?.copied() ?? (o.sql ? kept<number>(o.sql, 'copied') : undefined) ?? 0, o.clock());
+  const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
   const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) { life = load(o.sql, clock, tag); ruled(); vault?.reopened(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
@@ -125,14 +132,25 @@ export function createEngine(o: Options): Host {
   /**
    * Once a day, values older than thirty days leave the undo history: some dozens on an ordinary day. After a long absence, or in records that come from
    * elsewhere, there may be fifty thousand, and writing those at once held up the first day for seconds; a stop meanwhile threw all of it away, so the next
-   * opening began again. So they go in pieces, each written by itself, and between two of them everything else has its turn.
+   * opening began again. So they go in pieces, each written by itself, and between two of them everything else has its turn. The first one goes
+   * in the first quiet moment after the first day, and a minute after the opening at the latest, whoever is speaking. Until then nobody gets at those values either: the history gives
+   * none that is older than thirty days, wherever a person asks (`History` in the core). What this does is take them off the disk.
    */
-  const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; if (!tidying) tidyPiece(); } };
-  let tidying = false;
+  const LATEST = 60_000, tidy = () => { const day = new Date(sure()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; if (!tidying) tidyPiece(); } };
+  let tidying = false, talking = 0, late = false; const lateAt = setTimeout(() => { late = true; if (!over) tidy(); }, LATEST); (lateAt as { unref?(): void }).unref?.();
   const tidyPiece = () => {
-    tidying = false; if (over) return; const out = life.store.trim(o.clock() - 30 * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length < TIDY) return;
-    // If the disk refuses, what it holds is still whole, and the next start tries again.
-    tidying = true; setTimeout(() => { try { tidyPiece(); } catch { reload(); } }, 50);
+    tidying = false; if (over) return; if (talking && !late) { again(); return; }
+    const out = life.store.trim(sure() - UNDO_DAYS * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length === TIDY) again();
+  };
+  // If the disk refuses, what it holds is still whole, and the next start tries again.
+  const again = () => { tidying = true; setTimeout(() => { try { tidyPiece(); } catch { reload(); } }, 50); };
+  /** The search index is as this version makes it. While it is made again after an update no search asks it: each one reads the records themselves, so that it
+   *  finds everything, and a sum over a shop's name is the whole sum. */
+  let indexed = !o.sql || current(o.sql), remaker: Generator<void> | undefined;
+  /** After the first page is drawn, and in pieces: an update must not hold up the day. A stop, or a disk that refuses, leaves the rest for the next start. */
+  const remake = () => {
+    if (indexed || remaker || !o.sql) return; remaker = remaking(o.sql, () => life.store); const g = remaker;
+    const piece = () => { if (over) return; try { indexed = !!g.next().done; } catch { return; } if (!indexed) setTimeout(piece, 20); }; setTimeout(piece, 500);
   };
   const files = new Map<Id, Uint8Array>();                                      // only when there is no database
   const watches = new Set<Watch>();
@@ -155,7 +173,7 @@ export function createEngine(o: Options): Host {
   const ctx = (at?: { day: Day; now: string }): Ctx => steady(() => ctxNow(at));
   const ctxNow = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql && indexed ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
     const now = countsNow(); if (now) c.counts = now; if (telling) c.telling = telling;
     c.wrote = (at) => {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
@@ -325,7 +343,7 @@ export function createEngine(o: Options): Host {
   /** The first drawing is never made during the call, here or through a worker, so a screen meets one order of events. */
   const later = (x: () => void) => { queueMicrotask(x); };
 
-  const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void, failed?: () => void) => { const w: Watch = { make, draw, ...(failed ? { failed } : {}) }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) try { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); if (life.store.aside().length > n) refresh(); } catch (e) { cannotDraw(w, e); } }); return () => { watches.delete(w); }; };
+  const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void, failed?: () => void) => { const w: Watch = { make, draw, ...(failed ? { failed } : {}) }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) try { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); remake(); if (life.store.aside().length > n) refresh(); } catch (e) { cannotDraw(w, e); } }); return () => { watches.delete(w); }; };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
@@ -342,7 +360,7 @@ export function createEngine(o: Options): Host {
   };
   /** So is a paper that was shared and not filed. */
   const readShared = () => { for (const p of papers?.wake() ?? []) busy(p); };
-  ruled(); tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared);
+  ruled(); if (o.shown) void o.shown.then(() => { if (!over) tidy(); }); else tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared);
   const hasPlace = (): boolean => hasSlot('me');
   /** The keys are fetched after the first page is drawn, and nothing waits for them. */
   const wake = async (): Promise<void> => {
@@ -352,7 +370,7 @@ export function createEngine(o: Options): Host {
   };
   const host: Host = {
     async ready(breath) { if (!over) await (await read()).practise(breath); },
-    async wake() { await wake(); if (!over) { readWaiting(true); countNow(); } }, stop() { over = true; keys?.end(); vault?.stop(); },
+    async wake() { await wake(); if (!over) { readWaiting(true); countNow(); } }, stop() { over = true; clearTimeout(lateAt); keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
@@ -374,7 +392,7 @@ export function createEngine(o: Options): Host {
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
-      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); try { return await p; } finally { said.delete(p); }
+      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); talking++; try { return await p; } finally { said.delete(p); talking--; }
     },
     status: (draw, failed) => watching(status, draw as never, failed),
   };

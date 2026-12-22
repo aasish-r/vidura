@@ -4,7 +4,7 @@ import Anthropic, { APIConnectionError, APIConnectionTimeoutError, InternalServe
 import { type Input, type JobName, jobs } from '@vidura/assistant/jobs';
 import { type Usage, body, by, check, KEPT, keep, keepWorst, nanos, reply, units } from '@vidura/assistant/relay';
 import { message as listed, picked, words as toldBy } from '@vidura/assistant/counting';
-import { log, mac, monthOf, readTicket, same, today, where } from '@vidura/server';
+import { log, mac, marked, monthOf, readTicket, same, today, where } from '@vidura/server';
 import type { Tally } from './tally.ts';
 import { COLD, type Call, type How, type Till } from './till.ts';
 
@@ -18,6 +18,7 @@ export interface Env {
   TICKET_KEY: string;           // secret, shared with the vault
   MODEL_KEY?: string;           // secret. Without it the relay rests
   COUNT_KEY?: string;           // secret. Reads the sums and what people told us, and opens nothing else. Without it nobody can
+  VERSION?: string;             // which commit runs, set by the script that puts it online
 }
 
 /** What the device can be told. Only `garbled` is worth one more try, with a new ticket. */
@@ -35,25 +36,7 @@ const UNIT = 10_000;             // units in a dollar
 const NOT_FOR_US = ['authorization', 'cookie', 'cf-connecting-ip', 'x-forwarded-for', 'x-real-ip'];
 
 export default {
-  async fetch(req, env, ctx): Promise<Response> {
-    const started = Date.now(), path = new URL(req.url).pathname, other = req.method === 'POST' && Object.hasOwn(others, path) ? others[path] : undefined;
-    if (req.method !== 'POST' || (path !== '/v1/ask' && !other)) return new Response(null, { status: 404 });
-    if (NOT_FOR_US.some((h) => req.headers.has(h))) { log({ event: 'error', route: 'ask', code: 'header', ms: 0, version: 1 }); return new Response(null, { status: 400 }); }
-    // An answer or a wish leaves no line in the log, only a fault of ours does: a line has its time, and the vault's lines stand beside it.
-    if (other) try { return await other(req, env); } catch (e) { log({ event: 'error', route: path.slice(4), code: where(e), ms: 0, version: 1 }); return new Response(null, { status: 500 }); }
-    let said: Said, route = 'ask';
-    try {
-      const m = await read(req);
-      // Only a name from our own list reaches the log.
-      if (m && Object.hasOwn(jobs, m.job)) route = `ask/${m.job}`;
-      said = m ? await ask(m, env, ctx) : { no: 'input' };
-    } catch (e) {
-      log({ event: 'error', route, code: where(e), ms: Date.now() - started, version: 1 });
-      said = { no: 'resting' };  // something on our side is wrong, and trying again at once will not mend it
-    }
-    log({ event: 'no' in said ? `no-${said.no}` : 'ok', route, code: 200, ms: Date.now() - started, version: 1 });
-    return Response.json(said, { headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
-  },
+  async fetch(req, env, ctx): Promise<Response> { return marked(await said(req, env, ctx), env.VERSION); },
   /** Every ten minutes. Mostly it finds nothing to do. It carries nothing of anybody: there is nobody's request behind it. */
   async scheduled(_event, env): Promise<void> { await keepWarm(env); },
 } satisfies ExportedHandler<Env>;
@@ -61,6 +44,26 @@ export default {
 /** One call as it goes into the sum of its hour. Without `use` nobody said what it cost, and `cost` stands. */
 const callOf = (job: JobName, how: How, ms: number, use?: Usage, cost = 0): Call => ({ job, version: jobs[job].version, model: jobs[job].model, how, ms, nanos: use ? nanos(job, use) : cost * 100_000,
   input: use?.input_tokens ?? 0, written: use?.cache_creation_input_tokens ?? 0, cached: use?.cache_read_input_tokens ?? 0, output: use?.output_tokens ?? 0 });
+async function said(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const started = Date.now(), path = new URL(req.url).pathname, other = req.method === 'POST' && Object.hasOwn(others, path) ? others[path] : undefined;
+  if (req.method !== 'POST' || (path !== '/v1/ask' && !other)) return new Response(null, { status: 404 });
+  if (NOT_FOR_US.some((h) => req.headers.has(h))) { log({ event: 'error', route: 'ask', code: 'header', ms: 0, version: 1 }); return new Response(null, { status: 400 }); }
+  // An answer or a wish leaves no line in the log, only a fault of ours does: a line has its time, and the vault's lines stand beside it.
+  if (other) try { return await other(req, env); } catch (e) { log({ event: 'error', route: path.slice(4), code: where(e), ms: 0, version: 1 }); return new Response(null, { status: 500 }); }
+  let answer: Said, route = 'ask';
+  try {
+    const m = await read(req);
+    // Only a name from our own list reaches the log.
+    if (m && Object.hasOwn(jobs, m.job)) route = `ask/${m.job}`;
+    answer = m ? await ask(m, env, ctx) : { no: 'input' };
+  } catch (e) {
+    log({ event: 'error', route, code: where(e), ms: Date.now() - started, version: 1 });
+    answer = { no: 'resting' };  // something on our side is wrong, and trying again at once will not mend it
+  }
+  log({ event: 'no' in answer ? `no-${answer.no}` : 'ok', route, code: 200, ms: Date.now() - started, version: 1 });
+  return Response.json(answer, { headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+}
+
 /** The fixed instructions are kept in the maker's cache for the whole service, so that a person who asks once an hour does not pay for writing them. It counts towards the day like any other call, and stops with it. */
 async function keepWarm(env: Env): Promise<void> {
   if (!env.MODEL_KEY) return;                              // no key: the clock finds nothing to do, and asks nothing

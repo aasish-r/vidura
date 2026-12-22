@@ -46,7 +46,7 @@ export class Till extends DurableObject {
     });
     if (this.sql.exec('SELECT 1 FROM spent WHERE id = ?', ticket).toArray().length) { this.away.spent++; return 'spent'; }
     if (this.total + worst > cap) { this.away.resting++; return 'resting'; }        // the ticket is not used up
-    this.sql.exec('INSERT INTO spent VALUES(?, ?)', ticket, worst);
+    this.sql.exec('INSERT INTO spent(id, units) VALUES(?, ?)', ticket, worst);
     if (this.total < cap / 2 && this.total + worst >= cap / 2) log({ event: 'half', route: 'day', code: 0, ms: 0, version: 1 });
     this.total += worst;
     return 'ok';
@@ -66,15 +66,15 @@ export class Till extends DurableObject {
   private add(c: Call): void {
     const now = Date.now(), step = timeStep(c.ms);
     if (!this.ctx.storage.kv.get('since')) this.ctx.storage.kv.put('since', now);
-    this.sql.exec(`INSERT INTO sum VALUES(${Array(6 + ADDED.length + 1).fill('?').join(', ')}) ${ADD}`,
+    this.sql.exec(`INSERT INTO sum(${KEY}, ${ADDED.join(', ')}, slowest) VALUES(${Array(6 + ADDED.length + 1).fill('?').join(', ')}) ${ADD}`,
       Math.floor(now / HOUR), 1, c.job, c.version, c.model, c.how, 1, c.nanos, c.input, c.written, c.cached, c.output, ...T.map((_, i) => (i === step ? 1 : 0)), Math.round(c.ms));
     const { spent, resting } = this.away;
-    if (spent || resting) { this.sql.exec('INSERT INTO away VALUES(?, ?, ?) ON CONFLICT DO UPDATE SET spent = spent + excluded.spent, resting = resting + excluded.resting', today(now), spent, resting); this.away = { spent: 0, resting: 0 }; }
+    if (spent || resting) { this.sql.exec('INSERT INTO away(day, spent, resting) VALUES(?, ?, ?) ON CONFLICT DO UPDATE SET spent = spent + excluded.spent, resting = resting + excluded.resting', today(now), spent, resting); this.away = { spent: 0, resting: 0 }; }
   }
   /** Hours older than eight days become days. With a few people an hour is almost a person. */
   private fold(day: number): void {
     const upto = (day - HOURS_KEPT) * 24;
-    this.sql.exec(`INSERT INTO sum SELECT at / 24 * 24, 24, job, version, model, how, ${ADDED.map((c) => `sum(${c})`).join(', ')}, max(slowest) FROM sum WHERE span = 1 AND at < ? GROUP BY at / 24, job, version, model, how ${ADD}`, upto);
+    this.sql.exec(`INSERT INTO sum(${KEY}, ${ADDED.join(', ')}, slowest) SELECT at / 24 * 24, 24, job, version, model, how, ${ADDED.map((c) => `sum(${c})`).join(', ')}, max(slowest) FROM sum WHERE span = 1 AND at < ? GROUP BY at / 24, job, version, model, how ${ADD}`, upto);
     this.sql.exec('DELETE FROM sum WHERE (span = 1 AND at < ?) OR at < ?', upto, (day - DAYS_KEPT) * 24);
     this.sql.exec('DELETE FROM away WHERE day < ?', day - DAYS_KEPT);
   }

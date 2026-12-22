@@ -54,8 +54,8 @@ export class Vault extends DurableObject<Env> {
     this.upgrade(0);
     this.ctx.storage.transactionSync(() => {
       [vault, sealed].forEach((r, w) => {
-        r.changes.forEach((c, n) => { this.sql.exec('INSERT INTO ring VALUES(?, ?, ?)', w * RING + n, buf(c.body), buf(c.sig)); });
-        if (r.ring) this.sql.exec('INSERT INTO holders VALUES(?, ?)', w, buf(r.ring));
+        r.changes.forEach((c, n) => { this.sql.exec('INSERT INTO ring(id, body, sig) VALUES(?, ?, ?)', w * RING + n, buf(c.body), buf(c.sig)); });
+        if (r.ring) this.sql.exec('INSERT INTO holders(which, state) VALUES(?, ?)', w, buf(r.ring));
       });
     });
     return true;
@@ -91,7 +91,7 @@ export class Vault extends DurableObject<Env> {
       // One holder may have a few sessions, for two tabs. Never drop one whose challenge could still be tried again.
       this.sql.exec(`DELETE FROM session WHERE since < ? OR (since < ? AND member = ? AND keep NOT IN
         (SELECT keep FROM session WHERE member = ? ORDER BY since DESC LIMIT 2))`, now - TIMES.session, now - TIMES.challenge, member, member);
-      this.sql.exec('INSERT INTO session VALUES(?, ?, ?, ?)', buf(keep), buf(used), member, now);
+      this.sql.exec('INSERT INTO session(keep, used, member, since) VALUES(?, ?, ?, ?)', buf(keep), buf(used), member, now);
       this.counted();
       return 'ok';
     });
@@ -149,11 +149,11 @@ export class Vault extends DurableObject<Env> {
       const door = doorOf(this.env), me = who.member.id, was = this.papers(), mine = was.some((p) => equal(p.name, name));
       if (!mayLeave(this.ring(0)!, was, { id, name, who: me })) throw new Refused('taken');
       // The row is written before the note is left. Stopped between the two, there is a row without a note, which harms nothing.
-      this.spend('writes', 1); this.sql.exec('INSERT OR IGNORE INTO paper VALUES(?, ?, ?)', id, buf(name), me);
+      this.spend('writes', 1); this.sql.exec('INSERT OR IGNORE INTO paper(id, name, who) VALUES(?, ?, ?)', id, buf(name), me);
       if (!await door.keep(name, note, mine)) { if (this.made && !mine) this.sql.exec('DELETE FROM paper WHERE id = ? AND name = ?', id, buf(name)); throw new Refused('taken'); }
       if (!this.made) { await door.drop([name]); throw new Status(401); }                 // everything was forgotten while the note was on its way
       const now = this.ring(0)!; await this.tidy((p) => !equal(p.name, name) && isLeft(now, p, me));       // the ring as it is by now
-      this.sql.exec('INSERT OR REPLACE INTO paper VALUES(?, ?, ?)', id, buf(name), me);
+      this.sql.exec('INSERT OR REPLACE INTO paper(id, name, who) VALUES(?, ?, ?)', id, buf(name), me);
       return {};
     },
     filePut: async (m) => {
@@ -187,7 +187,7 @@ export class Vault extends DurableObject<Env> {
       if (url !== null && !goodEndpoint(url)) throw new Refused('bad');
       if ((this.rows<{ push: string | null }>('SELECT push FROM device WHERE dev = ?', who.dev)[0]?.push ?? null) !== url) {
         if (url !== null) this.spend('writes', 1);                          // switching off always works
-        this.sql.exec('INSERT INTO device VALUES(?, 0, NULL, 0, 0, ?) ON CONFLICT(dev) DO UPDATE SET push = excluded.push', who.dev, url);
+        this.sql.exec('INSERT INTO device(dev, last_n, last_sum, day, boxes, push) VALUES(?, 0, NULL, 0, 0, ?) ON CONFLICT(dev) DO UPDATE SET push = excluded.push', who.dev, url);
       }
       if (url === null) { this.silence(who.dev); await this.wake(); }
       return {};
@@ -202,7 +202,7 @@ export class Vault extends DurableObject<Env> {
         const drop = m.drop.filter(here), set = m.set.filter((r) => { const old = m.drop.includes(r.id) ? undefined : here(r.id); return !old || old.at !== r.at || !equal(new Uint8Array(old.body), r.body); });
         if (drop.length + set.length) this.spend('writes', drop.length + set.length);
         for (const id of drop) this.sql.exec('DELETE FROM remind WHERE id = ?', from + id);
-        for (const r of set) this.sql.exec('INSERT OR REPLACE INTO remind VALUES(?, ?, ?)', from + r.id, r.at, buf(r.body));
+        for (const r of set) this.sql.exec('INSERT OR REPLACE INTO remind(id, at, body) VALUES(?, ?, ?)', from + r.id, r.at, buf(r.body));
         if (this.rows<{ c: number }>('SELECT count(*) AS c FROM remind WHERE id >= ? AND id < ?', from, from + REMIND)[0].c > LIMITS.reminders) throw new Refused('full');
       });
       await this.wake();
@@ -237,7 +237,7 @@ export class Vault extends DurableObject<Env> {
     const took = spendOf(this.rows<Allowance>('SELECT day, read, words, paper, holders, links, writes FROM allow')[0], today(Date.now()), what, n, tickets);
     if (!took) throw new Refused('full');
     const a = took.next;
-    this.sql.exec('INSERT OR REPLACE INTO allow VALUES(1, ?, ?, ?, ?, ?, ?, ?)', a.day, a.read, a.words, a.paper, a.holders, a.links, a.writes);
+    this.sql.exec('INSERT OR REPLACE INTO allow(one, day, read, words, paper, holders, links, writes) VALUES(1, ?, ?, ?, ?, ?, ?, ?)', a.day, a.read, a.words, a.paper, a.holders, a.links, a.writes);
     return took.got;
   }
 
@@ -266,8 +266,8 @@ export class Vault extends DurableObject<Env> {
       if (took.came.length) this.spend('holders', took.came.length);
       if (took.anew) this.sql.exec('DELETE FROM ring WHERE id >= ? AND id < ?', RING, 2 * RING);
       for (const [w, changes, ring] of [[0, m.vault, took.vault], [1, m.sealed, took.sealed]] as const) if (ring && changes.length) {
-        changes.forEach((c, i) => { this.sql.exec('INSERT INTO ring VALUES(?, ?, ?)', w * RING + ring.n - changes.length + 1 + i, buf(c.body), buf(c.sig)); });
-        this.sql.exec('INSERT OR REPLACE INTO holders VALUES(?, ?)', w, buf(packRing(slim(ring))));
+        changes.forEach((c, i) => { this.sql.exec('INSERT INTO ring(id, body, sig) VALUES(?, ?, ?)', w * RING + ring.n - changes.length + 1 + i, buf(c.body), buf(c.sig)); });
+        this.sql.exec('INSERT OR REPLACE INTO holders(which, state) VALUES(?, ?)', w, buf(packRing(slim(ring))));
       }
       // A holder taken out of the vault's ring is signed out in the same step.
       for (const id of took.went) {
@@ -304,8 +304,8 @@ export class Vault extends DurableObject<Env> {
       const day = today(Date.now()), sent = this.rows<{ s: number | null }>('SELECT sum(boxes) AS s FROM device WHERE day = ?', day)[0].s ?? 0;
       if (sent + fresh.length > LIMITS.boxesADay) throw new Refused('full', { lastN: d.last_n });
       this.room(fresh.reduce((n, i) => n + i.box.length, 0));
-      for (const i of fresh) this.sql.exec('INSERT INTO log VALUES(?, ?, ?, ?)', ++seq, who.dev, i.n, buf(i.box));
-      this.sql.exec('INSERT INTO device VALUES(?, ?, ?, ?, ?, NULL) ON CONFLICT(dev) DO UPDATE SET last_n = excluded.last_n, last_sum = excluded.last_sum, day = excluded.day, boxes = excluded.boxes',
+      for (const i of fresh) this.sql.exec('INSERT INTO log(seq, dev, n, box) VALUES(?, ?, ?, ?)', ++seq, who.dev, i.n, buf(i.box));
+      this.sql.exec('INSERT INTO device(dev, last_n, last_sum, day, boxes, push) VALUES(?, ?, ?, ?, ?, NULL) ON CONFLICT(dev) DO UPDATE SET last_n = excluded.last_n, last_sum = excluded.last_sum, day = excluded.day, boxes = excluded.boxes',
         who.dev, top.n, buf(top.sum), day, (d.day === day ? d.boxes : 0) + fresh.length);
       return { head: seq, ring };
     });
@@ -339,7 +339,7 @@ export class Vault extends DurableObject<Env> {
     this.ctx.storage.transactionSync(() => {
       this.spend('writes', 1);
       for (const s of this.rows<{ id: number }>('SELECT id FROM snap WHERE live = 0')) this.clearSnap(s.id);
-      this.sql.exec('INSERT INTO snap VALUES(?, ?, ?, 0)', snap, upto, parts);
+      this.sql.exec('INSERT INTO snap(id, upto, parts, live) VALUES(?, ?, ?, 0)', snap, upto, parts);
     });
     return { snap };
   }
@@ -354,7 +354,7 @@ export class Vault extends DurableObject<Env> {
     if (s.live || this.rows('SELECT 1 FROM part WHERE id = ?', snap * PART + i).length) return {};
     this.newestKey(box);
     this.room(box.length, 2); this.spend('writes', 1);
-    this.sql.exec('INSERT INTO part VALUES(?, ?)', snap * PART + i, buf(box));
+    this.sql.exec('INSERT INTO part(id, box) VALUES(?, ?)', snap * PART + i, buf(box));
     return {};
   }
   private foldEnd(snap: number): Out<'foldEnd'> {

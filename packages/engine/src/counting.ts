@@ -40,7 +40,7 @@ export function truths(c: Ctx, on: Used): Partial<Record<Question, boolean>> {
   const touches = (h: Happening) => [h.thing, ...h.effects.map((e) => e.thing)].flatMap((id) => { const t = c.s.find(id); return t ? [t] : []; });
   // Taken back within a day of being said.
   const ids = new Set(said.map((h) => h.id)), back = new Set<string>();
-  for (const x of c.s.log.values()) { const was = x.undoes ? c.s.log.get(x.undoes) : undefined; if (was?.from && ids.has(was.from) && timeOf(x.at) - timeOf(was.at) <= 86_400e6) back.add(was.from); }
+  for (const x of c.s.history.values()) { const was = x.undoes ? c.s.history.get(x.undoes) : undefined; if (was?.from && ids.has(was.from) && timeOf(x.at) - timeOf(was.at) <= 86_400e6) back.add(was.from); }
   return {
     relied: relies(c), unprompted: weeks(c, (h) => (earlier(c, h) && !hour(c, h)) || chosen(h) || recalled(h)) >= 3,
     tasks: hs.some((h) => earlier(c, h) && c.s.find(h.thing)?.role === 'task'),

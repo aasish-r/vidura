@@ -41,14 +41,14 @@ export class Tally extends DurableObject {
     const day = today(Date.now()), row = this.rows<{ day: number; answers: number; words: number }>('SELECT day, answers, words FROM day')[0], now = row?.day === day ? row : { day, answers: 0, words: 0 };
     if (now[of] >= MOST[of]) return false;
     now[of]++; if (now[of] === MOST[of]) log({ event: 'full', route: of, code: 0, ms: 0, version: 1 });
-    this.sql.exec('INSERT OR REPLACE INTO day VALUES(1, ?, ?, ?)', day, now.answers, now.words); return true;
+    this.sql.exec('INSERT OR REPLACE INTO day(one, day, answers, words) VALUES(1, ?, ?, ?)', day, now.answers, now.words); return true;
   }
 
   add(m: Message): boolean {
     return this.ctx.storage.transactionSync(() => {
       if (!this.room('answers')) return false; const now = Date.now();
-      if ('stay' in m) this.sql.exec('INSERT INTO stay VALUES(?, ?, ?, 1, ?) ON CONFLICT DO UPDATE SET here = here + 1, rely = rely + excluded.rely', monthOf(now), m.joined, m.stay, m.relies ? 1 : 0);
-      else this.sql.exec('INSERT INTO answer VALUES(?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET yes = yes + excluded.yes, no = no + excluded.no', quarterOf(now), m.ask, m.on, m.yes ? 1 : 0, m.yes ? 0 : 1);
+      if ('stay' in m) this.sql.exec('INSERT INTO stay(month, joined, after, here, rely) VALUES(?, ?, ?, 1, ?) ON CONFLICT DO UPDATE SET here = here + 1, rely = rely + excluded.rely', monthOf(now), m.joined, m.stay, m.relies ? 1 : 0);
+      else this.sql.exec('INSERT INTO answer(quarter, ask, place, yes, no) VALUES(?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET yes = yes + excluded.yes, no = no + excluded.no', quarterOf(now), m.ask, m.on, m.yes ? 1 : 0, m.yes ? 0 : 1);
       return true;
     });
   }
@@ -56,7 +56,7 @@ export class Tally extends DurableObject {
   pick(m: Picked): boolean {
     return this.ctx.storage.transactionSync(() => {
       if (!this.room('answers')) return false;
-      this.sql.exec('INSERT INTO pick VALUES(?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', quarterOf(Date.now()), m.pick, m.is); return true;
+      this.sql.exec('INSERT INTO pick(quarter, pick, is_, n) VALUES(?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', quarterOf(Date.now()), m.pick, m.is); return true;
     });
   }
 
@@ -90,7 +90,7 @@ export class Tally extends DurableObject {
   async tell(m: Words): Promise<boolean> {
     const month = monthOf(Date.now()), until = Date.parse(`${later(month, WORDS_KEPT)}-01`);
     // The number is made up, so that the order in which words came is not kept.
-    if (!this.ctx.storage.transactionSync(() => this.room('words') && !!this.sql.exec('INSERT INTO told VALUES(?, ?, ?, ?, ?, ?, ?)', crypto.getRandomValues(new Uint32Array(1))[0], until, month, m.kind, m.on, m.first ? 1 : 0, m.words))) return false;
+    if (!this.ctx.storage.transactionSync(() => this.room('words') && !!this.sql.exec('INSERT INTO told(id, until, month, kind, place, first, words) VALUES(?, ?, ?, ?, ?, ?, ?)', crypto.getRandomValues(new Uint32Array(1))[0], until, month, m.kind, m.on, m.first ? 1 : 0, m.words))) return false;
     if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(until);
     return true;
   }

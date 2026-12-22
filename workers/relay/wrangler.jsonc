@@ -15,5 +15,6 @@
   // Not listed as required: MODEL_KEY, without which the relay answers "resting", and COUNT_KEY, without which nobody can read the sums.
   "secrets": { "required": ["TICKET_KEY"] },
   // What the whole service may spend on models in one day (UTC), in dollars.
-  "vars": { "DAY_DOLLARS": "2" }
+  // VERSION: set by workers/online.ts to the commit it puts online.
+  "vars": { "DAY_DOLLARS": "2", "VERSION": "" }
 }

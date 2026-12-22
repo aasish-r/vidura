@@ -19,7 +19,7 @@ const save = (c: Ctx, next: (Rec | { id: Id; gone: true })[], by: Id = c.w.me): 
 
 /** How it was before it was ticked, for a tick that is taken off again. As the log has it; after thirty days, as the rule or its own plan gives it. */
 function unticked(c: Ctx, h: Happening): Happening {
-  const at = [...c.s.log.values()].filter((x) => !x.old && x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), was = (f: 'when' | 'slot') => at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
+  const at = [...c.s.history.values()].filter((x) => !x.old && x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), was = (f: 'when' | 'slot') => at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
   const { slot: _, ...rest } = h, [when, slot] = [was('when'), was('slot')], open = { ...rest, state: 'planned' as const }, planned = (slot ? slot.was : h.slot) as Day | undefined, kept = planned ? { slot: planned } : {};
   if (when?.was) return { ...open, ...kept, when: when.was as Happening['when'] };
   if (!h.slot || (h.moves?.length && h.slot !== h.when.day)) return { ...open, ...kept };
@@ -117,7 +117,7 @@ export const goesWith = (c: Ctx, id: Id): Id[] => {
 const around = (c: Ctx, id: Id): Id[] => c.s.find(id) ? [...replacedBy(c, id), ...(c.s.find(id)!.role === 'note' ? c.s.things('file').filter((t) => t.parent === id).map((t) => t.id) : []), ...c.s.touching(id).filter((h) => !(h.act === 'said' && h.thing !== id) && !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id)] : [];
 function replacedBy(c: Ctx, id: Id): Id[] { const out: Id[] = []; for (let t = c.s.find(id); t?.role === 'known' && t.replaces && !out.includes(t.replaces); t = c.s.find(t.replaces)) out.push(t.replaces); return out.filter((x) => c.s.find(x)?.role === 'known'); }
 
-const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.log].filter(([k]) => k === change || k.startsWith(`${change}|`)); return !all.length || all.some(([, x]) => x.old || x.forget); };
+const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].filter(([k]) => k === change || k.startsWith(`${change}|`)); return !all.length || all.some(([, x]) => x.old || x.forget); };
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
@@ -125,7 +125,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
     case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld };
-      const names = new Map<Id, string>(), ids = [...c.s.log].flatMap(([k, x]) => (k === cmd.change || k.startsWith(`${cmd.change}|`) ? x.ops.map((o) => o.id) : []));
+      const names = new Map<Id, string>(), ids = [...c.s.history].flatMap(([k, x]) => (k === cmd.change || k.startsWith(`${cmd.change}|`) ? x.ops.map((o) => o.id) : []));
       /** Looked at before and after: what it had made is gone afterwards, and what it had removed is there only then. The sentence itself is not what it did, and a task and its hour are one. */
       const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
       look();

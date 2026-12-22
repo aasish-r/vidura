@@ -1,8 +1,8 @@
 // Everything the server can see about one person. A column added here is a column added to docs/server.md.
 //
-// Numbered steps, run in one transaction the first time an object wakes under new code. From the first person who uses the
-// service on, only ever add a step at the end: code that was rolled back must still run on newer tables. No table has a second index, because every index entry is a
-// paid row.
+// Numbered steps, run in one transaction the first time an object wakes under new code. **A step that ever ran for a person is never touched again: only add one
+// at the end.** workers/online.ts compares them with the version that is online and stops when one was changed. Code that was rolled back must still run on newer
+// tables, so whoever writes a row names its columns, and a new column has to do without a value. No table has a second index, because every index entry is a paid row.
 export const STEPS = [`
   CREATE TABLE log    (seq INTEGER PRIMARY KEY, dev INTEGER NOT NULL, n INTEGER NOT NULL, box BLOB NOT NULL) STRICT;
   CREATE TABLE snap   (id INTEGER PRIMARY KEY, upto INTEGER NOT NULL, parts INTEGER NOT NULL, live INTEGER NOT NULL) STRICT;
@@ -28,6 +28,6 @@ export const STEPS = [`
 `, `
   -- What this month's tickets weigh together, and the step the door was told. One row, written over when a month begins. Without the row nobody is counted here: a check of ours.
   CREATE TABLE month  (one INTEGER PRIMARY KEY, month TEXT NOT NULL, weight INTEGER NOT NULL, step INTEGER) STRICT;
-  INSERT INTO month VALUES(1, '', 0, NULL);
+  INSERT INTO month(one, month, weight, step) VALUES(1, '', 0, NULL);
 `];
 export const PART = 1000, RING = 1_000_000, REMIND = 2 ** 32;

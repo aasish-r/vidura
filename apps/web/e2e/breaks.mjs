@@ -12,7 +12,7 @@ const BREAKS = [
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
-  ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
+  ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
   ['an older state covers the answer', 'src/screens/say/turn.tsx', "v?.said && v.state !== 'reading'", 'v?.said', ' Ask$'],
   ['a store that will not open is not said', 'src/app.tsx', 'failed.value || (trouble && !coming))', 'failed.value)', 'cannot be opened are said'],
@@ -82,6 +82,7 @@ const BREAKS = [
   ['"Try again" brings the broken version again', 'src/offline.ts', 'if (await loadNewest().catch(() => false)) return;', '', 'says so when the engine fails while it opens'],
   ['a mistake that keeps the records shut leaves no trace', '../../packages/engine/src/client.ts', "if (m.k === 'mistake') mistake(m.what);", '', 'says so when the engine fails while it opens'],
   ['another window keeps the words that were forgotten', 'src/start.ts', 'at === null ? forgetting : undefined', 'undefined', 'every other one lets go'],
+  ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { pdfThread } from '@vidura/money';", "import { pdfThread } from '@vidura/money'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
   ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'and not before'],
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
   ['the privacy page is not kept for offline', 'tools/kept.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],
@@ -121,7 +122,13 @@ const BREAKS = [
   ['the Enter that accepts a word sends', 'src/say/say-bar.tsx', '!e.isComposing && e.keyCode !== 229', '!e.isComposing', 'the Enter that accepts'],
   ['an answer is not told to a screen reader', 'src/screens/say/turn.tsx', "if (t?.line && t.state !== 'reading') announce(t.line);", 'void t;', 'told to a screen reader once: something filed'],
   ['an answer is told again with every look at it', 'src/screens/say/turn.tsx', "announce(t.line); }, [t?.line]);", "announce(t.line); }, [t]);", 'told to a screen reader once'],
+  ['a source that gives nothing is called on', 'src/screens/you/you.tsx', "const on = how ? how.is === 'on' || (how.is === 'empty' && r.came) : r.came;", 'const on = r.on;', 'allows it and hands nothing over'],
+  ['a refusal of the phone is told as nothing there', 'src/phone.ts', "any('refused') ? 'refused' : ", '', 'allows it and hands nothing over'],
+  ['whoever comes back from the settings sees the old state', 'src/screens/you/you.tsx', "document.addEventListener('visibilitychange', seen);", '', 'comes back from the settings'],
   ['a language the phone cannot hear looks as if it could', 'src/screens/you/speaks.tsx', "knows(could, t) ? busy.value ? S.fetching : S.could : S.not", "knows(could, t) ? busy.value ? S.fetching : S.could : S.heard", 'cannot hear is said to be one'],
+  ['nobody is told that their language is not heard', 'src/screens/you/speaks.tsx', 'S.cannot(named)', "''", 'reads before the list that it is not heard'],
+  ['another language is listened for before anybody chose it', 'src/say/say-bar.tsx', "ears.value = who; tell('other');", 'ears.value = who; void listenInstead();', 'it says so, listens for English when that is chosen'],
+  ['the keyboard was chosen, and it asks again', 'src/say/say-bar.tsx', 'void keep(KEYBOARD, ears.value!.deaf); useKeyboard();', '', 'from then on the tap itself does'],
   ['a language is fetched without being asked for', 'src/screens/you/speaks.tsx', 'await (await phone).speech.speaks(all); await look();', 'await (await phone).speech.speaks(all); await (await phone).speech.fetch(); await look();', 'fetched only when they ask'],
   ['the keyboard’s Send does nothing over an underlined word', 'src/say/say-bar.tsx', 'e.keyCode === 13 || ', '', 'the last word is still underlined'],
   ['a sentence handed over twice stays to be sent again', 'src/say/draft.ts', 'if (left !== undefined && (left || !byHand)) void set(left);', '', 'not left to be sent twice'],
@@ -147,6 +154,8 @@ const BREAKS = [
   ['the caret comes only when the microphone has answered', 'src/say/say-bar.tsx', "if (cannotHear()) tell('none');", '', 'the tap itself puts the caret'],
   ['whose the other microphone is, is not said', 'src/say/say-bar.tsx', 'maker.value = what ===', 'maker.value = false && what ===', 'the tap itself puts the caret'],
   ['all windows share one place for a half sentence', 'src/say/draft.ts', 'HERE = mine(DRAFT)', 'HERE = DRAFT', 'half a sentence in one window outlives'],
+  ['words from a closed window are in two places for a moment', 'src/keep.ts', 'await (take(value, name) || keep(name, undefined));', "await (take(value, '') || undefined); await keep(name, undefined);", 'half a sentence that is taken over'],
+  ['words that could not be read are said to be back before they are', 'src/say/say.ts', 'await putBack({ text: s.text, at: s.at }, waitingAs(s)).catch(() => {});', '', 'when the rules do not load'],
   ['a window takes the words of one that is open', 'src/keep.ts', 'if (!id || !locks) {', 'if (id || !locks) {', 'keeps its half sentence to itself'],
   ['of two rewrites only the newer one is kept', 'src/rewrites.ts', '...(next ? [alone(next)] : [])', '', 'two rewrites of one note'],
   ['what is typed while Save is at work is lost', 'src/parts/rewrite.tsx', 'if (since.trim() === text.trim() || waiting(of) !== turn) {', 'if (since) {', 'letters typed into a note while Save'],
@@ -186,9 +195,15 @@ const BREAKS = [
   ['a passkey is made before the lock is open', 'src/lock.ts', 'if (ask.first && !opened) return', 'if (ask.first && opened) return', 'a passkey beside a key on paper', 'world'],
   ['the bell shows nobody who came', 'src/screens/bell/bell.tsx', '{v?.told && <section', '{v?.told && !v && <section', 'before anybody confirms it', 'world'],
   ['two that were sealed apart look like one', 'src/screens/keys/sealed.tsx', 'if (r.apart) return (', 'if (r.apart && !v) return (', 'of the same kind while apart', 'world'],
+  ['words that came before there was a key for the model are put away', '../../packages/engine/src/turns.ts', "why === 'no' || why === 'alone' ? 'held'", "why === 'no' || why === 'alone' || why === 'resting' ? 'held'", 'before there is a key for the model', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 
+// --lines: only whether each line to break is still there, in a second and without a browser. Run it whenever you move a line, and after each merge.
+if (process.argv[2] === '--lines') {
+  const gone = BREAKS.filter(([, file, from]) => { const at = path.join(root, 'apps/web', file); return !existsSync(at) || !readFileSync(at, 'utf8').includes(from); }); for (const [what, file] of gone) console.log(`STALE   ${what}: the line to break is not there any more, in ${file}`);
+  console.log(gone.length ? `${gone.length} of ${BREAKS.length} point at nothing` : `All ${BREAKS.length} lines are there`); process.exit(gone.length ? 1 : 0);
+}
 const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
 // The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.

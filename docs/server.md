@@ -83,6 +83,7 @@ A paper key counts as a way in once the person has said that it is written down.
 | `workers/vault/wrangler.jsonc` | `APP_HOST` | `vidura-app.pages.dev` | Where the app lives. Every sign-in names it |
 | | `ALSO_HOSTS` | empty | Other addresses that still answer, with spaces between. Used during [a move](moving.md) |
 | | `FILES` | `object` | Where locked files sit: in the person's own database, or in a bucket bound as `BUCKET`. See [Files in a bucket](#files-in-a-bucket) |
+| | `VERSION`, and in the relay too | empty | Set by the script that puts it online: the commit. Every answer names it in the header `x-vidura-version` |
 | | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
 | | `ratelimits` | 60, 120 and 600 a minute | `BY_ADDRESS`: from one address before signing in, and refused tokens. `BY_LINK`: from one address, looking into a mailbox. `BY_SESSION`: one signed-in device. On IPv6 the first 64 bits are the address. The same numbers stand in `PER_MINUTE` in `protocol.ts`, and [a test](../packages/sync/test/suite.ts) counts them |
 | `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC). The owner has the sums ([decision 041](decisions/041-sonnet-reads.md)) |
@@ -123,7 +124,7 @@ Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is 
 
 ## Deploying
 
-Only from `main`, with the **Deploy** workflow. It runs all checks and builds in a job without a secret, deploys the Workers and then the front in a second one that installs the packages and starts only wrangler, fails if any preview deployment exists, and then, in a third job that holds only the owner's key, walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)). Which job may hold which secret is written down in [`tools/safe/workflows.ts`](../tools/safe/workflows.ts), and `npm run check` fails when a workflow does something else.
+Only from `main`, with the **Deploy** workflow. [going-online.md](going-online.md) is the page to it. It runs all checks and builds in a job without a secret, and looks in another whether the free plan has room. Then a script ([`online.ts`](../workers/online.ts)), beside which only wrangler runs, looks at everything first and puts the vault, the relay and the page online, with a question to the real address after each. Last, a job that holds only the owner's key walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)). `look` does only what comes before and changes nothing. Which job may hold which secret is written down in [`tools/safe/workflows.ts`](../tools/safe/workflows.ts), and `npm run check` fails when a workflow does something else.
 
 **Never make a preview deployment of the Pages project.** A preview lives at `something.vidura-app.pages.dev`, below the real address, and a page there can use a real person's passkey. [`move.mjs`](../apps/front/test/move.mjs) shows it in Chromium. Keep the project unconnected to Git, because the connection makes previews by itself. If one exists, delete it at once: `npx wrangler pages deployment delete <id> --project-name vidura-app`.
 
@@ -135,11 +136,11 @@ The workflow needs a GitHub environment named `production`, limited to `main`, w
 - `CLOUDFLARE_API_TOKEN`: an account token with **Workers Scripts: Edit** and **Cloudflare Pages: Edit**, for this one account, and nothing else. With `FILES = "r2"` also **Workers R2 Storage: Edit**. A token cannot be limited to one Worker, so it could also change the account's other projects.
 - `OWNER_KEY`, for the live check
 
-The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read** and **Cloudflare Pages: Read** only, as repository secrets.
+The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read** and **Cloudflare Pages: Read** only, as repository secrets. **Deploy** uses the second one too, to look whether there is room.
 
 When something goes wrong, start with [when-it-goes-wrong.md](when-it-goes-wrong.md).
 
-By hand, from `main`: `npm run check`, `npm run build --workspace apps/front`, then the three commands under "Deploy" in [`deploy.yml`](../.github/workflows/deploy.yml).
+By hand, from a clean and newest `main`: `npm run check`, `npm run build --workspace apps/web`, `npm run build --workspace apps/front`, then `node workers/online.ts --look`, and the same without `--look`.
 
 To make invites:
 
@@ -183,7 +184,7 @@ Rows written, counted in Cloudflare's runtime and checked by [a test](../workers
 | Open a mailbox · leave a note · fetch one | 2 · 1 · 0 |
 | A stranger with a made-up id, code or ticket | 0, and no database is made |
 
-CPU time, measured on the live service on 22 December 2026 with about 80 calls. The 10 ms count for the Worker. For the database behind it Cloudflare [allows 30 seconds](https://developers.cloudflare.com/durable-objects/platform/limits/).
+CPU time, measured on the live service on 21 December 2026 with about 80 calls, before requests were signed. Making a vault was held against that version since, and takes a little less now ([going-online.md](going-online.md), "How long an account takes"). The 10 ms count for the Worker. For the database behind it Cloudflare [allows 30 seconds](https://developers.cloudflare.com/durable-objects/platform/limits/).
 
 | Step | In the Worker, most | In the database, middle and most |
 | --- | --- | --- |

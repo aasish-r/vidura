@@ -48,6 +48,14 @@ test('on the phone "Give me everything" goes where the person says, and what did
   const all = await shell(page, (s) => s.saved) as Record<string, number>; expect(Object.keys(all).map((n) => n.split('.').pop()).sort()).toEqual(['html', 'json']); for (const n of Object.values(all)) expect(n).toBeGreaterThan(200);
 });
 
+test('a file that takes long says how far it is and can be stopped, and then nothing of it is there', async ({ page }) => {
+  await onPhone(page); await tell(page, 'Give me everything'); const save = button(page, 'Save the page to read'), says = page.locator('.leaving .second');
+  await shell(page, (s) => { s.sheet = 'slow'; }); await save.click(); await page.waitForTimeout(400); await expect(says, 'nothing for the first moment').toHaveCount(0);
+  await expect(says).toHaveText('Saving. 0 of 1 MB.'); await expect(told(page)).toHaveText('Saving.'); await picture(page, 'Saving');
+  await button(page, 'Stop').click(); await expect(says).toHaveText('Stopped. Nothing was saved.'); await expect(button(page, 'Stop')).toHaveCount(0); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
+  await shell(page, (s) => { s.sheet = 'saves'; }); await page.waitForTimeout(200); await save.click(); await expect(says).toHaveText('Saved where you chose.');
+});
+
 for (const says of ['added', 'no'] as const) test(`"Say it" is offered after the third sentence that was spoken, typed ones do not count, and the phone answers "${says}"`, async ({ page }) => {
   await onPhone(page); await page.evaluate((x) => { (globalThis as unknown as { shell: Shell }).shell.tileSays = x; }, says); const add = button(page, 'Add it');
   const speak = async (words: string) => { await shell(page, (s) => s.tile()); await expect.poll(() => page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.hear(w), words)).toBe(true); await bar(page).press('Enter'); await expect(page.locator('.turn .said')).toHaveText(words); await expect(page.locator('.turn .voice')).toBeVisible(); };

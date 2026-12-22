@@ -4,6 +4,7 @@ import { fold } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import { DIGITS } from './digits.ts';
 import type { Medicine } from './hands.ts';
+import { later } from './later.ts';
 import { inEnglish } from './remedy.ts';
 import { leftOut, meant, namedIn, norm, saysMedicine, tookIt, unnamed } from './medicine.ts';
 
@@ -17,20 +18,22 @@ const IT = /^(?:it|this|that|them|one|isko|ise|usko|use|yeh|ye|woh|wo|vo|eso|iss
 /** What says when, how or how politely, and names nothing. */
 const SMALL = /^(?:\d+(?:am|pm)?|am|pm|a|an|the|my|to|at|by|for|on|in|of|off|out|up|and|is|was|be|will|ill|i|ive|im|me|we|have|has|just|already|yet|now|then|again|late|later|early|earlier|only|also|too|so|because|please|pls|ok|okay|yes|yeah|today|todays|tonight|tonights|tomorrow|tomorrows|yesterday|morning|evening|night|afternoon|noon|midnight|time|hour|hours|minutes|min|mins|ago|half|quarter|past|oclock|day|daily|every|once|twice|instead|dose|doses|main|maine|mainne|mene|nenu|nan|naan|nanu|njan|ami|yo|eu|je|jai|ich|io|mi|mis|meu|minha|mon|ma|mes|meine|meinen|mia|naa|naaku|enakku|enoda|nanna|ente|amar|majhi|maari|mera|meri|mere|hai|hain|hu|hoon|tha|thi|ko|ka|ki|ke|se|pe|par|ab|abhi|aaj|kal|raat|raatri|ratri|iravu|kaalai|night|udayam|podhunna|sakali|shokal|savare|savere|subah|shaam|dopahar|baje|bhi|aur|toh|to|kyunki|der|pehle|baad|ghante|sir|madam|sorry|wait|actually|meant|mean|instead|correction|wrong|galat|nope|nahi|no|hoy|hoje|oggi|heute|ya|ja|oui|si|sim)$/;
 const REPAIR = /^(?:no|nope|nahi|nahin|na|sorry|wait|actually|i meant|i mean|correction|wrong|galat|not)\b/;
-const HOURS = new Map<string, number>(); for (const row of Object.values(DIGITS)) row.split('|').slice(0, 10).forEach((ws, n) => { for (const w of ws.trim().split(/\s+/)) { const k = norm(w); if (k && !HOURS.has(k)) HOURS.set(k, n); } });
-for (const [n, ws] of [[2, 'do'], [10, 'ten das dus diez dez dix zehn dieci padi pathu hattu'], [11, 'eleven gyarah gyara once onze elf undici padakondu pathinonnu'], [12, 'twelve barah bara baarah doce doze douze zwolf dodici noon midnight midday dopahar mediodia mezzogiorno mittag mitternacht minuit midi']] as const) for (const w of ws.split(' ')) HOURS.set(w, n);
+const HOURS = later(() => {
+  const all = new Map<string, number>(); for (const row of Object.values(DIGITS)) row.split('|').slice(0, 10).forEach((ws, n) => { for (const w of ws.trim().split(/\s+/)) { const k = norm(w); if (k && !all.has(k)) all.set(k, n); } });
+  for (const [n, ws] of [[2, 'do'], [10, 'ten das dus diez dez dix zehn dieci padi pathu hattu'], [11, 'eleven gyarah gyara once onze elf undici padakondu pathinonnu'], [12, 'twelve barah bara baarah doce doze douze zwolf dodici noon midnight midday dopahar mediodia mezzogiorno mittag mitternacht minuit midi']] as const) for (const w of ws.split(' ')) all.set(w, n); return all;
+});
 
 const tokens = (said: string): string[] => norm(said).replace(/'/g, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 /** Was this hour said? An hour that only a reader wrote is never given to a dose. */
 export function hourSaid(at: string, said: string): boolean {
   const [h, m] = at.split(':').map(Number), fits = new Set([h, h % 12, h % 12 || 12, ...(m > 30 ? [(h + 1) % 24, (h + 1) % 12 || 12] : [])]);
-  return tokens(said.replace(/\p{Nd}/gu, (d) => String(digit(d)))).some((w, i, all) => { const n = /^\d{1,4}/.exec(w)?.[0]; if (saysMedicine(all[i + 1] ?? '') || /^(?:mg|mcg|ml|iu|units?|times?|baar)$/.test(all[i + 1] ?? '')) return false; return n ? fits.has(+n) || (n.length > 2 && fits.has(+n.slice(0, -2))) : HOURS.has(w) && fits.has(HOURS.get(w)!); });
+  return tokens(said.replace(/\p{Nd}/gu, (d) => String(digit(d)))).some((w, i, all) => { const n = /^\d{1,4}/.exec(w)?.[0]; if (saysMedicine(all[i + 1] ?? '') || /^(?:mg|mcg|ml|iu|units?|times?|baar)$/.test(all[i + 1] ?? '')) return false; return n ? fits.has(+n) || (n.length > 2 && fits.has(+n.slice(0, -2))) : HOURS().has(w) && fits.has(HOURS().get(w)!); });
 }
 /** The figure of a digit in any script: they stand ten in a row. */
 const digit = (d: string): number => { let c = d.codePointAt(0)!, n = 0; while (n < 9 && /\p{Nd}/u.test(String.fromCodePoint(c - 1)) && (c > 57 || c > 48)) { c--; n++; } return d.codePointAt(0)! < 58 ? +d : n; };
 
 /** Words that name something: what is left when verbs, hours, "it" and small words are gone. */
-const content = (said: string): string[] => tokens(said).filter((w) => !VERB.test(w) && !IT.test(w) && !SMALL.test(w) && !HOURS.has(w));
+const content = (said: string): string[] => tokens(said).filter((w) => !VERB.test(w) && !IT.test(w) && !SMALL.test(w) && !HOURS().has(w));
 /** Is the sentence about "it"? It takes, leaves out or moves something, and that something is "it", or nothing at all is named: "skipped it", "chhod do", "move to nine". */
 export function aboutIt(said: string): boolean {
   if (saysMedicine(said)) return true; const w = tokens(said), at = w.map((x) => VERB.test(x) && !HELPS.test(x)); if (!at.some(Boolean)) return false; if (!content(said).length) return true;

@@ -35,6 +35,8 @@ A sentence is never answered from a part of the records, so the one said as the 
 
 The reason we believe: these machines have no graphics card, and the drawing library makes a small program the first time it draws a new kind of picture and keeps it on the disk. With its cache emptied the first visits took 141 to 245 ms, with the cache filled 7 to 25, twice in turn. **That explains the machine. It is not a proof for a phone.** It stays open until somebody has measured the first sentence on a real iPhone.
 
+**The opening had become half as slow again, and the rule about slow machines hid it.** On one machine, four versions in turn, there and back: the first day after 2,147 and 2,363 ms on 856237b in the morning, and after 3,430 and 3,356 on 5f2c406 two hours later (that machine is slow; the ratio counts). The time went before the first record was read: loading the rules that read a sentence took 22 ms then and 130 now, at full speed. They made tables of words and long expressions in some hundred languages as the app opened. Now each is made in the call that first needs it, and the rest in the quiet after the first day (`packages/assistant/src/later.ts`). A sentence said before that meets every rule all the same: `packages/engine/test/early.test.ts`. The yardstick for a slow machine was our own opening with 300 records, so a slower opening made every machine look slow.
+
 ## What we weighed
 
 1. **One limit over everything, as before.** Honest, and red at random for a reason that is not in the app. A test that is red at random hides the day it is red for a reason.

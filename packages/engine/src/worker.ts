@@ -1,4 +1,5 @@
 // The engine's own thread. It holds the lock, the open database and the records, and answers the page through messages.
+import { makeReady } from '@vidura/assistant';
 import { wallAt } from '@vidura/core';
 import { pdfThread } from '@vidura/money';
 import init from '../vendor/sqlite3.mjs';
@@ -79,6 +80,8 @@ async function run(start: Start): Promise<void> {
     try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
     want = false; page.attach(host); at('engine'); others('have');
+    // The first day is on its way to the page. What only a sentence needs is made now, bit by bit. A sentence that comes before the end makes for itself what it needs.
+    setTimeout(() => { void makeReady(breath).catch(() => { /* the sentence that needs it fails for the same reason, and says so */ }); }, 500);
     await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
     letGo = undefined; asked = false; page.detach(); host.stop(); await host.idle(); host = undefined;
     db.close();

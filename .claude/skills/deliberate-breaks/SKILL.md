@@ -21,6 +21,7 @@ description: Prove that tests notice when a promise is broken, by putting small 
    - **MISSED**: find out which it is before you change anything. Never drop the break or bend it until something fails.
      - *A second place keeps the promise too.* Break both by hand once. If that fails, give each place a test that reaches it alone, or take the second one out.
      - *The test never comes to the place.* Count in the test how often it did.
+     - *The test looks too early,* before the thing could have happened, so it finds nothing whether the code is sound or not. Wait for the event itself ("everything is copied"), and not for a time or for whatever is newest.
      - *Something covers it up:* a cache, a retry, two people in the test with one name.
      - *The product is wrong.*
    - **CHANCE**, with `--times 10`: caught in some runs only. It proves nothing until its test makes the thing happen instead of waiting for it. Use `--times` on every break whose test rolls dice, waits, or has two things at once, and before you believe a list that others will rely on.

@@ -97,6 +97,8 @@ export const over = (ring: Ring, id: string, now: number): boolean => lapsed(rin
 
 /** While one device alone opens it, a vault stays small: nobody could open it without that device. */
 export const roomFor = (ring: Ring): number => (counted(ring).length <= 1 ? LIMITS.lone : LIMITS.vault);
+/** Who may take the whole vault away: whoever is in, except a key that nobody has confirmed and who came in with one. */
+export const mayErase = (ring: Ring, id: string): boolean => !ring.unsure.includes(id) && !ring.guests.has(id);
 /** May a vault of `all` bytes, `rings` of them changes to its two rings, take `more` of those? They are never folded, and a device fetches them in one answer,
  *  so they have a limit of their own beside that of the vault. Not `lone`: what ends that is a change to the ring. */
 export const ringsFit = (all: number, rings: number, more: number): boolean => all + more <= LIMITS.vault && rings + more <= LIMITS.rings;

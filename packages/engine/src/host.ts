@@ -282,13 +282,13 @@ export function createEngine(o: Options): Host {
       case 'choose': return turns.choose(cmd.turn, cmd.key);
       case 'forgetEverything': {
         // Asked once more in a place of its own, and only then for the lock. A yes that nobody was asked for, or an old one, does not count.
-        if (!cmd.again || o.clock() - asking > AGAIN) { asking = o.clock(); return { ok: false, again: L.forgetAgain(o.place?.().kind ?? 'web', !!ctx().joined) }; }
+        if (!cmd.again || o.clock() - asking > AGAIN) { asking = o.clock(); return { ok: false, again: L.forgetAgain(o.place?.().kind ?? 'web', !!ctx().joined, ctx().place.guest) }; }
         const may = await assured('forget').catch(() => undefined); if (may === undefined) return { ok: false, line: L.notReached }; if (!may) { refresh(); return { ok: false, need: 'finger' }; } asking = -Infinity;
         // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.
-        const line = L.allForgotten(o.place?.().kind ?? 'web', !!ctx().joined);
+        let all = !!ctx().joined;
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
-        if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
-        files.clear(); papers?.clear(); taken = []; owed = []; mistakes = []; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
+        if (joining || vault || hasPlace()) { try { all = await (vault ?? await joined()).account.erase() && all; } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
+        const line = L.allForgotten(o.place?.().kind ?? 'web', all); files.clear(); papers?.clear(); taken = []; owed = []; mistakes = []; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
       case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { turns.answered(cmd.on); readWaiting(); } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       case 'greet': { const as = addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }

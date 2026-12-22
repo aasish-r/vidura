@@ -11,7 +11,7 @@ export const L = {
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
-  forgetAgain: (kind: 'phone' | 'web', joined: boolean) => joined ? 'Everything goes, from every device of yours and from the locked copy. Nobody can bring it back. Shall I?' : `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}, and nobody can bring it back. Shall I?`,
+  forgetAgain: (kind: 'phone' | 'web', joined: boolean, guest = false) => guest ? `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}. The key you came in with was never confirmed, so the locked copy and the other devices keep theirs. Shall I?` : joined ? 'Everything goes, from every device of yours and from the locked copy. Nobody can bring it back. Shall I?' : `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}, and nobody can bring it back. Shall I?`,
   notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
   forgotten: (joined: boolean) => joined ? 'Forgotten. It leaves your other devices when they next open.' : 'Forgotten.',
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,

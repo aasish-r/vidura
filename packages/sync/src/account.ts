@@ -19,7 +19,7 @@ import {
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
 import { tagOf } from './merge.ts';
-import { type Call, type In, type No, Offline, type Out, type Pass, Resting, SignedOut, TIMES, type Transport, type Why, isNo } from './protocol.ts';
+import { type Call, type In, type No, Offline, type Ok, type Out, type Pass, Resting, SignedOut, TIMES, type Transport, type Why, isNo } from './protocol.ts';
 import type { Store } from './store.ts';
 
 /** What a phone's `load` and `save` throw, known by its message, because it comes from another thread: the person closed the prompt, or the finger did not fit. It says nothing about whether the key is still there. */
@@ -563,11 +563,19 @@ export class Account {
     await this.#become(this.#needVault(), next, { vault: this.#lock.ring, sealed: this.#sealed });
   }
 
-  /** Forget everything, everywhere. The app then wipes this device. */
-  async erase(): Promise<void> {
-    if (!this.#vault) return;
-    const r = await this.call('erase', { sure: true });
+  /** Forget everything, everywhere. The app then wipes this device. false: only that is left to do, and the copy stays with the others. */
+  async erase(): Promise<boolean> {
+    if (!this.#vault) return false;
+    let r: Ok | No;
+    if (!this.guest) r = await this.call('erase', { sure: true });
+    else {
+      // With a key that nobody confirmed this device says nothing about the whole vault. The lock does, when it is open, and then it signs.
+      const h = this.#proof, m = h && memberOf(this.#lock.ring, h); if (!h || !m || !isLock(this.#lock.ring, m)) return false;
+      const as = await this.#session(h, this.#vault); if ('no' in as) { if (as.no === 'gone') throw new Forgotten('the vault has gone'); throw new Refused(as.no); }
+      r = await this.#s.transport.call('erase', { sure: true }, as);
+    }
     if (isNo(r) && r.no !== 'unknown') throw new Refused(r.no);
+    return true;
   }
 
   // ---- coming in from outside ----

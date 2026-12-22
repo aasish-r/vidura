@@ -317,6 +317,9 @@ const BREAKS = [
   ["whoever comes in as a guest counts as the first device", "packages/crypto/src/rules.ts", "!r.guests.has(id) && counted(r)", "counted(r)", "../sync/gate", "the first key on paper at an open device"],
   ["asked and stopped over and over fills the list", "packages/crypto/src/rules.ts", "if (op.by === prev.asked!.by) {", "if (false) {", "../sync/gate", "asks and stops over and over"],
   ["one who came in goes from the list for keys that were made after", "packages/crypto/src/rules.ts", "t.did === 'add' && t.who.some((w) => w.kind === 'device')", "t.did === 'add'", "../sync/gate", "asks and stops over and over"],
+  ["whoever came in with an unconfirmed key takes the whole vault away", "packages/sync/src/server.ts", "!ring.unsure.includes(id) && !ring.guests.has(id)", "!ring.unsure.includes(id)", "../sync/server", "a key on paper that nobody has confirmed is no lock"],
+  ["that key does it", "packages/sync/src/server.ts", "!ring.unsure.includes(id) && !ring.guests.has(id)", "!ring.guests.has(id)", "../sync/server", "a key on paper that nobody has confirmed is no lock"],
+  ["a guest cannot empty their own device", "packages/sync/src/account.ts", "|| !isLock(this.#lock.ring, m)) return false;", "|| !isLock(this.#lock.ring, m)) throw new Shut();", "keys", "a key on paper that nobody has confirmed lets a device in"],
   // What it is not for
   ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting from a calendar"],
   ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return no;", "", "../assistant/guard", "the phone declines by itself"],

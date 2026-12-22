@@ -172,7 +172,9 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
   ['a key on paper that nobody has confirmed is no lock, also where there is no other: whoever comes in with it is a guest, and the one who was there stays and decides', async (w) => {
     for (const l of [await inBrowser(w), await begun(w)]) for (const id of ['', '~']) {
       const { h, me } = l.phone, paper = await l.letIn('paper', false), late = await holder(), mine = memberEntry(l.ring.ring, late, 'device', `${id}${b64(rand(16))}`); w.is(await l.add([await add(l.ring, paper.h, paper.me, l.key, mine)], [], paper.as), {}); w.is([...l.ring.guests], [[mine.id, paper.me]]);
+      w.is(await l.call('erase', { sure: true }, paper.as), { no: 'bad' }, 'and takes nothing away');
       const as = (await l.signIn(late)).as, lock = { id: paper.me, h: paper.h }, more = memberEntry(l.ring.ring, await holder(), 'passkey');
+      w.is(await l.call('erase', { sure: true }, as), { no: 'bad' });
       for (const by of [null, lock]) { w.is(await l.add([(await remove(l.ring, late, mine.id, l.key, [me], { lock: by })).op], [], as), { no: 'bad' }); w.is(await l.add([await add(l.ring, late, mine.id, l.key, more, { lock: by })], [], as), { no: 'bad' }); w.is(await l.add([confirm(l.ring, late, mine.id, [paper.me], { lock: by })], [], as), { no: 'bad' }); }
       w.is(await l.add([(await remove(l.ring, paper.h, paper.me, l.key, [me])).op], [], paper.as), { no: 'bad' });
       // The one who was there has no lock to be asked for, and takes both out with a tap.

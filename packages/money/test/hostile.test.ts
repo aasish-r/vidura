@@ -35,12 +35,11 @@ test('broken files: cut short, bytes changed, pieces swapped, or noise', async (
 test('a changed byte never gives a wrong amount, or a day the paper itself rules out: read right, or not read', async () => {
   const all = small.txs, f = accountPdf(small, 'lined'), today = '2026-12-17';
   const one = async (i: number, v: number) => {
-    const b = f.slice(); b[i] = v; const p = await readPaper(b, { thread: 'here', pack: IN, today }); if (!p.ok || p.either) return;
+    const b = f.slice(); b[i] = v; const p = await readPaper(b, { thread: 'here', pack: IN, today }); if (!p.ok || p.either || p.damaged) return;                                              // damaged: asked about, and never filed by itself
     for (const s of p.statements) {
       if (s.proof === 'none') continue;                                                    // may only explain a payment that is already there
       let at = -1, right = true; for (const l of s.lines) { at = all.findIndex((t, k) => k > at && t.n === l.n); assert.ok(at >= 0, 'every line is a real one, in its order'); right &&= all[at].day === l.day; assert.ok(l.day >= s.from && l.day <= s.to && l.day <= '2026-12-18', l.day); }
-      // One digit of one day can change and still fit between its neighbours. No sum can show that, so only the order is certain.
-      assert.deepEqual(s.lines.map((l) => l.day), s.lines.map((l) => l.day).sort()); if (!right) continue;
+      assert.ok(right, 'every line is on its own day');
       if (s.lines.length < all.length) assert.ok(s.left > 0, 'it says when something is missing'); assert.equal(s.closing, small.opening + all.filter((t) => t.day <= s.to).reduce((n, t) => n + t.n, 0), 'the balance is the one of its day');
     }
   };

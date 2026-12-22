@@ -1,6 +1,7 @@
 // A stranger's file in, facts out. No records, no network, and no error that quotes the file.
 import type { Day } from '@vidura/core';
 import { LIMITS, open, type Limits, type Thread } from './pdf.ts';
+import { isDamaged } from './damage.ts';
 import type { Pack } from './pack.ts';
 import type { Secrets } from './passwords.ts';
 import { readStatements, type Paper } from './statement.ts';
@@ -19,7 +20,7 @@ export async function readPaper(bytes: Uint8Array, o: ReadWith): Promise<Paper> 
   if (!got.ok) return { id, ...got };
   try {
     const { statements, skipped, either, ...rest } = readStatements(got.rows, o.pack, o.today);
-    if (statements.length) return { ok: true, id, statements, skipped, ...(either ? { either } : {}), ...(got.shape ? { shape: got.shape } : {}) };
+    if (statements.length) return { ok: true, id, statements, skipped, ...(either ? { either } : {}), ...((await isDamaged(bytes)) ? { damaged: true } : {}), ...(got.shape ? { shape: got.shape } : {}) };
     return { ok: false, id, why: skipped ? 'unread' : 'not a statement', ...rest };
   } catch { return { ok: false, id, why: 'unread' }; }
 }

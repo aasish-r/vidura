@@ -51,6 +51,13 @@ test('a line that lost its figures is counted, and a last line with no balance b
   const days = ['01/12/2026', '14/12/2026', '15/12/2026', '16/12/2026'], cut = three(days); cut[3] = ['16/12/2026', 'POS C SHOP', ' ', ' ', ' ']; const p = await read(table(cut)); assert.ok(p.ok); assert.deepEqual([p.statements[0].lines.length, p.statements[0].left, p.statements[0].to], [2, 1, '2026-12-15']);
   const bare = three(days); bare[3][4] = ' '; assert.equal(why(await read(table(bare, [[36, 'Closing Balance'], [200, '650.00']]))), 'unread sums');
 });
+test('a file that does not match its own checksum still reads, and nothing on it is filed without asking', async () => {
+  const good = accountPdf(small), text = Buffer.from(good).toString('latin1'), at = text.lastIndexOf('\nendstream') - 1, bad = good.slice(); bad[at] ^= 1;                              // the last byte of the checksum of the page
+  const [a, b] = [await read(good), await read(bad)]; assert.ok(a.ok && !a.damaged); assert.ok(b.ok && b.damaged); assert.deepEqual(b.statements, a.statements);
+  const s = fresh(), q = propose(b, know(s)); assert.deepEqual([q.records, q.needs.map((n) => [n.about, n.options.map((o) => o.key)])], [[], [['damaged', ['file', 'leave']]]]); const key = q.needs[0].key;
+  assert.deepEqual([propose(b, know(s), { [key]: 'leave' }).records, propose(b, know(s), { [key]: 'leave' }).needs], [[], []]); assert.equal(propose(b, know(s), { [key]: 'file' }).counts.added, 3);
+  for (const o of [{ plain: true as const }, { lock: { with: 'aes-128' as const, password: '' } }]) { const p = await read(accountPdf(small, 'lined', o)); assert.ok(p.ok && !p.damaged, 'no checksum to see: as before'); }
+});
 test('a gap between two papers is said', async () => {
   const part = (from: string, to: string): Account => { const before = M.txs.filter((t) => t.day < from).reduce((n, t) => n + t.n, 0); return { ...M, from, to, opening: M.opening + before, txs: M.txs.filter((t) => t.day >= from && t.day <= to) }; }, s = fresh();
   const file = async (from: string, to: string) => { const f = propose(await read(accountPdf(part(from, to))), know(s)); assert.deepEqual(f.needs, []); s.commit('meera', f.records); return f.gaps.map((g) => [g.from, g.to]); };

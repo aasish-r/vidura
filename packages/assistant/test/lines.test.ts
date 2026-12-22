@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { careScreen, LINES as NUMBERS } from '../src/care.ts';
-import { count, fillAddress, LINES, say, tongue } from '../src/lines.ts';
+import { COSTS, count, fillAddress, LINES, say, tongue } from '../src/lines.ts';
 
 type Entry = { en: string; hi?: string };
-const all = Object.entries(LINES as Record<string, Entry>).flatMap(([key, e]) => [{ key, lang: 'en', text: e.en }, ...(e.hi ? [{ key, lang: 'hi', text: e.hi }] : [])]);
+const all = Object.entries({ ...LINES, ...COSTS } as Record<string, Entry>).flatMap(([key, e]) => [{ key, lang: 'en', text: e.en }, ...(e.hi ? [{ key, lang: 'hi', text: e.hi }] : [])]);
 const WORDS = /\b(you should|you must|great job|well done|streak|oops|unfortunately|don't worry|amazing|failed|overspent|lazy|congrat\w*|awesome|guilty|behind schedule|cheat|perfect|crush|smash|journey|elevate|please note|kindly|as an ai|happy to help|let me know|there is none)\b/i;
 /** What is wrong with one line, by the rules a machine can check. */
 function wrong(text: string): string[] {
@@ -29,20 +29,20 @@ test('the rules can fail', () => {
   for (const t of ['Well done!', 'You should rest.', 'Kept; moved.', 'Yes, madam, {, address}.', 'It fits — maybe.', 'One. Two. Three. Four.']) assert.ok(wrong(t).length, t);
 });
 test('bad news, health, money trouble, our own mistakes and care never carry an address', () => {
-  const plain = ['care', 'careKept', 'careJoke', 'careNobodyTold', 'corrected', 'correctedMove', 'rereadChanged', 'wrongFact', 'runsDry', 'moneyReturned', 'dayDeath', 'dayBad', 'dayShortNight', 'meaning', 'medicine', 'reading', 'happened', 'taken', 'notMarked', 'notDueYet', 'failed', 'offline', 'slow', 'resting', 'readingsUsed', 'secretCaught', 'sealedCaught', 'guessWrong', 'guessBack', 'youOwe', 'forgotten', 'forgetForGood', 'forgetEverything', 'costsSleep', 'shutOut', 'back'];
-  for (const k of plain) for (const l of all.filter((x) => x.key === k)) if (k !== 'costsSleep') assert.doesNotMatch(l.text, /address/i, k);
+  const plain = ['care', 'careKept', 'careJoke', 'careNobodyTold', 'corrected', 'correctedMove', 'rereadChanged', 'wrongFact', 'ifYes', 'ifNo', 'moneyReturned', 'dayDeath', 'dayBad', 'dayShortNight', 'meaning', 'medicine', 'reading', 'happened', 'taken', 'notMarked', 'notDueYet', 'failed', 'offline', 'slow', 'resting', 'readingsUsed', 'secretCaught', 'sealedCaught', 'guessWrong', 'guessBack', 'youOwe', 'forgotten', 'forgetForGood', 'forgetEverything', 'shutOut', 'back'];
+  for (const k of plain) for (const l of all.filter((x) => x.key === k)) assert.doesNotMatch(l.text, /address/i, k);
 });
 test('a Hinglish line asks for the same words as the English one', () => {
   const slots = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
-  for (const [k, e] of Object.entries(LINES as Record<string, Entry>)) if (e.hi) for (const s of slots(e.hi).split(',').filter(Boolean)) assert.ok(slots(e.en).includes(s), `${k}: ${s}`);
+  for (const [k, e] of Object.entries({ ...LINES, ...COSTS } as Record<string, Entry>)) if (e.hi) for (const s of slots(e.hi).split(',').filter(Boolean)) assert.ok(slots(e.en).includes(s), `${k}: ${s}`);
 });
 test('confirmations exist in Hinglish, and none of them marks a gender', () => {
   for (const k of ['kept', 'thing', 'several', 'money', 'moved', 'done', 'dropped', 'undone', 'corrected', 'offline', 'howMuch', 'whichDay', 'care', 'medicine', 'sealedCaught'] as const) assert.ok((LINES[k] as Entry).hi, k);
   for (const l of all.filter((x) => x.lang === 'hi')) assert.doesNotMatch(l.text, /\b(main .*sakt[ai]|karunga|karungi|raha hoon|rahi hoon|rakhunga|rakhungi|karti|karta|chahta|chahti|deta hoon|deti hoon)\b/i, l.key);
 });
 test('the address goes in once, cleanly, or not at all', () => {
-  assert.equal(say('fitsIf', { thing: 'the review', day: 'Saturday' }, { address: 'madam' }), 'It fits, madam, if the review moves to Saturday.');
-  assert.equal(say('fitsIf', { thing: 'the review', day: 'Saturday' }, { address: '' }), 'It fits if the review moves to Saturday.');
+  assert.equal(say('moved', { thing: 'The review', when: 'Saturday' }, { address: 'madam' }), 'The review is now Saturday, madam.');
+  assert.equal(say('fitsFree', {}, { address: '' }), 'There is time for it.');
   assert.equal(say('firstSay', {}, { address: 'sir' }), 'Sir, then. What should I keep an eye on? One thing is enough, or everything at once.');
   assert.equal(fillAddress('{address}, it fits, {address}, today.', 'sir'), 'sir, it fits today.');
   assert.equal(say('several', { n: count(3, 'hi') }, { address: 'Kaku', lang: 'hi' }), 'Teen cheezein, sab rakh li, Kaku.');

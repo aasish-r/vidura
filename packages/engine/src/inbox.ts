@@ -1,6 +1,6 @@
 // Facts from the phone become records. A source says the same thing again and again, so each fact is compared with what is there:
 // what is new is written, what is gone is taken away, and what a person changed by hand is left as they left it.
-import { addDays, type Day, dayNo, type Effect, type Happening, type Id, isThing, type Rec, type Thing, wallAt } from '@vidura/core';
+import { addDays, type Day, dayNo, type Effect, type Happening, type Id, isDose, isThing, type Rec, type Thing, wallAt } from '@vidura/core';
 import { doses } from './agenda.ts';
 import { ticked, title } from './commands.ts';
 import { L } from './lines.ts';
@@ -62,7 +62,7 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
       replace(c, 'moved:', at(f.body.from), at(f.body.to), f.body.sessions.map((s) => {
         const start = at(s.from), n = min(s.from, s.to), day = start.slice(0, 10), when = { day, start, minutes: n }, text = s.title !== undefined ? titled(s.title) : s.what.charAt(0).toUpperCase() + s.what.slice(1), did: Effect = { thing: id.id, kind: 'reads', n, unit: 'min' };
         // A run that was planned for that day is that run, and not a second one beside it.
-        const plan = c.s.between(day, day).find((h) => { const t = c.s.find(h.thing); return h.slot && t?.role === 'rhythm' && (h.state === 'planned' || (h.via === 'measured' && h.when.start === start)) && t.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && s.what.startsWith(w)); });
+        const plan = c.s.between(day, day).find((h) => { const t = c.s.find(h.thing); return h.slot && t?.role === 'rhythm' && !isDose(c.s, h) && (h.state === 'planned' || (h.via === 'measured' && h.when.start === start)) && t.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && s.what.startsWith(w)); });
         return plan ? { ...plan, via: 'measured' as const, state: 'done' as const, when, effects: [...plan.effects.filter((e) => e.thing !== id.id), did] } : measured(`moved:${start}`, when, text, [did]);
       }), ['exercise', 'Exercise', 'min', 'mean', 'time']); return;
     }

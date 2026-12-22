@@ -43,7 +43,7 @@ test('the part of a day that was asked about stays with the day', () => {
 });
 test('in any other language code writes the platform\'s own form, or plain digits, and never English', () => {
   const es = { lang: 'es' }, at = (s: string, lang: string) => filled(s, today, { lang }).text;
-  assert.equal(moment('2026-12-16', today, es).text, 'ayer'); assert.match(moment('2026-12-19T10:00', today, es).text, /^sábado, 10:00$/); assert.equal(moment('2026-07-04', today, es).text, '4 de julio', 'the day is never dropped'); assert.match(moment('2026-07-04', today, { lang: 'xx' }).text, /^0?4\/0?7$/);
+  assert.equal(moment('2026-12-16', today, es).text, 'ayer'); assert.match(moment('2026-12-19T10:00', today, es).text, /^sábado por la mañana$/); assert.equal(moment('2026-07-04', today, es).text, '4 de julio', 'the day is never dropped'); assert.match(moment('2026-07-04', today, { lang: 'xx' }).text, /^0?4\/0?7$/);
   assert.equal(length(120, 'pt'), '2 horas'); assert.equal(length(90, 'xx'), '1 h 30 min'); assert.equal(at('6h 20m', 'xx'), '6 h 20 min'); assert.match(at('1 to 17 November', 'pt'), /^1\s?–\s?17 de novembro$/);
   assert.deepEqual(filled('two nights', today, es), { text: '2', as: 'plain', of: 'nights' }); assert.deepEqual(filled('most of the week', today, es), { text: '', as: 'plain', of: 'most of the week' });
   for (const lang of ['es', 'pt', 'fr', 'de', 'it', 'sw', 'id', 'xx']) for (const s of ['yesterday', '19 December', '4 July', '1 to 17 December', '6h 20m', 'three days', 'this week', 'the evening of 16 December']) assert.doesNotMatch(at(s, lang), /\b(yesterday|days?|the|to|evening|this|week|July|hours?)\b/, `${lang} ${s}`);
@@ -83,8 +83,8 @@ test('a name typed in small letters is the person on record, in both jobs', asyn
 test('a line in Spanish holds nothing in English, and one that fails leaves the figure alone', async () => {
   const v = voiceFor('madam', '¿cuántas veces nadé en noviembre?'), l: Looked = { found: [], sums: [{ value: '4', kind: 'a count', covers: 'swims, 1 to 30 November' }], missing: ['two days'] };
   const go = async (line: string) => { const s = speak({ line, show: [], enough: 'yes' }); return { r: await recall('¿cuántas veces nadé en noviembre?', l, s.h, s.mask, s.h.send, v), sent: s.e.sent[0].input }; };
-  const a = await go('{C1} veces en noviembre. Faltan {M1} días.'); assert.equal(a.r.line, '4 veces en noviembre. Faltan 2 días.'); assert.equal(a.sent.lang, 'Spanish');
-  const b = await go('Cinco veces en noviembre.'); assert.match(b.r.why!, /a count of its own/); assert.equal(b.r.line, '4.');
+  const a = await go('{C1} veces en noviembre. Faltan {M1} días.'); assert.equal(a.r.line, '4 veces en noviembre. Faltan 2 días.'); assert.equal(a.sent.lang, 'Spanish (tú)');
+  const b = await go('Cinco veces en noviembre.'); assert.match(b.r.why!, /a count of its own/); assert.equal(b.r.line, '4. De 2 días no sé nada.');
 });
 test('when somebody has died the model is told, by a word or by who the person is', async () => {
   const s0 = speak({}), mood = async (said: string, people = s0.h.me.people) => { const s = speak({ line: 'x', show: [], enough: 'yes' }), h = { ...s.h, me: { ...s.h.me, people } }; await recall(said, { found: [{ id: 'a', at: '2025-02-01', from: 'said', text: 'We walked home.' }], sums: [], missing: [] }, h, new Mask(h.me), h.send, en); return s.e.sent[0].input.mood; };

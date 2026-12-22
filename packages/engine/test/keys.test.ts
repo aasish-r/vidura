@@ -169,15 +169,16 @@ test('a sentence the device cannot read goes to the relay only after the yes, wi
 test('the way that comes with an invite passes the same gate, in any order of saying, yes, no, taking back, losing the connection and a restart', async () => {
   let seen = 0;
   for (let life = 1; life <= 12; life++) {
-    let s = life * 7919; const pick = (n: number): number => { s = (s * 48271) % 2147483647; return s % n; }, { t, a } = await begun(); let x = a, on: boolean | undefined; const had = new Map<string, number>(), given: string[] = [], WORDS = 'zephyr quilt marmalade ponder velvet gravel lantern orchid pebble thimble'.split(' '); let answers = 0;
+    let s = life * 7919; const pick = (n: number): number => { s = (s * 48271) % 2147483647; return s % n; }, { t, a } = await begun(); let x = a, on: boolean | undefined; const had = new Map<string, number>(), given: string[] = [], WORDS = 'zephyr quilt marmalade ponder velvet gravel lantern orchid pebble thimble'.split(' '), tag = (i: number) => `zz${[life, i].map((n) => String.fromCharCode(97 + Math.floor(n / 26), 97 + (n % 26))).join('')}zz`; let answers = 0;    // in letters: a number that says nothing would be hidden on the way
+
     // A sentence is covered by the yes that stood when it was said, or by the first answer of all if that came after it and was a yes.
     const model = async (yes: boolean) => { if (on === yes) return; assert.ok((await x.e.run({ do: 'connect', source: 'model', on: yes })).ok); on = yes; answers++; };
     for (let i = 0; i < 30; i++) {
       const before = t.asked.length, k = pick(10);
-      if (k < 5) { const w = `${WORDS[pick(10)]} ${WORDS[pick(10)]} number${life}x${i} please`; had.set(`number${life}x${i}`, answers); given.push(w); await x.e.say(w); } else if (k === 5) await model(true); else if (k === 6) await model(false);
+      if (k < 5) { const w = `${WORDS[pick(10)]} ${WORDS[pick(10)]} ${tag(i)} please`; had.set(tag(i), answers); given.push(w); await x.e.say(w); } else if (k === 5) await model(true); else if (k === 6) await model(false);
       else if (k === 7) { x.d.cut = !x.d.cut; } else if (k === 8) { await x.e.wake(); x.e.tick(); } else { x.e.stop(); await x.e.idle(); x = t.device('Chrome on Linux', { sql: x.sql, seeds: x.seeds }); await x.e.wake(); }
       await x.e.idle();
-      for (const b of t.asked.slice(before)) { const which = /number\d+x\d+/.exec(JSON.stringify(b))?.[0]; if (!which) continue; seen++; const at = had.get(which)!; assert.equal(on, true, `life ${life}, step ${i}: ${which} went while the answer was not yes`); assert.ok(at === answers || (at === 0 && answers === 1), `life ${life}, step ${i}: ${which} is older than a no`); }
+      for (const b of t.asked.slice(before)) { const which = /zz[a-z]{4}zz/.exec(JSON.stringify(b))?.[0]; if (!which) continue; seen++; const at = had.get(which)!; assert.equal(on, true, `life ${life}, step ${i}: ${which} went while the answer was not yes`); assert.ok(at === answers || (at === 0 && answers === 1), `life ${life}, step ${i}: ${which} is older than a no`); }
     }
     x.e.stop();
   }

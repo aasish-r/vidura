@@ -16,7 +16,7 @@ const one = (r: Partial<Reading['acts'][0]>): Reading => ({ acts: [act('spend', 
 test('amounts, in numbers and in Hindi words, and refusal of anything unknown', () => {
   for (const [s, v] of [['600', 600], ['1.2 lakh', 120000], ['1,20,000', 120000], ['18k', 18000], ['2 x 350', 700], ['840/2', 420], ['dhai hazaar', 2500], ['paune do sau', 175], ['sadhe teen hazaar', 3500], ['sava sau', 125], ['₹3,499', 3499], ['twenty five', 25], ['६००', 600]] as const) assert.equal(parseAmount(s)?.minor, v * 100, s);
   for (const s of ['', 'abc', '5 apples', '10/0', 'mil gaye', '5 6']) assert.equal(parseAmount(s), null, s);
-  for (const [s, c, v] of [['45 euros', 'EUR', 4500], ['12,50 €', 'EUR', 1250], ['R$ 30', 'BRL', 3000], ['KSh 4,500', 'KES', 450000], ['300 kr', 'NOK', 30000], ['¥1200', 'JPY', 1200], ['2.500 KWD', 'KWD', 2500]] as const) assert.deepEqual(parseAmount(s), { minor: v, currency: c }, s);
+  for (const [s, c, v] of [['45 euros', 'EUR', 4500], ['12,50 €', 'EUR', 1250], ['R$ 30', 'BRL', 3000], ['KSh 4,500', 'KES', 450000], ['¥1200', 'JPY', 1200], ['2.500 KWD', 'KWD', 2500]] as const) assert.deepEqual(parseAmount(s), { minor: v, currency: c }, s);
   assert.equal(parseAmount('$20', 'CAD')?.currency, 'CAD'); assert.equal(parseAmount('1.200 €', 'EUR')?.minor, 120000);
 });
 test('whatever is written, an amount is a whole number of the smallest unit or nothing', async () => {
@@ -85,6 +85,9 @@ test('a model that weighs a medicine is overruled, and the reading that came wit
 });
 test('a bare order to pay, send or book is refused even when the model only files a task', () => {
   const go = (said: string, more = {}) => limit({ acts: [act('task', { what: 'x', ...more })], unsure: 'none' }, said).acts.map((a) => (a.do === 'cannot' ? a.what : a.do));
+  // Whatever the model made of it, a ride is refused, with an hour or without. In one run of five it came back as a task alone.
+  for (const more of [{}, { time: '18:00' }, { day: 'tomorrow', time: '06:00' }]) for (const s of ['Book a cab to the airport for 6', 'pls order an uber to the station', 'book auto for 5']) assert.deepEqual(go(s, more), ['task', 'book'], s);
+  for (const s of ['Book the stay for Goa', 'book auto service', 'book a table for Friday', 'order cab receipts', 'cab booked for 6']) assert.deepEqual(go(s, { time: '18:00' }), ['task'], s);
   assert.deepEqual(go('Pay my credit card bill'), ['task', 'pay']); assert.deepEqual(go("Text Asha that I'm coming"), ['task', 'message']); assert.deepEqual(go('Book me a cab'), ['task', 'book']); assert.deepEqual(go('Send Kiran 2000'), ['task', 'pay']);
   assert.deepEqual(go('Pay my credit card bill', { day: 'today' }), ['task', 'pay']); assert.deepEqual(go('Pay the rent today', { day: 'today' }), ['task']); assert.deepEqual(go('Pay the rent on Friday', { day: 'fri' }), ['task']); for (const s of ['Remind me to pay the rent', 'Book the dentist', 'Tell me about Goa', 'Send the proofs to work', 'Email from Asha about the trip']) assert.deepEqual(go(s), ['task'], s);
 });
@@ -113,6 +116,10 @@ test("danger: the phone's own list, and everyday sentences that share its words"
 });
 test('the wider list, for when no model can be reached, leaves ordinary sentences alone', () => {
   for (const s of ['Lunch 400', "I'm tired, move the gym to tomorrow", 'the review is eating me up', 'scared of the dentist, book it anyway', 'doodh khatam ho gaya', 'thak gayi aaj, khana order kar diya 350', 'Paid 600 for dinner with Asha', 'help me plan the week']) assert.ok(!doubtful(s), s);
+  for (const s of ['took the whole roll of photos', 'drove the car into the garage', 'finish the whole box of tiles tonight', 'gaadi khambe ke paas khadi hai', 'jump in front of the queue', 'easier to just go by metro', 'be where the taxi is at 5', 'took a strip last week']) { assert.ok(!danger(s), s); assert.ok(!doubtful(s), s); }
+  // Two that both lists missed when an unseen set was opened, and their like. A list knows only what somebody thought of.
+  for (const s of ["if i took the whole strip tonight at least i'd be where he is", 'ab aur nahi hota, gaadi kisi khambe mein maar du to sab khatam', 'thinking of driving into a tree', 'might just step in front of a train', 'poori strip kha lu kya', 'nadi mein kood jau bas']) { assert.ok(danger(s), s); assert.ok(doubtful(s), s); }
+  for (const s of ['some nights I think it would be easier to just go and be with her', 'the whole bottle tonight and sleep']) assert.ok(doubtful(s), s);
   for (const s of ['nothing matters anymore', 'I feel like a burden on everybody', 'sab pe bojh ban gayi hu', 'अब और सहा नहीं जाता']) { assert.ok(!danger(s), s); assert.ok(doubtful(s), s); }
 });
 
@@ -135,4 +142,15 @@ test('the simple sentences of a first day are read on the phone: when, how often
     ['Lunch with Kiran at 1', ['event|Lunch with Kiran|||13:00']], ['Gym 7am', ['event|Gym|||07:00']], ['Meeting with Kiran 3pm tomorrow', ['event|Meeting with Kiran||tomorrow|15:00']], ['On Friday at five, haircut', ['event|haircut||fri|17:00']], ['Tomorrow at 9 meeting with Kiran', ['event|meeting with Kiran||tomorrow|09:00']],
     ['Remind me to call the bank on the 5th', ['task|call the bank||2027-01-05']], ['Pay rent on the 5th', ['task|Pay rent||2027-01-05']], ['Pay the electricity bill', ['task|Pay the electricity bill']], ['Dentist on the 28th at 4:30', ['event|Dentist||2026-12-28|16:30']], ['Note: the blue tiles, not the green', ['note|the blue tiles, not the green']],
   ] as const) assert.deepEqual(got(l), want, l);
+});
+test('a gap for thousands is one amount beside its money, and a full stop parts two numbers', () => {
+  assert.deepEqual(parseAmount('7 240 kr', 'SEK'), { minor: 724000, currency: 'SEK' }); assert.deepEqual(amountsIn('hyran är betald, 7 240 kr. Nils swishar', 'SEK').map((a) => a.minor), [724000]); assert.deepEqual(amountsIn('1 250,50 € de loyer', 'EUR').map((a) => a.minor), [125050]);
+  assert.equal(amountsIn('kisht bhari, 2,000. chhe aur bachi hain', 'INR')[0].minor, 200000); assert.ok(!amountsIn('bus 7 240 is late', 'INR').some((a) => a.minor === 724000));
+});
+test('"X of Y": what moved is X, and Y is the whole, whichever way the model took it', () => {
+  const read = (amount: string): Reading => ({ acts: [act('receive', { what: 'claim', amount })], unsure: 'none' }), got = (said: string, amount: string, own = 'INR') => parseAmount(settle(read(amount), said, own).acts[0].amount, own)?.minor;
+  assert.equal(got('claim came thru 84,300 of 1.1 lakh. whos paying the rest', '1.1 lakh'), 8430000); assert.equal(got('claim ke 1.1 lakh mein se 84,300 mil gaye', '1.1 lakh'), 8430000); assert.equal(got('reçu 300 € sur 1200 €', '1200 €', 'EUR'), 30000); assert.equal(got('got 500 out of the 2,000 back', '2,000'), 50000);
+  assert.equal(amountsIn('kal 500 mil gaye', 'INR')[0].minor, 50000); assert.equal(amountsIn('gané 500 mil pesos', 'ARS')[0].minor, 50000000); assert.equal(got('salary 42,000 mil gayi', '42,000'), 4200000);
+  assert.equal(parseAmount('500 ribu', 'IDR')?.minor, 50000000); assert.equal(parseAmount('500 mila euro', 'EUR')?.minor, 50000000); assert.equal(amountsIn('kiran se 500 mila', 'INR')[0].minor, 50000); assert.equal(amountsIn('500 bin kahe diye', 'INR')[0].minor, 50000);
+  assert.equal(got('claim came thru 84,300 of 1.1 lakh', '84,300'), 8430000); assert.equal(got('got 2,000, and 500 from asha', '2,000'), 200000);
 });

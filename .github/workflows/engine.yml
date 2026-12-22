@@ -22,6 +22,17 @@ jobs:
         run: node packages/engine/e2e/tabs.mjs ${{ matrix.browser }}
       - name: A statement, in the app's own kind of build and under its policy
         run: node packages/engine/e2e/papers/run.mjs ${{ matrix.browser }}
+  # A hundred lives with medicines in them. The check on each push lives fifteen.
+  medicines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node --test packages/engine/test/medicine-life.test.ts
+        env: { RUNS: 4000 }
   # Breaks one promise at a time and expects its test to fail.
   breaks:
     runs-on: ubuntu-latest

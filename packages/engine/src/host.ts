@@ -83,7 +83,7 @@ class TooLong extends Error {}
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; last?: string }
 
 export function createEngine(o: Options): Host {
-  const me = o.me ?? 'me', f: Format = createFormat(o.locale);
+  const me = o.me ?? 'me', country = countryOf(o.locale, o.zone), f: Format = createFormat(country ? `en-${country}` : o.locale);      // the country they are in, not the English their phone was sold with
   /** Six characters that no other device of this person is likely to have. Sync renumbers a device that turns out to be a copy. */
   const tag = () => Array.from(o.random(6), (x) => (x % 36).toString(36)).join('');
   let vault: Vault | undefined;

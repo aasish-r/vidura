@@ -33,11 +33,8 @@ const SCHEMA: Record<JobName, object> = {
   match_thing: shape({ id: text('The id of one title, or empty.') }),
   widen_search: shape({ words: list({ type: 'string' }, 'Six at most.') }),
   weigh: shape({
-    lead: text('The id of the way that disturbs them least, such as W1. Empty if there is none.'),
-    costs_yes: list({ type: 'string' }, 'Ids of what a yes costs, the one that matters most first. Three at most.'),
-    costs_no: list({ type: 'string' }, 'Ids of what a no costs. Three at most.'),
-    quote: text('S1 if their earlier words bear on this. Otherwise empty.'),
-    line: text('What Vidura says, under 30 words. It names the first id of each side, in words or as {id}. Amounts, times and days only as {ids}.'),
+    line: text('What Vidura says, under 30 words, in the given form. Amounts, times and days only as {ids}.'),
+    quote: text('S1 if the line uses their earlier words, or they bear on this. Otherwise empty.'),
   }),
   recall: shape({
     line: text('The answer, which comes first, under 30 words. Amounts, times, days and counts only as {ids}.'),
@@ -55,7 +52,7 @@ export function body(name: JobName, input: Input) {
   return {
     model: j.model, max_tokens: j.maxTokens,
     ...(j.effort === 'off' ? { thinking: { type: 'disabled' as const } } : {}),
-    output_config: { ...(j.effort === 'low' ? { effort: 'low' as const } : {}), format: { type: 'json_schema' as const, schema: SCHEMA[name] as Record<string, unknown> } },
+    output_config: { ...(j.effort === 'off' ? {} : { effort: j.effort }), format: { type: 'json_schema' as const, schema: SCHEMA[name] as Record<string, unknown> } },
     system: [{ type: 'text' as const, text: PROMPT[name], cache_control: { type: 'ephemeral' as const } }],
     messages: [{ role: 'user' as const, content: written(name, input) }],
   };
@@ -69,7 +66,7 @@ export function reply(message: Message): { out: unknown } | { no: 'refused' | 'g
   try { return { out: JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('')) }; } catch { return { no: 'garbled' }; }
 }
 
-/** Dollars per million tokens: input, cache write, cache read, output. From platform.claude.com, 21 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
+/** Dollars per million tokens: input, cache write, cache read, output. From platform.claude.com, 22 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
 const PRICE: Record<Job['model'], [number, number, number, number]> = { 'claude-haiku-5-5': [0.1, 0.125, 0.01, 0.5], 'claude-sonnet-5-6': [2, 2.5, 0.1, 10] };
 export interface Usage { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }
 /** What a call cost, in units of a hundredth of a cent, rounded up. */

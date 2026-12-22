@@ -1,7 +1,7 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Three writes at most, each whole: the words at once, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
-import { addDays, currencyOf as unitIn, type Day, facts, type Future, type Happening, type Id, instant, isTask, isThing, mins, type Proposal, type Rec, wall, type World, ways, weighty } from '@vidura/core';
-import { again, type Answer, blank, type Hands, type Input, type JobName, type Me, type Named, type Option, type Query, say, sealed, settle, tongue, turn, type Voice, type Weighed, type Why, without } from '@vidura/assistant';
+import { addDays, currencyOf as unitIn, type Day, doseName, facts, type Future, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, type Thing, wall, ways, weighty, type World } from '@vidura/core';
+import { again, type Answer, blank, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, type Option, type Query, say, sealed, settle, tongue, turn, type Voice, type Weighed, type Why, without } from '@vidura/assistant';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
 import { causes, turnOf } from './answers/said.ts';
@@ -68,7 +68,7 @@ export function turnsOf(o: Told): Turns {
           return { change: ch?.ops.length ? ch.at : '', ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
         });
       },
-      async undo() { return o.change((c) => { const last = lastChange(c); if (!last) return false; c.s.undo(last, c.w.me); return true; }); },
+      async undo() { return o.change((c) => { const last = lastChange(c); if (!last || overMedicine(c, last, id)) return false; c.s.undo(last, c.w.me); return true; }); },
       async futures(q) {
         const c = o.ctx(at), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         Object.assign(kept, { weigh: w, at: i, cards: cards(c, w, fs, i), ...(fs.length > 2 ? { more: true as const } : {}), facts: x.facts.map((f) => ({ text: factIn(c, f), ...(f.about ? { about: f.about } : {}) })), ...(quote ? { quote: quote.id } : {}) });
@@ -99,7 +99,8 @@ export function turnsOf(o: Told): Turns {
     const c = o.ctx(), keep = blank(text), at = old?.when.start ? { day: old.when.day, now: old.when.start } : undefined, hit = sealed(text)[0];
     if (old && causes(c, id).changed.length) { finish(c, id); return draw(id); }                       // it was filed, and the app ended before the answer was written
     if (!old) o.change((x) => { x.s.commit(x.w.me, [{ id, act: 'said', by: x.w.me, via: 'said', text: keep, state: 'done', effects: [], when: { day: x.today, start: x.now }, reply: { state: 'reading', ...(isNoting(here) ? { here: here as unknown as string } : {}) } }]); });
-    if (hit && SEALS[hit.kind] && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? hit.text.replace(/\D/g, '').slice(-4) : hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
+    // A PIN and a code that works once are "code" to the reader, and no statement code. They are offered no place, whatever the page has room for.
+    if (hit && ['pan', 'card', 'lock'].includes(hit.kind) && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? hit.text.replace(/\D/g, '').slice(-4) : hit.kind === 'lock' ? sealed(text).map((x) => x.text).join(', ') : hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     let r: Reply; try { const a = await turn(text, hands); r = replyFor(id, a, kept, why.last); write(id, r, a.keep); }
@@ -128,7 +129,9 @@ export function turnsOf(o: Told): Turns {
     // Nobody will read it, and it need not stay a dead end: their own words become the task's name.
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && h.text ? { key, label: '', deeds: [{ do: 'task' as const, what: h.text.trim().replace(/[.!]+$/, ''), when: {} }] } : undefined;
     const option = task ?? r.question?.options.find((x) => x.key === key); if (!option || (!task && r.state !== 'asking')) return { ok: false };
-    const { hands, kept, why } = handsFor(id, undefined, undefined, () => {}), a = await settle(option as Option, h.text ?? '', hands), next = replyFor(id, a, kept, why.last);
+    const { hands, kept, why } = handsFor(id, undefined, undefined, () => {}), a = await settle(option as Option, h.text ?? '', hands, r.change), said = replyFor(id, a, kept, why.last);
+    // What the sentence had made before it asked stays part of its answer, with its Undo.
+    const next = said.change || !r.change || a.state === 'asking' ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option).stands && r.line ? { line: r.line } : {}) };
     write(id, { ...next, ...(r.sent ? { sent: r.sent } : {}) }); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */
@@ -179,12 +182,12 @@ export function turnsOf(o: Told): Turns {
   };
 }
 
-const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone' ? 'held' : why === 'refused' || why === 'broken' || !why ? 'offline' : why;
+const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone' ? 'held' : why === 'refused' || why === 'broken' || !why ? 'offline' : why === 'fast' ? 'late' : why;
 
 // ---- what the assistant may know
 
 const voice = (c: Ctx, said: string): Voice => ({ address: c.address, lang: tongue(said) });
-const nameFor = (c: Ctx, id: Id): Named | undefined => { const r = c.s.get(id), h = r && !isThing(r) ? r : happening(c, id); if (r && isThing(r)) return { id, name: r.name }; return h ? { id, name: h.text ?? c.s.find(h.thing)?.name ?? '', note: upper(moment(c, h.when)) } : undefined; };
+const nameFor = (c: Ctx, id: Id): Named | undefined => { const r = c.s.get(id), h = r && !isThing(r) ? r : happening(c, id); const from = r?.via === 'read' || h?.via === 'read' ? { outside: true as const } : {}; if (r && isThing(r)) return { id, name: r.name, ...from }; return h ? { id, ...from, name: h.text ?? c.s.find(h.thing)?.name ?? '', note: upper(moment(c, h.when)) } : undefined; };
 
 function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined): Me {
   const c = o.ctx(at), s = c.s, own = s.get(id), out = notFor(c, own && !isThing(own) ? own.text ?? '' : ''), things = [...s.things()], people = things.filter((t) => t.role === 'person' && t.id !== c.w.me && t.name).map((t) => ({ id: t.id, name: t.name, ...(t.text ? { is: t.text } : {}) })), name = s.find(c.w.me)?.name;
@@ -198,8 +201,14 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     now: c.now, today: c.today, zone: o.zone, currency: currencyOf(s, o.locale, o.zone), country: countryOf(o.locale, o.zone), address: c.address, ...(name ? { name } : {}), people, places: things.filter((t) => t.role === 'place').map((t) => t.name),
     hours: hours ? `${hours.on?.length === 5 && !hours.on.includes(0) && !hours.on.includes(6) ? 'Monday to Friday' : (hours.on ?? []).map((d) => weekday(addDays('2026-12-20', d))).join(', ')} ${hours.at} to ${clockAt(mins(hours.at!) + (hours.minutes ?? 0))}` : '',
     rules: things.filter((t) => !out.has(t.id) && t.always && t.state !== 'dropped' && !t.sealed && t.id !== 'address').map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
+    medicines: medicinesOf(c),
     ...(last ? { last: { ...last, text: r?.line ?? '' } } : {}), ...(on ? { here: on } : {}), ...(recent && r?.pending ? { asked: r.pending } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
   };
+}
+/** What the records say is a medicine: everything that repeats for one, and the ones that are only for when they are needed. */
+export function medicinesOf(c: Ctx): Medicine[] {
+  const s = c.s, open = [...s.things()].filter((t) => t.state !== 'dropped' && !t.with && isDose(s, t)), hours = open.filter((t) => t.role === 'rhythm'), had = new Set(hours.map((t) => t.serves)), daily = (t: Thing) => t.rule?.freq === 'day' && (t.rule.every ?? 1) === 1 && t.rule.until !== t.rule.from ? { daily: true as const } : {}, over = (t: Thing) => t.rule?.until && t.rule.until < c.today ? { over: true as const } : {};
+  return [...hours.flatMap((t) => [...new Set([doseName(s, t), t.name])].map((name) => ({ id: t.id, name, ...daily(t), ...over(t) }))), ...open.filter((t) => t.line && !had.has(t.id)).map((t) => ({ id: t.id, name: t.name }))];
 }
 /** The two pages where words are a note, whatever they say. */
 const isNoting = (here: Go | undefined): boolean => here?.to === 'notes' || here?.to === 'note';
@@ -210,16 +219,25 @@ function lastChange(c: Ctx): string | undefined {
   const all = [...c.s.log.values()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return id === 'reads:went' || (!!r && !isThing(r) && r.act === 'said'); };
   return all.filter((x) => !x.undoes && !x.old && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
 }
+/** Would "undo" reach back over other sentences to a medicine? What it took back would be a ring, and nobody would see which. That one has its own Undo, beside it. */
+function overMedicine(c: Ctx, at: string, own: Id): boolean {
+  const x = c.s.log.get(at)!; if (!x.ops.some((q) => isDoseId(c.s, q.id))) return false;
+  for (const r of c.s.recs.values()) if (!isThing(r) && r.act === 'said' && r.id !== own && r.id !== x.from && (c.s.wrote(r.id, 'act') ?? '') > at) return true; return false;
+}
 export function sealedLine(c: Ctx, kind: string, locked?: string): Rec { const at = sealedAt(c.s, kind); return { ...(at.thing ?? { id: at.id, role: 'known', name: SEALS[kind], about: c.w.me, by: c.w.me, via: 'said', made: c.now }), sealed: true, ...(locked ? { locked } : {}) }; }
 
 // ---- a choice
 
 /** What the question proposes, in the shape the arithmetic takes. Undefined: nothing in it has an hour, a price or a place on a day, so there is nothing to weigh. */
 function proposal(c: Ctx, q: Query): Weighing | undefined {
-  const w = q.when, what = q.what.replace(/^(to )?(go(ing)? (to|for|out (to|for))?|buy(ing)?|get(ting)?|do(ing)?|have|having)\s+/i, '').replace(/^(a|an|the)\s+/i, '').trim(), known = named(c, what.replace(SKIP, '').trim() || what, 'open')[0], t = known && c.s.find(known.id);
+  const w = q.when, what = q.what.replace(/^(to )?(go(ing)? (to|for|out (to|for))?|buy(ing)?|get(ting)?|do(ing)?|have|having)\s+/i, '').replace(/^(a|an|the)\s+/i, '').trim(), known = named(c, what.replace(SKIP, '').trim() || what, 'open').find((x) => !isDoseId(c.s, x.id)), t = known && c.s.find(known.id);
+  // The last door. The assistant has refused it already; nothing about a dose is weighed here either, whatever sentence or old answer asks for it.
+  if (!/\b(buy|order|collect|pick up|refill|fetch|get)\b/i.test(q.what) && meant(`${what} ${q.gloss ?? ''}`, medicinesOf(c), q.said).length) return undefined;
   const plan = known && (happening(c, known.id) ?? c.s.between(c.today, addDays(c.today, 14)).find((h) => h.thing === known.id && h.state === 'planned' && (!w.day || h.when.day === w.day)));
   if (SKIP.test(`${q.what} ${q.said}`) && plan) return { p: { label: 'Skip it', drop: [plan.id] }, flexible: false, no: 'Keep it', yes: ['Skip it'], what: known.name };
   if (plan && (w.day || w.at) && /\b(move|shift|postpone|push|later|instead)\b/i.test(q.said)) { const m = moved(c, plan.id, w.day ?? plan.when.day, w.at)[0]; if (m && 'when' in m) return { p: { label: 'Move it', move: [{ id: plan.id, to: m.when }] }, flexible: false, no: 'Leave it', yes: ['Move it'], what: known.name }; }
+  // To leave out or double something that is not on record is no event of its own. "Skip Ecosprin" once became a plan with a price.
+  if (!plan && !q.money && (/^(skip|cancel|miss|drop|leave out|double|stop)\b/i.test(what) || new RegExp(`\\b(skip|cancel|miss|drop|double|stop)(ping)? (my |the |tonight's |today's )?${what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(q.said))) return undefined;
   if (!w.day && !w.at && !w.week && !q.money && !t?.minutes) return undefined;
   const name = upper(q.who && !what.toLowerCase().includes(q.who.name.toLowerCase()) ? `${what} with ${upper(q.who.name)}` : what), day = w.day ?? w.week ?? c.today, buying = !!q.money && !w.at && !w.part && (!w.day || w.day === c.today) && !OUT.test(name), until = w.at && w.untilAt ? mins(w.untilAt) - mins(w.at) : 0, minutes = until > 0 ? until : until < 0 ? until + 1440 : t?.minutes ?? usual(name);
   const spend = q.money ? { spend: q.money.minor, unit: q.money.currency, ...fromAccount(c, q.money.currency) } : {}, late = w.part === 'evening' || w.part === 'night' || (w.at ?? '') >= '17:00', yes = buying ? 'Buy it' : OUT.test(name) || late ? 'Go' : 'Do it', no = buying ? 'Leave it' : yes === 'Go' ? late ? 'Stay in' : 'Not this time' : 'Not now';

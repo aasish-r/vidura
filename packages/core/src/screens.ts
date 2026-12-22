@@ -1,6 +1,8 @@
 // What stands behind the screens: each is a question over the same three records. Nothing here writes.
+import { isMoney } from './currency.ts';
 import { isThing, type Day, type Happening, type Id, type Thing } from './schema.ts';
 import type { Store } from './store.ts';
+import { isDose } from './dose.ts';
 import { giveOf, opens, sideOf, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
@@ -61,7 +63,7 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
   const { s } = w, end = instant(wall(b, '23:59'), w.zone), from = Math.max(w.now, instant(wall(a, '00:00'), w.zone)), z = offset(w.zone, w.now);
   const has = new Map(s.between(a, b).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing && !h.when.start).map((h) => [h.thing!, h]));
   const want = [...noDay(s, w.me, today(w)), ...[...has.keys()].map((id) => s.thing(id)).filter((t) => t.role === 'task')].filter((t) => t.minutes);
-  const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned').flatMap((h) => { const x = span(h.when, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
+  const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h)).flatMap((h) => { const x = span(h.when, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
   const holds = timed.filter((t) => giveOf(s, t.h) === 'hold'), busy: Block[] = timed.filter((t) => !holds.includes(t)).map((t) => ({ id: t.h.id, name: name(s, t.h), from: t.a, to: t.b }));
   const items: Item[] = want.map((t) => { const h = has.get(t.id), o = opens(w, t, from, h ? Math.min(end, instant(wall(h.when.day, '23:59'), w.zone)) : end);
     // Ten minutes at the desk is allowed; anything longer that is not work stays out of work hours.
@@ -83,11 +85,12 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
   return { does, placed: placed.sort((x, y) => (x.at < y.at ? -1 : 1)), out };
 }
 
-/** Goal: what serves it, and what went into it. No one links these by hand twice: they are effects with kind 'serves'. */
+/** Goal: what serves it, and what went into it. No one links these by hand twice: they are effects with kind 'serves'. Money is in the currency they live in; what was paid in others stands beside it, in its own. */
 export function goal(s: Store, id: Id) {
   const under = (t: Thing): boolean => t.parent === id || !!t.parent && !!s.get(t.parent) && under(s.thing(t.parent)), gave = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves'));
+  const home = homeUnit(s) ?? '', other = new Map<string, number>(); for (const h of gave) for (const e of h.effects) if (e.thing === id && e.kind === 'serves' && isMoney(e.unit) && e.unit !== home) other.set(e.unit, (other.get(e.unit) ?? 0) + e.n!);
   const sum = (u: string) => gave.flatMap((h) => h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === u)).reduce((n, e) => ({ n: n.n + e.n!, times: n.times + 1 }), { n: 0, times: 0 });
-  const t = s.things().filter((x) => under(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum(homeUnit(s) ?? ''), time: sum('min') };
+  const t = s.things().filter((x) => under(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum(home), other, time: sum('min') };
 }
 /** Spending by kind. A refund is a negative amount on the same kind. A total is in one currency; what was paid in others is named beside it. */
 export function spending(s: Store, a: Day, b: Day): { by: { t: Thing; v: number }[]; total: number | null; unit: string; other: Map<string, number> } {

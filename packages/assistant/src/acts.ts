@@ -54,6 +54,8 @@ export interface Deed {
   when: When;
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
+  dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
+  left?: true;                   // log of a dose: it was left out, and not taken
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }
 /** A question the phone can put to its own records: what to weigh, or what to look up. */

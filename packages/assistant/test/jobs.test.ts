@@ -39,6 +39,7 @@ const AGREED: Record<string, string> = {
   'weigh 6': 'choice<400 form<160 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {line:string quote:string}',
   'recall 6': 'question<400 found*<6000 sums*<1200 missing*<400 lang<20 mood<10 -> {line:string show:[string] enough:yes|partly|no}',
   'weigh 7': 'choice<400 form<160 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|theirs|which|light line:string quote:string}',
+  'weigh 8': 'choice<400 form<200 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|theirs|which|light line:string quote:string}',
   'recall 7': 'question<400 found*<6000 sums*<1200 missing*<400 lang<20 mood<10 -> {tongue:string line:string show:[string] enough:yes|partly|no}',
   'read_paper 1': 'paper*<8000 -> {is:paid|received|returned|due|none shop:string amount:string date:string what:string}',
   'file_entry 1': 'shop<80 size<20 before*<400 kinds*<1000 -> {pick:string}',
@@ -77,6 +78,12 @@ test('whatever a sentence holds, hiding and showing gives it back', async () => 
   const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'आशा', 'P1', 'N2', '+91 98450 12345', 'x@y.com', '5000', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज'), fc.string({ maxLength: 8, unit: 'grapheme' }));
   // Two names run together ("AshaKiran") may not be hidden. The gate then stops the request, so nothing leaves.
   await fc.assert(fc.property(fc.tuple(fc.array(bit, { maxLength: 10 }), fc.constantFrom(' ', '')).map(([x, gap]) => ({ s: x.join(gap), gap })), ({ s, gap }) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); if (gap) assert.equal(back.text, recorded(s)); else assert.equal(loose(back.text), loose(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('number')); if (gap) assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 2000 });
+});
+test('a sign that nobody sees neither hides a stand-in nor comes back twice', () => {
+  // The dice found the first: seed 9194276, "N2" and U+FFA0.
+  for (const unseen of ['\uffa0', '\u3164', '\u115f', '\u200b', '\u2060', '\u00ad', '\ufeff', '\u{e0020}']) for (const s of [`N2${unseen}`, `${unseen}N2`, `N2${unseen}Asha`, `N2${unseen} P1`, `P1${unseen}5`, `Asha${unseen}, 5000`]) {
+    const m = new Mask(me), t = m.hide(s), back = m.show(t); assert.equal(back.text, s, JSON.stringify(s)); assert.deepEqual(back.bad, []); assert.ok(!/asha/i.test(t));
+  }
 });
 test('a first name alone is hidden when the full name is known, whoever else has it, and the gate knows it too', () => {
   const life = (...names: string[]) => ({ places: [], people: names.map((name, i) => ({ id: `p${i}`, name })) });
@@ -151,7 +158,7 @@ const to = { to: { day: '2026-12-19' } };
 test("the fixed line reads core's facts as core writes them, and names every cost", () => {
   assert.equal(fixed([{ k: 'moved', name: 'Guitar practice', ...to }, { k: 'skipped', name: 'Morning run' }, { k: 'fund', name: 'the Goa fund', n: 70000 }]), 'If you do, ₹700 comes out of the Goa fund, the guitar practice moves to Saturday, and the morning run is left out this time.');
   assert.equal(fixed([{ k: 'below', n: 50000 }, { k: 'sleep', minutes: 40 }]), 'If you do, the account runs ₹500 short before the next money comes in and you lose 40 minutes of sleep.');
-  assert.equal(fixed([{ k: 'late', name: 'Passport form' }]), 'If you do, the passport form will be late.'); assert.equal(fixed([{ k: 'clash', name: 'Dentist' }]), 'If you do, the dentist has to give way.');
+  assert.equal(fixed([{ k: 'late', name: 'Passport form' }]), 'If you do, the passport form will be late.'); assert.equal(fixed([{ k: 'clash', name: 'Dentist' }]), 'If you do, it clashes with the dentist, at the same hour.');
   // Four costs: the ones that touch a person are all there, and the line says that there is more.
   assert.equal(fixed([{ k: 'sleep', minutes: 40 }, { k: 'moved', name: 'Mark the class 8 papers', ...to }, { k: 'skipped', name: 'Gym' }, { k: 'skipped', name: "Asha's evening walk" }, { k: 'skipped', name: 'Swim' }]), "If you do, you lose 40 minutes of sleep, marking the class 8 papers moves to Saturday, gym is left out this time, and Asha's evening walk is left out this time. The rest is below.");
   // Money for a debt, and what is missed.

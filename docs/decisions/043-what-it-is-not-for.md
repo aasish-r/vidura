@@ -28,7 +28,7 @@ The device alone, with a model in the reader's place that notices nothing at all
 | Second set, unseen | 53 of 100 | 4 of 100 |
 | Third set, unseen | 33 of 80 | 6 of 140 |
 | **Fourth set, unseen, after the last round about mistakes** | **32 of 70** | **1 of 150** |
-| All four now, tuned on | 44 of 370 | 10 of 510 |
+| All four now, tuned on | 44 of 370 | 7 of 510 |
 | 1,178 older ordinary sentences | | 3, each a real request for work |
 | 292 ordinary ones written around the words of the lists | | 23 before they were mended, 2 now |
 

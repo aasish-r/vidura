@@ -61,6 +61,13 @@ function Planned({ change }: { change: string }) {
   );
 }
 
+/** The line of "What now?" is counted from the clock, so it comes with the view and not with the answer. */
+function NowLine() {
+  const line = useView('whatNow', {})?.line;
+  useEffect(() => { if (line) announce(line); }, [line]);
+  return line ? <Voice heading>{line}</Voice> : null;
+}
+
 function WhatNow() {
   const v = useView('whatNow', {});
   if (!v) return null;
@@ -121,7 +128,7 @@ export function Answer({ t }: { t: Turn }) {
       <div class="turn">
         <Said>{t.said}</Said>
         {t.state === 'reading' && !t.line && <Reading />}
-        {t.line && <Voice heading>{t.line}</Voice>}
+        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
       {t.care && <Care care={t.care} />}
@@ -139,7 +146,9 @@ export function Answer({ t }: { t: Turn }) {
 /** Once the engine has read the sentence it owns the answer: a choice, an undo or a second reading shows here by itself. */
 function Follow({ id }: { id: string }) {
   const v: Out<'turn'> | undefined = useView('turn', { id });
-  useEffect(() => { if (v?.said) show(v); }, [v]);                 // a sentence the engine does not know yet never blanks the one on the page
+  // The records say "reading" until the whole answer is written, while its first figures are on the page already. So that state,
+  // and a sentence the engine does not know yet, never take the place of what is shown.
+  useEffect(() => { if (v?.said && v.state !== 'reading') show(v); }, [v]);
   return null;
 }
 

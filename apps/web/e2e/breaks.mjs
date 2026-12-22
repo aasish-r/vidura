@@ -11,6 +11,7 @@ const BREAKS = [
   ['a sent sentence is not put away', 'src/say/say.ts', 'void keep(waitingAs(s), s)', 'void Promise.resolve()', 'sent as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
+  ['an older state covers the answer', 'src/screens/say/turn.tsx', "v?.said && v.state !== 'reading'", 'v?.said', ' Ask$'],
   ['the page waits for the first answer', 'src/main.tsx', "render(<App />, document.getElementById('app')!);", "void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
   ['an example is sent by itself', 'src/say/say-bar.tsx', 'onClick={() => offer(c)}', 'onClick={() => send(c)}', 'fills the bar'],
   ['the bar ignores the keyboard', 'src/say/keyboard.ts', "seen.addEventListener('resize', place);", '', 'exactly on the keyboard'],
@@ -27,6 +28,13 @@ const BREAKS = [
 ];
 
 const run = (cmd, args) => { try { execFileSync(cmd, args, { cwd: here, stdio: 'pipe', encoding: 'utf8' }); return { ok: true, out: '' }; } catch (e) { return { ok: false, out: `${e.stdout ?? ''}` }; } };
+const guards = (project) => BREAKS.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]).join('|');
+// A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken.
+if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log('It does not build, so no break proves anything'); process.exit(1); }
+for (const project of new Set(BREAKS.map((b) => b[5] ?? 'chromium-light'))) {
+  const { ok, out } = run('npx', ['playwright', 'test', '-c', 'e2e/playwright.config.ts', '--project', project, '-g', guards(project)]);
+  if (!ok) { console.log(`Tests fail with nothing broken (${project}), so no break proves anything\n${out.slice(-1500)}`); process.exit(1); }
+}
 let missed = 0;
 for (const [what, name, from, to, guard, project = 'chromium-light'] of BREAKS) {
   const file = path.join(here, name), was = readFileSync(file, 'utf8');

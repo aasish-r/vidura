@@ -15,4 +15,6 @@
 
 **What it costs.** One signature to make and one to check, for a request that writes. The server cannot check what is inside a box: a device that holds a key and has gone wrong can still send one that nobody opens. [084](084-going-on-without-a-box.md) is for that.
 
+**Security.** *New to read:* our server learns whether a paper key has been written down, and nothing else. *Who could misuse a session:* somebody who copied a token, a holder who was taken out, our own server. *What stops them:* the first can read what is locked; the second is signed out in the same step; the server has no key, and a device refuses what does not follow from the ring it knows. *When that fails:* taking the holder out changes the key for all that is written from then on.
+
 **What would change our mind.** A second kind of holder that may write and has no key of its own in the ring.

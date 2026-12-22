@@ -1,7 +1,7 @@
 // node e2e/speed/run.mjs   How the app feels with 50,000 records on a phone that is four times slower than this machine. Needs `vite build --mode pictures`.
 // A browser's own slowing leaves workers alone, and the engine is a worker. So its processes are stopped for three milliseconds of every four, from outside.
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, webkit } from '@playwright/test';
@@ -120,4 +120,6 @@ const small = [...alone].sort((a, b) => a - b)[1], slow = small > FAST;
 // What is inside every limit on a slow machine is inside them on a fast one too. Only a figure over its limit says nothing there.
 told.push(`300 records took ${Math.round(small)} ms, at most ${FAST}: ${!slow ? 'judged' : wrong.length ? 'slow machine, not judged, start it again' : 'a slow machine, and inside every limit all the same'}`); console.log(told.at(-1));
 if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });
-if (wrong.length) { console.log(`\n${slow ? 'Over the limit on a slow machine' : 'More than promised'}: ${wrong.join('; ')}`); process.exitCode = 1; }
+// On GitHub the first machine may hand a figure it cannot judge to another one (web.yml, speed-again). On a fast machine, and on the second, over the limit is red.
+const hand = slow && process.env.ANOTHER === 'yes' && process.env.GITHUB_OUTPUT;
+if (wrong.length) { console.log(`\n${slow ? 'Over the limit on a slow machine' : 'More than promised'}: ${wrong.join('; ')}${hand ? '. Another machine measures again' : ''}`); if (hand) appendFileSync(process.env.GITHUB_OUTPUT, 'slow=yes\n'); else process.exitCode = 1; }

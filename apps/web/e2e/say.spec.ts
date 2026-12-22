@@ -31,23 +31,28 @@ test('a sentence is on the page at once, before anyone has read it', async ({ pa
   await expect(bar(page)).toHaveValue('');
 });
 
-test('a sentence is drawn within a tenth of a second, and then answered', async ({ page }, info) => {
-  await page.goto('/?demo');
-  await expect(page.locator('.voice').first()).toBeVisible();
-  await expect(page.locator('[aria-busy=true]')).toHaveCount(0);       // the week at the right is drawn too, as it is long before anyone has typed
-  const took: number[] = [];
-  for (const words of ['Lunch with the team, 400', 'What now?', 'Lunch with the team, 400.', 'What now', 'Lunch with the team, 400']) {
+test('the first sentence is drawn within a tenth of a second, and then answered', async ({ page }, info) => {
+  const words = 'Lunch with the team, 400', took: { there: number; frame: number }[] = [];
+  // Only the first one after opening can be slow, so the page is opened afresh each time.
+  for (let i = 0; i < 5; i++) {
+    await page.goto('about:blank');
+    await page.goto('/?demo');
+    await expect(page.locator('.voice').first()).toBeVisible();
+    await expect(page.locator('[aria-busy=true]')).toHaveCount(0);
     await bar(page).fill(words);
     took.push(await page.evaluate(async (words) => {
-      const box = document.querySelector('textarea')!, t = performance.now();
+      const box = document.querySelector('textarea')!, t = performance.now(), said = () => document.querySelector('.turn .said')?.textContent === words;
       box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-      while (document.querySelector('.turn .said')?.textContent !== words) await new Promise((r) => requestAnimationFrame(r));
-      return Math.round(performance.now() - t);
+      // `there`: the words are on the page, which is our work. `frame`: the browser is ready to paint them.
+      if (!said()) await new Promise<void>((yes) => { const o = new MutationObserver(() => { if (said()) { o.disconnect(); yes(); } }); o.observe(document.body, { childList: true, subtree: true, characterData: true }); });
+      const there = Math.round(performance.now() - t);
+      await new Promise((r) => requestAnimationFrame(r));
+      return { there, frame: Math.round(performance.now() - t) };
     }, words));
   }
-  console.log(`drawn after, in ms, ${info.project.name}: ${took.join(', ')}`);
+  console.log(`first sentence, ms until there/painted, ${info.project.name}: ${took.map((x) => `${x.there}/${x.frame}`).join(', ')}`);
   // The middle one of five: the test machine is shared, and one slow moment of its own says nothing about the app.
-  expect(took.sort((a, b) => a - b)[2]).toBeLessThan(100);
+  expect(took.map((x) => x.frame).sort((a, b) => a - b)[2]).toBeLessThan(100);
   await expect(page.locator('.turn .voice')).toContainText('₹400');
 });
 

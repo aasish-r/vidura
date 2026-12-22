@@ -6,7 +6,8 @@ import type { Act, Deed } from './acts.ts';
 import { asksHowMuch } from './dosing.ts';
 import type { Medicine } from './hands.ts';
 import { later, setLater } from './later.ts';
-import { calledIn, inEnglish, lettersOf, marksQuestion, notLatin, remedyIn, reminds, wordFor } from './remedy.ts';
+import { calledIn, inEnglish, lettersOf, marksQuestion, notLatin, remedyIn, wordFor } from './remedy.ts';
+import { reminds } from './remind.ts';
 
 export const norm = (s: string): string => latinOf(lettersOf(s)).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
 const NOUN = String.raw`(?:tablets?|pills?|medicines?|medications?|meds|capsules?|syrup|insulin|inhalers?|injections?|puffs?|sachets?|(?:eye|ear|nose|nasal) ?drops|drops|dawa+i?|dava+i?|dawaiyan|goli|goliyan|gooli|golee|pastillas?|comprimidos?|medicina|remedio|maathirai|mathirai|marundhu)`;
@@ -76,6 +77,9 @@ const IS_KNOWN = later(() => new Set(KNOWN.map(fold))), KILLS_PAIN = 'paracetamo
 /** How most of them end. Enough to refuse an answer, and never enough to file anything. */
 const ENDS = /(?:cillin|mycin|floxacin|cycline|prazole|statin|sartan|olol|pril|dipine|formin|gliptin|gliflozin|azepam|zolam|setron|lukast|tidine|oxetine|triptan|parin|azole|sone|solone|profen|cetam|norm|sprin|dol|cet|cid|pan|met|mox)$/;
 const known = (w: string) => IS_KNOWN().has(fold(w));
+/** Does this word say which medicine: a name we know, what it is for, or what it looks like? "Avoid" in "avoid tablet" does not. */
+export const saysWhich = (w: string): boolean => known(w) || COMMON.has(fold(w)) || HELD_IN.has(fold(w));
+const HELD_IN = setLater(() => 'vitamin vitamins multivitamin b12 b6 d3 d c b e k zinc folic acid folate magnesium potassium omega probiotic antibiotic steroid hormone painkiller hypertension thyroxine cardiac nerve muscle bone arthritis gout piles urine prostate depression epilepsy malaria weight appetite small chewable long short daily weekly prescription homeopathic homeopathy ayurvedic herbal'.split(' ').map(fold));
 /** The words in another script that have the consonants of a name on the box, in Latin letters. */
 /** The bones of every name we know, worked out once: a long text asks for them at each of its words. */
 const KNOWN_BONES = setLater(() => [...IS_KNOWN()].map(bones).filter((b) => b.length >= 3));

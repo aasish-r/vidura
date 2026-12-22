@@ -22,6 +22,7 @@ export interface Me extends Known {
   here?: Named;                  // the record on the screen it was said on
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
   asked?: Pending;               // the last turn asked for one missing thing
+  askedChange?: string;          // what that turn had filed already
   tablet?: 'medicine' | 'device';   // what "tablet" is in this sentence, when they were asked
   inCare?: true;                 // the care page is showing
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
@@ -33,8 +34,9 @@ export interface Named { id: Id; name: string; note?: string; outside?: true }  
 /** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
 export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. `when`: it said an hour and nothing else, "every day at 6". */
-/** `time`: at what time a medicine is taken. No hour is ever added to one by the phone. `times`: how many were said, as in "twice a day". `every`: no word said a day, so it is every day's and the answer offers the one day. `unsure`: nobody can tell whether it is a medicine, and that is asked next. */
-export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; every?: true; unsure?: true; rings?: string[] } | { need: 'what'; said: string; when?: true };
+/** `time`: at what time a medicine is taken. No hour is ever added to one by the phone. `times`: how many were said, as in "twice a day". `every`: no word said a day, so it is every day's and the answer offers the one day. `unsure`: nobody can tell whether it is a medicine, and that is asked next.
+ *  `filed`: it stands on the list already and does not ring, so the answer takes its place. `beside`: what else that change holds, and keeps. */
+export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; every?: true; unsure?: true; rings?: string[]; filed?: true; beside?: Deed[] } | { need: 'what'; said: string; when?: true };
 
 /** `fast`: more in one minute than anybody says. `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
 export type Why = 'offline' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';

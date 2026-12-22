@@ -7,7 +7,7 @@ import { letItRing, silent } from '../phone.ts';
 import { To } from './link.tsx';
 import { Button, Card, FootNote, Pair, useRefused } from './words.tsx';
 
-/** The question stands with its two answers at the lower edge, while what explains it scrolls above. So neither answer is ever out of sight, however large the text is, and nobody says yes to a question they cannot see. */
+/** First what it is good for, then what leaves, then that a no is fine, and then who it is. The question stands with its two answers at the lower edge, while what explains it scrolls above. So neither answer is ever out of sight, however large the text is, and nobody says yes to a question they cannot see. */
 export function MayGo({ words: w, onYes }: { words: NonNullable<Turn['mayGo']>; onYes: () => void }) {
   const busy = useSignal(false), refused = useRefused();
   const answer = async (on: boolean) => {
@@ -20,8 +20,10 @@ export function MayGo({ words: w, onYes }: { words: NonNullable<Turn['mayGo']>; 
   return (
     <>
       <Card label={w.ask}>
-        <p>{w.what} <To place={{ to: 'leaves' }} class="in-line">{w.more}</To></p>
-        <p class="second">{w.without}</p>
+        <p>{w.what}</p>
+        <p>{w.gets}</p>
+        <p>{w.without}</p>
+        <p class="second">{w.who} <To place={{ to: 'leaves' }} class="in-line">{w.more}</To></p>
       </Card>
       <fieldset class="may-go" aria-label={w.ask}>
         <p>{w.ask}</p>

@@ -6,15 +6,15 @@ import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
 import { isRequest } from './door.ts';
-import { doseAlone } from './dose-alone.ts';
+import { dosesAlone } from './dose-alone.ts';
 import type { Medicine } from './hands.ts';
 import { advice } from './limits.ts';
 import { ending, JOINED, shape } from './shapes.ts';
 
 /** Things only the app can open or start. The engine turns each into a page or a command. */
 export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
-/** `hours`: the hours of a medicine, as they were said. `wide`: they asked for a task to be made of it, so an hour that can be read two ways is asked whatever it is about. */
-export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; hours?: string[][]; wide?: true }
+/** `doses`: for each act its own words and the hours in them, as they were said. `wide`: they asked for a task to be made of it, so an hour that can be read two ways is asked whatever it is about. */
+export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; doses?: { said: string; hours: string[][] }[]; wide?: true }
 
 const command = (a: Act | null, more: Partial<Read> = {}): Read => ({ acts: a ? [a] : [], unsure: 'none', tier: 'command', ...more });
 
@@ -127,7 +127,7 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
   const about = s.match(/^what did i say about (?:the |my )?(.{2,40}?)$/); if (about && !LOOSE.test(about[1])) return command(act('ask_words', { what: about[1] }));
   if (/^(add|invite|share (this |it )?with) (my )?(wife|husband|partner|mother|father|mom|mum|dad|brother|sister|family|[\p{Lu}][\p{Ll}]+)$/u.test(raw.trim().replace(/[.!]+$/, '').replace(/^Add/, 'add').replace(/^Invite/, 'invite').replace(/^Share/, 'share'))) return command(act('cannot', { what: 'share' }));
   const whole = pattern(raw, open, o.today); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
-  const taken = doseAlone(raw, o.medicines, o.names); if (taken) return { acts: [taken.act], unsure: 'none', tier: 'pattern', hours: taken.hours };
+  const taken = dosesAlone(raw, o.medicines, o.names); if (taken) return { acts: taken.map((d) => d.act), unsure: 'none', tier: 'pattern', doses: taken.map(({ said, hours }) => ({ said, hours })) };
   // "Lunch 240, auto 80, remind me to call the plumber": several sentences, each of which must be sure on its own.
   const parts = raw.split(JOINED).filter((x) => x.trim()); if (parts.length < 2 || parts.length > 6) return null;
   const all = parts.map((x) => pattern(x, open, o.today)); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;

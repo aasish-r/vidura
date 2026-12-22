@@ -32,7 +32,7 @@ function alone() {
     const r = read(text, { open: world.open, address: world.address, today: world.now.slice(0, 10) });
     if (!r) { kept++; continue; }
     // An hour that can be of the morning or of the evening is not filed: the app asks, with both as buttons (packages/assistant/src/dose-alone.ts). The one that was meant has to be among them, and all the rest has to be right.
-    const open = r.hours?.length === 1 && r.hours[0].length > 1 ? r.hours[0] : undefined; if (open?.some((time) => check(c, text, { ...r, acts: r.acts.map((a) => ({ ...a, time })) }).ok)) { asked++; continue; }
+    const said = r.doses?.length === 1 ? r.doses[0].hours : undefined, open = said?.length === 1 && said[0].length > 1 ? said[0] : undefined; if (open?.some((time) => check(c, text, { ...r, acts: r.acts.map((a) => ({ ...a, time })) }).ok)) { asked++; continue; }
     const s = check(c, text, r); if (s.ok) right++; else { wrong++; say(`FILED WRONG ${c.id} ${text}: ${s.bad.join('; ')} ${JSON.stringify(r.acts.map((a) => [a.do, a.what, a.amount, a.day, a.time]))}`); }
   }
   console.log(`the phone alone: ${every.length} ways of writing ${cases.length} sentences. Filed right ${right}, stopped ${stopped}, asked for the hour ${asked}, kept word for word ${kept}, filed wrong ${wrong}`); hold('filed wrong', wrong, EXPECTED.filedWrong);

@@ -1,7 +1,7 @@
 // A medicine and an hour, read on the phone alone. What is not wholly understood is not read, because a dose at a guessed hour is worse than a question.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { doseAlone, onlyWhen } from '../src/dose-alone.ts';
+import { doseAlone, dosesAlone, onlyWhen } from '../src/dose-alone.ts';
 import { readsAlone } from '../src/index.ts';
 import { ABROAD, CLAIMED } from '../src/abroad.ts';
 import { LINES } from '../src/lines.ts';
@@ -37,4 +37,26 @@ test('when, and not what', () => {
 });
 test('the sentence to try after a no is one that this device reads, in every language it is offered in', () => {
   const all = [LINES.worksHere.en, LINES.worksHere.hi, ...ABROAD.worksHere]; assert.equal(all.length, CLAIMED.length + 2); for (const said of all) assert.ok(readsAlone(said), said);
+});
+const SHANTA = 'Remind me to take my thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please';
+const each = (said: string) => dosesAlone(said)?.map((d) => [d.act.what, d.hours]);
+test('two medicines in one breath, each with its own hour, and the meal says which half of the day', () => {
+  assert.deepEqual(each(SHANTA), [['thyroid tablet', [['06:00']]], ['BP tablet', [['09:00']]]]);
+  for (const [said, a, b] of [['thyroid ki goli subah nashte se pehle 6 baje aur BP ki goli nashte ke baad 9 baje', '06:00', '09:00'], ['Recuérdame la pastilla de la tiroides a las 6 antes del desayuno y la pastilla para la tensión a las 9 después de la cena, por favor', '06:00', '21:00'],
+    ['Me lembre o comprimido da tireoide às 6 antes do café da manhã e o comprimido da pressão às 9 depois do jantar', '06:00', '21:00'], ['Rappelle-moi le comprimé pour la thyroïde à 6 heures avant le petit-déjeuner et le comprimé pour la tension à 9 heures après le dîner', '06:00', '21:00'],
+    ['Erinnere mich an die Schilddrüsentablette um 6 Uhr vor dem Frühstück und die Blutdrucktablette um 9 Uhr nach dem Abendessen, bitte', '06:00', '21:00'], ['Ricordami la compressa per la tiroide alle 6 prima di colazione e la compressa per la pressione alle 9 dopo cena', '06:00', '21:00'],
+    ['Thyroid tablet at 6 before breakfast, BP tablet at 9 after dinner', '06:00', '21:00'], ['every day thyroid tablet at 6 am and sugar tablet at 1 after lunch', '06:00', '13:00']] as const) assert.deepEqual(dosesAlone(said)?.map((d) => d.hours), [[[a]], [[b]]], said);
+  assert.deepEqual(each('thyroid tablet at 6 am and 8 pm and BP tablet at 9 am'), [['thyroid tablet', [['06:00'], ['20:00']]], ['BP tablet', [['09:00']]]]);
+});
+test('a meal chooses between the two hours that were said, and only where one of them fits it', () => {
+  for (const [said, hours] of [['BP tablet at 11 before lunch', ['11:00']], ['BP tablet at 1 after lunch', ['13:00']], ['BP tablet at 8 after dinner', ['20:00']], ['BP tablet at 12 after dinner', ['00:00', '12:00']], ['BP tablet at 8 after food', ['08:00', '20:00']], ['BP tablet at 21:00 before breakfast', ['21:00']]] as const) assert.deepEqual(doseAlone(said)?.hours, [hours], said);
+  assert.deepEqual(doseAlone('BP tablet after breakfast')?.hours, [], 'no hour is made of a meal');
+});
+test('with several medicines too, what is not wholly understood is not read', () => {
+  for (const said of ['thyroid tablet at 6 and BP tablet', 'thyroid tablet at 6 and call Asha at 9', 'thyroid tablet at 6 and not the BP tablet at 9', 'thyroid tablet at 6 and BP tablet at 9 tomorrow', 'thyroid tablet at 6 and buy BP tablet at 9', 'thyroid tablet at 6 after the gym', 'thyroid tablet at 6 without breakfast', 'thyroid tablet at 6 am and dinner at 9 pm', 'breakfast at 8 and BP tablet at 9 am', 'Lunch at 1 and BP tablet at 2 pm']) assert.equal(dosesAlone(said), undefined, said);
+});
+test('a word before "tablet" that no list knows is no name, so nothing is read', () => {
+  for (const said of ['Avoid tablet at 6', 'pause tablet at 6', 'quit tablet at 6', 'remind me to avoid the tablet at 6', 'hide BP tablet at 6']) assert.equal(doseAlone(said), undefined, said);
+  for (const said of ['Losartan tablet at 6 am', 'white tablet at 6 am', 'remind me Shelcal tablet at 6 am', 'vitamin D tablet at 6 am', 'dil ki goli subah 6 baje']) assert.ok(doseAlone(said), said);
+  assert.ok(doseAlone('my shelcal tablet at 6 am', [{ id: 'm', name: 'Shelcal' }]), 'on record');
 });

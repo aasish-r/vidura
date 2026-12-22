@@ -4,6 +4,7 @@ import { addDays, type Day, doseName, type Happening, type Id, instant, isDose, 
 import { waiting } from './answers/bell.ts';
 import { nameOf } from './answers/rows.ts';
 import type { Go } from './api.ts';
+import { upper } from './format.ts';
 import { L } from './lines.ts';
 import { fallsOn, openHours, rings } from './open-hour.ts';
 import type { Agenda, Entry } from './phone.ts';
@@ -28,6 +29,8 @@ function dose(about: string, at: number, day: Day, text: string): Entry[] {
   const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: text, locked: text, buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later', whileLocked: true, closes: true }], go: go({ to: 'day', day }) });
   return [ring(0, at + HALF), ring(1, at + 2 * HOURS)];
 }
+/** What the person wrote on their list, at the hour they gave it. */
+const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: false, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
 const again = (end: number, last: Day): Entry => ({ id: `open/${last}`, at: end + HOURS, until: end + 72 * HOURS, exact: false, title: L.openAgain, locked: L.openAgain, buttons: [], go: go({ to: 'day', day: last }) });
 
 export function agendaOf(c: Ctx): Agenda {
@@ -55,8 +58,8 @@ export function agendaOf(c: Ctx): Agenda {
     for (const x of behind) for (const w of x.at) entries.push({ id: `${x.about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: x.exact, about: x.about, title: L.oneAnswer, locked: x.said, buttons: [], go: go({ to: 'turn', id: h.id }) });
     // The app may stay closed after the answer, so the phone has the rings of each answer beforehand.
     for (const o of hours) {
-      const mine: Entry[] = []; for (const d of o.deeds!) for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byTime.has(of)) mine.push(...dose(of, ms(start), day, L.tablets(1, c.f.clock(start), TABLET.test(d.dose || d.what)))); }
-      const until = Math.max(0, ...mine.map((e) => e.at)); entries.push(...[...mine, ...(until && !end ? [again(until, last)] : [])].map((e) => ({ ...e, id: `${e.id}/${h.id}/${o.key}`, after: `${about}/${o.key}` })));
+      const mine: Entry[] = []; for (const d of o.deeds!) if (!d.dose) { for (let day = when.slice(0, 10); d.when.at && day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at); if (start > when && fallsOn(d, day, when.slice(0, 10))) mine.push(plain(`then@${h.id}`, ms(start), upper(d.what), c.f.clock(start), start, { to: 'turn', id: h.id })); } } else for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byTime.has(of)) mine.push(...dose(of, ms(start), day, L.tablets(1, c.f.clock(start), TABLET.test(d.dose || d.what)))); }
+      const until = Math.max(0, ...mine.filter((e) => !e.about?.startsWith('then@')).map((e) => e.at)); entries.push(...[...mine, ...(until && !end ? [again(until, last)] : [])].map((e) => ({ ...e, id: `${e.id}/${h.id}/${o.key}`, after: `${about}/${o.key}` })));
     }
   }
 
@@ -65,7 +68,7 @@ export function agendaOf(c: Ctx): Agenda {
     const t = c.s.find(h.thing); if (!t || h.act !== 'do' || h.state !== 'planned' || !h.when.start || h.via !== 'said' || t.state === 'done' || t.state === 'dropped' || (t.holder !== undefined && t.holder !== c.w.me)) continue;
     if (!(t.role === 'task' || (t.role === 'rhythm' && !t.serves && ['side', 'goal', 'project'].includes(c.s.find(t.parent)?.role ?? ''))) || h.moves?.at(-1)?.by === 'vidura' || known(t.id, h) >= h.when.start) continue;
     const at = span(h.when, zone)![0] * 60_000, clock = c.f.clock(h.when.start), about = t.role === 'task' ? t.id : h.id;
-    entries.push({ id: `${about}/${h.when.start}`, at, until: at + 3 * HOURS, exact: false, about, title: nameOf(c.s, h), body: clock, locked: L.reminder(clock), buttons: [{ key: 'done', label: t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done' }], go: go({ to: 'task', id: t.id }) });
+    entries.push(plain(about, at, nameOf(c.s, h), clock, h.when.start, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'));
   }
 
   // What ends today and has no hour of its own.

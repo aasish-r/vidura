@@ -11,7 +11,7 @@ import { To } from '../../parts/link.tsx';
 import { MakeTask, NoRing } from '../../parts/leave.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { OfferCard } from '../../parts/offer.tsx';
-import { DayRow, NowRow, SleepBand, StripRow } from '../../parts/rows.tsx';
+import { DayRow, ListRow, NowRow, Rows, SleepBand, StripRow } from '../../parts/rows.tsx';
 import { Button, Pair, Said, Voice } from '../../parts/words.tsx';
 import { go } from '../../router.ts';
 import type { Place } from '../../routes.ts';
@@ -90,6 +90,7 @@ export const DayHead = ({ v }: { v: Day }) => (
     <h1 class="date" tabIndex={-1} data-lead>{v.title}</h1>
     {status.value?.forgets && v.isToday && <p class="foot">{COPY.forgets}</p>}
     {(v.line ?? v.empty) && <div class="day-line"><Voice>{v.line ?? v.empty}</Voice></div>}
+    {v.loose && <div class="gutter"><Rows>{v.loose.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
   </>
 );
 

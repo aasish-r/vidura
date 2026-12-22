@@ -71,7 +71,7 @@ test('after two things said the day is not "nothing yet"', async () => {
   await e.say('Lunch 400'); const d = await e.once('day', { day: '2026-12-16' }); assert.doesNotMatch(`${d.empty} ${d.line}`, /Nothing yet/); assert.equal(d.waiting, undefined);
 });
 test('the first sentence says where each thing went; the next one is an answer like any other', async () => {
-  const { e } = person(WED), t = await e.say('Dentist on Tuesday at four, and call the landlord'); assert.equal(t.line, 'Noted. I will keep Tuesday at 16:00 for the dentist, and keep calling the landlord on your list until it has a day.');
+  const { e } = person(WED), t = await e.say('Dentist on Tuesday at four, and call the landlord'); assert.equal(t.line, 'Noted. I will keep Tuesday at 16:00 for the dentist, and keep calling the landlord on your list.');
   assert.deepEqual(t.first, { title: 'Now in your Vidura', foot: 'A page in a browser cannot ring. What has an hour waits in your day. That is all the setup there is.' });
   const next = await e.say('Buy milk'); assert.equal(next.first, undefined); assert.ok((await e.once('turn', { id: t.id })).first, 'opened again it is still the first'); await e.run({ do: 'undo', change: t.change! }); assert.deepEqual((await e.once('turn', { id: t.id })).became, []);
   const p = person(WED, phone), s = await p.e.say('Call the landlord'); assert.equal(s.first!.foot, 'That is all the setup there is.');
@@ -114,7 +114,7 @@ test('the first evening closes a first page, the days after name what comes, and
   const { e, to } = person(WED), line = async (day: string) => { const d = await e.once('day', { day }); return d.line ?? d.empty; }; assert.match((await line('2026-12-16'))!, /^Nothing yet/);
   await e.say('Dentist on Tuesday at four, and call the landlord'); await e.say('Paid 600 for dinner'); to('2026-12-16T21:30'); assert.equal(await line('2026-12-16'), 'A first page. Three things kept, and the dentist is on Tuesday.');
   to('2026-12-17T08:30'); const d = await e.once('day', { day: '2026-12-17' }); assert.equal(d.line, 'The dentist is on Tuesday. Nothing is fixed today.'); assert.equal(d.sleptBefore?.text, 'Last night · not seen'); assert.equal((await e.once('offer', { device: web })).offer, undefined);
-  to('2026-12-20T17:30'); assert.deepEqual((await e.once('offer', { device: web })).offer, { key: 'place', line: 'One thing has no day. Shall I place it?', button: 'Place them' }); to('2026-12-22T09:00'); assert.match((await line('2026-12-22'))!, /^Dentist at 16:00/);
+  to('2026-12-20T17:30'); assert.deepEqual((await e.once('offer', { device: web })).offer, { key: 'place', line: 'Call the landlord has no day. Shall I place it?', button: 'Place them' }); to('2026-12-22T09:00'); assert.match((await line('2026-12-22'))!, /^Dentist at 16:00/);
   to('2027-01-05T09:00'); assert.doesNotMatch(JSON.stringify(await e.once('day', { day: '2027-01-05' })), /days ago|missed|back|gone/i);
 });
 test('on Sunday evening "Plan my week" plans the week that comes', async () => {

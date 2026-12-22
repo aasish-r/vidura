@@ -32,6 +32,7 @@ export const COPY = {
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',
   keyboardMay: 'I cannot hear you here. Your keyboard may, if it has a microphone.', itsMaker: 'Its maker then decides where your voice goes, not Vidura.', eitherScript: 'I cannot hear you here. Typing works in either script.',
   couldHear: 'I can hear you on this device, once it has fetched the language. Your voice stays here.', fetchIt: 'Fetch it', canHear: 'I can hear you now.', notHeard: 'I could not listen just now. Try again, or type it.',
+  otherEar: { cannot: (language: string) => `This phone cannot hear ${language}.`, listen: (languages: string) => `Listen for ${languages}`, keyboard: 'Use the keyboard' },
   speaks: {
     title: 'What you speak to me in', heard: 'Heard on this phone', could: 'Not on this phone yet', fetching: 'Being fetched', not: 'This phone cannot hear it. Your keyboard may, and typing works.', later: 'It is not here yet. The phone may fetch it later.',
     add: 'Add a language', out: 'Leave out', leaveOut: (language: string) => `Leave out ${language}`, foot: 'I listen for these and no others, three at most.',

@@ -19,6 +19,8 @@ On "What Vidura reads", under "What you speak to me in", read the line above the
 | 6 | "Paid sixty for tea", then "Paid sixteen for tea" | Which of the two it takes for the other |
 | 7 | Say half a sentence, wait five seconds, say the rest | Does it end by itself? Is the first half still there? |
 
+One more, if there is a minute: put Telugu first in the phone's languages, open Vidura and press the microphone. It says that it cannot hear Telugu and offers English or the keyboard, and it asks only once.
+
 ## Pixel 7: the keyboard's microphone, 3 minutes
 
 Flight mode off. Tap in the bar, then the microphone **on the keyboard**.

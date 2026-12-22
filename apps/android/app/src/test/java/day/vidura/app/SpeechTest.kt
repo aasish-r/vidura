@@ -40,4 +40,15 @@ class SpeechTest {
         assertEquals(true, keepSpoken(editor, listOf("te-IN", "en-IN"))); assertEquals("te-IN,en-IN", disk["speaks"])
         keepSpoken(editor, emptyList()); assertEquals(null, disk["speaks"])
     }
+
+    /** The Pixel 7 of 22 December: English of India is there, Hindi can be fetched, Telugu is not known. */
+    @Test fun `when the first language is not heard, nobody listens in another before the person says so`() {
+        fun of(vararg wanted: String) = plan(wanted.toList(), listOf("en-IN", "en-US"), emptyList(), listOf("hi-IN", "fr-FR"))
+        assertEquals("Telugu first", "other", of("te-IN", "en-IN").why)
+        assertEquals("English first: it is listened for, and nothing is asked", Plan("", listOf("en-IN")), of("en-IN", "te-IN"))
+        assertEquals("Telugu alone", "none", of("te-IN").why)
+        assertEquals("not for India alone", "other", of("is-IS", "fr-FR").why)
+        assertEquals("fetch", of("hi-IN", "en-IN").why)
+        assertEquals("fetching", plan(listOf("hi-IN"), emptyList(), listOf("hi-IN"), emptyList()).why)
+    }
 }

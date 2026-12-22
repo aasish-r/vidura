@@ -34,6 +34,17 @@ Android has [no published list](https://developer.android.com/reference/android/
 
 **Somebody with an iPhone who speaks Telugu or Tamil** cannot dictate in it. They can type it in either script, or speak English or Hindi. We must not send them to a microphone that cannot hear them.
 
+## When the first language cannot be heard, and another one can
+
+The lead's decision, 22 December. A phone set to Telugu and then English was listened to in English, and Telugu heard as English is nonsense that looks right. So nobody listens, and the microphone says once:
+
+> This phone cannot hear Telugu. *Listen for English* · *Use the keyboard*
+
+- "Listen for English" is the same as leaving Telugu out on "What you speak to me in", can be changed there, and listens at once.
+- "Use the keyboard" puts the caret into the bar. From then on the tap on the microphone does that by itself. Another first language is another question.
+- With English first and Telugu second it listens for English and asks nothing. With Telugu alone only the keyboard is offered. It holds for every language, and for the tile as well.
+- In a browser there is nothing to choose, because it is asked for its own language only.
+
 ## When our own microphone cannot hear here
 
 Left: before. Right: now.

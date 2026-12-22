@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import '../src/pdf-thread.ts';
 import * as fc from 'fast-check';
 import { balance, haveOwe, spending, Store, wrong, type Happening, type Rec, type Thing } from '@vidura/core';
 import { meera, pay, rs, T, H } from '@vidura/core/demo';
@@ -10,7 +11,7 @@ import { month, SECRETS } from './make/month.ts';
 const TODAY = '2026-12-17', IN = packs.IN;
 const fresh = () => { let t = 1; const s = new Store('phone', () => t++); s.commit('meera', [T('meera', 'person', 'Meera'), T('asha', 'person', 'Asha')]); return s; };
 const know = (s: Store, more: Partial<Known> = {}): Known => ({ s, me: 'meera', pack: IN, today: TODAY, ...more });
-const read = async (b: Uint8Array): Promise<Paper> => { const p = await readPaper(b, { pack: IN }); assert.ok(p.ok, JSON.stringify(p)); return p; };
+const read = async (b: Uint8Array): Promise<Paper> => { const p = await readPaper(b, { thread: 'here', pack: IN, today: '2027-01-20' }); assert.ok(p.ok, JSON.stringify(p)); return p; };
 /** Write it, and hold every record to the core's own rules. */
 const write = (s: Store, f: Filing) => { assert.deepEqual(f.needs, []); const c = s.commit('meera', f.records); for (const r of f.records) assert.deepEqual(wrong(r, s.get), [], JSON.stringify(r)); return c; };
 const pays = (s: Store) => [...s.haps()].filter((h) => h.act === 'do' && h.state === 'done');
@@ -61,6 +62,18 @@ test('printed, then said: the same dinner, from the other side', async () => {
 test('two that could fit are kept apart', async () => {
   const s = meera(); s.commit('meera', [H({ day: '2026-12-16' }, { id: 'x', state: 'done', text: 'something', from: [{ id: 'said9', as: 'said', n: rs(500) }], effects: pay('account', 'outings', 500) })]);
   const f = propose(await read(accountPdf(acct([{ day: '2026-12-16', n: -48_000, words: 'POS CHEMIST' }, { day: '2026-12-16', n: -51_000, words: 'POS HARDWARE' }]))), know(s)); assert.equal(f.counts.added, 2); assert.equal((f.records.find((r) => r.id === 'x')), undefined);
+});
+test('one line and two things she said that could be it: neither is touched', async () => {
+  const s = meera(); s.commit('meera', ['x', 'y'].map((id, i) => H({ day: '2026-12-16' }, { id, state: 'done', text: `something ${id}`, from: [{ id: `said${i}x`, as: 'said', n: rs(500) }], effects: pay('account', 'outings', 500) })));
+  const f = propose(await read(accountPdf(acct([{ day: '2026-12-16', n: -48_000, words: 'POS CHEMIST' }]))), know(s)); assert.deepEqual([f.counts.added, f.counts.corrected, f.records.some((r) => r.id === 'x' || r.id === 'y')], [1, 0, false]);
+});
+test('an entry she had forgotten does not come back with the next paper', async () => {
+  const s = fresh(), a = acct([{ day: '2026-12-16', n: -48_000, words: 'POS CHEMIST' }, { day: '2026-12-17', n: -5_000, words: 'POS SWIGGY' }]); write(s, propose(await read(accountPdf(a)), know(s))); const id = one(s, 'Chemist').id; s.forget([id], 'meera');
+  const f = propose(await read(accountPdf(a, 'marked')), know(s)); assert.deepEqual([f.counts.added, f.unsorted], [0, []]); write(s, f); assert.ok(!f.records.some((r) => r.id === id)); assert.deepEqual(pays(s).map((h) => h.text), ['Swiggy']);
+});
+test('an account she had forgotten, and hands over again, is a new account', async () => {
+  const s = fresh(), a = acct([{ day: '2026-12-16', n: -48_000, words: 'POS CHEMIST' }, { day: '2026-12-17', n: -5_000, words: 'POS SWIGGY' }]); write(s, propose(await read(accountPdf(a)), know(s))); s.forget([...s.recs.keys()].filter((id) => id !== 'meera'), 'meera');
+  const f = propose(await read(accountPdf(a, 'marked')), know(s)); s.commit('meera', f.records); const [acc] = [...s.things()].filter((t) => t.line?.kind === 'account'); assert.equal(balance(s, acc), a.opening - 53_000); assert.deepEqual(pays(s).length, 2);
 });
 test('moving money is not spending: card bill, own account, cash, savings, an instalment, and what comes back', async () => {
   const s = fresh(); s.commit('meera', [T('other', 'line', 'Old account', { ends: ['5678'], line: { unit: 'INR', shape: 'level', kind: 'account' } }), T('carloan', 'line', 'Car loan', { line: { unit: 'INR', shape: 'level', kind: 'loan', start: -rs(210_000) } })]);
@@ -114,7 +127,7 @@ test('a shared cost: her half is spending, the other half is owed, and it is pai
   write(s, propose(await read(accountPdf(acct([{ day: '2026-12-17', n: rs(630), words: 'UPI/P2A/600000000400/ASHA SAMPLE/HALF' }]))), know(s))); assert.equal(balance(s, s.thing('owed:asha')), 0); assert.equal(share(know(s), z.id, [{ who: 'asha', n: rs(9_999) }]).length, 0, 'nobody can owe more than was spent');
 });
 test('a pattern is a question and never a mark; a yes makes it a commitment', () => {
-  const s = fresh(); s.commit('meera', [T('acc', 'line', 'Account', { line: { unit: 'INR', shape: 'level', kind: 'account' } }), T('bills', 'line', 'Bills', { parent: 'spending', line: { unit: 'INR', shape: 'sum', kind: 'spend' } }), ...['2026-10-05', '2026-11-05', '2026-12-05'].map((day, i) => H({ day }, { id: `a${i}`, via: 'read', state: 'done', text: 'Airtel', effects: pay('acc', 'bills', 799) })), ...['2026-12-01', '2026-12-08', '2026-12-15', '2026-11-02'].map((day, i) => H({ day }, { id: `t${i}`, via: 'read', state: 'done', text: 'Tea Stall', effects: pay('acc', 'bills', 20) }))]);
+  const s = fresh(); s.commit('meera', [T('acc', 'line', 'Account', { line: { unit: 'INR', shape: 'level', kind: 'account' } }), T('bills', 'line', 'Bills', { parent: 'spending', line: { unit: 'INR', shape: 'sum', kind: 'spend' } }), ...['2026-10-05', '2026-11-05', '2026-12-05'].map((day, i) => H({ day }, { id: `a${i}`, via: 'read', state: 'done', text: 'Airtel', effects: pay('acc', 'bills', 799) })), ...['2026-12-01', '2026-12-08', '2026-12-15', '2026-11-02'].map((day, i) => H({ day }, { id: `t${i}`, via: 'read', state: 'done', text: 'Tea Stall', effects: pay('acc', 'bills', 20) })), ...['2026-11-09', '2026-12-09'].map((day, i) => H({ day }, { id: `g${i}`, via: 'read', state: 'done', text: 'Garden Shop', effects: pay('acc', 'bills', 300) }))]);
   const [r, more] = repeats(know(s)); assert.equal(more, undefined); assert.deepEqual([r.payee, r.n, r.every, r.seen.length], ['Airtel', rs(799), 'month', 3]); assert.equal(s.between('2026-12-18', '2027-02-01').filter((h) => h.state === 'planned').length, 0);
   s.commit('meera', commitTo(know(s), r)); assert.deepEqual(s.between('2026-12-18', '2027-02-10').filter((h) => h.state === 'planned').map((h) => h.when.day), ['2027-01-05', '2027-02-05']); assert.deepEqual(repeats(know(s)), []);
   const t = fresh(); t.commit('meera', [T(r.id, 'question', 'Airtel', { state: 'done' })]); assert.ok(t.recs.has(r.id));

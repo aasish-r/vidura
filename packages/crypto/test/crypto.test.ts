@@ -55,6 +55,7 @@ test('2 padding round-trips, sizes come in steps, and little is wasted', async (
     assert.ok(equal(unpad(pad(p)), p))
     assert.ok(paddedLength(n) >= n && (n <= 256 || paddedLength(n) <= n * 1.12))
     assert.ok(paddedLength(n) <= paddedLength(n + 1))
+    if (n <= 256) assert.equal(paddedLength(n), 256, 'a word and a sentence look the same')
   }), { numRuns: 500 })
 })
 test('2 nonces do not repeat', () => {
@@ -127,6 +128,12 @@ test('5 a change made for another branch of the same ring does not fit, even whe
   const next = (await rotate(right, a, g.me, r.key)).op
   R.apply(right, next)
   assert.throws(() => R.apply(left, next), /does not follow/)
+})
+test('whoever is taken out, the key must change: a removal that keeps the old one is refused', async () => {
+  const a = await holder(), b = await holder(), g = await R.create(a), m = R.memberEntry(g.state.ring, b, 'paper'), s = R.apply(g.state, await R.add(g.state, a, g.me, g.key, m))
+  const made = async (epoch: number, prev: Uint8Array | null) => R.signed({ ...R.follows(s, g.me), kind: 'remove', ids: [m.id], ...(await R.rekey(s.ring, epoch, prev, [s.members.get(g.me)!])).part }, a)
+  R.apply(s, await made(2, g.key))
+  for (const [epoch, prev] of [[1, g.key], [3, g.key], [2, null]] as const) { const op = await made(epoch, prev); assert.throws(() => R.apply(s, op), /bad epoch/) }
 })
 test('a kept ring comes back the same', async () => {
   const a = await holder(), g = await R.create(a), s = R.apply(g.state, await R.add(g.state, a, g.me, g.key, R.memberEntry(g.state.ring, await holder(), 'paper')))

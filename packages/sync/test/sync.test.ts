@@ -33,14 +33,19 @@ const history = fc.array(step, { minLength: 5, maxLength: 60, size: 'max' });   
 /** Runs a history and remembers every change, so that the end can be compared with what it should be. */
 class Story {
   w = new World(); all: Change[] = []; words = 0;
+  /** By the stamp of a change that took a note away: which versions of its words were in front of the person. */
+  hid = new Map<Stamp, { id: string; saw: string[] }>();
+  /** By the stamp of each change, and the note: which change had taken the note away, as far as its writer knew. */
+  knew = new Map<string, Stamp | undefined>();
   did(c: Change): Change { this.all.push(c); return c; }
   async run(s: Step): Promise<void> {
     const { w } = this; w.time += 1000;
     if (s.t === 'rekey') { w.rekey(); return; }
     const D = w.devices[s.d], known = 'r' in s && !D.core.forgotten.has(s.r);
-    if (s.t === 'set' && known) this.did(D.put(s.r, { minutes: s.v }));
-    if (s.t === 'words' && known) this.did(D.put(s.r, { text: `sentence ${++this.words}.` }));
-    if (s.t === 'hide' && known && D.core.get(s.r)) this.did(D.sent(D.core.commit('me', [{ id: s.r, gone: true }])));
+    const away = 'r' in s ? D.core.regs.get(s.r)?.gone?.at : undefined;
+    if (s.t === 'set' && known) this.knew.set(this.did(D.put(s.r, { minutes: s.v })).at + s.r, away);
+    if (s.t === 'words' && known) this.knew.set(this.did(D.put(s.r, { text: `sentence ${++this.words}.` })).at + s.r, away);
+    if (s.t === 'hide' && known && D.core.get(s.r)) { const saw = WORDS.flatMap((f) => Object.keys(D.words(s.r, f))); this.hid.set(this.did(D.sent(D.core.commit('me', [{ id: s.r, gone: true }]))).at, { id: s.r, saw }); }
     if (s.t === 'forget') this.did(D.forget(s.r));
     if (s.t === 'undo') { const mine = [...D.core.log.values()].filter((c) => deviceOf(c.at) === D.core.device && !c.forget); if (mine.length) this.did(D.undo(mine[s.n % mine.length].at)); }
     if (s.t === 'push') await D.on(s.cut, (x) => x.push());
@@ -78,6 +83,16 @@ test('1 converge, 2 nothing acknowledged is lost, 3 folding changes nothing anyo
   assert.ok(folded > RUNS / 6 && rekeyed > RUNS / 6, `only ${folded} histories folded and ${rekeyed} changed the key`);
 });
 
+test('1 the order in which changes arrive does not matter, nor how often, nor what a snapshot already held', async () => {
+  await fc.assert(fc.asyncProperty(history, fc.nat(), async (h, seed) => {
+    let last = seed; const dice = () => { last = (last * 48271 + 11) % 2147483647; return last; }, s = new Story(); for (const x of h) await s.run(x);
+    await s.w.settle(); const want = s.expected(), any = <T>(l: T[]) => [...l, ...l.slice(0, 5)].map((x) => ({ x, k: dice() })).sort((a, b) => a.k - b.k).map((y) => y.x);
+    const loose = new Core('test', () => 0); for (const c of any(s.all)) loose.receive(structuredClone(c)); assert.equal(all(loose), want, 'one by one');
+    const n = s.w.fresh(); for (const p of any(s.w.devices[0].merge.parts())) n.merge.join(p); assert.equal(all(n.core), want, 'as a snapshot');
+    for (const c of any(s.all)) n.core.receive(structuredClone(c)); assert.equal(all(n.core), want, 'and then all of it again');
+  }), { numRuns: Math.ceil(RUNS / 2) });
+});
+
 test('4 rows have no holes, and each device in order; the key never goes back', async () => {
   await fc.assert(fc.asyncProperty(history, async (h) => {
     const s = new Story(); for (const x of h) await s.run(x);
@@ -106,6 +121,21 @@ test('5 words vanish only if someone who had read them replaced or forgot them, 
     const D = s.w.devices[0], written = s.written(), replaced = new Set(written.flatMap((x) => x.over.map((o) => o + x.id + x.f)));
     for (const x of written) if (!D.core.forgotten.has(x.id)) assert.equal(x.at in D.words(x.id, x.f), !replaced.has(x.at + x.id + x.f), `${String(x.v)} on ${x.id}`);
   }), { numRuns: RUNS });
+});
+
+test('5 taking a note away does not take words along that the person had not seen', async () => {
+  let kept = 0;
+  await fc.assert(fc.asyncProperty(history, async (h) => {
+    const s = new Story(); for (const x of h) await s.run(x);
+    await s.w.settle(); const { core } = s.w.devices[0];
+    for (const id of IDS) {
+      const last = s.all.filter((c) => c.ops.some((o) => o.id === id && o.f === 'gone')).map((c) => c.at).sort().at(-1), hid = last && s.hid.get(last);
+      if (!hid || core.forgotten.has(id)) continue;                       // an undo may have brought it back since, which is another rule
+      const unseen = WORDS.flatMap((f) => Object.keys(s.w.devices[0].words(id, f))).filter((at) => !hid.saw.includes(at) && s.knew.has(at + id) && s.knew.get(at + id) !== last);
+      if (unseen.length) { kept++; assert.ok(core.get(id), 'words nobody had seen went out of sight'); }
+    }
+  }), { numRuns: RUNS });
+  assert.ok(kept, 'it never happened, so this proves nothing');
 });
 
 test('6 an edit made after seeing another always wins, however wrong the clocks are', async () => {
@@ -179,7 +209,10 @@ test('9 a server that swaps, edits, drops, repeats or hides a box is noticed', a
   s = await setup(); await s.b.sync.pull(); s.w.space.head = 2; await assert.rejects(s.b.sync.pull(), noticed('rolled-back'));
   s = await setup(); s.log.length = 0; await assert.rejects(s.b.sync.pull(), noticed('withheld'));
   s = await setup(); await assert.rejects(s.b.sync.round().then(async () => { s.log[3] = { ...s.log[3], seq: 5 }; s.w.space.head = 5; await s.b.sync.round(); }), noticed('withheld'));
-  await assert.rejects(s.b.sync.round(), noticed('withheld'), 'and it stays stopped until someone looks'); s.w.space.head = 4; s.log[3].seq = 4; s.b.sync.retry(); await s.b.sync.round();
+  s.w.space.head = 4; s.log[3].seq = 4; await assert.rejects(s.b.sync.round(), noticed('withheld'), 'and it stays stopped until someone looks'); s.b.sync.retry(); await s.b.sync.round();
+  // A device wrote one box between two of another's, and the server leaves out just that one: every device's own count still adds up.
+  s = await setup(); s.w.devices[2].put('q', { minutes: 1 }); await s.w.devices[2].sync.push(); s.w.devices[0].put('r', { minutes: 9 }); await s.w.devices[0].sync.push();
+  s.log.splice(4, 1); await assert.rejects(s.b.sync.pull(), noticed('withheld'));
 });
 test('9 a box under an old key, slipped in after the key changed, is refused', async () => {
   const w = new World(), [a, b, c] = w.devices;
@@ -236,6 +269,17 @@ test('10 the copy finds out both ways: when it sends, and when it reads', async 
   }
 });
 
+test('10 a copy that has only a snapshot to read loses nothing that the other wrote before it', async () => {
+  for (const boxed of [false, true]) {
+    const w = new World(), a = w.devices[0]; a.put('r', { minutes: 1 }); await w.settle();
+    const c = w.join(0, a.disk.copy()); w.devices.push(c);
+    a.put('r1', { text: 'from the original' }); await a.sync.push(); w.time += 60_000; c.put('r2', { text: 'from the copy' });
+    if (boxed) await c.on({ at: 0, after: false }, (x) => x.push());                       // it had locked a box, under a number the other has used
+    await a.sync.pull(); assert.ok(await a.sync.fold()); await c.sync.pull(); assert.deepEqual(c.texts('r1'), ['from the original']);
+    await w.settle(); for (const D of w.devices) { assert.deepEqual([D.texts('r1'), D.texts('r2')], [['from the original'], ['from the copy']]); assert.equal(D.sync.differs, false); } assert.equal(w.renewed, 1);
+  }
+});
+
 // ---- rare in random histories, so each has its own test ----
 
 test('my own older sentence does not flash back when the server echoes it', async () => {
@@ -271,6 +315,27 @@ test('two devices that would merge differently find out, and the odd one never m
     await a.sync.push(); await b.sync.pull(); assert.equal(b.sync.differs, true); assert.equal(await b.sync.fold(), false);
     b.put('r3', { minutes: 2 }); await b.sync.round(); await a.sync.pull(); assert.equal(a.core.thing('r3').minutes, 2, 'and it goes on working'); assert.equal(a.sync.differs, false);
   }
+});
+test('a new phone compares what it was given, at once', async () => {
+  const w = new World(), a = w.devices[0]; a.put('r', { minutes: 1 }); await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());
+  const n = w.fresh(), { join } = n.merge; n.merge.join = (p) => { join(p); (n.core.recs.get('r') as { minutes: number }).minutes = 2; };   // its app reads it wrong
+  await n.sync.pull(); assert.equal(n.sync.differs, true); const m = w.fresh(); await m.sync.pull(); assert.equal(m.sync.differs, false);
+});
+test('nobody folds while something of theirs waits, or before they have read back all they sent', async () => {
+  const w = new World(), [a, b] = w.devices; b.put('q', { minutes: 1 }); await b.sync.push(); await a.sync.pull();
+  a.put('r', { minutes: 1 }); assert.equal(await a.sync.fold(), false, 'it waits'); await a.sync.push(); assert.equal(await a.sync.fold(), false, 'it was sent, and not read back');
+  await a.sync.pull(); assert.equal(await a.sync.fold(), true); assert.equal(await a.sync.fold(), false, 'nothing came since');
+});
+test('a record named twice in one change is written once, as it was named last', async () => {
+  const w = new World(), a = w.devices[0], note = { id: 'r', role: 'note', name: 'r', by: 'me', via: 'said' } as const;
+  const c = a.sent(a.core.commit('me', [{ ...note, text: 'first' }, note])); assert.equal(new Set(c.ops.map((o) => o.f)).size, c.ops.length);
+  await w.settle(); assert.ok(await a.sync.fold()); const n = w.fresh(); await n.sync.pull(); assert.equal(all(n.core), all(a.core)); assert.equal(n.core.thing('r').text, undefined);
+});
+test('undo goes back step by step, also for what someone else then sees, and undoing an undo does it again', async () => {
+  const w = new World(), [a, b] = w.devices, minutes = async () => { await w.settle(); assert.equal(a.core.thing('r').minutes, b.core.thing('r').minutes); return b.core.thing('r').minutes; };
+  a.put('r', { minutes: 1 }); const two = a.put('r', { minutes: 2 }), three = a.put('r', { minutes: 3 }); assert.equal(await minutes(), 3);
+  const back = a.undo(three.at); assert.equal(await minutes(), 2); a.undo(two.at); assert.equal(await minutes(), 1, 'the 2 that came back still belongs to the change that wrote it');
+  const c = b.put('r', { minutes: 7 }), d = b.undo(c.at); assert.equal(await minutes(), 1); b.undo(d.at); assert.equal(await minutes(), 7); assert.ok(back.undoes);
 });
 test('nothing is sent before it is safe on this device: if storage fails, no one hears of it', async () => {
   const w = new World(), a = w.devices[0]; await a.sync.pull();

@@ -1,0 +1,21 @@
+name: Papers in browsers
+on:
+  push:
+    branches: [build/money, main]
+    paths: ['packages/money/**', 'apps/front/policy.ts', '.github/workflows/money.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: 'money-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  papers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { browser: [chromium, webkit, firefox] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save --no-audit --no-fund playwright@1.66.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node packages/money/e2e/run.mjs ${{ matrix.browser }}

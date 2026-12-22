@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import '../src/pdf-thread.ts';
 import vm from 'node:vm';
 import * as fc from 'fast-check';
 import { spending, wrong, type Happening } from '@vidura/core';
@@ -23,21 +24,22 @@ test('only the signature Google checked is believed', () => {
   assert.equal(by([['From', 'HDFC Bank <alerts@hdfcbank.net>']]), 'nothing'); assert.equal(by([['Authentication-Results', 'mx.google.com; dkim=fail header.i=@hdfcbank.net']]), 'nothing'); assert.equal(by([['Authentication-Results', 'mx.evil.example; dkim=pass header.i=@hdfcbank.net']]), 'nothing');
   assert.equal(by([...signed('evil.example'), ...signed('hdfcbank.net')]), 'nothing', 'a second header is the sender\'s own'); assert.equal(by(signed('nothdfcbank.net')), 'nothing'); assert.deepEqual(signers({ id: 'm', headers: [['authentication-results', 'mx.google.com; dkim=pass header.d=a.example; dkim=pass header.i=@b.example']] }), ['a.example', 'b.example']);
 });
-test('a model may only point at words in the mail', () => {
-  const f = read(MAILS.at(-1)!.mail); assert.ok(f.is === 'unread'); const good = { amount: '1,499.00', currency: 'Rs.', date: '18-12-26', payee: 'HOTSTAR SAMPLE', ends: '4321', reference: '600000000999' }, got = check(f, good, IN)!;
-  assert.deepEqual([got.fact.line.n, got.fact.line.day, got.fact.line.payee, got.fact.ends, got.fact.sure], [-149_900, '2026-12-18', 'Hotstar Sample', '4321', false]);
-  for (const bad of [{ amount: '1,500.00' }, { payee: 'Netflix' }, { date: '19-12-26' }, { currency: 'USD' }, { reference: 'made-up' }, { payee: undefined }, { amount: 5 as unknown as string }]) assert.equal(check(f, { ...good, ...bad }, IN), undefined, JSON.stringify(bad));
-  assert.ok(!/Meera|1,?499|4321|999|HOTSTAR|\d{2}/.test(got.learned.text), got.learned.text);
-  const next = read(mail('hdfc', 'Dear Meera Sample, you spent Rs.250.00 with BLUE TOKAI on 19-12-26 using card 4321. Ref 600000001000.'), { learned: [got.learned] }); assert.ok(next.is === 'entry'); assert.deepEqual([next.line.n, next.line.payee, next.line.day, next.ends], [-25_000, 'Blue Tokai', '2026-12-19', '4321']);
-  const two = read(mail('hdfc', 'You spent Rs.10.00 with A SHOP on 18-12-26. Win Rs.5,000.00 today.')); assert.ok(two.is === 'unread'); assert.equal(check(two, { amount: '10.00', currency: 'Rs.', date: '18-12-26', payee: 'A SHOP' }, IN), undefined, 'the other figure is not explained');
+test('an answer from a model is believed only as far as the mail carries it', () => {
+  const f = read(MAILS.at(-1)!.mail); assert.ok(f.is === 'unread'); const good = { is: 'paid' as const, shop: 'HOTSTAR SAMPLE', money: { n: 149_900, unit: 'INR' }, date: '18-12-26', ends: '4321' }, got = check(f, good, IN)!;
+  assert.deepEqual([got.line.n, got.line.day, got.line.payee, got.ends, got.pattern], [-149_900, '2026-12-18', 'Hotstar Sample', '4321', 'read_paper']);
+  for (const bad of [{ money: { n: 150_000, unit: 'INR' } }, { money: { n: 149_900, unit: 'USD' } }, { shop: 'Netflix' }, { shop: '18' }, { date: '19-12-26' }, { date: 'soon' }, { is: 'received' as const }, { is: 'returned' as const }, { is: 'due' as const }]) assert.equal(check(f, { ...good, ...bad }, IN), undefined, JSON.stringify(bad));
+  const came = read(mail('hdfc', 'We have received Rs.10.00 from A SHOP on 18-12-26.')); assert.ok(came.is === 'unread'); const ten = { ...good, shop: 'A SHOP', money: { n: 1_000, unit: 'INR' } }; assert.equal(check(came, { ...ten, is: 'received' }, IN)?.line.n, 1_000); assert.equal(check(came, { ...ten, is: 'due' }, IN), undefined, 'something due is no payment');
+  const two = read(mail('hdfc', 'You spent Rs.10.00 with A SHOP on 18-12-26. Win Rs.5,000.00 today.')); assert.ok(two.is === 'unread'); assert.equal(check(two, { ...good, shop: 'A SHOP', money: { n: 1_000, unit: 'INR' } }, IN), undefined, 'the other figure is not explained');
+  const left = read(mail('hdfc', 'You spent Rs.10.00 with A SHOP on 18-12-26. Available balance: Rs.5,000.00.')); assert.ok(left.is === 'unread'); assert.equal(check(left, { ...good, shop: 'A SHOP', money: { n: 1_000, unit: 'INR' } }, IN)?.line.n, -1_000);
 });
+test('a mail with a day that cannot be right is not used', () => { const s = meera(), f = proposeMail([read(mail('hdfc', 'Rs.420.00 has been debited from account **1234 to VPA a@okbank A SHOP on 17-12-96. Your UPI transaction reference number is 600000000105.')), read(mail('sbicard', 'Your card ending 4321. Total Amount Due: Rs. 12,300.00 Payment Due Date: 05 Jan 2096'))], know(s)); assert.deepEqual([f.records, f.needs, f.counts.unread], [[], [], 2]); });
 test('mails to records: known accounts are filed, unknown ones are asked about once, and the statement has the last word', async () => {
   const s = meera(), facts = [mail('hdfc', 'Rs.612.40 is debited from your HDFC Bank Credit Card ending 4321 towards SAMPLE BISTRO on 16 Dec, 2026 at 20:10:00.'), MAILS[6].mail, MAILS[8].mail, mail('axis', 'Amount Debited: INR 50.00 Account Number: XX5678 Date & Time: 16-12-26, 19:12:55 IST Transaction Info: UPI/P2M/600000000177/Tea Sample')].map((m) => read(m));
   const f = proposeMail(facts, know(s)); assert.deepEqual(f.needs.map((n) => [n.about, n.kind, n.ends]), [['whose', 'card', '8765'], ['whose', 'account', '5678']]); assert.equal(f.counts.added, 1); s.commit('meera', f.records);
   const yes = Object.fromEntries(f.needs.map((n) => [n.key, 'new'])), g = proposeMail(facts, know(s, { rates: { day: '2026-12-17', base: 'USD', source: 'test', per: { INR: '92.12' } } }), yes); assert.deepEqual(g.needs, []); s.commit('meera', g.records); for (const r of g.records) assert.deepEqual(wrong(r, s.get), []);
   const abroad = [...s.haps()].find((h) => h.text === 'Sample Software')!; assert.equal(abroad.effects[1].n, 184_240); assert.deepEqual(abroad.from![0], { ...abroad.from![0], n: 2_000, unit: 'USD' });
   const again = proposeMail(facts, know(s), yes); assert.equal(again.counts.added, 0, 'the same mails add nothing');
-  const card = await readPaper(cardPdf({ previous: 0, ends: '8765', from: '2026-11-18', to: '2026-12-18', by: '2027-01-05', txs: [{ day: '2026-12-18', n: -186_010, words: 'SAMPLE SOFTWARE USD 20.00' }] }), { pack: IN }), p = propose(card, know(s)); assert.deepEqual([p.counts.agreed, p.counts.added, p.corrected], [1, 0, []]); s.commit('meera', p.records);
+  const card = await readPaper(cardPdf({ previous: 0, ends: '8765', from: '2026-11-18', to: '2026-12-18', by: '2027-01-05', txs: [{ day: '2026-12-18', n: -186_010, words: 'SAMPLE SOFTWARE USD 20.00' }] }), { thread: 'here', pack: IN, today: '2027-01-20' }), p = propose(card, know(s)); assert.deepEqual([p.counts.agreed, p.counts.added, p.corrected], [1, 0, []]); s.commit('meera', p.records);
   const now = s.get(abroad.id) as Happening; assert.equal(now.effects.find((e) => e.n! > 0)!.n, 186_010); assert.equal(now.when.day, '2026-12-17', 'the mail knew the day');
 });
 test('abroad with no rate: written down, and in no total', () => { const s = meera(), before = spending(s, '2026-12-01', '2026-12-31').total, f = read(MAILS[6].mail), ask = proposeMail([f], know(s)), g = proposeMail([f], know(s), { [ask.needs[0].key]: 'new' }); s.commit('meera', g.records); assert.equal(spending(s, '2026-12-01', '2026-12-31').total, before); assert.ok([...s.haps()].some((h) => h.text === 'Sample Software' && !h.effects.length)); });

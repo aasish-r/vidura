@@ -73,7 +73,7 @@ export function share(k: Known, id: Id, owes: { who: Id; n: number }[]): Rec[] {
 }
 /** What someone owes her: a line like any other, above zero while it is open. */
 export function owedBy(d: Draft, who: Id, unit: string): Id {
-  const id = `owed:${who}${unit === d.k.pack.unit ? '' : `-${unit.toLowerCase()}`}`;
+  const id = d.free(`owed:${who}${unit === d.k.pack.unit ? '' : `-${unit.toLowerCase()}`}`);
   if (!d.get(id)) d.set({ id, role: 'line', name: `${d.thing(who)?.name ?? 'Someone'} owes me`, about: who, ...d.base(), via: 'said', line: { unit, shape: 'level', kind: 'loan', start: 0 } });
   return id;
 }

@@ -1,6 +1,6 @@
 // What the page imports: an Engine whose work happens in a worker.
 import type { Engine } from './api.ts';
-import { type Ask, connect, type Port, type Start } from './wire.ts';
+import { type Ask, connect, nothingYet, type Port, type Start } from './wire.ts';
 
 export type { Start } from './wire.ts';
 /**
@@ -11,8 +11,8 @@ export type { Start } from './wire.ts';
  * - The tab a person looks at is the one that holds the records, so the worker is told when the page comes to the front.
  */
 export function openEngine(make: () => Worker, start: Start): Engine {
-  const begin = () => { const w = make(); w.postMessage({ k: 'open', with: start } satisfies Ask); return w; };
-  let worker: Worker | undefined = begin(); const engine = connect(worker as unknown as Port);
+  const begin = () => { const w = make(); w.addEventListener('error', () => { if (w === worker) engine.broken(nothingYet(start, { trouble: 'broken' })); }); w.postMessage({ k: 'open', with: start } satisfies Ask); return w; };
+  let worker: Worker | undefined; worker = begin(); const engine = connect(worker as unknown as Port);
   addEventListener('pagehide', () => { worker?.terminate(); worker = undefined; engine.move(undefined); });
   addEventListener('pageshow', () => { if (!worker) { worker = begin(); engine.move(worker as unknown as Port); } });
   const front = () => { if (document.visibilityState === 'visible') worker?.postMessage({ k: 'front' } satisfies Ask); };

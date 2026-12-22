@@ -1,0 +1,420 @@
+{
+ "INVENTED": "Every number in this file is made up.",
+ "about": "Sums of Vidura. A missing hour, day or month means that nothing was counted, never zero. \"few\" means a group too small to show, and may be nobody.",
+ "made": "2031-04-02T10:00:00.000Z",
+ "countingSince": "2031-01-04T09:00:00.000Z",
+ "rules": {
+  "smallestGroup": 20,
+  "smallestSide": 10,
+  "fewestAnswers": {
+   "product": 50,
+   "life": 100
+  },
+  "shown": "only months and quarters that are over",
+  "kinds": {
+   "relied": "product",
+   "unprompted": "product",
+   "tasks": "product",
+   "hours": "product",
+   "ring": "product",
+   "undone": "product",
+   "choices": "product",
+   "money": "life",
+   "statement": "life",
+   "goals": "life",
+   "body": "life"
+  },
+  "life": "one answer in four was turned round on the device, and the share has that taken out again",
+  "product": "the plain answer",
+  "steps": "the first is people who took no ticket. Where the others begin stands with the owner"
+ },
+ "calls": [
+  {
+   "from": "2031-02-20T00:00:00.000Z",
+   "hours": 24,
+   "job": "understand",
+   "version": 4,
+   "model": "claude-haiku-5-5",
+   "how": "ok",
+   "calls": 3100,
+   "input": 2170000,
+   "written": 279000,
+   "cached": 7440000,
+   "output": 403000,
+   "slowest": 9100,
+   "dollars": 3100,
+   "middleMs": [
+    500,
+    1000
+   ],
+   "tookMs": [
+    0,
+    40,
+    2300,
+    600,
+    120,
+    30,
+    10,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "from": "2031-02-20T00:00:00.000Z",
+   "hours": 24,
+   "job": "recall",
+   "version": 4,
+   "model": "claude-sonnet-5-6",
+   "how": "ok",
+   "calls": 210,
+   "input": 147000,
+   "written": 18900,
+   "cached": 504000,
+   "output": 27300,
+   "slowest": 9100,
+   "dollars": 210,
+   "middleMs": [
+    2000,
+    3000
+   ],
+   "tookMs": [
+    0,
+    0,
+    0,
+    10,
+    60,
+    90,
+    40,
+    8,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "from": "2031-02-21T00:00:00.000Z",
+   "hours": 24,
+   "job": "understand",
+   "version": 4,
+   "model": "claude-haiku-5-5",
+   "how": "ok",
+   "calls": 2900,
+   "input": 2030000,
+   "written": 261000,
+   "cached": 6960000,
+   "output": 377000,
+   "slowest": 9100,
+   "dollars": 2900,
+   "middleMs": [
+    500,
+    1000
+   ],
+   "tookMs": [
+    0,
+    30,
+    2200,
+    560,
+    80,
+    20,
+    10,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "from": "2031-02-21T00:00:00.000Z",
+   "hours": 24,
+   "job": "weigh",
+   "version": 4,
+   "model": "claude-sonnet-5-6",
+   "how": "ok",
+   "calls": 160,
+   "input": 112000,
+   "written": 14400,
+   "cached": 384000,
+   "output": 20800,
+   "slowest": 9100,
+   "dollars": 160,
+   "middleMs": [
+    2000,
+    3000
+   ],
+   "tookMs": [
+    0,
+    0,
+    0,
+    5,
+    45,
+    70,
+    30,
+    8,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "from": "2031-03-02T08:00:00.000Z",
+   "hours": 1,
+   "job": "understand",
+   "version": 4,
+   "model": "claude-haiku-5-5",
+   "how": "ok",
+   "calls": 140,
+   "input": 98000,
+   "written": 12600,
+   "cached": 336000,
+   "output": 18200,
+   "slowest": 9100,
+   "dollars": 140,
+   "middleMs": [
+    500,
+    1000
+   ],
+   "tookMs": [
+    0,
+    2,
+    104,
+    26,
+    6,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "from": "2031-03-02T08:00:00.000Z",
+   "hours": 1,
+   "job": "recall",
+   "version": 4,
+   "model": "claude-sonnet-5-6",
+   "how": "late",
+   "calls": 1,
+   "input": 700,
+   "written": 90,
+   "cached": 2400,
+   "output": 130,
+   "slowest": 9100,
+   "dollars": 1,
+   "middleMs": [
+    7000,
+    12000
+   ],
+   "tookMs": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "turnedAway": [
+  {
+   "day": "2031-03-02",
+   "spent": 3,
+   "resting": 0
+  }
+ ],
+ "people": [
+  {
+   "month": "2031-01",
+   "people": 82,
+   "steps": [
+    "few",
+    50,
+    20
+   ],
+   "invited": {
+    "friends": 60,
+    "forum": 50
+   },
+   "came": {
+    "friends": 49,
+    "forum": 33
+   },
+   "left": 2,
+   "last": {
+    "words": 4
+   },
+   "cameInAll": 82,
+   "leftInAll": 2
+  },
+  {
+   "month": "2031-02",
+   "people": 311,
+   "steps": [
+    30,
+    160,
+    120
+   ],
+   "invited": {
+    "forum": 300
+   },
+   "came": {
+    "forum": 236
+   },
+   "left": 9,
+   "last": {
+    "words": 4
+   },
+   "cameInAll": 318,
+   "leftInAll": 11
+  },
+  {
+   "month": "2031-03",
+   "people": 290,
+   "steps": [
+    20,
+    150,
+    110
+   ],
+   "invited": {},
+   "came": {},
+   "left": 6,
+   "last": {
+    "words": 4
+   },
+   "cameInAll": 318,
+   "leftInAll": 17
+  }
+ ],
+ "answers": [
+  {
+   "quarter": "2031-1",
+   "all": 1480,
+   "picked": {
+    "matter": {
+     "answers": 90,
+     "is": {
+      "lot": 30,
+      "little": 40,
+      "not much": 10
+     }
+    },
+    "told": {
+     "answers": "few"
+    }
+   },
+   "asked": {
+    "relied": {
+     "all": {
+      "answers": 190,
+      "share": 43,
+      "margin": 8
+     },
+     "on": {
+      "android": {
+       "answers": 110,
+       "share": 46,
+       "margin": 10
+      },
+      "web": {
+       "answers": 70,
+       "share": 39,
+       "margin": 12
+      }
+     }
+    },
+    "tasks": {
+     "all": {
+      "answers": 190,
+      "share": 74,
+      "margin": 7
+     }
+    },
+    "undone": {
+     "all": {
+      "answers": 170,
+      "share": "few yes"
+     }
+    },
+    "choices": {
+     "all": "few"
+    },
+    "money": {
+     "all": {
+      "answers": 130,
+      "share": 60,
+      "margin": 17
+     }
+    },
+    "body": {
+     "all": "few"
+    }
+   },
+   "doubtful": false
+  }
+ ],
+ "lastFourQuarters": {
+  "from": "2030-2",
+  "to": "2031-1",
+  "asked": {
+   "money": {
+    "all": {
+     "answers": 260,
+     "share": 81,
+     "margin": 12
+    },
+    "on": {
+     "android": {
+      "answers": 120,
+      "share": 83,
+      "margin": 17
+     },
+     "web": {
+      "answers": 140,
+      "share": 79,
+      "margin": 16
+     }
+    }
+   },
+   "body": {
+    "all": {
+     "answers": 120,
+     "share": 35,
+     "margin": 18
+    }
+   }
+  }
+ },
+ "stillHere": [
+  {
+   "joined": "2031-01",
+   "after": {
+    "0": {
+     "here": 60
+    },
+    "28": {
+     "here": 50,
+     "rely": 20
+    }
+   }
+  },
+  {
+   "joined": "2031-02",
+   "after": {
+    "0": {
+     "here": 120
+    },
+    "28": {
+     "here": "few",
+     "rely": "few"
+    }
+   }
+  }
+ ]
+}

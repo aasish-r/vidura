@@ -44,7 +44,7 @@ test('what was said and not understood is named beside the button, and no button
     // A locked phone names nothing, so there it is only opened.
     let all: { about?: string; after?: string; buttons: unknown[] }[] = []; const stop = e.agenda((a) => { all = a.entries as never; }); await new Promise((r) => { setTimeout(r, 3); }); stop(); assert.ok(all.filter((x) => x.about?.startsWith('hour@') && !x.after).every((x) => !x.buttons.length), text); e.stop();
   }), { numRuns: 150 });
-  for (const [add, says] of ON) { const e = person(); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(`Thyronorm and BP tablet at 6 am${add}`); assert.match(t.question!.options[0].label, says, add); e.stop(); }
+  for (const [add, says] of ON) { const e = person(); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(`BP tablet at 6 before breakfast${add}`); assert.match(t.question!.options[0].label, says, add); e.stop(); }
 });
 test('of two medicines one is not to be taken: only the other is asked about, and where nobody can tell, both names are there and none rings', async () => {
   const say = async (s: string) => { const e = person(); await e.run({ do: 'connect', source: 'model', on: false }); return { e, t: await e.say(s) }; };

@@ -34,7 +34,7 @@ assert.equal((await got('/v1/no-such-call', { method: 'POST' })).status, 404);
 say('front: the page, its policy and the two well-known files are right');
 
 // --- one person, from an invite to forgetting everything ---
-const invites = await fetch(`${base}/v1/invites`, { method: 'POST', headers: { 'x-owner': owner }, body: encode({ count: rounds, days: 1 }) as Uint8Array<ArrayBuffer> });
+const invites = await fetch(`${base}/v1/invites`, { method: 'POST', headers: { 'x-owner': owner }, body: encode({ count: rounds, days: 1, how: 'check' }) as Uint8Array<ArrayBuffer> });
 assert.equal(invites.status, 200, 'OWNER_KEY is wrong');
 for (const code of (decode(new Uint8Array(await invites.arrayBuffer())) as { codes: string[] }).codes) {
   const phone = await holder(), g = await create(phone), { vault } = await call('begin', { code, ring: [g.op], sealed: [] });

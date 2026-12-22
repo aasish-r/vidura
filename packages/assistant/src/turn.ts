@@ -9,7 +9,8 @@ import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
-import type { Answer, Hands, Looked, Me, Named, Option, Pending, Reply, Why } from './hands.ts';
+import { type Answer, type Hands, type Looked, type Me, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
+import { named } from './tongues.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
@@ -31,7 +32,7 @@ import { doseAlone, hoursSaid, wordsLeft, onlyWhen, saysNo } from './dose-alone.
 import { type Read, read as readHere } from './reader.ts';
 import { eitherHour, ending } from './shapes.ts';
 import { shares } from './shares.ts';
-import { lines, recall, type Send, tender, weigh } from './speak.ts';
+import { grief, lines, recall, type Send, tender, weigh } from './speak.ts';
 import { LISTED, onTheList, claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, notLent, partly, partOfIt, shareOnly, stillToCome, theSame } from './told.ts';
 
 /** A PAN opens papers here, and a door, a locker or a bike has a code that somebody has to look up. Only these may be offered a place under Sealed. The PIN of a card, a password and a code that works once are blanked and kept nowhere. */
@@ -72,13 +73,13 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
     return { ...nothing(keep), state: 'stopped', line: say(k.seal ? 'sealedCaught' : 'secretCaught', { kind }, quiet), sealed: { name: kind, seal: k.seal } };
   }
   const no = h.me.noting && !asks(text) ? undefined : await declined(text, h, v, keep); if (no) return no;
-  const asked = h.me.asked, here = readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
+  const asked = h.me.asked, here = swallows(readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), text, h.me);
   // "What shall I remind you of then?" "Water the plants." The two are read as one sentence.
   if (asked?.need === 'what' && asked.when && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 8) return { ...await turn(`${text.replace(/[.!]+$/, '')} ${asked.said}`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined } }), keep };
   if (asked?.need === 'what' && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 5) {
     if (/^(?:never ?mind|nothing|no(?:pe|thing)?|nah|nahi|kuch nahi|rehne do|chhodo|leave it|forget it|cancel)[.!]*$/i.test(text)) return { ...nothing(keep), line: say('kept', {}, quiet) };
     // "Of what?" "Pantop." The two are read as one question, so a medicine meets its limit and mangoes go on. In small letters: "Pantop" would be hidden as a name.
-    return { ...await turn(`${asked.said.replace(/[?？\s]+$/u, '')}, ${text.replace(/[.!]+$/, '').toLowerCase()}?`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined } }), keep };
+    return { ...await turn(`${asked.said.replace(/[?？\s]+$/u, '')}, ${text.replace(/[.!]+$/, '').toLowerCase()}?`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined, from: { ...h.me.from, said: h.me.from?.asked } } }), keep };
   }
   if (asked?.need === 'time') { const a = atWhatTime(text, asked, h, v, keep); if (a) return a; }
   const more = asked && asked.need !== 'what' && asked.need !== 'time' && isRequest(text) && fillIn(text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return among ? { ...nothing(keep), state: 'asking', question: whichMoney(deed, among, h, v) } : commit([deed], h, v, keep, []); }
@@ -153,7 +154,7 @@ export async function settle(o: Option, said: string, h: Hands, before?: string)
  *  What cannot be read is said, because an hour that is lost in silence is a dose that nobody rings for. */
 export async function asTask(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), words = text.replace(/[.!]+$/, ''), mask = new Mask(h.me); if (alarming(text, h.me)) return care(keep, h, v);
-  const here = readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
+  const here = swallows(readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), text, h.me); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
   if (asksDose(text, h.me)) return aboutDose(text, h);
   const bare = words.replace(ASKED, ''), refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words)), e = refused ? null : ending(bare, h.me.today);
   // A medicine with no hour and no part of the day: only when.
@@ -163,6 +164,8 @@ export async function asTask(said: string, h: Hands): Promise<Answer> {
   const a = await commit([{ do: 'task', what: refused ? words : cap(bare), when: {} }], h, v, keep, []);
   return silent(a, a.deeds, text, h, v, !refused && CLOCK.test(words));
 }
+/** "Take my thyroid tablet at 6 am only", today: a pattern took the hour of a medicine for a part of its name. That is not understood, and is asked about as any other. */
+const swallows = (r: Read | null, text: string, me: Me): Read | null => (r && !r.doses && r.acts.some((a) => (a.do === 'task' || a.do === 'event') && !a.time && hoursSaid(a.what).length > 0) && asksDose(text, me) ? null : r);
 const ASKED = /^(?:please |pls )?(?:remind me|yaad dilana)(?: (?:to|about|of|for|that))? /i;
 /** A medicine and an hour are the request, whoever begins the sentence and with whatever word. Only a no, a stop, a skip, an errand, a question or what is over stays out of it. */
 function asksDose(text: string, me: Me): boolean {
@@ -247,7 +250,7 @@ const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount|number)\d{1,2}(?![\p{L}\p
 export async function understand(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<{ reading: Reading } | { why: Why | 'leak' | 'doubt' }> {
   const said = mask.hide(text.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ')), before = h.me.last && !h.me.last.outside ? mask.hide(h.me.last.text.replace(/\s+/g, ' ')).slice(0, 300) : '';
   const now = `${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${h.me.now}:00Z`))} at ${h.me.now.slice(11, 16)}`;
-  const r = await sender(h, sent)('understand', { now, hours: mask.hide(h.me.hours).slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) });
+  const r = await sender(h, sent)('understand', { now, hours: mask.hide(h.me.hours).slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) }, [{ field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'people', of: mask.whose() }, { field: 'before', of: h.me.from?.last ?? [] }]);
   if (!r.ok) return { why: r.why };
   const raw = toReading(r.out); if (!raw) return { why: 'doubt' };
   const bad: string[] = [], acts: Act[] = [], shown = { ...raw, acts: raw.acts.map((a) => priced(a, mask)).map((a) => { const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(unmarked(o[f], text)); if (s.bad.length || (s.text.match(LOOSE_ID) ?? []).some((x) => !text.toLowerCase().includes(x))) bad.push('a stand-in nobody made'); o[f] = f === 'amount' && /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+$/.test(s.text.trim()) ? s.text.replace(/\s/g, '') : s.text; } for (const f of ['time', 'until'] as const) if (/^[A-Z]+\d+$/.test(o[f])) { const t = /^(\d{1,2})[.:h](\d\d)$/.exec(mask.show(o[f]).text); o[f] = t && +t[1] < 24 && +t[2] < 60 ? `${t[1].padStart(2, '0')}:${t[2]}` : ''; } return o; }) };        // "7 240", with its "kr" left out
@@ -269,11 +272,13 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const held = limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, h.me), read = words(listed(mishap(claims(held, text), text))), { acts: filing, loose } = loosened(read.acts, text, mask.marks);
   return { reading: { ...read, acts: filing, ...(held.unclear && filing.some((a) => a.do === 'cannot' && a.what === 'medical') ? { unclear: true as const } : {}), ...(loose ? { loose } : {}) } };
 }
+/** The fields that hold the sentence itself. It is read together with the one before when that asked for a word. */
+const OWN = ['said', 'choice', 'question', 'words'];
 /** The only door out. It reads the finished request once more, and writes down what went. */
-function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input) => Promise<Reply | { ok: false; why: 'leak' }> {
-  return async (job, input) => { const text = written(job, input); if (leaks(text, h.me).length || neverSent(text)) return { ok: false, why: 'leak' }; const r = await h.send(job, input); if (r.ok || r.went || r.why === 'broken' || r.why === 'refused' || r.why === 'late') sent.push({ job, text }); return r; };
+function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input, took?: Took[]) => Promise<Reply | { ok: false; why: 'leak' }> {
+  return async (job, input, took = []) => { const text = written(job, input), asked = h.me.from?.said; if (leaks(text, h.me).length || neverSent(text)) return { ok: false, why: 'leak' }; const r = await h.send(job, input, [...took, ...(asked ? OWN.map((field) => ({ field, of: asked })) : [])]); if (r.ok || r.went || r.why === 'broken' || r.why === 'refused' || r.why === 'late') sent.push({ job, text }); return r; };
 }
-const forWords = (h: Hands, sent: Answer['sent']): Send => async (job, input) => { const r = await sender(h, sent)(job, input); return r.ok ? r : { ok: false, why: r.why === 'leak' ? 'broken' : r.why }; };
+const forWords = (h: Hands, sent: Answer['sent']): Send => async (job, input, took) => { const r = await sender(h, sent)(job, input, took); return r.ok ? r : { ok: false, why: r.why === 'leak' ? 'broken' : r.why }; };
 
 /** Why a sentence that is kept is not read yet, in one line. */
 export function without(why: Why, h: Hands, v: Voice): string {
@@ -436,7 +441,7 @@ async function target(d: Deed, h: Hands, mask: Mask, sent: Answer['sent']): Prom
   if (!found.length && d.gloss) found = await h.find(d.gloss, among);
   if (!found.length && d.do === 'forget') found = await h.find(query, 'entry');
   if (found.length || d.do === 'forget' || !h.me.open.length) return found;
-  const own = new Set(h.me.medicines?.map((m) => m.id)), titles = h.me.open.filter((o) => !own.has(o.id)).slice(0, 20); if (!titles.length) return []; const r = await sender(h, sent)('match_thing', { words: mask.hide(d.gloss ? `${query} (${d.gloss})` : query).slice(0, 200), things: lines(titles.map((t, i) => `T${i + 1} ${mask.hide(t.name).slice(0, 100)}`), 1600) });
+  const own = new Set(h.me.medicines?.map((m) => m.id)), titles = h.me.open.filter((o) => !own.has(o.id)).slice(0, 20); if (!titles.length) return []; const r = await sender(h, sent)('match_thing', { words: mask.hide(d.gloss ? `${query} (${d.gloss})` : query).slice(0, 200), things: lines(titles.map((t, i) => `T${i + 1} ${mask.hide(t.name).slice(0, 100)}`), 1600) }, titles.map((t, row) => ({ field: 'things', row, of: [t.id] })));
   const id = r.ok ? (r.out as { id?: unknown })?.id : ''; const t = typeof id === 'string' && /^T\d+$/.test(id) ? titles[+id.slice(1) - 1] : undefined; return t ? [t] : [];
 }
 function missing(d: Deed, h: Hands, v: Voice, wonder: (t: string, o: Option[]) => void, p: Plan): void {
@@ -526,6 +531,14 @@ function fillIn(text: string, p: Exclude<Pending, { need: 'what' } | { need: 'ti
 // ---- Doing it
 
 async function carryOut(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, words: string, sent: Answer['sent'], heard = false): Promise<Answer> {
+  const a = await done(r, said, h, mask, v, words, sent, heard), wish = wishIn(r, said, v); return wish && a.state === 'done' ? { ...a, wish } : a;
+}
+/** Did they ask for something that Vidura may well do one day? Only when all that was declined in the sentence is of that kind, and nothing in it is tender. When in doubt, nothing. */
+function wishIn(r: Reading, said: string, v: Voice): Wish | undefined {
+  const no = r.acts.filter((a) => a.do === 'cannot').map((a) => a.what.toLowerCase()); if (tender(said) || grief(said) || doubtful(said) || guard(said)) return undefined;
+  return no.length ? (no.every((x) => (WISHES as readonly string[]).includes(x)) ? no[0] as Wish : undefined) : v.reads && named(v.reads) ? 'language' : undefined;
+}
+async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, words: string, sent: Answer['sent'], heard = false): Promise<Answer> {
   const keep = unwritten(words, r.loose);
   if (r.acts.some((a) => a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me)))) return { ...care(keep, h, v), sent };
   if (r.unclear) return { ...nothing(keep), sent, state: 'asking', question: whichTablet(said, v) };

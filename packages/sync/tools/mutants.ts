@@ -27,7 +27,7 @@ export const MUTANTS: Mutant[] = [
   m('story', CORE, 'nor words replaced here while the snapshot was half read', '&& !this.halfway?.has(wordAt(y.at, id, f)))]', ')]'),
   m('story', CORE, 'one replaced word takes no other along that came in the same change', '`${at} ${id} ${f}`', '`${at}`'),
   m('story', CORE, 'joining keeps the newer of two fields', 'if (!cur || cur.at < r.at) { my[f] = r;', 'if (r) { my[f] = r;'),
-  m('story', CORE, 'a late change cannot bring back what was forgotten', 'const ops = c.ops.filter((o) => !this.forgotten.has(o.id));', 'const ops = c.ops;'),
+  m('story', CORE, 'a late change cannot bring back what was forgotten', 'const x = this.forgotten.has(o.id) ? undefined : this.cleanOp(', 'const x = this.cleanOp('),
   m('story', CORE, 'nor can a snapshot', 'if (this.forgotten.has(id)) continue;', ''),
   m('story', CORE, 'forgotten words leave the history on every device', 'if (x.ops.some((o) => o.id === id)) {', 'if (x.ops.length > 99) {'),
   m('story', CORE, 'taking a record away does not hide words it had not heard of', 'hides.includes(x.at) || x.under === reg.at)', 'hides)'),

@@ -5,6 +5,7 @@ export const SECRETS: Record<string, string[]> = {
   'deploy.yml/room': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'deploy.yml/deploy': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'],
   'deploy.yml/live': ['OWNER_KEY'],
+  'look.yml/look': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'usage.yml/usage': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'android.yml/release': ['ANDROID_KEYSTORE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS'],
   'paid.yml/ask': ['ANTHROPIC_API_KEY', 'DEEPSEEK_API_KEY'],

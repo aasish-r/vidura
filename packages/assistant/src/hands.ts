@@ -1,6 +1,6 @@
 // The seam with the engine. The assistant holds no state and touches no record, no clock and no network. Whatever it needs, it asks its Hands for.
 // An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
-import type { Clock, Day, Fact, Id, Wall } from '@vidura/core';
+import type { Clock, Day, Fact, Id, Taken, Wall } from '@vidura/core';
 import type { Deed, Query } from './acts.ts';
 import type { CareScreen } from './care.ts';
 import type { Input, JobName } from './jobs.ts';
@@ -27,7 +27,11 @@ export interface Me extends Known {
   inCare?: true;                 // the care page is showing
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   chosen?: { name: string; tel: string };
+  /** Which records these words are from: the hours, each rule in its order, what the last answer said, and the sentence that is asked about still. They go along with what is sent, so that forgetting one of them finds its words again. */
+  from?: { hours?: Id[]; rules?: Id[]; last?: Id[]; asked?: Id[]; said?: Id[] };
 }
+/** The words in one field of a request, or in one line of it, are from these records and not from the sentence. */
+export interface Took { field: string; row?: number; of: Id[] }
 /** `outside`: somebody else wrote the name, as in a meeting from a calendar. It is shown, and never sent along with the next sentence. */
 export interface Named { id: Id; name: string; note?: string; outside?: true }           // note tells two of the same name apart: "Saturday"
 /** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
@@ -43,23 +47,23 @@ export type Why = 'offline' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' 
 /** `by`: which model, how hard it thought, and a fingerprint of its instructions, as the relay says. `went`: there is no answer, and the words had left all the same. */
 export type Reply = { ok: true; out: unknown; by?: string } | { ok: false; why: Why; went?: true; by?: string };
 /** One request that left. `text`: word for word what went. `got`: what came back, as it came, without anything that belongs under the lock. `by`: who wrote that.
- *  `fault`: our own code failed after it, and where. An app that does not know the last three leaves them as they are. */
-export interface Sent { job: JobName; text: string; got?: string; by?: string; fault?: string }
+ *  `fault`: our own code failed after it, and where. `taken`: the lines that hold words of other records; in `text` those lines are empty. */
+export interface Sent { job: JobName; text: string; taken?: Taken[]; got?: string; by?: string; fault?: string }
 
 /** A line the search found. The engine may hand over a whole record: only these four fields are ever read. */
 /** `by`: words that are not the person's own, and where they came from: "from Kiran", "shared with them". The model is told, and no line may call them the person's words. */
 export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string; by?: string }
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
-export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string }
+export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[] }
 export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock } }
-export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean;
+export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;
   /** Several funds could give way and none is marked. The person is asked which, once. */
   among?: { id: Id; name: string }[] }
 
 export interface Hands {
   me: Me;
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
-  send<J extends JobName>(job: J, input: Input<J>): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
+  send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number }>;   // ONE change with one undo. `instead`: takes that change back in the same step
   undo(): Promise<boolean>;
@@ -75,6 +79,9 @@ export interface Hands {
 export interface Option { key: string; label: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true }; tablet?: 'medicine' | 'device' }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string }
+/** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */
+export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
+export type Wish = (typeof WISHES)[number];
 export interface Answer {
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;
@@ -91,6 +98,7 @@ export interface Answer {
   opens?: Opens | 'whatNow' | 'planned'; address?: string;
   sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
   uses: Id[];                    // records whose words went with it
+  wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it
   provisional?: true;            // filed as heard
   again?: true;                  // read this sentence again when there is a connection
 }

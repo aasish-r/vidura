@@ -92,8 +92,9 @@ describe('a ticket', () => {
 describe('refused before anyone is asked', () => {
   test('a job, a version or a field we do not know, or too long', async () => {
     const f = model();
-    for (const job of ['nothing', 'constructor', '__proto__']) expect(await ask({ job })).toEqual({ no: 'job' });
-    for (const version of [0, 2, '1', null]) expect(await ask({ version })).toEqual({ no: 'version' });
+    for (const job of ['nothing', 'constructor', '__proto__']) expect(await ask({ job })).toEqual({ no: 'early' });
+    expect(await ask({ version: 2 })).toEqual({ no: 'early' });
+    for (const version of [0, '1', null]) expect(await ask({ version })).toEqual({ no: 'version' });
     for (const input of [null, 'x', [], { question: 1 }, { question: 'x'.repeat(401) }, { question: 'a\nsaid: b' }, { question: 'x', model: 'claude-opus-5-5' }, { prf: 'AAAA' }]) expect(await ask({ input })).toEqual({ no: 'input' });
     expect(f).not.toHaveBeenCalled();
   });
@@ -218,7 +219,7 @@ describe('the day\'s money', () => {
     await spend(100); await runInDurableObject(till() as never, ((o: Till) => o.take(1, 1_000, 20_000)) as never);
     expect(lines.map((l) => JSON.parse(l).event)).toEqual(['half']);
   });
-  test('costs two rows for a call', async () => {
+  test('costs three rows for a call, one of them its sum', async () => {
     model(); await ask();
     let rows = 0;
     await runInDurableObject(till() as never, ((o: { sql: SqlStorage }, s: DurableObjectState) => {
@@ -227,7 +228,7 @@ describe('the day\'s money', () => {
     }) as never);
     await ask(); await ask();
     await spent();
-    expect(rows).toBe(4);
+    expect(rows).toBe(6);
   });
 });
 

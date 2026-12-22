@@ -80,7 +80,7 @@ export class Loop {
   }
   #failed(e: unknown): void {
     const state: State = e instanceof Resting ? 'resting' : e instanceof Full ? 'full' : e instanceof TooNew || e instanceof Outdated ? 'update' : e instanceof Removed ? 'removed' : e instanceof Copied ? 'copy'
-      : e instanceof Refused && e.why === 'lone' ? 'lone' : e instanceof Forgotten ? 'forgotten' : e instanceof Fault ? 'fault' : e instanceof Offline || e instanceof SignedOut || e instanceof Refused ? 'offline' : 'fault';
+      : e instanceof Refused && e.why === 'lone' ? 'lone' : e instanceof Forgotten ? 'forgotten' : e instanceof Fault ? 'fault' : e instanceof Refused ? 'waiting' : e instanceof Offline || e instanceof SignedOut ? 'offline' : 'fault';      // refused: the server was there, and may be the older one for a few minutes
     this.#say(state, state !== 'fault' ? undefined : e instanceof Fault ? e.what : (e as Error).name);
     if (STOPPED.has(state)) return;
     // Doubling, and never the same for everyone, so that a server coming back is not met by all of them at once.

@@ -87,7 +87,8 @@ async function connect() {
     return await page<number>('1', 2) === 1;                        // a page whose process has ended is still listed for a moment, and never answers
   });
 }
-function send(method: string, params: object = {}, seconds = 30, sessionId?: string): Promise<Answer> {
+async function send(method: string, params: object = {}, seconds = 30, sessionId?: string): Promise<Answer> {
+  if (socket?.readyState !== WebSocket.OPEN) throw new Error('the app is not running, or the page was closed');   // or it would look like a page that hangs
   const id = ++asked;
   return new Promise((ok, no) => {
     const late = setTimeout(() => { waiting.delete(id); no(new Error('the page did not answer')); }, seconds * 1000);
@@ -378,11 +379,11 @@ if (byHand) {
     if (!way) return `nothing here makes the two notes disagree, so no refusal was seen: ${seen.join('; ')}`;
     // What would bring it back? Tried here, so that nobody is told to do something that does not help.
     stop(); await start(); await wait(2000); const again = await look(); stop(); for (const r of rights) { trySh(`pm revoke ${APP} ${r}`); sh(`pm grant ${APP} ${r}`); } await wait(3000); await start(); await wait(2000); const offOn = await look();
-    trySh(`appops set --uid ${APP} READ_WRITE_HEALTH_DATA allow`); trySh(`appops set ${APP} READ_WRITE_HEALTH_DATA default`); await afresh(); const end = await look(); stop(); for (const r of rights) trySh(`pm revoke ${APP} ${r}`); must(end === YES, `it did not come back: ${end}`);
+    trySh(`appops set --uid ${APP} READ_WRITE_HEALTH_DATA allow`); trySh(`appops set ${APP} READ_WRITE_HEALTH_DATA default`); await afresh(); const end = await look(); stop(); for (const r of rights) trySh(`pm revoke ${APP} ${r}`); await start(); must(end === YES, `it did not come back: ${end}`);
     return `lost by ${way}. After a new start: ${again === NO ? 'still refused' : again}. After off and on: ${offOn === YES ? 'read again' : offOn}. ${seen.join('; ')}`;
   });
   await check('Telugu first and English second: nobody listens in English before the person says so', async () => {
-    const { can, here, could } = await hears(), all = [...here, ...could]; if (!can || all.some((x) => x.startsWith('te')) || !all.some((x) => x.startsWith('en'))) return 'this phone is no case for it';
+    await start(); const { can, here, could } = await hears(), all = [...here, ...could]; if (!can || all.some((x) => x.startsWith('te')) || !all.some((x) => x.startsWith('en'))) return 'this phone is no case for it';
     const ended = (languages: string[]) => page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ${JSON.stringify(languages)}, hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60);
     const both = await ended(['te-IN', 'en-IN']), alone = await ended(['te-IN']); must(both === 'other' && alone === 'none', `both: ${both}, alone: ${alone}`); return undefined;
   });

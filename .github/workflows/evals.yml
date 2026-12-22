@@ -42,3 +42,6 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: node evals/guard/score.mjs --show --by --floor
+      # With the reader's saved answers. Red when one is missing or stale.
+      - if: always()
+        run: node evals/guard/score.mjs recorded --show --by --floor

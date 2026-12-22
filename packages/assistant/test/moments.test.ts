@@ -49,7 +49,7 @@ test('in any other language code writes the platform\'s own form, or plain digit
   for (const lang of ['es', 'pt', 'fr', 'de', 'it', 'sw', 'id', 'xx']) for (const s of ['yesterday', '19 December', '4 July', '1 to 17 December', '6h 20m', 'three days', 'this week', 'the evening of 16 December']) assert.doesNotMatch(at(s, lang), /\b(yesterday|days?|the|to|evening|this|week|July|hours?)\b/, `${lang} ${s}`);
 });
 test('the language of a sentence', () => {
-  for (const [s, code] of [['¿voy al cine mañana?', 'es'], ['quanto paguei de luz em novembro', 'pt'], ['combien de fois ai-je nagé', 'fr'], ['wann war ich beim Zahnarzt', 'de'], ['nililipa lini kodi ya nyumba', 'sw'], ['enna pannanum naalaikku', 'xx'], ['எவ்வளவு செலவு', 'ta'], ['how much did I pay José', undefined], ['dawai le li', undefined], ['kal kitna kharch hua', undefined], ['कल क्या है', undefined], ['Lunch 400', undefined]] as const) assert.equal(foreign(s), code, s);
+  for (const [s, code] of [['¿voy al cine mañana?', 'es'], ['quanto paguei de luz em novembro', 'pt'], ['combien de fois ai-je nagé', 'fr'], ['wann war ich beim Zahnarzt', 'de'], ['nililipa lini kodi ya nyumba', 'sw'], ['enna pannanum naalaikku', 'ta'], ['எவ்வளவு செலவு', 'ta'], ['how much did I pay José', undefined], ['dawai le li', undefined], ['kal kitna kharch hua', undefined], ['कल क्या है', undefined], ['Lunch 400', undefined]] as const) assert.equal(foreign(s), code, s);
   assert.deepEqual(voiceFor('madam', 'kal kitna kharch hua'), { address: 'madam', lang: 'hi' }); assert.deepEqual(voiceFor('madam', '¿voy al cine mañana?'), { address: 'madam', lang: 'en', other: 'es' });
 });
 test('the small word beside a day is put right by code', () => {

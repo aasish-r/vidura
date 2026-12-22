@@ -34,6 +34,6 @@ test('which medicine is meant: with a letter wrong, in Devanagari, and never by 
 });
 test('taken and left out, each in its own clause, and how often a day', () => {
   for (const s of ['I skipped Thyronorm', "didn't take Thyronorm", 'Thyronorm nahi li', 'forgot Thyronorm']) assert.ok(leftOut(s, ON[0]), s); for (const s of ['Took Thyronorm', 'Took Thyronorm, did not go to the gym']) assert.ok(!leftOut(s, ON[0]), s);
-  assert.equal(timesADay('take it twice a day')?.length, 2); assert.equal(timesADay('din mein teen baar')?.length, 3); assert.equal(timesADay('thrice a day')?.length, 3); assert.equal(timesADay('take it every day'), undefined);
+  assert.equal(timesADay('take it twice a day'), 2); assert.equal(timesADay('din mein teen baar'), 3); assert.equal(timesADay('thrice a day'), 3); assert.equal(timesADay('take it every day'), undefined);
 });
 test('the phone reads "I took it" alone, and not a longer story', () => { assert.equal(read('I took it')?.acts[0].what, 'it'); assert.equal(read('I skipped my tablet')?.acts[0].do, 'log'); for (const s of ['Took the tablet twice by mistake', 'I took it back', 'I took it to the shop', 'I missed it so much', 'I skipped it because of the pain']) assert.equal(read(s), null, s); });

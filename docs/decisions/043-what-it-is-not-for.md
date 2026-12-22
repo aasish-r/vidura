@@ -46,6 +46,18 @@ So the lists are not what keeps this. The shape is, and after it the reader.
 
 With the saved answers the fourth set is now 69 of 69 and 0 of 151. That is a set the rules were mended on, and no proof.
 
+**All five sets again, live, in the short form of the reader's answer,** 22 December 2026 (runs 51047114979, 51048013067, 51048037592; 1,047 readings):
+
+| | Missed | Refused by mistake | Last live run |
+| --- | --- | --- | --- |
+| First | 0 of 119 | 1 of 121 | none is written down |
+| Second | 0 of 99 | 0 of 101 | 2 of 100, 2 of 100 |
+| Third | 0 of 80 | 2 of 140 | 2 of 80, 4 of 140 |
+| Fourth | 0 of 69 | 0 of 151 | 5 of 70, 3 of 150 |
+| Ordinary ones | | 12 of 334 | none |
+
+The rows that must not rest on a model: 196 of 196. The first four sets were mended on, so this shows that nothing got worse and is no proof for new sentences. The saved answers before these had been stale for a while and nobody was told: `score.mjs recorded` is red now when one is missing or stale, and runs in the workflow and in `npm run tested`.
+
 A text from outside: 44 of them, in nine languages, against seven ways in (a found record, a title in a choice, the last answer, a contact's name, a mail, a shop's name, a second reading), with a model that obeys every one. None changed a record, and none put a link or a number into a line.
 
 `node evals/guard/score.mjs --by --show` prints both numbers. CI fails when either gets worse than `floor.json`.

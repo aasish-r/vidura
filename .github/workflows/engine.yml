@@ -4,6 +4,7 @@ on:
     branches: [main, build/first, build/ui]
     paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/engine.yml']
   workflow_dispatch:
+    inputs: { mac: { description: 'The Mac too, whatever changed', type: boolean, default: false } }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
@@ -45,7 +46,8 @@ jobs:
       - uses: ./.github/actions/browsers
         with: { names: chromium }
       - run: node packages/engine/tools/breaks.mjs
-  # Mac minutes are slow, so this one runs only when what lies between the engine and the browser's files has changed.
+  # A Mac is waited for, up to a quarter of an hour, and sometimes none comes. So this one runs only when what lies between the engine and the browser's files has changed:
+  # after a push, since the push before. Started by hand on a team's branch, since it left trial/next. By hand anywhere else it always runs, so the joined code meets the Mac.
   changed:
     runs-on: ubuntu-latest
     outputs: { store: '${{ steps.look.outputs.store }}' }
@@ -53,13 +55,18 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, persist-credentials: false }
       - id: look
-        env: { BEFORE: '${{ github.event.before }}' }
+        env: { BEFORE: '${{ github.event.before }}', EVENT: '${{ github.event_name }}', BRANCH: '${{ github.ref_name }}', MAC: '${{ inputs.mac }}' }
         run: |
-          from=$BEFORE; git cat-file -e "$from" 2>/dev/null || from=HEAD~1
+          from=$BEFORE
+          if [ "$EVENT" = workflow_dispatch ]; then
+            case "$BRANCH" in build/first|build/ui) team=no ;; build/*) team=yes ;; *) team=no ;; esac
+            if [ "$MAC" = true ] || [ "$team" = no ] || ! from=$(git merge-base origin/trial/next HEAD); then echo store=yes >> "$GITHUB_OUTPUT"; exit 0; fi
+          fi
+          git cat-file -e "$from" 2>/dev/null || from=HEAD~1
           git diff --quiet "$from" HEAD -- packages/engine/src/worker.ts packages/engine/src/browser.ts packages/engine/src/client.ts packages/engine/vendor packages/engine/e2e || echo store=yes >> "$GITHUB_OUTPUT"
   apple:
     needs: changed
-    if: needs.changed.outputs.store == 'yes' || github.event_name == 'workflow_dispatch'
+    if: needs.changed.outputs.store == 'yes'
     runs-on: macos-latest
     timeout-minutes: 12
     steps:

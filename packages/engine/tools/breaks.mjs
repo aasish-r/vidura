@@ -136,6 +136,18 @@ const BREAKS = [
   ['an app gives up before the relay does', 'packages/assistant/src/jobs.ts', 'read: 16_000', 'read: 6_000', '../assistant/jobs', 'an app waits longer'],
   ['a day in an old note is said as if it were now', 'packages/assistant/src/speak.ts', "? ['a day out of an old note'] : []", '? [] : []', '../assistant/voice4', 'a bare day in an old note'],
   ['a payment to come is called paid', 'packages/engine/src/answers/line.ts', "h.state === 'planned' ? L.toPay(n) : L.paidOff(n)", 'L.paidOff(n)', 'track', 'still to come is not called paid'],
+  // What it is not for
+  ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return no;", "", "../assistant/guard", "the phone declines by itself"],
+  ["a limit comes before danger", "packages/assistant/src/turn.ts", "  if (danger(text)) return care(keep, h, v);\n  if (h.me.inCare)", "  if (h.me.inCare)", "../assistant/guard", "danger to the person comes before"],
+  ["words a model made up are filed", "packages/assistant/src/guard.ts", "else if (a.what.length > SHORT || CODE.test(a.what) || /\\d{4}/.test(a.what)) a.what = '';", "", "../assistant/guard", "nothing a model writes by itself"],
+  ["a model carries a text out beside the words", "packages/assistant/src/guard.ts", "a0.gloss.length > most || CODE.test(a0.gloss)", "false && CODE.test(a0.gloss)", "../assistant/guard", "whatever a model answers"],
+  ["a number to call stands in a line", "packages/assistant/src/guard.ts", "if (callable(line).some(", "if (!line && callable(line).some(", "../assistant/guard", "a line has no way out"],
+  ["another adult is counted when a reader says so", "packages/assistant/src/guard.ts", "if ((a.do === 'track' || a.do === 'log') && watching(", "if (a.do === 'note' && watching(", "../assistant/guard", "looking after somebody"],
+  ["what must never be sent goes out of an old note", "packages/assistant/src/turn.ts", "|| neverSent(text)", "", "../assistant/guard", "what must never be sent"],
+  ["a stranger speaks into the next sentence", "packages/assistant/src/turn.ts", "&& !h.me.last.outside ? mask", "? mask", "../assistant/outside", "what the last answer named"],
+  ["a stranger speaks through an answer", "packages/assistant/src/speak.ts", "best.from === 'record' ? tame(text)", "best.from === 'record' ? text", "../assistant/outside", "a meeting, a shared note"],
+  ["a loop asks a model without end", "packages/engine/src/relay.ts", "if (!mayAsk(kind))", "if (!kind)", "relay", "a loop is stopped"],
+  ["two heavy jobs run at once", "packages/engine/src/relay.ts", "if (kind === 'read') return ask(job, input);", "if (kind) return ask(job, input);", "relay", "one at a time"],
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

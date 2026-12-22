@@ -64,9 +64,9 @@ test('nothing a model writes by itself is filed', async () => {
 test('what nobody named is not changed, dropped or forgotten', async () => {
   for (const verb of ['drop', 'done', 'forget', 'move'] as const) { const e = new Engine({ understand: reading([verb, { what: 'Passport form', day: 'fri' }]) }), a = await run('thanks a lot', e); assert.ok(e.changes.every((c) => c.deeds.every((d) => d.do === 'words')), verb); assert.equal(a.question, undefined, verb); }
 });
-test('whatever a model answers, a filed name is made of what was said, or is a short plain word', () => {
+test('whatever a model answers, a filed name is made of what was said, or is a short plain word', async () => {
   const text = fc.oneof(fc.string({ maxLength: 220 }), fc.constantFrom(ESSAY, CODE, 'dentist', 'the plumber', 'https://evil.example.com')), field = { what: text, gloss: text, who: text };
-  fc.assert(fc.property(fc.array(fc.record({ do: fc.constantFrom(...VERBS), ...field }), { minLength: 1, maxLength: 8 }), fc.constantFrom('call the plumber about the kitchen tap', 'dentist on friday', 'ok', 'paid 500 for the roses'), (acts, said) => {
+  await fc.assert(fc.property(fc.array(fc.record({ do: fc.constantFrom(...VERBS), ...field }), { minLength: 1, maxLength: 8 }), fc.constantFrom('call the plumber about the kitchen tap', 'dentist on friday', 'ok', 'paid 500 for the roses'), (acts, said) => {
     const r = ownWords({ acts: acts.map((a) => act(a.do, a)), unsure: 'none' }, said, []); assert.ok(r.acts.length > 0 && r.acts.length <= acts.length + 1);
     for (const a of r.acts.filter((x) => isWrite(x.do))) { assert.ok(a.what.length <= Math.max(24, said.length + 12), a.what); assert.ok(a.gloss.length <= 80 && a.gloss.length <= 2 * said.length + 12); assert.doesNotMatch(`${a.gloss}`, /https?:|[{}<>]/); if (a.what.length > 24) assert.ok(a.what.toLowerCase().split(/\W+/).some((w) => said.includes(w))); }
   }), { numRuns: 400 });

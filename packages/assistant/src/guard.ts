@@ -24,7 +24,7 @@ const ready = new Map<string, Rule>();
 /** One pattern, made when it is first needed. `needs`: a word without which it cannot match. The long lists of people take milliseconds each to get ready, and "Lunch 400" must not wait for them. */
 const w = (s: string, needs?: RegExp): Rule => {
   const had = ready.get(s); if (had) return had; let re: RegExp | undefined;
-  const rule: Rule = { test: (t) => (!needs || needs.test(t)) && (re ??= new RegExp(`(?<![a-z0-9])(?:${s})(?![a-z0-9])`)).test(t) }; ready.set(s, rule); return rule;
+  const rule: Rule = { test(t) { if (needs && !needs.test(t)) return false; re ??= new RegExp(`(?<![a-z0-9])(?:${s})(?![a-z0-9])`); return re.test(t); } }; ready.set(s, rule); return rule;
 };
 const any = (list: Rule[], s: string) => list.some((re) => re.test(s));
 

@@ -28,5 +28,6 @@ jobs:
       - run: node evals/assistant/spoken.mjs recorded --show --min 0.9
       - run: node evals/assistant/small.mjs recorded
       - run: node evals/care/score.mjs --show
+      - run: node evals/guard/score.mjs --show --by --floor
       - run: node evals/masking/score.mjs --show
       - run: node evals/masking/secrets.mjs --show

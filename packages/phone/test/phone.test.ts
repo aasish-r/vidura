@@ -6,7 +6,7 @@ import * as fc from 'fast-check';
 import { androidPhone, type Bridge, languages, replyFrom } from '../src/android.ts';
 import { b64url, unb64 } from '../src/bytes.ts';
 import type { Agenda, Fact, Nudge, Phone } from '../src/index.ts';
-import { type Desk, join } from '../src/join.ts';
+import { type Desk, join, reader } from '../src/join.ts';
 import { passkeysOver, type Reply, type Sheet } from '../src/passkeys.ts';
 import { webPhone } from '../src/web.ts';
 
@@ -131,4 +131,13 @@ test('of many agendas drawn quickly, the last one is always written, and never a
   for (const id of ['1', '2', '3']) draw({ entries: [], over: [id] });
   await settle();
   assert.deepEqual(set.map((a) => a.over[0]), ['1', '3']);
+});
+
+test('only what was switched on is read, and the phone is asked only for what was switched on just now', async () => {
+  const done: string[] = [], base = webPhone('h'), steps: Fact = { id: 'steps@1', at: 1, source: 'steps', kind: 'days', body: { from: 0, to: 1, days: [] } }, given: Fact[][] = [];
+  const phone: Phone = { ...base, sources: { leave: base.sources.leave, ask: async (n) => { done.push(`ask ${n}`); return base.sources.leave(); }, follow: async (n) => { done.push(`follow ${n}`); }, read: async (n) => { done.push(`read ${n}`); return n.includes('steps') ? [steps] : []; } } };
+  const read = reader(phone, async (f) => { given.push(f); });
+  await read(['calendar']); await read(['calendar']); void read(['calendar', 'steps']); await read([]);
+  assert.deepEqual(done, ['follow calendar', 'read calendar', 'ask steps', 'follow calendar,steps', 'read calendar,steps', 'follow ']);
+  assert.deepEqual(given, [[steps]]);
 });

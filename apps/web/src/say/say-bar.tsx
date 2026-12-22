@@ -6,7 +6,7 @@ import { useView } from '../engine.ts';
 import { announce } from '../parts/announce.tsx';
 import { wide } from '../parts/frame.tsx';
 import { MicIcon, SendIcon, StopIcon } from '../parts/icons.tsx';
-import { askedToSpeak } from '../phone.ts';
+import { allowRinging, askedToSpeak, wantsToRing } from '../phone.ts';
 import { cover, over, place, uncover } from '../router.ts';
 import { asGo, draft, send, write } from './say.ts';
 import { fetchSpeech, listen as hear, type Trouble } from './speech.ts';
@@ -22,7 +22,8 @@ export function offer(words: string) {
   requestAnimationFrame(() => b.setSelectionRange(words.length, words.length));
 }
 
-const TROUBLE: Record<Trouble | 'ready', string> = { ready: COPY.canHear, refused: COPY.noMicrophone, none: COPY.noSpeech, fetch: COPY.couldHear, fetching: COPY.getSpeech };
+const hour = (at: number) => new Intl.DateTimeFormat(navigator.language, { hour: 'numeric', minute: '2-digit' }).format(at);
+const TROUBLE: Record<Trouble | 'ready' | 'silent', string> = { silent: COPY.noRing, ready: COPY.canHear, refused: COPY.noMicrophone, none: COPY.noSpeech, fetch: COPY.couldHear, fetching: COPY.getSpeech };
 
 function CouldSay({ could }: { could: string[] }) {
   return (
@@ -36,7 +37,7 @@ function CouldSay({ could }: { could: string[] }) {
 export function SayBar() {
   const here = asGo(place.value);
   const offers = useView('couldSay', { here });
-  const hearing = useSignal<(() => void) | undefined>(undefined), trouble = useSignal<Trouble | 'ready' | undefined>(undefined);
+  const hearing = useSignal<(() => void) | undefined>(undefined), trouble = useSignal<Trouble | 'ready' | 'silent' | undefined>(undefined);
   const area = useRef<HTMLTextAreaElement>(null);
   const text = draft.value, hint = offers?.hint ?? COPY.ask, open = over.value && !text;
 
@@ -64,7 +65,8 @@ export function SayBar() {
     trouble.value = undefined;
     hearing.value = hear((h) => write(h.words), (why) => { hearing.value = undefined; if (why) tell(why); });
   };
-  const tell = (what: Trouble | 'ready') => { trouble.value = what; announce(TROUBLE[what]); };
+  const tell = (what: Trouble | 'ready' | 'silent') => { trouble.value = what; announce(TROUBLE[what]); };
+  const ring = async () => { if (!await allowRinging()) tell('silent'); };
   /** The language is fetched after a yes, because it may cost the person's data. */
   const get = async () => { tell('fetching'); tell(await fetchSpeech() ? 'ready' : 'none'); };
   useEffect(() => { if (askedToSpeak.value) { askedToSpeak.value = false; if (!hearing.value) listen(); } }, [askedToSpeak.value]);
@@ -78,6 +80,7 @@ export function SayBar() {
       {open && <button type="button" class="scrim" tabIndex={-1} aria-hidden="true" onClick={uncover} />}
       <search class={`say${open ? ' open' : ''}`}>
         {open && offers && <CouldSay could={offers.could} />}
+        {!trouble.value && wantsToRing.value && <p class="trouble">{COPY.toRing(hour(wantsToRing.value))} <button type="button" onClick={ring}>{COPY.allow}</button></p>}
         {trouble.value && <p class="trouble">{TROUBLE[trouble.value]}{trouble.value === 'fetch' && <> <button type="button" onClick={get}>{COPY.fetchIt}</button></>}</p>}
         <form onSubmit={(e) => { e.preventDefault(); say(); }}>
           <textarea ref={area} rows={1} value={text} placeholder={hint} aria-label={COPY.ask} enterkeyhint="send" autoComplete="off" dir="auto"

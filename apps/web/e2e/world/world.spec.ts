@@ -69,7 +69,7 @@ async function onlyLocked(...words: string[]) {
 }
 test('the server keeps what is said only locked', async ({ context }) => {
   const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants');
-  // The box with this sentence, and not one that went before it: nothing waits any more.
+  // The newest box may be the one from before the sentence. So the device itself has to say first that nothing waits any more.
   await goes(page, '#/devices'); await copied(page); await onlyLocked('Water the plants', 'water the plants');
 });
 for (const form of ['text', 'base64']) test(`if words did leave a device unlocked, as ${form}, the search would find them on the server`, async ({ context }) => {

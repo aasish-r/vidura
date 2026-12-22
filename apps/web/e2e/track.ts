@@ -5,8 +5,8 @@ import type { Shot } from './screens.ts';
 
 type Records = Parameters<Host['store']['commit']>[1];
 /** What a view says for a life that the demo does not have. The engine's own answer, made here, stands in for the one of the page's worker. */
-const shows = (view: 'track', input: { page: 'body' }, records: Records) => async (page: Page) => {
-  const e = createEngine({ clock: () => Date.parse('2026-12-17T11:12:00Z'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+export const shows = (view: 'track', input: { page: 'body' }, records: Records, at = '2026-12-17T11:12:00Z') => async (page: Page) => {
+  const e = createEngine({ clock: () => Date.parse(at), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
   e.change(() => e.store.commit(e.ctx().w.me, records));
   await stands(page, view, await e.once(view, input));
 };
@@ -23,7 +23,7 @@ export const stands = (page: Page, view: string, out: unknown) => page.addInitSc
 const line = (id: string, name: string, unit: string, more: object = {}) => ({ id, role: 'line', name, by: 'me', via: 'said', page: 'body', line: { unit, shape: 'sum', kind: 'body' }, ...more });
 const ache = (day: string, more: object = {}) => ({ id: `ache@${day}`, act: 'do', by: 'me', via: 'said', state: 'done', when: { day, ...more }, effects: [{ thing: 'migraine', kind: 'reads', n: 1, unit: 'count' }] });
 /** Someone who tracks only what ails them. */
-const ISSUES = [
+export const ISSUES = [
   line('migraine', 'Migraine', 'count'), ...['2026-10-02', '2026-10-20', '2026-11-05', '2026-11-24', '2026-12-04', '2026-12-07'].map((d) => ache(d)), ache('2026-12-14', { start: '2026-12-14T15:00', minutes: 300 }),
   line('bp', 'Blood pressure tablet', 'dose'), { id: 'bpday', role: 'rhythm', name: 'Tablet', by: 'me', via: 'said', serves: 'bp', give: 'skip', rule: { freq: 'day', from: '2026-12-17', at: '08:00' }, does: [{ thing: 'bp', kind: 'reads', n: 1, unit: 'dose' }] },
   line('tablet', 'Sumatriptan', 'dose'), { id: 'check', role: 'task', name: 'Blood pressure check', by: 'me', via: 'said', page: 'body', state: 'open' },

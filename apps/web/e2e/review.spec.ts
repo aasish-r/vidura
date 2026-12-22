@@ -1,7 +1,6 @@
 // What the page reviewer tried to break, from outside: words, Undo, opening, and people who use the app differently.
 import { test as base, expect, type Page, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
-import { front } from './screens.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 const usual = test.extend(usualWindow);
@@ -19,20 +18,25 @@ const drawer = 300;                                                  // more tha
 
 // ---- Words, in two windows
 
+/** The new window has the records now, and the one behind it says so instead of showing its bar. */
+const handedOver = (page: Page) => expect(page.getByText('Moving here from your other window.')).toBeVisible({ timeout: 15_000 });
+/** Somebody looks at this window again, so it asks for them back. */
+const front = async (page: Page) => { await page.bringToFront(); await page.evaluate(() => { dispatchEvent(new Event('focus')); }); await expect(bar(page)).toBeVisible({ timeout: 15_000 }); };
+
 usual('half a sentence in one window outlives a sentence sent from another', async ({ page, context, look }) => {
   on(look, 'light');
   await begun(page);
-  const other = await context.newPage(); await other.goto('/#/notes'); await expect(bar(other)).toBeVisible();
+  const other = await context.newPage(); await other.goto('/#/notes'); await expect(bar(other)).toBeVisible(); await handedOver(page);
   await front(page); await bar(page).fill('Ring the plumber about the'); await page.waitForTimeout(drawer);
   await front(other); await bar(other).fill('Buy milk'); await other.keyboard.press('Enter'); await expect(other.locator('.turn .said')).toHaveText('Buy milk'); await other.waitForTimeout(drawer);
-  await page.bringToFront(); await page.reload(); await expect(bar(page)).toBeVisible(); await page.waitForTimeout(drawer);
+  await front(page); await page.reload(); await expect(bar(page)).toBeVisible(); await page.waitForTimeout(drawer);
   await expect(bar(page)).toHaveValue('Ring the plumber about the');
 });
 
 usual('two half sentences in two windows are both there after the app was closed', async ({ page, context, look }) => {
   on(look, 'light');
   await begun(page);
-  const other = await context.newPage(); await other.goto('/#/notes'); await expect(bar(other)).toBeVisible();
+  const other = await context.newPage(); await other.goto('/#/notes'); await expect(bar(other)).toBeVisible(); await handedOver(page);
   await front(page); await bar(page).fill('Ring the plumber'); await page.waitForTimeout(drawer); await front(other); await bar(other).fill('Ask Amma'); await other.waitForTimeout(drawer);
   const third = await context.newPage(); await page.close(); await other.close();
   await third.goto('/'); await expect(bar(third)).toHaveValue(/Ask Amma/); await expect(bar(third)).toHaveValue(/Ring the plumber/);

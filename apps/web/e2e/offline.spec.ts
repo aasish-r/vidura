@@ -4,7 +4,6 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, type Page, test as base, usualWindow } from './errors.ts';
-import { front } from './screens.ts';
 import { assets, site } from './site.ts';
 
 const test = base.extend(usualWindow);
@@ -99,13 +98,15 @@ test.describe('a new version', () => {
   const uses = (page: Page) => page.evaluate(() => [...new Set([...performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname), ...[...document.scripts].map((s) => new URL(s.src).pathname)])].filter((p) => p.startsWith('/assets/')));
   /** What a person can need of one version and the other does not have. The example life and our own pages are not kept. */
   const only = (one: string, other: string) => { const has = new Set(assets(other)), kept = readFileSync(path.join(one, 'sw.js'), 'utf8'); return assets(one).filter((f) => !has.has(f) && kept.includes(f)); };
+  /** The window a person looks at asks for the records. */
+  const front = async (page: Page) => { await page.bringToFront(); await page.evaluate(() => { dispatchEvent(new Event('focus')); }); };
 
   test('comes with the button of a window that is too old for the records, and no word is lost', async ({ context }) => {
     test.setTimeout(120_000);
     const s = await site(dist), old = await context.newPage(), before = only(dist, next), after = only(next, dist);
     try {
       await begun(old, s.at); await old.goto(`${s.at}/#/tasks/personal`); await old.reload(); await expect(ladder(old)).toBeVisible();
-      const beside = await context.newPage(); await beside.goto(`${s.at}/#/notes`); await beside.evaluate(() => { document.title = 'still here'; });
+      const beside = await context.newPage(); await beside.goto(`${s.at}/#/notes`); await beside.evaluate(() => { document.title = 'still here'; }); await expect(old.getByText('Moving here from your other window.')).toBeVisible({ timeout: 20_000 });
       // Half a sentence in the old window. Then a window of a later version takes the records and changes them, and the old one asks for them again.
       await front(old); await bar(old).fill('Ask Amma about the'); s.put(next);
       const fresh = await context.newPage(); await fresh.goto(`${s.at}/fresh#/tasks/personal`); await expect(ladder(fresh)).toBeVisible({ timeout: 20_000 });

@@ -19,8 +19,6 @@ export const say = async (page: Page, words: string) => {
   await expect(page.locator('.turn .voice')).toBeVisible();
 };
 /** The day of somebody whose first sentence made nothing: the first minute is over, and the day is empty. */
-/** The window a person looks at asks for the records. Whoever types into a window has it in front, and one that lies behind another may have handed them over already. */
-export const front = async (page: Page) => { await page.bringToFront(); await page.evaluate(() => { dispatchEvent(new Event('focus')); }); };
 export const emptyDay = async (page: Page) => { await say(page, 'What can you do?'); await page.goto('/#/'); await expect(page.locator('.day')).toBeVisible(); };
 /** `own`: a new person's records, which are empty, in place of the demo. `before`: done before the page is opened. */
 export interface Shot { name: string; own?: true; at?: string; moment?: string; act?: (page: Page) => Promise<unknown>; before?: (page: Page) => Promise<unknown> }

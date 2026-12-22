@@ -22,7 +22,7 @@ const test = base.extend<{ quiet: undefined }>({
     context.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection/.test(m.text())) wrong.push(m.text()); });
     await use(undefined);
     for (const door of [ONE, TWO, THREE]) await world('mend', `${door}`);
-    await world('mode', 'reads'); await world('key', 'yes'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"150"}'); await world('leak'); await world('forgetSent');
+    await world('mode', 'reads'); await world('key', 'yes'); await world('ends', '0'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"150"}'); await world('leak'); await world('forgetSent');
     expect(wrong, 'no error in any page').toEqual([]);
   }, { auto: true }],
 });
@@ -67,6 +67,11 @@ const arrived = () => expect.poll(async () => { const all = await world<string[]
 async function onlyLocked(...words: string[]) {
   await arrived(); for (const w of words) expect(await world('holds', w), `${w}, on the server`).toEqual([]);
 }
+test('the first two requests of a first minute are ended half-way: the page sends them again without a word, and the person notices nothing', async ({ context }) => {
+  await world('ends', '2'); const page = await context.newPage(), sent: number[] = []; page.on('response', (r) => { if (r.url().endsWith('/v1/begin')) sent.push(r.status()); });
+  await page.addInitScript(() => { const all: string[] = []; Object.assign(window, { stood: all }); new MutationObserver(() => { const t = document.body?.innerText ?? ''; if (t !== all.at(-1)) all.push(t); }).observe(document, { subtree: true, childList: true, characterData: true }); });
+  await begun(page); expect(sent).toEqual([502, 502, 200]); expect((await page.evaluate(() => (window as unknown as { stood: string[] }).stood)).filter((t) => /invite (waits|is kept)|when there is a connection|needs a connection|resting/i.test(t))).toEqual([]);
+});
 test('the server keeps what is said only locked', async ({ context }) => {
   const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants'); await onlyLocked('Water the plants', 'water the plants');
 });

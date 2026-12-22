@@ -1,5 +1,4 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as haiku --ways haiku-low,haiku-low-short --rounds 2 --max-dollars 0.33
-ask.mjs --as haikumedium --ways haiku-medium-short --max-dollars 0.12
-ask.mjs --as talk --ways today,haiku-medium,haiku-high,sonnet-low --jobs weigh,recall --take 25 --max-dollars 0.38
-warm.mjs --max-dollars 0.16
+ask.mjs --as brief --ways sonnet-low-short-brief --take 40 --max-dollars 0.22
+ask.mjs --as writers --ways sonnet-low --jobs weigh,recall --new --max-dollars 0.62
+warm.mjs --long --max-dollars 0.03

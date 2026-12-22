@@ -1,2 +1,5 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-run.mjs --set must --times 1 --show --max-dollars 0.42
+ask.mjs --as first --ways today,haiku-low,haiku-medium,haiku-high,sonnet-low-short --take 40 --max-dollars 0.70
+ask.mjs --as others --ways flash-off,flash-low --take 40 --max-dollars 0.12
+warm.mjs --long --max-dollars 0.03
+warm.mjs --max-dollars 0.12

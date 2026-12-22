@@ -1,0 +1,42 @@
+// The ways that are compared: a maker, a model, an effort, and the form of the request. `today` is what ships, taken from jobs.ts and not written here twice.
+// Prices only hold a run under its cap. They are the makers' own public ones, read on 22 December 2026: input, cache write, cache read, output, for a million tokens.
+import { body } from '../../packages/assistant/src/relay.ts';
+
+const HAIKU = [0.1, 0.125, 0.01, 0.5], SONNET = [2, 2.5, 0.1, 10], FLASH = [0.3, 0.3, 0.006, 1.2], PRO = [1.32, 1.32, 0.044, 3.96];   // the last two at the dear hours
+const ROOM = { off: 0, low: 1600, medium: 3200, high: 6400, max: 12800 };
+
+/** Fields that were not said are left out of the answer, instead of standing there empty. Only `do` and the fields of an answer in words stay required. */
+function short(b) {
+  const schema = structuredClone(b.output_config.format.schema), item = schema.properties.acts?.items; if (!item) return b;
+  item.required = ['do']; schema.required = ['acts']; for (const p of Object.values(item.properties)) if (p.description) p.description = p.description.replace(/ (?:Otherwise empty|Empty)\.?$/, '');
+  const text = b.system[0].text.replace(/^\{"acts":.*$/gm, (l) => { const o = JSON.parse(l); return JSON.stringify({ acts: o.acts.map((a) => Object.fromEntries(Object.entries(a).filter(([, v]) => v !== ''))), ...(o.unsure === 'none' ? {} : { unsure: o.unsure }) }); })
+    .replace('leave the field empty and set unsure to none', 'leave the field out, and unsure too').replace('Leave day empty for a task', 'Leave day out for a task') + '\n\nLeave out every field that was not said, and unsure when nothing is unsure.';
+  return { ...b, system: [{ ...b.system[0], text }], output_config: { ...b.output_config, format: { type: 'json_schema', schema } } };
+}
+const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repeat'];
+/** The short answer in the form that the phone has agreed to. */
+export const widened = (o) => (Array.isArray(o?.acts) ? { acts: o.acts.map((a) => ({ do: a.do, ...Object.fromEntries(FIELDS.map((f) => [f, a[f] ?? ''])) })), unsure: o.unsure ?? 'none' } : o);
+
+const claude = (model, effort, price, more = {}) => ({ maker: 'claude', model, effort, price, ...more });
+export const WAYS = {
+  today: { maker: 'claude' },
+  'sonnet-low': claude('claude-sonnet-5-6', 'low', SONNET), 'sonnet-low-short': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short' }),
+  'haiku-off': claude('claude-haiku-5-5', 'off', HAIKU), 'haiku-low': claude('claude-haiku-5-5', 'low', HAIKU), 'haiku-medium': claude('claude-haiku-5-5', 'medium', HAIKU), 'haiku-high': claude('claude-haiku-5-5', 'high', HAIKU),
+  'haiku-low-short': claude('claude-haiku-5-5', 'low', HAIKU, { form: 'short' }), 'haiku-medium-short': claude('claude-haiku-5-5', 'medium', HAIKU, { form: 'short' }),
+  standin: { maker: 'standin', model: 'nobody', effort: 'off', price: HAIKU, think: {} },
+  'flash-off': { maker: 'deepseek', model: 'deepseek-flash', effort: 'off', price: FLASH, think: { thinking: { type: 'disabled' } } },
+  'flash-low': { maker: 'deepseek', model: 'deepseek-flash', effort: 'low', price: FLASH, think: { thinking: { type: 'enabled' }, reasoning_effort: 'low' } },
+  'flash-high': { maker: 'deepseek', model: 'deepseek-flash', effort: 'high', price: FLASH, think: { thinking: { type: 'enabled' }, reasoning_effort: 'high' } },
+  'pro-low': { maker: 'deepseek', model: 'deepseek-v4-pro', effort: 'low', price: PRO, think: { thinking: { type: 'enabled' }, reasoning_effort: 'low' } },
+};
+/** The whole request of a way for a job. Every way starts from the body that ships, so a change to a prompt reaches all of them. */
+export function request(name, job, input) {
+  const w = WAYS[name], b = body(job, input); if (name === 'today') return b;
+  const { thinking: _, ...rest } = b, off = w.effort === 'off';
+  const out = { ...rest, model: w.model, max_tokens: Math.max(b.max_tokens, ROOM[w.effort]), ...(off ? { thinking: { type: 'disabled' } } : {}), output_config: { format: b.output_config.format, ...(off ? {} : { effort: w.effort }) } };
+  return w.form === 'short' ? short(out) : out;
+}
+export const priceOf = (name, b) => WAYS[name].price ?? { 'claude-haiku-5-5': HAIKU, 'claude-sonnet-5-6': SONNET }[b.model];
+/** For the cap alone, in hundredths of a cent. `tokens`: in, written, cached, out. */
+export const weight = (price, t) => (t[0] * price[0] + t[1] * price[1] + t[2] * price[2] + t[3] * price[3]) / 100;
+export const heaviest = (price, b) => weight(price, [b.messages[0].content.length + 200, Math.ceil((b.system[0].text.length + JSON.stringify(b.output_config).length) / 2.5) + 300, 0, b.max_tokens]);

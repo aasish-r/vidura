@@ -11,6 +11,8 @@ const LEDGER = at('.spent.json');                 // not committed
 const spent = () => (fs.existsSync(LEDGER) ? JSON.parse(fs.readFileSync(LEDGER, 'utf8')).units : 0);
 const add = (n) => fs.writeFileSync(LEDGER, JSON.stringify({ units: spent() + n }));
 export const dollars = () => spent() / 1e4;
+/** A purse for one run, on the same ledger and under the same ceiling. The worst case goes out before a call, and what is left of it comes back after. */
+export const budget = (limit) => { let own = 0; return { has: (n) => (own + n) / 1e4 <= limit && dollars() + n / 1e4 <= CEILING, add: (n) => { own += n; add(n); } }; };
 const key = (b) => createHash('sha256').update(JSON.stringify(b)).digest('hex').slice(0, 16);
 
 /** What may be tried in place of the model that ships, in a test and nowhere else. Shapes and prices are from platform.claude.com, read on 22 December 2026:

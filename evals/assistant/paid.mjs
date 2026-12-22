@@ -1,4 +1,4 @@
-// Runs the lines of paid.txt, for .github/workflows/paid.yml. A line is one of the two runners and its options, and names what it may spend.
+// Runs the lines of paid.txt, for .github/workflows/paid.yml. A line is one of the runners and its options, and names what it may spend.
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { at } from './phone.mjs';
@@ -9,7 +9,7 @@ const bare = (l) => l.replace(/ ?--max-dollars \S*/g, '');
 const lines = fs.readFileSync(at('paid.txt'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')); let sum = 0;
 for (const l of lines) {
   const cap = /--max-dollars (\d?\.\d+|\d)(?: |$)/.exec(l);
-  if (!/^(run\.mjs|spoken\.mjs|\.\.\/guard\/score\.mjs)( --?[a-z-]+( [A-Za-z0-9.,-]+)?)*$/.test(l) || !cap) { console.error(`Not a line for this file: ${bare(l)}`); process.exit(2); }
+  if (!/^(run\.mjs|spoken\.mjs|ask\.mjs|warm\.mjs|\.\.\/guard\/score\.mjs)( --?[a-z-]+( [A-Za-z0-9.,-]+)?)*$/.test(l) || !cap) { console.error(`Not a line for this file: ${bare(l)}`); process.exit(2); }
   sum += +cap[1];
 }
 if (sum > MOST) { console.error('These lines together are above the cap of one push.'); process.exit(2); }

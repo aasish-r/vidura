@@ -231,6 +231,8 @@ async function secondLook(said: string, acts: Act[], own: Act[], h: Hands): Prom
   const same = g.refused === 'none' && !over && !g.last && !g.step && (soon || !g.once || days.every((d) => d === g.once)) && (!alone || alone.length <= named.size)
     // Every hour that was said is there. One that may be of the morning or of the evening is asked about further on.
     && (soon || hours.length < 2 || (at.length >= hours.length && hours.every((x) => at.some((t) => x.includes(t))))) && (hours.length > 0 || own.length === 1 || !alone)
+    // The hour, the day and the rhythm are the person's words as well. Where the phone reads an hour surely, another one is wrong, even if the figure fits both; a day nobody said was not said; and an hour of today that is past is asked about.
+    && (soon || ((alone ?? (loose ? [loose] : [])).every((d) => !d.act.time || own.some((x) => x.time === d.act.time && small(x.what).some((w) => small(d.act.what).some((y) => y === w)))) && own.every((x) => (!!g.days || !x.repeat || x.repeat === 'daily') && (!!g.days || !!g.once || !x.day || !x.repeat)) && !(g.once === today && at.some((t) => t <= me.now.slice(11, 16)))))
     && (alone && alone.length > 1 ? true : drugs.every((x) => wholeName(`${loose?.act.what ?? ''} ${much}`, x, meds, much))) && (loose || !ownerOf(g.rest) || drugs.some((x) => ownerOf(x)));
   if (same) return undefined;
   const deeds: Deed[] = [], dry: Hands = { ...h, async commit(all) { deeds.push(...all); return { change: '' }; } };

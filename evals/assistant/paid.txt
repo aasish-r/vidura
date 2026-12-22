@@ -1,3 +1,3 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as w2five2 --ways today --jobs weigh --set used5 --only kw26 --max-dollars 0.09
-ask.mjs --as w2old --ways today --jobs weigh,recall --new --max-dollars 0.90
+ask.mjs --as w2last --ways today --jobs weigh --only qw18 --max-dollars 0.09
+ask.mjs --as w2last7 --ways today --jobs weigh --set used7 --only tw30 --max-dollars 0.09

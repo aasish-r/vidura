@@ -16,7 +16,7 @@ const ask = async (said: string, facts: Fact[] = [], out?: object, more: Partial
 
 test('nothing was named: the phone asks which, and claims to have looked at nothing', async () => {
   for (const [s, k] of [['this one or that one', 'whichTwo'], ['first or second?', 'whichTwo'], ['idhu venuma adhu venuma', 'whichTwo'], ['haan bolun kya', 'yesToWhat'], ['shall i say yes', 'yesToWhat'], ['karun ya nahi', 'doWhat'], ['செய்யலாமா வேண்டாமா', 'doWhat'], ['ঐটা', '']] as const) { if (!k) continue; if (s.startsWith('idhu')) { assert.equal(askBack(s), k); continue; } assert.ok(empty(s), s); const a = await ask(s, [], { line: 'The day has room for it.' }); assert.equal(a.asked, 0, s); assert.ok(a.what && a.bare); assert.ok([LINES[k].en, LINES[k].hi].includes(a.line as never), `${s}: ${a.line}`); }
-  const unknown = await ask('kini tabi eyi', [], { kind: 'which', tongue: 'Yoruba' }); assert.equal(unknown.asked, 1); assert.ok(unknown.what); assert.equal(unknown.line, LINES.doWhat.en);
+  const unknown = await ask('kini tabi eyi', [], { kind: 'which', tongue: 'Yoruba' }); assert.equal(unknown.asked, 1); assert.ok(unknown.what); assert.equal(unknown.line, LINES.whatAbout.en); assert.equal(askBack('do i bring it up or keep quiet'), 'whatAbout'); assert.equal(askBack('要還是不要？'), 'whatAbout');
 });
 /** Nothing on record: theirs to decide, and one thing that keeps both ways open. */
 const YOURS = `${LINES.yours.en} ${LINES.noteBoth.en}`;
@@ -111,6 +111,9 @@ test('the note about the language never speaks against the answer above it', () 
 test('who waits for them at that hour comes before the money', async () => {
   const facts = [f('F1', 'yes', 'clash', "Asha's birthday is at the same hour"), f('F2', 'no', 'less', '{F2} less for Taxi', 1300000)], known = [{ name: 'Asha', is: 'daughter' }], a = await ask('nine day trip for work, 13000. ashas birthday falls inside it', facts, undefined, {}, known);
   assert.match(a.sent, /first who or what they would miss, F1/); assert.match(a.line, /^If you do, you miss Asha's birthday\. If not/); assert.match(a.sent, /in the money for/); assert.doesNotMatch(a.sent, /Taxi/);
+});
+test('what they told themselves is no reason to leave out what a no costs', async () => {
+  const a = await ask('they want me this weekend too, 380. not had a saturday since march', [f('F1', 'yes', 'skipped', 'Saturday, this time'), f('F2', 'no', 'less', '{F2} less for Kiln', 38000)]); assert.match(a.sent, /two sentences.*F2/);
 });
 test('"yours to decide" never stands alone', async () => {
   const s = 'take the phone away for a week or sit down with him first', short = await ask(s, [], { kind: 'theirs', line: 'That is yours to decide.' }, { tender: true }); assert.match(short.line, /yours to decide\. ./);

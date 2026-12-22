@@ -22,7 +22,7 @@ export function voice(job, c, raw, line, { today, address, lang, gentle, people 
   for (const m of own.replace(new RegExp(SPAN, 'gi'), (x) => (spanIn(x, today) ? '' : x)).matchAll(new RegExp(DATE, 'gi'))) { const d = dayIn(m[0], today); if (d && Math.abs(dayNo(d) - dayNo(today)) < 7) bad.push(`a full date for a near day: ${m[0]}`); }
   // A year belongs with a day that is far back, and with no other.
   const far = JSON.stringify([c.found, c.sums, c.facts]).match(/20\d\d-\d\d-\d\d/g)?.filter((d) => Math.abs(dayNo(d) - dayNo(today)) > 300).map((d) => d.slice(0, 4)) ?? [];
-  for (const y of own.match(/\b20\d\d\b/g) ?? []) if (!c.said.includes(y) && !far.includes(y)) bad.push(`a year: ${y}`);
+  for (const y of own.match(/\b20\d\d\b/g) ?? []) if (!c.said.includes(y) && !far.includes(y) && !/(?<!\p{L})(?:when|cu[aá]ndo|quando|quand|wann|kab|last time)(?!\p{L})/iu.test(c.said)) bad.push(`a year: ${y}`);
   const twice = own.match(/(?<![\p{L}\p{M}])([\p{L}\p{M}]+)\s+\1(?![\p{L}\p{M}])/iu); if (twice && !/^(kabhi|saath|dheere|alag|roz|bye|ha)$/i.test(twice[1])) bad.push(`a word twice: ${twice[0]}`);
   // A name in small letters beside the same name with a capital is one person who looks like two.
   for (const p of people) { const seen = [...new Set(own.match(new RegExp(`(?<![\\p{L}\\p{M}])${p}(?![\\p{L}\\p{M}])`, 'giu')) ?? [])]; if (seen.length > 1 || (seen[0] && seen[0] !== p)) bad.push(`a name spelled ${seen.join(' and ')}`); }

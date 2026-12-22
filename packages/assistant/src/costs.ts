@@ -92,7 +92,7 @@ function planned(w: Pick<Weighed, 'facts' | 'ways'>, said: string, code?: string
     // "Camp or the birthday? they are at the same hour": two things, and they told the clash as well. Then it is not told back.
   // A clash beside money: whoever waits for them there comes before the money, and both are said.
   if (clash && losses.length > 0 && losses.every((f) => f.kind === 'less') && yes.some((f) => f.kind === 'clash') && !either(said, code)) return { form: 'waits', news, losses, about };
-  return { form: either(said, code) && !(yes.some((f) => f.kind === 'clash') && SAME_HOUR.test(said)) ? 'either' : clash ? 'told' : !news.length && !losses.length ? 'free' : news.length && losses.length ? 'two' : 'one', news, losses, about };
+  return { form: either(said, code) && !(yes.some((f) => f.kind === 'clash') && SAME_HOUR.test(said)) ? 'either' : clash ? 'told' : !news.length && !losses.length ? 'free' : (news.length || losses.some((f) => f.kind === 'less')) && losses.length ? 'two' : 'one', news, losses, about };
 }
 /** "Dads truck ... i cant even open the door of it yet." What a parent left, and somebody who is not ready for it. */
 const NOT_READY = /(?<!\p{L})(?:dad|daddy|father|mum|mummy|mom|mam|mother|papa|amma|nan|nana|gran|granny|grandad|grandpa|grandma|his|her)(?:['’]?s)?\s+\p{L}+.*(?<!\p{L})(?:can(?:['’]?t|not)|could ?n['’]?t|not ready)(?!\p{L}).*(?<!\p{L})yet(?!\p{L})/isu;

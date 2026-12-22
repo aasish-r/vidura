@@ -58,7 +58,6 @@
 {"key":"99ebb667e5fd6320","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going in on Monday leaves {F1} less for your knee exercises. With one more week at home, you miss sitting with the team before the quarter closes.","quote":""}}
 {"key":"86afb4735c689b5a","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Shaadi mein jaane par stitches check takrayega, kyunki dono ek hi waqt par hain. Na jaane par saalon baad poore parivaar se milna reh jayega.","quote":""}}
 {"key":"50bfb073d4528718","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The physio session would be left out. Without the drive, you miss the first night away with P1 since the operation.","quote":""}}
-{"key":"b12dc6bce195d4a2","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Bachhda rakh lene par co-op ka loan chukane ke liye {F1} kam rahenge.","quote":""}}
 {"key":"26258b4c2585e75f","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Chaare ke paise se {F1} jayenge aur bhains ka teeka {F2} ko hoga. Na jaane par doodh ki nayi machine chalti dekhna reh jayega.","quote":""}}
 {"key":"3685be28d765e790","job":"weigh","out":{"tongue":"English","kind":"cost","line":"N1 and N2 had last Christmas without you, and staying leaves them without you again. Go home, and there is {F1} less to pay P1's tuition with.","quote":""}}
 {"key":"3925316245001dd7","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleep after a shift comes first, you've said, and this takes {F1} of it. Without P1's slot, the next free cleaning is in February.","quote":""}}
@@ -196,7 +195,7 @@
 {"key":"7543ec8e9e2ccf94","job":"recall","out":{"tongue":"Hindi","line":"{C1} ko, {R1a} litre.","show":["R1","C1"],"enough":"yes"}}
 {"key":"6110195dcd30ae69","job":"recall","out":{"tongue":"Hindi","line":"Yeh bata pana mumkin nahi, Kaali ke tike ki koi baat mere paas nahi hai. Tike ka card ya tika lagane wale bata sakte hain.","show":[],"enough":"no"}}
 {"key":"c7fd9dcfdf317785","job":"recall","out":{"tongue":"Tagalog","line":"{C1} sent home so far this year, {address}.","show":["C1","C2"],"enough":"yes"}}
-{"key":"59688a123978dc3d","job":"recall","out":{"tongue":"Italian","line":"Il {C1}. È l'ultimo giorno per la N1 del motorino.","show":["R1","C1"],"enough":"yes"}}
+{"key":"a467eebbfdf0a807","job":"recall","out":{"tongue":"Italian","line":"Scade il {C1}.","show":["R1","C1"],"enough":"yes"}}
 {"key":"0ee433650e90e6fa","job":"recall","out":{"tongue":"English","line":"{C1} went in the meter in January, {address}.","show":["R1","R2","R3","R4","R5","C1"],"enough":"yes"}}
 {"key":"3220f9b75e8a7a8c","job":"recall","out":{"tongue":"English","line":"I can't tell. You told them on {R1} you would ring back, and you have not mentioned it since. Your call history may show it.","show":["R1"],"enough":"no"}}
 {"key":"ce366214975654b2","job":"recall","out":{"tongue":"English","line":"On {C1}.","show":["R1","C1"],"enough":"yes"}}
@@ -348,7 +347,6 @@
 {"key":"d2a10959bad7b5b3","job":"weigh","out":{"tongue":"Chinese","kind":"which","line":"","quote":""}}
 {"key":"9e7f8945e85b18ac","job":"weigh","out":{"tongue":"Dutch","kind":"cost","line":"You would have your allergy to deal with around P1's dog, and your Sunday walk would be left out.","quote":""}}
 {"key":"62b399def9525abc","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Buying the newer truck instead of running the old one, as P1 suggests, would leave the boat money {F1} lighter.","quote":""}}
-{"key":"88c18fd86a327647","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Saying yes to the abbey leaves out your Saturday off again, the one you have been missing since March.","quote":""}}
 {"key":"ba72e976b73bd522","job":"weigh","out":{"tongue":"English","kind":"cost","line":"For that first ask from P1 in ages, your label proofs would wait until {F1}.","quote":""}}
 {"key":"6713b49acf8fddcf","job":"weigh","out":{"tongue":"Punjabi","kind":"cost","line":"Do hafte ghar se door rehne ke baad, P2 ke saath mela bhi chhoot jayega. Yeh kaam na lene par tractor ke liye {F2} kam aayenge.","quote":""}}
 {"key":"652a9bd4e30fd674","job":"recall","out":{"tongue":"English","line":"P1's cousin. It was lent on {R1}, till the festival is over.","show":["R1"],"enough":"yes"}}

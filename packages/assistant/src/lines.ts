@@ -98,7 +98,7 @@ export const LINES = table({
   whoOfTwo: { en: '{a}, or {b}?', hi: '{a}, ya {b}?' },
   whoWasIt: { en: 'Who was it?', hi: 'Kaun tha?' },
   ofWhat: { en: 'Of what?', hi: 'Kis cheez ka?' },
-  doWhat: { en: 'Do what?', hi: 'Kya karna hai?' },
+  doWhat: { en: 'Do what?', hi: 'Kya karna hai?' }, whatAbout: { en: 'What is it about?', hi: 'Kis baare mein?' },
   whichTwo: { en: 'Which two do you mean?', hi: 'Kaun se do?' },
   yesToWhat: { en: 'Yes to what?', hi: 'Kis baat par haan?' },
   taskOrMoney: { en: 'I kept your words but could not file them. Is it a task, or money?', hi: 'Aapki baat rakh li, par samajh nahi aayi. Kaam hai, ya paisa?' },
@@ -315,7 +315,7 @@ export const LINES = table({
 export const COSTS = {
   below: { en: 'the account runs {value} short before the next money comes in', hi: 'agla paisa aane se pehle khate mein {value} kam padenge' },
   sleep: { en: 'you lose {value} of sleep', hi: 'neend {value} kam hogi' },
-  clash: { en: '{thing} has to give way', hi: '{thing} ko hatna hoga' },
+  clash: { en: 'it clashes with {thing}, at the same hour', hi: 'usi waqt {thing} bhi hai' },
   late: { en: '{thing} will be late', hi: '{thing} mein der hogi' },
   fund: { en: '{value} comes out of {thing}', hi: '{thing} se {value} jayenge' },
   less: { en: 'there is {value} less for {thing}', hi: '{thing} ke liye {value} kam rahenge' },

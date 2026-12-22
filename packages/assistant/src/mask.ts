@@ -2,6 +2,7 @@
 // Order matters. A sealed shape stops everything. Then patterns, then the person's own people, then guesses. A last gate reads the finished request.
 // One Mask lives for one request, so a stand-in means nothing in the next one.
 import { fold, type Id } from '@vidura/core';
+import { setLater } from './later.ts';
 import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
 import { odd, strictly, typed as looksTyped } from './numbers.ts';
 import { type Row, pieces as spelledRows } from './pieces.ts';
@@ -82,7 +83,7 @@ const INDIC = /[\u0900-\u0d7f]/;
 const plainSound = (w: string) => fold(devanagari(w));
 /** Between a word and somebody on record the last short a is left out, because some scripts write it and some do not: "മാളവിക" is Malavika. */
 const sound = (w: string) => plainSound(w).replace(/(?<=.{3})a+$/, '');
-const SOUNDS = new Set([...GIVEN].map(plainSound));
+const SOUNDS = setLater(() => [...GIVEN].map(plainSound));
 /** Everyday words in the letters of India that sound like a given name written in Latin ones: medicine, six, came, March. They name nobody, unless somebody on record is called that. */
 const NO_NAME = list(`दवाई दवा आया बाद रवि मार्च जाने जन साठी ਦਵਾਈ ਜਾਂ ਜਨ ਮਾਰਚ এটা মার্চ ఆరు నిన్న మార్చి ஆறு நீளம் மார்ச் ಆರು ಹಣ ಭಾನು ಮಾರ್ಚ್ തരും ആറ് മാർച്ച് બે આજે રવિ માર્ચ ମାର୍ଚ୍ଚ`);
 /** German nouns of every day: a capital, and nobody's name. */

@@ -1,5 +1,6 @@
 // The way to the model: a job, its input and one ticket. Nothing here says who asks, and the relay cannot know (workers/relay).
-import { type Input, type JobName, jobs, type Reply, WAITS, type Why } from '@vidura/assistant';
+import type { Reply, Why } from '@vidura/assistant';
+import { type Input, type JobName, jobs, WAITS } from '@vidura/assistant/jobs';
 
 /** One question to a model. Resolves to its answer or to a reason; never throws. `leaves` is called once, right before the words go: what goes is written down there, and if that throws, nothing goes. */
 export type Relay = (job: JobName, input: Input, leaves?: () => void) => Promise<Reply>;

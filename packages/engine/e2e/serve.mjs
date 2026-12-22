@@ -5,7 +5,8 @@ import { stripTypeScriptTypes } from 'node:module';
 import { extname, normalize } from 'node:path';
 
 const root = new URL('../../../', import.meta.url).pathname, kinds = { '.html': 'text/html', '.mjs': 'text/javascript', '.ts': 'text/javascript', '.wasm': 'application/wasm' };
-const names = { "'@vidura/assistant'": "'/packages/assistant/src/index.ts'", "'@vidura/money'": "'/packages/money/src/index.ts'", "'@vidura/core/demo'": "'/packages/core/src/meera.ts'", "'@vidura/core'": "'/packages/core/src/index.ts'" };
+/** What each of our packages calls its files, from its own package.json, so that a new name needs no line here. */
+const names = Object.fromEntries(['assistant', 'money', 'core', 'crypto', 'sync', 'engine'].flatMap((p) => Object.entries(JSON.parse(readFileSync(`${root}packages/${p}/package.json`)).exports).map(([k, to]) => [`'@vidura/${p}${k.slice(1)}'`, `'/packages/${p}/${to.replace(/^\.\//, '')}'`])));
 /** Only for tools/breaks.mjs: one line of one file is handed over broken. It is noted once the file still reads as code, because a fault that does not proves nothing. */
 const fault = process.env.BREAK_SERVED ? JSON.parse(process.env.BREAK_SERVED) : undefined;
 /** `heard`: what a page says when it posts to /result. `more`: takes a request first, and says whether it did. */

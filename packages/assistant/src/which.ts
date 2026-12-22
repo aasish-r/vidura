@@ -4,6 +4,7 @@ import { fold } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import { DIGITS } from './digits.ts';
 import type { Medicine } from './hands.ts';
+import { later } from './later.ts';
 import { inEnglish } from './remedy.ts';
 import { leftOut, meant, namedIn, norm, saysMedicine, tookIt, unnamed } from './medicine.ts';
 
@@ -19,15 +20,17 @@ const SMALL = /^(?:\d+(?:am|pm)?|am|pm|a|an|the|my|to|at|by|for|on|in|of|off|out
 const REPAIR = /^(?:no|nope|nahi|nahin|na|sorry|wait|actually|i meant|i mean|correction|wrong|galat|not)\b/;
 /** The languages whose words for hours are read. With all of the 118, "at" and "ng" would be hours too. English first: where two languages share a word, the first one keeps it. */
 const READ = 'en hi es pt fr de it te ta kn ml mr bn gu pa or ur nl sv da fi pl cs hu ro ru uk el tr ar fa he id vi fil sw ja zh ko th'.split(' ');
-const HOURS = new Map<string, number>(); for (const code of READ) (DIGITS[code] ?? '').split('|').slice(0, 10).forEach((ws, n) => { for (const w of ws.trim().split(/\s+/)) { const k = norm(w); if (k && !HOURS.has(k) && !/^(?:at|a|an|to|on|in|as|or|be|he|me|the|day|is|by|and|of|go|we|so|no)$/.test(k)) HOURS.set(k, n); } });
-for (const [n, ws] of [[2, 'do'], [10, 'ten das dus diez dez dix zehn dieci padi pathu hattu'], [11, 'eleven gyarah gyara once onze elf undici padakondu pathinonnu'], [12, 'twelve barah bara baarah doce doze douze zwolf dodici noon midnight midday dopahar mediodia mezzogiorno mittag mitternacht minuit midi']] as const) for (const w of ws.split(' ')) HOURS.set(w, n);
+const HOURS = later(() => {
+  const all = new Map<string, number>(); for (const code of READ) (DIGITS[code] ?? '').split('|').slice(0, 10).forEach((ws, n) => { for (const w of ws.trim().split(/\s+/)) { const k = norm(w); if (k && !all.has(k) && !/^(?:at|a|an|to|on|in|as|or|be|he|me|the|day|is|by|and|of|go|we|so|no)$/.test(k)) all.set(k, n); } });
+  for (const [n, ws] of [[2, 'do'], [10, 'ten das dus diez dez dix zehn dieci padi pathu hattu'], [11, 'eleven gyarah gyara once onze elf undici padakondu pathinonnu'], [12, 'twelve barah bara baarah doce doze douze zwolf dodici noon midnight midday dopahar mediodia mezzogiorno mittag mitternacht minuit midi']] as const) for (const w of ws.split(' ')) all.set(w, n); return all;
+});
 
 const tokens = (said: string): string[] => norm(said).replace(/'/g, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 /** Was this hour said? An hour that only a reader wrote is never given to a dose. */
 export function hourSaid(at: string, said: string): boolean {
   const [h, m] = at.split(':').map(Number), fits = new Set([h, h % 12, h % 12 || 12, ...(m > 30 ? [(h + 1) % 24, (h + 1) % 12 || 12] : []), ...(/\p{Script=Ethiopic}|\bsaa\b/u.test(said) ? [(h + 6) % 12 || 12] : [])]);   // in Ethiopia and in Swahili the day is counted from six
   // A script with no spaces between words has its figures inside them: 夜8時に薬.
-  return tokens(said.replace(/\p{Nd}/gu, (d) => String(digit(d))).replace(/(?<=\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Thai}|\p{Script=Hangul})(?=\d)|(?<=\d)(?=\p{Script=Han})/gu, ' ')).some((w, i, all) => { const n = /^\d{1,4}/.exec(w)?.[0]; if (saysMedicine(all[i + 1] ?? '') || /^(?:mg|mcg|ml|iu|units?|times?|baar)$/.test(all[i + 1] ?? '')) return false; return n ? fits.has(+n) || (n.length > 2 && fits.has(+n.slice(0, -2))) : HOURS.has(w) && fits.has(HOURS.get(w)!); });
+  return tokens(said.replace(/\p{Nd}/gu, (d) => String(digit(d))).replace(/(?<=\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Thai}|\p{Script=Hangul})(?=\d)|(?<=\d)(?=\p{Script=Han})/gu, ' ')).some((w, i, all) => { const n = /^\d{1,4}/.exec(w)?.[0]; if (saysMedicine(all[i + 1] ?? '') || /^(?:mg|mcg|ml|iu|units?|times?|baar)$/.test(all[i + 1] ?? '')) return false; return n ? fits.has(+n) || (n.length > 2 && fits.has(+n.slice(0, -2))) : HOURS().has(w) && fits.has(HOURS().get(w)!); });
 }
 const EARLY = /^(?:am|morning|subah|subh|sakali|savare|savere|shokal|udayam|kaalai|kalai|manana|manha|matin|morgens|fruh|mattina|mattino|bhor)$/, LATE = /^(?:pm|afternoon|evening|night|tonight|raat|raatri|ratri|rat|shaam|sham|sanje|sayantram|saayangalam|iravu|dopahar|tarde|noche|noite|soir|nuit|abends|nachts|nachmittags|sera|notte|pomeriggio)$/;
 /** The part of the day that was said, when no hour was. It helps to read the answer to "At what time?", and gives no hour by itself. */
@@ -35,12 +38,12 @@ export const partSaid = (said: string): 'morning' | 'afternoon' | 'evening' | 'n
 /** Is this an answer that says an hour and nothing else? */
 export const timeOnly = (said: string): boolean => content(said).every((w) => EARLY.test(w) || LATE.test(w) || /^(?:oclock|uhr|um|as|a|alle|heures?|horas?|ore|gante\w*|gantala\w*|mani\w*|vaje|vage|bje|ta|la|er|i|e|y|et|und|both|noon|midnight|sharp|around|about|roughly|nearly|exactly|tay|lo|ku|ki|ge|inu)$/.test(w));
 /** The words that belong to one hour: up to the next hour on either side. */
-const around = (w: string[], i: number): string[] => { const stop = (x: string) => /\d/.test(x) || HOURS.has(x); let a = i, b = i; while (a > 0 && !stop(w[a - 1]) && i - a < 4) a--; while (b < w.length - 1 && !stop(w[b + 1]) && b - i < 4) b++; const cut = w.slice(i + 1, b + 1).findIndex((x) => /^(?:and|aur|y|e|et|und)$/.test(x)); return [...w.slice(a, i).slice(w.slice(a, i).findLastIndex((x) => /^(?:and|aur|y|e|et|und)$/.test(x)) + 1), ...w.slice(i + 1, cut < 0 ? b + 1 : i + 1 + cut)]; };
+const around = (w: string[], i: number): string[] => { const stop = (x: string) => /\d/.test(x) || HOURS().has(x); let a = i, b = i; while (a > 0 && !stop(w[a - 1]) && i - a < 4) a--; while (b < w.length - 1 && !stop(w[b + 1]) && b - i < 4) b++; const cut = w.slice(i + 1, b + 1).findIndex((x) => /^(?:and|aur|y|e|et|und)$/.test(x)); return [...w.slice(a, i).slice(w.slice(a, i).findLastIndex((x) => /^(?:and|aur|y|e|et|und)$/.test(x)) + 1), ...w.slice(i + 1, cut < 0 ? b + 1 : i + 1 + cut)]; };
 /** Every hour in an answer to "At what time?": "8", "8 pm", "raat 9 baje", "8:30 and 20:30". Two for an hour that could be of the morning or of the evening: that is asked, and never guessed. `part`: a part of the day that was said before. */
 export function hoursIn(text: string, part = ''): string[][] {
   const s = norm(text.replace(/\p{Nd}/gu, (d) => String(digit(d)))).replace(/(\d)\.(?=\d\d(?!\d))/g, '$1:').replace(/([ap])\.m\b\.?/g, '$1m'), out: string[][] = [], w = s.match(/\d{1,2}:\d\d|\d+|[\p{L}\p{M}]+/gu) ?? [], pad = (h: number, m: string) => `${String(h).padStart(2, '0')}:${m}`;
   w.forEach((x, i) => {
-    const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : HOURS.get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
+    const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : HOURS().get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
     const m = t?.[2] ?? '00', near = around(w, i);
     if (/^(?:noon|midday|mediodia|mezzogiorno|mittag|midi)$/.test(x)) { out.push(['12:00']); return; } if (/^(?:midnight|mitternacht|minuit)$/.test(x)) { out.push(['00:00']); return; }
     if (h > 12 || h === 0 || (t && t[1].length === 2 && t[1][0] === '0' && t[2])) { out.push([pad(h, m)]); return; }
@@ -58,7 +61,7 @@ export function soonSaid(at: string, said: string, now: string): boolean {
 const digit = (d: string): number => { let c = d.codePointAt(0)!, n = 0; while (n < 9 && /\p{Nd}/u.test(String.fromCodePoint(c - 1)) && (c > 57 || c > 48)) { c--; n++; } return d.codePointAt(0)! < 58 ? +d : n; };
 
 /** Words that name something: what is left when verbs, hours, "it" and small words are gone. */
-const content = (said: string): string[] => tokens(said).filter((w) => !VERB.test(w) && !IT.test(w) && !SMALL.test(w) && !HOURS.has(w));
+const content = (said: string): string[] => tokens(said).filter((w) => !VERB.test(w) && !IT.test(w) && !SMALL.test(w) && !HOURS().has(w));
 /** Is the sentence about "it"? It takes, leaves out or moves something, and that something is "it", or nothing at all is named: "skipped it", "chhod do", "move to nine". */
 export function aboutIt(said: string): boolean {
   if (saysMedicine(said)) return true; const w = tokens(said), at = w.map((x) => VERB.test(x) && !HELPS.test(x)); if (!at.some(Boolean)) return false; if (!content(said).length) return true;

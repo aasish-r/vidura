@@ -2,6 +2,7 @@
 // Each is turned into the one English word that the rules in medicine.ts and dosing.ts know, so a rule is written once and holds in every script.
 // Where a word is missing here, the reader's English gloss decides, and where that is missing too, Vidura asks. No native speaker has read this list.
 import { fold } from '@vidura/core';
+import { later } from './later.ts';
 
 /** medicine | take, give | buy, bring, ask, call | not, left out. In Latin letters and in their own. */
 const SAID: Record<string, string> = {
@@ -46,9 +47,9 @@ const INSIDE: [RegExp, string][] = [
 ];
 /** Loan words, by the consonants of the English one: टैबलेट, టాబ్లెట్, டேப்லெட், ಮೆಡಿಸಿನ್. */
 const LOANS = 'tablet tablets capsule medicine medicines syrup insulin inhaler injection pharmacy charger'.split(' ');
-const bones = (w: string) => w.replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1'), LOAN = new Map(LOANS.map((w) => [bones(fold(w)), w]));
+const bones = (w: string) => w.replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1'), LOAN = later(() => new Map(LOANS.map((w) => [bones(fold(w)), w])));
 /** Tamil writes b as p, d as t and g as k. */
-const hard = (b: string) => b.replace(/b/g, 'p').replace(/d/g, 't').replace(/g/g, 'k'), TAMIL = /[\u0b80-\u0bff]/, LOAN_TA = new Map([...LOAN].map(([b, w]) => [hard(b), w]));
+const hard = (b: string) => b.replace(/b/g, 'p').replace(/d/g, 't').replace(/g/g, 'k'), TAMIL = /[\u0b80-\u0bff]/, LOAN_TA = later(() => new Map([...LOAN()].map(([b, w]) => [hard(b), w])));
 /** German and its neighbours write "Blutdrucktablette" as one word. */
 const JOINED = /.{3}(?:tabletten?|tabletter|tablett|medikamente?|pillen|medicijn|medicin|laake)$/;
 
@@ -56,16 +57,18 @@ const NOT_LATIN = /[^\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}\p{C}\p{Script=Inherite
 export const notLatin = (s: string): boolean => NOT_LATIN.test(s);
 /** Latin letters are compared without their accents, and a word of India by its fold, unless it is so short that "I" in Tamil and "not" in Punjabi fold alike. A Latin word is not folded: "davy" is no medicine. */
 const key = (w: string): string => (OF_INDIA.test(w) ? (fold(w).length > 2 ? `~${fold(w)}` : `=${w.normalize('NFC')}`) : w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
-const AS = ['tablet', 'take', 'buy', 'not'], WORDS = new Map<string, string>();
-for (const row of Object.values(SAID)) for (const [i, part] of row.split('|').entries()) for (const w of part.trim().split(/\s+/)) if (w && !WORDS.has(key(w))) WORDS.set(key(w), AS[i]);
+const AS = ['tablet', 'take', 'buy', 'not'], WORDS = later(() => {
+  const all = new Map<string, string>(); for (const row of Object.values(SAID)) for (const [i, part] of row.split('|').entries()) for (const w of part.trim().split(/\s+/)) if (w && !all.has(key(w))) all.set(key(w), AS[i]);
+  return all;
+});
 /** In the south and in Bengal a verb carries its "not" at the end: వేసుకోలేదు, சாப்பிடல, ತಗೊಂಡಿಲ್ಲ, കഴിച്ചില്ല, খাইনি. */
 const NOT_AT_END = /(?:లేదు|లేను|ல்லை|ல்ல|டல|கல|ಿಲ್ಲ|ില്ല|ইনি|েনি)$/u, NOT_AT_LATIN_END = /^(?:vesuk|teesuk|theesuk|saapid|sapid|pod|eduk|kazhich|tagond|togond|thogond)\w*(?:ledu|lla|llai|ala|ale)$/;
 /** An English word with an ending of the south on it: టాబ్లెట్లు, டேப்லெட்டை, ಟ್ಯಾಬ್ಲೆಟ್‌ಗಳು. What stands before the ending is the word. */
-const loan = (b: string, tamil: boolean): string | undefined => { const all = tamil ? LOAN_TA : LOAN, x = tamil ? hard(b) : b, whole = all.get(x); if (whole || x.length < 5) return whole; for (const [k, to] of all) if (k.length >= 4 && x.startsWith(k) && x.length <= k.length + 3) return to; return undefined; };
+const loan = (b: string, tamil: boolean): string | undefined => { const all = (tamil ? LOAN_TA : LOAN)(), x = tamil ? hard(b) : b, whole = all.get(x); if (whole || x.length < 5) return whole; for (const [k, to] of all) if (k.length >= 4 && x.startsWith(k) && x.length <= k.length + 3) return to; return undefined; };
 const seen = new Map<string, string>();
 /** One word in English, or itself. Kept, because a long text says the same words again and again. */
 function one(w: string): string {
-  const had = seen.get(w); if (had !== undefined) return had; let to = WORDS.get(key(w));
+  const had = seen.get(w); if (had !== undefined) return had; let to = WORDS().get(key(w));
   // The same in Latin letters: tabletlu, tabletgal, tabletukku. A tabletop is none.
   if (!to && /^tablet(?!op|op$|ops$)[a-z]{2,4}$/i.test(w)) to = 'tablets';
   if (!to && (NOT_AT_END.test(w) || NOT_AT_LATIN_END.test(w.toLowerCase()))) to = 'not'; if (!to && OF_INDIA.test(w)) { const b = bones(fold(w)); if (b.length >= 3) to = loan(b, TAMIL.test(w)); } else if (!to && JOINED.test(key(w))) to = 'tablet';

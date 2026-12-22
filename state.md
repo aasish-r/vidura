@@ -1,66 +1,47 @@
 # The unblocker's page
 
-Round 2, 22 December, 09:05 to 09:40 UTC. Round 1 ended at 09:27 with `build/ui` (856237b).
+Round 4, 22 December, 11:05 to 11:35 UTC. Round 3 (10:05 onward) is still at work: **that session keeps `trial/next` and is the only one that joins** (LEAD, 11:26). What it does stands on the board and not here.
 
 ## Measures
 
-| | Round 1 | Round 2 |
+| | Round 2 | Round 4 |
 | --- | --- | --- |
-| Wait of a job before it starts, middle | 0.4 min, longest 4.8 | 0.3 min, longest 4.4 (67 jobs since 09:05) |
-| A browser run from start to its last result | 13 to 14 min on `build/first`, 20 on `trial/ui` | 8 min on `build/faster` (6.8 to the last test, then the contact sheets) |
-| Page breaks on GitHub, the same 63 | 10 to 12 min | 5.0 on one machine, 3.6 on two |
-| Engine breaks, the same 117, on a team's machine | 5 min 16 s (L1's figure) | 1 min 15 s |
-| Android builds refused by Maven Central | refused at 09:04 (Caches) and 09:07 (`trial/ui`) | none of the 2 builds that read `main`'s cache |
-| Files that clash between the pages and `build/k1` | 13 | none, joined in `trial/keys` |
+| Wait of a job before it starts, middle | 0.3 min, longest 4.4 | 0.1 min, longest 10.1, a Mac (178 jobs since 10:00, first attempts, those still waiting not counted) |
+| Runs waiting at the start of the round | | none, 4 at work |
+| A browser run, from start to last result | 8 min | 9 min (4faa3e3, 10:49 to 10:58), with more tests in it |
+| A figure that a slow machine could not judge | started again by hand after the whole run: 8 min lost on 4faa3e3 | by itself on a second machine, about 3 min. On `build/faster`, not yet joined |
+
+So the queue is no choke now. What fills it is several versions of one join tested at once. I did that myself at 11:16: my run stood before the emulators of `trial/next`. I took it back within two minutes.
 
 ## The critical path to the first testers
 
-1. `build/ui`: everything runs on GitHub now, then the review of the pages.
-2. **Keys: `trial/keys` = `build/ui` + K1 + K2 + V3.** No join while a finding of weight high is open.
-3. Medicines (V1), then voice with guardrails (V4, G1, W1), then records (V2).
-4. Security's build and page (S1), then `build/caches`.
-5. #9, #17, #16, which nobody has. #9 waits for records and the server by the lead's rule.
-6. Everything on `main` from nothing, and real devices.
-
-1 to 4 go side by side.
+1. `trial/next` 5f2c406 green on one commit: web, engine and Android run since 11:29.
+2. V4's mend of `reply` (a1c99bb), alone. Then V4's private mends, and the short form with its answers (`build/voice-short`).
+3. The security reviewer on `trial/next`, 11:46.
+4. `trial/next` becomes `build/first`.
+5. W1 (forgetting takes words out of every question) with `build/files-r2`; K1 (#17); V2 (#43); O2 (`build/measure`).
+6. #9, last on purpose. Then `main` from nothing, and real devices.
 
 ## Chokes
 
 | Choke | Since | State |
 | --- | --- | --- |
-| Pages and keys clashed in 13 files | round 2 | settled in `trial/keys` |
-| Android is red because Maven Central refuses GitHub's machines | round 1 | the reading of `main`'s cache and a second try are taken out of `build/caches` and stand on `build/faster`. Waits for the lead's join |
-| Browser runs: one browser after the other, breaks one by one | round 2 | on `build/faster`, with the same tests and the same breaks. Waits for the lead's join |
-| Every two teams clash in the engine's list of breaks | round 1 | `.gitattributes` on `build/faster` keeps both sides' lines. Tried on five pairs of branches. It helps a branch once it has merged `build/first` |
-| `voice4` and `fix-records` clash in 6 files, `security` and `trial/keys` in 6 | round 1 | open, first thing next round |
+| `build/measure` clashes with `trial/next` in 25 files, more than any other | round 3 | with O2. It grows with every join |
+| Two sessions of the unblocker at once | round 4 | settled by the lead. First thing in a round: does the one before still push to `trial/next`? Then do not join |
+| Tests that only GitHub ran (`evals/assistant/test`) | round 4 | in `npm run tested`, joined |
+| `reply` took an answer with missing fields for whole | round 4 | mended by V4 five minutes after the post. 278 tests green here on a1c99bb |
+| "Which one?" about a medicine does not say the time that was heard, so `heard/run.mjs --check` is red (11, limit 10) | round 4 | with V1 |
+| Mac jobs wait up to 10 minutes or do not come | round 2 | counts as passed for a team branch, not for `main` |
 
-## Results on `trial/keys`
+## What waits for the keeper of `trial/next`
 
-| Part | On | Result |
-| --- | --- | --- |
-| Check, engine with 149 breaks | dea1fda, here | green |
-| Evaluation sets | e2a98b2, here | green |
-| Pictures in both browsers, world, speed, 115 page breaks, Android on both emulators | dea1fda, GitHub | green (51021104795, 51021108830) |
-| World breaks | dea1fda, GitHub | 17 of 18 noticed. The other is not proven: its test, "somebody at an open browser", failed once with nothing broken. Green in the world job on the same commit and 8 of 8 here. Cause not found, with K1 |
-| Syncing the long way | e2a98b2, GitHub | green but for one rule whose test no longer notices. The lead gave it to K2 |
+1. `build/faster` 0c7b083: one commit on 0e55da1, no clash. The first run on GitHub with it is its real test; here both ways of the hand-over were tried.
+2. V4's a1c99bb: no clash.
 
-After dea1fda came the merge of `build/ui`, which changed no file, and one line in `web.yml`.
+## Not finished here
 
-## What waits for the lead
-
-1. **Join `build/faster`** (0f20810). Browser and Android runs are green in all (51020971208, 51019648579). After them came one line: the world's breaks in two halves. One half was tried here and is green; the two jobs have not run on GitHub.
-2. **`caches.yml` on `build/caches`** has a Gradle step that goes on after a refusal. Copy it to `main` when convenient. The cache is filled, so there is no hurry.
-3. **A second address for Gradle: my proposal is no.** Every branch reads what `main` has kept, so Maven Central is asked only when a version changes. A mirror would need a list of checksums that somebody has to keep.
+The local run on 6159158 (medicines, languages, voice): check green, world 33 of 33. Its engine part and the last world breaks were stopped, because GitHub tests the newer tree.
 
 ## What this machine may and may not do
 
-- `gh issue comment`, `gh pr` and all of GraphQL: no. `gh api repos/.../issues/1/comments -F body=@file`: yes. Labels, issues, starting runs: yes. Starting a run's failed jobs again: refused with 403 while that run is still going. Caches: no.
-
-## Next round, in this order
-
-1. `build/ui` and `trial/keys`: is all of it green on GitHub? What is red goes to its team.
-2. Settle `build/security` with `trial/keys`, and `voice4` with `fix-records`, each in a trial branch, before anybody has to join them.
-3. **Mac jobs get no machine.** The one of `build/ui` has been in the queue since 09:26 (51022027622), and one of `trial/caches` was given up after 15 minutes. Nothing of ours stood before them. If it still waits, ask whether a join needs it, or only `main`.
-4. The failing test that K1 has: found?
-5. `trial/caches` can go: the lead deletes it.
-6. Who takes #9, #16 and #17?
+`gh api`: comments, labels, starting and cancelling runs: yes. `gh issue`, `gh pr` and GraphQL: no. A failed job cannot be started again while its run is going.

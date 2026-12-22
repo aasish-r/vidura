@@ -6,7 +6,7 @@ Neutral by rule: no open weakness is described here.
 
 **Commit:** `trial/next` 42ea6b7. The guardrails stand in it completely. The measuring was read on `build/measure` b387c23.
 
-**Open findings:** critical 0 · high 0 · medium 3 · low 5. Teams: K1, V3, G1, V4, S1. Details went to the owner. Of the five of round 1, four hold when they are tried again, and one holds in part and is counted here.
+**Open findings:** critical 0 · high 0 · medium 3 · low 4. Teams: K1, V3, G1, V4, S1. Details went to the owner. Of the five of round 1, four hold when they are tried again, and one holds in part and is counted here.
 
 **Looked at closely**
 - The mends of round 1, each with an attack of our own, in memory and in Cloudflare's runtime.

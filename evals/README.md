@@ -6,6 +6,7 @@ Invented people only. Every line here was written by hand for this repository. T
 | --- | --- |
 | `assistant/cases/` | 120 things a person might say, with the acts Vidura should read from each. 92 English, 24 Hindi in Latin letters, 2 in Devanagari, 1 Spanish, 1 Tamil in Latin letters. 80 are for tuning, 40 are held back. |
 | `assistant/fresh/` | 60 more, written before any result was seen: 41 English, 15 Hindi in Latin letters, and one each in Devanagari, Portuguese, Spanish and Tamil |
+| `assistant/release/` | 80 sentences, 24 choices and 24 questions about eight other people, for measuring before a release. **Do not tune on them.** Read `release/README.md` before you open the files |
 | `assistant/weigh.jsonl`, `recall.jsonl` | 16 choices and 17 questions, with the facts a good answer picks |
 | `assistant/samples.md` | 33 real answers, for a person to read and mark |
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
@@ -20,6 +21,8 @@ These need `npm ci` and no key:
 
 ```
 node evals/assistant/run.mjs gold --by                      # do the cases and the scorer agree?
+node evals/assistant/run.mjs gold --set release             # the same, for the release cases
+node evals/assistant/spoken.mjs gold                        # good lines written by hand: do they pass?
 node evals/assistant/run.mjs reader --show                  # the on-device reader
 node evals/assistant/run.mjs recorded --set all --show      # saved answers: reading
 node evals/assistant/spoken.mjs recorded --show             # saved answers: weigh and recall

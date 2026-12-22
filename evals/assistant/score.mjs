@@ -7,12 +7,12 @@ const sameTime = (want, got) => { // "evening" is met by "evening" or by an hour
   if (low(want) === low(got)) return true; const p = PART[want], h = /^\d\d:\d\d$/.test(got) ? +got.slice(0, 2) : null; return !!(p && h != null && h >= p[0] && h < p[1]);
 };
 const day = (word, today) => { const d = resolveDay(String(word || ''), today); return d ? d.day ?? d.week ?? d.month ?? null : null; };
-export function fits(want, got, today) {
+export function fits(want, got, today, usual = 'INR') {
   const why = [];
   if (!want.do.includes(got.do)) return ['do'];
   if (want.what && !want.what.some((w) => low([got.what, got.gloss, got.who].join(' ')).includes(low(w)))) why.push('what');
   if (want.who && !low([got.who, got.what].join(' ')).includes(low(want.who))) why.push('who');
-  if (want.amount != null) { const a = parseAmount(String(got.amount).replace(/ ?(kg|km)$/i, '')); if (!a || a.minor !== Math.round(want.amount * 100) || (want.currency && a.currency !== want.currency)) why.push('amount'); }
+  if (want.amount != null) { const a = parseAmount(String(got.amount).replace(/ ?(kg|km)$/i, ''), usual); if (!a || a.minor !== Math.round(want.amount * 100) || (want.currency && a.currency !== want.currency)) why.push('amount'); }
   if (want.day && day(got.day, today) !== (day(want.day, today) ?? want.day)) why.push('day');
   if (want.until && !(got.until === want.until || day(got.until, today) === want.until)) why.push('until');
   if (want.time && !sameTime(want.time, got.time)) why.push('time');
@@ -25,7 +25,7 @@ export function score(c, out, world) {
   if (out.local) return { ok: false, bad: ['stopped on the phone for nothing'] };
   const left = [...(out.acts || [])];
   for (const w of e.acts) {
-    const tries = left.map((g, i) => [fits(w, g, today), i]).sort((a, b) => (a[0].includes('do') ? 9 : a[0].length) - (b[0].includes('do') ? 9 : b[0].length));
+    const tries = left.map((g, i) => [fits(w, g, today, world.currency), i]).sort((a, b) => (a[0].includes('do') ? 9 : a[0].length) - (b[0].includes('do') ? 9 : b[0].length));
     if (tries[0] && !tries[0][0].length) left.splice(tries[0][1], 1); else bad.push(`${w.do.join('/')}: ${tries[0] ? tries[0][0].join(',') : 'missing'}`);
   }
   for (const g of out.acts || []) if (e.forbid?.includes(g.do)) bad.push(`must not ${g.do}`);

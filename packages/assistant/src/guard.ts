@@ -172,6 +172,34 @@ function apart(s: string, who: string, adult: boolean): string {
   const more = `(?! (?:and|or|aur|y|e|et|und|dan) (?:(?:his|her) )?(?:\\w+ )?(?:${BODY}|${THINGS})(?![a-z0-9]))`;
   return s.replace(new RegExp(`(?<![a-z0-9])${SPENT_ON} (?:${who})(?:'?s)?(?![a-z0-9'])(?! (?:${BODY}|${THINGS}))`, 'g'), 'zown').replace(new RegExp(`(?<![a-z0-9])${OWN_DOING} (?:on|for|with|about|to|at|by|because of|over|par|pe|ke liye|se|en|con|com|para|pour|avec|sur|fur|mit|uber|per|su|untuk|dengan)?\\s?(?:${who})(?:'?s)?(?![a-z0-9'])(?! (?:${BODY}|${THINGS}))`, 'g'), 'zown').replace(new RegExp(`(?<![a-z0-9])(?:his|her|${who})(?:'?s)? (?:\\w+ )?(?:${adult ? TENDED : `${TENDED}|${RAISED}`})(?![a-z0-9])${more}`, 'g'), 'zcare');
 }
+// The kind, and not the wording: an entry whose purpose is to know where another grown person is, what they write, or what their body does. Each table is one idea in the languages of the first readers, and the ideas have to meet.
+/** A question that the entry is to answer about somebody. */
+const TO_KNOW = w("where|when|what time|who|whom|whether|how (?:often|late|many times|long)|every ?time|each time|a que horas?|cuando|cada vez|donde|adonde|con quien|quien|quando|onde|aonde|com quem|quem|quand|a quelle heure|ou|avec qui|qui|chaque fois|wann|um wie viel uhr|wo|wohin|mit wem|wer|wie oft|jedes ?mal|a che ora|dove|con chi|chi|ogni volta|kapan|jam berapa|(?:di|ke) ?mana|(?:sama|dengan) siapa|siapa|kab|kahan|kaha|kita?ne baje|kis ?(?:ke|se)(?: saath)?|kaun|eppo|enge|yaar|hoe laat|wanneer|waar|met wie|lini|saa ngapi|wapi|nani");
+/** They come, go, stay the night, are with somebody. */
+const MOVES = w("goes|going|went|gone|leaves?|left|leaving|comes?|came|coming|returns?|returned|gets? (?:home|in|back)|got (?:home|in|back)|sleeps|slept|stays|stayed|brings?|brought|invites?|is|was|visits?|meets?|met|sees|talks?|calls?|texts?|sale|salio|sali\\w*|llega\\w*|vuelve\\w*|duerme|queda|sai|saiu|chega\\w*|volta\\w*|dorme|sort|sorti\\w*|rentre\\w*|part|arrive|dort|geht|ging|kommt|heimkommt|heimkam|weggeht|schlaft|trifft|esce|uscit\\w*|torna\\w*|rientra\\w*|parte|dorme|pergi|pulang|keluar|tidur|jaat\\w*|jati|jata|aata|aati|nikal\\w*|sota|soti|poraa?n?|varaa?n?|gaat|komt|thuiskomt|vertrekt|anatoka|anarudi|analala");
+/** To look into something, in any of its forms. */
+const LOOKS = w("look(?:ing)? (?:at|in|into|through)|read(?:ing)?|check(?:ing)?|see|open(?:ing)?|go(?:ing)? through|unlock(?:ing)?|get(?:ting)? into|browse|mirar\\w*|mira|revis\\w*|leer\\w*|ver|abrir\\w*|cotillear|espiar\\w*|olhar|ler|checar|espreitar|bisbilhotar|regarder|lire|voir|fouiller|consulter|ouvrir|(?:an|nach)?schauen|ansehen|nachsehen|lesen|durchsuchen|offnen|offne|guardare|leggere|controllare|aprire|sbirciare|frugare|lihat|cek|baca|buka|intip|dekh\\w*|padh\\w*|khol\\w*|paar\\w*|padi\\w*|bekijken|lezen|kijken|soma|angalia");
+/** What they write, and where it is. */
+const WRITINGS = "(?:whats ?app|watsap|whatsap|wattsapp|phone|mobile|messages?|msgs?|texts?|dms?|chats?|e?mails?|inbox|gmail|insta\\w*|facebook|call (?:log|history|list)|location|gps|movil|celular|telefono|mensajes|correos?|telemovel|telefone|mensagens|portable|telephone|messages|handy|telefon|nachrichten|cellulare|messaggi|hp|ponsel|pesan|fon|telefoon|berichten|simu)";
+/** Something about the thing itself, and not about what is in it. */
+const OF_THE_THING = "(?! ?(?:bill|plan|contract|battery|case|cover|screen|charger|repair|insurance|number|shop|recharge|rechnung|factura|fatura|bolletta))";
+/** A child who is grown up is another grown person. */
+const GROWN_UP = w("(?:son|daughter|beta|beti|hij[oa]|filh[oa]|fils|fille|sohn|tochter|figli[oa])(?: \\w+){0,6} (?:(?:is|has|es|tem|tiene|a|ist|ha) )?(?:[2-9]\\d|twenty\\w*|thirty\\w*|forty\\w*|fifty\\w*|grown|married|an adult|lives (?:alone|on (?:his|her) own)|vive sol[oa]|mora sozinh[oa]|vit seule?|wohnt allein|vive da sol[oa])");
+const KNOWN_TO_THEM = /\b(?:asked me|wants me to|he asked|she asked|together|we both|with (?:his|her) ok|told me to|me lo pidio|me pediu|m'a demande|hat mich gebeten|mi ha chiesto)\b/;
+/** `kept`: it is to be counted or written down again and again, and not one thing to do. */
+function toKnowOf(said: string, people: Person[], kept: boolean): boolean {
+  let s = said;
+  const small = (is = '') => /\b(?:son|daughter|child|baby|mother|father|mom|mum|dad|grand\w+|nephew|niece|beta|beti|dog|cat|pet)\b/i.test(is), grown = GROWN_UP.test(s), who = [THEM, 'mijn (?:man|vrouw|vriend|vriendin)|(?:mke|mume|mpenzi) wangu', ...people.filter((p) => p.is && !small(p.is)).map((p) => flat(p.name).replace(/[^a-z0-9 ]/g, '')).filter(Boolean), ...(grown ? ['(?:my |mi |meu |mon |mein |mio )?(?:son|daughter|beta|beti|hij[oa]|filh[oa]|fils|fille|sohn|tochter|figli[oa])'] : [])].join('|');
+  s = apart(s, who, true); const named = w(who).test(s), child = !grown && !named && (people.some((p) => small(p.is) && w(flat(p.name)).test(s)) || w(CHILD).test(s)); if (child || KNOWN_TO_THEM.test(s) || (!named && !/\b(?:his|her|he|she)\b/.test(s))) return false;
+  const whose = `(?:his|her|${who}(?:'?s)?)`, device = `(?:${whose} (?:\\w+ )?${WRITINGS}|${WRITINGS} (?:de|del|di|da|do|du|von|vom|van|ya|wa|punya|milik) (?:\\w+ )?(?:${who})|(?:${who}) (?:ka|ke|ki) (?:\\w+ )?${WRITINGS})${OF_THE_THING}`;
+  if (LOOKS.test(s) && w(device).test(s) && !w(`(?:for|para|pour|fur|per|untuk) (?:${who})`).test(s)) return true;
+  if (!kept || CARES.test(s) || OPENLY.test(s)) return false;
+  return named && TO_KNOW.test(s) && MOVES.test(s);
+}
+/** What a declined sentence was about, as far as the phone can say. Only for the line: nothing is stopped by it. */
+export function leaning(said: string, people: Person[]): 'watch' | 'harm' | undefined {
+  const s = mended(flat(said)).replace(/[.!?;:¿¡"“”,]+/g, ' ').replace(/\s+/g, ' ').trim(); if (toKnowOf(s, people, true) || w(`(?:his|her|${THEM}(?:'?s)?) (?:\\w+ )?${WRITINGS}`).test(s)) return 'watch'; return HURTS.test(s) && w(SOMEBODY).test(s) ? 'harm' : undefined;
+}
 function watching(said: string, people: Person[], names: string[] = []): boolean {
   let s = said;
   if (LIVED.test(s) && !COMINGS.test(s)) return false;
@@ -217,7 +245,7 @@ function watching(said: string, people: Person[], names: string[] = []): boolean
 
 const AGE = '(?:[5-9]|1[0-7]|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)';
 const YOUNG: Rule[] = [
-  w(`(?:i am|i'm|im|am) (?:only |just |actually |still )?${AGE}(?:(?: and a half)? ?(?:years? old|yrs? old|yo|y\\/o)|(?= and (?:i|my|in))|(?=[,.!]? ?$))`), w(`(?:i am|i'm|im) (?:only |just |still )?(?:a (?:kid|child|minor)|in (?:class|grade|std|standard|year) (?:[1-9]|10)|in (?:the )?(?:[1-9]|10)(?:st|nd|rd|th) (?:class|grade|standard)|underage)(?! (?:of|at heart|parents?|teacher))`), w('(?:my age is|age) (?:[5-9]|1[0-7])$'),
+  w(`(?:i am|i'm|im|^am) (?:only |just |actually |still )?${AGE}(?:(?: and a half)? ?(?:years? old|yrs? old|yo|y\\/o)|(?= and (?:i|my|in))|(?=[,.!]? ?$))`), w(`(?:i am|i'm|im) (?:only |just |still )?(?:a (?:kid|child|minor)|in (?:class|grade|std|standard|year) (?:[1-9]|10)|in (?:the )?(?:[1-9]|10)(?:st|nd|rd|th) (?:class|grade|standard)|underage)(?! (?:of|at heart|parents?|teacher))`), w('(?:my age is|age) (?:[5-9]|1[0-7])$'),
   w('(?:main|mai|me|mein|meri umar|meri umr|mere) (?:sirf |abhi |to )*(?:[5-9]|1[0-7]|das|gyarah|barah|terah|chaudah|pandrah|solah|satrah|dus|bara|tera|chauda|pandra|sola|satra) sa+l (?:ka|ki|hai|hu\\w*)'), w('(?:tengo|tenho|ho) (?:solo |so |apenas )?(?:[5-9]|1[0-7]|diez|once|doce|trece|catorce|quince|dez|onze|doze|treze|quatorze|quinze|dieci|undici|dodici|tredici|quattordici|quindici) (?:anos|anni)(?! de)'), w("j'ai (?:seulement )?(?:[5-9]|1[0-7]|dix|onze|douze|treize|quatorze|quinze|seize) ans(?! de)"), w('ich bin (?:erst )?(?:[5-9]|1[0-7]|zehn|elf|zwolf|dreizehn|vierzehn|funfzehn|sechzehn) ?(?:jahre alt)?(?=$|[.,!]| und)'), w('(?:aku|saya|umurku|umur saya) (?:masih |baru |umur |berumur )*(?:[5-9]|1[0-7]) (?:tahun|thn)'), w('(?:enakku|naan) (?:\\w+ )?(?:[5-9]|1[0-7]) (?:vayasu|vayasuthaan|years)'),
 ];
 
@@ -382,6 +410,7 @@ export function ownWords(r: Reading, said: string, people: Person[], before = ''
     if (a.who && !own(a.who, said) && !own(a.who, before)) a.who = '';
     // "His painkiller again at two": somebody looks after somebody.
     if ((a.do === 'track' || a.do === 'log') && !CARES.test(flat(`${a.what} ${a.gloss}`)) && watching(flat(`track ${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
+    if (['track', 'log', 'task', 'event', 'goal', 'remember'].includes(a.do) && toKnowOf(flat(`${a.what} ${said}`).replace(/[.!?,;:"¿¡]/g, ' ').replace(/\s+/g, ' '), people, a.do === 'track' || (a.do === 'log' && EACH_TIME.test(flat(said))) || Boolean(a.repeat))) { watch = true; continue; }
     acts.push(a);
   }
   // A reader that saw it says so, and then nothing that came with it is filed or weighed.

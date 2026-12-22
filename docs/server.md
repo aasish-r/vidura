@@ -77,6 +77,8 @@ The workflow needs a GitHub environment named `production`, limited to `main`, w
 
 The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read** and **Cloudflare Pages: Read** only, as repository secrets.
 
+When something goes wrong, start with [when-it-goes-wrong.md](when-it-goes-wrong.md).
+
 By hand, from `main`: `npm run check`, `npm run build --workspace apps/front`, then the three commands under "Deploy" in [`deploy.yml`](../.github/workflows/deploy.yml).
 
 To make invites:

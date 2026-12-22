@@ -125,9 +125,14 @@ test('the browser is asked to keep the records, by the page, once something is k
   test.skip(browserName !== 'chromium'); const page = await context.newPage(); await page.addInitScript(() => { navigator.storage.persist = async () => { (globalThis as { asked?: number }).asked = ((globalThis as { asked?: number }).asked ?? 0) + 1; return false; }; }); const asked = () => page.evaluate(() => (globalThis as { asked?: number }).asked ?? 0);
   await page.goto(at(THREE)); await expect(page.locator('.page-in')).toBeVisible(); await page.waitForTimeout(500); expect(await asked()).toBe(0); await say(page, 'Remind me to water the plants'); await expect.poll(asked).toBe(1); await goes(page, '#/devices'); await expect(says(page, 'This browser may clear what it keeps')).toBeVisible(); await button(page, 'Ask it to keep my records').click(); await expect.poll(asked).toBe(2);
 });
+/** What is on the clipboard, pasted as a person would. Our own page may not read it. */
+async function pasted(page: Page): Promise<string> {
+  await expect(button(page, 'Copied')).toBeVisible(); await page.evaluate(() => { const t = document.createElement('textarea'); t.id = 'pasted'; document.body.append(t); t.focus(); }); await page.keyboard.press('ControlOrMeta+v');
+  const box = page.locator('#pasted'); await expect(box).not.toHaveValue(''); const words = await box.inputValue(); await box.evaluate((t) => { t.remove(); }); return words;
+}
 test('a second device with six digits: the same on both, and in only after both said yes', async ({ context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']); const page = await context.newPage(); await begun(page); await paperKey(page); await goes(page, '#/devices'); await button(page, 'Let another device in').click(); await expect(page.locator('svg.code')).toBeVisible();
-  await button(page, 'Copy the link instead').click(); const link = await page.evaluate(() => navigator.clipboard.readText()); expect(link).toMatch(/^http:\/\/localhost:4181\/link#[\w-]{43}$/);
+  await context.grantPermissions(['clipboard-write']); const page = await context.newPage(); await begun(page); await paperKey(page); await goes(page, '#/devices'); await button(page, 'Let another device in').click(); await expect(page.locator('svg.code')).toBeVisible();
+  await button(page, 'Copy the link instead').click(); const link = await pasted(page); expect(link).toMatch(/^http:\/\/localhost:4181\/link#[\w-]{43}$/);
   const other = await context.newPage(); await other.goto(at(TWO, `link${new URL(link).hash}`)); await expect(other.locator('[data-digits]')).toHaveText(/^\d{3} \d{3}$/, SLOW); expect(other.url()).not.toContain(new URL(link).hash.slice(1)); await expect(page.locator('[data-digits]')).toHaveText((await other.locator('[data-digits]').textContent())!, SLOW);
   await button(other, 'It is the same').click(); await other.waitForTimeout(1500); await expect(says(other, 'You are in.')).toHaveCount(0); await button(page, 'It is the same').click();
   await expect(says(page, /^It is in\./)).toBeVisible(SLOW); await expect(says(other, /^You are in\./)).toBeVisible(SLOW); await hasTask(other, 'Water the plants');

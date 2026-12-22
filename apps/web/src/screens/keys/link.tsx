@@ -9,6 +9,7 @@ import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Button, Card, Field, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
 import { qr } from '../../qr.ts';
+import { phone } from '../../phone.ts';
 import { go } from '../../router.ts';
 import { useLock } from './gate.tsx';
 
@@ -73,7 +74,7 @@ export function LinkScreen() {
           <h2 class="strong">{K.show}</h2>
           <Code link={code.value.link} />
           <p class="second">{K.how}</p>
-          <Button look="text" onClick={() => { void navigator.clipboard.writeText(code.value?.link ?? '').then(() => { copied.value = true; }, () => {}); }}>{copied.value ? COPY.keys.recovery.copied : K.copy}</Button>
+          <Button look="text" onClick={() => { void phone.then((p) => p.copy(code.value?.link ?? '')).then(() => { copied.value = true; }, () => {}); }}>{copied.value ? COPY.keys.recovery.copied : K.copy}</Button>
         </Card>
       ) : !lock.gate && <p class="gutter second" role="status">{K.waiting}</p>}
       {lock.gate}

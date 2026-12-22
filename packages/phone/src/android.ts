@@ -100,6 +100,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       read: async (names, days = 30) => facts(JSON.parse((await call<{ raw: string }>('Sources', 'read', { names, days })).raw) as Raw),
       follow: (names) => call('Sources', 'follow', { names }),
     },
+    copy: (secret) => call('Shell', 'copy', { secret }),
     offerTile: async () => (await call<{ tile: 'added' | 'no' | 'cannot' }>('Shell', 'offerTile')).tile,
     settings: (of) => call('Shell', 'settings', { of } satisfies Json),
     forget: () => call('Shell', 'forget'),

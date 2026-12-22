@@ -1,0 +1,100 @@
+package day.vidura.app
+
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.os.Build.VERSION.SDK_INT
+import android.os.ParcelFileDescriptor
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
+import android.view.inputmethod.EditorInfo
+import android.webkit.WebSettings
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The app as the rest of the phone sees it: other apps, the keyboard, the clipboard, the list of recent apps, a backup. */
+@RunWith(AndroidJUnit4::class)
+class GuardTest {
+    private val test = InstrumentationRegistry.getInstrumentation()
+    private val ctx: Context = test.targetContext
+    private val board = ctx.getSystemService(ClipboardManager::class.java)
+    private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(test.uiAutomation.executeShellCommand(command)).use { String(it.readBytes()) }
+    private fun until(what: String, seconds: Int = 15, ok: () -> Boolean) { val end = System.currentTimeMillis() + seconds * 1000; while (!ok()) { assertTrue(what, System.currentTimeMillis() < end); Thread.sleep(100) } }
+    private fun <T> screen(act: (MainActivity) -> T): T {
+        val s = test.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        try { until("the app is in front") { s.hasWindowFocus() }; return act(s) } finally { test.runOnMainSync { s.finish() } }
+    }
+    private fun <T> onScreen(make: () -> T): T { var out: Result<T>? = null; test.runOnMainSync { out = runCatching(make) }; return out!!.getOrThrow() }
+
+    @Test fun onlyTheseDoorsStandOpenToOtherApps() {
+        val p = ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS or PackageManager.GET_PROVIDERS or PackageManager.MATCH_DISABLED_COMPONENTS)
+        val open = (p.activities.orEmpty().filter { it.exported }.map { it.name to it.permission } + p.services.orEmpty().filter { it.exported }.map { it.name to it.permission } +
+            p.receivers.orEmpty().filter { it.exported }.map { it.name to it.permission } + p.providers.orEmpty().filter { it.exported }.map { it.name to it.readPermission }).toMap()
+        assertEquals(mapOf(
+            "day.vidura.app.MainActivity" to null,                                                              // to start it, share to it, and open an invitation
+            "day.vidura.app.WhyActivity" to null,                                                               // Health Connect asks why; it shows fixed words
+            "day.vidura.app.WhyHealth" to "android.permission.START_VIEW_PERMISSION_USAGE",                     // the same, for Android itself
+            "day.vidura.app.SayTile" to "android.permission.BIND_QUICK_SETTINGS_TILE",                          // the tile, for Android itself
+            "androidx.health.platform.client.impl.sdkservice.HealthDataSdkService" to null,                     // Google's, before Android 14: it answers the Health Connect app and refuses every other
+            // From Google's libraries, each behind a right that no ordinary app can have.
+            "androidx.work.impl.background.systemjob.SystemJobService" to "android.permission.BIND_JOB_SERVICE",
+            "androidx.work.impl.diagnostics.DiagnosticsReceiver" to "android.permission.DUMP",
+            "androidx.profileinstaller.ProfileInstallReceiver" to "android.permission.DUMP",
+            "com.google.android.gms.auth.api.signin.RevocationBoundService" to "com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION",
+        ), open)
+    }
+
+    @Test fun theAppAsksAndroidForNoMoreThanThis() {
+        val asked = ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().map { it.removePrefix("android.permission.") }.toSet()
+        val forTests = setOf("WRITE_CALENDAR", "health.WRITE_SLEEP", "health.WRITE_STEPS", "health.WRITE_WEIGHT", "health.WRITE_MENSTRUATION", "health.WRITE_EXERCISE")   // the debug app's own
+        val fromLibraries = setOf("USE_FINGERPRINT", "WAKE_LOCK", "ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "${ctx.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        val ours = setOf("INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "USE_BIOMETRIC", "RECORD_AUDIO", "READ_CALENDAR", "PACKAGE_USAGE_STATS",
+            "health.READ_SLEEP", "health.READ_STEPS", "health.READ_WEIGHT", "health.READ_MENSTRUATION", "health.READ_EXERCISE", "health.READ_HEALTH_DATA_IN_BACKGROUND")
+        assertEquals(ours + fromLibraries + forTests, asked - "SCHEDULE_EXACT_ALARM")                          // that one up to Android 12 only
+    }
+
+    @Test fun nothingGoesIntoABackup() { assertEquals(0, ctx.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP) }
+
+    @Test fun theWebViewMayDoNoMoreThanThePageNeeds() = screen { s ->
+        onScreen {
+            val w = s.bridge.webView.settings
+            assertFalse("files", w.allowFileAccess); assertFalse("other apps' files", w.allowContentAccess)
+            @Suppress("DEPRECATION") assertFalse("files from files", w.allowFileAccessFromFileURLs || w.allowUniversalAccessFromFileURLs)
+            assertFalse("windows by itself", w.javaScriptCanOpenWindowsAutomatically); assertFalse("second windows", w.supportMultipleWindows()); assertEquals(WebSettings.MIXED_CONTENT_NEVER_ALLOW, w.mixedContentMode)
+        }
+    }
+
+    @Test fun theKeyboardIsAskedToLearnNothing() = screen { s ->
+        onScreen { val out = EditorInfo(); s.bridge.webView.onCreateInputConnection(out); assertNotEquals(0, out.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) }
+    }
+
+    @Test fun theListOfRecentAppsShowsNoPictureOfThePage() = screen { s ->
+        assertEquals("a picture taken by hand still works", 0, onScreen { s.window.attributes.flags } and FLAG_SECURE)
+        if (SDK_INT >= 33) {
+            val all = shell("dumpsys activity activities"); val ours = all.substringAfter("ActivityRecord{").lines().filter { "ecentsScreenshot" in it }
+            assertTrue("Android says nothing about it: ${all.length}", ours.isNotEmpty()); assertTrue(ours.toString(), ours.any { "false" in it })
+        } else {
+            shell("input keyevent 3"); until("the window is closed to pictures") { onScreen { s.window.attributes.flags } and FLAG_SECURE != 0 }
+        }
+    }
+
+    @Test fun aSecretIsMarkedOnTheClipboardAndDoesNotStay() = screen { s ->
+        Guard.copy(s, "ABCD-EFGH", 1500); until("it is there") { onScreen { board.primaryClip?.getItemAt(0)?.text?.toString() } == "ABCD-EFGH" }
+        val mark = if (SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE"
+        assertTrue("marked", onScreen { board.primaryClipDescription!!.extras!!.getBoolean(mark) })
+        until("it is gone") { onScreen { !board.hasPrimaryClip() } }
+        // What the person copied since is theirs.
+        Guard.copy(s, "ABCD-EFGH", 1500); until("it is there") { onScreen { board.primaryClip?.getItemAt(0)?.text?.toString() } == "ABCD-EFGH" }
+        onScreen { board.setPrimaryClip(ClipData.newPlainText("theirs", "bread")) }; until("we stopped looking") { Guard.until == 0L }
+        assertEquals("bread", onScreen { board.primaryClip!!.getItemAt(0).text.toString() })
+    }
+}

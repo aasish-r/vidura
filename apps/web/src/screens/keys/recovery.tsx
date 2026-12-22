@@ -7,6 +7,7 @@ import { step } from '../../lock.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Tick } from '../../parts/icons.tsx';
 import { Button, Card, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
+import { phone } from '../../phone.ts';
 import { back } from '../../router.ts';
 import { useLock } from './gate.tsx';
 
@@ -16,7 +17,7 @@ export function RecoveryScreen() {
   const v = useView('recovery', {}), key = useSignal(''), copied = useSignal(false), stuck = useSignal(false), lock = useLock();
   useEffect(() => () => { key.value = ''; }, []);
   const make = (without?: true) => lock.open(async () => { const d = await step({ step: 'paper', ...(without ? { without } : {}) }); if (d.paper) { key.value = d.paper; stuck.value = false; } else stuck.value = d.need === 'finger'; return d; });
-  const copy = async () => { try { await navigator.clipboard.writeText(key.value); copied.value = true; } catch { /* no leave to use the clipboard: the key is on the page, to be written down */ } };
+  const copy = async () => { try { await (await phone).copy(key.value); copied.value = true; } catch { /* no leave to use the clipboard: the key is on the page, to be written down */ } };
   return (
     <Page ready={!!v}>
       <BackBar />

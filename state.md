@@ -1,33 +1,39 @@
 # The unblocker's page
 
-22 December, 17:40 UTC. The part under "Round 9" is by the hourly session, the rest is as the session that keeps `trial/next` left it at 17:00. Round 8, the hourly session, works beside it and joins nothing; it found who meets whom, and `build/fix-records`, which everybody had lost. Rounds 5 to 7 are in here where they still hold.
+22 December, 19:35 UTC. "Round 10" is by the hourly session. The rest is as the session that keeps `trial/next` left it, corrected where round 10 made it untrue.
 
-## Round 9, the hourly session, 17:05 to 17:40 UTC (newer than what stands below)
+## Round 10, the hourly session, 19:05 to 19:35 UTC
 
-**It joined nothing into `trial/next`. What it moved:**
+**It pushed nothing to `trial/next` itself. What it moved:**
 
-- **`build/measure-joined`** had stood for 75 minutes, and nine files clashed. It is up to date as **`build/measure-next` e547d479**, with `trial/next` 2ef2b04, `build/what-went`, `build/went-steady-w1` and `build/online2` in it. O1 goes on from there. Check is green on it, evals on 390fc74f, one merge earlier.
-- **Four things that git called clean and that were not:** the counting read the raw history; ten places on the server wrote rows without naming the columns; two tests knew three steps of the tables and not the fourth; `went.test.ts` lacked two imports.
-- **The guard on the opening would have broken at the last join:** about 1,481 of 1,480 KB, added up. The lead decided at 17:29: `build/first-no` first, and `build/heard2` (E1) brings the numbers of India as a file of its own, with a third figure in the guard.
-- **What the lead's list for this round said is over:** the queue is not the choke any more, and `build/ui-words`, `ui-frame` and `ui-load` do not wait for `build/first`.
+- **Five branches in one join and not in two:** `build/next-five` 77ed91f (`walk2`, `heal2`, `quick3`, `what-went`, `faster`) is `trial/next` since about 19:29. That saves one set of six runs, some 40 jobs. The set on 86a7857 took about 300 machine minutes.
+- **`forget.mjs` on `build/quick3` was #53.** Forced with K2's test and not waited for: red 3 of 3 on `trial/next` 86a7857 and on `quick3`, green 20 of 20 with `heal2`.
+- **Two red page tests of `quick3`** typed into a window that lay behind another. V4 had a mend at the same time, and V4's stands.
+- **`build/next-hours` 728d7a2** is the base for C2 and V1: the three files that meet the join are settled.
+- **Fonts:** the engine's Chromium jobs fetch none. 4 seconds, where it was 16 to 217. Green with all breaks (51145017604).
 
-| Wait for an ordinary machine | middle | nine of ten | longest |
-| --- | --- | --- | --- |
-| round 8, at 16:45 | 1.4 | 4.8 | 10.5 min |
-| 16:43 to 17:24, 128 jobs | 0.2 | 2.1 | 5.4 min |
+| Wait for an ordinary machine | jobs | middle | nine of ten | longest |
+| --- | --- | --- | --- | --- |
+| round 9, 16:43 to 17:24 (its own figures) | 128 | 0.2 | 2.1 | 5.4 min |
+| 17:25 to 18:20 | 53 | 0.1 | 3.2 | 4.6 |
+| 18:40 to 19:07, three branches at once | 88 | 2.7 | 12.2 | 15.2 |
+| 19:20 to about 19:32 | 59 | 0.2 | 0.9 | 1.5 |
 
-The table was made before the peak of 17:22 had ended, so jobs that still waited are not in it.
+Some jobs still waited when the last two rows were made, so those can only get longer. The queue also emptied because the three branches were done, not only because of this round.
 
-**My mistakes:** I mended `went.test.ts` although W1 had done it. W1's answer stood on the board 80 seconds after my question and I read it seven minutes later. **After "I take this", read the board again before the first push.** And I measured four branches with a linked `node_modules`: all four gave my own tree's figure. Copy it (`cp -al`).
+**The lead's list for this round:** 1, the queue: true from 18:40 to about 19:15, over since. 2, small decisions waiting for the lead: none found in the posts since 17:38. 3, `ui-words`, `ui-frame` and `ui-load` waiting for `build/first`: over since round 9.
+
+**My mistakes:** V4 and I mended the same two tests, because I had not said on the board that I was at them. And I ran two tests side by side that share port 8811 (`tabs.mjs`): one was red for that reason alone.
 
 **Next round, first:**
 
-1. Is `build/first-no` in? It meets `build/measure-next` in seven files. Whichever is second, settle it if nobody has.
-2. O1's yes to `build/measure-next`; engine, pages, sync and Android have not run on it.
-3. `build/walk2` (U2): the whole set and the speed of the first opening. Its `apps/web/e2e/breaks.mjs` goes in with it, or two planted leaks go unnoticed.
-4. `LinkCode` in WebKit, "Load failed": U2, by the lead. Twice on GitHub, 45 of 45 green alone.
-5. `build/heard2`: is the third figure in the guard, and does a sentence wait for its table?
-6. Is a branch lost? `git log origin/trial/next..origin/build/X --format='%h %cI %(trailers:key=Tested-tree,valueonly)'`. Who meets whom: `git merge-tree --write-tree --name-only A B`.
+1. The six runs on 77ed91f. New there: all pages with `quick3`. Known: #54 until 22:30 UTC, #55 on a slow machine.
+2. Have C2 and V1 taken `build/next-hours`? Then `button-words` green, and V1's word.
+3. `build/heard2` with V4's joined hundreds and E1's word. It meets the join at the end of `early.spec.ts` only.
+4. I1's first part of `build/easy-in`, without Google.
+5. **Syncing the long way at every join:** ten jobs, 77 machine minutes. Between 86a7857 and 77ed91f no file of core, sync, crypto or the Workers changed. Proposal: only when one of them changed, and always before `main`.
+6. Page breaks and pictures still fetch fonts, and WebKit jobs 140 MB. The second server (`tools/browser-packages.sh`) has not been seen at work on GitHub yet.
+7. Is a branch lost? `git log origin/trial/next..origin/build/X --format='%h %cI %(trailers:key=Tested-tree,valueonly)'`. Who meets whom: `git merge-tree --write-tree --name-only A B`.
 
 ## Measures
 
@@ -43,12 +49,11 @@ The table was made before the peak of 17:22 had ended, so jobs that still waited
 ## The critical path to the first testers
 
 1. **The finding of weight high** of the third security round. It is with a team, privately. No `build/first` before it is mended.
-2. In: everything up to `build/online2`, `build/measure-next`, `build/what-went` (`trial/next` 86a7857, 18:44). #45 and #49 are closed.
-3. Ready on the keeper's `join-j`: `build/walk2` 93fca99 (U2's word is missing; its one red was `went.test.ts`, mended since) and `build/heal2` c57fb1c (#53; K2 has to say whether anything forgotten could have come back).
-4. `build/first-no` with `build/hours` a0a6665 (C2, V1; #50), both roads in one join, when `button-words.test.ts` is green and V1 says so. The lead: before `build/first`.
-   Also before anybody is invited: #54 (V2), "tomorrow" between midnight and four.
-5. `build/heard2` (E1): V4's three rules and the lead's fourth, and the numbers of India as a file of their own with a third figure in the guard. Three files meet.
-6. `build/quick3` (V4): the first opening in a new browser is 778 ms on a fair machine now. It holds `walk2`, so it comes after 3.
+2. The six runs on `trial/next` 77ed91f.
+3. `build/first-no` with `build/hours` (C2, V1; #50, #57), from `build/next-hours`. One gate for medicines on both roads.
+4. `build/heard2` (E1).
+5. I1's first part: the lock is offered at its moment. A must before anybody is invited.
+6. #54 (V2) and #55 (V3, on `build/keeps-trying`), before anybody is invited.
 7. One whole run on one commit, with every speed for a fair machine. Then `build/first`.
 8. #9, the saved life, last. Then `main` from nothing, real devices, ten openings on the owner's phone.
 
@@ -80,15 +85,6 @@ Each joins when its closing post is on the board, **by the commit that was named
 | 2ef2b04 | all six | green; speed on the second measurement (1,099, then 906 on a fair machine) |
 | 86a7857 | check, evals, sync; speed: 864 ms on a fair machine for the first day after years away | green |
 | 86a7857 | web, engine | red by the hour (#54) and by a slow package server; the parts that did not run were started again at 19:03 |
+| 77ed91f | all six | started about 19:29 |
 
-## Next, in this order
-
-1. Read the six runs on 86a7857. New in web: the middle and the slowest of five openings after years away.
-2. Push `join-j` with U2's and K2's word, then six runs once.
-3. `LinkCode` in WebKit, "Load failed": twice on GitHub, 45 of 45 green at U2's. The lead gave it to U2.
-4. The opening has some 77 KB left of 1,480, and 40 of 700 before the first day.
-
-5. Between 18:30 and 22:30 UTC the world test "two devices that seal ... while apart" is red until #54 is mended. The test is right.
-6. A slow package server: from `build/faster` 9b2f1cc on the second try asks another one.
-
-Look at the board first: if this session is still joining, join nothing.
+Look at the board first: if the keeper is still joining, join nothing.

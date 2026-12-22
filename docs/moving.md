@@ -2,7 +2,7 @@
 
 A passkey belongs to one address, and so do a browser's stored keys. So a move is done with both addresses answering, and the old one is kept for as long as any passkey made there is in use.
 
-**What moves by itself:** every vault, every file, every session on a phone. **What people do:** open the app at the new address, touch the fingerprint reader once, and once more to make a passkey for the new address.
+**What moves by itself:** every vault, every file, every session on a phone. Neither the vaults nor the bucket of files know the address, so nothing about them changes. **What people do:** open the app at the new address, touch the fingerprint reader once, and once more to make a passkey for the new address.
 
 **Who does not move by themselves:** a person without an invite. Their records are in one browser, at the old address, and nowhere else. A browser gives them to no other address, and the app cannot take a saved copy back in yet. At the new address such a person meets an empty Vidura and may think that everything is lost. Nothing is: it is all still at the old one. The steps below have a part for them (step 8).
 

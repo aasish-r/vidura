@@ -141,10 +141,11 @@ export class Vault extends DurableObject<Env> {
     filePut: async (m) => {
       const file = buf(m.file), parts = this.files.parts(file);
       if (m.parts < 1 || m.parts > LIMITS.fileParts || m.i >= m.parts || (parts !== undefined && parts !== m.parts)) throw new Refused('bad');
-      if (this.files.has(file, m.i)) return {};
-      this.newestKey(m.box);
-      this.room(m.box.length); this.spend('writes', 1);
-      await this.files.put(file, m.i, m.parts, buf(m.box));
+      await this.files.put(file, m.i, m.parts, buf(m.box), () => {
+        if (this.files.has(file, m.i)) return false;
+        if ((this.files.parts(file) ?? m.parts) !== m.parts) throw new Refused('bad');
+        this.newestKey(m.box); this.room(m.box.length); this.spend('writes', 1); return true;
+      }, () => this.wake());
       return {};
     },
     fileGet: async (m) => {
@@ -352,12 +353,12 @@ export class Vault extends DurableObject<Env> {
     return {};
   }
 
-  // --- Reminders for browsers -----------------------------------------------------------------------------------------
+  // --- Reminders for browsers, and files that were never finished -----------------------------------------------------------------------------------------
 
   private silence(dev: number): void { this.sql.exec('DELETE FROM remind WHERE id >= ? AND id < ?', dev * REMIND, (dev + 1) * REMIND); }
   private async wake(notBefore = 0): Promise<void> {
-    const at = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind')[0].at, set = await this.ctx.storage.getAlarm();
-    const next = at === null ? null : Math.max(at * 1000, notBefore);
+    const ring = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind')[0].at, half = this.files.due(), set = await this.ctx.storage.getAlarm();
+    const all = [...(ring === null ? [] : [ring * 1000]), ...(half === null ? [] : [half])], next = all.length ? Math.max(Math.min(...all), notBefore) : null;
     if (next === null) { if (set !== null) await this.ctx.storage.deleteAlarm(); } else if (set !== next) await this.ctx.storage.setAlarm(next);
   }
   override async alarm(): Promise<void> {
@@ -373,7 +374,8 @@ export class Vault extends DurableObject<Env> {
       if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url!);
       this.sql.exec('DELETE FROM remind WHERE id = ? AND at = ?', r.id, r.at);      // unless it was replaced while we were sending
     }
-    await this.wake(again);
+    if (!await this.files.sweep(now)) again = Math.max(again, now + 3_600_000);
+    if (this.made) await this.wake(again);
   }
 
   // --- An open screen -------------------------------------------------------------------------------------------------
@@ -415,7 +417,7 @@ export class Vault extends DurableObject<Env> {
     const names = this.papers().map((p) => p.name), ring = unb64(this.ring(0)!.ring);
     // Closed first: what else is on its way finds no vault, and leaves nothing behind at the door or in the bucket.
     this.made = false;
-    try { await doorOf(this.env).forget(names, ring); await this.files.drop(); } catch (e) { this.made = true; throw e; }
+    try { await doorOf(this.env).forget(names, ring); await this.files.forget(); } catch (e) { this.made = true; throw e; }
     for (const ws of this.ctx.getWebSockets()) ws.close(4001, 'signed out');
     await this.ctx.storage.deleteAll();
     return {};

@@ -87,6 +87,7 @@
 .care li strong { font-weight: 600; }
 .care li span { font: var(--type-second); color: var(--ink-2); }
 .care p { padding: 0 4px; }
+.care .number { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Tasks */
 .sub-words + .line { padding-bottom: 6px; }

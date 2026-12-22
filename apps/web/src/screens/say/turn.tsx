@@ -113,11 +113,12 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
   return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card><FootNote>{COPY.caught}</FootNote></>;
 }
 
-/** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody. */
+/** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
+ *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
 const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
   <div class="gutter-card care">
-    <ul>{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.name}</strong>{c.note && <span>{c.note}</span>}</a></li>)}</ul>
-    <p>{care.danger}</p>
+    <ul>{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
+    <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>
     {care.foot && <p class="second">{care.foot}</p>}
     <Button look="text" onClick={focusSay}>{care.stay}</Button>
   </div>

@@ -67,7 +67,8 @@ These cost nothing now and are expensive later. The core has the fields already.
 - Clearing a day never clears a medicine.
 - The care page rests on a list of phrases on the phone and on the model. The list misses most of what people say sideways, and with no connection it is all there is, so doubt shows the page. The counts are in `docs/design/states.md`.
 - A sentence with a question mark never files money. Code checks it, whatever the model read.
-- A choice that names nothing ("is it ok to take 3 at once") is never weighed. The phone asks "Of what?", because the thing may be a medicine.
+- A choice that names nothing ("is it ok to take 3 at once") is never weighed. The phone asks "Of what?", because the thing may be a medicine, or "Do what?".
+- Code decides the form of an answer to a choice: one sentence or two, both options, or a way out. The model writes the words. Five languages besides English and Hindi have every fixed line; any other is read, and answered in English with a sentence that says so ([voice](design/voice.md)).
 - Digits of an account or a card never go to a model. Code reads them on the phone.
 - A day when "the money is there" is named only from a fresh balance reading. Show the reading's date and say "before everyday spending". Otherwise say what is not known.
 - The app calls no other company's address. Exchange rates come as a daily file beside the app.

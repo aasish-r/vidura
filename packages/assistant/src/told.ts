@@ -67,20 +67,21 @@ export function lastDay(r: Reading, said: string, today: Day): Reading {
 
 // ---- A part is not the whole
 
-const FEW = '\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve', COUNT = new Map('one two three four five six seven eight nine ten eleven twelve'.split(' ').map((w, i) => [w, i + 1]));
+const COUNT = new Map(['one two three four five six seven eight nine ten eleven twelve', 'uno dos tres cuatro cinco seis siete ocho nueve diez', 'uma duas - quatro - - sete oito nove dez', 'um dois', 'une deux trois quatre cinq - sept huit neuf dix', 'eins zwei drei vier funf sechs sieben acht neun zehn', '- due tre quattro cinque sei sette otto - dieci', 'ek do teen char paanch chhe saat aath nau das', '- - - chaar panch cheh']
+  .flatMap((row) => row.split(' ').flatMap((w, i): [string, number][] => (w === '-' ? [] : [[w, i + 1]])))), FEW = `\\d+|${[...COUNT.keys()].join('|')}`;
 const num = (w: string) => COUNT.get(w) ?? +w;
-/** "2 of 6 branches", "3 out of 10", "4 mein se 2", "2 de 6". */
+/** "2 of 6 branches", "3 out of 10", "2 de 6", and in Hindi the whole comes first: "4 mein se 2". */
 const OUT_OF = new RegExp(`(?<![\\d.,/])\\b(${FEW})(?: \\p{L}+)? (?:out of|of|de|di|von|van|sur|sobre|su|mein se|me se)(?: the| my| las| los| les| den)? (${FEW})\\b(?! ?(?:rs|rupees|k|am|pm|kg|km)\\b)`, 'gu');
 /** "Ainda faltam 62", "62 to go", "noch 5". What is still to be done was not done. */
 const TO_GO = new RegExp(`\\b(?:falta[mn]?|quedan?|restam?|sobram?|mancano|manca|restent|reste|fehlen|fehlt|noch|nog|resta)(?: (?:ainda|solo|so|noch|encore|ancora|outras?|otras?|altr[ei]))? (?:${FEW})\\b|\\b(?:${FEW})(?: \\p{L}+){0,2} (?:left|to go|remaining|pending|still to (?:do|go)|more to (?:do|go)|baa?ki|bach[aei]|reh ga\\w+|fehlen(?: noch)?)\\b|\\b(?:half ?way|half (?:of|the|my|done|way)|aadh[aei] (?:hua|hui|ho|kiya|kar|hi)|la mitad|metade|la moitie|la meta|die halfte|zur halfte)\\b|\\b(?:rest|baaki|the remaining) (?:by|on|tomorrow|next|kal|later|is still)\\b`, 'u');
 /** Small letters and no accents, so that "nächste" and "próxima" are found as they are typed in a hurry. */
 const flat = (s: string) => plain(s).normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss'), wordsOf = (a: Act) => words(a).map(flat);
-const partOf = (c: string) => [...c.matchAll(OUT_OF)].some((m) => num(m[1]) < num(m[2])) || TO_GO.test(c);
+const partOf = (c: string) => [...c.matchAll(OUT_OF)].some((m) => num(m[1]) < num(m[2]) || (/ me(?:in)? se /.test(m[0]) && num(m[1]) !== num(m[2]))) || TO_GO.test(c);
 /** "2 of 6 done" and "ainda faltam 62" once closed the whole task. What was done of a part is written down, and the thing itself stays open. */
 export function partly(r: Reading, said: string): Reading {
   if (!r.acts.some((a) => a.do === 'done')) return r; const each = clauses(said).map((c) => flat(c).trim()).filter(Boolean), part = each.map(partOf); if (!part.includes(true) && !partOf(flat(said))) return r;
   const shares = (c: string, a: Act) => wordsOf(a).some((w) => c.includes(w)), alone = (c: string) => !(c.replace(TO_GO, ' ').match(/\p{L}{4,}/gu) ?? []).some((w) => !/^(?:still|ainda|noch|just|only|solo|encore|ancora|more|abhi|sirf|tues|wedn|thur|satu)/.test(w) && !each.some((x) => x !== c && x.includes(w)));
-  const open = (a: Act) => partOf(flat(a.what)) || each.some((c, i) => part[i] && (shares(c, a) || (i > 0 && alone(c) && shares(each[i - 1], a) && !each.some((x, j) => j > i && shares(x, a))))) || (!part.includes(true) && r.acts.length === 1);
+  const open = (a: Act) => partOf(flat(a.what)) || each.some((c, i) => part[i] && (shares(c, a) || (i > 0 && alone(c) && shares(each[i - 1], a) && !each.some((x, j) => j > i && shares(x, a))))) || (r.acts.length === 1 && (!part.includes(true) || part.every(Boolean)));
   return { ...r, acts: r.acts.map((a) => (a.do === 'done' && open(a) ? { ...a, do: 'log' as const, day: a.day || 'today' } : a)) };
 }
 
@@ -117,7 +118,7 @@ export function dated(r: Reading, said: string, today: Day): Reading {
 // ---- Taken back, and told
 
 /** "Forget what I said about Moira owing me" takes words back. It does not tick anything off, and it does not make a debt. */
-const FORGET = /\b(?:forget|ignore|scrap|delete) (?:what|that|everything|whatever|all)(?: that)? (?:i|we) (?:said|told|wrote|mentioned)\b|\b(?:maine|mene) jo (?:kaha|bola|bataya)\b.*\bbh(?:oo|u)l\b|\bbh(?:oo|u)l ja\w* jo (?:maine|mene)\b/;
+const FORGET = /\b(?:forget|ignore|scrap|delete) (?:what|that|everything|whatever|all)(?: that)? (?:i|we) (?:said|told|wrote|mentioned)\b|\b(?:forget|scrap|delete) (?:the|that) (?:thing|bit|part|stuff|note|line) (?:about|abt|with|on)\b|\b(?:maine|mene) jo (?:kaha|bola|bataya)\b.*\bbh(?:oo|u)l\b|\bbh(?:oo|u)l ja\w* jo (?:maine|mene)\b/;
 export function forgets(r: Reading, said: string): Reading {
   if (!FORGET.test(plain(said)) || r.acts.some((a) => a.do === 'forget')) return r; const i = r.acts.findIndex((a) => ['done', 'drop', 'borrow', 'lend', 'correct', 'words', 'note', 'remember', 'receive'].includes(a.do)); if (i < 0) return r;
   const about = said.match(/\b(?:about|abt|regarding|ke baare mein)\s+([^,.;!?]+)/i)?.[1].trim(), a = r.acts[i]; return { unsure: 'none', acts: r.acts.map((x, j) => (j === i ? act('forget', { what: about || a.what, who: a.who }) : x)) };

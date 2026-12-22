@@ -8,7 +8,7 @@ import { byWeight, fixedLine, misspoken, plan, quiet, theySaid, told as toldFact
 import { count, fillAddress, say, type Voice } from './lines.ts';
 import { empty } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
-import { type Mask, STAND_IN } from './mask.ts';
+import { gone, type Mask, STAND_IN } from './mask.ts';
 import { DATE, dayIn, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
 import { strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
@@ -20,9 +20,11 @@ const TENDER = /\b(headaches?|migraines?|pain|weight|sugar|bp|blood|tablets?|med
 const TENDER_TOO = /(?<!\p{L})(fiebre|febre|dolor|dores|doença|enferm\p{L}+|doente|médic[oa]|hospital|murió|morreu|muerte|morte|funeral|velorio|velório|entierro|enterro|triste|deuda|dívida|fièvre|douleur|malade|mort|obsèques|enterrement|dette|fieber|schmerz\p{L}*|krank\p{L}*|gestorben|beerdigung|schulden|homa|mgonjwa|mazishi|msiba|deni|sakit|demam|meninggal|utang|hutang|lagnat|namatay)(?!\p{L})/iu;
 export const tender = (text: string): boolean => TENDER.test(text) || SLEEP.test(text) || TENDER_TOO.test(text);
 /** Somebody has died. The line then speaks of them and of the family before it speaks of money, and never of the records. */
-const GRIEF = /(?<!\p{L})(funerals?|burials?|burying|cremat\p{L}+|last rites|memorial|condolence\p{L}*|passed away|died|death anniversary|(?:my|his|her|our) late|widow\p{L}*|mourning|grie\p{L}+|antim|terahvi|shraddh?|guzar gay[aei]|velorio|velório|entierro|enterro|murió|morreu|obsèques|beerdigung|gestorben|mazishi|msiba|meninggal|namatay)(?!\p{L})/iu;
+const GRIEF = /(?<!\p{L})(funerals?|burials?|burying|cremat\p{L}+|last rites|prayer meet|memorial|condolence\p{L}*|passed away|died|death anniversary|(?:my|his|her|our) late|widow\p{L}*|mourning|grie\p{L}+|antim|terahvi|shraddh?|guzar gay[aei]|velorio|velório|entierro|enterro|murió|morreu|obsèques|beerdigung|gestorben|mazishi|msiba|meninggal|namatay)(?!\p{L})/iu;
 /** "The x ray machine died" is a repair bill, and nobody's funeral. */
 const BROKE = /\b(?:machine|phone|battery|car|bike|scooter|laptop|fridge|tv|computer|printer|engine|mixer|plant|wifi|router|charger|motor|pump|geyser|ac|heater|oven|cooker|kettle|clock|watch|app|site|server|screen|tablet|camera|van|truck|boiler|meter)s? (?:has |have |had |just |finally )*died\b/gi;
+/** What is left of somebody: his room, her sarees. Only where the record knows of a death. */
+const LEFT = /\b(?:his|her|their)\s+(?:old\s+)?(?:rooms?|clothes|things|stuff|cupboard|wardrobe|sarees|saris|shoes|books|belongings|ashes)\b/i;
 export const grief = (text: string): boolean => GRIEF.test(text.replace(BROKE, ''));
 const mood = (gentle: boolean, lost: boolean) => (lost ? 'grief' : gentle ? 'gentle' : '');
 const one = (s: string, max: number) => s.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ').slice(0, max);
@@ -43,7 +45,7 @@ const shownAs = (f: Fact, h: Near, lang: string | undefined): Said | undefined =
 };
 /** What the model is told a value is. A day comes with its words, so that the sentence can be built around them. */
 const sort = (f: Fact, said: Said | undefined) => (!f.value ? '' : 'n' in f.value ? (f.value.unit === 'min' ? 'a length of time' : 'an amount of money') : `a day, "${said?.text}"`);
-/** `bare`: nothing hangs on it, so there are no cards and no buttons under the line. `what`: nothing was named, and the line asks. */
+/** `bare`: the line alone, with no two ways and no buttons under it: nothing hangs on it, or somebody has died and a ledger would hurt. `what`: nothing was named, and the line asks. */
 export interface Weighing { line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string }
 /** What the model is told of the form. Code has already settled it: see `plan`. */
 const FORM = {
@@ -56,11 +58,11 @@ const FORM = {
 export async function weigh(said: string, w: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
   // All of it once before any of it is used, so that a name that is hidden in one line is hidden in every line, even where it is typed in small letters.
   const quoted = v.other ?? v.reads; for (const t of [said, ...w.facts.map((f) => toldFact(f, h.me, false, quoted)), w.earlier?.text ?? '', ...h.me.rules]) mask.hide(t);
-  const side = (s: Fact['side']) => w.facts.filter((f) => f.side === s), asking = mask.hide(said), lost = mask.mourned || grief(`${said} ${w.facts.map((f) => f.text).join(' ')}`), lang = spoken(v), p = plan(w, said, v.other);
+  const side = (s: Fact['side']) => w.facts.filter((f) => f.side === s), asking = mask.hide(said), lost = mask.mourned || grief(`${said} ${w.facts.map((f) => f.text).join(' ')}`) || (LEFT.test(said) && h.me.people.some((x) => gone(x.is))), lang = spoken(v), p = plan(w, said, v.other, lost ? h.me : undefined);
   const gentle = lost || w.tender || tender(said) || w.facts.some((f) => f.kind === 'below' || TENDER.test(f.text)), speaker = gentle ? plainVoice(v) : v;
   // The way that moves the fewest things leads. The first of two that are level.
   const lead = [...w.ways].sort((a, b) => a.moves.length - b.moves.length)[0]?.id ?? '', cards = (line: string) => ({ lead, yes: byWeight(side('yes'), line), no: byWeight(side('no'), line) });
-  const first = { line: fixedLine(w, h, speaker, (f) => shownAs(f, h, lang)?.text ?? '', { said, lost }), ...cards(''), quote: false };
+  const first = { line: fixedLine(w, h, speaker, (f) => shownAs(f, h, lang)?.text ?? '', { said, lost }), ...cards(''), quote: false, ...(lost ? { bare: true as const } : {}) };
   if (!w.facts.length && empty(asking)) return { ...first, line: say('doWhat', {}, plainVoice(v)), bare: true, what: true };
   // Somebody has died, and nothing has to be settled. No model is asked, and no two ways are drawn.
   if (lost && p.form !== 'told' && !p.news.length && !p.losses.length) return { ...first, line: say('nothingNow', {}, plainVoice(v)), bare: true };
@@ -75,7 +77,7 @@ export async function weigh(said: string, w: Weighed, h: Hands, mask: Mask, send
   const o = r.out as { line?: unknown; quote?: unknown }, ids = w.facts.filter((f) => f.value).map((f) => f.id), written = quiet(typeof o?.line === 'string' ? o.line.trim() : '', !p.losses.length);
   const shown = mask.show(written), faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang), ...shown.bad, ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : [])];
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
-  return { ...(faults.length ? first : { line: fill(shown.text, values, speaker, lang), ...cards(written) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
+  return { ...(faults.length ? first : { ...first, line: fill(shown.text, values, speaker, lang), ...cards(written) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
 }
 const fill = (line: string, values: Record<string, Said>, v: Voice, lang?: string) => fillAddress(putIn(line, values, lang), v.address).replace(/^(["“]?)(\p{Ll})/u, (_, q, c) => q + c.toUpperCase());
 
@@ -86,7 +88,7 @@ const FIGURE = /(?<![\p{L}\p{N}])(?:₹|rs\.?[ \u00a0]?|€[ \u00a0]?|£|\$|[kt]
 /** They asked when, so the day itself is the answer. In any language but English and Hindi a day always keeps its number, so those need no words here. */
 const WHEN = /\b(when|what (date|day)|which (date|day)|how long (ago|since|has it been)|last time|kab|kis (din|tareekh|date)|kitne din|pichhli baar)\b|(?<!\p{L}\p{M}*)(कब|किस दिन)/iu;
 /** "Nothing for July" says zero, and about money it is false. A gap is something not known. */
-const LIKE_ZERO = /(?<!\p{L})(?:nothing(?! about| you | here )|none|zero|nil|no (?:entries|spending|money)|nada|nichts|rien|kuch nahi|kuch nahin)(?!\p{L})[^.]*\{M\d|\{M\d+\}[^.]*(?<!\p{L})(?:nothing(?! about| you | here )|zero|nil|kuch nahi|kuch nahin)(?!\p{L})/iu;
+const LIKE_ZERO = /(?<!\p{L})(?:(?<!know )nothing(?! about| you | here )|none|zero|nil|no (?:entries|spending|money)|nada|nichts|rien|kuch nahi|kuch nahin)(?!\p{L})[^.]*\{M\d|\{M\d+\}[^.]*(?<!\p{L})(?:(?<!know )nothing(?! about| you | here )|zero|nil|kuch nahi|kuch nahin)(?!\p{L})/iu;
 export interface Recalled { line: string; show: string[]; none: boolean; why?: string }
 export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Recalled> {
   for (const t of [said, ...l.found.map((f) => f.text), ...l.sums.map((s) => s.covers)]) mask.hide(one(t, 400));        // see `weigh`

@@ -43,9 +43,23 @@ It is a program and says so when asked. It says "I". Nobody writes "he" or "she"
 
 ## A choice, in one line
 
-The cards under the line already list every cost. The line says the one thing that matters: the heaviest cost of a yes and the heaviest cost of a no, and whose each one is.
+The cards under the line already list every cost. The line says what the person did not have in mind yet.
 
-**A choice that names nothing is not weighed.** "Is it ok to take 3 at once" may be about mangoes or about a medicine, and code cannot know. So the phone asks "Of what?" and reads the answer together with the question. If it is a medicine, the limit holds. This needs no model (`nameless.ts`), so it works in every language the reader knows and with no connection.
+**Code decides the form, the model only the words** (`plan()` in `costs.ts`). Three rounds of better wording left the same faults, so the form is no longer left to it.
+
+| Form | When | What the line does |
+| --- | --- | --- |
+| one | Leaving it loses nothing that the first sentence does not say | One sentence: the cost |
+| two | Leaving it loses something else: money, sleep, a person, a last chance | The cost, then that loss |
+| either | "This or that?" | Speaks of both, or says that nothing lies between them |
+| told | They told the clash themselves | Does not tell it back. Says what they did not know, or asks about one way out |
+| free | Nothing stands against it | One short sentence |
+
+- "Without the boots you go without the boots" cannot be made: code finds that there is no second loss, does not ask for a second sentence, and takes one out that comes all the same (`quiet()`).
+- **What they have just said opens the line**, first of all their own warning: "he paid late last time", "your back after the last move".
+- **When somebody has died** there is the line alone: no two cards, no costs in a column, no button. When nothing hangs on it: "That can wait. Nothing needs deciding now."
+- **A choice that names nothing is not weighed.** "Should I just do it" gets "Do what?". "Is it ok to take 3 at once" may be about mangoes or about a medicine, so the phone asks "Of what?" and reads the answer together with the question. If it is a medicine, the limit holds. This needs no model (`nameless.ts`) and no connection.
+- **Titles are handed over as speech.** "New phone" is a saving pot in the record and "the money for the new phone" in a fact. "Review: Q4 plan" is "the review". Titles in another language than the line stay in quotation marks for the model to bend.
 
 | Say | Not |
 | --- | --- |
@@ -70,9 +84,11 @@ The cards under the line already list every cost. The line says the one thing th
 - After a death, do not tell a mourner what they know: who died, what the day means, who will be there. One sentence is enough, the one that makes room for the day, and nothing is ever "otherwise". Money comes last and records never. Their own words about the day come before any detail of ours. When nothing is lost by waiting, say only that nothing needs it now.
 - A gap is said once, in everyday words: "July is missing, so it may be more." Never "Nothing for July", which says zero. A bill or a loan is not "missing", which sounds like theft: "I have not seen the loan, so it may be more." When it cannot be told: "I can't tell", and then who or what can, when there is such a thing: the counter on the inhaler, the pharmacist, Nadia.
 - An entry answers only for what it says. Bought is not sold, and planned is not done.
-- A line that fails a check is replaced by the first figure and what it covers. "This is what I have" is left for when there is no figure.
+- A fresh record is said plainly, with its date. Doubt is for a record that is old, partial or second-hand. The person is never corrected.
+- Days that somebody promised are counted by code: "the 15 days end today" (`ends()` in `moments.ts`).
+- A line that fails a check is replaced by the first figure and what it covers, or by the record itself with its date. A line that says nothing, such as "This is what I have", is gone.
 - One person is one name, spelled as their record spells it, however it was typed: "ellies room" is Ellie's room.
-- **The answer is in the language of the question.** Code checks it before it is shown. A line in another language is replaced by the fixed one, in Hindi or in English.
+- **The answer is in the language of the question.** Code checks it before it is shown. A line in another language is replaced by the fixed one. Which languages that can be is the next section.
 - An answer about the past starts with the answer: a figure, a day, "Not yet". Not with where it was found.
 
 **Days, lengths of time and counts are put in by code** (`moments.ts`), as people say them. The exact date and hour stand on the card.
@@ -90,6 +106,15 @@ The cards under the line already list every cost. The line says the one thing th
 | Part of a day | yesterday evening, last night | kal shaam |
 
 A day the person called by its name keeps the name: "New Year's Day", not "last Friday". When other months stand in the same answer, a day of this month says its month too: "6 April", not "6 tareekh". A run of days is one value and is never cut in two. In any other language code uses the platform's own form ("ayer", "sábado, 10:00", "2 horas"), and plain digits where it does not know the language ("2 h", "19/12"). It never puts in an English word (`tongues.ts`).
+
+## Which languages it speaks
+
+| | Languages | What the person gets |
+| --- | --- | --- |
+| Spoken | English, Hindi in Latin letters, Spanish, Portuguese, French, German, Italian | The answer and every fixed line, in the language of the question |
+| Read only | Every other one. Polish, Indonesian, Turkish and more have been tried | The sentence is read and filed. The answer is in English and says so: "I read Polish, but I can only answer in English so far." |
+
+The lines are in `lines.ts` (English and Hindi) and `abroad.ts` (the other five). A test fails when one is missing. **No native speaker has read any of the lines that are not English.** Until somebody has, "spoken" means that nothing is left out, and not that it sounds right. Hindi in its own letters is read, and answered in Latin letters. A language moves up from "read only" when all its lines exist and one native speaker has read them.
 
 ## Sir, madam, or by name
 

@@ -17,9 +17,8 @@ const model = async (job: Parameters<Relay>[0], input: Parameters<Relay>[1]): Re
   const { said = '', choice = '', facts = '' } = input as Record<string, string | undefined>;
   if (job === 'understand') { const acts = READ.find(([words]) => words.test(said))?.[1]; if (acts) return { ok: true, out: { acts, unsure: 'none' } }; }
   if (job === 'weigh') {
-    const no = facts.match(/^(F\d+) no/m)?.[1], review = facts.match(/^(F\d+) yes, moved: Review/m)?.[1], rest = [...facts.matchAll(/^(F\d+) yes/gm)].map((m) => m[1]).filter((f) => f !== review);
-    const what = /film/i.test(choice) ? 'The film fits' : 'The drinks fit';
-    if (review) return { ok: true, out: { lead: 'W1', costs_yes: [review, ...rest], costs_no: no ? [no] : [], quote: '', line: `${what}, {address}, if the review moves to {${review}}.` } };
+    const review = facts.match(/^(F\d+) if they do: (?:the )?review\b.*moved to/im)?.[1], what = /film/i.test(choice) ? 'The film fits' : 'The drinks fit';
+    if (review) return { ok: true, out: { quote: '', line: `${what}, {address}, if the review moves to {${review}}.` } };
   }
   return { ok: false, why: 'resting' };
 };

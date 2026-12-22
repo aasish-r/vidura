@@ -7,7 +7,7 @@ import { act, type Verb } from '../src/acts.ts';
 import { parseAmount } from '../src/amounts.ts';
 import { lineFaults } from '../src/check.ts';
 import { adds, either, misspoken, plan, purse, quiet, told } from '../src/costs.ts';
-import type { Looked, Weighed } from '../src/hands.ts';
+import type { Looked, Me, Weighed } from '../src/hands.ts';
 import { COSTS, type LineKey, LINES, onlyEnglish, say, voiceFor } from '../src/lines.ts';
 import { leaks, Mask } from '../src/mask.ts';
 import { ends } from '../src/moments.ts';
@@ -31,6 +31,7 @@ test('a title that opens with an everyday word is not a person', () => {
 });
 test('a German noun is not a name, and a German name still is', () => {
   const m = new Mask(people('Jule')); assert.equal(m.hide('hat Jule mir den Schlüssel zurückgegeben?'), 'hat P1 mir den Schlüssel zurückgegeben?'); assert.equal(m.hide('Neue Kaffeemaschine'), 'Neue Kaffeemaschine');
+  assert.equal(new Mask(people('Tobias')).hide('Tobias braucht am Donnerstag das Auto'), 'P1 braucht am Donnerstag das Auto'); assert.equal(voiceFor('', 'Tobias braucht am Donnerstag das Auto').other, 'de');
   assert.match(new Mask(people()).hide('ich habe gestern Brigitte getroffen und mit ihr gegessen'), /gestern [PN]1 getroffen/);
 });
 test('number words are looked for in the language of the line, and in no other', () => {
@@ -104,11 +105,17 @@ test('this or that is not a yes or no to the first', async () => {
 test('a clash they told is not told back', async () => {
   const x: Weighed = { ways: [], facts: [fact('F1', 'yes', 'clash', 'Clinic is at the same hour'), fact('F2', 'no', 'without', "Kiran's match")] }, said = 'kirans match is sat at 11 and im in clinic till 2';
   assert.equal(plan(x, said).form, 'told'); assert.equal((await answer(said, x, "The clinic is at the same hour as Kiran's match.")).line, 'Could someone else take one of the two, or could one be earlier?'); assert.equal((await answer(said, x, 'Could anyone cover the clinic for an hour or so?')).line, 'Could anyone cover the clinic for an hour or so?');
-  assert.notEqual(plan(x, 'can i go to the match').form, 'told');
+  assert.notEqual(plan(x, 'can i go to the match').form, 'told'); assert.equal(plan({ ways: [], facts: [fact('F1', 'yes', 'clash', 'School pick-up is at the same hour')] }, 'interview at 4 and also pickup at 4').form, 'told');
+  assert.equal(quiet('Your neck hurts at that table, I hear, and the desk takes {F1}.', true), 'Your neck hurts at that table, and the desk takes {F1}.');
 });
 test('where somebody died and nothing hangs on it, nothing is weighed and nothing is drawn', async () => {
   const a = await answer('tenzin asked if i want her red scarf since the funeral', w(fact('F1', 'no', 'without', 'Her red scarf'))); assert.equal(a.line, 'That can wait. Nothing needs deciding now.'); assert.ok(a.bare); assert.equal(a.asked, undefined);
   const e = new Engine({ understand: reading(['choice', { what: 'her red scarf' }]) }); e.more.futures = async () => w(fact('F1', 'no', 'without', 'Her red scarf')); const t = await run('do i keep her red scarf from the funeral', e); assert.equal(t.state, 'done'); assert.equal(t.order, undefined, 'no cards, and no button to buy');
+  const b = await answer('should i give the priest 2000 for the funeral', w(fact('F1', 'yes', 'fund', '{F1} from the Goa fund', inr(200000))), 'The priest can have {F1}, out of the Goa fund.'); assert.match(b.line, /Goa fund/); assert.ok(b.bare, 'money is said in the line, and no card asks for it');
+  const left = async (names: Me['people']) => { const e = new Engine({ weigh: { line: 'Nothing stands in the way.', quote: '' } }), h = e.hands('t', { people: names }); return weigh('should i clear out his room this weekend', { facts: [], ways: [{ id: 'W1', moves: [] }] }, h, new Mask(h.me), h.send, voiceFor('', 'should i')); };
+  assert.equal((await left([{ id: 'a', name: 'Rono', is: 'late brother' }])).line, 'That can wait. Nothing needs deciding now.'); assert.equal((await left([{ id: 'a', name: 'Rono', is: 'brother' }])).bare, undefined);
+  const shop = w(fact('F1', 'yes', 'fund', '{F1} from the stock money', inr(650000)), fact('F2', 'yes', 'moved', "Asha's delivery, moved to {F2}", { at: '2026-12-19T09:00' } as Fact['value']), fact('F3', 'no', 'without', 'The burial, with the family')); const s = await answer('close the shop for the burial?', shop, '');
+  assert.equal(s.line, "Asha's delivery can move to Saturday morning and ₹6,500 comes out of the stock money.", 'no card says the money, so the line does'); assert.match(s.asked!.form, /^one sentence/, 'who will be there is not told to a mourner');
   assert.ok(!grief('x ray machine died. fix it or shut for a week')); assert.ok(grief('his uncle died'));
 });
 test('a question that names nothing asks what', async () => {
@@ -130,6 +137,7 @@ test('days that somebody promised are counted by code', async () => {
 const said = (verb: Verb, what: string, more = {}) => ({ acts: [act(verb, { what, ...more })], unsure: 'none' as const });
 test('a part that is done never closes the whole', () => {
   for (const s of ['audit file 2 of 6 branches done', 'corrigi 40 provas, ainda faltam 62', 'papers done, 12 to go', 'half the papers done', 'he corregido 20, me quedan 12', '40 copies check ho gayi, 22 baaki', 'chapter 3 out of 5 done', 'zwei Kapitel fertig, noch 5']) assert.equal(partly(said('done', s.split(',')[0]), s).acts[0].do, 'log', s);
+  for (const s of ['aaj 3 mein se 1 deewar paint ki', 'zwei von fünf Fenstern geputzt', 'duas de seis provas corrigidas', 'painted three of the 4 walls']) assert.equal(partly(said('done', 'balcony'), s).acts[0].do, 'log', s);
   for (const s of ['rent done', 'gym done, 40 minutes', 'called the plumber, done', 'paid 2 of them', 'water bill done, 5 days early', '6 of 6 done']) assert.equal(partly(said('done', s.split(',')[0]), s).acts[0].do, 'done', s);
   const two = { acts: [act('done', { what: 'rent' }), act('done', { what: 'audit file 2 of 6' })], unsure: 'none' as const }; assert.deepEqual(partly(two, 'rent done, audit file 2 of 6 done').acts.map((a) => a.do), ['done', 'log']);
 });
@@ -139,6 +147,6 @@ test('what was said with a date keeps the date', () => {
   assert.equal(dated(said('task', 'Blumen gießen'), 'nächste Woche seine Blumen gießen', today).acts[0].day, 'next-week'); assert.equal(dated(said('words', 'x'), 'papa died on the 14th', today).acts[0].do, 'words'); assert.equal(dated(said('words', 'x'), 'paid 31 rs', today).acts[0].do, 'words');
 });
 test('taking words back is not ticking off, and a claim is not a message', () => {
-  const r = forgets(said('done', 'owing me', { who: 'Kiran' }), 'forget what i said abt kiran owing me, he paid it back'); assert.equal(r.acts[0].do, 'forget'); assert.equal(r.acts[0].what, 'kiran owing me'); assert.equal(forgets(said('task', 'milk'), "don't forget what to buy").acts[0].do, 'task');
+  const r = forgets(said('done', 'owing me', { who: 'Kiran' }), 'forget what i said abt kiran owing me, he paid it back'); assert.equal(r.acts[0].do, 'forget'); assert.equal(r.acts[0].what, 'kiran owing me'); assert.equal(forgets(said('words', 'x'), 'forget the thing about Kiran and the keys').acts[0].do, 'forget'); assert.equal(forgets(said('task', 'milk'), "don't forget what to buy").acts[0].do, 'task');
   assert.equal(claims(said('cannot', 'message'), 'get my money back off the train folk').acts[0].what, 'refund'); assert.equal(claims(said('cannot', 'message'), 'tell kiran i am late').acts[0].what, 'message');
 });

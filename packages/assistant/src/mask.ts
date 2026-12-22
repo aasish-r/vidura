@@ -61,7 +61,7 @@ const list = (s: string) => new Set(s.trim().split(/\s+/));
 const KIN = list('amma appa ammi abbu mummy mum mom mommy papa pa dad daddy maa ma baba dadi nani nana dada bhai didi bhaiya bhabhi chacha chachi mama mami mausi bua uncle aunty aunt auntie sister brother husband wife son daughter boss manager landlord maid mamá mãe pai माँ मां पापा भाई दीदी अम्मा mama baba');
 const BRANDS = list('swiggy zomato uber ola rapido zara myntra amazon flipkart airtel jio hotstar netflix spotify prime bigbasket blinkit zepto metro google gmail slack instagram whatsapp youtube claude vidura tesco lidl aldi ikea toit blue tokai third wave starbucks dmart decathlon croma nykaa irctc indigo paytm gpay phonepe cred visa mastercard paypal apple microsoft zoom teams notion walmart target costco');
 const PLACES = list('goa pune mumbai delhi bengaluru bangalore chennai kolkata hyderabad mysuru mysore pondicherry coorg ooty munnar kerala kochi jaipur udaipur agra lucknow ahmedabad surat indore bhopal nagpur manali shimla ladakh leh rishikesh varanasi amritsar chandigarh gurgaon noida london paris berlin lisbon porto madrid rome oslo bergen dublin leeds chicago york boston dubai singapore bangkok bali tokyo nairobi mombasa lagos india nepal spain france italy portugal norway kenya brazil');
-const COMMON = list(`rs inr usd eur gbp euro euros dollar dollars pfund franken dear customer i i'm i've i'll i'd monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec
+const COMMON = list(`montag dienstag mittwoch donnerstag freitag samstag sonntag lunes martes miércoles jueves viernes sábado domingo lundi mardi mercredi jeudi vendredi samedi dimanche lunedì martedì mercoledì giovedì venerdì sabato domenica januar februar märz mai juni juli oktober dezember rs inr usd eur gbp euro euros dollar dollars pfund franken dear customer i i'm i've i'll i'd monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec
 bp pan otp emi upi pnr ifsc tv ok note q1 q2 q3 q4 hindi english tamil telugu kannada marathi bengali spanish portuguese christmas diwali holi eid pongal onam navratri easter dussehra ganesh god
 rent salary gym dentist doctor passport review bill electricity water gas internet phone dinner lunch breakfast coffee tea milk bread vegetables groceries meeting call office school bank tickets ticket flight train bus cab auto petrol film movie birthday wedding anniversary party gift cake insurance tax taxes loan deposit fund savings run walk yoga guitar swim sleep weight sugar headache migraine tablet medicine period doctor's laptop car bike house home book books form visa trip leave holiday plan week weekend today tomorrow tonight yesterday paid the a an and to for with my
 new old first last second third next final big small little good best better extra spare own used weekly monthly daily yearly annual family school college university kids baby emergency rainy wholesale honeymoon retirement morning evening afternoon night early late full half free open winter
@@ -157,7 +157,8 @@ export class Mask {
   /** One line of German is enough: what else goes with this request is in German too. */
   private german = false;
   private names(text: string, guess: boolean): string {
-    const w = [...text.matchAll(/\p{L}[\p{L}\p{M}'’]*(?![\p{L}\p{M}'’\d])/gu)].map((m) => this.unglue(m[0], m.index)), nouns = (this.german ||= german(text)), titled = w.length > 3 && w.filter((m) => /^\p{Lu}/u.test(m[0])).length / w.length >= 0.6;
+    if (german(text)) this.german = true;
+    const w = [...text.matchAll(/\p{L}[\p{L}\p{M}'’]*(?![\p{L}\p{M}'’\d])/gu)].map((m) => this.unglue(m[0], m.index)), nouns = this.german, titled = w.length > 3 && w.filter((m) => /^\p{Lu}/u.test(m[0])).length / w.length >= 0.6;
     let out = '', at = 0, named = false;
     w.forEach((m, i) => {
       const s = m[0], poss = s.match(/['’]s$/)?.[0] ?? '', word = s.slice(0, s.length - poss.length), low = bare(word), prev = w[i - 1]?.[0] ?? '', next = w[i + 1]?.[0] ?? '';
@@ -209,7 +210,7 @@ export class Mask {
   who(token: string): { name: string; id?: Id } | undefined { const m = this.made.get(token.match(TOKEN)?.[0] ?? ''); return m && { name: m.text, ...(m.id ? { id: m.id } : {}) }; }
   get size(): number { return this.made.size; }
   /** Somebody hidden here has died, by what their own record says they are: "late wife". */
-  get mourned(): boolean { return [...this.made.values()].some((m) => /\b(late|died|dead|passed away|deceased|in memory)\b/i.test(m.is ?? '')); }
+  get mourned(): boolean { return [...this.made.values()].some((m) => gone(m.is)); }
 }
 /** Those whose full name begins with this word: "kiran" for Kiran Shah and Kiran Rao, also when the word means something else ("will it rain", for who knows a Will Smith: it comes back whole). Not for months, days and the like ("May Chen"). */
 export const begins = (k: Known, word: string): Person[] => {
@@ -217,6 +218,8 @@ export const begins = (k: Known, word: string): Person[] => {
   return k.people.filter((p) => [p.name, ...(p.also ?? [])].some((n) => /\s/.test(n) && bare(n.split(/\s+/)[0]) === low));
 };
 /** Is this word a name, of a person, a place or a brand, and so written with its capital? */
+/** Who somebody is to the person says that they have died: "late brother". */
+export const gone = (is?: string): boolean => /\b(late|died|dead|passed away|deceased|in memory)\b/i.test(is ?? '');
 export const isName = (k: Known, word: string): boolean => { const w = bare(word.replace(/['’]s$/i, '')); return w.length > 1 && (PLACES.has(w) || BRANDS.has(w) || [...k.people.flatMap((p) => [p.name, ...(p.also ?? [])]), ...k.places].some((n) => n.split(/\s+/).some((x) => bare(x) === w)) || KIN.has(w)); };
 /** What an s without its apostrophe can stand before when the word is also an everyday plural: "roses room", "marks birthday". */
 const OWNED = /^(?:place|house|home|room|flat|office|desk|car|bike|phone|number|laptop|bag|birthday|bday|b'day|wedding|engagement|party|funeral|school|class|exam|teacher|team|boss|mom|mum|mother|dad|father|parents|wife|husband|partner|sister|brother|son|daughter|kids?|baby|family|friends?|dog|cat|money|rent|fees?|share|treat|gift|present|turn|idea|message|text|call|email|visit|flight|train|appointment|doctor|operation|surgery|medicines?|tablets?|cake|book|ghar|shaadi|janamdin)$/i;

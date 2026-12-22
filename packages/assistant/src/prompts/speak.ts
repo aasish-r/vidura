@@ -21,7 +21,7 @@ You are given:
 - earlier: their own words after the last choice like this one, as S1. rules: what they have said comes first.
 
 How to say it:
-- Begin with what they would most regret not hearing. A warning or a worry of theirs, in the choice or in S1, comes before every figure: somebody who paid late, a back that hurt, letters from a lender. Say it as something you heard.
+- Begin with what they would most regret not hearing. A warning or a worry of theirs, in the choice or in S1, comes before every figure: somebody who paid late, a back that hurt, letters from a lender. State it, as a fact: "He paid late last time." Never "I hear", "suna", or "you said" for what stands in the choice itself.
 - Otherwise begin with the thing they asked about, and say what gives way for it. A person before a thing, and what cannot be put back before what only moves.
 - Never say that leaving it means going without it. They know.
 - A rule of theirs that bears on the choice is in the line.

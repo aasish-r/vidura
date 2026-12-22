@@ -39,7 +39,7 @@ class Played {
 }
 Object.assign(globalThis, {
   location: { search: '', hostname: 'localhost', hash: '' }, SpeechRecognition: Played, window: { scrollY: 0, scrollTo() {} }, history: { pushState() {}, replaceState() {}, back() {} },
-  IDBKeyRange: { bound: (from: string) => ({ from }) }, indexedDB: { open: () => answer({ createObjectStore: () => store, transaction }) },
+  IDBKeyRange: { bound: (from: string) => ({ from }) }, indexedDB: { open: () => answer({ createObjectStore: () => store, transaction, close() {} }) },
 });
 const { HERE, draft, hearing, listen, stop, write, add } = await import('../src/say/draft.ts');
 const { answers, resume, sendDraft, send } = await import('../src/say/say.ts');

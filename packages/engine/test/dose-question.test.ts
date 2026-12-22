@@ -150,3 +150,20 @@ test('an unknown name at an hour that can be read two ways: first the hour, then
   await e.run({ do: 'choose', turn: t.id, key: 'h20' }); const next = await e.once('turn', { id: t.id }); assert.deepEqual([next.question?.text, next.question?.options.map((o) => o.label)], ['Is Korvanil a medicine?', ['Yes', 'No']]); assert.ok((await rings(e)).some((x) => ist(x.at) === '2026-12-18T20:00'));
   await e.run({ do: 'choose', turn: t.id, key: 'no' }); assert.ok(!(await rings(e)).some((x) => ist(x.at).endsWith('T20:00')));
 });
+test('an unknown word before "tablet" is asked, and it rings until the answer is no', async () => {
+  const run = async (words: string, what: string, time = '18:00') => { const { e, say } = life('10:00'), was = new Set((await rings(e)).map((x) => x.id)), t = await say(words, A('task', { what, time })), at = [...new Set((await rings(e)).filter((x) => !was.has(x.id) && x.id.endsWith('/0')).map((x) => ist(x.at).slice(11)))]; return { e, t, at }; };
+  for (const [words, what, thing] of [['Avoid tablet at 6 pm', 'Avoid tablet', 'Avoid'], ['Quit tablet at 6 pm', 'Quit tablet', 'Quit'], ['Korvanil tablet at 6 pm', 'Korvanil tablet', 'Korvanil']]) {
+    const { e, t, at } = await run(words, what); assert.equal(t.question?.text, `Is ${thing} a medicine?`); assert.deepEqual(at, ['18:00'], words);
+    await e.run({ do: 'choose', turn: t.id, key: 'no' }); assert.ok(!(await rings(e)).some((x) => ist(x.at).endsWith('T18:00')), words);
+  }
+  // The hour first, and then whether it is one.
+  { const { e, t } = await run('Avoid tablet at 6', 'Avoid tablet'); assert.equal(t.question?.options[1].label, '18:00'); await e.run({ do: 'choose', turn: t.id, key: 'h18' }); assert.equal((await e.once('turn', { id: t.id })).question?.text, 'Is Avoid a medicine?'); }
+  for (const [words, what] of [['Thyroid tablet at 6 pm', 'thyroid tablet'], ['BP tablet at 6 pm', 'BP tablet'], ['White tablet at 6 pm', 'white tablet'], ['Evening tablet at 6 pm', 'evening tablet'], ['Pantop tablet at 6 pm', 'Pantop tablet'], ['Remind me of Korvanil tablet at 6 pm', 'Korvanil tablet'], ['sugar ki goli shaam 6 baje', 'sugar ki goli']]) assert.ok(!/^Is |^Kya /.test((await run(words, what)).t.question?.text ?? ''), words);
+});
+test('"stop" beside a medicine on record is no new ring, whatever a reader made of it: it asks whether the reminder ends', async () => {
+  for (const words of ['Stop Thyronorm at 6 pm', 'Avoid Thyronorm at 6 pm', 'Quit taking Thyronorm at 6 pm', 'Pause Thyronorm at 6 pm', 'Thyronorm shaam 6 baje band karo', 'Deja de tomar Thyronorm a las 18:00', 'Arrête le Thyronorm à 18:00']) {
+    const { e, say } = life(), was = await rings(e), t = await say(words, A('task', { what: 'Thyronorm', time: '18:00' })); assert.deepEqual(t.question?.options.map((o) => o.key), ['end', 'leave'], words); assert.deepEqual(await rings(e), was, `${words}: it stays until there is an answer`);
+    await e.run({ do: 'choose', turn: t.id, key: 'leave' }); assert.deepEqual(await rings(e), was, words); const again = await say(words, A('task', { what: 'Thyronorm', time: '18:00' })); await e.run({ do: 'choose', turn: again.id, key: 'end' }); assert.deepEqual((await rings(e)).filter((x) => ist(x.at).endsWith('T13:00')), [], words);
+  }
+  for (const words of ["Don't stop Thyronorm, it is at 6 pm", 'Take Thyronorm at 6 pm and stop at the bank']) { const { say } = life(); assert.notDeepEqual((await say(words, A('task', { what: 'Thyronorm', time: '18:00' }))).question?.options.map((o) => o.key), ['end', 'leave'], words); }
+});

@@ -31,6 +31,8 @@ export const LINES = table({
   someNeedDay: { en: '{n} still need a day.', hi: '{n} ka din abhi tay nahi.' },
   isMedicine: { en: 'Is {thing} a medicine?', hi: 'Kya {thing} dawai hai?' },
   yesMedicine: { en: 'Yes', hi: 'Haan' },
+  endReminder: { en: 'Shall I end the reminder for {thing}?', hi: '{thing} ki yaad dilana band karun?' },
+  endIt: { en: 'End it', hi: 'Band karein' },
   noMedicine: { en: 'No', hi: 'Nahi' },
   tablet: { en: '{thing}, every day at {time}.', hi: '{thing}, roz {time} baje.' },
   slept: { en: 'Noted. Slept {from} to {to}.', hi: 'Likh liya. Neend {from} se {to}.' },

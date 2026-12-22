@@ -219,6 +219,7 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | A medicine, and no hour was said | At what time, for {thing}? | {thing} kitne baje? |
 | The same, with a part of the day: three hours as buttons, and another | At what time each morning? | Roz subah kitne baje? |
 | The same, for one taken more than once a day | At what times, for {thing}? | {thing} kis kis waqt? |
+| "Stop" with a medicine, and it was read as something to do | Shall I end the reminder for {thing}? End it, Leave it | {thing} ki yaad dilana band karun? Band karein, Rehne dein |
 | Beside every hour that is offered: the words stay, and nothing is filed | No reminder | Yaad mat dilao |
 | The ring about an open hour. No name in it | You asked me to remind you at 6. Morning or evening? | |
 | The same, with a part of the day, or with no hour | You asked me to remind you in the evening. At what time? | |

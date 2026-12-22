@@ -4,6 +4,7 @@
 import { fold, latin, latinOf } from '@vidura/core';
 import type { Act, Deed } from './acts.ts';
 import { asksHowMuch } from './dosing.ts';
+import { partOf } from './daywords.ts';
 import type { Medicine } from './hands.ts';
 import { later, setLater } from './later.ts';
 import { calledIn, inEnglish, lettersOf, marksQuestion, notLatin, remedyIn, reminds, wordFor } from './remedy.ts';
@@ -166,6 +167,18 @@ const TAKEN = /\b(took|taken|take|had|have|swallowed|popped|gave|given|injected|
 const LEFT_ABROAD = /\b(?:nao|pas|nicht|kein\w*|niet|geen|inte|ikke|nie|nem|non|belum|tidak|lupa|nev\w+|\w+[mn]adim|unut\w+|oubli\w*|saut(?:e|ee|er)|olvid\w*|esquec\w+|vergess\w+|vergeten|dimentic\w+|salt(?:e|ado|ada|ato|ata|ei)|pul(?:ei|ado)|perd(?:i|ido|ida)|nakalimutan|sija\w+|siku\w+|chua|quen|glomde|glemte|zapom\w+|elfelejt\w+|unohd\w+|uitat)\b|\b(?:saapid|sapid|pod|eduk|vesuk|teesuk|theesuk)\w*(?:ala|ale|ledu|lla|llai)\b/;
 /** "No" is "in the" in Portuguese ("no almoço"), and "na" is "my" in Telugu. */
 const NO = /\bno\b/, NA = /\bna\b/, NO_IN_THE = /\b(?:tomei|tomado no|remedio)\b/, NA_MY = /\b(?:vesuk|teesuk|theesuk)\w*/;
+/** What a medicine is for, and how it looks: "BP tablet", "white tablet". Any other word that opens a sentence before "tablet" may be its name or something to do with it. */
+const FOR = /^(?:bp|b|blood|pressure|thyroid|sugar|diabet\w*|heart|cholesterol|iron|calcium|zinc|vitamin\w*|vit|b12|d3|folic|acid\w*|gas|gastric|stomach|liver|kidney|lung|asthma|allergy|allergic|cold|cough|fever|flu|pain\w*|headache|migraine|back|knee|joint|bone|nerve|eye|ear|skin|sleep\w*|anxiety|depression|stress|period|pregnancy|birth|contraceptive|hormone|antibiotic|worm\w*|malaria|typhoid|tb|cancer|water|chewable|new|old|small|big|little|long|round|white|red|pink|yellow|blue|green|brown|orange|safed|laal|lal|peeli|neeli|hari|badi|chhoti|choti|daily|every\w*|regular|usual|same|other|second|third|empty|dard|bukhar|khansi|dil|neend|pet|goli\w*|dawa\w*)$/;
+/** "Avoid tablet at 6": the sentence opens with a word that no list holds, right before "tablet". A reader takes it for the name. Nobody here can tell, so it is asked. */
+export const oddName = (said: string, name: string, medicines: Medicine[] = [], names: string[] = []): string | undefined => {
+  const m = new RegExp(`^([a-z'-]+) ${NOUN}\\b`).exec(norm(name)), w = m?.[1]; if (!w || norm(said).split(' ')[0] !== w || known(w) || EVERYDAY().has(w) || FOR.test(w) || /^(?:la|el|los|las|le|les|il|lo|i|gli|die|der|das|den|o|a|os|as|un|une|una|ein|eine|ma|mon|mes|mi|mis|meine|mein|minha|meu|mia|mio|ek|do|meri|mera|apni)$/.test(w) || partOf(w) || remedyIn(w) || medicines.some((x) => norm(x.name).includes(w)) || names.some((x) => norm(x).split(' ').includes(w.replace(/'s$/, '')))) return undefined;
+  return name.trim().split(/\s+/)[0];
+};
+/** Words that end a medicine, right beside its name. "Do not stop" ends nothing. */
+export const endsIt = (said: string, name: string): boolean => {
+  const bare = (x: string) => /\p{Script=Latin}/u.test(x) ? norm(x).normalize('NFD').replace(/\p{M}/gu, '') : norm(x), s = bare(said), first = bare(name).split(' ')[0].replace(/[^\p{L}\p{M}\p{N}-]/gu, ''); if (!first || /\b(?:do not|don'?t|never|mat|nahi|not)\b/.test(s)) return false;
+  return new RegExp(`(?:^|[^\\p{L}])(?:stop|stopping|avoid|quit|pause|end|cancel|discontinue|deja|dejar|para|parar|pare|arrete|arreter|smetti|smettere|setze|setz)(?: (?:taking|having|using|with|my|the|de|di|le|la|el|il|o|a|tomar|prendre|prendere|mi|ma|mon|minha|meine|meinen))* ${first}(?![\\p{L}\\p{M}])`, 'u').test(s) || new RegExp(`${first}[\\p{L}\\p{M}\\p{N} -]{0,20} (?:band|khatam|khatm|roko|rok do|absetzen)(?![\\p{L}\\p{M}])`, 'u').test(s);
+};
 const ENDED = /\b(stop\w*|finish\w*|course|over|no longer|not any ?more|quit|discontinue\w*|cancel\w*|delete|remove|for good|for ever|forever|altogether|completely|band|khatam|khatm|hata\w*|dejar|parar)\b/;
 const about = (said: string, m: Medicine | undefined) => (m && clauses(said).find((c) => meant(c, [m], said).length)) || said;
 /** What was said of a dose: taken, left out, or that the whole of it has ended. */

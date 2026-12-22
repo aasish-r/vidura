@@ -21,6 +21,8 @@ export const ABROAD: Record<string, Row> = {
   severalPlain: ['{n} cosas, todas guardadas.', '{n} coisas, todas guardadas.', '{n} choses, toutes notées.', '{n} Dinge, alle aufgehoben.', '{n} cose, tutte conservate.'],
   isMedicine: ['¿{thing} es una medicina?', '{thing} é um remédio?', '{thing}, est-ce un médicament ?', 'Ist {thing} ein Medikament?', '{thing} è una medicina?'],
   yesMedicine: ['Sí', 'Sim', 'Oui', 'Ja', 'Sì'],
+  endReminder: ['¿Termino el recordatorio de {thing}?', 'Encerro o lembrete de {thing}?', "J'arrête le rappel pour {thing} ?", 'Soll ich die Erinnerung an {thing} beenden?', 'Chiudo il promemoria per {thing}?'],
+  endIt: ['Terminarlo', 'Encerrar', 'Arrêter', 'Beenden', 'Chiudere'],
   noMedicine: ['No', 'Não', 'Non', 'Nein', 'No'],
   leftOut: ['Anotado. {thing}, sin tomar, {day}.', 'Anotado. {thing}, não tomado, {day}.', 'Noté. {thing}, non pris, {day}.', 'Notiert. {thing}, {day} ausgelassen.', 'Annotato. {thing}, non preso, {day}.'],
   hereItIs: ['Aquí está.', 'Aqui está.', 'Voici.', 'Hier ist es.', 'Ecco.'],

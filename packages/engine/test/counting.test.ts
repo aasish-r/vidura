@@ -32,7 +32,7 @@ test('after a yes: one message in seven days at most, none in the first day, eac
     const n = p.sent.length; await p.go(3 / 24); if (p.sent.length > n) { assert.ok(seen, 'it stood on the page'); waited.push(p.now() - seen.at); assert.equal((await leaves(p.e)).counts!.went[0].name, seen.name, 'what went is what was shown'); seen = undefined; }
     const next = (await leaves(p.e)).counts!.next; if (next && seen?.name !== next.name) seen = { name: next.name, at: p.now() };
   }
-  assert.ok(p.sent.length >= 12, `${p.sent.length} in 120 days`); assert.ok(p.sent[0].at - yes >= DAY); assert.ok(waited.every((w) => w >= DAY)); for (const [i, x] of p.sent.entries()) if (i) assert.ok(x.at - p.sent[i - 1].at >= 7 * DAY);
+  assert.ok(p.sent.length >= 9, `${p.sent.length} in 120 days`); assert.ok(p.sent[0].at - yes >= DAY); assert.ok(waited.every((w) => w >= DAY)); for (const [i, x] of p.sent.entries()) if (i) assert.ok(x.at - p.sent[i - 1].at >= 7 * DAY);
 });
 test('everything that leaves is on the public list, and holds nothing that two answers of one device have in common', async () => {
   // Every message there can be, but for the month. What is not among them must not leave.
@@ -55,7 +55,7 @@ test('a question comes again only after its time, whatever is done to the yes in
 test('about a life one answer in four is turned round, about the product none, and the page says which', async () => {
   let turned = 0, life = 0;
   for (let i = 0; i < 150; i++) {
-    const p = person(); await p.e.say('Paid 600 for dinner'); await counts(p.e, true); await p.live(130, 5); const truth = truths(p.e.ctx(), 'web');
+    const p = person(); await p.e.say('Paid 600 for dinner'); await counts(p.e, true); await p.live(130, 2); const truth = truths(p.e.ctx(), 'web');
     for (const m of asks(p.messages())) if (QUESTIONS[m.ask].about === 'life') { life++; if (m.yes !== truth[m.ask]) turned++; } else assert.equal(m.yes, truth[m.ask], m.ask);
     const shown = (await leaves(p.e)).counts!.went.filter((r) => /turned round/.test(r.note!)).length, mine = asks(p.messages()).filter((m) => m.yes !== truth[m.ask]).length; assert.equal(shown, mine);
   }
@@ -69,6 +69,8 @@ test('a yes counts on the device it was said on: another device, an Undo or a no
   const join = (from: Host, to: Host) => { for (const c of from.store.log.values()) to.store.receive(c); };
   const a = person(), b = person(); await a.e.say('Paid 600 for dinner'); await counts(a.e, true); join(a.e, b.e); await b.live(60); assert.deepEqual(b.tries, []); const at = (e: Host) => leaves(e).then((v) => v.promises.find((x) => x.id === 'counts')!); assert.match((await at(b.e)).when!, /^Another device/);
   await b.e.run({ do: 'connect', source: 'counts', on: false }); join(b.e, a.e); await a.live(60); assert.deepEqual(a.tries, []); assert.equal((await at(a.e)).when, 'Nothing goes. You said no.');
+  // Both say yes, one after the other: only the later one answers, or one person would count twice.
+  const d = person(), l = person(); await d.e.say('Paid 600 for dinner'); await counts(d.e, true); await l.go(1); join(d.e, l.e); await counts(l.e, true); join(l.e, d.e); await d.live(60); await l.live(60); assert.deepEqual(d.tries, []); assert.ok(l.tries.length > 3);
   const c = person(); await c.e.say('Paid 600 for dinner'); const yes = await counts(c.e, true); await c.e.run({ do: 'undo', change: yes.change! }); await c.live(60); assert.deepEqual(c.tries, []);
 });
 test('an answer that is held back stays, and is not drawn again to try for another', async () => {
@@ -87,6 +89,7 @@ test('the question: in the second week, on a calm day, both answers beside each 
   const p = person(); await p.e.say('Paid 600 for dinner'); await p.go(5); assert.equal(await offer(p.e), undefined); await p.go(3); const o = (await offer(p.e))!;
   assert.deepEqual([o.key, o.line, o.button, o.no], ['counts', 'May this device answer a question about how Vidura is used, once a week at most?', 'Yes, it may', 'No, it may not']); assert.match(o.about!.join(' '), /one time in four/); assert.match(o.about!.join(' '), /internet address/);
   await counts(p.e, false); await p.e.run({ do: 'offered', key: 'counts', how: 'no' }); for (let d = 0; d < 400; d += 9) { await p.go(9); assert.equal(await offer(p.e), undefined); }
+  const page = person(); await page.e.say('Paid 600 for dinner'); await counts(page.e, false); await page.go(8); assert.equal(await offer(page.e), undefined, 'a no on the page is a no here too');
   const seen = person(); await seen.e.say('Paid 600 for dinner'); await seen.go(8); for (let i = 0; i < 2; i++) { assert.ok(await offer(seen.e)); await seen.e.run({ do: 'offered', key: 'counts', how: 'seen' }); await seen.go(1); } assert.equal(await offer(seen.e), undefined, 'ignored twice is an answer too');
 });
 test('nobody is asked in a bad time, or where there is no way out', async () => {

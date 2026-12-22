@@ -136,7 +136,9 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       return { ...save(c, [next]), go: { to: 'note', id: next.id } };
     }
     case 'address': return save(c, [addressed(c, cmd.as)]);
-    case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped' } as Thing]); }
+    case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped',
+      // Which device answers is the one whose yes was the last. A yes on a second device says the same as the first, so it needs a mark of its own, or both would answer.
+      ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}) } as Thing]); }
   }
 }
 /**

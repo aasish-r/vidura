@@ -86,7 +86,7 @@ export function countsFrom(o: CountsFrom) {
   const month = () => new Date(o.clock()).toISOString().slice(0, 7), dice = (n: number) => { const [a, b, c, d] = o.random(4); return ((a << 24 | b << 16 | c << 8 | d) >>> 0) % n; };
   /** The next message, or none. What is drawn counts as asked, also when the person stops it: it is not drawn again to try for another answer. */
   const draw = (k: Counting): Counting => {
-    const c = o.ctx(), first = began(c), now = o.clock(), due = Math.max(now + DAY, (k.last ?? 0) + 7 * DAY) + dice(24) * HOUR; if (!first) return k;
+    const c = o.ctx(), first = began(c), now = o.clock(), due = now + DAY + dice(24) * HOUR; if (!first) return k;
     const joined = first.slice(0, 7) > month() ? month() : first.slice(0, 7), age = dayNo(c.today) - dayNo(first);
     if (!k.stays.includes(0)) return { ...k, stays: [0], next: { m: { stay: 0, joined, on: o.on() }, due } };
     // The newest one that is reached. An older one that was never sent would say "after 28 days" about today.
@@ -103,6 +103,7 @@ export function countsFrom(o: CountsFrom) {
       try {
         let k = o.read(); if (!o.may()) return;
         const now = o.clock(); if (k.last !== undefined && k.last > now) { k = { ...k, last: now }; o.write(k); }          // a clock that was put back must not silence it for years
+        // Drawn on the sixth day after the last one at the earliest and seen for a day: never two in seven days.
         if (!k.next) { if (now >= (k.last ?? 0) + 6 * DAY) { const next = draw(k); if (next !== k) o.write(next); } return; }
         const { m, truth, due, tries = 0 } = k.next; if (now < due) return;
         const { next: _, ...rest } = k; if (!message(m, month())) { o.write(rest); return; }

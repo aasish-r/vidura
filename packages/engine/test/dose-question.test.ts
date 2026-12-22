@@ -165,5 +165,5 @@ test('"stop" beside a medicine on record is no new ring, whatever a reader made 
     const { e, say } = life(), was = await rings(e), t = await say(words, A('task', { what: 'Thyronorm', time: '18:00' })); assert.deepEqual(t.question?.options.map((o) => o.key), ['end', 'leave'], words); assert.deepEqual(await rings(e), was, `${words}: it stays until there is an answer`);
     await e.run({ do: 'choose', turn: t.id, key: 'leave' }); assert.deepEqual(await rings(e), was, words); const again = await say(words, A('task', { what: 'Thyronorm', time: '18:00' })); await e.run({ do: 'choose', turn: again.id, key: 'end' }); assert.deepEqual((await rings(e)).filter((x) => ist(x.at).endsWith('T13:00')), [], words);
   }
-  for (const words of ["Don't stop Thyronorm, it is at 6 pm", 'Take Thyronorm at 6 pm and stop at the bank']) { const { say } = life(); assert.notDeepEqual((await say(words, A('task', { what: 'Thyronorm', time: '18:00' }))).question?.options.map((o) => o.key), ['end', 'leave'], words); }
+  for (const words of ["Don't stop Thyronorm, it is at 6 pm", 'Thyronorm shaam 6 baje band mat karna', 'Never stop Thyronorm at 6 pm', 'Take Thyronorm at 6 pm and stop at the bank']) { const { say } = life(); assert.notDeepEqual((await say(words, A('task', { what: 'Thyronorm', time: '18:00' }))).question?.options.map((o) => o.key), ['end', 'leave'], words); }
 });

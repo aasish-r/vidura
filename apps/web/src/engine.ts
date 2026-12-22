@@ -71,7 +71,7 @@ const went = (part: () => Promise<unknown>) => Promise.race([(async () => part()
 let typed = false, clearing: Promise<void> | undefined;
 /** What the page itself holds goes before anyone is told that all is gone. One part that will not go never keeps the others. */
 const letGo = () => (clearing ??= (async () => {
-  last.clear(); draft.value = '';
+  last.clear(); draft.value = ''; tookBack.value = undefined;
   await went(() => forgetDrawer().then((x) => { typed = x; return x; }));                                    // also when it goes later than anyone waits
   await went(async () => { sessionStorage.clear(); });
 })());

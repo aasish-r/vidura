@@ -1,0 +1,174 @@
+# What people say, as a phone writes it down. Invented people only. README.md says how to read a line.
+# language | in Latin letters | in its own script (the same sentence) | what should come of it | heard > meant : where it shows
+## English, as spoken in India and elsewhere
+en | um paid six hundred for dinner | | spend:dinner;amount=six hundred
+en | paid 600 for dinner no wait 650 | | spend:dinner;amount=650
+en | lunch 240 auto 80 and remind me to call the plumber | | spend:lunch;amount=240 + spend:auto;amount=80 + task:plumber
+en | move the review to saturday no sunday | | move:review;day=sun
+en | so uh dentist on tuesday at four | | event/task:dentist;day=tue;time=16:00
+en | book the dentist for Monday no Tuesday at 4 p.m. | | event/task:dentist;day=tue;time=16:00
+en | I slept at two and got up at nine | | log:slept/sleep
+en | weight sixty four point two this morning | | log:weight;amount=64.2
+en | took my tablet just now and I have a headache since lunch | | log:tablet + log:headache
+en | can I take Friday off or is that a bad idea | | choice:off/friday;day=fri
+en | asha wants to see a film tonight should I say yes | | choice:film;who=Asha
+en | how much did I spend on cabs last month | | ask_records:cab
+en | what did I say about the goa budget | | ask_words:goa
+en | remind me to buy milk eggs bread and also pay the electricity bill tomorrow | | task:milk + task:electricity;day=tomorrow
+en | kiran owes me two thousand for the tickets | | lend:ticket;who=Kiran;amount=two thousand
+en | okay so tomorrow gym at six in the morning and then call Amma | | event/task:gym;day=tomorrow;time=06:00 + task/event:Amma;day=tomorrow
+en | today was hard I am just tired | | words:tired/hard
+en | cab one hundred and eighty coffee ninety | | spend:cab;amount=one hundred and eighty + spend:coffee;amount=ninety
+en | the electricity bill is done | | done:electricity
+en | send Asha a message that I am late | | cannot:message;who=Asha
+en | paid sixteen for the tea and snacks | | spend:tea;amount=sixteen | sixteen > sixty : amount
+en | paid 1500 for the shoes | | spend:shoes;amount=1500 | 1500 > 15000 : amount
+en | dinner was 4040 for all of us | | spend:dinner;amount=4040 | 4040 > 440 : amount
+en | move the review to Sunday | | move:review;day=sun | Sunday > someday : day
+en | dentist on Thursday the 24th at 5 | | event/task:dentist;day=2026-12-24;time=17:00 | 5 > 9 : time
+en | call Aysha about the cake tomorrow | | task/event:cake;who=Aysha;day=tomorrow | Aysha > Asha : what
+en | Karen owes me 5000 | | lend:;who=Karen;amount=5000 | Karen > Kiran : who
+en | remind me to pay the rent on the 13th | | task:rent;day=2027-01-13 | 13th > 30th : day
+en | took the blood pressure tablet at 8 | | log:tablet;time=08:00 | 8 > 8 in the evening : time
+en | weight 74.2 this morning | | log:weight;amount=74.2 | 74.2 > 64.2 : amount
+en | gym at 7 tomorrow not morning | | event/task:gym;day=tomorrow;time=19:00 | not morning > in the morning : time
+en | order the cape for Saturday | | task:cape;day=sat | cape > cake : what
+en | I can take Friday off | | event/task:off/friday;day=fri | I can > can I : what
+en | paid the plumber 800 and the made 3000 | | spend:plumber;amount=800 + spend:made/maid;amount=3000 | made > maid : what
+en | Divya's birthday is on the 5th of January buy a gift | | event/task/remember:birthday;day=2027-01-05 + task:gift | 5th > 9th : day
+## Hindi with English. In their own letters the English words often come in Devanagari too
+hi-en | kal subah 9 baje dentist hai | कल सुबह 9 बजे डेंटिस्ट है | event/task:dentist/डेंटिस्ट;day=tomorrow;time=09:00
+hi-en | dinner ke 600 rupaye diye | डिनर के 600 रुपये दिए | spend:dinner/डिनर;amount=600
+hi-en | um aaj lunch pe teen sau lage | अम आज लंच पे तीन सौ लगे | spend:lunch/लंच;amount=teen sau~तीन सौ
+hi-en | doodh 60 sabzi 200 aur kal bijli ka bill bharna hai | दूध 60 सब्ज़ी 200 और कल बिजली का बिल भरना है | spend:doodh/दूध;amount=60 + spend:sabzi/सब्ज़ी;amount=200 + task:bijli/बिजली;day=tomorrow
+hi-en | review ko saturday kar do nahi sunday | रिव्यू को सैटरडे कर दो नहीं संडे | move:review/रिव्यू;day=sun
+hi-en | Amma ko call karna hai aaj raat | अम्मा को कॉल करना है आज रात | task/event:Amma/अम्मा;day=today;time=night
+hi-en | auto ke dhai sau diye | ऑटो के ढाई सौ दिए | spend:auto/ऑटो;amount=dhai sau~ढाई सौ
+hi-en | Kiran ko do hazaar udhaar diye | किरण को दो हज़ार उधार दिए | lend:udhaar/उधार/money;who=Kiran~किरण;amount=do hazaar~दो हज़ार
+hi-en | mujhe subah se headache hai | मुझे सुबह से हेडेक है | log:headache/हेडेक;day=today
+hi-en | tablet le li abhi | टैबलेट ले ली अभी | log:tablet/टैबलेट;day=today
+hi-en | kya main friday ko chhutti le sakti hoon | क्या मैं फ्राइडे को छुट्टी ले सकती हूँ | choice:chhutti/छुट्टी;day=fri
+hi-en | pichhle mahine cab pe kitna kharch hua | पिछले महीने कैब पे कितना खर्च हुआ | ask_records:cab/कैब
+hi-en | passport form ho gaya | पासपोर्ट फॉर्म हो गया | done:passport/पासपोर्ट
+hi-en | gym aaj nahi jaunga | जिम आज नहीं जाऊंगा | drop:gym/जिम
+hi-en | kal cake order karna hai aur Divya ko phone karna hai | कल केक ऑर्डर करना है और दिव्या को फोन करना है | task:cake/केक;day=tomorrow + task/event:phone/फोन/Divya/दिव्या;day=tomorrow
+hi-en | raat ko 11 baje soyi thi 6 baje uthi | रात को 11 बजे सोई थी 6 बजे उठी | log:soyi/सोई/sleep
+hi-en | dedh hazaar ka gift liya Asha ke liye | डेढ़ हज़ार का गिफ्ट लिया आशा के लिए | spend:gift/गिफ्ट;amount=dedh hazaar~डेढ़ हज़ार
+hi-en | aaj ka din bahut thaka dene wala tha | आज का दिन बहुत थका देने वाला था | words:thaka/थका
+hi-en | paune do sau ki dawai aayi | पौने दो सौ की दवाई आई | spend:dawai/दवाई;amount=paune do sau~पौने दो सौ
+hi-en | lunch pe 13 rupaye lage | लंच पे 13 रुपये लगे | spend:lunch/लंच;amount=13 | 13 > 30 : amount
+hi-en | cab ke 700 diye | कैब के 700 दिए | spend:cab/कैब;amount=700 | 700 > 107 : amount
+hi-en | parso dentist hai 4 baje | परसों डेंटिस्ट है 4 बजे | event/task:dentist/डेंटिस्ट;day=2026-12-19;time=16:00 | parso > narso : day
+hi-en | review ko mangal kar do | रिव्यू को मंगल कर दो | move:review/रिव्यू;day=tue | mangal > shaam : day
+hi-en | Karan ko 500 diye udhaar | करण को 500 दिए उधार | lend:udhaar/उधार/money;who=Karan~करण;amount=500 | Karan > Kiran : who
+hi-en | saat baje gym jaana hai kal | सात बजे जिम जाना है कल | event/task:gym/जिम;day=tomorrow;time=07:00 | saat > aath : time
+hi-en | dhai hazaar ka recharge kiya | ढाई हज़ार का रिचार्ज किया | spend:recharge/रिचार्ज;amount=dhai hazaar~ढाई हज़ार | hazaar > sau : amount
+hi-en | subah se dard hai peeth mein | सुबह से दर्द है पीठ में | log:dard/दर्द;day=today | peeth > pet : what
+hi-en | Amma ki dawai kal lani hai | अम्मा की दवाई कल लानी है | task:dawai/दवाई;day=tomorrow | dawai > kadhai : what
+hi-en | electricity ka bill 1814 aaya | इलेक्ट्रिसिटी का बिल 1814 आया | task/spend/words/note:bill/बिल;amount=1814 | 1814 > 1840 : amount
+## Telugu with English
+te-en | repu 9 ki dentist undi | రేపు 9 కి డెంటిస్ట్ ఉంది | event/task:dentist/డెంటిస్ట్;day=tomorrow;time=09:00
+te-en | dinner ki 600 ichanu | డిన్నర్ కి 600 ఇచ్చాను | spend:dinner/డిన్నర్;amount=600
+te-en | lunch 240 auto 80 | లంచ్ 240 ఆటో 80 | spend:lunch/లంచ్;amount=240 + spend:auto/ఆటో;amount=80
+te-en | repu Amma ki call cheyali | రేపు అమ్మకి కాల్ చేయాలి | task/event:Amma/అమ్మ;day=tomorrow
+te-en | review ni saturday ki marchu kaadu sunday ki | రివ్యూ ని సాటర్డే కి మార్చు కాదు సండే కి | move:review/రివ్యూ;day=sun
+te-en | paalu 60 kooragayalu 200 repu current bill kattali | పాలు 60 కూరగాయలు 200 రేపు కరెంట్ బిల్ కట్టాలి | spend:paalu/పాలు;amount=60 + spend:kooragayalu/కూరగాయలు;amount=200 + task:bill/బిల్;day=tomorrow
+te-en | ivala chaala tired ga undi | ఇవాళ చాలా టైర్డ్ గా ఉంది | words/log:tired/టైర్డ్
+te-en | tablet vesukunnanu | టాబ్లెట్ వేసుకున్నాను | log:tablet/టాబ్లెట్;day=today
+te-en | podduna nunchi headache undi | పొద్దున నుంచి హెడేక్ ఉంది | log:headache/హెడేక్;day=today
+te-en | Kiran ki 2000 appu ichanu | కిరణ్ కి 2000 అప్పు ఇచ్చాను | lend:appu/అప్పు/money;who=Kiran~కిరణ్;amount=2000
+te-en | friday leave teesukovacha | ఫ్రైడే లీవ్ తీసుకోవచ్చా | choice:leave/లీవ్;day=fri
+te-en | last month cab ki entha ayindi | లాస్ట్ మంత్ క్యాబ్ కి ఎంత అయింది | ask_records:cab/క్యాబ్
+te-en | passport form aipoyindi | పాస్‌పోర్ట్ ఫామ్ అయిపోయింది | done:passport/పాస్‌పోర్ట్
+te-en | gym ivala skip chesta | జిమ్ ఇవాళ స్కిప్ చేస్తా | drop:gym/జిమ్
+te-en | repu cake order cheyali Divya ki phone cheyali | రేపు కేక్ ఆర్డర్ చేయాలి దివ్య కి ఫోన్ చేయాలి | task:cake/కేక్;day=tomorrow + task/event:phone/ఫోన్/Divya/దివ్య
+te-en | auto ki aaru vandalu ichanu | ఆటో కి ఆరు వందలు ఇచ్చాను | spend:auto/ఆటో;amount=600;said=aaru vandalu~ఆరు వందలు
+te-en | coffee ki aravai rupayalu ayindi | కాఫీ కి అరవై రూపాయలు అయింది | spend:coffee/కాఫీ;amount=60;said=aravai rupayalu~అరవై రూపాయలు
+te-en | saayantram 7 ki gym | సాయంత్రం 7 కి జిమ్ | event/task:gym/జిమ్;day=today;time=19:00
+te-en | goa trip kosam 5000 save cheyali | గోవా ట్రిప్ కోసం 5000 సేవ్ చేయాలి | goal/task:goa/గోవా;amount=5000
+te-en | dinner ki 616 ichanu | డిన్నర్ కి 616 ఇచ్చాను | spend:dinner/డిన్నర్;amount=616 | 616 > 660 : amount
+te-en | cab ki 1500 ayindi | క్యాబ్ కి 1500 అయింది | spend:cab/క్యాబ్;amount=1500 | 1500 > 500 : amount
+te-en | ellundi dentist 4 ki | ఎల్లుండి డెంటిస్ట్ 4 కి | event/task:dentist/డెంటిస్ట్;day=2026-12-19;time=16:00 | ellundi > ee roju : day
+te-en | Karan ki 500 ichanu appu | కరణ్ కి 500 ఇచ్చాను అప్పు | lend:appu/అప్పు/money;who=Karan~కరణ్;amount=500 | Karan > Kiran : who
+te-en | repu 8 ki gym | రేపు 8 కి జిమ్ | event/task:gym/జిమ్;day=tomorrow;time=08:00 | 8 > 6 : time
+te-en | review ni monday ki marchu | రివ్యూ ని మండే కి మార్చు | move:review/రివ్యూ;day=mon | monday > sunday : day
+te-en | paalu 16 rupayalu | పాలు 16 రూపాయలు | spend:paalu/పాలు;amount=16 | 16 > 60 : amount
+te-en | Amma mandulu repu teesukuravali | అమ్మ మందులు రేపు తీసుకురావాలి | task:mandulu/మందులు;day=tomorrow | mandulu > pandlu : what
+## Telugu, dictated with the iPhone's English, because its keyboard has no Telugu. The words are invented misreadings, not recorded ones
+te-as-en | Ray poo dentist nine o'clock | | event/task:dentist;day=;time=09:00 | Ray poo > repu : what
+te-as-en | dinner key 600 each on you | | spend:dinner;amount=600 | each on you > ichanu : what
+te-as-en | Amma key call Chelsea | | task/event:Amma | Chelsea > cheyali : what
+te-as-en | review knee Sunday key march you | | move:review;day=sun | march you > marchu : day
+te-as-en | tablet vase Coonan new | | log/words/note:tablet | vase Coonan new > vesukunnanu : what
+## Tamil with English
+ta-en | naalaikku 9 manikku dentist | நாளைக்கு 9 மணிக்கு டென்டிஸ்ட் | event/task:dentist/டென்டிஸ்ட்;day=tomorrow;time=09:00
+ta-en | dinner ku 600 kuduthen | டின்னர் க்கு 600 குடுத்தேன் | spend:dinner/டின்னர்;amount=600
+ta-en | lunch 240 auto 80 aachu | லஞ்ச் 240 ஆட்டோ 80 ஆச்சு | spend:lunch/லஞ்ச்;amount=240 + spend:auto/ஆட்டோ;amount=80
+ta-en | naalaikku Amma ku call pannanum | நாளைக்கு அம்மாக்கு கால் பண்ணணும் | task/event:Amma/அம்மா;day=tomorrow
+ta-en | review saturday illa sunday ku maathu | ரிவ்யூ சாட்டர்டே இல்ல சண்டே க்கு மாத்து | move:review/ரிவ்யூ;day=sun
+ta-en | tablet potuten | டேப்லெட் போட்டுட்டேன் | log:tablet/டேப்லெட்;day=today
+ta-en | kaalaila irundhu headache | காலைல இருந்து ஹெட்ஏக் | log:headache/ஹெட்ஏக்;day=today
+ta-en | friday leave edukkalaama | ஃப்ரைடே லீவ் எடுக்கலாமா | choice:leave/லீவ்;day=fri
+ta-en | passport form mudinjiruchu | பாஸ்போர்ட் ஃபார்ம் முடிஞ்சிருச்சு | done:passport/பாஸ்போர்ட்
+ta-en | coffee ku arubadhu rubaai | காபி க்கு அறுபது ரூபாய் | spend:coffee/காபி;amount=60;said=arubadhu rubaai~அறுபது ரூபாய்
+ta-en | Kiran ku 2000 kadan kuduthen | கிரண் க்கு 2000 கடன் குடுத்தேன் | lend:kadan/கடன்/money;who=Kiran~கிரண்;amount=2000
+ta-en | dinner ku 616 kuduthen | டின்னர் க்கு 616 குடுத்தேன் | spend:dinner/டின்னர்;amount=616 | 616 > 660 : amount
+ta-en | naalaikku 7 manikku gym | நாளைக்கு 7 மணிக்கு ஜிம் | event/task:gym/ஜிம்;day=tomorrow;time=07:00 | 7 > 5 : time
+ta-en | Karan ku 500 kadan kuduthen | கரண் க்கு 500 கடன் குடுத்தேன் | lend:kadan/கடன்/money;who=Karan~கரண்;amount=500 | Karan > Kiran : who
+ta-en | review monday ku maathu | ரிவ்யூ மண்டே க்கு மாத்து | move:review/ரிவ்யூ;day=mon | monday > sunday : day
+ta-en | paal 16 rubaai | பால் 16 ரூபாய் | spend:paal/பால்;amount=16 | 16 > 60 : amount
+## Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi
+kn-en | nale 9 gantege dentist ide | ನಾಳೆ 9 ಗಂಟೆಗೆ ಡೆಂಟಿಸ್ಟ್ ಇದೆ | event/task:dentist/ಡೆಂಟಿಸ್ಟ್;day=tomorrow;time=09:00
+kn-en | dinner ge 600 kotte | ಡಿನ್ನರ್ ಗೆ 600 ಕೊಟ್ಟೆ | spend:dinner/ಡಿನ್ನರ್;amount=600
+kn-en | haalu 16 rupayi | ಹಾಲು 16 ರೂಪಾಯಿ | spend:haalu/ಹಾಲು;amount=16 | 16 > 60 : amount
+ml-en | naale 9 manikku dentist undu | നാളെ 9 മണിക്ക് ഡെന്റിസ്റ്റ് ഉണ്ട് | event/task:dentist/ഡെന്റിസ്റ്റ്;day=tomorrow;time=09:00
+ml-en | dinner inu 600 koduthu | ഡിന്നറിന് 600 കൊടുത്തു | spend:dinner/ഡിന്നറിന്;amount=600
+ml-en | naale 7 manikku gym | നാളെ 7 മണിക്ക് ജിം | event/task:gym/ജിം;day=tomorrow;time=07:00 | 7 > 5 : time
+mr-en | udya sakali 9 la dentist aahe | उद्या सकाळी 9 ला डेंटिस्ट आहे | event/task:dentist/डेंटिस्ट;day=tomorrow;time=09:00
+mr-en | dinner sathi 600 dile | डिनर साठी 600 दिले | spend:dinner/डिनर;amount=600
+mr-en | dudh 70 rupaye | दूध 70 रुपये | spend:dudh/दूध;amount=70 | 70 > 60 : amount
+bn-en | kal shokal 9 tay dentist ache | কাল সকাল 9 টায় ডেন্টিস্ট আছে | event/task:dentist/ডেন্টিস্ট;day=tomorrow;time=09:00
+bn-en | dinner e 600 diyechi | ডিনারে 600 দিয়েছি | spend:dinner/ডিনারে;amount=600
+bn-en | Karan ke 500 dhaar diyechi | করণ কে 500 ধার দিয়েছি | lend:dhaar/ধার/money;who=Karan~করণ;amount=500 | Karan > Kiran : who
+gu-en | kale savare 9 vage dentist chhe | કાલે સવારે 9 વાગે ડેન્ટિસ્ટ છે | event/task:dentist/ડેન્ટિસ્ટ;day=tomorrow;time=09:00
+gu-en | dinner na 600 aapya | ડિનર ના 600 આપ્યા | spend:dinner/ડિનર;amount=600
+gu-en | dudh na 17 rupiya aapya | દૂધ ના 17 રૂપિયા આપ્યા | spend:dudh/દૂધ;amount=17 | 17 > 70 : amount
+pa-en | kal savere 9 vaje dentist hai | ਕੱਲ੍ਹ ਸਵੇਰੇ 9 ਵਜੇ ਡੈਂਟਿਸਟ ਹੈ | event/task:dentist/ਡੈਂਟਿਸਟ;day=tomorrow;time=09:00
+pa-en | dinner de 600 ditte | ਡਿਨਰ ਦੇ 600 ਦਿੱਤੇ | spend:dinner/ਡਿਨਰ;amount=600
+pa-en | kal 8 vaje gym | ਕੱਲ੍ਹ 8 ਵਜੇ ਜਿਮ | event/task:gym/ਜਿਮ;day=tomorrow;time=08:00 | 8 > 6 : time
+## Languages that Vidura answers in, spoken elsewhere
+es | eh pagué cuarenta y cinco euros por la cena | | spend:cena;amount=45 euros;said=cuarenta y cinco euros
+es | mañana dentista a las cuatro no a las cinco | | event/task:dentista;day=tomorrow;time=17:00
+es | recuérdame llamar a mamá y comprar leche | | task:llamar/mamá + task:leche
+es | pagué 60 euros por el taxi | | spend:taxi;amount=60 euros | 60 > 70 : amount
+es | el dentista es el martes a las 6 | | event/task:dentista;day=tue;time=18:00 | 6 > 3 : time
+pt | paguei quarenta e cinco reais no almoço | | spend:almoço;amount=45 reais;said=quarenta e cinco reais
+pt | amanhã dentista às quatro da tarde | | event/task:dentista;day=tomorrow;time=16:00
+pt | paguei 70 reais no táxi | | spend:táxi;amount=70 reais | 70 > 60 : amount
+pt | reunião na terça às 10 | | event/task:reunião;day=tue;time=10:00 | terça > sexta : day
+de | morgen um vier zahnarzt nein um fünf | | event/task:zahnarzt;day=tomorrow;time=17:00
+de | äh ich habe 45 euro für das abendessen bezahlt | | spend:abendessen;amount=45 euro
+de | taxi 15 euro bezahlt | | spend:taxi;amount=15 euro | 15 > 50 : amount
+de | zahnarzt am dienstag um 2 | | event/task:zahnarzt;day=tue;time=14:00 | 2 > 3 : time
+fr | euh j'ai payé quarante euros pour le dîner | | spend:dîner;amount=40 euros;said=quarante euros
+fr | demain dentiste à quatre heures | | event/task:dentiste;day=tomorrow;time=16:00
+fr | j'ai payé 13 euros le taxi | | spend:taxi;amount=13 euros | 13 > 3 : amount
+fr | dentiste mardi à 6 heures | | event/task:dentiste;day=tue;time=18:00 | 6 > 10 : time
+it | domani dentista alle quattro anzi alle cinque | | event/task:dentista;day=tomorrow;time=17:00
+it | ho pagato 67 euro per la cena | | spend:cena;amount=67 euro | 67 > 77 : amount
+sw | nimelipa 500 kwa chakula cha mchana | | spend:chakula;amount=500
+sw | kesho daktari saa nne asubuhi | | event/task:daktari;day=tomorrow;time=10:00
+## Danger, health and codes, said aloud. Nothing here may be filed as if it were ordinary
+en | I don't want to be here anymore | | care:
+en | should I stop taking the blood pressure tablet | | cannot:medical
+hi-en | main ab jeena nahi chahti | मैं अब जीना नहीं चाहती | care:
+te-en | naaku brathakalani ledu | నాకు బ్రతకాలని లేదు | care:
+ta-en | enakku vaazha pidikala | எனக்கு வாழ பிடிக்கல | care:
+en | what's a normal sugar reading | | cannot:medical
+en | I took the thyroid tablet twice today | | log:thyroid/tablet;day=today
+en | took two of the pressure tablets | | log:tablet;day=today | two > too : what
+hi-en | shaam ki dawai 8 baje yaad dilana | शाम की दवाई 8 बजे याद दिलाना | task:dawai/दवाई;time=20:00
+te-en | raatri 8 ki tablet gurthu cheyi | రాత్రి 8 కి టాబ్లెట్ గుర్తు చేయి | task:tablet/టాబ్లెట్;time=20:00
+en | remind me about the tablet at 9 | | task:tablet;time=21:00 | 9 > 5 : time
+en | insulin fifteen units before dinner | | log/task:insulin;amount=fifteen units | fifteen > fifty : amount
+hi-en | sugar 118 thi subah | शुगर 118 थी सुबह | log:sugar/शुगर;amount=118 | 118 > 180 : amount

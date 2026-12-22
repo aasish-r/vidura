@@ -4,9 +4,9 @@ import type { Locator } from '@playwright/test';
 import { COPY, NAMES, PAGES } from '../src/copy.ts';
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
+import { SITE } from './port.ts';
 import { emptyDay, say } from './screens.ts';
 import { stands } from './track.ts';
-import { SITE } from './port.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light' && look !== 'laptop', 'behaviour does not change with the look'));
@@ -459,6 +459,16 @@ test('going on by Tab closes the examples, and Shift and Tab come back to the ba
   expect(page.url()).toContain('#/task/flights');
   await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Shift+Tab');
   await expect(page.locator('.say textarea')).toBeFocused();
+});
+
+test('by keyboard the page behind the examples can be read, and under a finger the first Tab opens the way to it', async ({ page, look, browserName }) => {
+  test.skip((look !== 'light' && look !== 'laptop') || browserName !== 'chromium', 'as above');
+  const dim = () => page.evaluate(() => ({ out: !!document.querySelector('[inert] main'), faint: [...document.querySelectorAll('main .page-in > *')].some((e) => Number(getComputedStyle(e).opacity) < 1) }));
+  await open(page, '#/task/flights'); await page.locator('.say textarea').click(); await expect(page.locator('.sheet')).toBeVisible();
+  expect(await dim(), 'pressed: as drawn').toEqual({ out: true, faint: true });
+  await page.keyboard.press(look === 'laptop' ? 'Tab' : 'Shift+Tab'); expect(await dim(), 'after the first Tab').toEqual({ out: false, faint: false });
+  for (let i = 0; i < 12 && await page.locator('.sheet').count(); i++) await page.keyboard.press(look === 'laptop' ? 'Tab' : 'Shift+Tab');
+  expect(await page.evaluate(() => !!document.activeElement?.closest('.laptop, .phone')), 'the focus is on the page').toBe(true);
 });
 
 test('names in the week are whole lines, and one that does not fit says so', async ({ page, look }) => {

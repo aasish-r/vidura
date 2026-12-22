@@ -112,6 +112,30 @@ export function partly(r: Reading, said: string): Reading {
   return { ...r, acts: r.acts.map((a) => (a.do === 'done' && open(a) ? { ...a, do: 'log' as const, day: a.day || 'today' } : a)) };
 }
 
+/** The other half is not done: "Raghav hasn't", "falta o rejunte", "only the frame is left". */
+const NOT_YET = /(?<!\p{L})(?:has(?: no|n'?)t|have(?: no|n'?)t|hasnt|havent|not yet|not done|still (?:to|needs?|has to|have to|left|missing|pending|open)|(?:is|are|just|only)(?: [\p{L}']+){0,3} (?:left|missing|pending|remaining)|left to do|falta[mn]?|queda[nm]?|restam?|manca(?:no)?|fehl(?:t|en)|noch nicht|steht noch aus|reste(?:nt)?|il manque|pas encore|baa?ki|reh ga\p{L}+|abhi nahi\p{L}?|kurang|belum|tinggal|ontbreekt|nog niet|saknas|fattas|inte än|mangler|puuttuu|eksik|kald[ıi]|brakuje|jeszcze nie|zosta[lł]\p{L}*|chyb[ií]|осталось|остал\p{L}+|ещ[её] не|не хватает|лишил\p{L}+|ще не|бракує|λείπει|λείπουν|ακόμα|فاضل|فاضلة|لسه|باقي|باقى|ناقص|बाकी|बाक़ी|अभी नहीं|baaki|innum|bado)(?!\p{L})|まだ|残り|残って|还没|還沒|还差|只剩|아직|남았/iu;
+const stem = (s: string) => (s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}]+/gu) ?? []).map((w) => w.replace(/^ال/, '')).filter((w) => w.length > 2 || /[^\u0000-\u024f]/.test(w)).map((w) => w.slice(0, 5));
+/** "I signed the loan papers, Raghav hasn't", "the panel is finished, only its frame is left": one half is done. It is written down as done, and nothing on the list is ticked off for it, unless the list holds that very half. `open`: titles of what is open on this phone. */
+export function halfDone(r: Reading, said: string, open: string[]): Reading {
+  if (!r.acts.some((a) => a.do === 'done')) return r; const each = said.split(/[,;.!?،؛。、]\s*|\s+(?:but|aur|par|mas|pero|mais|aber|ma|men|maar|ama|ale|но|але|لكن|بس)\s+/iu).map((c) => c.trim()).filter(Boolean), rest = each.filter((c) => NOT_YET.test(c)); if (!rest.length || rest.length === each.length) return r;
+  const left = rest.flatMap(stem), whose = rest.some((c) => /^\p{L}+ (?:has|have)(?: no|n'?)t\b|^\p{L}+ (?:hasnt|havent)\b/iu.test(c) && c.split(/\s+/).length < 4);
+  const own = (a: Act) => { const named = [...stem(a.what), ...stem(a.gloss)], w = [...named, ...each.filter((c) => !rest.includes(c) && stem(c).some((x) => named.includes(x))).flatMap(stem)]; return !whose && open.some((o) => { const t = stem(o); return t.length > 0 && t.every((x) => w.includes(x)) && !t.some((x) => left.includes(x)); }); };
+  return { ...r, acts: r.acts.map((a) => (a.do === 'done' && !own(a) ? { ...a, do: 'log' as const, day: a.day || 'today' } : a)) };
+}
+/** "Kiraya de diya 12,500, paani ka alag se degi": the second half is money that has not come. It is no debt without a sum, and no reason to ask for one. */
+const TO_COME_LATER = /(?<!\p{L})(?:de(?:ga|gi|nge)|du+ng[ai]|will (?:pay|give|send|follow|come)|later|separately|alag se|baad me(?:in)?|pagar[aá]|pagher[aà]|vai pagar|zahlt sp[aä]ter|paiera|plus tard|m[aá]s tarde|depois|dopo|sp[aä]ter|nanti|baadaye)(?!\p{L})/iu;
+export function stillToCome(r: Reading, said: string): Reading {
+  const money = (a: Act) => /^(?:spend|receive|lend|borrow)$/.test(a.do); if (!TO_COME_LATER.test(said) || !r.acts.some((a) => money(a) && a.amount)) return r;
+  const acts = r.acts.map((a) => (money(a) && !a.amount ? { ...a, do: 'task' as const, who: '' } : a)); return acts.some((a, i) => a !== r.acts[i]) ? { acts, unsure: r.unsure === 'amount' ? 'none' : r.unsure } : r;
+}
+/** "No I did the smoke detectors Sunday", right after "done, smoke detector batteries, today": it mends what was just said, and names it. */
+const NO_FIRST = /^(?:no+|nope|nahi\p{L}?|nah|nee|nein|non|n[aã]o|nej|nie|hay[ıi]r|нет|ні|لا|いや|いいえ|不|아니)(?![\p{L}'’])[\s,.]*(?!\S*(?:thanks|thank|gracias|merci|danke|grazie|obrigad))/iu;
+export function mends(r: Reading, said: string, last: string | undefined): Reading {
+  if (!last || !NO_FIRST.test(said.trim())) return r; const before = stem(last), named = said.trim().replace(NO_FIRST, '').match(/[\p{L}\p{M}]+/gu)?.filter((w) => stem(w).some((x) => before.includes(x))) ?? []; if (!named.length) return r;
+  const about = (a: Act) => stem(a.what).some((x) => before.includes(x)), it = (a: Act) => !a.what.trim() || /^(?:it|that|this|the last one)$/i.test(a.what.trim());
+  return { ...r, acts: r.acts.map((a) => ((a.do === 'done' || a.do === 'log') && about(a) ? { ...a, do: 'correct' as const } : a.do === 'correct' && it(a) ? { ...a, what: named.join(' ') } : a)) };
+}
+
 // ---- Nothing said with a date loses it
 
 const PHRASES: [string, RegExp][] = [

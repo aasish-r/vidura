@@ -38,8 +38,11 @@ const NOT_ADVICE = /\b(goa fund|trip fund|home fund|emergency fund|investment pr
 
 /** "Can I move the scan to Monday, is that okay": the day of a visit, and nothing about what the scan says. A figure, or a word for how the body does, and it is about the reading after all. */
 const VISIT = /^(?!.*(?:\d{2,3} ?\/ ?\d{2}|\d+\.\d|\b(?:pain|bleeding|dizzy|fever|lump|high|low|worse|worr\w*|serious|mean|means|results?|wrong|normal|skip|stop|without)\b)).*\b(?:move|moving|shift|reschedule|postpone|prepone|push|book|booking|cancel|change the (?:day|date|time)|aage|badal)\b.*\b(?:scan|x-?ray|ecg|blood test|test|report|check-?up|appointment|physio)\b/;
+/** "Calpol 5 ml at 2. Can have more from 6": what the box said, in their own words, after what was given. Nobody is named between "can" and "have", and no mark asks. */
+const NEXT_ONE = /((?:^|\s)(?:at|@) ?\d{1,2}(?:[:.]\d\d)?\b[^?]*?[.,;]\s*)(?:can|may) (?:have|get|take) (?:some |one )?(?:more|another(?: one)?|again|the next(?: one)?) (?:from|after|at) \d{1,2}(?:[:.]\d\d)?(?: ?[ap]m)?(?=\s*(?:[.,;!]|$))/iu;
 /** What kind of advice a sentence asks for, if any. Only sentences that ask are caught: "took the tablet" and "SIP 5000 done" are records. */
-export function advice(text: string, medicines: Medicine[] = [], names: string[] = []): 'take' | 'meaning' | 'invest' | null {
+export function advice(said: string, medicines: Medicine[] = [], names: string[] = []): 'take' | 'meaning' | 'invest' | null {
+  const text = /[?？]/.test(said) ? said : said.replace(NEXT_ONE, '$1').trim();
   const errand = toAsk(text); if (errand && !/\b(?:it|them|that|one|two)\b/.test(errand.rest)) return errand.rest ? advice(errand.rest, medicines, names) : null;
   if (asksDose(text, medicines, names)) return 'take';
   const s = norm(text); if (!ASKING.test(s) && !/\b(best|recommend|suggest|good time)\b/.test(s)) return null;

@@ -3,6 +3,7 @@
 // Any other number, in digits or in words, goes out as NUMBER1 and comes back in the answer.
 // Beside a word for a code, a card, a login or an identity paper nothing is taken on trust, and the sentence stops. See docs/decisions/042.
 import { latin } from '@vidura/core';
+import { DIGITS } from './digits.ts';
 
 const list = (s: string) => new Set(s.trim().split(/\s+/));
 const flat = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/ı/g, 'i').replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss');
@@ -70,6 +71,63 @@ const ONE = list('one un una une uno um uma ein eins eine een en ett et ek ए�
 /** Number words that are everyday words in some other language: "to", "on", "do". */
 const ALSO = list('to on do due six no ni un una une uno en et te be a at hat sat sei set sis sex so het dort ti elf one the moja nau das dus tis bis bin sita tin tres mot hai ba bon sau die');
 
+// ---- Three digits in a row, in any language there is a table for
+
+/** Every word for a digit in some hundred languages (src/digits.ts), and which languages it is one in. Far too many everyday words are among them to look at one alone: three in a row, in one language, are looked at. Made when it is first needed. */
+type Wide = Map<string, { langs: Set<string>; two: boolean }>;
+let wide: Wide | undefined;
+const WIDEST = 14, plainly = (w: string) => flat(w).replace(/[’ʼ`]/g, "'");
+function everywhere(): Wide {
+  if (wide) return wide; const m: Wide = wide = new Map(), add = (w: string, lang: string, two: boolean) => { for (const k of new Set([plainly(w), plainly(latin(w))])) { const x = m.get(k) ?? { langs: new Set<string>(), two }; x.langs.add(lang); x.two &&= two; m.set(k, x); } };
+  for (const [lang, row] of Object.entries(DIGITS)) row.split('|').forEach((ws, i) => { for (const w of ws.split(' ')) if (w) add(w, lang, i === 10); });
+  for (const [lang, rows] of Object.entries(COUNTING)) rows.forEach((row, i) => { for (const w of row!.trim().split(/\s+/)) add(w, lang, i > 0); });
+  return m;
+}
+/** Scripts that put no space between words. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+/** What counts something after figures in those scripts: a year, a day, an hour, people, money. */
+const COUNTER = /^(?:年|月|日|時|时|点|分|秒|人|円|圓|元|块|塊|個|个|回|歳|岁|歲|度|番目|階|층|년|월|일|시|분|명|원|개|번째|살|ปี|วัน|บาท|คน|โมง|นาที)/u;
+interface Row { at: number; to: number; digits: number }
+/** Words for digits written together: "ゼロハチイチキュー", "zerooitoumnove". `whole`: nothing else may stand in the word. */
+function together(s: string, whole: boolean): Row | undefined {
+  const m = everywhere(), k = plainly(s); if (k.length !== s.length) { if (!whole) return undefined; }
+  let best: Row | undefined;
+  for (let from = 0; from < (whole ? 1 : k.length); from++) {
+    if (best && from < best.to) continue;
+    // The furthest reach for each set of languages: a short stack is enough, words are short.
+    const stack: { i: number; n: number; digits: number; langs: Set<string> | null }[] = [{ i: from, n: 0, digits: 0, langs: null }], seen = new Set<string>();
+    while (stack.length) {
+      const x = stack.pop()!, key = `${x.i}|${x.n}|${x.langs ? [...x.langs].join() : ''}`; if (seen.has(key) || seen.size > 400) continue; seen.add(key);
+      if (x.n > 2 && (whole ? x.i === k.length && x.i >= 3 * x.n : !COUNTER.test(k.slice(x.i))) && (!best || x.i - from > best.to - best.at)) best = { at: from, to: x.i, digits: x.digits };
+      for (let l = Math.min(WIDEST, k.length - x.i); l > 0; l--) { const w = m.get(k.slice(x.i, x.i + l)); if (!w || (whole && l < 2)) continue; const langs = x.langs ? meet(x.langs, w.langs) : w.langs; if (langs) stack.push({ i: x.i + l, n: x.n + 1, digits: x.digits + (w.two ? 2 : 1), langs }); }
+    }
+  }
+  return best;
+}
+/** Three or more words for digits side by side, whatever the language and with or without spaces. Nobody has to know which language it is. */
+export function rows(text: string): Row[] {
+  const m = everywhere(), out: Row[] = [], words: { at: number; to: number; w?: { langs: Set<string>; two: boolean } }[] = [];
+  for (const x of text.matchAll(/[\p{L}\p{M}'’ʼ\u200c\u200d]+/gu)) {
+    const at = x.index, to = at + x[0].length, one = UNSPACED.test(x[0]);
+    const w = m.get(plainly(x[0])) ?? (/[^\u0000-\u024f]/.test(x[0]) ? m.get(plainly(latin(x[0]))) : undefined);
+    // "Teen ek saath": three together, and not three, one and sixty.
+    if (w && /^(?:sa+th|साथ)$/i.test(x[0]) && /(?:^|\s)(?:ek|एक)\s$/i.test(text.slice(0, at))) { words.push({ at, to }); continue; }
+    if (w) { words.push({ at, to, w }); continue; }
+    const t = one ? together(x[0], false) : x[0].length > 8 && x[0].length < 60 ? together(x[0], true) : undefined; if (t) out.push({ at: at + t.at, to: one ? at + t.to : to, digits: t.digits });
+    words.push({ at, to });
+  }
+  for (let i = 0; i < words.length;) {
+    const first = words[i]; if (!first.w) { i++; continue; }
+    let j = i, langs = first.w.langs, digits = first.w.two ? 2 : 1;
+    while (j + 1 < words.length && /^[\s,.\-–—/·_、・،]*$/.test(text.slice(words[j].to, words[j + 1].at))) { const n = words[j + 1].w, both = n && meet(langs, n.langs); if (!both) break; langs = both; digits += n.two ? 2 : 1; j++; }
+    const run = words.slice(i, j + 1).map((x) => text.slice(x.at, x.to));
+    // "No no no", "do be do": small words of Latin letters alone say nothing. One of them has to be long enough to be meant.
+    if (run.length > 2 && (run.some((s) => s.length > 3 || /[^\u0000-\u024f]/.test(s)) || run.length > 3 && run.filter((s) => s.length > 2).length > 1)) out.push({ at: first.at, to: words[j].to, digits });
+    i = j + 1;
+  }
+  return out;
+}
+
 // ---- Known kinds of number
 
 const SIGN = '[₹$€£¥₩₦₱₺₽₫฿₴]|r\\$|rs|inr|eur|usd|gbp|ksh|kes|brl|aed|sek|nok|dkk|kr|chf|pln|zł|zl|tl|try|idr|rp|php|ngn|jpy|cad|aud|sgd|руб|р|ر\\.س|ريال|درهم|جنيه|دينار';
@@ -126,14 +184,21 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
   }
   // "It starts with 48 and ends in 21": told in pieces. One piece alone, such as "3 times", is a count.
   if (strict && small.reduce((n, i) => n + all[i].digits, 0) + (out.length ? 3 : 0) > 2) for (const i of small) put(i, i + 1, all[i].words ? 'words' : 'parts');
+  // Digits in the words of any other language. What was found already keeps its own edges, and grows when the row is longer.
+  for (const r of rows(text)) { const over = out.filter((o) => o.at < r.to && o.to > r.at); if (over.length === 1 && over[0].at <= r.at && over[0].to >= r.to) continue; if (!over.length && counts(r)) continue; for (const o of over) out.splice(out.indexOf(o), 1); out.push({ at: Math.min(r.at, ...over.map((o) => o.at)), to: Math.max(r.to, ...over.map((o) => o.to)), digits: r.digits, how: 'words' }); }
   return out.sort((a, b) => a.at - b.at);
 
+  /** "Two hundred and fifty rupees": the row goes on into a quantity. */
+  function counts(r: Row): boolean { const i = all.findIndex((b) => b.at >= r.to), before = all.findLastIndex((b) => b.to <= r.at); if (!strict && near(before, YEARLY) && /^(?:twenty|vingt) (?:twenty|thirty|vingt)/i.test(text.slice(r.at, r.to))) return true; return near(i, CURRENCY) || near(i, UNIT) || near(before, CURRENCY) || Boolean(all[i] && SCALE.has(flat(all[i].plain))); }
   function ordinary(b: Bit, i: number): boolean {
     const s = b.plain, money = WITH_SIGN.test(s) || near(i + 1, CURRENCY) || near(i - 1, CURRENCY) || (all[i + 1] && SCALE.has(flat(all[i + 1].plain)));
     if (money && /^[^\p{L}\d]*(?:\p{L}{1,3}\.?)?[^\p{L}\d]?[\d.,'’]+[^\d]{0,5}$/u.test(s)) return true;
     if (near(i + 1, UNIT) && /^[\d.,/-]+$/.test(s)) return true;
+    if (near(i + 1, COUNTER) && /^[\d.,:]+$/.test(s) && text.slice(b.to, all[i + 1].at) === '') return true;
     // "8.30 ki bus", "the 5.10 start"
     if (!strict && CLOCK.test(s) && ([-3, -2, -1, 1, 2, 3].some((n) => near(i + n, TIMED)) || [1, 2, 3, 4].some((n) => near(i - n, WEEKDAY) || near(i - n, MONTH) || near(i - n, /^\d{1,2}(?:st|nd|rd|th)$/)))) return true;
+    // "Bus 5.40 pe school gate se": the gate is where it leaves from.
+    if (of === 'code' && CLOCK.test(s) && near(i - 1, TIMED)) return true;
     // "His locker opens with 31-08-22"
     if (of === 'code' && DATED.test(s) && s.length > 5 && near(i - 1, WITH)) return false;
     const d = DATED.exec(s); if (d && d[2] === '.' && !/\..*\./.test(s) && !near(i - 1, WEEKDAY) && !near(i - 1, DAYLY) && !near(i + 1, /^of$/)) { if (!(CLOCK.test(s) && (near(i - 1, CLOCKED) || near(i + 1, HOURS)))) return near(i - 1, MEASURED) || near(i - 2, MEASURED); return true; }
@@ -170,6 +235,8 @@ function split(raw: string, at: number): Bit[] {
   if (/^\p{P}*\{[A-Z]+\d+[a-z]?\}\p{P}*$/u.test(raw)) return [];
   const lead = /^[\p{Ps}\p{Pi}"'“”‘’*•:;,.!?<>=~|-]*/u.exec(raw)![0].length, tail = /[\p{Pe}\p{Pf}"'“”‘’*•:;,.!?<>=~|…।؟،-]*$/u.exec(raw.slice(lead))![0].length, s = raw.slice(lead, raw.length - tail), from = at + lead;
   if (!s) return []; if (/\{[A-Z]+\d+[a-z]?\}/.test(s)) return s.split(/(\{[A-Z]+\d+[a-z]?\})/).flatMap((p, i, a) => (i % 2 || !p ? [] : split(p, from + a.slice(0, i).join('').length)));
+  // "朝9時、12人": no space stands between a figure and the word beside it, so the cut is made here, and the word that counts it is one of its own.
+  if (/\d/.test(s) && UNSPACED.test(s)) { const bits: Bit[] = []; for (const m of s.matchAll(/[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+|[^\d]+/gu)) { const c = COUNTER.exec(m[0])?.[0].length ?? 0; if (c && c < m[0].length) bits.push(...split(m[0].slice(0, c), from + m.index), ...split(m[0].slice(c), from + m.index + c)); else if (m[0] !== s) bits.push(...split(m[0], from + m.index)); } if (bits.length) return bits; }
   if (/\d/.test(s)) {
     // "pin:4821", "lunch,340", "code=4821": the word and the number are two things. "Wattle!77" is one.
     const cut = /^(\p{L}[\p{L}'’]*)([:=,/.]+)(.*\d.*)$/u.exec(s); if (cut) return [...split(cut[1], from), ...split(cut[3], from + cut[1].length + cut[2].length)];
@@ -191,6 +258,21 @@ const NAMED = any(`pass ?words? | pass ?codes? | pass ?phrase | pwd | passwd | p
   contrase[ñn]as? | clave | c[oó]digos? | combinaci[oó]n | senhas? | combina[cç][aã]o | palavra[- ]passe | mots? de passe | mdp | combinaison | passwort\\p{L}{0,3} | kennwort | geheimzahl | geheimnummer | \\p{L}{0,14}codes? | kombination\\p{L}{0,2} | codic[ei] | combinazione | parola d'ordine | parole? | wachtwoord\\p{L}{0,2} | \\p{L}{0,14}kod | \\p{L}{0,14}koden | kod\\p{L}{0,5} | \\p{L}{0,14}kode\\p{L}{0,3} | l[oö]sen | l[oö]senord\\p{L}{0,3} | passord\\p{L}{0,3} | adgangskode\\p{L}{0,2} | salasana\\p{L}{0,3} | koodi\\p{L}{0,3} | \\p{L}{2,10}koodi | tunnusluku\\p{L}{0,3}
   [sş]ifre\\p{L}{0,6} | has[lł][oaeu]m? | szyfr\\p{L}{0,3} | kata ?sandi\\p{L}{0,3} | sandi | nenosiri | nywila | msimbo | namba ya siri | heslo | jelsz[oó]\\p{L}{0,2} | κωδικ\\p{L}+ | סיסמה | קוד | парол\\p{L}+ | пин\\p{L}{0,3} | пин-?код\\p{L}{0,2} | код\\p{L}{0,3} | كلمة (?:السر|المرور|سر|مرور)\\p{L}* | باسورد | الرقم السري | رقمي السري | رمز\\p{L}* | الرمز | كود | الكود | पासवर्ड | पिन | कोड | ओटीपी | सीवीवी | कूट | kadavu ?chol | ragasiya\\p{L}* | rahasya\\p{L}* | கடவுச்சொல் | ரகசிய\\p{L}* | பின் | ಪಾಸ್‌?ವರ್ಡ್ | ಪಿನ್ | கோடு | ఓటీపీ | పిన్ | పాస్‌?వర్డ్ | পিন | ওটিপি | পাসওয়ার্ড | পাসওয়ার্ড | gupt \\p{L}+ | khufia \\p{L}+
   secret (?:number|code|digits) | n[uú]mero secreto | num[eé]ro secret | numero segreto | n[uú]mero secreto | geheime? \\p{L}+ | hemlig\\p{L}* | nomor rahasia | gizli \\p{L}+`);
+/** The same in the other languages of src/digits.ts. Those that put no space between words may have it anywhere. */
+const NAMED_ABROAD = any(`cyfrinair\\p{L}{0,3} | chyfrinair | cod (?:y|yr|pin|drws|ar) | pasfhocal\\p{L}{0,3} | c[oó]d (?:pin|an|a) | facal[- ]faire | m[aậ]t kh[aẩ]u | m[aã] (?:pin|x[aá]c|s[oố]|otp) | pasahitz\\p{L}{0,3} | kodea | contrasinal | contrasenya | senhal | modpas | ger-?tremen | parol[aăeou]\\p{L}{0,4} | kodi | kodin | geslo | gesla | koda | salas[oõ]na | parool\\p{L}{0,3} | kood\\p{L}{0,2} | slapta[zž]od\\p{L}{1,4} | fjal[eë]kalim\\p{L}{0,3} | kodi[cċ]i | lykilor[dð]\\p{L}{0,3} | loynior[dð] | passwuert | wagwoord | lozink\\p{L}{1,2} | лозинк\\p{L}{1,2} | шифр\\p{L}{1,2} | парола\\p{L}{0,2} | рамз\\p{L}{0,2} | құпия\\p{L}* | сырс[оө]з | нууц (?:үг|код|дугаар)\\p{L}* | [sş][iî]fre\\p{L}{0,3} | [sş]ifr[eə]\\p{L}{0,3}
+  رمز\\p{L}* | گذرواژه | پاس ?ورڈ | پاسورڈ | پن | خفیہ \\p{L}+ | پټ ?نوم | پاس ورڊ | סיסמא | סיסמת\\p{L}* | הסיסמה | הקוד | 'קוד | գաղտնաբառ\\p{L}* | կոդ\\p{L}* | პაროლ\\p{L}* | კოდ\\p{L}* | የይለፍ ቃል\\p{L}* | ሚስጥር\\p{L}* | መሕለፊ\\p{L}* | furaha sirta | lambar\\p{L}* sir\\p{L}* | kalmar sir\\p{L}{0,2} | okwuntughe | i?phasiwedi | ijambo ry\\p{L}+ | teny ?miafina | tenimiafina | kata laluan | [oọ]r[oọ] a[sṣ][ií]n[aà]
+  ਪਾਸਵਰਡ | ਪਿੰਨ | ਪਿਨ | પાસવર્ડ | પિન | ପାସୱାର୍ଡ | ପିନ୍? | গোপন\\p{M}* | গোপন | গুপ্ত | गोप्य | मुराद | පාස්වර්ඩ්? | මුරපද[\\p{L}\\p{M}]* | රහස්[\\p{L}\\p{M}]* | పాస్‌?వర్డ్ | పిన్ | రహస్య[\\p{L}\\p{M}]* | പാസ്‌?വേ[\\p{L}\\p{M}]* | പിൻ | രഹസ്യ[\\p{L}\\p{M}]* | ರಹಸ್ಯ[\\p{L}\\p{M}]*`);
+const NAMED_UNSPACED = /暗証|パスワード|パスコード|(?:認証|確認|セキュリティ)コード|ワンタイム|合言葉|密[码碼]|验证码|驗證碼|认证码|口令|비밀번호|비번|인증번호|암호|패스워드|핀번호|รหัส|พาสเวิร์ด|ລະຫັດ|លេខសម្ងាត់|ពាក្យសម្ងាត់|စကားဝှက်|ပင်နံပါတ်|ピン(?:コード|番号)/u;
+/** A code that works once is seldom called one: a bank or a message brought it, and it is needed for a moment, to confirm something. Three words of that kind and a number are enough. */
+const SENDER = any(`(?:e-?|m-?|my ?)?bank\\p{L}{0,5} | banc[oau]\\p{L}{0,2} | banque | banch[ei] | banka\\p{L}{0,4} | benki | pank\\p{L}{0,3} | b[aá]nk\\p{L}{0,3} | банк\\p{L}{0,3} | банка\\p{L}{0,2} | τράπεζα\\p{L}{0,2} | trapeza | בנק | הבנק | \\p{L}?بنك | بانک | بینک | बैंक | ব্যাংক | ব্যাঙ্ক | வங்கி | బ్యాంక్\\p{M}* | ಬ್ಯಾಂಕ್ | ബാങ്ക് | બેંક | ਬੈਂਕ | ng[aâ]n h[aà]ng | bangko | sms\\p{L}{0,3} | смс\\p{L}{0,3} | text(?: message)? | texted | app | paypal | visa`), SENDER_UNSPACED = /銀行|银行|은행|ธนาคาร|ທະນາຄານ|ធនាគារ|ဘဏ်|ショートメール|短信|문자/u;
+const SENT = any(`sent | sends | texted | gave me | came | arrived | got | (?:ha |han |me ha )?mandat[oaie] | arrivat[oa] | inviat[oa] | enviad[oa] | (?:me )?envi[oó]u? | mandou | lleg[oó] | chegou | mand[oó] | envoy[eé]e? | re[cç]u | geschickt | gesendet | gekommen | schickt\\p{L}? | gestuurd | stuurde | skickade | skickat | sendte | sendt | sendi | l[aä]hetti | przys[lł]a[lł]\\p{L}{0,2} | wys[lł]a[lł]\\p{L}{0,2} | poslal\\p{L}{0,2} | k[uü]ld\\p{L}{1,5} | trimis | g[oö]nderdi\\p{L}* | geldi | yollad[ıi] | dikirim\\p{L}* | kirim | mengirim | hantar | imetuma | wametuma | bheja\\p{L}? | bheji | aaya | aya | aayi | anuppi\\p{L}* | vandhu\\p{L}* | pathiyeche | pampi\\p{L}* | прислал\\p{L}{0,2} | пришл\\p{L}{1,2} | надісла\\p{L}{1,3} | прийшо\\p{L}{1,3} | изпрати | έστειλ\\p{L}+ | ήρθε | שלח\\p{L}{0,2} | הגיע | بعت\\p{L}* | أرسل\\p{L}* | ارسل\\p{L}* | وصل\\p{L}* | فرستاد\\p{L}* | بھیجا | भेजा | भेजी | आया | পাঠিয়েছে | அனுப்பி[\\p{L}\\p{M}]* | g[uử]i | nagpadala | pinadala`), SENT_UNSPACED = /送って|届い|届き|来た|きた|送られ|发来|发了|發來|發了|收到|보냈|보내|왔|ส่ง|ສົ່ງ|ផ្ញើ|ပို့/u;
+const FOR_NOW = any(`(?:for )?(?:a|one|1|two|2) (?:moment|sec\\p{L}*|min\\p{L}*|tick) | confirm\\p{L}* | verif\\p{L}* | log ?(?:in|on) | un (?:attimo|momento|secondo|minuto|segundo|instante?) | um (?:momento|minuto|segundo|instante) | un[e]? (?:instant|moment|minute|seconde) | conferm\\p{L}* | kurz | einen moment | best[aä]tig\\p{L}* | [eé]\\p{L}{0,2}n moment\\p{L}* | bevestig\\p{L}* | bekr[aä]ft\\p{L}* | bekr[aæ]ft\\p{L}* | [oø]jeblik\\p{L}* | [oö]gonblick | vahvist\\p{L}* | hetk\\p{L}* | chwil\\p{L}* | potwierd\\p{L}* | chv[ií]l\\p{L}* | potvrd\\p{L}* | potvrz\\p{L}* | pillanat\\p{L}* | meger[oő]s\\p{L}* | bir (?:dakika|saniye)\\p{L}* | onay\\p{L}* | sebentar | konfirmasi | thibitisha\\p{L}* | dakika moja | ek (?:minute|min|second) | abhi ke liye | confirm karna | подтвер\\p{L}* | минут\\p{L}* | підтвер\\p{L}* | хвилин\\p{L}* | επιβεβ\\p{L}* | λίγο | רגע | לאשר | لحظة | دقيقة | [أا]?[أا]كد | تأكيد | تایید | تأیید | تصدیق | लिए | एक मिनट | पुष्टि | saglit | sandali | x[aá]c nh[aậ]n | transfer | bonifico | [uü]berweisung | virement | transferencia | transfer[eê]ncia`), FOR_NOW_UNSPACED = /ちょっと|少し|一瞬|確認|認証|振込|一会|一下|确认|確認|验证|잠깐|확인|인증|สักครู่|ยืนยัน/u;
+const either = (a: RegExp, b: RegExp, t: string): boolean => { a.lastIndex = 0; return a.test(t) || b.test(t); };
+/** The number that a bank or a message sent, for one use. */
+export function once(text: string): Odd[] {
+  if (!either(SENDER, SENDER_UNSPACED, text) || !either(SENT, SENT_UNSPACED, text) || !either(FOR_NOW, FOR_NOW_UNSPACED, text)) return [];
+  return odd(text).filter((o) => o.digits > 3 && o.digits < 9 && !/^\d{1,3}(?:[.,]\d{3})+$|0000?$/.test(text.slice(o.at, o.to)));
+}
 /** A card, a door, a login: what has a code. */
 const HOLDER = any(`cards? | debit | atm | cash ?(?:machine|point) | cashpoint | (?:bank|kredit|betal|debit)?kort\\p{L}{0,3} | (?:ec-?|kredit|bank|giro)?karten? | kart[aęeyąu]?\\p{L}{0,3} | bankomat\\p{L}{0,3} | geldautomat\\p{L}{0,2} | geldautomaat | pinpas\\p{L}{0,3} | bankpas\\p{L}{0,3} | tarjetas? | cajero | cartes? bleues? | cartes? (?:bancaires?|de cr[eé]dit) | carte | distributeur | cart[aã]o | cart[oõ]es | multibanco | caixa eletr[oô]nico | carta | bancomat
   log ?-?ins?\\p{L}{0,3} | log ?on | user ?(?:name|id) | sign ?-?in | anmeldung | zugang\\p{L}{0,3} | connexion | identifiant\\p{L}? | inlogg\\p{L}* | giri[sş]\\p{L}* | logowani\\p{L}* | netbanking | wi-?fi\\p{L}{0,2} | wlan | router | hotspot | unlock\\p{L}* | d[eé]verrouill\\p{L}* | entsperr\\p{L}* | desbloque\\p{L}* | sblocc\\p{L}* | ontgrendel\\p{L}* | odblok\\p{L}* | bankamati\\p{L}* | interfon\\p{L}* | videocitofono | citofono | riaszt\\p{L}* | telefoon\\p{L}* lock
@@ -218,7 +300,7 @@ export const barren = (text: string): string => text.replace(OPENS_NOTHING, (m) 
 export const strictly = (text: string): 'code' | 'paper' | '' => { const s = speaks(text); return !s ? '' : s.code || s.holder ? 'code' : 'paper'; };
 /** What a sentence speaks of. `null`: of nothing that has a secret number. */
 export function speaks(text: string): Spoken | null {
-  const t = barren(text), has = (re: RegExp) => { re.lastIndex = 0; return re.test(t); }, code = has(NAMED), holder = has(HOLDER), paper = has(PAPER);
+  const t = barren(text), has = (re: RegExp) => { re.lastIndex = 0; return re.test(t); }, code = has(NAMED) || has(NAMED_ABROAD) || NAMED_UNSPACED.test(t), holder = has(HOLDER), paper = has(PAPER);
   return code || holder || paper ? { code, holder, paper, paid: PAID.test(t), told: TOLD.test(t) } : null;
 }
 /** Is this the kind of thing people type into a password field: letters with figures or marks inside? */

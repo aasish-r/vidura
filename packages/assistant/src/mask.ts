@@ -232,6 +232,8 @@ export class Mask {
   }
   who(token: string): { name: string; id?: Id } | undefined { const m = this.made.get(token.match(TOKEN)?.[0] ?? ''); return m && { name: m.text, ...(m.id ? { id: m.id } : {}) }; }
   get size(): number { return this.made.size; }
+  /** What went out as a number of some kind, and as it was typed. */
+  get marks(): { kind: string; text: string }[] { return [...this.made].filter(([t, m]) => /^(?:NUMBER|ACCOUNT|IFSC|REF)\d/.test(t) && m.text !== t).map(([t, m]) => ({ kind: t.replace(/\d+$/, ''), text: m.text })); }
   /** Somebody hidden here has died, by what their own record says they are: "late wife". */
   get mourned(): boolean { return [...this.made.values()].some((m) => gone(m.is)); }
 }

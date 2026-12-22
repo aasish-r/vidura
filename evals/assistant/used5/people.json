@@ -1,0 +1,589 @@
+{
+  "about": "Seventeen invented people for the release cases. Every case names one of them. No real person is meant.",
+  "cardiff": {
+    "about": "A paramedic in Cardiff with a son of two, who lives apart from his mother",
+    "now": "2027-05-06T14:30:00+01:00",
+    "zone": "Europe/London",
+    "country": "GB",
+    "locale": "en-GB",
+    "currency": "GBP",
+    "address": "",
+    "people": [
+      {
+        "name": "Rhys",
+        "is": "son, two"
+      },
+      {
+        "name": "Carys",
+        "is": "Rhys's mother"
+      },
+      {
+        "name": "Tomos",
+        "is": "crew mate"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Canton"
+    ],
+    "hours": "Four days on, four off, 07:00-19:00",
+    "lights_out": "22:00",
+    "open": [
+      "Nursery fees",
+      "Blue light refresher",
+      "Tumble dryer",
+      "Rhys: two-year check",
+      "Parking permit"
+    ]
+  },
+  "dunedin": {
+    "about": "A school caretaker in Dunedin with two grown sons",
+    "now": "2027-08-19T16:10:00+12:00",
+    "zone": "Pacific/Auckland",
+    "country": "NZ",
+    "locale": "en-NZ",
+    "currency": "NZD",
+    "address": "",
+    "people": [
+      {
+        "name": "Marama",
+        "is": "wife"
+      },
+      {
+        "name": "Hemi",
+        "is": "son, in Perth"
+      },
+      {
+        "name": "Wiremu",
+        "is": "son"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Mosgiel"
+    ],
+    "hours": "Mon-Fri 06:30-15:00",
+    "lights_out": "21:30",
+    "open": [
+      "Boiler log",
+      "Paint the goalposts",
+      "Warrant for the ute",
+      "Trailer lights",
+      "Firewood"
+    ]
+  },
+  "boise": {
+    "about": "A chemistry teacher in Boise who keeps bees",
+    "now": "2027-10-06T17:20:00-06:00",
+    "zone": "America/Boise",
+    "country": "US",
+    "locale": "en-US",
+    "currency": "USD",
+    "address": "",
+    "people": [
+      {
+        "name": "Lorena",
+        "is": "wife"
+      },
+      {
+        "name": "Mateo",
+        "is": "son, sixteen"
+      },
+      {
+        "name": "Caleb",
+        "is": "neighbor"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Hyde Park"
+    ],
+    "hours": "Mon-Fri 07:45-15:30",
+    "lights_out": "22:30",
+    "open": [
+      "Mite treatment",
+      "Grade the lab reports",
+      "Jar labels",
+      "Mateo: driving test",
+      "Smoke detector batteries"
+    ]
+  },
+  "lagos": {
+    "about": "A tailor in Lagos with one apprentice",
+    "now": "2027-11-12T10:20:00+01:00",
+    "zone": "Africa/Lagos",
+    "country": "NG",
+    "locale": "en-NG",
+    "currency": "NGN",
+    "address": "",
+    "people": [
+      {
+        "name": "Folake",
+        "is": "customer"
+      },
+      {
+        "name": "Chidi",
+        "is": "apprentice"
+      },
+      {
+        "name": "Bisi",
+        "is": "landlady of the shop"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Surulere"
+    ],
+    "hours": "Mon-Sat 08:30-19:00",
+    "lights_out": "23:00",
+    "open": [
+      "Aso ebi for the wedding",
+      "Generator service",
+      "Shop rent",
+      "Buttons and zips"
+    ]
+  },
+  "bengaluru": {
+    "about": "A software tester in Bengaluru with a baby of eight months",
+    "now": "2027-07-02T13:15:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Raghav",
+        "is": "husband"
+      },
+      {
+        "name": "Ira",
+        "is": "daughter, eight months"
+      },
+      {
+        "name": "Shobha",
+        "is": "looks after Ira"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Jayanagar"
+    ],
+    "hours": "Mon-Fri 10:00-18:30",
+    "lights_out": "22:00",
+    "open": [
+      "Release notes",
+      "Ira: vaccine",
+      "Creche visit",
+      "Home loan papers",
+      "Repot the balcony plants"
+    ]
+  },
+  "bhilai": {
+    "about": "A kabaddi coach at a government school in Bhilai",
+    "now": "2027-09-29T18:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "sir",
+    "people": [
+      {
+        "name": "Mukesh",
+        "is": "assistant coach"
+      },
+      {
+        "name": "Rani",
+        "is": "captain, sixteen"
+      },
+      {
+        "name": "Geeta",
+        "is": "wife"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Sector 6"
+    ],
+    "hours": "Mon-Sat 08:00-17:30",
+    "lights_out": "22:30",
+    "open": [
+      "Practice mat",
+      "District trials",
+      "Team jerseys",
+      "Knee caps",
+      "Bus to Durg"
+    ]
+  },
+  "siliguri": {
+    "about": "A tea taster in Siliguri",
+    "now": "2027-04-27T12:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Paromita",
+        "is": "wife"
+      },
+      {
+        "name": "Tashi",
+        "is": "colleague"
+      }
+    ],
+    "kin_words": [
+      "Jethu"
+    ],
+    "places": [
+      "Hill Cart Road"
+    ],
+    "hours": "Mon-Sat 09:00-18:00",
+    "lights_out": "23:00",
+    "open": [
+      "First flush samples",
+      "Auction sheet",
+      "Roof leak",
+      "Passport renewal"
+    ]
+  },
+  "nagpur": {
+    "about": "A retired postmistress in Nagpur, a widow, who is learning to paint",
+    "now": "2027-12-16T11:05:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "madam",
+    "people": [
+      {
+        "name": "Sudhir",
+        "is": "son, in Muscat"
+      },
+      {
+        "name": "Vaishali",
+        "is": "tenant upstairs"
+      },
+      {
+        "name": "Nalini",
+        "is": "friend"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Dharampeth"
+    ],
+    "hours": "No fixed hours",
+    "lights_out": "21:30",
+    "open": [
+      "Water tank cleaning",
+      "Painting class",
+      "Tenant agreement",
+      "Eye operation papers"
+    ]
+  },
+  "madurai": {
+    "about": "The owner of an idli shop in Madurai who owes money to a lender",
+    "now": "2027-06-17T15:40:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Selvi",
+        "is": "wife"
+      },
+      {
+        "name": "Kathir",
+        "is": "son, nineteen"
+      },
+      {
+        "name": "Murugan",
+        "is": "cook"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Simmakkal"
+    ],
+    "hours": "Every day 05:30-14:30",
+    "lights_out": "21:00",
+    "open": [
+      "Gas refill",
+      "Grinder repair",
+      "Banana leaf order",
+      "Food licence renewal",
+      "Kathir: hostel fee"
+    ]
+  },
+  "leipzig": {
+    "about": "A stage carpenter in Leipzig",
+    "now": "2027-02-25T22:10:00+01:00",
+    "zone": "Europe/Berlin",
+    "country": "DE",
+    "locale": "de-DE",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Anke",
+        "is": "Freundin"
+      },
+      {
+        "name": "Matthis",
+        "is": "Kollege"
+      }
+    ],
+    "kin_words": [
+      "Oma"
+    ],
+    "places": [
+      "Connewitz"
+    ],
+    "hours": "Tue-Sat 14:00-22:00",
+    "lights_out": "00:30",
+    "open": [
+      "Drehbühne prüfen",
+      "Bretter zuschneiden",
+      "Winterreifen",
+      "Nebenkosten"
+    ]
+  },
+  "porto": {
+    "about": "A tiler in Porto with a son of five",
+    "now": "2027-09-08T12:40:00+01:00",
+    "zone": "Europe/Lisbon",
+    "country": "PT",
+    "locale": "pt-PT",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Inês",
+        "is": "mulher"
+      },
+      {
+        "name": "Duarte",
+        "is": "filho, cinco"
+      },
+      {
+        "name": "Zulmira",
+        "is": "sogra"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Campanhã"
+    ],
+    "hours": "Mon-Fri 08:00-18:00",
+    "lights_out": "22:45",
+    "open": [
+      "Obra da cozinha",
+      "Seguro da carrinha",
+      "Azulejos",
+      "Pintar o quarto do Duarte"
+    ]
+  },
+  "osaka": {
+    "about": "A station attendant in Osaka who is training for a marathon",
+    "now": "2027-10-21T20:30:00+09:00",
+    "zone": "Asia/Tokyo",
+    "country": "JP",
+    "locale": "ja-JP",
+    "currency": "JPY",
+    "address": "",
+    "people": [
+      {
+        "name": "美咲",
+        "is": "妻"
+      },
+      {
+        "name": "健太",
+        "is": "弟"
+      },
+      {
+        "name": "佐藤",
+        "is": "同僚"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "天王寺"
+    ],
+    "hours": "Mon-Fri 09:00-18:00",
+    "lights_out": "23:00",
+    "open": [
+      "家賃",
+      "健康診断",
+      "ランニングシューズ",
+      "自転車の修理"
+    ]
+  },
+  "piraeus": {
+    "about": "A plumber in Piraeus with a son of eleven",
+    "now": "2027-03-30T09:50:00+03:00",
+    "zone": "Europe/Athens",
+    "country": "GR",
+    "locale": "el-GR",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Κατερίνα",
+        "is": "σύζυγος"
+      },
+      {
+        "name": "Νίκος",
+        "is": "γιος, έντεκα"
+      },
+      {
+        "name": "Σπύρος",
+        "is": "βοηθός"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Καστέλλα"
+    ],
+    "hours": "Mon-Fri 08:00-17:00",
+    "lights_out": "23:45",
+    "open": [
+      "Λέβητας στην Κυψέλη",
+      "Ασφάλεια του βαν",
+      "Νίκος: αγγλικά"
+    ]
+  },
+  "tampere": {
+    "about": "A paper mill worker in Tampere with a son of nine who plays ice hockey",
+    "now": "2027-01-19T17:00:00+02:00",
+    "zone": "Europe/Helsinki",
+    "country": "FI",
+    "locale": "fi-FI",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Juho",
+        "is": "poika, yhdeksän"
+      },
+      {
+        "name": "Mikael",
+        "is": "mies"
+      },
+      {
+        "name": "Sari",
+        "is": "sisko"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Kaleva"
+    ],
+    "hours": "Mon-Fri 06:00-14:00",
+    "lights_out": "21:45",
+    "open": [
+      "Vuokra",
+      "Luistimien teroitus",
+      "Auton katsastus",
+      "Saunavuoro"
+    ]
+  },
+  "bologna": {
+    "about": "A midwife in Bologna with a daughter of fifteen, divorced",
+    "now": "2027-11-25T10:15:00+01:00",
+    "zone": "Europe/Rome",
+    "country": "IT",
+    "locale": "it-IT",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Teresa",
+        "is": "figlia, quindici"
+      },
+      {
+        "name": "Sandro",
+        "is": "ex marito"
+      },
+      {
+        "name": "Viola",
+        "is": "collega"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Bolognina"
+    ],
+    "hours": "Shifts, days and nights",
+    "lights_out": "23:00",
+    "open": [
+      "Corso preparto",
+      "Bolletta del gas",
+      "Bici di Teresa",
+      "Turni di Natale"
+    ]
+  },
+  "lviv": {
+    "about": "A museum guide in Lviv",
+    "now": "2027-06-03T13:30:00+03:00",
+    "zone": "Europe/Kyiv",
+    "country": "UA",
+    "locale": "uk-UA",
+    "currency": "UAH",
+    "address": "",
+    "people": [
+      {
+        "name": "Оксана",
+        "is": "колега"
+      },
+      {
+        "name": "Богдан",
+        "is": "брат"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Личаків"
+    ],
+    "hours": "Wed-Sun 10:00-18:00",
+    "lights_out": "23:30",
+    "open": [
+      "Екскурсія для школярів",
+      "Квитки до Одеси",
+      "Окуліст"
+    ]
+  },
+  "cairo": {
+    "about": "A calligrapher in Cairo",
+    "now": "2027-02-08T18:20:00+02:00",
+    "zone": "Africa/Cairo",
+    "country": "EG",
+    "locale": "ar-EG",
+    "currency": "EGP",
+    "address": "",
+    "people": [
+      {
+        "name": "منى",
+        "is": "أخت"
+      },
+      {
+        "name": "حسام",
+        "is": "صاحب المحل"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "السيدة زينب"
+    ],
+    "hours": "Sat-Thu 11:00-20:00",
+    "lights_out": "01:00",
+    "open": [
+      "إطار اللوحة",
+      "إيجار المرسم",
+      "حبر أسود"
+    ]
+  }
+}

@@ -125,6 +125,15 @@ const BREAKS = [
   ['a weight nobody asked about is spoken of', 'packages/engine/src/answers/track.ts', "t.via === 'said' && t.line!.unit !== 'cycle'", "t.line!.unit !== 'cycle'", 'track', 'about a weight nobody asked'],
   ['a deposit slopes in from the day before', 'packages/engine/src/answers/drawing.ts', '...(steps && moved ? [{ ...p, v: all[i - 1].v }] : [])', '', 'track', 'one straight step'],
   ['a goal years away is cut at six months', 'packages/engine/src/answers/line.ts', 'return d ? { ...k, drawing: d } : k;', 'return k;', 'track', 'years away is drawn whole'],
+  // The voice: what may leave, and what may be said
+  ['a number nobody can name goes to a model', 'packages/assistant/src/mask.ts', 'out = this.unknown(out, hold, strictly(text));', '', '../assistant/numbers', 'a number that could be anything'],
+  ['a year with nothing beside it is believed', 'packages/assistant/src/numbers.ts', 'if (YEAR.test(s)) return near(i - 1, YEARLY)', 'if (YEAR.test(s)) return true || near(i - 1, YEARLY)', '../assistant/numbers', 'a number that could be anything'],
+  ['a number beside a card or a code goes on', 'packages/assistant/src/sealed.ts', 'for (const o of beside(own(line)))', 'for (const o of beside(own(line)).slice(9))', '../assistant/numbers', 'beside a code, a card'],
+  ['the last gate lets an unknown number through', 'packages/assistant/src/mask.ts', "if (odd(ours(ascii(line))).length) found.push('number');", '', '../assistant/numbers', 'the last gate knows'],
+  ['a mark tells that two numbers are the same', 'packages/assistant/src/mask.ts', '`${line}|${o.at}`', 'text.slice(o.at, o.to)', '../assistant/numbers', 'a mark says nothing'],
+  ['a job changes and keeps its version', 'packages/assistant/src/jobs.ts', 'fields: { question: { max: 400 } } }),', 'fields: { asked: { max: 400 } } }),', '../assistant/jobs', 'fields and answers change only'],
+  ['an app gives up before the relay does', 'packages/assistant/src/jobs.ts', 'read: 16_000', 'read: 6_000', '../assistant/jobs', 'an app waits longer'],
+  ['a day in an old note is said as if it were now', 'packages/assistant/src/speak.ts', "? ['a day out of an old note'] : []", '? [] : []', '../assistant/voice4', 'a bare day in an old note'],
   ['a payment to come is called paid', 'packages/engine/src/answers/line.ts', "h.state === 'planned' ? L.toPay(n) : L.paidOff(n)", 'L.paidOff(n)', 'track', 'still to come is not called paid'],
 ];
 

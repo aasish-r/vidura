@@ -54,6 +54,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 - Whatever is told to someone else is written down, word for word, before it is sent (`told`).
 - A record has one audience (`with`). The first release only ever uses "me".
 - A record or field that this version does not know is kept and passed on, never dropped.
+- **A new meaning is either harmless when an older version ignores it, or the record is marked** with a higher `format`. An older Vidura then leaves the whole record alone and says so ([064](decisions/064-a-record-nobody-can-read.md)). A new meaning gets a field of its own, never a place inside `when`, `rule` or `effects`, which are written whole. A medicine that is marked does not ring on an older phone, so a second dose is a second routine.
 
 ## Keys, and what a server's owner could still see
 

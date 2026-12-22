@@ -5,7 +5,7 @@ import { at, H, meera, pay, rs, T, TODAY, world } from '../src/meera.ts';
 import { agreed, stay, weigh } from '../src/futures.ts';
 import { balance } from '../src/lines.ts';
 import { currencyOf, facts, pick } from '../src/facts.ts';
-import { join, rescale, witness } from '../src/proof.ts';
+import { join, rescale, trust, witness } from '../src/proof.ts';
 import { history } from '../src/lines.ts';
 import { search } from '../src/plan.ts';
 import { Store } from '../src/store.ts';
@@ -92,4 +92,10 @@ test('money: a balance printed on a statement replaces the sum, for a line drawn
 });
 test('a stamp that is no time does not spoil the clock: what is written after it still wins', () => {
   for (const at of ['~~~~~~~~~~~other1', 'zzzzzzzzzzzother1', '']) { const s = new Store('a', () => 5); s.receive({ at, by: 'm', ops: [{ id: 'x', f: 'name', v: 'odd' }] }); const c = s.commit('m', [T('y', 'note', 'Mine')]); assert.match(c.at, /^[0-9a-z]{11}a$/); assert.ok(s.commit('m', [T('y', 'note', 'Later')]).at > c.at); }
+});
+test('a kind of witness that a later version added is trusted least, and a statement still corrects it', () => {
+  const photo = 'photo' as 'said', at600 = (as: 'said'): Happening => ({ ...H({ day: TODAY }, {}), state: 'done', effects: pay('account', 'food', 600), from: [{ id: 'w', as, n: rs(600), unit: 'INR' }] }), paid = (h: Happening) => h.effects.find((e) => e.thing === 'food')!.n;
+  for (const known of ['statement', 'bank mail', 'app', 'shop mail', 'device', 'note', 'said', 'helper'] as const) assert.ok(trust(known) > trust(photo), known);
+  assert.equal(paid(witness(at600(photo), { src: { id: 'st', as: 'statement', n: 61_240, unit: 'INR' }, unit: 'INR' }).next), 61_240);
+  assert.equal(paid(witness(at600('said'), { src: { id: 'ph', as: photo, n: 1, unit: 'INR' }, unit: 'INR' }).next), rs(600), 'and it corrects nobody');
 });

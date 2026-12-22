@@ -104,7 +104,7 @@ const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => {
 export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'choose' | 'readOlder' | 'greet' | 'offered' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
-    case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld }; const { change, kept } = c.s.undo(cmd.change, c.w.me), left = named(c, kept.map((o) => o.id)); return { ok: true, change: change.at, ...(left.length ? { line: L.leftAlone(left) } : {}) }; }
+    case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld }; const { change, kept } = c.s.undo(cmd.change, c.w.me), left = named(c, kept.map((o) => o.id)); return { ok: true, change: change.at, ...(left.length ? { line: L.leftAlone(left) } : kept.some((o) => c.s.newer(o.id)) ? { line: L.asideNewer() } : {}) }; }
     case 'tick': return save(c, ticked(c, cmd.id, cmd.done));
     case 'move': { const next = moved(c, cmd.id, cmd.day, cmd.at); return next.length ? save(c, next) : nothing; }
     case 'clear': return save(c, c.s.between(cmd.day, cmd.day).filter((h) => clearable(c, h)).map((h) => c.s.find(h.thing)?.role === 'task' ? { id: h.id, gone: true } : { ...h, state: 'skipped' }));

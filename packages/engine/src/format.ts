@@ -72,7 +72,7 @@ export const weekday = (d: Day): string => DAYS[dow(d)];
 export const tonight = (start: string | undefined, today: Day): boolean => !!start && start.slice(0, 10) > today && nightOf(start) === today;
 /** Today, tomorrow and yesterday by name, a weekday inside a week, a date beyond it. */
 export function spoken(f: Format, d: Day, today: Day, start?: string): string {
-  if (tonight(start, today)) return 'tonight';
+  if (tonight(start, today)) return 'tonight'; if (tonight(start, addDays(today, 1))) return 'tomorrow night';
   if (d === today) return 'today';
   if (d === addDays(today, 1)) return 'tomorrow';
   if (d === addDays(today, -1)) return 'yesterday';

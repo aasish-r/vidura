@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
+import { spoken } from '../src/format.ts';
 import { createEngine } from '../src/host.ts';
 import { ALL } from './every-view.ts';
 
@@ -44,6 +45,9 @@ test('an hour after midnight that is still to come is tonight, from the evening 
   }
 });
 
+test('what ends a day from now is tomorrow, and tomorrow night when it is an hour after midnight', () => {
+  const f = life('2026-12-17T12:00').e.ctx().f; for (const [today, start, want] of [['2026-12-17', '2026-12-18T00:30', 'tonight'], ['2026-12-17', '2026-12-19T02:49', 'tomorrow night'], ['2026-12-17', '2026-12-18T04:00', 'tomorrow'], ['2026-12-17', '2026-12-18T21:00', 'tomorrow'], ['2026-12-17', '2026-12-20T00:30', 'Sunday'], ['2026-12-17', '2026-12-17T21:00', 'today']] as const) assert.equal(spoken(f, start.slice(0, 10), today, start), want, start);
+});
 test('what is said after midnight is kept on the hour that is meant, and never on one that is long over', async () => {
   const l = life('2026-12-18T00:18'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); const last = (name: RegExp) => [...e.store.haps()].filter((h) => h.act !== 'said' && name.test(h.text ?? e.store.find(h.thing)?.name ?? '')).at(-1)!;
   await l.say('Dentist today at 16:00', act('event', { what: 'dentist', day: 'today', time: '16:00' })); assert.deepEqual([last(/dentist/i).when.start, last(/dentist/i).state], ['2026-12-18T16:00', 'planned']);

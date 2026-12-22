@@ -23,6 +23,7 @@ const BREAKS = [
   ['who sealed it is told by the calendar', 'packages/engine/src/host.ts', 'when: `${spoken(f, livedOn(c.w, w), c.today)}', 'when: `${spoken(f, w.slice(0, 10), c.today)}', 'keys', 'the hour of the night'],
   ['a finished task is of its calendar day', 'packages/engine/src/answers/tasks.ts', "label: 'Done', value: upper(spoken(c.f, livedOn(c.w, t.closed)", "label: 'Done', value: upper(spoken(c.f, t.closed.slice(0, 10)", 'midnight', 'on every page'],
   ['tonight after midnight is called by its date', 'packages/engine/src/format.ts', 'start.slice(0, 10) > today && nightOf(start) === today', 'false', 'midnight', 'is tonight'],
+  ['tomorrow night is called by its weekday', 'packages/engine/src/format.ts', "if (tonight(start, addDays(today, 1))) return 'tomorrow night';", '', 'midnight', 'a day from now'],
   ['the answer calls tonight by its date', 'packages/assistant/src/confirm.ts', 'nightOf(at) === h.me.today', 'false', 'midnight', 'is tonight'],
   ['an hour said for tonight is put on a day that is over', 'packages/assistant/src/days.ts', "when.day === o.today && gone && (over", "when.day === o.today && !gone && (over", 'midnight', 'long over'],
   ['ten past midnight was a day ago', 'packages/engine/src/deeds.ts', "clock < '04:00' && next <= this.c.now ? next", "clock < '04:00' && next < '0' ? next", 'midnight', 'long over'],

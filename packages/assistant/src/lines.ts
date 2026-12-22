@@ -80,6 +80,7 @@ export const LINES = table({
   fitsFree: { en: 'It fits{, address}. Nothing has to move.', hi: 'Ho jayega{, address}. Kuch hatana nahi padega.' },
   fitsIf: { en: 'It fits{, address,} if {thing} moves to {day}.', hi: 'Ho jayega{, address}, agar {thing} {day} ko chala jaye.' },
   fitsIfMany: { en: 'It fits{, address,} if {thing} moves to {day}, and {n} more things move.', hi: 'Ho jayega{, address}, agar {thing} {day} ko jaye, aur {n} cheezein aur hatein.' },
+  fitsIfTwo: { en: 'It fits{, address,} if {thing} moves to {day}, and one more thing moves.', hi: 'Ho jayega{, address}, agar {thing} {day} ko jaye, aur ek cheez aur hate.' },
   fitsSkip: { en: 'It fits{, address,} if {thing} waits this once.', hi: 'Ho jayega{, address}, agar is baar {thing} ruk jaye.' },
   fitsMoney: { en: 'It fits{, address}. {amount} comes out of {thing}.', hi: 'Ho jayega{, address}. {amount} {thing} se jayenge.' },
   costsSleep: { en: 'It fits{, address,} if {amount} comes out of sleep.', hi: 'Ho jayega{, address}, agar neend se {amount} jaye.' },
@@ -134,7 +135,7 @@ export const LINES = table({
 
   // ---- Answers from records, when no model words them
   foundBelow: { en: 'This is what I have.', hi: 'Itna mere paas hai.' },
-  firstFigure: { en: '{value}, {covers}.', hi: '{value}.' },
+  firstFigure: { en: '{value}. {covers}.', hi: '{value}.' },
   figureAlone: { en: '{value}.', hi: '{value}.' },
   foundNothing: { en: 'I found nothing about {words} in what you said, your notes or what I know.', hi: '{words} ke baare mein kuch nahi mila, na aapki baaton mein, na notes mein.' },
   doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },

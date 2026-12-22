@@ -1,7 +1,7 @@
 // What the phone checks before it believes a model. A failed check never writes anything: the sentence is kept as words.
 import { type Act, type Reading, UNSURE, VERBS } from './acts.ts';
 import { amountsIn, decimals, parseAmount, parseMeasure } from './amounts.ts';
-import { oversteps } from './limits.ts';
+import { oversteps, parts } from './limits.ts';
 import { weekdays } from './tongues.ts';
 
 const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repeat'] as const;
@@ -46,8 +46,6 @@ export function owed(r: Reading, said: string): Reading {
 const MOVED = new Set(['spend', 'receive', 'lend', 'borrow']);
 /** Asked about money that may already have moved: that is for the records to answer. Anything else is a choice still open. */
 const BEFORE = /\b(did|have|has|had|was|were|paid|spent|bought|gave|got|received|lent|borrowed|how much|how many|kitn[aei]|tha|thi|kab|liya|liye|diya|diye|kiya|kiye|hua|hue|gaya|gaye)\b/i;
-/** The parts of a sentence that ask. A question mark ends one, and so does a "kya" with no mark. A comma does not part them: "paid 600, can I still go?" asks as a whole. */
-const parts = (said: string): { text: string; asks: boolean }[] => (said.match(/[^.!?\n;؟？]+[.!?;؟？]*(?:(?<=\d\.)\d[^.!?\n;؟？]*[.!?;؟？]*)*/g) ?? [said]).map((text) => ({ text, asks: /[?؟？]\s*$/.test(text) || /\bkya\s*[.!]*\s*$/i.test(text) || /^\s*(should|shall|can|could) i\b/i.test(text) }));
 /** A question never files money. "Lend Kiran 50,000?" once became a loan nobody had made. What asks is weighed, or looked up, and only a plain statement beside it is filed. */
 export function unasked(r: Reading, said: string, usual: string): Reading {
   const all = parts(said), asking = all.filter((p) => p.asks); if (!asking.length || !r.acts.some((a) => MOVED.has(a.do))) return r;
@@ -62,6 +60,21 @@ export function unasked(r: Reading, said: string, usual: string): Reading {
   }
   return { acts, unsure: acts.some((a) => MOVED.has(a.do)) ? r.unsure : 'none' };
 }
+/** Where one thing said ends and the next begins. */
+const clauses = (said: string) => said.split(/[,;\n]|[.!?](?=\s|$)|\b(?:and|then|but|aur|phir|lekin|y|e)\b/i);
+const SOLD = /(?<!\p{L})(?:sold(?! (?:me|us|out|at)\b)|becha|bechi|beche|bech (?:di|diya|diye|dali|dala)|vendí|vendi|vendimos|vendemos|vendu|verkauft|niliuza|nimeuza)(?!\p{L})/iu, BOUGHT = /\b(bought|paid|spent|kharid\w*|khareed\w*|compré|comprei)\b/i;
+/** What was sold brought money in, whichever way the model took it. "He sold me a bike" is still a purchase. */
+export function sold(r: Reading, said: string, usual: string): Reading {
+  if (!SOLD.test(said)) return r; const sale = clauses(said).filter((c) => SOLD.test(c) && !BOUGHT.test(c)), all = !BOUGHT.test(said);
+  const brought = (a: Act) => all || (a.amount ? sale.some((c) => amountsIn(c, usual).some((x) => x.minor === parseAmount(a.amount, usual)?.minor)) : false); return { ...r, acts: r.acts.map((a) => (a.do === 'spend' && brought(a) ? { ...a, do: 'receive' as const } : a)) };
+}
+const LATER = /\b(push(?:ed|ing)?(?![ -]?ups?\b)|postpone[ds]?|defer|delay|reschedule|shift|aage (?:kar|badha)\w*|khiska\w*|taal (?:do|de))\b/i, OFF = /\b(cancel\w*|drop|skip|delete|remove|scrap|forget|off|hata\w*|chhod\w*|rehne do|cancel kar\w*)\b/i;
+/** To push a thing is to do it later. A task that was pushed and then dropped would be gone without anybody saying so. With no day it is asked for. */
+export function pushed(r: Reading, said: string): Reading {
+  const later = clauses(said).filter((c) => LATER.test(c) && !OFF.test(c)); if (!later.length) return r;
+  const of = (a: Act) => !OFF.test(said) || later.some((c) => (`${a.what} ${a.who}`.toLowerCase().match(/[\p{L}\p{M}]{3,}/gu) ?? []).some((w) => c.toLowerCase().includes(w))); return { ...r, acts: r.acts.map((a) => (a.do === 'drop' && of(a) ? { ...a, do: 'move' as const } : a)) };
+}
+
 const FILLER = /^(the|my|our|for|and|pay|paid|bill|bills|book|call|order|money|ka|ki|ke|ko|wala|wali|aaj|today|done)$/;
 const named = (s: string) => (s.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => w.length > 2 && !FILLER.test(w));
 /** "Bijli ka bill bhar diya", with no amount, ticks off the open bill. It is not spending with the amount left out. `open`: titles of what is open on this phone. */

@@ -4,7 +4,7 @@ import { instant, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Query, type Reading } from './acts.ts';
 import { decimals, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
-import { heard, owed, settle as settleAmount, ticked, toReading, unasked } from './check.ts';
+import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
 import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import type { Answer, Hands, Looked, Named, Option, Pending, Reply, Why } from './hands.ts';
@@ -91,7 +91,7 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   if (!r.ok) return { why: r.why };
   const raw = toReading(r.out); if (!raw) return { why: 'doubt' };
   const bad: string[] = [], acts: Act[] = [], shown = { ...raw, acts: raw.acts.map((a) => { const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(o[f]); if (s.bad.length) bad.push('a stand-in nobody made'); o[f] = s.text; } return o; }) };
-  const reading = ticked(unasked(owed(settleAmount(shown, text, h.me.currency), text), text, h.me.currency), text, h.me.open.map((o) => o.name), h.me.currency);
+  const reading = ticked(unasked(pushed(sold(owed(settleAmount(shown, text, h.me.currency), text), text, h.me.currency), text), text, h.me.currency), text, h.me.open.map((o) => o.name), h.me.currency);
   for (const a of reading.acts) {
     // An amount that was not said now is taken out: copied from the last sentence, or worked out in a model's head. A row that needs one then asks for it.
     const o = heard(a, text, h.me.currency) ? a : { ...a, amount: '' };

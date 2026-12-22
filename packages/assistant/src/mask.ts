@@ -120,7 +120,7 @@ export class Mask {
    *  It comes back as their own record spells it, or in the other script when it was only ever typed in that. A name nobody has on record comes back with its capital, once it has been seen with one. Everything else comes back exactly. */
   private token(kind: string, text: string, known?: Person | string): string {
     const p = typeof known === 'object' ? known : undefined, name = kind === 'P' || kind === 'N';
-    const key = p ? `known|${p.id}` : known ? `place|${bare(text)}` : name ? `name|${bare(text)}` : `${kind}|${text}`, had = this.back.get(key);
+    const key = p ? `known|${p.id}` : known ? `place|${bare(text)}` : name && bare(text).length > 2 ? `name|${bare(text)}` : `${kind}|${text}`, had = this.back.get(key);
     const other = p && INDIC.test(text) !== INDIC.test(p.name);
     if (had) { const m = this.made.get(had)!; if (p ? !other : name && /^\p{Ll}/u.test(m.text) && /^\p{Lu}/u.test(text)) m.text = p?.name ?? text; return had; }
     this.count[kind] = (this.count[kind] ?? 0) + 1; const t = `${kind}${this.count[kind]}`;
@@ -188,7 +188,7 @@ export class Mask {
   }
   private find(word: string): Person | undefined {
     const low = bare(word), indic = INDIC.test(word);
-    const whole = this.known.people.find((p) => [p.name, ...(p.also ?? [])].some((n) => bare(n) === low || (indic !== INDIC.test(n) && sound(n) === sound(word)))); if (whole) return whole;
+    const whole = this.known.people.find((p) => [p.name, ...(p.also ?? [])].some((n) => bare(n) === low || (indic !== INDIC.test(n) && !(indic && /\p{Script=Latin}/u.test(word)) && sound(n) === sound(word)))); if (whole) return whole;
     // "manoj" is Manoj Kumar when only one person begins that way, and the word is not an ordinary one.
     if (low.length < 3 || TITLE.test(low) || KIN.has(low) || COMMON.has(low) || PLACES.has(low) || ALSO_WORDS.has(low)) return undefined;
     const first = this.known.people.filter((p) => /\s/.test(p.name) && bare(p.name.split(/\s+/)[0]) === low); return first.length === 1 ? first[0] : undefined;

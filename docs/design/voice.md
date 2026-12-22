@@ -51,6 +51,15 @@ The cards under the line already list every cost. The line says the one thing th
 | Not yet. It is due on Monday. The last one was paid on 18 November. | The latest bill on record is still open. |
 
 - Start from the thing itself, never from "It fits". A frame heard every day is not heard at all.
+- The second sentence is a plain fact about the person or the thing: "The next batch is in April." It is not about choosing, so it does not open with "Without it", "Skipping it" or "Staying means", and nobody says "a no gives up".
+- What is lost for good, such as sleep or health, opens the line. What only moves comes after.
+- Money that would not come in is not money taken: "₹4,000 less for the laptop fund".
+- "It" is used when one thing has been named. After two, name the thing again.
+- After a death, speak of the person and the family first and of money last. Never of records. Their own words about the day come before any detail of ours. When nothing is lost by waiting, say only that nothing needs it now.
+- A gap is said once, in few words: "Nothing for July." When it cannot be told: "I can't tell."
+- An entry answers only for what it says. Bought is not sold, and planned is not done.
+- A line that fails a check is replaced by the first figure and what it covers. "This is what I have" is left for when there is no figure.
+- One person is one name, spelled as their record spells it, however it was typed.
 - An answer about the past starts with the answer: a figure, a day, "Not yet". Not with where it was found.
 
 **Days, lengths of time and counts are put in by code** (`moments.ts`), as people say them. The exact date and hour stand on the card.
@@ -64,6 +73,10 @@ The cards under the line already list every cost. The line says the one thing th
 | More than two months back | in July. When they asked "when": 4 July | July mein |
 | A length of time | an hour and a half | dedh ghanta |
 | A gap | two nights | do raaton |
+| Several days | 1 to 9 November, this month so far, November | 1 se 9 November tak, is mahine ab tak, November |
+| Part of a day | yesterday evening, last night | kal shaam |
+
+A run of days is one value and is never cut in two. In any other language code uses the platform's own form ("ayer", "sábado, 10:00", "2 horas"), and plain digits where it does not know the language ("2 h", "19/12"). It never puts in an English word (`tongues.ts`).
 
 ## Sir, madam, or by name
 

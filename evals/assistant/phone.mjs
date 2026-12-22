@@ -11,8 +11,8 @@ export const f = { money, day, minutes: (n) => (n < 60 ? `${n} minutes` : `${Mat
 export function phone(send, more = {}) {
   const now = (more.now ?? world.now).slice(0, 16), last = more.context ? Object.values(more.context).join('. ') : '';
   const me = {
-    now, today: now.slice(0, 10), zone: 'Asia/Kolkata', currency: world.currency, country: 'IN', address: world.address, hours: world.hours, rules: more.rules ?? [],
-    people: world.people.map((p, i) => ({ id: `p${i}`, name: p.name, is: p.is })), places: world.places,
+    now, today: now.slice(0, 10), zone: 'Asia/Kolkata', currency: world.currency, country: more.country ?? 'IN', address: world.address, hours: world.hours, rules: more.rules ?? [],
+    people: [...world.people, ...(more.people ?? [])].map((p, i) => ({ id: `p${i}`, name: p.name, is: p.is })), places: world.places,
     open: world.open.map((name, i) => ({ id: `o${i}`, name })), ...(last ? { last: { id: 'last', name: '', text: last } } : {}),
   };
   return { me, f, send, find: async () => [], commit: async () => ({ change: 'c1' }), undo: async () => true, futures: async () => null, look: async () => ({ found: [], sums: [], missing: [] }), step() {} };

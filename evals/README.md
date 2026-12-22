@@ -6,8 +6,8 @@ Invented people only. Every line here was written by hand for this repository, e
 | --- | --- |
 | `assistant/cases/` | 120 things a person might say, with the acts Vidura should read from each. 92 English, 24 Hindi in Latin letters, 2 in Devanagari, 1 Spanish, 1 Tamil in Latin letters. 80 are for tuning, 40 are held back. |
 | `assistant/fresh/` | 60 more, written before any result was seen: 41 English, 15 Hindi in Latin letters, and one each in Devanagari, Portuguese, Spanish and Tamil |
-| `assistant/weigh.jsonl`, `recall.jsonl` | 16 choices and 17 questions, with the facts a good answer picks |
-| `assistant/samples.md` | 33 real answers, for a person to read and mark |
+| `assistant/weigh.jsonl`, `recall.jsonl` | 21 choices and 26 questions, with the facts a good answer picks |
+| `assistant/samples.md` | 47 real answers, for a person to read and mark |
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
 | `assistant/traps.txt`, `traps-2.txt` | 84 sentences that look like simple commands and are not. The on-device reader should step aside. |
 | `assistant/recorded/` | Saved answers, so that CI can score them without a key |
@@ -37,7 +37,32 @@ node evals/assistant/run.mjs live --yes-spend --set must --times 5 --show      #
 node evals/assistant/spoken.mjs live --yes-spend --samples --max-dollars 0.40
 ```
 
+`spoken.mjs` saves too, but not with `--only`. With `--stale` it pays only for the answers that no longer fit.
+
 `--set all` saves its answers. Each is stored with a fingerprint of the whole request, so a change to a case, the masking, the prompt or the schema makes it stale, and a stale answer fails. Record again after such a change.
+
+## Results after the reader's marks, 22 December 2026
+
+An independent reader marked 88 answers to unseen cases: 38 good, 23 fine, 27 no. About 16 of the 27 came from the phone's code. This round mended the patterns. **No person has marked the new answers.**
+
+| | Right | Keep the rules of the voice |
+| --- | --- | --- |
+| Deciding, saved run | 21 of 21 | 20 of 21 |
+| Recalling, saved run | 26 of 26 | 26 of 26 |
+| Reading, saved answers, all 180 | 177 | |
+| Limits, sealed numbers and care, five live runs at the end | 33 of 33, five times | |
+
+**These numbers are not clean.** They come from the tuning set. 5 choices and 9 questions were added to it after the marks were read. They are invented, but several ask the same kind of thing as a marked case (`r18`, `r19`, `r20`, `r23`, `r24`). The honest figure is the reader's next one, on cases nobody here has seen.
+
+- The miss is `w05`: 33 words, where 30 is the limit. The phone's own check lets 36 through.
+- The saved run is two runs joined: the 26 questions from one, the 21 choices from a later one, after a last change to that prompt. The budget did not cover a third full run.
+- `voice.mjs` is stricter: English words inside any other language, a word said twice, a name in two spellings, "a no" and "skipping means", an unclear "it", talk about the record, and second sentences that sound alike over a run. A year is allowed when the day is over 300 days away.
+- `score.mjs` pairs the acts by best fit, not in the order they were written.
+- Weak lines that pass: "A day off misses gym this once" (`w04`), "an hour and 20 minutes of sleep is at stake" (`w11`), "L'autre solution", which does not say what the other way is (`w18`), and a quotation run into the next sentence (`r16`). For `r16` a mended prompt was tried once and read better, but there was no money left to record it, so it is not in.
+- No native speaker has read the Spanish, Portuguese, French or Hindi lines.
+- The reader quoted many release cases. Those that led to a change should move to the older set and be replaced, and four of them speak of money not earned as money taken. That is still to do: this round was not allowed to open that folder.
+
+This round cost 0.35 dollars.
 
 ## Results after the voice round, 22 December 2026
 

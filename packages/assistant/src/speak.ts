@@ -39,7 +39,7 @@ const shownAs = (f: Fact, h: Near, lang: string | undefined): Said | undefined =
 /** What the model is told a value is. A day comes with its words, so that the sentence can be built around them. */
 const sort = (f: Fact, said: Said | undefined) => (!f.value ? '' : 'n' in f.value ? (f.value.unit === 'min' ? 'a length of time' : 'an amount of money') : `a day, "${said?.text}"`);
 /** The name of the thing in a fact, out of core's wording for its kind. A test runs core's own facts through this. */
-const thingOf = (f: Fact) => f.text.replace(/^\{F\d+\} (?:from|less for) /, '').replace(/(, moved to \{F\d+\}|, this time| would be late| is at the same hour| has no day again| is shorter)$/, '');
+const thingOf = (f: Fact) => f.text.replace(/^\{F\d+\} (?:from|less for) /, '').replace(/(, moved to \{F\d+\}|, this time| would be late| is at the same hour| has no day again| is shorter(?: by \{F\d+\})?)$/, '');
 
 /** The line when no model writes one: both ways stay open, and the first cost is named. */
 export function fixedLine(w: Weighed, h: Near, v: Voice): string {
@@ -48,6 +48,7 @@ export function fixedLine(w: Weighed, h: Near, v: Voice): string {
   if (!w.ways.length) { const c = of('clash'), l = of('late'); return c ? say('clash', { thing: cap(thingOf(c)) }, v) : l ? say('wouldBeLate', { thing: thingOf(l) }, v) : say('noPlaceFound', {}, v); }
   const moves = w.ways[0].moves.flatMap((id) => yes.filter((f) => f.id === id)), moved = moves.find((f) => f.kind === 'moved'), sleep = of('sleep'), fund = of('fund');
   if (sleep) return say('costsSleep', { amount: val(sleep) }, bare);
+  if (moved && moves.length === 2) return say('fitsIfTwo', { thing: thingOf(moved), day: val(moved) }, v);
   if (moved) return moves.length > 1 ? say('fitsIfMany', { thing: thingOf(moved), day: val(moved), n: count(moves.length - 1, v.lang).toLowerCase() }, v) : say('fitsIf', { thing: thingOf(moved), day: val(moved) }, v).replace(/\b((?:aaj|kal)(?: \w+)?) ko /, '$1 ');
   if (moves[0]) return say('fitsSkip', { thing: thingOf(moves[0]) }, v);
   if (fund) return say('fitsMoney', { amount: val(fund), thing: thingOf(fund) }, v);
@@ -56,8 +57,8 @@ export function fixedLine(w: Weighed, h: Near, v: Voice): string {
 
 export interface Weighing { line: string; lead: string; yes: string[]; no: string[]; quote: boolean; why?: string }
 export async function weigh(said: string, w: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
-  // The records first, so that a name in the question is hidden as the same person even when it is typed in small letters.
-  for (const t of [...w.facts.map((f) => f.text), w.earlier?.text ?? '', ...h.me.rules]) mask.hide(t);
+  // All of it once before any of it is used, so that a name that is hidden in one line is hidden in every line, even where it is typed in small letters.
+  for (const t of [said, ...w.facts.map((f) => f.text), w.earlier?.text ?? '', ...h.me.rules]) mask.hide(t);
   const side = (s: Fact['side']) => w.facts.filter((f) => f.side === s).map((f) => f.id), first = { line: fixedLine(w, h, v), lead: w.ways[0]?.id ?? '', yes: side('yes'), no: side('no'), quote: false };
   const asking = mask.hide(said), lost = mask.mourned || grief(`${said} ${w.facts.map((f) => f.text).join(' ')}`), lang = spoken(v);
   const gentle = lost || w.tender || tender(said) || w.facts.some((f) => f.kind === 'below' || TENDER.test(f.text)), speaker = gentle ? plainVoice(v) : v; first.line = gentle ? fixedLine(w, h, speaker) : first.line;
@@ -85,12 +86,12 @@ const fill = (line: string, values: Record<string, Said>, v: Voice, lang?: strin
 // ---- A question about the past
 
 /** Every figure in a line of theirs goes behind an id, so that no figure can come back changed: "{R2a}". */
-const FIGURE = /(?<![\p{L}\p{N}])(?:₹|rs\.? ?|€|£|\$|ksh ?|r\$ ?)?\d[\d,]*(?:[.:/]\d+)*(?: ?(?:k|lakh|lac|crore|hazaar|hazar|thousand|million|%|am|pm|kg|km|rupees|euros?|pounds?)\b)?/giu;
+const FIGURE = /(?<![\p{L}\p{N}])(?:₹|rs\.? ?|€|£|\$|ksh ?|r\$ ?)?\d(?:[\d,]*\d)?(?:[.:/]\d+)*(?: ?(?:k|lakh|lac|crore|hazaar|hazar|thousand|million|%|am|pm|kg|km|rupees|euros?|pounds?)\b)?/giu;
 /** They asked when, so the day itself is the answer. In any language but English and Hindi a day always keeps its number, so those need no words here. */
 const WHEN = /\b(when|what (date|day)|which (date|day)|how long (ago|since|has it been)|last time|kab|kis (din|tareekh|date)|kitne din|pichhli baar)\b|(?<!\p{L}\p{M}*)(कब|किस दिन)/iu;
 export interface Recalled { line: string; show: string[]; none: boolean; why?: string }
 export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Recalled> {
-  for (const t of [...l.found.map((f) => f.text), ...l.sums.map((s) => s.covers)]) mask.hide(one(t, 400));        // see `weigh`: the names on record come first
+  for (const t of [said, ...l.found.map((f) => f.text), ...l.sums.map((s) => s.covers)]) mask.hide(one(t, 400));        // see `weigh`
   const lang = spoken(v), values: Record<string, Said> = {}, quotes: string[] = [], hints: string[] = [], found = l.found.slice(-30), today = h.me.today, o = { lang, country: h.me.country, exact: WHEN.test(said) };
   /** What the model is told that a value is. `of`: a word that code could not put into the language of the answer. */
   const told = (s: Said, k: string) => (s.of ? `"${s.text}" and then "${s.of}", in the language of the answer: write {${k}} and your word for it` : `"${s.text}"`);
@@ -108,7 +109,7 @@ export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send
   /** No line from a model, or one that broke a rule. The first figure the phone worked out still answers more than "This is what I have." */
   const firstFigure = () => {
     const s = l.sums[0], value = values.C1?.text; if (!s || !value) return say('foundBelow', {}, v.other ? { ...speaker, lang: 'en' } : speaker);
-    const covers = mask.show(putIn(hidden('C1', s.covers, true)[0], values)).text; return v.other || v.lang === 'hi' ? say('figureAlone', { value }, speaker) : say('firstFigure', { value, covers: covers.replace(/[.]$/, '') }, speaker);
+    const covers = mask.show(putIn(hidden('C1', s.covers, true)[0], values)).text; return v.other || v.lang === 'hi' ? say('figureAlone', { value }, speaker) : say('firstFigure', { value, covers: cap(covers.replace(/[.]$/, '')) }, speaker);
   };
   const lost = mask.mourned || grief(`${said} ${found.map((f) => f.text).join(' ')}`), gentle = lost || tender(`${said} ${found.map((f) => f.text).join(' ')} ${l.sums.map((s) => s.covers).join(' ')}`), speaker = gentle ? plainVoice(v) : v, all = [...found.map((f) => f.id)];
   const r = await send('recall', { question: one(mask.hide(said), 400), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v), mood: mood(gentle, lost) });

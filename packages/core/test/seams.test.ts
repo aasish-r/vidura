@@ -22,8 +22,13 @@ test('a place already given is not taken back for an equal newcomer', () => {
 });
 test('the film as facts: ids and values for the phone, words with holes for the model', () => {
   const p: Proposal = { label: 'Go', add: [{ name: 'Film with Asha', when: at(TODAY, '19:30', 170), travel: 30, spend: rs(600), into: 'outings' }] }, f = facts(weigh(world(), p), stay(p));
-  assert.deepEqual(f.facts.map((x) => `${x.id} ${x.side} ${x.text}`), ['F1 yes {F1} from Goa fund', 'F2 yes Review: Q4 plan, moved to {F2}', 'F3 yes Dinner, moved to {F3}', 'F4 yes Call Amma, moved to {F4}', 'F5 yes Wind down is shorter', 'F6 no Film with Asha']);
+  assert.deepEqual(f.facts.map((x) => `${x.id} ${x.side} ${x.text}`), ['F1 yes {F1} from Goa fund', 'F2 yes Review: Q4 plan, moved to {F2}', 'F3 yes Dinner, moved to {F3}', 'F4 yes Call Amma, moved to {F4}', 'F5 yes Wind down is shorter by {F5}', 'F6 no Film with Asha']);
   assert.deepEqual(f.facts[0].value, { n: rs(600), unit: 'INR' }); assert.deepEqual(f.ways, [{ id: 'W1', moves: ['F2', 'F3', 'F4'] }]); assert.ok(f.facts.every((x) => !/\d/.test(x.text.replace(/\{F\d+\}|Q4/g, ''))));
+});
+test('money not earned is less for the fund, and is never said to be taken from it', () => {
+  const p: Proposal = { label: 'Take it', add: [{ name: 'Extra shift', when: at('2026-12-19', '14:00', 240), earn: { n: rs(4000), fund: 'fund' } }] }, w = world(), go = weigh(w, p), no = stay(p, undefined, w.s), f = facts(go, no);
+  assert.deepEqual(no.costs, [{ k: 'less', id: 'fund', name: 'Goa fund', n: rs(4000) }]); const last = f.facts.at(-1)!; assert.equal(last.side, 'no'); assert.equal(last.text, `{${last.id}} less for Goa fund`); assert.deepEqual(last.value, { n: rs(4000), unit: 'INR' });
+  assert.ok(!f.facts.some((x) => x.kind === 'fund')); assert.ok(go.does.every((h) => wrong(h, w.s.get).length === 0)); assert.equal(balance(w.s, w.s.thing('fund')), rs(74_000), 'nothing has moved yet');
 });
 test('which one did she mean: one, two, or none', () => {
   const s = meera(), n = (w: string) => { const r = pick(s, w); return 'one' in r ? r.one.name : 'many' in r ? r.many.map((t) => t.name).sort() : 'none'; };

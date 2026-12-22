@@ -159,13 +159,19 @@ export function bareDays(text: string, said: Day, lang?: Lang): { words: string;
 
 /** The days somebody named, by their English names, when they typed them in a hurry or in another language: "tmrw", "på söndag". The answer may say what they said. */
 export function daysNamed(said: string, code?: string): string {
-  const own = weekdays(code ?? foreign(said) ?? 'xx'), low = said.toLowerCase(), out = own.flatMap((n, i) => (low.includes(n.toLowerCase().replace(/-feira$/, '')) ? [DAYS[(i + 1) % 7]] : []));
-  if (/(?<!\p{L})(?:tmrw|tmrow|tmr|tmw|tomo|tomoz|2moro|2mrw|mañana|amanhã|demain|morgen|domani|imorgon|i ?morgen|jutro|yarın|besok|kesho|завтра|kal)(?!\p{L})/iu.test(low)) out.push('tomorrow'); if (/(?<!\p{L})(?:tonite|2nite|2night|esta noche|ce soir|heute abend|stasera|vanavond|ikväll|bu akşam)(?!\p{L})/iu.test(low)) out.push('tonight');
+  // Joiners inside a word are typed or left out as anybody likes. "रविवार" is Hindi, which has no code of its own here.
+  const flat = (s: string) => s.replace(/[\u200c\u200d]/g, '').toLowerCase(), low = flat(said), codes = [code ?? foreign(said) ?? 'xx', ...(/[\u0900-\u097f]/.test(said) ? ['hi'] : [])];
+  const out = codes.flatMap((c) => weekdays(c).flatMap((n, i) => (low.includes(flat(n).replace(/-feira$/, '')) ? [DAYS[(i + 1) % 7]] : [])));
+  if (/(?<!\p{L})(?:tmrw|tmrow|tmr|tmw|tomo|tomoz|2moro|2mrw|mañana|amanhã|demain|morgen|domani|imorgon|i ?morgen|jutro|yarın|besok|kesho|завтра|holnap|kal|udya|naalai|naalaiku|repu|naale)(?!\p{L})/iu.test(low) || /(?<![\p{L}\p{M}])(?:कल|उद्या|কাল|কালকে|আগামীকাল|કાલે|ਕੱਲ੍ਹ|ਭਲਕੇ|کل|நாளை|நாளைக்கு|రేపు|ನಾಳೆ|നാളെ|କାଲି)(?![\p{L}\p{M}])/u.test(low)) out.push('tomorrow');
+  if (/(?<!\p{L})(?:tonite|2nite|2night|esta noche|ce soir|heute abend|stasera|vanavond|ikväll|bu akşam)(?!\p{L})/iu.test(low)) out.push('tonight');
   if (/(?<!\p{L})(?:hoy|hoje|aujourd'hui|heute|oggi|vandaag|idag|bugün|dziś|aaj)(?!\p{L})/iu.test(low)) out.push('today'); return out.join(' ').toLowerCase();
 }
 
 const WITHIN = /(?<!\p{L})(?:in|within|after|en|dentro de|em|dans|tra|fra|entro) (?:the next )?(\d{1,3}|two|three|four|five|six|seven|ten|a) (day|week|d[ií]a|semana|dia|jour|semaine|tag|woche|giorn|settiman)\p{L}*(?!\p{L})(?! ago)|(?<!\p{L})(\d{1,3}) (din|hafte|hafton|dino|dinon) (?:mein|me|baad|ke andar)(?!\p{L})/iu;
+/** "Within 30 days of leaving" is counted from the leaving, and nobody has told when that is. So it has no day. */
+const FROM_THEN = /^\s*(?:of|after|from|since|following|once|when|de(?:sde|spu[eé]s)?|tras|al|ap[oó]s|depois|a partir|apr[eè]s|suivant|d[eè]s|nach|ab|seit|dopo|dal(?:la|l['’])?)(?!\p{L})(?! (?:now|today|tomorrow|hoy|ahora|hoje|agora|aujourd|maintenant|heute|jetzt|oggi|adesso|ora)(?!\p{L}))/iu;
+const ONCE_THEN = /(?<!\p{L})(?:(?:once|after|when) (?:you|i|we|they|he|she|the)|(?:ne|jaane|nikalne|chhodne) ke baad|cuando|quando|quand|une fois|sobald|wenn)(?!\p{L})[^.!?]*$/iu;
 /** The day on which "in 15 days" ends, counted from the day it was said. */
 export function ends(text: string, said: Day): Day | undefined {
-  const m = text.match(WITHIN); if (!m) return undefined; const w = (m[1] ?? m[3]).toLowerCase(), n = w === 'a' ? 1 : /^\d/.test(w) ? +w : NUMBER.indexOf(w); return n > 0 ? addDays(said, /^(?:week|sem|woch|sett|haft)/i.test(m[2] ?? m[4]) ? n * 7 : n) : undefined;
+  const m = text.match(WITHIN); if (!m || FROM_THEN.test(text.slice(m.index! + m[0].length)) || ONCE_THEN.test(text.slice(0, m.index))) return undefined; const w = (m[1] ?? m[3]).toLowerCase(), n = w === 'a' ? 1 : /^\d/.test(w) ? +w : NUMBER.indexOf(w); return n > 0 ? addDays(said, /^(?:week|sem|woch|sett|haft)/i.test(m[2] ?? m[4]) ? n * 7 : n) : undefined;
 }

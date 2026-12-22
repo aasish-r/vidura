@@ -23,3 +23,4 @@ jobs:
       - run: node evals/assistant/small.mjs recorded
       - run: node evals/care/score.mjs --show
       - run: node evals/masking/score.mjs --show
+      - run: node evals/heard/run.mjs --show --check

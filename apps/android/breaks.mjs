@@ -12,6 +12,7 @@ const BREAKS = [
   ['a missing word becomes "null"', 'Rings.kt', 'if (isNull(name)) null else getString(name)', 'opt(name).toString()'],
   ['"Later" settles the tablet', 'Rings.kt', 'if (closes) this else answered(fact, key)', 'answered(fact, key)'],
   ['the microphone goes quiet without a word', 'Speech.kt', 'if (asked) "" else "failed"', '""'],
+  ['another language is listened for in the place of a missing one', 'Speech.kt', '}.distinct()', '}.distinct().ifEmpty { has.take(1) }'],
   ['a locked fact opens under another name', 'Envelope.kt', '; updateAAD(name.toByteArray())', ''],
 ];
 const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });

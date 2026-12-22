@@ -49,7 +49,9 @@ It changes two things for a moment and puts them back: it tells Android that the
 | A reminder opens the app | Press it | The app opens |
 | Restart | Do not unlock until asked. Press "Taken" | It rings before the first unlock |
 | Calendar, Health Connect, screen time | Allow each | What you allowed can be read, and what you did not is not |
+| Languages it hears | Nothing | The phone lists them: English of India and nine others, each "here", "can be fetched" or "no". What you chose is kept after a stop |
 | Speech | Flight mode, then one sentence | It hears English and Hindi with no connection |
+| Speech, Telugu with English | Flight mode, then one sentence, if the phone knows Telugu | Both languages are in what it heard |
 | Passkey | Make one, use it twice | The same two values both times |
 | The tile | Press "Say it" on the locked phone, unlock, speak | The app opens already listening |
 | In the hand | Keyboard, scrolling, largest text, dark theme | You say so |

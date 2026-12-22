@@ -182,16 +182,17 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
   }],
   ['the changes to the rings have a limit, and at it holders can still be taken out, of both rings, and nothing else rides along', async (w) => {
     const l = await begun(w), { h, me } = l.phone, s = await create(h, 'device', me); await l.letIn('passkey'); w.is(await l.add([nameSealed(l.ring, h, me, s.state.ring)], [s.op]), {});
-    const [a, b, c] = [await l.letIn('device'), await l.letIn('device'), await l.letIn('device')], m = memberEntry(s.state.ring, a.h, 'device', a.me), more = await add(s.state, h, me, s.key, m); w.is(await l.add([], [more]), {});
+    const [a, b, c] = [await l.letIn('device'), await l.letIn('device'), await l.letIn('device')], m = memberEntry(s.state.ring, a.h, 'device', a.me), more = await add(s.state, h, me, s.key, m), slip = await l.letIn('paper', false); w.is(await l.add([], [more]), {});
     let got: Got<'ringAdd'> = {}, asked = 0;
     for (const many of [8, 1]) for (got = {}; !got.no; asked++) { let r = l.ring; const some = Array.from({ length: many }, () => { const x = turn(r, b); r = apply(r, x); return x; }); got = await l.add(some, [], b.as); }
     // What is left is less than one new key takes. Small changes fill that too, so that nothing at all fits.
     for (got = {}; !got.no;) { got = await l.add([askPaper(l.ring, h, me)]); if (!got.no) w.is(await l.add([stopPaper(l.ring, h, me)]), {}, 'a stop always goes'); }
     w.is(got, { no: 'full' }); w.is(asked * 8 < LIMITS.writesADay, true, 'and not the limit of the day');
     const changes = (await l.call('ring', { which: 'vault', after: -1 })).changes!, bytes = changes.reduce((n, x) => n + x.body.length + 64, 0); w.is(bytes < LIMITS.rings + 1_000 && bytes > LIMITS.rings - 40_000, true, String(bytes)); w.is((await l.call('push', { items: [l.box()] })).head, 1, 'boxes go on');
+    w.is(l.ring.asked, null); w.is(await l.add([confirm(l.ring, h, me, [slip.me])]), {}, 'nor does a paper key wait, once it is written down'); w.is(l.ring.unsure, []);
     const out = await remove(l.ring, h, me, l.key, [b.me]); w.is(await l.add([out.op, turn(apply(l.ring, out.op), l.phone)]), { no: 'full' }); w.is(await l.add([out.op], [turn(apply(s.state, more), l.phone)]), { no: 'full' });
     w.is(await l.takeOut([b.me]), {}); w.is(await l.call('pull', { after: 0, max: 0 }, b.as), { status: 401 }); w.is(await l.takeOut([a.me]), {});
-    w.is(await l.add([], [(await remove(apply(s.state, more), h, me, s.key, [a.me])).op]), {}, 'also of the sealed ring alone'); w.is(await l.takeOut([c.me]), {}); w.is((await l.letIn('paper')).got, { no: 'full' });
+    w.is(await l.add([], [(await remove(apply(s.state, more), h, me, s.key, [a.me])).op]), {}, 'also of the sealed ring alone'); w.is(await l.takeOut([c.me]), {}); w.later(86_400_000); w.is((await l.letIn('paper')).got, { no: 'full' }, 'also on a new day');
   }],
   ['one device alone with a full vault still lets a paper key in, and has room again once that is written down', async (w) => {
     const l = await begun(w); for (let size = 1_000_000; size >= 400;) if ((await l.call('push', { items: [l.box(l.phone, size, l.phone.n + 1)] })).no) size = Math.floor(size / 2); else l.phone.n++;
@@ -256,12 +257,13 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.is((await l.call('push', { items: [l.box()] })).head, 1, 'boxes are counted by themselves'); w.is((await l.call('pull', { after: 0, max: 0 })).head, 1); w.later(86_400_000); w.is(await ask(most), {});
   }],
   ['a day whose rows are used up: no call writes more, and a device can still be taken out and reminders switched off', async (w) => {
-    const l = await begun(w), at = 2_200_000_200 - 2_200_000_200 % 300, file = rand(16), box = l.box(l.phone, 50, 1).box, key = await l.letIn('passkey'), tablet = await l.letIn('device'); let used = 2;
+    const l = await begun(w), at = 2_200_000_200 - 2_200_000_200 % 300, file = rand(16), box = l.box(l.phone, 50, 1).box, key = await l.letIn('passkey'), tablet = await l.letIn('device'), slip = await l.letIn('paper', false); let used = 3;
     w.is((await l.call('push', { items: [{ n: 1, box }] })).head, 1); l.phone.n = 1; w.is(await l.call('filePut', { file, i: 0, parts: 1, box }), {}); w.is(await l.call('endpoint', { url: push }), {}); used += 2;
     for (let k = 0; used < LIMITS.writesADay; k++) { const n = Math.min(200, LIMITS.writesADay - used); w.is(await l.call('remind', { set: Array.from({ length: n }, (_, id) => ({ id, at: at + 300 * k, body: new Uint8Array([7]) as Bytes })), drop: [] }), {}); used += n; }
     const paper = memberEntry(l.ring.ring, await holder(), 'paper'), no: { [K in Call]?: In<K> } = { foldStart: { upto: 1, parts: 1 }, filePut: { file: rand(16), i: 0, parts: 1, box }, fileDrop: { files: [file] }, paperPut: { id: paper.id, name: rand(16), note: rand(72) }, endpoint: { url: `${push}y` }, remind: { set: [], drop: [1] },
       ringAdd: { vault: [await add(l.ring, l.phone.h, l.phone.me, l.key, paper)], sealed: [] } };
     for (const [name, body] of Object.entries(no) as [Call, In<Call>][]) w.is(await l.call(name, body as never), { no: 'full' }, name);
+    w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [slip.me])]), {}, 'a paper key counts from the day it is written down');
     const out = await remove(l.ring, l.phone.h, l.phone.me, l.key, [tablet.me]); w.is(await l.add([out.op, turn(apply(l.ring, out.op), l.phone)]), { no: 'full' }, 'and nothing else rides along');
     w.is(await l.call('endpoint', { url: null }), {}); w.is(await l.takeOut([tablet.me]), {}); w.is(await l.call('pull', { after: 0, max: 0 }, tablet.as), { status: 401 }); w.is(await l.takeOut([key.me]), {}); w.is((await l.call('push', { items: [l.box()] })).head, 2);
   }],

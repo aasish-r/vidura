@@ -40,7 +40,7 @@ export function SealedScreen() {
       <BackBar />
       {v && <Title note={v.note}>{NAMES.sealed}</Title>}
       {v && (kept.length ? (
-        <Card><ul class="rows ruled in-card sealed-list">
+        <Card><ul role="list" class="rows ruled in-card sealed-list">
           {kept.map((r) => {
             const seen = shown.value?.kind === r.kind ? shown.value.value : undefined;
             return (
@@ -64,7 +64,7 @@ export function SealedScreen() {
           <p>{S.typed}</p>
           <label><span class="hidden">{S.what}</span><select value={now} onChange={(e) => { kind.value = e.currentTarget.value; value.value = ''; taken.value = ''; }}>{v.rows.map((r) => <option key={r.kind} value={r.kind}>{r.name}</option>)}</select></label>
           <label class="into"><LockIcon /><span class="hidden">{S.value}</span><input type={now === 'born' ? 'date' : 'password'} placeholder={S.value} autocomplete="off" value={value.value} onInput={(e) => { value.value = e.currentTarget.value; }} /></label>
-          {taken.value && <><p role="status">{taken.value}</p><Pair><Button look="main" small disabled={lock.busy} onClick={() => void seal(true)}>{S.over}</Button><Button small onClick={() => { value.value = ''; taken.value = ''; }}>{S.keep}</Button></Pair></>}
+          {taken.value && <><p>{taken.value}</p><Pair><Button look="main" small disabled={lock.busy} onClick={() => void seal(true)}>{S.over}</Button><Button small onClick={() => { value.value = ''; taken.value = ''; }}>{S.keep}</Button></Pair></>}
           {value.value && !taken.value && <Button type="submit" small disabled={lock.busy}>{S.seal}</Button>}
         </form>
       )}

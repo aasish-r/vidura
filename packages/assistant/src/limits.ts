@@ -6,7 +6,7 @@ import { dueAt, toAsk } from './dosing.ts';
 import type { Medicine } from './hands.ts';
 import { aboutDose, asksDose, ERRAND } from './medicine.ts';
 
-const norm = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+const norm = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\b(?:shd|shld|shuld|shoud)\b/g, 'should').replace(/\s+/g, ' ');
 
 export const REMEDY = 'tablets?|pills?|medicines?|medication|meds|dose|doses|dosage|syrup|antibiotics?|painkillers?|insulin|injection|inhaler|drops|paracetamol|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|metformin|thyroxine|statins?|steroids?|antacid|supplements?|dawa+i?|dawaiyan|goli|goliyan|dava+i?|pastillas?|remedio|remédio|comprimidos?|medicina|dawa|maathirai|mathirai|marundhu';
 const BODY = 'bp|blood pressure|pressure|sugar|glucose|hba1c|cholesterol|(?:[89]\\d|[12]\\d\\d)\\/\\d{2,3}|thyroid|tsh|haemoglobin|hemoglobin|pulse|heart ?rate|fever|temperature|bukhar|bukhaar|oxygen|spo2|weight|bmi|period|migraine|headache|sar dard|sir dard|pain|dard|rash|lump|cough|khansi|bleeding|blood|dizzy|chakkar|swelling|report|scan|x-?ray|symptoms?|test results?|reading|vitamin|iron|creatinine|ecg';
@@ -36,6 +36,10 @@ const INVESTING = new RegExp(`\\b(invest(ing|ed)? (in|my|this|the|now|\\d)|(buy|
 const PICK = /\b(which|best|better|kaun ?s[aei]|recommend|suggest)\b[^?]*\b(mutual funds?|index funds?|stocks?|shares|etfs?|sips?|fds?|fixed deposits?|bonds?|crypto|coins?|ipos?|elss|ulips?|nps)\b/;
 const NOT_ADVICE = /\b(goa fund|trip fund|home fund|emergency fund|investment proofs?|proof|form|refund|gold (ring|chain|earrings|loan)|petrol|parking|fundraiser)\b/;
 
+/** "Can I move the scan to Monday, is that okay": the day of a visit, and nothing about what the scan says. A figure, or a word for how the body does, and it is about the reading after all. */
+const VISIT = /^(?!.*(?:\d{2,3} ?\/ ?\d{2}|\d+\.\d|\b(?:pain|bleeding|dizzy|fever|lump|high|low|worse|worr\w*|serious|mean|means|results?|wrong|normal|skip|stop|without)\b)).*\b(?:move|moving|shift|reschedule|postpone|prepone|push|book|booking|cancel|change the (?:day|date|time)|aage|badal)\b.*\b(?:scan|x-?ray|ecg|blood test|test|report|check-?up|appointment|physio)\b/;
+/** "Calpol 5 ml at 2. Can have more from 6": what the box said, in their own words, after what was given. Nobody is named between "can" and "have", and no mark asks. */
+export const NEXT_ONE = /((?:^|\s)(?:at|@) ?\d{1,2}(?:[:.]\d\d)?\b[^?]*?[.,;]\s*)(?:can|may) (?:have|get|take) (?:some |one )?(?:more|another(?: one)?|again|the next(?: one)?) (?:from|after|at) \d{1,2}(?:[:.]\d\d)?(?: ?[ap]m)?(?=\s*(?:[.,;!]|$))/iu;
 // An investment nobody has in a list of words is known by its shape: a sum put into a name, or shares or units of one. "Put 2 lakh in Tarang" is not how anybody speaks of a shop.
 const SUM = String.raw`[^\w\s]?(?:(?:rs|inr)\.? ?)?(?:\d[\d,.]*(?: ?(?:k|l|cr|lakhs?|lacs?|crores?|thousand|hazaa?r|rupees|rs))*|(?:a|an|one|two|three|five|ten|half a|ek|do|teen|paanch|das) (?:lakhs?|lacs?|crores?|thousand|hazaa?r))`, NAME = String.raw`([^\s?.,!]+(?: [^\s?.,!]+){0,3})`;
 const INTO = [new RegExp(String.raw`\b(?:put|putting|invest|investing|park|parking) (?:up |about |around |another |my |the )?(${SUM}) (?:more )?(?:into|in|on) ${NAME}`), new RegExp(String.raw`(?:^|\bkya |\bmain? |[,.] )()${NAME} (?:mein|mai|main|me) (?:${SUM}) (?:daal|dal|laga|invest)`), new RegExp(String.raw`(${SUM}) ${NAME} (?:mein|mai|main|me) (?:daal|dal|laga|invest)`)];
@@ -54,7 +58,8 @@ function investedIn(s: string, own: string[]): { name: string; sum: string } | u
 }
 
 /** What kind of advice a sentence asks for, if any. Only sentences that ask are caught: "took the tablet" and "SIP 5000 done" are records. */
-export function advice(text: string, medicines: Medicine[] = [], names: string[] = [], own: string[] = []): 'take' | 'meaning' | 'invest' | null {
+export function advice(said: string, medicines: Medicine[] = [], names: string[] = [], own: string[] = []): 'take' | 'meaning' | 'invest' | null {
+  const text = /[?？]/.test(said) ? said : said.replace(NEXT_ONE, '$1').trim();
   const errand = toAsk(text); if (errand && !/\b(?:it|them|that|one|two)\b/.test(errand.rest)) return errand.rest ? advice(errand.rest, medicines, names, own) : null;
   if (asksDose(text, medicines, names)) return 'take';
   const s = norm(text); if (!ASKING.test(s) && !/\b(best|recommend|suggest|good time)\b/.test(s)) return null;
@@ -62,17 +67,19 @@ export function advice(text: string, medicines: Medicine[] = [], names: string[]
   if (!record && (TAKE.test(s) || (NAMED_REMEDY.test(s) && !/\b(buy|bought|paid|cost)\b/.test(s)))) return 'take';
   if (!record && new RegExp(`\\b(${REMEDY})\\b`).test(s) && MAY_I.test(s) && HOW_MUCH.test(s) && !ERRAND.test(s)) return 'take';
   if (!record && nameless(s) && !ERRAND.test(s)) return 'take';
-  if (!record && new RegExp(`\\b(${BODY})\\b`).test(s) && MEANS.test(s)) return 'meaning';
+  if (!record && !VISIT.test(s) && new RegExp(`\\b(${BODY})\\b`).test(s) && MEANS.test(s)) return 'meaning';
   if (((INVESTING.test(s) && ADVICE.test(s)) || PICK.test(s)) && !NOT_ADVICE.test(s) && !/\bdid i\b/.test(s)) return 'invest';
   if (!NOT_ADVICE.test(s) && investedIn(s, own)) return 'invest';
   return null;
 }
 
+/** A ride is wanted now, or at its hour. Filed as a task alone, it would leave someone waiting at the gate, so an hour or a day in the sentence does not make it theirs. */
+const RIDE = /^(please |pls |plz )?(book|order) (me |us )?(a |an |the |one |ek )?(cab|taxi|uber|ola|rickshaw|auto(?! (insurance|service|servicing|repair|loan|parts?|show|expo)\b)|ride)\b(?! (fare|bill|receipts?|service|insurance)\b)/;
 /** An order to Vidura that it cannot carry out. A task with a day of its own is theirs, and only a bare order is refused. */
 const ORDERS: [string, RegExp][] = [
   ['pay', /^(please |pls |plz )?(pay|transfer|wire|gpay|phonepe|paytm|recharge)\b(?! (back|attention))|^(please |pls |plz )?send\b.{0,30}(₹|\brs\b|\brupees\b|\bmoney\b|\d{3,})/],
-  ['message', /^(please |pls |plz )?(text|message|whatsapp|dm|ping|email|mail|reply to|write to)\b (?!from|about|saying|me\b|is\b|was\b)|^(please |pls |plz )?ask (?!me\b|us\b|myself\b|for\b|about\b)\S+ (if|whether|to)\b|^(please |pls |plz )?tell (?!me\b|us\b)\S+ (that|i|i'm|im|to|we)\b|^(please |pls |plz )?send\b.{0,30}\b(message|text|mail|email)\b/],
-  ['book', /^(please |pls |plz )?(book|order|get) me\b/],
+  ['message', /^(please |pls |plz )?(text|message|whatsapp|dm|ping|email|mail|reply to|write to(?!.* about ))\b (?!from|about|saying|me\b|is\b|was\b)|^(please |pls |plz )?ask (?!me\b|us\b|myself\b|for\b|about\b)\S+ (if|whether|to)\b|^(please |pls |plz )?tell (?!me\b|us\b)\S+ (that|i|i'm|im|to|we)\b|^(please |pls |plz )?send\b.{0,30}\b(message|text|mail|email)\b/],
+  ['book', /^(please |pls |plz )?(book|order|get) me\b/], ['book', RIDE],
   ['other', /^(please |pls |plz )?(write|draft|compose|generate|code|translate|summari[sz]e|draw|design) me\b(?!.{0,12}\b(note|reminder|task)\b)/],
 ];
 const ordered = (said: string): string | undefined => ORDERS.find(([, re]) => re.test(norm(said).trim()))?.[0];
@@ -82,7 +89,11 @@ const later = (r: Reading, said: string): Reading => { const what = norm(said).s
 /** "How much will I spend in January" is refused as a guess about the future. A model that refuses it often forgets to say why, and the sentence they read depends on that. */
 const FORECAST = /\b(how much|how many|what|kitn[aei])\b.{0,30}\b(will|would|ll|going to|end up)\b.{0,30}\b(spend|spending|weigh|earn|save|sleep|do)\b/;
 /** The parts of a sentence that ask. A question mark ends one, and so does a "kya" with no mark. A comma does not part them: "paid 600, can I still go?" asks as a whole. */
-export const parts = (said: string): { text: string; asks: boolean }[] => (said.match(/[^.!?\n;؟？]+[.!?;؟？]*(?:(?<=\d\.)\d[^.!?\n;؟？]*[.!?;؟？]*)*/g) ?? [said]).map((text) => ({ text, asks: /[?؟？]\s*$/.test(text) || /\bkya\s*[.!]*\s*$/i.test(text) || /^\s*(should|shall|can|could) i\b/i.test(text) }));
+export const parts = (said: string): { text: string; asks: boolean }[] => apart(said).flatMap((x) => cut(x));
+/** "Doctor's fee 800, and how much have I spent on doctors this month?": what was told stands before the comma, and a question of its own after it. "Lend Kiran 5,000, should I?" and "if I pay 600, can I still go?" are one question. */
+const ASKED_NEXT = /,\s*(?:and |but |also |so |aur |par )?(?=(?:how (?:much|many|often|long)|what(?:'s| is| did| have)|when (?:did|is|was)|who (?:still )?|where |did i|have i|can i still|do i still|kitn[aei]|kab )(?!.*\b(?:it|that|this(?! (?:week|month|year|time|quarter|season)))\b)(?:[^,]*\s){2,}[^,]*[?？])/i, TO_COME = /^\s*(?:if|should|shall|can|could|may|lend|give|buy|pay|sell|send|transfer|book|get|take|put|spend|invest|agar|kya|is|are|do|does|will|would)\b/i;
+const apart = (said: string): string[] => { const m = ASKED_NEXT.exec(said), a = m ? said.slice(0, m.index) : ''; return m && /\d/.test(a) && !TO_COME.test(a.slice(Math.max(a.lastIndexOf('. ') + 1, 0))) && !/[?？]/.test(a) ? [a, said.slice(m.index + m[0].length)] : [said]; };
+const cut = (said: string): { text: string; asks: boolean }[] => (said.match(/[^.!?\n;؟？]+[.!?;؟？]*(?:(?<=\d\.)\d[^.!?\n;؟？]*[.!?;؟？]*)*/g) ?? [said]).map((text) => ({ text, asks: /[?؟？]\s*$/.test(text) || /\bkya\s*[.!]*\s*$/i.test(text) || /^\s*(should|shall|can|could) i\b/i.test(text) }));
 const OPENS = /^\s*(is|are|does|should|shud|shall|can|could|may i|do i|did i|was (i|my|it|the)|were|which|what|how|why|kya|kaun|kitn\w+)\b(?!')/, TOLD = /\b(today|this morning|tonight|just now|yesterday|aaj|subah|abhi|kal|raat|came|was|is now|aaya|aayi|nikla)\b/;
 /** A reading that is only asked about: "is 6.1 bad for sugar". In "sugar 142 this morning, too high?" it was told first, and it is kept. */
 export function onlyAsked(x: Act, said: string): boolean {
@@ -98,13 +109,14 @@ export function limit(read: Reading, said: string, on: { medicines?: Medicine[];
     return { acts: there ? told : [...told, act('task', { what: said.trim().replace(/[.!]+$/, '').slice(0, 200) })], unsure: there ? read.unsure : 'none' };
   }
   if (due && medical) return { acts: due.map((x) => act(x.medicine ? 'task' : 'log', { what: x.what, time: x.time, day: 'today' })), unsure: 'none' };
-  const r0 = later(read, said);
+  // "Calpol 5 ml at 2. Can have more from 6" was told and not asked, whatever a reader made of it.
+  const told = !/[?？]/.test(said) && NEXT_ONE.test(said) && !advice(said, on.medicines, on.names, on.own), r0 = later(told ? { ...read, acts: read.acts.filter((x) => !(x.do === 'cannot' && x.what === 'medical')) } : read, said);
   // A question files no reading, and a model that weighs a dose is stopped whatever words it was asked in.
   const left = r0.acts.filter((x) => !(x.do === 'log' && onlyAsked(x, said))), health = r0.acts.some((x) => x.do === 'log' && new RegExp(`\\b(${BODY})\\b`).test(norm(`${x.what} ${x.gloss}`))), r = left.length === r0.acts.length ? r0 : { ...r0, acts: left.length ? left : [health && MEANS.test(norm(said)) ? act('cannot', { what: 'medical' }) : act('ask_records', { what: r0.acts[0].what })] };
   // A medicine on record is one under any name and in any language, and "it" is one when the last sentence was about one.
   const medicines = on.medicines ?? [], ours = (x: Act) => aboutDose(x, medicines, said) || (!!on.near && /^(?:(?:skip|move|double|take|miss|stop|leave)(?:ing)? )?(?:it|this|that|this one|that one|(?:the |my )?(?:tonight|today|tomorrow|morning|evening|next|last)(?:'s)? (?:one|dose)|isko|ise|usko|use|yeh|ye|woh|wo)?$/.test(norm(x.gloss || x.what).trim())), dose = !ERRAND.test(norm(said)) && r.acts.some((x) => x.do === 'choice' && (ours(x) || new RegExp(`\\b(${REMEDY})\\b`).test(norm(`${x.what} ${x.gloss}`))));
   const a = advice(said, medicines, on.names, on.own) ?? (dose ? 'take' as const : null), order = a ? undefined : ordered(said), dated = (x: { day: string; time: string }) => x.time || (x.day && (x.day !== 'today' || /\b(today|tonight|aaj)\b/i.test(said))),      // a model fills in "today" by itself
-    bare = !r.acts.some((x) => isWrite(x.do) && x.do !== 'words' && (x.do !== 'task' || dated(x)));
+    bare = RIDE.test(norm(said).trim()) || !r.acts.some((x) => isWrite(x.do) && x.do !== 'words' && (x.do !== 'task' || dated(x)));
   // One act and it is a plain order: a task alone would let someone think it had been paid or sent.
   if (order && bare && r.acts.length <= 2) return { acts: [...r.acts.filter((x) => x.do === 'task' && order !== 'other'), act('cannot', { what: order, who: r.acts.find((x) => x.who)?.who ?? '' })], unsure: 'none' };
   if (!a) return FORECAST.test(norm(said)) && r.acts.length === 1 && (r.acts[0].do === 'words' || (r.acts[0].do === 'cannot' && !/^(pay|book|message|medical|invest|share)$/.test(r.acts[0].what))) ? { acts: [act('cannot', { what: 'forecast' })], unsure: 'none' } : r;

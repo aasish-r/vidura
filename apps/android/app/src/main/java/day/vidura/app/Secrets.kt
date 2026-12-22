@@ -5,7 +5,7 @@ import android.util.Base64
 import java.io.File
 import javax.crypto.Cipher
 
-/** The three secrets of this device, each 32 bytes, each in a file that only the phone's hardware can open. */
+/** The three secrets of this device, each 32 bytes (the vault's twice that while it changes), each in a file that only the phone's hardware can open. */
 object Secrets {
     private fun file(ctx: Context, name: String) = File(File(ctx.noBackupFilesDir, "keys"), name)
     fun there(ctx: Context, name: String) = file(ctx, name).exists()

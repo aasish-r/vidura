@@ -12,11 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
       - run: npm run types
       - run: npm run lint -- --diagnostic-level=error
       - run: npm test
       - run: npm run test:workers
+      - name: Take one protection away at a time, and expect its test to fail
+        run: node tools/safe/breaks.mjs

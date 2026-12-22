@@ -49,7 +49,9 @@ It changes two things for a moment and puts them back: it tells Android that the
 | A reminder opens the app | Press it | The app opens |
 | Restart | Do not unlock until asked. Press "Taken" | It rings before the first unlock |
 | Calendar, Health Connect, screen time | Allow each | What you allowed can be read, and what you did not is not |
+| Languages it hears | Nothing | The phone lists them: English of India and nine others, each "here", "can be fetched" or "no". What you chose is kept after a stop |
 | Speech | Flight mode, then one sentence | It hears English and Hindi with no connection |
+| Speech, Telugu with English | Flight mode, then one sentence, if the phone knows Telugu | Both languages are in what it heard |
 | Passkey | Make one, use it twice | The same two values both times |
 | The tile | Press "Say it" on the locked phone, unlock, speak | The app opens already listening |
 | In the hand | Keyboard, scrolling, largest text, dark theme | You say so |
@@ -57,7 +59,7 @@ It changes two things for a moment and puts them back: it tells Android that the
 
 ## Known before you begin
 
-- **The passkey check fails until Vidura's address names this build.** Android asks `/.well-known/assetlinks.json` on the address whether the app may use its passkeys. The run's summary shows the certificate under `app-debug.apk`. The file is made from `apps/front/android.json`, and the front has to be deployed after that. While the test key is in use, do this only on a test address, never on the one people use: anybody can build an app with the test key.
+- **The passkey check fails until Vidura's address names this build.** Android asks `/.well-known/assetlinks.json` on the address whether the app may use its passkeys. The summary of the run's job "sign" shows the certificate under `app-debug.apk`. The file is made from `apps/front/android.json`, and the front has to be deployed after that. While the test key is in use, do this only on a test address, never on the one people use: anybody can build an app with the test key.
 - **Screen time may be greyed out** in the settings for an app that did not come from a store: App info, three dots, "Allow restricted settings". Installing with `adb` may avoid it. Please note which it was.
 - **Health Connect shows five more rights in the debug build**, to write. They are for the tests on the emulator. The release build does not have them, and this script does not ask for them.
 

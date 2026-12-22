@@ -31,6 +31,7 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 | `phone` | nothing | what a fact means. It hands facts over and rings what the core wrote |
 | `apps/web` | `engine`, `phone`, `preact`, `@preact/signals`, and two things only: `@vidura/money/pdf-thread` (the thread that reads a paper, which the bundler must see) and a type from `assistant`, for the example life. A screen asks through the engine's types and its client. The rest of `engine` is for the files that start it: the worker, the relay's address, the database and the example life | any other package |
 | `apps/android` | `phone` (its readers, for work with no screen). Its tests also use `@vidura/money/fixtures` | rules about a person's life, in Kotlin |
+| `tools/safe` | nothing | anything that ships. It holds the rules for workflows and packages, and `npm run check` tries them |
 | `workers/relay` | `@vidura/server`, `@vidura/assistant/jobs` (the job table), `@vidura/assistant/relay`, `@anthropic-ai/sdk` | `core`, `engine`, the rest of `assistant` |
 | `workers/vault` | `@vidura/server`, `@vidura/crypto/server` (checking signatures), `@vidura/sync/protocol`, `@vidura/sync/cbor` and `@vidura/sync/server` (the messages, and what to store) | `core`, `engine`, the rest of `sync` and `crypto` |
 
@@ -42,7 +43,7 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 2. **One sentence is one change.** Everything a person does becomes one change with one Undo: a tap, a sentence, a choice between futures.
 3. **The engine runs the same with or without a worker, a database, a server or a key.** Tests and the demo use memory. So every screen can be built and tested before sync exists.
 4. **Kotlin moves facts.** Facts go into the inbox and the agenda comes out. The core decides.
-5. **The relay runs jobs, not prompts.** A device sends a job name, its version, masked fields and a ticket.
+5. **The relay runs jobs, not prompts.** A device sends a job name, its version, masked fields and a ticket. The version stands for the fields and the shape of the answer, which every app out there holds. The prompt and the model are the relay's own and change without a new version.
    Nothing is sent before the person has said yes. The answer is a record (`reads:model`), so it holds on every device and has an Undo, and one function in `packages/engine/src/host.ts` refuses every job without it, whoever hands in the way to the relay. After a yes only what waited for that question is read; older sentences are offered.
 
 ## Things every record must allow
@@ -52,6 +53,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 - Every record says who raised it (`by`), for whom (`onBehalfOf`), how it came (`via`) and what vouches for it (`from`).
 - A question has named ways, each with its cost, and can wait for more than one yes.
 - Whatever is told to someone else is written down, word for word, before it is sent (`told`).
+- Whatever goes to a model is written down in the sentence's own record before it goes, and what came back is kept beside it ([044](decisions/044-what-went-is-written-down-first.md)).
 - A record has one audience (`with`). The first release only ever uses "me".
 - A record or field that this version does not know is kept and passed on, never dropped.
 - **A new meaning is either harmless when an older version ignores it, or the record is marked** with a higher `format`. An older Vidura then leaves the whole record alone and says so ([064](decisions/064-a-record-nobody-can-read.md)). A new meaning gets a field of its own, never a place inside `when`, `rule` or `effects`, which are written whole. A medicine that is marked does not ring on an older phone, so a second dose is a second routine.
@@ -67,14 +69,15 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 | The server | What happens |
 | --- | --- |
-| hides, swaps, repeats or changes a box, or puts itself back to an earlier day | The device stops copying and says so. The app stays open, new words are kept on the device, and "Give me everything" is offered |
+| hides, swaps, repeats or changes a box, or puts itself back to an earlier day | The device stops copying and says so. The app stays open, new words are kept on the device, and "Try again" and "Give me everything" are offered. Each start of the app looks once more. The stop stands until everything fits: no answer is no all-clear |
 | lets in a device of its own, or shows an old ring | Refused. A change to the ring is signed by someone inside it, and a device never goes back to an older ring |
 | makes up a vault for a device that is linking | Refused. The six digits differ, or the paper key does not open it |
 | shows one device nothing new, and says there is nothing | **Not noticed until the devices' boxes meet.** Each one says when it last copied, and not that the others have been heard |
+| hands over one box that does not open | Copying stops and the app says so. The person may go on without that box. It stays on the server for the other devices, and what was in it comes back from any device that has it ([084](decisions/084-going-on-without-a-box.md)) |
 | refuses everything | Noticed. The app works alone, and says after three days since when there is no copy |
 | **sends a browser a changed app** | **Not noticed.** A web page comes from its server each time, and a changed one could read whatever it opens. The phone app carries its own files. This is the best reason to use the phone app for what is most private |
 
-**What this does not do yet.** A server that was put back is noticed and not healed: each device goes on alone. If every way in that opens sealed facts is lost, they are lost, and there is no page that starts them afresh. There is room for one sealed fact of each kind. A second one asks before it takes the place, but two devices that seal the same kind while apart end with one of the two, and nobody is told.
+**What this does not do yet.** A server that was put back is noticed and not healed: each device goes on alone. If every way in that opens sealed facts is lost, they are lost. Vidura says so, and starts a new lock for new ones when the person agrees. There is room for one sealed fact of each kind. A second one asks before it takes the place, but two devices that seal the same kind while apart end with one of the two, and nobody is told.
 
 ## Scope of the first release
 
@@ -91,12 +94,15 @@ These cost nothing now and are expensive later. The core has the fields already.
 - A medicine rings on **one device only**: the phone if there is one. Another device may show it, and never rings.
 - Clearing a day never clears a medicine.
 - **No plan touches a medicine.** A film goes over a dose and the dose still rings: it is never moved, left out or in the way (`isDose` in `packages/core`). The record says what is a medicine, by its line of doses, and no list of names does. To skip, move or double one is never weighed. A plain order ("move my tablet to nine") and a plain record ("I skipped it") are followed.
+- **A medicine with an hour and without a day rings every day, in every language and script we read** (`remedy.ts` in `packages/assistant`): by its own word in 35 languages, or by the English that the reader puts beside a word. Another script with neither is asked about once. It never becomes one ring in silence. No native speaker has read the words.
 - **A question about a dose stops on the phone**, whatever a model makes of it: how much, how often, for whom, to stop, to mix, another so soon (`dosing.ts` in `packages/assistant`, told by the parts of the sentence, in seven languages and Hindi). Nothing is filed or weighed for it.
 - A sentence that speaks of no medicine moves and drops none. A bare "undo" takes back what was said last and never reaches over other sentences to a medicine: that one has its own Undo.
 - What somebody takes every day is a medicine at once, also when nobody knows the word, and one question asks. It always has an hour, or it would never ring.
 - The care page rests on a list of phrases on the phone and on the model. The list misses most of what people say sideways, and with no connection it is all there is, so doubt shows the page. The counts are in `docs/design/states.md`.
 - A sentence with a question mark never files money. Code checks it, whatever the model read.
-- Digits of an account or a card never go to a model. Code reads them on the phone.
+- A choice that names nothing ("is it ok to take 3 at once") is never weighed. The phone asks "Of what?", because the thing may be a medicine, or "Do what?".
+- Code decides the form of an answer to a choice: one sentence or two, both options, or a way out. The model writes the words. Five languages besides English and Hindi have every fixed line; any other is read, and answered in English with a sentence that says so ([voice](design/voice.md)).
+- A number goes to a model only when the phone can say what it is: money, a date, an hour, a small count, a measure. Any other goes out as a mark, and beside a word for a code, a card, a login or a paper the sentence stops ([042](decisions/042-a-number-has-to-say-what-it-is.md)). Digits of an account or a card never go.
 - A day when "the money is there" is named only from a fresh balance reading. Show the reading's date and say "before everyday spending". Otherwise say what is not known.
 - The app calls no other company's address. Exchange rates come as a daily file beside the app.
 
@@ -114,6 +120,6 @@ These cost nothing now and are expensive later. The core has the fields already.
 | Setting | Now | Later |
 | --- | --- | --- |
 | `APP_HOST` | the Pages address | `vidura.day` |
-| `FILES` | `object` | `r2` on the paid plan |
+| `FILES` | `object` | `r2`, once the owner has made the bucket ([server.md](server.md#files-in-a-bucket)) |
 | Passkeys | bound to the full host, stored beside each passkey | move rehearsed in a test |
 | Previews | never in the production Pages project | the same |

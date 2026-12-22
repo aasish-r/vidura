@@ -5,6 +5,7 @@ import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent } from './answers/rows.ts';
 import { cardLines, ON_CARD } from './answers/you.ts';
 import { L } from './lines.ts';
+import { WENT, wentMark } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 const nothing: Done = { ok: false };
@@ -100,7 +101,7 @@ function clearable(c: Ctx, h: Happening): boolean {
 /** Forgets for good. That words of it once went to a model stays known, and nothing about them: "Forget everything" must say that a provider still has something. */
 export function forget(c: Ctx, ids: Id[]): void {
   const went = ids.some((id) => { const r = c.s.get(id); return !!r && !('role' in r) && !!(r.reply as { sent?: unknown[] } | undefined)?.sent?.length; });
-  c.s.forget(ids, c.w.me); if (went && !c.s.find('reads:went')) c.s.commit('vidura', [{ id: 'reads:went', role: 'service', name: 'model', by: 'vidura', via: 'said', state: 'dropped' }]);
+  c.s.forget(ids, c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
 }
 export const goesWith = (c: Ctx, id: Id): Id[] => {
   // A medicine that is forgotten takes its hours with it, or it would go on ringing without a name. Forgetting anything else never touches one.
@@ -117,7 +118,13 @@ const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => {
 export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'choose' | 'readOlder' | 'greet' | 'offered' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
-    case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld }; const { change, kept } = c.s.undo(cmd.change, c.w.me), left = named(c, kept.map((o) => o.id)); return { ok: true, change: change.at, ...(left.length ? { line: L.leftAlone(left) } : kept.some((o) => c.s.newer(o.id)) ? { line: L.asideNewer() } : {}) }; }
+    case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld };
+      const names = new Map<Id, string>(), ids = [...c.s.log].flatMap(([k, x]) => (k === cmd.change || k.startsWith(`${cmd.change}|`) ? x.ops.map((o) => o.id) : []));
+      /** Looked at before and after: what it had made is gone afterwards, and what it had removed is there only then. The sentence itself is not what it did, and a task and its hour are one. */
+      const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
+      look();
+      const { change, kept } = c.s.undo(cmd.change, c.w.me), left = named(c, kept.map((o) => o.id)); look();
+      const [one] = names.values(), what = one && (names.size > 1 ? L.andMore(one, names.size - 1) : one); return { ok: true, change: change.at, ...(what ? { what } : {}), ...(left.length ? { line: L.leftAlone(left) } : kept.some((o) => c.s.newer(o.id)) ? { line: L.asideNewer() } : {}) }; }
     case 'tick': return save(c, ticked(c, cmd.id, cmd.done));
     case 'move': { const next = moved(c, cmd.id, cmd.day, cmd.at); return next.length ? save(c, next) : nothing; }
     case 'clear': return save(c, c.s.between(cmd.day, cmd.day).filter((h) => clearable(c, h)).map((h) => c.s.find(h.thing)?.role === 'task' ? { id: h.id, gone: true } : { ...h, state: 'skipped' }));
@@ -178,6 +185,9 @@ function answered(c: Ctx, id: Id, key: string): Done {
   const other = q?.role === 'note' ? c.s.versions(id, 'text')[0]?.v : undefined;
   if (typeof other === 'string') { if (key !== 'this' && key !== 'both') return nothing; return { ok: true, change: c.s.settle(c.w.me, id, 'text', key === 'this' ? other : `${q!.text ?? ''}\n\n${other}`).at }; }
   if (q?.role === 'rhythm' && q.by === 'vidura') return key === 'stop' ? { ...save(c, [{ ...q, state: 'dropped', closed: c.now, rule: { ...q.rule!, until: c.today } }]), line: L.stepStops } : key === 'keep' ? { ok: true, line: L.stepStays } : nothing;
+  // Left for now: the same field that "from March" fills, so no plan takes it up before that day.
+  const later = /^leave:(\d{4}-\d\d-\d\d)$/.exec(key)?.[1];
+  if (q?.role === 'task' && later) return later > c.today ? { ...save(c, [{ ...q, needs: { ...q.needs, notBefore: wall(later, '00:00') } }]), line: L.leftForNow } : nothing;
   const way = q && waysToPlace(c, q, key); return way ? save(c, toSave(c, way, { task: q })) : nothing;
 }
 /** renewal<2000: the kind of a question, said in words. */

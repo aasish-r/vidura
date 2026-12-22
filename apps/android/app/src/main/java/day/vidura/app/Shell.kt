@@ -40,6 +40,12 @@ class ShellPlugin : Plugin() {
         json("opened" to Opening.take(), "facts" to Inbox.count(context), "database" to database)
     }
 
+    /** A secret goes on the clipboard marked as one, so that Android shows no preview of it, and is taken off again. */
+    @PluginMethod
+    fun copy(call: PluginCall) = call.answer { Guard.copy(activity, call.getString("secret")!!); null }
+
+    @PluginMethod
+    fun tile(call: PluginCall) = call.resolve(json("tile" to if (Kept.of(context).getBoolean(SayTile.THERE, false)) "yes" else if (Build.VERSION.SDK_INT < 33) "cannot" else "ask"))
     @PluginMethod
     fun offerTile(call: PluginCall) {
         if (Build.VERSION.SDK_INT < 33) return call.resolve(json("tile" to "cannot"))
@@ -82,10 +88,14 @@ class InboxPlugin : Plugin() {
 
 /** "Say it", among the phone's quick settings. */
 class SayTile : TileService() {
+    override fun onTileAdded() = there(true)
+    override fun onTileRemoved() = there(false)
+    private fun there(yes: Boolean) = Kept.of(this).edit().putBoolean(THERE, yes).apply()
     override fun onClick() { if (isLocked) unlockAndRun(::open) else open() }
     private fun open() {
         val go = Opening.tile(this)
         if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(this, 0, go, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         else @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated") startActivityAndCollapse(go)
     }
+    companion object { const val THERE = "tile" }
 }

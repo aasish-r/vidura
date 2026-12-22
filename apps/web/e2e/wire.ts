@@ -1,0 +1,74 @@
+// What crosses between the page and its engine, seen and played. For what no example life can be made to do: a refusal, a change from another device, a phone.
+import type { Page } from './errors.ts';
+
+/** `run` and `keys`: what is answered to a command or a step in place of the engine; 'never' for no answer. `views`: what is laid over the answer of a view. */
+export interface Played { run?: Record<string, object | 'never'>; keys?: Record<string, object | 'never'>; views?: Record<string, object> }
+/** `said`: the sentences that went to the engine, by id. The same id twice is one sentence. `ran`: the commands. */
+export interface Went { said: Map<string, string>; ran: string[] }
+
+/** Before the page is opened. Calling it for each page of a context gives each its own. */
+export async function wire(page: Page, played: Played = {}): Promise<Went> {
+  const went: Went = { said: new Map(), ran: [] };
+  await page.exposeFunction('went', (m: { say?: [string, string]; run?: string }) => { if (m.say) went.said.set(...m.say); if (m.run) went.ran.push(m.run); });
+  await page.addInitScript((played: Played) => {
+    const tell = (m: object) => { void (globalThis as unknown as { went: (m: object) => Promise<void> }).went(m); };
+    const viewOf = new Map<number, string>();
+    globalThis.Worker = class extends Worker {
+      private hear?: (e: MessageEvent) => void;
+      override addEventListener(kind: string, f: EventListenerOrEventListenerObject) {
+        if (kind !== 'message') { super.addEventListener(kind, f); return; }
+        this.hear = f as (e: MessageEvent) => void;
+        super.addEventListener('message', (e) => {
+          const m = (e as MessageEvent).data as { k: string; n: number; out?: object }, over = m.k === 'draw' && played.views?.[viewOf.get(m.n) ?? ''];
+          this.hear!(over ? { data: { ...m, out: { ...m.out, ...over } } } as MessageEvent : e as MessageEvent);
+        });
+      }
+      override postMessage(m: { k: string; n: number; view?: string; id?: string; text?: string; c?: { do: string }; s?: { step: string } }) {
+        if (m.k === 'watch') viewOf.set(m.n, m.view!);
+        if (m.k === 'say') tell({ say: [m.id!, m.text!] });
+        if (m.k === 'run') tell({ run: m.c!.do });
+        const out = m.k === 'run' ? played.run?.[m.c!.do] : m.k === 'keys' ? played.keys?.[m.s!.step] : undefined;
+        if (out === 'never') return;
+        if (out) setTimeout(() => this.hear!({ data: { k: 'back', n: m.n, out } } as MessageEvent), 20); else super.postMessage(m);
+      }
+    } as typeof Worker;
+  }, played);
+  return went;
+}
+
+/** The phone's shell, as far as the page can tell: a tile to speak from, an inbox for shared words, a recogniser. */
+export interface Shell { share(id: string, text: string): void; waiting(): number; tile(): void; hear(words: string): boolean; late(words: string): void; last?: string;
+  /** What the phone's sheet for a file does, and what lies there afterwards. */
+  sheet: 'saves' | 'closed' | 'full'; saved: Record<string, number>; tileAsked: number; tileSays: 'added' | 'no' }
+export const playShell = (page: Page) => page.addInitScript(() => {
+  const box = () => JSON.parse(localStorage.getItem('inbox') ?? '[]') as string[], put = (f: string[]) => localStorage.setItem('inbox', JSON.stringify(f));
+  const listeners: ((n: object) => void)[] = [], nudge = (n: object) => { for (const f of listeners) f(n); }; let back: ((d: object) => void) | undefined, latest = back, heard = '';
+  const listening = () => !!document.querySelector('.speak[aria-pressed=true]');
+  let open = '', size = 0;
+  const shell: Shell = {
+    sheet: 'saves', saved: {}, tileAsked: 0, tileSays: 'added',
+    share(id, text) { put([...box(), JSON.stringify({ id, at: Date.now(), source: 'share', kind: 'text', body: { text } })]); nudge({ is: 'facts' }); },
+    waiting: () => box().length,
+    tile() { nudge({ is: 'opened', opened: { by: 'listen' } }); },
+    hear(words) { if (!back || !listening()) return false; heard = `${heard} ${words}`.trim(); back({ words: heard, final: false }); return true; },
+    late(words) { latest?.({ words, final: true }); },                      // whether or not anybody still wants to hear it
+  };
+  const calls: Record<string, (o: { ids?: string[]; name?: string; data?: string }) => unknown> = {
+    'Save.open': (o) => { open = o.name!; size = 0; return { open: shell.sheet !== 'closed' }; }, 'Save.close': () => { shell.saved[open] = size; return {}; }, 'Save.drop': () => { delete shell.saved[open]; return {}; },
+    'Save.write': (o) => { if (shell.sheet === 'full') throw Object.assign(new Error('full'), { code: 'full' }); size += atob(o.data!.replace(/-/g, '+').replace(/_/g, '/')).length; return {}; },
+    'Shell.tile': () => ({ tile: 'ask' }), 'Shell.offerTile': () => { shell.tileAsked++; return { tile: shell.tileSays }; },
+    'Shell.start': () => ({ opened: { by: 'person' }, facts: box().length, database: 'A'.repeat(43) }),
+    'Inbox.take': () => ({ facts: box() }), 'Inbox.done': (o) => put(box().filter((f) => !o.ids!.includes((JSON.parse(f) as { id: string }).id))),
+    'Keys.load': () => ({}), 'Keys.canSeal': () => ({ leave: 'cannot' }), 'Reminders.leave': () => ({ ring: 'yes', exact: true }), 'Reminders.ask': () => ({ ring: 'yes', exact: true }), 'Sources.read': () => ({ raw: '{}' }),
+    // The last words come a moment after it was told to stop, and then that it has stopped.
+    'Speech.stop': () => { const mine = back; setTimeout(() => { mine?.({ words: `${heard}${shell.last ? ` ${shell.last}` : ''}`, final: true }); mine?.({ ended: '' }); if (back === mine) back = undefined; }, 40); },
+  };
+  Object.assign(globalThis, {
+    shell,
+    Capacitor: {
+      nativePromise: async (plugin: string, method: string, o: object = {}) => calls[`${plugin}.${method}`]?.(o) ?? {},
+      nativeCallback(plugin: string, method: string, _: object, b: (d: object) => void) { if (`${plugin}.${method}` === 'Speech.listen') { back = latest = b; heard = ''; } return '1'; },
+      addListener(_: string, __: string, b: (n: object) => void) { listeners.push(b); return { remove: async () => {} }; },
+    },
+  });
+});

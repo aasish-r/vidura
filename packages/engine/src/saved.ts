@@ -1,6 +1,6 @@
 // The records on disk. Everything a change touched is written in one transaction, so a stop at any moment leaves the state before it or after it.
 // The store in memory answers every question; the tables exist to start again from, and to search.
-import { addDays, type Change, type Day, fold, type Id, isThing, type Joining, type Op, type Rec, type Reg, sound, type Stamp, Store, type Written } from '@vidura/core';
+import { addDays, type Change, type Day, fold, type Gap, type Id, isThing, type Joining, type Op, type Rec, type Reg, sound, type Stamp, Store, type Written } from '@vidura/core';
 import type { Sql } from './sql.ts';
 
 export interface Statement { sql: string; args?: unknown[] }
@@ -96,7 +96,7 @@ export function load(sql: Sql, clock: () => number, tag: () => string, rows?: Ro
   const kept = new Map(sql.all<{ k: string; v: string }>('SELECT k, v FROM kept').map((x) => [x.k, x.v])), read = <T>(k: string): T | undefined => kept.has(k) ? JSON.parse(kept.get(k)!) as T : undefined;
   let device = read<string>('device'); if (!device) { device = tag(); sql.run('INSERT INTO kept VALUES (?, ?)', ['device', JSON.stringify(device)]); }
   const store = new Store(device, clock), { recs, regs, log } = rows ?? whole(sql);
-  const snap = { recs, regs, forgotten: gone(sql), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [] };
+  const snap = { recs, regs, forgotten: gone(sql), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [], gaps: read<Gap[]>('gaps') ?? [] };
   store.restore(snap, log);
   const joining = read<Joining>('joining'); return { store, ...(joining ? { joining } : {}) };
 }
@@ -114,7 +114,7 @@ export function save(sql: Sql, { store, joining }: Life, more: Statement[] = [])
   // A change of mine that was given a new stamp leaves its old row behind.
   for (const key of log) { const c = store.log.get(key); out.push(c ? { sql: 'INSERT INTO log VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET body = excluded.body', args: [key, JSON.stringify(short(c))] } : { sql: 'DELETE FROM log WHERE key = ?', args: [key] }); }
   if (!out.length && !more.length && !seen) return;
-  if (seen) out.push(keep('device', store.device), keep('seen', [...store.seen]), keep('floor', [...store.floor]), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
+  if (seen) out.push(keep('device', store.device), keep('seen', [...store.seen]), keep('floor', [...store.floor]), keep('gaps', store.gaps), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
   sql.transaction([...out, ...more]);
 }
 /** One small thing to remember beside the records. */

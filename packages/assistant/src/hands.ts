@@ -25,14 +25,20 @@ export interface Me extends Known {
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   chosen?: { name: string; tel: string };
 }
-export interface Named { id: Id; name: string; note?: string }           // note tells two of the same name apart: "Saturday"
+/** `outside`: somebody else wrote the name, as in a meeting from a calendar. It is shown, and never sent along with the next sentence. */
+export interface Named { id: Id; name: string; note?: string; outside?: true }           // note tells two of the same name apart: "Saturday"
 /** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
 export interface Medicine extends Named { daily?: true; over?: true }
-export interface Pending { deed: Deed; need: 'amount' | 'day' | 'who' }
+/** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. */
+export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { need: 'what'; said: string };
 
-/** `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
-export type Why = 'offline' | 'late' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
-export type Reply = { ok: true; out: unknown } | { ok: false; why: Why };
+/** `fast`: more in one minute than anybody says. `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
+export type Why = 'offline' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
+/** `by`: which model, how hard it thought, and a fingerprint of its instructions, as the relay says. `went`: there is no answer, and the words had left all the same. */
+export type Reply = { ok: true; out: unknown; by?: string } | { ok: false; why: Why; went?: true; by?: string };
+/** One request that left. `text`: word for word what went. `got`: what came back, as it came, without anything that belongs under the lock. `by`: who wrote that.
+ *  `fault`: our own code failed after it, and where. An app that does not know the last three leaves them as they are. */
+export interface Sent { job: JobName; text: string; got?: string; by?: string; fault?: string }
 
 /** A line the search found. The engine may hand over a whole record: only these four fields are ever read. */
 /** `by`: words that are not the person's own, and where they came from: "from Kiran", "shared with them". The model is told, and no line may call them the person's words. */
@@ -68,7 +74,7 @@ export interface Answer {
   order?: { lead: string; yes: string[]; no: string[]; quote?: Id };
   show?: string[];               // ids of the found lines to draw under an answer
   opens?: Opens | 'whatNow' | 'planned'; address?: string;
-  sent: { job: JobName; text: string }[];                                                 // word for word what left this phone
+  sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
   uses: Id[];                    // records whose words went with it
   provisional?: true;            // filed as heard
   again?: true;                  // read this sentence again when there is a connection

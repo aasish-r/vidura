@@ -9,6 +9,7 @@ export const L = {
   notWritten: 'I could not write that down. Nothing was changed.',
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
+  andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
   notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
   forgotten: (joined: boolean) => joined ? 'Forgotten. It leaves your other devices when they next open.' : 'Forgotten.',
@@ -55,6 +56,9 @@ export const L = {
     joined ? `This ${kind === 'phone' ? 'phone' : 'device'} and the locked copy will both be empty, and so will your other devices when they next open. The server’s locked backups go within about 30 days.` : `This ${kind === 'phone' ? 'phone' : 'device'} will be empty. There is no other copy, so nobody can bring it back.`,
     sent ? 'The model’s provider deletes what it read within 30 days, unless its safety systems flagged it. Then it may keep it for up to two years.' : ''].filter(Boolean).join(' '),
   allForgotten: (kind: 'phone' | 'web', joined: boolean) => `Gone from this ${kind === 'phone' ? 'phone' : 'device'} now.${joined ? ' Locked copies in our host’s backups are gone within about 30 days.' : ''}`,
+  /** In the phone's app there is no page to load again. */
+  copyNeedsApp: 'A newer Vidura is needed before anything is copied. Update the app on this phone.',
+  notEmptied: 'This browser would not let go of the records, so they are still here. Clear this site’s data in its settings, and they are gone.',
   notUsedAgain: 'Noted. I will not use it again.', notForSuch: 'Noted. I will leave it out when you ask this again.',
   // a future, and what it costs
   cost: {
@@ -91,6 +95,8 @@ export const L = {
   newSince: (at: string) => at >= '17:00' ? 'new this evening' : at >= '12:00' ? 'new this afternoon' : 'new this morning',
   placed: (n: number, out: number, a: string) => !n && !out ? `There was nothing to place${a}.` : `${n ? `${upper(inWords(n))} placed${a}.` : `None would fit${a}.`}${out && n ? ` ${upper(inWords(out))} ${out === 1 ? 'does' : 'do'} not fit.` : ''}`,
   noGap: (minutes: number, length: string) => `${minutes % 60 ? length : minutes === 60 ? 'One hour' : `${upper(inWords(minutes / 60))} hours`}. No gap that size is free this week.`,
+  leaveNow: 'Leave it for now', leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
+  stillNoDay: (left?: number) => `Still no day${left === undefined ? '' : `, and ${inWords(left)} ${left === 1 ? 'day' : 'days'} left after this week`}`,
   doNow: (name: string, minutes: string, last: boolean, a: string) => `${name}${a}. ${upper(minutes)}${last ? ', and today is its last day' : ''}.`,
   doNothing: (a: string) => `Nothing small is waiting${a}. The time is yours.`,
   opens: (when: string) => `opens ${when}`, shut: 'not open in the next two weeks',
@@ -136,7 +142,7 @@ export const L = {
   },
   where: { today: 'in your day', week: 'in your week', later: 'on its day', from: (day: string) => `from ${day}`, none: 'no day yet', track: 'on Track', notes: 'in Notes', known: 'I will remember' },
   at: 'at', by: 'by', countedWhenSaid: 'counted when you tell me',
-  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', connect: 'Connect', giveOne: 'Give me one', place: 'Place them' },
+  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', connect: 'Connect', giveOne: 'Give me one', place: 'Place them', add: 'Add it' },
   notRead: 'Kept as you said it, and not read.',
   waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
@@ -240,10 +246,13 @@ export const L = {
     none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
     stopped: {
+      copy: 'This is a copy of another device of yours, so I have stopped copying. Open your lock here, and it goes on as a device of its own.',
       full: 'The locked copy is full. New words are kept on this device only.', lone: 'This is a copy of your only device. Make a key on paper, and it can join.', update: 'A newer Vidura is needed before anything is copied. Load the page again.',
       removed: 'This device was shut out from another one. What is here stays here, and nothing new is copied.', forgotten: 'Everything was forgotten from another device. The locked copy is gone, and these are the only records left.',
       fault: 'The server’s copy does not fit what is here, so I have stopped copying. Your records are safe on this device, and new words are kept here. You can still take everything with you.',
+      broken: 'One piece of the locked copy does not open here, so I have stopped copying. Your records are safe on this device. I can go on without that piece, if you say so.',
     } as Record<string, string>,
+    differs: 'Two of your devices do not hold quite the same. Nothing was deleted for it, and whoever gave you your invite would like to know.',
   },
   noCopySince: (when: string) => `This device’s records have no copy since ${when}. A connection is all it needs.`,
   keys: {
@@ -252,18 +261,30 @@ export const L = {
     lone: 'First make a key on paper, or lock this with your fingerprint. Then a second device can come in.', tooMany: 'That is enough new ways in for one day. Tomorrow there can be more.',
     notOurs: 'That key does not open these records.', mistyped: 'A letter or two are not right in that key. Look at it once more.', noSecret: 'This passkey cannot open your records. The key on paper can.',
     already: 'This device has its records already.', notFound: 'The two devices did not find each other. Start again with a new code.', nothingOpened: 'Nothing was opened.',
-    locked: 'Locked with your fingerprint. It opens on your other devices too.', joined: 'You are in. Your records are here.', coming: 'You are in. Your records are still on their way, and need a connection.',
+    locked: 'Locked with your fingerprint. It opens on your other devices too.', joined: 'You are in. Your records are here.', inside: 'You are in.', coming: 'You are in. Your records are still on their way, and need a connection.',
     sealedNone: 'Nothing is sealed yet.', sealedNotHere: 'Nothing sealed has reached this device yet.', letIn: 'It is in. Your records are on their way to it.',
     shutOut: 'Shut out. It can open nothing new.', wayGone: 'That way in is closed.', sealedLeft: 'It is shut out of your records. For the sealed facts I need your fingerprint or your paper key.',
     back: (upTo: string) => (upTo ? `Back. Everything is here up to ${upTo}.` : 'Back. Everything is here.'),
-    forgotten: 'Those records were forgotten, everywhere. Nothing is left to open.', removed: 'This device was shut out from another one.', update: 'A newer Vidura is needed for this. Load the page again.', fault: 'The server’s answer does not fit what is here, so I did not go on. Nothing was changed.',
+    forgotten: 'Those records were forgotten, everywhere. Nothing is left to open.', removed: 'This device was shut out from another one.', update: 'A newer Vidura is needed for this. Load the page again.', updateApp: 'A newer Vidura is needed for this. Update the app on this phone.', again: 'It fits again, and copying goes on.', still: 'I looked again. It still does not fit, and nothing was changed.', wentOn: 'I went on without that piece. If another device of yours has it, it comes back by itself.',
+    withoutSealed: 'It opens your records, and not what is sealed.', sealedLost: 'That was sealed with a lock that has gone, and nothing opens it now. Tell me it once more, and I will seal it again.',
+    sealAnew: 'What you sealed before no longer opens, on any device. Shall I start again with this one?', fault: 'The server’s answer does not fit what is here, so I did not go on. Nothing was changed.',
+    waits: 'Asked for. Until then every device of yours says so, and any of them can stop it.', tooLate: 'That key waited more than a day for a yes, so it has ended. The one before it still works. A new one can be made.', madeAlready: 'That key was made before the stop arrived. It stands under Your devices, and can be closed there.', stoppedIt: 'Stopped. No new key is made.', renewed: 'This is a device of its own now, and copying goes on.',
+    asked: (where: string | undefined, from: string) => `A new key on paper was asked for on ${where ?? 'this device'}. It can be made ${where ? 'there' : 'here'} from ${from}. If that was not you, stop it.`,
+    askedReady: (where: string | undefined) => `A new key on paper was asked for on ${where ?? 'this device'}, and can be made ${where ? 'there' : 'here'} now. If that was not you, stop it.`,
+    /** `until`: when it ends by itself if nobody confirms it. */
+    unsure: (since: string, until: string | undefined) => `Not confirmed yet. ${since}${until ? `. It ends ${until} by itself` : ''}`,
+    /** Who came and who went. One row each, and the day beside it. */
+    told: {
+      made: 'A key on paper was made', added: 'A passkey was added', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'A passkey was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
+      on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, three days after it was asked for`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With a passkey', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
+    },
     yourDevices: 'Your devices', aDevice: 'A device', passkey: 'Passkey', paper: 'Key on paper', thisOne: 'This one', since: (when: string) => `Since ${when}`,
     lost: ['Once it is shut out, it can open nothing new. What is already on it may still be there, behind its own lock.', 'If your passkey was on it, sign it out of your Google or Apple account as well.'],
     alone: 'This is the only device that can open your records. Keep a key on paper, and it is not.', privateWindow: 'This window keeps nothing after you close it, so your records cannot be opened or locked here. Use a usual window. Your invite is not used up.', noVault: 'You need an invite before there is anything to lock.',
     sealedNote: { here: 'Locked on this phone. No model sees these. Your fingerprint shows one.', passkey: 'Locked. No model sees these. Your passkey shows one.', paper: 'Locked. No model sees these. Your key on paper shows one.', none: 'This browser has no lock for these yet. A passkey or a key on paper gives it one.' },
     notThisKind: { card: 'Only the last four digits. I keep no full card number.', pan: 'A PAN is five letters, four digits and a letter.', born: 'I need the whole date.', mobile: 'A mobile number has ten digits or more.' } as Record<string, string>,
   },
-  sealUse: { born: 'Part of some statement passwords', name: 'Part of some banks’ passwords', pan: 'Opens your tax papers', card: 'Opens that card’s statement', customer: 'Opens one bank’s statement', mobile: 'Part of some banks’ passwords', account: 'Opens that account’s statement', code: 'Opens the statements it was sent with' } as Record<string, string>,
+  sealUse: { born: 'Part of some statement passwords', name: 'Part of some banks’ passwords', pan: 'Opens your tax papers', card: 'Opens that card’s statement', customer: 'Opens one bank’s statement', mobile: 'Part of some banks’ passwords', account: 'Opens that account’s statement', code: 'Opens the statements it was sent with', lock: 'A door, a locker or a bike' } as Record<string, string>,
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' }, files: { name: 'Statements', note: 'Files you hand over' } },
   onlyOnPhone: 'Only the phone app can read this', on: 'On', readsFoot: 'Without any of these, Vidura works from what you say.',
   readsLine: (kind: 'phone' | 'web', n: number, a: string) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
@@ -285,8 +306,8 @@ export const L = {
   keptCards: 'Kept by you', noneNoted: (during: string) => `none noted ${during}`,
   counted: 'Only what you say, or what a statement shows, is counted here.',
 };
-/** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. */
-export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code' };
+/** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. The code of a door, a locker or a bike may be. */
+export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code', lock: 'Code of a lock' };
 export const EXAMPLES = {
   can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'How much did I spend on food this month?', 'What do you know about me?'] }],
   day: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?', 'Lunch with the team, 400', 'What do you know about me?', 'What can you do?'],

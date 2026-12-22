@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In the place of Capacitor's own file of this name, with our web view in it. Capacitor asks for it by name, which lint cannot see. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <day.vidura.app.QuietWebView android:id="@+id/webview" android:layout_width="match_parent" android:layout_height="match_parent" />
+</FrameLayout>

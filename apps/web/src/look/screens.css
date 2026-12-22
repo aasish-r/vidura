@@ -35,11 +35,13 @@
 .hours span { position: absolute; transform: translateY(-50%); }
 .day-column { position: relative; min-width: 0; }
 .day-column h2 { font: var(--type-label); font-weight: 400; color: var(--ink-2); text-align: center; padding-bottom: 6px; white-space: nowrap; }
-.day-column h2 a::after { content: ''; position: absolute; inset: 0; }
+.day-column h2 a::after { content: ''; position: absolute; inset: 0; z-index: 1; }   /* the whole column opens the day */
 .is-today h2 { color: var(--ink); font-weight: 600; }
 .day-column ul { position: relative; height: calc(var(--minutes) * var(--minute)); background: var(--column); border-radius: var(--radius-column); font: var(--type-chart); }
 .is-today ul { background: var(--column-today); }
 .block { position: absolute; left: 0; width: 100%; border-radius: var(--radius-block); padding: clamp(0px, (var(--tall, 60px) - 1lh) / 2 - 1px, 4px) 3px; overflow: hidden; overflow-wrap: normal; background: var(--surface); border: 1px solid var(--edge-button); }
+.block:has(a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 1; }
+.block a:focus-visible { outline: none; }
 /* Whole lines only: as many as the block holds, and dots where the name goes on. The height holds for larger text too. */
 .block .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }
 .block.done { background: var(--block-done); color: var(--on-block-done); border-color: transparent; }
@@ -54,6 +56,8 @@
 .week-list { display: none; padding: 0 20px; }
 [data-text='large'] .timetable { display: none; }
 [data-text='large'] .week-list { display: block; }
+[data-text='large'] .week-list .time { white-space: normal; }
+@media (max-width: 375px) { .block { padding-inline: 1px; } }
 
 /* An answer */
 .turn { padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 16px; }
@@ -66,6 +70,7 @@
 .under { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; font: var(--type-second); color: var(--ink-2); margin-top: -8px; }
 .under a { display: flex; align-items: center; min-height: 48px; text-decoration: underline; text-underline-offset: 2px; }
 .under .button.quiet { text-decoration: none; }
+.under .refused { flex-basis: 100%; padding-inline: 20px; text-align: center; }
 .used { display: inline-flex; align-items: center; min-height: 48px; font: var(--type-second); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
 .in-card { margin: -12px 0; }
 .what-now .lead { min-width: 62px; }
@@ -93,7 +98,7 @@
 
 /* Tasks */
 .sub-words + .line { padding-bottom: 6px; }
-.groups > section + section { margin-top: 6px; }
+.groups > section + section { margin-top: 14px; }
 .thread { padding-block: 12px 16px; display: grid; gap: 12px; }
 .thread > div { display: grid; gap: 6px; }
 
@@ -125,6 +130,12 @@
 .gutter:has(> .voice) + .card, .gutter + .gutter > .button { margin-top: 16px; }
 .gutter + .gutter:has(> h2) { padding-top: 16px; }
 .keys-form { display: grid; gap: 12px; }
+.keys-form .field + .second { margin-top: -6px; }
+/* The lock, asked for under the card or in the card that needs it. */
+.card + .card:has(.keys-form) { margin-top: 10px; }
+.card .card:has(.keys-form) { margin: 10px 0 0; padding: 0; }
+/* What is said above every page. */
+main > .card { margin-top: 16px; }
 .card > p + .pair, .card > .second + .pair, .ticks + .pair { margin-top: 12px; }
 .sealed-list strong { font-weight: 600; }
 .sealed-list .row-in { min-height: 56px; }
@@ -139,6 +150,9 @@
 .to-lock .into:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
 .to-lock input { flex: 1; min-width: 0; min-height: 46px; border: 0; background: none; color: inherit; outline: none; font: inherit; }
 .to-lock input::placeholder { color: inherit; opacity: 1; }
+.to-lock { color-scheme: dark; }
+.to-lock .button { color: var(--ink); }
+.to-lock :focus-visible { outline-color: var(--on-said); }
 .ticks li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font: var(--type-body); }
 .ticks .plan { min-height: 20px; display: grid; place-items: center; }
 .paper-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5em, 1fr)); gap: 8px 12px; padding: 8px 0 12px; font: var(--type-title); font-variant-numeric: tabular-nums; user-select: all; }

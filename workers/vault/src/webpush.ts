@@ -3,13 +3,6 @@
 import { b64, unb64 } from '@vidura/crypto/server';
 import type { Env } from './env.ts';
 
-// The address comes from a client. Without this list the server would send requests wherever it was told.
-const SERVICES = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^(?:[a-z0-9-]+\.)?push\.apple\.com$/, /^[a-z0-9-]+\.notify\.windows\.com$/];
-export function goodEndpoint(url: string): boolean {
-  const u = URL.parse(url);
-  return !!u && u.protocol === 'https:' && u.port === '' && !u.username && !u.password && SERVICES.some((s) => s.test(u.hostname));
-}
-
 const utf8 = (s: string) => new TextEncoder().encode(s);
 /** The public half, as a browser wants it for `applicationServerKey`. */
 export function pushKey(env: Env): Uint8Array {

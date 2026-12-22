@@ -23,7 +23,7 @@ const unread = (c: Ctx) => { const all = c.s.aside(); return [...newer(c, all.fi
 export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: ReturnType<NonNullable<Ctx['papers']>>; count: number } {
   const questions = c.s.things('question').filter((t) => t.state === 'open' && !(t.question?.expires && t.question.expires <= c.now)).sort((a, b) => ((a.question?.expires ?? '9') + a.id < (b.question?.expires ?? '9') + b.id ? -1 : 1));
   const tasks = noDay(c.s, c.w.me, c.today).filter((t) => t.due && t.due.day <= addDays(c.today, 4)).sort((a, b) => (a.due!.day + a.id < b.due!.day + b.id ? -1 : 1));
-  const papers = [...c.papers?.() ?? [], ...unread(c)]; return { questions, tasks, papers, count: questions.length + tasks.length + papers.length };
+  const papers = [...c.papers?.() ?? [], ...unread(c)]; return { questions, tasks, papers, count: questions.length + tasks.length + papers.length + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
 }
 /** The ways of a question, weighed against life as it is now and not as it was when the question was made. */
 export function waysOf(c: Ctx, q: Thing): { key: string; f: Future }[] {
@@ -41,10 +41,11 @@ function lapsed(c: Ctx, q: Thing): string | undefined { const h = c.s.get(q.ques
 const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
 export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
   bell(c) {
-    const { questions, tasks, papers, count: n } = waiting(c), decided = c.s.things('question').filter((t) => t.state === 'done' && t.closed?.slice(0, 10) === wallAt(c.w.now, c.w.zone).slice(0, 10));
+    const { questions, tasks, papers } = waiting(c), n = questions.length + tasks.length + papers.length, decided = c.s.things('question').filter((t) => t.state === 'done' && t.closed?.slice(0, 10) === wallAt(c.w.now, c.w.zone).slice(0, 10));
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     return {
       ...(c.place.notice ? { notice: { text: c.place.notice, go: { to: 'devices' as const } } } : {}),
+      ...(c.place.told ? { told: { rows: c.place.told.map(({ fresh: _, ...row }) => row), foot: L.keys.told.foot } } : {}),
       line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: tasks.map((t) => taskRow(c, t)),
       questions: [
         ...papers.map((p) => ({ ...p, futures: [] })),

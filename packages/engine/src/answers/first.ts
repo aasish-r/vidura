@@ -16,6 +16,7 @@ const SOUTH_ASIA = new Set(['IN', 'PK', 'BD', 'LK', 'NP']);
 
 /** "Meera", "madam please", "my name is Meera", "nothing at all". Undefined: not an answer to how they want to be addressed, so it is a sentence like any other. */
 export function addressIn(text: string): string | undefined {
+  if (text.length > 200) return undefined;                                                          // nobody is called that
   const t = text.trim().replace(/\s+/g, ' ').replace(/[.!।]+$/, ''); if (!t || danger(t)) return undefined;
   const asked = addressAsked(t); if (asked !== undefined) return asked;
   const s = t.toLowerCase().replace(/,? (please|pls|ji)$/, '').replace(/[’‘]/g, "'");
@@ -67,10 +68,10 @@ export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefin
 
 // ---- one offer a day
 
-/** An offer is remembered as the days it was seen. Two are enough: it does not come back. */
+/** An offer is remembered as the days it was seen. Two are enough, and one for the tile: it does not come back. */
 const offered = (c: Ctx, key: Offer['key']): Thing | undefined => c.s.find(`offer:${key}`);
 const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boolean) ?? [];
-export const KEYS = ['ring', 'home', 'keep', 'calendar', 'health', 'statement', 'place'] as const satisfies readonly Offer['key'][];
+export const KEYS = ['ring', 'home', 'keep', 'calendar', 'health', 'statement', 'place', 'tile'] as const satisfies readonly Offer['key'][];
 /** `seen`: it was drawn today. `taken` and `no` end it. */
 export function noted(c: Ctx, key: Offer['key'], how: 'seen' | 'taken' | 'no'): Thing[] {
   const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || was?.state === 'done')) return [];
@@ -78,11 +79,11 @@ export function noted(c: Ctx, key: Offer['key'], how: 'seen' | 'taken' | 'no'): 
 }
 function open(c: Ctx, key: Offer['key']): boolean {
   const t = offered(c, key), days = daysOf(t); if (t?.state === 'done') return false; if (days.includes(c.today)) return true;
-  return days.length < 2 && !KEYS.some((k) => k !== key && daysOf(offered(c, k)).includes(c.today));
+  return days.length < (key === 'tile' ? 1 : 2) && !KEYS.some((k) => k !== key && daysOf(offered(c, k)).includes(c.today));
 }
 /** Has anything been said here for so many days? */
 const since = (c: Ctx, days: number): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day <= addDays(c.today, -days)) return true; return false; };
-const copied = (c: Ctx) => !!c.place.ways?.length || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
+const copied = (c: Ctx) => !!c.place.ways?.some((w) => !w.unsure) || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
 /** More has been said here than anyone wants to say again. An empty icon would then be a loss. */
 const full = (c: Ctx): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > 3) return true; return false; };
 
@@ -96,6 +97,7 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
   if (!phone) return typed(c, made);
   if (made.some((r) => !isThing(r) && r.state === 'planned' && r.give === 'fixed') && !c.s.find('reads:calendar') && open(c, 'calendar')) return { key: 'calendar', line: say(made.some((r) => !isThing(r) && /\b(doctor|dentist|clinic|hospital|scan|check-?up|physio)\b/i.test(r.text ?? '')) ? 'askCalendar' : 'askMeetings', {}, plain), button: L.offer.connect };
   if (made.some((r) => !isThing(r) && r.effects.some((e) => goesBy(e.thing, 'sleep') || goesBy(e.thing, 'steps'))) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
+  if (device.tile && open(c, 'tile')) return { key: 'tile', line: say('askTile', {}, plain), button: L.offer.add };
   return typed(c, made);
 }
 /** Three payments typed by hand, from the fifth day on. */

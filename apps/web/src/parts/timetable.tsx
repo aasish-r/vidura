@@ -25,7 +25,7 @@ function Column({ day, now, week, onMove }: { day: Day; now?: number; week: Week
   return (
     <section class={`day-column${day.isToday ? ' is-today' : ''}`}>
       <h2><To place={day.go}><span aria-hidden="true">{day.label}</span><Hidden>{day.name}{day.isToday && ', today'}</Hidden></To></h2>
-      <ul>
+      <ul role="list">
         {sleeps.map((b) => (
           <li key={b.id} class={`block ${b.kind}${b.at === 0 && day.shortNight ? ' short-night' : ''}${b.at === 0 ? ' first' : ' last'}`} style={{ top: minutes(b.at), height: minutes(b.minutes) }}>
             {b.at === 0 && b.minutes >= READABLE && <span aria-hidden="true">{b.name.replace(/m$/, '')}</span>}<Hidden>{b.name}</Hidden>
@@ -34,7 +34,7 @@ function Column({ day, now, week, onMove }: { day: Day; now?: number; week: Week
         {rest.map(({ block: b, at, tall, lane, lanes, named, lines }) => (
           <li key={b.id} class={`block ${b.kind}${onMove && movable(b) ? ' movable' : ''}`} onPointerDown={pick(b)} onDragStart={(e) => e.preventDefault()} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%`, '--tall': minutes(tall), '--lines': lines }}>
             <Hidden>{b.time}, </Hidden>
-            {b.go ? <To place={b.go} class={named ? '' : 'hidden'}><span class="name">{b.name}</span></To> : <span class={named ? 'name' : 'hidden'}>{b.name}</span>}
+            {b.go ? <To place={b.go}>{named ? <span class="name block-name">{b.name}</span> : <Hidden>{b.name}</Hidden>}</To> : <span class={named ? 'name block-name' : 'hidden'}>{b.name}</span>}
             {b.kind === 'done' && <Hidden>, done</Hidden>}{b.kind === 'unmarked' && <Hidden>, not marked</Hidden>}{b.kind === 'new' && <Hidden>, new</Hidden>}
           </li>
         ))}
@@ -52,7 +52,7 @@ export function Timetable({ week, onMove }: { week: Week; onMove?: OnMove }) {
         <div class="hours" aria-hidden="true">{week.hours.map((h) => <span key={h.at} style={{ top: minutes(h.at) }}>{h.label}</span>)}</div>
         {week.days.map((d) => <Column key={d.day} day={d} week={week} onMove={onMove} now={week.now?.day === d.day ? week.now.at : undefined} />)}
       </div>
-      <ul class="rows plain week-list">
+      <ul role="list" class="rows plain week-list">
         {week.days.map((d) => <StripRow key={d.day} row={{ id: d.day, name: d.name, note: d.shortNight, go: d.go, strip: d.strip }} />)}
       </ul>
     </>

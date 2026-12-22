@@ -1,14 +1,12 @@
 // The promises of Notes and You, and of the page about privacy, tested in a real browser.
-import { mkdtempSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { test as base, expect, type Page } from './errors.ts';
+import { test as base, expect, type Page, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
+const usual = test.extend(usualWindow);
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 const tell = async (page: Page, words: string) => { await bar(page).fill(words); await page.keyboard.press('Enter'); };
 
@@ -105,15 +103,6 @@ const lockedKey = (page: Page) => page.evaluate(() => new Promise<string>((yes, 
   o.onerror = () => no(o.error);
   o.onsuccess = () => { const r = o.result.transaction('beside').objectStore('beside').get('key'); r.onsuccess = () => { o.result.close(); yes([...new Uint8Array((r.result as { box?: ArrayBuffer } | undefined)?.box ?? new ArrayBuffer(0))].join()); }; };
 }));
-/** Playwright's WebKit windows are private ones, and those keep nothing that could be forgotten. A person's usual window has a folder of its own. */
-const usual = test.extend({
-  context: async ({ context, browserName, playwright, viewport, locale, timezoneId, colorScheme, baseURL }, use) => {
-    if (browserName !== 'webkit') { await use(context); return; }
-    const own = await playwright.webkit.launchPersistentContext(mkdtempSync(path.join(tmpdir(), 'usual-')), { viewport, locale, timezoneId, colorScheme, baseURL, reducedMotion: 'reduce' });
-    await use(own); await own.close();
-  },
-});
-
 usual('"Forget everything" does nothing until its own button is pressed, and then nothing is left on the device', async ({ page }) => {
   await page.goto('/#/tasks');
   await tell(page, 'Buy a ladder by Friday');
@@ -135,6 +124,22 @@ usual('"Forget everything" does nothing until its own button is pressed, and the
   await expect(page.getByText('ladder')).toHaveCount(0);
 });
 
+for (const how of ['refuses to open or to delete', 'holds on to'] as const) usual(`"Forget everything" goes on to its end when the browser ${how} what was being typed, and says so`, async ({ page }) => {
+  if (how === 'holds on to') await page.addInitScript(() => { const o = indexedDB.open('vidura-page', 1); o.onupgradeneeded = () => { o.result.createObjectStore('kept'); }; Object.assign(globalThis, { o }); });      // a window that does not let go
+  else await page.addInitScript(() => { for (const what of ['open', 'deleteDatabase'] as const) { const real = IDBFactory.prototype[what]; IDBFactory.prototype[what] = function (this: IDBFactory, name: string, ...more: []) { if (name === 'vidura-page') throw new DOMException('no', 'UnknownError'); return real.call(this, name, ...more); }; } });
+  await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
+  await page.evaluate(() => { sessionStorage.setItem('scrolls', '[]'); });
+  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click();
+  await expect(page.getByRole('button', { name: 'Begin again' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Some words you were typing may still be in this browser.', { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+});
+test('a way out that breaks off says so, and can be pressed again', async ({ page }) => {
+  await page.goto('/?demo'); await tell(page, 'Give me everything');
+  await page.getByRole('button', { name: 'Save the page to read' }).evaluate((b: HTMLElement) => { b.click(); setTimeout(() => { dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow')); }); });
+  await expect(page.getByText('That did not finish. Try again.').first()).toBeVisible();
+  const saved = page.waitForEvent('download'); await page.getByRole('button', { name: 'Save the page to read' }).click(); await saved;
+});
 usual('"Forget everything" says that all is gone when it is gone, and not before', async ({ page }) => {
   await page.goto('/#/tasks');
   await tell(page, 'Buy a ladder by Friday');

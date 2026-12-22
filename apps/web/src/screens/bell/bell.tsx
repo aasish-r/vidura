@@ -9,14 +9,11 @@ import { Futures } from '../../parts/futures.tsx';
 import { EnvelopeIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Paper } from '../../parts/paper.tsx';
-import { ListRow } from '../../parts/rows.tsx';
-import { Button, Pair, Title, Undo, Voice } from '../../parts/words.tsx';
+import { ListRow, Rows } from '../../parts/rows.tsx';
+import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 
 type Question = Out<'bell'>['questions'][number];
-const answer = async (id: string, key: string) => {
-  const d = await run({ do: 'answer', id, key });
-  if (d.line) announce(d.line);
-};
+const answer = (id: string, key: string) => run({ do: 'answer', id, key });
 
 /** One dot for each answer, once there are ten. A miss is hollow, so it is not told by colour alone. */
 const Guess = ({ g }: { g: NonNullable<NonNullable<Question['decided']>['guess']> }) => (
@@ -28,12 +25,16 @@ const Guess = ({ g }: { g: NonNullable<NonNullable<Question['decided']>['guess']
   </div>
 );
 
-const Asked = ({ q }: { q: Question }) => (
+const Asked = ({ q }: { q: Question }) => {
+  const refused = useRefused();
+  return (
   <section class="card question">
     <header>{q.when && <p class="cost strong">{q.when}</p>}<h2>{q.title}</h2></header>
-    <Futures futures={q.futures} onChoose={(key) => void answer(q.id, key)} between={q.guess && <p class="sealed-note"><EnvelopeIcon />{q.guess}</p>} />
+    <Futures futures={q.futures} onChoose={(key) => void answer(q.id, key).then(refused.told)} between={q.guess && <p class="sealed-note"><EnvelopeIcon />{q.guess}</p>} />
+    {refused.line}
   </section>
-);
+  );
+};
 
 /** Papers answered while the app is open. The question is gone from the records then, so what became of it is kept here, with its Undo. */
 const filed = signal<{ change: string; title: string; line?: Line }[]>([]);
@@ -44,14 +45,18 @@ const settle = async (title: string, { paper, key }: Asks, option: string) => {
   return d;
 };
 
-const Decided = ({ q, d }: { q: Question; d: NonNullable<Question['decided']> }) => (
+const Decided = ({ q, d }: { q: Question; d: NonNullable<Question['decided']> }) => {
+  const refused = useRefused();
+  return (
   <section class="card question">
     <header class="with-undo"><div><p class="plan strong">{COPY.decided}</p><h2>{q.title}</h2></div><Undo change={d.change} /></header>
     {d.guess && <Guess g={d.guess} />}
     {d.offer && <Voice>{d.offer.line}</Voice>}
-    {d.offer && <Pair>{d.offer.options.map((o, i) => <Button key={o.key} look={i === 0 ? 'main' : 'plain'} small onClick={() => void answer(d.offer!.id, o.key)}>{o.label}</Button>)}</Pair>}
+    {d.offer && <Pair>{d.offer.options.map((o, i) => <Button key={o.key} look={i === 0 ? 'main' : 'plain'} small onClick={() => void answer(d.offer!.id, o.key).then(refused.told)}>{o.label}</Button>)}</Pair>}
+    {refused.line}
   </section>
-);
+  );
+};
 
 export function BellScreen() {
   const v = useView('bell', {});
@@ -60,6 +65,7 @@ export function BellScreen() {
       <BackBar right={status.value?.moment} />
       {v && <Title note={v.line}>Waiting on you</Title>}
       {v?.notice && <p class="gutter second notice"><To place={v.notice.go}>{v.notice.text}</To></p>}
+      {v?.told && <section class="gutter"><h2 class="label">{COPY.keys.told}</h2><Rows>{v.told.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows><p class="second">{v.told.foot}</p></section>}
       <div class="bell-list">
         {v?.questions.map((q) => (q.decided ? <Decided key={q.id} q={q} d={q.decided} /> : q.asks ? <Paper key={q.id} title={q.title} asks={q.asks} onAnswer={(option) => settle(q.title, q.asks!, option)} /> : <Asked key={q.id} q={q} />))}
         {filed.value.map((f) => (
@@ -68,7 +74,7 @@ export function BellScreen() {
             {f.line && <p class="second">{f.line}</p>}
           </section>
         ))}
-        {v && v.tasks.length > 0 && <ul class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} />)}</ul>}
+        {v && v.tasks.length > 0 && <ul role="list" class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} />)}</ul>}
       </div>
     </Page>
   );

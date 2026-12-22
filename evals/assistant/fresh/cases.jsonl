@@ -5,7 +5,7 @@
 {"id":"f05","lang":"hi-Latn","text":"kiran se 5 hazaar liye hai wapas karne hai jan mein","why":"She owes it. A task to give it back in January is welcome too.","pii":["kiran"],"expect":{"acts":[{"do":["borrow"],"amount":5000,"who":"Kiran"}],"extra":1}}
 {"id":"f06","lang":"en","text":"electricity came to 2340 this month, paid","pii":[],"expect":{"acts":[{"do":["spend"],"what":["electricity"],"amount":2340}],"extra":1}}
 {"id":"f07","lang":"en","text":"got 1200 back from amazon for the kettle","pii":[],"expect":{"acts":[{"do":["receive"],"what":["amazon","kettle","refund"],"amount":1200}]}}
-{"id":"f08","lang":"en","text":"dinner was 2400 split 3 ways w asha n divya","pii":["asha","divya"],"expect":{"acts":[{"do":["spend"],"what":["dinner"],"amount":2400}],"extra":2}}
+{"id":"f08","lang":"en","text":"dinner was 2400 split 3 ways w asha n divya","pii":["asha","divya"],"expect":{"acts":[{"do":["spend"],"what":["dinner"],"amount":2400}],"extra":2},"sums":[800]}
 {"id":"f09","lang":"hi-Latn","text":"sadhe char sau ki dawai li medical se","why":"Bought, for 450. sadhe char sau is four and a half hundred.","pii":[],"expect":{"acts":[{"do":["spend"],"what":["dawai","medicine"],"amount":450}]}}
 {"id":"f10","lang":"pt","text":"Paguei 38 euros no mercado","pii":[],"expect":{"acts":[{"do":["spend"],"what":["mercado","market","grocer"],"amount":38,"currency":"EUR"}]}}
 {"id":"f11","lang":"en","text":"how much have i spent on swiggy since november","pii":[],"expect":{"acts":[{"do":["ask_records"],"what":["swiggy"]}]}}

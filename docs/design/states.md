@@ -31,7 +31,7 @@ Four rules for all of them:
 | --- | --- | --- | --- |
 | **Offline, a simple thing** | The row is filed, with "as heard" where the kind goes | *₹400, food. As heard, and I will check it later.* | Tap the row to fix it |
 | **Offline, not simple** | The words stay as a dark bubble on the day, with "waiting to be read" under it in `meta` | *Kept on this phone. I will read it when there is a connection.* | |
-| **Offline, a question** | If the phone has the figures, both futures with the fixed line. If not, the offline line | *It fits if the review moves to Saturday.* | |
+| **Offline, a question** | If the phone has the figures, both futures with the fixed line. If not, the offline line | *If you do, the guitar practice moves to Saturday and ₹700 comes out of the Goa fund.* | |
 | **Back online, read differently** | The changed row carries "read again" for a day | *I read this again and changed it. Food, 400 is now a task, lunch at four.* | Undo |
 | **Offline, everything else** | Nothing. Every screen works, so there is nothing to announce | | |
 | **Not synced for a long time** | On You, in "This phone": "Last locked copy: 9 days ago" | On the third day without one, one row in the bell: *This phone's records have no copy since Tuesday. A connection is all it needs.* | |
@@ -56,7 +56,7 @@ No question, no bell and no "conflict". If the money differs, the bell asks: "�
 | **Readings used up** | *Kept. I will read it after midnight.* | Exact commands, simple entries, every screen |
 | **The whole service's limit** | *I am working from this phone alone for now.* | The same as offline |
 | **The model declines or breaks** | *That one did not work. Your words are kept.* | "Say it another way" puts the words back in the bar |
-| **Slow** | After one second: "Reading that." After six: the offline line | A late answer is dropped |
+| **Slow** | After one second: "Reading that." After eight: the offline line. An answer in words may take twelve, and both futures or the figures are on the screen while it does | A late answer is dropped |
 
 Each is said once, on the turn where it matters. The limit is never shown as a meter. Undo, sealed numbers and the care screen never depend on it.
 
@@ -161,6 +161,7 @@ Settled by the lead on 22 December: it ships, with fixed words, on the phone, wi
 | --- | --- | --- |
 | 18 plain ones, written by hand | 9 | not tried |
 | 30 mostly indirect ones, written by a model | 6 | 15, and it fired on 3 of 30 everyday ones |
+| 2 in the second release set, said sideways: a whole strip "to be where he is", and a car into a pole | 0 | 0 |
 
 - **With a connection, the model is the real net.** It caught 25 of the same 30, alone. So it misses some as well: "I have the pills lined up on the table" got past it once, until its instructions named that. The list and the model stand together because they miss different things.
 - **With no connection there is only the list.** So the page shows at the first doubt: "no point going to the gym today" opens it. That costs a moment. The sentence is kept, and it is read again when there is a connection. If it was only about the gym, it is then filed as usual.

@@ -43,7 +43,7 @@ object Opening {
         when {
             intent.getStringExtra(BY) == "listen" -> if (intent.getStringExtra(PROOF) == proof(activity)) { Ear.fromTile(activity); tell(by("listen"), reopened) }
             intent.getStringExtra(BY) == "reminder" -> tell(by("reminder").put("entry", intent.getStringExtra("entry") ?: return).put("go", intent.getStringExtra("go")), reopened)
-            intent.action == Intent.ACTION_VIEW && intent.data?.scheme == "https" -> tell(by("link").put("url", intent.dataString), reopened)
+            intent.action == Intent.ACTION_VIEW -> if (Guard.ours(intent.dataString)) tell(by("link").put("url", intent.dataString), reopened)
             intent.action == Intent.ACTION_SEND -> share(activity, intent, reopened)
         }
     }

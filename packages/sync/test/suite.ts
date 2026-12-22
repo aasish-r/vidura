@@ -2,10 +2,11 @@
 // the real Worker in its own runtime (workers/vault/test/suite.workerd.test.ts). If the one in memory were kinder, every test that uses it would
 // prove less than it says.
 import {
-  type Bytes, type Holder, type Kind, type Ring, type Signed, Lock, WAIT, add, apply, askPaper, confirm, create, holder, memberEntry, nameSealed, paperName, paperNote, prove, rand, remove, signIn, stopPaper,
+  type Bytes, type Holder, type Kind, type Member, type Ring, type Signed, Lock, WAIT, add, apply, askPaper, b64, confirm, create, holder, memberEntry, nameSealed, paperName, paperNote, prove, rand, remove, signIn, stopPaper,
 } from '@vidura/crypto';
 import { sign } from '../../crypto/src/identity.ts';
 import { opMsg } from '../../crypto/src/rules.ts';
+import { follows, signed } from '../../crypto/src/ring.ts';
 import { type Call, type In, LIMITS, type No, OPEN, type Out, PER_MINUTE, type Pass, READS, TIMES } from '../src/protocol.ts';
 
 export type Got<K extends Call> = Partial<Out<K>> & Partial<No> & { status?: number };
@@ -51,8 +52,11 @@ class Life {
   box(d = this.phone, size = 200, n = ++d.n): { n: number; box: Bytes } { return { n, box: new Lock(this.ring, this.key).seal({ at: 'box', dev: d.dev, n }, new Uint8Array(size)) }; }
   call<K extends Call>(name: K, body: In<K>, as: Pass | string = this.phone.as): Promise<Got<K>> { return this.w.call(name, body, as); }
 }
+/** A new key that nobody can use: the right shapes, and noise in them. What a changed app may send as often as it likes. */
+const turn = (r: Ring, by: { h: Holder; me: string }): Signed => signed({ ...follows(r, by.me), kind: 'rotate', epoch: r.epoch + 1, commit: b64(rand(32)), prevKey: b64(rand(72)),
+  wraps: Object.fromEntries([...r.members.keys()].map((id) => [id, { enc: b64(rand(1120)), ct: b64(rand(48)) }])) }, by.h);
 const begun = (w: World) => new Life(w).begin();
-const inBrowser = (w: World) => new Life(w).begin('~a browser');
+const inBrowser = (w: World) => new Life(w).begin(`~${b64(rand(16))}`);
 const push = 'https://fcm.googleapis.com/fcm/send/x';
 
 /** One good body for each call that needs a session. */
@@ -160,6 +164,33 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     const anew = await create(h, 'device', me); w.is(await l.add([], [anew.op]), { no: 'behind' }); w.is(await l.add([name(anew.state.ring)], [anew.op]), {}); w.is(await read(), [anew.op]);
     w.is((await l.call('pull', { after: 0, max: 0 })).ring, 3);
   }],
+  ['a holder has an id of one shape, and nobody gets that of another, not even of one who has left', async (w) => {
+    const l = await begun(w), key = await l.letIn('passkey'), { h, me } = l.phone, by = async (id: string) => l.add([await add(l.ring, h, me, l.key, memberEntry(l.ring.ring, await holder(), 'paper', id))]);
+    for (const id of ['x', `${key.me}A`, `${key.me}+2`, b64(rand(30_000)), key.me]) w.is(await by(id), { no: 'bad' }, id.slice(0, 40)); w.is(await l.takeOut([key.me]), {}); w.is(await by(key.me), { no: 'bad' }, 'who has left'); w.is(await by(`~${b64(rand(16))}`), {});
+  }],
+  ['whatever a device inside sends, the phone can take it out', async (w) => {
+    const l = await begun(w); await l.letIn('passkey'); const tablet = await l.letIn('device'), { h, me } = tablet, by = async (m: Member) => l.add([signed({ ...follows(l.ring, me), kind: 'add', add: m, wrap: { enc: b64(rand(1120)), ct: b64(rand(48)) } }, h)], [], tablet.as);
+    const x = await holder(), closed = x.kemPub.slice().fill(255, 0, 3), low = x.kemPub.slice().fill(0, 1184), got = [];
+    for (const [id, kemPub] of [[b64(rand(30_000)), x.kemPub], [undefined, closed], [undefined, low]] as [string | undefined, Bytes][]) got.push(await by(memberEntry(l.ring.ring, { ...x, kemPub }, 'passkey', id)));
+    w.is(await l.takeOut([me]).catch(() => 'nothing could be locked to those who stay'), {}); w.is(await l.call('pull', { after: 0, max: 0 }, tablet.as), { status: 401 }); w.is(got, [{ no: 'bad' }, { no: 'bad' }, { no: 'bad' }]);
+  }],
+  ['the changes to the rings have a limit, and at it holders can still be taken out, of both rings, and nothing else rides along', async (w) => {
+    const l = await begun(w), { h, me } = l.phone, s = await create(h, 'device', me); await l.letIn('passkey'); w.is(await l.add([nameSealed(l.ring, h, me, s.state.ring)], [s.op]), {});
+    const [a, b, c] = [await l.letIn('device'), await l.letIn('device'), await l.letIn('device')], m = memberEntry(s.state.ring, a.h, 'device', a.me), more = await add(s.state, h, me, s.key, m); w.is(await l.add([], [more]), {});
+    let got: Got<'ringAdd'> = {}, asked = 0;
+    for (const many of [8, 1]) for (got = {}; !got.no; asked++) { let r = l.ring; const some = Array.from({ length: many }, () => { const x = turn(r, b); r = apply(r, x); return x; }); got = await l.add(some, [], b.as); }
+    // What is left is less than one new key takes. Small changes fill that too, so that nothing at all fits.
+    for (got = {}; !got.no;) { got = await l.add([askPaper(l.ring, h, me)]); if (!got.no) w.is(await l.add([stopPaper(l.ring, h, me)]), {}, 'a stop always goes'); }
+    w.is(got, { no: 'full' }); w.is(asked * 8 < LIMITS.writesADay, true, 'and not the limit of the day');
+    const changes = (await l.call('ring', { which: 'vault', after: -1 })).changes!, bytes = changes.reduce((n, x) => n + x.body.length + 64, 0); w.is(bytes < LIMITS.rings + 1_000 && bytes > LIMITS.rings - 40_000, true, String(bytes)); w.is((await l.call('push', { items: [l.box()] })).head, 1, 'boxes go on');
+    const out = await remove(l.ring, h, me, l.key, [b.me]); w.is(await l.add([out.op, turn(apply(l.ring, out.op), l.phone)]), { no: 'full' }); w.is(await l.add([out.op], [turn(apply(s.state, more), l.phone)]), { no: 'full' });
+    w.is(await l.takeOut([b.me]), {}); w.is(await l.call('pull', { after: 0, max: 0 }, b.as), { status: 401 }); w.is(await l.takeOut([a.me]), {});
+    w.is(await l.add([], [(await remove(apply(s.state, more), h, me, s.key, [a.me])).op]), {}, 'also of the sealed ring alone'); w.is(await l.takeOut([c.me]), {}); w.is((await l.letIn('paper')).got, { no: 'full' });
+  }],
+  ['one device alone with a full vault still lets a paper key in, and has room again once that is written down', async (w) => {
+    const l = await begun(w); for (let size = 1_000_000; size >= 400;) if ((await l.call('push', { items: [l.box(l.phone, size, l.phone.n + 1)] })).no) size = Math.floor(size / 2); else l.phone.n++;
+    const paper = await l.letIn('paper', false); w.is(paper.got, {}); w.is((await l.call('push', { items: [l.box(l.phone, 5000, l.phone.n + 1)] })).no, 'full'); w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [paper.me])]), {}); w.is((await l.call('push', { items: [l.box(l.phone, 5000)] })).no, undefined);
+  }],
   ['changes to both rings are stored together or not at all', async (w) => {
     const l = await begun(w), { h, me } = l.phone, s = await create(h, 'device', me), m = memberEntry(l.ring.ring, await holder(), 'paper'), op = await add(l.ring, h, me, l.key, m);
     w.is(await l.add([op], [s.op]), { no: 'bad' }); w.is((await l.call('ring', { which: 'vault', after: 0 })).changes, []);
@@ -225,6 +256,7 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     const paper = memberEntry(l.ring.ring, await holder(), 'paper'), no: { [K in Call]?: In<K> } = { foldStart: { upto: 1, parts: 1 }, filePut: { file: rand(16), i: 0, parts: 1, box }, fileDrop: { files: [file] }, paperPut: { id: paper.id, name: rand(16), note: rand(72) }, endpoint: { url: `${push}y` }, remind: { set: [], drop: [1] },
       ringAdd: { vault: [await add(l.ring, l.phone.h, l.phone.me, l.key, paper)], sealed: [] } };
     for (const [name, body] of Object.entries(no) as [Call, In<Call>][]) w.is(await l.call(name, body as never), { no: 'full' }, name);
+    const out = await remove(l.ring, l.phone.h, l.phone.me, l.key, [tablet.me]); w.is(await l.add([out.op, turn(apply(l.ring, out.op), l.phone)]), { no: 'full' }, 'and nothing else rides along');
     w.is(await l.call('endpoint', { url: null }), {}); w.is(await l.takeOut([tablet.me]), {}); w.is(await l.call('pull', { after: 0, max: 0 }, tablet.as), { status: 401 }); w.is(await l.takeOut([key.me]), {}); w.is((await l.call('push', { items: [l.box()] })).head, 2);
   }],
   ['a mailbox: open for ten minutes, and whoever writes a slot first has it', async (w) => {

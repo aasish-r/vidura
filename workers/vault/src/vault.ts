@@ -6,7 +6,7 @@ import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, roomFor, spendOf, takeFold, takePush, takeRings } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
@@ -237,8 +237,12 @@ export class Vault extends DurableObject<Env> {
       // The check waited for the runtime, so look again: another device may have changed a ring meanwhile, or taken this one out.
       const now = this.ring(0), sealed = this.ring(1);
       if (now?.n !== kept.vault.n || sealed?.ring !== kept.sealed?.ring || sealed?.n !== kept.sealed?.n) throw new Refused('behind');
-      // Taking a holder out is never put off to tomorrow. It needs no count: nobody can be taken out who was not let in, and that is counted.
-      if (!took.went.length) this.spend('writes', m.vault.length + m.sealed.length);
+      // Taking a holder out is never put off, neither to tomorrow nor until there is room. `counted` (takeRings) is everything else.
+      if (took.counted.changes) {
+        const rings = this.rows<{ s: number | null }>('SELECT sum(length(body) + length(sig)) AS s FROM ring')[0].s ?? 0;
+        if (!ringsFit(this.sql.databaseSize + this.files.away(), rings, took.counted.bytes)) throw new Refused('full');
+        this.spend('writes', took.counted.changes);
+      }
       if (took.came.length) this.spend('holders', took.came.length);
       if (took.anew) this.sql.exec('DELETE FROM ring WHERE id >= ? AND id < ?', RING, 2 * RING);
       for (const [w, changes, ring] of [[0, m.vault, took.vault], [1, m.sealed, took.sealed]] as const) if (ring && changes.length) {
@@ -417,5 +421,8 @@ export class Vault extends DurableObject<Env> {
   }
 }
 
-/** The wrapped keys are in the changes themselves. The kept state needs only who is in, the head, the epoch, who waits for a key on paper, and since when a holder is in. */
-export const slim = (r: Ring): Ring => ({ ...r, heads: [], wraps: {}, prevKeys: {}, told: [] });
+/** The wrapped keys are in the changes themselves. The kept state needs only who is in, the head, the epoch, since when and who waits for a key on paper, and of those who left the id, which
+ *  nobody gets again. So it stays small, however often a ring has changed. */
+export const slim = (r: Ring): Ring => ({
+  ...r, heads: [], wraps: {}, prevKeys: {}, told: [], since: new Map([...r.since].filter(([id]) => r.members.has(id))), past: new Map([...r.past.keys()].map((id) => [id, []])), joined: new Map([...r.joined].filter(([id]) => r.members.has(id))),
+});

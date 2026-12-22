@@ -20,8 +20,11 @@ export const LIMITS = {
   parts: 200,                     // parts in one snapshot
   file: 25_000_000, fileParts: 25,
   note: 8_192,                    // one note in a linking mailbox
-  ringChange: 65_536,
-  vault: 100_000_000,             // bytes in one vault
+  // One change to a ring. rules.ts gives every field a size, so the largest is known: a removal that leaves 31 of 32 holders has 50,375 bytes, and the
+  // largest of any kind 53,849. This is a twentieth more than that. packages/crypto/test/sizes.test.ts makes both and holds them to it.
+  ringChange: 56_500,
+  rings: 8_000_000,               // all changes to both rings: some 2,000 newcomers. Each device fetches them in one answer
+  vault: 100_000_000,             // bytes in one vault, the changes to its rings among them
   lone: 5_000_000,                // the same, while a single device is the only holder: nobody could open it without that device
   boxesADay: 2_000, newHoldersADay: 5, linksADay: 20,
   writesADay: 3_000,              // everything else that writes a row: parts of a file or a snapshot, reminders, changes to a ring

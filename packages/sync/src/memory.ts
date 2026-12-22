@@ -6,7 +6,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Seat, type Spent, boxSum, goodEndpoint, isRepeat, over, roomFor, spendOf, takeFold, takePush, takeRings } from './server.ts';
+import { type Allowance, type Changes, type Seat, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -19,8 +19,9 @@ export class Space {
   push = new Map<number, string | null>(); reminders = new Map<number, Map<number, { at: number; body: Bytes }>>();
   lines = new Set<{ member: string; heard: (l: Live) => void; ended: () => void }>();
   get live(): Snapshot | undefined { return this.snaps.find((s) => s.live); }
+  get ringBytes(): number { return [...this.rings.vault.changes, ...this.rings.sealed.changes].reduce((n, c) => n + sizeOf(c), 0); }
   get bytes(): number {
-    let n = 0;
+    let n = this.ringBytes;
     for (const r of this.log) n += r.box.length;
     for (const s of [...this.snaps, ...this.files.values()]) for (const b of s.boxes.values()) n += b.length;
     return n;
@@ -139,7 +140,7 @@ export class MemoryServer {
     const took = await takeRings(kept, changes, this.now(), by);
     if ('no' in took) return refuse(took.no, took);
     if (vault.ring !== kept.vault || sealed.ring !== kept.sealed) return refuse('behind');        // someone was quicker while the signatures were checked
-    if (!took.went.length) this.#spend(s, 'writes', changes.vault.length + changes.sealed.length);
+    if (took.counted.changes) { if (!ringsFit(s.bytes, s.ringBytes, took.counted.bytes)) refuse('full'); this.#spend(s, 'writes', took.counted.changes); }
     if (took.came.length) this.#spend(s, 'holders', took.came.length);
     vault.ring = took.vault; vault.changes.push(...changes.vault); sealed.ring = took.sealed; if (took.anew) sealed.changes.length = 0; sealed.changes.push(...changes.sealed);
     for (const [k, x] of s.sessions) if (took.went.includes(x.member)) s.sessions.delete(k);

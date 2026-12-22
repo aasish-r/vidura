@@ -126,6 +126,12 @@ export const L = {
   countThisMonth: (n: number, one: string, many: string) => `${upper(inWords(n))} ${n === 1 ? one : many} this month.`,
   matched: (a: string, b: string, each: string, address: string) => `${a} matched ${b} last week${address}: ${each} each.`,
   tookMore: (a: string, x: string, b: string, y: string) => `${a} took ${x} last week, and ${b} ${y}.`,
+  putAway: 'Put away', whereWent: (month: string) => `Where ${month} went`, goalIs: (name: string) => `Goal: ${name}`, workHours: (when: string) => `Work hours, ${when}`, lastWeek: 'last week', soFar: 'this week so far', screenTime: 'Screen time', notSeen: 'Not seen',
+  weekIs: (from: string, state: string) => `Week of ${from}: ${state}`, noted: 'noted', noneThen: 'none noted', notCounting: 'not counted yet', lastOne: (day: string, about: string) => `Last one: ${day}${about ? `, about ${about}` : ''}.`,
+  noDayFor: 'no day yet', whenNeeded: 'when needed', papersKept: 'Papers', healthRecord: 'Health record',
+  // a drawn line, for someone who does not see it
+  noData: 'no data', noDataFor: (days: string, one: boolean) => `No data ${one ? `on ${days}` : `from ${days}`}.`, wentFrom: (a: string, then: string, b: string, now: string) => `From ${a} on ${then} to ${b} ${now === 'today' ? now : `on ${now}`}.`, standsAt: (v: string, at: string) => `${v} ${at === 'today' ? at : `on ${at}`}.`,
+  left: (n: string) => `${n} left`, eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
   // a line and a goal
   noneYet: 'Nothing here yet.', unknown: 'not known', noReading: 'no reading', dayOne: 'day one',
   asOf: (day: string) => `as of ${day}`, lately: (v: string) => `${v} on average, over the last four weeks.`,
@@ -135,7 +141,8 @@ export const L = {
   courseFor: (day: string) => `On course for ${day}.`,
   aiming: (aim: string, day: string) => `Aiming for ${aim} by ${day}.`,
   behindBy: (by: string) => `It is ${by} behind its path.`,
-  putIn: (n: string) => `put in ${n}`, tookOut: (n: string) => `took out ${n}`, madeSmaller: 'made smaller',
+  putIn: (n: string) => `put in ${n}`, paidOff: (n: string) => `paid ${n}`, tookOut: (n: string) => `took out ${n}`, madeSmaller: 'made smaller',
+  yourCall: 'your call', noteKind: 'note', goalKind: 'Goal', projectKind: 'Project', everything: 'Every entry, balances and loans', itsEntries: 'Every entry on it', stepKept: (kept: number, of: number) => `Kept on ${kept} of ${of} days`, byDay: (n: string, day: string) => `${n} by ${day}`, ofAll: (n: string) => `of ${n}`,
   weekOf: (day: string) => `week of ${day}`, brokeIn: 'What broke into it this week',
   step: {
     keep: (kept: number, of: number, a: string) => `${upper(inWords(kept))} days in ${inWords(of)}${a}. I would change nothing.`,
@@ -153,7 +160,8 @@ export const L = {
   notSure: 'Vidura is not sure',
   readHere: 'Read on this device from your mail and statements. There is no form to fill in.',
   theseEntries: (total: string, n: number) => `${total} is ${n === 1 ? 'this one entry' : `these ${n} entries`}.`,
-  noEntries: 'Nothing is noted for this month.', otherMoney: (all: string[]) => `${all.join(' and ')} in other money, not in the total.`,
+  noEntries: 'Nothing is noted for this month.', whatWasIt: 'What was it for?', nothingServes: 'Nothing is noted for it yet.',
+  noStatement: (name: string, days: string) => `No statement of ${name} covers ${days}, so a payment may be missing.`, otherMoney: (all: string[]) => `${all.join(' and ')} in other money, not in the total.`,
   dueOn: (day: string) => `due ${day}`, clears: (month: string) => `clears ${month}`, owesMe: (who: string) => `${who} owes you`, iOwe: (who: string) => `You owe ${who}`,
   figuresFrom: 'From your statements and what you said, so a figure can be a day behind.', noBalances: 'I know no balance yet. A statement, or a figure from you, gives me one.',
   notPromised: (n: string) => `Not promised yet: ${n}`, beforeSpending: (day: string) => `Balance of ${day}, before everyday spending.`, shrinks: (fund: string) => `Spending from this shrinks the next deposit to the ${fund}.`,

@@ -1,7 +1,8 @@
 // A paper that was handed over: read it, ask what it cannot say by itself, and write what it proves as one change. The reading is @vidura/money's.
-import { type Day, isThing, type Happening, type Id, type Rec } from '@vidura/core';
+import { isThing, type Happening, type Id, type Rec } from '@vidura/core';
 import { type Answers, type Filing, type Need, type Paper, propose, readPaper, type ReadWith, type Secrets } from '@vidura/money';
 import type { Asks, Done } from './api.ts';
+import { stretch } from './answers/covered.ts';
 import { spoken } from './format.ts';
 import { L } from './lines.ts';
 import { currencyOf, packOf } from './place.ts';
@@ -47,10 +48,10 @@ function asked(c: Ctx, n: Need): Omit<Asks, 'paper'> {
 
 /** What was filed, and then only what she must know: a figure that was changed, days that no paper covers, lines that were left out. */
 function told(c: Ctx, f: Filing): string {
-  const { lines, added, unread } = f.counts, span = (a: Day, b: Day) => (a === b ? spoken(c.f, a, c.today) : `${c.f.day(a, { from: c.today })} ${L.paper.to} ${c.f.day(b, { from: c.today })}`), one = f.corrected[0];
+  const { lines, added, unread } = f.counts, one = f.corrected[0];
   return [
     lines ? L.paper.filed(lines, added) : '', f.corrected.length === 1 ? L.paper.corrected(c.f.amount(Math.abs(one.was), one.unit), c.f.amount(Math.abs(one.now), one.unit)) : f.corrected.length ? L.paper.correctedMany(f.corrected.length) : '',
-    f.gaps.length ? L.paper.gap(f.gaps.map((g) => span(g.from, g.to)).join(` ${L.paper.and} `)) : '', unread ? L.paper.unread(unread) : '',
+    f.gaps.length ? L.paper.gap(f.gaps.map((g) => stretch(c, g.from, g.to)).join(` ${L.paper.and} `)) : '', unread ? L.paper.unread(unread) : '',
   ].filter(Boolean).join(' ');
 }
 

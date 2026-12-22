@@ -10,8 +10,11 @@ const EARLIER: [string, string, string, number, true?][] = [
   ['2026-10-03', 'Groceries and eating out', 'food', 4_200], ['2026-10-07', 'Trains and cabs', 'travel', 3_400], ['2026-10-09', 'Bills', 'bills', 12_000], ['2026-10-14', 'Clothes', 'shopping', 2_900], ['2026-10-16', 'Groceries', 'food', 4_500], ['2026-10-22', 'Groceries', 'food', 2_650], ['2026-10-27', 'Goa guide and maps', 'travel', 1_150, true],
   ['2026-11-04', 'Groceries and eating out', 'food', 4_600], ['2026-11-06', 'Trains and cabs', 'travel', 3_000], ['2026-11-09', 'Bills', 'bills', 12_300], ['2026-11-13', 'Shoes', 'shopping', 3_100], ['2026-11-17', 'Groceries', 'food', 5_200], ['2026-11-24', 'Groceries', 'food', 3_000], ['2026-11-28', 'Hold on the Goa stay', 'travel', 1_200, true],
 ];
+/** Rupees a month for the car. ₹2,10,000 is left in December, so it clears in August 2027, as drawn. */
+export const EMI = 26_250;
+const PAID = ['2026-10-05', '2026-11-05', '2026-12-05'];
 /** Rupees the account must have held at the end of September for these to be paid from it. */
-export const OPENING = EARLIER.reduce((n, x) => n + x[3], 0);
+export const OPENING = EARLIER.reduce((n, x) => n + x[3], 0) + PAID.length * EMI;
 
 /** Five nights in November nobody measured: the phone was not on her. A gap, never a zero. */
 const dark = (d: string) => d >= '2026-11-09' && d <= '2026-11-13';
@@ -77,6 +80,10 @@ export function autumn(s: Store): Rec[] {
 
   // Money before December.
   for (const [day, text, kind, r, goa] of EARLIER) did(H({ day }, { via: 'read', text, effects: pay('account', kind, r, ...(goa ? [{ thing: 'goa', kind: 'serves' as const, n: rs(r), unit: 'INR' }] : [])) }));
+
+  for (const day of PAID) did(H({ day }, { via: 'read', text: 'Car loan', effects: pay('account', 'loan', EMI) }));
+  // Screens in the evenings before last week: only how long, since nobody kept the hours.
+  for (let d = '2026-10-19', i = 0; d < '2026-12-07'; d = addDays(d, 1), i++) if (!dark(d)) did(H({ day: d }, { ...measured, text: 'Screens', effects: [min('screen', (d < '2026-11-01' ? 104 : d < '2026-11-16' ? 97 : d < '2026-11-23' ? 86 : 80) + WOBBLE[i % 7])] }));
 
   // When each task was written down, which is how the pile a month ago can be counted.
   const made: Record<string, string> = { leave: '10-12', flights: '10-12', stay: '10-12', groceries: '10-01', gift: '11-10', flats: '11-14', cousins: '12-02', electricity: '12-17', passport: '12-09', dentist: '12-09', review: '12-07', present: '12-07', appraisal: '12-01', proofs: '12-01', restaurant: '12-02', cake: '12-02', papers: '11-14', clean: '10-01' };

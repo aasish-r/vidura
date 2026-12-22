@@ -1,16 +1,30 @@
 import type { Go, Line, Row, Text } from '../api.ts';
 
 export type Page = 'goals' | 'money' | 'body' | 'time';
-/** Points for one line. x is time, from 0 (past edge) to 1 (future edge); y is the value, 0 to 1. A gap starts a new stroke. */
-export interface Drawing { lived: { x: number; y: number; at: Text; value: Text }[][]; path?: { x: number; y: number }[]; now: number; target?: { x: number; y: number; text: Text }; months: { x: number; text: Text }[]; marks: { x: number; text: Text }[] }
-export interface Card { id: string; name: Text; value: Text; note?: Text; drawing?: Drawing; bars?: { label: Text; share: number; text: Text }[]; go: Go; tooFew?: Text }
+/** A dated thing on a line. `y` is where the line stands then, and is absent when it had no figure. `text` is the whole of it in words; `when`, `name` and `note` are the same in the parts that are drawn. */
+export interface Mark { x: number; text: Text; y?: number; when?: Text; name?: Text; note?: Text; ahead?: true; plan?: true; strong?: true }   // ahead: it is still to come. plan: a step that is in play
+/**
+ * Points for one line. x is time, from 0 (past edge) to 1 (future edge); y is the value, 0 to 1. A gap starts a new stroke.
+ * `gaps`: where the line is broken, and since when. `blocks`: days with a beginning and no height, such as a cycle; those ahead are only "your usual".
+ * `ends`: what the path comes to after the drawn stretch. `said`: the whole line in words, for someone who does not see it.
+ */
+export interface Drawing {
+  lived: { x: number; y: number; at: Text; value: Text }[][]; path?: { x: number; y: number }[]; now: number;
+  target?: { x: number; y: number; text: Text; value?: Text; amount?: Text; day?: Text; full?: Text };          // text: 3h a day · 31 Jan. value: 3h. amount: 3h a day. day: 31 Jan. full: the amount unshortened, with the day
+  months: { x: number; text: Text }[]; marks: Mark[]; gaps?: { from: number; to: number; text: Text; said: Text }[]; blocks?: { x: number; text: Text; ahead?: true }[]; ends?: Text[]; said?: Text;
+}
+export interface Bar { label: Text; share: number; text: Text; unseen?: true }                                 // unseen: the part of a whole that nobody saw
+/** `of`: the amount aimed for, after the figure. `aim`: the target and its day. `weeks`: the last twelve weeks of something that is counted; `before`: nobody was counting yet. */
+export interface Card { id: string; name: Text; value: Text; note?: Text; drawing?: Drawing; bars?: Bar[]; go: Go; tooFew?: Text; of?: Text; aim?: Text; weeks?: { is: 'noted' | 'none' | 'before'; text: Text }[]; months?: Text[] }
 
 export interface TrackViews {
-  track: { in: { page: Page }; out: { line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; examples: Text[] } };
-  goal: { in: { id: string }; out: { title: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[] } };
-  line: { in: { id: string }; out: { title: Text; parent?: { name: Text; go: Go }; text: Text; drawing?: Drawing; list: { when: Text; value: Text }[];
-    step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[] }; broke?: { title: Text; rows: Row[] }; kinds?: Card['bars'] } };
-  entries: { in: { line?: string; month?: string }; out: { title: Text; line?: Line; groups: { title: Text; rows: Row[] }[]; months: { key: string; label: Text }[]; foot?: Text } };
-  haveOwe: { in: Record<string, never>; out: { have: Row[]; owe: Row[]; free?: { text: Text; note: Text }; foot?: Text } };
-  health: { in: Record<string, never>; out: { about: Row[]; medicines: Row[]; papers: Row[]; coming: Row[]; line?: Line } };
+  /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
+  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; examples: Text[] } };
+  goal: { in: { id: string }; out: { title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[] } };
+  line: { in: { id: string }; out: { title: Text; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[];
+    step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[] }; broke?: { title: Text; rows: Row[]; bars?: Bar[] }; kinds?: Bar[]; kindsTitle?: Text } };
+  /** `asks` on a row: what kind it was is not known. The answer is `edit` with `into`, by the option's key. `uncovered`: days that no statement covers. */
+  entries: { in: { line?: string; month?: string }; out: { title: Text; month?: Text; line?: Line; groups: { title: Text; rows: (Row & { asks?: { text: Text; options: { key: string; label: Text }[] } })[] }[]; months: { key: string; label: Text }[]; before?: Row; after?: Row; uncovered?: Text; foot?: Text } };
+  haveOwe: { in: Record<string, never>; out: { day?: Text; have: Row[]; owe: Row[]; free?: { text: Text; note: Text }; foot?: Text } };
+  health: { in: Record<string, never>; out: { name?: Text; about: Row[]; medicines: Row[]; papers: Row[]; coming: Row[]; line?: Line } };
 }

@@ -29,7 +29,7 @@ test('tasks, a task, and the four pages of Track', async () => {
   const page = async (x: 'goals' | 'money' | 'body' | 'time') => e.once('track', { page: x }), cards = (t: Out<'track'>) => Object.fromEntries(t.groups.flatMap((g) => g.cards.map((c) => [c.name, c.value])));
   assert.equal((await page('goals')).line, 'All three on course, madam. 10K has the least room.'); assert.equal((await page('body')).line, '64.1 kg on Monday. 65.8 in October.');
   const money = await page('money'); assert.equal(cards(money).Spending, '₹31,600 in Dec'); assert.equal(money.line, 'December is ₹4,000 over the usual by this day, madam. Shopping accounts for it.');
-  const time = await page('time'), bars = time.groups[0].cards[0].bars!; assert.deepEqual(bars.map((b) => `${b.label} ${b.text}`), ['Sleep 51h', 'Work 44h', 'Exercise 4h', 'People 9h', 'Screens 9h', 'Not seen 51h']); assert.equal(bars.reduce((n, b) => n + parseInt(b.text), 0), 168);
+  const time = await page('time'), bars = time.groups[0].cards[0].bars!; assert.deepEqual(bars.map((b) => `${b.label} ${b.text}`), ['Sleep 51h', 'Work 44h', 'People 9h', 'Screens 9h', 'Exercise 4h', 'Not seen 51h']); assert.equal(bars.reduce((n, b) => n + parseInt(b.text), 0), 168);
 });
 test('watch draws again only when the answer changed, and undo brings the first answer back', async () => {
   const e = demoEngine(), days: Out<'day'>[] = [], pages: Out<'track'>[] = [];

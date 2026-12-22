@@ -114,12 +114,13 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 
 .group-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-height: 30px; padding-bottom: 5px; border-bottom: 1px solid var(--rule); font: var(--type-label); color: var(--ink-2); }
 .group-head h2 { font: var(--type-meta-strong); color: var(--ink); }
-.group-head h2 a { position: relative; }
-.group-head h2 a::after { content: ''; position: absolute; inset: -20px -10px -14px; }
-.task-row { display: flex; align-items: center; min-height: 48px; gap: 10px; }
-.task-row .row-in { min-height: 48px; gap: 10px; }
-.ring { position: relative; flex: none; width: 18px; height: 48px; display: grid; place-items: center; }
-.ring input { position: absolute; left: -20px; top: 0; width: 48px; height: 48px; margin: 0; opacity: 0; cursor: pointer; }
+.group-head h2 a { position: relative; display: inline-block; }
+/* From the head's own line up to the row above it, and no further: the ticks there need all of their 44. */
+.group-head h2 a::after { content: ''; position: absolute; inset: auto -10px -6px; height: max(44px, 100% + 6px); }
+.task-row { display: flex; align-items: center; min-height: 44px; gap: 10px; }
+.task-row .row-in { min-height: 44px; gap: 10px; }
+.ring { position: relative; flex: none; width: 18px; height: 44px; display: grid; place-items: center; }
+.ring input { position: absolute; left: -20px; top: 0; width: 48px; height: 44px; margin: 0; opacity: 0; cursor: pointer; }
 .ring i { width: 18px; height: 18px; border: 1.5px solid var(--field); border-radius: 9px; display: grid; place-items: center; color: var(--on-action); }
 .ring .icon { width: 13px; height: 13px; }
 .ring input:checked + i { background: var(--action); border-color: var(--action); }

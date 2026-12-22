@@ -46,6 +46,7 @@ const BREAKS = [
   ['a day opens only from its name', 'src/look/screens.css', 'position: absolute; inset: 0; z-index: 1; }   /* the whole', 'position: absolute; inset: 0; }   /* the whole', 'tap anywhere on a day'],
   ['a press is not shown', 'src/look/parts.css', ':is(a[href], button, summary):active:not(.scrim),', '', 'can be pressed shows it'],
   ['the sealing button has no words to see', 'src/look/screens.css', '.to-lock .button { color: var(--ink); }', '', ' SealedTyped$'],
+  ['a group head lies over the tick above it', 'src/look/screens.css', '.groups > section + section { margin-top: 14px; }', '.groups > section + section { margin-top: 6px; }', ' Tasks$'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy
   ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],

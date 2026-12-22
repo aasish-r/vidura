@@ -15,7 +15,7 @@ export interface Signed { token: string; seed: Bytes }
 export type KeyStep =
   | { step: 'invite'; code: string }                              // from the address of an invite. Without a connection it is kept and used later
   | { step: 'ask' }                                               // what a passkey has to be asked. Ask for it before the tap, because a browser opens its sheet only right after one
-  | { step: 'passkey'; made: Touched }                            // one was made: let it in
+  | { step: 'passkey'; made: Touched; /** Something waits for it: the touch that made the first lock opens it too, once. */ goOn?: true }                            // one was made: let it in
   | { step: 'finger'; with?: Touched; paper?: string }            // opens the lock of the sealed facts for the next step or command, for a minute at most
   | { step: 'paper' }                                             // make a key on paper. It comes back once, in `paper`
   | { step: 'wait' }                                              // no lock is at hand: ask for a key on paper, to be made on this device in three days. Every device says so until then
@@ -52,6 +52,8 @@ export interface KeyBack {
   whole?: true;
   /** No second device before something besides this one opens the records. */
   lone?: true;
+  /** This invite has made a place already, or never could. */ used?: true;
+  /** This device, after it let another one in: it may be the one that is given away. */ me?: Id;
   /** The passkey is on this device and nowhere else, so a key on paper is still needed. */
   stays?: true;
   /** This Vidura is too old for the server, or for what another device wrote. Only a newer one can go on. */
@@ -116,6 +118,9 @@ export function keysOf(o: KeysOf) {
   /** The lock is shut again after the step it was opened for. */
   const shut = (v: Vault) => { clearTimeout(timer); v.account.shut(); };
 
+  /** Open, for the step that comes next, and for a minute at the most. */
+  const opened = async (v: Vault, by: Parameters<Vault['account']['unlock']>[0]): Promise<boolean> => { if (!await v.account.unlock(by)) return false; clearTimeout(timer); timer = setTimeout(() => { v.account.shut(); }, MINUTE); (timer as { unref?(): void }).unref?.(); return true; };
+
   /** Does this new way in open the sealed facts too? Not when this device has lost its own key to them. */
   const opens = (v: Vault, id: Id | undefined): boolean => v.account.holders.some((h) => h.id === id && h.sealed);
 
@@ -143,11 +148,13 @@ export function keysOf(o: KeysOf) {
       case 'finger': {
         const by = s.with ?? s.paper; if (!by) return { ok: false };
         if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: L.keys.mistyped };
-        if (!await account.unlock(by)) return { ok: false, line: s.with && !s.with.prf ? L.keys.noSecret : L.keys.notOurs };
-        clearTimeout(timer); timer = setTimeout(() => { account.shut(); }, MINUTE); (timer as { unref?(): void }).unref?.(); return { ok: true };
+        if (!await opened(v, by)) return { ok: false, line: s.with && !s.with.prf ? L.keys.noSecret : L.keys.notOurs };
+        return { ok: true };
       }
       case 'passkey': {
-        const made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
+        const none = !account.guarded, made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
+        // Whoever makes the first lock in order to let a device in has just touched it. That same touch opens it, for the next step and for a minute at the most.
+        if (made && s.goOn && none) await opened(v, s.made);
         if (!made) return { ok: false, line: L.keys.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays !== undefined) o.kept(made.id, stays); void v.go();
         const line = stays ? L.keys.lockedHere : stays === false ? L.keys.locked : L.keys.lockedSomewhere; return { ok: true, line: opens(v, made.id) ? line : `${line} ${L.keys.withoutSealed}`, ...(stays ? { stays: true as const } : {}) };
       }
@@ -203,7 +210,7 @@ export function keysOf(o: KeysOf) {
       }
       case 'yes': {
         const mine = linking; if (!mine?.yes) return { ok: false, line: L.keys.notFound }; await mine.yes(); if (linking === mine) linking = undefined;
-        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined), ...(mine.side === 'new' ? whole(v) : {}) };
+        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined), ...(mine.side === 'new' ? whole(v) : { me: account.holders.find((h) => h.me)!.id }) };
       }
       case 'no': end(); shut(v); return { ok: true, line: L.keys.nothingOpened };
       case 'remove': {
@@ -222,7 +229,7 @@ export function keysOf(o: KeysOf) {
       try { return await step(s); } catch (e) {
         if (e instanceof Shut) return { ok: false, need: 'finger' };
         if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? L.keys.updateApp : L.keys.update, outdated: true };
-        return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}) };
+        return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}), ...(e instanceof Refused && e.why === 'code' ? { used: true as const } : {}) };
       }
     };
   return {

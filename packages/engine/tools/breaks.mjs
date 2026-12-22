@@ -135,6 +135,9 @@ const BREAKS = [
   ['the index is made before the page', 'packages/engine/src/host.ts', '  const files = new Map<Id, Uint8Array>();', '  remake(); const files = new Map<Id, Uint8Array>();', 'remade', 'after an update every search'],
   ['after a stop the index is made from the beginning', 'packages/engine/src/saved.ts', "last?.by === NOW_BY ? last.below : undefined", 'undefined', 'remade', 'a stop loses one of them'],
   ['a word saved meanwhile is there twice', 'packages/engine/src/saved.ts', "DELETE FROM words WHERE rowid IN (SELECT", "DELETE FROM words WHERE 0 AND rowid IN (SELECT", 'remade', 'a stop loses one of them'],
+  ['whoever locks in order to let a device in has to touch it twice', 'packages/engine/src/keys.ts', 'if (made && s.goOn && none)', 'if (false)', 'keys', 'one touch makes the first lock'],
+  ['a lock that is made opens it though nothing waits', 'packages/engine/src/keys.ts', 'if (made && s.goOn && none)', 'if (made && none)', 'keys', 'one touch makes the first lock'],
+  ['a second lock opens it with the touch that made it', 'packages/engine/src/keys.ts', 'if (made && s.goOn && none)', 'if (made && s.goOn)', 'keys', 'one touch makes the first lock'],
   ['a later version reads a record and cannot find it', 'packages/engine/src/saved.ts', "kept<string>(sql, 'rules') === NOW_BY", "kept<string>(sql, 'rules')?.split('.')[0] === NOW_BY.split('.')[0]", 'remade', 'only this version can read'],
   // Which fund gives way
   ['one goal of their own does not give way', 'packages/core/src/futures.ts', '{ one: own[0] }', '{}', 'gives', 'one goal of their own'],

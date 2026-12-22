@@ -13,7 +13,7 @@ import { To } from '../../parts/link.tsx';
 import { LoadAgain } from '../../parts/load-again.tsx';
 import { Saving } from '../../parts/saving.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, Card, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
+import { Button, Card, FootNote, Pair, Title, Voice, Why } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { saveAll } from '../../save.ts';
 import { useLock } from './gate.tsx';
@@ -22,23 +22,25 @@ const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
 
 /** The offer to lock the records with a fingerprint. Also for the first day, under the first thing that was kept. */
 /** `when`: is it still to be offered? What came of it stays on the page after that. */
-export function LockOffer({ when, onDone }: { when: boolean; onDone?: (how: 'taken' | 'no') => void }) {
+/** `first`: another device waits for it, so it says no more than that, and the same touch lets that device in. */
+export function LockOffer({ when, first, onDone }: { when: boolean; first?: true; onDone?: (how: 'taken' | 'no') => void }) {
   const said = useSignal(''), done = useSignal<KeyBack | undefined>(undefined), busy = useSignal(false), gate = useLock();
   useEffect(() => { void getReady(); }, []);
   const finish = (d: KeyBack, how: 'taken' | 'no' = 'taken') => { said.value = d.line ?? ''; done.value = d; announce(said.value); onDone?.(how); };
   const lock = async () => {
     if (busy.value) return;
     busy.value = true;
-    try { const d = await makePasskey(); if (d.ok) finish(d); else if (d.need) gate.ask(async () => { const e = await makePasskey(true); if (e.ok) finish(e); return e; }); else { said.value = d.line ?? COPY.keys.failed; announce(said.value); } } finally { busy.value = false; }
+    try { const d = await makePasskey(undefined, first); if (d.ok) finish(d); else if (d.need) gate.ask(async () => { const e = await makePasskey(true, first); if (e.ok) finish(e); return e; }); else { said.value = d.line ?? COPY.keys.failed; announce(said.value); } } finally { busy.value = false; }
   };
   if (done.value) return <div class="gutter keys-form"><p class="second">{said.value}</p>{done.value.stays && <To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To>}</div>;
   if (!when || passkeys.value === undefined) return null;
   if (!passkeys.value) return <Card><p>{mine(LOCK.cannot)}</p><To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></Card>;
   return (
     <Card>
-      <p>{mine(LOCK.line)}</p>
+      {first ? <Voice>{mine(LOCK.first)}</Voice> : <p>{mine(LOCK.line)}</p>}
       {said.value && <p class="second">{said.value} <To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></p>}
       {gate.gate ?? <Pair><Button look="main" small disabled={busy.value} onClick={() => void lock()}>{LOCK.yes}</Button><Button small onClick={() => finish({ ok: true, line: LOCK.no }, 'no')}>{COPY.keys.notNow}</Button></Pair>}
+      {first && <Why><p>{mine(LOCK.firstWhy)}</p><To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></Why>}
     </Card>
   );
 }

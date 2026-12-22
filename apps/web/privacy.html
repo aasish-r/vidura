@@ -18,6 +18,7 @@
       <h2>What is kept, and where</h2>
       <p>What you tell Vidura is kept on your device: tasks, notes, money, health, people and your own words.</p>
       <p>In a browser it is locked, but the key is in the same browser. So whoever can use your browser can open it. The browser may also clear it. In the phone app it is locked too, and the phone holds the key.</p>
+      <p>What you put under Sealed has a second lock. A browser never keeps the key to it: each time, your passkey or your key on paper opens it.</p>
       <p>A file you hand over, such as a bank statement, stays on the device you gave it to. It is read there.</p>
       <p>What you say aloud is turned into words on your device. If the device cannot do that, Vidura does not listen.</p>
 
@@ -26,7 +27,7 @@
       <p>Our server can see:</p>
       <ul>
         <li>how many locked boxes you sent, from which of your devices, in which order, and roughly how large they are</li>
-        <li>which devices, passkeys and paper keys may open the copy, and when each device last signed in</li>
+        <li>which devices, passkeys and paper keys may open the copy, which of the devices are browsers, and when each device last signed in</li>
         <li>how many questions of each kind you asked a model today</li>
       </ul>
 
@@ -58,6 +59,8 @@
         <li>The words around a name can still tell a reader who is meant.</li>
         <li>If you lose every device, your passkey and your paper key, nobody can open your records again. We cannot either.</li>
         <li>We cannot protect a device that somebody else can unlock.</li>
+        <li>In a browser, the app itself comes from our server, and new versions arrive by themselves. Whoever could change it there could read what it opens. The phone app carries its own copy.</li>
+        <li>A question reaches the model without your name on it. But the locked copy and the way to the model are run by the same person, and somebody who watched both at one moment could guess whose question it was.</li>
         <li>Vidura is new, and nobody from outside has checked its security.</li>
       </ul>
 

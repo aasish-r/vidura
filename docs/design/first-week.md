@@ -48,7 +48,7 @@ With no address: *What should I keep an eye on? One thing is enough, or everythi
 | Count my headaches | Something watched, with no target |
 | What can you do? | For people who want a list |
 
-> Tap one to change it. Anything you say works.
+> Tap one to change it, or say your own.
 
 **A tap puts the words in the say bar, with the cursor at the end. It files nothing.** The other two examples, and "Plan my week", move to the say bar's own list, where they appear once there is something to answer from.
 

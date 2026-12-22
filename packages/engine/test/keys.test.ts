@@ -26,7 +26,7 @@ class Town {
   device(name: string, o: { web?: boolean; sql?: NodeSql; seeds?: ReturnType<typeof wallet> } = {}) {
     const d = { cut: false }, sql = o.sql ?? nodeSql(), seeds = o.seeds ?? wallet(o.web ?? true);
     const transport = this.server.transport((_, b) => { this.sent.push(Buffer.from(b).toString('latin1')); if (d.cut) throw new Offline('cut'); });
-    const joins: Joins = { base: 'https://app.example', host: 'app.example', name, seeds, transport, wait: async () => { await new Promise((r) => { setTimeout(r, 1); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} },
+    const joins: Joins & { transport: typeof transport } = { base: 'https://app.example', host: 'app.example', name, seeds, transport, wait: async () => { await new Promise((r) => { setTimeout(r, 1); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} },
       post: async (body) => { if (d.cut) throw new Error('cut'); this.asked.push(body); return this.answer(); } };
     const e = createEngine({ clock: () => (this.time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, papers: { thread: () => 'here' } });
     return { e, d, sql, seeds, joins };
@@ -67,6 +67,13 @@ test('a paper key comes back once, opens a new device, and a wrong one says what
   assert.match((await step(b, { step: 'enter', paper: paper!.replace(/.$/, (c) => (c === '0' ? '2' : '0')) })).line!, /A letter or two/); assert.match((await step(b, { step: 'enter', paper: foreign })).line!, /does not open these/);
   assert.equal((await status(b)).sync, 'none'); await ok(b, { step: 'enter', paper: paper!.toLowerCase().replaceAll('-', ' ') }); await round(b); assert.deepEqual(await notes(b), ['Said before the invite']);
 });
+test('the page asks for two things at once when it opens: the link begun in one of them is known to the yes', async () => {
+  const { t, a } = await begun(); await ok(a, { step: 'paper' }); const b = t.device('Laptop'), secret = (await ok(a, { step: 'code' })).secret!, other = ok(a, { step: 'link', secret });
+  await Promise.all([ok(b, { step: 'link', secret }), ok(b, { step: 'ask' }), other]); const [, y] = await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]); assert.match(y.line!, /You are in/);
+});
+test('what was said a moment ago is said to be waiting, until the server has it', async () => {
+  const { a } = await begun(); assert.match((await status(a)).copy!, /^Last locked copy/); await write(a, 'Just now'); const s = await status(a); assert.equal(s.sync, 'waiting'); assert.doesNotMatch(s.copy!, /^Last locked copy/); await round(a); assert.match((await status(a)).copy!, /^Last locked copy/); assert.equal((await status(a)).sync, 'synced');
+});
 test('six digits: the same on both, nothing before both said yes, and a no opens nothing', async () => {
   const { t, a } = await begun(), b = t.device('Laptop'); assert.match((await step(a, { step: 'link', secret: (await ok(a, { step: 'code' })).secret! })).line!, /First make a key on paper/);
   await ok(a, { step: 'paper' }); const code = await ok(b, { step: 'code' }), secret = code.secret!; assert.equal(code.link, `https://app.example/link#${secret}`);
@@ -99,6 +106,23 @@ test('a PAN typed into the say bar: caught, sealed after a touch, and nowhere in
   const { a, f } = await begun(); await lockIt(a, f); const x = await a.e.say(`My PAN is ${PAN}`); assert.equal(x.state, 'stopped'); assert.deepEqual(x.question?.options.map((o) => o.key), ['seal', 'forget']);
   assert.deepEqual(await a.e.run({ do: 'choose', turn: x.id, key: 'seal' }), { ok: false, need: 'finger' }); await touch(a, f); assert.ok((await a.e.run({ do: 'choose', turn: x.id, key: 'seal' })).ok); await touch(a, f); assert.equal((await ok(a, { step: 'show', kind: 'pan' })).value, PAN);
   assert.ok(!whole(a.e.store).includes(PAN));
+});
+test('a second one of a kind never takes the place of the first without a yes, on the page or in the say bar', async () => {
+  const { a, f } = await begun(); await lockIt(a, f); const seal = async (value: string, over?: true) => { await touch(a, f); return a.e.run({ do: 'seal', kind: 'pan', value, ...(over ? { over } : {}) }); }, seen = async () => { await touch(a, f); return (await ok(a, { step: 'show', kind: 'pan' })).value; };
+  await seal('ABCPE1234F'); const no = await seal('ABCPE9999F'); assert.deepEqual([no.ok, no.taken], [false, true]); assert.match(no.line!, /^PAN: one is sealed already.*take its place\.$/); assert.equal(await seen(), 'ABCPE1234F');
+  const t = await a.e.say('My PAN is ABCPE9999F'); assert.match(t.question!.text, /one is sealed already/); assert.equal(t.question!.options[0].label, 'Put it in its place'); await a.e.run({ do: 'choose', turn: t.id, key: 'forget' }); assert.equal(await seen(), 'ABCPE1234F');
+  assert.ok((await seal('ABCPE9999F', true)).ok); assert.equal(await seen(), 'ABCPE9999F');
+  // Asked while there was none, and one came meanwhile.
+  await a.e.run({ do: 'forget', id: 'sealed:pan' }); const u = await a.e.say('My PAN is ABCPE1234F'); assert.doesNotMatch(u.question!.text, /already/); await seal('ABCPE9999F'); await touch(a, f);
+  assert.equal((await a.e.run({ do: 'choose', turn: u.id, key: 'seal' })).taken, true); assert.equal(await seen(), 'ABCPE9999F'); assert.equal((await a.e.once('turn', { id: u.id })).question?.options[0].label, 'Put it in its place'); await touch(a, f); assert.ok((await a.e.run({ do: 'choose', turn: u.id, key: 'seal' })).ok); assert.equal(await seen(), 'ABCPE1234F');
+});
+test('what was sealed can be forgotten, and the same kind sealed again: on this device and on the other', async () => {
+  const { t, a, f } = await begun(); await lockIt(a, f); const seal = async (value: string) => { await touch(a, f); return a.e.run({ do: 'seal', kind: 'pan', value }); }, row = async (x: Dev) => (await x.e.once('sealed', {})).rows.find((r) => r.kind === 'pan')!, seen = async (x: Dev) => { await touch(x, f); return (await ok(x, { step: 'show', kind: 'pan' })).value; };
+  const b = t.device('Firefox'), it = f.touch((await ok(b, { step: 'ask' })).ask!); await ok(b, { step: 'enter', with: it });
+  for (const value of ['ABCPE1234F', 'ABCPE9999F', 'ABCPE5555F']) { assert.ok((await seal(value)).ok); await round(a, b); assert.equal(await seen(a), value); assert.equal(await seen(b), value); assert.ok((await a.e.run({ do: 'forget', id: (await row(a)).id! })).ok); await round(a, b); assert.deepEqual([(await row(a)).set, (await row(b)).set], [false, false]); }
+});
+test('the devices are not among the things Vidura knows about a person', async () => {
+  const { a } = await begun(); for (const about of [undefined, 'people', 'you', 'before', 'money', 'body', 'home']) assert.doesNotMatch(JSON.stringify(await a.e.once('known', about ? { about } : {})), /Chrome on Linux|holder:/); assert.doesNotMatch(JSON.stringify(await a.e.once('find', { words: 'Chrome' })), /holder:/);
 });
 test('a locked statement opens with what is sealed, after a touch; the password goes nowhere', async () => {
   const { t, a, f } = await begun(); await lockIt(a, f); for (const [kind, value] of [['name', 'Meera Sample'], ['born', '1991-03-07']] as const) { await touch(a, f); assert.ok((await a.e.run({ do: 'seal', kind, value })).ok); }

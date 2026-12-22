@@ -18,7 +18,8 @@ export function openEngine(make: () => Worker, given: Start, shell?: Shell): Eng
   let worker: Worker | undefined; worker = begin(); const engine = connect(worker as unknown as Port, shell);
   addEventListener('pagehide', () => { worker?.terminate(); worker = undefined; engine.move(undefined); });
   addEventListener('pageshow', () => { if (!worker) { worker = begin(); engine.move(worker as unknown as Port); } });
-  const front = () => { if (document.visibilityState === 'visible') worker?.postMessage({ k: 'front' } satisfies Ask); };
+  // A phone puts a page to sleep soon after it is covered. What was just said is sent before that, and not when it wakes.
+  const front = () => { worker?.postMessage({ k: document.visibilityState === 'visible' ? 'front' : 'away' } satisfies Ask); };
   document.addEventListener('visibilitychange', front); addEventListener('focus', front);
   return engine;
 }

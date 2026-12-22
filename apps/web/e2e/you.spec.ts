@@ -41,6 +41,15 @@ test('a note is hung on something else by its tag', async ({ page }) => {
   await expect(page.locator('.link-card')).toContainText('Goa trip');
 });
 
+test('a file handed over on a note stands on that note', async ({ page }) => {
+  await page.goto('/?demo#/note/rasam');
+  await expect(page.getByRole('heading', { name: 'Amma\'s rasam' })).toBeVisible();
+  const [choose] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Hand over a statement or a picture' }).click()]);
+  await choose.setFiles({ name: 'the pot.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+  await expect(page.locator('.file-chip')).toHaveText('the pot.png');
+  await expect(page.getByText('Kept with this note.').first()).toBeVisible();
+});
+
 test('a wrong line is corrected on its page, and the old one stays as what was before', async ({ page }) => {
   await page.goto('/?demo#/fact/garden');
   await page.getByRole('button', { name: 'Correct it' }).click();

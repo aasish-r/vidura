@@ -7,8 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Build.VERSION.SDK_INT
 import android.os.ParcelFileDescriptor
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.inputmethod.EditorInfo
 import android.webkit.WebSettings
@@ -24,6 +28,7 @@ import org.junit.runner.RunWith
 /** The app as the rest of the phone sees it: other apps, the keyboard, the clipboard, the list of recent apps, a backup. */
 @RunWith(AndroidJUnit4::class)
 class GuardTest {
+    private val LOUD = Color.MAGENTA
     private val test = InstrumentationRegistry.getInstrumentation()
     private val ctx: Context = test.targetContext
     private val board = ctx.getSystemService(ClipboardManager::class.java)
@@ -80,11 +85,28 @@ class GuardTest {
     @Test fun theListOfRecentAppsShowsNoPictureOfThePage() = screen { s ->
         assertEquals("a picture taken by hand still works", 0, onScreen { s.window.attributes.flags } and FLAG_SECURE)
         if (SDK_INT >= 33) {
-            val all = shell("dumpsys activity activities"); val ours = all.substringAfter("ActivityRecord{").lines().filter { "ecentsScreenshot" in it }
-            assertTrue("Android says nothing about it: ${all.length}", ours.isNotEmpty()); assertTrue(ours.toString(), ours.any { "false" in it })
+            // The whole window in one loud colour, and then the list is looked at.
+            onScreen { s.addContentView(View(s).apply { setBackgroundColor(LOUD) }, ViewGroup.LayoutParams(-1, -1)) }
+            assertFalse("the list shows the page", seenInTheList(s, 6))
+            // With our rule taken away it has to be seen, or the look above proves nothing.
+            onScreen { s.setRecentsScreenshotEnabled(true) }
+            ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); until("the app is in front again") { s.hasWindowFocus() }
+            assertTrue("this look at the list sees nothing at all", seenInTheList(s, 15))
         } else {
             shell("input keyevent 3"); until("the window is closed to pictures") { onScreen { s.window.attributes.flags } and FLAG_SECURE != 0 }
         }
+    }
+
+    /** Leaves by the home button, opens the list, and looks at it for some seconds. */
+    private fun seenInTheList(s: MainActivity, seconds: Int): Boolean {
+        Thread.sleep(1500); shell("input keyevent KEYCODE_HOME"); until("the app is left") { !s.hasWindowFocus() }; Thread.sleep(2000); shell("input keyevent KEYCODE_APP_SWITCH"); Thread.sleep(1500)
+        val end = System.currentTimeMillis() + seconds * 1000
+        while (System.currentTimeMillis() < end) {
+            val p = test.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false)
+            if (p != null) { var n = 0; for (x in 0 until p.width step 20) for (y in 0 until p.height step 20) { val c = p.getPixel(x, y); if (Color.red(c) > 180 && Color.green(c) < 90 && Color.blue(c) > 180) n++ }; if (n > 50) return true }
+            Thread.sleep(500)
+        }
+        return false
     }
 
     @Test fun aSecretIsMarkedOnTheClipboardAndDoesNotStay() = screen { s ->

@@ -142,6 +142,8 @@ const BREAKS = [
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
+/** Where a test's name stands. The questions to the server stand in a file of their own, because the real one is asked them too. */
+const words = (file) => [testOf(file), ...(file === '../sync/server' ? ['packages/sync/test/suite.ts'] : [])].map((f) => path.join(root, f)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
 /** Runs one test, with one line broken or none. `failed` only when the test itself ran and failed: a fault that does not parse, or a test that never ran, proves nothing. */
 const run = (file, guard, broken) => new Promise((done) => {
   const seen = path.join(home, `${count++}`), { NODE_TEST_CONTEXT: _, ...env } = process.env;
@@ -158,7 +160,7 @@ let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.l
 async function one([what, name, from, to, file, guard]) {
   const at = path.join(root, name), times = readFileSync(at, 'utf8').split(from).length - 1;
   if (times !== 1) return no('STALE  ', what, `the line to break is there ${times} times`);
-  if (!readFileSync(path.join(root, testOf(file)), 'utf8').includes(guard)) return no('STALE  ', what, 'its test is not there');
+  if (!words(file).includes(guard)) return no('STALE  ', what, 'its test is not there');
   if (quick) return;
   // A test that fails by itself would seem to notice everything. Several breaks share a test, and it is asked once.
   const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, run(file, guard));

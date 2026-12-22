@@ -9,10 +9,11 @@ import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { LoadAgain } from '../../parts/load-again.tsx';
+import { Saving } from '../../parts/saving.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
-import { saveFile } from '../../save.ts';
+import { saveAll } from '../../save.ts';
 import { useLock } from './gate.tsx';
 
 const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
@@ -42,8 +43,7 @@ export function LockOffer({ when, onDone }: { when: boolean; onDone?: () => void
 
 /** Everything in one file, for someone whose copy has stopped. Nobody is ever locked out of their own records. */
 async function giveAll() {
-  const { file } = await run({ do: 'export' });
-  if (file) { const said = await saveFile(file); if (said) announce(said); }
+  const said = await saveAll({ do: 'export' }); if (said) announce(said);
 }
 
 export function DevicesScreen() {
@@ -63,7 +63,7 @@ export function DevicesScreen() {
       {s?.stopped === 'copy' && <div class="gutter"><Button look="main" disabled={lock.busy} onClick={() => void renew()}>{D.renew}</Button></div>}
       {lock.gate}
       {(s?.stopped === 'fault' || asking.value) && <div class="gutter"><Button look="main" onClick={() => void ask('again')}>{D.again}</Button></div>}
-      {s?.stopped && <div class="gutter"><Button onClick={() => void giveAll()}>{D.all}</Button></div>}
+      {s?.stopped && <div class="gutter"><Button onClick={() => void giveAll()}>{D.all}</Button><Saving /></div>}
       <LockOffer when={!!v?.passkey && !s?.stopped} />
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}

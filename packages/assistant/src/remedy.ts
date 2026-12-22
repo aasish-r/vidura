@@ -54,8 +54,8 @@ const JOINED = /.{3}(?:tabletten?|tabletter|tablett|medikamente?|pillen|medicijn
 
 const NOT_LATIN = /[^\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}\p{C}\p{Script=Inherited}]/u, OF_INDIA = /[\u0900-\u0d7f]/, WORD = /[\p{L}\p{M}]+/gu, IS = /^(?:tablets?|capsule|medicines?|syrup|insulin|inhaler|injection)$/;
 export const notLatin = (s: string): boolean => NOT_LATIN.test(s);
-/** Latin letters are compared without their accents, and a word of India by its fold. A Latin word is not folded: "davy" is no medicine. */
-const key = (w: string): string => (OF_INDIA.test(w) ? `~${fold(w)}` : w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+/** Latin letters are compared without their accents, and a word of India by its fold, unless it is so short that "I" in Tamil and "not" in Punjabi fold alike. A Latin word is not folded: "davy" is no medicine. */
+const key = (w: string): string => (OF_INDIA.test(w) ? (fold(w).length > 2 ? `~${fold(w)}` : `=${w.normalize('NFC')}`) : w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
 const AS = ['tablet', 'take', 'buy', 'not'], WORDS = new Map<string, string>();
 for (const row of Object.values(SAID)) for (const [i, part] of row.split('|').entries()) for (const w of part.trim().split(/\s+/)) if (w && !WORDS.has(key(w))) WORDS.set(key(w), AS[i]);
 /** In the south and in Bengal a verb carries its "not" at the end: వేసుకోలేదు, சாப்பிடல, ತಗೊಂಡಿಲ್ಲ, കഴിച്ചില്ല, খাইনি. */
@@ -71,7 +71,7 @@ function one(w: string): string {
 export const remedyIn = (s: string): boolean => (NOT_LATIN.test(s) && s.search(INSIDE[2][0]) >= 0) || (s.normalize('NFC').match(WORD) ?? []).some((w) => { const e = one(w); return e !== w && IS.test(e); });
 /** The sentence with those words in English, word for word, and the rest as it was. "Dare" and "pas" are read as Italian and French only beside a medicine. */
 export function inEnglish(s: string): string {
-  if (!remedyIn(s) && !(NOT_LATIN.test(s) && s.search(INSIDE[0][0]) >= 0)) return s; const t = NOT_LATIN.test(s) ? INSIDE.reduce((x, [re, to]) => x.replace(re, to), s) : s; return t.normalize('NFC').replace(WORD, one);
+  if (!remedyIn(s) && !(NOT_LATIN.test(s) && s.search(INSIDE[0][0]) >= 0)) return s; const t = NOT_LATIN.test(s) ? INSIDE.reduce((x, [re, to]) => x.replace(re, to), s).replace(/(?<![\p{L}\p{M}])నా(?![\p{L}\p{M}])/gu, 'my') : s; return t.normalize('NFC').replace(WORD, one);
 }
 /** The same for another script only. The rules for a whole sentence know the words of Spanish, French and the others in Latin letters by themselves. */
 export const lettersOf = (s: string): string => (NOT_LATIN.test(s) ? inEnglish(s) : s);

@@ -1,8 +1,8 @@
 name: Engine in browsers
 on:
   push:
-    branches: [build/engine, build/first, build/you, build/joined, main]
-    paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', '.github/workflows/engine.yml']
+    branches: [build/engine, build/first, build/you, build/keys, build/joined, main]
+    paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/engine.yml']
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: true }

@@ -2,9 +2,10 @@
 //   command: the whole sentence is one of a closed list. Safe to act on at once, online or not.
 //   pattern: a shape such as "lunch 400". Used only when the model cannot be reached, marked "as heard", and read again later,
 //            because shapes are fooled by sentences nobody thought of (evals/assistant/traps.txt).
-import { fold, latin } from '@vidura/core';
+import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
+import { ending, JOINED, shape } from './shapes.ts';
 
 /** Things only the app can open or start. The engine turns each into a page or a command. */
 export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
@@ -78,23 +79,25 @@ const dayTime = (s: string): Partial<Act> | null => {
   const d = day(s); if (d) return { day: d };
   const m = s.match(/^(.+?)(?: at|,)? (\d{1,2}(?::\d{2})? ?(?:am|pm))$/), a = m && day(m[1]), c = m && clock(m[2]); return a && c ? { day: a, time: c } : null;
 };
-function task(rest: string): Act | null {
-  const m = rest.match(/^(.+?) ((?:on |next |this )?\w+(?:(?: at|,)? \d{1,2}(?::\d{2})? ?(?:am|pm))?)$/), w = m && dayTime(m[2]);
+function task(rest: string, today?: Day): Act | null {
+  const m = rest.match(/^(.+?) ((?:on |next |this )?\w+(?:(?: at|,)? \d{1,2}(?::\d{2})? ?(?:am|pm))?)$/i), w = m && dayTime(m[2].toLowerCase());
   if (m && w) return act('task', { what: m[1], ...w });
-  return /\b(morning|evening|night|week|month|year|every|daily|before|after|by|when|if|unless|until|at \d|the \d|\d+(?:st|nd|rd|th)|(?:mon|tue|wed|thu|fri|sat|sun)\w*day)\b/.test(rest) ? null : act('task', { what: rest });
+  const e = ending(rest, today); if (e && (e.day || e.time || e.repeat)) return /\b(when|if|unless|until|before|after|every|him|her|it|them)\b/i.test(e.what) ? null : act('task', { ...e });
+  return /\b(tonight|morning|evening|night|week|month|year|every|daily|before|after|by|when|if|unless|until|at \d|the \d|\d+(?:st|nd|rd|th)|(?:mon|tue|wed|thu|fri|sat|sun)\w*day)\b/.test(rest) ? null : act('task', { what: rest });
 }
 /** "Done with ..." and "Move ..." count only when exactly one open thing holds all the words. */
 const only = (what: string, open: string[]): boolean => {
   const w = what.split(/\W+/).filter((x) => x.length > 2).map(fold); return w.length > 0 && open.filter((o) => { const all = o.split(/\W+/).map(fold); return w.every((x) => all.includes(x)); }).length === 1;
 };
-function pattern(raw: string, open: string[]): Act | null {
+function pattern(raw: string, open: string[], today?: Day): Act | null {
   const t = raw.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''), s = t.toLowerCase(); let m: RegExpMatchArray | null; const is = (re: string | RegExp) => (m = s.match(re instanceof RegExp ? re : new RegExp(re, 'u')));
+  const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return simple;
   if (HARD.test(t)) return null;
   if (is(`^(?:paid|spent) (${AMOUNT}) (?:for|on|at) (?:the |a |my )?(.{2,40})$`)) return spend(m![1], m![2]);
   if (is(`^(?:paid|spent) (${AMOUNT})$`)) return spend(m![1], '');
   if (is(`^(?:paid|spent) (?:for )?(?:the |a |my )?([a-z][a-z ]{1,30}?) (${AMOUNT})(?: in cash| cash)?$`)) return spend(m![2], m![1]);
   if (is(`^([\\p{L}][\\p{L} ]{1,40}?),? (?:ke |ka |ki |was |pe |par )?(${AMOUNT})(?: diye| diya| kharch(?: kiye| hue| ho gaye)?| lage| rupaye diye)?$`) && (PAID.test(s) || /,(?!\d)/.test(t) || SPENDS.test(m![1])) && !NOT_MONEY.test(m![1]) && (PAID.test(s) || (parseAmount(m![2])?.minor ?? 0) >= SMALL)) return spend(m![2], m![1].replace(/^aaj /, ''));
-  if (is(/^(?:remind me to|yaad dilana) (?!never|not)(.{3,60})$/)) return task(m![1]);
+  if (is(/^(?:remind me to|yaad dilana) (?!never|not)(.{3,60})$/)) return task(t.slice(-m![1].length), today);
   if (is(/^(?:move|shift|push) (?:the |my )?(.{2,40}?) to (.{3,30})$/)) { const w = only(m![1], open) && dayTime(m![2]); return w ? act('move', { what: m![1], ...w }) : null; }
   if (is(/^(?:done with|finished|completed) (?:the |my )?(.{2,40})$/)) return only(m![1], open) ? act('done', { what: m![1] }) : null;
   if (is(/^(?:weight|weighed) (\d{2,3}(?:\.\d)?)(?: ?kg)?(?: this morning| today)?$/)) return act('log', { what: 'weight', amount: m![1], day: 'today' });
@@ -104,14 +107,15 @@ function pattern(raw: string, open: string[]): Act | null {
 }
 
 /** `open`: titles of open things on this phone. Danger, sealed numbers and advice are looked for before this is called. */
-export function read(raw: string, o: { open?: string[]; name?: string; address?: string } = {}): Read | null {
+export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): Read | null {
   const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
   for (const [re, make] of COMMANDS) if (re.test(s)) return make();
   const address = addressAsked(raw, o.name, o.address); if (address !== undefined) return command(null, { address });
+  const dose = s.match(/^did i (?:already )?take (?:my |the )?(it|(?:[\p{L}-]+ ){0,3}(?:tablets?|pills?|medicines?|capsules?|drops|syrup|insulin|inhaler|injection))(?: today| already| yet| this morning)?$/u); if (dose) return command(act('ask_records', { what: dose[1] === 'it' ? 'medicine' : dose[1], day: 'today' }));
   const about = s.match(/^what did i say about (?:the |my )?(.{2,40}?)$/); if (about && !LOOSE.test(about[1])) return command(act('ask_words', { what: about[1] }));
   if (/^(add|invite|share (this |it )?with) (my )?(wife|husband|partner|mother|father|mom|mum|dad|brother|sister|family|[\p{Lu}][\p{Ll}]+)$/u.test(raw.trim().replace(/[.!]+$/, '').replace(/^Add/, 'add').replace(/^Invite/, 'invite').replace(/^Share/, 'share'))) return command(act('cannot', { what: 'share' }));
-  const whole = pattern(raw, open); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
+  const whole = pattern(raw, open, o.today); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
   // "Lunch 240, auto 80, remind me to call the plumber": several sentences, each of which must be sure on its own.
-  const parts = raw.split(/,\s*(?:and |aur )?(?!\d)|;\s*/i).filter((x) => x.trim()); if (parts.length < 2 || parts.length > 6) return null;
-  const all = parts.map((x) => pattern(x, open)); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;
+  const parts = raw.split(JOINED).filter((x) => x.trim()); if (parts.length < 2 || parts.length > 6) return null;
+  const all = parts.map((x) => pattern(x, open, o.today)); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;
 }

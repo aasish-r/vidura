@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { hash, rand } from '@vidura/crypto';
 import { Offline } from '@vidura/sync';
 import { MemoryServer, type Space } from '@vidura/sync/memory';
+
+type Row = { seq: number; dev: number; n: number; box: Uint8Array };
 import { createEngine, type Host, type Joins } from '../src/host.ts';
 import type { KeyBack, KeyStep, Status, Touched } from '../src/api.ts';
 import { nodeSql, type NodeSql, whole } from './node-sql.ts';
@@ -124,6 +126,22 @@ test('a server put back to an earlier day: the device stops copying and says so,
   await round(a); const s = await status(a); assert.equal(s.stopped, 'fault'); assert.match(s.copy!, /stopped copying\. Your records are safe on this device/); assert.notEqual(s.sync, 'synced');
   assert.ok((await write(a, 'After the fault')).ok); assert.deepEqual(await notes(a), ['After the fault', 'Said before the invite', 'The next day']); const { file } = await a.e.run({ do: 'export' }); assert.match(new TextDecoder().decode(file!.bytes), /After the fault/);
   const again = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); await round(again); assert.equal((await status(again)).stopped, 'fault'); assert.equal((await notes(again)).length, 3);
+});
+test('a server that hides a box, swaps two, or sends one twice is found out: the copying stops, and nobody is told that all is copied', async () => {
+  const lies: [string, (rows: Row[]) => Row[]][] = [['hides', (r) => r.filter((_, i) => i !== 1)], ['swaps', (r) => r.map((x, i) => (i === 1 ? { ...x, box: r[2].box } : i === 2 ? { ...x, box: r[1].box } : x))], ['repeats', (r) => [...r.slice(0, 2), ...r.slice(1)]]];
+  for (const [how, lie] of lies) {
+    const { t, a } = await begun(), { paper } = await ok(a, { step: 'paper' }); for (const x of ['One', 'Two', 'Three', 'Four']) { await write(a, x); await round(a); }
+    const b = t.device('Firefox'), call = b.joins.transport.call.bind(b.joins.transport); b.joins.transport.call = (async (name: string, body: never, token?: string) => { const r = await call(name as 'pull', body, token); return name === 'pull' && 'rows' in r && r.rows.length > 3 ? { ...r, rows: lie(r.rows as Row[]) } : r; }) as never;
+    await b.e.keys({ step: 'enter', paper: paper! }); await b.e.wake(); const s = await status(b); assert.equal(s.stopped, 'fault', how); assert.notEqual(s.sync, 'synced', how); assert.match(s.copy!, /stopped copying/, how);
+  }
+});
+test('three days without a copy are said in the bell, and a day is not', async () => {
+  const { t, a } = await begun(); await write(a, 'In the hills'); a.d.cut = true; await a.e.wake(); t.time += 864e5; assert.equal((await a.e.once('bell', {})).notice, undefined);
+  t.time += 2.2 * 864e5; const { notice } = await a.e.once('bell', {}); assert.match(notice!.text, /^This device’s records have no copy since /); assert.deepEqual(notice!.go, { to: 'devices' }); a.d.cut = false; await a.e.wake(); assert.equal((await a.e.once('bell', {})).notice, undefined);
+});
+test('before anything opens the records but this device, that is said; and a private window says that it can hold none', async () => {
+  const { a } = await begun(); assert.match((await a.e.once('devices', {})).line!, /only device that can open your records/); await ok(a, { step: 'paper' }); assert.equal((await a.e.once('devices', {})).line, undefined);
+  const w = createEngine({ clock: () => NOON, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', about: () => ({ forgets: true }) }); assert.match((await w.keys({ step: 'invite', code: 'ABCDEFGHJK' })).line!, /keeps nothing after you close it.*not used up/);
 });
 test('forget everything: the vault, the seeds of the person’s place in it, and what waits are gone, and a new life can begin', async () => {
   const { t, a, f } = await begun(); await lockIt(a, f); await round(a); a.d.cut = true; assert.match((await a.e.run({ do: 'forgetEverything', sure: true })).line!, /nothing is forgotten yet/); assert.equal((await notes(a)).length, 1); a.d.cut = false;

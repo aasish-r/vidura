@@ -1,0 +1,101 @@
+// The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
+// docs/design/first-week.md has the words and the order.
+import { addDays, type Day, dow, type Happening, type Id, isThing, noDay, type Rec, type Thing } from '@vidura/core';
+import { addressAsked, count, danger, say, type Voice } from '@vidura/assistant';
+import type { Row } from '../api.ts';
+import { inWords, upper } from '../format.ts';
+import { EXAMPLES, L } from '../lines.ts';
+import type { Device, FirstViews, Offer } from '../views/first.ts';
+import type { Ctx, Impl } from '../views/types.ts';
+import { dayRow, goTo, ruleText, spent } from './rows.ts';
+
+const voice = (c: Ctx): Voice => ({ address: c.address, lang: 'en' }), plain: Voice = { address: '', lang: 'en' };
+const SOUTH_ASIA = new Set(['IN', 'PK', 'BD', 'LK', 'NP']);
+
+/** "Meera", "madam please", "my name is Meera", "nothing at all". Undefined: not an answer to how they want to be addressed, so it is a sentence like any other. */
+export function addressIn(text: string): string | undefined {
+  const t = text.trim().replace(/\s+/g, ' ').replace(/[.!।]+$/, ''); if (!t || danger(t)) return undefined;
+  const asked = addressAsked(t); if (asked !== undefined) return asked;
+  const s = t.toLowerCase().replace(/,? (please|pls|ji)$/, '').replace(/[’‘]/g, "'");
+  if (/^(no|none|nothing|neither|neither of them|nothing at all|no thanks|no thank you|not at all|skip|skip it|whatever|anything|any|you choose|up to you|as you like|it does(n't| not) matter|i don't (mind|care)|kuch nahi|kuchh nahi|kuch bhi nahi|rehne do)$/.test(s)) return '';
+  const title = s.match(/^(?:as |just |by )?(sir|madam|ma'?am)$/); if (title) return title[1] === 'maam' ? "ma'am" : title[1];
+  const name = t.match(/^(?:(?:my name is|my name's|i am|i'm|it is|it's|this is|mera naam|by my name|just|as|by) )?([\p{L}\p{M}][\p{L}\p{M}.'’-]*(?: [\p{L}\p{M}][\p{L}\p{M}.'’-]*){0,2})(?: hai)?$/iu)?.[1];
+  // Up to three words that are nothing but a name. Anything with a verb, a day or a greeting in it is a sentence.
+  return name && name.length <= 30 && !/\b(hi|hello|hey|namaste|what|who|how|why|when|where|which|can|could|should|will|do|does|is|are|the|a|an|and|or|to|for|my|me|you|i|it|at|on|in|of|with|by|from|today|tonight|tomorrow|yesterday|now|call|buy|pay|paid|remind|plan|count|save|slept|undo|help|note|lunch|dinner|breakfast|dentist|doctor|meeting|test|ok|okay|yes|please|\p{L}+day)\b/iu.test(name) ? upper(name) : undefined;
+}
+
+/** The first thing said that became something, on the day it was said. Later days open it like any other answer. */
+export function isFirst(c: Ctx, h: Happening, made: (id: Id) => Rec[]): boolean {
+  if (h.when.day !== c.today || !made(h.id).length) return false;
+  const at = (x: Happening) => x.when.start ?? x.when.day; let after = false;                        // two in one minute: the one written down first
+  for (const x of c.s.haps()) { if (x.id === h.id) after = true; else if (x.act === 'said' && (at(x) < at(h) || (!after && at(x) === at(h))) && made(x.id).length) return false; } return true;
+}
+/** Where each thing went: what it is, when it comes, and the place it is kept in. */
+export function placeRow(c: Ctx, r: Rec): Row {
+  const go = goTo(c, r), base = (name: string, note: string | undefined, right: string): Row => ({ id: r.id, name, ...(note ? { note: upper(note) } : {}), right, ...(go ? { go } : {}) });
+  const on = (d: Day, at: string | undefined): [string, string] => { const day = c.f.day(d, { from: c.today, long: true }); return [at ? `${day}, ${c.f.clock(at)}` : day, d === c.today ? L.where.today : d <= addDays(c.today, 6 - ((dow(c.today) + 6) % 7)) ? L.where.week : L.where.later]; };
+  if (!isThing(r)) { const paid = spent(r); return paid || r.effects.length ? base(dayRow(c, r).name, paid ? c.f.money(paid.n, paid.unit) : dayRow(c, r).right, L.where.track) : base(dayRow(c, r).name, ...on(r.when.day, r.when.start)); }
+  if (r.rule) return base(r.name, `${ruleText(c, r.rule)}${r.rule.at ? ` ${L.at} ${c.f.clock(r.rule.at)}` : ''}`, r.rule.from > c.today ? L.where.from(c.f.day(r.rule.from, { from: c.today })) : L.where.today);
+  if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); if (h) return base(r.name, ...on(h.when.day, h.when.start)); return base(r.name, r.due ? `${L.by} ${c.f.day(r.due.day, { from: c.today })}` : undefined, L.where.none); }
+  if (r.role === 'goal') { const t = c.s.things('line').find((l) => l.parent === r.id)?.target, day = t?.by ?? r.due?.day; return base(r.name, [t && c.f.money(t.value, c.s.things('line').find((l) => l.parent === r.id)!.line!.unit), day && `${L.by} ${c.f.day(day, { from: c.today })}`].filter(Boolean).join(' ') || undefined, L.where.track); }
+  if (r.role === 'line') return base(r.name, r.line?.unit === 'count' && r.line.shape === 'sum' ? L.countedWhenSaid : undefined, L.where.track);
+  if (r.role === 'note') return base(r.name, undefined, L.where.notes);
+  return base(r.name, undefined, r.role === 'known' ? L.where.known : '');
+}
+
+// ---- one offer a day
+
+/** An offer is remembered as the days it was seen. Two are enough: it does not come back. */
+const offered = (c: Ctx, key: Offer['key']): Thing | undefined => c.s.find(`offer:${key}`);
+const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boolean) ?? [];
+export const KEYS = ['ring', 'home', 'keep', 'calendar', 'health', 'statement', 'place'] as const satisfies readonly Offer['key'][];
+/** `seen`: it was drawn today. `taken` and `no` end it. */
+export function noted(c: Ctx, key: Offer['key'], how: 'seen' | 'taken' | 'no'): Thing[] {
+  const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || was?.state === 'done')) return [];
+  return [{ ...(was ?? { id: `offer:${key}`, role: 'service' as const, name: key, by: c.w.me, via: 'worked' as const, made: c.now }), text: [...new Set([...days, c.today])].join(' '), state: how === 'seen' ? 'open' : 'done' }];
+}
+function open(c: Ctx, key: Offer['key']): boolean {
+  const t = offered(c, key), days = daysOf(t); if (t?.state === 'done') return false; if (days.includes(c.today)) return true;
+  return days.length < 2 && !KEYS.some((k) => k !== key && daysOf(offered(c, k)).includes(c.today));
+}
+/** Has anything been said here for so many days? */
+const since = (c: Ctx, days: number): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day <= addDays(c.today, -days)) return true; return false; };
+const copied = (c: Ctx) => !!c.place.ways?.length || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
+/** More has been said here than anyone wants to say again. An empty icon would then be a loss. */
+const full = (c: Ctx): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > 3) return true; return false; };
+
+function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
+  const hours = made.flatMap((r) => isThing(r) ? (r.rule?.at ? [r.rule.at] : []) : r.state === 'planned' && r.when.start && r.when.start > c.now ? [r.when.start.slice(11)] : []), phone = c.place.kind === 'phone';
+  if (device.ring === 'ask' && hours.length && open(c, 'ring')) return { key: 'ring', line: say('askNotify', { time: c.f.clock(hours[0]) }, plain), button: L.offer.allow };
+  if (device.home && !copied(c)) {
+    if (!full(c)) return !open(c, 'home') ? undefined : { key: 'home', line: say('askHome', {}, plain), button: L.offer.how, more: L.offer.homeSteps };
+    if (open(c, 'keep')) return { key: 'keep', line: say('askKeep', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
+  }
+  if (!phone) return typed(c, made);
+  if (made.some((r) => !isThing(r) && r.state === 'planned' && r.give === 'fixed') && !c.s.find('reads:calendar') && open(c, 'calendar')) return { key: 'calendar', line: say(made.some((r) => !isThing(r) && /\b(doctor|dentist|clinic|hospital|scan|check-?up|physio)\b/i.test(r.text ?? '')) ? 'askCalendar' : 'askMeetings', {}, plain), button: L.offer.connect };
+  if (made.some((r) => !isThing(r) && r.effects.some((e) => e.thing === 'sleep' || e.thing === 'steps')) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
+  return typed(c, made);
+}
+/** Three payments typed by hand, from the fifth day on. */
+function typed(c: Ctx, made: Rec[]): Offer | undefined {
+  if (!made.some((r) => !isThing(r) && spent(r)) || !since(c, 4) || c.s.things('file').length || !open(c, 'statement')) return undefined;
+  const n = c.s.between(addDays(c.today, -14), c.today).filter((h) => h.act === 'do' && h.via === 'said' && spent(h)).length; return n >= 3 ? { key: 'statement', line: say('askStatement', { n: count(n) }, plain), button: L.offer.giveOne, go: { to: 'reads' } } : undefined;
+}
+/** Sunday evening: what has no day may be placed. */
+function onDay(c: Ctx): Offer | undefined {
+  const n = noDay(c.s, c.w.me, c.today).length; if (dow(c.today) !== 0 || c.now.slice(11) < '17:00' || !n || !open(c, 'place')) return undefined;
+  return { key: 'place', line: say(n === 1 ? 'sundayPlaceOne' : 'sundayPlace', { n: upper(inWords(n)) }, voice(c)), button: L.offer.place };
+}
+
+export const firstViews: Impl<FirstViews> = {
+  hello(c) {
+    const h = c.now.slice(11), key = h >= '23:00' || h < '05:00' ? 'hello' : h < '12:00' ? 'helloMorning' : h < '17:00' ? 'helloAfternoon' : 'helloEvening', name = { label: L.first.byName }, titles = [{ label: L.first.madam, as: 'madam' }, { label: L.first.sir, as: 'sir' }];
+    return { line: say(key, {}, plain), about: L.first.about, leaves: L.whatLeaves(c.place.kind), ask: say('helloAddress', {}, plain), ways: SOUTH_ASIA.has(c.country) ? [...titles, name] : [name, ...titles] };
+  },
+  begin: (c) => ({ line: c.address ? say('firstSay', {}, voice(c)) : say('firstSayBare', {}, plain), title: L.first.title, could: EXAMPLES.first, foot: L.first.foot }),
+  offer(c, { turn, device }) {
+    if (turn === undefined) { const offer = onDay(c); return offer ? { offer } : {}; }
+    const h = c.s.get(turn); if (!h || isThing(h) || h.when.day !== c.today) return {};
+    const state = h.reply?.state, made = c.s.witnessedBy(turn).filter((r) => r.id !== turn), offer = (state === 'done' || state === 'asking') && made.length ? underAnswer(c, made, device) : undefined; return offer ? { offer } : {};
+  },
+};

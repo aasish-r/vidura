@@ -4,9 +4,8 @@ import type { Go, Row, Strip } from '../api.ts';
 import { weekday } from '../format.ts';
 import type { Ctx } from '../views/types.ts';
 
+export { inSentence } from '@vidura/assistant';
 export const nameOf = (s: Store, h: Happening): string => h.text ?? s.find(h.thing)?.name ?? '';
-/** "Review: Q4 plan" is "the review" in a sentence. A name without a colon stays as the person wrote it. */
-export const inSentence = (name: string, article: 'the' | 'one'): string => { const m = /^(\p{L}+): /u.exec(name); return m ? `${article} ${m[1].toLowerCase()}` : name; };
 
 export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
   if (!r) return undefined;

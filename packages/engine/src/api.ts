@@ -4,8 +4,10 @@ import type { KeyBack, KeyStep } from './keys.ts';
 import type { Desk } from './phone.ts';
 import type { Clock, Day, Id } from '@vidura/core';
 import type { Views } from './views/index.ts';
+import type { Offer } from './views/first.ts';
 import type { Drawing } from './views/track.ts';
 
+export type { Device, Offer } from './views/first.ts';
 export type { Drawing } from './views/track.ts';
 export type { KeyBack, KeyStep, Touched } from './keys.ts';
 
@@ -76,6 +78,7 @@ export interface Turn {
   care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
   provisional?: true;             // read without a model; will be read again
   unread?: 'unasked' | 'held';    // kept, and not read. unasked: with `Status.model` at `ask`, the question whether words may go to a model stands under it. held: they said no, or there is no way to a model yet
+  first?: { title: Text; foot: Text };                                  // the first sentence that became something, on its day: its rows say where each thing went
   sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number. `question` then offers `seal` and `forget`; the engine holds the number until one is chosen
 }
 
@@ -100,6 +103,8 @@ export type Command =
   | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
   | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model'; on: boolean }   // model: whether words may go to one. Nothing goes before a yes
+  | { do: 'greet'; said: string }                                // the answer to "How should I address you?" in their own words. ok: false when it is no answer to that: then it is a sentence
+  | { do: 'offered'; key: Offer['key']; how: 'seen' | 'taken' | 'no' }   // what became of an offer. Seen on two days, or answered, it does not come back
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
   | { do: 'forgetEverything'; sure: true };

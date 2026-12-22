@@ -37,6 +37,7 @@ export const L = {
     corrected: (was: string, now: string) => `You said ${was}. The statement says ${now}, and I count ${now}.`, correctedMany: (n: number) => `I count ${inWords(n)} of them as the statement has them, and not as you said.`,
     gap: (days: string) => `No paper covers ${days}, so a payment may be missing.`, to: 'to', and: 'and',
     unread: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'line' : 'lines'} I could not prove, so I left ${n === 1 ? 'it' : 'them'} out.`,
+    here: (month?: string) => month ? `Your statement for ${month} is here.` : 'A statement is here.', shall: 'Shall I file it?',
     already: 'I have this paper already.', nothingKept: 'Then I have kept nothing from it.', noSum: 'This statement does not add up on my reading, so I have kept only the total and the due date.',
     notRead: 'I have kept the file, but I could not read it.', again: 'I no longer have that paper open. Hand it over once more.', noReader: 'I cannot read papers here.',
     locked: (missing: string[]) => { const names = missing.map((m) => SEALS[m]).filter(Boolean); return `This file is locked, so I have only kept it.${names.length ? ` Banks make the password of facts like these: ${names.join(', ')}. They belong under Sealed.` : ''}`; },
@@ -193,7 +194,7 @@ export const L = {
   // entries, have and owe
   everyEntry: 'Every entry', payment: 'Payment', saved: 'Saved', lent: 'Lent', borrowed: 'Borrowed', paidBack: 'Paid back', moneyIn: 'Money in', refund: (kind: string) => `${kind}, back`,
   notSure: 'Vidura is not sure',
-  readHere: 'Read on this device from your mail and statements. There is no form to fill in.',
+  readHere: 'From your statements and what you said, read on this device. There is no form to fill in.',
   theseEntries: (total: string, n: number) => `${total} is ${n === 1 ? 'this one entry' : `these ${n} entries`}.`,
   noEntries: 'Nothing is noted for this month.', whatWasIt: 'What was it for?', nothingServes: 'Nothing is noted for it yet.',
   noStatement: (name: string, days: string) => `No statement of ${name} covers ${days}, so a payment may be missing.`, otherMoney: (all: string[]) => `${all.join(' and ')} in other money, not in the total.`,

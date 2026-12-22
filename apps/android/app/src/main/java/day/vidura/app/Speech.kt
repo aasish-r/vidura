@@ -14,12 +14,22 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.util.Log
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+
+/** Why the listening ended, from Android's number for it. `asked`: the person had pressed stop. Quiet is only for when nobody spoke; anything else is told. */
+internal fun whyEnded(error: Int, asked: Boolean) = when (error) {
+    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "refused"
+    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "none"
+    SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "fetch"
+    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> ""
+    else -> if (asked) "" else "failed"
+}
 
 /**
  * Speech into words, on the phone. Only the recogniser that works without a connection is ever made; the other one, which may send the
@@ -34,6 +44,7 @@ object Ear {
     private var recogniser: SpeechRecognizer? = null
     private var hears: Hears? = null
     private var words = ""
+    private var stopped = false
 
     fun possible(ctx: Context) = SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx)
     fun allowed(ctx: Context) = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -45,20 +56,21 @@ object Ear {
     }
 
     fun listen(ctx: Context, languages: List<String>, hints: List<String>, to: Hears) {
-        hears?.hear(null, false, "")
+        hears?.let { note("taken over by another listener"); it.hear(null, false, "") }
         hears = to
         if (recogniser != null) { if (words.isNotEmpty()) to.hear(words, false, null) } else begin(ctx.applicationContext, languages, hints)
     }
 
     /** The last words still come, and then the end. */
-    fun stop() { recogniser?.stopListening() }
+    fun stop() { stopped = true; recogniser?.stopListening() }
 
     private fun begin(ctx: Context, languages: List<String>, hints: List<String>) {
-        val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx); recogniser = r; words = ""
+        val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx); recogniser = r; words = ""; stopped = false
         fun start(spoken: List<String>) { r.setRecognitionListener(Listener(r)); r.startListening(ask(spoken, hints)) }
         if (Build.VERSION.SDK_INT < 33) return start(languages)   // Android 12 cannot say what it has. The recogniser says it by failing
-        support(ctx, r, languages) { s ->
-            if (recogniser !== r) return@support
+        fun known(s: RecognitionSupport?) {
+            if (recogniser !== r) return
+            if (stopped) return end(r, "")   // pressed again before it had begun
             val possible = if (s == null) languages else languages.filter { it in s.installedOnDeviceLanguages + s.pendingOnDeviceLanguages + s.supportedOnDeviceLanguages }
             val missing = if (s == null) emptyList() else possible - s.installedOnDeviceLanguages.toSet()
             when {
@@ -67,7 +79,12 @@ object Ear {
                 else -> end(r, if (s!!.pendingOnDeviceLanguages.containsAll(missing)) "fetching" else "fetch")
             }
         }
+        // Just after the phone has started, the recogniser may not know yet what it has. It is asked once more. Then it listens, and an error is told.
+        support(ctx, r, languages) { s -> if (s != null) known(s) else main.postDelayed({ if (recogniser === r) support(ctx, r, languages, ::known) }, 1500) }
     }
+
+    /** A number for whoever looks for a fault, in the debug app only. Never a word that was said. */
+    private fun note(what: String) { if (BuildConfig.DEBUG) Log.w("Vidura", "speech $what") }
 
     private fun ask(languages: List<String>, hints: List<String> = emptyList()) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -84,7 +101,7 @@ object Ear {
     private fun support(ctx: Context, r: SpeechRecognizer, languages: List<String>, then: (RecognitionSupport?) -> Unit) {
         if (Build.VERSION.SDK_INT >= 33) r.checkRecognitionSupport(ask(languages), ctx.mainExecutor, object : RecognitionSupportCallback {
             override fun onSupportResult(s: RecognitionSupport) = then(s)
-            override fun onError(error: Int) = then(null)
+            override fun onError(error: Int) { note("support unknown, $error"); then(null) }
         })
     }
 
@@ -97,13 +114,8 @@ object Ear {
     private class Listener(private val r: SpeechRecognizer) : RecognitionListener {
         private fun best(b: Bundle?) = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
         override fun onPartialResults(b: Bundle?) { best(b).let { if (it.isNotEmpty() && recogniser === r) { words = it; hears?.hear(it, false, null) } } }
-        override fun onResults(b: Bundle?) { best(b).let { if (it.isNotEmpty()) hears?.hear(it, true, null) }; end(r, "") }
-        override fun onError(error: Int) = end(r, when (error) {
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "refused"
-            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "none"
-            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "fetch"
-            else -> ""   // nothing was said, or it was stopped. The bar goes back to rest and that is all
-        })
+        override fun onResults(b: Bundle?) { note("ended with results"); best(b).let { if (it.isNotEmpty()) hears?.hear(it, true, null) }; end(r, "") }
+        override fun onError(error: Int) { note("ended with $error"); end(r, whyEnded(error, stopped)) }
         override fun onReadyForSpeech(p: Bundle?) {}
         override fun onBeginningOfSpeech() {}
         override fun onRmsChanged(db: Float) {}

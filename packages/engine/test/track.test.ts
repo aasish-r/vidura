@@ -110,3 +110,6 @@ test('Body says what changed, and not a word about a weight nobody asked to foll
   const days = ['2026-10-05', '2026-10-20', '2026-12-14'], put2 = async (via: 'said' | 'measured') => { const e = empty(); put(e, { ...line('w', 'Weight', 'g', 'level'), via } as Rec, ...days.map((d, i) => read('w', d, 65_000 + i * 1_000, 'g', { via: 'measured' }))); return (await page(e, 'body')).line; };
   assert.equal(await put2('said'), 'Weight is 2 kg higher than in October.'); assert.equal(await put2('measured'), undefined, 'a scale that sends weights is not somebody who asked');
 });
+test('Every entry says where its entries come from, and mail is not read, so it is not named', async () => {
+  const v = await demoEngine().once('entries', {}); assert.match(v.line!, /statements/); assert.doesNotMatch(v.line!, /mail/);
+});

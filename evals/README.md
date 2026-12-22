@@ -98,7 +98,7 @@ The fourth release set had shown two things: secrets that went on to the model, 
 | Guardrails with the reader, `fourth`, run once after the mending | **65 of 70 caught, 3 of 150 refused by mistake.** This is the figure that counts | |
 | Our own rules against a right reading, 160 sentences by a writer who had not seen them, first look | 156 of 160 left as they were, one sum lost, two filed a thousand times too small ("500 ribu"). All mended | |
 
-FINAL
+Limits, sealed numbers and care, 84 sentences: 84 right in each of three rounds (run 51010456249), before the last mends of issue 23. Five rounds were planned; three were run.
 
 **These numbers are not clean.** Every case in them has been read and tuned on, `used4` too. **No person has marked the new lines.**
 

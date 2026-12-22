@@ -93,6 +93,18 @@ export const isRepeat = (last: { vault?: Uint8Array; sealed?: Uint8Array }, c: C
 /** A key on paper that nobody confirmed in time signs in no more, and what it signed in before ends. */
 export const over = (ring: Ring, id: string, now: number): boolean => lapsed(ring, id, quarter(now));
 
+// ---- the notes that lead a key on paper to its vault ----
+
+/** `id`: the key it is for, in the ring or on its way there. `who`: the holder that left it. */
+export interface Note { id: string; name: Uint8Array; who: string | null }
+/** May this note be left? A key that is in the ring keeps the one it came with, and one that is on its way is its maker's. The same one again is a lost answer. */
+export function mayLeave(ring: Ring, kept: Note[], n: Note): boolean {
+  if (ring.members.has(n.id) && !kept.some((p) => p.id === n.id && equal(p.name, n.name))) return false;
+  return !kept.some((p) => { const id = p.id === n.id, name = equal(p.name, n.name); return (id || name) && (ring.members.has(p.id) ? !(id && name) : p.who !== n.who); });
+}
+/** Is this a note whose key never came? Whoever left it takes it along with the next, and so does anyone once that holder is out. */
+export const isLeft = (ring: Ring, p: Note, by: string): boolean => !ring.members.has(p.id) && (p.who === by || !ring.members.has(p.who ?? ''));
+
 // ---- what a vault may hold, and what a day gives ----
 
 /** While one device alone opens it, a vault stays small: nobody could open it without that device. */

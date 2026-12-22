@@ -6,7 +6,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Seat, type Spent, boxSum, goodEndpoint, isRepeat, mayErase, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -14,7 +14,7 @@ export class Space {
   rings: Record<Ringed, { ring: Ring | null; changes: Signed[] }> = { vault: { ring: null, changes: [] }, sealed: { ring: null, changes: [] } };
   log: Row[] = []; head = 0; seats = new Map<number, Seat>(); snaps: Snapshot[] = []; nextSnap = 1;
   files = new Map<string, { parts: number; boxes: Map<number, Bytes> }>();
-  challenges = new Map<string, number>(); sessions = new Map<string, { member: string; since: number }>(); papers = new Map<string, string>();       // papers: the note's name -> whose it is
+  challenges = new Map<string, number>(); sessions = new Map<string, { member: string; since: number }>(); papers = new Map<string, Note>();       // papers: by the note's name
   sent = new Map<number, { day: number; boxes: number }>(); allow: Allowance | undefined;
   push = new Map<number, string | null>(); reminders = new Map<number, Map<number, { at: number; body: Bytes }>>();
   lines = new Set<{ member: string; heard: (l: Live) => void; ended: () => void }>();
@@ -148,10 +148,10 @@ export class MemoryServer {
     for (const l of s.lines) if (took.went.includes(l.member)) { s.lines.delete(l); l.ended(); }
     for (const l of s.lines) if (l.member !== by) l.heard({ head: s.head, ring: took.vault.n });
     for (const id of took.went) { const dev = kept.vault!.joined.get(id)!; s.reminders.delete(dev); if (s.push.has(dev)) s.push.set(dev, null); }
-    this.#tidy(s, (id) => took.went.includes(id));
+    this.#tidy(s, (p) => took.went.includes(p.id) || (took.went.includes(p.who ?? '') && !took.vault.members.has(p.id)));
   }
   /** Take notes back from the door. */
-  #tidy(s: Space, which: (id: string) => boolean): void { for (const [name, id] of s.papers) if (which(id)) { s.papers.delete(name); this.papers.delete(name); } }
+  #tidy(s: Space, which: (p: Note) => boolean): void { for (const [name, p] of s.papers) if (which(p)) { s.papers.delete(name); this.papers.delete(name); } }
   #spend(s: Space, what: Spent, n: number, tickets?: number): number {
     const took = spendOf(s.allow, Math.floor(this.now() / 86_400_000), what, n, tickets);
     if (!took) return refuse('full');
@@ -224,9 +224,10 @@ export class MemoryServer {
       }
       case 'paperPut': {
         const { id: holder, name, note } = body as In<'paperPut'>, k = b64(name), there = this.papers.get(k);
+        const mine: Note = { id: holder, name, who: member.id }; if (!mayLeave(ring(), [...s.papers.values()], mine)) return { no: 'taken' };
         if (there && !s.papers.has(k) && !equal(there, note)) return { no: 'taken' };
-        this.#spend(s, 'writes', 1); this.#tidy(s, (x) => x === holder || !ring().members.has(x));
-        s.papers.set(k, holder); this.papers.set(k, note); return {};
+        this.#spend(s, 'writes', 1); this.#tidy(s, (p) => !equal(p.name, name) && isLeft(ring(), p, member.id));
+        s.papers.set(k, mine); this.papers.set(k, note); return {};
       }
       case 'filePut': {
         const { file, i, parts, box } = body as In<'filePut'>, k = b64(file), f = s.files.get(k);

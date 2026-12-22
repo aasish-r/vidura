@@ -15,6 +15,7 @@ done
 # Right after its start an emulator now and then refuses an install and gives no reason. Nothing of ours has run by then.
 put() { local n; for n in 1 2 3; do adb wait-for-device; adb install -r "$1" && return; echo "install $n of $1 failed"; sleep 10; done; return 1; }
 put "$apks/app-debug.apk" && put "$apks/app-debug-androidTest.apk" || exit 1
+touch "$pictures/begun"            # from here on a failure is ours, and the workflow starts no second emulator
 # AGAIN="<name of a Kotlin test> <seconds>": only that one, forty times, each after a fresh install and that many seconds of rest, for one that fails at random.
 if [ -n "${AGAIN:-}" ]; then
   read -r name rest <<< "$AGAIN"

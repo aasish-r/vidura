@@ -21,12 +21,15 @@ const LANES = [
     evals: [['run.mjs', 'gold', '--by'], ['run.mjs', 'reader', '--show', '--min', '1'], ['run.mjs', 'recorded', '--set', 'all', '--show', '--by', '--min', '0.92'], ['spoken.mjs', 'recorded', '--show', '--min', '0.9'], ['small.mjs', 'recorded']]
       .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([
         // One to a line, so that two teams can each add their own.
+        // The written answers of every used set, as the workflow scores them. One was red for hours, because only GitHub asked.
+        ...['used', 'used3', 'used4'].flatMap((set) => [{ run: node('evals/assistant/run.mjs', 'gold', '--set', set) }, { run: node('evals/assistant/spoken.mjs', 'gold', '--set', set, '--show') }]), { run: node('evals/assistant/spoken.mjs', 'gold', '--show') },
         { run: node('evals/care/score.mjs', '--show') },
         { run: node('evals/masking/score.mjs', '--show') },
         { run: node('evals/masking/caught.mjs', '--show') },
         { run: node('evals/assistant/perfect.mjs', '--min', '0.99', '--lost', '0') },
         { run: node('evals/heard/run.mjs', '--show', '--check') },
         { run: node('evals/guard/score.mjs', '--floor') },
+        { run: node('evals/guard/score.mjs', 'recorded', '--floor') },
         { run: node('--test', 'evals/assistant/test/*.test.mjs') },
       ]), },
 ];

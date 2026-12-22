@@ -5,11 +5,15 @@ import { encode } from '@vidura/sync/cbor';
 import { type Call, LIMITS, OPEN, isCall } from '@vidura/sync/protocol';
 import { readTicket } from '@vidura/server';
 import { goodEndpoint } from '@vidura/sync/server';
+import * as entry from '../src/index.ts';
 import { E, type Life, box, call, door, inside, letIn, newLife, proofOf, raw, rowsWritten, session, stubOf } from './client.ts';
 
 const NOON = Date.UTC(2036, 11, 17, 12);
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: NOON }); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+// Cloudflare starts no Worker whose first file exports anything else. The relay met it once, and only the world tests saw it.
+test('the first file exports handlers, classes and functions only', () => { for (const [k, v] of Object.entries(entry)) expect([k, k === 'default' ? 'function' : typeof v]).toEqual([k, 'function']); });
 
 /** One good body for every call. */
 const bodies = (l: Life): Record<Call, Record<string, unknown>> => {

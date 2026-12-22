@@ -1,6 +1,6 @@
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MessageChannel } from 'node:worker_threads';
+import { MessageChannel as Channel } from 'node:worker_threads';
 import { canon } from '@vidura/core';
 import type { Command, Engine, In, Out, ViewName } from '../src/api.ts';
 import type { Bytes, Fact } from '../src/phone.ts';
@@ -11,6 +11,13 @@ const TODAY = '2026-12-17', rest = (ms = 30) => new Promise<void>((r) => setTime
 const VIEWS: { [K in ViewName]?: In<K>[] } = { day: [{ day: TODAY }, { day: '2026-12-19' }], tasks: [{ side: 'work' }, { side: 'personal' }], task: [{ id: 'electricity' }], track: [{ page: 'goals' }, { page: 'money' }] };
 const each = Object.entries(VIEWS).flatMap(([v, ins]) => ins.map((i) => [v as ViewName, i] as const));
 const DO: Command[] = [{ do: 'tick', id: 'electricity', done: true }, { do: 'move', id: 'call1', day: '2026-12-18' }, { do: 'tick', id: 'nothing', done: true }, { do: 'move', id: 'flights', day: '2026-12-22', at: '19:00' }];
+
+/** Every channel is closed after its test, also after one that failed: an open one keeps the whole run waiting for ever. */
+const opened: Channel[] = [];
+class MessageChannel extends Channel { constructor() { super(); opened.push(this); } }
+afterEach(() => { for (const c of opened.splice(0)) { c.port1.close(); c.port2.close(); } });
+/** A busy machine takes longer than any wait that is written down. */
+const until = async (is: () => boolean) => { for (let i = 0; i < 500 && !is(); i++) await rest(10); };
 
 function pair() { const { port1, port2 } = new MessageChannel(); const s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); return { s, client, close: () => { port1.close(); port2.close(); } }; }
 /** Play the same evening on any engine, and write down everything it answers and draws. */
@@ -34,7 +41,7 @@ test('what is asked before the database is open is answered when it is; a change
 });
 test('a worker that never spoke did not load: the page is told, and nothing waits for ever. One that spoke is not called broken', async () => {
   const { s, client, close } = pair(), troubles: unknown[] = []; client.status((x) => troubles.push(x.trouble)); const asked = assert.rejects(client.once('tasks', { side: 'work' }), /NotOpen/); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); await asked; assert.deepEqual(troubles, ['broken']); await assert.rejects(client.run(DO[0]), /NotOpen/, 'nor what is asked later'); const later: unknown[] = []; client.status((x) => later.push(x.trouble)); assert.deepEqual(later, ['broken'], 'and who comes late is told');
-  s.attach(demoEngine()); await rest(); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); assert.deepEqual(troubles, ['broken', undefined]); close();
+  s.attach(demoEngine()); await until(() => troubles.length > 1); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); assert.deepEqual(troubles, ['broken', undefined]); close();
 });
 test('a fault crosses with its kind only', async () => {
   const { s, client, close } = pair(); s.attach(demoEngine()); await assert.rejects(client.once('a secret name' as 'task', { id: 'x' }), (e: Error) => !e.message.includes('secret')); close();

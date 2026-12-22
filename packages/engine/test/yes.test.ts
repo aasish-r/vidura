@@ -30,6 +30,18 @@ test('a sentence that needs the model waits for the yes, says so, and is read at
   assert.equal(sent.length, 1); assert.deepEqual([after.state, after.unread, after.became.map((r) => r.name)], ['done', undefined, ['Call the plumber back']]);
   const s = await status(e); assert.deepEqual([s.model, s.older, s.waiting], ['yes', undefined, 0]);
 });
+test('a sentence nobody will read can be made a task with one tap: their own words, no day, and an Undo', async () => {
+  const { e, sent } = made(), t = await e.say(HARD); assert.equal((await e.run({ do: 'choose', turn: t.id, key: 'task' })).ok, false, 'while the question stands, the question is what stands there'); await model(e, false);
+  assert.equal((await e.once('day', { day: '2026-12-17' })).waiting?.[0]?.held, true); const d = await e.run({ do: 'choose', turn: t.id, key: 'task' }); assert.ok(d.ok && d.change); const after = await turn(e, t.id);
+  assert.deepEqual([after.state, after.unread, after.became.map((r) => r.name)], ['done', undefined, [HARD]]); assert.equal((await e.once('day', { day: '2026-12-17' })).waiting, undefined);
+  await model(e, true); await e.idle(); assert.deepEqual(sent, [], 'it was dealt with, so it does not go later'); assert.ok((await e.run({ do: 'undo', change: d.change })).ok); assert.deepEqual((await turn(e, t.id)).became, []);
+});
+test('a kept sentence says why it waits now, and after thirty days it promises nothing', async () => {
+  let now = NOW * 60_000, why: 'offline' | 'limit' = 'offline'; const e = made({ clock: () => now, relay: async () => ({ ok: false, why }) }).e, t = await e.say(HARD), line = async () => (await turn(e, t.id)).line!;
+  assert.equal(await line(), 'Kept. To read that, I need your yes.'); await model(e, true); await e.idle(); assert.equal(await line(), 'Kept on this device. I will read it when there is a connection.');
+  why = 'limit'; now += 2 * 3_600_000; e.tick(); await e.idle(); assert.match(await line(), /^Kept\. I will read it after \d/); const day = (await e.once('day', { day: '2026-12-17' })).waiting?.map((w) => w.note); assert.deepEqual(day, ['Kept. I will read it later.']);
+  now += 31 * 864e5; e.tick(); await e.idle(); assert.equal(await line(), 'Kept as you said it, and not read.'); assert.deepEqual((await e.once('day', { day: '2026-12-17' })).waiting?.map((w) => w.note), ['kept, and not read']);
+});
 test('a no is a no: it is said in place, nothing leaves, nothing is asked again, and nothing is promised for later', async () => {
   const { e, sent } = made(), t = await e.say(HARD); await model(e, false); e.tick(); await e.idle();
   const told = 'Kept, and not read. On this device alone I read only simple things.', at = await turn(e, t.id); assert.deepEqual([at.unread, at.line], ['held', told]);
@@ -45,7 +57,7 @@ test('with no way to a model nobody is asked, and it is not called a missing con
   way = true; assert.equal((await status(e)).model, 'ask'); await model(e, true); await e.idle(); assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'One older sentence is waiting. Shall I read it too?');
 });
 test('what the device can read alone is filed as read, not as a guess to be checked by a model that will never see it', async () => {
-  for (const on of [undefined, false]) { const { e } = made(); if (on !== undefined) await model(e, on); const t = await e.say('Lunch 400'); assert.deepEqual([t.state, t.line, t.provisional, t.unread], ['done', '₹400, lunch, today.', undefined, undefined]); }
+  for (const on of [undefined, false]) { const { e } = made(); if (on !== undefined) await model(e, on); const t = await e.say('Lunch 400'); assert.deepEqual([t.state, t.line, t.provisional, t.unread], ['done', 'Noted. I will count ₹400 under food.', undefined, undefined]); }
 });
 test('the answer is a record: it has an Undo, and a yes that is taken back closes the way at once', async () => {
   const { e, sent } = made(), yes = await model(e, true); await e.say(HARD); assert.equal(sent.length, 1); await model(e, false); await e.say(HARD); assert.equal(sent.length, 1);

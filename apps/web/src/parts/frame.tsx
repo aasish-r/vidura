@@ -7,7 +7,7 @@ import { status } from '../engine.ts';
 import { back, cameFrom, place, settle } from '../router.ts';
 import { type Place, parentOf, type Word, wordOf } from '../routes.ts';
 import { opens } from '../screens/left.ts';
-import { BellIcon, Chevron } from './icons.tsx';
+import { BellIcon, Chevron, PersonIcon } from './icons.tsx';
 import { To } from './link.tsx';
 
 /** From 840 px there is room for the day at the left and one other thing at the right. */
@@ -52,7 +52,7 @@ export function Words() {
     <nav class="words" aria-label="Places">
       <span class="four">{words.filter((w) => opens(HOME[w])).map((w) => <To key={w} place={HOME[w]} aria-current={w === now ? 'page' : undefined}>{wide.value && w === 'day' ? 'Week' : WORDS[w]}</To>)}</span>
       <Waiting count={s?.bell ?? 0} />
-      {opens(YOU) && <To place={YOU} class="initial" aria-label="You and Vidura"><span>{s?.initial}</span></To>}
+      {opens(YOU) && <To place={YOU} class="initial" aria-label="You and Vidura"><span>{s?.initial || <PersonIcon />}</span></To>}
     </nav>
   );
 }

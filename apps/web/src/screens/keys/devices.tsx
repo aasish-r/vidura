@@ -51,7 +51,8 @@ export function DevicesScreen() {
   return (
     <Page ready={!!v}>
       <BackBar />
-      {v && <Title note={v.copy}>{NAMES.devices}</Title>}
+      {/* From the status, which is always of now. A view is first drawn as it was seen last, and this sentence may not be old. */}
+      {v && <Title note={s?.copy ?? v.copy}>{NAMES.devices}</Title>}
       {v?.line && <div class="gutter"><Voice>{v.line}</Voice></div>}
       {said.value && <p class="gutter second" role="status">{said.value}</p>}
       {s?.stopped === 'broken' && <div class="gutter"><Button look="main" onClick={() => void goOn()}>{D.goOn}</Button></div>}

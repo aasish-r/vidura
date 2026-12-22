@@ -77,6 +77,8 @@ export const LINES = table({
   aTask: { en: 'A task', hi: 'Kaam' },
   someMoney: { en: 'Money', hi: 'Paisa' },
   onlyWords: { en: 'Only words', hi: 'Bas ek baat' },
+  todayWord: { en: 'Today', hi: 'Aaj' },
+  whichHour: { en: '{a}, or {b}?', hi: '{a}, ya {b}?' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
   howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },
   whoOfTwo: { en: '{a}, or {b}?', hi: '{a}, ya {b}?' },

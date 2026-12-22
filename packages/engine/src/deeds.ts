@@ -2,7 +2,7 @@
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
 import { addDays, balance, type Day, dayNo, dow, type Effect, type Happening, type Id, isThing, mins, pick, planWeek, type Rec, type Rule, sideOf, type Thing, wall, type Window } from '@vidura/core';
 import { type Deed, medicineIn, type When, type Who } from '@vidura/assistant';
-import { Draft, moves, owedBy, past, sort, UNSORTED } from '@vidura/money';
+import { Draft, lastTime, moves, owedBy, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
 import { upper } from './format.ts';
@@ -36,7 +36,7 @@ export function legsFor(c: Ctx, what: string, n: number, unit: string, from: Id,
 
 class Filing {
   private readonly c: Ctx; private readonly d: Draft; private readonly from: Id; private readonly here?: Go;
-  private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number; private shops?: ReturnType<typeof past>;
+  private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number;
   constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.c = c; this.d = d; this.from = from; this.here = here; }
   out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0 } : {}) }; }
 
@@ -170,7 +170,7 @@ class Filing {
   }
   /** What it was for: the shop as it was filed last time, then an everyday word, then a line of their own by name. Else it waits unsorted, and still counts. */
   private kind(what: string, unit: string): Id {
-    this.shops ??= past(this.d); const known = what ? sort(this.d, what, unit, this.shops) : undefined; if (known) return known.line;
+    const known = what ? sort(this.d, what, unit, lastTime(this.d)) : undefined; if (known) return known.line;
     const own = pick(this.c.s, what, [...this.d.things()].filter((t) => t.line?.kind === 'spend' && t.line.unit === unit && t.parent)); if ('one' in own) return own.one.id;
     return this.d.line((SPOKEN.find(([r]) => r.test(what))?.[1] ?? UNSORTED) as typeof UNSORTED, unit);
   }

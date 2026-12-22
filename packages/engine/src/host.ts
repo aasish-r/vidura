@@ -11,7 +11,7 @@ import { filed } from './inbox.ts';
 import { agendaOf } from './agenda.ts';
 import { isPdf, papersOf, type Reader } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
-import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
+import { keep, kept, type Life, load, type Rows, save, type Statement } from './saved.ts';
 import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant';
@@ -29,6 +29,8 @@ export interface Options {
   /** The life to start from. Left out: an empty one, or what `sql` holds. */
   records?: Store;
   sql?: Sql;
+  /** The rows of `sql`, when they were read beforehand in pieces. Asked for once, and not kept. */
+  rows?: () => Rows | undefined;
   clock(): number;                                              // milliseconds since 1970
   random(n: number): Uint8Array;
   zone: string; locale: string;
@@ -84,7 +86,7 @@ export function createEngine(o: Options): Host {
   let vault: Vault | undefined;
   /** The device's clock, put right by the server once it has been heard. A clock that is a day out would otherwise win over everybody. */
   const clock = () => vault?.now() ?? o.clock();
-  let life: Life = o.sql ? load(o.sql, clock, tag) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '';
+  let life: Life = o.sql ? load(o.sql, clock, tag, o.rows?.()) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '';
   if (o.sql && o.records && !life.store.recs.size) { life.store.join(o.records.snapshot()); save(o.sql, life); }
   /** Every record written here is held to the core's rules, whoever proposes it: a tick, a sentence, a paper or the phone. */
   const ruled = () => { life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
@@ -112,7 +114,7 @@ export function createEngine(o: Options): Host {
   const bare = (): Ctx => { const store = life.store, w: World = { s: store, now: Math.floor(o.clock() / 60_000), zone: o.zone, me }; return { s: store, w, f, place: { kind: 'web' }, address: '', country: countryOf(o.locale, o.zone), today: dayToday(w), now: wallAt(w.now, w.zone), id: newId }; };
   const ctx = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    return { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    return { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
   };
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
   let joining: Promise<Vault> | undefined, keys: ReturnType<typeof KeysOf> | undefined, keyless = false, wantsFinger = false, inviteHeld: string | undefined, over = false;
@@ -125,7 +127,7 @@ export function createEngine(o: Options): Host {
     const ds = all.filter((h) => h.kind === 'device'), ways = all.filter((h) => h.kind !== 'device');
     const v = vault?.status(bare());
     const last = vault?.copied(), old = v && (v.stopped ? v.copy : v.sync !== 'synced' && last !== undefined && o.clock() - last > 3 * 864e5 ? L.noCopySince(v.lastSynced ?? '') : undefined);
-    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone ? { alone: true } : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, paper: ways.some((h) => h.kind === 'paper'), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h.id), thisOne: h.me })) } : {}), ways: ways.map((h) => ({ id: h.id, name: h.kind === 'paper' ? L.keys.paper : L.keys.passkey, note: since(h.id) })) };
+    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : v && (v.stopped || v.sync === 'offline' || v.sync === 'resting') ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, paper: ways.some((h) => h.kind === 'paper'), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h.id), thisOne: h.me })) } : {}), ways: ways.map((h) => ({ id: h.id, name: h.kind === 'paper' ? L.keys.paper : L.keys.passkey, note: since(h.id) })) };
   };
   /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. */
   const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || h.kind !== 'device') && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : h.kind === 'paper' ? L.keys.paper : L.keys.passkey, by: me, via: 'said' as const, made: ctx().now })))); };
@@ -172,8 +174,8 @@ export function createEngine(o: Options): Host {
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.
-    const start = !store.haps().next().done ? undefined : store.find('address') ? 'say' as const : 'hello' as const;
-    return { ready: true, first: nothingSaid(store), ...(vault?.status(c) ?? { sync: 'none' as const, ...(o.joins ? { copy: L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
+    const start = c.place.coming || !store.haps().next().done ? undefined : store.find('address') ? 'say' as const : 'hello' as const;
+    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(vault?.status(c) ?? { sync: 'none' as const, ...(o.joins ? { copy: L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
   /** These need more than the records: a lock, a file's bytes, everything at once. */
   const perform = async (cmd: Command): Promise<Done> => {
@@ -209,7 +211,7 @@ export function createEngine(o: Options): Host {
       case 'choose': return turns.choose(cmd.turn, cmd.key);
       case 'forgetEverything': {
         // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.
-        const line = L.allForgotten(o.place?.().kind ?? 'web', hasVault());
+        const line = L.allForgotten(o.place?.().kind ?? 'web', !!ctx().joined);
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.stop(); vault = undefined; joining = undefined; inviteHeld = undefined; }
         files.clear(); papers?.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }

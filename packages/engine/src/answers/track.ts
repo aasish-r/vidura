@@ -6,7 +6,7 @@ import { inWords, spoken, upper, weekday } from '../format.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
 import { weekOf } from './day.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, shortDate, sixMonths } from './drawing.ts';
-import { goTo, medicineRow, nextDay, spent, taskRow } from './rows.ts';
+import { goTo, medicineRow, nextDay, spent, suggest, taskRow } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
 const linesOn = (c: Ctx, page: Page) => c.s.things('line').filter((t) => t.page === page && mineAlone(t) && t.line!.unit !== 'dose');
@@ -194,11 +194,11 @@ export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
 /** On Body a figure that is read comes before an average, and an average before a count. */
 const ORDER = (t: Thing): number => (t.line!.unit === 'cycle' ? 4 : t.line!.shape === 'sum' ? 0 : t.line!.shape === 'level' ? 1 : t.line!.unit === 'min' ? 2 : 3);
 function trackPage(c: Ctx, page: Page): Track {
-  const cards = (ts: Thing[]) => ts.map((t) => lineCard(c, t)).filter((x): x is Card => !!x), empty = { groups: [], rows: [], coming: [], examples: EXAMPLES[page] }, goals = goalsWithLines(c), aimed = new Set(goals.flatMap((g) => g.lines));
+  const cards = (ts: Thing[]) => ts.map((t) => lineCard(c, t)).filter((x): x is Card => !!x), empty = { groups: [], rows: [], coming: [], examples: suggest(c, EXAMPLES[page]) }, goals = goalsWithLines(c), aimed = new Set(goals.flatMap((g) => g.lines));
   if (page === 'goals') {
     const groups = goals.map(({ g, lines }) => ({ name: g.name, go: goTo(c, g)!, cards: cards(lines) })).filter((g) => g.cards.length), drawn = new Set(groups.map((g) => g.name));
     const line = groups.length ? courseLine(c, goals.flatMap((x) => x.lines)) : L.noLines, bare = c.s.things('goal').filter((g) => g.state !== 'dropped' && g.state !== 'done' && mineAlone(g) && !drawn.has(g.name));
-    return { ...empty, groups, ...(line ? { line } : {}), rows: bare.map((g) => ({ id: g.id, name: g.name, go: goTo(c, g)! })), examples: groups.length ? [] : EXAMPLES.goals };
+    return { ...empty, groups, ...(line ? { line } : {}), rows: bare.map((g) => ({ id: g.id, name: g.name, go: goTo(c, g)! })), examples: groups.length ? [] : suggest(c, EXAMPLES.goals) };
   }
   if (page === 'money') {
     const text = spendingText(c), bars = whereItWent(c, monthStart(c.today), c.today), have = haveOwe(c.s, c.today), line = monthLine(c), funds = c.s.things('line').filter((t) => t.line!.kind === 'fund' && mineAlone(t) && !aimed.has(t));
@@ -206,7 +206,7 @@ function trackPage(c: Ctx, page: Page): Track {
     const entries = new Set(spendKinds(c.s).flatMap((k) => c.s.touching(k.id).filter((h) => h.state === 'done').map((h) => h.id))).size, drawing = entries < 3 ? undefined : spendingDrawing(c);
     const all: Card[] = [...(text ? [{ id: 'spending', name: 'Spending', value: text, bars, go: { to: 'entries' as const, line: 'spending' }, ...(entries < 3 ? { tooFew: L.tooFew(entries) } : {}), ...(drawing ? { drawing } : {}) }] : []), ...lines];
     const rows: Row[] = [...(text ?? entries ? [{ id: 'entries', name: L.everyEntry, go: { to: 'entries' as const } }] : []), ...(have.have.length || have.owe.length ? [{ id: 'have', name: 'Have and owe', go: { to: 'haveOwe' as const } }] : [])];
-    return { ...empty, ...(line ? { line } : {}), groups: all.length ? [{ cards: all }] : [], rows, coming: comingMoney(c), examples: all.length ? [] : EXAMPLES.money };
+    return { ...empty, ...(line ? { line } : {}), groups: all.length ? [{ cards: all }] : [], rows, coming: comingMoney(c), examples: all.length ? [] : suggest(c, EXAMPLES.money, EXAMPLES.alone.money) };
   }
   if (page === 'body') {
     const lines = linesOn(c, 'body').sort((a, b) => ORDER(a) - ORDER(b)), all = cards(lines.filter((t) => !aimed.has(t))), line = bodyLine(c, lines), kept = c.s.things().filter((t) => t.page === 'body' && mineAlone(t) && (t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') && t.state !== 'dropped');
@@ -214,13 +214,13 @@ function trackPage(c: Ctx, page: Page): Track {
     // A medicine with an hour is asked about today. The ones for when they are needed stand beside it, and never alone: nothing waits for them.
     const loose = today.length ? doses.filter((t) => !c.s.things('rhythm').some((r) => r.serves === t.id && r.state !== 'dropped')).map((t) => ({ id: t.id, name: t.name, right: t.text ?? L.whenNeeded, go: { to: 'line' as const, id: t.id } })) : [];
     const record: Row[] = !kept.length ? [] : papers === kept.length ? [{ id: 'health', name: L.papersKept, right: String(papers), go: { to: 'health' } }] : [{ id: 'health', name: L.healthRecord, note, go: { to: 'health' } }];
-    return { ...empty, ...(line ? { line } : {}), groups: all.length ? [{ cards: all }] : [], medicines: [...today, ...loose], rows: record, coming: comingBody(c, 90), examples: all.length || kept.length ? [] : EXAMPLES.body };
+    return { ...empty, ...(line ? { line } : {}), groups: all.length ? [{ cards: all }] : [], medicines: [...today, ...loose], rows: record, coming: comingBody(c, 90), examples: all.length || kept.length ? [] : suggest(c, EXAMPLES.body) };
   }
   const [mon] = weekOf(c.today), last = weekTime(c, addDays(mon, -7), addDays(mon, -1)), week = last.seen ? last : weekTime(c, mon, c.today), name = last.seen ? 'Last week' : 'This week so far', span = last.seen ? L.lastWeek : L.soFar;
   const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || t.id === 'screen'))).map((k) => { const g = c.s.find(c.s.thing(k.id).parent), note = g?.role === 'goal' ? L.goalIs(g.name) : undefined; return { ...k, ...(k.id === 'screen' ? { name: L.screenTime } : {}), ...(note ? { note } : {}) }; });
   const [a, b] = week.work, pair = a && b ? (a.share - b.share < 0.05 * a.share && a.text === b.text ? L.matched(...pairOf('Deep work', a, b), a.text, to(c.address)) : L.tookMore(a.label, a.text, b.label.toLowerCase(), b.text)) : undefined;
   const seen: Card[] = week.seen ? [{ id: 'week', name, value: c.f.count(week.hours, 'hour', 'hours'), bars: week.bars, go: { to: 'track', page: 'time' } }, ...(week.work.length ? [{ id: 'workhours', name: L.workHours(span), value: `${week.bars.find((x) => x.label === c.s.thing('worktime').name)?.text ?? ''}`, bars: week.work, go: { to: 'track' as const, page: 'time' as const } }] : [])] : [];
-  return { ...empty, ...(pair && last.seen ? { line: pair } : {}), groups: [...(seen.length ? [{ cards: seen }] : []), ...(lines.length ? [{ cards: lines }] : [])], examples: seen.length || lines.length ? [] : EXAMPLES.time };
+  return { ...empty, ...(pair && last.seen ? { line: pair } : {}), groups: [...(seen.length ? [{ cards: seen }] : []), ...(lines.length ? [{ cards: lines }] : [])], examples: seen.length || lines.length ? [] : suggest(c, EXAMPLES.time, EXAMPLES.alone.time) };
 }
 /** The one she steers comes first in the sentence. */
 const pairOf = (first: string, a: { label: string }, b: { label: string }): [string, string] => a.label === first ? [a.label, b.label.toLowerCase()] : [b.label, a.label.toLowerCase()];

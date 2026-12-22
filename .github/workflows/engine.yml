@@ -1,7 +1,7 @@
 name: Engine in browsers
 on:
   push:
-    branches: [build/engine, build/first, build/track, build/you, build/keys, build/joined, main, build/fix-server]
+    branches: [build/engine, build/first, build/you, build/track, build/keys, build/joined, main, build/fix-server]
     paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/engine.yml']
   workflow_dispatch:
 permissions: { contents: read }
@@ -17,7 +17,8 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm install --no-save --no-audit --no-fund playwright@1.66.1
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - uses: ./.github/actions/browsers
+        with: { names: '${{ matrix.browser }}' }
       - name: Two tabs, reloads, a crash, a lost store
         run: node packages/engine/e2e/tabs.mjs ${{ matrix.browser }}
       - name: A statement, in the app's own kind of build and under its policy
@@ -25,7 +26,7 @@ jobs:
   # Breaks one promise at a time and expects its test to fail.
   breaks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

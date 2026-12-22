@@ -1,11 +1,11 @@
 // One turn: a sentence in, at most one change out.
 // The order is the safety of it. Danger first, then numbers that must not travel, then exact commands, then the model, then our own limits on what it wrote.
-import { instant, wallAt } from '@vidura/core';
+import { addDays, dow, instant, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Query, type Reading } from './acts.ts';
 import { decimals, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
-import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
+import { cap, confirm, described, inSentence, plainVoice, whenText } from './confirm.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import type { Answer, Hands, Looked, Named, Option, Pending, Reply, Why } from './hands.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
@@ -14,7 +14,7 @@ import { count, say, type Voice, voiceFor } from './lines.ts';
 import { begins, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { gap } from './moments.ts';
 import { read as readHere } from './reader.ts';
-import { medicineIn } from './shapes.ts';
+import { eitherHour, medicineIn } from './shapes.ts';
 import { lines, recall, type Send, tender, weigh } from './speak.ts';
 import { fever, lastDay, leftOver } from './told.ts';
 
@@ -120,7 +120,8 @@ function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input) =>
 }
 const forWords = (h: Hands, sent: Answer['sent']): Send => async (job, input) => { const r = await sender(h, sent)(job, input); return r.ok ? r : { ok: false, why: r.why === 'leak' ? 'broken' : r.why }; };
 
-function without(why: Why, h: Hands, v: Voice): string {
+/** Why a sentence that is kept is not read yet, in one line. */
+export function without(why: Why, h: Hands, v: Voice): string {
   const quiet = plainVoice(v);
   switch (why) {
     case 'offline': return say('offline', {}, quiet);
@@ -139,6 +140,7 @@ const fresh = (h: Hands) => h.f.clock(wallAt((Math.floor(instant(h.me.now, h.me.
 
 // ---- From acts to deeds
 
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const thisOne = (v: Voice) => (v.lang === 'hi' ? 'yeh' : 'this');
 interface Plan { deeds: Deed[]; queries: Query[]; cannot: Act[]; question?: NonNullable<Answer['question']>; line?: string; undo?: true; now?: true; help?: Act }
 const IT = /^(it|that|this|this one|that one|the last one|isko|ise|usko|use|woh|wo|yeh|ye|isse|eso|isso)?$/i;
@@ -186,6 +188,14 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (bad) { wonder(say('whichDay', { thing: d.what || thisOne(v) }, v), [], { deed: d, need: 'day' }); continue; }
     // Two people it could be, and it matters who: money, or a fact about somebody. For the rest the words are enough, and nobody is tied to them.
     if (named.length > 1 && WHOSE.has(d.do)) { wonder(named.length === 2 ? say('whoOfTwo', { a: named[0].name, b: named[1].name }, plainVoice(v)) : say('whoWasIt', {}, v), named.slice(0, 5).map((x, i) => ({ key: `o${i + 1}`, label: x.name, deeds: [{ ...d, who: { name: x.name, id: x.id } }] }))); continue; }
+    // Read here, with nobody to check it: what the words leave open is asked, with both answers to tap.
+    if ('tier' in r && (d.do === 'event' || d.do === 'task') && !d.repeat && when.day) {
+      const at = (w: Deed['when']): Deed => ({ ...d, when: { ...w } }), today = h.me.today, now = h.me.now.slice(11, 16), weekday = a.day === WEEKDAYS[dow(today)];
+      if (weekday && !/\bnext\b/i.test(said) && h.me.now.slice(0, 10) === today && (when.at ? when.at > now : now < '18:00')) {
+        const days = [today, addDays(today, 7)]; wonder(say('whichDay', { thing: inSentence(d.what) }, v), days.map((day, i) => ({ key: i ? 'next' : 'today', label: i ? cap(h.f.day(day, { from: today, long: true })) : say('todayWord', {}, v), deeds: [at({ ...when, day })] })), { deed: d, need: 'day' }); continue;
+      }
+      const both = when.at && eitherHour(d.what, when.at, said); if (both && (when.day > today || both[0] > now)) { wonder(say('whichHour', { a: h.f.clock(both[0]), b: h.f.clock(both[1]) }, v), both.map((x, i) => ({ key: i ? 'evening' : 'morning', label: h.f.clock(x), deeds: [at({ ...when, at: x as typeof when.at })] }))); continue; }
+    }
     if (!d.what && ['task', 'event', 'log', 'track', 'goal', 'remember', 'note', 'words'].includes(d.do)) d.what = said;
     p.deeds.push(d);
   }

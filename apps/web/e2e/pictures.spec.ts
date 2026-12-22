@@ -5,11 +5,12 @@ import { test as base, expect, type Page } from './errors.ts';
 import { placeAt } from '../src/routes.ts';
 import { opens } from '../src/screens/left.ts';
 import type { Look } from './playwright.config.ts';
-import { LAPTOP as FIRST_LAPTOP, open, PHONE as FIRST } from './screens.ts';
+import { FIRST, FIRST_LAPTOP } from './first.ts';
+import { LAPTOP as MAIN_LAPTOP, open, PHONE as MAIN } from './screens.ts';
 import { TRACK, TRACK_LAPTOP } from './track.ts';
 import { YOU, YOU_LAPTOP } from './you.ts';
 
-const PHONE = [...FIRST, ...TRACK, ...YOU], LAPTOP = [...FIRST_LAPTOP, ...TRACK_LAPTOP, ...YOU_LAPTOP];
+const PHONE = [...MAIN, ...FIRST, ...TRACK, ...YOU], LAPTOP = [...MAIN_LAPTOP, ...FIRST_LAPTOP, ...TRACK_LAPTOP, ...YOU_LAPTOP];
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 
 /** Anything whose right edge is off the page, unless it sits in a stretch that is meant to scroll sideways or is only heard. */
@@ -29,7 +30,7 @@ const tooWide = (page: Page) => page.evaluate(() => {
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     let box = n.parentElement!;
     while (getComputedStyle(box).display === 'inline') box = box.parentElement!;
-    if (!n.textContent!.trim() || box.closest('.hidden, .lane-row, .timetable, svg') || getComputedStyle(box).textOverflow === 'ellipsis') continue;   // an ellipsis says that there is more, and a tap shows it
+    if (!n.textContent!.trim() || box.closest('.hidden, .lane-row, .timetable, svg, details:not([open]) > :not(summary)') || getComputedStyle(box).textOverflow === 'ellipsis') continue;   // an ellipsis says that there is more, and a tap shows it
     range.selectNodeContents(n);
     const words = range.getBoundingClientRect(), own = box.getBoundingClientRect();
     if (words.right > own.right + 2) out.push(`out of its box: ${box.className}: ${n.textContent!.slice(0, 40)}`);

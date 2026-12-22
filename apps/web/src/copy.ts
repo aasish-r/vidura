@@ -31,7 +31,13 @@ export const COPY = {
   noMicrophone: 'I cannot hear you without the microphone. Typing works the same.',
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',
   couldHear: 'I can hear you on this device, once it has fetched the language. Your voice stays here.', fetchIt: 'Fetch it', canHear: 'I can hear you now.',
-  toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.',
+  toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.', willRing: 'Good. I will ring you.', planMyWeek: 'Plan my week',
+  first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before', alone: 'To read more than that, I need an invite.', invite: 'I have one' },
+  mayGo: {
+    name: 'May your words go to an AI model?',
+    what: 'May your words go to an AI model? It is Claude, by Anthropic. It gets what you say and the few records an answer needs. Names, addresses and numbers that I recognise are swapped out first.', more: 'What leaves, and when',
+    without: 'Without it I read only simple sentences, on this device. Everything you say is kept either way.', yes: 'Yes, they may', no: 'No, keep them here', older: 'Read them', task: 'Make it a task',
+  },
   allNotes: 'Notes', tags: 'Tags', addTag: 'Hang it on something else', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
   correctIt: 'Correct it', putOnCard: 'Put it on the card that goes with every answer', offCard: 'Take it off the card', about: 'About', cameFrom: 'Came from', beforeThat: 'Before that', whereUsed: 'Where it was used',
   searchKnown: 'Search what Vidura knows', restComes: 'The rest comes only with its subject', toldMe: 'You told me', workedAfresh: 'Worked out afresh from your days',
@@ -53,7 +59,7 @@ export const COPY = {
   },
   keys: {
     moved: 'The records moved to another window. Try again there.', nothing: 'Nothing was opened.', notNow: 'Not now', back: 'Back', failed: 'That did not work. Nothing was changed.',
-    sealed: { none: 'Nothing is sealed yet.', typed: 'Typed here, it goes straight to the lock. It never passes through the say bar.', over: 'Put it in its place', keep: 'Leave it as it is', what: 'What is it?', value: 'Type it here', seal: 'Seal it', show: 'Show', hide: 'Hide', forget: 'Forget it', dots: '••••••', hidden: 'Sealed',
+    sealed: { typed: 'Typed here, it goes straight to the lock. It never passes through the say bar.', over: 'Put it in its place', keep: 'Leave it as it is', what: 'What is it?', value: 'Type it here', seal: 'Seal it', show: 'Show', hide: 'Hide', forget: 'Forget it', dots: '••••••', hidden: 'Sealed',
       works: 'From these I work out each bank’s password, so you type each fact once.',
       stops: 'In what you say, I stop numbers I can tell by their shape: a PAN, a card, an Aadhaar. Anything else you say goes with the sentence, a birth date too.',
       never: 'Vidura keeps no full card number, CVV, PIN, one-time code or net-banking password. Those are for paying, and Vidura does not pay.' },

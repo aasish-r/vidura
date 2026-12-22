@@ -4,12 +4,13 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
+import { FIRST, FIRST_LAPTOP } from './first.ts';
 import { TRACK, TRACK_LAPTOP } from './track.ts';
 import { YOU, YOU_LAPTOP } from './you.ts';
 
 const here = path.resolve(import.meta.dirname, '..'), pictures = path.join(here, 'pictures'), drawn = path.resolve(here, '../../docs/design/shots');
-const PHONE = ['Main', 'DayWeek', 'Week', 'Night', 'Said', 'Say', 'Ask', 'Fit', 'WhatNow', 'PlanWeek', 'AskAgain', 'SealCatch', 'Tasks', 'TasksWork', 'Task', 'Bell', 'Guess', 'Care', 'New', 'NewWeek', 'NewTasks', 'NewBell', ...TRACK.map((s) => s.name), ...YOU.map((s) => s.name)];
-const LAPTOP = ['WebWeek', 'WebTasks', 'WebAsk', 'WebTask', 'WebBell', 'WebNew', ...TRACK_LAPTOP.map((s) => s.name), ...YOU_LAPTOP.map((s) => s.name)];
+const PHONE = ['Main', 'DayWeek', 'Week', 'Night', 'Said', 'Say', 'Ask', 'Fit', 'WhatNow', 'PlanWeek', 'AskAgain', 'SealCatch', 'Tasks', 'TasksWork', 'Task', 'Bell', 'Guess', 'Care', 'New', 'NewWeek', 'NewTasks', 'NewBell', ...FIRST.map((s) => s.name), ...TRACK.map((s) => s.name), ...YOU.map((s) => s.name)];
+const LAPTOP = ['WebWeek', 'WebTasks', 'WebAsk', 'WebTask', 'WebBell', 'WebNew', ...FIRST_LAPTOP.map((s) => s.name), ...TRACK_LAPTOP.map((s) => s.name), ...YOU_LAPTOP.map((s) => s.name)];
 const url = async (file) => `data:image/png;base64,${(await readFile(file)).toString('base64')}`;
 const out = path.join(pictures, 'sheets');
 mkdirSync(out, { recursive: true });

@@ -40,6 +40,7 @@ const notes = async (x: Dev) => (await x.e.once('notes', {})).items.map((n) => n
 /** A key on paper that is on paper. */
 const paperKey = async (x: Dev): Promise<string> => { const { paper } = await ok(x, { step: 'paper' }); await ok(x, { step: 'wrote' }); return paper!; };
 const lockIt = async (x: Dev, f: Finger) => ok(x, { step: 'passkey', made: f.touch((await ok(x, { step: 'ask' })).ask!) }), touch = async (x: Dev, f: Finger) => ok(x, { step: 'finger', with: f.touch((await ok(x, { step: 'ask' })).ask!) });
+const touchPaper = async (x: Dev, paper: string) => ok(x, { step: 'finger', paper });
 async function begun(o: { web?: boolean } = {}) { const t = new Town(), a = t.device('Chrome on Linux', o); await write(a, 'Said before the invite'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); return { t, a, f: new Finger() }; }
 
 test('an invite makes a place for what was said before it; without a connection it is kept, also over a restart, and used later', async () => {
@@ -75,6 +76,13 @@ test('the page asks for two things at once when it opens: the link begun in one 
 });
 test('what was said a moment ago is said to be waiting, until the server has it', async () => {
   const { a } = await begun(); assert.match((await status(a)).copy!, /^Last locked copy/); await write(a, 'Just now'); const s = await status(a); assert.equal(s.sync, 'waiting'); assert.doesNotMatch(s.copy!, /^Last locked copy/); await round(a); assert.match((await status(a)).copy!, /^Last locked copy/); assert.equal((await status(a)).sync, 'synced');
+});
+test('in, but the records have not come: nothing here says that there is nothing, until they are here', async () => {
+  const { t, a, f } = await begun(), { paper } = await ok(a, { step: 'paper' }); await touchPaper(a, paper!); assert.ok((await a.e.run({ do: 'seal', kind: 'pan', value: 'ABCPE1234F' })).ok); await round(a);
+  const b = t.device('Firefox'), call = b.joins.transport.call.bind(b.joins.transport); let held = true; b.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { if (held && name === 'pull') throw new Offline('late'); return call(name, body, token); }) as never;
+  const said = await ok(b, { step: 'enter', paper: paper! }); assert.match(said.line!, /still on their way/); const none = async () => (await b.e.once('sealed', {})).none, day = async () => (await b.e.once('day', { day: '2026-12-17' })).empty;
+  assert.equal(await none(), 'Nothing sealed has reached this device yet.'); assert.match((await day())!, /still on their way/); const s = await status(b); assert.deepEqual([s.first, s.start, s.sync], [false, undefined, 'offline']); assert.doesNotMatch(s.copy!, /^Last/);
+  held = false; await round(b); assert.equal((await b.e.once('sealed', {})).rows.find((r) => r.kind === 'pan')!.set, true); assert.equal(await none(), 'Nothing is sealed yet.'); held = true; await b.e.wake(); assert.equal(await none(), 'Nothing sealed has reached this device yet.');
 });
 test('six digits: the same on both, nothing before both said yes, and a no opens nothing', async () => {
   const { t, a } = await begun(), b = t.device('Laptop'); assert.match((await step(a, { step: 'link', secret: (await ok(a, { step: 'code' })).secret! })).line!, /First make a key on paper/);
@@ -140,6 +148,23 @@ test('a sentence the device cannot read goes to the relay only after the yes, wi
   const { t, a } = await begun(); const x = await a.e.say('zephyr quilt marmalade ponder'); assert.equal(t.asked.length, 0); assert.equal((await status(a)).model, 'ask'); assert.equal(x.state, 'kept');
   await a.e.run({ do: 'connect', source: 'model', on: true }); a.e.tick(); await a.e.idle(); assert.equal(t.asked.length, 1); const b = t.asked[0] as Record<string, unknown>; assert.deepEqual(Object.keys(b).sort(), ['input', 'job', 'ticket', 'version']);
   const me = Buffer.from((await ok(a, { step: 'ask' })).ask!.user!).toString('base64url'); assert.ok(!JSON.stringify(b).includes(me));
+});
+test('the way that comes with an invite passes the same gate, in any order of saying, yes, no, taking back, losing the connection and a restart', async () => {
+  let seen = 0;
+  for (let life = 1; life <= 12; life++) {
+    let s = life * 7919; const pick = (n: number): number => { s = (s * 48271) % 2147483647; return s % n; }, { t, a } = await begun(); let x = a, on: boolean | undefined; const had = new Map<string, number>(), given: string[] = [], WORDS = 'zephyr quilt marmalade ponder velvet gravel lantern orchid pebble thimble'.split(' '); let answers = 0;
+    // A sentence is covered by the yes that stood when it was said, or by the first answer of all if that came after it and was a yes.
+    const model = async (yes: boolean) => { if (on === yes) return; assert.ok((await x.e.run({ do: 'connect', source: 'model', on: yes })).ok); on = yes; answers++; };
+    for (let i = 0; i < 30; i++) {
+      const before = t.asked.length, k = pick(10);
+      if (k < 5) { const w = `${WORDS[pick(10)]} ${WORDS[pick(10)]} number${life}x${i} please`; had.set(`number${life}x${i}`, answers); given.push(w); await x.e.say(w); } else if (k === 5) await model(true); else if (k === 6) await model(false);
+      else if (k === 7) { x.d.cut = !x.d.cut; } else if (k === 8) { await x.e.wake(); x.e.tick(); } else { x.e.stop(); await x.e.idle(); x = t.device('Chrome on Linux', { sql: x.sql, seeds: x.seeds }); await x.e.wake(); }
+      await x.e.idle();
+      for (const b of t.asked.slice(before)) { const which = /number\d+x\d+/.exec(JSON.stringify(b))?.[0]; if (!which) continue; seen++; const at = had.get(which)!; assert.equal(on, true, `life ${life}, step ${i}: ${which} went while the answer was not yes`); assert.ok(at === answers || (at === 0 && answers === 1), `life ${life}, step ${i}: ${which} is older than a no`); }
+    }
+    x.e.stop();
+  }
+  assert.ok(seen > 20, `${seen} sentences reached the model`);
 });
 test('without a connection the words are kept, and read when it is back', async () => {
   const { t, a } = await begun(); await a.e.run({ do: 'connect', source: 'model', on: true }); a.d.cut = true; const x = await a.e.say('zephyr quilt marmalade ponder'); assert.match(x.line!, /when there is a connection/); assert.equal((await status(a)).waiting, 1);

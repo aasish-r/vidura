@@ -1,11 +1,11 @@
 // What Track promises, and handing over a file, in a real browser.
 import { Buffer } from 'node:buffer';
-import { test as base, expect, type Locator, type Page } from './errors.ts';
 import { demoEngine } from '@vidura/engine/demo';
+import { test as base, expect, type Locator, type Page } from './errors.ts';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
 import { say } from './screens.ts';
-import { stands } from './track.ts';
+import { stands, TRACK } from './track.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
@@ -90,6 +90,30 @@ const touching = (words: Locator) => words.evaluateAll((all) => {
   for (const [i, x] of boxes.entries()) for (const y of boxes.slice(i + 1)) if (x.e !== y.e && x.b.left < y.b.right - 1 && y.b.left < x.b.right - 1 && x.b.top < y.b.bottom - 3 && y.b.top < x.b.bottom - 3) out.push(`${x.e.textContent} / ${y.e.textContent}`);
   return out;
 });
+test('the months under twelve weeks stand on one row', async ({ page }) => {
+  await TRACK.find((s) => s.name === 'BodyIssues')!.before!(page);
+  await page.goto('/?demo#/track/body');
+  const months = page.locator('.weeks p span:visible');
+  await expect(months.first()).toHaveText('October');
+  await expect(months.last()).toHaveText('December');
+  expect(new Set(await months.evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().top)))).size).toBe(1);
+});
+test('of two months that are close the later one is named', async ({ page }) => {
+  const v = await demoEngine().once('line', { id: 'steps' });
+  await stands(page, 'line', { ...v, drawing: { ...v.drawing!, months: [{ x: 0.1, text: 'Sep' }, { x: 0.12, text: 'Oct' }, { x: 0.5, text: 'Nov' }] } });
+  await page.goto('/?demo#/line/steps');
+  await expect(page.locator('.chart-scale span:visible')).toHaveText(['Oct', 'Nov']);
+});
+test('a month steps aside for Now and for the next month, at every size of text', async ({ page }) => {
+  for (const at of ['#/track', '#/track/money', '#/track/body', '#/line/cycle', '#/line/steps', '#/goal/home']) {
+    await page.goto(`/?demo${at}`);
+    await expect(page.locator('.lane-scale .is-now, .chart .now-text').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(100);
+    expect(await touching(page.locator('.lane-scale span, .chart-scale span, .chart .now-text')), at).toEqual([]);
+    expect(await page.locator('.lane-scale span:not(.is-now):visible, .chart-scale span:visible').count(), `${at} still names its months`).toBeGreaterThan(1);
+  }
+});
 for (const [name, at] of [['a fund', '#/line/fund'], ['a habit with steps', '#/line/deep'], ['a loan', '#/line/loan'], ['a goal years away', '#/goal/home'], ['steps', '#/line/steps'], ['the cycle', '#/line/cycle'], ['Money', '#/track/money'], ['Lines', '#/track'], ['Body', '#/track/body']]) {
   test(`no word in a drawing lies on another: ${name}`, async ({ page, look }) => {
     test.skip(look === 'dark' || look === 'large' || look === 'zoomed');
@@ -148,7 +172,7 @@ test('where there is nothing yet, no figure is shown, and an example only fills 
 
 test('a statement that is chosen is read here, said, and undone', async ({ page, look }, info) => {
   small(look);
-  await page.goto('/');
+  await page.goto('/#/track');
   await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() });
   const one = page.locator('.handed-one');
   await expect(one).toContainText('All are new.', { timeout: 20_000 });
@@ -162,7 +186,7 @@ test('a statement that is chosen is read here, said, and undone', async ({ page,
 
 test('a paper that leaves a question open asks, and nothing is kept from "Leave it"', async ({ page, look }, info) => {
   small(look);
-  await page.goto('/');
+  await page.goto('/#/track');
   // One byte is wrong, so its own checksum does not hold.
   await choose(page, { name: 'damaged.pdf', mimeType: 'application/pdf', buffer: ((b) => { b[b.lastIndexOf('\nendstream') - 1] ^= 1; return b; })(pdf()) });
   const card = page.locator('.handed .question');

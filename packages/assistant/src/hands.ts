@@ -39,7 +39,7 @@ export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[
 
 export interface Hands {
   me: Me;
-  f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day }): string; clock(c: Clock | Wall): string };
+  f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number }>;   // ONE change with one undo. `instead`: takes that change back in the same step

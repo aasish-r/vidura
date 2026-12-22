@@ -6,6 +6,7 @@ import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
+import { Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, FootNote, Title, Voice } from '../../parts/words.tsx';
@@ -54,7 +55,7 @@ export function UsedScreen({ at }: { at: Extract<Go, { to: 'used' }> }) {
       <BackBar right={v?.when} />
       {v && <Title note={v.title}>What I used</Title>}
       {v?.groups.map((g) => <section key={g.title} class="gutter group"><h2 class="label">{g.title}</h2><Rows>{g.rows.map((r) => <UsedRow key={r.id} answer={at.answer} row={r} />)}</Rows></section>)}
-      {v?.always && <Group title={COPY.always} rows={[v.always]} />}
+      {v?.always && <section class="gutter group"><Rows><ListRow row={v.always} /></Rows></section>}
       {v?.out && <Group title={v.out.title} rows={v.out.rows} />}
       {v && <FootNote>{v.left}</FootNote>}
       {v?.request && <details class="gutter sent"><summary>{COPY.wordForWordSent}</summary><pre dir="auto">{v.request}</pre></details>}
@@ -93,6 +94,7 @@ export function LeavesScreen() {
     <Page ready={!!v}>
       <BackBar />
       {v && <Title>{v.title}</Title>}
+      <Older />
       {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.change!.on)}>{p.change.label}</Button></div>}</section>)}</div>}
       {v && <FootNote>{v.foot}</FootNote>}
       {v && v.log.length > 0 && <Group title={COPY.whatWent} rows={v.log} />}

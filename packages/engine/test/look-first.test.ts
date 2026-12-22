@@ -1,0 +1,49 @@
+// After some years of records the day is drawn before everything has been read. It must be the same day.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { MessageChannel } from 'node:worker_threads';
+import { addDays, canon, isThing, type Reg, Store } from '@vidura/core';
+import { IST, meera, NOW as EVENING } from '@vidura/core/demo';
+import { createEngine } from '../src/host.ts';
+import { firstLook } from '../src/look-first.ts';
+import { load, reading, type Rows, save } from '../src/saved.ts';
+import { connect, nothingYet, type Port, serve } from '../src/wire.ts';
+import { longLife, NOW, TODAY } from '../tools/life.ts';
+import { nodeSql } from './node-sql.ts';
+
+const HOUR = 3_600_000, options = (at: number, me: string) => ({ clock: () => at, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me });
+const kept = (from: Store) => { const sql = nodeSql(), life = load(sql, () => 1, () => 'aaaa'); life.store.join(from.snapshot()); save(sql, life); return sql; };
+
+test('the first look shows the same day and the same bell as all the records do, at any hour, after changes and moves', async () => {
+  for (const [from, me, now] of [[longLife(4000), 'meera', NOW], [meera(), 'meera', EVENING * 60_000]] as const) for (const later of [-9, 0, 7]) {
+    const sql = kept(from), at = now + later * HOUR, e = createEngine({ ...options(at, me), sql }); let compared = 0;
+    const rows = (await e.once('day', { day: TODAY })); const some = [...rows.below, ...rows.today, ...rows.above].filter((r) => r.tick).slice(0, 2);
+    if (some[0]) await e.run({ do: 'tick', id: some[0].id, done: some[0].tick !== 'done' }); if (some[1]) await e.run({ do: 'move', id: some[1].id, day: addDays(TODAY, 2) }); await e.say('Paid 600 for dinner'); await e.say('Dentist tomorrow at 4 pm');
+    const look = await firstLook(sql, options(at, me)), s = await new Promise((yes) => { e.status(yes as never); }) as Record<string, unknown>;
+    for (const [k, v] of Object.entries(look.status)) assert.deepEqual(v, s[k], `${k}, ${later} hours`);
+    for (let d = addDays(TODAY, -1); d <= addDays(TODAY, 8); d = addDays(d, 1)) { const quick = look.day(d); if (!quick) continue; compared++; assert.equal(canon(await quick), canon(await e.once('day', { day: d })), `${me}, ${d}, ${later} hours`); }
+    assert.ok(compared >= 8); assert.equal(look.day(addDays(TODAY, 40)), undefined, 'a day it cannot know is not answered'); e.stop(); sql.db.close();
+  }
+});
+test('the records read in pieces are the records read at once', () => {
+  const sql = kept(longLife(3000)); let pieces = 0, rows: Rows | undefined; for (const g = reading(sql); ;) { const x = g.next(); if (x.done) { rows = x.value; break; } pieces++; }
+  assert.ok(pieces > 3); assert.equal(load(sql, () => 1, () => 'bbbb', rows).store.face(), load(sql, () => 1, () => 'bbbb').store.face());
+});
+test('records from before the day had a column of its own are brought along: nothing is lost, and the first look finds them', async () => {
+  const sql = kept(longLife(3000)), before = load(sql, () => 1, () => 'b').store.face(), days = sql.all('SELECT id, day FROM rec ORDER BY id');
+  const old = (s: string) => { const x = JSON.parse(s) as [string, string] | Record<string, Reg>; return Array.isArray(x) ? JSON.stringify(Object.fromEntries(x[1].split(' ').map((f) => [f, { at: x[0], src: x[0] }]))) : s; };
+  for (const r of sql.all<{ id: string; stamps: string }>('SELECT id, stamps FROM rec')) sql.run('UPDATE rec SET stamps = ? WHERE id = ?', [old(r.stamps), r.id]);
+  for (const s of ['DROP INDEX rec_day', 'ALTER TABLE rec DROP COLUMN day', 'PRAGMA user_version = 1']) sql.run(s);
+  const after = load(sql, () => 1, () => 'b').store; assert.equal(after.face(), before); assert.deepEqual(sql.all('SELECT id, day FROM rec ORDER BY id'), days);
+  assert.ok(days.some((d) => (d as { day: string }).day === '')); assert.ok([...after.recs.values()].some((r) => isThing(r) && r.role === 'note'));
+});
+test('while the records are read the page has its day; what is said or asked meanwhile waits, and nothing is drawn twice', async (t) => {
+  const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port), rest = () => new Promise((r) => { setTimeout(r, 30); }), until = async (yes: () => boolean) => { for (let i = 0; i < 300 && !yes(); i++) await rest(); await rest(); };
+  t.after(() => { port1.close(); port2.close(); });
+  const sql = kept(longLife(3000)), o = options(NOW, 'meera'), days: string[] = [], tracks: unknown[] = [], states: unknown[] = []; let told = false;
+  client.status((x) => { states.push([x.ready, x.dayAt, x.sync]); }); client.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); });
+  const look = await firstLook(sql, o); s.look(nothingYet({ locale: 'en-IN', zone: IST }, look.status), look.day); client.watch('track', { page: 'money' }, (v) => { tracks.push(v); });
+  const said = client.say('Dentist today at 9 pm').then((x) => { told = true; return x; }); await until(() => days.length > 0); assert.deepEqual([days.length, tracks.length, told], [1, 0, false]); assert.deepEqual(states, [[false, TODAY, 'none']]);
+  const e = createEngine({ ...o, sql }); s.attach(e); await until(() => told); assert.ok(told, 'it was said once the records were there'); assert.equal((await said).state, 'done'); await until(() => tracks.length > 0 && days.length > 1); assert.equal(tracks.length > 0, true); assert.ok(days.length >= 2); assert.equal(new Set(days).size, days.length, 'the same day was not sent again');
+  assert.equal([...e.store.haps()].filter((h) => h.act === 'said' && h.text === 'Dentist today at 9 pm').length, 1);
+});

@@ -10,6 +10,7 @@ const HOUR = String.raw`((?:(?:half past |quarter (?:past|to) )?(?:\d{1,2}(?::[0
 const DAYS = '(?:mon|tues|wednes|thurs|fri|satur|sun)day';
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const DATE = String.raw`(?:on )?(?:the )?(\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MONTHS.map((x) => `${x}|${x.slice(0, 3)}`).join('|')})`;
+const NTH = String.raw`(?:on )?the (\d{1,2})(?:st|nd|rd|th)`;
 const DAY = String.raw`(?:(?:on |this |next )?${DAYS}|today|tonight|tomorrow|tmrw|tmw)`;
 
 /** "at four" is the afternoon, "at eight" the morning, unless it is an evening's thing. The answer names the hour, so a wrong guess is seen at once. */
@@ -27,10 +28,10 @@ const EVENING = /\b(dinner|drinks|film|movie|party|concert|bed)\b/i;
 const short = (d: string) => { if (/^(tmrw|tmw)$/i.test(d.trim())) return 'tomorrow'; const m = d.toLowerCase().match(new RegExp(`(next )?(${DAYS})$`)); return m ? (m[1] ? 'next-' : '') + m[2].slice(0, 3) : d.toLowerCase().trim(); };
 
 /** What stands at the end about when: "on Tuesday at four", "every morning", "at eight". The rest is what it is about. */
-export function ending(words: string, today?: Day): { what: string; day?: string; time?: string; repeat?: Act['repeat'] } | null {
+export function ending(words: string, today?: Day): { what: string; day?: string; until?: string; time?: string; repeat?: Act['repeat'] } | null {
   let what = words, day: string | undefined, said: string | undefined, repeat: Act['repeat'] | undefined, part: string | undefined;
   for (let m: RegExpMatchArray | null, i = 0; i < 3; i++) {
-    m = !said ? what.match(new RegExp(String.raw`^(.+?),? (?:at|by) ${HOUR}$`, 'i')) ?? (day || repeat ? null : what.match(new RegExp(String.raw`^(.+? ${DAY}),? (\d{1,2}(?::[0-5]\d)? ?[ap]m)$`, 'i'))) : null;
+    m = !said ? what.match(new RegExp(String.raw`^(.+?),? (?:at|by) ${HOUR}$`, 'i')) ?? what.match(/^(.+?),? (\d{1,2}(?::[0-5]\d)? ?[ap]m)$/i) : null;
     if (m) { what = m[1]; said = m[2]; continue; }
     m = !day && !repeat ? what.match(new RegExp(String.raw`^(.+?),? (?:every (day|morning|evening|night|${DAYS})|(daily))$`, 'i')) : null;
     if (m) { what = m[1]; const e = (m[2] ?? 'day').toLowerCase(); if (/day$/.test(e) && e !== 'day') { repeat = 'weekly'; day = short(e); } else { repeat = 'daily'; part = e; } continue; }
@@ -38,18 +39,35 @@ export function ending(words: string, today?: Day): { what: string; day?: string
     if (m && today) {
       const month = String(MONTHS.findIndex((x) => x.startsWith(m![3].toLowerCase())) + 1).padStart(2, '0'), date = `${month}-${m[2].padStart(2, '0')}`; what = m[1]; day = `${+today.slice(0, 4) + (date < today.slice(5) ? 1 : 0)}-${date}`; continue;
     }
+    m = !day && !repeat && today ? what.match(new RegExp(String.raw`^(.+?),? ${NTH}$`, 'i')) : null;
+    if (m && today && +m[2] >= 1 && +m[2] <= 28) {                     // the next one there is. The 29th to the 31st are not in every month, and are left alone
+      const later = m[2].padStart(2, '0') > today.slice(8), month = +today.slice(5, 7) + (later ? 0 : 1); what = m[1]; day = `${+today.slice(0, 4) + (month > 12 ? 1 : 0)}-${String(((month - 1) % 12) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`; continue;
+    }
     m = !day && !repeat ? what.match(new RegExp(String.raw`^(.+?),? (${DAY})$`, 'i')) : null;
     if (m) { what = m[1]; day = short(m[2]); continue; }
     break;
   }
   const time = said ? hour(said, part === 'evening' || part === 'night' || day === 'tonight' || EVENING.test(what) ? 'evening' : 'ahead') : part === 'morning' ? '08:00' : part === 'evening' ? '19:00' : part === 'night' ? '21:00' : undefined;
   if (time === null) return null; if (day === 'tonight') day = 'today';
+  // "By Friday" is its last day and not its day. Any other small word left at the end belongs to a sentence that was not understood.
+  const by = day && !time && !repeat && /^(.+?),? by$/i.exec(what); if (by) return { what: by[1].trim(), until: day }; if (day && /\b(by|before|until|till|after|since|from|than|the|a|an|every)$/i.test(what)) return null;
   return { what: what.trim(), ...(day ? { day } : {}), ...(time ? { time } : {}), ...(repeat ? { repeat } : {}) };
+}
+
+/** "On Friday at five, haircut" is "haircut on Friday at five". Only when a day stands first. */
+const LEADS = new RegExp(String.raw`^((?:${DAY}|${DATE}|${NTH})(?:,? at ${HOUR}(?![\w:]))?),? (.+)$`, 'i');
+const ordered = (t: string): string => { const m = t.match(LEADS); return m ? `${m.at(-1)} ${m[1]}` : t; };
+/** An hour that is as often in the morning as in the evening, when the words do not say which. The answer is then asked for, and not guessed. */
+const EITHER = /^(?:the |my )?(gym|run|running|jog|walk|swim|swimming|yoga|cycling|workout|practice|train|flight|bus|class|lesson|tuition)\b/i, SAYS = /\b\d{1,2}(?::\d\d)? ?[ap]\.?m\b|\b(morning|afternoon|evening|night|tonight|noon|am|pm)\b/i;
+export function eitherHour(what: string, time: string, said: string): [string, string] | undefined {
+  const h = +time.slice(0, 2) % 12, at = (x: number) => `${String(x).padStart(2, '0')}${time.slice(2)}`; return EITHER.test(what) && h >= 5 && h <= 8 && !SAYS.test(said) && !/\b(0\d|1[3-9]|2[0-3]):\d\d\b/.test(said) ? [at(h), at(h + 12)] : undefined;
 }
 
 /** Things to do that are Vidura's to remember and not to carry out. "Pay", "book", "text" and "order" ask for more than that, and are not here. */
 export const TODO = '(?:call|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick up|print|submit|repair|replace|prepare|pack|apply for|get(?! (?:well|up|out|back|over|on|off|in|ready|going|lost|married|better|away|along|rid|through|together|some|a life)\\b))';
 const PLACES = /\b(dentist|doctor|physio|appointment|meeting|class|lesson|exam|interview|flight|train|haircut|gym|wedding|party|visit|check-?up|scan|blood test|(?:lunch|dinner|breakfast|coffee|drinks|call) with)\b/i;
+/** What is paid by its day. It is a thing to remember: Vidura pays nobody, so "pay Kiran 500" is not here. */
+const DUE = /^pay (?:the |my )?(?:\p{L}+ )?(?:rent|bills?|emi|fees?|premium|insurance|tax(?:es)?|loan|maintenance|subscription|dues)$/iu;
 /** A question, a doubt, something that happened, a change to what is there, or a second person speaking. */
 const NOT = /[?;"“‘0-9]|(?:^|\s)['’]|\bat (?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|\b(by|next|last|every|daily|weeks?|months?|years?|hours?|minutes?|morning|afternoon|evening|night|today|tonight|tomorrow|yesterday|kal|parso|aaj|subah|shaam|baje|later|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|should|can|could|would|will|worth|if|but|not|no|never|when|until|unless|before|after|maybe|instead|except|or|because|than|is|are|was|were|am|been|had|has|did|does|do|it|that|this|them|him|her|he|she|they|we|i|you|us|me)\b/i;
 const OTHER = /^(still|too|so|very|just|already|always|really|feeling|thinking|going|coming|working|trying|having|getting|sleeping|eating|waiting|leaving|woke|felt|sat|began|broke|lost|found|heard|gave|told|said|wrote|drove|flew|fell|held|kept|knew|cut|hit|let|quit|spoke|thought|won|ran|went|met|saw|ate|got|took|slept|paid|spent|bought|came|left|made|\w+ed|move|shift|cancel|skip|push|drop|delete|remove|reschedule|change|plan|undo|show|find|list|what|who|how|why|where|which|tell|ask|note|remember|forget|good|bad|pay|book|text|send|order|message|email|transfer)\b/i;
@@ -81,9 +99,12 @@ export function shape(raw: string, today?: Day): Act | null {
     if (NOT.test(m[2]) || (m[1] && !parseAmount(m[1])) || (m[3] && !today)) return null; const by = m[3] && MONTHS.indexOf(m[3].toLowerCase()) + 1, now = today ?? '', year = m[4] ?? (by && by < +now.slice(5, 7) ? +now.slice(0, 4) + 1 : now.slice(0, 4));
     return act('goal', { what: m[2], amount: (m[1] ?? '').trim(), day: by ? `${year}-${String(by).padStart(2, '0')}` : '' });
   }
-  const e = ending(t, today); if (!e || !sure(e.what)) return null; const { what, ...when } = e, todo = new RegExp(`^${TODO} `, 'i').test(what);
+  m = t.match(/^(?:make a |take a )?note:\s*(\S.{1,300})$/iu);
+  if (m) return act('note', { what: raw.trim().slice(raw.trim().indexOf(':') + 1).trim() });
+  const e = ending(ordered(t), today); if (!e) return null; const { what, ...when } = e; if (DUE.test(what)) return act('task', { what, ...when });
+  if (!sure(what)) return null; const todo = new RegExp(`^${TODO} `, 'i').test(what);
   if (medicineIn(what)) return when.repeat || when.time ? act('task', { what, ...when }) : null;
   if (todo) return act(when.repeat && when.time ? 'event' : 'task', { what, ...when });
   // A name alone needs a day and an hour before it is an appointment, unless the word itself says so.
-  return when.day && (when.time || PLACES.test(what)) || (when.repeat && when.time) ? act('event', { what, ...when }) : null;
+  return (when.day && when.time) || ((when.day || when.time) && PLACES.test(what)) || (when.repeat && when.time) ? act('event', { what, ...when }) : null;
 }

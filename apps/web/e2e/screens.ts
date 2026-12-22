@@ -6,6 +6,8 @@ export const say = async (page: Page, words: string) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('.turn .voice')).toBeVisible();
 };
+/** The day of somebody whose first sentence made nothing: the first minute is over, and the day is empty. */
+const emptyDay = async (page: Page) => { await say(page, 'What can you do?'); await page.goto('/#/'); await expect(page.locator('.day')).toBeVisible(); };
 /** `own`: a new person's records, which are empty, in place of the demo. `before`: done before the page is opened. */
 export interface Shot { name: string; own?: true; at?: string; moment?: string; act?: (page: Page) => Promise<unknown>; before?: (page: Page) => Promise<unknown> }
 
@@ -32,7 +34,7 @@ export const PHONE: Shot[] = [
   { name: 'Recovery', at: '#/recovery' },
   { name: 'Devices', at: '#/devices' },
   { name: 'Lost', at: '#/device/laptop' },
-  { name: 'New', own: true },
+  { name: 'New', own: true, act: emptyDay },
   { name: 'NewSealed', own: true, at: '#/sealed' },
   { name: 'NewRecovery', own: true, at: '#/recovery' },
   { name: 'NewDevices', own: true, at: '#/devices' },
@@ -50,7 +52,7 @@ export const LAPTOP: Shot[] = [
   { name: 'WebTask', at: '#/task/electricity' },
   { name: 'WebBell', at: '#/bell' },
   { name: 'WebSealed', at: '#/sealed' },
-  { name: 'WebNew', own: true },
+  { name: 'WebNew', own: true, act: emptyDay },
 ];
 
 export async function open(page: Page, s: Shot) {
@@ -58,7 +60,7 @@ export async function open(page: Page, s: Shot) {
   await page.goto(`/${s.own ? '' : `?demo${s.moment ? `=${s.moment}` : ''}`}${s.at ?? ''}`);
   // A page whose records have not come is a picture of nothing.
   const filled = () => expect(page.locator('[aria-busy=true]')).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator('.page-in > *').nth(1)).toBeVisible();
+  await expect(page.locator('.page-in > :nth-child(2), .page-in > .first').first()).toBeVisible();
   await filled();
   await s.act?.(page);
   await filled();

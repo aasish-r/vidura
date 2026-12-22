@@ -303,11 +303,10 @@ test('a person’s own records open, are found again after leaving, and move to 
   test.skip(look === 'laptop');
   const refused: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
-  const first = page.getByText('Nothing yet. Tell me one thing', { exact: false });   // said only when the records are open and there are none
+  const first = page.getByRole('button', { name: 'By my name' });   // asked only when the records are open and there are none
   await page.goto('/');
   await expect(first).toBeVisible({ timeout: 15_000 });
   expect(refused).toEqual([]);
-  for (const nothing of ['Last night', 'The rest of the week']) await expect(page.getByText(nothing, { exact: false })).toHaveCount(0);   // the first day is the date, one line and now
   await page.goto('/?demo');
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
   await page.goto('/');

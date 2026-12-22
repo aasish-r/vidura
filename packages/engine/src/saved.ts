@@ -1,6 +1,6 @@
 // The records on disk. Everything a change touched is written in one transaction, so a stop at any moment leaves the state before it or after it.
 // The store in memory answers every question; the tables exist to start again from, and to search.
-import { type Change, type Gap, fold, type Id, isThing, type Joining, type Rec, type Reg, type Snapshot, type Stamp, Store } from '@vidura/core';
+import { addDays, type Change, type Day, fold, type Gap, type Id, isThing, type Joining, type Rec, type Reg, type Snapshot, type Stamp, Store } from '@vidura/core';
 import type { Sql } from './sql.ts';
 
 export interface Statement { sql: string; args?: unknown[] }
@@ -16,6 +16,11 @@ const STEPS: string[][] = [[
   // pieces of three letters stay readable in the file until some later tidy-up (measured), so the words are stored here a second time.
   "CREATE VIRTUAL TABLE words USING fts5(text, fold, tokenize = 'trigram')",
   "INSERT INTO words(words, rank) VALUES ('secure-delete', 1)",
+], [
+  // The day a record is found under when only the first page is wanted: see `glimpse`.
+  'ALTER TABLE rec ADD COLUMN day TEXT',
+  `UPDATE rec SET day = CASE WHEN json_extract(body, '$.role') IS NULL THEN json_extract(body, '$.when.day') WHEN json_extract(body, '$.role') = 'note' OR json_extract(body, '$.state') IN ('done', 'dropped') THEN NULL ELSE '' END WHERE body IS NOT NULL`,
+  'CREATE INDEX rec_day ON rec(day)',
 ]];
 export const VERSION = STEPS.length;
 
@@ -29,20 +34,53 @@ export function prepare(sql: Sql): void {
   for (let v = at; v < VERSION; v++) sql.transaction([...STEPS[v].map((s) => ({ sql: s })), { sql: `PRAGMA user_version = ${v + 1}` }]);
 }
 
+/** Where `glimpse` looks for a record: its day, '' for a thing that is still open, nothing for what it only needs when something names it. */
+const dayOf = (r: Rec): string | null => !isThing(r) ? r.when.day : r.role === 'note' || r.state === 'done' || r.state === 'dropped' ? null : '';
 /** What a search may find in a record. A sealed one shows its name only; the value is not in the record at all. */
 export const searchable = (r: Rec): string => r.gone ? '' : isThing(r) ? [r.name, r.sealed ? undefined : r.text].filter(Boolean).join('\n') : r.text ?? '';
 
 /** `joining`: another device's state that is only half here. */
 export interface Life { store: Store; joining?: Joining }
+/** A whole table, a thousand rows at a time and in order: the text of fifty thousand records at once is more memory than the records take. */
+function* all<T extends object>(sql: Sql, table: string, by: string, columns: string, first: string | number): Generator<T[]> {
+  for (let after = first; ;) { const rows = sql.all<T>(`SELECT ${columns} FROM ${table} WHERE ${by} > ? ORDER BY ${by} LIMIT 1000`, [after]); yield rows; if (rows.length < 1000) return; after = (rows.at(-1) as Record<string, string | number>)[by]; }
+}
+/** Nearly every record was written by one change. Its stamp is kept once, before the names of its fields, and not twice for each of them. */
+const written = (regs: Record<string, Reg>): string => { const names = Object.keys(regs), at = names.length ? regs[names[0]].at : ''; return JSON.stringify(at && names.every((f) => regs[f].at === at && regs[f].src === at && Object.keys(regs[f]).length === 2) ? [at, names.join(' ')] : regs); };
+const readRegs = (s: string): Record<string, Reg> => { const x = JSON.parse(s) as Record<string, Reg> | [Stamp, string]; return Array.isArray(x) ? Object.fromEntries(x[1].split(' ').map((f) => [f, { at: x[0], src: x[0] }])) : x; };
+/** What is on disk, read but not yet a store. */
+export interface Rows { recs: Rec[]; regs: [Id, Record<string, Reg>][]; log: Change[] }
+/** The reading takes seconds after some years, so it is done in pieces, and between two of them the worker can answer. Nothing may be written meanwhile. */
+export function* reading(sql: Sql): Generator<void, Rows> {
+  prepare(sql); const out: Rows = { recs: [], regs: [], log: [] };
+  for (const rows of all<{ n: number; id: Id; body: string | null; stamps: string }>(sql, 'rec', 'n', 'n, id, body, stamps', 0)) { for (const r of rows) { if (r.body) out.recs.push(JSON.parse(r.body) as Rec); out.regs.push([r.id, readRegs(r.stamps)]); } yield; }
+  for (const rows of all<{ key: string; body: string }>(sql, 'log', 'key', 'key, body', '')) { for (const x of rows) out.log.push(JSON.parse(x.body) as Change); yield; }
+  return out;
+}
+const whole = (sql: Sql): Rows => { const g = reading(sql); for (;;) { const x = g.next(); if (x.done) return x.value; } };
+/**
+ * The records the days around `today` are drawn from: what happens on them, every thing that is still open, and what those name.
+ * Only to look at. It has no stamps and no log, so nothing can be written into it, and whatever it shows is drawn again from everything a moment later.
+ */
+export function glimpse(sql: Sql, today: Day, clock: () => number): Store {
+  prepare(sql); const store = new Store('glimpse', clock), recs: Rec[] = [], had = new Set<Id>(), missing = new Set<Id>();
+  const take = (rows: { id: Id; body: string }[]) => { for (const { id, body } of rows) if (!had.has(id)) { had.add(id); const r = JSON.parse(body) as Rec; recs.push(r); for (const x of isThing(r) ? [r.parent, r.serves] : [r.thing, ...r.effects.map((e) => e.thing)]) if (x) missing.add(x); } };
+  take(sql.all("SELECT id, body FROM rec WHERE day = '' AND body IS NOT NULL")); take(sql.all('SELECT id, body FROM rec WHERE day BETWEEN ? AND ? AND body IS NOT NULL', [addDays(today, -31), addDays(today, 15)]));
+  for (let i = 0; i < 3; i++) { const ids = [...missing].filter((x) => !had.has(x)); missing.clear(); if (ids.length) take(sql.all('SELECT id, body FROM rec WHERE id IN (SELECT value FROM json_each(?)) AND body IS NOT NULL', [JSON.stringify(ids)])); }
+  store.restore({ recs, regs: [], forgotten: [], seen: [] }); return store;
+}
+/** Fewer than this are all there before a first look could be drawn. */
+export const MANY = 3000;
+export const howMany = (sql: Sql): number => { prepare(sql); return sql.all<{ n: number | null }>('SELECT max(n) AS n FROM rec')[0].n ?? 0; };
+
 /** Everything as it was left. The device's tag is made once and stays, because each device's changes are ordered by it. */
-export function load(sql: Sql, clock: () => number, tag: () => string): Life {
+export function load(sql: Sql, clock: () => number, tag: () => string, rows?: Rows): Life {
   prepare(sql);
   const kept = new Map(sql.all<{ k: string; v: string }>('SELECT k, v FROM kept').map((x) => [x.k, x.v])), read = <T>(k: string): T | undefined => kept.has(k) ? JSON.parse(kept.get(k)!) as T : undefined;
   let device = read<string>('device'); if (!device) { device = tag(); sql.run('INSERT INTO kept VALUES (?, ?)', ['device', JSON.stringify(device)]); }
-  const store = new Store(device, clock), recs: Rec[] = [], regs: [Id, Record<string, Reg>][] = [];
-  for (const r of sql.all<{ id: Id; body: string | null; stamps: string }>('SELECT id, body, stamps FROM rec ORDER BY n')) { if (r.body) recs.push(JSON.parse(r.body) as Rec); regs.push([r.id, JSON.parse(r.stamps) as Record<string, Reg>]); }
+  const store = new Store(device, clock), { recs, regs, log } = rows ?? whole(sql);
   const snap: Snapshot = { recs, regs, forgotten: sql.all<{ id: Id }>('SELECT id FROM forgotten').map((x) => x.id), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [], gaps: read<Gap[]>('gaps') ?? [] };
-  store.restore(snap, sql.all<{ body: string }>('SELECT body FROM log').map((x) => JSON.parse(x.body) as Change));
+  store.restore(snap, log);
   const joining = read<Joining>('joining'); return { store, ...(joining ? { joining } : {}) };
 }
 
@@ -53,7 +91,7 @@ export function save(sql: Sql, { store, joining }: Life, more: Statement[] = [])
     out.push({ sql: 'DELETE FROM words WHERE rowid = (SELECT n FROM rec WHERE id = ?)', args: [id] });
     if (store.forgotten.has(id)) { out.push({ sql: 'DELETE FROM rec WHERE id = ?', args: [id] }, { sql: 'DELETE FROM file WHERE id = ?', args: [id] }, { sql: 'INSERT OR IGNORE INTO forgotten VALUES (?)', args: [id] }); continue; }
     const r = store.recs.get(id), text = r ? searchable(r) : '';
-    out.push({ sql: 'INSERT INTO rec(id, body, stamps) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body, stamps = excluded.stamps', args: [id, r ? JSON.stringify(r) : null, JSON.stringify(store.regs.get(id) ?? {})] });
+    out.push({ sql: 'INSERT INTO rec(id, body, stamps, day) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body, stamps = excluded.stamps, day = excluded.day', args: [id, r ? JSON.stringify(r) : null, written(store.regs.get(id) ?? {}), r ? dayOf(r) : null] });
     if (text) out.push({ sql: 'INSERT INTO words(rowid, text, fold) SELECT n, ?, ? FROM rec WHERE id = ?', args: [text, fold(text), id] });
   }
   // A change of mine that was given a new stamp leaves its old row behind.

@@ -1,3 +1,11 @@
+# The eighth set's choices, now used
+
+**Why it is here:** two readers read the forty answers on 22 December 2026, and the mend in decision 141 was made with them in view. Free to read and to tune on. `spoken.mjs` takes `--set used8`, and it stands outside `all`.
+
+What follows is what its author wrote, unchanged. Where a command says `--set eighth`, write `--set used8`.
+
+---
+
 # Forty choices
 
 Written after the seventh set, by the same author, a model. No model has been run on them. **Do not tune on them.** If a miss here leads to a change, write that down: from then on the case is used.

@@ -269,6 +269,21 @@ await check('A damaged statement waits in the bell with its question, also after
   must((await records('haveOwe')).includes('Bank account 2'), 'the account is not in the records'); await picture('08-paper-filed'); return undefined;
 });
 
+// ---- hearing: what the phone says of itself ----
+
+/** No page of any maker lists these, so the phone is asked. */
+const INDIA = { hi: 'Hindi', te: 'Telugu', ta: 'Tamil', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati', pa: 'Punjabi' };
+const hears = async () => { const l = await kotlin<{ here?: string[]; could?: string[]; mine?: string[] }>('Speech', 'languages', {}, 60); return { can: !!l.here, here: l.here ?? [], could: l.could ?? [], mine: l.mine ?? [] }; };
+await check('Which languages this phone hears by itself', async () => {
+  await start(); const { can, here, could } = await hears(); if (!can) { must(!byHand, 'it cannot say'); return 'it cannot say'; }
+  const of = (own: string) => (here.some((x) => x.startsWith(own)) ? 'here' : could.some((x) => x.startsWith(own)) ? 'can be fetched' : 'no');
+  return [`English of India: ${here.includes('en-IN') ? 'here' : could.includes('en-IN') ? 'can be fetched' : 'no'}`, ...Object.entries(INDIA).map(([own, name]) => `${name}: ${of(own)}`), `in all ${here.length} here, ${could.length} to fetch`].join(', ');
+});
+await check('The languages somebody chose are kept, and given back to the phone’s own settings', async () => {
+  await kotlin('Speech', 'speaks', { languages: ['te-IN', 'en-IN'] }); stop(); await start(); must((await hears()).mine.join() === 'te-IN,en-IN', 'they were not kept');
+  await kotlin('Speech', 'speaks', { languages: [] }); must(!(await hears()).mine.length, 'they were not let go'); return undefined;
+});
+
 if (byHand) {
   // Only numbers are printed. What is in the calendar or in Health Connect stays on the phone.
   const read = async (names: string[]) => JSON.parse((await kotlin<{ raw: string }>('Sources', 'read', { names, days: 7 }, 60)).raw) as Record<string, unknown[]> & { calendar?: { rows: unknown[] }; screen?: { events: unknown[] } };
@@ -285,6 +300,15 @@ if (byHand) {
     let h = await hear();
     if (h.ended === 'fetch') { await please('A language is missing. Take the phone out of flight mode; it will be fetched.'); must((await kotlin<{ there: boolean }>('Speech', 'fetch', o, 600)).there, 'the language is not there yet: try this again later'); await please('Flight mode again. Then say the sentence after Enter.'); h = await hear(); }
     must(h.words, `nothing was heard (${h.ended || 'silence'})`); await yes(`It heard: "${h.words}". Is that near enough?`); return h.words;
+  });
+  // What people here really say. The words heard are printed, because they are invented sentences and no one's own.
+  await check('Speech, Telugu and English in one sentence', async () => {
+    const has = await hears(); if (![...has.here, ...has.could].some((x) => x.startsWith('te'))) return 'this phone does not know Telugu, so nothing was tried';
+    const o = { languages: ['te-IN', 'en-IN'], hints: ['Amma'] };
+    if (!has.here.some((x) => x.startsWith('te'))) { await please('Flight mode off: Telugu will be fetched.'); must((await kotlin<{ there: boolean }>('Speech', 'fetch', o, 600)).there, 'Telugu is not there yet: try this again later'); }
+    await please('Flight mode on. When you have pressed Enter, say: "Repu tommidi ki dentist undi, and then Amma ki call cheyali."');
+    const h = await page<{ words: string; ended: string }>(`new Promise((ok) => { let words = ''; Capacitor.nativeCallback('Speech', 'listen', ${JSON.stringify(o)}, (m, e) => { if (m && m.words) words = m.words; if (e || m.ended !== undefined) ok({ words, ended: e ? 'error' : m.ended }); }); })`, 90);
+    must(h.words, `nothing was heard (${h.ended || 'silence'})`); await yes(`It heard: "${h.words}". Is that near enough, with both languages in it?`); return h.words;
   });
   await check('Passkey, with the values that open the vault', async () => {
     await please('Flight mode off. A passkey will be made for this test. You can delete it in Google Password Manager afterwards.');

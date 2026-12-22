@@ -4,9 +4,9 @@ import type { Locator } from '@playwright/test';
 import { COPY, NAMES, PAGES } from '../src/copy.ts';
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
+import { SITE } from './port.ts';
 import { emptyDay, say } from './screens.ts';
 import { stands } from './track.ts';
-import { SITE } from './port.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light' && look !== 'laptop', 'behaviour does not change with the look'));

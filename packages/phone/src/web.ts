@@ -65,6 +65,8 @@ const speech: Speech = {
     return () => { over = true; stop(); };
   },
   fetch: async () => (await recognition()?.install?.(local()).catch(() => false)) ?? false,
+  // A browser listens for its own language. It is asked about one language at a time and gives no list.
+  languages: async () => undefined, speaks: async () => {},
 };
 
 // ---- the rest ----

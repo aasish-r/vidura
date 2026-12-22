@@ -51,11 +51,22 @@ test('Android’s answer is read, and half of the values counts as none', () => 
   assert.equal(replyFrom(json({ first: 'Aw' })).prf, undefined);
 });
 
-test('Hindi and English together in India, and otherwise the phone’s own language', () => {
-  assert.deepEqual(languages(['en-IN']), ['en-IN', 'hi-IN']);
-  assert.deepEqual(languages(['en-US', 'hi-IN']), ['en-IN', 'hi-IN']);
-  assert.deepEqual(languages(['pt-BR', 'en-US']), ['pt-BR']);
+test('the phone’s own languages are listened for, in their order, and none is guessed from the country', () => {
+  assert.deepEqual(languages(['te-IN', 'en-IN']), ['te-IN', 'en-IN']);
+  assert.deepEqual(languages(['en-IN']), ['en-IN'], 'Hindi is not everybody’s in India');
+  assert.deepEqual(languages(['ta-IN', 'en-IN', 'en-US', 'hi-IN', 'ml-IN']), ['ta-IN', 'en-IN', 'hi-IN']);
+  assert.deepEqual(languages(['pt-BR', 'pt', 'en-US']), ['pt-BR', 'en-US']);
   assert.deepEqual(languages([]), ['en-US']);
+});
+
+test('what the person says they speak comes before the settings, and a phone that cannot say is not guessed for', async () => {
+  Object.defineProperty(globalThis.navigator, 'languages', { value: ['en-IN'], configurable: true });
+  const kept: unknown[] = [], b = bridge({ 'Speech.languages': () => ({ here: ['en-IN'], could: ['te-IN'], mine: kept.at(-1) ?? [] }), 'Speech.speaks': (o) => { kept.push(o.languages); return {}; } }), { speech } = androidPhone('h', b);
+  assert.deepEqual((await speech.languages())!.mine, ['en-IN']);
+  await speech.speaks(['te-IN', 'en-IN', 'hi-IN', 'ta-IN']);
+  assert.deepEqual((await speech.languages())!.mine, ['te-IN', 'en-IN', 'hi-IN'], 'three at most');
+  assert.equal(await androidPhone('h', bridge({ 'Speech.languages': () => ({}) })).speech.languages(), undefined);
+  assert.equal(await androidPhone('h', bridge({})).speech.languages(), undefined);
 });
 
 test('a browser says cannot, and never yes', async () => {

@@ -25,6 +25,7 @@ const LANES = [
         { run: node('evals/masking/score.mjs', '--show') },
         { run: node('evals/masking/caught.mjs', '--show') },
         { run: node('evals/assistant/perfect.mjs', '--min', '0.99', '--lost', '0') },
+        { run: node('evals/heard/run.mjs', '--show', '--check') },
         { run: node('evals/guard/score.mjs', '--floor') },
       ]), },
 ];

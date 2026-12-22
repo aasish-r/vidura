@@ -1,6 +1,6 @@
 // The phone's half that runs in the page. Each call crosses to a small Kotlin plugin in apps/android and back.
 import { b64url, unb64 } from './bytes.ts';
-import type { Agenda, Bytes, Fact, Keys, Leave, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
+import type { Agenda, Bytes, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
 import { facts, type Raw } from './readers.ts';
 
@@ -11,11 +11,14 @@ export interface Bridge {
   addListener(plugin: string, event: string, back: (data: unknown) => void): { remove(): Promise<void> };
 }
 
-/** English and Hindi are spoken in one breath in India, so there both are listened for at once. Elsewhere it is the phone's own language. */
+/** The languages of the phone's own settings, in their order, each once. Nobody's language is guessed from a country: who speaks another one says so (`speaks`). */
 export function languages(all: readonly string[]): string[] {
-  const own = all[0] ?? 'en-US';
-  return all.some((l) => /-IN$/i.test(l) || /^hi\b/i.test(l)) ? ['en-IN', 'hi-IN'] : [own];
+  const once = new Map<string, string>();
+  for (const l of all) { const own = l.split('-')[0].toLowerCase(); if (own && !once.has(own)) once.set(own, l); }
+  return once.size ? [...once.values()].slice(0, MOST) : ['en-US'];
 }
+/** Each language more makes it likelier that a word is taken for one of another. */
+export const MOST = 3;
 
 type Json = Record<string, unknown>;
 const prfJson = (q: Question) => ({ prf: { eval: { first: b64url(q.prf.first), second: b64url(q.prf.second) } } });
@@ -67,6 +70,11 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       return () => { void call('Speech', 'stop').catch(() => {}); };   // the last words still come, and then `ended`
     },
     fetch: async () => (await call<{ there: boolean }>('Speech', 'fetch', { languages: languages(navigator.languages) })).there,
+    languages: async () => {
+      const l = await call<Partial<Languages>>('Speech', 'languages').catch(() => ({} as Partial<Languages>));
+      return l.here && l.could ? { here: l.here, could: l.could, mine: l.mine?.length ? l.mine : languages(navigator.languages) } : undefined;
+    },
+    speaks: (all) => call('Speech', 'speaks', { languages: all.slice(0, MOST) }),
   };
 
   /** A shared file comes over in parts, because it may be larger than one message can carry. */

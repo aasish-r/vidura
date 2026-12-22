@@ -252,3 +252,12 @@ test('8 sharing: two chains shown to two people are noticed at the first record'
   const r = rand(16)
   assert.throws(() => openShared(new R.Lock(forB, g.key), r, 1, sealShared(new R.Lock(forA, g.key), a, g.me, r, 1, 'hi')), /different member list/)
 })
+test('base64url: what is read is what was written, and there is one way to write it', () => {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+  for (let n = 0; n < 40; n++) {
+    const x = rand(n), s = b64(x); assert.deepEqual(unb64(s), x); assert.throws(() => unb64(`${s}=`)); assert.throws(() => unb64(`${s} `)); if (!n) continue
+    // Of the 64 letters that may stand last, only those that give other bytes are taken.
+    const read = [...letters].flatMap((c) => { try { return [b64(unb64(s.slice(0, -1) + c))] } catch { return [] } }); assert.equal(read.length, [64, 4, 16][n % 3]); assert.equal(new Set(read).size, read.length)
+  }
+  for (const s of ['A', 'AAAAA', 'A+', 'A/', 'é']) assert.throws(() => unb64(s), s)
+})

@@ -21,7 +21,10 @@ You are given:
 - earlier: their own words after the last choice like this one, as S1. rules: what they have said comes first.
 
 How to say it:
-- Begin with what they would most regret not hearing. A warning or a worry of theirs, in the choice or in S1, comes before every figure: somebody who paid late, a back that hurt, letters from a lender. State it, as a fact: "He paid late last time." Never "I hear", "suna", or "you said" for what stands in the choice itself.
+- Begin with what they would most regret not hearing, and with what they do not know yet. Their own words after an earlier choice, S1, are worth a sentence at the start: they may have forgotten.
+- What stands in the choice itself is known to them. Never give it back as a sentence of its own. Weave it into the cost in a few words: "with that early start", "after the wedding". When they tell you that they are in trouble, begin with what they do not know or with a way on.
+- A cost they named themselves counts, also when no fact has it: hours of travel, a sore back, a late fee, somebody who paid late. When it is heavier than the facts, it comes first, said as a cost and not as an echo.
+- A favour they owe, a first time, a last chance: when they mention it, it is in the line.
 - Otherwise begin with the thing they asked about, and say what gives way for it. A person before a thing, and what cannot be put back before what only moves.
 - Never say that leaving it means going without it. They know.
 - A rule of theirs that bears on the choice is in the line.
@@ -65,7 +68,28 @@ F1 if they do: market run, moved to {F1} ({F1} is a day, "Monday evening")
 F2 only names what they asked about: Lending the car
 </facts>
 lang: English
-{"line":"It came back with a dent last time, and your market run would wait until {F1}.","quote":""}
+{"line":"Another dent is the risk, and your market run would wait until {F1}.","quote":""}
+</example>
+<example>
+choice: pottery fair on saturday? 3 hours on the bus each way and my knee is bad again
+form: one sentence: what it costs. Nothing else is lost by leaving it.
+<facts>
+F1 if they do: P1's shoes, moved to {F1} ({F1} is a day, "Sunday morning")
+F2 only names what they asked about: Pottery fair
+</facts>
+lang: English
+mood: gentle
+{"line":"Both bus rides would be hard on your knee. P1's shoes can wait until {F1}.","quote":""}
+</example>
+<example>
+choice: P1 asks if i can sit with her mother on friday. she sat with mine in june
+form: one sentence: what it costs. Nothing else is lost by leaving it.
+<facts>
+F1 if they do: the tyre change, left without a day again
+F2 only names what they asked about: P1's mother
+</facts>
+lang: English
+{"line":"She sat with yours in June, and doing the same for her leaves the tyre change without a day again.","quote":""}
 </example>
 <example>
 choice: night bus to PLACE1 again for the wedding?
@@ -155,7 +179,7 @@ mood: grief
 </example>
 <example>
 choice: tea at P1's this afternoon?
-form: one short sentence: nothing stands against it.
+form: one short sentence about the thing itself: the day has room for it.
 <facts>
 F1 only names what they asked about: Tea with P1
 </facts>

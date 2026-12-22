@@ -128,7 +128,7 @@ test('a long number never leaves, however it is written', async () => {
     assert.deepEqual(leaks(out, me), [], out); assert.ok(!/\p{Nd}(?:[^\p{L}\p{N}]{0,4}\p{Nd}){7,}/u.test(out), out);
   }), { numRuns: 2000 });
   for (const s of ['said: 50100234567890.', 'x 5010 0234 5678', 'x 5010-0234-56', 'x ५०१००२३४५६', 'x 12,3456,78901', 'x 5010\n023456']) assert.ok(leaks(s, me).includes('number'), s);
-  for (const s of ['now: Thursday 17 December 2026 at 16:40', 'paid 28,000 and 1,20,000']) assert.deepEqual(leaks(s, me), [], s);
+  for (const s of ['now: Thursday 17 December 2026 at 16:40', 'paid ₹28,000 and ₹1,20,000']) assert.deepEqual(leaks(s, me), [], s);
   for (const [s, out] of [['hours 09:30-18:00', 'hours 09:30 to 18:00'], ['on 17-12-2026 10:20', 'on 17-12 of 2026 and 10:20'], ['due 2026-12-17', 'due 2026, month 12, day 17'], ['by 17/12/2026, 28,000', 'by 17/12 of 2026 and AMOUNT1'], ['500, 600, 1200', 'AMOUNT1, AMOUNT2, AMOUNT3'], ['5010 0234 5678', 'ACCOUNT1']]) { const m = new Mask(me); assert.equal(m.hide(s), out); assert.equal(m.show(out).text, s); assert.deepEqual(leaks(out, me), []); }
 });
 test('a long amount is still an amount after it has been hidden', async () => {

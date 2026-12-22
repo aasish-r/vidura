@@ -105,6 +105,8 @@ export async function settle(o: Option, said: string, h: Hands): Promise<Answer>
 
 // ---- Asking the model
 
+/** Does anything hang on the doubt? Money with no amount or nobody named, or a change to a thing that is not named. "10 ml to a litre, only the roses" is kept as it stands, and nobody is asked what it means. */
+const open = (a: Act): boolean => (/^(?:spend|receive)$/.test(a.do) ? !a.amount : /^(?:lend|borrow)$/.test(a.do) ? !a.amount || !a.who : /^(?:move|done|drop|correct|forget)$/.test(a.do) && IT.test(a.what));
 const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount|number)\d{1,2}(?![\p{L}\p{N}])/gu;                             // a stand-in in small letters would be shown as it is
 /** A sentence as acts, with names put back and our limits applied. The evaluation set scores exactly this. */
 export async function understand(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<{ reading: Reading } | { why: Why | 'leak' | 'doubt' }> {
@@ -123,7 +125,7 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
     if (o.amount && reading.unsure === 'amount') reading.unsure = 'none';                                    // it was said, and code could read it
     if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
   }
-  return bad.length ? { why: 'doubt' } : { reading: claims(limit({ acts: acts.length ? acts : [act('words', { what: text })], unsure: acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text), text) };
+  return bad.length ? { why: 'doubt' } : { reading: claims(limit({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text), text) };
 }
 /** The only door out. It reads the finished request once more, and writes down what went. */
 function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input) => Promise<Reply | { ok: false; why: 'leak' }> {

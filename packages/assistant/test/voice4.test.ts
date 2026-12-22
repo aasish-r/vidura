@@ -154,3 +154,25 @@ test('taking words back is not ticking off, and a claim is not a message', () =>
   assert.equal(advice('shd i put the 18k in gold or an fd till i need it'), 'invest');
   assert.equal(claims(said('cannot', 'message'), 'get my money back off the train folk').acts[0].what, 'refund'); assert.equal(claims(said('cannot', 'message'), 'tell kiran i am late').acts[0].what, 'message');
 });
+
+// ---- What the readers of the fourth set found
+test('a bare day in an old note is counted from the day it was said, and a line may not repeat it as if it were now', async () => {
+  const { bareDays } = await import('../src/moments.ts');
+  assert.deepEqual(bareDays('le presté la jaula a la vecina, la trae el lunes', '2027-07-14', 'es').map((d) => d.day), ['2027-07-19']); assert.deepEqual(bareDays('trois livres, à rendre le 8', '2027-11-17', 'fr').map((d) => d.day), ['2027-12-08']);
+  assert.deepEqual(bareDays('she brings it back tomorrow, or on friday', '2026-07-14').map((d) => d.day), ['2026-07-17', '2026-07-15']); for (const s of ['paid it last monday', 'every friday', 'on the 5 floor', 'esta mañana por la mañana', 'due 8 december']) assert.deepEqual(bareDays(s, '2026-07-14', 'es').filter((d) => !/mañana/.test(d.words)), [], s);
+  const l: Looked = { found: [{ id: 'a', at: '2026-07-14', from: 'said', text: 'lent the cage to the neighbour, she brings it back on monday' }], sums: [], missing: [] }, e = new Engine(), h = e.hands();
+  const line = async (line: string) => (await recall('who has the cage', l, h, new Mask(h.me), async (_, i) => { assert.match(JSON.stringify(i), /R1y/); return { ok: true, out: { line, show: ['R1'], enough: 'yes' } }; }, { address: '' })).line;
+  assert.doesNotMatch(await line('The neighbour, and she brings it back on Monday.'), /^The neighbour/); assert.match(await line('The neighbour. She was to bring it back on {R1y}.'), /on 20 July/);
+});
+test('told of a clash in any words, two wishes with no "or", and a death without its word', () => {
+  const clash = [fact('F1', 'yes', 'clash', 'Bride in Jalandhar is at the same hour'), fact('F2', 'no', 'without', 'Bride in Ludhiana')]; assert.equal(plan({ facts: clash, ways: [] }, 'two brides, same saturday, same hour. i said yes to both').form, 'told');
+  assert.ok(misspoken('The bride in Ludhiana falls at the very same hour as the bride in Jalandhar.', clash, 'two brides, same saturday, same hour', false).length);
+  assert.ok(either('anvi wants pizza sameer wants dosa. what do we eat')); assert.ok(grief('first diwali without him. lights or no lights')); assert.ok(!grief('first run without music'));
+  for (const s of ['Nothing stands against the lights.', 'Nothing speaks against it.', 'Rien ne s’y oppose.']) assert.ok(misspoken(s, [], '', false).includes('a worn phrase'), s);
+});
+test('a title of one word may be a van: the model gets it in quotation marks and bends it', () => {
+  assert.equal(told(fact('F1', 'yes', 'fund', '{F1} from Ute', inr(100)), me), '{F1} from the money for "ute"'); assert.equal(told(fact('F1', 'yes', 'fund', '{F1} from Goa fund', inr(100)), { people: [], places: [] }), '{F1} from the Goa fund');
+});
+test('a doubt that nothing hangs on is not asked about', async () => {
+  const e = new Engine({ understand: { ...reading(['words', { what: '10 ml to a litre, only the roses' }]), unsure: 'meaning' } }), a = await run('10 ml to a litre, only the roses', e); assert.notEqual(a.state, 'asking');
+});

@@ -2,7 +2,7 @@
 // "2026-12-19T10:00" is "Saturday morning" on the Thursday before, and "Saturday subah" in Hindi. The exact date and hour stand on the card below the line.
 import { addDays, type Day, dayNo, dow, type Wall } from '@vidura/core';
 import { count } from './lines.ts';
-import { aroundNow, dayAs, lengthAs, spanAs } from './tongues.ts';
+import { aroundNow, dayAs, lengthAs, spanAs, weekdays } from './tongues.ts';
 
 /** `en`, `hi` for Hindi in Latin letters, or the code of another language, which gets the platform's own formats. */
 type Lang = string | undefined;
@@ -143,6 +143,18 @@ export function putIn(line: string, values: Record<string, Said>, lang?: Lang): 
     return `${before ? LEAD[v.as] : ''}${kept}${v.text}${after ? TAIL[v.as] : ''}${rest}`;
   }).replace(TWICE, '$1');
   return filledIn.replace(/(^|[.?] +)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
+}
+
+const NEXT = /(?<!\p{L})(?:tomorrow|mañana|amanhã|demain|morgen|domani)(?!\p{L})/giu, TODAY = /(?<!\p{L})(?:today|tonight|hoy|hoje|aujourd'hui|heute|oggi)(?!\p{L})/giu;
+/** "le 8", "el 8", "the 8th": a day of the month with no month beside it. */
+const NTH = new RegExp(`(?<!\\p{L})(?:(?:on |by |before |until |till )?the \\d{1,2}(?:st|nd|rd|th)|(?:le|el|il|am|den|al|dia|día) \\d{1,2}\\.?)(?! ?(?:€|%|\\d|[:.,/]\\d|of |de |du |${MONTH}|jan|feb|mar|apr|mai|may|jun|jul|ago|sep|oct|okt|nov|dic|dez|déc|giu|lug|set|ott|gen|floor|time|one|h(?!\\p{L})|uhr|heures))(?![\\p{L}\\d])`, 'giu');
+/** Days that somebody named with no date, and which days they were, counted from the day it was said. Always the next one, because what is noted that way is still to come. After "last" it has a date of its own, and is left alone. */
+export function bareDays(text: string, said: Day, lang?: Lang): { words: string; day: Day }[] {
+  const out: { words: string; day: Day }[] = [], add = (words: string, day: Day) => { if (!out.some((x) => x.words === words)) out.push({ words, day }); }, code = other(lang), own = [DAYS, ...(code ? [weekdays(code)] : [])];
+  for (const names of own) names.forEach((n, i) => { const short = n.replace(/-feira$/, ''), dayOf = names === DAYS ? i : (i + 1) % 7; for (const m of text.matchAll(new RegExp(`(?<!\\p{L})(?<!(?:last|every|pasado|passado|dernier|letzten|scorso|jeden|cada|chaque|ogni) )${short}(?!\\p{L}|\\s*,?\\s*\\d|s\\b| (?:pasado|passad[ao]|dernier|scorso|was|night))`, 'giu'))) for (let k = 1; k <= 7; k++) if (dow(addDays(said, k)) === dayOf) add(m[0], addDays(said, k)); });
+  for (const m of text.matchAll(NEXT)) if (!/(?:la|por la|de|di|am|guten|every|jeden|heute|in the) $/i.test(text.slice(0, m.index))) add(m[0], addDays(said, 1)); for (const m of text.matchAll(TODAY)) add(m[0], said);
+  for (const m of text.matchAll(NTH)) { const n = +m[0].match(/\d+/)![0]; if (n < 1 || n > 31) continue; for (let k = 0; k < 62; k++) if (+addDays(said, k).slice(8) === n) { add(m[0], addDays(said, k)); break; } }
+  return out;
 }
 
 const WITHIN = /(?<!\p{L})(?:in|within|after|en|dentro de|em|dans|tra|fra|entro) (?:the next )?(\d{1,3}|two|three|four|five|six|seven|ten|a) (day|week|d[ií]a|semana|dia|jour|semaine|tag|woche|giorn|settiman)\p{L}*(?!\p{L})(?! ago)|(?<!\p{L})(\d{1,3}) (din|hafte|hafton|dino|dinon) (?:mein|me|baad|ke andar)(?!\p{L})/iu;

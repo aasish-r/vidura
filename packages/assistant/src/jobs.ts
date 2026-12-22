@@ -34,7 +34,7 @@ export const jobs = {
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),
   // The line above two futures
-  weigh: job({ ...SPEAKS, version: 6, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 500,
+  weigh: job({ ...SPEAKS, version: 6, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 540,
     fields: { choice: { max: 400 }, form: { max: 160 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
   // The answer to a question about the past
   recall: job({ ...SPEAKS, version: 6, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 580,

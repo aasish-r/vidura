@@ -1,5 +1,6 @@
 // Which numbers may leave the phone. Turned round on purpose: not "is this a secret?" but "do we know what this is?".
-// Money, a date, an hour, a small count and a measure are known. Any other number, in digits or in words, goes out as NUMBER1 and comes back in the answer.
+// Money, a date, an hour, a small count and a measure are known, by the word or the sign beside them. A shape is no evidence: 1945, 0830 and 1,200 are PINs as often as a year, an hour and a price.
+// Any other number, in digits or in words, goes out as NUMBER1 and comes back in the answer.
 // Beside a word for a code, a card, a login or an identity paper nothing is taken on trust, and the sentence stops. See docs/decisions/042.
 import { latin } from '@vidura/core';
 
@@ -81,7 +82,8 @@ const MONTH = /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|
 
 const day = (a: string, b: string) => (+a >= 1 && +a <= 31 && +b >= 1 && +b <= 12) || (+b >= 1 && +b <= 31 && +a >= 1 && +a <= 12);
 const DATED = /^(\d{1,2})([./-])(\d{1,2})(?:\2(?:19|20)?\d{2}|\2)?$/, ISO = /^(?:19|20)\d\d-(?:0\d|1[0-2])-(?:[0-2]\d|3[01])$/, CLOCK = /^(?:[01]?\d|2[0-4])[:h.][0-5]\d(?::[0-5]\d)?(?:am|pm|h|uhr)?(?:[-–](?:[01]?\d|2[0-4])[:h.][0-5]\d(?:am|pm)?)?$/i, HOUR = /^(?:[01]?\d|2[0-4])(?:[-–](?:[01]?\d|2[0-4]))?(?:am|pm|h|uhr|baje|ish)$/i;
-const YEAR = /^(?:(?:19[5-9]|20[0-4])\d(?:'?s|er)?|20[0-4]\d[-/–](?:20)?[0-4]\d)$/, GROUPED = /^\d{1,3}(?:(?:,\d{2,3})*,\d{3}|(?:\.\d{3})+)(?:[.,]\d{1,2})?$/, POINT = /^\d{1,3}[.,]\d{1,2}$/;
+const YEAR = /^(?:(?:1[89]\d|20[0-4])\d(?:'?s|er)?|20[0-4]\d[-/–](?:20)?[0-4]\d)$/, 
+  YEARLY = /^(?:in|since|from|until|till|by|before|after|year|the|summer|winter|spring|autumn|im|jahr|seit|ab|bis|vor|nach|en|desde|hasta|año|del|depuis|avant|après|année|em|de|ano|nel|dal|dell|anno|sedan|år|under|sinds|sejak|tahun|mwaka|roku?|od|do|saal|san|sal|с|в|год\p{L}*|سنة|عام|في|q[1-4])$/iu, DAYLY = /^(?:on|due|date|am|vom|zum|bis|le|du|au|el|al|dia|día|il|dal|den|d|på|op|dnia|до|с|на)$/iu;
 
 interface Bit { at: number; to: number; text: string; plain: string; digits: number; words?: Set<string>; pure: boolean }
 export interface Odd { at: number; to: number; digits: number; how: 'digits' | 'parts' | 'words' | 'mixed' }
@@ -111,7 +113,7 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
     if (run.length === 1) {
       if (b.words) { if (!ONE.has(flat(b.plain)) && !ALSO.has(flat(b.plain)) && !scale(next) && !scale(prev) && !near(i + 1, UNIT) && !near(i + 1, CURRENCY)) small.push(i); }
       else if (ordinary(b, i)) known[i] = true; else if (b.digits < 3 && b.pure) { if (strict && !near(i + 1, UNIT) && !near(i + 1, MONTH) && !near(i - 1, MONTH) && !near(i + 1, HOURS) && !near(i - 1, CLOCKED)) small.push(i); } else put(i, i + 1, b.pure ? 'digits' : 'mixed');
-    } else if (spoken === 0 ? !group(i, j) : !(scale(next) || scale(prev) || near(j + 1, CURRENCY)) && !(!strict && year(run)) && !(run.length === 2 && near(i - 1, CLOCKED) && HALF.test(flat(run[1].plain))) && total > 2 && (strict || spoken > 2 || total > 3 || run.length > spoken)) put(i, j + 1, spoken ? 'words' : 'parts');
+    } else if (spoken === 0 ? !group(i, j) : !(scale(next) || scale(prev) || near(j + 1, CURRENCY)) && !(!strict && year(run) && near(i - 1, YEARLY)) && !(run.length === 2 && near(i - 1, CLOCKED) && HALF.test(flat(run[1].plain))) && total > 2 && (strict || spoken > 2 || total > 3 || run.length > spoken)) put(i, j + 1, spoken ? 'words' : 'parts');
     i = j + 1;
   }
   // "It starts with 48 and ends in 21": told in pieces. One piece alone, such as "3 times", is a count.
@@ -124,13 +126,16 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
     if (near(i + 1, UNIT) && /^[\d.,/-]+$/.test(s)) return true;
     // "His locker opens with 31-08-22"
     if (of === 'code' && DATED.test(s) && s.length > 5 && near(i - 1, WITH)) return false;
-    const d = DATED.exec(s); if ((d && day(d[1], d[3]) && !(strict && !d[0].slice(d[1].length + 1).includes(d[2]) && !near(i - 1, MONTH) && !(near(i + 1, /^of$/) && near(i + 2, YEAR)))) || ISO.test(s) || HOUR.test(s)) return true;
-    if (CLOCK.test(s) && (of !== 'code' || /[:h]/.test(s) || near(i - 1, WEEKDAY) || near(i - 1, CLOCKED))) return true;
+    const d = DATED.exec(s); if (d && d[2] === '.' && !/\..*\./.test(s) && !near(i - 1, WEEKDAY) && !near(i - 1, DAYLY)) { if (!(CLOCK.test(s) && (near(i - 1, CLOCKED) || near(i + 1, HOURS)))) return near(i - 1, MEASURED) || near(i - 2, MEASURED); return true; }
+    if ((d && day(d[1], d[3]) && !(strict && !d[0].slice(d[1].length + 1).includes(d[2]) && !near(i - 1, MONTH) && !(near(i + 1, /^of$/) && near(i + 2, YEAR)))) || ISO.test(s) || HOUR.test(s)) return true;
+    if (CLOCK.test(s) && (/[:h]/.test(s) || near(i + 1, HOURS) || near(i - 1, WEEKDAY) || near(i - 1, CLOCKED))) return true;
     // "Q4", "14vi", "b12", "3x", "+2": two digits at most, and a letter or two.
     if (b.digits < 3 && !b.pure && !(strict && /^\d+[-./]\d+$/.test(s)) && /^[+~±-]?(?:\p{L}{0,4}-?\d{1,2}|\d{1,2}[-'’]?\p{L}{0,4}|\p{L}{1,10}-?\d\p{L}?|(?:covid|iphone|ipad|galaxy|pixel|redmi|windows|vitamin)-?\d{1,2}|\d{1,2}[%°+.ºª]?|\d{1,2}x\d)$/iu.test(s)) return true;
     if (strict) return YEAR.test(s) && (near(i - 1, MONTH) || near(i - 1, /^of$/) || near(i + 1, /^month$/));          // the last two are our own way of writing a date
-    if (GROUPED.test(s) || POINT.test(s) || YEAR.test(s) || (near(i - 1, MEASURED) && /^\d{2,3}$/.test(s))) return true;
-    const pair = /^(\d{1,3})([-–/])(\d{1,3})$/.exec(s); return Boolean(pair && (pair[2] === '/' ? +pair[1] >= 70 && +pair[1] < 260 && +pair[3] >= 30 && +pair[3] < 160 : s.length < 6 && +pair[1] < +pair[3]));
+    if (YEAR.test(s)) return near(i - 1, YEARLY) || near(i - 1, MONTH) || near(i - 1, /^of$/) || near(i + 1, /^(?:month|yılı\p{L}*|saal|год\p{L}*|tahun|rok\p{L}*)$/u) || (/,$/.test(text.slice(0, b.at).trimEnd()) && near(i - 1, /^\d{1,2}$/) && near(i - 2, MONTH));
+    const measured = [1, 2, 3, 4].some((n) => near(i - n, MEASURED)), pair = /^(\d{1,3})([-–/])(\d{1,3})$/.exec(s);
+    if (pair) return b.digits < 3 || (measured && pair[2] === '/') || (+pair[1] < 32 && +pair[3] < 32 && near(i + 1, MONTH));
+    return measured && /^\d{2,3}(?:[.,]\d)?$|^\d{1,3}[.,]\d{1,2}$/.test(s) && all.slice(Math.max(0, i - 4), i).every((x) => !/^\d{3,}$/.test(x.plain));
   }
   /** Figures side by side that make one ordinary thing: "7 240 kr", "kl 19 30", "14 15 jan", "2 3 din". */
   function group(i: number, j: number): boolean {

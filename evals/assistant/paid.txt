@@ -1,2 +1,3 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-spoken.mjs --set all --stale --show --samples --max-dollars 0.95
+run.mjs --set all --stale --show --acts --max-dollars 0.45
+spoken.mjs --set all --stale --show --max-dollars 0.45

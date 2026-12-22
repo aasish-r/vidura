@@ -21,8 +21,8 @@ const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
 
 /** The offer to lock the records with a fingerprint. Also for the first day, under the first thing that was kept. */
 /** `when`: is it still to be offered? What came of it stays on the page after that. */
-/** `first`: another device waits for it, so it says no more than that, and the same touch lets that device in. */
-export function LockOffer({ when, first, onDone }: { when: boolean; first?: true; onDone?: (how: 'taken' | 'no') => void }) {
+/** `first`: another device waits for it with this code, so it says no more than that, and the same touch lets that device in. */
+export function LockOffer({ when, first, onDone }: { when: boolean; first?: string; onDone?: (how: 'taken' | 'no') => void }) {
   const said = useSignal(''), done = useSignal<KeyBack | undefined>(undefined), busy = useSignal(false), gate = useLock();
   useEffect(() => { void getReady(); }, []);
   const finish = (d: KeyBack, how: 'taken' | 'no' = 'taken') => { said.value = d.line ?? ''; done.value = d; announce(said.value); onDone?.(how); };

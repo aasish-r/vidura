@@ -77,6 +77,8 @@ export const ABROAD: Record<string, Row> = {
   leaveOut: ['Dejarlo fuera', 'Deixar de fora', 'Le laisser de côté', 'Weglassen', 'Lasciarlo fuori'], writeIt: ['Anotarlo', 'Anotar', 'Le noter', 'Notieren', 'Scriverlo'],
   addIt: ['Añadir', 'Adicionar', 'Ajouter', 'Hinzufügen', 'Aggiungi'], leaveIt: ['Dejarlo', 'Deixar', 'Laisser', 'Lassen', 'Lascia stare'], forgetIt: ['Olvidarlo', 'Esquecer', 'Oublier', 'Vergessen', 'Dimentica'], keepIt: ['Conservarlo', 'Manter', 'Garder', 'Behalten', 'Conserva'],
   aTask: ['Una tarea', 'Uma tarefa', 'Une tâche', 'Eine Aufgabe', 'Una cosa da fare'], someMoney: ['Dinero', 'Dinheiro', "De l'argent", 'Geld', 'Soldi'], onlyWords: ['Solo palabras', 'Só palavras', 'Juste des mots', 'Nur Worte', 'Solo parole'],
+  whatTime: ['¿A qué hora, para {thing}?', 'A que horas, para {thing}?', 'À quelle heure, pour {thing} ?', 'Um wie viel Uhr, für {thing}?', 'A che ora, per {thing}?'],
+  whichTimes: ['¿A qué horas, para {thing}?', 'Em que horários, para {thing}?', 'À quelles heures, pour {thing} ?', 'Zu welchen Uhrzeiten, für {thing}?', 'A che ore, per {thing}?'],
   whichDay: ['¿Qué día, para {thing}?', 'Que dia, para {thing}?', 'Quel jour, pour {thing} ?', 'An welchem Tag, für {thing}?', 'Che giorno, per {thing}?'],
   howMuch: ['¿Cuánto fue?', 'Quanto foi?', "C'était combien ?", 'Wie viel war es?', "Quant'era?"],
   whichGives: ['¿De cuál sale?', 'De qual sai?', 'Lequel cède la place ?', 'Welches Ziel gibt nach?', 'Quale cede il passo?'],

@@ -89,6 +89,8 @@ export const LINES = table({
   onlyWords: { en: 'Only words', hi: 'Bas ek baat' },
   todayWord: { en: 'Today', hi: 'Aaj' },
   whichHour: { en: '{a}, or {b}?', hi: '{a}, ya {b}?' },
+  whatTime: { en: 'At what time, for {thing}?', hi: '{thing} kitne baje?' },
+  whichTimes: { en: 'At what times, for {thing}?', hi: '{thing} kis kis waqt?' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
   howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },
   whichGives: { en: 'Which one gives way?', hi: 'Kis mein se kam karein?' },

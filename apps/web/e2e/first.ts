@@ -2,7 +2,7 @@
 import { expect } from '@playwright/test';
 import { say, type Shot } from './screens.ts';
 
-const TABLET = 'I take a blood pressure tablet every morning, and I get migraines.', HARD = 'Someone should ask the landlord about the heating';
+const TABLET = 'I take a blood pressure tablet every morning at eight, and I get migraines.', HARD = 'Someone should ask the landlord about the heating';
 /** Hello is answered with a tap. */
 const hello: Shot['act'] = async (p) => { await p.getByRole('button', { name: 'Madam' }).click(); await expect(p.getByText('People say things like')).toBeVisible(); };
 

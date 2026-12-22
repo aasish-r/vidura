@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { accountPdf, month } from '@vidura/money/fixtures';
+import { inFront } from './in-front.ts';
 
 const [mode, folder = join(tmpdir(), 'vidura-device')] = process.argv.slice(2), byHand = mode === 'phone';
 if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
@@ -267,7 +268,7 @@ if (byHand) {
   await check('The tile, from a locked phone', async () => { await kotlin('Shell', 'offerTile', {}, 60); await lock(); await please('Pull down the quick settings on the locked phone, press "Say it", unlock, and speak a few words.'); await yes('Did the app open and was it already listening?'); return undefined; });
   await check('In the hand: keyboard, scrolling, large text, dark', async () => { await start(); await yes('Open and close the keyboard a few times, scroll the example day, try the largest text and the dark theme in the settings. Is it steady, with nothing cut off or hidden behind the bars?'); return undefined; });
 } else {
-  await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
+  await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => inFront(sh('dumpsys activity activities'), APP)); trySh('cmd statusbar collapse'); return undefined; });
   await check('Speech that this device does not have is said, and not taken elsewhere', async () => {
     trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`); stop(); await start();   // stopped first: the tile's own listening would end this one
     await example();

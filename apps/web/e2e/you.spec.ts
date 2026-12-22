@@ -134,6 +134,41 @@ usual('"Forget everything" does nothing until its own button is pressed, and the
   await expect(page.getByText('ladder')).toHaveCount(0);
 });
 
+usual('"Forget everything" says that all is gone when it is gone, and not before', async ({ page }) => {
+  await page.goto('/#/tasks');
+  await tell(page, 'Buy a ladder by Friday');
+  await expect(page.locator('.turn .voice')).toBeVisible();
+  const key = await lockedKey(page);
+  // The place where the key lies is held for a while, as a slow disk would hold it.
+  await page.evaluate(() => new Promise<void>((held, no) => {
+    const o = indexedDB.open('vidura'), w = window as unknown as { letGo?: boolean };
+    o.onerror = () => no(o.error);
+    o.onsuccess = () => {
+      const s = o.result.transaction('beside', 'readwrite').objectStore('beside');
+      const again = () => { if (w.letGo) { o.result.close(); return; } s.get('key').onsuccess = () => { held(); again(); }; };
+      again();
+    };
+  }));
+  await tell(page, 'Forget everything');
+  await page.getByRole('button', { name: 'Forget everything' }).click();
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole('button', { name: 'Begin again' }), 'the key is still there').toHaveCount(0);
+  // Now the key may go, and the page's own drawer is held.
+  await page.evaluate(async () => {
+    const w = window as unknown as { letGo?: boolean; shut?: () => void };
+    const all = (await indexedDB.databases()).map((d) => d.name!).filter((n) => n !== 'vidura');
+    const open = await Promise.all(all.map((n) => new Promise<IDBDatabase>((yes, no) => { const o = indexedDB.open(n); o.onsuccess = () => yes(o.result); o.onerror = () => no(o.error); })));
+    if (!open.length) throw new Error('there is no drawer to hold');
+    w.shut = () => { for (const d of open) d.close(); };
+    w.letGo = true;
+  });
+  await expect.poll(() => lockedKey(page), 'the key goes').not.toBe(key);
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole('button', { name: 'Begin again' }), 'the words in the drawer are still there').toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { shut: () => void }).shut());
+  await expect(page.getByRole('button', { name: 'Begin again' })).toBeVisible();
+});
+
 test('Night shows her words when something was said, and leads to them', async ({ page }) => {
   await page.goto('/?demo=2026-12-18T07:10#/night/2026-12-17');
   await page.getByRole('link', { name: 'Your words', exact: false }).click();

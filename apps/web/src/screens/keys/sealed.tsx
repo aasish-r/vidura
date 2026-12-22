@@ -22,6 +22,9 @@ export function SealedScreen() {
     document.addEventListener('visibilitychange', away);
     return () => { document.removeEventListener('visibilitychange', away); hide(); value.value = ''; };
   }, []);
+  // A page that says "nothing" asks first. Only a device with a vault has anybody to ask.
+  const vault = !!status.value && status.value.sync !== 'none';
+  useEffect(() => { if (vault) void step({ step: 'hear' }).catch(() => {}); }, [vault]);
   useEffect(() => { if (!shown.value) return; const t = setTimeout(() => { shown.value = undefined; }, SEEN); return () => clearTimeout(t); }, [shown.value]);
   const show = (k: string) => lock.open(async () => { const d = await step({ step: 'show', kind: k }); if (d.value !== undefined) shown.value = { kind: k, value: d.value }; return d; });
   const kept = v?.rows.filter((r) => r.set) ?? [], now = kind.value || v?.rows.find((r) => !r.set)?.kind || v?.rows[0]?.kind || '';
@@ -41,10 +44,11 @@ export function SealedScreen() {
           {kept.map((r) => {
             const seen = shown.value?.kind === r.kind ? shown.value.value : undefined;
             return (
+              // The row is drawn a moment before the sealing has reported back. Until then the lock takes no other work, and the button says so.
               <li key={r.kind} class="row">
                 <div class="row-in">
                   <span class="name"><strong>{r.name}</strong><span class="note">{r.use}</span></span>
-                  <button type="button" class="sealed-value" aria-label={seen === undefined ? `${S.show} ${r.name}` : `${S.hide} ${r.name}`} onClick={() => { if (seen === undefined) void show(r.kind); else shown.value = undefined; }}>{seen ?? S.dots}</button>
+                  <button type="button" class="sealed-value" aria-label={seen === undefined ? `${S.show} ${r.name}` : `${S.hide} ${r.name}`} aria-disabled={seen === undefined && lock.busy} onClick={() => { if (seen === undefined) void show(r.kind); else shown.value = undefined; }}>{seen ?? S.dots}</button>
                 </div>
                 {seen !== undefined && <Button look="text" onClick={() => { shown.value = undefined; if (r.id) void run({ do: 'forget', id: r.id }); }}>{S.forget}</Button>}
               </li>

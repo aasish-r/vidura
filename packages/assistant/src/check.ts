@@ -113,12 +113,15 @@ const NAMED_SO = /^(hba1c|a1c|spo2|t3|t4|b6|b12|d2|d3|h1n1|q[1-4]|co2|mp3|4g|5g|
 const sentences = (s: string): number => s.split(/[.?](?:\s|$)/).filter((x) => x.trim()).filter((x, i) => i > 0 || x.trim().split(/\s+/).length > 3).length;
 /** voice.md says about 30. A little over is not worth losing a good line for. */
 export const LONGEST_LINE = 36;
+const TELLS = /^(?:at|by|on|in|to|from|for|since|till|until|about|around|only|just|of|and|or|is|was|are|were|the|over|under|than|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*|(?:sun|mon|tue|wed|thu|fri|sat)\p{L}*)$/iu;
 /** A line a model wrote for Vidura to say. `ids`: what it may name. `quotes`: their own words, which may be repeated exactly. `given`: the texts it was shown, where a name such as "Q4 plan" may hold a digit. Returns what is wrong. */
 export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = [], lang?: string): string[] {
   const bad: string[] = [], seen = given.join(' ').toLowerCase(), shown = new Set(seen.match(/[\p{L}\p{N}]+/gu)), known = new Set([...ids, 'address']); let bare = line;
   for (const m of line.matchAll(/\{([^}]*)\}/g)) if (!known.has(m[1])) bad.push(`unknown id ${m[1]}`);
   for (const m of line.matchAll(/["“]([^"”]+)["”]/g)) { const q = m[1].replace(/[.,]$/, ''); if (quotes.some((x) => x.includes(q))) bare = bare.replace(m[0], ''); else bad.push('a quotation nobody said'); }
   bare = bare.replace(/\{[^}]*\}/g, '');
+  // The 8 of "class 8" is part of a name when the same two words stand in what was given. "At 8" is not.
+  bare = bare.replace(/(?<!\p{L})(\p{L}{2,}) (\d{1,2})(?![\p{N}%]|[.,:]\d)/gu, (m, w: string) => (!TELLS.test(w) && new RegExp(`(?<!\\p{L})${w} ${m.slice(w.length + 1)}(?!\\p{N}|[.,:]\\d)`, 'iu').test(seen) ? w : m));
   if (!line.trim()) bad.push('empty');
   if (/\p{Nd}/u.test(bare.replace(/(?<![\p{L}\p{N}])(?=\p{N}*\p{L})[\p{L}\p{N}]+/gu, (w) => (/^(?:P|N|PLACE)\d{1,2}$/.test(w) || NAMED_SO.test(w) || shown.has(w.toLowerCase()) ? '' : w)))) bad.push('a figure of its own');
   if (/https?:|www\.|\]\(|[<>*_#`]/.test(bare)) bad.push('a link or markup');

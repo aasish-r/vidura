@@ -2,7 +2,7 @@
 // Order matters. A sealed shape stops everything. Then patterns, then the person's own people, then guesses. A last gate reads the finished request.
 // One Mask lives for one request, so a stand-in means nothing in the next one.
 import { fold, type Id } from '@vidura/core';
-import { ALSO_WORDS, GIVEN } from './names.ts';
+import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
 
 export interface Person { id: Id; name: string; also?: string[]; is?: string }   // is: "husband". It travels with the stand-in, the name does not
 export interface Known { people: Person[]; places: string[]; name?: string }   // name: their own
@@ -139,8 +139,8 @@ export class Mask {
       out = swap(out, ascii(out), re, (m) => hold(this.token(kind, m)));
     }
     for (const p of this.known.places) out = out.replace(whole(p), (m) => hold(this.token('PLACE', m, p)));
-    // Names of more than one word go first, whole.
-    for (const p of this.known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n)) out = out.replace(whole(n), (m) => hold(this.token('P', m, p)));
+    // Names of more than one word go first, whole, and with an s that lost its apostrophe: "kiran shahs house".
+    for (const p of this.known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n)) out = out.replace(whole(n), (m) => hold(this.token('P', m, p))).replace(whole(`${n}s`), (m) => `${hold(this.token('P', m.slice(0, -1), p))}'s`);
     // "pay Kiran5000": a name we are sure of, with a number straight after it.
     out = out.replace(/(?<![\p{L}\p{N}'’]\p{M}*)\p{L}[\p{L}\p{M}]+(?=\p{Nd})/gu, (m) => { const p = this.find(m), low = bare(m); return p || begins(this.known, m).length || (GIVEN.has(low) && !ALSO_WORDS.has(low) && !COMMON.has(low) && !KIN.has(low) && !PLACES.has(low) && !BRANDS.has(low)) ? hold(this.token('P', m, p)) : m; });
     // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
@@ -172,13 +172,15 @@ export class Mask {
       const p = this.find(word), keep = KIN.has(low) || BRANDS.has(low) || PLACES.has(low) || COMMON.has(low), indic = INDIC.test(word);
       const cue = (TITLE.test(prev) || (AFTER.test(next) && joins)) && !KIN.has(low) && !STOP.has(low) && low.length > 1;
       const listed = GIVEN.has(low) || (indic && [...word].length > 2 && SOUNDS.has(sound(word))), both = ALSO_WORDS.has(low);
+      const owner = p || poss ? [] : lostApostrophe(this.known, word, next && joins ? next : '', !starts && !titled && /^\p{Lu}/u.test(word));
+      if (owner.length) { out += `${text.slice(at, m.index)}${this.token(owner.length > 1 ? 'N' : 'P', word.slice(0, -1), owner.length > 1 ? undefined : owner[0])}'s`; at = m.index + s.length; named = false; return; }
       let kind = '';
       if (p) kind = 'P';
       else if (begins(this.known, word).length) kind = 'N';                                                  // two people are called Kiran: hidden, and tied to neither
       else if (!both && !keep && low.length > 2 && !STOP.has(low) && this.back.has(`name|${low}`)) kind = 'N';                       // hidden once in this request, hidden everywhere in it
       else if (TITLE.test(word) && joins && next) kind = '';                                                   // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
-      else if (this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
+      else if (!PLURAL_TOO.has(low) && this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
       else if (listed && !both && !COMMON.has(low)) kind = 'P';
       else if (both && !starts && (/^\p{Lu}/u.test(word) && !titled || PERSON_NEXT.test(prev)) && !COMMON.has(low)) kind = 'P';
       else if (low === 'may' && /^May$/.test(word) && /^(told|said|called|is|was|asked|has|wants)$/i.test(next)) kind = 'P';
@@ -214,6 +216,16 @@ export const begins = (k: Known, word: string): Person[] => {
   const low = bare(word); if (low.length < 3 || TITLE.test(low) || KIN.has(low) || COMMON.has(low) || PLACES.has(low)) return [];
   return k.people.filter((p) => [p.name, ...(p.also ?? [])].some((n) => /\s/.test(n) && bare(n.split(/\s+/)[0]) === low));
 };
+/** Is this word a name, of a person, a place or a brand, and so written with its capital? */
+export const isName = (k: Known, word: string): boolean => { const w = bare(word.replace(/['’]s$/i, '')); return w.length > 1 && (PLACES.has(w) || BRANDS.has(w) || [...k.people.flatMap((p) => [p.name, ...(p.also ?? [])]), ...k.places].some((n) => n.split(/\s+/).some((x) => bare(x) === w)) || KIN.has(w)); };
+/** What an s without its apostrophe can stand before when the word is also an everyday plural: "roses room", "marks birthday". */
+const OWNED = /^(?:place|house|home|room|flat|office|desk|car|bike|phone|number|laptop|bag|birthday|bday|b'day|wedding|engagement|party|funeral|school|class|exam|teacher|team|boss|mom|mum|mother|dad|father|parents|wife|husband|partner|sister|brother|son|daughter|kids?|baby|family|friends?|dog|cat|money|rent|fees?|share|treat|gift|present|turn|idea|message|text|call|email|visit|flight|train|appointment|doctor|operation|surgery|medicines?|tablets?|cake|book|ghar|shaadi|janamdin)$/i;
+/** Whose name this is, when the apostrophe was left out: "ellies room", "ashas place". Nobody, when somebody is called just that ("Thomas"), or when it is an everyday word and nothing says otherwise. */
+export function lostApostrophe(k: Known, word: string, next = '', capital = false): Person[] {
+  const low = bare(word); if (!/^\p{Script=Latin}{3,}s$/iu.test(word) || (PLURAL_TOO.has(low) && !capital && !OWNED.test(next))) return [];
+  const all = (w: string) => { const whole = k.people.filter((p) => [p.name, ...(p.also ?? [])].some((n) => bare(n) === w)); return whole.length ? whole : begins(k, w); };
+  return all(low).length ? [] : all(low.slice(0, -1));
+}
 /** "Amma" on the list of people still names nobody to a stranger, so it is left in. */
 const hideable = (k: Known): Known => ({ places: k.places, people: [...(k.name ? [{ id: 'me', name: k.name, is: 'the person themselves' }] : []), ...k.people.filter((p) => !KIN.has(bare(p.name)))] });
 /** Replace what `re` finds in `seen`, which is the same text with its digits made plain, by the words that stand there in `text`. */
@@ -230,6 +242,8 @@ export function leaks(request: string, known: Known): string[] {
   for (const p of known.people) for (const n of [p.name, ...(p.also ?? [])]) if (whole(n).test(request)) found.push('person');
   for (const m of request.matchAll(/[\u0900-\u0d7f]+/g)) if (known.people.some((p) => sound(p.name) === sound(m[0]))) found.push('person');
   for (const m of request.matchAll(/(?<![\p{L}\p{M}\p{N}'’])\p{L}[\p{L}\p{M}]*(?![\p{L}\p{M}])/gu)) if (begins(known, m[0]).length) found.push('person');      // a first name alone is that person too
+  for (const m of request.matchAll(/(?<![\p{L}\p{M}\p{N}'’])(\p{L}[\p{L}\p{M}]*s)(?![\p{L}\p{M}'’])(?= (\p{L}+)|)/giu)) if (lostApostrophe(known, m[1], m[2]).length) found.push('person');      // "ashas place"
+  for (const p of known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n) && whole(`${n}s`).test(request)) found.push('person');
   for (const p of known.places) if (whole(p).test(request)) found.push('place');
   return [...new Set(found)];
 }

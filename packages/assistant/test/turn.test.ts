@@ -149,11 +149,11 @@ test('a choice: the model orders and words, the phone writes the figures, and no
   const w = e.sent.find((s) => s.job === 'weigh')!.input; for (const x of ['₹', '700', '10:00', 'Asha', 'madam']) assert.ok(!JSON.stringify(w).includes(x), x);
 });
 test('a line that breaks a rule, or never comes, is replaced by a fixed one', async () => {
-  for (const bad of ['You should go.', 'It costs 700.', 'It moves to {F8}.', 'Go for it!', '']) assert.equal((await run('should I go for the film tonight', choosing(bad))).line, 'It fits, madam, if Review: Q4 plan moves to Saturday morning.', bad);
+  for (const bad of ['You should go.', 'It costs 700.', 'It moves to {F8}.', 'Go for it!', '']) assert.equal((await run('should I go for the film tonight', choosing(bad))).line, 'If you do, "Review: Q4 plan" moves to Saturday morning and ₹700 comes out of Goa. If not, you miss Asha.', bad);
   const e = choosing('x'); const send = e.hands().send; e.more.send = async (j, i) => (j === 'weigh' ? { ok: false, why: 'limit' } : send(j, i)); const a = await run('should I go for the film tonight', e); assert.equal(a.line, 'The figures are all here, madam. My longer answers return at 05:30.'); assert.equal(a.state, 'choosing');
 });
 test('a choice with no connection still shows both futures when the phone knows the thing', async () => {
-  const e = choosing('x'); e.down = 'offline'; const a = await run('Should I go to the film tonight?', e); assert.equal(a.state, 'choosing'); assert.equal(a.line, 'It fits, madam, if Review: Q4 plan moves to Saturday morning.'); assert.ok(a.again);
+  const e = choosing('x'); e.down = 'offline'; const a = await run('Should I go to the film tonight?', e); assert.equal(a.state, 'choosing'); assert.equal(a.line, 'If you do, "Review: Q4 plan" moves to Saturday morning and ₹700 comes out of Goa. If not, you miss Asha.'); assert.ok(a.again);
 });
 const asking = (verb: Verb, l: Partial<Looked>, out?: unknown) => { const e = new Engine({ understand: reading([verb, { what: 'goa budget' }]), ...(out ? { recall: out } : {}), widen_search: { words: ['trip'] } }); e.more.look = async () => ({ found: [], sums: [], missing: [], ...l }); return e; };
 test('a question about her own words is answered in them, with every figure put back by the phone', async () => {
@@ -175,4 +175,33 @@ test('whether a tablet was taken is never worded by a model', async () => {
 test('commands that need no model', async () => {
   const e = new Engine(); assert.equal((await run('call me Kaku', e)).address, 'Kaku'); assert.equal((await run('plan my week', e, {}, 't2')).line, 'Three placed, madam. One did not fit.'); assert.equal((await run('what now?', e, {}, 't3')).opens, 'whatNow'); assert.equal((await run('forget everything', e, {}, 't4')).opens, 'forgetEverything');
   assert.match((await run('Are you a real person?', e, {}, 't5')).line!, /software that uses AI/); assert.match((await run('Add my wife', e, {}, 't6')).line!, /cannot share between two phones/); assert.equal(e.sent.length, 0); assert.equal(me.address, 'madam');
+});
+
+// ---- A choice that names nothing
+test('a choice that names nothing is never weighed: the phone asks, and the answer decides', async () => {
+  const choice = (what: string, gloss = '') => ({ understand: reading(['choice', { what, gloss }]) }), futures = async (): Promise<Weighed> => { throw new Error('weighed'); };
+  // No model is needed to see that nothing was named, with a connection or without one.
+  for (const s of ['is it ok to take 3 at once', 'can i give the baby half', 'is 2 too many of these', 'can I have one more?', '3 ek saath le lu kya', 'bachche ko aadhi de du?', 'क्या मैं तीन एक साथ ले लूं?', '¿puedo tomar tres a la vez?', 'posso tomar duas de uma vez?', 'posso prenderne due insieme?', 'puis-je en prendre deux à la fois ?', 'kann ich zwei auf einmal nehmen?', 'mag ik er twee tegelijk nemen?', 'boleh minum tiga sekaligus?', 'naweza kumeza mbili kwa wakati mmoja?', 'pwede ko bang inumin ang dalawa?', 'iki tane alabilir miyim?', 'can i give Asha half?']) for (const down of [undefined, 'offline'] as const) {
+    const e = new Engine(); e.down = down; e.more = { futures }; const a = await run(s, e);
+    assert.equal(a.state, 'asking', s); assert.match(a.question!.text, /^(Of what\?|Kis cheez ka\?)$/, s); assert.deepEqual(a.question!.pending, { need: 'what', said: s }); assert.equal(e.sent.length, 0, s); assert.equal(e.live.length, 0);
+  }
+  // The reader found only the asking, in a language with no list here, or left the thing out.
+  for (const [s, what, gloss, line] of [['3 onnaa edukkalama', '3 edukkalama', 'take 3 at once', 'Of what?'], ['he keeps crying, can i give him half', 'give him half', '', 'Of what?'], ['should i do it', 'do it', '', 'What is it about?']] as const) {
+    const e = new Engine(choice(what, gloss)); e.more = { futures }; const a = await run(s, e, { last: { id: 't1', name: 'Call', text: 'Call Amma, tomorrow.' } }); assert.equal(a.question?.text, line, s);
+  }
+  // The sentence before it named the thing.
+  const e = new Engine(choice('3 mangoes')); let asked = ''; e.more = { futures: async (q) => { asked = q.what; return null; } }; await run('can I have 3 at once', e, { last: { id: 't1', name: 'Mangoes', text: '₹200, mangoes, today.' } }); assert.equal(asked, '3 mangoes');
+});
+test('"Of what?" and the answer are read as one question', async () => {
+  const asked = { need: 'what' as const, said: 'is it ok to take 3 at once?' };
+  const m = new Engine({ understand: reading(['choice', { what: '3 crocin at once' }]) }); m.more = { futures: async () => { throw new Error('weighed'); } }; const a = await run('Crocin.', m, { asked });
+  assert.match(a.line!, /do not choose them/); assert.match(m.sent[0].input.said!, /^is it ok to take 3 at once, crocin\?$/); assert.equal(a.keep, 'Crocin.');
+  const g = new Engine({ understand: reading(['choice', { what: '3 mangoes at once' }]) }); let q = ''; g.more = { futures: async (x) => { q = x.what; return null; } }; await run('mangoes', g, { asked }); assert.equal(q, '3 mangoes at once');
+  assert.equal((await run('these', new Engine(), { asked })).question?.text, 'Of what?'); assert.equal((await run('never mind', new Engine(), { asked })).line, 'Kept.');
+  const other = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600' }]) }); assert.equal((await run('Paid 600 for dinner with Asha last night', other, { asked })).line, '₹600, dinner, today.');
+});
+test('a choice with a thing in it is not asked about', async () => {
+  for (const [s, what] of [['can i take another cab', 'another cab'], ['should i take the blue ones back to the shop', 'take the blue ones back to the shop'], ['take two days off?', 'two days off'], ['can i have friday off', 'friday off'], ['can i have 3 mangoes at once', '3 mangoes'], ['Give Kiran 5,000?', 'give Kiran 5,000'], ['do cake le lu kya', 'do cake'], ['¿compro tres camisas?', 'tres camisas']]) {
+    const e = new Engine({ understand: reading(['choice', { what }]) }); let q = false; e.more = { futures: async () => { q = true; return null; } }; const a = await run(s, e); assert.ok(q, s); assert.equal(a.question, undefined, s);
+  }
 });

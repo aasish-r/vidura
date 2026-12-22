@@ -7,9 +7,9 @@ const words = (s: string) => new Set(s.split(' '));
 const MARKS: [string, Set<string>][] = [
   ['es', words('el la las los un una unos unas del por para con que qué cuándo cuando cuánto cuánta cuántos cuántas cuanto cuanta cuantos cuantas cómo dónde donde quién mi mis tu su está están estoy este esta esto hoy ayer mañana noche noches semana mes año años fue fui ha hace tengo tiene puedo debo debería quiero más pero muy también gasté pagué compré ir ya le al nos y en de se última último vez voy anoche')],
   ['pt', words('o os um uma uns umas da dos nas nos pelo pela com para que quando quanto quanta quantos quantas onde quem meu minha meus minhas este esta isso hoje ontem amanhã noite noites semana mês mes ano anos foi fui tenho tem posso devo deveria quero mais mas muito também não nao paguei comprei gastei ir eu está estou já ao em de e última último vez vou')],
-  ['fr', words('le la les un une des du de je tu il elle nous vous est suis quand combien où ou qui quoi comment pourquoi mon mes cette ce hier demain soir nuit nuits semaine mois année avec pour sur dans pas dois puis payé acheté dépensé et mais dernier dernière fois ai')],
+  ['fr', words('à après avant peine dormi le la les un une des du de je tu il elle nous vous est suis quand combien où ou qui quoi comment pourquoi mon mes cette ce hier demain soir nuit nuits semaine mois année avec pour sur dans pas dois puis payé acheté dépensé et mais dernier dernière fois ai')],
   ['de', words('der ein eine einen ich du wir ist sind habe wann wie viel wieviel viele wer wo warum meine meinen dieser diese heute gestern morgen abend nacht nächte woche monat jahr mit für auf nicht kann soll sollte und oder aber bezahlt gekauft zum zur letzte letzten mal')],
-  ['it', words('il lo gli un una di del della dei delle quando quanto quanta quanti quante dove chi mio mia questo questa oggi ieri domani sera notte notti settimana mese anno con per che sono posso devo dovrei più ma molto anche non pagato comprato speso ultima ultimo volta')],
+  ['it', words("il lo gli la le i un una uno di del della dell dello dei degli delle al alla allo ai agli alle nel nella nei dal dalla dai sul sulla da se e ed è c'è l'ho l'ultima l'ultimo quando quanto quanta quanti quante dove chi come perché mio mia miei mie suo sua questo questa questi queste oggi ieri domani sera stasera notte notti settimana settimane mese mesi anno anni con per che cosa ho hai ha hanno abbiamo sono sei siamo stato stata era fa mi ti ci si lui lei posso può devo deve dovrei più ma molto anche ancora non pagato comprato speso fatto preso visto scade scadenza prima dopo ultima ultimo volta volte")],
   ['nl', words('de het een ik jij wij zijn heb heeft wanneer hoe veel hoeveel wie waar waarom mijn deze dit vandaag gisteren morgen avond nacht nachten maand jaar met voor niet moet maar betaald gekocht laatste keer')],
   ['id', words('saya aku kamu kapan berapa siapa apa kenapa hari ini kemarin besok malam minggu bulan tahun dengan untuk dari yang tidak bisa boleh haruskah sudah belum ibu beli bayar terakhir')],
   ['sw', words('mimi wewe lini ngapi nini nani wapi vipi leo kesho usiku wiki mwezi mwaka kwa wa ni nina nilinunua nililipa nimelipa hii huu pesa shule kulipa niende nilienda mara mwisho')],
@@ -26,10 +26,18 @@ const SCRIPTS: [string, RegExp][] = [['ta', /[\u0b80-\u0bff]/], ['te', /[\u0c00-
 export function foreign(text: string): string | undefined {
   if (/[\u0900-\u097f]/.test(text)) return undefined; for (const [code, re] of SCRIPTS) if (re.test(text)) return code;
   const w = text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}'’]+/gu) ?? [], found = (set: Set<string>) => [...new Set(w)].filter((x) => set.has(x)), hits = (set: Set<string>) => found(set).length;
-  const own = /[¿¡ñ]/i.test(text) ? 'es' : /[ãõ]/i.test(text) ? 'pt' : '', best = MARKS.map(([code, set]) => ({ code, n: hits(set) + (code === own ? 1 : 0), sure: code === own || found(set).some((x) => x.length > 4) })).sort((a, b) => b.n - a.n)[0], home = Math.max(hits(ENGLISH), hits(HINDI));
+  // "Quando", "la" and "con" are at home in three languages. When two are level, the words that only one of them has decide, and when those are level too, no language is named.
+  const own = /[¿¡ñ]/i.test(text) ? 'es' : /[ãõ]/i.test(text) ? 'pt' : '', ranked = MARKS.map(([code, set]) => ({ code, n: hits(set) + (code === own ? 1 : 0), only: found(set).filter((x) => MARKS.filter(([, other]) => other.has(x)).length === 1).length, sure: code === own || found(set).some((x) => x.length > 4) })).sort((a, b) => b.n - a.n || b.only - a.only), [best, next] = ranked, home = Math.max(hits(ENGLISH), hits(HINDI));
   // One short word proves nothing: "le" is French, and it is Hindi for "take".
-  if (best.n > home && (best.n > 1 || (best.sure && w.length < 5))) return best.code;
+  if (best.n > home && (best.n > 1 || (best.sure && w.length < 5))) return best.n === next.n && best.only === next.only ? 'xx' : best.code;
   return !home && w.length > 3 && w.some((x) => /[^\p{ASCII}'’]/u.test(x)) ? 'xx' : undefined;
+}
+/** Is this line clearly in another language than `want`? Italian once came back in Spanish. Two words more than the right language has are asked for, because neighbours share many. */
+export function strays(line: string, want: string): boolean {
+  if (want === 'xx') return false; const text = line.replace(/\{[^}]*\}|["“][^"”]*["”]/g, ' '), script = (t: string) => SCRIPTS.find(([, re]) => re.test(t))?.[0];
+  const theirs = script(text), wanted = SCRIPTS.some(([c]) => c === want); if (theirs || wanted) return theirs !== want && !(wanted && !text.trim());
+  const w = new Set(text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}'’]+/gu) ?? []), hits = (set: Set<string>) => [...w].filter((x) => set.has(x)).length, all: [string, Set<string>][] = [...MARKS.filter(([c]) => c !== 'xx'), ['en', ENGLISH], ['hi', HINDI]];
+  const right = hits(all.find(([c]) => c === want)?.[1] ?? new Set()); return all.some(([c, set]) => c !== want && hits(set) > right + 1);
 }
 /** What a model is told to answer in. */
 export const named = (code: string): string => (code === 'xx' ? '' : new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? '');

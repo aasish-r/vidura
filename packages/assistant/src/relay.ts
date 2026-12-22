@@ -55,7 +55,7 @@ export function body(name: JobName, input: Input) {
   return {
     model: j.model, max_tokens: j.maxTokens,
     ...(j.effort === 'off' ? { thinking: { type: 'disabled' as const } } : {}),
-    output_config: { ...(j.effort === 'low' ? { effort: 'low' as const } : {}), format: { type: 'json_schema' as const, schema: SCHEMA[name] as Record<string, unknown> } },
+    output_config: { ...(j.effort === 'off' ? {} : { effort: j.effort }), format: { type: 'json_schema' as const, schema: SCHEMA[name] as Record<string, unknown> } },
     system: [{ type: 'text' as const, text: PROMPT[name], cache_control: { type: 'ephemeral' as const } }],
     messages: [{ role: 'user' as const, content: written(name, input) }],
   };
@@ -69,7 +69,7 @@ export function reply(message: Message): { out: unknown } | { no: 'refused' | 'g
   try { return { out: JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('')) }; } catch { return { no: 'garbled' }; }
 }
 
-/** Dollars per million tokens: input, cache write, cache read, output. From platform.claude.com, 21 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
+/** Dollars per million tokens: input, cache write, cache read, output. From platform.claude.com, 22 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
 const PRICE: Record<Job['model'], [number, number, number, number]> = { 'claude-haiku-5-5': [0.1, 0.125, 0.01, 0.5], 'claude-sonnet-5-6': [2, 2.5, 0.1, 10] };
 export interface Usage { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }
 /** What a call cost, in units of a hundredth of a cent, rounded up. */

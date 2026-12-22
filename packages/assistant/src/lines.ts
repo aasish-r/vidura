@@ -73,21 +73,18 @@ export const LINES = table({
   howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },
   whoOfTwo: { en: '{a}, or {b}?', hi: '{a}, ya {b}?' },
   whoWasIt: { en: 'Who was it?', hi: 'Kaun tha?' },
+  ofWhat: { en: 'Of what?', hi: 'Kis cheez ka?' },
+  aboutWhat: { en: 'What is it about?', hi: 'Kis baare mein?' },
   taskOrMoney: { en: 'I kept your words but could not file them. Is it a task, or money?', hi: 'Aapki baat rakh li, par samajh nahi aayi. Kaam hai, ya paisa?' },
   couldNotFile: { en: 'I kept your words but could not file them.', hi: 'Aapki baat rakh li, par samajh nahi aayi.' },
   forgetForGood: { en: 'Forget this for good? {thing}', hi: 'Ise hamesha ke liye bhula dein? {thing}' },
 
   // ---- Futures and plans
-  fitsFree: { en: 'It fits{, address}. Nothing has to move.', hi: 'Ho jayega{, address}. Kuch hatana nahi padega.' },
-  fitsIf: { en: 'It fits{, address,} if {thing} moves to {day}.', hi: 'Ho jayega{, address}, agar {thing} {day} ko chala jaye.' },
-  fitsIfMany: { en: 'It fits{, address,} if {thing} moves to {day}, and {n} more things move.', hi: 'Ho jayega{, address}, agar {thing} {day} ko jaye, aur {n} cheezein aur hatein.' },
-  fitsIfTwo: { en: 'It fits{, address,} if {thing} moves to {day}, and one more thing moves.', hi: 'Ho jayega{, address}, agar {thing} {day} ko jaye, aur ek cheez aur hate.' },
-  fitsSkip: { en: 'It fits{, address,} if {thing} waits this once.', hi: 'Ho jayega{, address}, agar is baar {thing} ruk jaye.' },
-  fitsMoney: { en: 'It fits{, address}. {amount} comes out of {thing}.', hi: 'Ho jayega{, address}. {amount} {thing} se jayenge.' },
-  costsSleep: { en: 'It fits{, address,} if {amount} comes out of sleep.', hi: 'Ho jayega{, address}, agar neend se {amount} jaye.' },
-  clash: { en: '{thing} is at the same hour. One of them has to give.', hi: '{thing} usi waqt hai. Ek ko hatna hoga.' },
-  wouldBeLate: { en: 'Then {thing} has no place before its last day.', hi: 'Phir {thing} ke liye aakhri din se pehle jagah nahi.' },
-  runsDry: { en: 'The account would be {amount} short before the next money comes in.', hi: 'Agla paisa aane se pehle khate mein {amount} kam padenge.' },
+  fitsFree: { en: 'There is time for it{, address}.', hi: 'Iske liye waqt hai{, address}.' },
+  bothWays: { en: 'Both ways are below.', hi: 'Dono raaste neeche hain.' },
+  ifYes: { en: 'If you do, {costs}.', hi: 'Haan ho to {costs}.' },
+  ifNo: { en: 'If not, {costs}.', hi: 'Nahi to {costs}.' },
+  restBelow: { en: 'The rest is below.', hi: 'Baaki neeche hai.' },
   noPlaceFound: { en: 'I did not find a place for it. Another day may have one.', hi: 'Iske liye jagah nahi mili. Kisi aur din shayad mile.' },
   nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.', hi: 'Aapki batayi kisi baat ka isse lena dena nahi, isliye dikhane ko koi keemat nahi hai.' },
   futuresOnly: { en: 'Both ways are below, with what each costs.', hi: 'Dono raaste neeche hain, aur dono ki keemat.' },
@@ -239,6 +236,24 @@ export const LINES = table({
   back: { en: 'Back. Everything is here up to {when}. Is the old phone lost?' },
   backAfterEmpty: { en: 'This device had records and has none now. I am fetching the locked copy.' },
 });
+
+/** One cost each, for the line that the phone writes by itself: "If you do, the morning run is left out this time and ₹700 comes out of the Goa fund." */
+export const COSTS = {
+  below: { en: 'the account runs {value} short before the next money comes in', hi: 'agla paisa aane se pehle khate mein {value} kam padenge' },
+  sleep: { en: 'you lose {value} of sleep', hi: 'neend {value} kam hogi' },
+  clash: { en: '{thing} has to give way', hi: '{thing} ko hatna hoga' },
+  late: { en: '{thing} will be late', hi: '{thing} mein der hogi' },
+  fund: { en: '{value} comes out of {thing}', hi: '{thing} se {value} jayenge' },
+  less: { en: 'there is {value} less for {thing}', hi: '{thing} ke liye {value} kam rahenge' },
+  owed: { en: 'there is {value} less to pay {thing} with', hi: '{thing} chukane ke liye {value} kam rahenge' },
+  unplaced: { en: '{thing} is left without a day', hi: '{thing} ka koi din nahi bachega' },
+  moved: { en: '{thing} moves to {value}', hi: '{thing} ka din {value} ho jayega' },
+  canMove: { en: '{thing} can move to {value}', hi: '{thing} ka din {value} ho sakta hai' },
+  skipped: { en: '{thing} is left out this time', hi: '{thing} ko is baar rehne dena hoga' },
+  shorter: { en: 'there is {value} less for {thing}', hi: '{thing} ke liye {value} kam milenge' },
+  shorterBare: { en: 'there is less time for {thing}', hi: '{thing} ke liye waqt kam hoga' },
+  without: { en: 'you miss {thing}', hi: '{thing} ka mauka nahi rahega' },
+} as const;
 
 export type LineKey = keyof typeof LINES;
 type Slot<S extends string> = S extends `${string}{${infer K}}${infer R}` ? (K extends `${string}ddress${string}` ? never : K) | Slot<R> : never;

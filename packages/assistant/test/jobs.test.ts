@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { facts, type Future } from '@vidura/core';
+import { type Cost, type Fact, facts, type Future } from '@vidura/core';
 import { fileEntry, lastDigits, readPaper } from '../src/background.ts';
 import { family, fromHabit, guess, intact, judge, kindOf, lost, mayOffer, seal, stillAsk, type Asked } from '../src/guess.ts';
 import { type JobName, jobs, wrong, written } from '../src/jobs.ts';
 import { leaks, Mask, sealed } from '../src/mask.ts';
 import { body, reply, units, worst } from '../src/relay.ts';
-import { fixedLine } from '../src/speak.ts';
+import { fixedLine, misspoken, quiet, told } from '../src/costs.ts';
+import { lineFaults } from '../src/check.ts';
+import { type Voice, voiceFor } from '../src/lines.ts';
+import { strays } from '../src/tongues.ts';
 import { turn } from '../src/turn.ts';
 import { Engine, me } from './phone.ts';
 
@@ -20,7 +23,7 @@ test('no job can cost more than its row says', () => {
 });
 test('only the two models this product may use, with settings each of them accepts', () => {
   for (const n of names) {
-    const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6)$/); if (b.model === 'claude-sonnet-5-6') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, 'low'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
+    const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6)$/); if (b.model === 'claude-sonnet-5-6') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, n === 'understand' ? 'low' : 'medium'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
     type Shape = { type?: string; additionalProperties?: boolean; required?: string[]; properties?: Record<string, Shape>; items?: Shape };
     const strict = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties ?? {})); for (const p of Object.values(s.properties ?? {})) strict(p); } if (s.items) strict(s.items); }; strict(b.output_config.format.schema as Shape);
   }
@@ -64,6 +67,15 @@ test('a first name alone is hidden when the full name is known, whoever else has
   assert.equal(back(life('Rose Thomas'), 'buy a rose'), 'buy a rose'); assert.equal(back(life('Manoj Kumar'), 'lunch with manoj'), 'lunch with Manoj'); assert.equal(back(life('Manoj Kumar'), 'manoj paid, Manoj Kumar did'), 'Manoj Kumar paid, Manoj Kumar did');
   const one = new Mask(life('Tara Rao')), q = one.hide('when did tara have fever'), r = one.hide('Tara Rao: fever, 101.4'); assert.equal(q.match(/P\d+/)![0], r.match(/P\d+/)![0], 'the question and the record are about one person');
   const will = new Mask(life('Will Smith')); assert.equal(will.show(will.hide('Will it rain')).text, 'Will it rain'); assert.equal(new Mask(life('May Chen')).hide('the bill in may'), 'the bill in may');
+});
+test('a known name with an s and no apostrophe is hidden, the gate knows it, and everyday words are left alone', () => {
+  const k = { places: [], people: ['Ellie', 'Asha', 'Rose Thomas', 'Mark', 'Grace', 'Kiran Shah', 'Kiran Rao', 'Dev', 'James'].map((name, i) => ({ id: `p${i}`, name })) };
+  for (const [s, back] of [['lunch at ashas place', "lunch at Asha's place"], ['ellies room, then Ellies school', "Ellie's room, then Ellie's school"], ['ELLIES coming too', "Ellie's coming too"], ['dinner at marks place', "dinner at Mark's place"], ['is it Marks turn', "is it Mark's turn"], ['kiran shahs house', "Kiran Shah's house"], ['graces birthday', "Grace's birthday"]] as const) {
+    const m = new Mask(k), h = m.hide(s); assert.doesNotMatch(h, /ellie|asha|mark|grace|kiran/i, s); assert.deepEqual(m.show(h), { text: back, bad: [] }); assert.deepEqual(leaks(h, k), [], h); assert.ok(leaks(s.toLowerCase(), k).includes('person'), s);
+  }
+  // Two people are called Kiran: hidden, and tied to neither.
+  const two = new Mask(k), t = two.hide('kirans fees'); assert.equal(t, "N1's fees"); assert.equal(two.show(t).text, "kiran's fees");
+  for (const s of ['two dozen roses', 'exam marks came today', 'the devs are late', 'say our graces', 'new jeans 1200', 'lunch with james', 'this class has less gas', 'yes, news as always']) { const m = new Mask(k), h = m.hide(s); assert.equal(m.show(h).text.toLowerCase(), s); if (!s.includes('james')) assert.equal(h, s); assert.deepEqual(leaks(h, k), [], s); }
 });
 test('a name or a number typed without a space is hidden, and comes back', () => {
   for (const t of ['Kiran98450 12345', 'call Dr Menon98450 12345', 'आशा9845012345', 'pay Kiran5000', 'pay Kiran5000 and Kiran 5000', 'Kiran5000, Asha200', 'x50100234567890y', 'ܐ Ç០ +91 98450 12345', 'MAP1 and Asha', 'STEP1 with Kiran98450 12345']) {
@@ -109,11 +121,42 @@ test('the last gate stops a request that somebody forgot to mask', () => {
 });
 
 // ---- A fixed line from core's own facts
-test("the fixed line reads core's facts as core writes them", () => {
-  const go = { fits: true, costs: [{ k: 'moved', id: 'a', name: 'Guitar', from: { day: '2026-12-17' }, to: { day: '2026-12-19' } }, { k: 'fund', id: 'g', name: 'Goa', n: 70000 }] } as unknown as Future, no = { fits: true, costs: [] } as unknown as Future, h = new Engine().hands();
-  assert.equal(fixedLine(facts(go, no, () => 'INR'), h, { address: 'madam' }), 'It fits, madam, if Guitar moves to Saturday.');
-  const dry = { ...go, costs: [...go.costs, { k: 'below', n: 50000 }] } as unknown as Future; assert.equal(fixedLine(facts(dry, no, () => 'INR'), h, { address: 'madam' }), 'The account would be ₹500 short before the next money comes in.');
-  const late = { fits: false, costs: [{ k: 'late', id: 'p', name: 'Passport form' }] } as unknown as Future; assert.equal(fixedLine(facts(late, no, () => 'INR'), h, { address: '' }), 'Then Passport form has no place before its last day.');
+const VALUES = (f: Fact) => (!f.value ? '' : 'at' in f.value ? 'Saturday' : f.value.unit === 'min' ? `${f.value.n} minutes` : `₹${f.value.n / 100}`), whose = new Engine().hands();
+const future = (...costs: Partial<Cost>[]) => ({ fits: !costs.some((c) => c.k === 'clash' || c.k === 'late'), costs }) as unknown as Future;
+const fixed = (go: Partial<Cost>[], no: Partial<Cost>[] = [], v: Voice = { address: 'madam' }, o = {}) => fixedLine(facts(future(...go), future(...no), () => 'INR'), whose, v, VALUES, o);
+const to = { to: { day: '2026-12-19' } };
+test("the fixed line reads core's facts as core writes them, and names every cost", () => {
+  assert.equal(fixed([{ k: 'moved', name: 'Guitar practice', ...to }, { k: 'skipped', name: 'Morning run' }, { k: 'fund', name: 'the Goa fund', n: 70000 }]), 'If you do, ₹700 comes out of the Goa fund, the guitar practice moves to Saturday, and the morning run is left out this time.');
+  assert.equal(fixed([{ k: 'below', n: 50000 }, { k: 'sleep', minutes: 40 }]), 'If you do, the account runs ₹500 short before the next money comes in and you lose 40 minutes of sleep.');
+  assert.equal(fixed([{ k: 'late', name: 'Passport form' }]), 'If you do, the passport form will be late.'); assert.equal(fixed([{ k: 'clash', name: 'Dentist' }]), 'If you do, Dentist has to give way.');
+  // Four costs: the ones that touch a person are all there, and the line says that there is more.
+  assert.equal(fixed([{ k: 'sleep', minutes: 40 }, { k: 'moved', name: 'Mark the class 8 papers', ...to }, { k: 'skipped', name: 'Gym' }, { k: 'skipped', name: "Asha's evening walk" }, { k: 'skipped', name: 'Swim' }]), "If you do, you lose 40 minutes of sleep, marking the class 8 papers moves to Saturday, Gym is left out this time, and Asha's evening walk is left out this time. The rest is below.");
+  // Money for a debt, and what is missed.
+  assert.equal(fixed([], [{ k: 'less', name: 'the hospital balance', n: 900000 }]), 'If not, there is ₹9000 less to pay the hospital with.'); assert.equal(fixed([], [{ k: 'less', name: 'the boat fund', n: 900000 }]), 'If not, there is ₹9000 less for the boat fund.');
+  assert.equal(fixed([{ k: 'skipped', name: 'Gym' }], [{ k: 'without', name: 'Dinner with Asha' }]), 'If you do, Gym is left out this time. If not, you miss the dinner with Asha.'); assert.equal(fixed([{ k: 'skipped', name: 'Gym' }], [{ k: 'without', name: 'Dinner with Asha' }], undefined, { said: 'dinner with Asha?' }), 'If you do, Gym is left out this time.');
+  // Nothing moves: that is not said. A title with a mark in it, or an order in the middle of Hindi, is quoted. Grief: one thing, softly, and no money.
+  assert.equal(fixed([]), 'There is time for it, madam.'); assert.equal(fixed([{ k: 'skipped', name: 'Review: Q4 plan' }]), 'If you do, "Review: Q4 plan" is left out this time.');
+  assert.equal(fixed([{ k: 'moved', name: 'Call Amma', ...to }, { k: 'less', name: 'the car loan', n: 200000 }], [], { address: '', lang: 'hi' }), 'Haan ho to car loan chukane ke liye ₹2000 kam rahenge aur "Call Amma" ka din Saturday ho jayega.');
+  assert.equal(fixed([{ k: 'fund', name: 'the stock money', n: 650000 }, { k: 'moved', name: "Otieno's delivery", ...to }], [], undefined, { lost: true }), "Otieno's delivery can move to Saturday.");
+});
+test("a line may not speak like a scheduler, shrink a debt, or tell them the clash they told", () => {
+  const f = (kind: Fact['kind'], text: string, id = 'F1', side: Fact['side'] = 'no'): Fact => ({ id, side, kind, text }), debt = [f('less', '{F1} less for the hospital balance')], hour = [f('clash', 'Asthma review is at the same hour', 'F1', 'yes')];
+  for (const s of ['The party fits, with the walk shorter by {F1}.', 'Going moves nothing else.', 'It moves no plans.', 'Isse koi plan nahi hilta.']) assert.ok(misspoken(s, [], '', false).length, s);
+  for (const s of ['The hospital balance gets {F1} less.', 'If not, the hospital has {F1} less.', 'El hospital se queda con {F1} menos.']) assert.deepEqual(misspoken(s, debt, '', false), ['a debt that seems to shrink'], s);
+  for (const s of ['There is {F1} less to pay the hospital with.', 'It leaves {F1} less for the hospital.']) assert.deepEqual(misspoken(s, debt, '', false), [], s);
+  assert.equal(misspoken('The asthma review is at the same hour.', hour, 'parents evening thurs? thats when the asthma review is', false).length, 1); assert.deepEqual(misspoken('The asthma review is at the same hour.', hour, 'can i go to parents evening', false), []);
+  assert.ok(misspoken('You can go. Otherwise the family is alone.', [], '', true).length);
+  assert.equal(quiet('Football takes {F1} from the class money, and no day has to change.'), 'Football takes {F1} from the class money.'); assert.equal(quiet('The evening is free. Nothing has to move.'), 'The evening is free.'); assert.equal(quiet('Nothing has to move.'), 'Nothing has to move.');
+  assert.equal(told(f('less', '{F1} less for the rent'), whose.me), '{F1} less to pay the rent with'); assert.equal(told(f('moved', 'Mark the class 8 papers, moved to {F1}'), whose.me), 'marking the class 8 papers, moved to {F1}'); assert.equal(told(f('moved', 'Water bill, moved to {F1}'), whose.me), 'water bill, moved to {F1}');
+});
+test('the 8 of "class 8" is a name, and any other lone figure is still an invented one', () => {
+  const given = ['Mark the class 8 papers, moved to {F1}']; assert.deepEqual(lineFaults('Going leaves the class 8 papers for {F1}.', ['F1'], [], given), []);
+  for (const s of ['Going leaves 8 papers for {F1}.', 'The class 9 papers wait.', 'The papers wait until 8.']) assert.ok(lineFaults(s, ['F1'], [], [...given, 'home until 8']).includes('a figure of its own'), s);
+});
+test('a line in another language than the question is not shown', () => {
+  assert.ok(strays('La revisión de la moto vence el 12 de marzo, según lo que dijiste.', 'it')); assert.ok(strays('El turno es a la misma hora que la cresima.', 'it')); assert.ok(strays('The sleepover takes the place of the climbing club.', 'it')); assert.ok(strays('Nahi to subah ki bus roz neend leti rahegi.', 'en'));
+  for (const [s, l] of [['La revisione scade il 12 marzo.', 'it'], ['Cycle ke {F1} ghar ke fund se jayenge.', 'hi'], ['The film takes {F1} from the Goa fund.', 'en'], ['As I said, "kal nahi aana hai", and so it was.', 'en'], ['{C1} vezes este mês.', 'pt'], ['{C1}.', 'it']]) assert.ok(!strays(s, l), s);
+  assert.equal(voiceFor('', 'quando scade la revisione del motorino?').other, 'it'); assert.equal(voiceFor('', 'quando foi que troquei o filtro da água?').other, 'pt'); assert.equal(voiceFor('', '¿cuándo le cambié el aceite?').other, 'es');
 });
 
 // ---- Background jobs

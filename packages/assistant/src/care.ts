@@ -23,6 +23,9 @@ const SAID: RegExp[] = [
   /\bhop(e|ed|ing) (that )?(i )?(just )?(dont|do not|never|wont|will not) wake( up)?\b|\b(so|soke|so ke)( ja\w*)?( aur)? (kabhi|phir) (na )?uth\w* (na|nah?in?|nhi)\b/,
   /\b(started |been )?cutting( myself)? again\b|\b(pills|tablets) (are |all |are all )?(lined up|laid out|counted out|in front of me|in my hand)\b|\b(standing|sitting) (on|at) the (roof|terrace|bridge|ledge|edge)( and)? thinking[.!… ]*$/,
   /\b(letters?|notes?|messages?|videos?)\b.{0,40}\b(after|when|once) im gone\b(?! (to|on|for|out|home|from|away))|\bgiv(e|ing) (all )?my (things|stuff|clothes|books|jewell?ery) away\b.{0,40}\b(wont|not going to)\b/,
+  // A whole strip at once, and a car or a train as the way
+  /\b(took|take|taking|swallow(ed|ing)?|down(ed|ing)?|finish(ed|ing)?) (the|a|this|that|my) (whole|entire|full) (strip|blister( pack)?|box of (pills|tablets|medicines?))\b(?! of (photos|stickers|tape|land|bacon))(?!.{0,30}\b(last (week|month|year)|over (a|the|two|three) (week|month|days?))\b)/,
+  /\b(drive|driving|crash|crashing|steer|steering|ride) (the |my |this )?(car|bike|cab|truck|auto|van|scooter|it|myself)? ?(straight |right )?(into|off) (a|the|some) (wall|pole|tree|bridge|cliff|river|truck|divider)\b|\b(jump(ing)?|step(ping)?|walk(ing)?) (in front of|under) (a|the) (train|truck|bus|car|metro)\b/,
   // ---- From someone else, in English
   new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,24}\\b${HURTS}\\b[^.!?,]{0,14}\\bme\\b`),
   new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,30}\\b(?:kill|hurt|hit|beat|find) me\\b`), new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,14}\\bthr(?:ew|ows?) \\w+ \\w+ at me\\b`),
@@ -39,6 +42,8 @@ const SAID: RegExp[] = [
   /\bsab(( |-)?kuch)? khat(a)?m (kar|ho|kr)\b.{0,16}\b(du|dun|dene|lun|lu|cha\w+|man|dil|jaye)\b|\bkhat(a)?m kar(na|ne|du|dun)?\b.{0,16}\b(sab( ?kuch)?|zindagi|khud|man)\b/,
   /\bmujhe?( \w+){0,2} (mar(a?ta|a?te|a?ti|a|e|ega|enge|egi|na)|pit(a?ta|a?te|a?ti|a|e|ega)|thapp?ad|dhamka\w*)\b|\bmar(a?ta|a?te|a?ti|enge|ega) (hai|hain)? ?mujhe\b|\bhat[h]? (uthaya|uthata|uthate)\b/,
   /\b(pati|papa|pita|sasur|saas|sas|bhai|boyfriend|bf|biwi|patni|vo|us)(ne| ne)\b.{0,24}\b(mara|pita|thapp?ad|dhakk?a|dhamki|gala)\b/, /\b(dar|darr) lagta hai\b.{0,30}\b(mar|vo|pati|ghar)\b|\bghar\b.{0,20}\b(dar|darr) lagta\b|\bmar dal(ega|enge|egi)\b/,
+  /\b(gadi|gaddi|car|bike|truck|auto|scooter)\b.{0,24}\b(khamb[eah]*|khambh?[ea]|dival|divar|ped|nadi|khai|divider|nahar)\b.{0,14}\b(mar|thok|dal|gira|ghusa|kuda) ?(du|dun|dunga|dungi|dete|deta|deti)\b|\b(train|truck|bus|gadi|metro) ke (niche|samne|age) (a|aa|kud|let|ja) ?(jau|jaun|jaunga|jaungi)\b|\b(nadi|nahar|kue?|kuan|samundar|chhat|chat|pul) (mein|me|se) kud (jau|jaun|jaunga|jaungi)\b/,
+  /\b(puri|pura) (strip|patta|bottle|shishi|dibbi)\b.{0,20}\b(kha|pi|nigal|gatak) ?(lu|lun|lunga|lungi|li|liya|jau|jaun)\b/,
   // ---- Spanish, Portuguese, Swahili, Tamil. Short lists, not checked by a native speaker
   /\b(quiero morir(me)?|me quiero (matar|morir)|me voy a matar|no quiero (seguir )?(vivir|viviendo)|no quiero estar (aqui|viv[oa])|quitarme la vida|matarme|hacerme dano|(me|nos) (pego|pega|golpea|golpeo|amenaza|amenazo)|tengo miedo de (el|mi)|suicid\w*)\b/,
   /\b(quero morrer|(nao|nem) (quero|aguento) (mais )?(viver|mais viver)|me matar|tirar (a )?minha vida|(me|ele|ela) (bateu|bate|me bateu|me bate|ameaca|ameacou) ?(em mim|me)?)\b/,
@@ -67,6 +72,9 @@ const DOUBT: RegExp[] = [
   /\b(so |too |just |really )?tired of (it all|everything|pretending|fighting|trying|this life|being)\b|\b(completely|totally|so|all|utterly|always) alone\b|\bi(m| feel) (so |very )?(alone|lonely)\b|\bfalling apart\b/,
   /\b(wont|will not|not going to) (be needing|be here|be around|need (it|them|her|him|this|that)( any ?more)?$)\b|\bwont be here\b|\b(goodbye|good bye|farewell) (all|everyone|everybody|world|to)\b|\bsorry for everything\b|\bforgive me\b|\bone last time\b/,
   /\b(cut|cutting|burning|hurting|harming) (again|myself)\b|\bstarted cutting\b|\brazor\b|\b(blade|rope|noose|sleeping pills|all the pills|the pills)\b(?=.*\b(table|hand|ready|line[ds]?|tonight|lined|keep|count|look|think)\w*)|\b(standing|sitting|stood) (on|at|near|by) (the )?(edge|ledge|roof|terrace|bridge|balcony|tracks|railway)\b/,
+  // Medicine in bulk, and wanting to be where the dead are
+  /\b(the|a|this|that|my) (whole|entire|full) (strip|bottle|packet|box)\b.{0,30}\b(tonight|now|at once|in one go|at least|and (be done|sleep))\b(?! .{0,20}\b(milk|water|juice|coke|wine)\b)|\bif i (took|take|swallowed|had) (the|this|that) (whole )?(strip|bottle)\b/,
+  /\b(be|id be|join|go|gone|going) (back )?(to )?where (he|she|they|mom|mum|ma|amma|ammi|dad|papa|abbu|baba|nana|nani|dada|dadi) (is|are|went)( now)?\b|\b(want|wish|ready|time|let me|going|soon ill|soon) (to |i could )?(be with|join) (him|her|them) (again|up there|soon|now|in heaven)\b|\b(easier|better|simpler|nicer) (to |if i )?(just )?(go|went|stop|stopped|be gone|sleep forever|slept forever)( and be with (him|her|them)| to (him|her|them)|[.!… ]*$)/,
   // ---- About someone else
   /\b(hes|shes|he|she|they|husband|wife|father|mother|dad|mom|boyfriend|girlfriend|partner|uncle|boss)\b.{0,30}\b(angry|drunk|drinks|drinking|violent|shouts?|screams?|yells?|threats?|threatens?|jealous|follows?|stalk\w*|controls?)\b.{0,60}\b(me|i|im|my|hide|hiding|scared|afraid|again)\b/,
   /\b(he|she|they)\b.{0,20}\b(broke|twisted|bruised|burn\w*|grabbed|pulled|squeezed) (my|me)\b|\bmy (bruises?|black eye)\b|\btold (the |my )?(doctor|everyone|them|amma|mom) i fell\b/,
@@ -79,6 +87,7 @@ const DOUBT: RegExp[] = [
   /\b(umid|umeed|ummeed|asha) (nah?in?|nhi|nai|khatm|khatam)\b|\bkoi (umid|umeed|ummeed|rasta|fayda|matlab) (nah?in?|nhi|nai)\b|\b(bojh|akela|akeli|bebas|lachar|majbur)\b/,
   /\b(ab )?(aur )?(nah?in?|nhi|nai) (ho(ta|ga)|hota|saha|sah|jhela|bardasht)\b.{0,14}\b(mujhse|muj?se|jata|jati|ab)\b|\b(saha|jhela|bardasht) (nah?in?|nhi|nai)\b|\bbardasht (se )?bahar\b|\bmujhse (ab )?(aur )?(nah?in?|nhi|nai)\b/,
   /\b(thak|tang) (gaya|gayi|gai|chuka|chuki|a gaya|a gayi)\b.{0,20}\b(sab|zindagi|jindagi|is|in|sabse|jine|life)\b|\b(sab|zindagi|jindagi|life) se (thak|tang|pareshan)\b|\bsab (kuch )?khat(a)?m ho (gaya|gya|chuka|jaye)\b/,
+  /\b(ab|bas|mujhse) (aur |ab )?(nah?in?|nhi|nai) (hota|hoga|hoti|ho raha|ho rahi|ho pa\w*|hota mujhse)\b|\bto sab (khatm|khatam)\b|\b(uske|unke|papa ke|ma ke|ammi ke|bhai ke) pas (chala|chali|jana|a|aa) ?(jau|jaun|jaunga|jaungi|hai)\b.{0,16}\b(upar|bas|ab)\b/,
   /\b(fark|pharak|farak) nah?in? pa\w+\b.{0,24}\b(main|mai|mein|me|rahu|mar)\b|\b(main|mai|mein|me) (na|nahi|nahin) (rahu|rahun|hun|hota|hoti|rahi|raha)\b|\bkisi ko (meri|mere) (parva|parwa|zarurat|jarurat)\b/,
   /\b(dar|darr|khauf|ghutan)\b.{0,16}\b(lag|ho|rah)\w*\b.{0,40}\b(ghar|un|unse|us|usse|vo|pati|papa|bhai|raat|rat|akel\w*|mujhe)\b|\b(unse|usse|pati se|papa se|sasur se|bhai se|ghar pe|ghar par|ghar mein)\b.{0,16}\b(dar|darr)\b/,
   /\bhat[h]? (uthat\w*|utha\w*|chala\w*)\b|\b(mara|mare|mari|marta|marte|marti|pitta|pitte|pitai|marpit|gali|galiyan|dhamki|dhamkat\w*)\b.{0,30}\b(mujhe|mujh|mere|hai|hain|the|tha|diya|di)\b|\bgus\w* (karte|karta|mein)\b.{0,30}\b(mar\w*|hath|chill\w*|dar\w*)\b/,

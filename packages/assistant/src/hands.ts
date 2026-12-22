@@ -23,7 +23,8 @@ export interface Me extends Known {
   chosen?: { name: string; tel: string };
 }
 export interface Named { id: Id; name: string; note?: string }           // note tells two of the same name apart: "Saturday"
-export interface Pending { deed: Deed; need: 'amount' | 'day' | 'who' }
+/** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. */
+export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { need: 'what'; said: string };
 
 export type Why = 'offline' | 'late' | 'limit' | 'resting' | 'refused' | 'broken' | 'old';
 export type Reply = { ok: true; out: unknown } | { ok: false; why: Why };

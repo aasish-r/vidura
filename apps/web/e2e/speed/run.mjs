@@ -117,6 +117,7 @@ try {
   say('WebKit, at its own speed: the first sentence', warm.painted, 'ms', MOST.sentence);
 } finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
 const small = [...alone].sort((a, b) => a - b)[1], slow = small > FAST;
-told.push(slow ? `slow machine, not judged: 300 records took ${Math.round(small)} ms, at most ${FAST}` : `judged: 300 records took ${Math.round(small)} ms, at most ${FAST}`); console.log(told.at(-1)); if (slow) process.exitCode = 1;
+// What is inside every limit on a slow machine is inside them on a fast one too. Only a figure over its limit says nothing there.
+told.push(`300 records took ${Math.round(small)} ms, at most ${FAST}: ${!slow ? 'judged' : wrong.length ? 'slow machine, not judged, start it again' : 'a slow machine, and inside every limit all the same'}`); console.log(told.at(-1));
 if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });
-if (wrong.length) { console.log(`\nMore than promised: ${wrong.join('; ')}`); process.exitCode = 1; }
+if (wrong.length) { console.log(`\n${slow ? 'Over the limit on a slow machine' : 'More than promised'}: ${wrong.join('; ')}`); process.exitCode = 1; }

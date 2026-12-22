@@ -6,8 +6,8 @@
 - It is this one device's choice. The box stays on the server.
 - The device tells the others what it lacks. One that has it writes everything down afresh, and the lacking device reads that.
 - A device that lacks something does not fold the box away, unless another device says it has what was in it, or every other device in the ring has met it and could not open it either.
-- What a device said in a box that went bad, nobody heard. So it says that again, once for each such box. Who is asked for a box that it lacks too says so.
-- Where no device has everything (part of a snapshot does not open, and whoever wrote it is gone), each has said so, and a day has passed, one of them writes down what is there and names whose records are in it. Every other device adds its own, once. When all are in, it is a snapshot like any other, and nothing is lacking that anybody has. Words that one of them knew to be replaced or forgotten do not come back.
+- What a device said in a box that went bad, nobody heard. So it says that again, once for each such box.
+- Where no device has everything (part of a snapshot does not open, and whoever wrote it is gone), each has said so of this very snapshot, and a day has passed, one of them writes down what is there and names whose records are in it. Every other device adds its own, once. When all are in, it is a snapshot like any other, and nothing is lacking that anybody has. Words that one of them knew to be replaced or forgotten do not come back.
 - A box from a newer Vidura is never offered to be left out: that is "one update first". A box under a key this device has not fetched yet makes it fetch the key.
 
 **Options weighed.**

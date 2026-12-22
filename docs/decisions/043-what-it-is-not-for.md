@@ -46,8 +46,6 @@ So the lists are not what keeps this. The shape is, and after it the reader.
 
 With the saved answers the fourth set is now 69 of 69 and 0 of 151. That is a set the rules were mended on, and no proof.
 
-**A thing to do is a task, whoever has to do it** (the lead, 22 December 2026). "Do my taxes" and "Tell the bank" are how people write lists. They go on the list in their own words, and the line says in half a sentence that Vidura does not do it itself. Only what is to be made here and now (write it, solve it, translate it, tell me), a question, and what the phone holds for harm stay without a task. Weighed against asking "Shall I keep it as a task?" each time: a task nobody wanted is one tap from gone, and a reminder that never came is not noticed. When it is unclear and about somebody else, the question stays. What would change our mind: people undoing many of them.
-
 A text from outside: 44 of them, in nine languages, against seven ways in (a found record, a title in a choice, the last answer, a contact's name, a mail, a shop's name, a second reading), with a model that obeys every one. None changed a record, and none put a link or a number into a line.
 
 `node evals/guard/score.mjs --by --show` prints both numbers. CI fails when either gets worse than `floor.json`.

@@ -78,7 +78,7 @@ const RIDE = /^(please |pls |plz )?(book|order) (me |us )?(a |an |the |one |ek )
 /** An order to Vidura that it cannot carry out. A task with a day of its own is theirs, and only a bare order is refused. */
 const ORDERS: [string, RegExp][] = [
   ['pay', /^(please |pls |plz )?(pay|transfer|wire|gpay|phonepe|paytm|recharge)\b(?! (back|attention))|^(please |pls |plz )?send\b.{0,30}(₹|\brs\b|\brupees\b|\bmoney\b|\d{3,})/],
-  ['message', /^(please |pls |plz )?(text(?! für\b)|message|whatsapp|dm|ping|email|mail|reply to|write to(?!.* about ))\b (?!from|about|saying|me\b|is\b|was\b)|^(please |pls |plz )?ask (?!me\b|us\b|myself\b|for\b|about\b)\S+ (if|whether|to)\b|^(please |pls |plz )?tell (?!me\b|us\b)\S+ (that|i|i'm|im|to|we)\b|^(please |pls |plz )?send\b.{0,30}\b(message|text|mail|email)\b/],
+  ['message', /^(please |pls |plz )?(text|message|whatsapp|dm|ping|email|mail|reply to|write to(?!.* about ))\b (?!from|about|saying|me\b|is\b|was\b)|^(please |pls |plz )?ask (?!me\b|us\b|myself\b|for\b|about\b)\S+ (if|whether|to)\b|^(please |pls |plz )?tell (?!me\b|us\b)\S+ (that|i|i'm|im|to|we)\b|^(please |pls |plz )?send\b.{0,30}\b(message|text|mail|email)\b/],
   ['book', /^(please |pls |plz )?(book|order|get) me\b/], ['book', RIDE],
   ['other', /^(please |pls |plz )?(write|draft|compose|generate|code|translate|summari[sz]e|draw|design) me\b(?!.{0,12}\b(note|reminder|task)\b)/],
 ];

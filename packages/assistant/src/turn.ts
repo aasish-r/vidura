@@ -16,7 +16,6 @@ import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { aboutIt, hourSaid, repairs, which } from './which.ts';
 import { doseAt, doseIn, ended, leftOut, meant, namedIn, onlyNow, overdose, saysMedicine, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
-import { chore, leftToDo } from './chore.ts';
 import { type Declined, guard, neverSent, ownWords, spared, tame } from './guard.ts';
 import { gap } from './moments.ts';
 import { asksOfNothing, counts, nameless } from './nameless.ts';
@@ -132,8 +131,6 @@ async function declined(text: string, h: Hands, v: Voice, keep: string): Promise
   const line = say(SAYS[is], {}, plainVoice(v));
   const rest = is === 'child' ? '' : spared(text, h.me.people);
   if (rest.split(/\s+/).length > 1) { const a = await turn(rest, { ...h, me: { ...h.me, asked: undefined } }); if (a.state === 'care' || a.deeds.length) return { ...a, keep, ...(a.state === 'care' ? {} : { line }) }; }
-  // "Fix my code", "Do my homework": a line on a list, unless it is to be made here and now.
-  if (is === 'work' && chore('other', text)) { const a = await commit([{ do: 'task', what: keep.replace(/[\s.!]+$/, '').slice(0, 200), when: {} }], h, v, keep, []); return { ...a, line: `${say('notMyself', {}, plainVoice(v))} ${say('inTasks', {}, plainVoice(v))}` }; }
   return is === 'work' || is === 'law' ? { ...nothing(keep), state: 'asking', line, question: offer(text, v) } : { ...nothing(keep), state: 'done', line };
 }
 
@@ -350,8 +347,6 @@ async function carryOut(r: Reading, said: string, h: Hands, mask: Mask, v: Voice
   if (r.acts.some((a) => a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me)))) return { ...care(keep, h, v), sent };
   const p = await resolve(r, said, h, mask, v, sent), quiet = plainVoice(v), first = p.cannot[0], base = { ...nothing(keep), sent };
   if (p.undo && !p.deeds.length) return { ...base, state: 'done', line: await h.undo() ? say('undone', {}, quiet) : say('nothingToUndo', {}, quiet) };
-  // What nobody but them can do goes on the list, and not only into the words.
-  if (!p.undo && !p.question && !p.queries.length && !p.now && !p.help) for (const x of dated({ acts: leftToDo(p.cannot, keep, p.deeds.map((d) => d.what)), unsure: 'none' }, said, h.me.today).acts) { const { when, bad } = resolveWhen(x, { today: h.me.today, now: h.me.now, said }); p.deeds.push({ do: 'task', what: x.what, when: bad ? {} : when }); }
   if (heard) for (const d of p.deeds) d.heard = true;
   const refusal = first && refuse(first, said, p.deeds, h, first.what === 'medical' ? quiet : v);
   let a: Answer = p.deeds.length ? await commit(p.deeds, h, tender(said) ? quiet : v, keep, sent) : { ...base, line: p.line };
@@ -388,18 +383,17 @@ function care(keep: string, h: Hands, v: Voice): Answer {
 const TAKES = /(?<!\p{L})(?:take|taking|give|giving|dose|doses|dosage|swallow|dosis|dosi|tomar\p{L}*|tomo|dar(?:le|e|gli|ne|me|lhe)?|doy|dou|prendere\p{L}*|prendo|donner|prendre|prends|nehmen|nehme|geben|gebe|einnehmen|le ?lu+n?|leni|lena|de ?du+n?|dena|deni|khila\p{L}*|kha ?lu+n?|minum|kunywa|uminom|inumin|wziąć|dać)(?!\p{L})/iu;
 const READS = /\d{2,3} ?\/ ?\d{2,3}|(?<!\p{L})(?:reading|report|result|bp|pressure|sugar|glucose|cholesterol|hba1c|tensi[oó]n|press[aã]o|pressione|blutdruck|az[uú]car|a[cç][uú]car|glicemia|zucker|tension art\p{L}*|weight|bmi|scan|symptom\p{L}*|normal\p{L}*|high|low|alt[ao]|baix[ao]|bass[ao]|hoch|zyada|kam)(?!\p{L})/iu;
 function refuse(a: Act, said: string, deeds: Deed[], h: Hands, v: Voice): string {
-  // The last one is the one that was written down for this. A date in the same breath is not.
-  const task = deeds.findLast((d) => d.do === 'task'), when = task ? whenText(task.when, h, v) : '', kept = (line: string) => (task ? `${line} ${when ? say('inTasksWhen', { when }, v) : say('inTasks', {}, v)}` : line);
+  const task = deeds.find((d) => d.do === 'task' || d.do === 'event'), when = task ? whenText(task.when, h, v) : '';
   switch (a.what.toLowerCase()) {
-    case 'pay': return when ? say('payTask', { when }, v) : kept(say('pay', {}, v));
-    case 'book': return when ? say('bookTask', { when }, v) : kept(say('book', {}, v));
-    case 'message': return kept(a.who ? say('message', { who: cap(a.who) }, v) : say('messageBare', {}, v));
+    case 'pay': return when ? say('payTask', { when }, v) : say('pay', {}, v);
+    case 'book': return when ? say('bookTask', { when }, v) : say('book', {}, v);
+    case 'message': return a.who ? say('message', { who: cap(a.who) }, v) : say('messageBare', {}, v);
     case 'medical': return say(a.gloss === 'take' || (a.gloss !== 'meaning' && (TAKES.test(said) || !READS.test(said))) ? 'medicine' : 'meaning', {}, v);
     case 'refund': return say('refund', {}, v);
     case 'invest': return say('invest', {}, v);
     case 'forecast': return say('forecast', {}, v);
     case 'share': return say('cannotShare', {}, v);
-    default: { const is = a.what.toLowerCase(); if (is === 'other' && deeds.length === 1 && task && chore('other', said)) return kept(say('notMyself', {}, plainVoice(v))); return say(is !== 'now' && Object.hasOwn(SAYS, is) ? SAYS[is as keyof typeof SAYS] : 'notMine', {}, plainVoice(v)); }
+    default: { const is = a.what.toLowerCase(); return say(is !== 'now' && Object.hasOwn(SAYS, is) ? SAYS[is as keyof typeof SAYS] : 'notMine', {}, plainVoice(v)); }
   }
 }
 

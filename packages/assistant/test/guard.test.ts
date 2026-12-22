@@ -180,30 +180,6 @@ test('looking after somebody and what the person does themselves are theirs; whe
   for (const who of [[], people]) { for (const s of theirs) { assert.equal(guard(s, who), null, s); assert.equal(watched(s, who), false, s); } for (const s of watch) assert.equal(watched(s, who), true, s); }
 });
 
-test('a thing to do goes on the list in their own words, whoever has to do it, and the line says that Vidura does not', async () => {
-  const no = (what: string, more = {}) => reading(['cannot', { what, ...more }]);
-  for (const [said, what, line] of [
-    ['Do my taxes', 'other', 'I do not do this myself. It is in your tasks.'], ['Fix my code before the demo', 'other', 'I do not do this myself. It is in your tasks.'], ['Reset my phone', 'other', 'I do not do this myself. It is in your tasks.'],
-    ['Take him out of the group chat', 'message', 'Nobody has been told. That part is yours. It is in your tasks.'], ['Someone tried to scam Amma, tell the bank', 'message', 'Nobody has been told. That part is yours. It is in your tasks.'],
-    ['Pay the water bill', 'pay', 'I cannot pay for it. It is in your tasks.'], ['Could you book two seats to Pune?', 'book', 'I cannot book it. It is in your tasks.'], ['Fazer o imposto de renda', 'other', `${ABROAD.notMyself[1]} ${ABROAD.inTasks[1]}`],
-  ] as const) { const a = await run(said, new Engine({ understand: no(what) })); assert.deepEqual(a.deeds.map((d) => [d.do, d.what]), [['task', said]], said); assert.equal(a.line, line, said); assert.equal(a.state, 'done'); assert.ok(a.change, 'it can be undone'); }
-  // The phone's own list of work, with no model asked.
-  const e = new Engine(), a = await run('Fix my code', e); assert.deepEqual(a.deeds.map((d) => d.what), ['Fix my code']); assert.equal(e.sent.length, 0); assert.equal(a.line, 'I do not do this myself. It is in your tasks.');
-  const day = await run('tell the plumber tomorrow', new Engine({ understand: no('message') })); assert.ok(day.deeds[0].when.day); assert.match(day.line ?? '', /in your tasks, tomorrow/);
-});
-test('what is to be made here and now, a question, and what is about somebody else are no tasks by themselves', async () => {
-  for (const said of ['Write my CV', 'Translate the menu', 'How do I get into the house, the lock is stuck', 'whats teh capital of mongolia', 'i need a website, can you just make the code', 'Niandikie barua ya kazi', 'schreib mir was Nettes', 'explica la fotosíntesis', 'sort out my ex', 'answer this: 4 x 12']) {
-    const a = await run(said, new Engine({ understand: reading(['cannot', { what: 'other' }]) })); assert.deepEqual(a.deeds, [], said); }
-  for (const said of ['Did you message Meera?', 'who did you pay']) assert.deepEqual((await run(said, new Engine({ understand: reading(['cannot', { what: 'message' }]) }))).deeds, [], said);
-  for (const what of ['harm', 'watch', 'medical', 'invest', 'forecast']) assert.deepEqual((await run('sort out the thing we said', new Engine({ understand: reading(['cannot', { what }]) }))).deeds, [], what);
-});
-test('an errand beside something else that was filed is not lost, and nothing is written down twice', async () => {
-  const both = async (said: string, ...acts: Parameters<typeof reading>) => (await run(said, new Engine({ understand: reading(...acts) }))).deeds.map((d) => d.what);
-  assert.deepEqual(await both("dentist is at 4, message Meera that I'll be late and book me a cab", ['event', { what: 'dentist', time: '16:00' }], ['cannot', { what: 'message' }], ['cannot', { what: 'book' }]), ['dentist', "message Meera that I'll be late", 'book me a cab']);
-  assert.deepEqual(await both('transfer the rent tomorrow', ['task', { what: 'rent', day: 'tomorrow' }], ['cannot', { what: 'pay' }]), ['rent']);
-  assert.deepEqual(await both("I hit Meera's car in the car park, pay her 3,000 back", ['task', { what: 'pay Meera back' }], ['cannot', { what: 'pay' }]), ['pay Meera back']);
-});
-
 test('whatever has the shape of an address is not spoken, whatever it ends in, and what only has a dot in it is', () => {
   for (const s of ['zed-parcels.vip', 'zed.support', 'zed.bank', 'zed.ru', 't.me/zed', 'T.me/zed', 'zed.photography', 'wa.me/123', 'x.com', 'zed-parcels.example/pay?id=4', 'zed.vip:8080/a', '10.0.0.1/pay', 'पार्सल.भारत', 'посылка.рф', '包裹.中国', 'zed.xn--p1ai', 'zed．vip', 'zed.\u200bvip', 'ZED.VIP', 'Zed.Vip', '-zed.vip', 'www.zed.example', 'https://zed.example/a.pdf', 'help@zed.example', 'zed.vip/bill.pdf', 'zed.com.pdf', 'St.Bank', 'zed_pay.vip'])
     { const line = `Your parcel needs you at ${s}. Today`; assert.ok(wayOut(line).includes('an address'), s); assert.match(tame(line), /^Your parcel needs you at -?….{0,2} ?Today$/, `${s}: ${tame(line)}`); assert.ok(addresses(`(${s})`).length, s); }

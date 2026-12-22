@@ -58,5 +58,5 @@ export function reading(d: Draft, account: Id, day: Day, n: number, unit: string
   const id = `read:${account}:${day}`, old = d.get(id), from = old && !isThing(old) ? (old.from ?? []).filter((s) => s.id !== file) : [];            // both papers stay as witnesses
   return { id, act: 'reading', state: 'done', ...d.base([...from, { id: file, as: 'statement', n: Math.abs(n) }]), when: { day, start: wall(day, '23:59') }, effects: [{ thing: account, kind: 'reads', n, unit }] };
 }
-export const gap = (a: Day, b: Day) => Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 864e5);
+export { gap } from './dates.ts';
 export { addDays };

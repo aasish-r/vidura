@@ -26,7 +26,8 @@ export interface Statement {
 }
 export type Paper =
   // skipped: tables in the file that did not add up. either: the same paper with days read the two ways round, 3 April or 4 March, when both fit. `propose` asks
-  | { ok: true; id: string; statements: Statement[]; shape?: string; skipped: number; either?: Either[] }
+  // damaged: a part of the file does not match its own checksum. Nothing on it is filed without asking
+  | { ok: true; id: string; statements: Statement[]; shape?: string; skipped: number; either?: Either[]; damaged?: true }
   | { ok: false; id?: string; why: 'locked' | 'picture' | 'unread' | 'not a statement' | 'too big' | 'too slow' | 'broken'; missing?: Secret[]; because?: Because; due?: Due; ends?: string; issuer?: string };
 export interface Either { order: DateOrder; statements: Statement[] }
 /** Why a paper is unread: its sums do not hold, or its days cannot be right. */

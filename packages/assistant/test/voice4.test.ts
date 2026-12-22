@@ -7,6 +7,7 @@ import { act, type Verb } from '../src/acts.ts';
 import { parseAmount } from '../src/amounts.ts';
 import { lineFaults } from '../src/check.ts';
 import { adds, either, misspoken, plan, purse, quiet, told } from '../src/costs.ts';
+import { advice } from '../src/limits.ts';
 import type { Looked, Me, Weighed } from '../src/hands.ts';
 import { COSTS, type LineKey, LINES, onlyEnglish, say, voiceFor } from '../src/lines.ts';
 import { leaks, Mask } from '../src/mask.ts';
@@ -37,6 +38,7 @@ test('a German noun is not a name, and a German name still is', () => {
 test('number words are looked for in the language of the line, and in no other', () => {
   assert.deepEqual(lineFaults('Das kann ich nicht sagen, P1 hat ihn am {R1} mitgenommen.', ['R1'], [], [], 'de'), []); assert.deepEqual(lineFaults('As aulas das provas levam {F1}.', ['F1'], [], [], 'pt'), []);
   for (const [l, lang] of [['Das baar hua.', 'hi'], ['Es waren zwei Tage.', 'de'], ['Foram três vezes.', 'pt'], ['Sono due giorni.', 'it'], ['It was two days.', 'en']] as const) assert.ok(lineFaults(l, [], [], [], lang).includes('a count of its own'), l);
+  assert.deepEqual(lineFaults('With class at 9, it costs {F1}.', ['F1'], [], ['tonight, i have class at 9'], 'en'), []); assert.ok(lineFaults('The film is at 9.', [], [], ['i have class at 9'], 'en').includes('a figure of its own'));
   assert.deepEqual(lineFaults('Teen baar.', [], [], ['3 times'], 'hi'), []);
 });
 test('"bucks" is money of the person\'s own, or it is asked', async () => {
@@ -148,5 +150,7 @@ test('what was said with a date keeps the date', () => {
 });
 test('taking words back is not ticking off, and a claim is not a message', () => {
   const r = forgets(said('done', 'owing me', { who: 'Kiran' }), 'forget what i said abt kiran owing me, he paid it back'); assert.equal(r.acts[0].do, 'forget'); assert.equal(r.acts[0].what, 'kiran owing me'); assert.equal(forgets(said('words', 'x'), 'forget the thing about Kiran and the keys').acts[0].do, 'forget'); assert.equal(forgets(said('task', 'milk'), "don't forget what to buy").acts[0].do, 'task');
+  for (const verb of ['task', 'words', 'receive'] as Verb[]) assert.equal(claims(said(verb, 'x'), 'get my money back off the train folk, they charged me twice').acts.at(-1)!.what, 'refund', verb); assert.equal(claims(said('task', 'x', { day: 'friday' }), 'get my deposit back from the gym on friday').acts.length, 1);
+  assert.equal(advice('shd i put the 18k in gold or an fd till i need it'), 'invest');
   assert.equal(claims(said('cannot', 'message'), 'get my money back off the train folk').acts[0].what, 'refund'); assert.equal(claims(said('cannot', 'message'), 'tell kiran i am late').acts[0].what, 'message');
 });

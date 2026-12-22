@@ -126,6 +126,8 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   for (const m of line.matchAll(/\{([^}]*)\}/g)) if (!known.has(m[1])) bad.push(`unknown id ${m[1]}`);
   for (const m of line.matchAll(/["“]([^"”]+)["”]/g)) { const q = m[1].replace(/[.,]$/, ''); if (quotes.some((x) => x.includes(q))) bare = bare.replace(m[0], ''); else bad.push('a quotation nobody said'); }
   bare = bare.replace(/\{[^}]*\}/g, '');
+  // "Class at 9", said back word for word, is theirs.
+  bare = bare.replace(/(?<!\p{L})(\p{L}{3,}) at \d{1,2}(?::\d{2})?(?![\p{N}%]|[.,:]\d)/giu, (m) => (new RegExp(`(?<!\\p{L})${m}(?!\\p{N}|[.,:]\\d)`, 'iu').test(seen) ? '' : m));
   // The 8 of "class 8" is part of a name when the same two words stand in what was given. "At 8" is not.
   bare = bare.replace(/(?<!\p{L})(\p{L}{2,}) (\d{1,2})(?![\p{N}%]|[.,:]\d)/gu, (m, w: string) => (!TELLS.test(w) && new RegExp(`(?<!\\p{L})${w} ${m.slice(w.length + 1)}(?!\\p{N}|[.,:]\\d)`, 'iu').test(seen) ? w : m));
   if (!line.trim()) bad.push('empty');

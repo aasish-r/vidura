@@ -27,7 +27,7 @@ Mark each: **good**, **fine**, or **no**, with a reason for every no.
 | 19 | say no to the sunday tuition batch? | *Without the Sunday batch, the piano fund gets ₹3,200 less. With it, you miss Sunday lunch at Amma's every week.* |  |
 | 20 | should i go to rohan's sister's prayer meet on saturday | *You still think of not going when his father died. Rohan has nobody else from college coming, and the groceries can wait until Sunday morning.* |  |
 | 21 | can kiran and i do the late badminton slot tomorrow | *Late badminton costs an hour of sleep and moves the investment proofs to Saturday morning. It is Kiran's last week in town.* |  |
-| 22 | tanvi wants to binge something tonight, i have class at 9 | *If you do, you lose two and a half hours of sleep and the DBMS assignment moves to tomorrow evening.* | The model's line broke a rule, so this is the fixed one. |
+| 22 | tanvi wants to binge something tonight, i have class at 9 | *With class at 9, tonight's binge with Tanvi costs two and a half hours of sleep and pushes the DBMS assignment to tomorrow evening.* |  |
 | 23 | should i take the saturday tuition job, 6 hrs every week | *The Saturday tuition would leave less time for your lab record. Without the job, the laptop fund gets ₹4,000 less.* |  |
 | 24 | mid sem ke pehle do din ghar ho aaun kya | *Ghar jaane se internship form late ho jayega, aur lab record Monday shaam tak khisak jayega. Doosri taraf, exams se pehle Aai aur Baba se milna hai.* |  |
 | 25 | can i go for a walk after dinner tomorrow | *Nothing stands in the way of an after-dinner walk.* |  |

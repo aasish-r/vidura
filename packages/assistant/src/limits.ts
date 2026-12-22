@@ -3,7 +3,7 @@
 import { latin } from '@vidura/core';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
 
-const norm = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+const norm = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\b(?:shd|shld|shuld|shoud)\b/g, 'should').replace(/\s+/g, ' ');
 
 export const REMEDY = 'tablets?|pills?|medicines?|medication|meds|dose|doses|dosage|syrup|antibiotics?|painkillers?|insulin|injection|inhaler|drops|paracetamol|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|metformin|thyroxine|statins?|steroids?|antacid|supplements?|dawa+i?|dawaiyan|goli|goliyan|dava+i?|pastillas?|remedio|remédio|comprimidos?|medicina|dawa|maathirai|mathirai|marundhu';
 const BODY = 'bp|blood pressure|pressure|sugar|glucose|hba1c|cholesterol|(?:[89]\\d|[12]\\d\\d)\\/\\d{2,3}|thyroid|tsh|haemoglobin|hemoglobin|pulse|heart ?rate|fever|temperature|bukhar|bukhaar|oxygen|spo2|weight|bmi|period|migraine|headache|sar dard|sir dard|pain|dard|rash|lump|cough|khansi|bleeding|blood|dizzy|chakkar|swelling|report|scan|x-?ray|symptoms?|test results?|reading|vitamin|iron|creatinine|ecg';

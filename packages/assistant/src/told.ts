@@ -128,4 +128,10 @@ const GAVE_IT = /^(?:(?:i|we|just|have) )*(?:gave|given|took|started|put|told|se
 export const happened = (r: Reading): Reading => (r.acts.length < 2 ? r : { ...r, acts: r.acts.map((a) => (a.do === 'words' && !a.amount && GAVE_IT.test(plain(a.what)) ? { ...a, do: 'log' as const } : a)) });
 /** To get money back from somebody is a claim, and not a message. */
 const CLAIM = /\b(?:get|claim|want|need) (?:my|our|the|a) (?:money|cash|refund|deposit)(?: back)?\b.*\b(?:back|refund|off|from)\b|\bget (?:me )?a refund\b|\bpaisa? wapas (?:dila|le ?lo|mang)\w*/;
-export const claims = (r: Reading, said: string): Reading => (CLAIM.test(plain(said)) ? { ...r, acts: r.acts.map((a) => (a.do === 'cannot' && !/^(?:medical|invest|forecast|share)$/.test(a.what) ? { ...a, what: 'refund' } : a)) } : r);
+/** "Get my money back off them" is an order to Vidura, whatever a model makes of it. With a day of its own it is a task of theirs. */
+const GET_IT = /^(?:please |pls |plz )?(?:get|claim)\b/;
+export function claims(r: Reading, said: string): Reading {
+  const s = plain(said).trim(); if (!CLAIM.test(s)) return r;
+  if (r.acts.some((a) => a.do === 'cannot')) return { ...r, acts: r.acts.map((a) => (a.do === 'cannot' && !/^(?:medical|invest|forecast|share)$/.test(a.what) ? { ...a, what: 'refund' } : a)) };
+  return GET_IT.test(s) && r.acts.length < 3 && !r.acts.some((a) => a.day || a.time || a.do === 'care') ? { acts: [...r.acts.filter((a) => a.do === 'task'), act('cannot', { what: 'refund' })], unsure: 'none' } : r;
+}

@@ -85,6 +85,7 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
     },
     agenda: (draw) => e.agenda((a) => { draw(a); void mayRing(p, a); }),
   });
-  const read = desk = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; });
+  const read = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; });
+  desk = read;
   e.watch('reads', {}, ({ rows }) => { void read.list(rows.filter((r) => r.on).flatMap((r) => READS[r.source])); });
 }

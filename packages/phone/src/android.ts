@@ -1,6 +1,6 @@
 // The phone's half that runs in the page. Each call crosses to a small Kotlin plugin in apps/android and back.
 import { b64url, unb64 } from './bytes.ts';
-import type { Agenda, Bytes, Fact, Keys, Leave, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
+import type { Agenda, Bytes, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, Saved, SourceName, Speech, Trouble } from './index.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
 import { facts, type Raw } from './readers.ts';
 
@@ -11,11 +11,17 @@ export interface Bridge {
   addListener(plugin: string, event: string, back: (data: unknown) => void): { remove(): Promise<void> };
 }
 
-/** English and Hindi are spoken in one breath in India, so there both are listened for at once. Elsewhere it is the phone's own language. */
+/** The languages of the phone's own settings, in their order, each once. Nobody's language is guessed from a country: who speaks another one says so (`speaks`). */
 export function languages(all: readonly string[]): string[] {
-  const own = all[0] ?? 'en-US';
-  return all.some((l) => /-IN$/i.test(l) || /^hi\b/i.test(l)) ? ['en-IN', 'hi-IN'] : [own];
+  const once = new Map<string, string>();
+  for (const l of all) { const own = l.split('-')[0].toLowerCase(); if (own && !once.has(own)) once.set(own, l); }
+  return once.size ? [...once.values()].slice(0, MOST) : ['en-US'];
 }
+/** Each language more makes it likelier that a word is taken for one of another. */
+export const MOST = 3;
+
+/** So much of a file crosses at a time. One message cannot carry a whole life. */
+export const PART = 1 << 19;
 
 type Json = Record<string, unknown>;
 const prfJson = (q: Question) => ({ prf: { eval: { first: b64url(q.prf.first), second: b64url(q.prf.second) } } });
@@ -67,6 +73,11 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       return () => { void call('Speech', 'stop').catch(() => {}); };   // the last words still come, and then `ended`
     },
     fetch: async () => (await call<{ there: boolean }>('Speech', 'fetch', { languages: languages(navigator.languages) })).there,
+    languages: async () => {
+      const l = await call<Partial<Languages>>('Speech', 'languages').catch(() => ({} as Partial<Languages>));
+      return l.here && l.could ? { here: l.here, could: l.could, mine: l.mine?.length ? l.mine : languages(navigator.languages) } : undefined;
+    },
+    speaks: (all) => call('Speech', 'speaks', { languages: all.slice(0, MOST) }),
   };
 
   /** A shared file comes over in parts, because it may be larger than one message can carry. */
@@ -84,8 +95,21 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
     return all;
   };
 
+  /** The place first, and then the file, part by part, straight into it. No readable copy ever lies in the app's own folder. */
+  const save: Phone['save'] = async ({ name, type, bytes }) => {
+    try {
+      if (!(await call<{ open: boolean }>('Save', 'open', { name, type })).open) return 'closed';
+      for (let at = 0; at < bytes.length; at += PART) await call('Save', 'write', { data: b64url(bytes.subarray(at, at + PART)) });
+      await call('Save', 'close');
+      return 'saved';
+    } catch (e) {
+      await call('Save', 'drop').catch(() => {});                 // half a file looks like a whole one
+      return ((e as { code?: string }).code === 'full' ? 'full' : 'failed') satisfies Saved;
+    }
+  };
+
   return {
-    kind: 'android', keys, speech, passkeys: passkeysOver(sheet, host),
+    kind: 'android', save, keys, speech, passkeys: passkeysOver(sheet, host),
     async start() { const s = await call<{ opened: Opened; facts: number; database: string }>('Shell', 'start'); return { opened: s.opened, facts: s.facts, database: unb64(s.database) }; },
     on(tell) { const l = bridge.addListener('Shell', 'nudge', (n) => tell(n as Nudge)); return () => { void l.remove(); }; },
     inbox: {
@@ -103,6 +127,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       read: async (names, days = 30) => facts(JSON.parse((await call<{ raw: string }>('Sources', 'read', { names, days })).raw) as Raw),
       follow: (names) => call('Sources', 'follow', { names }),
     },
+    tile: async () => (await call<{ tile: 'yes' | 'ask' | 'cannot' }>('Shell', 'tile')).tile,
     copy: (secret) => call('Shell', 'copy', { secret }),
     offerTile: async () => (await call<{ tile: 'added' | 'no' | 'cannot' }>('Shell', 'offerTile')).tile,
     settings: (of) => call('Shell', 'settings', { of } satisfies Json),

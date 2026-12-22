@@ -27,7 +27,7 @@ export function layOut<B extends { at: number; minutes: number }>(blocks: B[]): 
   close();
   for (const p of out) {
     if (p.named && p.tall < READABLE) {
-      const after = Math.min(...out.filter((o) => o.at >= p.at + p.block.minutes && (o.lanes === 1 || p.lanes === 1 || o.lane === p.lane)).map((o) => o.at));
+      const after = Math.min(...out.filter((o) => o.at >= p.at + p.block.minutes && o.lane / o.lanes < (p.lane + 1) / p.lanes && p.lane / p.lanes < (o.lane + 1) / o.lanes).map((o) => o.at));
       p.tall = Math.max(p.tall, Math.min(READABLE, after - p.at));
     }
     p.named = p.tall >= ONE_LINE; p.lines = linesIn(p.tall);

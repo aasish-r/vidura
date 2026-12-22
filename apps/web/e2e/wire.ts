@@ -37,19 +37,26 @@ export async function wire(page: Page, played: Played = {}): Promise<Went> {
 }
 
 /** The phone's shell, as far as the page can tell: a tile to speak from, an inbox for shared words, a recogniser. */
-export interface Shell { share(id: string, text: string): void; waiting(): number; tile(): void; hear(words: string): boolean; late(words: string): void; last?: string }
+export interface Shell { share(id: string, text: string): void; waiting(): number; tile(): void; hear(words: string): boolean; late(words: string): void; last?: string;
+  /** What the phone's sheet for a file does, and what lies there afterwards. */
+  sheet: 'saves' | 'closed' | 'full'; saved: Record<string, number>; tileAsked: number; tileSays: 'added' | 'no' }
 export const playShell = (page: Page) => page.addInitScript(() => {
   const box = () => JSON.parse(localStorage.getItem('inbox') ?? '[]') as string[], put = (f: string[]) => localStorage.setItem('inbox', JSON.stringify(f));
   const listeners: ((n: object) => void)[] = [], nudge = (n: object) => { for (const f of listeners) f(n); }; let back: ((d: object) => void) | undefined, latest = back, heard = '';
   const listening = () => !!document.querySelector('.speak[aria-pressed=true]');
+  let open = '', size = 0;
   const shell: Shell = {
+    sheet: 'saves', saved: {}, tileAsked: 0, tileSays: 'added',
     share(id, text) { put([...box(), JSON.stringify({ id, at: Date.now(), source: 'share', kind: 'text', body: { text } })]); nudge({ is: 'facts' }); },
     waiting: () => box().length,
     tile() { nudge({ is: 'opened', opened: { by: 'listen' } }); },
     hear(words) { if (!back || !listening()) return false; heard = `${heard} ${words}`.trim(); back({ words: heard, final: false }); return true; },
     late(words) { latest?.({ words, final: true }); },                      // whether or not anybody still wants to hear it
   };
-  const calls: Record<string, (o: { ids?: string[] }) => unknown> = {
+  const calls: Record<string, (o: { ids?: string[]; name?: string; data?: string }) => unknown> = {
+    'Save.open': (o) => { open = o.name!; size = 0; return { open: shell.sheet !== 'closed' }; }, 'Save.close': () => { shell.saved[open] = size; return {}; }, 'Save.drop': () => { delete shell.saved[open]; return {}; },
+    'Save.write': (o) => { if (shell.sheet === 'full') throw Object.assign(new Error('full'), { code: 'full' }); size += atob(o.data!.replace(/-/g, '+').replace(/_/g, '/')).length; return {}; },
+    'Shell.tile': () => ({ tile: 'ask' }), 'Shell.offerTile': () => { shell.tileAsked++; return { tile: shell.tileSays }; },
     'Shell.start': () => ({ opened: { by: 'person' }, facts: box().length, database: 'A'.repeat(43) }),
     'Inbox.take': () => ({ facts: box() }), 'Inbox.done': (o) => put(box().filter((f) => !o.ids!.includes((JSON.parse(f) as { id: string }).id))),
     'Keys.load': () => ({}), 'Keys.canSeal': () => ({ leave: 'cannot' }), 'Reminders.leave': () => ({ ring: 'yes', exact: true }), 'Reminders.ask': () => ({ ring: 'yes', exact: true }), 'Sources.read': () => ({ raw: '{}' }),

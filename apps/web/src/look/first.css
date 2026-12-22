@@ -16,6 +16,7 @@
 .offer p { flex: 1; min-width: 0; }
 .offer .button { flex: none; }
 .card + .card.offer, .card + .undo-row + .card.offer { margin-top: 16px; }
+.card + .lock-offer, .card + .undo-row + .lock-offer { margin-top: 16px; }
 .day-line + .card.offer { margin-bottom: 12px; }
 [data-text='large'] .card.offer { flex-direction: column; align-items: flex-start; }
 

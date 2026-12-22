@@ -86,6 +86,8 @@ These cost nothing now and are expensive later. The core has the fields already.
 - A medicine rings on **one device only**: the phone if there is one. Another device may show it, and never rings.
 - Clearing a day never clears a medicine.
 - **No plan touches a medicine.** A film goes over a dose and the dose still rings: it is never moved, left out or in the way (`isDose` in `packages/core`). The record says what is a medicine, by its line of doses, and no list of names does. To skip, move or double one is never weighed. A plain order ("move my tablet to nine") and a plain record ("I skipped it") are followed.
+- **A question about a dose stops on the phone**, whatever a model makes of it: how much, how often, for whom, to stop, to mix, another so soon (`dosing.ts` in `packages/assistant`, told by the parts of the sentence, in seven languages and Hindi). Nothing is filed or weighed for it.
+- A sentence that speaks of no medicine moves and drops none. A bare "undo" takes back what was said last and never reaches over other sentences to a medicine: that one has its own Undo.
 - What somebody takes every day is a medicine at once, also when nobody knows the word, and one question asks. It always has an hour, or it would never ring.
 - The care page rests on a list of phrases on the phone and on the model. The list misses most of what people say sideways, and with no connection it is all there is, so doubt shows the page. The counts are in `docs/design/states.md`.
 - A sentence with a question mark never files money. Code checks it, whatever the model read.

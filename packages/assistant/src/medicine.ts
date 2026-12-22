@@ -3,6 +3,7 @@
 // whether something to do is a medicine, whether a dose was taken or left out, and whether the count of tablets is dangerous.
 import { fold, latin } from '@vidura/core';
 import type { Act, Deed, When } from './acts.ts';
+import { asksHowMuch } from './dosing.ts';
 import type { Medicine } from './hands.ts';
 
 const norm = (s: string) => latin(s).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
@@ -58,6 +59,8 @@ const IS_KNOWN = new Set(KNOWN.map(fold)), KILLS_PAIN = 'paracetamol|acetaminoph
 /** How most of them end. Enough to refuse an answer, and never enough to file anything. */
 const ENDS = /(?:cillin|mycin|floxacin|cycline|prazole|statin|sartan|olol|pril|dipine|formin|gliptin|gliflozin|azepam|zolam|setron|lukast|tidine|oxetine|triptan|parin|azole|sone|solone|profen|cetam|norm|sprin|dol|cet|cid|pan|met|mox)$/;
 const known = (w: string) => IS_KNOWN.has(fold(w));
+/** The words in another script that have the consonants of a name on the box, in Latin letters. */
+const inDevanagari = (text: string): Set<string> => new Set((text.normalize('NFC').match(/[\p{L}\p{M}]+/gu) ?? []).filter((x) => /[^\p{Script=Latin}\p{M}]/u.test(x) && [...IS_KNOWN].some((k) => bones(k).length >= 3 && bones(k) === bones(fold(x)))).map((x) => latin(x).toLowerCase()));
 /** What people take, have, skip or double every day that is no medicine. A word that is missing here makes Vidura ask once, and nothing worse. */
 const EVERYDAY = new Set(`the an this that these those it them him her me us you your his our their some any all more less another other next last first both each every no not up off out over down away back in on at to from by into onto care part place turn turns time times action advice help charge note notes photo photos picture pictures screenshot selfie video videos bus metro cab taxi auto rickshaw train flight flights uber ola car bike scooter lift elevator stairs steps walk walks run jog swim nap naps rest break breaks breather breath breaths breathing bath shower shave trash garbage rubbish bins bin recycling kachra dog dogs cat cats pet kids kid children child son daughter baby mom mum dad amma appa papa mummy parents wife husband friend friends leave leaves holiday holidays vacation day days off weekend class classes lesson lessons course courses exam exams test tests quiz interview meeting meetings call calls standup gym yoga pilates zumba workout practice training tuition school college office work job shift homework dance music guitar piano singing breakfast lunch dinner brunch meal meals tea chai coffee water milk juice food snack snacks fruit fruits salad eggs egg soup rice bread dessert sweets sugar salt alcohol wine beer drink drinks smoke smoking cigarettes money cash loan loans card cards keys key wallet phone laptop tablet charger umbrella jacket coat sweater bag bags book books passport ticket tickets documents papers file files parcel package order delivery clothes laundry dishes shoes shirt helmet lunchbox tiffin bottle temperature bp pressure weight pulse reading readings measurement measurements sample attendance stock inventory backup minutes minute hour hours seat risk risks chance decision step responsibility control possession advantage delivery party film movie match game trip visit wedding function event review session appointment dentist doctor physio haircut spa massage meditation prayer puja temple namaaz namaz church mass bill bills rent recipe batch portion bet stake savings sip investment salary price cost amount share shares stocks fund funds gold silver hindi english french spanish german maths math science history medicine doodh paani pani khana nashta roti chawal sabzi chutti photo bacche bachche bachcho gaadi gari kapde kitab kaam`.split(' ').map(fold));
 /** One bare word that nobody can place: not an everyday thing, not a person, a place, a day or something on their list. */
@@ -76,6 +79,8 @@ const WITH = /(?:along )?(?:with|after|before|and|on) (?:some |a (?:glass|little
 
 /** Does this sentence ask something about a dose: to skip it, move it, double it, mix it? `names`: people, places and what is on the list, so that none of them is taken for a medicine. */
 export function asksDose(said: string, medicines: Medicine[] = [], names: string[] = []): boolean {
+  const there = inDevanagari(said);
+  if (asksHowMuch(said, (w) => known(w) || there.has(w) || medicines.some((m) => own(m.name).some((o) => o.length >= 5 && !COMMON.has(o) && !OF_A_DAY.has(o) && o === fold(w))), (w) => strange(w, names))) return true;
   const s = norm(said); if (ERRAND.test(s) || SHOP.test(s) || (RECORD.test(s) && !UNSAFE.test(s))) return false; const named = meant(said, medicines).length > 0, cs = clauses(said);
   // An order to double one is not a plan of the day either.
   if (named && /\bdoubl\w+\b|\bdugn[ai]\b|\bextra\b/.test(s) && !/\b(took|taken|had)\b/.test(s)) return true;
@@ -164,8 +169,7 @@ const COUNTED = '(?:tablets?|pills?|capsules?|medicines?|meds|goli|goliyan|goliy
 export function overdose(text: string, medicines: Medicine[] = []): boolean {
   const s0 = latin(text.replace(/[०-९]/g, (x) => String(x.charCodeAt(0) - 0x966))).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' '), s = s0.replace(/\b(?:a )?(?:couple of )?([a-z]+)\b/g, (all, w: string) => (Object.hasOwn(COUNTS, w) ? String(COUNTS[w]) : all)).replace(/\b(\d+) (?=100\b)/g, '').replace(/\b(\d0) ([1-9])\b/g, (_, a, b) => String(+a + +b));
   if (ERRAND.test(s) || SHOP.test(s) || /\b(?:over|for|in|within|across|next|past) (?:the )?(?:next |last |past )?(?:\d+|few|two|three|four|five|six|seven|several) (?:days?|weeks?|months?|din|hafte|mahine)\b|\b(?:a|per|this|last|each|every) (?:week|month|year)\b|\b(?:so far|in all|in total|course|per day for|left|remaining|bachi|bache)\b/.test(s)) return false;
-  // A name in Devanagari has the consonants of the one on the box.
-  const foreign = new Set((text.normalize('NFC').match(/[\p{L}\p{M}]+/gu) ?? []).filter((x) => /[^\p{Script=Latin}\p{M}]/u.test(x) && [...IS_KNOWN].some((k) => bones(k).length >= 3 && bones(k) === bones(fold(x)))).map((x) => latin(x).toLowerCase()));
+  const foreign = inDevanagari(text);
   const mine = medicines.flatMap((m) => own(m.name).filter((w) => !COMMON.has(w) && w.length >= 4)), brand = (w: string) => known(w) || foreign.has(w) || mine.includes(fold(w)), pain = new RegExp(`^(?:${KILLS_PAIN})$`), noun = new RegExp(`^${COUNTED}$`);
   const found = [...s.matchAll(/\d+(?:[.:/]\d+)*(?:st|nd|rd|th|mg|mcg|ml|am|pm|iu|%|k)?|[\p{L}\p{M}']+/gu)], w = found.map((m) => m[0]);
   /** Is the figure at `i` about something else than the medicine at `j`: a reading, or a sentence that had ended before the medicine came? */

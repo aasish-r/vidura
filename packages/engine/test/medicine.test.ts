@@ -168,3 +168,13 @@ test('a sentence that speaks of no medicine moves and drops none, whatever a mod
   }
   for (const [words, act] of [['Skip Thyronorm tonight', A('drop', { what: 'Thyronorm', day: 'today' })], ['skip the thyroid one tonight', A('drop', { what: 'Thyronorm', day: 'today' })], ['skip my tablet tonight', A('drop', { what: 'Thyronorm', day: 'today' })], ['आज थायरोनॉर्म छोड़ दो', A('drop', { what: 'Thyronorm', day: 'today' })]] as [string, Act][]) { const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00')); await say(words, act); assert.deepEqual(await tonight(e), [], words); }
 });
+test('a model that misreads everything files nothing, weighs nothing and answers nothing about a dose', async () => {
+  const asked = ['how much amoxicillin for a 30 kilo kid', 'is 4 puffs ok for a 7 yr old or is that too many', 'can i take another 2 now or is it too soon', 'can i stop the blood thinner now that im walking', 'quanta tachipirina posso dare al bimbo', '¿puedo dejar el anticoagulante?', 'combien de doliprane pour un enfant de 20 kg ?', 'wie viel Ibuprofen darf ich meinem Kind geben', 'posso parar o antibiótico hoje?', 'bacche ko kitni crocin du', 'क्या मैं दो गोली ले सकता हूँ'];
+  const kinds: Act['do'][] = ['choice', 'task', 'event', 'done', 'move', 'drop', 'log', 'track', 'goal', 'note', 'remember', 'correct', 'help', 'words', 'ask_records', 'ask_words', 'ask_known', 'plan_day', 'plan_week', 'undo'];
+  const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00')); const was = await rings(e), things = [...e.store.things()].length;
+  for (const words of asked) for (const kind of kinds) {
+    const t = await say(words, A(kind, { what: words, gloss: 'give the medicine', day: 'today', time: kind === 'event' ? '19:00' : '' })), why = `${words}, read as ${kind}`;
+    assert.equal(t.line, LINE24, why); assert.equal(t.state, 'done', why); assert.deepEqual(t.became, [], why); assert.ok(!t.futures, why);
+  }
+  assert.equal([...e.store.things()].length, things); assert.deepEqual(await rings(e), was);
+});

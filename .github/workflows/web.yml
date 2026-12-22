@@ -4,6 +4,7 @@ on:
     branches: ['build/**', main]
     paths: ['.github/actions/**', 'apps/web/**', 'apps/front/**', 'packages/**', 'workers/**', 'docs/design/tokens.json', '.github/workflows/web.yml', 'package-lock.json']
   workflow_dispatch:
+    inputs: { sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false } }
 permissions: { contents: read }
 concurrency: { group: 'web-${{ github.ref }}', cancel-in-progress: true }
 jobs:
@@ -71,7 +72,7 @@ jobs:
   # The whole way, from an invite to a lost phone, against our own server in Cloudflare's local runtime.
   world:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -82,13 +83,29 @@ jobs:
         timeout-minutes: 12
       - run: npx vite build && npm run world
         working-directory: apps/web
-      - name: Sealed facts, twenty times over
-        if: contains(github.event.head_commit.message, '[sealed twenty times]')
-        run: npm run world -- --project chromium -g sealed --repeat-each 20
-        working-directory: apps/web
       - name: Break these promises, one at a time
         run: node e2e/breaks.mjs world
         working-directory: apps/web
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: world-traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+  # Sealed facts, twenty times over: when asked for by hand, or in the commit message. Five servers of their own, because each look through
+  # everything a server keeps takes longer the more tests it has seen.
+  sealed:
+    if: inputs.sealed || contains(github.event.head_commit.message, '[sealed twenty times]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4, 5] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium' }
+        timeout-minutes: 12
+      - run: npx vite build && npm run world -- --project chromium -g sealed --repeat-each 4
+        working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: 'sealed-traces-${{ matrix.share }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }

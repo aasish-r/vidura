@@ -15,7 +15,7 @@ The brief's three beliefs are out of date: no 25 runs wait, nothing takes 28 min
 
 ## Round 7
 
-- **`build/quick` had four reds that were not speed,** and the join was waiting only for a closing post. Said at 15:11, before it was joined. Three had one cause or a near one: the example's worker had `?at=` in its address, the new file of rules asked for it without, and a second engine started. V4 found it too and mended it in 103c316. Tried here: 15 of 15.
+- **`build/quick` had four reds that were not speed,** and the join was waiting only for a closing post. Said at 15:11, before it was joined. Two had one cause: the example's worker had `?at=` in its address, the new file of rules asked for it without, and a second engine started. The real app has no such address. The third, `offline.spec.ts`, looked for files of the example that are no longer kept on purpose. V4 found them too and mended them in 103c316. Tried here: 15 of 15. In the same commit V4 took one line out of its own new `early.spec.ts`, "not before the first page stands", which was red here 3 of 4 times on 97bbe90; `halves.test.ts` still asks for that order in the engine, no browser test does.
 - **The fourth, `tabs.mjs`:** `serve.mjs` keeps a list of the packages' names by hand, and three new ones were missing. One line on `build/quick-tabs` bdad66d. Green in Chromium and WebKit, Firefox not run. **To take away one day:** the list could be read from each `package.json`.
 - **Merge once:** what clashes with the next join is on the board, 15:22. `build/measure-joined` goes from 3 files to 10. If O1 and O2 are silent, the next round merges it after that join.
 - My own mend of the example was thrown away, because V4's came first. The third time that two find the same thing in the same minutes.
@@ -50,7 +50,9 @@ The brief's three beliefs are out of date: no 25 runs wait, nothing takes 28 min
 | 39b6e78 | engine | green, the Mac did not come |
 | 39b6e78 | web | red for speed alone |
 | 4f88014 | check, evals | green |
-| 4f88014 | web, engine, sync, Android | in the queue at 14:51 |
+| 4f88014 | sync, Android on both emulators | green |
+| 4f88014 | engine | green, the Mac did not come |
+| 4f88014 | web | red for speed and #51; the half that did not run was started again |
 
 ## Next, in this order
 

@@ -168,7 +168,6 @@ const BREAKS = [
   ['what was sent along with the first look is shown again later', 'packages/engine/src/wire.ts', "if (w?.ask.k === 'status' && (m.out as Status).ready) ahead = undefined;", '', 'wire', 'today goes along'],
   ['today is drawn a second time from the first look', 'packages/engine/src/wire.ts', 'if (sent?.day === day) { h.last = sent.key; return; }', '', 'wire', 'today goes along'],
   ['whoever asked before today came gets nothing', 'packages/engine/src/wire.ts', 'if (asks(ask, m.day)) draw(m.out as never);', ';', 'wire', 'today goes along'],
-  ['a sentence said while the records are read is lost', 'packages/engine/src/wire.ts', 'if (shut(shown)) refuse(m); else waiting.push(m);', 'if (shut(shown)) refuse(m);', 'look-first', 'while the records are read'],
   ['a sentence said while the records are read is lost', 'packages/engine/src/wire.ts', 'if (closed || shut(shown)) refuse(m); else waiting.push(m);', 'if (closed || shut(shown)) refuse(m);', 'look-first', 'while the records are read'],
   ['what was worked out before a change is kept after it', 'packages/core/src/store.ts', "this.note(key, c); this.stale(false);", "this.note(key, c);", '../core/kept', 'worked out again after it'],
   ['a part of the records says it is all of them', 'packages/engine/src/look-first.ts', 'return { status: { moment,', 'return { status: { ready: true, moment,', 'look-first', 'fifty thousand records'],

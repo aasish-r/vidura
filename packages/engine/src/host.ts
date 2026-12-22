@@ -365,14 +365,14 @@ export function createEngine(o: Options): Host {
       case 'tell': {
         const { never, shown, wants, fetch } = (await read()).telling, text = plain(cmd.words); if (wants(ctx(), text)) await (o.fetches ?? fetch)().catch(() => { throw new NotRead('the table did not come'); }); const no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };
         if (!cmd.sure) return { ok: true, shown: shown(ctx(), text) };
-        const k = readCounting(), month = new Date(o.clock()).toISOString().slice(0, 7), next = nextWords(k, month), m = next && toldWords({ kind: cmd.kind, words: text, first: next.first, on: on() }); if (!next) return { ok: false, line: L.tell.many }; if (!m) return { ok: false, line: L.notWritten };
+        const k = readCounting(), month = new Date(o.clock()).toISOString().slice(0, 7), next = nextWords(k, month), m = next && toldWords({ kind: cmd.kind, words: text, on: on() }); if (!next) return { ok: false, line: L.tell.many }; if (!m) return { ok: false, line: L.notWritten };
         try {
           // A ticket can be yesterday's. Then one more, and no third.
           type Got = { ok?: boolean; no?: string } | null; let got = null as Got;
           for (const afresh of [false, true]) { const ticket = own ? await own.ticket('read', afresh) : ''; if (ticket === undefined) break; got = await send('words', JSON.stringify({ ...m, ticket })) as Got; if (!['stale', 'spent', 'ticket'].includes(got?.no ?? '')) break; }
           if (!got?.ok) return { ok: false, line: L.tell.full };
         } catch { return { ok: false, line: L.tell.offline }; }
-        writeCounting(next.after); return { ok: true, line: L.tell.sent };
+        writeCounting(next); return { ok: true, line: L.tell.sent };
       }
       case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { await read().then(({ turns }) => { turns.answered(cmd.on); }, () => { /* the yes or the no stands, and whatever waits is looked at with it before it is read */ }); readWaiting(); }
         if (cmd.source === 'counts') { const { yes: _, next: __, ...rest } = readCounting(), at = life.store.writes(COUNTS).at(-1); writeCounting(cmd.on && at ? { ...rest, yes: at } : rest); if (cmd.on) countNow(); return { ...done, ok: true, line: cmd.on ? L.counts.said : L.counts.saidNo }; } return done; }

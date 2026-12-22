@@ -118,8 +118,8 @@ test('the answers come from the records of the last four weeks, and none of them
 const tell = (e: Host, words: string, sure?: true, kind: 'wish' | 'word' = 'word') => e.run({ do: 'tell', kind, words, ...(sure ? { sure } : {}) });
 test('a line to the makers: nothing goes before the tap, names are swapped out, and exactly the shown words go', async () => {
   const p = demoPerson(); const { shown } = await tell(p.e, 'Asha and I  want one list. Call 98450 12345'); assert.ok(shown); assert.doesNotMatch(shown, /Asha|98450|12345/); assert.equal(p.sent.length, 0);
-  const d = await tell(p.e, shown, true, 'wish'); assert.equal(d.line, 'Sent. I cannot tell you if or when something comes of it.'); assert.deepEqual(p.sent.map((x) => [x.to, JSON.parse(x.body)]), [['words', { kind: 'wish', words: shown, first: true, on: 'web', ticket: '' }]]);
-  await tell(p.e, 'Two', true); assert.equal(JSON.parse(p.sent[1].body).first, false); assert.equal((await tell(p.e, '   ')).line, 'There is nothing to send yet.'); assert.ok((await tell(p.e, 'x'.repeat(900))).shown!.length <= 400);
+  const d = await tell(p.e, shown, true, 'wish'); assert.equal(d.line, 'Sent. I cannot tell you if or when something comes of it.'); assert.deepEqual(p.sent.map((x) => [x.to, JSON.parse(x.body)]), [['words', { kind: 'wish', words: shown, on: 'web', ticket: '' }]]);
+  await tell(p.e, 'Two', true); assert.deepEqual(JSON.parse(p.sent[1].body), { kind: 'word', words: 'Two', on: 'web', ticket: '' }, 'nothing says that one person wrote both'); assert.equal((await tell(p.e, '   ')).line, 'There is nothing to send yet.'); assert.ok((await tell(p.e, 'x'.repeat(900))).shown!.length <= 400);
 });
 test('a line that needs the table of number words waits for it, and goes nowhere when it does not come', async () => {
   const p = demoPerson(); setIndia(undefined); try {
@@ -133,7 +133,7 @@ test('a line with danger, a medicine or a secret in it never goes, also when it 
   assert.deepEqual(p.sent, []);
 });
 test('five lines a month, and a sixth is kept with its reason; without a yes to anything a line may still be sent', async () => {
-  const p = demoPerson(); await counts(p.e, false); for (let i = 0; i < 5; i++) assert.ok((await tell(p.e, `line ${i}`, true)).ok); assert.equal((await tell(p.e, 'line 6', true)).line, 'Five this month have gone. This one is kept here.'); assert.equal(p.sent.length, 5); await p.go(31); assert.ok((await tell(p.e, 'next month', true)).ok); assert.equal(JSON.parse(p.sent[5].body).first, true);
+  const p = demoPerson(); await counts(p.e, false); for (let i = 0; i < 5; i++) assert.ok((await tell(p.e, `line ${i}`, true)).ok); assert.equal((await tell(p.e, 'line 6', true)).line, 'Five this month have gone. This one is kept here.'); assert.equal(p.sent.length, 5); await p.go(31); assert.ok((await tell(p.e, 'next month', true)).ok);
 });
 /** Meera, whose Asha is in her records. */
 function demoPerson(): ReturnType<typeof person> { const p = person(); p.e.store.commit('me', [{ id: 'asha', role: 'person', name: 'Asha', by: 'me', via: 'said' }]); return p; }

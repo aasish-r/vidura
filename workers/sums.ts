@@ -9,10 +9,11 @@ import { ANSWERS, GROUP, SIDE, type Share, TIME_STEPS } from './shared/src/sums.
 
 export interface Sum { at: number; span: number; job: string; version: number; model: string; how: string; calls: number; nanos: number; input: number; written: number; cached: number; output: number; slowest: number; ms: number[] }
 type Few = number | 'few';
+export type Quarter = { quarter: string; all: number; asked: Asked; picked: Record<string, { answers: Few; is?: Record<string, Few> }> } | { quarter: string; held: true };
 type Asked = Record<string, { all: Share | 'few'; on?: Record<string, Share> }>;
 export interface Relay {
   cost: { since: number | null; sums: Sum[]; away: { day: number; spent: number; resting: number }[] };
-  quarters: { quarter: string; all: number; asked: Asked; picked: Record<string, { answers: Few; is?: Record<string, Few> }> }[];
+  quarters: Quarter[];
   year: { from: string; to: string; asked: Asked } | null;
   stays: { joined: string; after: Record<string, { here: Few; rely?: Few }> }[];
 }
@@ -25,25 +26,22 @@ export function middle(ms: number[]): [number, number | null] | null {
   return null;
 }
 const HOUR = 3_600_000, dollars = (nanos: number) => Math.round(nanos / 1000) / 1_000_000;
-const MOST_IN_A_QUARTER = 14;                                       // one answer in seven days
-const quarter = (month: string) => `${month.slice(0, 4)}-${Math.ceil(+month.slice(5) / 3)}`;
 
 /** One file. A day, an hour or a month without anything in it is not in the file: it is unknown, or nothing happened, and `since` says from when it can be the second. */
 export function file(relay: Relay, vault: Vault, made: number) {
-  const most = (q: string) => Math.max(0, ...vault.months.filter((m) => quarter(m.month) === q).map((m) => m.people));
   return {
     about: 'Sums of Vidura. A missing hour, day or month means that nothing was counted, never zero. "few" means a group too small to show, and may be nobody.',
     made: new Date(made).toISOString(), countingSince: relay.cost.since === null ? null : new Date(relay.cost.since).toISOString(),
     rules: {
-      smallestGroup: GROUP, smallestSide: SIDE, fewestAnswers: ANSWERS, shown: 'only months and quarters that are over',
+      smallestGroup: GROUP, smallestSide: SIDE, fewestAnswers: ANSWERS, shown: 'only months and quarters that are over', held: 'more answers to a question than people: nothing of that quarter is shown',
       kinds: Object.fromEntries(Object.entries(QUESTIONS).map(([k, q]) => [k, q.about])), life: 'one answer in four was turned round on the device, and the share has that taken out again', product: 'the plain answer',
       steps: 'the first is people who took no ticket. Where the others begin stands with the owner',
     },
     calls: relay.cost.sums.map(({ at, span, nanos, ms, ...s }) => ({ from: new Date(at * HOUR).toISOString(), hours: span, ...s, dollars: dollars(nanos), middleMs: middle(ms), tookMs: ms })),
     turnedAway: relay.cost.away.map((a) => ({ ...a, day: new Date(a.day * 24 * HOUR).toISOString().slice(0, 10) })),
     people: vault.months,
-    // Anybody can send an answer. More of them than these people can have sent means that somebody made some up.
-    answers: relay.quarters.map((q) => ({ ...q, doubtful: q.all > MOST_IN_A_QUARTER * most(q.quarter) })), lastFourQuarters: relay.year, stillHere: relay.stays,
+    // `held`: a question had more answers than there were people, so somebody made some up. The server shows nothing of such a quarter.
+    answers: relay.quarters, lastFourQuarters: relay.year, stillHere: relay.stays,
   };
 }
 

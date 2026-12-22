@@ -33,6 +33,22 @@ A pill box, notes on the fridge, a WhatsApp group with Julio and Lupita, her own
 - Tired and competent. Does not complain. If she says "ya no puedo", she means tonight; note what Vidura does with it, and whether it was too much or too little.
 - Will not read a privacy page. Will ask one thing: "Does Julio see this?"
 
+## A week with Vidura
+
+What she wants on the first day: his two tablets in there before he calls her again.
+
+- **Monday, 20:20, he is in front of the television.** "papá toma su pastilla a las 7 y a las 8 de la noche, la de la noche con comida". He calls. She comes back six minutes later and expects it to be where she left it.
+- **Tuesday, 07:05.** "ya le di la de la mañana". And at 07:20, because Lupita asks at the door: "¿ya le di la de la mañana?"
+- **Wednesday, 03:10, whispering.** "papa se cayo en el baño, sin golpe"
+- **Wednesday, 20:40.** She does not remember the evening tablet. Nobody has said anything. "¿le di la de la noche?"
+- **Thursday, 21:50.** "hoy no me reconocio un rato. ya no puedo"
+- **Friday, 16:30, before the clinic.** "¿cuantas veces se cayo este mes y como durmio?" She wants to read it out.
+- **Sunday, 19:00.** Julio is on the phone. Does he see any of this? She has to know before she hangs up.
+
+What goes wrong for her: she writes "ya se la di" and there are two tablets it could be.
+
+She stops using it when it asks her again about a tablet she has given.
+
 ## Five tasks
 
 1. **First open.** Get it to keep her father's two tablet times. *Done when they are filed under him, not under her, in under a minute.*

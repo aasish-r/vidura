@@ -11,6 +11,8 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **`npm run check` takes about five minutes on four processors, and under two on GitHub**, where four machines share the tests: `gh workflow run check.yml --ref <your branch>`. While nothing waits there, use it and work on meanwhile. A run on GitHub of the tree you close with counts as `check` in the line below.
 
+**`npm run lines`** says in two seconds whether every planted fault of the engine and of the pages still finds its line. It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
+
 ## The same code is not tested twice
 
 What counts is the tree, not the commit. A team that closes has the newest `build/first` merged in and has tested exactly that. Its last commit then carries
@@ -19,7 +21,7 @@ What counts is the tree, not the commit. A team that closes has the newest `buil
 
 **`npm run tested` does it:** it runs all of that, each part in a copy of the tree of its own, side by side on more than four processors and one lane after the other on fewer, and writes the line in a commit when everything was green. `npm run tested -- check world` runs a part, and the line names that part only. It never pushes. `pictures` is in it too: all pages in both browsers, without the lead's look at them.
 
-**The Mac** is the one machine we wait for, up to a quarter of an hour, and sometimes GitHub has none. `engine.yml`, started by hand on a team's branch, asks for it only when the branch changed what lies between the engine and the browser's files since it left `trial/next` (the list is in the workflow). On `trial/next` it always runs, so nothing reaches `build/first` without it. To have it anyway: `-f mac=true`. "The job was not acquired by Runner" is no red test: start that job again.
+**The Mac** is `macos-26-intel`, a standard machine, free for public repositories. On 22 December the arm64 ones came for 8 of 20 jobs, and GitHub gave the others up after a quarter of an hour. The Intel one came for 7 of 7 within seconds to a few minutes (the last of six at once waited until another was free) and was green each time; it works 8 to 18 minutes. `macos-15-intel` comes as quickly, but its simulated iPhone did not open our page. `engine.yml`, started by hand on a team's branch, asks for the Mac only when the branch changed what lies between the engine and the browser's files since it left `trial/next` (the list is in the workflow). On `trial/next` it always runs, so nothing reaches `build/first` without it, and for `main` it is a must. To have it anyway: `-f mac=true`. **When GitHub ends its Intel Macs:** back to `macos-latest`, and only then a way to ask again by itself when none came.
 
 A run on `build/first` and `build/ui` is not cut off by the next push. The one after it waits, and only the newest of those that wait is run.
 
@@ -33,5 +35,5 @@ A line `Tested-tree` for something that was not run is the one thing here that i
 
 - **Only `caches.yml` fills a cache, and only on `main`.** Every branch reads it: packages, each browser by itself, and what Gradle fetched. A cache that a branch saves is seen by that branch alone, so the same browsers lay there 29 times.
 - **On `main`, for a tag and beside a secret nothing is read from a cache.** What goes to people is built from what the lockfile names.
-- **A download that is refused** (`tools/again.sh`) is tried again after 20 and after 60 seconds. One that hangs is stopped after three or four minutes and counts as refused. If it does not come a third time the job says "Not run, a download did not come": start it again, there is nothing to look for.
+- **A download that is refused** (`tools/again.sh`) is tried again after 20 and after 60 seconds. One that hangs is stopped after three to five minutes and counts as refused. If it does not come a third time the job says "Not run, a download did not come": start it again, there is nothing to look for.
 - The key that test builds are signed with, `android-test-key-1`, is the one exception. Do not delete it: builds install over each other with it.

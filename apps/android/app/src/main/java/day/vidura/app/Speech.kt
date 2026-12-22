@@ -44,6 +44,20 @@ internal fun among(wanted: List<String>, has: List<String>) = wanted.mapNotNull 
     has.firstOrNull { it.equals(w, ignoreCase = true) } ?: has.firstOrNull { it.substringBefore('-').equals(w.substringBefore('-'), ignoreCase = true) }
 }.distinct()
 
+/** What is listened for, or why not. `why` is empty when listening may begin. `other`: the first language is not heard here and another one is, and the person decides. */
+internal data class Plan(val why: String, val languages: List<String>)
+internal fun plan(wanted: List<String>, here: List<String>, coming: List<String>, could: List<String>): Plan {
+    val all = here + coming + could; val possible = among(wanted, all); val missing = possible - here.toSet()
+    val why = when {
+        possible.isEmpty() -> "none"
+        among(wanted.take(1), all).isEmpty() -> "other"
+        missing.isEmpty() -> ""
+        coming.containsAll(missing) -> "fetching"
+        else -> "fetch"
+    }
+    return Plan(why, possible)
+}
+
 /**
  * Speech into words, on the phone. Only the recogniser that works without a connection is ever made; the other one, which may send the
  * voice away, is not used anywhere in this app. Where a language is missing the page is told, and offers to fetch it.
@@ -84,13 +98,8 @@ object Ear {
         fun known(s: RecognitionSupport?) {
             if (recogniser !== r) return
             if (stopped) return end(r, "")   // pressed again before it had begun
-            val possible = if (s == null) languages else among(languages, s.installedOnDeviceLanguages + s.pendingOnDeviceLanguages + s.supportedOnDeviceLanguages)
-            val missing = if (s == null) emptyList() else possible - s.installedOnDeviceLanguages.toSet()
-            when {
-                possible.isEmpty() -> end(r, "none")
-                missing.isEmpty() -> start(possible)
-                else -> end(r, if (s!!.pendingOnDeviceLanguages.containsAll(missing)) "fetching" else "fetch")
-            }
+            val p = if (s == null) Plan("", languages) else plan(languages, s.installedOnDeviceLanguages, s.pendingOnDeviceLanguages, s.supportedOnDeviceLanguages)
+            if (p.why.isEmpty()) start(p.languages) else end(r, p.why)
         }
         // Just after the phone has started, the recogniser may not know yet what it has. It is asked once more. Then it listens, and an error is told.
         support(ctx, r, languages) { s -> if (s != null) known(s) else main.postDelayed({ if (recogniser === r) support(ctx, r, languages, ::known) }, 1500) }

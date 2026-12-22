@@ -17,7 +17,8 @@ import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { aboutIt, hourSaid, hoursIn, partSaid, repairs, soonSaid, timeOnly, which } from './which.ts';
 import { doseIn, ended, leftOut, meant, namedIn, onlyNow, overdose, saysMedicine, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
-import { type Declined, guard, neverSent, ownWords, spared, tame } from './guard.ts';
+import { outward } from './outward.ts';
+import { type Declined, guard, leaning, neverSent, ownWords, spared, tame } from './guard.ts';
 import { gap } from './moments.ts';
 import { askBack, asksOfNothing, nameless } from './nameless.ts';
 import { loosened, unwritten } from './loose.ts';
@@ -81,6 +82,8 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   if ('reading' in got) return carryOut(got.reading, text, h, mask, v, keep, sent);
   // Nobody has read it, so nobody can say that a heavy word meant nothing. The page is shown, and the sentence is read when there is a connection.
   if (doubtful(text)) return { ...care(keep, h, v), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
+  // The model declined. That is no fault, and nobody should try it again: the line of its kind, or the plain one.
+  const is = got.why === 'refused' ? leaning(text, h.me.people) : undefined; if (got.why === 'refused' && (is || !here)) return { ...nothing(keep), line: say(is ? SAYS[is] : 'notMine', {}, quiet), sent };
   if (got.why === 'leak') return { ...nothing(keep), line: say('notSentSafe', {}, quiet), sent };
   if (got.why === 'doubt') return { ...nothing(keep), sent, ...taskOrMoney(text, h, v) };
 
@@ -195,7 +198,8 @@ export function without(why: Why, h: Hands, v: Voice): string {
     case 'limit': return say('readingsUsed', { time: fresh(h) }, quiet);
     case 'resting': return say('resting', {}, quiet);
     case 'old': return say('tooOld', {}, quiet);
-    case 'refused': case 'broken': return say('failed', {}, quiet);
+    case 'broken': return say('failed', {}, quiet);
+    case 'refused': return say('notMine', {}, quiet);
     case 'unasked': return say('unasked', {}, quiet);
     case 'no': return say('saidNo', {}, quiet);
     case 'alone': return say('alone', {}, quiet);
@@ -381,6 +385,8 @@ async function carryOut(r: Reading, said: string, h: Hands, mask: Mask, v: Voice
   const refusal = first && [refuse(first, said, p.deeds, h, first.what === 'medical' ? quiet : v), onList(first, p.deeds, h, v)].filter(Boolean).join(' ');
   let a: Answer = p.deeds.length ? await commit(p.deeds, h, tender(said) ? quiet : v, keep, sent) : { ...base, line: p.line };
   if (refusal) a = { ...a, state: 'done', line: refusal };
+  // A task that somebody outside has to carry out. No reader is trusted to say that it has not happened.
+  else if (a.line) { const none = outward(said, p.deeds.filter((d) => d.do === 'task')); if (none.length) a = { ...a, line: [a.line, ...none.map((k) => say(k, {}, quiet))].join(' ') }; }
   // A number that nobody can name was left out. One question, and only when nothing more pressing is asked.
   if (r.loose && p.deeds.length && !p.question && !refusal) {
     const { texts, was } = r.loose, whole = p.deeds.map((d) => (Object.hasOwn(was, d.what) ? { ...d, what: was[d.what] } : d)), back = Object.keys(was).length ? whole : whole.map((d, i) => (i ? d : { ...d, what: `${d.what}, ${texts.join(', ')}` }));

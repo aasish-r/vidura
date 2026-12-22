@@ -106,4 +106,6 @@ export const counts = (said: string): boolean => split(said).some((x) => /\d|[½
 const PAIR = /(?<!\p{L})(?:first|second|other|former|latter|which|both|dono|pehl[aei]|doosr[aei]|dusr[aei])(?!\p{L})|(?<!\p{L})(?:this|yeh|ye|eta|ithu|idhu|idi|idu|eh)(?!\p{L}).+(?<!\p{L})(?:that|woh|wo|ota|athu|adhu|adi|adu|oh)(?!\p{L})|এটা.*ওটা|இது.*அது|ఇది.*అది|ಇದು.*ಅದು|ഇത.*അത/iu;
 const YES = /(?<!\p{L})(?:say yes|yes|haan|haa|decir que sí|dizer sim|dire oui|ja sagen|dire di sì)(?!\p{L})/iu;
 /** Which short question is asked back when nothing was named. */
-export const askBack = (said: string): 'whichTwo' | 'yesToWhat' | 'ofWhat' | 'doWhat' => (PAIR.test(said) ? 'whichTwo' : YES.test(said) && !/(?<!\p{L})(?:no|nahi|na)(?!\p{L})/iu.test(said) ? 'yesToWhat' : counts(said) ? 'ofWhat' : 'doWhat');
+/** They ask about doing it. "Bring it up or keep quiet", and whatever no word here is known of, is asked what it is about: that fits every one of them. */
+const DOING = /(?<!\p{L})(?:do|go for|kar(?:un|oon|u|na|na|ein|en|lu|loon)?|hacer\p{L}*|hago|fazer|fa[cç]o|faire|fais|mach\p{L}*|tun|fare|faccio|pann\p{L}*|cheyy\p{L}*|maad\p{L}*|korbo)(?!\p{L})|செய்|చేయ|ಮಾಡ|করব|कर/iu, SPEAKS_UP = /(?<!\p{L})(?:bring|say|tell|mention|speak|talk|quiet|silent)(?!\p{L})/iu;
+export const askBack = (said: string): 'whichTwo' | 'yesToWhat' | 'ofWhat' | 'doWhat' | 'whatAbout' => (PAIR.test(said) ? 'whichTwo' : YES.test(said) && !/(?<!\p{L})(?:no|nahi|na)(?!\p{L})/iu.test(said) ? 'yesToWhat' : counts(said) ? 'ofWhat' : DOING.test(said) && !SPEAKS_UP.test(said) ? 'doWhat' : 'whatAbout');

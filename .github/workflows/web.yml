@@ -27,7 +27,7 @@ jobs:
         run: npx vite build --mode pictures
       - uses: ./.github/actions/browsers
         with: { names: '${{ matrix.browser }}' }
-        timeout-minutes: 12
+        timeout-minutes: 17
       - name: Pictures, behaviour and accessibility
         working-directory: apps/web
         run: npm run pictures -- --project '${{ matrix.browser }}-*' --shard '${{ matrix.half }}/2'
@@ -49,7 +49,7 @@ jobs:
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
         with: { names: 'chromium' }
-        timeout-minutes: 12
+        timeout-minutes: 17
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with: { pattern: 'pictures-*', path: apps/web/pictures, merge-multiple: true }
       - run: node e2e/sheet.mjs
@@ -69,7 +69,7 @@ jobs:
         working-directory: apps/web
       - uses: ./.github/actions/browsers
         with: { names: 'chromium webkit' }
-        timeout-minutes: 12
+        timeout-minutes: 17
       - run: npm run speed
         id: measure
         working-directory: apps/web
@@ -88,7 +88,7 @@ jobs:
         working-directory: apps/web
       - uses: ./.github/actions/browsers
         with: { names: 'chromium webkit' }
-        timeout-minutes: 12
+        timeout-minutes: 17
       - run: npm run speed
         working-directory: apps/web
   # Breaks one rule at a time and expects its test to fail.
@@ -102,7 +102,7 @@ jobs:
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
         with: { names: 'chromium' }
-        timeout-minutes: 12
+        timeout-minutes: 17
       - run: node e2e/breaks.mjs ${{ matrix.place }}
         env: { SHARE: '${{ matrix.share }}' }
         working-directory: apps/web
@@ -116,7 +116,7 @@ jobs:
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
         with: { names: 'chromium webkit' }
-        timeout-minutes: 12
+        timeout-minutes: 17
       - run: npx vite build && npm run world
         working-directory: apps/web
       - name: Nothing from outside runs or is reached, on the page as Pages serves it
@@ -137,7 +137,7 @@ jobs:
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
         with: { names: 'chromium' }
-        timeout-minutes: 12
+        timeout-minutes: 17
       - run: npx vite build && npm run world -- --project chromium -g sealed --repeat-each 4
         working-directory: apps/web
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0

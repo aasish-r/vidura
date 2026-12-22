@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
-/** What is broken, in which file, what is replaced by what, and the test file that must notice. */
+/** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
   ['an action goes by its version', '.github/workflows/check.yml', /@[0-9a-f]{40} # v5\.1\.0/, '@v5', 'tools/safe/test/workflows.test.ts'],
   ['the build gets the signing key', '.github/workflows/android.yml', "env: { BUILD_NUMBER: '${{ github.run_number }}' }", "env: { KEY: '${{ secrets.ANDROID_KEYSTORE }}' }", 'tools/safe/test/workflows.test.ts'],
@@ -22,15 +22,26 @@ const BREAKS = [
   ['the phone app makes requests past the rules of its page', 'apps/android/app/src/main/assets/capacitor.config.json', '"CapacitorHttp": { "disabled": true }', '"CapacitorHttp": {}', 'apps/android/test/guard.test.ts'],
   ['a page says what a sentence costs us', 'docs/testing.md', '# Where a test runs', '# Where a test runs\n\nA sentence costs $77.', 'tools/safe/test/sums.test.ts'],
   ['a raised number is not noticed', 'tools/safe/back.ts', 'now[i]! > online[i]!', 'false', 'tools/safe/test/back.test.ts'],
+  ['the script goes on when a part does not answer rightly', 'workers/online.ts', 'right = why ? 0 : right + 1;', 'right++;', 'workers/shared/test/online.unit.test.ts', 'it stops at the first part'],
+  ['a part that answers is not asked which version it is', 'workers/online.ts', 'return v === p.version ? undefined :', 'return v ? undefined :', 'workers/shared/test/online.unit.test.ts', 'the questions after each part'],
+  ['a missing secret stops nothing', 'workers/online.ts', 'if (missing.length) throw', 'if (missing.length > 9) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
+  ['people\'s vaults are started anew', 'workers/online.ts', 'p.anew !== undefined && (goOn || opened || !was)', 'p.anew !== undefined && !was', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
+  ['going back to the old version opens the way to starting anew', 'workers/online.ts', 'const opened = named ||', 'const opened = named; void', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
+  ['another number than the one that was counted will do', 'workers/online.ts', 'if (n !== p.anew) throw', 'if (n < p.anew) throw', 'workers/shared/test/online.unit.test.ts', 'before anything'],
+  ['vaults that nobody could count are none', 'workers/online.ts', 'if (!r.success || !Array.isArray(r.result)) throw no();', 'if (!Array.isArray(r.result)) return { result: [] };', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
+  ['a step of the tables is changed after it ran', 'workers/online.ts', 'then.every((s, i) => s === now[i])', 'true', 'workers/shared/test/online.unit.test.ts', 'a comment in the tables'],
+  ['older code cannot write into a table that has a column more', 'workers/vault/src/vault.ts', 'INTO log(seq, dev, n, box) VALUES', 'INTO log VALUES', 'workers/shared/test/going-online.unit.test.ts', 'back to this version'],
+  ['a vault of the first tables misses the later ones', 'workers/vault/src/vault.ts', 'for (const s of STEPS.slice(from)) this.sql.exec(s);', 'if (!from) for (const s of STEPS) this.sql.exec(s);', 'workers/shared/test/going-online.unit.test.ts', 'three people'],
+  ['what the runtime ended is not told', 'workers/usage.ts', "!['success', ", "!['exceededResources', 'success', ", 'workers/shared/test/usage.unit.test.ts'],
   ['a preview that nobody could count is none', 'workers/usage.ts', '!answer.success || !Array.isArray(answer.result)', '!Array.isArray(answer.result)', 'workers/shared/test/usage.unit.test.ts'],
 ];
-const say = (s) => process.stdout.write(`${s}\n`), run = (test) => spawnSync('node', ['--test', test], { cwd: root, encoding: 'utf8' });
+const say = (s) => process.stdout.write(`${s}\n`), run = (test, name) => spawnSync('node', ['--test', ...(name ? ['--test-name-pattern', name] : []), test], { cwd: root, encoding: 'utf8' });
 for (const test of new Set(BREAKS.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
 let missed = 0;
-for (const [what, file, from, to, test] of BREAKS) {
+for (const [what, file, from, to, test, name] of BREAKS) {
   const at = path.join(root, file), whole = readFileSync(at, 'utf8'), broken = whole.replace(from, typeof to === 'string' ? () => to : to);
   if (broken === whole) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); continue; }
-  let r; try { writeFileSync(at, broken); r = run(test); } finally { writeFileSync(at, whole); }
+  let r; try { writeFileSync(at, broken); r = run(test, name); } finally { writeFileSync(at, whole); }
   if (!r.status) missed++;
   say(`${r.status ? 'noticed ' : 'MISSED  '} ${what}`);
 }

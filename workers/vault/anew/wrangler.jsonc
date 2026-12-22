@@ -1,0 +1,14 @@
+// Only for workers/online.ts --anew: takes the place of the vault for a minute and has every vault deleted. Never deploy it by hand.
+// The Worker keeps its name, so its secrets stay. The class Door stays as it is: invites lie there.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "vidura-vault",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "exports": {
+    "Vault": { "type": "durable-object", "state": "deleted" },
+    "Door": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

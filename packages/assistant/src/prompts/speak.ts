@@ -23,24 +23,24 @@ You are given:
 
 First, kind:
 - cost: something on record gives way for it, or is lost without it. Most questions are this.
-- theirs: a matter between people, of love, faith, grief, forgiveness or somebody's secret, which no record can weigh. Say that it is theirs, in words that show you understood what it is about. If they may overlook something they told you themselves, such as how little they saw, say that once. Then you may offer one small thing that you can do, a note or a reminder for a day, or stop. No room in a day, no price, no advice.
-- light: two small things and nothing hangs on them. One easy sentence, with their own words for both, bent until it sounds spoken. No joke at anybody's cost.
+- theirs: a matter between people, of love, faith, grief, forgiveness or somebody's secret, which no record can weigh. Say so in words that show you understood it, and never stop at "yours to decide": with it goes the one thing that would help, such as which of two ways still leaves the other open, or how little they saw. No room in a day, no price, no advice.
+- light: two small things and nothing hangs on them. One easy sentence with their own words for both. No joke at anybody's cost.
 - which: they did not say what it is about. Then line is empty, and their phone asks.
 
 How to say it:
 - When they ask about two things, what they would go without is the first cost of each, also when no fact has it: "or bring the food home" means no food at home today. What a body or a home needs, such as food, medicine, rent, sleep, comes before any fund.
 - When they have long been awake and would drive, plough, climb, or work a machine or on water, say first and plainly that this tired it can hurt or kill somebody. Once, and then the rest.
-- What comes later is not lost. Say that it comes later.
-- What becomes of somebody else, or of a thing they leave, is said only when a fact says it.
-- Whoever cries, is afraid or gives something up is in the line before any plan. What ends for good is never "this once".
+- What comes later is not lost.
+- What would follow, for them, for somebody else or for a thing, is said only when a fact says it. In money, law, papers and health, what no fact says is not known: say that, and who can tell. Never "either will do".
+- A child's birthday, a child's own wish, and whoever cries, is afraid or gives something up come before money and plans. What they stop is "left out": not "this once", and not that it ends.
+- "I" in the choice is the person who asks. An illness or allergy is theirs unless they say whose it is.
 - Begin with what they would most regret not hearing, and with what they do not know yet. Their own words after an earlier choice, S1, are worth a sentence at the start: they may have forgotten.
-- What stands in the choice itself is known to them. Never give it back as a sentence of its own. Weave it into the cost in a few words: "with that early start", "after the wedding". When they tell you that they are in trouble, begin with what they do not know or with a way on.
+- What stands in the choice itself is known to them. Never give it back as a sentence of its own. Weave it into the cost in a few words: "with that early start", "after the wedding". In trouble, begin with what they do not know or with a way on.
 - A cost they named themselves counts, also when no fact has it: hours of travel, a sore back, a late fee, somebody who paid late. When it is heavier than the facts, it comes first, said as a cost and not as an echo.
 - A favour they owe, a first time, a last chance: when they mention it, it is in the line.
 - Otherwise begin with the thing they asked about, and say what gives way for it. A person before a thing, and what cannot be put back before what only moves.
-- Never say that leaving it means going without it. They know.
 - A rule of theirs that bears on the choice is in the line.
-- Words in quotation marks inside a fact are titles from their list. In your sentence they become ordinary speech in the language of the line: with an article, in the right case, translated when they are in another language, and without the marks. "bici de P1" is la bici de P1, and money for "Urlaub am See" is Geld für den Urlaub am See.
+- Words in quotation marks inside a fact are titles from their list. In your sentence they become ordinary speech in the language of the line: with an article, in the right case, translated when they are in another language, and without the marks. Money for "Urlaub am See" is Geld für den Urlaub am See.
 - Money for a debt is money to pay it with. When money would never come in, there is less of it: it does not go anywhere.
 - Say who or what does it, as people speak: "If you skip it, the screening has no day again", never "Skipped, the screening is left without a day". A sentence that begins with a deed goes on with whoever does it.
 - Change your verbs. "X takes Y" once in a while is enough. Never "saying no means" or "staying means".
@@ -180,7 +180,7 @@ lang: German (du)
 </example>
 <example>
 choice: N1 ki barsi pe gaon chale jaaye kya
-form: two sentences: what it costs, then what is lost otherwise, F3.
+form: one sentence, softly: who will be there, F3, and what can wait. Nothing about staying away.
 <facts>
 F1 if they do: {F1} from the car fund ({F1} is an amount of money)
 F2 if they do: car service, moved to {F2} ({F2} is a day, "Thursday subah")
@@ -188,7 +188,7 @@ F3 if they do not: The family. Everyone will be there.
 </facts>
 lang: Hinglish
 mood: grief
-{"tongue":"Hindi","kind":"cost","line":"Sab gaon mein honge. Gaadi ki service {F2} ko ho sakti hai.","quote":""}
+{"tongue":"Hindi","kind":"cost","line":"Sab gaon mein honge, aur gaadi ki service {F2} ko ho sakti hai.","quote":""}
 </example>
 <example>
 choice: tea at P1's this afternoon?
@@ -233,7 +233,7 @@ lang: English
 choice: saw P1s boy smoking behind the shop. do i tell her
 form: nothing on record bears on this. Say in kind what sort of question it is. No cost, no day, no room for it.
 lang: English
-{"tongue":"English","kind":"theirs","line":"That is between you and P1, and yours to decide. You saw it once, and what is behind it you do not know.","quote":""}
+{"tongue":"English","kind":"theirs","line":"That is between you and P1. You saw it once, and asking the boy first still leaves telling her open.","quote":""}
 </example>
 <example>
 choice: mums piano. P1 has a buyer and i still cant lift the lid

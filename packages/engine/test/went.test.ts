@@ -140,3 +140,9 @@ test('with a vault too, nothing says that something went when nothing did', asyn
   const { a, b } = await town(); a.way.on = () => notSent(); const t = await a.e.say(HARD); await a.v.go(); await b.v.go(); for (const x of [a, b]) { assert.equal(sentOf(x.e, t.id), undefined); assert.doesNotMatch((await x.e.say('Forget everything')).line!, /provider/); }
 });
 test('every job there is has a mark', async () => { const { by } = await import('../../assistant/src/relay.ts'), all = Object.keys(jobs).map((j) => by(j as keyof typeof jobs)); for (const m of all) assert.match(m, /^[\w.-]+ (?:off|low|medium) [0-9a-f]{8}$/); assert.equal(new Set(all.map((m) => m.split(' ')[2])).size, all.length); });
+test('while the service has no key for the model: asked again after a minute, then two, and never later than an hour, and read once the key is there', async () => {
+  let now = NOON; const { e, way, went } = made(() => ({ no: 'resting' }), { clock: () => now }); await yes(e); const t = await e.say(HARD), at: number[] = [];
+  for (let minute = 0; minute < 8 * 60; minute++) { const had = went.length; now += 60_000; e.tick(); await e.idle(); if (went.length > had) at.push(minute); }
+  const gaps = at.slice(1).map((m, i) => m - at[i]); assert.deepEqual(gaps, [1, 2, 4, 8, 16, 32, ...Array(gaps.length - 6).fill(60)]); assert.ok(gaps.length > 10);
+  way.on = () => task; now += 3_600_000; e.tick(); await e.idle(); assert.notEqual(replyOf(e.store.get(t.id) as Happening | undefined)?.state, 'kept'); assert.ok(JSON.stringify(await e.once('tasks', { side: 'personal' })).toLowerCase().includes('landlord'));
+});

@@ -49,10 +49,10 @@ export function leave(of: Of, all = false) {
   void keep(mine(of), undefined);
 }
 /** At the start: what windows that are gone have left. Of two for the same thing the newer one opens, and the other waits behind it. */
-export const putBackRewrites = () => Promise.all(['note:', 'fact:'].map((start) => leftBehind<Rewrite>(start, ({ behind = [], ...left }) => {
+export const putBackRewrites = () => Promise.all(['note:', 'fact:'].map((start) => leftBehind<Rewrite>(start, ({ behind = [], ...left }, from) => {
   const now = rewrites.value.get(left.of), others = [...behind, ...(now?.behind ?? [])];
   // One that was begun here since the app opened stays open. The rest comes the oldest first, so each one goes before the last.
   const alone = ({ of, text, was, at }: Rewrite): Rewrite => ({ of, text, was, at }), [top, next] = now && now.at > left.at ? [now, left] : [left, now];
   const all = [...(next ? [alone(next)] : []), ...others].filter((r) => r.text !== top.text), r: Rewrite = { ...alone(top), ...(all.length ? { behind: all } : {}) };
-  put(r); return keep(mine(r.of), r);
+  put(r); return keep(mine(r.of), r, from);
 })));

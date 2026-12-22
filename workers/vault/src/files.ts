@@ -37,14 +37,14 @@ export class Files {
       if (!this.open()) throw new Status(401);
       if (away) await this.bucket().put(this.at(file, i), box);
       if (!this.open()) throw new Status(401);                 // everything is being forgotten. That waits in line behind this part, and takes it along
-      this.sql().exec('INSERT OR IGNORE INTO file VALUES(?, ?, ?, ?, ?)', file, i, parts, box.byteLength, away ? null : box);
+      this.sql().exec('INSERT OR IGNORE INTO file(file, i, parts, bytes, box) VALUES(?, ?, ?, ?, ?)', file, i, parts, box.byteLength, away ? null : box);
       if (half && this.sql().exec<{ c: number }>('SELECT count(*) AS c FROM file WHERE file = ?', file).one().c === parts) this.sql().exec('DELETE FROM half WHERE file = ?', file);
     });
   }
   /** It is on its way, and has some days from today. A date and no time, so that a file that takes long costs one row a day. */
   private begun(file: ArrayBuffer, parts: number): void {
     const until = Math.floor(Date.now() / DAY) * DAY + DAY + TIMES.halfFile, had = this.sql().exec<{ until: number }>('SELECT until FROM half WHERE file = ?', file).toArray()[0]?.until;
-    if (had !== until) this.sql().exec('INSERT OR REPLACE INTO half VALUES(?, ?, ?)', file, parts, until);
+    if (had !== until) this.sql().exec('INSERT OR REPLACE INTO half(file, parts, until) VALUES(?, ?, ?)', file, parts, until);
   }
   async get(file: ArrayBuffer, i: number): Promise<{ parts: number; box: ArrayBuffer } | null> {
     const p = this.sql().exec<Part>('SELECT parts, box FROM file WHERE file = ? AND i = ?', file, i).toArray()[0];

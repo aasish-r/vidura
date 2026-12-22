@@ -61,7 +61,8 @@ export const MUTANTS: Mutant[] = [
   m('edges', TAKE, 'a device that is behind its own number is a copy', "if (items[items.length - 1].n < last) return { no: 'copy', lastN: last };", ''),
   m('edges', TAKE, 'a hole in a push is refused', "if (items[from].n !== last + 1) return { no: 'gap', lastN: last };", ''),
   m('story', TAKE, 'nothing new is stored under an old key', "if (e !== epoch) return { no: e < epoch ? 'old-key' : 'bad', lastN: last, epoch };", ''),
-  m('edges', TAKE, 'an older snapshot never replaces a newer one', ": upto <= covered ? { no: 'behind' } : null", ': null'),
+  m('edges', TAKE, 'an older snapshot never replaces a newer one', "upto <= covered ? { no: 'behind' } : ", ''),
+  m('story', TAKE, 'a snapshot leaves no box under an older key behind it', "next && epochOf(next) < epoch ? { no: 'old-key', epoch } : null", 'null'),
   // ---- the locks ----
   m('crypto', LOCK, 'a box opens only under its own number', "case 'box': return [u32(p.dev), u32(p.n)]", "case 'box': return [u32(p.dev)]"),
   m('crypto', LOCK, 'and only as its own device', "case 'box': return [u32(p.dev), u32(p.n)]", "case 'box': return [u32(p.n)]"),

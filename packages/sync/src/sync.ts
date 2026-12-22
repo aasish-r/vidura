@@ -82,11 +82,11 @@ export class Sync {
    *  see each other are ordered as they happened. */
   now(): number { return Math.floor(this.#o.now()) + this.#meta.skew; }
 
-  /** A change was made here: it is in the records already, and `change` is its parcel. When this returns both are on the disk, and it
-   *  will be sent. Works offline, and before there is a vault. `forgets`: it is a forget, so the log must be folded soon. */
-  add(change: Uint8Array, forgets = false): void {
-    if (change.length > CHANGE_MAX) throw new TooBig('one change is too large');
-    this.#save(forgets ? { forgets: true, forget: { at: this.#o.now(), mine: true, seq: 0 } } : {}, { pend: [change] });
+  /** These changes were made here: they are in the records already, and this is how they are sent. When this returns, records and
+   *  parcels are on the disk. Works offline, and before there is a vault. `forgets`: one is a forget, so the log must be folded soon. */
+  add(changes: Uint8Array[], forgets = false): void {
+    if (changes.some((c) => c.length > CHANGE_MAX)) throw new TooBig('one change is too large');
+    this.#save(forgets ? { forgets: true, forget: { at: this.#o.now(), mine: true, seq: 0 } } : {}, { pend: changes });
     this.#o.onWork?.();
   }
 

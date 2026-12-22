@@ -55,9 +55,10 @@ export function save(sql: Sql, { store, joining }: Life, more: Statement[] = [])
     out.push({ sql: 'INSERT INTO rec(id, body, stamps) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body, stamps = excluded.stamps', args: [id, r ? JSON.stringify(r) : null, JSON.stringify(store.regs.get(id) ?? {})] });
     if (text) out.push({ sql: 'INSERT INTO words(rowid, text, fold) SELECT n, ?, ? FROM rec WHERE id = ?', args: [text, fold(text), id] });
   }
-  for (const key of log) { const c = store.log.get(key); if (c) out.push({ sql: 'INSERT INTO log VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET body = excluded.body', args: [key, JSON.stringify(c)] }); }
+  // A change of mine that was given a new stamp leaves its old row behind.
+  for (const key of log) { const c = store.log.get(key); out.push(c ? { sql: 'INSERT INTO log VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET body = excluded.body', args: [key, JSON.stringify(c)] } : { sql: 'DELETE FROM log WHERE key = ?', args: [key] }); }
   if (!out.length && !more.length && !seen) return;
-  if (seen) out.push(keep('seen', [...store.seen]), keep('floor', [...store.floor]), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
+  if (seen) out.push(keep('device', store.device), keep('seen', [...store.seen]), keep('floor', [...store.floor]), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
   sql.transaction([...out, ...more]);
 }
 /** One small thing to remember beside the records. */

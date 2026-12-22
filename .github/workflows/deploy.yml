@@ -27,7 +27,14 @@ jobs:
           npx wrangler deploy --config workers/vault/wrangler.jsonc
           npx wrangler deploy --config workers/relay/wrangler.jsonc
           cd apps/front && npx wrangler pages deploy --branch main --commit-hash "$GITHUB_SHA"
-      # A preview lives below the real address, and its code could ask for a real person's passkey.
+      # Every deployment keeps an address of its own below the real one, so an old version with a fault we have mended could still
+      # ask for a real person's passkey. Two are kept: this one, and the last one to go back to.
+      - name: Take old versions down
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
+        run: |
+          npx wrangler pages deployment list --project-name vidura-app --environment production --json > list.json
+          jq -r '.[2:][].Id' list.json | while read -r id; do npx wrangler pages deployment delete "$id" --project-name vidura-app --force; done
+      # A preview is the same danger, with code nobody has checked.
       - name: There is no preview deployment
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
         run: npx wrangler pages deployment list --project-name vidura-app --environment preview --json | jq -e 'length == 0'

@@ -13,19 +13,25 @@ export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: numb
 /** What a Worker, a MessagePort and a test have in common. */
 export interface Port { postMessage(m: unknown): void; addEventListener(t: 'message', f: (e: { data: unknown }) => void): void; start?(): void }
 
-/** `move`: go on with another worker, or with none for now. Watches are set again; what cannot be repeated safely fails with `Stopped`. */
-export function connect(first: Port): Engine & { move(to: Port | undefined): void } {
+/** The state of an engine that is not there: nothing in it is known, except why. */
+export const nothingYet = (start: Start, more: Partial<Status>): Status => ({ ready: false, first: false, sync: 'none', waiting: 0, moment: '', bell: 0, address: '', initial: '', locale: start.locale, dayAt: '', ...more });
+
+/**
+ * `move`: go on with another worker, or with none for now. Watches are set again; what cannot be repeated safely fails with `Stopped`.
+ * `broken`: the worker reported an error. If it never said a word it did not load, and the page is told so. Without this it would wait for ever and say nothing.
+ */
+export function connect(first: Port): Engine & { move(to: Port | undefined): void; broken(s: Status): void } {
   interface Wait { ask: Ask; sent: boolean; done: (out: never) => void; fail: (e: Error) => void; step?: (t: Turn) => void }
-  let n = 0, port: Port | undefined; const draws = new Map<number, { ask: Ask; draw: (out: never) => void }>(), waits = new Map<number, Wait>();
+  let n = 0, port: Port | undefined, heard = false; const draws = new Map<number, { ask: Ask; draw: (out: never) => void }>(), waits = new Map<number, Wait>();
   const hear = (from: Port) => (e: { data: unknown }) => {
-    if (from !== port) return;
+    if (from !== port) return; heard = true;
     const m = e.data as Tell, wait = waits.get(m.n);
     if (m.k === 'draw') draws.get(m.n)?.draw(m.out as never);
     else if (m.k === 'step') wait?.step?.(m.turn);
     else { waits.delete(m.n); if (m.k === 'back') wait?.done(m.out as never); else wait?.fail(new Error(m.what)); }
   };
   const move = (to: Port | undefined) => {
-    port = to;
+    port = to; heard = false;
     // A command that was under way may have been written or not, so it is not sent twice. A sentence has an id, and the same id is one sentence.
     for (const [k, w] of waits) if (w.sent && (w.ask.k === 'run' || (w.ask.k === 'say' && !w.ask.id))) { waits.delete(k); w.fail(new Error('Stopped')); } else w.sent = false;
     if (!to) return;
@@ -36,8 +42,12 @@ export function connect(first: Port): Engine & { move(to: Port | undefined): voi
   const ask = <T>(make: (n: number) => Ask, step?: (t: Turn) => void) => new Promise<T>((done, fail) => { const k = ++n, m = make(k); waits.set(k, { ask: m, sent: !!port, done, fail, ...(step ? { step } : {}) }); port?.postMessage(m); });
   const watching = (make: (n: number) => Ask, draw: (out: never) => void) => { const k = ++n, m = make(k); draws.set(k, { ask: m, draw }); port?.postMessage(m); return () => { if (draws.delete(k)) port?.postMessage({ k: 'stop', n: k } satisfies Ask); }; };
   move(first);
+  const broken = (s: Status) => {
+    if (heard) return; for (const { ask, draw } of draws.values()) if (ask.k === 'status') draw(s as never);
+    for (const [k, w] of waits) { waits.delete(k); w.fail(new Error('NotOpen')); }
+  };
   return {
-    move,
+    move, broken,
     watch: (view, input, draw) => watching((k) => ({ k: 'watch', n: k, view, input }), draw as never),
     status: (draw) => watching((k) => ({ k: 'status', n: k }), draw as never),
     once: (view, input) => ask((k) => ({ k: 'once', n: k, view, input })),

@@ -49,8 +49,9 @@ jobs:
       - run: npm ci
       - run: npx vite build --mode pictures
         working-directory: apps/web
-      - run: npx playwright install --with-deps chromium webkit
-        timeout-minutes: 6
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium webkit' }
+        timeout-minutes: 12
       - run: npm run speed
         working-directory: apps/web
   # Breaks one rule at a time and expects its test to fail.

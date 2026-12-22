@@ -1,5 +1,17 @@
 // How to reach every screen, and which drawn one it stands beside.
 import { expect, type Page } from '@playwright/test';
+import type { Look } from './playwright.config.ts';
+
+/** Text at twice the size, set before the page draws anything. The html element is not there yet when this runs, so it waits for it. */
+export const grow = (page: Page, which: Look) => page.addInitScript((zoomed) => {
+  new MutationObserver((_, watcher) => {
+    if (!document.documentElement) return;
+    watcher.disconnect();
+    if (zoomed) document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%');
+    else document.documentElement.style.fontSize = '200%';
+  }).observe(document, { childList: true });
+}, which === 'zoomed');
+export const isBig = (which: Look) => which === 'large' || which === 'zoomed';
 
 export const say = async (page: Page, words: string) => {
   await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words);

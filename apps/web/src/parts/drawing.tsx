@@ -27,8 +27,6 @@ function Strokes({ d, turn }: { d: Drawing; turn: (p: Point) => [number, number]
   );
 }
 const at = ([left, top]: [number, number]) => ({ left: `${left}%`, top: `${top}%` });
-/** A month's name never stands on "Now". One just above it has room on a tall page only. */
-const months = (d: Drawing) => d.months.filter((m) => m.x < d.now - 0.055 || m.x > d.now + 0.01).map((m) => ({ ...m, near: m.x > d.now - 0.1 && m.x < d.now ? 'near' : undefined }));
 const last = (d: Drawing) => d.lived.at(-1)?.at(-1);
 
 /** Payments that have a day, below now, on a guide that is not a path. */
@@ -80,12 +78,37 @@ export function Lane({ name, value, drawing: d, said = d.said, go }: { name: str
   );
 }
 
+/** The months beside a drawing. One that would lie on "Now", on its line or on the month after it steps aside; "Now" never does. */
+function Months({ d, name, now }: { d: Drawing; name?: string; now?: ComponentChildren }) {
+  const box = useRef<HTMLDivElement>(null), [aside, setAside] = useState('');
+  useLayoutEffect(() => {
+    const e = box.current;
+    if (!e) return;
+    const place = () => {
+      const tall = e.clientHeight, high = Number.parseFloat(getComputedStyle(e).lineHeight), line = d.now * tall, gone: number[] = [];
+      let next = Number.POSITIVE_INFINITY;
+      for (const [i, m] of [...d.months.entries()].reverse()) {
+        const top = m.x * tall;
+        if ((top < line + 1 && top + high > line - high - 2) || top + high > next) gone.push(i);
+        else next = top;
+      }
+      setAside(gone.map((i) => d.months[i].text).join());
+    };
+    place();
+    // The names are watched as well, because larger text needs more room in the same drawing.
+    const seen = new ResizeObserver(place);
+    for (const x of [e, ...e.children]) seen.observe(x);
+    return () => seen.disconnect();
+  }, [d]);
+  return <div ref={box} class={name} aria-hidden="true">{d.months.map((m) => <span key={m.text} class={aside.split(',').includes(m.text) ? 'aside' : undefined} style={{ top: `${pin(m.x)}%` }}>{m.text}</span>)}{now}</div>;
+}
+
 /** Lanes side by side share one now and one row of months, taken from any of them. More than fit scroll sideways while the months stay. */
 export function Lanes({ of, groups, children }: { of: Drawing; groups?: { name?: string; go?: Place; span: number }[]; children: ComponentChildren }) {
   const named = groups?.some((g) => g.name);
   return (
     <div class="lanes">
-      <div class="lane-scale" aria-hidden="true"><div>{months(of).map((s) => <span key={s.text} class={s.near} style={{ top: `${pin(s.x)}%` }}>{s.text}</span>)}<span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span><i class="lane-now" style={{ top: `${pin(of.now)}%` }} /></div></div>
+      <div class="lane-scale" aria-hidden="true"><Months d={of} now={<><span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span><i class="lane-now" style={{ top: `${pin(of.now)}%` }} /></>} /></div>
       <section class={named ? 'lane-row grouped' : 'lane-row'} aria-label={COPY.lines}>
         {named && groups?.map((g) => <h2 key={g.name} class="lane-group" style={{ gridColumn: `span ${g.span}` }}>{g.go ? <To place={g.go}>{g.name}</To> : g.name}</h2>)}
         {children}
@@ -130,7 +153,7 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
     <figure class={`chart${noted ? ' noted' : d.target ? ' aimed' : ''}`}>
       <figcaption class="hidden">{d.said}</figcaption>
       <div class="chart-box" ref={box}>
-        {(!noted || d.years) && <div class="chart-scale" aria-hidden="true">{months(d).map((m) => <span key={m.text} class={m.near} style={{ top: `${pin(m.x)}%` }}>{m.text}</span>)}</div>}
+        {(!noted || d.years) && <Months d={d} name="chart-scale" />}
         <i class="lane-now" style={{ top: `${pin(d.now)}%` }} /><span class={near || !noted ? 'now-text left' : 'now-text'} aria-hidden="true" style={{ top: `${pin(d.now)}%` }}>Now</span>
         {d.blocks && <Blocks d={d} />}
         {noted && <svg class="leaders" aria-hidden="true">{d.marks.map((m, i) => tops[i] !== undefined && m.y !== undefined && <line key={m.text} x1={`${LEFT_AT + m.y * ACROSS}%`} y1={`${pin(m.x)}%`} x2={`${NOTES_AT - 1.5}%`} y2={tops[i] + 8} />)}</svg>}

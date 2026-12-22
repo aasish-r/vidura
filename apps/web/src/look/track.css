@@ -15,10 +15,11 @@
 .lane-scale > div { position: relative; height: var(--lane-tall); border-block: 8px solid transparent; }
 .lane-scale span { position: absolute; }
 .lane-scale .is-now, .now-text { color: var(--plan); font-weight: 600; transform: translateY(calc(-100% - 2px)); }
-.lines-card .lane-scale .near, .chart-scale .near { display: none; }
+.lane-scale .aside, .chart-scale .aside { display: none; }
 .lane-row { flex: 1; min-width: 0; display: grid; grid-auto-flow: column dense; grid-template-rows: auto auto; grid-auto-columns: minmax(72px, 1fr); column-gap: 4px; overflow: auto hidden; }
 .lane-row:has(> .lane:nth-of-type(5)) { grid-auto-columns: minmax(84px, 1fr); }
 .lane-row.grouped { grid-template-rows: auto auto auto; }
+.lane-row.grouped { padding-top: 12px; margin-top: -12px; }     /* the links of the goals reach up into it: 44 for a finger */
 .lane-group { grid-row: 1; position: relative; min-height: 40px; display: flex; align-items: flex-end; padding: 0 0 8px; font: var(--type-label-strong); border-bottom: 2px solid var(--ink); }
 .lane-group a { min-height: 44px; margin-top: -12px; display: flex; align-items: flex-end; flex: 1; }
 .lane { position: relative; display: grid; grid-row: span 2; grid-template-rows: subgrid; }
@@ -185,6 +186,8 @@
   .shares { grid-template-columns: minmax(0, 1fr); }
   .lane-row { grid-auto-columns: minmax(84%, 1fr); }
   .lane-scale { width: 60px; }
+  /* Three names do not fit under the weeks, and one on a second row would stand under the wrong week. */
+  .weeks p span:not(:first-child, :last-child) { display: none; }
   .chart-notes { position: static; display: grid; gap: 10px; padding: 0 16px 16px; }
   .chart-notes li { position: static; }
   .leaders { display: none; }

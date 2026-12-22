@@ -22,7 +22,7 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
 .probe { position: absolute; visibility: hidden; left: 0; top: 0; font: 400 1rem/1.25 var(--font-text); }
 
 /* Room for the say bar under every page. say-bar.tsx measures it; the figure above is the bar with one line in it. */
-.phone { display: block; max-width: 560px; margin: 0 auto; min-height: 100dvh; padding-bottom: calc(var(--say) + 24px + var(--safe)); }
+.phone { display: block; max-width: 560px; margin: 0 auto; min-height: 100dvh; padding-bottom: calc(var(--say) + 24px + var(--safe) + var(--keyboard)); }
 /* What is read never runs under the phone's clock, also where the bar above scrolls away with the page. */
 body::before { content: ''; position: fixed; z-index: 3; top: 0; left: 0; right: 0; height: var(--roof); background: var(--canvas); }
 .cannot { padding: calc(28px + var(--roof)) 20px 28px; display: grid; gap: 20px; justify-items: start; }

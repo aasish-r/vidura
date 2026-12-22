@@ -170,7 +170,7 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .sheet button { width: 100%; min-height: 48px; padding: 8px 0; }
 
 /* ---- Links inside a line: room for a finger all round, and no line moves ---- */
-.back-bar .right a, .facts dd a, .notice a, a.in-line, a.from, .care .number { padding: 16px 8px; margin-inline: -8px; }
+.back-bar .right a, .facts .note a, .notice a, a.in-line, a.from, .care .number { padding: 16px 8px; margin-inline: -8px; }
 
 /* ---- Pressed: a tint of the words over the part, at once, on everything that does something ---- */
 .button.main, .speak, .card.dark { --pressed: color-mix(in srgb, var(--on-action) 10%, transparent); }

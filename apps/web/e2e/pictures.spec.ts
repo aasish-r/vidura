@@ -18,7 +18,7 @@ const tooWide = (page: Page) => page.evaluate(() => {
   const width = document.documentElement.clientWidth, out: string[] = [];
   if (document.documentElement.scrollWidth > width) out.push(`the page is ${document.documentElement.scrollWidth} wide`);
   for (const e of document.querySelectorAll<HTMLElement>('body *')) {
-    if (e.closest('.hidden, .lane-row, svg') || e.matches('.week-now, .ring input')) continue;
+    if (e.closest('.hidden, .lane-row, svg') || e.matches('.week-now, .ring input, .block a')) continue;   // a block cuts a long name, and the day under it says it whole
     const box = e.getBoundingClientRect();
     if (box.width && (box.right > width + 1 || box.left < -1)) out.push(`${e.tagName}.${e.className} ${Math.round(box.left)} to ${Math.round(box.right)}`);
     // Words that are cut: a box that holds text and hides what does not fit.
@@ -38,18 +38,20 @@ const tooWide = (page: Page) => page.evaluate(() => {
   return out;
 });
 
-/** Whatever can be tapped and is lower than a finger needs, or narrower than 24 px: the four words at the top are drawn 27 to 42 wide. The page is asked what lies 21 px away from the middle, so an
- *  area that is larger than what is drawn counts. What another part covers, or what is off the screen, is not asked about. */
+/** Whatever can be tapped and is lower than a finger needs, or narrower than 24 px: the four words at the top are drawn 27 to 42 wide. From
+ *  its middle the page is asked how far it can be hit, so an area that is larger than what is drawn counts. What a bar covers is not asked about. */
 const tooSmall = (page: Page) => page.evaluate(() => {
-  const out: string[] = [], FAR = 21, WIDE = 12, over = [...document.querySelectorAll('.say, .top-bar, .back-bar, main .date')];
+  const out: string[] = [], FAR = 44, over = [...document.querySelectorAll('.say, .top-bar, .back-bar, main .date')];
   for (const e of document.querySelectorAll<HTMLElement>('a[href], button, summary, select, input, textarea')) {
+    const bars = over.filter((b) => !b.contains(e)).map((b) => b.getBoundingClientRect());
     // Words over two lines are two boxes, and each is tapped by itself. A checkbox lies over its ring, and its label can be tapped too.
     for (const box of e.getClientRects()) {
-      const x = box.left + box.width / 2, y = box.top + box.height / 2, hits = (dx: number, dy: number) => { const at = document.elementFromPoint(x + dx, y + dy); return !!at && (e.contains(at) || at.closest('label')?.contains(e) || at.contains(e) && at.matches('label')); };
-      if (!hits(0, 0) || y < FAR || y > innerHeight - FAR) continue;
-      const bars = over.filter((b) => !b.contains(e)).map((b) => b.getBoundingClientRect());
-      if (bars.some((b) => b.bottom > y - FAR && b.top < y + FAR)) continue;
-      if (!hits(0, -FAR) || !hits(0, FAR) || !hits(-Math.min(WIDE, x), 0) || !hits(Math.min(WIDE, innerWidth - 1 - x), 0)) out.push(`${e.tagName}.${e.className} ${Math.round(box.width)}x${Math.round(box.height)}: ${(e.ariaLabel ?? e.textContent ?? '').slice(0, 40)}`);
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      const hits = (dx: number, dy: number) => { const at = document.elementFromPoint(x + dx, y + dy); return !!at && (e.contains(at) || !!at.closest('label')?.contains(e)); };
+      if (!hits(0, 0) || y < FAR && scrollY > 0 || y > innerHeight - FAR || bars.some((b) => b.bottom > y - FAR && b.top < y + FAR)) continue;
+      const reach = (dx: number, dy: number) => { let n = 0; while (n < FAR && hits(dx * (n + 1), dy * (n + 1))) n++; return n; };
+      const high = reach(0, -1) + reach(0, 1) + 1, wide = reach(-1, 0) + reach(1, 0) + 1;
+      if (high < 43 || wide < 24) out.push(`${e.tagName}.${e.className} ${wide}x${high}: ${(e.ariaLabel ?? e.textContent ?? '').slice(0, 40)}`);
     }
   }
   return out;

@@ -60,7 +60,7 @@ export function SayBar() {
   // Measured again when the fonts arrive and when the window or the text changes size.
   useEffect(() => {
     let wideAt = 0;
-    const seen = new ResizeObserver(([e]) => { if (e.contentRect.width !== wideAt) { wideAt = e.contentRect.width; fit(); } });
+    const seen = new ResizeObserver(([e]) => { if (e.contentRect.width !== wideAt) { wideAt = e.contentRect.width; requestAnimationFrame(() => { if (area.current) fit(); }); } });
     seen.observe(area.current!);
     void document.fonts.ready.then(() => { if (area.current) fit(); });
     return () => seen.disconnect();

@@ -24,7 +24,8 @@ const inside = (page: Page, sel: string) => page.locator('main').locator(sel);
 
 const FIXED = new Set<string>([...Object.values(NAMES), ...Object.values(PAGES), COPY.first.title]);
 const DATE = /^(?:\w+day,? \d{1,2} \w+|Week of \d{1,2} \w+|\w+day, closed)$/;
-test('the window is only ever called by fixed words and dates, never by what is in a record', async ({ page }) => {
+test('the window is only ever called by fixed words and dates, never by what is in a record', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'what a window is called does not hang on the browser, and WebKit allows only a hundred steps in ten seconds');
   test.setTimeout(180_000);
   await open(page);
   const todo = ['#/tasks/work', '#/tasks/personal', '#/track', '#/track/money', '#/track/body', '#/track/time', '#/entries', '#/haveOwe', '#/health', '#/notes', '#/you', '#/known', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/recovery', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
@@ -232,22 +233,29 @@ test('the page does not grow while the sheet is open', async ({ page }) => {
   expect(await tall()).toBe(was);
 });
 
-test('the page does not scroll away behind the open sheet', async ({ page, look, browserName }) => {
+test('the page does not scroll away behind the open sheet', async ({ browser, look, browserName }) => {
   test.skip(look !== 'light' || browserName !== 'chromium', 'only Chromium can be given a finger that swipes');
-  await page.setViewportSize({ width: 390, height: 620 });
+  const context = await browser.newContext({ viewport: { width: 390, height: 620 }, hasTouch: true, isMobile: true, baseURL: 'http://localhost:4173', locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), page = await context.newPage();
   await open(page, '#/entries');
-  const cdp = await page.context().newCDPSession(page);
-  const swipe = (x: number, y: number) => cdp.send('Input.synthesizeScrollGesture', { x, y, yDistance: -150, speed: 1200, gestureSourceType: 'touch' });
-  await swipe(190, 300);
-  await expect.poll(() => top(page)).toBeGreaterThan(50);                                              // the finger does scroll the page
-  await bar(page).click();
+  const cdp = await context.newCDPSession(page);
+  /** A finger that moves up by 150 px. */
+  const swipe = async (x: number, y: number) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let d = 10; d <= 150; d += 10) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - d }] }); await page.waitForTimeout(16); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(300);
+  };
+  await swipe(190, 400);
   const y = await top(page);
+  expect(y).toBeGreaterThan(50);                                              // the finger does scroll the page
+  await bar(page).tap();
+  await expect(page.getByRole('heading', { name: 'You could say' })).toBeVisible();
   const sheet = (await page.locator('.sheet').boundingBox())!;
-  await swipe(190, sheet.y - 40);
-  await swipe(190, sheet.y + 30);
-  await swipe(190, sheet.y + 30);
-  await page.waitForTimeout(300);
+  await swipe(190, sheet.y - 10);                                             // over the page
+  await swipe(190, sheet.y + sheet.height - 20);                              // in the sheet, twice: to its end and then on
+  await swipe(190, sheet.y + sheet.height - 20);
   expect(await top(page)).toBe(y);
+  await context.close();
 });
 
 test('a field on the page stands above the bar when the keyboard comes', async ({ page, look }) => {
@@ -330,9 +338,8 @@ test('on a laptop a block too short for its name can be opened, and shows that i
   await withShort(page);
   await open(page);
   const block = page.locator('.block', { hasText: 'Pay the electricity bill' }), link = block.getByRole('link');
-  await page.keyboard.press('Tab');
-  await link.focus();
-  expect(await block.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid');
+  await link.focus();                                                        // nothing was clicked before, so this counts as the keyboard's
+  await expect(block).toHaveCSS('outline-style', 'solid');
   const box = (await block.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page).toHaveURL(/#\/task\/electricity$/);
@@ -343,14 +350,11 @@ test('whatever can be pressed shows it, and what opens nothing does not', async 
     await e.scrollIntoViewIfNeeded();
     await e.hover();
     await page.mouse.down();
-    const seen = await e.evaluate((x, p) => getComputedStyle(x, p).backgroundImage, part);
-    await page.mouse.move(2, 2);
-    await page.mouse.up();
-    return seen;
+    return e.evaluate((x, p) => getComputedStyle(x, p).backgroundImage, part).finally(async () => { await page.mouse.move(2, 2); await page.mouse.up(); });
   };
   const presses = async (at: string, ...what: [string, string?][]) => {
     await open(page, at);
-    for (const [sel, part] of what) expect(await tint(page.locator(sel).first(), part), `${at} ${sel}`).toContain('gradient');
+    for (const [sel, part] of what) await expect.poll(() => tint(page.locator(sel).first(), part), `${at} ${sel}`).toContain('gradient');
   };
   await presses('', ['.words .bell'], ['.words .four a:not([aria-current])'], ['.words .initial'], ['.speak']);
   await presses('#/track', ['.lane figcaption a', '::after'], ['.sub-words a:not([aria-current])']);

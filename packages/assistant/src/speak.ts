@@ -3,7 +3,7 @@
 import type { Day, Fact } from '@vidura/core';
 import type { Hands, Looked, Reply, Weighed } from './hands.ts';
 import { lineFaults } from './check.ts';
-import { tame, wayOut } from './guard.ts';
+import { readsOut, tame, wayOut } from './guard.ts';
 import { type Claimed, claimed, SPEAKS } from './abroad.ts';
 import { byWeight, fixedLine, misspoken, plan, quiet, theySaid, told as toldFact } from './costs.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
@@ -56,7 +56,9 @@ const FORM = {
   told: (ids: string[]) => `they told you of the clash. Do not tell it back. ${ids.length ? `Say what they did not know, ${ids.join(' or ')}, or ask` : 'Ask'} about one way out, in a short question.`,
   free: () => 'one short sentence about the thing itself: the day has room for it.',
 };
-export async function weigh(said: string, w: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
+export async function weigh(said: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
+  // A title may be a stranger's, from a calendar. No link and no number to call gets from there into a line.
+  const w: Weighed = { ...given, facts: given.facts.map((f) => ({ ...f, text: tame(f.text) })) };
   // All of it once before any of it is used, so that a name that is hidden in one line is hidden in every line, even where it is typed in small letters.
   const quoted = v.other ?? v.reads; for (const t of [said, ...w.facts.map((f) => toldFact(f, h.me, false, quoted)), w.earlier?.text ?? '', ...h.me.rules]) mask.hide(t);
   const side = (s: Fact['side']) => w.facts.filter((f) => f.side === s), asking = mask.hide(said), lost = mask.mourned || grief(`${said} ${w.facts.map((f) => f.text).join(' ')}`) || (LEFT.test(said) && h.me.people.some((x) => gone(x.is))), lang = spoken(v), p = plan(w, said, v.other, lost ? h.me : undefined);
@@ -77,7 +79,7 @@ export async function weigh(said: string, w: Weighed, h: Hands, mask: Mask, send
   if (!r.ok) return { ...first, why: r.why };
   const o = r.out as { line?: unknown; quote?: unknown }, ids = w.facts.filter((f) => f.value).map((f) => f.id), written = quiet(typeof o?.line === 'string' ? o.line.trim() : '', !p.losses.length);
   const shown = mask.show(written), faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed(said, quoted), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang), ...shown.bad, ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : [])];
-  faults.push(...wayOut(fill(shown.text, values, speaker, lang)));
+  faults.push(...wayOut(fill(shown.text, values, speaker, lang)), ...readsOut(shown.text, w.facts.map((f) => f.text)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
   return { ...(faults.length ? first : { ...first, line: fill(shown.text, values, speaker, lang), ...cards(written) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
 }
@@ -131,6 +133,6 @@ export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send
   const r = await send('recall', { question: one(mask.hide(said), 400), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v), mood: mood(gentle, lost) });
   const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
   const got = r.out as { line?: unknown; show?: unknown; enough?: unknown }, written = (typeof got?.line === 'string' ? got.line.trim() : '').replace(/\bI have nothing (?:from|for|on|about) (?=\{M\d+\})/g, 'I know nothing about '), shown = mask.show(written);
-  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said), daysNamed(said, v.other ?? v.reads)], lang), ...shown.bad, ...(stale(written.replace(/["“][^"”]*["”]/g, '')) ? ['a day out of an old note'] : []), ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from !== 'record').map((f) => f.text).join(' | '))]; if (faults.length) return { ...below, why: faults.join('; ') };
+  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said), daysNamed(said, v.other ?? v.reads)], lang), ...shown.bad, ...(stale(written.replace(/["“][^"”]*["”]/g, '')) ? ['a day out of an old note'] : []), ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from !== 'record').map((f) => f.text).join(' | ')), ...readsOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from === 'record').map((f) => f.text))]; if (faults.length) return { ...below, why: faults.join('; ') };
   return { line: fill(shown.text, values, speaker, lang), show: strings(got.show).flatMap((id) => found[+id.slice(1) - 1] && id[0] === 'R' ? [found[+id.slice(1) - 1].id] : []), none: String(got.enough).toLowerCase() === 'no' };
 }

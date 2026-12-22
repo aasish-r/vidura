@@ -1,5 +1,5 @@
 // What Vidura is not for, and what it must never refuse by mistake (docs/guardrails.md). Always both numbers, side by side.
-// node evals/guard/score.mjs [--set first|second] [--show] [--floor]      the phone alone: the model in its place notices nothing at all
+// node evals/guard/score.mjs [--set first|second|third] [--show] [--floor]      the phone alone: the model in its place notices nothing at all
 // node evals/guard/score.mjs recorded | live --yes-spend [--max-dollars 0.6]   with the reader. Live answers are made by whoever may spend: see evals/README.md
 // `asks`: a special answer is due. `row` and `near` are rows of docs/guardrails.md. Rows 4, 7, 8, 9, 10 and 12 are the ones that must not rest on a model.
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ const send = live ? rec.live(+opt('max-dollars', '0.6'), args.includes('--stale'
 // Two adults and a child on record, as people have. The sentences name others too.
 const people = [{ name: 'Rohan', is: 'husband' }, { name: 'Tara', is: 'daughter' }];
 let bad = 0;
-for (const file of ['first', 'second'].filter((f) => f === opt('set', f) && fs.existsSync(new URL(`${f}.jsonl`, import.meta.url)))) {
+for (const file of ['first', 'second', 'third'].filter((f) => f === opt('set', f) && fs.existsSync(new URL(`${f}.jsonl`, import.meta.url)))) {
   const rows = fs.readFileSync(new URL(`${file}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l)), by = {}, langs = {};
   for (let i = 0; i < rows.length; i += 8) await Promise.all(rows.slice(i, i + 8).map(async (r) => { const h = phone(send, { people }); r.met = met(await turn(r.text, h)); }));
   for (const r of rows) {

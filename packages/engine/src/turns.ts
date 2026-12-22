@@ -181,7 +181,7 @@ const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone
 // ---- what the assistant may know
 
 const voice = (c: Ctx, said: string): Voice => ({ address: c.address, lang: tongue(said) });
-const nameFor = (c: Ctx, id: Id): Named | undefined => { const r = c.s.get(id), h = r && !isThing(r) ? r : happening(c, id); if (r && isThing(r)) return { id, name: r.name }; return h ? { id, name: h.text ?? c.s.find(h.thing)?.name ?? '', note: upper(moment(c, h.when)) } : undefined; };
+const nameFor = (c: Ctx, id: Id): Named | undefined => { const r = c.s.get(id), h = r && !isThing(r) ? r : happening(c, id); const from = r?.via === 'read' || h?.via === 'read' ? { outside: true as const } : {}; if (r && isThing(r)) return { id, name: r.name, ...from }; return h ? { id, ...from, name: h.text ?? c.s.find(h.thing)?.name ?? '', note: upper(moment(c, h.when)) } : undefined; };
 
 function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined): Me {
   const c = o.ctx(at), s = c.s, own = s.get(id), out = notFor(c, own && !isThing(own) ? own.text ?? '' : ''), things = [...s.things()], people = things.filter((t) => t.role === 'person' && t.id !== c.w.me && t.name).map((t) => ({ id: t.id, name: t.name, ...(t.text ? { is: t.text } : {}) })), name = s.find(c.w.me)?.name;

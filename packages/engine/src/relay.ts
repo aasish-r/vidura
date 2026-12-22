@@ -12,9 +12,19 @@ export interface Way {
 }
 const WHY: Record<string, Why> = { job: 'old', version: 'old', input: 'broken', resting: 'resting', busy: 'late', late: 'late', refused: 'refused', garbled: 'broken' };
 
-export function relayOver(way: Way): Relay {
-  const held: Record<Kind, string[]> = { read: [], words: [], paper: [] };
-  return async (job, input) => {
+/** Calls in one minute. Nobody talks this fast: a sentence takes two seconds to read, so somebody who reaches it is a loop, or has shown us a wrong limit. */
+export const A_MINUTE: Record<Kind, number> = { read: 30, words: 8, paper: 20 };
+export function relayOver(way: Way, clock: () => number = Date.now): Relay {
+  const held: Record<Kind, string[]> = { read: [], words: [], paper: [] }, lately: Record<Kind, number[]> = { read: [], words: [], paper: [] }, last: Partial<Record<Kind, Promise<unknown>>> = {};
+  // The day's limit is kept by the vault, which gives out the tickets. This one is kept here, so the server learns nothing more about anybody.
+  const mayAsk = (kind: Kind) => { const now = clock(); lately[kind] = lately[kind].filter((t) => now - t < 60_000 && t <= now); if (lately[kind].length >= A_MINUTE[kind]) return false; lately[kind].push(now); return true; };
+  return (job, input) => {
+    const { kind } = jobs[job]; if (!mayAsk(kind)) return Promise.resolve({ ok: false, why: 'fast' });
+    if (kind === 'read') return ask(job, input);
+    // The heavy ones go one after the other. The next begins when this one is over, however it ended.
+    const next = (last[kind] ?? Promise.resolve()).then(() => ask(job, input)); last[kind] = next; return next;
+  };
+  async function ask(job: JobName, input: Input): Promise<Reply> {
     const { kind, version } = jobs[job], signal = AbortSignal.timeout(WAITS[kind]);
     // A ticket can be stale (it was yesterday's) or spent, and an answer can come back broken once. Three tries cover one of each and no loop.
     for (let tries = 0, garbled = false; tries < 3; tries++) {
@@ -29,5 +39,5 @@ export function relayOver(way: Way): Relay {
       } catch { return { ok: false, why: signal.aborted ? 'late' : 'offline' }; }
     }
     return { ok: false, why: 'limit' };
-  };
+  }
 }

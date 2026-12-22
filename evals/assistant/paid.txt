@@ -1,2 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as gmid1 --ways helium-low,flash38-low --jobs understand --take 60 --max-dollars 0.95
+ask.mjs --as gcache1 --ways helium-low-long,helium-minimal-long --jobs understand --only h33,j26,j59,j67,j75,j76,h45,h47,j08,j38,j48,j49,j50,j52,j54,j55,j69,j80 --max-dollars 0.55

@@ -50,7 +50,7 @@ if (process.argv[1]?.endsWith('ask.mjs')) {
       const hold = heaviest(price, b); while (busy && !purse.every((p) => p.has(hold))) await new Promise((f) => setTimeout(f, 100));      // what others hold back mostly comes back
       if (!purse.every((p) => p.has(hold))) { stopped++; if (!r) return; break; } for (const p of purse) p.add(hold); busy++;
       const t = performance.now(); try {
-        if (w.maker === 'claude') { const m = await client.messages.create(b, { timeout: 60_000 }), u = m.usage; r = { ...reply(m), tokens: [u.input_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0, u.output_tokens, u.output_tokens_details?.thinking_tokens ?? 0] }; }
+        if (w.maker === 'claude') { const m = await client.messages.create(b, { timeout: 60_000 }), u = m.usage; r = { ...reply(m, w.ships ?? (w.form ? 'short' : 'whole')), tokens: [u.input_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0, u.output_tokens, u.output_tokens_details?.thinking_tokens ?? 0] }; }
         else r = await askMaker(w, b, AbortSignal.timeout(60_000));
         for (const p of purse) p.add(weight(price, r.tokens) - hold); r.tokens.forEach((n, i) => { tokens[i] += n; });
       } catch (e) { r = { no: 'busy' }; failed++; if (failed < 4) console.log(`  ${way}: ${e.constructor.name} ${e.status ?? ''} ${String(e.error?.error?.message ?? (w.maker === 'claude' ? '' : e.message)).slice(0, 160)}`); }

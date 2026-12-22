@@ -1,4 +1,5 @@
 import { defineConfig, type Project } from '@playwright/test';
+import { PORT, SITE } from './port.ts';
 
 /** Ways to look at every screen, in two browsers. `large` is text at 200% as a browser does it: the root size grows, and
  *  spacing in rem with it. `zoomed` is 200% as Android's web view does it: the words grow and nothing else.
@@ -20,8 +21,8 @@ export default defineConfig<object, { look: Look }>({
   forbidOnly: true,
   retries: 0,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4173', locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block', trace: 'retain-on-failure' },
+  use: { baseURL: SITE, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block', trace: 'retain-on-failure' },
   projects: (['chromium', 'webkit'] as const).flatMap((browserName) => (Object.keys(LOOKS) as Look[]).filter((look) => (look !== 'zoomed' && look !== 'narrow') || browserName === 'chromium').map((look) => ({ name: `${browserName}-${look}`, use: { ...LOOKS[look], browserName, look } }))),
   // Vite's own lock takes a server that was stopped a moment ago for one that still runs. The port, which is strict, tells the truth.
-  webServer: { command: 'npx vite preview --port 4173 --strictPort --bypass-lock', cwd: '..', url: 'http://localhost:4173', reuseExistingServer: false },
+  webServer: { command: `npx vite preview --port ${PORT} --strictPort --bypass-lock`, cwd: '..', url: SITE, reuseExistingServer: false },
 });

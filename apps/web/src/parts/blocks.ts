@@ -1,9 +1,14 @@
 // Where a block of the timetable is drawn. Pure: minutes in, minutes out.
-export interface Placed<B> { block: B; at: number; tall: number; lane: number; lanes: number; named: boolean }
+export interface Placed<B> { block: B; at: number; tall: number; lane: number; lanes: number; named: boolean; /** How many lines of its name it holds. */ lines: number }
 
-/** A block shorter than this cannot hold its own name, so it is drawn a little taller where there is room. */
-export const READABLE = 50;
+/** A block shorter than this cannot hold its own name well, so it is drawn a little taller where there is room: 26 px, as the drawing has it. */
+export const READABLE = 60;
+/** A block this short is a mark and not a word, and stays one. */
 const NAMELESS = 20;
+/** Under this a line of words does not fit whole. The block is drawn, and its name is heard and stands on the day. Half a line is never drawn. */
+const ONE_LINE = 45;
+/** 26 px for an hour, a line of 14 px, and 10 px of edge: the same figures as `.timetable` and `.block`. */
+const linesIn = (tall: number) => Math.max(1, Math.floor(((tall * 26) / 60 - 10) / 14));
 
 /** Blocks that share time stand side by side. */
 export function layOut<B extends { at: number; minutes: number }>(blocks: B[]): Placed<B>[] {
@@ -15,15 +20,17 @@ export function layOut<B extends { at: number; minutes: number }>(blocks: B[]): 
     const taken = new Set(clash.filter((c) => c.block.at + c.block.minutes > block.at).map((c) => c.lane));
     let lane = 0;
     while (taken.has(lane)) lane++;
-    const p = { block, at: block.at, tall: block.minutes, lane, lanes: 1, named: block.minutes >= NAMELESS };
+    const p = { block, at: block.at, tall: block.minutes, lane, lanes: 1, named: block.minutes >= NAMELESS, lines: 1 };
     clash.push(p); out.push(p);
     end = Math.max(end, block.at + block.minutes);
   }
   close();
   for (const p of out) {
-    if (!p.named || p.tall >= READABLE) continue;
-    const after = Math.min(...out.filter((o) => o.at >= p.at + p.block.minutes && (o.lanes === 1 || p.lanes === 1 || o.lane === p.lane)).map((o) => o.at));
-    p.tall = Math.max(p.tall, Math.min(READABLE, after - p.at));
+    if (p.named && p.tall < READABLE) {
+      const after = Math.min(...out.filter((o) => o.at >= p.at + p.block.minutes && (o.lanes === 1 || p.lanes === 1 || o.lane === p.lane)).map((o) => o.at));
+      p.tall = Math.max(p.tall, Math.min(READABLE, after - p.at));
+    }
+    p.named = p.tall >= ONE_LINE; p.lines = linesIn(p.tall);
   }
   return out;
 }

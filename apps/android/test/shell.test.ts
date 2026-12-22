@@ -32,6 +32,10 @@ test('the shell does without what is for a browser: the page follows no text siz
 
 test('a new text size makes the screen anew, because the web view takes it only then', () => { assert.doesNotMatch(manifest, /configChanges="[^"]*fontScale/); });
 
+test('no call between the page and the phone is written to the phone’s log: one of them carries the key to everything', () => {
+  assert.equal((JSON.parse(read('app/src/main/assets/capacitor.config.json')) as { loggingBehavior?: string }).loggingBehavior, 'none', 'left out, it means "debug"');
+});
+
 test('nothing is backed up, nothing is sent in the clear, and only what the design asks for is asked of the phone', () => {
   assert.match(manifest, /android:allowBackup="false"/); assert.match(manifest, /android:usesCleartextTraffic="false"/);
   const asked = [...manifest.matchAll(/<uses-permission android:name="android\.permission\.([\w.]+)"/g)].map((m) => m[1]).sort();

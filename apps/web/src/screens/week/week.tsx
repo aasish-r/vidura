@@ -1,4 +1,5 @@
 import { useSignal } from '@preact/signals';
+import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { BackBar, Page, wide } from '../../parts/frame.tsx';
@@ -11,19 +12,28 @@ export function WeekScreen({ day = status.value?.dayAt }: { day?: string }) {
   return day ? <OneWeek day={day} /> : <Page ready={false}>{null}</Page>;
 }
 function OneWeek({ day }: { day: string }) {
-  const v = useView('week', { day }), moved = useSignal<string | undefined>(undefined), refused = useRefused();
+  const v = useView('week', { day });
+  return (
+    <Page ready={!!v} date={v?.title}>
+      {!wide.value && <BackBar right={COPY.timetable} />}
+      {v && <header class="week-head"><h1 class="date" tabIndex={-1} data-lead>{v.title}</h1>{v.line && <Voice>{v.line}</Voice>}</header>}
+      {v && <Movable key={v.days[0].day} v={v} />}
+    </Page>
+  );
+}
+/** One week and what was moved in it. Another week starts afresh: an Undo never stands under a week it does not belong to. */
+function Movable({ v }: { v: Out<'week'> }) {
+  const moved = useSignal<string | undefined>(undefined), refused = useRefused();
   const move = async (id: string, to: string, at: string) => {
     const d = refused.told(await run({ do: 'move', id, day: to, at }));
     if (d.ok) moved.value = d.change;
   };
   return (
-    <Page ready={!!v} date={v?.title}>
-      {!wide.value && <BackBar right={COPY.timetable} />}
-      {v && <header class="week-head"><h1 class="date" tabIndex={-1} data-lead>{v.title}</h1>{v.line && <Voice>{v.line}</Voice>}</header>}
-      {v && <Timetable week={v} onMove={wide.value ? move : undefined} />}
+    <>
+      <Timetable week={v} onMove={wide.value ? move : undefined} />
       {moved.value && <div class="gutter undo-row"><Undo key={moved.value} change={moved.value} /></div>}
       {refused.line && <div class="gutter">{refused.line}</div>}
-      {v && v.noDay.count > 0 && <p class="foot">{wide.value && matchMedia('(any-pointer: fine)').matches && `${COPY.drag} `}<To place={{ to: 'tasks' }}>{v.noDay.text}</To></p>}
-    </Page>
+      {v.noDay.count > 0 && <p class="foot">{wide.value && matchMedia('(any-pointer: fine)').matches && `${COPY.drag} `}<To place={{ to: 'tasks' }}>{v.noDay.text}</To></p>}
+    </>
   );
 }

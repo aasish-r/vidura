@@ -17,7 +17,7 @@ async function device() {
 
 test('two devices, from an invite to forgetting everything', async () => {
   const [code] = await invite(), phone = await device(), laptop = await device(); phone.say('a', 'said before there was a server');
-  await phone.account.begin(code); await phone.sync.round(); const paper = await phone.account.newPaper();
+  await phone.account.begin(code); await phone.sync.round(); const paper = await phone.account.newPaper(); await phone.account.wroteDown();
   const secret = newLinkSecret(), [old, fresh] = await Promise.all([phone.account.linkOther(secret), laptop.account.linkHere(secret)]); expect(old.digits).toBe(fresh.digits);
   laptop.say('b', 'said on the laptop alone'); await Promise.all([old.letIn(), fresh.come()]);
   for (const d of [laptop, phone, laptop]) await d.sync.round();

@@ -2,12 +2,19 @@
 # emulator.sh <folder with the three APKs> <folder for pictures>: everything that can be tried with nobody there. In CI.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd); apks=$1 pictures=$2 bad=0; mkdir -p "$pictures"
+# On a slow machine other apps stop answering for a while, mostly the phone's own start page while it starts. Android's box about that lies on everything that is tried next:
+# our app is not in front then, and Back closes the box. No new box is shown from here on, and one that is there already is answered with "Wait".
+# That may not hide one about Vidura, so at the end it is looked up whether Vidura ever stopped answering.
+adb shell settings put global hide_error_dialogs 1
+for n in 1 2 3 4 5 6; do
+  box=$(adb shell dumpsys window windows | grep -o 'Application Not Responding: [^ }]*' | head -1); [ -n "$box" ] || break
+  echo "note  $box, before the first test"
+  at=$(adb shell 'uiautomator dump /data/local/tmp/box.xml > /dev/null; cat /data/local/tmp/box.xml' | grep -o 'text="Wait"[^>]*bounds="[^"]*"' | grep -o '[0-9]*' | tail -4 | tr '\n' ' '); read -r x y x2 y2 <<< "$at"
+  [ -n "${y2:-}" ] && adb shell input tap $(((x + x2) / 2)) $(((y + y2) / 2)); sleep 3
+done
 # Right after its start an emulator now and then refuses an install and gives no reason. Nothing of ours has run by then.
 put() { local n; for n in 1 2 3; do adb wait-for-device; adb install -r "$1" && return; echo "install $n of $1 failed"; sleep 10; done; return 1; }
 put "$apks/app-debug.apk" && put "$apks/app-debug-androidTest.apk" || exit 1
-# On a slow machine Android's own system process stops answering for a while, and its box about that covers whatever is tried next. No such box is shown here.
-# That may not hide one about Vidura, so at the end it is looked up whether Vidura ever stopped answering.
-adb shell settings put global hide_error_dialogs 1
 # AGAIN="<name of a Kotlin test> <seconds>": only that one, forty times, each after a fresh install and that many seconds of rest, for one that fails at random.
 if [ -n "${AGAIN:-}" ]; then
   read -r name rest <<< "$AGAIN"

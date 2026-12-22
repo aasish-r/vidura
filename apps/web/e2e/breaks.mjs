@@ -1,15 +1,16 @@
 // Tests of the tests: breaks one rule at a time, builds, and expects the test that guards it to fail. `node e2e/breaks.mjs`
-// It changes files and puts them back, so it runs in CI and not beside someone's work.
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+// It breaks copies, several side by side, and changes no file here. `node e2e/breaks.mjs world` for those that need the server too. SHARE=0/2 runs a half of them.
+import { execFile, execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 
-const here = path.resolve(import.meta.dirname, '..');
+const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
-  ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(DRAFT, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
+  ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
@@ -36,6 +37,7 @@ const BREAKS = [
   ['grey words are too faint', '../../docs/design/tokens.json', '"ink2": "#5B6168"', '"ink2": "#9AA0A6"', ' Main$'],
   ['a heading level is skipped', 'src/screens/say/turn.tsx', 'futures={futures} level={2}', 'futures={futures} level={3}', ' Ask$'],
   ['words run into their neighbour', 'src/look/screens.css', '.what-now .lead { min-width: 62px; }', '.what-now .lead { min-width: 0; width: 30px; }', 'WhatNow'],
+  ['half a line of a name is drawn in the timetable', 'src/look/screens.css', 'max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }', '-webkit-line-clamp: none; display: block; }', ' Week$'],
   ['a row is wider than the page', 'src/look/screens.css', '.placed .lead { min-width: 50px; }', '.placed .lead { min-width: 420px; }', 'PlanWeek'],
   ['the page loads a script from elsewhere', 'src/main.tsx', 'keepFiles();', "keepFiles(); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://example.com/a.css' }));", ' Main$'],
   ['letting go of a block opens it', 'src/parts/lift.ts', "window.addEventListener('click', swallow, true);", '', 'moved by dragging', 'chromium-laptop'],
@@ -55,6 +57,13 @@ const BREAKS = [
   ['the sealing button has no words to see', 'src/look/screens.css', '.to-lock .button { color: var(--ink); }', '', ' SealedTyped$'],
   ['a group head lies over the tick above it', 'src/look/screens.css', '.groups > section + section { margin-top: 14px; }', '.groups > section + section { margin-top: 6px; }', ' Tasks$'],
   ['the name of a target leaves its card', 'src/look/track.css', 'max(46%, 168px)', '46%', ' HomeGoal$', 'chromium-narrow'],
+  ['Tab does not get past the say bar', 'src/app.tsx', "inert={faded && !laptop} onFocusIn={() => { if (faded) uncover(); }}", 'inert={faded}', 'Tab leads from the say bar', 'chromium-laptop'],
+  ['on a phone the dimmed page can be touched behind the examples', 'src/app.tsx', 'inert={faded && !laptop} ', '', ' Say$'],
+  ['the examples stay open over the page somebody went on to', 'src/app.tsx', "if (faded) uncover();", '', 'going on by Tab closes', 'chromium-laptop'],
+  ['the Undo of one week stands under another', 'src/screens/week/week.tsx', '<Movable key={v.days[0].day} v={v} />', '<Movable v={v} />', 'gone when another week is opened', 'chromium-laptop'],
+  ['the list of the week is wider than a small phone', 'src/look/screens.css', "[data-text='large'] .week-list .time { white-space: normal; }", '', 'text at 200% on a small phone'],
+  ['a name in the week is cut through the middle of a line', 'src/look/screens.css', 'max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }', '-webkit-line-clamp: none; display: block; }', 'names in the week are whole lines'],
+  ['what was left for now has no Undo', 'src/screens/say/turn.tsx', '{chosen.value && <Card', '{chosen.value && !chosen.value && <Card', 'leaving what did not fit'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy
   ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],
@@ -88,22 +97,28 @@ const BREAKS = [
   // Words that get lost, and answers that are not given
   ['heard words take the place of the draft', 'src/say/draft.ts', 'void set(under(mine.before, h.words))', 'void set(h.words)', 'under half a sentence, and the last words'],
   ['shared words take the place of the draft', 'src/say/draft.ts', 'const kept = set(under(before, words));', 'const kept = set(words);', 'under half a sentence, and the last words'],
-  ['what is heard is written over what was typed', 'src/say/draft.ts', 'export function write(text: string) { deaf();', 'export function write(text: string) {', 'not written over by what is heard'],
+  ['what is heard is written over what was typed', 'src/say/draft.ts', 'export function write(text: string) {\n  deaf();', 'export function write(text: string) {', 'not written over by what is heard'],
   ['Enter does not wait for the last words', 'src/say/say.ts', 'if (hearing.value) void heardOut()', 'if (hearing.value && !here) void heardOut()', 'under half a sentence, and the last words'],
-  ['a word is lost in some order', 'src/say/draft.ts', "return keep(DRAFT, text ? { text, at: Date.now() }", "return keep(DRAFT, text && !text.includes('\\n') ? { text, at: Date.now() }", 'in whatever order'],
+  ['a word is lost in some order', 'src/say/draft.ts', "return keep(HERE, text ? { text, at: Date.now() }", "return keep(HERE, text && !text.includes('\\n') ? { text, at: Date.now() }", 'in whatever order'],
   ['the bar is let go of only when the page is painted', 'src/say/say-bar.tsx', 'useEffect(() => effect(() => { if (!over.value && !wide.peek()) area.current?.blur(); }), []);', 'useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);', 'pressed as the page changes'],
   ['a sheet that closes takes the bar from whoever pressed it again', 'src/router.ts', 'if (again && samePage) lay();', 'void again;', 'pressed as its sheet closes'],
   ['a second tap beside the sheet leaves the page', 'src/router.ts', 'if (over.value && !closing) {', 'if (over.value) {', 'closing the sheet twice'],
   ['a sentence that leaves late takes the bar from the next one', 'src/say/say.ts', 'if (all) sendNow(here, bar.held());', 'if (all) sendNow(here);', 'next sentence that is begun'],
   ['an answer takes the bar from whoever writes', 'src/say/say.ts', '{ replace: true, stay: bar.held() }', '{ replace: true }', 'answer that opens a page'],
+  ['the bar changes its height inside its own measuring', 'src/say/say-bar.tsx', 'requestAnimationFrame(() => { if (area.current) fit(); });', 'fit();', 'turning the phone with a long sentence'],
   ['the caret is moved a frame later', 'src/say/say-bar.tsx', 'b.setSelectionRange(b.value.length, b.value.length); }', 'requestAnimationFrame(() => b.setSelectionRange(b.value.length, b.value.length)); }', 'not moved again under the hand'],
   ['examples stack', 'src/say/draft.ts', 'const before = example ?? draft.value;', 'const before = draft.value;', 'an example goes under'],
   ['a button of its own empties the bar', 'src/say/say.ts', 'if (draft.value.trim() === said) sent(away);', 'sent(away);', 'an example goes under'],
   ['the Enter that accepts a word sends', 'src/say/say-bar.tsx', '!e.isComposing && e.keyCode !== 229', '!e.isComposing', 'the Enter that accepts'],
-  ['a rewrite is lost with its page', 'src/rewrites.ts', 'put(r); void keep(of, r);', 'void r;', 'being rewritten is there'],
-  ['a rewrite is not in the drawer', 'src/rewrites.ts', 'put(r); void keep(of, r);', 'put(r);', 'being rewritten is there'],
+  ['the keyboard’s Send does nothing over an underlined word', 'src/say/say-bar.tsx', 'e.keyCode === 13 || ', '', 'the last word is still underlined'],
+  ['a sentence handed over twice stays to be sent again', 'src/say/draft.ts', 'if (left !== undefined && (left || !byHand)) void set(left);', '', 'not left to be sent twice'],
+  ['the end that comes late is lost', 'src/say/draft.ts', "words.slice(first.length).join(' ')", "''", 'stays in the bar by itself'],
+  ['a figure cut short is taken for the same', 'src/say/draft.ts', 'plain(w) === plain(words[i])', 'plain(words[i]).startsWith(plain(w))', 'cut short by the send'],
+  ['a second one, said later, is taken out', 'src/say/draft.ts', 'const LATE = 2000;', 'const LATE = 20_000;', 'a little later is a second one'],
+  ['a rewrite is lost with its page', 'src/rewrites.ts', 'put(r); void keep(mine(of), r);', 'void r;', 'being rewritten is there'],
+  ['a rewrite is not in the drawer', 'src/rewrites.ts', 'put(r); void keep(mine(of), r);', 'put(r);', 'being rewritten is there'],
   ['a newer note is not shown', 'src/parts/rewrite.tsx', 'newer = words !== from.was && words !== from.text', 'newer = false', 'never saves over a newer note'],
-  ['a rewrite outlives its note', 'src/rewrites.ts', 'if (there) seen = true; else if (seen || !cleared) leave(of);', '', 'never saves over a newer note'],
+  ['a rewrite outlives its note', 'src/rewrites.ts', 'if (there) seen = true; else if (seen || !cleared) leave(of, true);', '', 'never saves over a newer note'],
   ['an unchanged note is sent to be saved', 'src/parts/rewrite.tsx', 'if (text.trim() === words.trim()) { end(); return; }', '', 'without a change closes'],
   ['a refusal is only spoken', 'src/parts/words.tsx', '{why}</p> : null', '{why && null}</p> : null', 'said where it was pressed'],
   ['a refused Undo says nothing', 'src/parts/words.tsx', 'if (!d.ok) { refused.told(d); return; }', 'if (!d.ok) return;', 'an Undo that is refused'],
@@ -115,6 +130,16 @@ const BREAKS = [
   ['the digits come in silence', 'src/screens/keys/link.tsx', 'if (d.digits) announce(', 'if (!d) announce(', 'six digits are said'],
   ['a refused key is not tied to its field', 'src/parts/words.tsx', 'aria-invalid={wrong ? true : undefined}', '', 'told at its field'],
   ['the button to come in moves under the finger', 'src/screens/keys/link.tsx', ': passkeys.value !== undefined && (', ': (', 'before everything is in its place'],
+  ['the same sentence sent again by hand is thrown away', 'src/say/draft.ts', '(left || !byHand)', '(left || true)', 'sends the same sentence again means it'],
+  ['the caret comes only when the microphone has answered', 'src/say/say-bar.tsx', "if (cannotHear()) tell('none');", '', 'the tap itself puts the caret'],
+  ['whose the other microphone is, is not said', 'src/say/say-bar.tsx', 'maker.value = what ===', 'maker.value = false && what ===', 'the tap itself puts the caret'],
+  ['all windows share one place for a half sentence', 'src/say/draft.ts', 'HERE = mine(DRAFT)', 'HERE = DRAFT', 'half a sentence in one window outlives'],
+  ['a window takes the words of one that is open', 'src/keep.ts', 'if (!id || !locks) {', 'if (id || !locks) {', 'keeps its half sentence to itself'],
+  ['of two rewrites only the newer one is kept', 'src/rewrites.ts', '...(next ? [alone(next)] : [])', '', 'two rewrites of one note'],
+  ['what is typed while Save is at work is lost', 'src/parts/rewrite.tsx', 'if (since.trim() === text.trim() || waiting(of) !== turn) {', 'if (since) {', 'letters typed into a note while Save'],
+  ['an answer that is looked at again is the newest change', 'src/say/say.ts', '  answers.value = all;\n', '  answers.value = all; if (t.change) act()(t.change);\n', 'goes back to an older answer', 'chromium-laptop'],
+  ['a tick swallows Ctrl+Z', 'src/keys.ts', 'input:not([type=checkbox], [type=radio])', 'input', 'what it took back, until'],
+  ['what was taken back is only spoken', 'src/app.tsx', '{tookBack.value && !first &&', '{false &&', 'what it took back, until'],
   // the first minute
   ['a new person meets an empty day', 'src/app.tsx', '{first ? <FirstMinute />', '{first && !first ? <FirstMinute />', 'from nothing to a first thing'],
   ['Hello does not say what it is', 'src/screens/first/first.tsx', '{v.about} <a', '<a', 'from nothing to a first thing'],
@@ -140,37 +165,63 @@ const BREAKS = [
   ['the page of sealed facts asks nobody', 'src/screens/keys/sealed.tsx', 'if (vault) void step(', 'if (vault && !vault) void step(', 'comes late shows itself', 'world'],
   ['a sealed row looks ready while the lock is at work', 'src/screens/keys/sealed.tsx', 'aria-disabled={seen === undefined && lock.busy}', 'aria-disabled={seen === undefined && !lock}', 'while the lock is at work', 'world'],
   ['whoever is stopped cannot take the records along', 'src/screens/keys/devices.tsx', '{s?.stopped && <div', '{false && <div', 'put back to an earlier day', 'world'],
+  ['nobody can ask to try again', 'src/screens/keys/devices.tsx', "{(s?.stopped === 'fault' || asking.value) && <div", '{false && <div', 'put back to an earlier day', 'world'],
+  ['nobody can go on without the piece that does not open', 'src/screens/keys/devices.tsx', "{s?.stopped === 'broken' && <div", '{false && <div', 'a piece of the copy that does not open', 'world'],
+  ['the paper key that was written down never counts', 'src/screens/keys/recovery.tsx', "const d = await step({ step: 'wrote' }); if (!d.ok)", "const d = { ok: true, line: '' }; if (!d.ok)", 'shown once, a wrong one', 'world'],
+  ['the page never says that a key was asked for', 'src/screens/keys/asked.tsx', 'if ((!line && !said.value) || seen.value', 'if ((line && !said.value) || seen.value', 'somebody at an open browser', 'world'],
+  ['a passkey is made before the lock is open', 'src/lock.ts', 'if (ask.first && !opened) return', 'if (ask.first && opened) return', 'a passkey beside a key on paper', 'world'],
+  ['the bell shows nobody who came', 'src/screens/bell/bell.tsx', '{v?.told && <section', '{v?.told && !v && <section', 'before anybody confirms it', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 
-const place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world'));
-const config = (project) => (project === 'world' ? ['-c', 'e2e/world/world.config.ts', '--project', 'chromium'] : ['-c', 'e2e/playwright.config.ts', '--project', project]);
-const run = (cmd, args) => { try { execFileSync(cmd, args, { cwd: here, stdio: 'pipe', encoding: 'utf8' }); return { ok: true, out: '' }; } catch (e) { return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}` }; } };
-const guards = (project) => mine.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]).join('|');
-// A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken. What such a test guards is not proved; the rest still is.
-if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log('It does not build, so no break proves anything'); process.exit(1); }
-const red = new Map();
-for (const project of new Set(mine.map((b) => b[5] ?? 'chromium-light'))) {
-  const { ok, out } = run('npx', ['playwright', 'test', ...config(project), '-g', guards(project)]);
-  const names = [...new Set([...out.matchAll(/^\s+\d+\) (\[.*?)[ ─]*$/gm)].map((m) => m[1]))]; red.set(project, names);
-  if (ok) continue;
-  console.log(`Tests fail with nothing broken (${project})\n${names.join('\n')}\n${out.slice(-9000)}`);
-  if (!names.length) process.exit(1);
+const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
+if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
+// The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.
+const lanes = place === 'world' ? 1 : Math.min(6, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
+process.on('exit', () => rmSync(home, { recursive: true, force: true }));
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
+/** Each lane breaks a copy of its own, as the files stand now, so nothing here is changed. */
+function copy(i) {
+  const at = path.join(home, `${i}`), files = execFileSync('git', ['ls-files', '-coz', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split('\0').filter((f) => f && existsSync(path.join(root, f)));
+  for (const f of files) cpSync(path.join(root, f), path.join(at, f), { verbatimSymlinks: true });
+  // Links and not copies where the disk allows it: nothing here writes into a package that is there.
+  try { execFileSync('cp', ['-al', path.join(root, 'node_modules'), at], { stdio: 'pipe' }); } catch { rmSync(path.join(at, 'node_modules'), { recursive: true, force: true }); execFileSync('cp', ['-a', path.join(root, 'node_modules'), at]); }
+  return { here: path.join(at, 'apps/web'), env: { ...process.env, PORT: `${4173 + i}` } };
 }
+const run = (lane, ...a) => new Promise((done) => execFile('npx', a, { cwd: lane.here, env: lane.env, encoding: 'utf8', maxBuffer: 1 << 28 }, (e, out, err) => done({ ok: !e, out: `${out}${err}` })));
+const config = (project) => (project === 'world' ? ['-c', 'e2e/world/world.config.ts', '--project', 'chromium'] : ['-c', 'e2e/playwright.config.ts', '--project', project, '--workers', '1']);
+const build = (lane) => run(lane, 'vite', 'build', '--mode', 'pictures'), test = (lane, project, guard) => run(lane, 'playwright', 'test', ...config(project), '-g', guard);
+const all = Array.from({ length: lanes }, (_, i) => copy(i));
+/** Every lane takes the next one as soon as it is free. */
+const share = (list, one) => { let next = 0; return Promise.all(all.map(async (lane) => { while (next < list.length) await one(lane, list[next++]); })); };
+const stop = (why) => { console.log(why); process.exit(1); };
+
+// A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken, and with as much going on beside it as later. What a test guards that fails by itself is not proved; the rest still is.
+await Promise.all(all.map(async (lane) => { if (!(await build(lane)).ok) stop('It does not build, so no break proves anything'); }));
+const healthy = [], red = new Map();
+for (const project of new Set(mine.map((b) => b[5] ?? 'chromium-light'))) {
+  const guards = [...new Set(mine.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]))];
+  for (let i = 0; i < guards.length; i += place === 'world' ? guards.length : 5) healthy.push([project, guards.slice(i, place === 'world' ? undefined : i + 5).join('|')]);
+}
+await share(healthy, async (lane, [project, guards]) => { const { ok, out } = await test(lane, project, guards); if (ok) return;
+  const names = [...new Set([...out.matchAll(/^\s+\d+\) (\[.*?)[ ─]*$/gm)].map((m) => m[1]))]; red.set(project, [...(red.get(project) ?? []), ...names]);
+  console.log(`Tests fail with nothing broken (${project})\n${names.join('\n')}\n${out.slice(-9000)}`); if (!names.length) stop('No test says its name, so no break proves anything');
+});
+
 let missed = 0;
-for (const [what, name, from, to, guard, project = 'chromium-light'] of mine) {
-  if (red.get(project).some((t) => new RegExp(guard).test(t))) { console.log(`UNKNOWN ${what}: its test fails by itself`); missed++; continue; }
-  const file = path.join(here, name), was = readFileSync(file, 'utf8');
-  if (!was.includes(from)) { console.log(`STALE   ${what}: the line to break is not there any more`); missed++; continue; }
+await share(mine, async (lane, [what, name, from, to, guard, project = 'chromium-light']) => {
+  if (red.get(project)?.some((t) => new RegExp(guard).test(t))) { console.log(`UNKNOWN ${what}: its test fails by itself`); missed++; return; }
+  const file = path.join(lane.here, name), was = readFileSync(file, 'utf8');
+  if (!was.includes(from)) { console.log(`STALE   ${what}: the line to break is not there any more`); missed++; return; }
   writeFileSync(file, was.replace(from, () => to));
   try {
-    if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log(`STALE   ${what}: it does not build`); missed++; continue; }
-    const { ok, out } = run('npx', ['playwright', 'test', ...config(project), '-g', guard]);
+    if (!(await build(lane)).ok) { console.log(`STALE   ${what}: it does not build`); missed++; return; }
+    const { ok, out } = await test(lane, project, guard);
     // Failing for want of a test is not noticing.
     const noticed = !ok && /\d+ failed/.test(out);
     console.log(`${noticed ? 'caught ' : 'MISSED '} ${what}`);
     if (!noticed) { missed++; console.log(out.slice(-600)); }
   } finally { writeFileSync(file, was); }
-}
+});
 console.log(missed ? `${missed} of ${mine.length} went unnoticed` : `All ${mine.length} were noticed`);
 process.exit(missed ? 1 : 0);

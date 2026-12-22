@@ -1,6 +1,6 @@
 # R5: money, mail and statements
 
-22 December 2026 · team R5 · spike code in [`spikes/r5-money`](../../spikes/r5-money)
+22 December 2026 · team R5 · spike code in [`spikes/r5-money`](https://github.com/aasish-r/vidura/tree/2f27c3a7a55ce6d1ca12c8a75bc9f10f318ffd79/spikes/r5-money)
 
 ## 1. The recommendation
 

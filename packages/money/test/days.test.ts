@@ -47,8 +47,8 @@ test('a day that does not exist, and a lost day on a paper that prints them all,
   assert.equal(why(await read(table(three(['01/12/2026', '14/12/2026', '31/02/2026', '16/12/2026'])))), 'unread days'); assert.equal(why(await read(table(three(['01/12/2026', '14/12/2026', '14/12/2026', ' '])))), 'unread days');
   const group = await read(table(three(['01/12/2026', '14/12/2026', ' ', '16/12/2026']))); assert.ok(group.ok && group.statements[0].lines[1].day === '2026-12-14', 'some banks print the day once for several lines');
 });
-test('a line that lost its figures is counted, and a last line with no balance beside it proves nothing', async () => {
-  const days = ['01/12/2026', '14/12/2026', '15/12/2026', '16/12/2026'], cut = three(days); cut[3] = ['16/12/2026', 'POS C SHOP', ' ', ' ', ' ']; const p = await read(table(cut)); assert.ok(p.ok); assert.deepEqual([p.statements[0].lines.length, p.statements[0].left, p.statements[0].to], [2, 1, '2026-12-15']);
+test('a paper with a line that lost its figures is not read, and a last line with no balance beside it proves nothing', async () => {
+  const days = ['01/12/2026', '14/12/2026', '15/12/2026', '16/12/2026'], cut = three(days); cut[3] = ['16/12/2026', 'POS C SHOP', ' ', ' ', ' ']; assert.equal(why(await read(table(cut))), 'unread sums');
   const bare = three(days); bare[3][4] = ' '; assert.equal(why(await read(table(bare, [[36, 'Closing Balance'], [200, '650.00']]))), 'unread sums');
 });
 test('a file that does not match its own checksum still reads, and nothing on it is filed without asking', async () => {

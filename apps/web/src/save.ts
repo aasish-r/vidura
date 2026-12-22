@@ -16,7 +16,7 @@ export async function saveFile({ name, type, bytes }: NonNullable<Done['file']>)
   return COPY.saved;
 }
 
-/** To the clipboard. false: the browser refused, and the person has to be told, because they will think they have it. */
+/** To the clipboard, the phone's own way where there is one: no preview shows it there, and it is taken off again. false: the device refused, and the person has to be told, because they will think they have it. */
 export async function copyText(text: string): Promise<boolean> {
-  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  try { await (await phone).copy(text); return true; } catch { return false; }
 }

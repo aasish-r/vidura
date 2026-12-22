@@ -64,3 +64,12 @@ test('the first day of a life claims no missed night and shows no empty week; bo
   await e.run({ do: 'write', text: 'Rain on the roof' }); assert.equal((await day('2026-12-17')).sleptBefore, undefined); e.store.commit('me', [{ id: 'x', act: 'do', by: 'me', via: 'said', state: 'planned', text: 'Dentist', when: { day: '2026-12-22', start: '2026-12-22T16:00' }, effects: [] }]); assert.ok((await day('2026-12-17')).rest);
   now += 86_400_000; assert.equal((await day('2026-12-18')).sleptBefore?.text, 'Last night · not seen'); assert.equal((await day('2026-12-17')).sleptBefore, undefined, 'and the first day still claims nothing');
 });
+test('what does not fit into the week comes with two ways, and leaving it is a real answer: no plan takes it up before the week after, and Undo brings the question back', async () => {
+  const e = demoEngine(), d = await e.run({ do: 'place', ids: 'all', from: TODAY, to: '2026-12-20' }), at = () => e.once('planned', { change: d.change! }), [o] = (await at()).out;
+  assert.deepEqual(o.futures.map((f) => [f.label, f.costs.map((c) => c.text)]), [['Monday 18:00', ['Dinner, moved to Monday 20:00']], ['Leave it for now', ['Still no day, and 19 days left after this week']]]);
+  const left = await e.run({ do: 'answer', id: o.row.id, key: o.futures[1].key }); assert.ok(left.ok); assert.match(left.line!, /^It has no day for now\./); assert.deepEqual((await at()).out, []);
+  assert.equal((await e.run({ do: 'place', ids: 'all', from: TODAY, to: '2026-12-20' })).ok, false, 'the same week does not take it up');
+  const next = await e.run({ do: 'place', ids: 'all', from: '2026-12-21', to: '2026-12-27' }), p = await e.once('planned', { change: next.change! }); assert.ok([...p.placed, ...p.out.map((x) => x.row)].some((r) => r.name === 'Investment proofs'), 'the week after does');
+  await e.run({ do: 'undo', change: next.change! }); assert.ok((await e.run({ do: 'undo', change: left.change! })).ok); assert.deepEqual((await at()).out.map((x) => x.row.id), [o.row.id]);
+  assert.equal((await e.run({ do: 'answer', id: o.row.id, key: 'leave:2026-12-01' })).ok, false, 'an old card puts nothing off into the past');
+});

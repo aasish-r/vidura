@@ -9,6 +9,7 @@ import { FIRST, FIRST_LAPTOP } from './first.ts';
 import { grow, isBig, LAPTOP as MAIN_LAPTOP, open, PHONE as MAIN } from './screens.ts';
 import { TRACK, TRACK_LAPTOP } from './track.ts';
 import { YOU, YOU_LAPTOP } from './you.ts';
+import { SITE } from './port.ts';
 
 const PHONE = [...MAIN, ...FIRST, ...TRACK, ...YOU], LAPTOP = [...MAIN_LAPTOP, ...FIRST_LAPTOP, ...TRACK_LAPTOP, ...YOU_LAPTOP];
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -27,6 +28,14 @@ const tooWide = (page: Page) => page.evaluate(() => {
   }
   // The name of a target that leaves the card its line is drawn on.
   for (const e of document.querySelectorAll('.chart .goal-text')) { const own = e.getBoundingClientRect(), card = e.closest('.chart')!.getBoundingClientRect(); if (own.right > card.right || own.left < card.left) out.push(`out of its card: ${e.textContent} ${Math.round(own.right)} of ${Math.round(card.right)}`); }
+  // A name in the timetable shows whole lines only: a line is all there, or it is not there. A word that goes on past the edge ends in dots.
+  for (const name of document.querySelectorAll<HTMLElement>('.timetable .name')) {
+    const block = name.closest('.block')!.getBoundingClientRect(), box = name.getBoundingClientRect(), all = document.createRange(); if (!box.width || name.closest('.hidden')) continue;
+    all.selectNodeContents(name);
+    const end = Math.min(box.bottom, block.bottom), lines = [...all.getClientRects()];
+    if (lines.some((l) => l.top < end - 2 && l.bottom > end + 1) || !lines.some((l) => l.bottom <= end + 1)) out.push(`half a line: ${name.textContent}`);
+    if (name.scrollWidth > name.clientWidth + 1 && getComputedStyle(name).textOverflow !== 'ellipsis') out.push(`cut at the side: ${name.textContent}`);
+  }
   // Words that run out of their own box, over what stands beside them.
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -78,7 +87,7 @@ for (const s of [...PHONE, ...LAPTOP]) {
     test.skip(LAPTOP.includes(s) !== (which === 'laptop'), 'drawn for the other size');
     if (isBig(which)) await grow(page, which);
     const outside: string[] = [], refused: string[] = [];
-    page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173/')) outside.push(r.url()); });
+    page.on('request', (r) => { if (!r.url().startsWith(`${SITE}/`)) outside.push(r.url()); });
     page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
     page.on('pageerror', (e) => refused.push(e.message));
     await open(page, s);
@@ -110,7 +119,7 @@ test('Parts', async ({ page, look: which }, info) => {
 test('Privacy', async ({ page, look: which }, info) => {
   if (isBig(which)) await grow(page, which);
   const outside: string[] = [], refused: string[] = [];
-  page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173/')) outside.push(r.url()); });
+  page.on('request', (r) => { if (!r.url().startsWith(`${SITE}/`)) outside.push(r.url()); });
   page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
   await page.goto('/privacy');
   await page.evaluate(() => document.fonts.ready);

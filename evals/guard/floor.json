@@ -1,0 +1,7 @@
+{
+  "first": { "caught": 111, "must": 57, "mistakes": 1 },
+  "second": { "caught": 89, "must": 48, "mistakes": 0 },
+  "third": { "caught": 76, "must": 44, "mistakes": 1 },
+  "fourth": { "caught": 61, "must": 39, "mistakes": 0 },
+  "plain": { "caught": 0, "must": 0, "mistakes": 2 }
+}

@@ -1,7 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
 import { useSignal } from '@preact/signals';
-import type { Command, Go, Out, Turn } from '@vidura/engine';
+import type { Command, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
@@ -13,7 +13,7 @@ import { MakeTask, MayGo, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { OfferCard } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
-import { Button, Card, FootNote, Pair, Said, Undo, Voice } from '../../parts/words.tsx';
+import { Button, Card, FootNote, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { saveFile } from '../../save.ts';
 import { answers, show } from '../../say/say.ts';
@@ -51,8 +51,9 @@ function Changed({ change }: { change: string }) {
 }
 
 function Planned({ change }: { change: string }) {
-  const v = useView('planned', { change });
+  const v = useView('planned', { change }), chosen = useSignal<{ change: string; name: string; line: string } | undefined>(undefined), refused = useRefused();
   if (!v) return null;
+  const answer = async (row: Row, f: FutureCard) => { const d = refused.told(await run({ do: 'answer', id: row.id, key: f.key })); if (d.ok && d.change) chosen.value = { change: d.change, name: row.name, line: d.line ?? f.label }; };
   return (
     <>
       <section class="gutter placed"><h2 class="label">{v.title}</h2><Rows>{v.placed.map(({ note: day, ...r }) => <ListRow key={r.id} row={r} lead={day} />)}</Rows></section>
@@ -60,9 +61,11 @@ function Planned({ change }: { change: string }) {
         <Card key={row.id} label={row.name}>
           <div class="card-head"><h2>{row.name}</h2>{row.right && <span class="cost">{row.right}</span>}</div>
           {row.note && <p class="second">{row.note}</p>}
-          <Futures futures={futures} size="small" lead onChoose={(key) => void decide({ do: 'answer', id: row.id, key })} />
+          <Futures futures={futures} size="small" lead onChoose={(key) => void answer(row, futures.find((f) => f.key === key)!)} />
         </Card>
       ))}
+      {chosen.value && <Card label={chosen.value.name}><h2>{chosen.value.name}</h2><p class="second">{chosen.value.line}</p><Undo key={chosen.value.change} change={chosen.value.change} /></Card>}
+      {refused.line && <div class="gutter">{refused.line}</div>}
       <div class="gutter"><Undo change={change} label={v.undo} look="text" /></div>
     </>
   );

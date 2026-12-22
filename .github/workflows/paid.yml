@@ -1,0 +1,24 @@
+name: Paid answers
+# The only workflow that calls a model and spends money. It starts when evals/assistant/paid.txt changes on a voice branch, and nowhere else: a join carries that file along and must not start anything.
+# One line of that file is one run, for example:  spoken.mjs --set used3 --job weigh --lines --max-dollars 0.30
+# Only invented people and sentences go out. The second key is another maker's, for a comparison in evals/assistant/makers.mjs and for nothing in the product. Both are given to the one step that needs them, and a pull request from outside never gets them.
+on:
+  push: { branches: ['build/voice*'], paths: ['evals/assistant/paid.txt'] }
+permissions: { contents: read }
+concurrency: { group: paid, cancel-in-progress: false }
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: paid-tests
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - run: node evals/assistant/paid.mjs
+        env: { ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}', DEEPSEEK_API_KEY: '${{ secrets.DEEPSEEK_API_KEY }}' }
+      - if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with: { name: answers, path: 'evals/assistant/recorded/*.jsonl', if-no-files-found: ignore, retention-days: 14 }

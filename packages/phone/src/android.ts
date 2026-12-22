@@ -47,9 +47,12 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
     },
   };
 
+  /** The shell says "cancelled" when the person closed the prompt, and the name of a fault for everything else. */
+  const closed = (e: unknown): never => { throw (e as { code?: string; message?: string })?.code === 'cancelled' || (e as Error)?.message === 'cancelled' ? new Error('cancelled') : e; };
   const keys: Keys = {
-    async load(which) { const { seed } = await call<{ seed?: string }>('Keys', 'load', { which }); return seed ? unb64(seed) : null; },
-    save: (which, seed) => call('Keys', 'save', { which, seed: b64url(seed) }),
+    async load(which) { const { seed } = await call<{ seed?: string }>('Keys', 'load', { which }).catch(closed); return seed ? unb64(seed) : null; },
+    save: (which, seed) => call('Keys', 'save', { which, seed: b64url(seed) }).catch(closed),
+    async prove() { const { lock } = await call<{ lock?: string }>('Keys', 'prove').catch(() => ({ lock: 'no' })); return lock === 'yes' || lock === 'none' ? lock : 'no'; },
     canSeal: async () => (await call<{ leave: Leave }>('Keys', 'canSeal')).leave,
   };
 
@@ -117,6 +120,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       follow: (names) => call('Sources', 'follow', { names }),
     },
     tile: async () => (await call<{ tile: 'yes' | 'ask' | 'cannot' }>('Shell', 'tile')).tile,
+    copy: (secret) => call('Shell', 'copy', { secret }),
     offerTile: async () => (await call<{ tile: 'added' | 'no' | 'cannot' }>('Shell', 'offerTile')).tile,
     settings: (of) => call('Shell', 'settings', { of } satisfies Json),
     forget: () => call('Shell', 'forget'),

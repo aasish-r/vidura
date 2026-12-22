@@ -91,3 +91,7 @@ test('a day that is cleared keeps its medicines and what is owed, and one Undo b
   assert.deepEqual(left.sort(), ['debt', 'nights@2026-12-17', 'thyroid@2026-12-17']); assert.deepEqual((await agenda(e)).entries.filter((x) => x.about === 'dose@2026-12-17T08:00').length, 2); await e.run({ do: 'undo', change: d.change! }); assert.equal(e.store.face(), was);
 });
 test('it is drawn again only when what rings has changed', async () => { const e = life(); put(e, ...tablet()); let drawn = 0; e.agenda(() => { drawn++; }); await Promise.resolve(); await e.run({ do: 'write', text: 'rain' }); assert.equal(drawn, 1); await e.run({ do: 'tick', id: 'thyroid@2026-12-18', done: true }); assert.equal(drawn, 2); });
+test('a title that somebody else wrote ends, however long they made it', async () => {
+  const e = life(); await e.take([fact(events(['x', '2026-12-30', '10:00', '11:00', 'a'.repeat(50_000)]))], none);
+  assert.equal([...e.store.haps()].find((h) => h.id === 'cal:x')!.text!.length, 200);
+});

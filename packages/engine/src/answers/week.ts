@@ -1,5 +1,5 @@
-import { addDays, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isNight, noDay, opens, planWeek, sideOf, span, type Thing, wall, wallAt, whatNow, instant } from '@vidura/core';
-import type { Row } from '../api.ts';
+import { addDays, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isNight, noDay, opens, planWeek, sideOf, span, type Thing, wall, wallAt, whatNow, instant, goesBy } from '@vidura/core';
+import type { FutureCard, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
 import type { DayViews } from '../views/day.ts';
@@ -13,7 +13,7 @@ type Block = DayViews['week']['out']['days'][number]['blocks'][number];
 const minuteOf = (w: string, d: Day) => (dayNo(w.slice(0, 10)) - dayNo(d)) * 1440 + +w.slice(11, 13) * 60 + +w.slice(14, 16);
 /** The blocks of one column, in minutes of the clock on that day. What lies inside work hours and is work is not drawn twice. */
 function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
-  const hs = c.s.between(addDays(d, -1), addDays(d, 1)).filter((h) => h.act === 'do' && h.state !== 'skipped' && h.when.start && h.when.minutes), asleep = (h: Happening) => isNight(c.s, h) || h.effects.some((e) => e.thing === 'sleep');
+  const hs = c.s.between(addDays(d, -1), addDays(d, 1)).filter((h) => h.act === 'do' && h.state !== 'skipped' && h.when.start && h.when.minutes), asleep = (h: Happening) => isNight(c.s, h) || h.effects.some((e) => goesBy(e.thing, 'sleep'));
   const one = (h: Happening) => { const at = minuteOf(wallAt(span(h.when, c.w.zone)![0], c.w.zone), d), end = minuteOf(wallAt(span(h.when, c.w.zone)![1], c.w.zone), d); return { h, at, end, hold: giveOf(c.s, h) === 'hold' }; };
   const all = hs.map(one).filter((x) => x.end > 0 && x.at < 1440 && (asleep(x.h) || x.h.when.day === d)), holds = all.filter((x) => x.hold);
   // A measured night and the plan for the same night are one night, and the measured one is what happened.
@@ -21,7 +21,7 @@ function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
   // A routine nobody marked on a day that is over is left out. A week of dashed boxes would say failure, and nobody said that.
   const quiet = (h: Happening) => h.state === 'planned' && h.when.day < c.today && c.s.find(h.thing)?.role === 'rhythm' && !asleep(h) && giveOf(c.s, h) !== 'hold';
   return all.filter((x) => !quiet(x.h) && (asleep(x.h) ? x.h.state === 'done' || (span(x.h.when, c.w.zone)![1] > c.w.now && !seen.some((y) => y.at < x.end && x.at < y.end))
-      : x.hold || !(holds.some((y) => y.at <= x.at && y.end >= x.end && (sideOf(c.s, c.s.find(x.h.thing)) !== 'personal')) || x.h.effects.some((e) => e.thing === 'screen' || c.s.find(e.thing)?.serves))))
+      : x.hold || !(holds.some((y) => y.at <= x.at && y.end >= x.end && (sideOf(c.s, c.s.find(x.h.thing)) !== 'personal')) || x.h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves))))
     .map(({ h, at, end, hold }) => ({ id: h.id, name: asleep(h) ? h.state === 'done' && end <= 1440 && h.when.minutes ? c.f.minutes(asleepFor(h)) : 'Sleep' : nameOf(c.s, h), at: Math.max(0, at), minutes: Math.min(1440, end) - Math.max(0, at), end: Math.min(1440, end),
       kind: asleep(h) ? h.state === 'done' ? 'sleep' as const : 'sleepAhead' as const : h.state === 'done' || (hold && span(h.when, c.w.zone)![0] <= c.w.now) ? 'done' as const : hold || giveOf(c.s, h) === 'fixed' ? 'fixed' as const : span(h.when, c.w.zone)![1] <= c.w.now ? 'unmarked' as const : 'planned' as const,
       time: `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(span(h.when, c.w.zone)![1], c.w.zone))}`, ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
@@ -40,6 +40,14 @@ function movedLine(c: Ctx, d: Day): string | undefined {
   }).sort((a, b) => Number(b.best) - Number(a.best) || (a.t.id < b.t.id ? -1 : 1));
   return all[0] && L.movedLine(all[0].t.name, c.f.amount(all[0].v, all[0].t.line!.unit), all[0].best);
 }
+
+/** With one way there is nothing to choose, so the second is to leave it, with what that costs. Where nothing fits at all there is no choice to draw. */
+const twoOf = (ways: FutureCard[], leave: FutureCard): FutureCard[] => ways.length === 1 ? [...ways, leave] : ways;
+/** Left without a day until the week after `end`. */
+const leaveIt = (c: Ctx, t: Thing, end: Day): FutureCard => {
+  const late = !!t.due && t.due.day <= end;
+  return { key: `leave:${addDays(end, 1)}`, label: L.leaveNow, button: L.leaveNow, fits: !late, day: [], lines: [], costs: [late ? { kind: 'late', text: L.cost.late(t.name, moment(c, { day: t.due!.day })) } : { kind: 'unplaced', text: L.stillNoDay(t.due && dayNo(t.due.day) - dayNo(end)) }] };
+};
 
 export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'planned' | 'whatNow'> = {
   week(c, { day }) {
@@ -62,7 +70,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
 
   night(c, { day: d }) {
     const next = addDays(d, 1), base = { title: `${weekday(d)}, closed`, parts: [], next }; if (d >= c.today) return { ...base, title: c.f.day(d, { long: true }) };
-    const done = dayOf(c.w, d).above.filter((h) => !h.effects.some((e) => e.thing === 'sleep' || c.s.find(e.thing)?.serves)), last = done.filter((h) => h.when.start).at(-1);
+    const done = dayOf(c.w, d).above.filter((h) => !h.effects.some((e) => goesBy(e.thing, 'sleep') || c.s.find(e.thing)?.serves)), last = done.filter((h) => h.when.start).at(-1);
     const moved = [...c.s.haps()].filter((h) => h.moves?.some((m) => m.from.day === d && m.at.slice(0, 10) === d) && h.when.day > d).map((h) => nameOf(c.s, h)).sort();
     const fresh = done.filter((h) => !h.slot && !h.thing && h.via === 'said' && h.from?.length).map((h) => nameOf(c.s, h));
     const ahead = c.s.between(next, next).filter((h) => h.act === 'do' && h.when.start && c.s.find(h.thing)?.role === 'task'), one = ahead.find((h) => h.moves?.length) ?? ahead[0], line = movedLine(c, d);
@@ -84,12 +92,12 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
 
   planned(c, { change }) {
     const x = c.s.log.get(change), hs = touchedBy(c, x).filter((h) => h.when.start && c.s.find(h.thing)?.role === 'task').sort((a, b) => (a.when.start! < b.when.start! ? -1 : 1)), first = hs[0]?.when.day ?? c.today, [mon, sun] = weekOf(first);
-    const still = planWeek(c.w, first, sun > first ? sun : addDays(first, 6)).out, a = to(c.address);
+    const end = sun > first ? sun : addDays(first, 6), still = planWeek(c.w, first, end).out, a = to(c.address);
     return {
       title: `Week of ${c.f.day(mon, { long: true }).replace(/^\S+ /, '')}${x ? `, ${L.newSince(c.now.slice(11))}` : ''}`, line: L.placed(hs.length, still.length, a),
       placed: hs.map((h) => { const { tick: _, ...r } = dayRow(c, h); return { ...r, tone: 'plan' as const, note: c.f.day(h.when.day, { from: c.today }), right: c.f.clock(h.when.start!) }; }),
       out: still.map(({ t, ways }) => ({ row: { id: t.id, name: t.name, ...(goTo(c, t) ? { go: goTo(c, t)! } : {}), note: L.noGap(t.minutes!, length(c, t.minutes!)), ...(t.due ? { right: `due ${c.f.day(t.due.day, { from: c.today })}` } : {}) },
-        futures: ways.map((f) => { const at = f.does.find((h) => !c.s.get(h.id) && h.when.start)!; return futureCard(c, f, `at:${at.when.start}`, { label: upper(moment(c, at.when)), button: upper(moment(c, { day: at.when.day })) }); }) })),
+        futures: twoOf(ways.map((f) => { const at = f.does.find((h) => !c.s.get(h.id) && h.when.start)!; return futureCard(c, f, `at:${at.when.start}`, { label: upper(moment(c, at.when)), button: upper(moment(c, { day: at.when.day })) }); }), leaveIt(c, t, end)) })),
       undo: hs.length > 1 ? `Undo all ${inWords(hs.length)}` : 'Undo',
     };
   },

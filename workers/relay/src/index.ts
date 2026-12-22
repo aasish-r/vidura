@@ -2,7 +2,7 @@
 // ours, so nobody can use this as a free general model. It does not know who is asking, and it keeps no word of either side.
 import Anthropic, { APIConnectionError, APIConnectionTimeoutError, InternalServerError, RateLimitError } from '@anthropic-ai/sdk';
 import { type Input, type JobName, jobs } from '@vidura/assistant/jobs';
-import { body, check, reply, units } from '@vidura/assistant/relay';
+import { body, by, check, reply, units } from '@vidura/assistant/relay';
 import { log, readTicket, today, where } from '@vidura/server';
 import type { Till } from './till.ts';
 
@@ -22,7 +22,7 @@ export type No =
   | 'resting'                    // the day's money is gone, or there is no model to ask. Work without one until tomorrow
   | 'busy' | 'late'              // the model's side is too busy, or took too long
   | 'refused' | 'garbled';       // the model declined; its answer was cut short or not in the agreed shape
-type Said = { out: unknown } | { no: No };
+type Said = ({ out: unknown } | { no: No }) & { by?: string };
 
 const MAX = 64_000;              // bytes. The largest job is 8,000 characters, and a character is at most 4
 const UNIT = 10_000;             // units in a dollar
@@ -76,7 +76,7 @@ async function ask(m: Asked, env: Env, ctx: ExecutionContext): Promise<Said> {
   try {
     const message = await model.messages.create(body(name, input));
     ctx.waitUntil(till.settle(ticket.id, units(name, message.usage)));
-    return reply(message);
+    return { ...reply(message), by: by(name) };
   } catch (e) {
     // Too long: it may still be charged, so the worst price stands.
     if (e instanceof APIConnectionTimeoutError) return { no: 'late' };

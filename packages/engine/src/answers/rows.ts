@@ -1,10 +1,18 @@
 // How a record looks as a row, wherever it is listed.
-import { addDays, dayNo, type Happening, instant, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt } from '@vidura/core';
+import { addDays, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy } from '@vidura/core';
 import { readsAlone } from '@vidura/assistant';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday } from '../format.ts';
-import { EXAMPLES } from '../lines.ts';
+import { EXAMPLES, L } from '../lines.ts';
 import type { Ctx } from '../views/types.ts';
+
+/** The name under a row that somebody else wrote. */
+export const fromWhom = (c: Ctx, r: Rec): { note?: string } => { const o = outsider(c, r); return o?.who ? { note: L.fromWhom(o.who) } : {}; };
+/** Who words came from, when they are not the person's own: somebody they share with, by name, or nobody we know, for what was shared from another app or read in a mail. `who` is empty then. Asked wherever a page, an answer or a model is told whose words these are. */
+export function outsider(c: Ctx, r: Rec | undefined): { who: string } | undefined {
+  if (!r || (isThing(r) ? r.role !== 'note' && r.role !== 'known' : r.act !== 'said')) return undefined;
+  const by = r.by === c.w.me ? undefined : c.s.find(r.by), who = by?.role === 'person' ? by.name : ''; return who || r.via === 'sent' || (r.via === 'read' && !(isThing(r) && r.role === 'known')) ? { who } : undefined;
+}
 
 export { inSentence } from '@vidura/assistant';
 export const nameOf = (s: Store, h: Happening): string => h.text ?? s.find(h.thing)?.name ?? '';
@@ -45,7 +53,7 @@ export const planned = (c: Ctx, n: number): string => n < 120 ? `${n} min` : c.f
 
 /** "Not marked" is never "not taken". Marked, it says when it was due and when it was taken, the same on every page. */
 export function medicineRow(c: Ctx, h: Happening): Row {
-  const name = c.s.thing(c.s.thing(h.thing!).serves!).name, at = c.s.find(h.thing)?.rule?.at, from = h.state === 'done' && at && !h.moves?.length ? at : h.when.start?.slice(11) ?? at, base = { id: h.id, name, ...(from ? { time: { from } } : {}) };
+  const name = doseName(c.s, h), at = c.s.find(h.thing)?.rule?.at, from = h.state === 'done' && at && !h.moves?.length ? at : h.when.start?.slice(11) ?? at, base = { id: h.id, name, ...(from ? { time: { from } } : {}) };
   if (h.state === 'done') return { ...base, tone: 'done', tick: 'done', right: h.when.start ? `taken ${c.f.clock(h.when.start)}` : 'taken' };
   if (h.state === 'skipped') return { ...base, tone: 'done', right: 'left out' };
   const due = !h.when.start || h.when.start <= c.now;
@@ -53,7 +61,7 @@ export function medicineRow(c: Ctx, h: Happening): Row {
 }
 /** A row of the day. */
 export function dayRow(c: Ctx, h: Happening): Row {
-  if (c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose') return medicineRow(c, h);
+  if (isDose(c.s, h)) return medicineRow(c, h);
   const t = c.s.find(h.thing), row: Row = { id: h.id, name: nameOf(c.s, h), tone: 'plain', ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) };
   const x = span(h.when, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
@@ -72,6 +80,7 @@ export function dayRow(c: Ctx, h: Happening): Row {
 const end = (c: Ctx, h: Happening): string => wallAt(span(h.when, c.w.zone)![1], c.w.zone);
 
 export function ruleText(c: Ctx, r: Rule): string {
+  if (r.until && r.until === r.from) return c.f.day(r.from, { from: c.today });   // one evening's tablet
   const on = (r.on ?? []).map((d) => weekday(addDays('2026-12-20', d)).slice(0, 3)).join(', ');   // 20 December 2026 is a Sunday
   if (r.freq === 'day') return (r.every ?? 1) === 1 ? 'every day' : `every ${r.every} days`;
   if (r.freq === 'week') return (r.every ?? 1) === 1 ? `${on || weekday(r.from).slice(0, 3)}, weekly` : `${on}, every ${r.every} weeks`;
@@ -100,8 +109,8 @@ export function strip(c: Ctx, day: string): Strip {
   const paint = (h: Happening, k: number) => { const x = span(h.when, c.w.zone); if (x) for (let i = Math.max(0, x[0] - from); i < Math.min(n, x[1] - from); i++) if (k > bar[i]) bar[i] = k; };
   for (const h of c.s.between(addDays(day, -1), addDays(day, 1))) {
     if (h.act !== 'do' || h.state === 'skipped') continue; const t = c.s.find(h.thing);
-    if (t?.serves === 'sleep' || h.effects.some((e) => e.thing === 'sleep')) paint(h, 3);
-    else if (t?.give === 'hold' || sideOf(c.s, t) === 'work' || h.effects.some((e) => e.thing === 'worktime')) paint(h, 2); else if (!t?.serves) paint(h, 1);
+    if (goesBy(t?.serves, 'sleep') || h.effects.some((e) => goesBy(e.thing, 'sleep'))) paint(h, 3);
+    else if (t?.give === 'hold' || sideOf(c.s, t) === 'work' || h.effects.some((e) => goesBy(e.thing, 'worktime'))) paint(h, 2); else if (!t?.serves) paint(h, 1);
   }
   const kinds = ['free', 'own', 'work', 'sleep'] as const, parts: Strip['parts'] = []; let start = 0;
   for (let i = 1; i <= n; i++) if (i === n || bar[i] !== bar[start]) { parts.push({ kind: kinds[bar[start]], share: (i - start) / n }); start = i; }

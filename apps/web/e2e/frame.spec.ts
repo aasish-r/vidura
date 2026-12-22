@@ -4,8 +4,9 @@ import type { Locator } from '@playwright/test';
 import { COPY, NAMES, PAGES } from '../src/copy.ts';
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
-import { emptyDay } from './screens.ts';
+import { emptyDay, say } from './screens.ts';
 import { stands } from './track.ts';
+import { SITE } from './port.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light' && look !== 'laptop', 'behaviour does not change with the look'));
@@ -264,7 +265,7 @@ test('the page does not grow while the sheet is open', async ({ page }) => {
 
 test('the page does not scroll away behind the open sheet', async ({ browser, look, browserName }) => {
   test.skip(look !== 'light' || browserName !== 'chromium', 'only Chromium can be given a finger that swipes');
-  const context = await browser.newContext({ viewport: { width: 390, height: 620 }, hasTouch: true, isMobile: true, baseURL: 'http://localhost:4173', locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), page = await context.newPage();
+  const context = await browser.newContext({ viewport: { width: 390, height: 620 }, hasTouch: true, isMobile: true, baseURL: SITE, locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), page = await context.newPage();
   await open(page, '#/entries');
   const cdp = await context.newCDPSession(page);
   /** A finger that moves up by 150 px. */
@@ -404,7 +405,7 @@ test('an unfolded phone is not told to drag, and its rows are as tall as a finge
   test.skip(look !== 'laptop' || browserName !== 'chromium', 'only Chromium plays a finger in place of the mouse');
   await open(page);
   await expect(page.getByText('Drag a block to move it', { exact: false })).toBeVisible();   // with a mouse it is told
-  const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, hasTouch: true, isMobile: true, baseURL: 'http://localhost:4173', locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), unfolded = await context.newPage();
+  const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, hasTouch: true, isMobile: true, baseURL: SITE, locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), unfolded = await context.newPage();
   await open(unfolded);
   expect(await unfolded.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
   await expect(unfolded.locator('.timetable')).toBeVisible();
@@ -444,4 +445,38 @@ test('in high contrast the drawings, what is chosen and the focus can still be s
   await open(page, '#/known');
   await page.getByRole('searchbox').focus();
   expect(await page.locator('.find-box').evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid');
+});
+
+// ---- What the page review found
+
+test('going on by Tab closes the examples, and Shift and Tab come back to the bar', async ({ page, look, browserName }) => {
+  test.skip(look !== 'laptop' || browserName !== 'chromium', 'this WebKit leaves links out of the Tab order, as Safari does by itself');
+  await open(page, '#/task/flights'); await page.keyboard.press('Tab');
+  await expect(page.locator('.sheet')).toBeVisible();
+  await page.keyboard.press('Tab'); await page.keyboard.press('Tab');              // the microphone, then the page
+  await expect(page.locator('.sheet')).toHaveCount(0);
+  expect(await page.evaluate(() => !!document.activeElement?.closest('.laptop'))).toBe(true);
+  expect(page.url()).toContain('#/task/flights');
+  await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('.say textarea')).toBeFocused();
+});
+
+test('names in the week are whole lines, and one that does not fit says so', async ({ page, look }) => {
+  test.skip(look !== 'light' && look !== 'narrow' && look !== 'laptop');
+  await open(page, look === 'laptop' ? '' : '#/week/2026-12-17'); await expect(page.locator('.block-name').first()).toBeVisible();
+  const cut = await page.locator('.block-name').evaluateAll((all) => all.flatMap((e) => {
+    const line = Number.parseFloat(getComputedStyle(e).lineHeight), own = e.getBoundingClientRect(), block = e.closest('.block')!.getBoundingClientRect(), lines = own.height / line;
+    return Math.abs(lines - Math.round(lines)) > 0.05 || lines < 0.9 || own.bottom > block.bottom + 0.5 || getComputedStyle(e).textOverflow !== 'ellipsis' ? [`${e.textContent}: ${lines.toFixed(2)} lines, ${Math.round(own.bottom - block.bottom)} below`] : [];
+  }));
+  expect(cut).toEqual([]);
+});
+
+test('leaving what did not fit is said on the page, with an Undo that brings the choice back', async ({ page, look }) => {
+  test.skip(look !== 'light');
+  await open(page); await say(page, 'Plan my week.');
+  const choice = page.locator('main .card', { has: page.locator('.futures') });
+  await choice.getByRole('button', { name: 'Leave it for now' }).click();
+  await expect(choice).toHaveCount(0); await expect(page.getByText('It has no day for now.', { exact: false }).and(page.locator('main *'))).toBeVisible();
+  await page.locator('main .card').getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(choice).toHaveCount(1);
 });

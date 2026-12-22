@@ -78,7 +78,7 @@ export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
           {change.open ? (
             <>
               <h1 class="hidden" tabIndex={-1} data-lead>{COPY.theNote}</h1>
-              <Rewrite key={of} of={of} class="card changing" long label={COPY.theNote} words={v.words ?? ''} box={change.box} now={<Written v={v} changed />} save={(text) => run({ do: 'write', id: at.id, text })} end={change.end} />
+              <Rewrite key={change.turn} of={of} class="card changing" long label={COPY.theNote} words={v.words ?? ''} box={change.box} now={<Written v={v} changed />} save={(text) => run({ do: 'write', id: at.id, text })} end={change.end} />
             </>
           ) : <Written v={v} />}
           {v.goal && <To place={v.goal.go} class="card link-card"><span><span class="label">{v.goal.kind}</span><b>{v.goal.name}</b></span><Chevron /></To>}

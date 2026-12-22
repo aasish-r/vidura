@@ -1,5 +1,5 @@
 // Words are what a person trusts us with, and every press has an answer. Tested in a real browser.
-import { test as base, expect, type Page } from './errors.ts';
+import { test as base, expect, type Page, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { playShell, type Shell, wire } from './wire.ts';
 
@@ -223,6 +223,34 @@ test('Save without a change closes the form, and only spaces are not saved', asy
   await expect(page.locator('form .refused')).toHaveText('There are no words to save.'); expect(went.ran).toEqual([]);
 });
 
+// ---- more windows than one ----
+
+const usual = test.extend(usualWindow);
+/** More than the drawer needs to put something away. */
+const PUT_AWAY = 300;
+usual('a window that is open keeps its half sentence to itself, and one that is loaded again has its own back', async ({ page, context }) => {
+  await page.goto('/?demo'); await bar(page).fill('Ring the plumber'); await page.waitForTimeout(PUT_AWAY);
+  const other = await context.newPage(); await other.goto('/?demo#/notes'); await expect(bar(other)).toBeVisible(); await other.waitForTimeout(800);
+  await expect(bar(other)).toHaveValue(''); await bar(other).fill('Ask Amma'); await other.waitForTimeout(PUT_AWAY);
+  for (let i = 0; i < 3; i++) { await other.reload(); await expect(bar(other)).toHaveValue('Ask Amma'); }
+  await page.reload(); await expect(bar(page)).toHaveValue('Ring the plumber'); await page.waitForTimeout(800); await expect(bar(page)).toHaveValue('Ring the plumber');
+  // The first is closed. The one that stays open is not disturbed in the middle of its own; the next that opens is given it.
+  await page.close(); await other.waitForTimeout(PUT_AWAY); await expect(bar(other)).toHaveValue('Ask Amma');
+  const third = await context.newPage(); await third.goto('/?demo'); await expect(bar(third)).toHaveValue('Ring the plumber');
+});
+
+usual('two rewrites of one note in two windows are both there after the app was closed, the newer one first', async ({ page, context }) => {
+  await page.goto(RASAM); await button(page, 'Change it').click(); const was = await note(page).inputValue(); await page.keyboard.type(' Three tomatoes.'); await page.waitForTimeout(PUT_AWAY);
+  const other = await context.newPage(); await other.goto(RASAM); await button(other, 'Change it').click(); await expect(note(other)).toHaveValue(was);
+  await other.keyboard.type(' No garlic.'); await other.waitForTimeout(PUT_AWAY); await page.close(); await other.close();
+  const third = await context.newPage(); await third.goto(RASAM); await expect(note(third)).toHaveValue(`${was} No garlic.`);
+  await third.waitForTimeout(800); await third.reload(); await expect(note(third)).toHaveValue(`${was} No garlic.`);
+  await button(third, 'Save').click(); await expect(note(third)).toHaveValue(`${was} Three tomatoes.`); await expect(note(third)).toBeFocused();
+  await expect(third.getByText('This was changed after you began.', { exact: false })).toBeVisible(); await expect(third.locator('article.note-page')).toContainText('No garlic.');
+  await button(third, 'Leave it').click(); await expect(note(third)).toHaveCount(0); await expect(button(third, 'Change it')).toBeFocused();
+  await third.waitForTimeout(PUT_AWAY); await third.reload(); await expect(button(third, 'Change it')).toBeVisible(); await third.waitForTimeout(800); await expect(note(third)).toHaveCount(0);
+});
+
 // ---- answers that can be seen ----
 
 test('what is refused is said where it was pressed, and a note that was not written keeps its form', async ({ page }) => {
@@ -247,6 +275,14 @@ test('an Undo that is refused says why, and stays', async ({ page }) => {
   await wire(page, { run: { undo: { ok: false, line: 'I can no longer undo that.' } } });
   await page.goto('/?demo#/task/review'); await button(page, 'Not today').click(); await button(page, 'Undo').click();
   await expect(page.getByRole('main').getByText('I can no longer undo that.')).toBeVisible(); await expect(button(page, 'Undo')).toBeVisible();
+});
+
+test('Ctrl+Z says on the page what it took back, until somebody goes on', async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 900 }); await page.goto('/?demo#/tasks/personal'); const first = page.locator('main .task-row').first(), name = (await first.locator('.name').innerText()).split('\n')[0];
+  await first.locator('input').click(); await expect(first.locator('input')).toBeChecked(); await page.waitForTimeout(100); await page.keyboard.press('Control+z');
+  await expect(page.locator('main .took-back')).toHaveText(`Back as it was: ${name}.`); await expect(told(page)).toHaveText(`Back as it was: ${name}.`); await expect(first.locator('input')).not.toBeChecked();
+  await picture(page, 'TookBack');
+  await page.evaluate(() => { location.hash = '#/notes'; }); await expect(page.locator('.took-back')).toHaveCount(0);
 });
 
 test('a task is moved to 17:40', async ({ page }) => {

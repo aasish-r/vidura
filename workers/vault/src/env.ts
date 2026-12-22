@@ -7,8 +7,9 @@ export interface Env {
   VAULT: DurableObjectNamespace<Vault>;
   DOOR: DurableObjectNamespace<Door>;
   BY_ADDRESS: RateLimit;        // before anyone has signed in
-  BY_VAULT: RateLimit;
-  BUCKET?: R2Bucket;            // only with FILES = "r2"
+  BY_LINK: RateLimit;           // the same, for looking into a mailbox: two devices in one home ask every other second
+  BY_SESSION: RateLimit;        // once signed in. By session and not by vault, so that nobody's made-up token uses up the owner's minute
+  BUCKET?: R2Bucket;            // with FILES = "r2", and after it for as long as anything lies there
 
   APP_HOST: string;             // where the app lives. A sign-in names it, so a look-alike site cannot use one
   ALSO_HOSTS: string;           // other hosts that answer during a move, with spaces between

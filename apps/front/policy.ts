@@ -15,5 +15,10 @@ export const HEADERS: Record<string, string> = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Strict-Transport-Security': 'max-age=31536000',
   // The microphone is for speaking to Vidura, and passkeys are the lock. Everything else a page could ask for is off.
-  'Permissions-Policy': 'camera=(self), microphone=(self), publickey-credentials-get=(self), publickey-credentials-create=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), display-capture=(), browsing-topics=()',
+  'Permissions-Policy': ['microphone=(self)', 'publickey-credentials-get=(self)', 'publickey-credentials-create=(self)', ...[
+    'accelerometer', 'autoplay', 'bluetooth', 'browsing-topics', 'camera', 'captured-surface-control', 'clipboard-read', 'compute-pressure', 'digital-credentials-create', 'digital-credentials-get', 'display-capture', 'encrypted-media', 'fullscreen', 'gamepad', 'geolocation', 'gyroscope', 'hid', 'identity-credentials-get',
+    'idle-detection', 'keyboard-map', 'language-detector', 'language-model', 'local-fonts', 'local-network', 'local-network-access', 'magnetometer', 'midi', 'otp-credentials', 'payment', 'picture-in-picture', 'private-state-token-issuance', 'private-state-token-redemption', 'screen-wake-lock', 'serial', 'speaker-selection', 'storage-access', 'summarizer', 'translator', 'usb', 'web-app-installation', 'window-management', 'xr-spatial-tracking',
+  ].map((f) => `${f}=()`)].join(', '),
+  // No other site may load our files into a page of its own.
+  'Cross-Origin-Resource-Policy': 'same-origin',
 };

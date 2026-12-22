@@ -5,6 +5,7 @@
 import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
+import { isRequest } from './door.ts';
 import { advice } from './limits.ts';
 import { ending, JOINED, shape } from './shapes.ts';
 
@@ -21,7 +22,7 @@ const COMMANDS: [RegExp, () => Read][] = [
   [/^(what now|what next|what should i do( now)?|now what|ab kya|ab kya karu+n?|abhi kya karu+n?|kya karu+n? ab)$/, () => command(act('plan_now'))],
   [/^(plan|re-?plan|place) (my |the |this )?week$|^place them$|^(mera )?hafta plan kar(o| do)$/, () => command(act('plan_week', { day: 'this-week' }))],
   [/^(plan|re-?plan) (my )?next week$/, () => command(act('plan_week', { day: 'next-week' }))],
-  [/^(plan|re-?plan) (my |the |rest of |the rest of )*(today|evening|day)$|^aaj ka (din |baaki din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'today' }))],
+  [/^(plan|re-?plan) (my |the |rest of )*(today|evening|day)$|^aaj ka (din |baaki din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'today' }))],
   [/^(plan|re-?plan) tomorrow$|^kal ka (din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'tomorrow' }))],
   [/^(what can (you|i) do|help|help me|what can i (say|ask)|kya kar sakte ho|tum kya karte ho)$/, () => command(act('help'), { opens: 'could' })],
   [/^what do you know about me$|^mere baare? mein kya jaante ho$/, () => command(act('ask_known'), { opens: 'known' })],
@@ -46,6 +47,7 @@ const TAIL = String.raw`(?:,? (?:please|pls|plz|yaar|na|every time|every single 
 const quietly = (current = '') => { const own = current.toLowerCase().trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), t = own ? `(?:${TITLE}|${own})` : TITLE; return new RegExp(`^(?:please |pls |plz |kindly |hey |ok |okay |and )*(?:${NO_TITLE.map((x) => x.replace(/\bT\b/g, t)).join('|')})${TAIL}$`); };
 /** "Call me Kaku", "stop saying sir", "mujhe madam mat bolo". Empty: no address at all. undefined: the sentence is not about that. `current`: what Vidura says now. */
 export function addressAsked(text: string, name = '', current = ''): string | undefined {
+  if (!isRequest(text)) return undefined;
   // "Stop saying sir. Call me Raghav." Every sentence has to be about it, and a name wins over silence.
   const each = text.trim().split(/[.!]+\s+/).filter((x) => x.trim()); if (each.length > 1) { const all = each.map((x) => addressAsked(x, name, current)); return all.some((x) => x === undefined) ? undefined : all.findLast((x) => x) ?? ''; }
   const t = text.trim().replace(/[.!।?]+$/, '').replace(/[’‘]/g, "'"), s = latin(t).toLowerCase().replace(/["“”]/g, '').replace(/\s+/g, ' ');
@@ -93,6 +95,8 @@ const only = (what: string, open: string[]): boolean => {
 function pattern(raw: string, open: string[], today?: Day): Act | null {
   const t = raw.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''), s = t.toLowerCase(); let m: RegExpMatchArray | null; const is = (re: string | RegExp) => (m = s.match(re instanceof RegExp ? re : new RegExp(re, 'u')));
   const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return simple;
+  // "I took it", "I skipped my tablet": the whole sentence, and nothing beside it. What it was taken or left out of is for the records to say.
+  if (is(/^(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take) (?:(it|them)|(?:the|my) (tablets?|pills?|medicines?|capsules?|insulin))(?: (?:now|just now|already|today))?$/)) return act('log', { what: m![1] ? 'it' : m![2], day: 'today' });
   if (HARD.test(t)) return null;
   if (is(`^(?:paid|spent) (${AMOUNT}) (?:for|on|at) (?:the |a |my )?(.{2,40})$`)) return spend(m![1], m![2]);
   if (is(`^(?:paid|spent) (${AMOUNT})$`)) return spend(m![1], '');
@@ -108,10 +112,11 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
 }
 
 /** Whether the phone can read this by itself. What is suggested to somebody who has not said yes to a model must be. */
-export const readsAlone = (raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): boolean => !advice(raw) && read(raw, o) !== null;
+export const readsAlone = (raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): boolean => isRequest(raw) && !advice(raw) && read(raw, o) !== null;
 
 /** `open`: titles of open things on this phone. Danger, sealed numbers and advice are looked for before this is called. */
 export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): Read | null {
+  if (!isRequest(raw)) return null;
   const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
   for (const [re, make] of COMMANDS) if (re.test(s)) return make();
   const address = addressAsked(raw, o.name, o.address); if (address !== undefined) return command(null, { address });

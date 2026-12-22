@@ -45,11 +45,11 @@ test('another worker takes over: watches go on, a question is asked again, and a
   const e = demoEngine(), s = serve(two.port2 as unknown as Port); s.attach({ ...e, run: (c) => { ran.push(c); return e.run(c); } }); client.move(two.port1 as unknown as Port);
   assert.equal((await asked).counts.work, 4); assert.equal((await said).id, 'one-id'); assert.ok((await late).ok); assert.deepEqual(ran, [DO[1]]); await rest(); assert.ok(days.length >= 1); for (const c of [one, two]) { c.port1.close(); c.port2.close(); }
 });
-test('on the phone the page fetches and keeps the seeds, and a phone that cannot open its lock is an error and not "none"', async () => {
-  const { port1, port2 } = new MessageChannel(), kept = new Map<string, Bytes>(); let broken = false;
+test('on the phone the page fetches and keeps the seeds, and a phone that cannot open its lock is an error and not "none"', async (t) => {
+  const { port1, port2 } = new MessageChannel(), kept = new Map<string, Bytes>(); let broken = false; t.after(() => { port1.close(); port2.close(); });
   const s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port, { load: async (w) => { if (broken) throw new Error('changed'); return kept.get(w) ?? null; }, save: async (w, x) => { kept.set(w, x); } });
   assert.equal(await s.shell.load('vault'), null); await s.shell.save('vault', new Uint8Array(32).fill(7)); assert.deepEqual(await s.shell.load('vault'), new Uint8Array(32).fill(7)); assert.equal(await s.shell.load('sealed'), null);
-  broken = true; await assert.rejects(s.shell.load('vault'), /could not open its lock/); void client; port1.close(); port2.close();
+  broken = true; await assert.rejects(s.shell.load('vault'), /could not open its lock/); void client;
 });
 test('a page without a shell never says that there is no seed: it says that it cannot', async () => {
   const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port); connect(port1 as unknown as Port); await assert.rejects(s.shell.load('vault')); port1.close(); port2.close();

@@ -3,7 +3,7 @@ import { useSignal } from '@preact/signals';
 import type { Go } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY, NAMES } from '../../copy.ts';
-import { run, status, useView } from '../../engine.ts';
+import { askToKeep, promised, run, status, useView } from '../../engine.ts';
 import { getReady, makePasskey, passkeys, step } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
@@ -56,6 +56,7 @@ export function DevicesScreen() {
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v?.link && <div class="gutter"><Button onClick={() => go({ to: 'link' })}>{D.add}</Button></div>}
+      {promised.value === false && <div class="gutter"><p class="second">{D.mayClear}</p><Button look="text" onClick={() => void askToKeep()}>{D.askIt}</Button></div>}
       {v && v.devices.length > 0 && !v.link && <FootNote>{D.lone}</FootNote>}
       {v && !v.devices.length && <div class="gutter"><Button onClick={() => go({ to: 'enter' })}>{D.enter}</Button></div>}
     </Page>

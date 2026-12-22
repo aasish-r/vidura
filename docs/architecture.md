@@ -52,6 +52,25 @@ These cost nothing now and are expensive later. The core has the fields already.
 - A record has one audience (`with`). The first release only ever uses "me".
 - A record or field that this version does not know is kept and passed on, never dropped.
 
+## Keys, and what a server's owner could still see
+
+**Where the keys are.** The engine's worker holds the keyring, and the page never sees it. A page shows the passkey's own sheet, because only a page can, hands what it gave to the worker, and empties its copy. A paper key is shown once and is not kept. On the phone the device's own keys lie in its hardware. In a browser they lie in the browser's storage beside the records, so whoever can use the browser can read the records. A browser never keeps the key to sealed facts: each time, a passkey or the paper key opens it for one step ([082](decisions/082-a-browser-does-not-keep-the-sealed-key.md)).
+
+**What the owner of the server can see** is listed, line by line, in [server.md](server.md). In short: how many boxes, from which device, how large and in which order; which devices, passkeys and paper keys there are, and which of the devices are browsers; when each last signed in; internet addresses, as any host. After a yes, the masked sentences while the model reads them, without knowing whose they are. The two workers belong to one owner, so somebody who watched both at the same moment could guess by the time which vault a sentence came from.
+
+**What that owner could do, and what is noticed**
+
+| The server | What happens |
+| --- | --- |
+| hides, swaps, repeats or changes a box, or puts itself back to an earlier day | The device stops copying and says so. The app stays open, new words are kept on the device, and "Give me everything" is offered |
+| lets in a device of its own, or shows an old ring | Refused. A change to the ring is signed by someone inside it, and a device never goes back to an older ring |
+| makes up a vault for a device that is linking | Refused. The six digits differ, or the paper key does not open it |
+| shows one device nothing new, and says there is nothing | **Not noticed until the devices' boxes meet.** Each one says when it last copied, and not that the others have been heard |
+| refuses everything | Noticed. The app works alone, and says after three days since when there is no copy |
+| **sends a browser a changed app** | **Not noticed.** A web page comes from its server each time, and a changed one could read whatever it opens. The phone app carries its own files. This is the best reason to use the phone app for what is most private |
+
+**What this does not do yet.** A server that was put back is noticed and not healed: each device goes on alone. If every way in that opens sealed facts is lost, they are lost, and there is no page that starts them afresh.
+
 ## Scope of the first release
 
 **In:** the rows Day, Say, Tasks, Track, Money, Body, Notes, You, Known, and the first minute; the laptop layout; statements; calendar and health on Android; both exits ("Give me everything", "Forget everything"); the care screen; dark theme; 200% text; offline.

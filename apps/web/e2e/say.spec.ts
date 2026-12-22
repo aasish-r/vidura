@@ -1,5 +1,5 @@
 // The promises of the say bar and of "back", tested in a real browser.
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Page } from './errors.ts';
 import { LEFT } from '../src/screens/left.ts';
 import type { Look } from './playwright.config.ts';
 

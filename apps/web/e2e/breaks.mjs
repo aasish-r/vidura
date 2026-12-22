@@ -41,29 +41,37 @@ const BREAKS = [
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
   ['the privacy page is not kept for offline', 'vite.config.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],
   ['large text is not large', 'e2e/pictures.spec.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
+  // These need the server too. They run in the workflow's job "world".
+  ['the browser is never asked to keep the records', 'src/engine.ts', 'void (ASKS_ALOUD ?', 'void (true ?', 'asked to keep the records', 'world'],
+  ['the invite stays in the address', 'src/arrival.ts', "  history.replaceState(null, '',", "  void (null, '',", 'shown once, a wrong one', 'world'],
+  ['a browser without passkeys is offered one', 'src/lock.ts', 'if (!P) return false;', 'if (!P) return true;', 'without passkeys says so', 'world'],
+  ['whoever is stopped cannot take the records along', 'src/screens/keys/devices.tsx', '{s?.stopped && <div', '{false && <div', 'put back to an earlier day', 'world'],
+  ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 
+const place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world'));
+const config = (project) => (project === 'world' ? ['-c', 'e2e/world/world.config.ts', '--project', 'chromium'] : ['-c', 'e2e/playwright.config.ts', '--project', project]);
 const run = (cmd, args) => { try { execFileSync(cmd, args, { cwd: here, stdio: 'pipe', encoding: 'utf8' }); return { ok: true, out: '' }; } catch (e) { return { ok: false, out: `${e.stdout ?? ''}` }; } };
-const guards = (project) => BREAKS.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]).join('|');
+const guards = (project) => mine.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]).join('|');
 // A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken.
 if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log('It does not build, so no break proves anything'); process.exit(1); }
-for (const project of new Set(BREAKS.map((b) => b[5] ?? 'chromium-light'))) {
-  const { ok, out } = run('npx', ['playwright', 'test', '-c', 'e2e/playwright.config.ts', '--project', project, '-g', guards(project)]);
+for (const project of new Set(mine.map((b) => b[5] ?? 'chromium-light'))) {
+  const { ok, out } = run('npx', ['playwright', 'test', ...config(project), '-g', guards(project)]);
   if (!ok) { console.log(`Tests fail with nothing broken (${project}), so no break proves anything\n${out.slice(-1500)}`); process.exit(1); }
 }
 let missed = 0;
-for (const [what, name, from, to, guard, project = 'chromium-light'] of BREAKS) {
+for (const [what, name, from, to, guard, project = 'chromium-light'] of mine) {
   const file = path.join(here, name), was = readFileSync(file, 'utf8');
   if (!was.includes(from)) { console.log(`STALE   ${what}: the line to break is not there any more`); missed++; continue; }
   writeFileSync(file, was.replace(from, () => to));
   try {
     if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log(`STALE   ${what}: it does not build`); missed++; continue; }
-    const { ok, out } = run('npx', ['playwright', 'test', '-c', 'e2e/playwright.config.ts', '--project', project, '-g', guard]);
+    const { ok, out } = run('npx', ['playwright', 'test', ...config(project), '-g', guard]);
     // Failing for want of a test is not noticing.
     const noticed = !ok && /\d+ failed/.test(out);
     console.log(`${noticed ? 'caught ' : 'MISSED '} ${what}`);
     if (!noticed) { missed++; console.log(out.slice(-600)); }
   } finally { writeFileSync(file, was); }
 }
-console.log(missed ? `${missed} of ${BREAKS.length} went unnoticed` : `All ${BREAKS.length} were noticed`);
+console.log(missed ? `${missed} of ${mine.length} went unnoticed` : `All ${mine.length} were noticed`);
 process.exit(missed ? 1 : 0);

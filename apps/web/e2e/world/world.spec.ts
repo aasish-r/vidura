@@ -2,7 +2,8 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { type BrowserContext, expect, type Page, test as base } from '@playwright/test';
+import type { BrowserContext } from '@playwright/test';
+import { expect, type Page, test as base } from '../errors.ts';
 
 const ONE = 4181, TWO = 4182, THREE = 4183, SLOW = { timeout: 60_000 };
 /** What only the test may do with the server: see world.mjs. */
@@ -18,7 +19,7 @@ const test = base.extend<{ quiet: undefined }>({
   /** Nothing that a page's policy refuses, and no error, in any test. Afterwards the server and its doors are as they were. */
   quiet: [async ({ context }, use) => {
     const wrong: string[] = [];
-    context.on('page', (p) => { p.on('pageerror', (e) => wrong.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection/.test(m.text())) wrong.push(m.text()); }); });
+    context.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection/.test(m.text())) wrong.push(m.text()); });
     await use(undefined);
     for (const door of [ONE, TWO, THREE]) await world('mend', `${door}`);
     await world('mode', 'reads'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"150"}');
@@ -93,6 +94,10 @@ test('a private window says that it keeps nothing, and does not use up the invit
   test.skip(browserName !== 'webkit', 'the private window of Chromium keeps things until it closes, so it can hold a vault that long');
   const code = await world<string>('invite'), closed = await browser.newContext(), page = await closed.newPage(); await page.goto(at(THREE, `i#${code}`)); await expect(says(page, /^This window keeps nothing after you close it/)).toBeVisible(SLOW); await closed.close();
   const usual = await context.newPage(); await usual.goto(at(THREE, `i#${code}`)); await goes(usual, '#/devices'); await copied(usual);
+});
+test('the browser is asked to keep the records, by the page, once something is kept and not before', async ({ context, browserName }) => {
+  test.skip(browserName !== 'chromium'); const page = await context.newPage(); await page.addInitScript(() => { navigator.storage.persist = async () => { (globalThis as { asked?: number }).asked = ((globalThis as { asked?: number }).asked ?? 0) + 1; return false; }; }); const asked = () => page.evaluate(() => (globalThis as { asked?: number }).asked ?? 0);
+  await page.goto(at(THREE)); await expect(page.locator('.page-in')).toBeVisible(); await page.waitForTimeout(500); expect(await asked()).toBe(0); await say(page, 'Remind me to water the plants'); await expect.poll(asked).toBe(1); await goes(page, '#/devices'); await expect(says(page, 'This browser may clear what it keeps')).toBeVisible(); await button(page, 'Ask it to keep my records').click(); await expect.poll(asked).toBe(2);
 });
 test('a second device with six digits: the same on both, and in only after both said yes', async ({ context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']); const page = await context.newPage(); await begun(page); await paperKey(page); await goes(page, '#/devices'); await button(page, 'Let another device in').click(); await expect(page.locator('svg.code')).toBeVisible();

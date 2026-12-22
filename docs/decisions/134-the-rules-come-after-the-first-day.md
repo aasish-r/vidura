@@ -31,7 +31,7 @@ Most of what was left was one flag. With `i` and `u` together a browser works ou
 | Slowed four times, middle of four | Before | After |
 | --- | --- | --- |
 | One said as the day appears, 300 records | 2,130 ms | 1,310 ms |
-| The same with 50,000 records, a life used every day | 3,870 ms | 3,650 ms |
+| The same with 50,000 records, a life used every day | 3,870 ms | 3,600 ms |
 | The same after years away | 5,240 ms | 4,490 ms |
 
 **With 50,000 records most of that wait is for the records and not for the rules:** the day is drawn from the few around today, and the rest is still being read for about 2.3 seconds. Nothing is written before all of them are there, and that stays. What would shorten it is to read the old half of the history only when somebody asks for it. That is a change to the core and was not made.

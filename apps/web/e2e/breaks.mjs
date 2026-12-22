@@ -43,6 +43,8 @@ const BREAKS = [
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
   ['the privacy page is not kept for offline', 'vite.config.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],
   ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'not measured are named'],
+  ['lanes are laid after the goals and not under them', 'src/look/track.css', 'grid-auto-flow: column dense;', 'grid-auto-flow: column;', 'stands under its own goal'],
+  ['a name lies on the line of now', 'src/parts/drawing.tsx', 'm.ahead && m.x > d.now + 0.03', 'm.ahead', 'lies on another: Money'],
   ['the arrow says Track for Money', 'src/parts/frame.tsx', '? PAGES[p.page] : NAMES[p.to]', '? NAMES.track : NAMES[p.to]', 'arrow names'],
   ['notes beside a line lie on each other', 'src/parts/drawing.tsx', 'out[i - 1] + high[i - 1] + 2 : 4', '0 : 4', 'lies on another'],
   ['a payment is sorted as something else', 'src/screens/track/records.tsx', 'void sort(o.key)', 'void sort(row.asks!.options[0].key)', 'answer sorts it'],

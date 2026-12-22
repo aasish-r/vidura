@@ -48,7 +48,7 @@ function Money({ v }: { v: Track }) {
 }
 
 /** A small heading, and rows under it, on one white card. */
-export const RowCard = ({ title, rows }: { title?: string; rows: Row[] }) => (rows.length ? <section class="card row-card">{title && <h2 class="label">{title}</h2>}<Rows>{rows.map((r) => <ListRow key={r.id} row={r.time ? { ...r, right: [r.time.from, r.right].filter(Boolean).join(', ') } : r} />)}</Rows></section> : null);
+export const RowCard = ({ title, rows }: { title?: string; rows: Row[] }) => (rows.length ? <section class="card row-card">{title && <h2 class="label">{title}</h2>}<Rows>{rows.map((r) => <ListRow key={r.id} row={r.time ? { ...r, time: undefined, right: [r.time.from, r.right].filter(Boolean).join(', ') } : r} />)}</Rows></section> : null);
 
 function Body({ v }: { v: Track }) {
   const lines = v.groups.filter((g) => !g.name), counted = lines.flatMap((g) => g.cards).filter((k) => k.weeks), rest = lines.map((g) => ({ ...g, cards: g.cards.filter((k) => !k.weeks) })).filter((g) => g.cards.length);
@@ -114,6 +114,13 @@ const GoalCard = ({ k }: { k: CardOf }) => (
     <span class="aim"><span>{k.aim}</span><Chevron /></span>
   </To>
 );
+/** A goal that is years away: its line stands as tall as on its own page, because a spark would hide how far it is. */
+const FarGoal = ({ k }: { k: CardOf }) => (
+  <section class="far-goal">
+    <To place={k.go} class="far-head"><span class="second">{[k.value, k.of].filter(Boolean).join(' ')}</span><Chevron /></To>
+    <Chart drawing={k.drawing!} />
+  </section>
+);
 export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
   const v = useView('goal', { id: at.id }), given = v ? [...v.given, ...v.notes] : [];
   return (
@@ -124,7 +131,7 @@ export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
         <>
           <Title>{v.title}</Title>
           {v.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
-          <div class="cards">{v.cards.map((k) => <GoalCard key={k.id} k={k} />)}</div>
+          <div class="cards">{v.cards.map((k) => (k.drawing?.years ? <FarGoal key={k.id} k={k} /> : <GoalCard key={k.id} k={k} />))}</div>
           {v.todo.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.toDo}</h2><ul class="rows plain">{v.todo.map((r) => <TaskRow key={r.id} row={r} />)}</ul></section>}
           {given.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.given}</h2><Rows>{given.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
         </>

@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import '../src/pdf-thread.ts';
-import vm from 'node:vm';
 import * as fc from 'fast-check';
 import { spending, wrong, type Happening } from '@vidura/core';
 import { meera, rs } from '@vidura/core/demo';
@@ -58,9 +57,7 @@ test('Gmail\'s format is unpacked by hand, in any script', async () => {
   const b64 = (s: string) => Buffer.from(s).toString('base64url'); await fc.assert(fc.property(fc.string({ unit: 'grapheme' }), (s) => assert.equal(utf8(b64(s)), Buffer.from(s).toString()))); utf8('____'); utf8('gICA');
   const m = fromGmail({ id: 'x1', payload: { headers: signed('hdfcbank.net').map(([name, value]) => ({ name, value })), mimeType: 'multipart/mixed', parts: [{ mimeType: 'multipart/alternative', parts: [{ mimeType: 'text/plain', body: { data: b64(MAILS[0].mail.text!) } }] }, { mimeType: 'application/pdf', filename: 'a.pdf', body: { data: 'xx' } }] } }); assert.equal(m.id, 'mail:x1'); assert.equal(read(m).is, 'entry');
 });
-test('the mail reader runs where there is only a language: no page, no timers, no browser interface', async () => {
-  const { stripTypeScriptTypes } = await import('node:module'), dir = new URL('../src/', import.meta.url), seen = new Map<string, vm.SourceTextModule>(); if (!vm.SourceTextModule) return;
-  const load = async (url: URL): Promise<vm.SourceTextModule> => { const known = seen.get(url.href); if (known) return known; const m = new vm.SourceTextModule(stripTypeScriptTypes(readFileSync(url, 'utf8')), { context, identifier: url.href }); seen.set(url.href, m); return m; };
-  const context = vm.createContext({}), m = await load(new URL('mail.ts', dir)); await m.link((spec, from) => load(spec === '@vidura/core' ? new URL('../../core/src/index.ts', dir) : new URL(spec, from.identifier))); await m.evaluate();
-  const { packs: _p, ...pack } = { packs: 0, ...IN }; const f = (m.namespace as { readMail: typeof readMail }).readMail(MAILS[0].mail, pack, { on: true }); assert.equal(f.is, 'entry');
+test('the mail reader runs where there is only a language: no page, no timers, no browser interface', () => {
+  const m = { id: 'x', payload: { headers: signed('hdfcbank.net').map(([name, value]) => ({ name, value })), mimeType: 'text/plain', body: { data: Buffer.from(MAILS[0].mail.text!).toString('base64url') } } };
+  const out = JSON.parse(execFileSync(process.execPath, ['--experimental-vm-modules', '--no-warnings', new URL('./make/bare.mjs', import.meta.url).pathname, JSON.stringify(m)]).toString()); assert.deepEqual(out.has, Array(4).fill('undefined')); assert.deepEqual([out.got.is, out.got.line.n], ['entry', -42_000]);
 });

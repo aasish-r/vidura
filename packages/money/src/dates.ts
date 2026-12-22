@@ -1,5 +1,9 @@
 import type { Day } from '@vidura/core';
 
+// Written here and not taken from core: this file also runs in Android's background engine, where core cannot load.
+export const gap = (a: Day, b: Day) => Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 864e5);
+export const plus = (d: Day, n: number): Day => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+
 export type DateOrder = 'dmy' | 'mdy' | 'ymd';
 /** Month names in English are read everywhere; a pack adds its own. The first three letters are enough. */
 const EN = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');

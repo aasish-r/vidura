@@ -1,8 +1,7 @@
 // The sums on a paper prove its amounts and say nothing about its days: one damaged digit once turned 2026 into 2096 and everything still added up.
 // So the days are proven on their own. What fails is not read. A year is never guessed.
 import type { Day } from '@vidura/core';
-import type { DateOrder } from './dates.ts';
-import { addDays, gap } from './draft.ts';
+import { type DateOrder, gap, plus } from './dates.ts';
 import type { Pack } from './pack.ts';
 import type { Row } from './pdf.ts';
 
@@ -10,12 +9,12 @@ const YEAR = 396;                                       // thirteen months
 /** `days`: of every line, in the order printed. `span`: the period the paper prints. */
 export function daysHold(days: Day[], today: Day, kind: 'account' | 'card' | 'app', span?: [Day, Day]): boolean {
   const sorted = [...days].sort(), first = sorted[0], last = sorted.at(-1), steps = days.slice(1).map((d, i) => d.localeCompare(days[i])), far = (a: Day, b: Day, most: number) => gap(a, b) > most;
-  if (last && last > addDays(today, 1)) return false;                                                        // a day of slack: the bank may be in another time zone
+  if (last && last > plus(today, 1)) return false;                                                        // a day of slack: the bank may be in another time zone
   if (kind !== 'card' && steps.some((s) => s > 0) && steps.some((s) => s < 0)) return false;                 // a card's paper has parts: payments first, then purchases
   if (!span) return !first || (!far(first, last!, YEAR) && !sorted.slice(1).some((d, i) => far(sorted[i], d, 120)));
-  if (span[0] > addDays(today, 1)) return false;
+  if (span[0] > plus(today, 1)) return false;
   // A shop may send a card payment in late, so it is printed a month after its day. Nothing is ever printed before it happens.
-  if (first && (first < (kind === 'card' ? addDays(span[0], -45) : span[0]) || last! > span[1])) return false;
+  if (first && (first < (kind === 'card' ? plus(span[0], -45) : span[0]) || last! > span[1])) return false;
   // A long period is believed only if there are lines near both of its ends.
   return !far(span[0], span[1], YEAR) || (!!first && !far(span[0], first, 100) && !far(last!, span[1] < today ? span[1] : today, 100));
 }

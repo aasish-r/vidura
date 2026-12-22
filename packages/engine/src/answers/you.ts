@@ -127,7 +127,7 @@ export const youViews: Impl<YouViews> = {
 
   leaves(c) {
     const sent = [...c.s.haps()].filter((h) => h.act === 'said' && replyOf(h)?.sent?.length).sort((a, b) => ((a.when.start ?? '') < (b.when.start ?? '') ? 1 : -1)).slice(0, 30);
-    return { title: L.whatLeavesTitle(c.place.kind), promises: L.promises(c.place.kind, !!c.joined), foot: L.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
+    return { title: L.whatLeavesTitle(c.place.kind), promises: L.promises(c.place.kind, !!c.joined, c.model), foot: L.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
   },
 
   recovery: (c) => ({ state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : L.keyWarning(c.place.kind, c.address ? `, ${c.address}` : '') }),

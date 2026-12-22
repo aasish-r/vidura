@@ -12,14 +12,17 @@ import { L, SEALS } from './lines.ts';
 import { earlier, look, named, notFor } from './look.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
-import { type Reply, replyOf, type Waits, type Weighing } from './reply.ts';
+import { isHeld, type Reply, replyOf, type Waits, waits, type Weighing } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface Told {
   ctx(at?: { day: Day; now: string }): Ctx;
   change<T>(work: (c: Ctx) => T): T;
   clock(): number;
+  /** Refuses by itself while words may not leave: see `Host`. */
   relay?: Relay; locale: string; zone: string;
+  /** May words go to a model now? */
+  may(): boolean;
   seal?(kind: string, value: string): Promise<void>;
 }
 export interface Turns {
@@ -27,6 +30,10 @@ export interface Turns {
   choose(id: Id, key: string): Promise<Done>;
   /** Read again what had to wait. Stops at the first sentence that still cannot be read. */
   again(): Promise<void>;
+  /** The question whether words may go to a model was answered. A yes reads what waited for it at the next `again`. A no is said where each of them stands. */
+  answered(yes: boolean): void;
+  /** The person wants the older sentences read as well. */
+  release(): void;
   /** This sentence is being read right now. */
   busy(id: Id): boolean;
 }
@@ -78,7 +85,7 @@ export function turnsOf(o: Told): Turns {
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.care ? { care: { ...a.care, foot: L.careFoot } } : {}),
       ...(a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
-      ...(a.sent.length ? { sent: a.sent } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(a.again ? { waits: (why === 'refused' || why === 'broken' || !why ? 'offline' : why) as Waits } : {}), ...(a.provisional ? { provisional: true as const } : {}),
+      ...(a.sent.length ? { sent: a.sent } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}),
     };
   }
 
@@ -127,26 +134,33 @@ export function turnsOf(o: Told): Turns {
   async function readAgain(h: Happening): Promise<boolean> {
     const r = replyOf(h)!, at = { day: h.when.day, now: h.when.start ?? wall(h.when.day, '12:00') }, { hands, kept, why } = handsFor(h.id, undefined, at, () => {});
     const a = await again(h.text ?? '', { ...(r.change ? { change: r.change } : {}), deeds: r.deeds ?? [] }, hands);
-    if (!a && why.last && why.last !== 'refused') { if (why.last !== r.waits) write(h.id, { ...r, waits: why.last === 'broken' ? 'late' : why.last }); return false; }
+    if (!a && why.last && why.last !== 'refused') { if (why.last !== r.waits) write(h.id, { ...r, waits: waitsFor(why.last === 'broken' ? 'late' : why.last) }); return false; }
     if (!a || a.again) { const { waits: _, provisional: __, ...rest } = r; write(h.id, { ...rest, ...(a || !r.change ? { line: a?.line ?? say('couldNotFile', {}, voice(o.ctx(), h.text ?? '')) } : {}) }); return true; }   // read the same way, or not to be read at all
     write(h.id, replyFor(h.id, a, kept, undefined)); return true;
   }
+  const recent = (c: Ctx) => c.s.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said' && !working.has(h.id));
+  /** The same reply with another reason to wait. One change for all of them. */
+  const rewait = (from: Waits, to: Waits, line?: (h: Happening) => string) => { const hs = recent(o.ctx()).filter((h) => replyOf(h)?.waits === from); if (hs.length) o.change((c) => { c.s.commit(c.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: to, ...(line && h.reply?.state === 'kept' ? { line: line(h) } : {}) } }))); }); };
   const run = (id: Id, work: () => Promise<Turn>): Promise<Turn> => { const had = working.get(id); if (had) return had; const p = work().finally(() => working.delete(id)); working.set(id, p); return p; };
   let rereading: Promise<void> | undefined, notBefore = 0, failed = 0;
   /** After a failure the next try waits a minute, then two, up to an hour. Once the day's readings are used up, it waits for the next day of the relay. */
   const rest = (why: Waits | undefined) => { const now = o.clock(); failed++; notBefore = why === 'limit' ? (Math.floor(now / 864e5) + 1) * 864e5 : now + Math.min(60, 2 ** (failed - 1)) * 60_000; };
   return {
     busy: (id) => working.has(id),
+    answered(yes) { if (yes) { notBefore = 0; failed = 0; } else rewait('unasked', 'held', (h) => say('saidNo', {}, voice(o.ctx(), h.text ?? ''))); },
+    release() { notBefore = 0; rewait('held', 'offline'); },
     say: (text, here, onStep, id) => run(id, () => answer(id, text, here, onStep)), choose,
     again() {
       rereading ??= (async () => {
-        const c = o.ctx(), all = c.s.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said' && !working.has(h.id));
+        const all = recent(o.ctx());
         for (const h of all.filter((x) => replyOf(x)?.state === 'reading')) await run(h.id, () => answer(h.id, h.text ?? '', undefined));
-        if (o.relay && o.clock() >= notBefore) for (const { id } of all.filter((x) => replyOf(x)?.waits)) { const h = get(id); if (!h || !replyOf(h)?.waits) continue; if (await readAgain(h)) failed = 0; else { rest(replyOf(get(id))?.waits); break; } }
+        if (o.may() && o.clock() >= notBefore) for (const { id } of all.filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue; if (await readAgain(h)) failed = 0; else { rest(replyOf(get(id))?.waits); break; } }
       })().finally(() => { rereading = undefined; }); return rereading;
     },
   };
 }
+
+const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone' ? 'held' : why === 'refused' || why === 'broken' || !why ? 'offline' : why;
 
 // ---- what the assistant may know
 

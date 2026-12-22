@@ -72,6 +72,7 @@ export interface Turn {
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
   provisional?: true;             // read without a model; will be read again
+  unread?: 'unasked' | 'held';    // kept, and not read. unasked: with `Status.model` at `ask`, the question whether words may go to a model stands under it. held: they said no, or there is no way to a model yet
   sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number. `question` then offers `seal` and `forget`; the engine holds the number until one is chosen
 }
 
@@ -95,7 +96,8 @@ export type Command =
   | { do: 'file'; name: string; type: string; bytes: Uint8Array }  // a statement, a photo, a paper. A statement is read, and may come back with `asks`
   | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
   | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
-  | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen'; on: boolean }
+  | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model'; on: boolean }   // model: whether words may go to one. Nothing goes before a yes
+  | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
   | { do: 'forgetEverything'; sure: true };
 
@@ -107,6 +109,9 @@ export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
   stopped?: 'full' | 'lone' | 'update' | 'removed' | 'forgotten' | 'fault';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up
+  model?: 'ask' | 'yes' | 'no';                                  // may words go to a model? ask: nobody has been asked. Absent while there is no way to one, because then there is nothing to ask
+  older?: Line;                                                  // after a yes: sentences from before it wait, and are read only with `readOlder`
+  start?: 'hello' | 'say';                                       // the first minute. hello: nobody has said how to be addressed. say: that is answered, and nothing has been said yet
   forgets?: true;                                                // this window keeps nothing after it closes
   trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere';   // broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it
   moment: Text;                                                  // now, ready to draw: Thursday, 16:40

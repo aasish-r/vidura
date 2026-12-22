@@ -112,6 +112,13 @@ test('what leaves: a locked copy is spoken of only when there is one', async () 
   const text = (await demoEngine().once('leaves', {})).promises.find((p) => p.id === 'vault')!; assert.match(text.text, /^Nothing yet\./); assert.equal(text.when, undefined);
   for (const v of ['leaves', 'fact', 'you'] as const) assert.ok(!/your other devices|locked copy both/i.test(canon(await demoEngine().once(v, { id: 'garden' } as never))), v);
 });
+test('what leaves: the yes to a model is shown as it stands, and is taken back and given again there', async () => {
+  const at = async (e: Host) => { const p = (await e.once('leaves', {})).promises.find((x) => x.id === 'model')!; return [p.when, p.change?.on]; }, e = demoEngine({ relay: film });
+  assert.deepEqual(await at(e), ['Each time you say or ask something', false]); await e.run({ do: 'connect', source: 'model', on: false }); assert.deepEqual(await at(e), ['Nothing goes. You said no.', true]);
+  await e.run({ do: 'connect', source: 'model', on: true }); assert.deepEqual(await at(e), ['Each time you say or ask something', false]);
+  assert.deepEqual(await at(demoEngine()), ['Nothing goes now. There is no model to ask from here.', undefined]);
+  assert.deepEqual(await at(createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: film })), ['Nothing goes before you say yes', true]);
+});
 
 // ---- the two ways out
 test('"Give me everything": two files made here. The page can be read by a person, the other holds every record and every file, and neither a sealed value', async () => {

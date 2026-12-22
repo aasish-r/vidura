@@ -20,6 +20,6 @@ export interface YouViews {
     when: Text; request?: Text } };   // request: word for word what left the phone
   sealed: { in: Record<string, never>; out: { rows: { kind: string; name: Text; use: Text; set: boolean }[] } };
   reads: { in: Record<string, never>; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; can: boolean; right?: Text }[]; line: Line; foot: Text; leaves: Row } };
-  leaves: { in: Record<string, never>; out: { title: Text; promises: { id: 'vault' | 'model' | 'never'; title: Text; text: Text; when?: Text }[]; foot: Text; log: Row[] } };
+  leaves: { in: Record<string, never>; out: { title: Text; promises: { id: 'vault' | 'model' | 'never'; title: Text; text: Text; when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[] } };
   recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; note: Text } };
 }

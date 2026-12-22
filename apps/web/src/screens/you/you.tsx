@@ -87,13 +87,15 @@ export function ReadsScreen() {
   );
 }
 
+/** The yes, and taking it back. It is the same answer that the question at the first sentence gets. */
+const allow = async (on: boolean) => { const d = await run({ do: 'connect', source: 'model', on }); if (d.line) announce(d.line); };
 export function LeavesScreen() {
   const v = useView('leaves', {});
   return (
     <Page ready={!!v}>
       <BackBar />
       {v && <Title>{v.title}</Title>}
-      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}</section>)}</div>}
+      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.change!.on)}>{p.change.label}</Button></div>}</section>)}</div>}
       {v && <FootNote>{v.foot}</FootNote>}
       {v && v.log.length > 0 && <Group title={COPY.whatWent} rows={v.log} />}
       <p class="gutter"><a class="used" href={PRIVACY}>{COPY.privacy}</a></p>

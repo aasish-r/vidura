@@ -23,9 +23,11 @@ export interface Reply {
   sent?: Answer['sent']; uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
 }
-/** Why a sentence is still to be read. `stopped`: the app ended while it was being read. */
-export type Waits = 'offline' | 'late' | 'limit' | 'resting' | 'old' | 'stopped';
+/** Why a sentence is still to be read. `stopped`: the app ended while it was being read. `unasked`: the question whether words may go to a model stands under it.
+ *  `held`: said when nothing could or might leave. A later yes was not about these words, so they are read only when the person says so. */
+export type Waits = 'offline' | 'late' | 'limit' | 'resting' | 'old' | 'stopped' | 'unasked' | 'held';
 export const replyOf = (h: Happening | undefined): Reply | undefined => h?.reply as Reply | undefined;
 /** Said, and still waiting to be read. */
 export const waits = (h: Happening): boolean => h.act === 'said' && !!replyOf(h)?.waits;
+export const isHeld = (h: Happening): boolean => waits(h) && replyOf(h)!.waits === 'held';
 export interface Spoken { said: string; day: Day; at: string }

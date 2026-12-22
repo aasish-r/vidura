@@ -112,7 +112,7 @@ export const L = {
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
   whatIUsed: { card: 'With every answer', day: 'From your records', words: 'From your words' },
   hint: { any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', first: 'Dentist on Tuesday at four', week: 'Move my run to evenings on Fridays' },
-  waitingFor: (why: string) => why === 'limit' ? 'Kept. I will read it after midnight.' : why === 'resting' ? 'Kept. I will read it later.' : 'waiting to be read',
+  waitingFor: (why: string) => why === 'limit' ? 'Kept. I will read it after midnight.' : why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
   pile: (n: number, was: number | undefined, a: string) => `${upper(inWords(n))} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
   atWork: (n: number, today: string[], a: string) => `${upper(inWords(n))} at work${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
@@ -204,10 +204,11 @@ export const L = {
   readsLine: (kind: 'phone' | 'web', n: number, a: string) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
   whatLeavesTitle: (kind: 'phone' | 'web') => `What leaves this ${kind === 'phone' ? 'phone' : 'device'}`,
   /** Settled in docs/design/voice.md, "The wording of What leaves this phone". */
-  promises: (kind: 'phone' | 'web', joined: boolean) => { const it = kind === 'phone' ? 'this phone' : 'this device'; return [
+  promises: (kind: 'phone' | 'web', joined: boolean, model: 'ask' | 'yes' | 'no' | undefined) => { const it = kind === 'phone' ? 'this phone' : 'this device'; return [
     joined ? { id: 'vault' as const, title: 'To the vault', text: 'Everything Vidura keeps, locked with a key only your devices hold. The server stores it and cannot read it.', when: 'As you use Vidura' }
       : { id: 'vault' as const, title: 'To the vault', text: `Nothing yet. Everything is on ${it} and nowhere else. Once you join with an invite, a locked copy goes to a server that cannot read it.` },
-    { id: 'model' as const, title: 'To the model', text: `What you say or ask, and the few records the answer needs. Names, addresses, and account, card and phone numbers are swapped for stand-ins on ${it} first, wherever I recognise them. So are very large amounts. Everyday amounts and dates are not. It goes through a relay, and the provider is not told whose request it is. The provider deletes requests within 30 days, unless its safety systems flag one. Then it may keep it for up to two years.`, when: 'Each time you say or ask something' },
+    { id: 'model' as const, title: 'To the model', text: `What you say or ask, and the few records the answer needs. Ask about your past, and the lines I find go with the question. Names, addresses, and account, card and phone numbers are swapped for stand-ins on ${it} first, wherever I recognise them. So are very large amounts. Everyday amounts and dates are not. It goes through a relay, and the provider is not told whose request it is. The provider deletes requests within 30 days, unless its safety systems flag one. Then it may keep it for up to two years.`, when: model === 'yes' ? 'Each time you say or ask something' : model === 'ask' ? 'Nothing goes before you say yes' : model === 'no' ? 'Nothing goes. You said no.' : 'Nothing goes now. There is no model to ask from here.',
+      ...(model ? { change: model === 'yes' ? { on: false, label: 'Stop sending my words' } : { on: true, label: 'Yes, my words may go' } } : {}) },
     { id: 'never' as const, title: 'Never', text: `What is kept under Sealed, to a model. What you write in Notes, before you ask about it. Your statements and mail: they are read on ${it}.` }]; },
   leavesFoot: (kind: 'phone' | 'web') => `While it works, the model does read the masked text. Vidura does not claim that nothing leaves this ${kind === 'phone' ? 'phone' : 'device'}.`,
   keyIsKept: 'You have a key on paper. It opens your records if every device is lost. Vidura keeps no copy of it.',

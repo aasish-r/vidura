@@ -26,7 +26,8 @@ export interface Me extends Known {
 export interface Named { id: Id; name: string; note?: string }           // note tells two of the same name apart: "Saturday"
 export interface Pending { deed: Deed; need: 'amount' | 'day' | 'who' }
 
-export type Why = 'offline' | 'late' | 'limit' | 'resting' | 'refused' | 'broken' | 'old';
+/** `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
+export type Why = 'offline' | 'late' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
 export type Reply = { ok: true; out: unknown } | { ok: false; why: Why };
 
 /** A line the search found. The engine may hand over a whole record: only these four fields are ever read. */

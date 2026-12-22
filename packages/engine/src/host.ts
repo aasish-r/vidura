@@ -13,7 +13,8 @@ import { isPdf, papersOf, type Reader } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
 import type { Relay } from './relay.ts';
-import { waits } from './reply.ts';
+import { count, say, type Voice } from '@vidura/assistant';
+import { isHeld, waits } from './reply.ts';
 import type { Sql } from './sql.ts';
 import { sealedLine, turnsOf } from './turns.ts';
 import type { Vault, VaultSetup } from './vault.ts';
@@ -37,6 +38,8 @@ export interface Options {
   wipe?(): void;
   /** The way to the model. Left out: everything is read on this device alone, and the rest waits. */
   relay?: Relay;
+  /** Whether there is a way to a model at this moment, such as an account that may ask. Left out: there is one if there is a relay. */
+  reach?(): boolean;
   /** Lock a value with the second key, the one no model and no list ever sees. Without keys nothing can be sealed. */
   seal?(kind: string, value: string): Promise<void>;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
@@ -56,6 +59,7 @@ export interface Host extends Engine {
   idle(): Promise<void>;
 }
 
+const calm: Voice = { address: '', lang: 'en' };
 /** More than one change can carry. */
 class TooLong extends Error {}
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; last?: string }
@@ -93,10 +97,13 @@ export function createEngine(o: Options): Host {
   const newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   /** `at`: as it was when a sentence was said, for one that is read later. */
   const ctx = (at?: { day: Day; now: string }): Ctx => {
-    const store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    return { s: store, w, f, place: o.place?.() ?? { kind: 'web' }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(vault?.account.vault ? { joined: true as const } : {}) };
+    const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
+    return { s: store, w, f, place: o.place?.() ?? { kind: 'web' }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(vault?.account.vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
   };
-  const turns = turnsOf({ ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.relay ? { relay: o.relay } : {}), ...(o.seal ? { seal: o.seal } : {}) }), said = new Set<Promise<unknown>>();
+  /** May words leave for a model? The person says so once, and nothing goes before that, whoever asks: every job passes here. */
+  const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!o.relay || o.reach?.() === false) return 'alone'; const t = life.store.find('reads:model'); return !t ? 'ask' : t.state === 'open' ? 'yes' : 'no'; };
+  const relay: Relay = async (job, input) => { const m = model(); return m === 'yes' ? o.relay!(job, input) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
+  const turns = turnsOf({ relay, may: () => model() === 'yes', ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.seal ? { seal: o.seal } : {}) }), said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
     const fn = answers[view] as ((c: Ctx, input: In<K>) => Out<K>) | undefined; if (!fn) throw new Error(`no such view: ${view}`);
@@ -109,8 +116,10 @@ export function createEngine(o: Options): Host {
     for (const w of watches) try { const out = w.make(c), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { queueMicrotask(() => { throw e; }); }
   };
   const status = (c: Ctx): Status => {
-    const store = life.store, name = store.find(me)?.name ?? '';
-    return { ready: true, first: !store.recs.size, ...(vault?.status(c) ?? { sync: 'none' as const }), waiting: store.between(addDays(c.today, -30), c.today).filter(waits).length, moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
+    const store = life.store, name = store.find(me)?.name ?? '', kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), older = kept.filter(isHeld).length;
+    // Someone who spoke before answering has begun already, and is not asked again.
+    const start = !store.haps().next().done ? undefined : store.find('address') ? 'say' as const : 'hello' as const;
+    return { ready: true, first: !store.recs.size, ...(vault?.status(c) ?? { sync: 'none' as const }), waiting: kept.filter((h) => waits(h) && !isHeld(h)).length, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
   /** These need more than the records: a lock, a file's bytes, everything at once. */
   const perform = async (cmd: Command): Promise<Done> => {
@@ -139,6 +148,8 @@ export function createEngine(o: Options): Host {
         const line = L.allForgotten(o.place?.().kind ?? 'web', !!vault?.account.vault);
         if (vault) { try { await vault.account.erase(); } catch { return { ok: false, line: L.notReached }; } vault.stop(); vault = undefined; }
         files.clear(); papers?.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
+      case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { turns.answered(cmd.on); readWaiting(); } return done; }
+      case 'readOlder': turns.release(); readWaiting(); return { ok: true };
       default: return change(() => run(ctx(), cmd));
     }
   };

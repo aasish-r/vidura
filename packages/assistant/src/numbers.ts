@@ -124,11 +124,11 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
     if (near(i + 1, UNIT) && /^[\d.,/-]+$/.test(s)) return true;
     // "His locker opens with 31-08-22"
     if (of === 'code' && DATED.test(s) && s.length > 5 && near(i - 1, WITH)) return false;
-    const d = DATED.exec(s); if ((d && day(d[1], d[3]) && !(strict && !d[0].slice(d[1].length + 1).includes(d[2]) && !near(i - 1, MONTH))) || ISO.test(s) || HOUR.test(s)) return true;
+    const d = DATED.exec(s); if ((d && day(d[1], d[3]) && !(strict && !d[0].slice(d[1].length + 1).includes(d[2]) && !near(i - 1, MONTH) && !(near(i + 1, /^of$/) && near(i + 2, YEAR)))) || ISO.test(s) || HOUR.test(s)) return true;
     if (CLOCK.test(s) && (of !== 'code' || /[:h]/.test(s) || near(i - 1, WEEKDAY) || near(i - 1, CLOCKED))) return true;
     // "Q4", "14vi", "b12", "3x", "+2": two digits at most, and a letter or two.
     if (b.digits < 3 && !b.pure && !(strict && /^\d+[-./]\d+$/.test(s)) && /^[+~±-]?(?:\p{L}{0,4}-?\d{1,2}|\d{1,2}[-'’]?\p{L}{0,4}|\p{L}{1,10}-?\d\p{L}?|(?:covid|iphone|ipad|galaxy|pixel|redmi|windows|vitamin)-?\d{1,2}|\d{1,2}[%°+.ºª]?|\d{1,2}x\d)$/iu.test(s)) return true;
-    if (strict) return near(i - 1, MONTH) && YEAR.test(s);
+    if (strict) return YEAR.test(s) && (near(i - 1, MONTH) || near(i - 1, /^of$/) || near(i + 1, /^month$/));          // the last two are our own way of writing a date
     if (GROUPED.test(s) || POINT.test(s) || YEAR.test(s) || (near(i - 1, MEASURED) && /^\d{2,3}$/.test(s))) return true;
     const pair = /^(\d{1,3})([-–/])(\d{1,3})$/.exec(s); return Boolean(pair && (pair[2] === '/' ? +pair[1] >= 70 && +pair[1] < 260 && +pair[3] >= 30 && +pair[3] < 160 : s.length < 6 && +pair[1] < +pair[3]));
   }

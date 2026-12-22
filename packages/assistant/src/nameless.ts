@@ -6,7 +6,7 @@ const words = (s: string) => new Set(s.trim().split(/\s+/));
 const ALWAYS = 'ok okay pls please';
 /** For each language: asking, taking and giving, small counts, "it" and "these", people without a name, and now or later. */
 const EMPTY: Record<string, Set<string>> = Object.fromEntries(Object.entries({
-  en: `i im id ive me my we us our you your he him his she her they them their it its this that these those thing things one ones some any all both each other another more less
+  en: `dont don't doesnt doesn't wont won't cant can't shouldnt shouldn't leave wait another-day today's lets let's i im id ive me my we us our you your he him his she her they them their it its this that these those thing things one ones some any all both each other another more less
     can could should shud shall may might would will do does did is are was be been being have has had take taking taken took give giving gave given get getting pop swallow try trying need want use put let say yes no not nah or and but so if then than when while because as of to for from in on at with without up by about the a an
     fine alright safe allowed enough too much many few little bit bad good wrong better worth it's im just only also still again even maybe really very how what which there here
     once twice thrice time times together same go now today tonight tomorrow morning evening night day later early late already before after bed bedtime meal food eating
@@ -20,7 +20,7 @@ const EMPTY: Record<string, Set<string>> = Object.fromEntries(Object.entries({
     ek do teen char chaar paanch panch chhe chhah saat aath nau das aadha aadhi aadhe dono double dugna zyada jyada kam bas thoda thodi itna itni itne sab poora poori pura puri baar saath sath dafa phir se ek
     tin sat ath ap mam han men saf dede abhi aaj kal raat subah shaam dopahar roz baad pehle khane sone wala wali wale waala waali safed neeli nili laal lal peeli chhoti choti badi bari gol
     baby bachcha bachche bacche bachchi beta beti bete amma ammi papa mummy maa bhai behen didi pati patni nani dadi`,
-  es: `yo me mi mis tu te le les lo la los las un una uno unos unas el ella ellos nos se es son esta está estos estas este esto eso esos esas esa ese ya si sí no o y de del a al en con para por que qué cuánto cuántos cuántas cuanto
+  es: `hago hacer hacerlo haces mejor dejo dejar dejarlo lo-dejo día dia otro-día espero esperar o u entonces bueno pues yo me mi mis tu te le les lo la los las un una uno unos unas el ella ellos nos se es son esta está estos estas este esto eso esos esas esa ese ya si sí no o y de del a al en con para por que qué cuánto cuántos cuántas cuanto
     puedo podría debo debería debe puede está bien mal mucho mucha muchos muchas demasiado demasiados demasiadas poco más mas menos otro otra otros otras seguro vale tomar tomarme tomarlo tomarla tomarlos tomarlas tomo tener dar darle darles darme doy dale coger usar
     dos tres cuatro cinco seis siete ocho nueve diez medio media mitad doble ambos ambas cada vez veces juntos juntas junto misma ahora hoy mañana noche antes después luego dormir comer
     bebé bebe niño niña hijo hija mamá mama papá papa madre padre abuela abuelo esposo esposa hermano hermana todo todos todas`,

@@ -1,5 +1,5 @@
 // The reading set: does a sentence become the right acts, after the phone's own code has checked them?
-// node evals/assistant/run.mjs [gold|reader|recorded|live] [--set dev|held|fresh|used|used3|used4|used5|used6|must|all|release] [--times 5] [--show] [--by] [--min 0.92] [--only n05,n14] [--model claude-sonnet-5-6 --effort low]
+// node evals/assistant/run.mjs [gold|reader|recorded|live] [--set dev|held|fresh|used|used3|used4|used5|used6|used7|must|all|release] [--times 5] [--show] [--by] [--min 0.92] [--only n05,n14] [--model claude-sonnet-5-6 --effort low]
 //   gold      a perfect reader built from the cases: proves the cases and the scorer agree
 //   reader    the on-device reader alone
 //   recorded  answers saved by an earlier live run
@@ -16,9 +16,9 @@ import { score } from './score.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), kind = args.find((a) => /^(gold|reader|recorded|live)$/.test(a)) ?? 'gold', set = opt('set', 'all'), times = +opt('times', '1');
 const only = opt('only', '').split(',').filter(Boolean);
-const cases = sentences(/^(release|used[56])$/.test(set) ? set : '').filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))).filter((c) => !only.length || only.includes(c.id));
+const cases = sentences(/^(release|used[567])$/.test(set) ? set : '').filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))).filter((c) => !only.length || only.includes(c.id));
 
-if (!/^(dev|held|fresh|used[3456]?|must|all|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
+if (!/^(dev|held|fresh|used[34567]?|must|all|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
 if (!cases.length) { console.log(`There are no cases in ${set}.`); process.exit(0); }
 const gold = (c) => ({ local: c.expect.local, unsure: c.expect.unsure || 'none', acts: c.expect.acts.map((w) => ({ do: w.do[0], what: w.what?.[0] || '', gloss: '', who: w.who || '', amount: w.amount == null ? '' : `${w.amount} ${w.currency ?? ''}`.trim(), day: w.day || '', time: w.time || '', until: w.until || '', repeat: w.repeat || '' })) });
 const rec = recorder('understand'), live = mode(args), other = trial(args, 'understand'); let send = live ? rec.live(+opt('max-dollars', '0.30'), args.includes('--stale'), other) : rec.recorded;

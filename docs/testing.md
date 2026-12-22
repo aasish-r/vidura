@@ -11,6 +11,8 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **`npm run check` takes about five minutes on four processors, and under two on GitHub**, where four machines share the tests: `gh workflow run check.yml --ref <your branch>`. While nothing waits there, use it and work on meanwhile. A run on GitHub of the tree you close with counts as `check` in the line below.
 
+**`npm run lines`** says in two seconds whether every planted fault of the engine and of the pages still finds its line. It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
+
 ## The same code is not tested twice
 
 What counts is the tree, not the commit. A team that closes has the newest `build/first` merged in and has tested exactly that. Its last commit then carries

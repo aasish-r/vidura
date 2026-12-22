@@ -25,6 +25,10 @@ All eight are invented. They exist so that an agent or a teammate can *play* one
 
 An agent playing a person is good at finding dead ends, broken promises and confusing words. It is bad at boredom, delight and trust. Treat its scores for those as a guess, and test with people.
 
+## A week each
+
+Each file holds one week with Vidura, as this person would live it: what they want from it on the first day, what they say in their own words, what goes wrong, and when they would stop. It never says where a button is. [`evals/personas`](../../evals/personas/README.md) is the stage where an agent plays it: it sees the screen and hears what a screen reader says, and never the code. The five tasks are for a session with somebody watching; whoever plays the week does not get to see them.
+
 ## The records
 
 Each file ends with starting records in one JSON block, in the shape of R6's draft model: `things`, and `happenings` with `effects`. Money is a whole number of the smallest unit with its currency (`"n": 45000, "unit": "kes.cent"` is KSh 450). `now` is the moment the test starts. Use the block for the tasks marked **with records**. The tasks marked **first open** start from an empty Vidura. `spikes/r7/r7.test.mjs` checks that every block parses, points at things that exist, and balances.

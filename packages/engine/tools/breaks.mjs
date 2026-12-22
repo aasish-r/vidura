@@ -62,7 +62,7 @@ const BREAKS = [
   ['the first evening has no page', 'packages/engine/src/answers/day.ts', "c.now.slice(11) >= '20:00' ?", "c.now.slice(11) >= '25:00' ?", 'first', 'the first evening closes'],
   ['Sunday evening plans the week that is over', 'packages/engine/src/deeds.ts', 'const last = dow(c.today) === 0 &&', 'const last = false &&', 'first', 'on Sunday evening'],
   ["a page newer than the server stops the copying", "packages/sync/src/sync.ts", "else throw new Refused(r.no);", "else throw new Fault('refused');", "keys", "newer than the server"],
-  ["a device is closed with files that lie nowhere else", "packages/engine/src/host.ts", "if (life.store.things('file').some((t) => bytesOf(t.id))) return", "if (false as boolean) return", "keys", "never ends what lies there alone"],
+  ["a device is closed with files that lie nowhere else", "packages/engine/src/host.ts", "if (!cmd.without && life.store.things('file').some((t) => bytesOf(t.id))) return", "if (false as boolean) return", "keys", "never ends what lies there alone"],
   ['a pattern may be fitted in two ways', 'packages/assistant/src/reader.ts', '(my |the |rest of )*', '(my |the |rest of |the rest of )*', '../assistant/long', 'keeps it busy'],
   ['what somebody else paid is spent by this person', 'packages/assistant/src/shares.ts', 'const acts = r.acts.filter((a) => !theirs(a))', 'const acts = r.acts.filter(() => true)', '../assistant/shares', 'what somebody else paid'],
   ['money paid to somebody is dropped', 'packages/assistant/src/shares.ts', '!toThem(who).test(said) && (', '(', '../assistant/shares', 'what this person paid'],

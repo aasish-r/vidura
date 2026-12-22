@@ -331,7 +331,7 @@ export function createEngine(o: Options): Host {
         await v.go().catch(() => {}); refresh(); const { place } = ctx(), others = (place.devices ?? []).some((d) => !d.thisOne), { account } = v;
         if (!others && !place.ways?.some((w) => !w.unsure && w.lasts)) return { ok: false, line: L.keys.leaveLone };
         // What lies on this device alone would go with it: files are not copied yet, and what is sealed needs somebody else who opens it.
-        if (life.store.things('file').some((t) => bytesOf(t.id))) return { ok: false, line: L.keys.leaveFiles };
+        if (!cmd.without && life.store.things('file').some((t) => bytesOf(t.id))) return { ok: false, line: L.keys.leaveFiles, files: true };
         if (account.holders.some((h) => h.me && h.sealed) && !account.holders.some((h) => !h.me && h.sealed)) return { ok: false, line: L.keys.leaveSealed };
         if (v.status(bare()).sync !== 'synced' || v.stopped()) return { ok: false, line: L.keys.leaveWaits };
         keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld();

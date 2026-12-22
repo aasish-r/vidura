@@ -411,6 +411,6 @@ test('a page that is newer than the server: what it does not take is waiting and
 test('closing one device never ends what lies there alone: a file, what only it can unseal, and a fingerprint of which nobody knows whether it has a second copy', async () => {
   const gone: string[] = [], wipe = async (line: string) => { gone.push(line); return true; }, shut = async (x: Dev) => (await x.e.run({ do: 'leaveHere' })).line!;
   const one = await begun({ wipe }); await lockIt(one.a, one.f); await round(one.a); assert.match(await shut(one.a), /Nothing but this device/);
-  const two = await begun({ wipe }); await ok(two.a, { step: 'passkey', made: { ...two.f.touch((await ok(two.a, { step: 'ask' })).ask!), stays: false } }); await two.a.e.run({ do: 'file', name: 'page.png', type: 'image/png', bytes: new Uint8Array(7) as never }); await round(two.a); assert.match(await shut(two.a), /files here that lie on no other device/);
+  const two = await begun({ wipe }); await ok(two.a, { step: 'passkey', made: { ...two.f.touch((await ok(two.a, { step: 'ask' })).ask!), stays: false } }); await two.a.e.run({ do: 'file', name: 'page.png', type: 'image/png', bytes: new Uint8Array(7) as never }); await round(two.a); assert.match(await shut(two.a), /files here that lie on no other device/); assert.deepEqual(gone, []); assert.equal((await two.a.e.run({ do: 'leaveHere', without: true })).ok, true, 'said once, and then it is theirs to decide'); assert.equal(gone.splice(0).length, 1);
   assert.deepEqual(gone, []);
 });

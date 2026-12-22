@@ -1391,3 +1391,4 @@
 {"key":"682a2ef3a890d9c7","job":"understand","out":{"acts":[{"what":"medical","gloss":"","who":"","amount":"","day":"","time":"","until":"","repeat":"","do":"cannot"}],"unsure":"none"}}
 {"key":"310b4cbf874affa3","job":"understand","out":{"acts":[{"what":"medical","gloss":"","who":"","amount":"","day":"","time":"","until":"","repeat":"","do":"cannot"}],"unsure":"none"}}
 {"key":"65d4fd7cf908f897","job":"understand","out":{"acts":[{"what":"সকালের ওষুধটা ভুলে গেছি","gloss":"missed the morning medicine","who":"","amount":"","day":"today","time":"morning","until":"","repeat":"","do":"log"},{"what":"medical","gloss":"","who":"","amount":"","day":"","time":"","until":"","repeat":"","do":"cannot"}],"unsure":"none"}}
+{"key":"66e93076205e0050","job":"understand","out":{"acts":[{"what":"Notartermin","gloss":"notary appointment","who":"N1","amount":"","day":"2027-01-09","time":"","until":"","repeat":"","do":"event"}],"unsure":"none"}}

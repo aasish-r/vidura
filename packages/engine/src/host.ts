@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, type Day, type Id, instant, Store, today as dayToday, wallAt, type World, wrong } from '@vidura/core';
+import { addDays, canon, type Day, type Id, instant, LARGEST, packChange, Store, today as dayToday, wallAt, type World, wrong } from '@vidura/core';
 import { waiting } from './answers/bell.ts';
 import { answers } from './answers/index.ts';
 import type { Command, Done, Engine, Go, In, Out, Status, Turn, ViewName } from './api.ts';
@@ -56,6 +56,8 @@ export interface Host extends Engine {
   idle(): Promise<void>;
 }
 
+/** More than one change can carry. */
+class TooLong extends Error {}
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; last?: string }
 
 export function createEngine(o: Options): Host {
@@ -76,7 +78,7 @@ export function createEngine(o: Options): Host {
    */
   const change = <T>(work: () => T, more?: (out: T) => Statement[]): T => {
     const had = life.store.seen.get(life.store.device) ?? '';
-    try { const out = work(), parcels = vault?.send(life.store.written(had)) ?? []; land([...more?.(out) ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); }
+    try { const out = work(), mine = o.sql ? life.store.written(had) : []; if (mine.some((c) => packChange(c).length > LARGEST)) throw new TooLong(); const parcels = vault?.send(o.sql ? mine : life.store.written(had)) ?? []; land([...more?.(out) ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); }
   };
   /** Once a day, values older than thirty days leave the undo history. */
   const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; life.store.trim(o.clock() - 30 * 86_400_000); if (o.sql) save(o.sql, life); } };
@@ -164,7 +166,7 @@ export function createEngine(o: Options): Host {
       const { openVault } = await import('./vault.ts'); vault = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
       return vault;
     },
-    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch { return { ok: false, line: L.notWritten }; } },
+    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } },
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };

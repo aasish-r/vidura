@@ -1,9 +1,10 @@
 // Statements handed to the engine. The papers are invented: they come from @vidura/money's own maker of papers.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { balance, spending, type Rec, type Store, type Thing } from '@vidura/core';
+import { addDays, balance, LARGEST, packChange, spending, type Rec, type Store, type Thing } from '@vidura/core';
 import { meera } from '@vidura/core/demo';
 import { accountPdf, month, SECRETS, type Account, type Tx } from '@vidura/money/fixtures';
+import { CHANGE_MAX } from '@vidura/sync';
 import type { Done } from '../src/api.ts';
 import { createEngine, type Host, type Options } from '../src/host.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
@@ -56,4 +57,9 @@ test('a statement shared from another app is read at once; one that needs an ans
 });
 test('everything forgotten while a paper is being read: nothing of it comes back', async () => {
   const e = createEngine({ clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }), reading = hand(e, accountPdf(month().account)); await e.run({ do: 'forgetEverything', sure: true }); await reading; assert.equal(e.store.recs.size, 0);
+});
+test('a year of payments is one change that can be sent; more than a change can hold is refused whole, and said', async () => {
+  const lines = (n: number): Tx[] => Array.from({ length: n }, (_, i) => ({ day: addDays('2026-01-01', Math.floor((i * 340) / n)), n: -(1000 + i * 7), words: `UPI-SHOP NUMBER ${i}-pay@okbank`, ref: String(600_000_000_000 + i) })), paper = (n: number) => accountPdf(small(lines(n), { opening: 1e9, from: '2026-01-01', to: '2026-12-10' }));
+  const e = engine(), d = await hand(e, paper(2000)); assert.ok(d.change, d.line); const bytes = packChange(e.store.log.get(d.change!)!).length; assert.ok(bytes < CHANGE_MAX * 0.95, `${bytes}`); assert.equal(LARGEST, CHANGE_MAX);
+  const f = engine(), before = whole(f.store), no = await hand(f, paper(4000)); assert.equal(no.ok, false); assert.match(no.line!, /more than I can take in at once/); assert.equal(whole(f.store), before);
 });

@@ -7,7 +7,8 @@ import { addDays, dayNo, days, wall } from './time.ts';
 /** 11 base-36 characters of (milliseconds x 1000 plus a counter), then the device's tag. Sorts as text, and is good until the year 2255. */
 export type Stamp = string;
 export const stampOf = (t: number, device: string): Stamp => t.toString(36).padStart(11, '0') + device;
-export const timeOf = (s: Stamp): number => parseInt(s.slice(0, 11), 36);
+/** A stamp that is no time counts as none: one such change must not set this device's clock for good. */
+export const timeOf = (s: Stamp): number => { const t = parseInt(s.slice(0, 11), 36); return Number.isSafeInteger(t) ? t : 0; };
 export const deviceOf = (s: Stamp): string => s.slice(11);
 
 /** src: which change the value first came from, when it was put back by an undo. over: for words, the versions this one knowingly replaces; for `gone`, the ones it hides.

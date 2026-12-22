@@ -1,7 +1,8 @@
 // What the phone checks before it believes a model. A failed check never writes anything: the sentence is kept as words.
 import { type Act, type Reading, UNSURE, VERBS } from './acts.ts';
 import { amountsIn, decimals, parseAmount, parseMeasure } from './amounts.ts';
-import { oversteps } from './limits.ts';
+import { oversteps, parts } from './limits.ts';
+import { weekdays } from './tongues.ts';
 
 const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repeat'] as const;
 const REPEATS = ['', 'daily', 'weekdays', 'weekly', 'monthly'];
@@ -26,18 +27,62 @@ export function toReading(out: unknown): Reading | null {
 export function settle(r: Reading, said: string, usual: string): Reading {
   const heard = amountsIn(said, usual).filter((h) => h.sure), money = r.acts.filter((a) => a.amount && !MEASURED.has(a.do));
   if (heard.length !== 1 || money.length !== 1 || r.acts.some((a) => a.amount && MEASURED.has(a.do)) || /[x×*/]/.test(money[0].amount)) return r;
-  const got = parseAmount(money[0].amount, usual); if (got && got.minor === heard[0].minor) return r;
+  const got = parseAmount(money[0].amount, usual); if (got && got.minor === heard[0].minor && got.currency === heard[0].currency) return r;
   return { ...r, acts: r.acts.map((a) => (a === money[0] ? { ...a, amount: `${heard[0].minor / 10 ** decimals(heard[0].currency)} ${heard[0].currency.toLowerCase()}` } : a)) };
 }
 
 /** Who owes whom, from the plainest way of saying it. A reading that has it backwards would be the worst kind of wrong, so code reads it too. */
 export function owed(r: Reading, said: string): Reading {
   const turned = (a: Act): Act => {
+    // "Paid Kiran back" is money that went out, whichever way the model took it.
+    if ((a.do === 'receive' || a.do === 'lend') && a.who && new RegExp(`\\b(i )?(paid|gave|returned) ${a.who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} back\\b`, 'i').test(said)) return { ...a, do: 'spend' };
     if ((a.do !== 'lend' && a.do !== 'borrow') || !a.who) return a;
     const who = a.who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), theirs = new RegExp(`\\b${who}\\b (still )?owes? me\\b`, 'i').test(said), mine = new RegExp(`\\bi (still )?owe ${who}\\b`, 'i').test(said);
     return theirs === mine ? a : { ...a, do: theirs ? 'lend' : 'borrow' };
   };
   return { ...r, acts: r.acts.map(turned) };
+}
+
+const MOVED = new Set(['spend', 'receive', 'lend', 'borrow']);
+/** Asked about money that may already have moved: that is for the records to answer. Anything else is a choice still open. */
+const BEFORE = /\b(did|have|has|had|was|were|paid|spent|bought|gave|got|received|lent|borrowed|how much|how many|kitn[aei]|tha|thi|kab|liya|liye|diya|diye|kiya|kiye|hua|hue|gaya|gaye)\b/i;
+/** A question never files money. "Lend Kiran 50,000?" once became a loan nobody had made. What asks is weighed, or looked up, and only a plain statement beside it is filed. */
+export function unasked(r: Reading, said: string, usual: string): Reading {
+  const all = parts(said), asking = all.filter((p) => p.asks); if (!asking.length || !r.acts.some((a) => MOVED.has(a.do))) return r;
+  const told = all.filter((p) => !p.asks).map((p) => p.text).join(' . '), about = asking.map((p) => p.text).join(' '), acts: Act[] = [], has = (text: string, a: Act) => amountsIn(text, usual).length > 0 && heard(a, text, usual);
+  // The amount stands in a plain statement. When the question holds the same amount, the thing itself must be in the statement and not in the question.
+  const words = (a: Act) => (`${a.what} ${a.who}`.toLowerCase().match(/[\p{L}\p{M}]{3,}/gu) ?? []), there = (a: Act) => words(a).some((w) => told.toLowerCase().includes(w)) && !words(a).some((w) => about.toLowerCase().includes(w));
+  const stated = (a: Act) => (a.amount ? has(told, a) && (!has(about, a) || there(a)) : there(a));
+  for (const a of r.acts) {
+    if (!MOVED.has(a.do) || stated(a)) { acts.push(a); continue; }
+    if (r.acts.some((x) => ['choice', 'ask_records', 'ask_words', 'ask_known', 'cannot', 'care'].includes(x.do)) || acts.some((x) => x.do === 'choice' || x.do === 'ask_records')) continue;   // already asked
+    acts.push({ ...a, do: BEFORE.test(about) ? 'ask_records' : 'choice' });
+  }
+  return { acts, unsure: acts.some((a) => MOVED.has(a.do)) ? r.unsure : 'none' };
+}
+/** Where one thing said ends and the next begins. */
+const clauses = (said: string) => said.split(/[,;\n]|[.!?](?=\s|$)|\b(?:and|then|but|aur|phir|lekin|y|e)\b/i);
+const SOLD = /(?<!\p{L})(?:sold(?! (?:me|us|out|at)\b)|becha|bechi|beche|bech (?:di|diya|diye|dali|dala)|vendí|vendi|vendimos|vendemos|vendu|verkauft|niliuza|nimeuza)(?!\p{L})/iu, BOUGHT = /\b(bought|paid|spent|kharid\w*|khareed\w*|compré|comprei)\b/i;
+/** What was sold brought money in, whichever way the model took it. "He sold me a bike" is still a purchase. */
+export function sold(r: Reading, said: string, usual: string): Reading {
+  if (!SOLD.test(said)) return r; const sale = clauses(said).filter((c) => SOLD.test(c) && !BOUGHT.test(c)), all = !BOUGHT.test(said);
+  const brought = (a: Act) => all || (a.amount ? sale.some((c) => amountsIn(c, usual).some((x) => x.minor === parseAmount(a.amount, usual)?.minor)) : false); return { ...r, acts: r.acts.map((a) => (a.do === 'spend' && brought(a) ? { ...a, do: 'receive' as const } : a)) };
+}
+const LATER = /\b(push(?:ed|ing)?(?![ -]?ups?\b)|postpone[ds]?|defer|delay|reschedule|shift|aage (?:kar|badha)\w*|khiska\w*|taal (?:do|de))\b/i, OFF = /\b(cancel\w*|drop|skip|delete|remove|scrap|forget|off|hata\w*|chhod\w*|rehne do|cancel kar\w*)\b/i;
+/** To push a thing is to do it later. A task that was pushed and then dropped would be gone without anybody saying so. With no day it is asked for. */
+export function pushed(r: Reading, said: string): Reading {
+  const later = clauses(said).filter((c) => LATER.test(c) && !OFF.test(c)); if (!later.length) return r;
+  const of = (a: Act) => !OFF.test(said) || later.some((c) => (`${a.what} ${a.who}`.toLowerCase().match(/[\p{L}\p{M}]{3,}/gu) ?? []).some((w) => c.toLowerCase().includes(w))); return { ...r, acts: r.acts.map((a) => (a.do === 'drop' && of(a) ? { ...a, do: 'move' as const } : a)) };
+}
+
+const FILLER = /^(the|my|our|for|and|pay|paid|bill|bills|book|call|order|money|ka|ki|ke|ko|wala|wali|aaj|today|done)$/;
+const named = (s: string) => (s.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => w.length > 2 && !FILLER.test(w));
+/** "Bijli ka bill bhar diya", with no amount, ticks off the open bill. It is not spending with the amount left out. `open`: titles of what is open on this phone. */
+export function ticked(r: Reading, said: string, open: string[], usual: string): Reading {
+  if (amountsIn(said, usual).some((x) => x.sure) || /[?]/.test(said)) return r;
+  const one = (a: Act) => { const w = [...new Set([...named(a.what), ...named(a.gloss)])], bill = /\b(bills?|rent|fees?|premium|emi|recharge|kiraya|tax)\b/i, of = open.filter((o) => { const t = named(o); return w.some((x) => t.includes(x)); }); return of.length === 1 && (bill.test(`${a.what} ${a.gloss}`) || bill.test(of[0])); };
+  const acts = r.acts.map((a) => (a.do === 'spend' && !a.amount && one(a) ? { ...a, do: 'done' as const, day: '' } : a));
+  return { acts, unsure: ['what', 'amount'].includes(r.unsure) && acts.every((a) => a.do === 'done' && one(a)) ? 'none' : r.unsure };
 }
 
 /** Was this amount said, or is it a sum over one that was? An amount nobody said is taken out, and Vidura asks. */
@@ -50,18 +95,33 @@ export function heard(a: Act, said: string, usual: string): boolean {
   return all.includes(got.minor) || (parts.length > 1 && all.includes(Math.max(...parts)));
 }
 
+/** Counts and days written out as words. The model gets them behind ids, so one it was not given is its own. "One" and the Hindi "do" are left out: both are everyday words. */
+const COUNTED = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|twice|thrice|half|teen|chaar|paanch|chhe|saat|aath|nau|das|dono baar)\b/gi, DAYS = /\b(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|June|July|August|September|October|November|December|tomorrow|yesterday)\b/g;
+/** The same for a few other languages. "Dos" is two in Spanish and "of the" in Portuguese, so each has its own list. */
+const COUNTED_IN: Record<string, RegExp> = { es: /(?<!\p{L})(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|cien|mil)(?!\p{L})/giu, pt: /(?<!\p{L})(dois|duas|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|cem|mil)(?!\p{L})/giu, fr: /(?<!\p{L})(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|cent|mille)(?!\p{L})/giu, de: /(?<!\p{L})(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwanzig|hundert|tausend)(?!\p{L})/giu };
+/** A word with a digit in it that is the name of a thing: a test, a vitamin, a quarter. */
+const NAMED_SO = /^(hba1c|a1c|spo2|t3|t4|b6|b12|d2|d3|h1n1|q[1-4]|co2|mp3|4g|5g|3d)$/i;
+/** Sentences, not counting a short answer that opens the line: "Not yet." */
+const sentences = (s: string): number => s.split(/[.?](?:\s|$)/).filter((x) => x.trim()).filter((x, i) => i > 0 || x.trim().split(/\s+/).length > 3).length;
+/** voice.md says about 30. A little over is not worth losing a good line for. */
+export const LONGEST_LINE = 36;
 /** A line a model wrote for Vidura to say. `ids`: what it may name. `quotes`: their own words, which may be repeated exactly. `given`: the texts it was shown, where a name such as "Q4 plan" may hold a digit. Returns what is wrong. */
-export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = []): string[] {
-  const bad: string[] = [], known = new Set([...ids, 'address']); let bare = line;
+export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = [], lang?: string): string[] {
+  const bad: string[] = [], seen = given.join(' ').toLowerCase(), shown = new Set(seen.match(/[\p{L}\p{N}]+/gu)), known = new Set([...ids, 'address']); let bare = line;
   for (const m of line.matchAll(/\{([^}]*)\}/g)) if (!known.has(m[1])) bad.push(`unknown id ${m[1]}`);
   for (const m of line.matchAll(/["“]([^"”]+)["”]/g)) { const q = m[1].replace(/[.,]$/, ''); if (quotes.some((x) => x.includes(q))) bare = bare.replace(m[0], ''); else bad.push('a quotation nobody said'); }
   bare = bare.replace(/\{[^}]*\}/g, '');
   if (!line.trim()) bad.push('empty');
-  if (/\p{Nd}/u.test(bare.replace(/\b\p{L}+\d+\b/gu, (w) => (/^(?:P|N|PLACE)\d{1,2}$/.test(w) || given.some((g) => g.includes(w)) ? '' : w)))) bad.push('a figure of its own');
+  if (/\p{Nd}/u.test(bare.replace(/(?<![\p{L}\p{N}])(?=\p{N}*\p{L})[\p{L}\p{N}]+/gu, (w) => (/^(?:P|N|PLACE)\d{1,2}$/.test(w) || NAMED_SO.test(w) || shown.has(w.toLowerCase()) ? '' : w)))) bad.push('a figure of its own');
   if (/https?:|www\.|\]\(|[<>*_#`]/.test(bare)) bad.push('a link or markup');
   if (/[!;—–]|\p{Extended_Pictographic}/u.test(bare)) bad.push('punctuation Vidura does not use');
   if ((line.match(/\{address\}/g) ?? []).length > 1 || /\b(madam|sir|ma'am)\b/i.test(bare)) bad.push('address');
-  if ((bare.match(/[.?](\s|$)/g) ?? []).length > 2 || line.split(/\s+/).length > 40) bad.push('too long');
+  // Three short sentences are read as fast as two long ones, so words are counted, and sentences only when there are many words.
+  const long = line.trim().split(/\s+/).length, parts = sentences(bare); if (long > LONGEST_LINE || parts > 4 || (parts > 2 && long > 24)) bad.push('too long');
+  if (/\b(an?|saying) (no|yes) gives? up\b/i.test(bare)) bad.push('a worn phrase');
+  const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()));
+  if (own(COUNTED)) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
+  if (lang && COUNTED_IN[lang] && own(COUNTED_IN[lang])) bad.push('a count of its own'); if (lang && weekdays(lang).some((d) => bare.toLowerCase().includes(d.toLowerCase()) && !seen.includes(d.toLowerCase()))) bad.push('a day of its own');
   const o = oversteps(bare); if (o) bad.push(o);
   return bad;
 }

@@ -43,7 +43,7 @@ describe('a question', () => {
   });
   test('works with a ticket of the right kind for every job there is', async () => {
     model();
-    for (const name of Object.keys(jobs) as JobName[]) expect([name, 'out' in await ask({ job: name, input: {}, ticket: await ticket(jobs[name].kind) })]).toEqual([name, true]);
+    for (const name of Object.keys(jobs) as JobName[]) expect([name, 'out' in await ask({ job: name, version: jobs[name].version, input: {}, ticket: await ticket(jobs[name].kind) })]).toEqual([name, true]);
   });
 });
 

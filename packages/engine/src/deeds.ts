@@ -73,7 +73,8 @@ class Filing {
   /** A person already on the list, or a new one when they matter to the record: money owed, or a fact about them. */
   private person(who: Who | undefined, make = false): Id | undefined {
     if (!who) return undefined; if (who.id) return who.id;
-    const known = [...this.d.things()].find((t) => t.role === 'person' && t.name.toLowerCase() === who.name.toLowerCase()); if (known) return known.id;
+    const said = who.name.toLowerCase(), people = [...this.d.things()].filter((t) => t.role === 'person' && t.id !== this.c.w.me), exact = people.find((t) => t.name.toLowerCase() === said), first = exact ? [exact] : people.filter((t) => t.name.toLowerCase().split(' ')[0] === said);
+    if (first.length) return first.length === 1 ? first[0].id : undefined;         // two people are called Kiran: tied to neither, and never a third
     if (!make && !/^\p{Lu}/u.test(who.name)) return undefined;
     const p = this.thing('person', upper(who.name)); this.put(p); return p.id;
   }

@@ -6,6 +6,7 @@ export const to = (address: string): string => address ? `, ${address}` : '';
 
 export const L = {
   notWritten: 'I could not write that down. Nothing was changed.',
+  tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
   notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
@@ -49,6 +50,7 @@ export const L = {
     unplaced: (name: string) => `${name} has no day again`,
     shorter: (name: string, left: string) => `${name} is shorter, ${left}`,
     fund: (n: string, month: string | undefined, fund: string) => month ? `${n} out of ${month}'s ${fund} deposit` : `${n} from the ${fund}`,
+    less: (n: string, fund: string) => `${n} less for the ${fund}`,
     sleep: (n: string) => `${n} of sleep`,
     below: (account: string, n: string, when: string) => `${account} would be ${n} short on ${when}`,
     clash: (name: string) => `${name} is at the same hour`,

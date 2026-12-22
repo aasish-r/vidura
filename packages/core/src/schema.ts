@@ -123,8 +123,8 @@ export const WORDS = new Set(['name', 'text', 'told']);
 /** What the language model may hand the core. It names things; it never does arithmetic or picks a slot. */
 export interface Proposal {
   label: string;
-  add?: { name: string; when?: When; minutes?: number; travel?: number; spend?: number; unit?: Unit; into?: Id;   // unit: the currency of `spend`, when it is not rupees
-    from?: Id; windows?: Window[]; allDay?: true }[];
+  add?: { name: string; when?: When; minutes?: number; travel?: number; spend?: number; unit?: Unit; into?: Id;   // unit: the currency of `spend` and `earn`, when it is not rupees
+    from?: Id; windows?: Window[]; allDay?: true; earn?: { n: number; fund: Id; from?: Id } }[];                   // earn: money it would bring, and the fund that is for
   move?: { id: Id; to: When }[];
   drop?: Id[];                   // planned happenings that will not happen
   deposit?: { id: Id; n: number }[];   // [] = take it from no fund

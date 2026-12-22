@@ -1,6 +1,6 @@
 // The store as `sync` sees it: sealed parcels in, sealed parcels out (the lead's ruling: one merge, and it lives here).
 // `sync` never learns what a change or a part holds. Their insides are plain JSON, and can grow: an unknown field is kept and passed on.
-import { canon, type Change, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
+import { canon, type Change, type Op, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
 import { isThing, type Id, type Rec } from './schema.ts';
 import { addDays } from './time.ts';
 
@@ -23,8 +23,22 @@ export interface Joining { id: string; have: number[]; of: number; before: [stri
 interface Part extends Snapshot { v: 1; id: string; i: number; of: number }
 
 const text = new TextEncoder(), read = new TextDecoder();
-export const packChange = (c: Change): Bytes => text.encode(JSON.stringify(c));
-export const openChange = (b: Bytes): Change => JSON.parse(read.decode(b)) as Change;
+/**
+ * How a change travels. A record's id is written once and not beside each of its fields, which is what makes a year of payments one change:
+ * `ops` is a list of [id, writes], and a write is [field, value], or the whole op when there is more to say. The order of the ops is kept.
+ */
+type Write = [f: string, v: unknown] | Omit<Op, 'id'>;
+type Packed = Omit<Change, 'ops'> & { ops: [Id, Write[]][] };
+/** The most one change may hold when packed, in bytes. Sync refuses more (its CHANGE_MAX), so nothing larger may be written here, also by someone who has no second device yet. */
+export const LARGEST = 1_000_000;
+export function packChange(c: Change): Bytes {
+  const ops: Packed['ops'] = [];
+  for (const { id, ...op } of c.ops) { if (ops.at(-1)?.[0] !== id) ops.push([id, []]); const plain = op.v !== undefined && Object.entries(op).every(([k, v]) => k === 'f' || k === 'v' || v === undefined); ops.at(-1)![1].push(plain ? [op.f, op.v] : op); }
+  return text.encode(JSON.stringify({ ...c, ops } satisfies Packed));
+}
+export function openChange(b: Bytes): Change {
+  const c = JSON.parse(read.decode(b)) as Packed; return { ...c, ops: c.ops.flatMap(([id, writes]) => writes.map((w): Op => (Array.isArray(w) ? { id, f: w[0], v: w[1] } : { id, ...w }))) };
+}
 const SIZE = 400_000;                                                           // characters in a part, well under the largest box
 
 /** Two 32-bit sums over the text, in the manner of FNV. It finds a difference; it does not resist an attacker, and the boxes are signed for that. */

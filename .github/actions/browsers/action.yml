@@ -1,6 +1,6 @@
-# Browsers for a test. They are kept under the version of Playwright, so a job fetches them once and not each time.
+# Browsers for a test. Each is kept by itself under the version of Playwright. The cache is only read here: caches.yml on main fills it. On main nothing comes from a cache.
 name: Browsers
-description: Install Playwright's browsers, from the cache when they are there
+description: Playwright's browsers, from the cache when they are there
 inputs:
   names: { description: 'chromium, webkit, firefox, with spaces between', required: true }
 runs:
@@ -8,19 +8,29 @@ runs:
   steps:
     - id: version
       shell: bash
-      env: { NAMES: '${{ inputs.names }}' }
-      run: echo "key=browsers-$(node -p "require('playwright/package.json').version")-${NAMES// /-}" >> "$GITHUB_OUTPUT"
-    - id: kept
-      uses: actions/cache/restore@v4
-      with: { path: ~/.cache/ms-playwright, key: '${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.key }}' }
-    - if: steps.kept.outputs.cache-hit != 'true'
-      shell: bash
-      env: { NAMES: '${{ inputs.names }}' }
-      run: npx playwright install $NAMES
-    # Kept at once, and not at the end: a red test must not throw them away.
-    - if: steps.kept.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v4
-      with: { path: ~/.cache/ms-playwright, key: '${{ steps.kept.outputs.cache-primary-key }}' }
+      run: echo "is=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+    - if: contains(inputs.names, 'chromium') && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ~/.cache/ms-playwright/chromium*
+          ~/.cache/ms-playwright/ffmpeg*
+        key: "chromium-${{ steps.version.outputs.is }}"
+    - if: contains(inputs.names, 'webkit') && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ~/.cache/ms-playwright/webkit*
+        key: "webkit-${{ steps.version.outputs.is }}"
+    - if: contains(inputs.names, 'firefox') && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ~/.cache/ms-playwright/firefox*
+        key: "firefox-${{ steps.version.outputs.is }}"
     - shell: bash
       env: { NAMES: '${{ inputs.names }}' }
-      run: npx playwright install-deps $NAMES
+      run: tools/again.sh npx playwright install $NAMES
+    - shell: bash
+      env: { NAMES: '${{ inputs.names }}' }
+      run: tools/again.sh npx playwright install-deps $NAMES

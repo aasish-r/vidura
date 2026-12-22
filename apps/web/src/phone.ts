@@ -1,10 +1,11 @@
 // The device the app runs on: a browser, or the phone's shell. Screens and the engine reach everything a phone can do through here.
 import { signal } from '@preact/signals';
-import type { Device, Engine, Go, Out } from '@vidura/engine';
+import type { Device, Engine, Out } from '@vidura/engine';
 import type { Agenda, Fact, Opened, Phone, SourceName } from '@vidura/phone';
 import { phoneHere } from '@vidura/phone/here';
 import { join, reader } from '@vidura/phone/join';
 import { demoAt } from './keep.ts';
+import { doorIn, placeIn } from './opened.ts';
 import { go } from './router.ts';
 import { address, placeAt } from './routes.ts';
 
@@ -18,9 +19,10 @@ export const askedToSpeak = signal(false);
 /** Goes to where the app was opened for. */
 export function follow(o: Opened) {
   if (o.by === 'listen') askedToSpeak.value = true;
-  else if (o.by === 'reminder' && o.go) go(placeAt(address(JSON.parse(o.go) as Go)));   // through the address, so that a place this version does not have leads to today
+  // Any app can start this one with words of its own, so what is not a place in Vidura leads nowhere. And through the address, so that a place this version does not have leads to today.
+  else if (o.by === 'reminder' && o.go) { const to = placeIn(o.go); if (to) go(placeAt(address(to))); }
   // An invite, or the link for a second device. Its page reads the address before anything else does, so the page is loaded at it.
-  else if (o.by === 'link') { const u = new URL(o.url); location.replace(u.pathname + u.hash); }
+  else if (o.by === 'link') { const to = doorIn(o.url); if (to) location.replace(to); }
 }
 
 /** Something is to ring at this moment, and the phone was never asked for leave. The say bar asks, with the hour in the question. */
@@ -46,7 +48,7 @@ export async function allowRinging(): Promise<boolean> { wantsToRing.value = und
 const READS: Record<Out<'reads'>['rows'][number]['source'], SourceName[]> = { calendar: ['calendar'], health: ['sleep', 'steps', 'weight', 'cycle', 'exercise'], screen: ['screen'], mail: [], files: [] };
 
 /** Facts from the phone to the engine, and what is to ring back to the phone. */
-export async function joinPhone(engine: Promise<Engine>, offer: (words: string) => void) {
+export async function joinPhone(engine: Promise<Engine>, offer: (words: string) => Promise<void>) {
   const p = await phone;
   if (demoAt !== null) return;                                              // someone else's life: none of it rings here, and nothing of this phone's goes into it
   p.on((n) => { if (n.is === 'opened') follow(n.opened); });
@@ -55,8 +57,8 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
     // Shared text goes in the say bar, to be read and sent by the person: a stranger wrote it. The rest is for the records.
     take: async (facts, bytes) => {
       const offered: string[] = [], rest: Fact[] = [];
-      for (const f of facts) if (f.source === 'share' && f.kind === 'text') { offer(f.body.text); offered.push(f.id); } else rest.push(f);
-      return [...offered, ...await e.take(rest, bytes)];
+      for (const f of facts) if (f.source === 'share' && f.kind === 'text') { await offer(f.body.text); offered.push(f.id); } else rest.push(f);
+      return rest.length ? [...offered, ...await e.take(rest, bytes)] : offered;   // the engine may still be opening. An app that is closed in that time would put the same words in the bar twice
     },
     agenda: (draw) => e.agenda((a) => { draw(a); void mayRing(p, a); }),
   });

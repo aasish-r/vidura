@@ -17,10 +17,10 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 **About one person** (in their own database, named by a random-looking id):
 
 - How many boxes were sent, by which of their devices, how large each is, and in which order. Not when each one came.
-- How many boxes each device sent today, and the date.
-- Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in. The id of a browser says that it is one.
+- How many boxes each device sent today, how many other rows were written, how many holders were let in, how many mailboxes were opened, and the date.
+- Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in. The id of a browser says that it is one. Of a paper key also whether it has been written down, and there is a second list of those that open sealed values. When each of them came or went, to the quarter hour, and whether a browser asked for a new paper key. Nobody could count three days without that. ([085](decisions/085-one-gate-for-who-can-open.md))
 - When each device last signed in.
-- How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough.
+- How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough. Of a file that is not whole yet, the date it goes if no more of it comes. With `FILES = "r2"` the bucket also notes when each part came, which the vault itself does not.
 - For a browser that wants reminders: the address of its push service, and the hour of each waiting reminder to the nearest five minutes. The words are locked.
 - How many model calls of each kind it took tickets for today.
 
@@ -34,18 +34,67 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 
 "Forget everything" empties a vault at once. Cloudflare keeps a recovery copy of a database for 30 days, and we cannot switch that off.
 
+## What a request has to show
+
+| Request | Needs |
+| --- | --- |
+| Make a vault, sign in, find a vault with a paper key, use a mailbox | Nothing but what is in it. Counted by address |
+| Read boxes, parts, files and the lists of who may open the vault | A token |
+| Everything else: send, fold, forget, let in, take out, leave a note, get tickets | A token, and a signature over this very request by the key of the holder whose token it is |
+
+A browser's change of who may open the vault needs a second signature as well, by a passkey or a paper key, once the vault has one. The time in a change is held against the server's clock.
+
+So whoever steals a token and no key can fetch locked boxes, and can change, delete and use up nothing. Taking that holder out ends the token at once. ([083](decisions/083-a-token-reads-a-key-writes.md))
+
+The signature names the call, the session and the bytes sent.
+
+## Limits for one person
+
+They are in `LIMITS` in [`protocol.ts`](../packages/sync/src/protocol.ts). A day is a UTC day.
+
+| | Most |
+| --- | --- |
+| Boxes a day, all devices together | 2,000 |
+| Other rows a day: parts of a file or a snapshot, files dropped, reminders, notes, changes to a ring | 3,000 |
+| New holders a day · mailboxes a day | 5 · 20 |
+| The whole vault · while one device alone can open it | 100 MB · 5 MB |
+| All changes to both rings, which count towards the vault · one change | 8 MB · 56,500 bytes |
+| Reminders waiting for one browser | 200 |
+| Parts in one snapshot · holders in one ring | 200 · 32 |
+| Lines open at once, and as many that have not shown a token yet | 20 |
+
+Three things never wait for tomorrow: taking a holder out, switching reminders off, and forgetting everything. Taking a holder out does not wait for room either, and nothing else in the same request goes uncounted with it ([086](decisions/086-a-change-to-a-ring-has-a-known-size.md)). What is on the server already is not written again and costs nothing. Forgetting a vault ends its invite, so the same one opens no second vault with a new day's allowance.
+
+A paper key counts as a way in once the person has said that it is written down. Until then no second device is let in and the vault stays small. One that nobody confirms ends after a day, when something else opens the vault.
+
 ## Settings
 
 | Where | Name | Now | Meaning |
 | --- | --- | --- | --- |
 | `workers/vault/wrangler.jsonc` | `APP_HOST` | `vidura-app.pages.dev` | Where the app lives. Every sign-in names it |
 | | `ALSO_HOSTS` | empty | Other addresses that still answer, with spaces between. Used during [a move](moving.md) |
-| | `FILES` | `object` | Where locked files sit. `r2` is cheaper on the paid plan, and needs a bucket bound as `BUCKET`. Old files stay readable after the switch |
+| | `FILES` | `object` | Where locked files sit: in the person's own database, or in a bucket bound as `BUCKET`. See [Files in a bucket](#files-in-a-bucket) |
 | | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
-| | `ratelimits` | 60 and 600 a minute | For one address before signing in, and for one vault |
+| | `ratelimits` | 60, 120 and 600 a minute | `BY_ADDRESS`: from one address before signing in, and refused tokens. `BY_LINK`: from one address, looking into a mailbox. `BY_SESSION`: one signed-in device. On IPv6 the first 64 bits are the address. The same numbers stand in `PER_MINUTE` in `protocol.ts`, and [a test](../packages/sync/test/suite.ts) counts them |
 | `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC). The owner has the sums ([decision 041](decisions/041-sonnet-reads.md)) |
 | `packages/sync/src/protocol.ts` | `LIMITS`, `TIMES` | | Sizes and times that both sides must agree on |
 | `apps/front/android.json` | `certs` | empty | SHA-256 of the phone app's signing certificate |
+
+## Files in a bucket
+
+R2 gives 10 GB and has a list of its own to pay from, so files no longer fill the 5 GB that all vaults share. Turned on by the owner of the service, in this order:
+
+1. `npx wrangler r2 bucket create vidura-files`. Leave it as it is made: no public address, no `r2.dev` address, no domain, no CORS rule. Only the vault reaches it, through a binding, after it has checked who asks.
+2. In `workers/vault/wrangler.jsonc`: `"r2_buckets": [{ "binding": "BUCKET", "bucket_name": "vidura-files" }]`, and `"FILES": "r2"`. The deploy token needs **Workers R2 Storage: Edit** as well.
+3. Deploy, and look at the bucket's settings once more: *Public access* has to say that there is none.
+
+- **What lies there:** locked parts and nothing about them. A key is the vault object's id, the file's random id and a number.
+- **The switch goes both ways.** Each part is found where it was put. After switching back to `object`, keep the binding for as long as anything lies in the bucket.
+- **The list of parts stays in the vault.** Before the first part of a file goes out, the vault notes that it is on its way. A file that is never finished goes by itself after two to three days, in the bucket and in the database.
+- **"Forget everything"** asks the bucket for all that lies under this vault's name and deletes it, before the vault itself goes. When the bucket does not answer, nothing is said to be gone. R2 keeps no recovery copy.
+- **A vault that Cloudflare puts back to an earlier day** can list a part that has been deleted since. It is then said to be missing. A part it no longer lists is found by "Forget everything".
+
+Tested with a bucket in Cloudflare's local runtime: every question that is asked of the server, and [what only a bucket can get wrong](../workers/vault/test/r2.workerd.test.ts). Not tried with a real one.
 
 ## Secrets
 
@@ -63,7 +112,7 @@ Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is 
 
 ## Deploying
 
-Only from `main`, with the **Deploy** workflow. It runs all checks, deploys the Workers and then the front, fails if any preview deployment exists, and then walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)).
+Only from `main`, with the **Deploy** workflow. It runs all checks and builds in a job without a secret, deploys the Workers and then the front in a second one that installs the packages and starts only wrangler, fails if any preview deployment exists, and then, in a third job that holds only the owner's key, walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)). Which job may hold which secret is written down in [`tools/safe/workflows.ts`](../tools/safe/workflows.ts), and `npm run check` fails when a workflow does something else.
 
 **Never make a preview deployment of the Pages project.** A preview lives at `something.vidura-app.pages.dev`, below the real address, and a page there can use a real person's passkey. [`move.mjs`](../apps/front/test/move.mjs) shows it in Chromium. Keep the project unconnected to Git, because the connection makes previews by itself. If one exists, delete it at once: `npx wrangler pages deployment delete <id> --project-name vidura-app`.
 
@@ -76,6 +125,8 @@ The workflow needs a GitHub environment named `production`, limited to `main`, w
 - `OWNER_KEY`, for the live check
 
 The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read** and **Cloudflare Pages: Read** only, as repository secrets.
+
+When something goes wrong, start with [when-it-goes-wrong.md](when-it-goes-wrong.md).
 
 By hand, from `main`: `npm run check`, `npm run build --workspace apps/front`, then the three commands under "Deploy" in [`deploy.yml`](../.github/workflows/deploy.yml).
 
@@ -95,6 +146,7 @@ They are counted for the whole Cloudflare account, which has other projects. A d
 | Rows written | 100,000 | 140 |
 | CPU time for a request | 10 ms | below 8 ms, see below |
 | Storage | 5 GB in all | 8 MB a year, and files |
+| R2, if files lie there | 10 GB in all; a month 1,000,000 writes and 10,000,000 reads; deleting is free | files; 1 for each part written or read |
 
 Rows written, counted in Cloudflare's runtime and checked by [a test](../workers/vault/test/rules.workerd.test.ts):
 
@@ -104,11 +156,12 @@ Rows written, counted in Cloudflare's runtime and checked by [a test](../workers
 | Pull | 0 |
 | Fold 102 boxes into 6 parts | 110 |
 | Sign in | 1 |
-| Let in or remove a holder | 3 or more |
+| Let in or take out a holder | 3 or more |
 | 50 tickets | 1 |
 | One model call | 2 |
 | A reminder · the next one due | 1 · 2 |
-| One part of a file | 1 |
+| One part of a file · in a bucket, the first of several, one between, the last · forget one of three parts | 2 · 3, 2, 3 · 4 |
+| A file of one part, in a bucket. One more when it is the first that waits | 4 |
 | Open a mailbox · leave a note · fetch one | 2 · 1 · 0 |
 | A stranger with a made-up id, code or ticket | 0, and no database is made |
 

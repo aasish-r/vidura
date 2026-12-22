@@ -5,6 +5,7 @@
     <string name="channel_exact">At the exact time</string>
     <string name="channel_rest">Other reminders</string>
     <string name="touch">Open what you sealed</string>
+    <string name="prove">Change who can open your records</string>
     <string name="not_shared">Vidura takes text, and PDFs up to 25 MB. This was not kept.</string>
     <string name="why_title">What Vidura reads in Health Connect</string>
     <string name="why">It reads your sleep, steps, weight, cycle and exercise, and of these only what you allow. It never writes there.\n\nWhat it reads goes into your own records, locked on this phone. If you keep a locked copy, the server holds that too, and nobody there can open it.\n\nWhen you ask something that needs one of these figures, the figure is sent along with your question to a large language model. Names and account numbers are swapped for stand-ins first, wherever Vidura recognises them.\n\nYou can take any of it back here, at any time.</string>

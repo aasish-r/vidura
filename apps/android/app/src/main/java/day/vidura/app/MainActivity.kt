@@ -3,7 +3,10 @@ package day.vidura.app
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.View
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 
@@ -17,20 +20,31 @@ class MainActivity : BridgeActivity() {
     private var place: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        registerPlugins(listOf(ShellPlugin::class.java, KeysPlugin::class.java, PasskeysPlugin::class.java, InboxPlugin::class.java, RemindersPlugin::class.java, SourcesPlugin::class.java, SpeechPlugin::class.java))
+        registerPlugins(listOf(NoWebView::class.java, ShellPlugin::class.java, KeysPlugin::class.java, PasskeysPlugin::class.java, InboxPlugin::class.java, RemindersPlugin::class.java, SourcesPlugin::class.java, SpeechPlugin::class.java))
         if (savedInstanceState == null) Opening.read(this, intent, reopened = false)
         super.onCreate(null)   // The page comes back from its records and not from a saved copy of the view
         val web = bridge ?: return
+        Guard.on(this, web.webView)
 
         // Capacitor would make room for the bars and the keyboard here, and the web view (144 and later) does the same inside the page: together it is twice.
         // So `insetsHandling` is off in capacitor.config.json, and the page keeps clear of both by itself.
         // Paper from the first moment, and not a white flash until the page has drawn itself.
         web.webView.setBackgroundColor(getColor(R.color.canvas))
 
+        // What is typed here may be a number that belongs sealed. No password manager is offered it, nor anything else.
+        web.webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+
         // The page keeps its steps in the browser's history, and an open sheet is one of them. With none left, back is Android's own, with its own animation.
         val back = object : OnBackPressedCallback(false) { override fun handleOnBackPressed() = web.webView.goBack() }
         onBackPressedDispatcher.addCallback(this, back)
+        val rules = assets.open("rules.txt").bufferedReader().use { it.readText() }
         web.webViewClient = object : BridgeWebViewClient(web) {
+            /** A page's rules stand in the page. A worker has none from there: it goes by what came with its own script. */
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val answer = super.shouldInterceptRequest(view, request)
+                if (request.url.path?.endsWith(".js") == true) answer?.responseHeaders = answer.responseHeaders.orEmpty() + ("Content-Security-Policy" to rules)
+                return answer
+            }
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                 super.doUpdateVisitedHistory(view, url, isReload)
                 place = url.removePrefix(web.localUrl); back.isEnabled = view.canGoBack()

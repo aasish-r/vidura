@@ -70,6 +70,10 @@ const MINUTE = 60_000;
 /** Is it time for a keeping call? `asked`: the last real call that read these instructions, `kept`: the last keeping call, zero for never.
  *  Not while people ask often enough by themselves. And not for ever: a keeping call costs a fortieth of writing the instructions anew, so after some thirty of them with nobody asking, it is cheaper to let them go. */
 export const due = (now: number, asked: number, kept: number): boolean => asked > 0 && now - asked <= 30 * 60 * MINUTE && now - Math.max(asked, kept) >= 45 * MINUTE;
+/** Eight letters that change when the text does. Not a secret and no protection: it only tells two versions of our own instructions apart. */
+const print = (s: string): string => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(16).padStart(8, '0'); };
+/** Who answers a job today: the model, how hard it thinks, and a fingerprint of the instructions and of the shape that is asked for. It goes back beside the answer, so that a bad reading can be traced to what wrote it. */
+export const by = (name: JobName): string => `${jobs[name].model} ${jobs[name].effort} ${print(PROMPT[name] + JSON.stringify(SCHEMA[name]))}`;
 
 export interface Message { stop_reason: string | null; content: { type: string; text?: string }[] }
 /** An answer counts only when the model finished it and it is JSON. `garbled` is worth one more try, `refused` is not. */

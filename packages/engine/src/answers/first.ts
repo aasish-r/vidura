@@ -1,6 +1,6 @@
 // The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
 // docs/design/first-week.md has the words and the order.
-import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay, type Rec, type Thing } from '@vidura/core';
+import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
 import { addressAsked, count, danger, say, type Voice } from '@vidura/assistant';
 import { UNSORTED } from '@vidura/money';
 import type { Row } from '../api.ts';
@@ -16,6 +16,7 @@ const SOUTH_ASIA = new Set(['IN', 'PK', 'BD', 'LK', 'NP']);
 
 /** "Meera", "madam please", "my name is Meera", "nothing at all". Undefined: not an answer to how they want to be addressed, so it is a sentence like any other. */
 export function addressIn(text: string): string | undefined {
+  if (text.length > 200) return undefined;                                                          // nobody is called that
   const t = text.trim().replace(/\s+/g, ' ').replace(/[.!।]+$/, ''); if (!t || danger(t)) return undefined;
   const asked = addressAsked(t); if (asked !== undefined) return asked;
   const s = t.toLowerCase().replace(/,? (please|pls|ji)$/, '').replace(/[’‘]/g, "'");
@@ -39,7 +40,7 @@ export function placeRow(c: Ctx, r: Rec): Row {
   if (!isThing(r)) { const paid = spent(r); return paid || r.effects.length ? base(dayRow(c, r).name, paid ? c.f.money(paid.n, paid.unit) : dayRow(c, r).right, L.where.track) : base(dayRow(c, r).name, ...on(r.when.day, r.when.start)); }
   if (r.rule) return base(r.name, `${ruleText(c, r.rule)}${r.rule.at ? ` ${L.at} ${c.f.clock(r.rule.at)}` : ''}`, r.rule.from > c.today ? L.where.from(c.f.day(r.rule.from, { from: c.today })) : L.where.today);
   if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); if (h) return base(r.name, ...on(h.when.day, h.when.start)); return base(r.name, r.due ? `${L.by} ${c.f.day(r.due.day, { from: c.today })}` : undefined, L.where.none); }
-  if (r.role === 'goal') { const t = c.s.things('line').find((l) => l.parent === r.id)?.target, day = t?.by ?? r.due?.day; return base(r.name, [t && c.f.money(t.value, c.s.things('line').find((l) => l.parent === r.id)!.line!.unit), day && `${L.by} ${c.f.day(day, { from: c.today })}`].filter(Boolean).join(' ') || undefined, L.where.track); }
+  if (r.role === 'goal') { const t = c.s.things('line').find((l) => l.parent === r.id)?.target, day = t?.by ?? r.due?.day; return base(r.name, [t && c.f.amount(t.value, c.s.things('line').find((l) => l.parent === r.id)!.line!.unit), day && `${L.by} ${c.f.day(day, { from: c.today })}`].filter(Boolean).join(' ') || undefined, L.where.track); }
   if (r.role === 'line') return base(r.name, r.line?.unit === 'count' && r.line.shape === 'sum' ? L.countedWhenSaid : undefined, L.where.track);
   if (r.role === 'note') return base(r.name, undefined, L.where.notes);
   return base(r.name, undefined, r.role === 'known' ? L.where.known : '');
@@ -82,7 +83,7 @@ function open(c: Ctx, key: Offer['key']): boolean {
 }
 /** Has anything been said here for so many days? */
 const since = (c: Ctx, days: number): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day <= addDays(c.today, -days)) return true; return false; };
-const copied = (c: Ctx) => !!c.place.ways?.length || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
+const copied = (c: Ctx) => !!c.place.ways?.some((w) => !w.unsure) || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
 /** More has been said here than anyone wants to say again. An empty icon would then be a loss. */
 const full = (c: Ctx): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > 3) return true; return false; };
 
@@ -95,7 +96,7 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
   }
   if (!phone) return typed(c, made);
   if (made.some((r) => !isThing(r) && r.state === 'planned' && r.give === 'fixed') && !c.s.find('reads:calendar') && open(c, 'calendar')) return { key: 'calendar', line: say(made.some((r) => !isThing(r) && /\b(doctor|dentist|clinic|hospital|scan|check-?up|physio)\b/i.test(r.text ?? '')) ? 'askCalendar' : 'askMeetings', {}, plain), button: L.offer.connect };
-  if (made.some((r) => !isThing(r) && r.effects.some((e) => e.thing === 'sleep' || e.thing === 'steps')) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
+  if (made.some((r) => !isThing(r) && r.effects.some((e) => goesBy(e.thing, 'sleep') || goesBy(e.thing, 'steps'))) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
   return typed(c, made);
 }
 /** Three payments typed by hand, from the fifth day on. */

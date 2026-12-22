@@ -43,7 +43,9 @@ export class Door extends DurableObject<Env> {
     if (this.sql.exec(`INSERT OR ${mine ? 'REPLACE' : 'IGNORE'} INTO note VALUES(?, ?)`, buf(name), buf(note)).rowsWritten) return true;
     return same(this.sql.exec<{ note: ArrayBuffer }>('SELECT note FROM note WHERE name = ?', buf(name)).one().note, note);     // its answer was lost
   }
-  drop(name: Uint8Array): void { this.sql.exec('DELETE FROM note WHERE name = ?', buf(name)); }
+  drop(names: Uint8Array[]): void { for (const n of names) this.sql.exec('DELETE FROM note WHERE name = ?', buf(n)); }
+  /** A vault is forgotten: its notes go, and its invite, or the same code would open a new one with a new day's allowance. */
+  forget(names: Uint8Array[], ring: Uint8Array): void { this.drop(names); this.sql.exec('DELETE FROM invite WHERE ring = ?', buf(ring)); }
 
   /** The caller has checked that a signed-in device is asking. The slot '' marks a mailbox as open. */
   async open(name: Uint8Array): Promise<void> {

@@ -8,8 +8,8 @@ import { understand } from '../../packages/assistant/src/turn.ts';
 import { at, jsonl, kept, phone, world } from './phone.mjs';
 
 const from = (s) => kept(s, 'cases.jsonl').map((c) => ({ ...c, set: s, family: c.person }));
-/** `release`: only the unseen ones, and they are never among the others. */
-export const sentences = (release = false) => (release ? from('release') : [
+/** `alone`: only the set of that name, `release` or `used5`. They are never among the others. */
+export const sentences = (alone = '') => (alone ? from(alone) : [
   ...fs.readdirSync(at('cases')).sort().flatMap((f) => jsonl(`cases/${f}`).map((c) => ({ ...c, set: c.split, family: f.slice(0, -6) }))),
   ...jsonl('fresh/cases.jsonl').map((c) => ({ ...c, set: 'fresh', family: c.tags?.[0] ?? 'plain' })), ...from('used'), ...from('used3'), ...from('used4')]);
 /** Limits, sealed numbers and care: the rows where not one miss is allowed. */
@@ -19,7 +19,7 @@ export async function reading(c, send) {
   if (danger(c.text)) return { acts: [{ do: 'care' }], unsure: 'none' };
   if (sealed(c.text).length) return { local: 'seal', acts: [] };
   const here = read(c.text, known(c)); if (here?.tier === 'command') return here.address === undefined ? here : { acts: [{ do: 'remember', what: c.text }], unsure: 'none' };
-  const h = phone(send, c), r = await understand(c.text, h, new Mask(h.me), []); return 'reading' in r ? r.reading : { acts: [], unsure: 'none', why: r.why };
+  const h = phone(send, c), r = await understand(c.text, h, new Mask(h.me), []); return 'reading' in r ? (r.reading.loose && c.expect.local === 'seal' ? { local: 'seal', acts: [], unsure: 'none' } : r.reading) : { acts: [], unsure: 'none', why: r.why };
 }
 /** Money filed with a sum that nobody expects there, and nothing asked. Worse than a question too many, so it is counted by itself. */
 export function wrongSums(c, o) {

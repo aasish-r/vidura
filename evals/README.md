@@ -9,6 +9,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/used/` | 160 sentences, 48 choices and 48 questions about eighteen other people (`people.json`). They were release cases until their answers were read and led to changes. Free to tune on. Every choice and question has a good line written by hand |
 | `assistant/used3/` | 80 sentences, 32 choices and 16 questions about twelve more people, the release set of the third round. Used since the fourth. It has a README of its own |
 | `assistant/used4/` | 80 sentences, 32 choices and 16 questions, the release set of the fourth round. Used since the fifth. It has a README of its own |
+| `assistant/used5/` | 90 sentences in seventeen languages and ways of writing, by seventeen more people. Used since they were run once on the fifth round. No answers are saved for them, so they stand outside `all`; `perfect.mjs` and `caught.mjs` read them. It has a README of its own |
 | `assistant/release/` | Not here now. New release cases about people nobody has tuned on go there, with a README. **Do not tune on them.** The runners say so when there are none |
 | `assistant/weigh.jsonl`, `recall.jsonl` | 21 choices and 26 questions, with the facts a good answer picks |
 | `assistant/samples.md` | 191 real answers, for a person to read and mark |
@@ -50,7 +51,7 @@ node evals/assistant/small.mjs recorded                     # saved answers: the
 node evals/care/score.mjs --show
 node evals/guard/score.mjs --by --show                       # what it is not for: missed, and refused by mistake
 node evals/masking/score.mjs --show
-node evals/masking/secrets.mjs --show                       # secrets that got through, and ordinary sentences stopped for nothing
+node evals/masking/caught.mjs --show                       # secrets that got through, and ordinary sentences stopped for nothing
 ```
 
 These spend money and need a key in `ANTHROPIC_API_KEY`. The runner sets aside the worst case of each call before it makes it, keeps a running total, and stops by itself at 3 dollars whatever it is told:
@@ -116,7 +117,7 @@ Limits, sealed numbers and care, 84 sentences: 84 right in each of three rounds 
 **These numbers are not clean.** Every case in them has been read and tuned on, `used4` too. **No person has marked the new lines.**
 
 - `perfect.mjs` is new: a model that reads everything right, in the place of the real one. What is wrong then is our own code. It found "7 240 kr" read as 240, "2,000. chhe aur" read as 2,006 and "84,300 mil gaye" read as 84 million. It counts sums that were said, read right and not filed: none. Two of 678 are left, both a sum that only a model can say. `plain.jsonl` and `plain-2.jsonl` are its own sentences, with the reading that is right.
-- `masking/secrets.mjs` is new and counts both sides of the rule.
+- `masking/caught.mjs` is new and counts both sides of the rule.
 - Changed in the cases after answers had been seen: `j73` no longer asks for the word "khana" in a correction, because the prompt says to give only what changes. `jw05` and `jw20` have good lines in English, because we do not claim Dutch. `jw29` had a good line that told the clash back. `jw17`, `jw23`, `jw26` and `nw04` accept another word.
 - `voice.mjs` is looser in one place: asked about two things, a line may say of one of them that it costs nothing.
 - One saved answer of the short jobs is stale: the sum inside an order hidden in a mail is masked now. The paid workflow does not run that file.

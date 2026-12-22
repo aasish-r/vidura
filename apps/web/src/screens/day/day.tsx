@@ -33,7 +33,7 @@ function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string
           ? <To place={{ to: 'week', day }}>{COPY.timetable} <Chevron /></To>
           : <button type="button" aria-expanded="false" onClick={unfold}>{rest.text} <Chevron to="down" /></button>}
       </div>
-      <ul class="rows plain">{shown.map((r) => <StripRow key={r.id} row={r} />)}</ul>
+      <ul role="list" class="rows plain">{shown.map((r) => <StripRow key={r.id} row={r} />)}</ul>
       {open.value && next && (
         <div class="next-week">
           <p>{next.name}<span class="note">{next.text}</span></p>
@@ -55,7 +55,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
       {head && v.isToday && <OfferCard />}
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
-        <ol class="rows plain">
+        <ol role="list" class="rows plain">
           {v.above.map((r) => <DayRow key={r.id} row={r} />)}
           {v.now && <NowRow at={v.now} />}
           {v.waiting?.map((w) => <li key={w.id} class="unread"><Said>{w.text}</Said><p class="label">{w.note}</p>{w.held && <MakeTask turn={w.id} />}</li>)}
@@ -91,13 +91,13 @@ export function DayScreen({ at }: { at: Extract<Place, { to: 'today' | 'day' }> 
 }
 function OneDay({ day }: { day: string }) {
   const v = useView('day', { day });
-  return <Page ready={!!v} title={v?.title} opening={wide.value ? undefined : atNow}><TopBar />{v && <DayBody v={v} day={day} />}</Page>;
+  return <Page ready={!!v} date={v?.title} opening={wide.value ? undefined : atNow}><TopBar />{v && <DayBody v={v} day={day} />}</Page>;
 }
 
 /** How a day closed, and the morning that opens under it. */
 export function NightScreen({ at }: { at: Extract<Go, { to: 'night' }> }) {
   const night = useView('night', { day: at.day });
-  return <Page ready={!!night} title={night?.title}><TopBar />{night && <Closed night={night} />}</Page>;
+  return <Page ready={!!night} date={night?.title}><TopBar />{night && <Closed night={night} />}</Page>;
 }
 function Closed({ night }: { night: Out<'night'> }) {
   const v = useView('day', { day: night.next });
@@ -105,7 +105,7 @@ function Closed({ night }: { night: Out<'night'> }) {
   return (
     <>
       <div class="day closed">
-        {night.last && <ol class="rows plain"><DayRow row={night.last} /></ol>}
+        {night.last && <ol role="list" class="rows plain"><DayRow row={night.last} /></ol>}
         {(night.parts.length > 0 || night.words) && (
           <section class="card note-card" aria-labelledby="closed">
             <h2 id="closed">{night.title}</h2>

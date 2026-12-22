@@ -24,7 +24,7 @@ export interface Act {
 }
 export const UNSURE = ['none', 'what', 'who', 'when', 'amount', 'meaning'] as const;
 export type Unsure = (typeof UNSURE)[number];
-export interface Reading { acts: Act[]; unsure: Unsure }
+export interface Reading { acts: Act[]; unsure: Unsure; loose?: { texts: string[]; was: Record<string, string> } }   // loose: numbers that nobody could name, left out of what is filed
 export const act = (verb: Verb, more: Partial<Act> = {}): Act => ({ do: verb, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
 
 /** Whole smallest units and an ISO code: 60000 INR is ₹600. */

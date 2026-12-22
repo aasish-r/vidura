@@ -1,18 +1,22 @@
 import type { FunctionComponent } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY } from './copy.ts';
-import { emptied, failed, status } from './engine.ts';
+import { emptied, failed, status, stillHere, tookBack } from './engine.ts';
+import { inShell } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
 import { Words, wide } from './parts/frame.tsx';
+import { LoadAgain } from './parts/load-again.tsx';
 import { Button } from './parts/words.tsx';
-import { go, over, place } from './router.ts';
+import { go, over, place, uncover } from './router.ts';
 import type { Place, PlaceName } from './routes.ts';
 import { beginning } from './say/first.ts';
-import { draft } from './say/say.ts';
+import { draft } from './say/draft.ts';
 import { SayBar } from './say/say-bar.tsx';
 import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
 import { FirstMinute } from './screens/first/first.tsx';
+import { AskedCard } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
 import { RecoveryScreen } from './screens/keys/recovery.tsx';
@@ -42,14 +46,24 @@ function Screen() {
   const at = place.value;
   if (wide.value && (at.to === 'today' || at.to === 'day')) return <WeekScreen day={at.to === 'day' ? at.day : undefined} />;
   const Here = SCREENS[at.to as keyof typeof SCREENS] as FunctionComponent<{ at: Place }>;
-  return <Here at={at} />;
+  // One thing's page never becomes another's: an open form or an Undo would then act on the wrong record.
+  return <Here key={'id' in at ? `${at.to} ${at.id}` : at.to} at={at} />;
+}
+
+/** A phone that is turned, or unfolded, takes the bar to its other place among the elements, and a browser lets go of a field that is moved. Whoever is writing goes on. */
+function useSameField() {
+  const now = wide.value, was = useRef(now), field = was.current !== now && over.value ? document.activeElement : null;
+  useLayoutEffect(() => {
+    was.current = now;
+    if (field instanceof HTMLTextAreaElement && field !== document.activeElement) field.focus({ preventScroll: true });
+  }, [now]);
 }
 
 /** In place of the screens when the records are not at hand. It never looks like a new beginning. */
 const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
   <main class="cannot">
-    <h1 class="voice">{COPY.trouble[why]}</h1>
-    {why !== 'elsewhere' && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
+    <h1 class="voice">{why === 'newer' && inShell ? COPY.newer.app : COPY.trouble[why]}</h1>
+    {why === 'newer' ? <LoadAgain /> : why !== 'elsewhere' && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
     {why === 'lost' && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
   </main>
 );
@@ -57,30 +71,33 @@ const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
 /** Everything was forgotten. This is said on a page of its own, because the page it was asked on is gone too. */
 const Emptied = ({ line }: { line: string }) => (
   <main class="cannot">
-    <h1 class="voice" tabIndex={-1} ref={(h) => h?.focus()}>{line}</h1>
+    <h1 class="voice" tabIndex={-1} ref={(h) => h?.focus()} aria-describedby={stillHere.value && 'still-here'}>{line}</h1>
+    {stillHere.value && <p id="still-here">{stillHere.value}</p>}
     <Button onClick={() => location.reload()}>{COPY.beginAgain}</Button>
   </main>
 );
 
 export function App() {
-  const at = place.value, first = beginning.value, faded = over.value && !draft.value && !first;
+  const at = place.value, first = beginning.value, faded = over.value && !draft.value && !first, laptop = wide.value && !first;
   const trouble = status.value?.trouble;
+  useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
   // Records that a browser cleared come back through the pages for coming in, so those open even now.
   const coming = trouble === 'lost' && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
-  if (first) return <><main class="phone beginning"><FirstMinute /></main><SayBar /><Announcer /></>;
-  if (!wide.value) return <><main class={faded ? 'phone faded' : 'phone'} inert={faded}><Screen /></main><SayBar /><Announcer /></>;
-  const day: Place = at.to === 'day' ? at : { to: 'today' };
+  // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
+  // The open examples close when somebody goes on to the page by Tab. The page is never out of reach behind them.
+  // `page` and `heard` stay side by side: whatever changes round them, it is then the bar that is moved and never the page.
   return (
     <>
-      <SayBar />
-      <div class={faded ? 'laptop faded' : 'laptop'} inert={faded}>
-        <header><span class="wordmark">Vidura</span><Words /></header>
-        <section class="day-side" aria-label="The day"><DayScreen at={day} /></section>
-        <main><Screen /></main>
+      {wide.value && <SayBar key="bar" />}
+      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} onFocusIn={() => { if (faded) uncover(); }}>
+        {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
+        {laptop && <section key="day" class="day-side" aria-label="The day"><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></section>}
+        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}{first ? <FirstMinute /> : <><AskedCard /><Screen /></>}</main>
       </div>
-      <Announcer />
+      <Announcer key="heard" />
+      {!wide.value && <SayBar key="bar" />}
     </>
   );
 }

@@ -40,6 +40,10 @@ class ShellPlugin : Plugin() {
         json("opened" to Opening.take(), "facts" to Inbox.count(context), "database" to database)
     }
 
+    /** A secret goes on the clipboard marked as one, so that Android shows no preview of it, and is taken off again. */
+    @PluginMethod
+    fun copy(call: PluginCall) = call.answer { Guard.copy(activity, call.getString("secret")!!); null }
+
     @PluginMethod
     fun offerTile(call: PluginCall) {
         if (Build.VERSION.SDK_INT < 33) return call.resolve(json("tile" to "cannot"))

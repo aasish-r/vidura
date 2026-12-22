@@ -7,14 +7,14 @@ test.beforeEach(({ look }) => test.skip(look !== 'light' && look !== 'laptop', '
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 
 test('the frame is drawn while the engine is still on its way', async ({ page }) => {
-  await page.route(/assets\/(worker|engine)/, () => {});                 // never answers
+  await page.route(/assets\/(worker|example|engine)/, () => {});                 // never answers
   await page.goto('/?demo', { waitUntil: 'commit' });                   // the page never finishes loading, and must not need to
   await expect(bar(page)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tasks' })).toBeVisible();
 });
 
 test('records that cannot be opened are said, with a way to try again', async ({ page }) => {
-  await page.route(/assets\/worker/, (r) => r.abort());
+  await page.route(/assets\/(worker|example)/, (r) => r.abort());
   await page.goto('/?demo');
   await expect(page.getByRole('heading', { name: 'I could not open your records just now.', exact: false })).toBeVisible();
   await page.unrouteAll();
@@ -23,7 +23,7 @@ test('records that cannot be opened are said, with a way to try again', async ({
 });
 
 test('a sentence is on the page at once, before anyone has read it', async ({ page }) => {
-  await page.route(/assets\/(worker|engine)/, () => {});                 // nobody ever reads it, so a sentence that waits for anything never comes
+  await page.route(/assets\/(worker|example|engine)/, () => {});                 // nobody ever reads it, so a sentence that waits for anything never comes
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');
@@ -32,7 +32,7 @@ test('a sentence is on the page at once, before anyone has read it', async ({ pa
 });
 
 test('a sentence sent before the records are open is answered in its place when they are', async ({ page }) => {
-  await page.route(/assets\/worker/, async (r) => { await new Promise((yes) => setTimeout(yes, 2000)); await r.continue(); });
+  await page.route(/assets\/(worker|example)/, async (r) => { await new Promise((yes) => setTimeout(yes, 2000)); await r.continue(); });
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');
@@ -83,7 +83,7 @@ test('a half-written sentence is there again after the app is closed', async ({ 
 });
 
 test('a sentence sent as the app closes is still delivered', async ({ page, context }) => {
-  await page.route(/assets\/(worker|engine)/, () => {});
+  await page.route(/assets\/(worker|example|engine)/, () => {});
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');
@@ -105,7 +105,10 @@ test('what is kept in the browser cannot be read as text', async ({ page }) => {
     const db = await new Promise<IDBDatabase>((yes) => { const r = indexedDB.open('vidura-demo'); r.onsuccess = () => yes(r.result); });
     const store = db.transaction('kept').objectStore('kept');
     const get = <T>(k: string) => new Promise<T>((yes) => { const r = store.get(k); r.onsuccess = () => yes(r.result); });
-    const [key, box] = await Promise.all([get<CryptoKey>('key'), get<{ data: ArrayBuffer }>('draft')]);
+    const [key, box] = await Promise.all([get<CryptoKey>('key'), (async () => {
+      const names = await new Promise<string[]>((yes) => { const r = store.getAllKeys(); r.onsuccess = () => yes(r.result.map(String)); });     // each window has a place of its own
+      return get<{ data: ArrayBuffer }>(names.find((n) => n.startsWith('draft'))!);
+    })()]);
     return { extractable: key.extractable, text: new TextDecoder().decode(box.data), storage: JSON.stringify({ ...localStorage, ...sessionStorage }) };
   });
   expect(kept.extractable).toBe(false);
@@ -245,6 +248,23 @@ test('on its side, nothing shows beside the say bar', async ({ page, look }) => 
   const under = await page.evaluate(() => [4, innerWidth - 20].map((x) => !!document.elementFromPoint(x, innerHeight - 30)?.closest('.say')));
   expect(under).toEqual([true, true]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test('turning the phone with a long sentence in the bar measures it anew, without a change inside its own measuring', async ({ page, look }) => {
+  test.skip(look === 'laptop');
+  const wrong: string[] = []; await page.exposeFunction('told', (m: string) => { wrong.push(m); });
+  await page.addInitScript(() => addEventListener('error', (e) => { void (globalThis as unknown as { told: (m: string) => void }).told(e.message); }));
+  await page.goto('/?demo'); await expect(page.locator('.day-row').first()).toBeVisible();
+  await bar(page).fill('Call the plumber about the kitchen tap, and ask what a new one costs, and whether Saturday morning suits. '.repeat(2).trim());
+  const high = () => bar(page).evaluate((t: HTMLTextAreaElement) => [t.offsetHeight, t.scrollHeight - t.clientHeight]);
+  const upright = await high();
+  for (let i = 0; i < 6; i++) {
+    await page.setViewportSize({ width: 844, height: 390 }); await expect.poll(async () => (await high())[0]).toBeLessThan(upright[0]);
+    await page.setViewportSize({ width: 390, height: 844 }); await expect.poll(high).toEqual(upright);
+  }
+  // The page ends above the bar as it is now.
+  await expect.poll(() => page.evaluate(() => Math.abs(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--say')) - document.querySelector<HTMLElement>('.say')!.offsetHeight))).toBeLessThan(2);
+  expect(wrong).toEqual([]);
 });
 
 test('an address that leads nowhere opens the day', async ({ page }) => {

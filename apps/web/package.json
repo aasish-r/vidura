@@ -3,6 +3,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "shipped": "SHIPPED=write vite build",
     "size": "node tools/size.ts",
     "pictures": "playwright test -c e2e/playwright.config.ts",
     "speed": "node e2e/speed/run.mjs",

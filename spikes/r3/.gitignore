@@ -1,6 +1,0 @@
-node_modules/
-capacitor/android/
-capacitor/package-lock.json
-capacitor/www/bench.js
-capacitor/www/sqlite3*
-expo/app/

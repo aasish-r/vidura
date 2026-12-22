@@ -3,7 +3,7 @@ import type { Engine } from '@vidura/engine';
 import { openEngine } from '@vidura/engine/client';
 import records from '@vidura/engine/worker?worker&url';
 import papers from '@vidura/money/pdf-thread?worker&url';
-import example from './demo/worker.ts?worker&url';
+import example from './demo/example.ts?worker&url';
 import { demoAt } from './keep.ts';
 import { joins } from './lock.ts';
 import { follow, phone } from './phone.ts';

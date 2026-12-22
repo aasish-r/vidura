@@ -1,10 +1,18 @@
 // How a record looks as a row, wherever it is listed.
-import { addDays, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt } from '@vidura/core';
+import { addDays, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy } from '@vidura/core';
 import { readsAlone } from '@vidura/assistant';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday } from '../format.ts';
-import { EXAMPLES } from '../lines.ts';
+import { EXAMPLES, L } from '../lines.ts';
 import type { Ctx } from '../views/types.ts';
+
+/** The name under a row that somebody else wrote. */
+export const fromWhom = (c: Ctx, r: Rec): { note?: string } => { const o = outsider(c, r); return o?.who ? { note: L.fromWhom(o.who) } : {}; };
+/** Who words came from, when they are not the person's own: somebody they share with, by name, or nobody we know, for what was shared from another app or read in a mail. `who` is empty then. Asked wherever a page, an answer or a model is told whose words these are. */
+export function outsider(c: Ctx, r: Rec | undefined): { who: string } | undefined {
+  if (!r || (isThing(r) ? r.role !== 'note' && r.role !== 'known' : r.act !== 'said')) return undefined;
+  const by = r.by === c.w.me ? undefined : c.s.find(r.by), who = by?.role === 'person' ? by.name : ''; return who || r.via === 'sent' || (r.via === 'read' && !(isThing(r) && r.role === 'known')) ? { who } : undefined;
+}
 
 export { inSentence } from '@vidura/assistant';
 export const nameOf = (s: Store, h: Happening): string => h.text ?? s.find(h.thing)?.name ?? '';
@@ -101,8 +109,8 @@ export function strip(c: Ctx, day: string): Strip {
   const paint = (h: Happening, k: number) => { const x = span(h.when, c.w.zone); if (x) for (let i = Math.max(0, x[0] - from); i < Math.min(n, x[1] - from); i++) if (k > bar[i]) bar[i] = k; };
   for (const h of c.s.between(addDays(day, -1), addDays(day, 1))) {
     if (h.act !== 'do' || h.state === 'skipped') continue; const t = c.s.find(h.thing);
-    if (t?.serves === 'sleep' || h.effects.some((e) => e.thing === 'sleep')) paint(h, 3);
-    else if (t?.give === 'hold' || sideOf(c.s, t) === 'work' || h.effects.some((e) => e.thing === 'worktime')) paint(h, 2); else if (!t?.serves) paint(h, 1);
+    if (goesBy(t?.serves, 'sleep') || h.effects.some((e) => goesBy(e.thing, 'sleep'))) paint(h, 3);
+    else if (t?.give === 'hold' || sideOf(c.s, t) === 'work' || h.effects.some((e) => goesBy(e.thing, 'worktime'))) paint(h, 2); else if (!t?.serves) paint(h, 1);
   }
   const kinds = ['free', 'own', 'work', 'sleep'] as const, parts: Strip['parts'] = []; let start = 0;
   for (let i = 1; i <= n; i++) if (i === n || bar[i] !== bar[start]) { parts.push({ kind: kinds[bar[start]], share: (i - start) / n }); start = i; }

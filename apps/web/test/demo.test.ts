@@ -24,3 +24,9 @@ test('on Friday the evening has been lived: the film was seen, and her words are
   assert.equal(night.last?.name, 'Film with Asha');
   assert.ok(words.rows.some((r) => r.name === 'Good film. Tired, but glad I went.'));
 });
+
+test('money is a cost of a choice when somebody said it, and an amount that nobody said is never put in', async () => {
+  const life = await demoLife(), costs = async (words: string) => (await life.say(words)).futures![0].costs.map((c) => c.text);
+  assert.ok((await costs('Asha wants to see a film tonight for 600. Should I say yes?')).some((t) => /₹600 .*Goa/.test(t)));
+  assert.ok(!(await costs('Asha wants to see a film tonight. Should I say yes?')).some((t) => /₹/.test(t)), 'the example reader hands over 600, and nobody said it');
+});

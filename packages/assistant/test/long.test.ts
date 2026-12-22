@@ -30,7 +30,8 @@ for (const [name, f] of Object.entries(READERS)) test(`${name}: no short piece, 
 });
 /** What it takes of this process's own time, in milliseconds, and the least of a few: a machine that is busy with something else only ever adds. */
 const least = (f: () => unknown, n: number) => Math.min(...Array.from({ length: n }, () => { const from = process.cpuUsage(); f(); const u = process.cpuUsage(from); return (u.user + u.system) / 1000; }));
-const PROSE = 'We walked to the lake and had tea with Meera, then came home by the late bus. ';
+/** One word in other letters: a text of plain letters only takes a lighter way (even.ts), and what is measured against it here takes the full one. */
+const PROSE = 'We walked to the lake and had tea with मीरा, then came home by the late bus. ';
 const page = (p: string, size: number) => `${p.repeat(Math.ceil(size / p.length)).slice(0, size)}x`;
 // Not by seconds, which only say how quick the machine is: a text twice as long takes about twice as long, and an odd one no more than some times what plain prose of its length takes.
 for (const name of ['sealed', 'blank', 'read', 'fever', 'leftOver', 'danger', 'doubtful']) test(`${name}: twice the text takes twice the time, whatever it is made of`, () => {

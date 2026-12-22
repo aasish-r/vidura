@@ -11,12 +11,14 @@
 .laptop .day { padding: 0; }
 .laptop .day-line { padding: 8px 4px 12px; }
 .laptop .line { padding: 8px 4px 0; }
+.laptop .back-bar ~ .line { padding-bottom: 10px; }               /* what follows it there is a card */
 .laptop .day-row { min-height: 42px; }
 .laptop .day-row .tick { display: none; }
 .laptop .week-head { gap: 8px; }
 .laptop .week-head .voice { padding: 0 4px; }
 .laptop .timetable { grid-template-columns: 43px repeat(7, minmax(0, 1fr)); padding: 0; }
-.laptop .foot { padding-left: 16px; }
+.laptop .foot { padding-left: 4px; }
+.laptop .timetable ~ .foot { padding-left: 16px; }                /* under the hours, as they are drawn */
 .laptop .hours { padding-left: 16px; }
 /* A block opens by itself here; the rest of its column opens the day. */
 .laptop .block a { position: relative; z-index: 1; display: block; }
@@ -39,6 +41,7 @@
 .laptop .back-bar + * { max-width: 640px; }
 .laptop main .page-in:has(> .back-bar) { max-width: 640px; }
 .laptop .title, .laptop .gutter { padding-inline: 4px; }
+.laptop .day.alone { max-width: 640px; }
 .laptop .gutter-card, .laptop .turn, .laptop .bell-list, .laptop .apart { padding-inline: 0; }
 .laptop .card, .laptop .to-lock { margin-inline: 0; }
 

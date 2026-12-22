@@ -40,3 +40,25 @@ test('when they do not load, the words stand in the bar again and nothing of the
     s.mend(); await page.reload(); await expect(bar(page)).toHaveValue('रिक्शा एक हजार दोनशे'); await bar(page).click(); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').first()).toBeVisible(); await expect(bar(page)).toHaveValue('');
   } finally { await s.close(); }
 });
+/** The engine's thread starts before the page's own script is there (src/early.ts), so that a slow page does not hold up the records. */
+test('the engine is on its way while the page has not even been read, and the page then opens as always', async ({ page }) => {
+  const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
+    const go = s.hold(/assets\/index-[\w-]+\.js/); await page.goto(s.at, { waitUntil: 'commit' }); await expect.poll(() => s.asked.some((f) => /assets\/worker-/.test(f)) && s.asked.some((f) => /sqlite3-.*\.wasm/.test(f))).toBe(true);
+    go(); await expect(page.getByRole('button', { name: 'Madam', exact: true })).toBeVisible(); expect(s.asked.filter((f) => /assets\/worker-/.test(f)).length, 'one thread, and no second one').toBe(1);
+  } finally { await s.close(); }
+});
+test('when the page cannot make SQLite ready, the thread fetches it itself', async ({ page }) => {
+  const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
+    s.breaks(/sqlite3-.*\.wasm/); const go = s.hold(/assets\/worker-/); await page.goto(s.at); await expect.poll(() => s.asked.filter((f) => /sqlite3-.*\.wasm/.test(f)).length).toBe(1); await page.waitForTimeout(300);
+    s.mend(); go(); await expect(page.getByRole('button', { name: 'Madam', exact: true })).toBeVisible(); expect(s.asked.filter((f) => /sqlite3-.*\.wasm/.test(f)).length).toBe(2);
+  } finally { await s.close(); }
+});
+/** Something is broken on purpose here, so an error that nobody caught is what is asked for. */
+const broken = test.extend({ uncaught: async ({ browserName: _ }, use) => { await use(undefined); } });
+broken('a thread that does not load before the page is there is asked for once more, and then the page says so', async ({ page }) => {
+  const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
+    s.breaks(/assets\/worker-/); const go = s.hold(/assets\/index-[\w-]+\.js/); await page.goto(s.at, { waitUntil: 'commit' }); await expect.poll(() => s.asked.filter((f) => /assets\/worker-/.test(f)).length).toBe(1); await page.waitForTimeout(300);
+    go(); await expect(page.getByRole('main').getByText('I could not open your records just now. They are safe where they are.')).toBeVisible(); expect(s.asked.filter((f) => /assets\/worker-/.test(f)).length).toBe(2);
+    s.mend(); await page.reload(); await expect(page.getByRole('button', { name: 'Madam', exact: true })).toBeVisible();
+  } finally { await s.close(); }
+});

@@ -8,7 +8,13 @@ import * as fc from 'fast-check';
 
 /** The drawer's place. Every request answers a moment later, as in a browser. */
 const drawer = new Map<string, unknown>();
-const answer = <T>(result: T) => { const r = { result, onsuccess: null as (() => void) | null }; setImmediate(() => r.onsuccess?.()); return r; };
+/** How much of the drawer's work is under way, and how much was begun so far. */
+let busy = 0, begun = 0;
+const answer = <T>(result: T) => { const r = { result, onsuccess: null as (() => void) | null }; busy++; begun++; setImmediate(() => { busy--; r.onsuccess?.(); }); return r; };
+for (const what of ['generateKey', 'encrypt', 'decrypt'] as const) {
+  const real = crypto.subtle[what].bind(crypto.subtle) as (...a: unknown[]) => Promise<unknown>;
+  Object.defineProperty(crypto.subtle, what, { value: (...a: unknown[]) => { busy++; begun++; return real(...a).finally(() => { busy--; }); } });
+}
 const store = {
   get: (k: string) => answer(drawer.get(k)), put: (v: unknown, k: string) => { drawer.set(k, v); return answer(k); }, delete: (k: string) => { drawer.delete(k); return answer(undefined); },
   getAllKeys: (r: { from: string }) => answer([...drawer.keys()].filter((k) => k.startsWith(r.from)).sort()),
@@ -40,7 +46,8 @@ await connect(async () => ({
   say: async (text: string, here: unknown, _: unknown, id: string) => { reached.set(id, { text, here }); return { id, said: text, at: '', state: 'done', became: [] } as Turn; },
 } as unknown as Engine));
 
-const settled = () => new Promise((r) => setTimeout(r, 15));
+/** The locking is real, and on a busy machine it takes longer than any time one could guess. So this waits until the drawer has begun nothing new for a moment. */
+const settled = async () => { for (let was = -1; was !== begun || busy; ) { was = begun; await new Promise((r) => setTimeout(r, 15)); } };
 const kept = async () => (await read<{ text: string }>('draft'))?.text ?? '';
 const sentences = () => [...reached.values()].map((s) => s.text);
 /** Each test begins with an empty bar, nothing sent and nobody listening. */

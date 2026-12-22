@@ -1,0 +1,96 @@
+// workers/online.ts, from beginning to end: Cloudflare is played, and the service that it puts online is the real one in Cloudflare's local runtime.
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { after, test } from 'node:test';
+import { files, site as page } from '../../../apps/front/build.ts';
+import { askRelay, askVault, carries, go, type Hands, look, type Plan, Stop, steps } from '../../online.ts';
+import { BEFORE, folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
+
+after(tidy);
+const hands = (s: Service): Hands => ({ root: HERE, fetch: (at, init) => fetch(at.replace(/^https:\/\/[^/]+/, s.url), init), wrangler: () => '', api: async () => ({}), then: () => undefined, say: () => {}, wait: async () => {} });
+test('the questions after each part: only the new version answers them rightly', { timeout: 120_000 }, async () => {
+  const p = { version: 'abcdef1', commit: 'abcdef1' }, was = tree(BEFORE), asked = async (from: Record<string, string>, version?: string) => { const s = await service(was, { disk: folder('disk'), from, version }); try { return [await askVault(hands(s), p), await askRelay(hands(s), p)]; } finally { await s.stop(); } };
+  const older = 'an older version answers, and not abcdef1';
+  assert.deepEqual(await asked({}, 'abcdef1'), [older, older]); assert.deepEqual(await asked({ vault: HERE }, 'abcdef1'), [undefined, older], 'the vault is there and the relay is not yet');
+  assert.deepEqual(await asked({ vault: HERE, relay: HERE }, 'abcdef1'), [undefined, undefined], 'both, behind the front from before'); assert.deepEqual(await asked({ vault: HERE, relay: HERE }, '1234567'), Array(2).fill('1234567 answers, and not abcdef1'));
+});
+
+/** The page as it is built, as small as it can be: one script that names its commit, and the files that apps/front makes. */
+function site(root: string, version: string): void {
+  const dist = path.join(root, 'apps/front/dist'); mkdirSync(path.join(dist, '.well-known'), { recursive: true }); mkdirSync(path.join(dist, 'assets'));
+  writeFileSync(path.join(dist, 'index.html'), '<!doctype html><script type="module" src="./assets/index.js"></script>'); writeFileSync(path.join(dist, 'assets/index.js'), `const made = "${version}";`);
+  for (const [f, text] of Object.entries(files(page(readFileSync(path.join(root, 'workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(path.join(root, 'apps/front/android.json'), 'utf8'))))) writeFileSync(path.join(dist, f), text);
+}
+/** Cloudflare as the script sees it, with the real service behind the address: what is put online there answers from then on. */
+class Cloud implements Hands {
+  root = tree('here'); version = 'abcdef1'; plan: Plan = { version: this.version, commit: this.version.padEnd(40, '0') }; was = tree(BEFORE); disk = folder('disk'); said: string[] = []; did: string[] = [];
+  secrets: Record<string, string[]> = { vault: ['ID_KEY', 'TICKET_KEY', 'OWNER_KEY', 'VAPID'], relay: ['TICKET_KEY'] }; previews: object[] = []; source = BEFORE.slice(0, 7); filled = 0; counts = true; size = 'Total Upload: 103 KiB / gzip: 30.19 KiB'; bucket = 'Public access via the r2.dev URL is disabled'; model?: Wish['model'];
+  /** A part that fails when it is put online, or that comes online broken. */
+  breaks?: 'vault' | 'relay' | 'front'; bad?: 'vault' | 'relay' | 'front';
+  now = { vault: this.was, relay: this.was, front: this.was }; names: Record<string, string> = {}; #up?: Promise<Service>;
+  constructor() { site(this.root, this.version); }
+  up(): Promise<Service> { const { names } = this; this.#up ??= service(this.was, { disk: this.disk, from: this.now, version: names.vault, relayVersion: names.relay ?? '', ...(names.front ? { dist: path.join(this.root, 'apps/front/dist') } : {}), ...(this.model ? { model: this.model } : {}) }); return this.#up; }
+  async down(): Promise<void> { const s = this.#up; this.#up = undefined; await (await s)?.stop(); }
+  #next: Promise<void> = Promise.resolve();
+  #put(part: 'vault' | 'relay' | 'front', version: string): void { if (this.breaks === part) throw new Error('wrangler said no'); this.#next = this.down().then(() => { this.now = { ...this.now, [part]: this.root }; this.names = { ...this.names, [part]: this.bad === part ? '7654321' : version }; }); }
+  wrangler(args: string[]): string {
+    const all = args.join(' '), which = /workers\/(vault|relay)/.exec(all)?.[1] as 'vault' | 'relay';
+    if (all.startsWith('secret list')) return `a word of its own\n${JSON.stringify(this.secrets[which].map((name) => ({ name, type: 'secret_text' })))}`;
+    if (all.startsWith('deploy --dry-run')) return this.size;
+    if (all.startsWith('pages deployment list')) return JSON.stringify(all.includes('preview') ? this.previews : [{ Id: '1', Source: this.source }]);
+    if (all.startsWith('r2 bucket')) return all.includes('dev-url') ? this.bucket : all.includes('domain') ? 'There are no custom domains connected to this bucket.' : 'name: vidura-files';
+    this.did.push(all); if (all.includes('/anew/')) { this.filled = 0; return ''; }
+    if (all.startsWith('pages deploy')) this.#put('front', this.version); else if (all.startsWith('deploy --config')) this.#put(which, /VERSION:(\w+)/.exec(all)![1]); else throw new Error(`nobody taught me ${all}`);
+    return '';
+  }
+  async api(at: string): ReturnType<Hands['api']> { if (!this.counts) return { success: false }; return { success: true, result: at.includes('/objects') ? Array.from({ length: 3 }, (_, i) => ({ id: `${i}`, hasStoredData: i < this.filled })) : [{ id: 'n', script: 'vidura-vault', class: 'Vault' }, { id: 'd', script: 'vidura-vault', class: 'Door' }] }; }
+  async fetch(at: string, init?: RequestInit): Promise<Response> { await this.#next; const { url } = await this.up(); return fetch(at.replace(/^https:\/\/[^/]+/, url), init); }
+  then(commit: string, file: string): string | undefined { try { return execFileSync('git', ['show', `${commit}:${file}`], { cwd: HERE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return undefined; } }
+  say(line: string): void { this.said.push(line); }
+  async wait(): Promise<void> { await new Promise((r) => { setImmediate(r); }); }
+}
+const run = async (c: Cloud): Promise<string> => { try { await go(c, c.plan); return 'all is online'; } catch (e) { if (e instanceof Stop) return `${e.message} ${e.todo}`; throw e; } finally { await c.down(); } };
+
+test('the script puts the vault, the relay and the page online in this order, and each answers before the next one goes', { timeout: 120_000 }, async () => {
+  const c = new Cloud(); assert.equal(await run(c), 'all is online'); assert.deepEqual(c.did.map((d) => d.replace(/ --(var|branch).*/, '')), ['deploy --config workers/vault/wrangler.jsonc', 'deploy --config workers/relay/wrangler.jsonc', 'pages deploy']);
+  assert.deepEqual(c.said.filter((x) => /answers, and rightly/.test(x)).length, 3); assert.ok(c.said.some((x) => /MODEL_KEY is not set/.test(x)));
+  // And the walk through the service as a made-up person, which comes next in the workflow. Nobody has set a key for the model yet, and later somebody does.
+  const walk = async () => { const { url } = await c.up(), p = spawn('node', ['workers/live.ts', url.replace('127.0.0.1', 'localhost')], { cwd: HERE, env: { ...process.env, OWNER_KEY: KEYS.OWNER_KEY } }); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; }); const code = await new Promise((r) => { p.on('close', r); }); await c.down(); return [code, out] as const; };
+  const [code, out] = await walk(); assert.equal(code, 0, out); assert.match(out, /relay: resting/); assert.match(out, /and forgotten/);
+  c.model = (asked) => ({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: '{"words":["tap"]}' }] });
+  const [again, more] = await walk(); assert.equal(again, 0, more); assert.match(more, /relay: answered/);
+});
+test('it stops at the first part that is not right, touches none of those that come after, and says what to do', { timeout: 120_000 }, async () => {
+  for (const [how, part, done, says] of [['breaks', 'vault', 1, 'could not be put online'], ['bad', 'vault', 1, 'the vault is online and does not answer rightly: 7654321 answers, and not abcdef1'], ['breaks', 'relay', 2, 'New already: the vault'], ['bad', 'relay', 2, 'the relay is online and does not answer rightly'], ['breaks', 'front', 3, 'New already: the vault and the relay']] as const) {
+    const c = new Cloud(); c[how] = part; const said = await run(c); assert.equal(c.did.length, done, `${how} ${part}: ${said}`); assert.ok(said.includes(says), said);
+  }
+});
+test('before anything is changed: whatever is not right ends it, and nothing was touched', { timeout: 120_000 }, async () => {
+  const settings = (c: Cloud, change: (t: string) => string) => { const f = path.join(c.root, 'workers/vault/wrangler.jsonc'); writeFileSync(f, change(readFileSync(f, 'utf8'))); }, r2 = (t: string) => t.replace('"FILES": "object"', '"FILES": "r2"'), bound = (t: string) => r2(t).replace('"vars": {', '"r2_buckets": [{ "binding": "BUCKET", "bucket_name": "vidura-files" }],\n  "vars": {');
+  const wrong: [string, (c: Cloud) => void, RegExp][] = [
+    ['a secret is missing', (c) => { c.secrets.vault.pop(); }, /Not set: VAPID \(vidura-vault\)/], ['the relay has no key for tickets', (c) => { c.secrets.relay = []; }, /Not set: TICKET_KEY \(vidura-relay\)/],
+    ['a page that was built before', (c) => { writeFileSync(path.join(c.root, 'apps/front/dist/assets/index.js'), 'const made = "1111111";'); }, /not built from abcdef1/], ['a page without its rules', (c) => { writeFileSync(path.join(c.root, 'apps/front/dist/_headers'), '/*\n'); }, /lost its rules/],
+    ['no page', (c) => { rmSync(path.join(c.root, 'apps/front/dist'), { recursive: true }); }, /index\.html is missing/], ['a file that Pages does not take', (c) => { writeFileSync(path.join(c.root, 'apps/front/dist/assets/big.wasm'), Buffer.alloc(26 * 1024 * 1024)); }, /larger than the 25 MB/],
+    ['a Worker that is too large', (c) => { c.size = 'Total Upload: 9 MiB / gzip: 3.1 MiB'; }, /does not fit the free plan/], ['a size that nobody knows', (c) => { c.size = 'done'; }, /its size is not known/],
+    ['files in a bucket, and no bucket', (c) => { settings(c, r2); }, /no bucket is bound/], ['a bucket that is open to everybody', (c) => { settings(c, bound); c.bucket = 'Public access is enabled at https://x.r2.dev'; }, /public r2\.dev address/],
+    ['a preview', (c) => { c.previews = [{ Id: 'x' }]; }, /is a preview deployment/], ['vaults that would be shut out', (c) => { c.filled = 2; }, /2 vaults with something in them.*start again with --anew 2/], ['vaults that nobody can count', (c) => { c.counts = false; }, /did not say whether there are vaults/],
+    ['the wrong number', (c) => { c.filled = 2; c.plan.anew = 1; }, /There are 2 with something in them, and not 1/], ['starting anew, and nobody knows what is online', (c) => { c.source = ''; c.plan.anew = 0; }, /not known which version is online/],
+  ];
+  for (const [what, spoil, says] of wrong) { const c = new Cloud(); spoil(c); const said = await run(c); assert.match(said, says, what); assert.deepEqual(c.did, [], what); }
+  const good = new Cloud(); settings(good, bound); assert.equal(await look(good, good.plan), false); await good.down(); assert.ok(good.said.some((x) => /the bucket vidura-files is there/.test(x)));
+});
+test('starting anew: only with the number that was counted, and never again once this version is online', { timeout: 120_000 }, async () => {
+  const c = new Cloud(); c.filled = 2; c.plan.anew = 2; assert.equal(await run(c), 'all is online'); assert.match(c.did[0], /workers\/vault\/anew\/wrangler\.jsonc/); assert.equal(c.did.length, 4);
+  // The next deployment. The vault says itself which version it is, whatever Pages thinks.
+  c.did = []; c.filled = 2; assert.match(await run(c), /not known which version|people's, and they go on/); assert.deepEqual(c.did, []);
+  // A later version, over one that the script put there and that knows its own name.
+  const at = path.join(c.root, 'workers/vault/src/tables.ts'), text = readFileSync(at, 'utf8'); c.then = () => text; c.plan.anew = 2; assert.match(await run(c), /people's, and they go on/); c.plan.anew = undefined; assert.equal(await run(c), 'all is online');
+  c.did = []; writeFileSync(at, text.replace('CREATE TABLE remind (id INTEGER', 'CREATE TABLE remind (nr INTEGER')); assert.match(await run(c), /was changed, so this version shuts everybody out/); assert.deepEqual(c.did, []);
+});
+test('a comment in the tables may be mended, a step may be added, and nothing else', () => {
+  const a = steps('export const STEPS = [`\n  CREATE TABLE a (x);  -- one\n`, `\n  CREATE TABLE b (y);\n`];')!; assert.deepEqual(a, ['CREATE TABLE a (x);', 'CREATE TABLE b (y);']);
+  assert.equal(carries(a.slice(0, 1), a), true); assert.equal(carries(a, a.slice(0, 1)), false); assert.equal(carries(['CREATE TABLE a (z);'], a), false); assert.equal(carries([], a), false); assert.equal(carries(undefined, a), false); assert.equal(steps('something else'), undefined);
+  assert.equal(steps(readFileSync(path.join(HERE, 'workers/vault/src/tables.ts'), 'utf8'))!.length, 3);
+});

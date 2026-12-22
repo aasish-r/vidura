@@ -3,7 +3,7 @@
 import Anthropic, { APIConnectionError, APIConnectionTimeoutError, InternalServerError, RateLimitError } from '@anthropic-ai/sdk';
 import { type Input, type JobName, jobs } from '@vidura/assistant/jobs';
 import { body, by, check, KEPT, keep, keepWorst, reply, units } from '@vidura/assistant/relay';
-import { log, readTicket, today, where } from '@vidura/server';
+import { log, marked, readTicket, today, where } from '@vidura/server';
 import { COLD, type Till } from './till.ts';
 
 export { Till } from './till.ts';
@@ -13,6 +13,7 @@ export interface Env {
   DAY_DOLLARS: string;
   TICKET_KEY: string;           // secret, shared with the vault
   MODEL_KEY?: string;           // secret. Without it the relay rests
+  VERSION?: string;             // which commit runs, set by the script that puts it online
 }
 
 /** What the device can be told. Only `garbled` is worth one more try, with a new ticket. */
@@ -30,26 +31,28 @@ const UNIT = 10_000;             // units in a dollar
 const NOT_FOR_US = ['authorization', 'cookie', 'cf-connecting-ip', 'x-forwarded-for', 'x-real-ip'];
 
 export default {
-  async fetch(req, env, ctx): Promise<Response> {
-    const started = Date.now();
-    if (req.method !== 'POST' || new URL(req.url).pathname !== '/v1/ask') return new Response(null, { status: 404 });
-    if (NOT_FOR_US.some((h) => req.headers.has(h))) { log({ event: 'error', route: 'ask', code: 'header', ms: 0, version: 1 }); return new Response(null, { status: 400 }); }
-    let said: Said, route = 'ask';
-    try {
-      const m = await read(req);
-      // Only a name from our own list reaches the log.
-      if (m && Object.hasOwn(jobs, m.job)) route = `ask/${m.job}`;
-      said = m ? await ask(m, env, ctx) : { no: 'input' };
-    } catch (e) {
-      log({ event: 'error', route, code: where(e), ms: Date.now() - started, version: 1 });
-      said = { no: 'resting' };  // something on our side is wrong, and trying again at once will not mend it
-    }
-    log({ event: 'no' in said ? `no-${said.no}` : 'ok', route, code: 200, ms: Date.now() - started, version: 1 });
-    return Response.json(said, { headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
-  },
+  async fetch(req, env, ctx): Promise<Response> { return marked(await said(req, env, ctx), env.VERSION); },
   /** Every ten minutes. Mostly it finds nothing to do. It carries nothing of anybody: there is nobody's request behind it. */
   async scheduled(_event, env): Promise<void> { await keepWarm(env); },
 } satisfies ExportedHandler<Env>;
+
+async function said(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const started = Date.now();
+  if (req.method !== 'POST' || new URL(req.url).pathname !== '/v1/ask') return new Response(null, { status: 404 });
+  if (NOT_FOR_US.some((h) => req.headers.has(h))) { log({ event: 'error', route: 'ask', code: 'header', ms: 0, version: 1 }); return new Response(null, { status: 400 }); }
+  let answer: Said, route = 'ask';
+  try {
+    const m = await read(req);
+    // Only a name from our own list reaches the log.
+    if (m && Object.hasOwn(jobs, m.job)) route = `ask/${m.job}`;
+    answer = m ? await ask(m, env, ctx) : { no: 'input' };
+  } catch (e) {
+    log({ event: 'error', route, code: where(e), ms: Date.now() - started, version: 1 });
+    answer = { no: 'resting' };  // something on our side is wrong, and trying again at once will not mend it
+  }
+  log({ event: 'no' in answer ? `no-${answer.no}` : 'ok', route, code: 200, ms: Date.now() - started, version: 1 });
+  return Response.json(answer, { headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+}
 
 /** The fixed instructions are kept in the maker's cache for the whole service, so that a person who asks once an hour does not pay for writing them. It counts towards the day like any other call, and stops with it. */
 async function keepWarm(env: Env): Promise<void> {

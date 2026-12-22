@@ -34,6 +34,9 @@ test('a deposit ticked before its day is done today, on all five places, and is 
     await e.run({ do: 'tick', id, done: false }); assert.deepEqual([(e.store.get(id) as Happening).when, (e.store.get(id) as Happening).slot, (e.store.get(id) as Happening).state], [planned.when, undefined, 'planned']); 
   }
 });
+test('a tick taken off gives back the hour too, of something moved as well', async () => {
+  const e = demoEngine(); await e.run({ do: 'move', id: 'dep1', day: '2026-12-30', at: '19:00' }); const was = (e.store.get('dep1') as Happening).when; assert.equal(was.start, '2026-12-30T19:00'); await e.run({ do: 'tick', id: 'dep1', done: true }); await e.run({ do: 'tick', id: 'dep1', done: false }); assert.deepEqual((e.store.get('dep1') as Happening).when, was);
+});
 test('a run and a tablet ticked before their day are done now, the rule does not ask again, and one undo puts the day back', async () => {
   for (const id of ['vitaminday@2026-12-20', 'guitar@2026-12-18']) {
     const e = demoEngine(), day = id.slice(-10), on = () => e.store.between(day, day).filter((h) => h.id === id), was = on()[0]; assert.ok(was); const d = await e.run({ do: 'tick', id, done: true }); assert.ok(d.ok); assert.deepEqual(on(), []); assert.equal((e.store.get(id) as Happening).when.day, '2026-12-17'); assert.equal((e.store.get(id) as Happening).slot, day);
@@ -43,7 +46,7 @@ test('a run and a tablet ticked before their day are done now, the rule does not
 test('nothing is written as done on a day that has not come, whoever proposes it; what another device wrote so can still be changed', async () => {
   const e = demoEngine(), at = (day: string): Happening => ({ id: 'odd', act: 'do', by: 'meera', via: 'read', state: 'done', text: 'Paid', when: { day }, effects: [] }), before = e.store.face();
   assert.throws(() => e.change(() => e.store.commit('meera', [at('2026-12-19')]))); assert.equal(e.store.face(), before); e.change(() => e.store.commit('meera', [at('2026-12-18')]));                  // a day of slack, for time zones
-  const other = new Records('laptop', () => Date.UTC(2026, 11, 17, 12)); e.store.receive(other.commit('meera', [{ ...at('2026-12-25'), id: 'theirs' }])); assert.ok((await e.run({ do: 'edit', id: 'theirs', set: { day: '2026-12-16' } })).ok);
+  const other = new Records('laptop', () => Date.UTC(2026, 11, 17, 12)), theirs = { ...at('2026-12-25'), id: 'theirs' }; e.store.receive(other.commit('meera', [theirs])); e.change(() => e.store.commit('meera', [{ ...theirs, text: 'Paid the plumber' }])); assert.ok((await e.run({ do: 'edit', id: 'theirs', set: { day: '2026-12-16' } })).ok);
 });
 /** Any command on anything, sensible or not. */
 const command = (s: Store) => {

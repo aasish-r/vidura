@@ -2,7 +2,7 @@
 // ours, so nobody can use this as a free general model. It does not know who is asking, and it keeps no word of either side.
 import Anthropic, { APIConnectionError, APIConnectionTimeoutError, InternalServerError, RateLimitError } from '@anthropic-ai/sdk';
 import { type Input, type JobName, jobs } from '@vidura/assistant/jobs';
-import { body, check, reply, units } from '@vidura/assistant/relay';
+import { body, check, KEPT, keep, keepWorst, reply, units } from '@vidura/assistant/relay';
 import { log, readTicket, today, where } from '@vidura/server';
 import type { Till } from './till.ts';
 
@@ -47,7 +47,28 @@ export default {
     log({ event: 'no' in said ? `no-${said.no}` : 'ok', route, code: 200, ms: Date.now() - started, version: 1 });
     return Response.json(said, { headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
   },
+  /** Every ten minutes. Mostly it finds nothing to do. It carries nothing of anybody: there is nobody's request behind it. */
+  async scheduled(_event, env): Promise<void> { await keepWarm(env); },
 } satisfies ExportedHandler<Env>;
+
+/** The fixed instructions are kept in the maker's cache for the whole service, so that a person who asks once an hour does not pay for writing them. It counts towards the day like any other call, and stops with it. */
+async function keepWarm(env: Env): Promise<void> {
+  if (!env.MODEL_KEY) return;
+  const till = env.TILL.getByName('till');
+  for (const name of await till.cooling([...KEPT]) as JobName[]) {
+    const started = Date.now(), id = -started - KEPT.indexOf(name);       // no ticket: a number that no ticket can have
+    if (await till.take(id, keepWorst(name), Number(env.DAY_DOLLARS) * UNIT) !== 'ok') return;
+    try {
+      const m = await new Anthropic({ apiKey: env.MODEL_KEY, maxRetries: 0, timeout: jobs[name].timeoutMs, logLevel: 'off' }).messages.create(keep(name));
+      await till.settle(id, units(name, m.usage)); await till.kept(name);
+      // `cold`: it was not there any more. Now and then is nothing. Every time means that it warms what nobody reads.
+      log({ event: m.usage.cache_read_input_tokens ? 'ok' : 'cold', route: `keep/${name}`, code: 200, ms: Date.now() - started, version: 1 });
+    } catch (e) {
+      if (!(e instanceof APIConnectionTimeoutError)) await till.settle(id, 0);
+      log({ event: 'error', route: `keep/${name}`, code: where(e), ms: Date.now() - started, version: 1 });
+    }
+  }
+}
 
 interface Asked { job: string; version: unknown; input: unknown; ticket: string }
 /** Exactly these four parts, or null. */
@@ -75,7 +96,7 @@ async function ask(m: Asked, env: Env, ctx: ExecutionContext): Promise<Said> {
   const model = new Anthropic({ apiKey: env.MODEL_KEY, maxRetries: 0, timeout: job.timeoutMs, logLevel: 'off' });
   try {
     const message = await model.messages.create(body(name, input));
-    ctx.waitUntil(till.settle(ticket.id, units(name, message.usage)));
+    ctx.waitUntil(till.settle(ticket.id, units(name, message.usage), KEPT.includes(name) ? name : undefined));
     return reply(message);
   } catch (e) {
     // Too long: it may still be charged, so the worst price stands.

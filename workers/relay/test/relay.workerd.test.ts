@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type JobName, jobs } from '@vidura/assistant/jobs';
 import { today } from '@vidura/server';
 import type { Till } from '../src/till.ts';
-import { ask, main, post, ticket, till } from './ask.ts';
+import relay from '../src/index.ts';
+import { ask, E, main, post, ticket, till } from './ask.ts';
 
 const NOON = Date.UTC(2036, 11, 17, 12);
 let day = 0;
@@ -120,6 +121,46 @@ describe('when the model\'s side says no', () => {
     expect(await ask()).toEqual({ no: 'late' });
     expect((await spent())[1]).toBe(jobs.widen_search.units);
   }, 10_000);
+});
+
+describe('the instructions are kept warm', () => {
+  const MIN = 60_000, kept = { input_tokens: 9, output_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 3800 };
+  const tick = () => relay.scheduled!({} as never, E as never, {} as never) as Promise<void>;
+  const later = (min: number) => vi.setSystemTime(Date.now() + min * MIN);
+  const reading = async () => ask({ job: 'understand', version: jobs.understand.version, input: { said: 'words 5ec2e7' }, ticket: await ticket() }).then(settled);
+  /** The real price, and the hour, are written down after the answer has gone out. */
+  const settled = () => vi.waitFor(async () => { expect(await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => s.storage.sql.exec('SELECT count(*) AS c FROM spent WHERE units = ?', jobs.understand.units).one().c)).toBe(0); });
+  const sent = (f: ReturnType<typeof model>) => f.mock.calls.map(([, i]) => JSON.parse(i.body as string));
+  // Every test begins on a day of its own, two days after anything was asked.
+  beforeEach(() => { day++; vi.setSystemTime(NOON + 86_400_000 * day++); });
+
+  test('by a call that is a real one in everything the cache looks at, and holds nobody\'s words', async () => {
+    const f = model(() => Response.json(message({ usage: kept }))); await reading(); later(50); await tick();
+    const [real, keep] = sent(f); expect(f).toHaveBeenCalledTimes(2);
+    for (const k of ['model', 'system', 'output_config', 'thinking']) expect(keep[k]).toEqual(real[k]);
+    expect(keep.system[0].cache_control).toEqual({ type: 'ephemeral', ttl: '1h' }); expect(keep.max_tokens).toBe(1); expect(keep.messages).toEqual([{ role: 'user', content: '.' }]);
+  });
+  test('only the ones that were asked, only when nobody asks by themselves, and again before the hour is over', async () => {
+    const f = model(() => Response.json(message({ usage: kept }))); await tick(); expect(f).not.toHaveBeenCalled();
+    await reading(); later(30); await tick(); expect(f).toHaveBeenCalledTimes(1); await reading(); later(40); await tick(); expect(f).toHaveBeenCalledTimes(2);
+    // Whatever minute the clock falls on, two calls are never an hour apart.
+    let last = Date.now() - 40 * MIN; for (let i = 0; i < 30; i++) { later(10); const n = f.mock.calls.length; await tick(); if (f.mock.calls.length > n) { expect(Date.now() - last).toBeLessThan(60 * MIN); last = Date.now(); } }
+    expect(f.mock.calls.length).toBe(8);
+  });
+  test('not for ever: when nobody has asked for thirty hours it stops, and a question starts it again', async () => {
+    const f = model(() => Response.json(message({ usage: kept }))); await reading(); for (let i = 0; i < 300; i++) { later(10); await tick(); }
+    const n = f.mock.calls.length; expect(n).toBeGreaterThan(30); expect(n).toBeLessThan(40); later(24 * 60); await tick(); expect(f).toHaveBeenCalledTimes(n);
+    await reading(); later(50); await tick(); expect(f).toHaveBeenCalledTimes(n + 2); day += 4;
+  });
+  test('out of the same purse, and not when it is empty', async () => {
+    const f = model(() => Response.json(message({ usage: kept }))); await reading(); later(50); const was = (await spent())[1]; await tick(); expect((await spent())[1]).toBe(was + 5);
+    later(50); await spend(20_000 - (await spent())[1]); await tick(); expect(f).toHaveBeenCalledTimes(2);
+  });
+  test('a failure costs nothing, says so in the log without a word of ours, and is tried again', async () => {
+    model(() => Response.json(message({ usage: kept }))); await reading(); later(50); const was = (await spent())[1], lines: string[] = []; vi.spyOn(console, 'log').mockImplementation((s: string) => { lines.push(s); }); vi.spyOn(console, 'error').mockImplementation((s: string) => { lines.push(s); });
+    model(failing(529, 'overloaded_error')); await tick(); expect((await spent())[1]).toBe(was); expect(lines.length).toBe(1); expect(Object.keys(JSON.parse(lines[0]))).toEqual(['event', 'route', 'code', 'ms', 'version']); expect(lines[0]).not.toContain('5ec2e7');
+    const f = model(() => Response.json(message({ usage: kept }))); later(10); await tick(); expect(f).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('the day\'s money', () => {

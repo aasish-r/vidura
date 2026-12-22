@@ -46,6 +46,9 @@ const SCHEMA: Record<JobName, object> = {
   guess: shape({ pick: text('The id of one answer.') }),
 };
 
+/** These instructions stay in the maker's cache for an hour, and longer when they are read again within it. The rest are too cheap to be worth it. */
+export const KEPT = (Object.keys(jobs) as JobName[]).filter((n) => jobs[n].model === 'claude-sonnet-5-6');
+
 /** The whole body of a Messages API request. The shared prompt goes first and is cached; everything about the person comes after it. */
 export function body(name: JobName, input: Input) {
   const j: Job = jobs[name];
@@ -53,10 +56,20 @@ export function body(name: JobName, input: Input) {
     model: j.model, max_tokens: j.maxTokens,
     ...(j.effort === 'off' ? { thinking: { type: 'disabled' as const } } : {}),
     output_config: { ...(j.effort === 'off' ? {} : { effort: j.effort }), format: { type: 'json_schema' as const, schema: SCHEMA[name] as Record<string, unknown> } },
-    system: [{ type: 'text' as const, text: PROMPT[name], cache_control: { type: 'ephemeral' as const } }],
+    system: [{ type: 'text' as const, text: PROMPT[name], cache_control: { type: 'ephemeral' as const, ...(KEPT.includes(name) ? { ttl: '1h' as const } : {}) } }],
     messages: [{ role: 'user' as const, content: written(name, input) }],
   };
 }
+
+/** The call that keeps the instructions of a job warm: a real request with one token of answer and nobody's words in it.
+ *  The model, the effort and the form have to be those of a real call, or it warms something that nobody reads. With a form, an answer of no tokens at all is refused. */
+export const keep = (name: JobName) => ({ ...body(name, {}), max_tokens: 1, messages: [{ role: 'user' as const, content: '.' }] });
+/** The most a keeping call can cost: the instructions written anew, when they had gone after all. */
+export const keepWorst = (name: JobName) => units(name, { input_tokens: 200, cache_creation_input_tokens: shared(name), cache_creation: { ephemeral_1h_input_tokens: shared(name) }, output_tokens: 1 });
+const MINUTE = 60_000;
+/** Is it time for a keeping call? `asked`: the last real call that read these instructions, `kept`: the last keeping call, zero for never.
+ *  Not while people ask often enough by themselves. And not for ever: a keeping call costs a fortieth of writing the instructions anew, so after some thirty of them with nobody asking, it is cheaper to let them go. */
+export const due = (now: number, asked: number, kept: number): boolean => asked > 0 && now - asked <= 30 * 60 * MINUTE && now - Math.max(asked, kept) >= 45 * MINUTE;
 
 export interface Message { stop_reason: string | null; content: { type: string; text?: string }[] }
 /** An answer counts only when the model finished it and it is JSON. `garbled` is worth one more try, `refused` is not. */
@@ -66,16 +79,18 @@ export function reply(message: Message): { out: unknown } | { no: 'refused' | 'g
   try { return { out: JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('')) }; } catch { return { no: 'garbled' }; }
 }
 
-/** Dollars per million tokens: input, cache write, cache read, output. From platform.claude.com, 22 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
-const PRICE: Record<Job['model'], [number, number, number, number]> = { 'claude-haiku-5-5': [0.1, 0.125, 0.01, 0.5], 'claude-sonnet-5-6': [2, 2.5, 0.1, 10] };
-export interface Usage { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }
+/** Dollars per million tokens: input, cache write for five minutes, for an hour, cache read, output. From platform.claude.com, 22 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
+const PRICE: Record<Job['model'], [number, number, number, number, number]> = { 'claude-haiku-5-5': [0.1, 0.125, 0.2, 0.01, 0.5], 'claude-sonnet-5-6': [2, 2.5, 4, 0.1, 10] };
+export interface Usage { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation?: { ephemeral_1h_input_tokens: number } | null }
 /** What a call cost, in units of a hundredth of a cent, rounded up. */
 export function units(name: JobName, u: Usage): number {
-  const [i, w, r, o] = PRICE[jobs[name].model];
-  return Math.ceil((u.input_tokens * i + (u.cache_creation_input_tokens ?? 0) * w + (u.cache_read_input_tokens ?? 0) * r + u.output_tokens * o) / 100);
+  const [i, w, hour, r, o] = PRICE[jobs[name].model], written = u.cache_creation_input_tokens ?? 0, long = u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
+  return Math.ceil((u.input_tokens * i + (written - long) * w + long * hour + (u.cache_read_input_tokens ?? 0) * r + u.output_tokens * o) / 100);
 }
+/** The fixed part of a request, in tokens, and rather too many than too few. */
+const shared = (name: JobName) => Math.ceil((PROMPT[name].length + JSON.stringify(SCHEMA[name]).length) / 2.5 + 300);
 /** The most a call can cost. Prompts are English, at 2.5 characters a token. A person's words may be in any script, so one token a character. */
 export function worst(name: JobName): number {
-  const j: Job = jobs[name], own = Object.values(j.fields).reduce((n, f) => n + f.max, 0) + 200, shared = (PROMPT[name].length + JSON.stringify(SCHEMA[name]).length) / 2.5 + 300;
-  return units(name, { input_tokens: own, cache_creation_input_tokens: Math.ceil(shared), output_tokens: j.maxTokens });
+  const j: Job = jobs[name], own = Object.values(j.fields).reduce((n, f) => n + f.max, 0) + 200, fixed = shared(name);
+  return units(name, { input_tokens: own, cache_creation_input_tokens: fixed, cache_creation: { ephemeral_1h_input_tokens: KEPT.includes(name) ? fixed : 0 }, output_tokens: j.maxTokens });
 }

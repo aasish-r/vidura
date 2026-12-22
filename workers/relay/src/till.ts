@@ -1,6 +1,7 @@
 // One small object for the whole service. It remembers which tickets were used today and what the day has cost. A ticket
 // names nobody, so neither does this. Everything goes at midnight UTC.
 import { DurableObject } from 'cloudflare:workers';
+import { due } from '@vidura/assistant/relay';
 import { log, today } from '@vidura/server';
 
 export class Till extends DurableObject {
@@ -29,11 +30,18 @@ export class Till extends DurableObject {
     this.total += worst;
     return 'ok';
   }
-  /** The real price, once it is known. */
-  settle(ticket: number, units: number): void {
+  /** The real price, once it is known. `job`: its instructions were just read, so they stay warm by themselves for a while. */
+  settle(ticket: number, units: number, job?: string): void {
+    if (job) this.note('asked', job);
     const row = this.sql.exec<{ units: number }>('SELECT units FROM spent WHERE id = ?', ticket).toArray()[0];
     if (!row || row.units === units) return;               // no row: midnight passed while the model was writing
     this.sql.exec('UPDATE spent SET units = ? WHERE id = ?', units, ticket);
     this.total += units - row.units;
   }
+
+  /** When a job was last asked, and last kept warm. The hour of the last call of the whole service, and nothing of whose it was. Written down every ten minutes at most: it costs a row. */
+  private note(what: 'asked' | 'kept', job: string): void { const k = `${what}:${job}`, now = Date.now(); if (now - (this.ctx.storage.kv.get<number>(k) ?? 0) >= 600_000) this.ctx.storage.kv.put(k, now); }
+  /** Which of these jobs want a keeping call now. */
+  cooling(names: string[]): string[] { const at = (k: string) => this.ctx.storage.kv.get<number>(k) ?? 0; return names.filter((n) => due(Date.now(), at(`asked:${n}`), at(`kept:${n}`))); }
+  kept(job: string): void { this.note('kept', job); }
 }

@@ -424,6 +424,7 @@ export class Store {
     const mark = (m: Map<string, Set<Id>>, k: string | undefined) => { if (k === undefined) return; const s = m.get(k); if (on) (s ?? m.set(k, new Set()).get(k)!).add(r.id); else if (s?.delete(r.id) && !s.size) m.delete(k); };
     for (const w of r.from ?? []) mark(this.bySource, w.id);
     if (isThing(r)) { this.thingIds.add(r.id); return; }
+    this.thingIds.delete(r.id);   // its kind may have changed
     // A happening can arrive field by field, so any of these may still be missing.
     mark(this.byDay, r.when?.day); mark(this.byThing, r.thing); for (const e of r.effects ?? []) mark(this.byThing, e.thing);
   }

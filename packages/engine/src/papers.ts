@@ -131,8 +131,8 @@ export function papersOf(o: Reader) {
     wake(): Promise<unknown>[] {
       const c = o.ctx(), open = new Set([...waiting.values()].flatMap((w) => w.from ?? []));
       return shared.filter(({ id }) => there(c, id) && !open.has(id) && !reading.has(id) && !failed.has(id)).map(({ id, asked }) => {
-        const t = c.s.thing(id), bytes = o.bytes(id); reading.add(id);
-        return (bytes ? hand({ bytes, type: t.file?.type ?? '', name: t.name, from: [id] }, asked) : Promise.reject(new Error('no bytes'))).catch(() => { failed.add(id); }).finally(() => reading.delete(id));
+        const t = c.s.find(id), bytes = o.bytes(id); reading.add(id);
+        return (t && bytes ? hand({ bytes, type: t.file?.type ?? '', name: t.name, from: [id] }, asked) : Promise.reject(new Error('no bytes'))).catch(() => { failed.add(id); }).finally(() => reading.delete(id));
       });
     },
     /** What the bell shows: a line for each shared paper that asks something. */

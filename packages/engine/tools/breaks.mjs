@@ -144,6 +144,8 @@ const BREAKS = [
   ["records: a night without its hours breaks every page", 'packages/core/src/screens.ts', "h.state === 'done' && h.when.start && (h.when.minutes", "h.state === 'done' && (h.when.minutes", 'again', "without its hours"],
   ["records: a sentence without its hours takes the app with it, unnoticed", 'packages/core/src/screens.ts', "h.state === 'done' && h.when.start && (h.when.minutes", "h.state === 'done' && (h.when.minutes", 'parts', "every field of it missing"],
   ["records: a record of a broken shape is shown to the pages", 'packages/core/src/store.ts', "if (r.gone || sound(r)) this.odd", "if (r.gone || sound(r) || true) this.odd", 'odd', "a person whose name is a list"],
+  ["records: a broken record that was read from disk is shown to the pages", 'packages/core/src/store.ts', "this.recs.set(r.id, r); this.index(r, true); this.judge(r); }\n    this.stale();", "this.recs.set(r.id, r); this.index(r, true); }\n    this.stale();", 'odd', "a person whose name is a list"],
+  ["records: a thing that became a happening is found twice", 'packages/core/src/store.ts', "this.thingIds.delete(r.id);   // its kind", "// its kind", '../core/merge', "stands in one list"],
   ["records: a page that fails on one record stays shut", 'packages/engine/src/calm.ts', "if (id === undefined) throw e;", "throw e;", 'odd', "a zone that is none"],
   ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c)]", "]", 'odd', "a task with a bad date"],
   ["records: which row of a paper could not be read is not said", 'packages/money/src/statement.ts', "if (lost.length) return { because: 'sums', rows: lost };", "if (lost.length) return 'sums';", 'papers', "shown as it is printed"],

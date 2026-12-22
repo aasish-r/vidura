@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
 import { H, T, at } from '../src/make.ts';
+import { meera } from '../src/meera.ts';
 import { mergeOf, openChange, packChange } from '../src/merge.ts';
-import type { Happening, Thing } from '../src/schema.ts';
+import type { Happening, Rec, Thing } from '../src/schema.ts';
 import { deviceOf, Store, type Change } from '../src/store.ts';
 
 const NOTES = ['n1', 'n2', 'n3'], TAGS = ['aaaa', 'bbbb', 'cccc'];
@@ -107,4 +108,10 @@ test('a snapshot from a phone that had not heard of an edit does not bring the r
 test('a change travels whole: every op, in its order, with whatever a later version adds', async () => {
   const text = fc.string({ maxLength: 5 }), op = fc.record({ id: fc.constantFrom('a', 'b'), f: fc.constantFrom('name', 'text', 'gone'), v: fc.option(fc.oneof(text, fc.integer(), fc.constant(null), fc.record({ day: text }), fc.array(text)), { nil: undefined }), was: fc.option(text, { nil: undefined }), src: fc.option(text, { nil: undefined }), later: fc.option(text, { nil: undefined }) }, { requiredKeys: ['id', 'f'] });
   await fc.assert(fc.property(fc.record({ at: text, by: text, forget: fc.array(text), new: text, ops: fc.array(op) }, { requiredKeys: ['at', 'by', 'ops'] }), (c) => { assert.deepEqual(openChange(packChange(c as Change)), JSON.parse(JSON.stringify(c))); }), { numRuns: 500 });
+});
+test('a record whose kind changes stands in one list, here and after it was read from disk', () => {
+  // Another version, or two devices with one id: what was a thing is a happening now, and may become a thing again.
+  const s = meera(), thing: Rec = { id: 'turns', role: 'note', name: 'Boat', by: 'meera', via: 'said' }, hap: Rec = { id: 'turns', act: 'said', text: 'Boat', state: 'done', effects: [], when: { day: '2026-12-10' }, by: 'meera', via: 'said' };
+  const lists = (x: Store) => [x.things().filter((r) => r.id === 'turns').length, [...x.haps()].filter((r) => r.id === 'turns').length];
+  for (const [r, is] of [[thing, [1, 0]], [hap, [0, 1]], [thing, [1, 0]]] as const) { s.commit('meera', [r]); assert.deepEqual(lists(s), is); const again = new Store('again', () => 0); again.restore(structuredClone(s.snapshot())); assert.deepEqual(lists(again), is); }
 });

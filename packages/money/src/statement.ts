@@ -34,7 +34,7 @@ export interface Either { order: DateOrder; statements: Statement[] }
 export type Because = 'sums' | 'days';
 /** `rows`: the ones with a day on them that nobody could read, as they are printed. It is the person's own paper, so they can be shown to them. */
 interface Unread { because: Because; rows?: string[] }
-interface Read { statements: Statement[]; skipped: number; because?: Because; rows?: string[]; due?: Due; ends?: string; issuer?: string }
+export interface Read { either?: Either[]; statements: Statement[]; skipped: number; because?: Because; rows?: string[]; due?: Due; ends?: string; issuer?: string }
 
 const compiled = new WeakMap<Pack, { re: RegExp; person?: true; way?: 'out' | 'in' }[]>();
 const patterns = (p: Pack) => { const list = compiled.get(p) ?? p.payees.map(({ text, ...x }) => ({ re: new RegExp(text, 'iu'), ...x })); compiled.set(p, list); return list; };
@@ -53,7 +53,7 @@ export function kindOf(words: string, n: number, on: 'account' | 'card', p: Pack
 }
 
 /** Every statement in a paper. One file can hold several: two accounts, or one account in two currencies. */
-export function readStatements(rows: Row[], p: Pack, today: Day): Read & { either?: Either[] } {
+export function readStatements(rows: Row[], p: Pack, today: Day): Read {
   const tries = ordersOf(rows, p).map((order) => ({ order, ...inOrder(rows, order === p.dates.order ? p : { ...p, dates: { ...p.dates, order } }, today) })), fits = tries.filter((t) => t.statements.length);
   const { order: _, ...read } = fits[0] ?? tries[0];
   return fits.length < 2 ? read : { ...read, either: fits.map(({ order, statements }) => ({ order, statements })) };
@@ -122,7 +122,7 @@ export function chain(ls: Printed[], openings: number[], closings: number[]): { 
 function card(rows: Row[], parts: Table[], unit: string, p: Pack, today: Day, due?: Due): Bare | Because | Unread {
   const span = periodOf(rows, p), before = labelled(rows, 'previousDue', p, owed(unit, p)), now = labelled(rows, 'totalDue', p, owed(unit, p)), { lines, lost } = linesOf(rows, parts, unit, p, span?.[1]), ls = lines.filter((l) => l.date), none = lost.length ? lost : ls.length ? [] : unreadIn(rows, p); if (none.length) return { because: 'sums', rows: none };
   const signed = ls.map((l) => ({ l, n: l.plain ? (l.plain.way === 'in' ? l.plain.n : -l.plain.n) : (l.in ?? 0) - (l.out ?? 0) })), sum = signed.reduce((t, x) => t + x.n, 0);
-  const pair = before.flatMap((b) => now.map((t) => [b, t] as const)).find(([b, t]) => b - sum === t); if (!pair || (!ls.length && !span)) return 'sums';
+  const totals = new Set(now), had = before.find((b) => totals.has(b - sum)), pair = had === undefined ? undefined : [had, had - sum]; if (!pair || (!ls.length && !span)) return 'sums';
   if (ls.some((l) => l.odd) || !daysHold(ls.map((l) => l.date!), today, 'card', span)) return 'days';
   const days = ls.map((l) => l.date!).sort();
   return { kind: 'card', unit, proof: 'totals', from: min(span?.[0], days[0] ?? span![0]), to: max(span && min(span[1], today), days.at(-1) ?? min(span![1], today)), lines: signed.map(({ l, n }) => line(l, n, 'card', unit, p)), left: 0, opening: -pair[0] || 0, closing: -pair[1] || 0, ...(due ? { due } : {}) };

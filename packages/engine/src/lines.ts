@@ -41,6 +41,7 @@ export const L = {
     here: (month?: string) => month ? `Your statement for ${month} is here.` : 'A statement is here.', shall: 'Shall I file it?',
     already: 'I have this paper already.', nothingKept: 'Then I have kept nothing from it.', noSum: 'This statement does not add up on my reading, so I have kept only the total and the due date.',
     rows: (rows: string[], more: number) => `${rows.length === 1 && !more ? 'This line on it I could not read' : `${upper(inWords(rows.length + more))} lines on it I could not read, such as`}: ${rows.map((r) => `"${r}"`).join(' and ')}.`,
+    unreadable: 'I could not read this paper. It is kept as a file.',
     notRead: 'I have kept the file, but I could not read it.', again: 'I no longer have that paper open. Hand it over once more.', noReader: 'I cannot read papers here.',
     locked: (missing: string[]) => { const names = missing.map((m) => SEALS[m]).filter(Boolean); return `This file is locked, so I have only kept it.${names.length ? ` Banks make the password of facts like these: ${names.join(', ')}. They belong under Sealed.` : ''}`; },
     damaged: 'This file is damaged, so a date on it may be wrong. Shall I file it all the same?', days: (d: string[]) => `Is the first line from ${d.join(' or ')}?`,

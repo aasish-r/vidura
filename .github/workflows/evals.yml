@@ -32,3 +32,13 @@ jobs:
       - run: node evals/care/score.mjs --show
       - run: node evals/masking/score.mjs --show
       - run: node evals/masking/secrets.mjs --show
+  # On its own, so that a stale answer elsewhere does not hide it. No model is asked.
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node evals/guard/score.mjs --show --by --floor

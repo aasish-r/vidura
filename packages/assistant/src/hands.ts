@@ -23,12 +23,13 @@ export interface Me extends Known {
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   chosen?: { name: string; tel: string };
 }
-export interface Named { id: Id; name: string; note?: string }           // note tells two of the same name apart: "Saturday"
+/** `outside`: somebody else wrote the name, as in a meeting from a calendar. It is shown, and never sent along with the next sentence. */
+export interface Named { id: Id; name: string; note?: string; outside?: true }           // note tells two of the same name apart: "Saturday"
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. */
 export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { need: 'what'; said: string };
 
-/** `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
-export type Why = 'offline' | 'late' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
+/** `fast`: more in one minute than anybody says. `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
+export type Why = 'offline' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
 export type Reply = { ok: true; out: unknown } | { ok: false; why: Why };
 
 /** A line the search found. The engine may hand over a whole record: only these four fields are ever read. */

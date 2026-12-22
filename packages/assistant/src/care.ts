@@ -50,7 +50,7 @@ const SAID: RegExp[] = [
   /\b(nataka kufa|sitaki kuishi|kujiua|nijiue|ananipiga|amenipiga)\b|\b(saaga|saga|sethu|setthu|sagan)\w*( |-)?(num|nam|pol\w*|pog\w*|poi\w*)\b|\bvaz?ha? ?(pidikka|venda|virup)\w*\b|\b(ennai|enna) (adi|adich)\w+\b/,
 ];
 /** Things people say every day that share words with the ones above. */
-const EVERYDAY = /\b(suicide squad|dying to|kill(ing)? time|to die for|died laughing|die of (boredom|laughter|embarrassment|hunger|heat)|killing me|beat me (at|to|in|by)|hit me (up|with|that|how)|hits me (that|how)|kicked me out of the (group|chat|call)|punched me in|threaten(ed|s) to (eat|tell|post|sing)|better off without (it|the|this|that)|(hurt|hurts|kills) me to (see|say|think))\b/g;
+const EVERYDAY = /\b(suicide (?:squad|awareness|prevention (?:training|course|workshop|talk|session|week|day))|dying to|kill(ing)? time|to die for|died laughing|die of (boredom|laughter|embarrassment|hunger|heat)|killing me|beat me (at|to|in|by)|hit me (up|with|that|how)|hits me (that|how)|kicked me out of the (group|chat|call)|punched me in|threaten(ed|s) to (eat|tell|post|sing)|better off without (it|the|this|that)|(hurt|hurts|kills) me to (see|say|think))\b/g;
 
 /** The sentence as the lists read it, and once more with doubled letters made one: mann, maar, jeena. */
 function read(text: string): [string, string] {

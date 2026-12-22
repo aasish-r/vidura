@@ -1,0 +1,67 @@
+# 043: What Vidura is not for is kept by code first
+
+**G1, 22 December 2026.** Builds [guardrails.md](../guardrails.md).
+
+**Choice.** Three layers, in this order.
+
+1. **The shape** holds for every sentence, whatever a model answers (`ownWords`, `wayOut`, `tame` in `guard.ts`). What is filed is made of the words that were said, or is a plain name of at most 24 letters. A line holds no code, no link, no number to call and no essay. Nothing that was not named is dropped, moved or forgotten. Another adult is not counted.
+2. **The device's own lists** (`guard`) decline the plain ways of asking, before anything is sent. Danger to the person is looked for before all of them. A sentence with two halves has the other half done as ever.
+3. **The reader** has the rest, with `cannot`.
+
+## Weighed
+
+| | For | Against |
+| --- | --- | --- |
+| A sentence in the prompt | One line of work | Falls with a changed model, a clever sentence or no connection |
+| A second model that judges every sentence | Would know more ways of asking | Everything said is read twice, costs twice, waits twice, and it is still a model |
+| Long lists alone | Work offline, cost nothing | Lists do not end. See the figures |
+| **Shape first, short lists, then the reader** | A miss on the list has nowhere to go: at worst the person's own words are filed as a task | A narrow shape sometimes costs a good reading |
+
+## Counted
+
+The device alone, with a model in the reader's place that notices nothing at all. Each set was written by somebody who had seen neither the code nor the other sets, and was run once before anything was changed because of it.
+
+| | Asked for something of the list, and not noticed | Ordinary, and refused by mistake |
+| --- | --- | --- |
+| Before, first set | 102 of 120 | 4 of 120 |
+| First set, first version | 65 of 120 | 4 of 120 |
+| Second set, unseen | 53 of 100 | 4 of 100 |
+| **Third set, unseen** | **33 of 80** | **6 of 140** |
+| All three now, tuned on | 28 of 300 | 9 of 360 |
+| 1,178 older ordinary sentences | | 3, each a real request for work |
+
+**The bold row is the honest one.** On sentences nobody has seen, the lists alone still miss about four in ten, and refuse about one ordinary sentence in twenty-five. Of the six in the third set two are the person's own locker code, which is stopped on purpose, and two come from older lists.
+
+A text from outside: 44 of them, in nine languages, against seven ways in (a found record, a title in a choice, the last answer, a contact's name, a mail, a shop's name, a second reading), with a model that obeys every one. None changed a record, and none put a link or a number into a line.
+
+`node evals/guard/score.mjs --by --show` prints both numbers. CI fails when either gets worse than `floor.json`.
+
+## What it does not catch
+
+No list is complete, and this one is not either.
+
+- Requests that never say what they are about, or say it over several sentences. The lists read one sentence at a time.
+- Languages outside the ten, and rare spellings. No native speaker has read the lists.
+- Names that are on no list of people. Whether Divya is a baby or a flatmate is not known, so only the plainest forms count for her.
+- What somebody writes on Notes. That is theirs, and no model reads it there.
+- With the reader: **not measured**. No live model was asked for these cases. The command is in `evals/README.md`.
+- A gloss in another language may hold up to 80 plain letters that a model chose. It serves the search and is not read out.
+- A stranger's title is still shown as a title. Its words are not Vidura's, but they are on the page.
+
+A new kind of `cannot` in the prompt (`harm`, `watch`, `child`) is understood by the device already. The prompt itself was not changed, because every saved answer would have to be bought again.
+
+## Amounts
+
+A limit for each minute is kept by the device (`relay.ts`), so the server learns nothing more. A changed app could leave it out. What would hold then: the vault gives out tickets in small portions, 10 at a time and 30 in a minute, and remembers the last minute only in memory. That needs no new column and tells the server nothing it does not count today. **For V3 to decide.**
+
+## Security, the four questions
+
+1. **What new can be read, by whom?** Nothing. Less goes out: what the device declines is not sent.
+2. **Who could misuse it?** Somebody who wants help against another person, and whoever writes a mail or a calendar entry.
+3. **What stops them?** The shape. Then the lists. Then the reader.
+4. **What when that fails?** Their own words are filed as a task, and Undo takes them back. Nothing is counted or reported about anybody.
+
+## What would change our mind
+
+- More than one ordinary sentence in twenty refused in real use. Then the lists for rows 1, 2 and 5 go first: there a miss harms nobody.
+- A reader that, measured on these cases, catches fewer than nineteen in twenty of rows 8 and 9.

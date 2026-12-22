@@ -2,6 +2,7 @@
 import { signal } from '@preact/signals';
 import type { Go, Turn } from '@vidura/engine';
 import { act, engine, status } from '../engine.ts';
+import { COPY } from '../copy.ts';
 import { keep, leftBehind, readAll } from '../keep.ts';
 import { go, place } from '../router.ts';
 import type { Place } from '../routes.ts';
@@ -44,6 +45,14 @@ async function deliver(s: Sent, made = act()) {
   void keep(waitingAs(s), undefined);
 }
 
+/** The engine's word for: the rules for reading a sentence did not load, so nothing of it was read, written down or sent. Over messages only the kind of a fault crosses, as its text. */
+const isNotRead = (e: unknown) => e instanceof Error && (e.name === 'NotRead' || e.message === 'NotRead');
+/** The words go back to where they were said from, above whatever was begun since. They wait in one place only, so they are not sent a second time at the next start. */
+function backInTheBar(s: Sent) {
+  show({ ...answers.value.get(s.id)!, state: 'kept', line: COPY.notReadYet });
+  void putBack({ text: s.text, at: s.at }).then(() => keep(waitingAs(s), undefined));
+}
+
 /** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. `stay`: the next one is being written already. */
 export function send(text: string, here = asGo(place.value), stay = false) {
   const said = text.trim();
@@ -52,7 +61,7 @@ export function send(text: string, here = asGo(place.value), stay = false) {
   if (draft.value.trim() === said) sent(away);
   show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });
   go({ to: 'turn', id: s.id }, { replace: place.value.to === 'turn', stay });   // an answer takes the place of the answer it follows
-  deliver(s).catch(() => show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined }));   // it still waits in the drawer: tried again at the next start
+  deliver(s).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
 }
 
 /** Enter, or the arrow: sends what stands in the bar. While Vidura listens the last words are still on their way, so they are waited for. */

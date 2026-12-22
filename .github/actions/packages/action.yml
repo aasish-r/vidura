@@ -10,4 +10,4 @@ runs:
       uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with: { path: ~/.npm, key: "npm-${{ hashFiles('package-lock.json') }}" }
     - shell: bash
-      run: tools/again.sh npm ci --ignore-scripts
+      run: tools/again.sh timeout -k 10 180 npm ci --ignore-scripts

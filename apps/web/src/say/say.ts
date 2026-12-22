@@ -1,12 +1,12 @@
 // A sentence, from the first letter to the answer. The rule: it is on the screen at once, and it is never lost.
 import { signal } from '@preact/signals';
 import type { Go, Turn } from '@vidura/engine';
-import { engine, lastChange, status } from '../engine.ts';
-import { keep, read, readAll } from '../keep.ts';
+import { act, engine, status } from '../engine.ts';
+import { keep, leftBehind, readAll } from '../keep.ts';
 import { go, place } from '../router.ts';
 import type { Place } from '../routes.ts';
 import { opens } from '../screens/left.ts';
-import { DRAFT, draft, type Half, hearing, heardOut, putBack, sent, write } from './draft.ts';
+import { allBack, DRAFT, draft, type Half, hearing, heardOut, putBack, sent, write } from './draft.ts';
 import { beginning, greeted } from './first.ts';
 
 /** On its way to the engine. `id` is also the turn's id, so sending again after a crash files it once. */
@@ -22,7 +22,6 @@ export function show(t: Turn) {
   const all = new Map([...answers.value, [t.id, t]]);
   if (all.size > 30) all.delete(all.keys().next().value!);
   answers.value = all;
-  if (t.change && t.state === 'done') lastChange.value = t.change;
 }
 
 /** Where a sentence was said, in the engine's words. */
@@ -34,10 +33,12 @@ export function asGo(p: Place): Go | undefined {
 /** On a phone the bar is let go of when a sentence leaves. If it is held all the same, somebody has begun the next one, and a page that comes now does not take it from them. */
 export const bar = { held: () => false };                          // the bar itself answers this, once it is there
 
-async function deliver(s: Sent) {
+async function deliver(s: Sent, made = act()) {
   const e = await engine;
-  const t = await e.say(s.text, s.here, show, s.id), at = place.value;
-  show(t);
+  // Whatever Ctrl+Z takes back is what the person did last. An answer that is only looked at again did nothing.
+  const live = (t: Turn) => { show(t); if (t.change && t.state === 'done') made(t.change); };
+  const t = await e.say(s.text, s.here, live, s.id), at = place.value;
+  live(t);
   // "What do you know about me?" is answered by a page. Nobody is taken there who has gone on to something else.
   if (opens(t.go) && at.to === 'turn' && at.id === t.id) go(t.go, { replace: true, stay: bar.held() });
   void keep(waitingAs(s), undefined);
@@ -68,8 +69,9 @@ function sendNow(here: Go | undefined, stay = false) {
 
 /** At the start: puts back a half-written sentence, and then sends what the last visit did not get to send. Answers once the sentence is back. */
 export async function resume() {
-  const [half, waiting] = await Promise.all([read<Half>(DRAFT), readAll<Sent>('sent:')]);
+  const waiting = await readAll<Sent>('sent:');
   // The app may have closed between putting a sentence away and emptying the bar. It is on its way then, and not half-written.
-  if (half) putBack(half, waiting.some((s) => s.text === half.text.trim()));
+  await leftBehind<Half>(DRAFT, (half) => { if (!waiting.some((s) => s.text === half.text.trim())) return putBack(half); });
+  allBack();
   void (async () => { for (const s of waiting.sort((a, b) => a.at - b.at)) await deliver(s).catch(() => {}); })();
 }

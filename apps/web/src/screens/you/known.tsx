@@ -86,7 +86,7 @@ export function FactScreen({ at }: { at: Extract<Go, { to: 'fact' }> }) {
           </section>
           <Group title={COPY.whereUsed} rows={v.usedIn} />
           {change.open
-            ? <Rewrite key={of} of={of} class="gutter-card stack correcting" label={COPY.theLine} words={v.words} box={change.box} save={correct} end={change.end} />
+            ? <Rewrite key={change.turn} of={of} class="gutter-card stack correcting" label={COPY.theLine} words={v.words} box={change.box} save={correct} end={change.end} />
             : <div class="gutter-card two-ways"><Button look="main" ref={change.button} onClick={change.begin}>{COPY.correctIt}</Button><Forget key={at.id} ask={v.ask} onYes={forget} /></div>}
           {at.id !== 'address' && <div class="under"><Button look="text" onClick={() => void run({ do: 'always', id: at.id, on: !v.always }).then(card.told)}>{v.always ? COPY.offCard : COPY.putOnCard}</Button>{card.line}</div>}
           <FootNote>{v.foot}</FootNote>

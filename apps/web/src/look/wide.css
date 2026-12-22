@@ -72,3 +72,4 @@
 @supports (-webkit-touch-callout: none) {
   #app :is(input, textarea, select) { font-size: max(1rem, 1em); }
 }
+.laptop .took-back { padding: 0 4px; }

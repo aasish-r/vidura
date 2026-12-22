@@ -33,22 +33,25 @@ Object.assign(globalThis, {
   location: { search: '', hostname: 'localhost', hash: '' }, SpeechRecognition: Played, window: { scrollY: 0, scrollTo() {} }, history: { pushState() {}, replaceState() {}, back() {} },
   IDBKeyRange: { bound: (from: string) => ({ from }) }, indexedDB: { open: () => answer({ createObjectStore: () => store, transaction: () => ({ objectStore: () => store }) }) },
 });
-const { draft, hearing, listen, stop, write, add } = await import('../src/say/draft.ts');
+const { HERE, draft, hearing, listen, stop, write, add } = await import('../src/say/draft.ts');
 const { resume, sendDraft, send } = await import('../src/say/say.ts');
-const { connect } = await import('../src/engine.ts');
+const { act, connect, lastChange, run } = await import('../src/engine.ts');
 const { keep, read } = await import('../src/keep.ts');
 const { go } = await import('../src/router.ts');
 
 /** What reached the engine, by the sentence's id: the same one twice is one sentence. */
 const reached = new Map<string, { text: string; here: unknown }>();
+/** Whether a sentence changes something. */
+let drew = false;
 await connect(async () => ({
   status: (draw: (s: Status) => void) => { draw({ ready: true, first: false, dayAt: '2026-12-17', moment: '' } as Status); return () => {}; },
-  say: async (text: string, here: unknown, _: unknown, id: string) => { reached.set(id, { text, here }); return { id, said: text, at: '', state: 'done', became: [] } as Turn; },
+  say: async (text: string, here: unknown, _: unknown, id: string) => { reached.set(id, { text, here }); return { id, said: text, at: '', state: 'done', became: [], ...(drew ? { change: 'said' } : {}) } as Turn; },
+  run: async () => ({ ok: true, change: 'ticked' }),
 } as unknown as Engine));
 
 /** The locking is real, and on a busy machine it takes longer than any time one could guess. So this waits until the drawer has begun nothing new for a moment. */
 const settled = async () => { for (let was = -1; was !== begun || busy; ) { was = begun; await new Promise((r) => setTimeout(r, 15)); } };
-const kept = async () => (await read<{ text: string }>('draft'))?.text ?? '';
+const kept = async () => (await read<{ text: string }>(HERE))?.text ?? '';
 const sentences = () => [...reached.values()].map((s) => s.text);
 /** Each test begins with an empty bar, nothing sent and nobody listening. */
 const afresh = async () => { write(''); Played.last?.end(); await settled(); drawer.clear(); reached.clear(); };
@@ -127,6 +130,29 @@ test('what the last visit left comes back before what is typed meanwhile, and wh
   await afresh(); await keep('draft', { text: 'Lunch 400', at: Date.now() }); await keep('sent:x', { id: 'x', text: 'Lunch 400', at: 1 });
   await resume(); await settled();
   assert.deepEqual([draft.value, sentences()], ['', ['Lunch 400']]);
+});
+
+test('what was left half-written comes back however long ago, and that of several windows stands one under the other, the newest last', async () => {
+  await afresh(); const day = 864e5;
+  await keep('draft@one', { text: 'Ask Amma', at: Date.now() - day }); await keep('draft@two', { text: 'Ring the plumber', at: Date.now() - 30 * day });
+  await resume(); await settled();
+  assert.equal(draft.value, 'Ring the plumber\nAsk Amma'); assert.equal(await kept(), draft.value);
+  assert.deepEqual([...drawer.keys()].filter((k) => k.startsWith('draft')), [HERE], 'and each has left its old place');
+});
+
+test('what is typed while several come back stays whole, also where it begins like one of them', async () => {
+  for (const typed of ['Ask Ammachi', 'x', 'Ring the plumber now']) {
+    await afresh(); await keep('draft@one', { text: 'Ring the plumber', at: 1 }); await keep('draft@two', { text: 'Ask Amma', at: 2 });
+    const back = resume(); write(typed); await back; await settled();
+    assert.deepEqual(draft.value.split('\n').sort(), ['Ask Amma', 'Ring the plumber', typed].sort());
+  }
+});
+
+test('Ctrl+Z means what was done last, not what was answered last or drawn last', async () => {
+  const lunch = act(), tick = act(); tick('tick'); lunch('lunch'); assert.equal(lastChange.value, 'tick');
+  act()('note'); assert.equal(lastChange.value, 'note');
+  await afresh(); drew = true; send('Lunch 400'); await settled(); assert.equal(lastChange.value, 'said'); await run({ do: 'tick', id: 'a', done: true }); assert.equal(lastChange.value, 'ticked');
+  await run({ do: 'undo', change: 'ticked' }); assert.equal(lastChange.value, undefined); drew = false;
 });
 
 type Step = 'type' | 'hear' | 'stop' | 'end' | 'late' | 'share' | 'example' | 'other' | 'enter' | 'button' | 'rest' | 'leave';

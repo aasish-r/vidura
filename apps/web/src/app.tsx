@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY } from './copy.ts';
-import { emptied, failed, status, stillHere } from './engine.ts';
+import { emptied, failed, status, stillHere, tookBack } from './engine.ts';
 import { inShell } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
 import { Words, wide } from './parts/frame.tsx';
@@ -94,7 +94,7 @@ export function App() {
       <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} onFocusIn={() => { if (faded) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></section>}
-        <main key="main">{first ? <FirstMinute /> : <><AskedCard /><Screen /></>}</main>
+        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}{first ? <FirstMinute /> : <><AskedCard /><Screen /></>}</main>
       </div>
       <Announcer key="heard" />
       {!wide.value && <SayBar key="bar" />}

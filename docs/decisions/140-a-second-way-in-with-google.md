@@ -2,7 +2,7 @@
 
 23 December 2026 · team I1 · adds to [085](085-one-gate-for-who-can-open.md) · proposed. **K1 and K2 have not yet looked at the ring's part.** A reviewer has attacked it, and then the mends: nothing critical or high is left. Off until there is a client id.
 
-**What it costs, first.** A new kind of holder in the ring. One more thing our server keeps for whoever chooses it. One page of ours, `/g`, may speak to one address of Google's. And **whoever can sign in to somebody's Google account can then read, write and forget their records**, though not what is sealed. That is why it is chosen, is never the first thing offered, and says so before the yes.
+**What it costs, first.** A new kind of holder in the ring. One more thing our server keeps for whoever chooses it. One page of ours, `/g`, may speak to one address of Google's. And **whoever can sign in to somebody's Google account can then read their records and change them**, though not what is sealed. What they change is marked, and goes back in one go. That is why it is chosen, is never the first thing offered, and says so before the yes.
 
 | Option | For | Against |
 | --- | --- | --- |
@@ -13,13 +13,13 @@
 | **A link by email** | Familiar | We would need the address, and whoever reads the mail is in |
 | **Google, in two halves** *(chosen, as the second way)* | Works on nearly every device, nothing typed. **Not bound to our address** | Below |
 
-**Choice.** The mended fingerprint stays the first way ([easy-in](../easy-in.md)). Beside it "Use my Google account". The key is made of two random halves. One lies in the app's hidden folder in the person's own Drive, the other with us, given out against a sign-in with Google of the last ten minutes. We ask for `openid` and `drive.appdata` and keep a keyed hash of Google's number. Restore Credentials is worth building next, for Android to Android.
+**Choice.** The mended fingerprint stays the first way ([easy-in](../easy-in.md)). Beside it "Use my Google account". The key is made of two random halves. One lies in the app's hidden folder in the person's own Drive, the other with us, given out against a sign-in with Google of the last ten minutes. We ask for `openid` and `drive.appdata` and keep a keyed hash of Google's number. [Restore Credentials](142-a-new-android-phone-by-itself.md) has a page of its own.
 
 **"Neither Google alone nor we alone": half of that is true.**
 - *We alone cannot.* We never have the Drive half, nor the token for it. A changed page of ours could take both, as it could take anything else ([architecture](../architecture.md)).
 - *Somebody who copies Google's disks cannot.* **Google itself, or whoever it obeys, could:** it can sign in to us as the person. It would be seen, because the account itself reads nothing: our server gives it only the list of who is in, and room to let one device in. That device stands in the bell and in the list on all the others. So we never write that Google cannot.
 
-**What somebody can do who has taken over the account.** Read, write and forget what is not sealed, from the first minute. Not: open what is sealed, let anybody else in, take anybody out, make a key on paper at once, or throw the locked copy away. A device that comes in this way is a **guest** until a lock of this vault stands behind something it changes. With no lock, and once no other device has signed in or sent anything for thirty days (one that only reads does not count, because we keep no day for that), it waits seven days in the open for a key on paper. The app gives a guest no file with everything in it; a changed app could still read it all, page by page. A device with a lock shuts it out, and with it the way by the account and everybody else who came only by that. Google would tell us of a hijacked account only if we asked for profile or email ([F](https://developers.google.com/identity/protocols/risc)), so we will not hear of it.
+**What somebody can do who has taken over the account.** Read and change what is not sealed, from the first minute. Not: forget anything for good, open what is sealed, let anybody else in, take anybody out, make a key on paper at once, or throw the locked copy away. A device that comes in this way is a **guest** until a lock of this vault stands behind something it changes. With no lock, and once no other device has signed in or sent anything for thirty days (one that only reads does not count, because we keep no day for that), it waits seven days in the open for a key on paper. The app gives a guest no file with everything in it; a changed app could still read it all, page by page. A device with a lock shuts it out, and with it the way by the account and everybody else who came only by that. Google would tell us of a hijacked account only if we asked for profile or email ([F](https://developers.google.com/identity/protocols/risc)), so we will not hear of it.
 
 **Beside an account alone no second device is let in.** There has to be a fingerprint or a key on paper first, or two browsers and an account could never put anybody out.
 
@@ -37,7 +37,25 @@
 
 **Security.** *New to read:* our server learns that somebody uses a Google account, and holds half a key and a keyed hash. *Who could misuse it:* whoever has the account; a page that wants to pass its own account off as this person's; our server; Google. *What stops them:* the guest's limits; `state` and `nonce`; the missing half; being seen. *When that fails:* what is not sealed can be read. Shutting the guest out changes the key for all that is written afterwards.
 
-**Before it is switched on:** what a guest changed or forgot has to be marked, and taken back in one go from a full device (the lead's condition; not built yet). And every app that is out must know the new kind of holder. One that does not takes the change for a broken ring and stops. So the reading comes with one version and the button with a later one.
+**What a guest changed goes back in one go.** The bell and the page of that device say what was changed through the account, also after it is shut out, and one button puts all of it back, with one Undo. What somebody else wrote since stays, and is named.
+- *Nothing is believed that a guest's change says about itself,* because whoever is behind it may have an app of their own making. Every other device writes down for itself what stood there before and when the change came. A change under another device's number, or from years ahead, is not taken in.
+- *A guest forgets nothing for good.* What it is told to forget is taken out everywhere and can be had again.
+- *All who came by the account go back together.* One by one, what the second had put over the first would come back as the person's own.
+- *What it cannot do:* it knows only what this device was there for. One that came later says how many more there are, and that an older device can take them back. After thirty days it is over, as with every undo. And **what was read stays read.**
+
+**Google advises against this road for new apps. What does it advise, and what would that cost?**
+
+| | The road we use | What Google advises |
+| --- | --- | --- |
+| How | The answer comes back behind the `#` ([F](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow)) | Its own script opens a window, and gives a code or, in its other form, the token itself ([F](https://developers.google.com/identity/oauth2/web/guides/choose-authorization-model)) |
+| A script of Google's in our page | None | `accounts.google.com/gsi/client`, always. Whatever runs in a page can read that page |
+| The token for Drive | Only in the browser | With the code: it comes to our server, which then could read both halves. With the token: only in the browser |
+
+So the code is out: it breaks the one promise that carries all of this. **The other form of the script is the way to go if this road ends:** only on `/g`, which holds no records, no key and no half before Google has answered. It would still see the half that is fetched there. So the cost is that Google's own code stands where the half passes, and Google can get at that half anyway.
+
+**And on the day the old road ends?** We found no date (looked for on 22 December 2026). Google promises ["reasonable advance notice, except in urgent situations"](https://developers.google.com/identity/protocols/oauth2/policies). On that day the button stops, and nothing else does: no record is lost, every device that is in stays in, and the fingerprint and the paper open what they opened. The halves stay where they are, and the script's road reads the same folder. **Whoever has nothing but the account and loses the last device before we have changed roads waits until we have.** That is one more reason why the account never ends the offer of a lock.
+
+**Before it is switched on:** K1's one rule for every guest takes the place of the one here. And every app that is out must know the new kind of holder. One that does not takes the change for a broken ring and stops. So the reading comes with one version and the button with a later one.
 
 **F** is a fact on the maker's page. **Guesses, to be tried with a real client:** that `openid` alone is enough (one page of Google's asks for profile or email beside it), and that a page below `pages.dev` may stand in the console. The second may mean: not before `vidura.day`.
 

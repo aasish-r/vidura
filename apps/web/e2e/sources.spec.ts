@@ -34,6 +34,7 @@ const come = (page: Page) => page.evaluate(() => document.dispatchEvent(new Even
 test('the phone allows it and hands nothing over: the row says so, never "On", and a look later finds what came', async ({ page }, info) => {
   await phone(page, { refused: HEALTH, there: ['weight'] }); await connect(page).click();
   await expect(health(page)).toContainText('Your phone allows it, and does not hand it over yet.'); await expect(health(page)).toContainText('Not yet'); await expect(health(page).getByText('On', { exact: true })).toHaveCount(0);
+  await expect(health(page).getByRole('button', { name: 'Look again' }), 'and not cut off').toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: `pictures/${info.project.name}/SourceRefused.png` });
   await now(page, { refused: [] }); await health(page).getByRole('button', { name: 'Look again' }).click();
   await expect(health(page).getByText('On', { exact: true })).toBeVisible(); await expect(health(page)).not.toContainText('does not hand it over'); expect((await played(page)).asked, 'it was asked once').toEqual(HEALTH);

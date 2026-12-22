@@ -46,7 +46,7 @@ export const PHONE: Shot[] = [
   { name: 'SealedTyped', at: '#/sealed', act: (p) => p.locator('.to-lock input').fill('Meera K') },
   { name: 'Recovery', at: '#/recovery' },
   { name: 'Devices', at: '#/devices' },
-  { name: 'Lost', at: '#/device/laptop' },
+  { name: 'Lost', at: '#/device/phone' },
   { name: 'New', own: true, act: emptyDay },
   { name: 'NewSealed', own: true, at: '#/sealed' },
   { name: 'NewRecovery', own: true, at: '#/recovery' },

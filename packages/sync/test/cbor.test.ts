@@ -23,6 +23,12 @@ test('broken bytes are refused, whatever they are', async () => {
   for (const h of ['', '18', '62c3', '9f', 'c100', '00ff', 'a16161', 'a1010101', 'a2616101616102', '9b0000000100000000', 'a1695f5f70726f746f5f5fa0', '81'.repeat(100) + '00']) assert.throws(() => decode(un(h)), h);
   await fc.assert(fc.property(fc.uint8Array({ maxLength: 60 }), (b) => { try { decode(b); } catch (e) { assert.ok(e instanceof Error && !(e instanceof RangeError)); } }), { numRuns: 5000 });
 });
+test('a name that objects have already is a field like any other, and changes nothing outside its own object', () => {
+  const got = decode(encode({ constructor: 1, prototype: { x: 2 }, toString: 3 })) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(got).sort(), ['constructor', 'prototype', 'toString']); assert.equal(Object.getPrototypeOf(got), Object.prototype);
+  assert.equal({}.constructor, Object); assert.equal(typeof {}.toString, 'function'); assert.equal(({} as { x?: number }).x, undefined);
+  assert.throws(() => decode(Uint8Array.from([0xa1, 0x69, ...new TextEncoder().encode('__proto__'), 0xa0])));
+});
 test('what cannot be written throws', () => {
   for (const v of [new Date(), new Map(), () => 1, Symbol('x'), 10n]) assert.throws(() => encode({ v }), /cannot be written/);
   assert.equal(hex(encode({ a: undefined })), 'a0');

@@ -14,7 +14,7 @@ export function httpTransport(base: string, net: Net = globalThis, patience = 30
       } as const;
       let r: Response, bytes: Uint8Array;
       try {
-        r = await net.fetch(`${base}/v1/${call}`, ask);
+        r = await net.fetch(`${base}/v1/${call}`, ask);                                     // `base` is the address the app was built for, or the page's own, and `call` one of our names
         bytes = new Uint8Array(await r.arrayBuffer());
       } catch { throw new Offline('no answer'); }
       if (r.status === 401) throw new SignedOut('sign in again');

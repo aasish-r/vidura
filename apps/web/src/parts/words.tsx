@@ -57,6 +57,9 @@ export function useInPlace() {
   return { button, box, opened() { pressed.current = 'open'; }, closed() { pressed.current = 'shut'; } };
 }
 
+/** What is worth knowing and nobody has to read first. */
+export const Why = ({ children }: { children: ComponentChildren }) => <details class="why"><summary>{COPY.keys.why}</summary>{children}</details>;
+
 /** Undo sits where the change was made. After it, the button is gone and one line says so. */
 export function Undo({ change, label = COPY.undo, look = 'plain', onDone }: { change: string; label?: string; look?: 'plain' | 'text'; onDone?: () => void }) {
   const [undone, setUndone] = useState<string>(), refused = useRefused(), { line, say } = useSaid();
@@ -96,8 +99,10 @@ export function Forget({ ask, onYes, look = 'plain' }: { ask: string; onYes: () 
 }
 
 /** `wrong`: why what was typed was refused. It stands under the field, and the field is where the person is then. */
-export function Field({ label, wrong, ...rest }: { label: string; wrong?: string } & JSX.IntrinsicElements['input']) {
+/** `here`: a tap opened it, so the cursor stands in it. */
+export function Field({ label, wrong, here, ...rest }: { label: string; wrong?: string; here?: boolean } & JSX.IntrinsicElements['input']) {
   const id = useId(), input = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => { if (here) input.current?.focus(); }, []);
   useLayoutEffect(() => {
     if (!wrong) return;
     if (document.activeElement === input.current) announce(wrong); else input.current?.focus();   // coming to a field reads what is said about it

@@ -16,7 +16,7 @@ const one = (r: Partial<Reading['acts'][0]>): Reading => ({ acts: [act('spend', 
 test('amounts, in numbers and in Hindi words, and refusal of anything unknown', () => {
   for (const [s, v] of [['600', 600], ['1.2 lakh', 120000], ['1,20,000', 120000], ['18k', 18000], ['2 x 350', 700], ['840/2', 420], ['dhai hazaar', 2500], ['paune do sau', 175], ['sadhe teen hazaar', 3500], ['sava sau', 125], ['₹3,499', 3499], ['twenty five', 25], ['६००', 600]] as const) assert.equal(parseAmount(s)?.minor, v * 100, s);
   for (const s of ['', 'abc', '5 apples', '10/0', 'mil gaye', '5 6']) assert.equal(parseAmount(s), null, s);
-  for (const [s, c, v] of [['45 euros', 'EUR', 4500], ['12,50 €', 'EUR', 1250], ['R$ 30', 'BRL', 3000], ['KSh 4,500', 'KES', 450000], ['300 kr', 'NOK', 30000], ['¥1200', 'JPY', 1200], ['2.500 KWD', 'KWD', 2500]] as const) assert.deepEqual(parseAmount(s), { minor: v, currency: c }, s);
+  for (const [s, c, v] of [['45 euros', 'EUR', 4500], ['12,50 €', 'EUR', 1250], ['R$ 30', 'BRL', 3000], ['KSh 4,500', 'KES', 450000], ['¥1200', 'JPY', 1200], ['2.500 KWD', 'KWD', 2500]] as const) assert.deepEqual(parseAmount(s), { minor: v, currency: c }, s);
   assert.equal(parseAmount('$20', 'CAD')?.currency, 'CAD'); assert.equal(parseAmount('1.200 €', 'EUR')?.minor, 120000);
 });
 test('whatever is written, an amount is a whole number of the smallest unit or nothing', async () => {

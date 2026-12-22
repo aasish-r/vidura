@@ -1,5 +1,6 @@
 // What plain code can check about the voice of a line, from the lead's marks on the first round. Whether it is kind and clear is still for a person.
 import { dayNo } from '../../packages/core/src/index.ts';
+import { plan } from '../../packages/assistant/src/costs.ts';
 import { DATE, dayIn, SPAN, spanIn } from '../../packages/assistant/src/moments.ts';
 
 const bare = (line) => line.replace(/["“][^"”]*["”]/g, '');                                                  // their own words may be long, dated and in any language
@@ -33,15 +34,16 @@ export function voice(job, c, raw, line, { today, address, lang, gentle, people 
   // The one detail that carries the feeling, the rule of theirs that bears on it, or who can tell when the phone cannot.
   if (c.expect.feels && !c.expect.feels.some((w) => line.toLowerCase().includes(w.toLowerCase()))) bad.push(`leaves out ${c.expect.feels.join(' or ')}`);
   if (job === 'weigh') {
-    const heard = new Set(stems(c.said)), known = (f) => f.kind === 'without' && stems(f.text).every((w) => heard.has(w) || /^(eveni|morni|night|day)$/.test(w));
+    const heard = new Set(stems(c.said)), p = plan(c, c.said, lang === 'hi' ? 'en' : lang), free = !raw || p.form === 'told';      // no model was asked, or they told the clash themselves and get a way out of it
+    if (p.form === 'told' && raw && !/\?/.test(line) && !p.losses.some((f) => names(f, raw, line))) bad.push('tells nothing new about a clash they told');
     const second = own.split(/[.?] +/)[1] ?? ''; if (/^(skipping|leaving|taking|turning|missing|keeping|passing) it\b|\bskipping it\b/i.test(second)) bad.push('"it" could be two things');
     if (/^(it fits|ho jayega|that fits|yes\b|no\b)/i.test(line)) bad.push('opens with the verdict and not the thing');
-    for (const side of ['yes', 'no']) { const of = c.facts.filter((f) => f.side === side); if (side === 'no' && (c.grief || (lang !== 'en' && JOINS.test(second)) || of.every((f) => known(f)))) continue; if (of.length && !of.some((f) => names(f, raw, line))) bad.push(`nothing of what a ${side} costs`); }
+    for (const side of ['yes', 'no']) { const of = side === 'yes' ? p.news : p.losses; if (free || (side === 'no' && (c.grief || c.earlier || (lang !== 'en' && JOINS.test(second))))) continue; if (of.length && !of.some((f) => names(f, raw, line))) bad.push(`nothing of what a ${side} costs`); }
     // The second sentence has a loss or a move in it, or it should not be there. In grief there is nobody to tell what a no would cost.
     const said2 = raw.replace(/["“][^"”]*["”]/g, '').split(/[.?] +/)[1] ?? '', no = c.facts.filter((f) => f.side === 'no');
     // A fact in English and a line in Hindi share no words, so there only an empty second sentence can be seen by the word that joins it.
-    if (said2 && !c.quote && c.facts.length && !(lang !== 'en' && JOINS.test(second)) && !c.facts.some((f) => names(f, said2, second))) bad.push('a second sentence that costs nothing');
-    else if (said2 && !/\{F\d/.test(said2) && no.some((f) => names(f, said2, second)) && stems(second.replace(JOINS, '')).every((w) => heard.has(w))) bad.push('says again what they just said');
+    if (said2 && !free && !c.earlier && c.facts.length && !(lang !== 'en' && JOINS.test(second)) && !c.facts.some((f) => names(f, said2, second))) bad.push('a second sentence that costs nothing');
+    else if (said2 && !/\{F\d/.test(said2) && no.some((f) => f.kind === 'without' && names(f, said2, second)) && !no.some((f) => f.kind !== 'without') && stems(second.replace(JOINS, '')).every((w) => heard.has(w))) bad.push('says again what they just said');
     if (c.grief && JOINS.test(second)) bad.push('puts a price on staying away, in grief');
   } else {
     if (/\b(written down|on record|recorded as|unknown|is not written|kuch likha nahi)\b/i.test(own)) bad.push('talks about the record'); if ((own.match(/\bnothing\b|\bno entries\b|\bpata nahi\b/gi) ?? []).length > 1) bad.push('says twice that something is missing');

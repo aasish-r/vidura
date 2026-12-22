@@ -1,0 +1,99 @@
+// Numbers and secrets that never leave the phone, not even masked, and are not kept in plain words either.
+// A shape is looked for in the text as it was typed, and once more in runs that somebody spelled out: "4 8 2 1", "A B C P E", "nine eight four".
+import { latin } from '@vidura/core';
+
+export type SealedKind = 'pan' | 'card' | 'aadhaar' | 'tax' | 'code' | 'password' | 'passport' | 'voter' | 'gst';
+export interface SealedHit { kind: SealedKind; text: string }
+
+export const luhn = (s: string) => [...s].reverse().reduce((t, c, i) => { const d = +c * (i % 2 ? 2 : 1); return t + (d > 9 ? d - 9 : d); }, 0) % 10 === 0;
+/** Digits of every script as 0 to 9, place for place, so that a match here stands at the same place in the text as it was typed. */
+export const ascii = (s: string): string => s.replace(/\p{Nd}/gu, (c) => { if (c.length > 1) return '00'; const n = c.charCodeAt(0), low = n & 15; return String(/\p{Nd}/u.test(String.fromCharCode(n - low)) ? low : low - 6); });
+const list = (s: string) => new Set(s.trim().split(/\s+/));
+
+// ---- Digits said as words
+
+const SPOKEN: Record<string, string> = Object.fromEntries([
+  ...['zero oh nought cero null nul shunya sunya soonya', 'one ek uno un eins ein um uma', 'two do dos deux zwei dois duas', 'three teen tin tres trois drei tre três', 'four char chaar cuatro quatre vier quattro quatro', 'five paanch panch cinco cinq fünf cinque', 'six chhe che chhah chah seis sechs sei', 'seven saat siete sept sieben sette sete', 'eight aath ocho huit acht otto oito', 'nine nau nueve neuf neun nove']
+    .flatMap((row, i) => row.split(' ').map((w) => [w, String(i)])),
+  ...'ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').map((w, i) => [w, String(10 + i)]), ...'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').map((w, i) => [w, `${i + 2}0`]),
+]);
+const TIMES: Record<string, number> = { double: 2, triple: 3, treble: 3 };
+interface Run { at: number; to: number; digits: string; said: number }
+/** Runs of digits in words, or in words and figures mixed: "nine eight four", "double five", "ninety eight 45". `digits`: what they say. `said`: how many of them were words. One word is no run. */
+export function spelled(text: string): Run[] {
+  const out: Run[] = []; let run: (Run & { words: number; tens: boolean }) | undefined, times = 1;
+  const end = () => { if (run && run.words > 1) out.push({ at: run.at, to: run.to, digits: run.digits, said: run.said }); run = undefined; times = 1; };
+  for (const m of text.matchAll(/[\p{L}\p{M}]+|\p{Nd}+/gu)) {
+    const w = latin(m[0]).toLowerCase().normalize('NFC'), said = Object.hasOwn(SPOKEN, w) ? SPOKEN[w] : /^\p{Nd}{1,4}$/u.test(m[0]) && !/[\uE000\p{L}]/u.test(text[m.index - 1] ?? '') ? ascii(m[0]) : undefined, near = run && /^[\s,.\-–/]{1,3}$/.test(text.slice(run.to, m.index));
+    if (run && !near) end();
+    if (Object.hasOwn(TIMES, w)) { run ??= { at: m.index, to: 0, digits: '', said: 1, words: 0, tens: false }; run.to = m.index + m[0].length; times = TIMES[w]; continue; }
+    if (said === undefined) { end(); continue; }
+    run ??= { at: m.index, to: 0, digits: '', said: 0, words: 0, tens: false }; if (!/^\p{Nd}/u.test(m[0])) run.said++;
+    // "Ninety eight" is 98, and not 908.
+    run.digits = run.tens && said.length === 1 && said !== '0' ? run.digits.slice(0, -1) + said : run.digits + said.repeat(times);
+    run.tens = /^[2-9]0$/.test(said) && !/^\p{Nd}/u.test(m[0]); run.to = m.index + m[0].length; run.words++; times = 1;
+  }
+  end(); return out;
+}
+
+// ---- What follows "password", "pin" or "the code is"
+
+/** Words that stand after these in an everyday sentence and give nothing away: "reset my gmail password tomorrow", "the pin is bent". */
+const PLAIN = list(`a an the my our your his her its their this that these those it i we you he she they and or but so if then than when while as of to for from in on at by with without about into over under not no never yes ok okay please pls again soon later now today tonight tomorrow yesterday everywhere anymore already still just only also too very more less all any some every each next last first one once twice what how where who whom whose which why hdfc icici sbi axis kotak aadhaar
+  is are was were be been has have had do does did can could will would should shall may might must need needs needed want wants let lets
+  change changed changes changing reset resets resetting update updated updates updating forget forgot forgotten lost find found remember remind reminder set save saved share shared send sent give given gave get got ask asked tell told said check checked write written wrote use used type typed enter entered put keep kept stop make made fix fixed renew renewed add remove delete try tried expire expired expires expiring hint manager managers protected protect policy length rules generator screen page box field list book app apps email mail link sheet file folder question questions problem problems issue issues recovery change-over working works work worked correct incorrect wrong right same different new old weak strong stronger strongest long longer short easy hard simple safe secret private hidden broken bent loose stuck sharp missing gone empty blank due ready done fine good bad late required mandatory necessary optional pending blocked locked invalid valid active inactive unknown public available confidential
+  code codes number numbers cushion board badge badges hole up down back off out money point points drop drops monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun january february march april june july august september october november december week month year morning evening night noon weekend minute minutes hour hours day days
+  gmail google netflix amazon hotstar prime spotify facebook instagram whatsapp wifi wi-fi bank banking netbanking laptop phone computer office router website site account accounts upi atm card debit credit irctc email's login logins paytm
+  mama papa mom mum dad amma appa
+  hai hain tha thi ho hoga nahi nahin nhi mat kya kyu kyun kab kaise kaisa kaun kahan ka ki ke ko se mein me par pe bhi hi aur ya to toh ab abhi aaj kal parso phir wapas yaad bhool bhul bhoola badal badalna badlo badla badli bata batao batana batado bol bolo bolna bhej bhejo bhejna likh likho likhna rakh rakho rakhna daal dalo dalna galat sahi purana puri nayi naya wala wali sab koi kuch mil mila mili milega de do dena diya dedo lagana laga lagao lena chahiye
+  el la los las un una es era de del y o que para por con en no se me mi tu su ya hoy mañana cambiar cambié nueva nuevo está mal olvidé perdí
+  os as um uma é e ou não nao da do dos das para por com em meu minha seu sua hoje amanhã trocar mudar esqueci nova novo está errada errado
+  le les des du est et ou que qui pour avec dans pas mon ma mes son sa à demain changer oublié nouveau faux
+  der die das ein eine ist und oder nicht für mit von zu im am mein meine morgen heute ändern vergessen neu neues falsch
+  il lo gli di della è e o non per con mio mia oggi domani cambiare dimenticato nuova nuovo sbagliata sbagliato`);
+const WORD = `(?:pass ?words?|pass ?codes?|pwd|passwd|contrase[ñn]a|senha|mot de passe|mdp|passwort|kennwort|parola d'ordine|पासवर्ड)`, PINS = '(?:otp|cvv2?|cvc|m?pin|one[- ]time (?:code|password)|verification code|geheimzahl|पिन|ओटीपी|सीवीवी)';
+/** "Locker code 4821". Before a word such as "area" or "discount" a code is no secret. */
+const LOCKED = '(?:locker|door|gate|safe|vault|alarm|lock|entry|access|security|bike|building|garage|flat|lift|card|atm|phone|house|main door|almirah|tijori|suitcase|trunk)', OPEN = /\b(?:pin|zip|post(?:al)?|area|country|city|dial(?:ling)?|std|discount|promo|coupon|voucher|offer|referral|gift|dress|error|source|qr|bar|morse|colou?r|hsn|sac|ifsc|swift|branch|product|item|course|subject|exam|paper|hotel|flight|airport|booking)$/i;
+const JOIN = '(?:\\s*[=:]\\s*|\\s+(?:is|are|was|hai|est|es|é|è|ist|to|है)(?:\\s+(?:now|ab|also))?(?:\\s*[:=]\\s*|\\s+)|\\s*[-–]\\s*)', FOR = '(?:\\s+(?:for|of|to|on|ka|ki|ke|de|del|da|do|du|für)\\s+(?:(?:the|my|our|la|le|il|o|a)\\s+)?[\\p{L}\\p{N}\'’-]+(?:\\s+(?:card|account|app|door|bank|wifi|locker))?)?';
+/** A stand-in is what the mask put there. It holds nothing. */
+const STANDS = /^(?:P|N|PLACE|LINK|EMAIL|UPI|IFSC|VEHICLE|PHONE|REF|ACCOUNT|AMOUNT|BIRTH|ADDRESS)\d{1,2}$/, MONEY = /^(?:₹|\$|€|£|rs\.?)|^[\d.,]+(?:k|rs)$/i;
+const trim = (s: string) => s.replace(/^["'“”‘’(]+|["'“”‘’).,!?;:]+$/g, ''), ordinary = (s: string) => { const t = trim(s); return !t || PLAIN.has(t.toLowerCase().replace(/['’]s$/, '')) || STANDS.test(t) || MONEY.test(t) || /^•+$/.test(t); };
+
+export function sealed(typed: string): SealedHit[] {
+  const text = ascii(typed), hit: SealedHit[] = [], put = (kind: SealedKind, at: number, to: number) => { const t = typed.slice(at, to).trim(); if (t && !hit.some((h) => h.text === t || h.text.includes(t))) hit.push({ kind, text: t }); };
+  const add = (kind: SealedKind, m: RegExpMatchArray, part = m[0]) => { const at = m.index! + m[0].lastIndexOf(part); put(kind, at, at + part.length); };
+
+  // Digits and letters one by one, and digits in words. Each run is read as if it had been written in one piece.
+  const runs = [...[...text.matchAll(/(?<![\p{L}\p{N}])[A-Z0-9](?:[ .\-_/]{1,3}[A-Z0-9](?![\p{L}\p{N}])){3,}/giu)].map((m) => ({ at: m.index, to: m.index + m[0].length, plain: m[0].replace(/[^A-Z0-9]/gi, '') })), ...spelled(typed).map((r) => ({ at: r.at, to: r.to, plain: r.digits }))];
+  for (const r of runs) {
+    const before = text.slice(Math.max(0, r.at - 40), r.at), after = text.slice(r.to, r.to + 20), n = r.plain;
+    if (/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/i.test(n)) put('gst', r.at, r.to);
+    else if (/^[A-Z]{3}[ABCFGHJLPT][A-Z]\d{4}[A-Z]$/i.test(n)) put('pan', r.at, r.to);
+    else if (/^\d{13,19}$/.test(n) && luhn(n)) put('card', r.at, r.to);
+    else if (/^\d{12}$/.test(n) && /\ba+dh?aa?r\b/i.test(before)) put('aadhaar', r.at, r.to);
+    else if (/^[A-Z]{0,2}\d{6,8}$/i.test(n) && /\bpassport\b/i.test(before)) put('passport', r.at, r.to);
+    else if (/^[A-Z]{3}\d{7}$/i.test(n) && /\b(?:voter|epic)\b/i.test(before)) put('voter', r.at, r.to);
+    else if (/^\d{3,8}$/.test(n) && (new RegExp(`(?:\\b${PINS}\\b(?! ?codes?\\b)|\\b${WORD}|\\b${LOCKED} code\\b|\\bcode (?:is|hai)\\b)[^\\d.!?\\n]*$`, 'iu').test(before) || new RegExp(`^\\s+(?:is|hai)?\\s*(?:the|my|mera|your)?\\s*${PINS}\\b(?! ?code)`, 'i').test(after))) put('code', r.at, r.to);
+  }
+
+  for (const m of text.matchAll(/(?<![A-Z\d])\d{2}[ -]?[A-Z]{5}[ -]?\d{4}[ -]?[A-Z][ -]?[A-Z\d][ -]?Z[ -]?[A-Z\d](?![A-Z\d])/gi)) add('gst', m);
+  for (const m of text.matchAll(/\b[A-Z]{3}[ABCFGHJLPT][A-Z][ .-]?\d{4}[ .-]?[A-Z]\b/gi)) add('pan', m);
+  for (const m of text.matchAll(new RegExp(`(?<!\\d)\\d(?:[\\s.\\-–]{0,2}\\d){12,18}(?!\\d)`, 'g'))) if (luhn(m[0].replace(/\D/g, ''))) add('card', m);
+  for (const m of text.matchAll(/(?<!\d)\d{4}([\s.–-])\d{4}\1\d{4}(?![\s.–-]?\d)/g)) add('aadhaar', m);
+  for (const m of text.matchAll(/\ba+dh?aa?r\D{0,20}(\d{12})\b/gi)) add('aadhaar', m, m[1]);
+  for (const m of text.matchAll(/(?<!\d)(?:\d{3}-\d{2}-\d{4}|\d{3}\.\d{3}\.\d{3}-\d{2})(?!\d)/g)) add('tax', m);                         // US social security, Brazil's CPF
+  // A letter and seven digits, or eight or nine digits beside the word. "Passport renewal on 14" has too few.
+  for (const m of text.matchAll(/\bpass(?:port|aporte|aporto|eport|eport)\b[^\d.!?\n]{0,25}?(?<![\p{L}\d])([A-Z]{0,2}[ -]?\d(?:[ -]?\d){5,8})(?![\d,]|[ -]?\d)/giu)) add('passport', m, m[1]);
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}#/-])[A-Z][ -]?\d{7}(?![\p{L}\p{N}])/gu)) if (/\bpassport\b/i.test(text)) add('passport', m);
+  for (const m of text.matchAll(/\b(?:voter|epic)\b[^\d.!?\n]{0,25}?(?<![\p{L}\d])([A-Z]{3}[ -]?\d{7})(?!\d)/giu)) add('voter', m, m[1]);
+  // "The OTP is 482913", "CVV 123", "774120 is the otp". Not "pin code 560001", and not a price beside the word.
+  for (const m of text.matchAll(new RegExp(`\\b(?:${PINS}|passcode)\\b(?!\\s*code)[^\\d.!?\\n]{0,40}?(?<!(?:₹|\\brs\\.?|\\binr|\\$|€|£) ?)\\b(\\d{3,8})\\b(?![.,]\\d| ?(?:rs|rupees|rupaye|inr|euros?|pounds|dollars|bucks|quid)\\b)`, 'gi'))) add('code', m, m[1]);
+  for (const m of text.matchAll(new RegExp(`(?<![\\d.,₹])\\b(\\d{4,8})\\s+(?:is|hai)?\\s*(?:the|my|mera|your)?\\s*${PINS}\\b(?!\\s*code)`, 'gi'))) add('code', m, m[1]);
+  for (const m of text.matchAll(new RegExp(`\\b${LOCKED} (?:code|combination|number)\\b(?: is| hai|:|=)?\\s*(\\d{3,8})\\b(?![.,]\\d)`, 'gi'))) add('code', m, m[1]);
+  // Whatever stands after the word, also when it is a plain word: "password hunter", "my gmail password is Sunshine", "the code is blue42".
+  for (const m of typed.matchAll(new RegExp(`(?<!\\p{L})${WORD}(?!\\p{L})${FOR}(${JOIN})?\\s*(["“'][^"”'\\n]{3,40}["”']|[^\\s]+)`, 'giu'))) if (!ordinary(m[2]) && (m[1] || trim(m[2]).length > 3)) put('password', m.index + m[0].length - m[2].length, m.index + m[0].replace(/[.,!?;:]+$/, '').length);
+  for (const m of typed.matchAll(new RegExp(`(?<!\\p{L})(?:${PINS}|(?<open>(?:\\p{L}+ )?)(?:code|código|codigo|codice|combination))(?!\\p{L}| code)${FOR}${JOIN}\\s*(["“'][^"”'\\n]{3,40}["”']|[^\\s]+)`, 'giu'))) if (!ordinary(m[2]) && !OPEN.test((m.groups?.open ?? '').trim())) put('code', m.index + m[0].length - m[2].length, m.index + m[0].replace(/[.,!?;:]+$/, '').length);
+  return hit;
+}
+/** The sentence as it may be kept: the number is gone, the rest is hers. */
+export const blank = (text: string): string => sealed(text).sort((a, b) => b.text.length - a.text.length).reduce((t, h) => t.replaceAll(h.text, '•••'), text);

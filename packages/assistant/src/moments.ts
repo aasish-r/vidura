@@ -144,3 +144,9 @@ export function putIn(line: string, values: Record<string, Said>, lang?: Lang): 
   }).replace(TWICE, '$1');
   return filledIn.replace(/(^|[.?] +)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
 }
+
+const WITHIN = /(?<!\p{L})(?:in|within|after|en|dentro de|em|dans|tra|fra|entro) (?:the next )?(\d{1,3}|two|three|four|five|six|seven|ten|a) (day|week|d[ií]a|semana|dia|jour|semaine|tag|woche|giorn|settiman)\p{L}*(?!\p{L})(?! ago)|(?<!\p{L})(\d{1,3}) (din|hafte|hafton|dino|dinon) (?:mein|me|baad|ke andar)(?!\p{L})/iu;
+/** The day on which "in 15 days" ends, counted from the day it was said. */
+export function ends(text: string, said: Day): Day | undefined {
+  const m = text.match(WITHIN); if (!m) return undefined; const w = (m[1] ?? m[3]).toLowerCase(), n = w === 'a' ? 1 : /^\d/.test(w) ? +w : NUMBER.indexOf(w); return n > 0 ? addDays(said, /^(?:week|sem|woch|sett|haft)/i.test(m[2] ?? m[4]) ? n * 7 : n) : undefined;
+}

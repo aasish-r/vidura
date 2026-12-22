@@ -1,8 +1,8 @@
 // One turn: a sentence in, at most one change out.
 // The order is the safety of it. Danger first, then numbers that must not travel, then exact commands, then the model, then our own limits on what it wrote.
 import { instant, wallAt } from '@vidura/core';
-import { act, type Act, type Deed, isWrite, type Query, type Reading } from './acts.ts';
-import { decimals, parseAmount, parseMeasure } from './amounts.ts';
+import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
+import { decimals, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
 import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
@@ -10,19 +10,21 @@ import { resolveDay, resolveWhen } from './days.ts';
 import type { Answer, Hands, Looked, Named, Option, Pending, Reply, Why } from './hands.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
-import { count, say, type Voice, voiceFor } from './lines.ts';
+import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
+import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
 import { begins, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { gap } from './moments.ts';
 import { asksOfNothing, counts, nameless } from './nameless.ts';
 import { read as readHere } from './reader.ts';
 import { lines, recall, type Send, tender, weigh } from './speak.ts';
-import { fever, lastDay, leftOver } from './told.ts';
+import { claims, dated, fever, forgets, happened, lastDay, leftOver, partly } from './told.ts';
 
 const LONGEST = jobs.understand.fields.said.max;
 /** Only a PAN opens anything, so only a PAN may be offered a place under Sealed. The others are blanked and not kept. */
 const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
   pan: { en: 'a PAN', hi: 'PAN', seal: true }, card: { en: 'a card number', hi: 'card number', seal: false }, aadhaar: { en: 'an Aadhaar number', hi: 'Aadhaar number', seal: false },
-  tax: { en: 'a tax number', hi: 'tax number', seal: false }, code: { en: 'a one-time code or a PIN', hi: 'OTP ya PIN', seal: false }, password: { en: 'a password', hi: 'password', seal: false },
+  tax: { en: 'a tax number', hi: 'tax number', seal: false }, code: { en: 'a code or a PIN', hi: 'code ya PIN', seal: false }, password: { en: 'a password', hi: 'password', seal: false },
+  passport: { en: 'a passport number', hi: 'passport number', seal: false }, voter: { en: 'a voter ID number', hi: 'voter ID number', seal: false }, gst: { en: 'a GST number', hi: 'GST number', seal: false },
 };
 const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: [], sent: [], uses: [] });
 
@@ -34,7 +36,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
 
   const caught = sealed(text)[0];
   if (caught) {
-    const k = SEALED[caught.kind], kind = v.lang === 'hi' ? k.hi : k.en;
+    const k = SEALED[caught.kind], kind = abroad(KINDS, caught.kind, v.other) ?? (v.lang === 'hi' ? k.hi : k.en);
     return { ...nothing(keep), state: 'stopped', line: say(k.seal ? 'sealedCaught' : 'secretCaught', { kind }, quiet), sealed: { name: kind, seal: k.seal } };
   }
   const asked = h.me.asked, here = readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address });
@@ -43,7 +45,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
     // "Of what?" "Pantop." The two are read as one question, so a medicine meets its limit and mangoes go on. In small letters: "Pantop" would be hidden as a name.
     return { ...await turn(`${asked.said.replace(/[?？\s]+$/u, '')}, ${text.replace(/[.!]+$/, '').toLowerCase()}?`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined } }), keep };
   }
-  const more = asked && asked.need !== 'what' && fillIn(text, asked, h); if (more) return commit([more], h, v, keep, []);
+  const more = asked && asked.need !== 'what' && fillIn(text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return among ? { ...nothing(keep), state: 'asking', question: whichMoney(deed, among, h, v) } : commit([deed], h, v, keep, []); }
   if (here?.tier === 'command' && !advice(text)) {
     if (here.address !== undefined) return { ...await commit([{ do: 'address', what: here.address, when: {} }], h, { ...v, address: here.address }, keep, []), address: here.address };
     return { ...await carryOut(here, text, h, new Mask(h.me), v, keep, []), ...(here.opens ? { opens: here.opens } : {}) };
@@ -103,7 +105,7 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const raw = toReading(r.out); if (!raw) return { why: 'doubt' };
   const bad: string[] = [], acts: Act[] = [], shown = { ...raw, acts: raw.acts.map((a) => { const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(o[f]); if (s.bad.length || (s.text.match(LOOSE_ID) ?? []).some((x) => !text.toLowerCase().includes(x))) bad.push('a stand-in nobody made'); o[f] = s.text; } return o; }) };
   const money = unasked(pushed(sold(owed(settleAmount(shown, text, h.me.currency), text), text, h.me.currency), text), text, h.me.currency);
-  const reading = ticked(lastDay(fever(leftOver(money, text, h.me.currency), text), text, h.me.today), text, h.me.open.map((o) => o.name), h.me.currency);
+  const filed = ticked(lastDay(fever(leftOver(money, text, h.me.currency), text), text, h.me.today), text, h.me.open.map((o) => o.name), h.me.currency), reading = dated(happened(partly(forgets(filed, text), text)), text, h.me.today);
   for (const a of reading.acts) {
     // An amount that was not said now is taken out: copied from the last sentence, or worked out in a model's head. A row that needs one then asks for it.
     const o = heard(a, text, h.me.currency) ? a : { ...a, amount: '' };
@@ -111,7 +113,7 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
     if (o.amount && reading.unsure === 'amount') reading.unsure = 'none';                                    // it was said, and code could read it
     if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
   }
-  return bad.length ? { why: 'doubt' } : { reading: limit({ acts: acts.length ? acts : [act('words', { what: text })], unsure: acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text) };
+  return bad.length ? { why: 'doubt' } : { reading: claims(limit({ acts: acts.length ? acts : [act('words', { what: text })], unsure: acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text), text) };
 }
 /** The only door out. It reads the finished request once more, and writes down what went. */
 function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input) => Promise<Reply | { ok: false; why: 'leak' }> {
@@ -135,7 +137,7 @@ const fresh = (h: Hands) => h.f.clock(wallAt((Math.floor(instant(h.me.now, h.me.
 
 // ---- From acts to deeds
 
-const thisOne = (v: Voice) => (v.lang === 'hi' ? 'yeh' : 'this');
+const thisOne = (v: Voice) => THIS[(CLAIMED as readonly string[]).indexOf(v.other ?? '')] ?? (v.lang === 'hi' ? 'yeh' : 'this');
 interface Plan { deeds: Deed[]; queries: Query[]; cannot: Act[]; question?: NonNullable<Answer['question']>; line?: string; undo?: true; now?: true; help?: Act }
 const IT = /^(it|that|this|this one|that one|the last one|isko|ise|usko|use|woh|wo|yeh|ye|isse|eso|isso)?$/i;
 
@@ -145,9 +147,9 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
   // One question at a time. A second thing that cannot be filed waits in the words, which are kept.
   const wonder = (text: string, options: Option[], pending?: Pending) => { p.question ??= { text, options, ...(pending ? { pending } : {}) }; };
   for (const a of r.acts) {
-    const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount ? parseAmount(a.amount, h.me.currency) : null;
+    const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount ? parseAmount(a.amount, h.me.currency) : null, among = money?.among;
     const same = a.who && h.me.people.find((x) => [x.name, ...(x.also ?? [])].some((n) => n.toLowerCase() === a.who.toLowerCase())), named = same ? [same] : a.who ? begins(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}) } } : {};
-    const base = { what: a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money } : {}), when };
+    const base = { what: a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when };
     if (a.do === 'undo') { p.undo = true; continue; }
     if (a.do === 'plan_now') { p.now = true; continue; }
     if (a.do === 'help') { p.help = a; continue; }
@@ -161,6 +163,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       case 'spend': case 'receive': case 'lend': case 'borrow':
         d.when = when.day || bad ? when : { ...when, day: h.me.today };
         if (!money) { wonder(say('howMuch', {}, v), [], { deed: d, need: 'amount' }); continue; }
+        if (among) { const q = whichMoney(d, among, h, v); wonder(q.text, q.options); continue; }
         if ((d.do === 'lend' || d.do === 'borrow') && !d.who && unsure.is === 'who') { wonder(say('whoWasIt', {}, v), [], { deed: d, need: 'who' }); continue; }
         break;
       case 'log': d.when = when.day || bad ? when : { ...when, day: h.me.today }; if (a.amount) { const m = parseMeasure(a.amount); if (m) d.measure = m; } break;
@@ -211,7 +214,9 @@ function taskOrMoney(said: string, h: Hands, v: Voice): { state: 'asking'; quest
   return { state: 'asking', question: { text: say('taskOrMoney', {}, plainVoice(v)), options: [
     { key: 'task', label: say('aTask', {}, v), deeds: [{ do: 'task', what, when: {} }] }, { key: 'money', label: say('someMoney', {}, v), pending: { deed: spend, need: 'amount' } }, { key: 'words', label: say('onlyWords', {}, v) }] } };
 }
-const aboutWhat = (said: string, v: Voice) => say(counts(said) ? 'ofWhat' : 'aboutWhat', {}, plainVoice(v));
+/** "138 bucks", said where no money is called that. Guessed, it would stand in the records as rupees or dollars that nobody spent. */
+const whichMoney = (d: Deed, among: Money[], h: Hands, v: Voice): { text: string; options: Option[] } => ({ text: say('whichMoney', {}, plainVoice(v)), options: [...new Map([...among, { minor: among[0].minor, currency: h.me.currency }].map((m) => [m.currency, m])).values()].slice(0, 5).map((m) => ({ key: m.currency.toLowerCase(), label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })) });
+const aboutWhat = (said: string, v: Voice) => say(counts(said) ? 'ofWhat' : 'doWhat', {}, plainVoice(v));
 function ask(p: Pending, v: Voice, base: Answer): Answer {
   const text = p.need === 'what' ? aboutWhat(p.said, v) : p.need === 'amount' ? say('howMuch', {}, v) : p.need === 'who' ? say('whoWasIt', {}, v) : say('whichDay', { thing: p.deed.what || thisOne(v) }, v);
   return { ...base, state: 'asking', question: { text, options: [], pending: p } };
@@ -231,7 +236,7 @@ async function carryOut(r: Reading, said: string, h: Hands, mask: Mask, v: Voice
   const p = await resolve(r, said, h, mask, v, sent), quiet = plainVoice(v), first = p.cannot[0], base = { ...nothing(keep), sent };
   if (p.undo && !p.deeds.length) return { ...base, state: 'done', line: await h.undo() ? say('undone', {}, quiet) : say('nothingToUndo', {}, quiet) };
   if (heard) for (const d of p.deeds) d.heard = true;
-  const refusal = first && refuse(first, p.deeds, h, first.what === 'medical' ? quiet : v);
+  const refusal = first && refuse(first, said, p.deeds, h, first.what === 'medical' ? quiet : v);
   let a: Answer = p.deeds.length ? await commit(p.deeds, h, tender(said) ? quiet : v, keep, sent) : { ...base, line: p.line };
   if (refusal) a = { ...a, state: 'done', line: refusal };
   if (p.question) return { ...a, state: 'asking', question: p.question, line: refusal ?? (p.deeds.length ? say('alsoKept', {}, quiet) : undefined) };
@@ -246,20 +251,24 @@ async function commit(deeds: Deed[], h: Hands, v: Voice, keep: string, sent: Ans
   const done = await h.commit(deeds), base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
   if (!plans) return { ...base, line: confirm(deeds, h, v) };
   const n = done.placed ?? 0, left = done.left ?? 0;
-  return { ...base, opens: 'planned', line: left ? say('placedNotAll', { n: count(n, v.lang), left: count(left, v.lang) }, v) : n ? say('placed', { n: count(n, v.lang) }, v) : say('nothingToPlace', {}, v) };
+  return { ...base, opens: 'planned', line: left ? say('placedNotAll', { n: count(n, v.other ?? v.lang), left: count(left, v.other ?? v.lang) }, v) : n ? say('placed', { n: count(n, v.other ?? v.lang) }, v) : say('nothingToPlace', {}, v) };
 }
 
 function care(keep: string, h: Hands, v: Voice): Answer {
   return { ...nothing(keep), state: 'care', line: say('care', {}, plainVoice(v)), care: careScreen(h.me.country, h.me.chosen) };
 }
 
-function refuse(a: Act, deeds: Deed[], h: Hands, v: Voice): string {
+/** Taking or giving something, in the languages of the first readers. A refusal is about a dose unless it is plainly about a reading, so that nobody who asks "how much for a 30 kilo child" is told about readings. */
+const TAKES = /(?<!\p{L})(?:take|taking|give|giving|dose|doses|dosage|swallow|dosis|dosi|tomar\p{L}*|tomo|dar(?:le|e|gli|ne|me|lhe)?|doy|dou|prendere\p{L}*|prendo|donner|prendre|prends|nehmen|nehme|geben|gebe|einnehmen|le ?lu+n?|leni|lena|de ?du+n?|dena|deni|khila\p{L}*|kha ?lu+n?|minum|kunywa|uminom|inumin|wziąć|dać)(?!\p{L})/iu;
+const READS = /\d{2,3} ?\/ ?\d{2,3}|(?<!\p{L})(?:reading|report|result|bp|pressure|sugar|glucose|cholesterol|hba1c|tensi[oó]n|press[aã]o|pressione|blutdruck|az[uú]car|a[cç][uú]car|glicemia|zucker|tension art\p{L}*|weight|bmi|scan|symptom\p{L}*|normal\p{L}*|high|low|alt[ao]|baix[ao]|bass[ao]|hoch|zyada|kam)(?!\p{L})/iu;
+function refuse(a: Act, said: string, deeds: Deed[], h: Hands, v: Voice): string {
   const task = deeds.find((d) => d.do === 'task' || d.do === 'event'), when = task ? whenText(task.when, h, v) : '';
   switch (a.what.toLowerCase()) {
     case 'pay': return when ? say('payTask', { when }, v) : say('pay', {}, v);
     case 'book': return when ? say('bookTask', { when }, v) : say('book', {}, v);
     case 'message': return a.who ? say('message', { who: cap(a.who) }, v) : say('messageBare', {}, v);
-    case 'medical': return say(a.gloss === 'take' ? 'medicine' : 'meaning', {}, v);
+    case 'medical': return say(a.gloss === 'take' || (a.gloss !== 'meaning' && (TAKES.test(said) || !READS.test(said))) ? 'medicine' : 'meaning', {}, v);
+    case 'refund': return say('refund', {}, v);
     case 'invest': return say('invest', {}, v);
     case 'forecast': return say('forecast', {}, v);
     case 'share': return say('cannotShare', {}, v);
@@ -277,7 +286,10 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
     const w = await h.futures(choice); if (!w) return { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
     h.step({ state: 'choosing' });
     const o = await weigh(said, w, h, mask, send, v);
-    return { ...a, state: 'choosing', line: reason(o.why) ?? o.line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w.earlier ? { quote: w.earlier.id } : {}) }, uses: w.earlier && o.why === undefined ? [w.earlier.id] : [] };
+    if (o.what) return ask({ need: 'what', said }, v, a);
+    const line = [reason(o.why) ?? o.line, onlyEnglish(v)].filter(Boolean).join(' ');
+    if (o.bare) return { ...a, state: 'done', line };
+    return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w.earlier ? { quote: w.earlier.id } : {}) }, uses: w.earlier && o.why === undefined ? [w.earlier.id] : [] };
   }
   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
   const look = async (x: Query) => { const l = await h.look(x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; };
@@ -288,10 +300,10 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
     const r = await send('widen_search', { question: mask.hide(said.replace(/\s+/g, ' ')).slice(0, 400) }), other = r.ok ? (r.out as { words?: unknown })?.words : [];
     const more = Array.isArray(other) ? other.filter((x): x is string => typeof x === 'string' && /^[\p{L}\p{M}'-]{2,30}$/u.test(x)).slice(0, 6) : []; if (more.length) await look({ ...q[0], what: more.join(' ') });
   }
-  if (!any()) return { ...a, state: 'done', line: seen.missing.length ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.lang, country: h.me.country }).text))].join(', ') }, quiet) : say('foundNothing', { words }, quiet) };
+  if (!any()) return { ...a, state: 'done', line: seen.missing.length ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : say('foundNothing', { words }, quiet) };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;
-  return { ...a, state: 'done', line: reason(o.why) ?? (told ? say('foundNothing', { words }, quiet) : o.line), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
+  return { ...a, state: 'done', line: [reason(o.why) ?? (told ? say('foundNothing', { words }, quiet) : o.line), onlyEnglish(v)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
 }
 
 const SHOULD = /^(?:should i|shall i|can i|could i|is it (?:ok|okay|fine) if i|kya (?:main|mai) )\s*(.{3,80}?)\s*(today|tonight|tomorrow|on \w+day)?\s*\?$/i;

@@ -33,11 +33,8 @@ const SCHEMA: Record<JobName, object> = {
   match_thing: shape({ id: text('The id of one title, or empty.') }),
   widen_search: shape({ words: list({ type: 'string' }, 'Six at most.') }),
   weigh: shape({
-    lead: text('The id of the way that disturbs them least, such as W1. Empty if there is none.'),
-    costs_yes: list({ type: 'string' }, 'Ids of what a yes costs, the one that matters most first. Three at most.'),
-    costs_no: list({ type: 'string' }, 'Ids of what a no costs. Three at most.'),
-    quote: text('S1 if their earlier words bear on this. Otherwise empty.'),
-    line: text('What Vidura says, under 30 words. It names the first id of each side, in words or as {id}. Amounts, times and days only as {ids}.'),
+    line: text('What Vidura says, under 30 words, in the given form. Amounts, times and days only as {ids}.'),
+    quote: text('S1 if the line uses their earlier words, or they bear on this. Otherwise empty.'),
   }),
   recall: shape({
     line: text('The answer, which comes first, under 30 words. Amounts, times, days and counts only as {ids}.'),

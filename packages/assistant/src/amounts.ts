@@ -13,17 +13,21 @@ const NUM: Record<string, number> = {
 const SHIFT: Record<string, number> = { sadhe: 0.5, saadhe: 0.5, sarhe: 0.5, sava: 0.25, sawa: 0.25, savaa: 0.25, paune: -0.25, pone: -0.25, paun: -0.25 };
 const HALVES: Record<string, number> = { dhai: 2.5, dhaai: 2.5, adhai: 2.5, dedh: 1.5, derh: 1.5 };
 
-// Some signs belong to several currencies. They mean the person's own one when it is in the family.
-const SIGNS: [RegExp, string, string[]?][] = [
-  [/r\$|\breais\b|\breal\b|\bbrl\b/, 'BRL'],
-  [/₹|\brs\b\.?|\brupees?\b|\brupaye?\b|\brupiya\b|\bbucks\b/, 'INR', ['PKR', 'LKR', 'NPR', 'MUR', 'SCR']], [/\binr\b/, 'INR'],
-  [/€|\beuros?\b|\beur\b/, 'EUR'], [/£|\bpounds?\b|\bquid\b|\bgbp\b/, 'GBP'],
-  [/\bksh\b\.?|\bkes\b|\bbob\b|\bshillings?\b/, 'KES', ['TZS', 'UGX']],
-  [/\bkr\b\.?|\bkroner\b|\bkronor\b/, 'NOK', ['SEK', 'DKK', 'ISK']],
-  [/\bdirhams?\b|\bdhs?\b|\baed\b/, 'AED', ['MAD']], [/¥|\byen\b|\bjpy\b/, 'JPY', ['CNY']],
-  [/\$|\bdollars?\b/, 'USD', ['CAD', 'AUD', 'SGD', 'NZD', 'HKD', 'MXN', 'ARS', 'CLP', 'COP']], [/\busd\b/, 'USD'],
+/** What a sign or a word can stand for. `family`: it is the person's own currency when that is one of these.
+ *  `ask`: no country leads, so for anybody else it is asked and never guessed. With no `ask` it means the first: "dollars" said in Delhi are American, and stand on the row to be seen. */
+const SIGNS: { re: RegExp; is: string; family?: string; ask?: string }[] = [
+  { re: /r\$|\breais\b|\breal\b|\bbrl\b/, is: 'BRL' }, { re: /₹|\binr\b/, is: 'INR' },
+  { re: /\brs\b\.?|\brupees?\b|\brupaye?\b|\brupiya\b/, is: 'INR', family: 'INR PKR LKR NPR MUR SCR', ask: 'INR PKR LKR' },
+  { re: /\bbucks?\b/, is: 'USD', family: 'USD CAD AUD NZD SGD HKD INR PKR ZAR', ask: 'USD CAD AUD' },
+  { re: /€|\beuros?\b|\beur\b/, is: 'EUR' }, { re: /£|\bquid\b|\bgbp\b/, is: 'GBP' }, { re: /\bpounds?\b/, is: 'GBP', family: 'GBP EGP' },
+  { re: /\bksh\b\.?|\bkes\b|\bbob\b/, is: 'KES' }, { re: /\bshillings?\b/, is: 'KES', family: 'KES TZS UGX', ask: 'KES TZS UGX' },
+  { re: /\bkr\b\.?|\bkroner?\b|\bkronor\b|\bkrona\b/, is: 'NOK', family: 'NOK SEK DKK ISK', ask: 'NOK SEK DKK' },
+  { re: /\baed\b/, is: 'AED' }, { re: /\bdirhams?\b|\bdhs?\b/, is: 'AED', family: 'AED MAD', ask: 'AED MAD' }, { re: /\byen\b|\bjpy\b/, is: 'JPY' }, { re: /¥/, is: 'JPY', family: 'JPY CNY' },
+  { re: /zł|\bzlot\p{L}*/u, is: 'PLN' }, { re: /₱/, is: 'PHP' }, { re: /₦|\bnaira\b/, is: 'NGN' },
+  { re: /\bpesos?\b/, is: 'MXN', family: 'MXN ARS CLP COP UYU DOP PHP', ask: 'MXN ARS COP PHP' }, { re: /\bfrancs?\b|\bfranken\b/, is: 'CHF', family: 'CHF XOF XAF RWF', ask: 'CHF XOF' },
+  { re: /\$|\bdollars?\b/, is: 'USD', family: 'USD CAD AUD SGD NZD HKD MXN ARS CLP COP' }, { re: /\busd\b/, is: 'USD' },
 ];
-const CODE = /\b(inr|eur|gbp|usd|kes|brl|aed|jpy|nok|sek|dkk|isk|cad|aud|sgd|nzd|chf|pkr|lkr|npr|bdt|ngn|zar|tzs|ugx|mxn|kwd|bhd|omr|qar|sar)$/;
+const CODE = /\b(inr|eur|gbp|usd|kes|brl|aed|jpy|nok|sek|dkk|isk|cad|aud|sgd|nzd|chf|pkr|lkr|npr|bdt|ngn|zar|tzs|ugx|mxn|kwd|bhd|omr|qar|sar|pln|php)$/;
 /** How many decimals a currency has. From ISO 4217, pinned here because Intl gives display habits, not the standard (R5). */
 const NONE = new Set('BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF'.split(' ')), THREE = new Set('BHD IQD JOD KWD LYD OMR TND'.split(' '));
 export const decimals = (currency: string): number => (NONE.has(currency) ? 0 : THREE.has(currency) ? 3 : 2);
@@ -33,11 +37,13 @@ const DOTS = new Set('EUR BRL DKK NOK SEK ISK IDR VND ARS CLP COP TRY PLN CZK HU
 /** Digits of any Indian script as 0 to 9, and Devanagari number words in Latin letters. */
 const plain = (s: string): string => latin(s.replace(/[\u0966-\u096f\u09e6-\u09ef\u0a66-\u0a6f\u0ae6-\u0aef\u0be6-\u0bef\u0c66-\u0c6f\u0ce6-\u0cef\u0d66-\u0d6f]/g, (c) => String((c.codePointAt(0)! - 6) & 15))).toLowerCase();
 
-export function parseAmount(raw: string, usual = 'INR'): Money | null {
-  let s = plain(String(raw)).replace(/\b(about|around|roughly|approx|or so|only|total|almost|nearly|cash|lagbhag|karib)\b\.?/g, ' ').trim(), currency = usual;
+/** `among`: the word names no country and the person's own money is none of these. Then `minor` and `currency` are only a stand-in, and the person is asked. */
+export type Parsed = Money & { among?: Money[] };
+export function parseAmount(raw: string, usual = 'INR'): Parsed | null {
+  let s = plain(String(raw)).replace(/\b(about|around|roughly|approx|or so|only|total|almost|nearly|cash|lagbhag|karib)\b\.?/g, ' ').trim(), currency = usual, ask: string[] | undefined;
   if (!s) return null;
-  for (const [re, code, family] of SIGNS) if (re.test(s)) { currency = family?.includes(usual) ? usual : code; s = s.replace(re, ' ').trim(); break; }
-  const code = s.match(CODE); if (code) { currency = code[1].toUpperCase(); s = s.replace(CODE, ' ').trim(); }
+  for (const { re, is, family, ask: from } of SIGNS) if (re.test(s)) { const own = family?.split(' ').includes(usual); currency = own ? usual : is; ask = own ? undefined : from?.split(' '); s = s.replace(re, ' ').trim(); break; }
+  const code = s.match(CODE); if (code) { ask = undefined; currency = code[1].toUpperCase(); s = s.replace(CODE, ' ').trim(); }
   const op = s.match(/^(.+?)\s*([x×*/])\s*(.+)$/);
   let v: number | null;
   if (op) {
@@ -45,8 +51,8 @@ export function parseAmount(raw: string, usual = 'INR'): Money | null {
     if (a === null || b === null || (op[2] === '/' && b === 0)) return null;
     v = op[2] === '/' ? a / b : a * b;
   } else v = number(s, currency);
-  const minor = v === null ? 0 : Math.round(v * 10 ** decimals(currency));
-  return v === null || !Number.isSafeInteger(minor) ? null : { minor, currency };
+  const of = (c: string) => (v === null ? 0 : Math.round(v * 10 ** decimals(c))), minor = of(currency);
+  return v === null || !Number.isSafeInteger(minor) ? null : { minor, currency, ...(ask ? { among: ask.map((c) => ({ minor: of(c), currency: c })) } : {}) };
 }
 
 /** One written figure: thousands marks out, decimal comma to a point. */
@@ -72,7 +78,7 @@ function number(s: string, currency: string): number | null {
 
 /** Every amount in a sentence. Always the longest phrase: "paune do sau" is 175, and never also "do sau", 200.
  *  `sure` is false for a lone number word, because "do" is also "give" and "one" is also "that one". */
-export function amountsIn(text: string, usual = 'INR'): { minor: number; currency: string; sure: boolean; text: string }[] {
+export function amountsIn(text: string, usual = 'INR'): (Parsed & { sure: boolean; text: string })[] {
   const w = plain(text).replace(/[?!;:"“”()|]|[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), out: ReturnType<typeof amountsIn> = [];
   for (let i = 0; i < w.length; i++) for (let n = Math.min(6, w.length - i); n > 0; n--) {
     const phrase = w.slice(i, i + n).join(' '), a = parseAmount(phrase, usual);

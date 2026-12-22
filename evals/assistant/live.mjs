@@ -84,7 +84,8 @@ export function recorder(set) {
       // What came back broken is asked once more in the ordinary way, as on the phone.
       return async (job, input) => { const k = key(body(job, input)), r = answers.get(k)?.shift() ?? await live(job, input); if (r.ok || r.why === 'refused') used.set(k, { key: k, job, out: r.ok ? r.out : null }); return r; };
     },
-    save() { write(used); },
+    /** `part`: only one job was run, and what is saved for the others stays. */
+    save(part = false) { const jobs = new Set([...used.values()].map((r) => r.job)); write(part ? new Map([...[...saved].filter(([, r]) => !jobs.has(r.job)), ...used]) : used); },
   };
 }
 const perJob = (rows) => [...Map.groupBy(rows, (r) => r[0])].map(([job, r]) => { const mean = (i) => Math.round(r.reduce((n, x) => n + x[i], 0) / r.length); return `${job} ${r.length}x, tokens ${mean(1)} in, ${mean(2)} written, ${mean(3)} from the cache, ${mean(4)} out`; }).join('; ');

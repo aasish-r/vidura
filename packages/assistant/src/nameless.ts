@@ -16,6 +16,7 @@ const EMPTY: Record<string, Set<string>> = Object.fromEntries(Object.entries({
   hi: `main mai mein me mujhe mujhko hum hame hume tum aap aapko woh wo voh vo usko use unko unhe isko ise inko inhe yeh ye yah in un is us ko ka ki ke se par pe tak aur ya to toh hi bhi na
     kya kaise kitna kitni kitne kab kaun sa si sahi theek thik accha acha safe hai hain ho hoga hogi tha thi raha rahi rahe chahiye sakta sakti sakte hu hun hoon
     le lu lun loon lena leni lene lo lelu leloon liya li kha khau khaun khalu khana khani kha pi piu du dun doon de dena deni dene dedu dedun khila khilau pila pilau kar karu karun karna
+    rehne rahne chhod chhodu chhodun jane jaane doon
     ek do teen char chaar paanch panch chhe chhah saat aath nau das aadha aadhi aadhe dono double dugna zyada jyada kam bas thoda thodi itna itni itne sab poora poori pura puri baar saath sath dafa phir se ek
     tin sat ath ap mam han men saf dede abhi aaj kal raat subah shaam dopahar roz baad pehle khane sone wala wali wale waala waali safed neeli nili laal lal peeli chhoti choti badi bari gol
     baby bachcha bachche bacche bachchi beta beti bete amma ammi papa mummy maa bhai behen didi pati patni nani dadi`,

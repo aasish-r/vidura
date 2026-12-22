@@ -135,7 +135,7 @@ test("the fixed line reads core's facts as core writes them, and names every cos
   assert.equal(fixed([], [{ k: 'less', name: 'the hospital balance', n: 900000 }]), 'If not, there is ₹9000 less to pay the hospital with.'); assert.equal(fixed([], [{ k: 'less', name: 'the boat fund', n: 900000 }]), 'If not, there is ₹9000 less for the boat fund.');
   assert.equal(fixed([{ k: 'skipped', name: 'Gym' }], [{ k: 'without', name: 'Dinner with Asha' }]), 'If you do, Gym is left out this time. If not, you miss the dinner with Asha.'); assert.equal(fixed([{ k: 'skipped', name: 'Gym' }], [{ k: 'without', name: 'Dinner with Asha' }], undefined, { said: 'dinner with Asha?' }), 'If you do, Gym is left out this time.');
   // Nothing moves: that is not said. A title with a mark in it, or an order in the middle of Hindi, is quoted. Grief: one thing, softly, and no money.
-  assert.equal(fixed([]), 'There is time for it, madam.'); assert.equal(fixed([{ k: 'skipped', name: 'Review: Q4 plan' }]), 'If you do, "Review: Q4 plan" is left out this time.');
+  assert.equal(fixed([]), 'There is time for it, madam.'); assert.equal(fixed([{ k: 'skipped', name: 'Review: Q4 plan' }]), 'If you do, the review is left out this time.');
   assert.equal(fixed([{ k: 'moved', name: 'Call Amma', ...to }, { k: 'less', name: 'the car loan', n: 200000 }], [], { address: '', lang: 'hi' }), 'Haan ho to car loan chukane ke liye ₹2000 kam rahenge aur "Call Amma" ka din Saturday ho jayega.');
   assert.equal(fixed([{ k: 'fund', name: 'the stock money', n: 650000 }, { k: 'moved', name: "Otieno's delivery", ...to }], [], undefined, { lost: true }), "Otieno's delivery can move to Saturday.");
 });

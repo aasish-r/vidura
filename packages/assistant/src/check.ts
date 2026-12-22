@@ -31,7 +31,7 @@ export function settle(r0: Reading, said: string, usual: string): Reading {
   const heard = amountsIn(said, usual).filter((h) => h.sure), money = r.acts.filter((a) => a.amount && !MEASURED.has(a.do));
   if (heard.length !== 1 || money.length !== 1 || r.acts.some((a) => a.amount && MEASURED.has(a.do)) || /[x×*/]/.test(money[0].amount)) return r;
   const got = parseAmount(money[0].amount, usual); if (got && got.minor === heard[0].minor && got.currency === heard[0].currency) return r;
-  return { ...r, acts: r.acts.map((a) => (a === money[0] ? { ...a, amount: `${heard[0].minor / 10 ** decimals(heard[0].currency)} ${heard[0].currency.toLowerCase()}` } : a)) };
+  return { ...r, acts: r.acts.map((a) => (a === money[0] ? { ...a, amount: heard[0].among ? heard[0].text : `${heard[0].minor / 10 ** decimals(heard[0].currency)} ${heard[0].currency.toLowerCase()}` } : a)) };
 }
 
 /** Who owes whom, from the plainest way of saying it. A reading that has it backwards would be the worst kind of wrong, so code reads it too. */
@@ -98,15 +98,21 @@ export function heard(a: Act, said: string, usual: string): boolean {
   return all.includes(got.minor) || (parts.length > 1 && all.includes(Math.max(...parts)));
 }
 
-/** Counts and days written out as words. The model gets them behind ids, so one it was not given is its own. "One" and the Hindi "do" are left out: both are everyday words. */
-const COUNTED = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|twice|thrice|half|teen|chaar|char|paanch|panch|chhe|chhah|chah|saat|aath|nau|das|dus|gyarah|barah|bees|dono baar)\b/gi, DAYS = /\b(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|June|July|August|September|October|November|December|tomorrow|yesterday)\b/g;
+/** Counts and days written out as words. The model gets them behind ids, so one it was not given is its own. "One" and the Hindi "do" are left out: both are everyday words.
+ *  Each language has its own list, and a line is read with its own only: "das" is ten in Hindi, "the" in German and "of the" in Portuguese. */
+const HINDI_COUNTS = 'teen|chaar|char|paanch|panch|chhe|chhah|chah|saat|aath|nau|das|dus|gyarah|barah|bees|dono baar', COUNTS: Record<string, RegExp> = { en: /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|twice|thrice|half)\b/gi };
+COUNTS.hi = new RegExp(`${COUNTS.en.source.slice(0, -3)}|${HINDI_COUNTS})\\b`, 'gi');
+const DAYS = /\b(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|June|July|August|September|October|November|December|tomorrow|yesterday)\b/g;
 /** What a small count is worth, so that "teen baar" is right when the fact says "the last three times", and "three" when it says 3. */
 const WORTH = new Map('two do dono twice|three teen thrice|four chaar char|five paanch panch|six chhe chhah chah|seven saat|eight aath|nine nau|ten das dus|eleven gyarah|twelve barah'.split('|').flatMap((row, i) => row.split(' ').map((w) => [w, i + 2] as const)));
 /** The Hindi "do" is two only before something that is counted. In "what do I owe" it is not. */
 const DO_IS_TWO = /\bdo (?=(?:baar|din|dino|dinon|raat|raaton|hafte|mahine|saal|ghante|minute|log|logon|cheez\w*|kaam|chai|dafa|jagah|bacche|goli)\b)/;
 const worths = (seen: string): Set<number> => new Set([...seen.replace(/\bdo\b/g, ' ').matchAll(/[\p{L}\p{M}]+|(?<![\d.,/:])\d{1,2}(?![\d.,/:]*\d)/gu)].map((m) => WORTH.get(m[0]) ?? (/^\d/.test(m[0]) ? +m[0] : 0)).concat(DO_IS_TWO.test(seen) ? 2 : 0));
-/** The same for a few other languages. "Dos" is two in Spanish and "of the" in Portuguese, so each has its own list. */
-const COUNTED_IN: Record<string, RegExp> = { es: /(?<!\p{L})(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|cien|mil)(?!\p{L})/giu, pt: /(?<!\p{L})(dois|duas|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|cem|mil)(?!\p{L})/giu, fr: /(?<!\p{L})(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|cent|mille)(?!\p{L})/giu, de: /(?<!\p{L})(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwanzig|hundert|tausend)(?!\p{L})/giu };
+/** The same for a few other languages, from two on. "Dos" is two in Spanish and "of the" in Portuguese. */
+const ELSEWHERE: Record<string, string> = { es: 'dos tres cuatro cinco seis siete ocho nueve diez once doce quince veinte cien mil', pt: 'dois tres quatro cinco seis sete oito nove dez onze doze quinze vinte cem mil duas três', fr: 'deux trois quatre cinq six sept huit neuf dix onze douze quinze vingt cent mille', de: 'zwei drei vier fünf sechs sieben acht neun zehn elf zwölf fünfzehn zwanzig hundert tausend', it: 'due tre quattro cinque sei sette otto nove dieci undici dodici quindici venti cento mille' };
+for (const [lang, row] of Object.entries(ELSEWHERE)) COUNTS[lang] = new RegExp(`(?<!\\p{L})(${row.split(' ').join('|')})(?!\\p{L})`, 'giu');
+/** "Dos" is worth 2 when the fact says 2. */
+const worth = (w: string, lang: string): number => { const i = ELSEWHERE[lang]?.split(' ').indexOf(w) ?? -1; return i < 0 ? WORTH.get(w) ?? 0 : w === 'duas' ? 2 : w === 'três' ? 3 : i < 11 ? i + 2 : [15, 20, 100, 1000][i - 11] ?? 0; };
 /** A word with a digit in it that is the name of a thing: a test, a vitamin, a quarter. */
 const NAMED_SO = /^(hba1c|a1c|spo2|t3|t4|b6|b12|d2|d3|h1n1|q[1-4]|co2|mp3|4g|5g|3d)$/i;
 /** Sentences, not counting a short answer that opens the line: "Not yet." */
@@ -135,8 +141,9 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   // "Since jan" in the question lets the answer say January.
   const months = [...seen.matchAll(/\b(jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|mon|tues?|wed|thur?s?|fri|sat|sun)\b/g)].map((m) => m[1].slice(0, 3)), short = (w: string) => months.includes(w.toLowerCase().slice(0, 3));
   const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()) && !(re === DAYS && short(w))), told = worths(seen);
-  if ((bare.match(COUNTED) ?? []).map((w) => w.toLowerCase().split(' ')[0]).some((w) => !shown.has(w) && !told.has(WORTH.get(w) ?? 0))) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
-  if (lang && COUNTED_IN[lang] && own(COUNTED_IN[lang])) bad.push('a count of its own'); if (lang && weekdays(lang).some((d) => bare.toLowerCase().includes(d.toLowerCase()) && !seen.includes(d.toLowerCase()))) bad.push('a day of its own');
+  const list = COUNTS[lang ?? 'hi'];                                                                      // no language named: English or Hindi
+  if (list && (bare.match(list) ?? []).map((w) => w.toLowerCase().split(' ')[0]).some((w) => !shown.has(w) && !told.has(worth(w, lang ?? 'hi')))) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
+  if (lang && weekdays(lang).some((d) => bare.toLowerCase().includes(d.toLowerCase()) && !seen.includes(d.toLowerCase()))) bad.push('a day of its own');
   const o = oversteps(bare); if (o) bad.push(o);
   return bad;
 }

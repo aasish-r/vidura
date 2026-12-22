@@ -279,7 +279,7 @@ const BREAKS = [
   ["the lock’s signature is good for any change", "packages/crypto/src/rules.ts", "...about.map((x) => utf8(x)))", ")", "../sync/server", "a browser changes who can open the vault"],
   ["a key that was asked for does not wait", "packages/crypto/src/rules.ts", "op.at < prev.asked.at + WAIT ||", "", "../sync/server", "three days by the clock of the server"],
   ["a key that was asked for can be made weeks later", "packages/crypto/src/rules.ts", " || op.at >= prev.asked.at + LAPSE) no(", " ) no(", "../sync/server", "three days by the clock of the server"],
-  ["a stop stops nothing", "packages/crypto/src/rules.ts", "tell('stop', [prev.members.get(prev.asked!.by) ?? author]); next.asked = null", "tell('stop', [prev.members.get(prev.asked!.by) ?? author])", "../sync/server", "three days by the clock of the server"],
+  ["a stop stops nothing", "packages/crypto/src/rules.ts", "?? author])\n      next.asked = null\n", "?? author])\n", "../sync/server", "three days by the clock of the server"],
   ["a change says any hour it likes", "packages/sync/src/server.ts", "!onTime(c, now)) return", "false) return", "../sync/server", "says when it was made"],
   ["a new key ends the old one before it is confirmed", "packages/crypto/src/rules.ts", "!isLock(prev, author) &&", "false &&", "../sync/server", "lets a device in and does nothing else"],
   ["a new key is confirmed by whoever came in with it", "packages/crypto/src/rules.ts", "if (which === 'vault' && op.kind === 'sure' && !lone", "if (false && !lone", "../sync/server", "lets a device in and does nothing else"],
@@ -295,6 +295,11 @@ const BREAKS = [
   ["the finger of a guest opens the gate", "packages/sync/src/account.ts", "return !!this.#s.seeds.drop || this.#lock.ring.guests.has(this.#me);", "return !!this.#s.seeds.drop;", "../sync/gate", "coming in with a new key confirms nothing"],
   ["a stop that came too late says that it stopped", "packages/sync/src/account.ts", "return !this.#lock.ring.told.some((t) => t.waited && t.n > n);", "return true;", "keys", "a stop that comes after the key was made"],
   ["a copy lets itself in", "packages/sync/src/account.ts", "if (o.quiet) throw new Copied('a copy');", "if (o.quiet) return new Leave();", "../sync/gate", "the key behind the finger has gone"],
+  // Who may open: three rules made stricter
+  ["a key on paper that nobody confirmed is as good as one that is", "packages/crypto/src/rules.ts", "(m.kind === 'passkey' || m.kind === 'paper') && !r.unsure.includes(m.id)", "(m.kind === 'passkey' || m.kind === 'paper') && (!r.unsure.includes(m.id) || !hasSpare(r))", "../sync/gate", "the first key on paper at an open device"],
+  ["whoever comes in as a guest counts as the first device", "packages/crypto/src/rules.ts", "!r.guests.has(id) && counted(r)", "counted(r)", "../sync/gate", "the first key on paper at an open device"],
+  ["asked and stopped over and over fills the list", "packages/crypto/src/rules.ts", "if (op.by === prev.asked!.by) {", "if (false) {", "../sync/gate", "asks and stops over and over"],
+  ["one who came in goes from the list for keys that were made after", "packages/crypto/src/rules.ts", "t.did === 'add' && t.who.some((w) => w.kind === 'device')", "t.did === 'add'", "../sync/gate", "asks and stops over and over"],
   // What it is not for
   ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting from a calendar"],
   ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return no;", "", "../assistant/guard", "the phone declines by itself"],

@@ -171,6 +171,16 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     const more = async () => add(l.ring, late, mine.id, l.key, memberEntry(l.ring.ring, await holder(), 'passkey')); w.is(await l.add([(await remove(l.ring, late, mine.id, l.key, [old.me])).op], [], as), { no: 'bad' }); w.is(await l.add([await more()], [], as), { no: 'bad' });
     w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [fresh.me])]), {}); w.is(await l.takeOut([old.me]), {}); w.is(await l.add([await more()], [], as), {});
   }],
+  ['a key on paper that nobody has confirmed is no lock, also where there is no other: whoever comes in with it is a guest, and the one who was there stays and decides', async (w) => {
+    for (const l of [await inBrowser(w), await begun(w)]) for (const id of ['', '~']) {
+      const { h, me } = l.phone, paper = await l.letIn('paper', false), late = await holder(), mine = memberEntry(l.ring.ring, late, 'device', `${id}${b64(rand(16))}`); w.is(await l.add([await add(l.ring, paper.h, paper.me, l.key, mine)], [], paper.as), {}); w.is([...l.ring.guests], [[mine.id, paper.me]]);
+      const as = (await l.signIn(late)).as, lock = { id: paper.me, h: paper.h }, more = memberEntry(l.ring.ring, await holder(), 'passkey');
+      for (const by of [null, lock]) { w.is(await l.add([(await remove(l.ring, late, mine.id, l.key, [me], { lock: by })).op], [], as), { no: 'bad' }); w.is(await l.add([await add(l.ring, late, mine.id, l.key, more, { lock: by })], [], as), { no: 'bad' }); w.is(await l.add([confirm(l.ring, late, mine.id, [paper.me], { lock: by })], [], as), { no: 'bad' }); }
+      w.is(await l.add([(await remove(l.ring, paper.h, paper.me, l.key, [me])).op], [], paper.as), { no: 'bad' });
+      // The one who was there has no lock to be asked for, and takes both out with a tap.
+      w.is(await l.takeOut([mine.id, paper.me]), {}); w.is(l.ring.guests.size, 0); w.is([...l.ring.members.keys()], [me]); void h; w.later(86_400_000);
+    }
+  }],
   ['a key on paper that nobody confirms ends after a day, with the session it had, once another way in is confirmed', async (w) => {
     const l = await begun(w); await l.letIn('passkey'); const paper = await l.letIn('paper', false), read = () => l.call('pull', { after: 0, max: 0 }, paper.as); w.later(86_000_000); w.is((await read()).head, 0); w.later(1_400_000);
     w.is(await read(), { status: 401 }); w.is((await l.signIn(paper.h)).got, { no: 'unknown' }); w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [paper.me])]), { no: 'bad' }, 'too late'); w.is(await l.takeOut([paper.me]), {});

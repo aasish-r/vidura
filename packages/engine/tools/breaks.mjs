@@ -130,7 +130,7 @@ const BREAKS = [
   ['"now" is nine o\'clock', 'packages/assistant/src/turn.ts', 'told.length === 1 && hourMarked(said) ?', 'told.length === 1 ?', 'dose-question', '"now" and "two more" are no hours'],
   ['a day that only the reader wrote is believed: a medicine rings once', 'packages/assistant/src/turn.ts', '&& !onlyNow(said) && !daySaid(said) &&', '&& !onlyNow(said) && !x.day &&', 'dose-question', 'no word says a day'],
   ['every day is not said, and the one day is not offered', 'packages/assistant/src/turn.ts', 'if (unsaid && drug.sure && !p.question) p.everyDay = dose;', '', 'dose-question', 'no word says a day'],
-  ['a tablet computer gets the pharmacist', 'packages/assistant/src/turn.ts', "advice(tablet(text, me) === 'device' ? asDevice(text) : text,", 'advice(text,', 'medicine', 'a tablet for Manasi'],
+  ['a tablet computer gets the pharmacist', 'packages/assistant/src/turn.ts', "if (is === 'device') return read;", "if (is === 'device') return by(r, text);", 'medicine', 'a tablet for Manasi'],
   ['a price does not make it a computer', 'packages/assistant/src/device.ts', 'machine = MACHINE.test(s) || costly(s)', 'machine = MACHINE.test(s)', '../assistant/device', 'a price, a screen'],
   ['taking it does not make it a medicine', 'packages/assistant/src/device.ts', "|| DOSE.test(s) || ILL.test(s)) return 'medicine';", ") return 'medicine';", '../assistant/device', 'a dose, an illness'],
   ['nobody is asked which tablet', 'packages/assistant/src/turn.ts', '{ ...usual, unclear: true } : usual', 'usual : usual', 'medicine', '"tablet", and nothing says which'],

@@ -5,6 +5,7 @@ import { useEffect } from 'preact/hooks';
 import { COPY, NAMES } from '../../copy.ts';
 import { askToKeep, promised, run, status, useView } from '../../engine.ts';
 import { getReady, makePasskey, passkeys, step } from '../../lock.ts';
+import { mine } from '../../own.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
@@ -31,10 +32,10 @@ export function LockOffer({ when, onDone }: { when: boolean; onDone?: (how: 'tak
   };
   if (done.value) return <div class="gutter keys-form"><p class="second">{said.value}</p>{done.value.stays && <To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To>}</div>;
   if (!when || passkeys.value === undefined) return null;
-  if (!passkeys.value) return <Card><p>{LOCK.cannot}</p><To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></Card>;
+  if (!passkeys.value) return <Card><p>{mine(LOCK.cannot)}</p><To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></Card>;
   return (
     <Card>
-      <p>{LOCK.line}</p>
+      <p>{mine(LOCK.line)}</p>
       {said.value && <p class="second">{said.value} <To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></p>}
       {gate.gate ?? <Pair><Button look="main" small disabled={busy.value} onClick={() => void lock()}>{LOCK.yes}</Button><Button small onClick={() => finish({ ok: true, line: LOCK.no }, 'no')}>{COPY.keys.notNow}</Button></Pair>}
     </Card>
@@ -69,7 +70,7 @@ export function DevicesScreen() {
       {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v?.link && <div class="gutter"><Button onClick={() => go({ to: 'link' })}>{D.add}</Button></div>}
       {promised.value === false && <div class="gutter"><p class="second">{D.mayClear}</p><Button look="text" onClick={() => void askToKeep()}>{D.askIt}</Button></div>}
-      {v && v.devices.length > 0 && !v.link && <FootNote>{D.lone}</FootNote>}
+      {v && v.devices.length > 0 && !v.link && <FootNote>{mine(D.lone)}</FootNote>}
       {v && !v.devices.length && <div class="gutter"><Button onClick={() => go({ to: 'enter' })}>{D.enter}</Button></div>}
     </Page>
   );

@@ -22,18 +22,20 @@ export class Walk {
     }
     page.setDefaultTimeout(8000); return page;
   }
-  /** What stands there now and was not there before. Every word is counted once. */
-  async read(page) {
-    const text = await page.evaluate(() => [...document.querySelectorAll('main, dialog, [role=dialog]')].map((x) => x.innerText).join('\n')); let fresh = 0;
+  /** What stands there now and was not there before. Every word is counted once. `upTo`: only what stands before this, and it itself, for somebody who comes back and looks for one thing. */
+  async read(page, upTo) {
+    const all = await page.evaluate(() => [...document.querySelectorAll('main, dialog, [role=dialog]')].map((x) => x.innerText).join('\n')), text = upTo ? all.slice(0, all.indexOf(upTo) + upTo.length) : all; let fresh = 0;
     for (const line of text.split('\n').map((x) => x.trim()).filter(Boolean)) if (!this.seen.has(line)) { this.seen.add(line); fresh += line.split(/\s+/).length; }
     if (fresh) this.screens++; this.words += fresh;
   }
   /** Our side's time: from the tap to what it leads to. */
-  async tap(page, target, then) { await this.read(page); await target.waitFor(); const t = performance.now(); await target.click(); this.taps++; await then?.(); this.ms += performance.now() - t; await this.read(page); }
+  async tap(page, target, then, upTo) { await this.read(page, upTo); await target.waitFor(); const t = performance.now(); await target.click(); this.taps++; await then?.(); this.ms += performance.now() - t; await this.read(page); }
   async type(page, target, words) { await target.waitFor(); await this.read(page); await target.fill(words); this.typed += words.length; }
-  async go(page, url, then) { const t = performance.now(); await page.goto(url); await then(); this.ms += performance.now() - t; await this.read(page); }
+  async go(page, url, then, upTo) { const t = performance.now(); await page.goto(url); await then(); this.ms += performance.now() - t; await this.read(page, upTo); }
   end(works, more = '') { return { way: this.name, works, taps: this.taps, touches: this.touches, typed: this.typed, words: this.words, screens: this.screens, ours: Math.round(this.ms) / 1000, ...(more ? { note: more } : {}) }; }
 }
+/** The button for one's own lock, whatever it is called on this device, and what it was called before. */
+const BEFORE = 'I have used Vidura before', FINGER = /^Use (my passkey|my fingerprint|my face or fingerprint|this computer’s lock)$/;
 const b = (p, name) => p.getByRole('button', { name }).first(), sees = (p, what, timeout = 30_000) => p.locator('main').getByText(what).first().waitFor({ timeout }), has = (p, what, timeout = 1500) => sees(p, what, timeout).then(() => true, () => false);
 const hash = (p, h) => p.evaluate((x) => { location.hash = x; }, h);
 const SAID = ['Remind me to water the plants', 'Remind me to call the bank', 'Remind me to oil the door'];
@@ -63,21 +65,21 @@ const whole = async (p) => { await hash(p, '#/tasks/personal'); return has(p, 'W
 const inside = async (w, p) => { const done = b(p, 'Done'); if (await done.isVisible().catch(() => false)) await w.tap(p, done, () => p.waitForTimeout(100)); };
 const cameIn = (p) => Promise.race([sees(p, /^(Back\.|You are in\.)/, 15_000), p.waitForFunction(() => !!document.querySelector('.cane, .day-page, [data-in]'), undefined, { timeout: 15_000 })]);
 async function comeByFinger(w, p, door, start = '') {
-  await w.go(p, at(door, start), () => b(p, 'Madam').waitFor());
-  await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.waitForTimeout(500));
-  const mine = b(p, /^(Use my passkey|Use my fingerprint)$/), t = performance.now();
+  await w.go(p, at(door, start), () => b(p, 'Madam').waitFor(), BEFORE);
+  await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.waitForTimeout(500), BEFORE);
+  const mine = b(p, FINGER), t = performance.now();
   // It may ask for the finger by itself. Where it does not, the button is tapped.
   await sees(p, /^(Back\.|You are in\.)/, 3000).then(() => { w.ms += performance.now() - t; }, () => w.tap(p, mine, () => cameIn(p)));
   await inside(w, p); return whole(p);
 }
 
 async function byPaper(w, p, key) {
-  await w.go(p, at(1), () => b(p, 'Madam').waitFor()); await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.getByLabel(/key on paper/).waitFor());
+  await w.go(p, at(1), () => b(p, 'Madam').waitFor(), BEFORE); await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.getByLabel(/key on paper/).waitFor(), BEFORE);
   await w.type(p, p.getByLabel(/key on paper/), key.replaceAll('-', '').toLowerCase()); await w.tap(p, b(p, 'Open'), () => cameIn(p)); await inside(w, p);
 }
 
 export const WAYS = {
-  'a1 first device, the fingerprint is kept by Google or Apple': async (w, br) => { const p = await w.open(br, { keeper: 'synced' }); await first(w, p, 1); const led = await lock(w, p); return w.end(await has(p, /Locked with your fingerprint/), led ? 'offered by itself' : 'NEVER OFFERED in the first minute; found only by looking'); },
+  'a1 first device, the fingerprint is kept by Google or Apple': async (w, br) => { const p = await w.open(br, { keeper: 'synced' }); await first(w, p, 1); const led = await lock(w, p); return w.end(await has(p, /Locked with /), led ? 'offered by itself' : 'NEVER OFFERED in the first minute; found only by looking'); },
   'a2 the same, not offered after three sentences either?': async (w, br) => { const p = await w.open(br, { keeper: 'synced' }); await first(w, p, 3); const led = await b(p, /^Lock it$/).isVisible().catch(() => false); return w.end(led, led ? '' : 'nothing says that all of it goes with this device'); },
   'a3 first device, the passkey stays on it (Windows Hello)': async (w, br) => { const p = await w.open(br, { keeper: 'stays' }); await first(w, p, 1); await lock(w, p); const lie = await has(p, /opens on your other devices too\.$/), told = await has(p, /on this device only/); return w.end(told && !lie, lie ? 'SAYS "It opens on your other devices too", and it does not' : ''); },
   'a4 first device, the keeper gives no secret, so paper': async (w, br) => { const p = await w.open(br, { keeper: 'mute' }); await first(w, p, 1); await lock(w, p); await paper(w, p); await ready(p); return w.end(true); },
@@ -86,7 +88,7 @@ export const WAYS = {
   'c1 Android and iPhone, each with a keeper of its own': async (w, br) => link(w, br, 'synced', 'synced'),
   'd1 a new phone, the old one in hand, never locked': async (w, br) => link(w, br, 'synced', undefined, false),
   'e1 lost, no paper, the fingerprint is kept by Google or Apple': async (w, br) => { const s = new Walk(''), p = await s.open(br, { keeper: 'synced' }); await first(s, p); await lock(s, p); await ready(p); p.keeper.cdp.on('WebAuthn.credentialAsserted', () => { w.touches++; }); return w.end(await comeByFinger(w, p, 2)); },
-  'e2 lost, no paper, never locked': async (w, br) => { const s = new Walk(''), old = await s.open(br, { keeper: 'synced' }); await first(s, old); await ready(old); await old.context().close(); const p = await w.open(br, { keeper: 'synced' }); await w.go(p, at(1, '#/enter'), () => p.waitForTimeout(500)); const f = b(p, /^Use my (passkey|fingerprint)$/); await w.tap(p, f, () => p.waitForTimeout(900)); return w.end(false, 'everything is lost'); },
+  'e2 lost, no paper, never locked': async (w, br) => { const s = new Walk(''), old = await s.open(br, { keeper: 'synced' }); await first(s, old); await ready(old); await old.context().close(); const p = await w.open(br, { keeper: 'synced' }); await w.go(p, at(1, '#/enter'), () => p.waitForTimeout(500)); const f = b(p, FINGER); await w.tap(p, f, () => p.waitForTimeout(900)); return w.end(false, 'everything is lost'); },
   'e3 lost, the passkey stayed on it, and whatever was asked was done': async (w, br) => {
     const s = new Walk(''), old = await s.open(br, { keeper: 'stays' }); await first(s, old); await lock(s, old); const led = await old.getByRole('link', { name: 'Make a key on paper' }).waitFor({ timeout: 3000 }).then(() => true, () => false), key = led ? await paper(s, old) : ''; await ready(old); await old.context().close();
     const p = await w.open(br); if (!led) { await w.go(p, at(1, '#/enter'), () => p.waitForTimeout(500)); return w.end(false, 'everything is lost: nobody said that a key on paper was needed'); }
@@ -102,16 +104,16 @@ export const WAYS = {
 };
 async function link(w, br, keeper, other, locked = true) {
   const s = new Walk(''), old = await s.open(br, { keeper }); await first(s, old); if (locked) await lock(s, old); await ready(old); for (const e of ['Asserted', 'Added']) old.keeper.cdp.on(`WebAuthn.credential${e}`, () => { w.touches++; });
-  const p = await w.open(br, other ? { keeper: other } : {}); await w.go(p, at(1), () => b(p, 'Madam').waitFor());
-  await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.waitForTimeout(500));
+  const p = await w.open(br, other ? { keeper: other } : {}); await w.go(p, at(1), () => b(p, 'Madam').waitFor(), BEFORE);
+  await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.waitForTimeout(500), BEFORE);
   if (!await p.locator('svg.code').isVisible().catch(() => false)) { const way = b(p, /^Use a device that is in already$/); await w.tap(p, way, () => p.locator('svg.code').waitFor()); }
   // What the camera would read, taken from the page's own link.
   await p.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.code = t; }; }); await b(p, 'Copy the link instead').click(); const code = await p.evaluate(() => window.code);
   // The camera is pointed at the code, and what the camera shows is tapped. That tap is counted; the pointing is time of the person's.
-  w.taps++; await w.go(old, `${at(0, 'link')}${code.slice(code.indexOf('#'))}`, () => b(old, /^(Use my (passkey|fingerprint)|Lock it|Start again)$/).or(old.locator('[data-digits]')).first().waitFor({ timeout: 20_000 }));
+  w.taps++; await w.go(old, `${at(0, 'link')}${code.slice(code.indexOf('#'))}`, () => b(old, /^(Use (my passkey|my fingerprint|my face or fingerprint|this computer’s lock)|Lock it|Start again)$/).or(old.locator('[data-digits]')).first().waitFor({ timeout: 20_000 }));
   if (await b(old, 'Start again').isVisible().catch(() => false)) { await w.read(old); return w.end(false, 'refused on the old one, and nothing there leads on'); }
-  if (await b(old, 'Lock it').isVisible().catch(() => false)) await w.tap(old, b(old, 'Lock it'), () => b(old, /^Use my fingerprint$/).or(old.locator('[data-digits]')).first().waitFor({ timeout: 20_000 }));
-  if (await b(old, /^Use my (passkey|fingerprint)$/).isVisible().catch(() => false)) await w.tap(old, b(old, /^Use my (passkey|fingerprint)$/), () => old.locator('[data-digits]').waitFor({ timeout: 30_000 }));
+  if (await b(old, 'Lock it').isVisible().catch(() => false)) await w.tap(old, b(old, 'Lock it'), () => b(old, FINGER).or(old.locator('[data-digits]')).first().waitFor({ timeout: 20_000 }));
+  if (await b(old, FINGER).isVisible().catch(() => false)) await w.tap(old, b(old, FINGER), () => old.locator('[data-digits]').waitFor({ timeout: 30_000 }));
   await Promise.all([old, p].map((x) => x.locator('[data-digits]').waitFor({ timeout: 30_000 }))); await w.read(p);
   if (await b(p, 'It is the same').isVisible().catch(() => false)) await w.tap(p, b(p, 'It is the same'));
   await w.tap(old, b(old, 'It is the same'), () => cameIn(p)); await inside(w, p); return w.end(await whole(p));

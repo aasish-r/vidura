@@ -5,6 +5,7 @@ import { type Bytes, newLinkSecret, parseRecovery, PRF_INPUT, unb64, b64, TooNew
 import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut, Unopenable } from '@vidura/sync';
 import type { Id } from '@vidura/core';
 import { L } from './lines.ts';
+import { own, type OwnLock } from './own-lock.ts';
 import type { Vault } from './vault.ts';
 
 /** What the browser or the phone gave back after a finger, a face or a code. The same shape as in packages/phone. `prf` opens the vault: it is passed on at once and kept nowhere. */
@@ -55,6 +56,8 @@ export interface KeyBack {
 }
 
 export interface KeysOf {
+  /** What somebody's own lock is on this device, for the words. */
+  own?: OwnLock | undefined;
   /** Opens this device's place if it is not open yet. */
   vault(): Promise<Vault>;
   /** The app's own address, for the link in a code. */
@@ -179,15 +182,17 @@ export function keysOf(o: KeysOf) {
       case 'show': { const { half } = account; try { const got = await o.reveal(s.kind); return got ? { ok: true, ...got } : { ok: false }; } catch (e) { if (half && e instanceof Shut) return { ok: false, need: 'finger', line: L.keys.withoutSealed }; throw e; } finally { shut(v); } }
     }
   }
-  return {
-    begin,
-    async step(s: KeyStep): Promise<KeyBack> {
+  /** Every line about keys goes out here, and here it gets the word for the lock in this person's hand. */
+  const worded = (b: KeyBack): KeyBack => (b.line ? { ...b, line: own(b.line, o.own) } : b), told = async (s: KeyStep): Promise<KeyBack> => {
       try { return await step(s); } catch (e) {
         if (e instanceof Shut) return { ok: false, need: 'finger' };
         if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? L.keys.updateApp : L.keys.update, outdated: true };
         return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}) };
       }
-    },
+    };
+  return {
+    begin,
+    step: async (s: KeyStep): Promise<KeyBack> => worded(await told(s)),
     /** Everything is being forgotten, or the records move to another window. */
     end() { end(); clearTimeout(timer); },
   };

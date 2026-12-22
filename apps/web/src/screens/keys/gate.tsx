@@ -5,6 +5,7 @@ import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { status } from '../../engine.ts';
 import { getReady, passkeys, shell, step, touch } from '../../lock.ts';
+import { mine } from '../../own.ts';
 import { announce } from '../../parts/announce.tsx';
 import { Button, Card, Field } from '../../parts/words.tsx';
 
@@ -43,7 +44,7 @@ export function useLock(ways = false) {
     <Card label={G.finger}>
       <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void paper(); }}>
         {line.value && <p>{line.value}</p>}
-        {passkeys.value && <Button look="main" onClick={() => { const what = waits.value; if (what) void once(() => finger(what)); }}>{G.passkey}</Button>}
+        {passkeys.value && <Button look="main" onClick={() => { const what = waits.value; if (what) void once(() => finger(what)); }}>{mine(G.passkey)}</Button>}
         <Field label={passkeys.value ? G.paper : G.paperOnly} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} />
         <div class="pair"><Button type="submit" small disabled={!typed.value.trim()}>{G.open}</Button><Button small onClick={() => { waits.value = undefined; typed.value = ''; wrong.value = ''; say(undefined); }}>{COPY.keys.notNow}</Button></div>
       </form>

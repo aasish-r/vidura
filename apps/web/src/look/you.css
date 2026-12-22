@@ -1,0 +1,74 @@
+/* Notes */
+fieldset.tags, fieldset.forget { border: 0; margin: 0; min-width: 0; }
+fieldset.forget { padding: 0; }
+.notes .list-row { min-height: 60px; }
+.note-row .row-in { align-items: flex-start; padding-block: 12px; }
+.note-row .lead { width: 52px; padding-top: 1px; font: var(--type-label); font-weight: 400; }
+.note-row .name { display: block; }
+.note-row b { font: var(--type-body-strong); }
+.note-row.own b { font: var(--type-body); }
+.note-row .one-line { font: var(--type-meta); margin-top: 5px; }
+.note-row .note:last-child { margin-top: 3px; }
+.note-page { padding: 20px; display: grid; gap: 14px; }
+.stack > .card { margin: 0; }
+.note-page h1 { font: var(--type-title); }
+.long { white-space: pre-wrap; font: var(--type-future); font-weight: 400; }
+.files { display: flex; flex-wrap: wrap; gap: 8px; }
+.file-chip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--edge-button); border-radius: var(--radius-band); background: var(--canvas); font: var(--type-second); overflow-wrap: anywhere; min-width: 0; }
+.link-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
+.link-card .label, .link-card b { display: block; }
+.link-card b { font: var(--type-body-strong); }
+.link-card .icon { color: var(--ink-2); }
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 20px 0; }
+.chip { min-height: 44px; min-width: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid var(--edge-button); background: transparent; font: var(--type-second); }
+.chip[aria-pressed='true'] { background: var(--surface); border-color: var(--field); }
+.chip.add { display: grid; place-items: center; padding: 0; border-style: dashed; color: var(--ink-2); }
+.under.note-under { margin-top: 12px; }
+.changing textarea { display: block; width: 100%; border: 0; padding: 0; background: none; resize: vertical; font: var(--type-future); font-weight: 400; }
+.changing textarea:focus-visible { outline: none; }
+.changing:focus-within { box-shadow: 0 0 0 1px var(--ink); }
+.changing .pair { margin-top: 14px; }
+summary { display: flex; align-items: center; min-height: 48px; font: var(--type-second); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.other .pair { margin-top: 12px; }
+.forget { flex: 1 1 100%; display: grid; gap: 10px; font: var(--type-second); color: var(--ink); }
+
+/* You, and what is known */
+.group { padding-top: 14px; }
+.title + .group { padding-top: 0; }
+.find-box { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border: 1px solid var(--field); border-radius: 24px; background: var(--surface); }
+.find-box .icon { color: var(--ink-2); }
+.find-box:focus-within { border-color: var(--ink); box-shadow: inset 0 0 0 0.5px var(--ink); }
+.find-box input { flex: 1; min-width: 0; min-height: 46px; border: 0; padding: 0; background: none; appearance: none; }
+.find-box input:focus-visible { outline: none; }
+.find-box input::placeholder { color: var(--ink-2); opacity: 1; }
+.card.dark { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 0; background: var(--action); color: var(--on-action); min-height: 60px; padding-block: 11px; }
+.card.dark b { font: var(--type-body-strong); }
+.card.dark .note { color: inherit; opacity: 0.85; margin-top: 2px; }
+.fact-title { gap: 6px; }
+.fact-title .plan { font: var(--type-label-strong); color: var(--plan); }
+.known-facts { padding-bottom: 4px; }
+.known-facts dl > div { display: grid; grid-template-columns: minmax(0, 88px) minmax(0, 1fr); gap: 0 16px; padding-block: 10px; }
+.from { text-decoration: underline; text-underline-offset: 2px; }
+.two-ways { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; }
+.two-ways > .button { flex: 1 1 0; }
+.correcting { padding-top: 14px; }
+.two-ways + .under, .correcting + .under { margin-top: 4px; }
+
+/* What an answer used, what is read, what leaves */
+.used-row { display: grid; }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-bottom: 12px; }
+.sent pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--type-meta); color: var(--ink-2); }
+.row .right.plan { color: var(--plan); font-weight: 600; }
+.is-on { min-height: 48px; min-width: 48px; }
+.leaves section { display: grid; gap: 4px; padding: 12px 0; }
+.leaves section + section { border-top: 1px solid var(--rule); }
+.leaves h2 { font: var(--type-body-strong); }
+.leaves p { font: var(--type-second); }
+.leaves .plan { font: var(--type-label-strong); }
+.could section + section { padding-top: 16px; }
+.leaving { padding-top: 4px; }
+.gutter-card.stack + .foot { padding-top: 14px; }
+[data-text='large'] {
+  .known-facts dl > div { grid-template-columns: minmax(0, 1fr); }
+  .note-row .lead { width: 100%; }
+}

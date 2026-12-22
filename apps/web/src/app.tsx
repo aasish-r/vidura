@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'preact';
 import { COPY } from './copy.ts';
-import { failed, status } from './engine.ts';
+import { emptied, failed, status } from './engine.ts';
 import { Announcer } from './parts/announce.tsx';
 import { Words, wide } from './parts/frame.tsx';
 import { Button } from './parts/words.tsx';
@@ -12,9 +12,12 @@ import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
 import type { Left } from './screens/left.ts';
+import { NoteScreen, NotesScreen } from './screens/notes/notes.tsx';
 import { TurnScreen } from './screens/say/turn.tsx';
 import { TaskScreen, TasksScreen } from './screens/tasks/tasks.tsx';
 import { WeekScreen } from './screens/week/week.tsx';
+import { CardScreen, FactScreen, KnownScreen } from './screens/you/known.tsx';
+import { LeavesScreen, ReadsScreen, UsedScreen, YouScreen } from './screens/you/you.tsx';
 
 type ScreenFor<K extends PlaceName> = FunctionComponent<{ at: Extract<Place, { to: K }> }>;
 
@@ -22,6 +25,7 @@ type ScreenFor<K extends PlaceName> = FunctionComponent<{ at: Extract<Place, { t
 const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
   today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
   tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
+  notes: NotesScreen, note: NoteScreen, you: YouScreen, known: KnownScreen, card: CardScreen, fact: FactScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,
 };
 
 function Screen() {
@@ -39,9 +43,18 @@ const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
   </main>
 );
 
+/** Everything was forgotten. This is said on a page of its own, because the page it was asked on is gone too. */
+const Emptied = ({ line }: { line: string }) => (
+  <main class="cannot">
+    <h1 class="voice" tabIndex={-1} ref={(h) => h?.focus()}>{line}</h1>
+    <Button onClick={() => location.reload()}>{COPY.beginAgain}</Button>
+  </main>
+);
+
 export function App() {
   const at = place.value, faded = over.value && !draft.value;
   const trouble = status.value?.trouble;
+  if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
   if (failed.value || trouble) return <CannotOpen why={trouble ?? 'broken'} />;
   if (!wide.value) return <><main class={faded ? 'phone faded' : 'phone'} inert={faded}><Screen /></main><SayBar /><Announcer /></>;
   const day: Place = at.to === 'day' ? at : { to: 'today' };

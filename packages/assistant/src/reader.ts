@@ -8,7 +8,7 @@ import { parseAmount } from './amounts.ts';
 import { ending, JOINED, shape } from './shapes.ts';
 
 /** Things only the app can open or start. The engine turns each into a page or a command. */
-export type Opens = 'could' | 'leaves' | 'known' | 'export' | 'forgetEverything' | 'person';
+export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
 export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string }
 
 const command = (a: Act | null, more: Partial<Read> = {}): Read => ({ acts: a ? [a] : [], unsure: 'none', tier: 'command', ...more });
@@ -24,7 +24,8 @@ const COMMANDS: [RegExp, () => Read][] = [
   [/^(plan|re-?plan) tomorrow$|^kal ka (din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'tomorrow' }))],
   [/^(what can (you|i) do|help|help me|what can i (say|ask)|kya kar sakte ho|tum kya karte ho)$/, () => command(act('help'), { opens: 'could' })],
   [/^what do you know about me$|^mere baare? mein kya jaante ho$/, () => command(act('ask_known'), { opens: 'known' })],
-  [/^(what leaves (this|my) phone( and when)?|what do you send|who can read (this|my (words|records)))$/, () => command(act('help', { what: 'leaves' }), { opens: 'leaves' })],
+  [/^what (can|do) you read( about me)?$/, () => command(act('help', { what: 'reads' }), { opens: 'reads' })],
+  [/^(what leaves (this|my) (phone|device|laptop|computer)( and when)?|what do you send|who can read (this|my (words|records)))$/, () => command(act('help', { what: 'leaves' }), { opens: 'leaves' })],
   [/^(give me everything|export (everything|my (data|records))|download (everything|my (data|records)))$/, () => command(act('help', { what: 'export' }), { opens: 'export' })],
   [/^(forget everything|delete everything|delete my (account|data|records)|erase everything)$/, () => command(act('help', { what: 'forget' }), { opens: 'forgetEverything' })],
   [/^(are you|is this) (an? )?(ai|human|bot|robot|real( person)?|person|machine|program)$/, () => command(act('help', { what: 'ai' }))],

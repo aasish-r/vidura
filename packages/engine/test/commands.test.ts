@@ -70,7 +70,7 @@ test('sealing: the value goes to the lock and to nowhere else', async () => {
 });
 test('export: one page with every record in it, readable, safe to open, and with no sealed value', async () => {
   const e = demoEngine(); await e.run({ do: 'write', text: '<script>alert(1)</script> & more' }); const f = (await e.run({ do: 'export' })).file!, html = new TextDecoder().decode(f.bytes); assert.equal(f.name, 'vidura-2026-12-17.html');
-  assert.ok(!html.includes('<script>alert')); const data = JSON.parse(/id="records">(.*?)<\/script>/s.exec(html)![1]) as unknown[]; assert.equal(data.length, [...e.store.recs.values()].filter((r) => !r.gone).length);
+  assert.ok(!html.includes('<script>alert')); assert.ok(!html.includes('<script'), 'nothing in it can run');
   for (const r of e.store.recs.values()) if (!r.gone && isThing(r)) assert.ok(html.includes(r.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), r.id);
 });
 test('forget everything: an empty life, and the answers of a first day', async () => {

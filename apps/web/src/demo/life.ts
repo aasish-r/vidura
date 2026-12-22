@@ -21,6 +21,10 @@ const model = async (job: Parameters<Relay>[0], input: Parameters<Relay>[1]): Re
     const what = /film/i.test(choice) ? 'The film fits' : 'The drinks fit';
     if (review) return { ok: true, out: { lead: 'W1', costs_yes: [review, ...rest], costs_no: no ? [no] : [], quote: '', line: `${what}, {address}, if the review moves to {${review}}.` } };
   }
+  if (job === 'recall' && /goa budget/i.test((input as { question: string }).question)) {
+    const rows = (input as { found: string }).found.split('\n').filter((r) => !/places/.test(r)).map((r) => r.split(' ')[0]);
+    return { ok: true, out: { line: 'Twice, {address}. The figure went up once.', show: rows, enough: 'yes' } };
+  }
   return { ok: false, why: 'resting' };
 };
 

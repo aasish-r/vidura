@@ -1,7 +1,7 @@
 name: Engine in browsers
 on:
   push:
-    branches: [build/engine, build/first, build/joined, main]
+    branches: [build/engine, build/first, build/you, build/joined, main]
     paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', '.github/workflows/engine.yml']
   workflow_dispatch:
 permissions: { contents: read }

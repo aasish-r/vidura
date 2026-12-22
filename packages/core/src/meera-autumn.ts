@@ -35,7 +35,9 @@ export function autumn(s: Store): Rec[] {
     did(H(at(d, '14:00', 168), { via: 'read', text: 'Meetings', effects: [min('meetings', 168), min('worktime', 168)] }));
     did(H(at(d, '16:50', 108), { ...measured, text: 'Mail and chat', effects: [min('mailchat', 108), min('worktime', 108)] }));
   }
-  for (const [d, c, n, text] of [['2026-12-10', '21:00', 25, 'Call Amma'], ['2026-12-12', '13:00', 240, 'Lunch at home, everyone'], ['2026-12-13', '15:00', 165, 'Asha']] as const) did(H(at(d, c, n), { text, effects: [min('people', n)] }));
+  for (const [d, c, n, text] of [['2026-12-10', '21:00', 25, 'Call Amma'], ['2026-12-12', '13:00', 240, 'Lunch at home, everyone'], ['2026-12-13', '15:00', 165, 'Asha']] as const) did(H(at(d, c, n), { text, ...(text === 'Call Amma' ? { about: 'amma' } : {}), effects: [min('people', n)] }));
+  // Most Thursdays she calls her mother: eleven of the last thirteen, the one above among them.
+  for (const d of ['2026-09-17', '2026-09-24', '2026-10-01', '2026-10-08', '2026-10-22', '2026-10-29', '2026-11-05', '2026-11-12', '2026-11-26', '2026-12-03']) did(H(at(d, '21:00', 25), { text: 'Call Amma', about: 'amma' }));
   for (const h of s.haps()) {
     if (h.effects.some((e) => e.thing === 'deep')) out.push({ ...h, effects: [...h.effects, min('worktime', h.when.minutes!)] });
     if (h.text === 'Dinner with Asha about Goa') out.push({ ...h, effects: [...h.effects, min('people', 110)] });
@@ -88,7 +90,7 @@ export function autumn(s: Store): Rec[] {
 
   // Notes, papers and her own words.
   const note = (id: Id, name: string, day: string, text: string, more: Partial<Thing> = {}) => out.push(T(id, 'note', name, { text, made: `${day}T20:00`, ...more }));
-  change('places', { made: '2026-12-15T20:00', text: 'Palolem at sunrise, before the crowds. The spice farm near Ponda. Book a day ahead. That café in Assagao with the long table.' }); change('balcony', { made: '2026-05-03T20:00' });
+  change('places', { made: '2026-12-15T20:00', text: 'Palolem at sunrise, before the crowds.\n\nThe spice farm near Ponda. Book a day ahead.\n\nThat café in Assagao with the long table.' }); change('balcony', { made: '2026-05-03T20:00' });
   out.push(T('beachmap', 'file', 'beach-map.pdf', { parent: 'places', made: '2026-12-15T20:01', file: { type: 'application/pdf', size: 420_000 } }), T('recipes', 'project', 'Recipes'));
   note('rasam', "Amma's rasam", '2026-12-12', 'Tamarind the size of a lime, two tomatoes, a fistful of dal.', { parent: 'recipes' });
   note('sensitive', 'Questions for the dentist', '2026-12-09', 'Sensitivity on the left side. Is a night guard worth it?', { parent: 'dentist' });

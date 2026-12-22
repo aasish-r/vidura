@@ -13,6 +13,8 @@ function tokens(): Plugin {
     name: 'vidura-tokens',
     resolveId: (x) => (x === id ? found : undefined),
     load: (x) => (x === found ? css() : undefined),
+    // The privacy page has no script that could import them, so its style sheet has a place for them.
+    transform: { order: 'pre', handler: (code, x) => (x.split('?')[0].endsWith('/look/privacy.css') ? code.replace('/* tokens */', '').concat(css()) : undefined) },
     transformIndexHtml: () => themeColours().map((t) => ({ tag: 'meta', attrs: { name: 'theme-color', ...t }, injectTo: 'head' as const })),
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'icon.svg', source: icon() });
@@ -33,8 +35,9 @@ function files(): Plugin {
       handler(_, bundle) {
         const worker = bundle['sw.js'];
         if (worker?.type !== 'chunk') return;
-        const names = Object.keys(bundle).filter((f) => f !== 'sw.js' && !f.endsWith('.html') && !f.startsWith('.vite') && !f.includes('parts')).sort().map((f) => `./${f}`);
-        const version = createHash('sha256').update(names.join() + String((bundle['index.html'] as { source?: unknown } | undefined)?.source)).digest('hex').slice(0, 12);
+        const names = [...Object.keys(bundle).filter((f) => f !== 'sw.js' && !f.endsWith('.html') && !f.startsWith('.vite') && !f.includes('parts')), 'privacy'].sort().map((f) => `./${f}`);   // by the name a site answers to: under its file's name it would be sent on, and a page that was sent on cannot be opened from here
+        const page = (name: string) => String((bundle[name] as { source?: unknown } | undefined)?.source);
+        const version = createHash('sha256').update(names.join() + page('index.html') + page('privacy.html')).digest('hex').slice(0, 12);
         worker.code = worker.code.replaceAll('__FILES__', JSON.stringify(names)).replaceAll('__VERSION__', JSON.stringify(version));
       },
     },
@@ -63,6 +66,6 @@ export default defineConfig(({ mode }) => ({
     target: ['chrome144', 'safari18'],
     manifest: true,
     // The page of parts is for us, not for a release.
-    rollupOptions: { input: ['index.html', 'src/sw.ts', ...(mode === 'pictures' ? ['parts.html'] : [])], output: { entryFileNames: (c) => (c.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') } },
+    rollupOptions: { input: ['index.html', 'privacy.html', 'src/sw.ts', ...(mode === 'pictures' ? ['parts.html'] : [])], output: { entryFileNames: (c) => (c.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') } },
   },
 }));

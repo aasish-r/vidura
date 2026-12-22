@@ -20,6 +20,7 @@ export interface Me extends Known {
   here?: Named;                  // the record on the screen it was said on
   asked?: Pending;               // the last turn asked for one missing thing
   inCare?: true;                 // the care page is showing
+  noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   chosen?: { name: string; tel: string };
 }
 export interface Named { id: Id; name: string; note?: string }           // note tells two of the same name apart: "Saturday"

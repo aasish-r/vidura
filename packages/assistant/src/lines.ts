@@ -15,6 +15,8 @@ export const LINES = table({
   // ---- Kept
   kept: { en: 'Kept.', hi: 'Rakh liya.' },
   noted: { en: 'Noted.', hi: 'Likh liya.' },
+  hereItIs: { en: 'Here it is.', hi: 'Yeh raha.' },
+  noteKept: { en: 'Kept as a note.', hi: 'Note mein rakh liya.' },
   thing: { en: '{thing}, {when}.', hi: '{thing}, {when}.' },
   thingNoDay: { en: '{thing}. No day yet.', hi: '{thing}. Abhi koi din nahi.' },
   thingRepeats: { en: '{thing}, {when}, {often}.', hi: '{thing}, {when}, {often}.' },

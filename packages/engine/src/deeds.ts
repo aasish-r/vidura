@@ -62,7 +62,10 @@ class Filing {
       case 'remember': this.put(this.thing('known', upper(x.what.trim()), { about: this.person(x.who, true) ?? this.c.w.me })); break;
       case 'forget': if (x.id) this.forget.push(x.id); break;
       case 'correct': this.correct(x); break;
-      case 'note': { const g = this.goalHere(); this.put(this.thing('note', title(upper(x.what.trim())), { text: x.what.trim(), ...(g ? { parent: g } : {}) })); break; }
+      case 'note': {
+        // "Add to this note": the words go under what is there.
+        const h = this.here, open = h?.to === 'note' ? this.c.s.find(h.id) : undefined; if (open?.role === 'note') { this.change([{ ...open, text: [open.text ?? open.name, x.what.trim()].join('\n\n') }]); break; }
+        const g = this.goalHere(); this.put(this.thing('note', title(upper(x.what.trim())), { text: x.what.trim(), ...(g ? { parent: g } : {}) })); break; }
       case 'address': this.change([addressed(this.c, x.what)]); break;
       case 'plan_day': case 'plan_week': this.plan(x); break;
       case 'words': break;                                                       // the sentence itself is the record
@@ -79,7 +82,7 @@ class Filing {
     const p = this.thing('person', upper(who.name)); this.put(p); return p.id;
   }
   private side(id: 'work' | 'personal'): Id { if (!this.d.get(id)) this.d.set({ id, role: 'side', name: id === 'work' ? 'Work' : 'Personal', ...this.mine }); return id; }
-  private goalHere(): Id | undefined { const h = this.here, at = h && 'id' in h ? this.c.s.find(h.id) : undefined; return at && (at.role === 'goal' || at.role === 'project') ? at.id : undefined; }
+  private goalHere(): Id | undefined { const h = this.here, at = this.c.s.find(h && 'id' in h ? h.id : h?.to === 'notes' ? h.filter : undefined); return at && (at.role === 'goal' || at.role === 'project') ? at.id : undefined; }
   /** Said on a goal's page it belongs to the goal; on the page of a side, or of a task, to that side. */
   private parent(): Id {
     const h = this.here, g = this.goalHere(); if (g) return g;

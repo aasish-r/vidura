@@ -1,5 +1,6 @@
 // Waiting on you: what needs an answer, and nothing else.
-import type { Out } from '@vidura/engine';
+import { signal } from '@preact/signals';
+import type { Asks, Line, Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
@@ -32,6 +33,22 @@ const Asked = ({ q }: { q: Question }) => (
   </section>
 );
 
+/** Papers answered while the app is open. The question is gone from the records then, so what became of it is kept here, with its Undo. */
+const filed = signal<{ change: string; title: string; line?: Line }[]>([]);
+const settle = async (title: string, { paper, key }: Asks, option: string) => {
+  const d = await run({ do: 'paper', paper, key, option });
+  if (d.change) filed.value = [{ change: d.change, title, line: d.line }, ...filed.value];
+  if (d.line) announce(d.line);
+};
+
+/** What a paper cannot say by itself, one question at a time. */
+const Paper = ({ title, asks }: { title: string; asks: Asks }) => (
+  <section class="card question">
+    <header><h2>{title}</h2><p>{asks.text}</p></header>
+    <div class="stack">{asks.options.map((o) => <Button key={o.key} look="firm" onClick={() => void settle(title, asks, o.key)}>{o.label}</Button>)}</div>
+  </section>
+);
+
 const Decided = ({ q, d }: { q: Question; d: NonNullable<Question['decided']> }) => (
   <section class="card question">
     <header class="with-undo"><div><p class="plan strong">{COPY.decided}</p><h2>{q.title}</h2></div><Undo change={d.change} /></header>
@@ -48,7 +65,13 @@ export function BellScreen() {
       <BackBar right={status.value?.moment} />
       {v && <Title note={v.line}>Waiting on you</Title>}
       <div class="bell-list">
-        {v?.questions.map((q) => (q.decided ? <Decided key={q.id} q={q} d={q.decided} /> : <Asked key={q.id} q={q} />))}
+        {v?.questions.map((q) => (q.decided ? <Decided key={q.id} q={q} d={q.decided} /> : q.asks ? <Paper key={q.id} title={q.title} asks={q.asks} /> : <Asked key={q.id} q={q} />))}
+        {filed.value.map((f) => (
+          <section key={f.change} class="card question">
+            <header class="with-undo"><div><p class="plan strong">{COPY.decided}</p><h2>{f.title}</h2></div><Undo change={f.change} /></header>
+            {f.line && <p class="second">{f.line}</p>}
+          </section>
+        ))}
         {v && v.tasks.length > 0 && <ul class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} />)}</ul>}
       </div>
     </Page>

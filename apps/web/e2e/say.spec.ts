@@ -190,6 +190,57 @@ test('ticking, choosing and undoing change the page', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: 'Done: Book the flights' })).toBeChecked();   // and the row is still where it was
 });
 
+test('a paper that needs an answer waits in the bell, one question at a time', async ({ page }) => {
+  // The engine's answer is put on the wire here: a bank statement whose account nobody has named yet.
+  await page.addInitScript(() => {
+    const paper = { id: 'paper:p1', title: 'Your statement for November is here.', futures: [] };
+    const ask = (key: string, text: string, ...labels: string[]) => ({ ...paper, asks: { paper: 'p1', key, text, options: labels.map((label) => ({ key: label.toLowerCase(), label })) } });
+    const steps = [ask('whose', 'Is the account ending 4417 yours?', 'Yes, mine', 'Not mine'), ask('days', 'Is the first line from 3 April or 4 March?', '3 April', '4 March')];
+    const asked: string[] = [];
+    Object.assign(globalThis, { asked });
+    let bell: { n: number; out: { questions: unknown[] } } | undefined;
+    globalThis.Worker = class extends Worker {
+      private hear?: (e: MessageEvent) => void;
+      override addEventListener(kind: string, f: EventListenerOrEventListenerObject) {
+        if (kind !== 'message') { super.addEventListener(kind, f); return; }
+        this.hear = f as (e: MessageEvent) => void;
+        super.addEventListener('message', (e) => {
+          const m = (e as MessageEvent).data;
+          if (m.k === 'draw' && m.out?.questions) { bell = m; this.draw(); } else this.hear!(e as MessageEvent);
+        });
+      }
+      private draw() { const next = steps[asked.length]; this.hear!({ data: { ...bell, out: { ...bell!.out, questions: next ? [next] : [] } } } as MessageEvent); }
+      override postMessage(m: { k: string; n: number; c?: { do: string; key: string; option: string } }) {
+        if (m.k !== 'run' || m.c?.do !== 'paper') { super.postMessage(m); return; }
+        asked.push(`${m.c.key}: ${m.c.option}`);
+        this.hear!({ data: { k: 'back', n: m.n, out: asked.length < steps.length ? { ok: true } : { ok: true, change: 'c1', line: '12 entries. All are new.' } } } as MessageEvent);
+        this.draw();
+      }
+    } as typeof Worker;
+  });
+  await page.goto('/?demo#/bell');
+  await expect(page.getByRole('heading', { name: 'Your statement for November is here.' })).toBeVisible();
+  await expect(page.getByText('3 April')).toHaveCount(0);
+  await page.screenshot({ path: `pictures/${test.info().project.name}/Paper.png` });
+  await page.getByRole('button', { name: 'Yes, mine' }).click();
+  await page.getByRole('button', { name: '4 March' }).click();
+  await expect(page.locator('.question').getByText('12 entries. All are new.')).toBeVisible();
+  await expect(page.locator('.question').getByRole('button', { name: 'Undo' })).toBeVisible();
+  expect(await page.evaluate(() => (globalThis as unknown as { asked: string[] }).asked)).toEqual(['whose: yes, mine', 'days: 4 march']);
+});
+
+test('on its side, nothing shows beside the say bar', async ({ page, look }) => {
+  test.skip(look === 'laptop');
+  await page.setViewportSize({ width: 915, height: 412 });
+  await page.goto('/?demo');
+  await expect(page.locator('.day-row').first()).toBeVisible();
+  await page.evaluate(() => document.documentElement.style.setProperty('--left', '48px'));   // the camera's room, which only a phone has
+  await page.screenshot({ path: `pictures/${test.info().project.name}/Side.png` });
+  const under = await page.evaluate(() => [4, innerWidth - 20].map((x) => !!document.elementFromPoint(x, innerHeight - 30)?.closest('.say')));
+  expect(under).toEqual([true, true]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
 test('an address of a page that is not built opens the day', async ({ page }) => {
   await page.goto('/?demo#/track/money');
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();

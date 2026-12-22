@@ -11,7 +11,7 @@ import { type Ask, nothingYet, type Port, serve, type Start } from './wire.ts';
 
 const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), between = new BroadcastChannel(LOCK), random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 /** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start. */
-let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe = false;
+let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe = false, emptied: ((gone: boolean) => void) | undefined;
 
 async function run(start: Start): Promise<void> {
   const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, random, zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
@@ -39,13 +39,19 @@ async function run(start: Start): Promise<void> {
     const { had } = kept; let marked = had;
     const about = (): Partial<Status> => (had && host && !host.store.recs.size && !host.store.forgotten.size ? { trouble: 'lost', first: false } : {});
     const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
-    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, about, saved, wipe() { wipe = true; letGo?.(); } }); }
+    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, about, saved, wipe() { wipe = true; const gone = new Promise<boolean>((yes) => { emptied = yes; }); letGo?.(); return gone; } }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
     want = false; page.attach(host); between.postMessage('have');
     await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
     letGo = undefined; asked = false; page.detach(); host.stop(); await host.idle(); host = undefined;
     // The note that there were records goes first: a stop after it leaves nothing that looks like a loss.
-    if (wipe) { wipe = false; want = true; await kept.mark(false); db.erase(); await kept.clear(); kept = await beside(start.key); if (way && joins && !joins.keeps) way.seeds = kept.seeds as Joins['seeds']; } else { db.close(); page.say(nothingYet(start, { trouble: 'elsewhere' })); }
+    if (wipe) {
+      wipe = false; want = true;
+      // One part that will not go must not keep the others. Without its key the file cannot be opened, so either of the two is enough. On the phone the shell empties the rest.
+      const went = async (part: () => unknown) => { try { await part(); return true; } catch { return false; } };
+      await went(() => kept.mark(false)); const file = await went(() => { db.erase(); }), key = await went(() => kept.clear()); emptied?.(file || key || !!start.key);
+      kept = await beside(start.key); if (way && joins && !joins.keeps) way.seeds = kept.seeds as Joins['seeds'];
+    } else { db.close(); page.say(nothingYet(start, { trouble: 'elsewhere' })); }
   };
   // The tab in front asks; the one that has the records lets go. A tab that was waiting longer may get them first, and is then asked in turn.
   between.onmessage = (e) => { if (e.data === 'please') { asked = !!host; letGo?.(); } else if (want && !host) between.postMessage('please'); };

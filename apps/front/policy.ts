@@ -11,6 +11,8 @@ export const HEADERS: Record<string, string> = {
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
+  // A page that opened this one keeps no hold on its window, and cannot send it to a lookalike later. The app opens no window that has to talk back.
+  'Cross-Origin-Opener-Policy': 'same-origin',
   'Strict-Transport-Security': 'max-age=31536000',
   // The microphone is for speaking to Vidura, and passkeys are the lock. Everything else a page could ask for is off.
   'Permissions-Policy': 'camera=(self), microphone=(self), publickey-credentials-get=(self), publickey-credentials-create=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), display-capture=(), browsing-topics=()',

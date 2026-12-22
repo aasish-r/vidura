@@ -45,6 +45,13 @@ export const COPY = {
   always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
   savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', cannotSave: 'The phone app cannot save a file yet. The same page in a browser can.', forgetAll: 'Forget everything', keepAll: 'Keep it all',
   beginAgain: 'Begin again',
+  notFinished: 'That did not finish. Try again.',
+  /** After "Forget everything", when one part would not go. */
+  left: {
+    typed: 'Some words you were typing may still be in this browser. Clear this site’s data in its settings to remove them.',
+    phone: 'This phone did not let go of all that the app keeps. Remove the app, and it is gone too.',
+  },
+  newer: { app: 'A newer Vidura wrote these records. Update the app on this phone to open them.', load: 'Load the page again', getting: 'Getting the newer one.', away: 'I could not get it just now. Your records are safe where they are. Try again when there is a connection.' },
   lines: 'Lines', toDo: 'To do', given: 'Given to it so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures',
   every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', comingUp: 'Coming up', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', nothingHere: 'There is nothing here any more.',
   handed: 'Handed over', handOver: 'Hand over a statement or a picture', letGo: 'Let go, and I will read it.', readingFile: (name: string) => `Reading ${name}.`, keptFile: (name: string) => `I have kept ${name}.`,

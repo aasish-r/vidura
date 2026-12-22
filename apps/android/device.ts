@@ -139,11 +139,22 @@ await check('The worker that holds the records and reads papers has the same rul
   const ours = await reach(`https://${host}/`, worker); must(ours !== 'stopped', 'it may not ask our own server'); return `example.com: ${other}, our own server: ${ours}`;
 });
 await check('Words said are there after the app is stopped', async () => {
-  await page(`(() => { const t = document.querySelector('.say textarea'); t.focus(); t.value = 'Buy milk for the week'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`);
-  await wait(300); await page("document.querySelector('.say form').requestSubmit()"); await wait(2500); stop(); const ms = await start(); await drawn();
-  // Before five in the morning it is still yesterday.
-  const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 5 * 3600e3)"); await page(`location.hash = '#/words/${day}'`);
-  await until('the words', 20, () => page<boolean>("document.body.innerText.includes('Buy milk for the week')")); return `started again in ${ms} ms`;
+  // Many starts, one after another, when a lost sentence is looked for: SAYINGS=30.
+  const many = Number(process.env.SAYINGS ?? 1), took: number[] = [], seen: string[] = [];
+  for (let i = 1; i <= many; i++) {
+    const words = i === 1 ? 'Buy milk for the week' : `Buy milk for week number ${i}`;
+    await page(`(() => { const t = document.querySelector('.say textarea'); t.focus(); t.value = ${JSON.stringify(words)}; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`);
+    await wait(300); await page("document.querySelector('.say form').requestSubmit()"); await wait(2500);
+    // What there was before the stop, so that "never sent" is not taken for "sent and lost". A day begins at four, as in core/src/time.ts.
+    const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 4 * 3600e3)"), filed = (await records('words', { day })).includes(words);
+    const bar = await page<string>("document.querySelector('.say textarea').value"), kept = await page<string>("new Promise((ok) => { const o = indexedDB.open('vidura-page'); o.onsuccess = () => { const all = o.result.transaction('kept').objectStore('kept').getAllKeys(); all.onsuccess = () => { o.result.close(); ok(all.result.map((k) => String(k).split(':')[0]).join(', ')); }; }; })");
+    if (!filed) await picture(`02-before-stop-${i}`);
+    stop(); took.push(await start()); await drawn(); await page(`location.hash = '#/words/${day}'`);
+    const there = await until('the words', 20, () => page<boolean>(`document.body.innerText.includes(${JSON.stringify(words)})`)).catch(() => false);
+    if (!there || !filed) seen.push(`start ${i}: ${there ? 'there' : 'NOT there'} after it; before it ${filed ? 'in the records' : 'not in the records'}, the bar held "${bar}", the drawer [${kept}]`);
+    must(there, seen.join('; '));
+  }
+  return `${many} starts, ${took.length > 1 ? `${Math.min(...took)} to ${Math.max(...took)}` : took[0]} ms${seen.length ? `; ${seen.join('; ')}` : ''}`;
 });
 await check('Speed: the page, five cold starts', async () => {
   const all: number[] = [];

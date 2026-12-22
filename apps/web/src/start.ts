@@ -1,8 +1,9 @@
 // Which engine this window talks to. It always lives in a worker, so a long answer never holds up the page.
 import type { Engine } from '@vidura/engine';
+import { openEngine } from '@vidura/engine/client';
 import records from '@vidura/engine/worker?worker&url';
 import papers from '@vidura/money/pdf-thread?worker&url';
-import example from './demo/worker.ts?worker&url';
+import example from './demo/example.ts?worker&url';
 import { demoAt } from './keep.ts';
 import { joins } from './lock.ts';
 import { follow, phone } from './phone.ts';
@@ -11,8 +12,7 @@ import { ownScript } from './trusted.ts';
 /** This person's records. `?demo` opens Meera's life instead, kept in memory and gone when the window closes; `?demo=2026-12-18T07:10` opens it at that moment, and `?demo=new` is somebody's first minute. */
 export async function start(): Promise<Engine> {
   const at = demoAt;
-  // The engine's script and, on the phone, the key of the records and what the app was opened for: asked for side by side.
-  const [{ openEngine }, here] = await Promise.all([import('@vidura/engine/client'), phone.then((p) => p.start())]);
+  const here = await (await phone).start();                       // on the phone: the key of the records, and what the app was opened for
   follow(here.opened);
   const address = at === null ? records : `${example}?at=${encodeURIComponent(at)}`;
   const make = () => new Worker(ownScript(address), { type: 'module', name: 'engine' });

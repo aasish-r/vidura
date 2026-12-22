@@ -141,9 +141,10 @@ function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
   const act = async (c: Command, after = '') => {
     if (busy.value) return;
     busy.value = true;
-    const d = await run(c), saved = !d.file || await saveFile(d.file);
-    busy.value = false;
-    said.value = d.line ?? (saved ? after : COPY.cannotSave);
+    try {
+      const d = await run(c), saved = !d.file || await saveFile(d.file);
+      said.value = d.line ?? (saved ? after : COPY.cannotSave);
+    } catch { said.value = COPY.notFinished; } finally { busy.value = false; }
     if (said.value) announce(said.value);
   };
   return (

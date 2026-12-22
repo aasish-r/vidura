@@ -18,7 +18,9 @@ export function policy(host: string): string {
 export function page(html: string, rules: string): string {
   const out = html.replace('<meta charset="utf-8" />', (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${rules}" />`);
   if (out === html) throw new Error('the page has no place for its rules');
-  return out;
+  // The files of the web page that the shell does without: its icon is the app's own. The web view already draws the text at the phone's size, so a page that
+  // follows that size too, as a browser's page should, would do it twice.
+  return out.replace(/\s*<link rel="(manifest|apple-touch-icon)"[^>]*>|\s*<meta name="text-scale"[^>]*>/g, '');
 }
 
 /** Shown instead of the app when the phone's web view is too old to hold the records. It uses nothing new and nothing from outside. */
@@ -32,8 +34,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const host = site(readFileSync(join(here, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(here, '../front/android.json'), 'utf8')).hosts[0];
   rmSync(out, { recursive: true, force: true });
   // The service worker keeps a web page working without a connection. In the app every file is on the phone already.
-  cpSync(web, out, { recursive: true, filter: (f) => !/[\\/](sw\.js|\.vite|app\.webmanifest)$/.test(f) });
-  writeFileSync(join(out, 'index.html'), page(readFileSync(join(web, 'index.html'), 'utf8').replace(/\s*<link rel="manifest"[^>]*>/, ''), policy(host)));
+  cpSync(web, out, { recursive: true, filter: (f) => !/[\\/](sw\.js|\.vite|app\.webmanifest|apple-touch-icon\.png)$/.test(f) });
+  for (const f of ['index.html', 'privacy.html']) writeFileSync(join(out, f), page(readFileSync(join(web, f), 'utf8'), policy(host)));
+  writeFileSync(join(assets, 'rules.txt'), policy(host));          // for the workers: MainActivity sends it with each script
   writeFileSync(join(out, 'old.html'), OLD);
   await build({ configFile: false, logLevel: 'warn', build: {
     outDir: assets, emptyOutDir: false, target: 'chrome144', lib: { entry: join(here, '../../packages/phone/src/background.ts'), formats: ['iife'], name: 'vidura', fileName: () => 'background.js' },

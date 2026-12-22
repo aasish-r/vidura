@@ -48,7 +48,7 @@ test('the files the address needs come from the settings', () => {
   const now = files(site(settings, android)), host = /"APP_HOST": "([^"]+)"/.exec(settings)![1];
   assert.deepEqual(JSON.parse(now['.well-known/webauthn']), { origins: [`https://${host}`] });
   assert.deepEqual(JSON.parse(now['_routes.json']).include, ['/v1/*']);
-  for (const part of ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "require-trusted-types-for 'script'", 'trusted-types vidura', "frame-ancestors 'none'", 'Referrer-Policy: no-referrer']) assert.ok(now._headers.includes(part), part);
+  for (const part of ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "require-trusted-types-for 'script'", 'trusted-types vidura', "frame-ancestors 'none'", 'Referrer-Policy: no-referrer', 'Cross-Origin-Opener-Policy: same-origin']) assert.ok(now._headers.includes(part), part);
   for (const bad of ['unsafe-inline', "'unsafe-eval'", 'http:', '*.']) assert.ok(!now._headers.includes(bad), bad);
   assert.ok(now._headers.split('\n').every((l) => l.length < 2000), 'Pages takes 2,000 characters a line');
 });

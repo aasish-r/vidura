@@ -25,6 +25,8 @@ export interface KeyBack {
   ok: boolean; line?: string;
   /** Touch the passkey or type the paper key (`finger`), and then ask again. */
   need?: 'finger';
+  /** This Vidura is too old for the server, or for what another device wrote. Only a newer one can go on. */
+  outdated?: true;
   ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes } };
   paper?: string; link?: string; secret?: string; digits?: string; side?: 'old' | 'new'; value?: string;
 }
@@ -34,6 +36,8 @@ export interface KeysOf {
   vault(): Promise<Vault>;
   /** The app's own address, for the link in a code. */
   base: string;
+  /** The phone's app, which is made newer in another way than a page. */
+  app: boolean;
   /** Remember an invite that could not be used yet. */
   invite: { get(): string | undefined; set(code: string | undefined): void };
   /** This device is in a vault now, or something was let in or taken out. */
@@ -70,7 +74,8 @@ export function keysOf(o: KeysOf) {
     o.invite.set(code);
     try { await v.account.begin(code); } catch (e) {
       if (e instanceof Offline || e instanceof Resting) return { ok: true, line: L.keys.inviteWaits };
-      o.invite.set(undefined); throw e;
+      if (!(e instanceof Outdated)) o.invite.set(undefined);         // the newer Vidura uses it
+      throw e;
     }
     o.invite.set(undefined); o.changed('joined'); void v.go(); return { ok: true };
   }
@@ -124,6 +129,7 @@ export function keysOf(o: KeysOf) {
     async step(s: KeyStep): Promise<KeyBack> {
       try { return await step(s); } catch (e) {
         if (e instanceof Shut) return { ok: false, need: 'finger' };
+        if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? L.keys.updateApp : L.keys.update, outdated: true };
         return { ok: false, line: why(e) ?? L.keys.failed };
       }
     },

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hash, rand } from '@vidura/crypto';
-import { Offline } from '@vidura/sync';
+import { Offline, Outdated } from '@vidura/sync';
 import { MemoryServer, type Space } from '@vidura/sync/memory';
 
 type Row = { seq: number; dev: number; n: number; box: Uint8Array };
@@ -23,12 +23,12 @@ class Finger {
 const NOON = Date.UTC(2026, 11, 17, 11, 12);
 class Town {
   time = NOON; server = new MemoryServer(() => this.time); sent: string[] = []; constructor() { this.server.tickets = () => ['one', 'two']; } asked: unknown[] = []; answer: () => unknown = () => ({ out: { acts: [], unsure: 'none' } });
-  device(name: string, o: { web?: boolean; sql?: NodeSql; seeds?: ReturnType<typeof wallet> } = {}) {
+  device(name: string, o: { web?: boolean; phone?: boolean; sql?: NodeSql; seeds?: ReturnType<typeof wallet> } = {}) {
     const d = { cut: false }, sql = o.sql ?? nodeSql(), seeds = o.seeds ?? wallet(o.web ?? true);
     const transport = this.server.transport((_, b) => { this.sent.push(Buffer.from(b).toString('latin1')); if (d.cut) throw new Offline('cut'); });
     const joins: Joins = { base: 'https://app.example', host: 'app.example', name, seeds, transport, wait: async () => { await new Promise((r) => { setTimeout(r, 1); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} },
       post: async (body) => { if (d.cut) throw new Error('cut'); this.asked.push(body); return this.answer(); } };
-    const e = createEngine({ clock: () => (this.time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, papers: { thread: () => 'here' } });
+    const e = createEngine({ clock: () => (this.time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, papers: { thread: () => 'here' }, ...(o.phone ? { place: () => ({ kind: 'phone' as const }) } : {}) });
     return { e, d, sql, seeds, joins };
   }
 }
@@ -163,4 +163,16 @@ test('before anything opens the records but this device, that is said; and a pri
 test('forget everything: the vault, the seeds of the person’s place in it, and what waits are gone, and a new life can begin', async () => {
   const { t, a, f } = await begun(); await lockIt(a, f); await round(a); a.d.cut = true; assert.match((await a.e.run({ do: 'forgetEverything', sure: true })).line!, /nothing is forgotten yet/); assert.equal((await notes(a)).length, 1); a.d.cut = false;
   assert.ok((await a.e.run({ do: 'forgetEverything', sure: true })).ok); assert.deepEqual(await notes(a), []); const b = t.device('New'); assert.equal((await step(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) })).ok, false);
+});
+test('a server that wants a newer Vidura: the page is told so, and the invite is still there for the newer one', async () => {
+  const t = new Town(), a = t.device('Chrome'), code = t.server.invite(), { call } = a.joins.transport; a.joins.transport.call = async () => { throw new Outdated('please update'); };
+  const no = await step(a, { step: 'invite', code }); assert.deepEqual([no.ok, no.outdated], [false, true]); assert.match(no.line!, /^A newer Vidura is needed for this\. Load the page again\.$/); a.e.stop(); a.joins.transport.call = call;
+  const b = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); await new Promise((r) => { setTimeout(r, 30); }); await round(b); assert.equal((await status(b)).sync, 'synced');
+  const p = t.device('Pixel', { phone: true }); p.joins.transport.call = async () => { throw new Outdated('please update'); }; assert.match((await step(p, { step: 'invite', code: t.server.invite() })).line!, /Update the app on this phone\.$/, 'the app has no page to load again');
+});
+test('forget everything is not said to be done when the browser did not let go of the records', async () => {
+  for (const gone of [true, false]) {
+    const e = createEngine({ clock: () => NOON, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', wipe: async () => gone }), d = await e.run({ do: 'forgetEverything', sure: true });
+    assert.equal(d.ok, gone); assert.match(d.line!, gone ? /^Gone from this device/ : /still here/);
+  }
 });

@@ -4,6 +4,8 @@ A passkey belongs to one address, and so do a browser's stored keys. So a move i
 
 **What moves by itself:** every vault, every file, every session on a phone. **What people do:** open the app at the new address, touch the fingerprint reader once, and once more to make a passkey for the new address.
 
+**Who does not move by themselves:** a person without an invite. Their records are in one browser, at the old address, and nowhere else. A browser gives them to no other address, and the app cannot take a saved copy back in yet. At the new address such a person meets an empty Vidura and may think that everything is lost. Nothing is: it is all still at the old one. The steps below have a part for them (step 8).
+
 ## Before
 
 1. Own `vidura.day` and add it to the same Cloudflare account. The free plan is enough.
@@ -31,6 +33,11 @@ A passkey belongs to one address, and so do a browser's stored keys. So a move i
 5. **Try it yourself** with your own passkey: open `https://vidura.day`, touch the reader, and see your records.
 6. **Add the firewall rule** the old address could not have: dashboard → `vidura.day` → Security → a rate limiting rule for paths that start with `/v1/`, 100 requests in 10 seconds from one address, block. The free plan includes one such rule.
 7. **The phone app**: release a version that calls `https://vidura.day`. Older versions keep working, because the old address still answers.
+8. **The people without an invite.** The server knows nothing of them, so the app itself has to tell them. Two lines go out on the day of step 3. They are existing kinds of line and no new screen. Their words and places are for the design lead to settle before the day.
+   - **At the old address:** where Vidura lives now, and that the records on this device stay here until an invite gives them a locked copy.
+   - **On the first page at the new address, while the move lasts:** one plain link to the old address, for somebody who has records there.
+
+   To somebody who asks: "Your records are at the old address, in the browser you used. Go on there. With an invite they get a locked copy, and then they open at the new address too." They must not clear that browser's data or give up the old icon before that.
 
 ## Rules that do not end
 

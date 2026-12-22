@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -6,7 +5,9 @@ import { site } from '../front/build.ts';
 import { filesIn, pages } from '../front/pages.ts';
 import { HEADERS } from '../front/policy.ts';
 import { LEFT } from './src/screens/left.ts';
-import { css, icon, themeColours, webManifest } from './tools/tokens.ts';
+import { icon, iconPng } from './tools/icon.ts';
+import { type Bundle, kept } from './tools/kept.ts';
+import { css, themeColours, webManifest } from './tools/tokens.ts';
 
 /** `import 'virtual:tokens.css'` gives the design's values. They are never copied into a source file. */
 function tokens(): Plugin {
@@ -20,6 +21,7 @@ function tokens(): Plugin {
     transformIndexHtml: () => themeColours().map((t) => ({ tag: 'meta', attrs: { name: 'theme-color', ...t }, injectTo: 'head' as const })),
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'icon.svg', source: icon() });
+      this.emitFile({ type: 'asset', fileName: 'apple-touch-icon.png', source: iconPng() });
       this.emitFile({ type: 'asset', fileName: 'app.webmanifest', source: webManifest() });
     },
   };
@@ -37,12 +39,25 @@ function files(): Plugin {
       handler(_, bundle) {
         const worker = bundle['sw.js'];
         if (worker?.type !== 'chunk') return;
-        const names = [...Object.keys(bundle).filter((f) => f !== 'sw.js' && !f.endsWith('.html') && !f.startsWith('.vite') && !f.includes('parts')), 'privacy'].sort().map((f) => `./${f}`);   // by the name a site answers to: under its file's name it would be sent on, and a page that was sent on cannot be opened from here
-        const page = (name: string) => String((bundle[name] as { source?: unknown } | undefined)?.source);
-        const version = createHash('sha256').update(names.join() + page('index.html') + page('privacy.html')).digest('hex').slice(0, 12);
+        const { names, version } = kept(bundle as Bundle);
         worker.code = worker.code.replaceAll('__FILES__', JSON.stringify(names)).replaceAll('__VERSION__', JSON.stringify(version));
       },
     },
+  };
+}
+
+/** The fonts of the first words, asked for with the page. Without this a browser learns of them only when the words are drawn, and lines break anew under the eye. */
+function fonts(): Plugin {
+  const FIRST = [/(^|\/)inter-basic-[^/]*\.woff2$/, /(^|\/)newsreader-italic-basic-[^/]*\.woff2$/];
+  return {
+    name: 'vidura-fonts',
+    transformIndexHtml: { order: 'post', handler(_, { bundle, filename }) {
+      if (!bundle || !/(index|privacy)\.html$/.test(filename)) return [];
+      return FIRST.map((name) => {
+        const file = Object.keys(bundle).find((f) => name.test(f)); if (!file) throw new Error(`no font fits ${name}`);
+        return { tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `./${file}`, crossorigin: '' }, injectTo: 'head' as const };
+      });
+    } },
   };
 }
 
@@ -77,7 +92,7 @@ export default defineConfig(({ mode }) => ({
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
   define: { __HOST__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts[0]) },   // for the phone's shell, whose own address is localhost
-  plugins: [tokens(), files(), left(), likePages()], worker: { format: 'es' },
+  plugins: [tokens(), fonts(), files(), left(), likePages()], worker: { format: 'es' },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first
   build: {

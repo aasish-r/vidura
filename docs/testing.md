@@ -9,6 +9,8 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 | GitHub, when somebody asks: `gh workflow run <file> --ref <branch>` | what a team's machine cannot do: the Android emulator, macOS, the measured speeds, pictures the lead has to see |
 | GitHub, always | the code scan, and pull requests from outside |
 
+**`npm run check` takes about five minutes on four processors, and under two on GitHub**, where four machines share the tests: `gh workflow run check.yml --ref <your branch>`. While nothing waits there, use it and work on meanwhile. A run on GitHub of the tree you close with counts as `check` in the line below.
+
 ## The same code is not tested twice
 
 What counts is the tree, not the commit. A team that closes has the newest `build/first` merged in and has tested exactly that. Its last commit then carries

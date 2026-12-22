@@ -27,6 +27,8 @@ const w = (s: string, needs?: RegExp): Rule => {
   const had = ready.get(s); if (had) return had; let re: RegExp | undefined;
   const rule: Rule = { test(t) { if (needs && !needs.test(t)) return false; re ??= new RegExp(`(?<![a-z0-9])(?:${s})(?![a-z0-9])`); return re.test(t); } }; ready.set(s, rule); return rule;
 };
+/** Every rule, so that each can run once before somebody speaks (practice.ts). */
+export const rules = (): Iterable<Rule> => ready.values();
 const any = (list: Rule[], s: string) => list.some((re) => re.test(s));
 
 /** One slip of the finger in a word that decides: two letters swapped, one left out, one too many. Never one letter for another, or "prison" would be "poison". */

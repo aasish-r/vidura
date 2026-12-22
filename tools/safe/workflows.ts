@@ -2,6 +2,7 @@
 
 /** The jobs that may hold a secret, and which. A new line here is a decision, so say in the commit why the job needs it. */
 export const SECRETS: Record<string, string[]> = {
+  'deploy.yml/room': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'deploy.yml/deploy': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'],
   'deploy.yml/live': ['OWNER_KEY'],
   'usage.yml/usage': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],

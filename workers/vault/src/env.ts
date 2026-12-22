@@ -15,6 +15,7 @@ export interface Env {
   ALSO_HOSTS: string;           // other hosts that answer during a move, with spaces between
   FILES: 'object' | 'r2';
   LIMIT_READ: string; LIMIT_WORDS: string; LIMIT_PAPER: string;   // model calls of each kind, per person per day
+  VERSION?: string;             // which commit runs, set by the script that puts it online
 
   ID_KEY: string;               // secret, 32 bytes as base64url: signs vault ids and challenges
   TICKET_KEY: string;           // secret, shared with the relay

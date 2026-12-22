@@ -13,6 +13,8 @@ export interface Raw {
   weight?: { at: number; grams: number }[];
   cycle?: { from: string; to: string }[];
   exercise?: { from: number; to: number; type: number; title: string }[];
+  /** The phone's service said no to these. */
+  refused?: string[];
   screen?: { home: string[]; names: Record<string, string>; events: { at: number; app: string; kind: number }[] };
 }
 

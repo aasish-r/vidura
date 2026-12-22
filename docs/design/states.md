@@ -92,6 +92,18 @@ Ask only at the moment of need, after a sentence that caused it, and once.
 | **Fingerprint** | Lock this with your fingerprint. It then opens on your other devices too, and I never receive the fingerprint. | *Then this phone is the only way in. You can add it from your initial, at the top.* |
 | **Turned off later, in the phone's settings** | | On the row it affects: "Your phone stopped this on Monday." Never in the bell unless a reminder was due |
 
+**"On" is said only of what was read.** Switching a source on is a wish. What the phone does with it is looked at each time, on this phone only, and the row on "What Vidura reads" says it:
+
+| What the phone does | The row |
+| --- | --- |
+| It gave something | "On". When some kinds are not allowed: "Weight so far" |
+| It may be read, and nothing is there | "Allowed. Nothing has come from it yet." and "Not yet" |
+| It allows it and hands nothing over. Android 17 does this now and then with health data | "Your phone allows it, and does not hand it over yet." with "Look again", and "Not yet" |
+| It said no, or was never asked | "Connect" again. When something came before: "Your phone stopped this." |
+| It has none | "This phone has none." and "Not yet" |
+
+"Not yet" is a button as "On" is, and turns the source off. "3 of 5 on" under "You" counts what has given something.
+
 ## A lost phone, and worse
 
 **On another device of yours.** You, then the phone's name, then "This phone is lost". A page with the consequence before the button:

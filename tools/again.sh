@@ -7,6 +7,6 @@ for pause in ${AGAIN:-20 60} last; do
   "$@" 2>&1 | tee "$log"; code=${PIPESTATUS[0]}
   [ "$code" = 0 ] && exit 0
   if [ "$code" = 124 ] || [ "$code" = 137 ]; then why='It hung, and was stopped.'; else why=$(grep -m1 -E "$refused" "$log") || exit "$code"; fi
-  if [ "$pause" = last ]; then echo "::error title=Download refused::Three times in a row. Nothing is said about our code: start this job again later. ${why:0:200}"; exit "$code"; fi
+  if [ "$pause" = last ]; then echo "::error title=Not run, a download did not come::Three times in a row. Nothing was tested and nothing is said about our code: start this job again later. ${why:0:200}"; exit "$code"; fi
   echo "::warning title=Download refused::Tried again in $pause seconds. ${why:0:200}"; sleep "$pause"
 done

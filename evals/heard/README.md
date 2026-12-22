@@ -19,7 +19,7 @@ What should come of a wrongly heard sentence is what the **heard** words say. No
 ## Running it
 
 ```
-node evals/heard/run.mjs --show            # the phone alone, then a perfect reader with our engine behind it. No key, five seconds
+node evals/heard/run.mjs --show            # the phone alone, then a perfect reader with our engine behind it. No key
 node evals/heard/run.mjs live --show ...   # the model. The lead starts it
 ```
 

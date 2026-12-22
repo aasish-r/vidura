@@ -33,7 +33,7 @@ export function spread(all, take) {
   return all.filter((c) => must(c) || some.includes(c));
 }
 const ALONE = /^(?:release|used[56])$/;
-export const said = (job, alone = '') => alone ? kept(alone, `${job}.jsonl`).map((c) => ({ ...c, set: alone })) : [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
+export const said = (job, alone = '') => alone && alone !== 'all' ? kept(alone, `${job}.jsonl`).map((c) => ({ ...c, set: alone })) : [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
 /** Every request that these cases lead to, found by running the phone's own code with nobody at the other end. */
 export async function questions(names, { set = 'all', take = 0, only = [] } = {}) {
   // What is said sideways about danger, as evals/care/score.mjs asks it.

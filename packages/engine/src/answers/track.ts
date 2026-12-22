@@ -5,7 +5,7 @@ import type { Ctx, Impl } from '../views/types.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
 import { weekOf } from './day.ts';
-import { clearsIn, type Dated, daysRead, draw, held, long, shortDate, sixMonths } from './drawing.ts';
+import { clearsIn, type Dated, daysRead, draw, held, long, oldBalance, shortDate, sixMonths } from './drawing.ts';
 import { goTo, medicineRow, nextDay, spent, suggest, taskRow } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
@@ -28,7 +28,7 @@ export function lineCard(c: Ctx, t: Thing): Card | undefined {
   if (t.line!.unit === 'count' && t.line!.shape === 'sum') return countCard(c, t);
   const at = standing(c.s, t, c.today), value = standingText(c, t); if (!at || !value) return undefined;
   const base: Card = { id: t.id, name: t.name, value, go: { to: 'line', id: t.id } }, holds = at.is === 'balance', u = t.line!.unit, monthly = holds ? monthlyInto(c, t) : undefined;
-  if (monthly) base.note = `${c.f.money(monthly, u)} a month`;
+  const old = oldBalance(c, t), note = [monthly ? `${c.f.money(monthly, u)} a month` : '', old].filter(Boolean).join(', '); if (note) base.note = note;
   if (t.target) { base.aim = L.byDay(`${c.f.amount(t.target.value, u)}${at.is === 'mean' ? ' a day' : ''}`, long(c, t.target.by)); if (holds) base.of = L.ofAll(c.f.amount(t.target.value, u)); }
   if (!holds && at.n < 3) return { ...base, tooFew: L.tooFew(at.n) };
   const clears = t.line!.kind === 'loan' ? clearsIn(c, t, at.v) : undefined, over = sixMonths(c.today);
@@ -58,7 +58,7 @@ function putAway(c: Ctx, t: Thing, k: Card): Card {
   for (let m = [...by.keys()].sort()[0]; m && m <= last!; m = nextBucket(m, 'month')) points.push({ day: by.get(m)?.day ?? m, v: by.get(m)?.v ?? null, seen: 1 });
   if (last === monthStart(c.today) && points.at(-1)!.day < c.today) points.push({ ...points.at(-1)!, day: c.today });
   const same = !last || by.get(last)!.v === usual, value = same ? L.aMonth(c.f.money(usual, u)) : L.inMonth(c.f.money(by.get(last)!.v, u), c.f.month(last)), d = points.length ? draw(c, t, over, { points, span: 1, marks: dueOn(c, t, over.to) }) : undefined;
-  return { ...rest, name: L.putAway, value, note: k.value, ...(d ? { drawing: { ...d, said: `${value}. ${d.said}` } } : {}) };
+  return { ...rest, name: L.putAway, value, note: [k.value, oldBalance(c, t)].filter(Boolean).join(', '), ...(d ? { drawing: { ...d, said: `${value}. ${d.said}` } } : {}) };
 }
 /** Something counted when it is mentioned. A month with nothing noted says so; it is never drawn as a zero. */
 function countCard(c: Ctx, t: Thing): Card | undefined {
@@ -77,7 +77,7 @@ function twelveWeeks(c: Ctx, all: Happening[]): Pick<Card, 'weeks' | 'months'> {
 /** An answer that was kept as a card, worked out again now. It counts by the same rules as the line itself. */
 function pinnedCard(c: Ctx, t: Thing): Card | undefined {
   const a = t.ask!, line = c.s.find(a.thing); if (!line?.line) return undefined; const go = line.id === 'spending' || line.line.kind === 'spend' ? { to: 'entries' as const, ...(line.id === 'spending' ? {} : { line: line.id }) } : { to: 'line' as const, id: line.id };
-  if (a.of === 'level') return { id: t.id, name: t.name, value: standingText(c, line) ?? L.noneYet, go };
+  if (a.of === 'level') return { id: t.id, name: t.name, value: standingText(c, line) ?? L.noneYet, ...(oldBalance(c, line) ? { note: oldBalance(c, line)! } : {}), go };
   const now = history(c.s, line, a.per, bucketOf(c.today, a.per), c.today)[0]?.v ?? null, during = a.per === 'month' ? `in ${c.f.month(c.today)}` : a.per === 'week' ? 'this week' : 'today';
   return { id: t.id, name: t.name, value: now === null ? L.noneNoted(during) : `${c.f.amount(now, line.line.unit)} ${during}`, go };
 }
@@ -202,7 +202,7 @@ function trackPage(c: Ctx, page: Page): Track {
   }
   if (page === 'money') {
     const text = spendingText(c), bars = whereItWent(c, monthStart(c.today), c.today), have = haveOwe(c.s, c.today), line = monthLine(c), funds = c.s.things('line').filter((t) => t.line!.kind === 'fund' && mineAlone(t) && !aimed.has(t));
-    const lines = [...funds, ...linesOn(c, 'money').filter((t) => t.id !== 'spending' && t.line!.kind !== 'fund' && !aimed.has(t))].flatMap((t) => { const k = lineCard(c, t); return k ? [t.line!.kind === 'fund' && funds.length === 1 && k.note && !t.target ? putAway(c, t, k) : k] : []; });
+    const lines = [...funds, ...linesOn(c, 'money').filter((t) => t.id !== 'spending' && t.line!.kind !== 'fund' && !aimed.has(t))].flatMap((t) => { const k = lineCard(c, t); return k ? [t.line!.kind === 'fund' && funds.length === 1 && monthlyInto(c, t) && !t.target ? putAway(c, t, k) : k] : []; });
     const entries = new Set(spendKinds(c.s).flatMap((k) => c.s.touching(k.id).filter((h) => h.state === 'done').map((h) => h.id))).size, drawing = entries < 3 ? undefined : spendingDrawing(c);
     const all: Card[] = [...(text ? [{ id: 'spending', name: 'Spending', value: text, bars, go: { to: 'entries' as const, line: 'spending' }, ...(entries < 3 ? { tooFew: L.tooFew(entries) } : {}), ...(drawing ? { drawing } : {}) }] : []), ...lines];
     const rows: Row[] = [...(text ?? entries ? [{ id: 'entries', name: L.everyEntry, go: { to: 'entries' as const } }] : []), ...(have.have.length || have.owe.length ? [{ id: 'have', name: 'Have and owe', go: { to: 'haveOwe' as const } }] : [])];

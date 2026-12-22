@@ -162,11 +162,11 @@ export const L = {
   weekIs: (from: string, state: string) => `Week of ${from}: ${state}`, noted: 'noted', noneThen: 'none noted', notCounting: 'not counted yet', lastOne: (day: string, about: string) => `Last one: ${day}${about ? `, about ${about}` : ''}.`,
   noDayFor: 'no day yet', whenNeeded: 'when needed', papersKept: 'Papers', healthRecord: 'Health record',
   // a drawn line, for someone who does not see it
-  noData: 'no data', noDataFor: (days: string, one: boolean) => `No data ${one ? `on ${days}` : `from ${days}`}.`, wentFrom: (a: string, then: string, b: string, now: string) => `From ${a} on ${then} to ${b} ${now === 'today' ? now : `on ${now}`}.`, standsAt: (v: string, at: string) => `${v} ${at === 'today' ? at : `on ${at}`}.`,
+  noData: 'no data', noDataFor: (days: string, one: boolean) => `No data ${one ? `on ${days}` : `from ${days}`}.`, wentFrom: (a: string, then: string, b: string, now: string) => `From ${a} on ${then} to ${b} ${now === 'today' ? now : `on ${now}`}.`, standsAt: (v: string, at: string) => `${v} ${at === 'today' ? at : `on ${at}`}.`, wentTo: (a: string, then: string, b: string) => `From ${a} on ${then} to ${b}.`,
   left: (n: string) => `${n} left`, eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
   // a line and a goal
   noneYet: 'Nothing here yet.', unknown: 'not known', noReading: 'no reading', dayOne: 'day one',
-  asOf: (day: string) => `as of ${day}`, lately: (v: string) => `${v} on average, over the last four weeks.`,
+  asOf: (day: string) => `as of ${day}`, countedFrom: (day: string) => `counted from the balance of ${day}`, lately: (v: string) => `${v} on average, over the last four weeks.`, readOn: (day: string) => `read ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}`, latelyIs: 'on average lately', bestIs: 'the best so far', monthIs: 'this month so far',
   marked: (v: string) => `Marked: ${v}.`, noneMarked: 'Nothing is marked yet.', taken: 'taken',
   reached: (now: string, aim: string) => `${now}. The ${aim} is reached.`,
   shortBy: (by: string, day: string) => `The plan is ${by} short for ${day}.`,
@@ -196,7 +196,7 @@ export const L = {
   noStatement: (name: string, days: string) => `No statement of ${name} covers ${days}, so a payment may be missing.`, otherMoney: (all: string[]) => `${all.join(' and ')} in other money, not in the total.`,
   dueOn: (day: string) => `due ${day}`, clears: (month: string) => `clears ${month}`, owesMe: (who: string) => `${who} owes you`, iOwe: (who: string) => `You owe ${who}`,
   figuresFrom: 'From your statements and what you said, so a figure can be a day behind.', noBalances: 'I know no balance yet. A statement, or a figure from you, gives me one.',
-  notPromised: (n: string) => `Not promised yet: ${n}`, beforeSpending: (day: string) => `Balance of ${day}, before everyday spending.`, shrinks: (fund: string) => `Spending from this shrinks the next deposit to the ${fund}.`,
+  notPromised: (n: string) => `Not promised yet: ${n}`, beforeSpending: (day: string, since: boolean) => `${since ? 'Counted from the balance' : 'Balance'} of ${day}, before everyday spending.`, balanceOld: (day: string) => `The last balance I have is of ${day}, so I do not know whether the money is there.`, balanceNone: 'I know no balance, so I do not know whether the money is there.', freeUnknown: (day: string) => `The last balance I have is of ${day}, so I do not say what is free.`, shrinks: (fund: string) => `Spending from this shrinks the next deposit to the ${fund}.`,
   // the health record
   photo: 'photo', file: 'file', noHealth: 'Nothing is written down here. Tell me what a doctor should know, or hand over a report.',
   // notes and search

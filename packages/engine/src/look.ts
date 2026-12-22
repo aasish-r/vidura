@@ -1,9 +1,11 @@
 // Looking things up: by word, by date and by line. The page that finds things and the answer to a question both look here, so they find the same.
-import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, spending, terms, type Thing } from '@vidura/core';
+import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, spending, standing, terms, type Thing } from '@vidura/core';
 import type { Found, Looked, Query, Sum } from '@vidura/assistant';
+import { ofDay } from './answers/drawing.ts';
 import { cameTo, nameOf, nextDay, strip } from './answers/rows.ts';
 import { standingText } from './answers/track.ts';
 import { spoken, upper } from './format.ts';
+import { L } from './lines.ts';
 import { searchable } from './saved.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -89,11 +91,21 @@ function doseDays(c: Ctx, t: Thing, sums: Sum[]): void {
   const had = c.s.touching(t.id).filter((h) => h.state === 'done').map((h) => h.when.day).sort().at(-1), next = c.s.between(c.today, addDays(c.today, 40)).find((h) => h.state === 'planned' && c.s.find(h.thing)?.serves === t.id)?.when.day;
   if (had) sums.push({ value: spoken(c.f, had, c.today), kind: 'a day', covers: `the last time ${t.name} was marked as taken` }); if (next) sums.push({ value: spoken(c.f, next, c.today), kind: 'a day', covers: `when ${t.name} is next due` });
 }
+/** What a line's own figure is a figure of. A balance has the day it was read, a last reading its day, and the rest their stretch: none of them is simply "today". */
+function asItStands(c: Ctx, t: Thing): string {
+  const at = standing(c.s, t, c.today)!; switch (at.is) {
+    case 'balance': return ofDay(c, at);
+    case 'last': return L.readOn(spoken(c.f, at.day, c.today));
+    case 'mean': return L.latelyIs;
+    case 'best': return L.bestIs;
+    case 'total': return L.monthIs;
+  }
+}
 interface Over { a: Day; b: Day; said: string; given?: boolean }
 /** A line over a stretch, by the line's own way of adding up. Days without data are named and never counted as nothing. */
 function lineSums(c: Ctx, t: Thing, o: Over, sums: Sum[], missing: string[]): void {
   const u = t.line!.unit, held = ['account', 'loan', 'fund'].includes(t.line!.kind ?? ''), kind = isMoney(u) ? 'an amount' as const : u === 'min' ? 'a length of time' as const : u === 'count' ? 'a count' as const : 'a reading' as const;
-  const now = standingText(c, t); if (now && (!o.given || held)) sums.push({ value: now, kind, covers: `${t.name}, as it stands today` });
+  const now = standingText(c, t); if (now && (!o.given || held)) sums.push({ value: now, kind, covers: `${t.name}, ${asItStands(c, t)}` });
   if (t.target) sums.push({ value: `${c.f.amount(t.target.value, u)} by ${spoken(c.f, t.target.by, c.today)}`, kind: 'a reading', covers: `the target of ${t.name}` });
   if (held || !o.given) return;
   const ps = history(c.s, t, 'day', o.a, o.b), vs = ps.filter((p) => p.v !== null).map((p) => p.v!); if (o.b > c.today || o.a > c.today) return;

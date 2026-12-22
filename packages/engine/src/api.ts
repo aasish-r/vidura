@@ -52,7 +52,7 @@ export interface FutureCard {
   costs: Cost[];                  // drawn after "It costs". Empty means it costs nothing we can see
   lines: { id: Id; name: Text; before: Text; after: Text; drawing?: Drawing }[];   // drawing: a short stretch of the line, bent or whole
   strip?: Strip;                  // the day it changes most, when that says more than words
-  next?: Text;                    // what happens next if it is chosen: "Nothing to do. It renews itself."
+  next?: Text;                    // what happens next if it is chosen: "Nothing to do. It renews itself." Or what is not known about it: whether the money is there
   button: Text;
 }
 

@@ -41,11 +41,12 @@ export function history(s: Store, line: Thing, per: Per, a: Day, b: Day): Point[
   }
   return out;
 }
-/** Where a line stands today, as one figure. Every screen that names it asks here, so no two can disagree. `n` is how many readings stand behind it. */
-export interface Standing { v: number; is: 'balance' | 'last' | 'best' | 'mean' | 'total'; n: number; day: Day }
+/** Where a line stands today, as one figure. Every screen that names it asks here, so no two can disagree. `n` is how many readings stand behind it, `day` the last day anything landed on it.
+ *  `read`: for a balance, the day it was last read from a paper or said. What moved since is counted on from there, and an entry never makes an old reading new. Absent: nobody has given a figure since it was made. */
+export interface Standing { v: number; is: 'balance' | 'last' | 'best' | 'mean' | 'total'; n: number; day: Day; read?: Day }
 export function standing(s: Store, line: Thing, now: Day): Standing | undefined {
   const L = line.line!, all = history(s, line, 'day', addDays(now, -400), now).filter((p) => p.v !== null && p.seen), last = all.at(-1);
-  if (['account', 'loan', 'fund'].includes(L.kind ?? '')) { const v = balance(s, line, now); return v === null ? undefined : { v, is: 'balance', n: all.length, day: last?.day ?? now }; }
+  if (['account', 'loan', 'fund'].includes(L.kind ?? '')) { const v = balance(s, line, now); const read = landed(s, line).findLast((x) => x.said !== undefined && x.day <= now)?.day; return v === null ? undefined : { v, is: 'balance', n: all.length, day: last?.day ?? read ?? now, ...(read ? { read } : {}) }; }
   if (!last) return undefined;
   if (L.shape === 'level') return { v: last.v!, is: 'last', n: all.length, day: last.day };
   if (L.shape === 'max') return { v: Math.max(...all.map((p) => p.v!)), is: 'best', n: all.length, day: last.day };
@@ -59,6 +60,10 @@ export function standing(s: Store, line: Thing, now: Day): Standing | undefined 
  * An account nobody has given a figure for has no balance: null, never zero.
  */
 export const balance = (s: Store, a: Thing, until: Day): number | null => history(s, a, 'day', until, until)[0].v;
+/** For how many days a balance that was read still says what is there. */
+export const FRESH = 7;
+/** Where an account stands, if somebody read its balance in the last days. What is free, and the day the money is there, are only ever worked out from this. */
+export function fresh(s: Store, a: Thing, now: Day): (Standing & { read: Day }) | undefined { const at = standing(s, a, now); return at?.read && dayNo(now) - dayNo(at.read) <= FRESH ? { ...at, read: at.read } : undefined; }
 /** Unbroken stretches to draw. A gap ends one path and starts another; nothing is joined across it. */
 export const strokes = (ps: Point[]): Point[][] => ps.reduce<Point[][]>((o, p) => { if (p.v === null) o.push([]); else (o.at(-1) ?? o[o.push([]) - 1]).push(p); return o; }, [[]]).filter((x) => x.length);
 

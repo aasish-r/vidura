@@ -1,5 +1,5 @@
 // The pages under Track: a goal, a line, every entry, what is had and owed, and the health record. A figure that Track shows too comes from the same function.
-import { addDays, committed, dayNo, type Day, goal, type Happening, haveOwe, history, type Id, isMoney, judge, nextBucket, path, spending, standing, type StepDay, type Thing } from '@vidura/core';
+import { addDays, committed, type Day, fresh, goal, type Happening, haveOwe, history, type Id, isMoney, judge, nextBucket, path, spending, standing, type StepDay, type Thing } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
@@ -9,7 +9,7 @@ import type { Ctx, Impl } from '../views/types.ts';
 import { weekOf } from './day.ts';
 import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
-import { clearsIn, type Dated, daysRead, draw, held, long, shortDate, sixMonths, type Stretch } from './drawing.ts';
+import { clearsIn, type Dated, daysRead, draw, held, long, ofDay, oldBalance, shortDate, sixMonths, type Stretch } from './drawing.ts';
 import { goTo, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
 import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, monthStart, standingText, whereItWent, young } from './track.ts';
 
@@ -21,7 +21,7 @@ function lineText(c: Ctx, t: Thing): string {
   if (t.line!.unit === 'cycle') return upper(cycleText(c, t) ?? L.noneYet);
   const at = standing(c.s, t, c.today), value = standingText(c, t), u = t.line!.unit; if (u === 'dose') return value ? L.marked(value) : L.noneMarked; if (!at || !value) return L.noneYet;
   if (!held(t) && readings(c, t) < 3) return L.tooFew(readings(c, t)); if (at.is === 'total' && !at.n) return `${upper(L.noneNoted(`in ${c.f.month(c.today, { long: true })}`))}.`;
-  if (!t.target) return at.is === 'last' ? `${value} on ${spoken(c.f, at.day, c.today)}.` : at.is === 'balance' ? `${value}, ${L.asOf(long(c, at.day))}.` : at.is === 'mean' ? L.lately(value) : `${upper(value)}.`;
+  if (!t.target) return at.is === 'last' ? `${value} on ${spoken(c.f, at.day, c.today)}.` : at.is === 'balance' ? `${value}, ${ofDay(c, at)}.` : at.is === 'mean' ? L.lately(value) : `${upper(value)}.`;
   const p = path(c.s, t, c.today), aim = c.f.amount(t.target.value, u), by = long(c, t.target.by);
   if (at.v >= t.target.value && t.target.value > t.target.start) return L.reached(value, aim);
   if (at.is === 'balance') return `${c.f.amount(at.v, u)} of ${aim}. ${p && p.short > 0 ? L.shortBy(c.f.amount(p.short, u), by) : L.courseFor(by)}`;
@@ -83,12 +83,13 @@ function asksOn(c: Ctx, t: Thing): Row[] {
   const spends = (q: Thing) => q.question!.ways.some((w) => w.add?.some((a) => a.spend)), about = (q: Thing) => { const h = c.s.get(q.question!.of ?? ''); return h && !('role' in h) ? h.effects.some((e) => e.thing === t.id) : h?.id === t.id; };
   return waiting(c).questions.filter((q) => (t.takesSpare && spends(q)) || about(q)).map((q) => ({ id: q.id, name: q.name, right: L.yourCall, tone: 'attention', go: { to: 'bell' } }));
 }
+const inUse = (c: Ctx): Thing | undefined => { const a = c.s.find('account'); return a?.line ? a : haveOwe(c.s, c.today).have.find((x) => x.t.line!.kind === 'account')?.t; };
 /** What stays in the account they use after everything already decided, at its lowest point in the next weeks. Nothing is forecast, so it is "before everyday spending". */
-export function notPromised(c: Ctx, days = 45): { n: number; unit: string; day: Day } | undefined {
-  const a = c.s.find('account') ?? haveOwe(c.s, c.today).have.find((x) => x.t.line!.kind === 'account')?.t, at = a && standing(c.s, a, c.today); if (!a || !at || dayNo(c.today) - dayNo(at.day) > 7) return undefined;    // an old balance says nothing about today
+export function notPromised(c: Ctx, days = 45): { n: number; unit: string; day: Day; since: boolean } | undefined {
+  const a = inUse(c), at = a && fresh(c.s, a, c.today); if (!a || !at) return undefined;    // an old balance says nothing about today, however new the entries on it are
   let v = at.v, low = v; const all = committed(c.s, a.id, c.today, addDays(c.today, days)).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.n - y.n));                                             // on one day, what leaves goes first
   for (const x of all) { v += x.n; low = Math.min(low, v); }
-  return low > 0 ? { n: low, unit: a.line!.unit, day: at.day } : undefined;
+  return low > 0 ? { n: low, unit: a.line!.unit, day: at.read, since: at.day > at.read } : undefined;
 }
 function oweNote(c: Ctx, t: Thing, v: number): string | undefined {
   const next = committed(c.s, t.id, c.today, addDays(c.today, 60)).find((x) => x.n > 0); if (next && next.n >= -v) return L.dueOn(long(c, next.day));
@@ -155,12 +156,12 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
   },
 
   haveOwe(c) {
-    const all = haveOwe(c.s, c.today), sort = (xs: typeof all.have) => [...xs].sort((a, b) => Math.abs(b.v) - Math.abs(a.v) || (a.t.id < b.t.id ? -1 : 1)), old = (t: Thing) => { const at = standing(c.s, t, c.today); return at && dayNo(c.today) - dayNo(at.day) > 31 ? L.asOf(long(c, at.day)) : undefined; };
+    const all = haveOwe(c.s, c.today), sort = (xs: typeof all.have) => [...xs].sort((a, b) => Math.abs(b.v) - Math.abs(a.v) || (a.t.id < b.t.id ? -1 : 1)), old = (t: Thing) => oldBalance(c, t);
     const row = (note: (t: Thing, v: number) => string | undefined) => ({ t, v }: { t: Thing; v: number }): Row => { const n = note(t, v), who = t.about && c.s.find(t.about)?.name; return { id: t.id, name: who ? (v > 0 ? L.owesMe(who) : L.iOwe(who)) : t.name, right: c.f.money(Math.abs(v), t.line!.unit), go: { to: 'line', id: t.id }, ...(n ? { note: n } : {}) }; };
-    const free = notPromised(c), fund = c.s.things().find((t) => t.takesSpare && !t.with);
+    const free = notPromised(c), used = free ? undefined : inUse(c), was = used && !fresh(c.s, used, c.today) ? standing(c.s, used, c.today)?.read : undefined, fund = c.s.things().find((t) => t.takesSpare && !t.with);
     return {
-      day: c.f.day(c.today, { long: true }), have: sort(all.have).map(row(old)), owe: sort(all.owe).map(row((t, v) => oweNote(c, t, v) ?? old(t))), foot: all.have.length || all.owe.length ? L.figuresFrom : L.noBalances,
-      ...(free ? { free: { text: L.notPromised(c.f.money(free.n, free.unit)), note: [L.beforeSpending(long(c, free.day)), fund ? L.shrinks(fund.name) : ''].filter(Boolean).join(' ') } } : {}),
+      day: c.f.day(c.today, { long: true }), have: sort(all.have).map(row(old)), owe: sort(all.owe).map(row((t, v) => oweNote(c, t, v) ?? old(t))), foot: [all.have.length || all.owe.length ? L.figuresFrom : L.noBalances, was ? L.freeUnknown(long(c, was)) : ''].filter(Boolean).join(' '),
+      ...(free ? { free: { text: L.notPromised(c.f.money(free.n, free.unit)), note: [L.beforeSpending(long(c, free.day), free.since), fund ? L.shrinks(fund.name) : ''].filter(Boolean).join(' ') } } : {}),
     };
   },
 

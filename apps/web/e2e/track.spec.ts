@@ -1,10 +1,12 @@
 // What Track promises, and handing over a file, in a real browser.
 import { Buffer } from 'node:buffer';
+import path from 'node:path';
 import { demoEngine } from '@vidura/engine/demo';
 import { test as base, expect, leaveApp, type Locator, type Page } from './errors.ts';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
 import { grow, isBig, say } from './screens.ts';
+import { site } from './site.ts';
 import { ISSUES, shows, stands } from './track.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -198,6 +200,20 @@ test('a statement that is chosen is read here, said, and undone', async ({ page,
   await expect(one.getByRole('button', { name: 'Undo' })).toHaveCount(0);
   await one.getByRole('button', { name: 'Close' }).click();
   await expect(one).toHaveCount(0);
+});
+
+test('the reader of PDFs is fetched when a PDF is handed over, and not before', async ({ page, look }) => {
+  small(look);
+  // Counted by a site of its own: what a thread fetches is not reported by every browser. The guard on the engine's size (tools/size.ts) leaves the reader out of what every opening pays, and this is why it may.
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), reader = () => s.asked.filter((f) => /assets\/pdf-/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.js$/g, '')).sort(), rules = () => s.asked.filter((f) => /assets\/reading-/.test(f)).length;
+  try {
+    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click();
+    await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
+    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toContainText('₹240'); await expect.poll(rules, 'an opening has fetched what it fetches after the first day').toBeGreaterThan(0); await page.waitForTimeout(3000);
+    expect(reader(), 'nobody has handed over a PDF').toEqual([]);
+    await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() }); await expect(page.getByRole('list', { name: 'Handed over' }), 'it has been read').toContainText('Which account is this, ending 1234?', { timeout: 20_000 });
+    expect(reader()).toEqual(['pdf', 'pdf-thread']);
+  } finally { await s.close(); }
 });
 
 test('a paper that leaves a question open asks, and nothing is kept from "Leave it"', async ({ page, look }, info) => {

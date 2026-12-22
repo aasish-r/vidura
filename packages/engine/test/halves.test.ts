@@ -9,6 +9,7 @@ import { createEngine, type Options } from '../src/host.ts';
 import { EXAMPLES, L } from '../src/lines.ts';
 import * as reading from '../src/reading.ts';
 import { replyOf } from '../src/reply.ts';
+import { nodeSql } from './node-sql.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..'), of = (f: string) => path.relative(root, f);
 /** What a file brings along at once: every import and export from another file, and nothing that is only a type or is fetched later. */
@@ -72,4 +73,10 @@ test('the practice after the first day writes nothing down and sends nothing, an
 test('an early sentence is read once: what waited from before is taken up first, and does not take it along', async () => {
   let asked = 0; const relay: Options['relay'] = async (_j, _i, leaves) => { leaves?.(); asked++; return { ok: false, why: 'late' }; }; const p = person(undefined, { relay, shown: new Promise(() => {}) });
   void p.e.run({ do: 'connect', source: 'model', on: true }); const t = await p.e.say('Paid 480 at Corner House'), once = asked; await tick(); await tick(); await p.e.idle(); assert.equal(asked, once); assert.equal(t.said, 'Paid 480 at Corner House');
+});
+test('old values leave the history after the first day and not before it, and never while a sentence is read', async () => {
+  let day: () => void = () => {}, come: (m: Rules) => void = () => {}; const sql = nodeSql(), old = createEngine({ sql, clock: () => Date.UTC(2026, 5, 1), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await old.say('Lunch 400'); await old.say('Buy a ladder by Friday'); await old.idle(); old.stop();
+  const p = person(() => new Promise<Rules>((yes) => { come = yes; }), { sql, shown: new Promise<void>((yes) => { day = yes; }) }), slim = () => [...p.e.store.log.values()].filter((c) => c.old).length;
+  await tick(); assert.ok(p.e.store.log.size > 2); assert.equal(slim(), 0, 'before the first day'); const said = p.e.say('Paid 600 for dinner'); day(); await tick(); await new Promise((r) => { setTimeout(r, 80); }); assert.equal(slim(), 0, 'while a sentence waits');
+  come(reading); await said; await p.e.idle(); await new Promise((r) => { setTimeout(r, 120); }); assert.ok(slim() > 2, 'and then they go'); p.e.stop();
 });

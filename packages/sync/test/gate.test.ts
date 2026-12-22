@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, b64, hash, holder, newLinkSecret, ownerId, rand } from '@vidura/crypto';
-import { Account, Copied, Declined, Refused, type Seeds, Shut, Strange } from '../src/account.ts';
+import { Account, CameIn, Copied, Declined, Refused, type Seeds, Shut, Strange } from '../src/account.ts';
 import { encode } from '../src/cbor.ts';
 import { MemoryServer } from '../src/memory.ts';
 import { Offline } from '../src/protocol.ts';
@@ -54,7 +54,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   enterWithPasskey: async (s) => { const k = new Key(); k.vault = s.key.vault; await (await s.t.open(new Browser())).enterWithPasskey(k); },
 };
 /** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
-const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'assure', 'take', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
+const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'unanswered', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'assure', 'take', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
 test('every method of Account stands in one of the two lists', () => {
   const named = new Set([...Object.keys(STEPS).map((x) => x.split(',')[0]), ...REST]);
   assert.deepEqual(Object.getOwnPropertyNames(Account.prototype).filter((x) => !named.has(x)), [], 'does it change who can open the records? Then it belongs in STEPS'); assert.deepEqual([...named].filter((x) => !Object.hasOwn(Account.prototype, x)), [], 'gone from Account');
@@ -116,7 +116,7 @@ test('coming in with a new key confirms nothing: the old one works, and whoever 
   for (const seeds of [new Browser(), new Phone()]) {
   const { t, a, paper, left } = await scene(false, true), b = await t.open(seeds); assert.equal(await b.enterWithPaper(left), true); assert.deepEqual(kinds(b).filter((k) => k.startsWith('paper')), ['paper', 'paper?']);
   assert.equal(await b.unlock(left), true); for (const go of [() => b.wroteDown(), () => b.remove([mine(a)]), () => b.newPaper(), () => b.addPasskey(new Key())]) await assert.rejects(go(), (e) => e instanceof Shut || e instanceof Refused); b.shut(); await assert.rejects(b.remove([mine(a)]), Shut, 'with its own finger neither'); if (seeds instanceof Phone) { await b.unlock(paper); assert.ok(await b.addPasskey(new Key()), 'the confirmed key is a lock here too'); b.shut(); }
-  assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true); await a.refresh(); assert.deepEqual(a.told.filter((x) => x.did === 'add' && x.by.kind === 'paper').length, 3, 'each entry is in the list'); await a.wroteDown(); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false); await b.refresh(); if (seeds instanceof Phone) assert.ok(await b.addPasskey(new Key()), 'confirmed: now it is a device like any other');
+  assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true); await a.refresh(); assert.deepEqual(a.told.filter((x) => x.did === 'add' && x.by.kind === 'paper').length, 3, 'each entry is in the list'); assert.equal(a.unanswered.length, seeds instanceof Phone ? 0 : 1, 'the phone had a confirmed key behind it, and is hers since then'); if (a.unanswered.length) await assert.rejects(a.wroteDown(), (e) => e instanceof CameIn && e.ids.includes(mine(b))); for (const id of a.unanswered) await a.vouch(id); await a.wroteDown(); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false); await b.refresh(); if (seeds instanceof Phone) assert.ok(await b.addPasskey(new Key()), 'confirmed: now it is a device like any other');
   }
 });
 test('a lost phone: whoever comes in with the key on paper shuts it out at once, on a new phone and in a browser', async () => {

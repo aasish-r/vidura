@@ -25,6 +25,8 @@ export function RecoveryScreen() {
   const wait = async (how: 'wait' | 'stop') => { const d = await step({ step: how }); asked.value = d.line ?? ''; if (d.line) announce(d.line); };
   /** Only now does it count, and the one before it stops working. */
   const wrote = async () => { const d = await step({ step: 'wrote' }); if (!d.ok) { tell(d.line ?? COPY.keys.failed); return; } key.value = ''; back(); };
+  /** Somebody came in with this key before it was confirmed. If that is not her, the key goes with them, and a new one is made. */
+  const whose = (how: 'vouch' | 'remove') => { const id = v?.came?.id; return id === undefined ? undefined : lock.open(async () => { const d = await step({ step: how, id }); if (d.ok) { if (how === 'remove') { key.value = ''; asked.value = d.line ?? ''; } tell(d.line); } return d; }); };
   const copy = async () => { copied.value = await copyText(key.value); announce(copied.value ? R.copied : R.notCopied); };
   return (
     <Page ready={!!v}>
@@ -35,7 +37,8 @@ export function RecoveryScreen() {
           <p class="paper-key" data-paper>{key.value.split('-').map((four, i) => <span key={i}>{four}{i < 7 && <span class="hidden">-</span>}</span>)}</p>
           <p class="second">{R.once}</p>
           {said.value && <p class="second">{said.value}</p>}
-          <Pair><Button look="main" small onClick={() => void wrote()}>{R.wrote}</Button><Button small onClick={() => void copy()}>{copied.value ? R.copied : R.copy}</Button></Pair>
+          {v?.came ? <><p>{v.came.line}</p><Pair><Button look="main" small disabled={lock.busy} onClick={() => void whose('vouch')}>{COPY.keys.device.mine}</Button><Button small disabled={lock.busy} onClick={() => void whose('remove')}>{COPY.keys.device.notMine}</Button></Pair></> : <Pair><Button look="main" small onClick={() => void wrote()}>{R.wrote}</Button><Button small onClick={() => void copy()}>{copied.value ? R.copied : R.copy}</Button></Pair>}
+          {lock.gate}
           {copied.value === false && <p class="second">{R.notCopied}</p>}
         </Card>
       ) : v && (

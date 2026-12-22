@@ -28,7 +28,7 @@ export interface YouViews {
     counts?: { next?: Row; goes: Text; hold: Text; went: Row[]; list: { title: Text; note: Text; rows: Text[] }[] };
     /** The box for a line to the people who make Vidura. */
     tell?: { title: Text; note: Text; max: number } } };
-  recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean; /** What asking for a key without a lock means for a guest. */ without?: Text;
+  recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean; /** Somebody came in with the key that is to be confirmed. That is asked first (`keys`: `vouch`, or `remove`, which ends the key too). */ came?: { id: string; line: Text }; /** What asking for a key without a lock means for a guest. */ without?: Text;
     /** A key on paper that waits its days. `here`: on this device, where it can be made once it is `ready`. */ asked?: { line: Line; here: boolean; ready: boolean } } };   // can: false before there is a vault to open
   /** Who can open these records. `link`: a second device can be let in now. */
   devices: { in: Record<string, never>; out: { line?: Line; copy: Text; devices: Row[]; ways: Row[]; link: boolean; passkey: boolean } };

@@ -105,6 +105,8 @@ export const lockMsg = (op: Exclude<Op, { kind: 'genesis' }>): Bytes => {
  */
 const alone = (r: Ring, op: Exclude<Op, { kind: 'genesis' }>): boolean =>
   op.kind === 'ask' || op.kind === 'stop' || (op.kind === 'add' && !!op.waited) || (op.kind === 'sure' && op.ids.every((i) => r.makers.get(i) === op.by))
+/** Guests who came in with one of these keys, and nobody has said whose they are. */
+export const cameWith = (r: Ring, keys: string[]): string[] => [...r.guests].filter(([, key]) => keys.includes(key)).map(([device]) => device)
 /** Do these rules bind this holder, unless a lock stands behind what it does? */
 export const isBound = (r: Ring, id: string): boolean => (isBare(id) || r.guests.has(id)) && !isFirst(r, id)
 /** The sealed ring knows no guests, so the vault's says who they are. A guest, or a key that nobody has confirmed, may let a holder in there and nothing else: anything more would bring a new key. */
@@ -262,6 +264,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
     case 'remove':
       if (author.role !== 'owner') no('only an owner can remove')
       if (!op.ids.length || op.ids.some((i) => !prev.members.has(i) || i === op.by)) no('bad removal')
+      if (which === 'vault' && op.ids.some((i) => { const key = prev.guests.get(i); return key !== undefined && prev.unsure.includes(key) && !op.ids.includes(key) })) no('the key it came with goes too')
       for (const i of op.ids) next.members.delete(i)
       tell('remove', op.ids.map((i) => prev.members.get(i)!), op.ids.every((i) => lapsed(prev, i, op.at)) ? { lapsed: true } : {})
       takeKey(op)
@@ -292,8 +295,9 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       if (author.role !== 'owner') no('only an owner can confirm')
       if (!op.ids.length || op.ids.some((i) => !prev.unsure.includes(i) && !prev.guests.has(i))) no('nothing to confirm')
       next.unsure = next.unsure.filter((i) => !op.ids.includes(i))
-      // A guest that somebody vouches for is a device like any other, and so is one whose key was confirmed.
-      for (const [device, key] of prev.guests) if (op.ids.includes(key) || op.ids.includes(device)) next.guests.delete(device)
+      // Whoever came in with this key may have seen it over a shoulder. Once it is confirmed it opens everything, so that has an answer first: that device is the person's own, or it goes, and the key with it.
+      if (which === 'vault' && cameWith(prev, op.ids).some((device) => !op.ids.includes(device))) no('somebody came in with that key')
+      for (const i of op.ids) next.guests.delete(i)
       break
     case 'ask':
       if (author.kind !== 'device' || lone) no('there is nothing to wait for')

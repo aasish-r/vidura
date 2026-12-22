@@ -146,7 +146,7 @@ export const youViews: Impl<YouViews> = {
 
   recovery(c) {
     const more = !!c.place.ways?.some((w) => w.name === L.keys.passkey) || (c.place.devices?.length ?? 0) > 1, to = c.address ? `, ${c.address}` : '';
-    return { ...(c.place.asked ? { asked: c.place.asked } : {}), ...(c.place.devices?.some((d) => d.thisOne && d.guest) ? { without: L.keys.withoutGuest } : {}), about: L.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : more ? L.keyLast(to) : L.keyWarning(c.place.kind, to) };
+    return { ...(c.place.asked ? { asked: c.place.asked } : {}), ...(c.place.came ? { came: c.place.came } : {}), ...(c.place.devices?.some((d) => d.thisOne && d.guest) ? { without: L.keys.withoutGuest } : {}), about: L.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : more ? L.keyLast(to) : L.keyWarning(c.place.kind, to) };
   },
 
   devices(c) {

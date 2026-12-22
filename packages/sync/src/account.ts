@@ -14,7 +14,7 @@
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
   type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
-  deviceId, digits, equal, hasSpare, holder, isBare, isBound, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  deviceId, digits, equal, hasSpare, holder, isBare, isBound, cameWith, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
@@ -58,6 +58,8 @@ export class Copied extends Error {}
 /** The vault has a new key, and what was locked with it for this device does not open, or does not lead back to the key before it. So this device keeps the old
  *  one, and writes nothing under the new. `by`: who signed that change. Sync stops on it, as on any ring that does not fit. */
 export class Strange extends RingError { readonly by: string; constructor(by: string) { super('ring: a new key that does not open here'); this.by = by; } }
+/** This key on paper is not confirmed yet, because `ids` came in with it and nobody has said whose they are. */
+export class CameIn extends Error { readonly ids: string[]; constructor(ids: string[]) { super('came in with that key'); this.ids = ids; } }
 /** This value was locked with a ring that is no longer there. Nobody can open it: it has to be told again. */
 export class Unopenable extends Error {}
 
@@ -137,7 +139,7 @@ const replaced = ({ members, joined, unsure }: Ring): string[] => {
 };
 /** The person wrote this paper key down, so it counts from now on and those before it stop working. One that came later is not touched. A browser or a guest
  *  takes them out only with a lock behind it, and the new key is one from here on: `by`, where it is still at hand. Otherwise they go when the lock is opened next. */
-const sureOf = async (v: Draft, id: string, me: string, by: By | null): Promise<void> => { v.sure([id]); if (by || !isBound(v.ring, me)) await v.takeOut(replaced(v.ring), by); };
+const sureOf = async (v: Draft, id: string, me: string, by: By | null): Promise<void> => { const came = v.ring.unsure.includes(id) ? cameWith(v.ring, [id]) : []; if (came.length) throw new CameIn(came); v.sure([id]); if (by || !isBound(v.ring, me)) await v.takeOut(replaced(v.ring), by); };
 /** Would this change who can open the records? */
 const moves = (was: Ring, now: Ring): boolean => was.members.size !== now.members.size || [...now.members.keys()].some((id) => !was.members.has(id));
 
@@ -224,6 +226,8 @@ export class Account {
   #over(id: string): boolean { return this.#lock.ring.unsure.includes(id) && lapsed(this.#lock.ring, id, Math.floor(this.now() / QUARTER)); }
   /** Who signed a new key of the vault that does not open here. Copying has stopped on it. */
   get strange(): string | undefined { const b = this.#s.store.slot('strange'); return b ? text(b) : undefined; }
+  /** Who came in with a key on paper that is not confirmed yet. It is confirmed only when somebody has said whose they are. */
+  get unanswered(): string[] { const { ring } = this.#lock; return ring.guests.has(this.#me) ? [] : cameWith(ring, ring.unsure.filter((id) => !this.#over(id))); }
   /** The word that a key is on paper waits here for the next round. */
   get remembered(): boolean { return !!this.#s.store.slot('wrote'); }
   get asked(): Asked | undefined {
@@ -430,7 +434,7 @@ export class Account {
     if (m) this.#opener = h;
     if (m && !this.opensSealed && !this.#s.seeds.drop) try { await this.#comeBack({ me: m.id, h }); } catch { /* no fingerprint, or no connection: the next time then. It is open for now all the same */ }
     // Whoever types a paper key, on a device that was in before it was made, has it on paper.
-    if (typeof by === 'string' && this.#lock.ring.unsure.includes(lock.id) && this.#before(lock.id) && this.#mayConfirm(lock.id)) try { await this.#wrote(lock.id, { me: lock.id, h: mine }); } catch { /* remembered, and done with the next round */ }
+    if (typeof by === 'string' && this.#lock.ring.unsure.includes(lock.id) && this.#before(lock.id) && this.#mayConfirm(lock.id)) try { await this.#wrote(lock.id, { me: lock.id, h: mine }); } catch (e) { if (e instanceof CameIn) { this.shut(); throw e; } /* remembered, and done with the next round */ }
     await this.#sweep({ me: lock.id, h: mine }, m ? { me: m.id, h } : null);
     return true;
   }
@@ -575,7 +579,7 @@ export class Account {
   #before(id: string): boolean { return this.#first || this.dev < (this.#lock.ring.joined.get(id) ?? -1); }
   /** What a step before this left to do. Sync asks at the start of every round. */
   async finish(): Promise<void> {
-    if (!this.#vault) return; await this.#sayWrote();
+    if (!this.#vault) return; try { await this.#sayWrote(); } catch (e) { if (!(e instanceof CameIn)) throw e; /* the page asks whose they are */ }
     // A key on paper that nobody confirmed in a day goes. Whichever phone comes first does it, or a browser when its lock is opened next.
     const hour = () => Math.floor(this.now() / QUARTER), old = (r: Ring) => r.unsure.filter((id) => lapsed(r, id, hour()));
     if (old(this.#lock.ring).length && !isBound(this.#lock.ring, this.#me)) await this.#change((v) => v.takeOut(old(v.ring)), new Leave());
@@ -584,8 +588,8 @@ export class Account {
     const b = this.#s.store.slot('wrote'); if (!b) return;
     const id = text(b), fresh = this.#fresh?.id === id ? this.#fresh : null, opens = fresh?.opens ?? null; by ??= fresh && { me: id, h: fresh.h };
     try { await this.#change((v) => (v.ring.members.has(id) ? sureOf(v, id, this.#me, by) : undefined), new Leave(), opens, { wrote: null }); } catch (e) {
-      if (!(e instanceof RingError) || e instanceof Strange) throw e;
-      this.#s.store.write({ slots: { wrote: null } });                     // the rules say no, and will say it tomorrow too. The key stays as it was
+      if (!(e instanceof RingError || e instanceof CameIn) || e instanceof Strange) throw e;
+      this.#s.store.write({ slots: { wrote: null } }); if (e instanceof CameIn) throw e;                     // the rules say no, and will say it tomorrow too. The key stays as it was
     }
     this.#fresh = null;
   }
@@ -599,7 +603,8 @@ export class Account {
   async remove(ids: string[]): Promise<boolean> {
     if (ids.includes(this.#me)) throw new Error('a device cannot take itself out');
     const leave = await this.#gate(), mine = leave.opens && ownerId(leave.opens.me);
-    await this.#change((v) => v.takeOut(ids), leave);
+    // Whoever came in with a key that nobody has confirmed knows it, so that key goes with them.
+    await this.#change((v) => v.takeOut([...new Set([...ids, ...ids.flatMap((id) => { const key = v.ring.guests.get(id); return key && v.ring.unsure.includes(key) ? [key] : []; })])]), leave);
     // A passkey that closes itself stays in the sealed ring until something else is sealed. It reaches nothing there.
     return this.sealedGone || this.#left().every((id) => ownerId(id) === mine);
   }

@@ -476,3 +476,12 @@ test('a guest asks for a key while another device is in use: it is told what to 
   const id = (await a.e.once('devices', {})).devices.find((d) => d.name === 'New laptop')!.id, page = async (x: Dev) => (await x.e.once('device', { id })).guest; assert.match((await page(a))!, /nobody has confirmed.*say so/); assert.equal(await page(c), undefined, 'not on the guest itself');
   assert.equal((await step(c, { step: 'vouch', id })).need, 'finger'); assert.equal((await step(a, { step: 'vouch', id })).need, 'finger'); await touchPaper(a, paper); assert.match((await ok(a, { step: 'vouch', id })).line!, /your own devices/); await round(a, c); assert.equal(await page(a), undefined); assert.equal((await c.e.once('recovery', {})).without, undefined); await ok(c, { step: 'wait' });
 });
+test('somebody came in with the new key before it is confirmed: that is asked first, and what they are not hers takes the key along', async () => {
+  for (const hers of [true, false]) {
+    const { t, a, f, b } = await two(); await touch(a, f); const seen = (await ok(a, { step: 'paper' })).paper!, c = t.device('Pixel 9', { phone: true, web: false }); c.seeds.prove = async () => 'yes'; await ok(c, { step: 'enter', paper: seen }); await round(c, a, b);
+    const came = async () => (await a.e.once('recovery', {})).came; assert.match((await came())!.line, /^Pixel 9 came in with this key before you confirmed it\. Is it yours\?/); const no = await step(a, { step: 'wrote' }); assert.equal(no.ok, false); assert.match(no.line!, /^Pixel 9 came in/); await round(a, c);
+    const owner = (await c.e.once('devices', {})).devices.find((d) => d.name === 'Chrome on Linux')!.id; assert.equal((await step(c, { step: 'remove', id: owner })).need, 'finger'); await step(b, { step: 'finger', paper: seen }); assert.equal((await step(b, { step: 'paper' })).need, 'finger', 'typing it elsewhere does not go round the question');
+    await touch(a, f); await ok(a, { step: hers ? 'vouch' : 'remove', id: (await came())!.id }); await round(a, c, b); assert.equal(await came(), undefined);
+    if (hers) await ok(a, { step: 'wrote' }); t.time += DAYS; if (hers) { await ok(t.device('Later'), { step: 'enter', paper: seen }); } else { assert.equal((await status(c)).stopped, 'removed'); assert.equal((await step(t.device('Later'), { step: 'enter', paper: seen })).ok, false); assert.ok(!(await a.e.once('devices', {})).ways.some((w) => /Not confirmed/.test(w.note!))); }
+  }
+});

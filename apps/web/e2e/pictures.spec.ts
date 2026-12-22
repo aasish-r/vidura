@@ -38,7 +38,7 @@ const tooWide = (page: Page) => page.evaluate(() => {
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     let box = n.parentElement!;
     while (getComputedStyle(box).display === 'inline') box = box.parentElement!;
-    if (!n.textContent!.trim() || box.closest('.hidden, .lane-row, .timetable, svg') || getComputedStyle(box).textOverflow === 'ellipsis') continue;   // an ellipsis says that there is more, and a tap shows it
+    if (!n.textContent!.trim() || box.closest('.hidden, .lane-row, .timetable, svg, details:not([open]) > :not(summary)') || getComputedStyle(box).textOverflow === 'ellipsis') continue;   // an ellipsis says that there is more, and a tap shows it
     range.selectNodeContents(n);
     const words = range.getBoundingClientRect(), own = box.getBoundingClientRect();
     if (words.right > own.right + 2) out.push(`out of its box: ${box.className}: ${n.textContent!.slice(0, 40)}`);

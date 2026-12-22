@@ -127,7 +127,7 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
     return () => seen.disconnect();
   }, [d]);
   return (
-    <figure class={`chart${noted ? ' noted' : ''}`}>
+    <figure class={`chart${noted ? ' noted' : d.target ? ' aimed' : ''}`}>
       <figcaption class="hidden">{d.said}</figcaption>
       <div class="chart-box" ref={box}>
         {(!noted || d.years) && <div class="chart-scale" aria-hidden="true">{months(d).map((m) => <span key={m.text} class={m.near} style={{ top: `${pin(m.x)}%` }}>{m.text}</span>)}</div>}

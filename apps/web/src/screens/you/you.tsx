@@ -55,7 +55,7 @@ export function UsedScreen({ at }: { at: Extract<Go, { to: 'used' }> }) {
       <BackBar right={v?.when} />
       {v && <Title note={v.title}>What I used</Title>}
       {v?.groups.map((g) => <section key={g.title} class="gutter group"><h2 class="label">{g.title}</h2><Rows>{g.rows.map((r) => <UsedRow key={r.id} answer={at.answer} row={r} />)}</Rows></section>)}
-      {v?.always && <Group title={COPY.always} rows={[v.always]} />}
+      {v?.always && <section class="gutter group"><Rows><ListRow row={v.always} /></Rows></section>}
       {v?.out && <Group title={v.out.title} rows={v.out.rows} />}
       {v && <FootNote>{v.left}</FootNote>}
       {v?.request && <details class="gutter sent"><summary>{COPY.wordForWordSent}</summary><pre dir="auto">{v.request}</pre></details>}

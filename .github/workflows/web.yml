@@ -2,7 +2,7 @@ name: Web app
 on:
   push:
     branches: ['build/**', main]
-    paths: ['apps/web/**', 'apps/front/**', 'packages/**', 'workers/**', 'docs/design/tokens.json', '.github/workflows/web.yml', 'package-lock.json']
+    paths: ['.github/actions/**', 'apps/web/**', 'apps/front/**', 'packages/**', 'workers/**', 'docs/design/tokens.json', '.github/workflows/web.yml', 'package-lock.json']
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: 'web-${{ github.ref }}', cancel-in-progress: true }
@@ -22,8 +22,9 @@ jobs:
       - name: Build again with the page of parts
         working-directory: apps/web
         run: npx vite build --mode pictures
-      - run: npx playwright install --with-deps chromium webkit
-        timeout-minutes: 6
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium webkit' }
+        timeout-minutes: 12
       - name: Pictures, behaviour and accessibility
         working-directory: apps/web
         run: npm run pictures
@@ -55,14 +56,15 @@ jobs:
   # Breaks one rule at a time and expects its test to fail.
   breaks:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-        timeout-minutes: 6
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium' }
+        timeout-minutes: 12
       - run: node e2e/breaks.mjs
         working-directory: apps/web
   # The whole way, from an invite to a lost phone, against our own server in Cloudflare's local runtime.
@@ -74,8 +76,9 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
-        timeout-minutes: 6
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium webkit' }
+        timeout-minutes: 12
       - run: npx vite build && npm run world
         working-directory: apps/web
       - name: Break these promises, one at a time

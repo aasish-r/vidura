@@ -99,7 +99,8 @@ function oweNote(c: Ctx, t: Thing, v: number): string | undefined {
 /** How much time a line's own page shows: up to its target, or half a year behind it, and never months before its first day. */
 function stretchOf(c: Ctx, t: Thing): Stretch {
   const six = sixMonths(c.today), by = t.target?.by, far = by && by > six.to, first = held(t) ? undefined : daysRead(c, t)[0], from = far && t.target!.since < six.from ? t.target!.since : by || held(t) ? six.from : addDays(monthStart(c.today), -150);
-  return { from: first && !far && first > from ? addDays(first, -7) : from, to: by ? addDays(by, 14) : held(t) ? six.to : addDays(c.today, 14) };
+  const near = first && addDays(first, -7);
+  return { from: near && !far && first > from ? (near < monthStart(first) ? monthStart(first) : near) : from, to: by ? addDays(by, far ? 14 : 7) : held(t) ? six.to : addDays(c.today, 14) };
 }
 /** On the goal's page a target that is years away has its whole path, as on the line's own page. */
 const farCard = (c: Ctx, t: Thing, k: Card): Card => { const d = t.target && t.target.by > sixMonths(c.today).to ? draw(c, t, stretchOf(c, t), { ...(held(t) ? { steps: true as const } : {}) }) : undefined; return d ? { ...k, drawing: d } : k; };

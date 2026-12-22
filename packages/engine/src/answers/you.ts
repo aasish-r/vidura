@@ -1,4 +1,5 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
+import { sealedAt } from '../sealed.ts';
 import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { spoken, upper, weekday } from '../format.ts';
@@ -114,7 +115,7 @@ export const youViews: Impl<YouViews> = {
     };
   },
 
-  sealed: (c) => ({ note: L.keys.sealedNote[c.place.lock ?? 'none'], rows: Object.entries(SEALS).map(([kind, name]) => ({ kind, name, use: L.sealUse[kind], set: !!c.s.find(`sealed:${kind}`)?.sealed })) }),
+  sealed: (c) => ({ note: L.keys.sealedNote[c.place.lock ?? 'none'], rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing; return { kind, name, use: L.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}) }; }) }),
 
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';

@@ -10,7 +10,8 @@
     "lint": "node apps/web/tools/colours.ts && biome lint .",
     "test": "node --test 'packages/*/test/**/*.test.ts' 'workers/*/test/**/*.unit.test.ts' 'apps/*/test/**/*.test.ts'",
     "test:workers": "vitest run --root workers",
-    "check": "npm run types && npm run lint && npm test && npm run test:workers"
+    "check": "npm run types && npm run lint && npm test && npm run test:workers",
+    "tested": "node tools/tested.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

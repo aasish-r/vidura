@@ -59,13 +59,16 @@ test('over HTTP: one address per call, no ids in it, and every way of failing ha
   const w = new World(), seen: { url: string; init: RequestInit }[] = []; let status = 200, body: Uint8Array | null = null;
   const net: Net = { fetch: async (url, init) => {
     seen.push({ url: String(url), init: init! }); const call = String(url).split('/').pop() as Call;
-    const token = new Headers(init!.headers).get('authorization')?.slice(7), out = body ?? encode(await w.server.handle(call, decode(new Uint8Array(init!.body as Uint8Array)), token));
+    const h = new Headers(init!.headers), token = h.get('authorization')?.slice(7), out = body ?? encode(await w.server.handle(call, new Uint8Array(init!.body as Uint8Array), { token, proof: h.get('x-proof') ?? undefined }));
     return new Response(status === 200 ? new Uint8Array(out) : null, { status, headers: { 'retry-after': '90' } });
   } };
   const t = httpTransport('https://app.example', net), token = w.signIn([...w.space.rings.vault.ring!.members.keys()][0]);
   assert.deepEqual(await t.call('pull', { after: 0, max: 1 }, token), { head: 0, now: w.time, ring: w.space.rings.vault.ring!.n, rows: [] });
   assert.equal(seen[0].url, 'https://app.example/v1/pull'); assert.equal(seen[0].init.credentials, 'omit'); assert.equal(seen[0].init.method, 'POST');
   assert.deepEqual(await t.call('find', { name: rand(16) }), { no: 'unknown' }); assert.equal(new Headers(seen[1].init.headers).get('authorization'), null);
+  // A call that writes carries a signature over its own bytes; one that reads does not.
+  const as = { token, prove: (call: string, b: Uint8Array) => `${call} ${b.length}` }; assert.deepEqual(await t.call('silence', { dev: 1 }, as), { no: 'proof' }); const sent = seen[2].init;
+  assert.equal(new Headers(sent.headers).get('x-proof'), `silence ${(sent.body as Uint8Array).length}`); await t.call('pull', { after: 0, max: 1 }, as); assert.equal(new Headers(seen[3].init.headers).get('x-proof'), null);
   status = 401; await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), SignedOut);
   for (status of [429, 503]) await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), (e) => e instanceof Resting && e.after === 90_000);
   status = 410; await assert.rejects(t.call('pull', { after: 0, max: 1 }, token), Outdated);
@@ -76,7 +79,7 @@ test('over HTTP: one address per call, no ids in it, and every way of failing ha
 test('a socket carries its token as the first message, never in the address, and a dead one is found out', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] });
   class Fake { url: string; protocols: string[]; readyState = 1; sent: string[] = []; closed = false; onopen = () => {}; onclose = () => {}; onmessage = (_: { data: unknown }) => {}; constructor(url: string, protocols: string[]) { this.url = url; this.protocols = protocols; made.push(this); } send(x: string) { this.sent.push(x); } close() { this.closed = true; } }
-  const made: Fake[] = [], heard: number[] = [], vault = new Uint8Array(32).fill(251), { token } = newSession(vault); let ended = 0;
+  const made: Fake[] = [], heard: number[] = [], vault = new Uint8Array(32).fill(251), { token } = newSession(rand(32), vault); let ended = 0;
   const line = () => httpTransport('https://app.example', { fetch, WebSocket: Fake as never }).listen!(token, (l) => heard.push(l.head), () => { ended++; });
   const stop = line(), [a] = made; a.onopen(); assert.equal(a.url, 'wss://app.example/v1/live'); assert.deepEqual(a.protocols, ['vidura.1', b64(vault)]); assert.deepEqual(a.sent, [token]);
   a.onmessage({ data: new Uint8Array(encode({ head: 7 })).buffer }); a.onmessage({ data: new ArrayBuffer(3) }); assert.deepEqual(heard, [7]);

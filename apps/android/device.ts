@@ -168,6 +168,7 @@ await check('Keys: a seed is kept in the phone’s hardware, and is there after 
   const before = await kotlin<{ database: string }>('Shell', 'start'), t = await page<number>("(async () => { const t = performance.now(); await Capacitor.nativePromise('Shell', 'start', {}); return Math.round(performance.now() - t); })()"); const had = (await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed; must(!had, 'there was a seed already');
   const seed = Buffer.alloc(32, 9).toString('base64url'); await kotlin('Keys', 'save', { which: 'vault', seed }); stop(); await start(); await example();
   must(Buffer.from((await kotlin<{ seed: string }>('Keys', 'load', { which: 'vault' })).seed, 'base64').equals(Buffer.alloc(32, 9)), 'another seed came back');
+  must(!adb('logcat', '-d').includes(seed.slice(0, 20)), 'the seed is in the phone’s log');
   must((await kotlin<{ database: string }>('Shell', 'start')).database === before.database, 'the key of the records changed'); return `the hardware answers in ${t} ms`;
 });
 if (byHand) await check('Keys: the sealed seed opens with a fingerprint', async () => {

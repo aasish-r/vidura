@@ -1,6 +1,6 @@
 // The records on disk. Everything a change touched is written in one transaction, so a stop at any moment leaves the state before it or after it.
 // The store in memory answers every question; the tables exist to start again from, and to search.
-import { type Change, fold, type Id, isThing, type Joining, type Rec, type Reg, type Snapshot, type Stamp, Store } from '@vidura/core';
+import { type Change, type Gap, fold, type Id, isThing, type Joining, type Rec, type Reg, type Snapshot, type Stamp, Store } from '@vidura/core';
 import type { Sql } from './sql.ts';
 
 export interface Statement { sql: string; args?: unknown[] }
@@ -41,7 +41,7 @@ export function load(sql: Sql, clock: () => number, tag: () => string): Life {
   let device = read<string>('device'); if (!device) { device = tag(); sql.run('INSERT INTO kept VALUES (?, ?)', ['device', JSON.stringify(device)]); }
   const store = new Store(device, clock), recs: Rec[] = [], regs: [Id, Record<string, Reg>][] = [];
   for (const r of sql.all<{ id: Id; body: string | null; stamps: string }>('SELECT id, body, stamps FROM rec ORDER BY n')) { if (r.body) recs.push(JSON.parse(r.body) as Rec); regs.push([r.id, JSON.parse(r.stamps) as Record<string, Reg>]); }
-  const snap: Snapshot = { recs, regs, forgotten: sql.all<{ id: Id }>('SELECT id FROM forgotten').map((x) => x.id), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [] };
+  const snap: Snapshot = { recs, regs, forgotten: sql.all<{ id: Id }>('SELECT id FROM forgotten').map((x) => x.id), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [], gaps: read<Gap[]>('gaps') ?? [] };
   store.restore(snap, sql.all<{ body: string }>('SELECT body FROM log').map((x) => JSON.parse(x.body) as Change));
   const joining = read<Joining>('joining'); return { store, ...(joining ? { joining } : {}) };
 }
@@ -59,7 +59,7 @@ export function save(sql: Sql, { store, joining }: Life, more: Statement[] = [])
   // A change of mine that was given a new stamp leaves its old row behind.
   for (const key of log) { const c = store.log.get(key); out.push(c ? { sql: 'INSERT INTO log VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET body = excluded.body', args: [key, JSON.stringify(c)] } : { sql: 'DELETE FROM log WHERE key = ?', args: [key] }); }
   if (!out.length && !more.length && !seen) return;
-  if (seen) out.push(keep('device', store.device), keep('seen', [...store.seen]), keep('floor', [...store.floor]), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
+  if (seen) out.push(keep('device', store.device), keep('seen', [...store.seen]), keep('floor', [...store.floor]), keep('gaps', store.gaps), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
   sql.transaction([...out, ...more]);
 }
 /** One small thing to remember beside the records. */

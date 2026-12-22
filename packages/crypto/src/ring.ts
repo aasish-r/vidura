@@ -54,6 +54,11 @@ export async function remove(s: Ring, h: Holder, me: string, key: Bytes, ids: st
   return { key: r.key, op: signed({ ...follows(s, me), kind: 'remove', ids, ...r.part }, h) }
 }
 
+/** The vault's ring says which ring locks the sealed values. Without this a stranger's ring could be put there. */
+export const nameSealed = (s: Ring, h: Holder, me: string, to: string): Signed => signed({ ...follows(s, me), kind: 'sealed', to }, h)
+/** These keys on paper have been written down. */
+export const confirm = (s: Ring, h: Holder, me: string, ids: string[]): Signed => signed({ ...follows(s, me), kind: 'sure', ids }, h)
+
 /** Check one change and return the next state. Every device runs this on every change the server hands it. */
 export function apply(prev: Ring | null, s: Signed): Ring {
   const { next, proofs } = step(prev, s)

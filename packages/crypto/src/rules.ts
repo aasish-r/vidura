@@ -16,6 +16,8 @@ export type Op =
   | (Follows & { kind: 'remove'; ids: string[] } & Rekey)
   | (Follows & { kind: 'leave'; heir?: string })
   | (Follows & { kind: 'rotate'; self?: Member } & Rekey)
+  | (Follows & { kind: 'sealed'; to: string })        // the vault's ring names the one ring that locks the sealed values. Naming another puts it in the place of the last
+  | (Follows & { kind: 'sure'; ids: string[] })       // these keys on paper have been written down
 /** `body` is the exact bytes that were signed. It is never written out again, so no canonical JSON is needed. */
 export type Signed = { body: Bytes; sig: Bytes }
 export type Ring = {
@@ -27,6 +29,10 @@ export type Ring = {
   /** the number of the change that let each member in. Never reused, and every device and the server agree on it:
    *  it is the number a device writes its boxes under. */
   joined: Map<string, number>
+  /** the ring that locks the sealed values, or null: in the vault's ring only */
+  sealed: string | null
+  /** keys on paper that nobody has said they wrote down. They open the ring, and do not count as another way in */
+  unsure: string[]
 }
 /** A signature the caller must check before believing the step. Split out so that a device can use noble and the server the runtime's own Ed25519. */
 export type Proof = { pub: Bytes; msg: Bytes; sig: Bytes; why: string }
@@ -47,6 +53,12 @@ export const accepted = (ring: string, m: Member): Proof =>
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 export const MAX_MEMBERS = 32
+/** Who holds a key and can be counted on. A key on paper that may never have been seen is not among them. */
+export const counted = (r: Ring): Member[] => [...r.members.values()].filter((m) => !r.unsure.includes(m.id))
+/** Besides the devices, something opens this ring: a passkey, or a key on paper that has been written down. */
+export const hasSpare = (r: Ring): boolean => counted(r).some((m) => m.kind === 'passkey' || m.kind === 'paper')
+/** In the sealed ring a device that lost its key there comes back as `id+1`, because an id is never used twice. This is whose it is. */
+export const ownerId = (id: string): string => id.split('+')[0]
 const ROLES: Role[] = ['owner', 'member', 'keeper'], KINDS: Kind[] = ['device', 'passkey', 'paper', 'person']
 
 /** Check one change against the state. The next state holds only if every proof does too. */
@@ -64,6 +76,7 @@ export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[
       next: {
         ring, n: 0, head, heads: [b64(head)], epoch: 1, commit: unb64(op.commit), members: new Map([[m.id, m]]),
         wraps: op.wraps, prevKeys: {}, mustRotate: false, past: new Map([[m.id, [m]]]), joined: new Map([[m.id, 0]]),
+        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [],
       },
     }
   }
@@ -74,12 +87,13 @@ export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[
   const proofs = [by(author.sign)]
   const next: Ring = {
     ...prev, n: op.n, head, heads: [...prev.heads, b64(head)], members: new Map(prev.members), wraps: { ...prev.wraps },
-    prevKeys: { ...prev.prevKeys }, past: new Map(prev.past), joined: new Map(prev.joined),
+    prevKeys: { ...prev.prevKeys }, past: new Map(prev.past), joined: new Map(prev.joined), unsure: [...prev.unsure],
   }
   const letIn = (m: Member) => {
     if (prev.past.has(m.id)) no('id already used')
     if (!ROLES.includes(m.role) || !KINDS.includes(m.kind)) no('unknown role or kind')
     proofs.push(accepted(prev.ring, m)); next.members.set(m.id, m); next.joined.set(m.id, op.n)
+    if (m.kind === 'paper') next.unsure.push(m.id)
   }
   const takeKey = (r: Rekey) => {
     if (r.epoch !== prev.epoch + 1 || !r.prevKey) no('bad epoch')
@@ -122,8 +136,19 @@ export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[
       }
       takeKey(op)
       break
+    case 'sealed':
+      if (author.role !== 'owner') no('only an owner can name the sealed ring')
+      if (unb64(op.to).length !== 32 || op.to === prev.sealed || op.to === prev.ring) no('bad sealed ring')
+      next.sealed = op.to
+      break
+    case 'sure':
+      if (author.role !== 'owner') no('only an owner can confirm')
+      if (!op.ids.length || op.ids.some((i) => !prev.unsure.includes(i))) no('nothing to confirm')
+      next.unsure = next.unsure.filter((i) => !op.ids.includes(i))
+      break
     default: no('unknown change')
   }
+  next.unsure = next.unsure.filter((i) => next.members.has(i))
   for (const [id, m] of next.members) {
     const seen = next.past.get(id) ?? []
     if (!seen.some((x) => x.sign === m.sign)) next.past.set(id, [...seen, m])

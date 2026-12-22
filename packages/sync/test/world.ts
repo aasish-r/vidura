@@ -1,7 +1,7 @@
 // A small world for the tests: one vault, several devices, a network that dies at any moment and clocks that are wrong.
 // The keyring's history is made once, because wrapping keys is slow. Everything else is the real code: Sync, the locks, the server's decisions.
 import { type Change, type Stamp, type Store as Core, type Thing, canon, packChange } from '@vidura/core';
-import { type Bytes, Lock, type Ring, type Signed, add, apply, b64, create, holder, memberEntry, remove } from '@vidura/crypto';
+import { type Bytes, Lock, type Ring, type Signed, add, apply, b64, create, holder, memberEntry, prove, remove } from '@vidura/crypto';
 import { makeVaultId, newSession } from '@vidura/crypto/server';
 import { boxIn, partIn } from '../src/format.ts';
 import { MemoryServer, Space } from '../src/memory.ts';
@@ -20,7 +20,7 @@ const history = await (async () => {
   for (let i = 1; i < SPARES + REKEYS; i++) { const m = memberEntry(s.ring, any, 'device'); put(await add(s, h, g.me, key, m)); (i < SPARES ? ids : extra).push(m.id); }
   const start = locks.length - 1;
   for (const id of extra) { const r = await remove(s, h, g.me, key, [id]); key = r.key; put(r.op); }
-  return { locks, changes, ids, start };
+  return { locks, changes, ids, start, holderOf: (i: number) => (i ? any : h) };
 })();
 export const LAST_KEY = history.locks.length - 1 - history.start;
 
@@ -32,7 +32,7 @@ class Seat implements Access {
   get lock(): Lock { return history.locks[this.ringN]; }
   async call<K extends Call>(call: K, body: In<K>): Promise<Out<K> | No> {
     if (!this.token) this.token = this.w.signIn(history.ids[this.me]);
-    return this.w.net.call(call, body, this.token);
+    const { token } = this, h = history.holderOf(this.me); return this.w.net.call(call, body, { token, prove: (c, b) => prove(h, token, c, b) });
   }
   async follow(n: number): Promise<void> { if (n > this.ringN) await this.refresh(); }
   async refresh(): Promise<void> { const r = await this.call('ring', { which: 'vault', after: this.ringN }) as { changes: Signed[] }; this.ringN += r.changes.length; }
@@ -84,7 +84,7 @@ export class World {
   rekey(): void { if (this.key < LAST_KEY) this.setKey(this.key + 1); }
   signIn(member: string): string {
     if (!this.space.rings.vault.ring!.members.has(member)) throw new SignedOut('removed');
-    const s = newSession(this.vault); this.space.sessions.set(b64(s.keep), { member, since: Infinity }); return s.token;
+    const s = newSession(this.server.secret, this.vault); this.space.sessions.set(b64(s.keep), { member, since: Infinity }); return s.token;
   }
   join(i: number, disk?: Disk): Device { return new Device(this, new Seat(this, i, history.start), disk); }
   /** A brand-new device, which sees only what the server has. */

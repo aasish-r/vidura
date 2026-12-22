@@ -331,6 +331,11 @@ test('words replaced on a new phone while it is still loading do not come back w
     await w.settle(); for (const D of w.devices) assert.deepEqual(D.texts('a1'), ['new']);
   }
 });
+test('one change wrote two records: replacing words of the first on a phone that is still loading does not cost the words of the second', async () => {
+  const w = new World(), a = w.devices[0], note = (id: string) => ({ id, role: 'note', name: `${id}, as it was named`, by: 'me', via: 'said', text: 'old' }) as never; a.sent(a.core.commit('me', ['a1', 'g1'].map(note))); await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());
+  const n = w.fresh(); w.devices.push(n); await n.on({ at: 2, after: false }, (x) => x.pull()); assert.deepEqual([n.sync.whole, n.texts('a1'), n.core.get('g1')], [false, ['old'], undefined]); n.put('a1', { text: 'new' }); await w.settle();
+  for (const d of w.devices) assert.deepEqual([d.texts('a1'), d.texts('g1'), d.core.thing('a1').name, d.core.thing('g1').name], [['new'], ['old'], 'a1, as it was named', 'g1, as it was named']);
+});
 test('a new phone can draw before the rest is there, and picks up where it stopped', async () => {
   const w = new World(), a = w.devices[0];
   for (const x of 'abcdefgh') a.put(x, { minutes: 1 });

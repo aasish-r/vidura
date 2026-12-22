@@ -2,7 +2,7 @@
 // It has a way of its own beside views and commands. A page keeps what those give back and draws it again, and a key must never be in there.
 // What was touched or typed is used for one step and then dropped. Nothing here is written down, except an invite that still waits for a connection.
 import { type Bytes, newLinkSecret, parseRecovery, PRF_INPUT, unb64, b64, TooNew } from '@vidura/crypto';
-import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut } from '@vidura/sync';
+import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut, Unopenable } from '@vidura/sync';
 import type { Id } from '@vidura/core';
 import { L } from './lines.ts';
 import type { Vault } from './vault.ts';
@@ -15,6 +15,8 @@ export type KeyStep =
   | { step: 'passkey'; made: Touched }                            // one was made: let it in
   | { step: 'finger'; with?: Touched; paper?: string }            // opens the lock of the sealed facts for the next step or command, for a minute at most
   | { step: 'paper'; without?: true }                             // make a key on paper. It comes back once, in `paper`. without: nothing at hand opens the sealed facts, and the person knows that the new key will not either
+  | { step: 'wrote' }                                             // the key on paper is on paper. Until this is said it does not count, and the one before it goes on working
+  | { step: 'goOn' }                                              // one piece of the copy does not open (`stopped: 'broken'`): go on without it
   | { step: 'enter'; with?: Touched; paper?: string }             // "I have used Vidura before"
   | { step: 'code' }                                              // a new code for a second device, to show
   | { step: 'link'; secret: string }                              // the same code on both devices. Answers with the six digits
@@ -55,6 +57,7 @@ function why(e: unknown): string | undefined {
   if (e instanceof Removed) return L.keys.removed;
   if (e instanceof Outdated || e instanceof TooNew) return L.keys.update;
   if (e instanceof Fault) return L.keys.fault;
+  if (e instanceof Unopenable) return L.keys.sealedLost;
   if (e instanceof Refused) return ({ code: L.keys.code, lone: L.keys.lone, full: L.keys.tooMany, unknown: L.keys.notOurs, gone: L.keys.forgotten, taken: L.keys.notFound } as Record<string, string>)[e.why] ?? L.keys.fault;
   return undefined;
 }
@@ -64,6 +67,9 @@ export function keysOf(o: KeysOf) {
   const end = () => { linking?.stop.abort(); linking = undefined; };
   /** The lock is shut again after the step it was opened for. */
   const shut = (v: Vault) => { clearTimeout(timer); v.account.shut(); };
+
+  /** Does this new way in open the sealed facts too? Not when this device has lost its own key to them. */
+  const opens = (v: Vault, id: Id | undefined): boolean => v.account.holders.some((h) => h.id === id && h.sealed);
 
   async function begin(code: string): Promise<KeyBack> {
     const v = await o.vault(); if (v.account.vault) { o.invite.set(undefined); return { ok: true }; }
@@ -88,9 +94,18 @@ export function keysOf(o: KeysOf) {
       }
       case 'passkey': {
         const made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
-        if (!made) return { ok: false, line: L.keys.noSecret }; o.changed('ring'); void v.go(); return { ok: true, line: L.keys.locked };
+        if (!made) return { ok: false, line: L.keys.noSecret }; o.changed('ring'); void v.go(); return { ok: true, line: opens(v, made.id) ? L.keys.locked : `${L.keys.locked} ${L.keys.withoutSealed}` };
       }
-      case 'paper': { const paper = await account.newPaper(s.without); shut(v); o.changed('ring'); void v.go(); return { ok: true, paper }; }
+      case 'paper': {
+        const paper = await account.newPaper(s.without); shut(v); o.changed('ring'); void v.go();
+        return { ok: true, paper, ...(s.without || opens(v, account.holders.find((h) => h.unsure)?.id) ? {} : { line: L.keys.withoutSealed }) };
+      }
+      case 'wrote': {
+        // Without a connection it is remembered, and done with the next round.
+        try { await account.wroteDown(); } catch (e) { if (!(e instanceof Offline || e instanceof Resting)) throw e; }
+        o.changed('ring'); void v.go(); return { ok: true };
+      }
+      case 'goOn': return await v.goOn() ? { ok: true, line: L.keys.wentOn } : { ok: false, line: L.keys.failed };
       case 'enter': {
         if (account.vault) return { ok: false, line: L.keys.already };
         if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: L.keys.mistyped };

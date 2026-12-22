@@ -4,11 +4,11 @@ import { hmac } from '@noble/hashes/hmac.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { type Bytes, b64, concat, equal, hash, lp, rand, unb64, utf8 } from './bytes.ts'
 import { type Member, type Ring, type Signed, RingError, no, step } from './rules.ts'
-import { makeToken, readToken, signInMsg } from './session.ts'
+import { makeToken, readToken, requestMsg, signInMsg } from './session.ts'
 
 export { type Bytes, b64, equal, unb64 } from './bytes.ts'
 export { TooNew, epochOf } from './envelope.ts'
-export { type Kind, type Member, type Ring, type Signed, RingError, packRing, unpackRing } from './rules.ts'
+export { type Kind, type Member, type Ring, type Signed, RingError, counted, hasSpare, ownerId, packRing, unpackRing } from './rules.ts'
 export { readToken } from './session.ts'
 
 async function verifyNative(pub: Bytes, msg: Bytes, sig: Bytes): Promise<boolean> {
@@ -54,15 +54,24 @@ export async function signInOk(ring: Ring, host: string, vault: Bytes, key: Byte
   const m = [...ring.members.values()].find((x) => x.sign === b64(key))
   return m && (await verifyNative(key, signInMsg(host, vault, key, challenge), sig)) ? m : null
 }
-/** Give `token` to the device and store only `keep`. */
-export function newSession(vault: Bytes): { token: string; keep: Bytes } {
-  const secret = rand(32)
+/** Did this session's holder sign this very request? `sum` is the SHA-256 of the body as it arrived. */
+export async function requestOk(m: Member, vault: Bytes, call: string, keep: Bytes, sum: Bytes, proof: string): Promise<boolean> {
+  let sig: Bytes
+  try { sig = unb64(proof) } catch { return false }
+  return sig.length === 64 && verifyNative(unb64(m.sign), requestMsg(vault, call, keep, sum), sig)
+}
+/**
+ * Give `token` to the device and store only `keep`. The second half of its secret is our own mark on the first, so that a made-up
+ * token is known before anything is opened or counted.
+ */
+export function newSession(server: Bytes, vault: Bytes): { token: string; keep: Bytes } {
+  const first = rand(32), secret = concat(first, mac(server, 'vidura/1/token', vault, first))
   return { token: makeToken(vault, secret), keep: hash(secret) }
 }
-/** Which vault a request is for, and what to look for in its session table. null: not a token, or not an id of ours. */
+/** Which vault a request is for, and what to look for in its session table. null: not a token of ours. */
 export function sessionOf(secret: Bytes, token: string): { vault: Bytes; keep: Bytes } | null {
   const t = readToken(token)
-  return t && isVaultId(secret, t.vault) ? { vault: t.vault, keep: hash(t.secret) } : null
+  return t && isVaultId(secret, t.vault) && equal(t.secret.slice(32), mac(secret, 'vidura/1/token', t.vault, t.secret.slice(0, 32))) ? { vault: t.vault, keep: hash(t.secret) } : null
 }
 
 const CODE = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'

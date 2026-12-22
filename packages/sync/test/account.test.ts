@@ -1,13 +1,13 @@
 // Who may open the vault, end to end, with real keys: starting, linking, passkey, paper, a lost phone, and what travels meanwhile.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, parseRecovery, paperName, rand, signIn, unb64, utf8 } from '@vidura/crypto';
+import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, create, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, ownerId, parseRecovery, paperName, prove, rand, signIn, unb64, utf8 } from '@vidura/crypto';
 import { type Change, type Thing, packChange } from '@vidura/core';
 import { Account, Forgotten, KeyLost, LinkFailed, Refused, Removed, type Seeds, Shut } from '../src/account.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { MemoryServer } from '../src/memory.ts';
 import { tagOf } from '../src/merge.ts';
-import { type Call, Offline, SignedOut, TIMES } from '../src/protocol.ts';
+import { type Call, type In, CALLS, OPEN, READS, type Pass, Offline, SignedOut, TIMES } from '../src/protocol.ts';
 import { Fault, Sync } from '../src/sync.ts';
 import { Disk } from './disk.ts';
 
@@ -49,10 +49,14 @@ class Town {
   }
 }
 type Dev = Awaited<ReturnType<Town['device']>>;
+/** A paper key that was made, seen and written down. */
+const onPaper = async (d: Dev): Promise<string> => { const text = await d.account.newPaper(); await d.account.wroteDown(); return text; };
+/** What a thief has, and what the device itself sends. */
+const tokenOf = (d: Dev) => new TextDecoder().decode(d.store.slot('token')!), passOf = async (d: Dev): Promise<Pass> => { const h = await holder(d.wallet.seeds.vault!), token = tokenOf(d); return { token, prove: (c, b) => prove(h, token, c, b) }; };
 /** One device, and nothing else that opens the vault. */
 const started = async () => { const t = new Town(), phone = await t.device(); await phone.account.begin(t.server.invite()); return { t, phone }; };
 /** The same with a paper key, without which no second device is let in. */
-const ready = async () => { const { t, phone } = await started(), paper = await phone.account.newPaper(); return { t, phone, paper }; };
+const ready = async () => { const { t, phone } = await started(), paper = await onPaper(phone); return { t, phone, paper }; };
 
 test('a vault starts with one device, offline, and is sent whole when there is a server', async () => {
   const t = new Town(), phone = await t.device();
@@ -83,8 +87,9 @@ test('a second device waits until something else could open the vault, or losing
   // A restored backup of the only device waits too, and goes on by itself once there is a paper key.
   phone.say('one'); await phone.sync.round(); const wallet = new Wallet(); wallet.seeds = { ...phone.wallet.seeds }; const copy = await t.device(phone.store.copy(), wallet);
   phone.say('two'); await phone.sync.round(); copy.say('three'); await assert.rejects(copy.sync.round(), lone); assert.equal(copy.sync.fault, null);
-  await copy.account.newPaper(); await copy.sync.round(); await phone.sync.round(); assert.deepEqual(copy.hears(), ['one', 'three', 'two']); assert.deepEqual(phone.hears(), copy.hears());
-  await t.link(phone, laptop);
+  const paper = await onPaper(copy); await copy.sync.round(); await phone.sync.round(); assert.deepEqual(copy.hears(), ['one', 'three', 'two']); assert.deepEqual(phone.hears(), copy.hears());
+  // The copy made the lock for sealed values, so here the paper key opens it.
+  await phone.account.unlock(paper); await t.link(phone, laptop);
 });
 test('linking: someone who photographed the code and answers first shows different digits, and one who changes keys is refused', async () => {
   const { t, phone } = await ready(), laptop = await t.device(), thief = await t.device(), secret = newLinkSecret();
@@ -114,7 +119,7 @@ test('a passkey opens the vault on a new device; one without a secret is not add
 });
 
 test('4 a lost phone: the paper key brings a new one in, the old is taken out, and it opens nothing newer', async () => {
-  const { t, phone } = await started(); phone.say('before'); const paper = await phone.account.newPaper(); await phone.sync.round();
+  const { t, phone } = await started(); phone.say('before'); const paper = await onPaper(phone); await phone.sync.round();
   const fresh = await t.device(); assert.equal(await fresh.account.enterWithPaper(paper.replace(/.$/, (c) => (c === '0' ? '2' : '0'))), false);
   assert.equal(await fresh.account.enterWithPaper(paper.toLowerCase()), true); await fresh.sync.round(); assert.deepEqual(fresh.hears(), ['before']);
   const lost = fresh.account.holders[0].id, stolen = phone.account.lock; await phone.sync.round();
@@ -124,7 +129,7 @@ test('4 a lost phone: the paper key brings a new one in, the old is taken out, a
   const row = t.space.log.at(-1)!; assert.throws(() => stolen.open({ at: 'box', dev: row.dev, n: row.n }, row.box));
   assert.equal(t.space.rings.sealed.ring!.members.has(lost), false, 'and the sealed values changed keys too');
   const second = await t.device(); assert.equal(await second.account.enterWithPaper(paper), true, 'the paper still works'); await second.sync.round(); assert.deepEqual(second.hears(), ['after', 'before']);
-  const next = await fresh.account.newPaper(); assert.equal(await (await t.device()).account.enterWithPaper(paper), false, 'until a new one replaces it'); assert.ok(await (await t.device()).account.enterWithPaper(next));
+  const next = await onPaper(fresh); assert.equal(await (await t.device()).account.enterWithPaper(paper), false, 'until a new one replaces it'); assert.ok(await (await t.device()).account.enterWithPaper(next));
 });
 test('taking a phone out works without a fingerprint, and says what is left to do', async () => {
   const { t, phone } = await ready(), laptop = await t.device(); await t.link(phone, laptop); const id = phone.account.holders.find((h) => h.me)!.id;
@@ -134,7 +139,7 @@ test('taking a phone out works without a fingerprint, and says what is left to d
 
 test('two devices change the ring at once: both changes stand', async () => {
   const { t, phone } = await ready(), laptop = await t.device(); await t.link(phone, laptop); await phone.sync.round(); await laptop.sync.round();
-  const key = new Passkey(); await Promise.all([phone.account.newPaper(), laptop.account.addPasskey(key)]); await phone.sync.round(); await laptop.sync.round();
+  const key = new Passkey(); await Promise.all([onPaper(phone), laptop.account.addPasskey(key)]); await phone.sync.round(); await laptop.sync.round();
   assert.deepEqual(phone.account.holders.map((h) => h.kind).sort(), ['device', 'device', 'paper', 'passkey'], 'and the new paper key replaced the old one'); assert.equal(phone.account.holders.length, laptop.account.holders.length);
   // A lost answer to a ring change is found out, not repeated.
   const lost = laptop.account.holders.find((h) => h.kind === 'paper')!.id; t.dead = (c, after) => c === 'ringAdd' && after;
@@ -145,14 +150,14 @@ test('two devices change the ring at once: both changes stand', async () => {
 test('13 a device that has seen a later ring refuses an older or another one', async () => {
   const { t, phone } = await ready(); const { vault } = t.space.rings;
   const laptop = await t.device(); await t.link(phone, laptop); await phone.sync.round();
-  const other = await started(); await other.phone.account.newPaper(); await other.phone.account.newPaper();
+  const other = await started(); await onPaper(other.phone); await onPaper(other.phone);
   const real = { ...vault, changes: [...vault.changes] }; vault.changes.splice(0, vault.changes.length, ...other.t.space.rings.vault.changes);
   vault.ring = { ...vault.ring!, n: 9 };
   await assert.rejects(phone.sync.round(), (e) => e instanceof Fault && e.what === 'ring'); assert.equal(phone.sync.fault, 'ring');
   Object.assign(vault, real); phone.sync.retry(); await phone.sync.round();
 });
 test('6 a new device is not taken in by a vault the server made up', async () => {
-  const { phone } = await started(), paper = await phone.account.newPaper(), t = new Town(), fake = await t.device(); await fake.account.begin(t.server.invite()); await fake.account.newPaper();
+  const { phone } = await started(), paper = await onPaper(phone), t = new Town(), fake = await t.device(); await fake.account.begin(t.server.invite()); await onPaper(fake);
   // The server points this paper key at a vault whose key it knows.
   const { paperNote } = await import('@vidura/crypto'), secret = parseRecovery(paper)!; t.server.papers.set(b64(paperName(secret)), paperNote(secret, fake.account.vault!));
   await assert.rejects((await t.device()).account.enterWithPaper(paper), (e) => e instanceof Refused && e.why === 'unknown');
@@ -166,16 +171,27 @@ test('a restored backup becomes a device of its own', async () => {
   const reopened = await t.device(copy.store, wallet); reopened.say('four'); await reopened.sync.round(); await phone.sync.round(); assert.ok(phone.hears().includes('four'));
 });
 test('forget everything: the server keeps nothing, and the other devices are told', async () => {
-  const { t, phone } = await started(), laptop = await t.device(); await phone.account.newPaper(); await t.link(phone, laptop); laptop.say('x'); await laptop.sync.round();
+  const { t, phone } = await started(), laptop = await t.device(); await onPaper(phone); await t.link(phone, laptop); laptop.say('x'); await laptop.sync.round();
   await phone.account.erase(); assert.equal(t.server.spaces.size, 0); assert.equal(t.server.papers.size, 0);
   await assert.rejects(laptop.sync.round(), Forgotten);
 });
-test('a stolen token cannot erase a life or take a holder out: that needs a sign-in from the last minutes, which the person never notices', async () => {
-  const { t, phone } = await ready(), laptop = await t.device(); await t.link(phone, laptop); await phone.sync.round();
-  const token = new TextDecoder().decode(phone.store.slot('token')!), signIns = () => t.wire.filter((x) => x.call === 'session').length;
-  t.time += TIMES.fresh + 1; assert.deepEqual(await t.transport.call('erase', { sure: true }, token), { no: 'proof' }); assert.equal(t.server.spaces.size, 1);
-  let n = signIns(); await phone.account.remove([phone.account.holders.find((h) => h.kind === 'device' && !h.me)!.id]); assert.equal(signIns(), n + 1, 'once'); assert.equal(phone.account.holders.length, 2);
-  t.time += TIMES.fresh + 1; n = signIns(); await phone.account.erase(); assert.equal(signIns(), n + 1); assert.equal(t.server.spaces.size, 0);
+test('a stolen token alone reads locked boxes and does nothing else, however young it is', async () => {
+  const { t, phone } = await ready(), laptop = await t.device(); await t.link(phone, laptop); phone.say('kept'); await phone.sync.round(); const file = rand(16); await phone.sync.sendFile(file, utf8('a page'));
+  const token = tokenOf(phone), { call } = t.transport, stranger = await create(await holder()), junk = rand(60); junk[0] = 1; junk[1] = 1; new DataView(junk.buffer).setUint32(2, 1);
+  const before = encode([t.space.log.map((r) => r.seq), t.space.rings.vault.changes.length, t.space.rings.sealed.changes.length, t.space.files.size, [...t.space.papers.values()]]);
+  const tries: { [K in Call]?: In<K> } = {
+    push: { items: [{ n: 1, box: junk }] }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: junk }, foldEnd: { snap: 1 }, ringAdd: { vault: [], sealed: [stranger.op] }, linkOpen: { name: rand(16) },
+    paperPut: { id: 'x', name: rand(16), note: rand(72) }, filePut: { file: rand(16), i: 0, parts: 1, box: junk }, fileDrop: { files: [file] }, tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [1] }, silence: { dev: 0 }, erase: { sure: true },
+  };
+  for (const [name, body] of Object.entries(tries)) {
+    assert.deepEqual(await call(name as Call, body as never, token), { no: 'proof' }, name);
+    // Nor with a signature by someone else, or by the right one over another call.
+    const other = await holder(), mine = await passOf(phone); assert.deepEqual(await call(name as Call, body as never, { token, prove: (c, b) => prove(other, token, c, b) }), { no: 'proof' }, name);
+    assert.deepEqual(await call(name as Call, body as never, { token, prove: (_, b) => mine.prove('pull', b) }), { no: 'proof' }, name);
+  }
+  assert.deepEqual([...Object.keys(tries), ...READS].sort(), CALLS.filter((c) => !OPEN.has(c)).sort(), 'every call that needs a session is in this test');
+  assert.deepEqual(encode([t.space.log.map((r) => r.seq), t.space.rings.vault.changes.length, t.space.rings.sealed.changes.length, t.space.files.size, [...t.space.papers.values()]]), before);
+  assert.ok('rows' in (await call('pull', { after: 0, max: 0 }, token)), 'reading what is locked is all it can do');
 });
 test('a device taken out is out in the same step: its token, its open line, and the way back in', async () => {
   const { t, phone } = await ready(), laptop = await t.device(); await t.link(phone, laptop); await laptop.sync.round(); await phone.sync.round();
@@ -197,8 +213,8 @@ test('a challenge is good once, for two minutes, and only at the vault that gave
   assert.deepEqual(await call('challenge', { vault: rand(32) }), { no: 'unknown' }, 'no vault of ours, so nothing is opened');
   // A second device brings a ring change signed by the phone. Its own session may not hand that in.
   const laptop = await t.device(); await t.link(phone, laptop); await laptop.sync.round(); await phone.sync.round(); const { lock } = phone.account, me = phone.account.holders.find((x) => x.me)!.id;
-  const change = await add(lock.ring, h, me, lock.key, memberEntry(lock.ring.ring, await holder(), 'passkey')), token = (d: Dev) => new TextDecoder().decode(d.store.slot('token')!);
-  assert.deepEqual(await call('ringAdd', { which: 'vault', change }, token(laptop)), { no: 'bad' }); assert.deepEqual(await call('ringAdd', { which: 'vault', change }, token(phone)), {});
+  const change = await add(lock.ring, h, me, lock.key, memberEntry(lock.ring.ring, await holder(), 'passkey'));
+  assert.deepEqual(await call('ringAdd', { vault: [change], sealed: [] }, await passOf(laptop)), { no: 'bad' }); assert.deepEqual(await call('ringAdd', { vault: [change], sealed: [] }, await passOf(phone)), {});
 });
 test('files: sent in parts, opened whole, gone when dropped, even if the network was away', async () => {
   const { t, phone } = await ready(), laptop = await t.device(); await t.link(phone, laptop); const id = rand(16), body = new Uint8Array(2_500_000).map((_, i) => i * 7);
@@ -212,7 +228,7 @@ test('10 no request ever carries a seed, a PRF value, a paper key, a sealed valu
   const { t, phone } = await started(), key = new Passkey(), secret = 'ABCDE1234F', words = 'lunch with Asha at the usual place'; const text = [secret, words, 'said-', 'Meera'];
   phone.say(words); phone.put('r', { name: 'Meera' });
   phone.put('facts', { pan: b64(lockValue(await phone.account.sealed(), 'facts', 'pan', new Sealed(secret))) } as Partial<Thing>); await phone.sync.round();
-  const paper = await phone.account.newPaper(); await phone.account.addPasskey(key); const laptop = await t.device(), link = newLinkSecret();
+  const paper = await onPaper(phone); await phone.account.addPasskey(key); const laptop = await t.device(), link = newLinkSecret();
   const [a, b] = await Promise.all([phone.account.linkOther(link), laptop.account.linkHere(link)]); await Promise.all([a.letIn(), b.come()]);
   const third = await t.device(); await third.account.enterWithPasskey(key); const fourth = await t.device(); await fourth.account.enterWithPaper(paper);
   for (const d of [laptop, third, fourth]) { d.say(`${words} again`); await d.sync.round(); }
@@ -225,7 +241,7 @@ test('10 no request ever carries a seed, a PRF value, a paper key, a sealed valu
     for (const s of secrets) for (const form of [s.slice(0, 16), s.slice(-16), utf8(b64(s)), utf8(hex(s))]) assert.ok(!finds(bytes, form), `a secret in ${call}`);
     for (const s of [...text, paper, paper.replaceAll('-', '')]) assert.ok(!finds(bytes, utf8(s)), `"${s}" in ${call}`);
     // Ring changes are JSON inside, so look there too: nothing but public keys, wraps and hashes under known names.
-    if (call === 'ringAdd') { const c = decode(bytes) as { change: { body: Bytes } }; for (const s of secrets) assert.ok(!new TextDecoder().decode(c.change.body).includes(b64(s))); }
+    if (call === 'ringAdd') { const c = decode(bytes) as In<'ringAdd'>; for (const x of [...c.vault, ...c.sealed]) for (const s of secrets) assert.ok(!new TextDecoder().decode(x.body).includes(b64(s))); }
   }
   assert.ok(finds(encode({ x: utf8(words) }), utf8(words)), 'the search itself works');
 });
@@ -249,7 +265,7 @@ test('a browser never keeps a key that opens something sealed: the first who sea
 });
 test('a phone that comes into a browser\'s vault seals nothing that the browser could open', async () => {
   const t = new Town(), web = await t.device(new Disk(), new Bare()), phone = await t.device(); await web.account.begin(t.server.invite());
-  const paper = await web.account.newPaper(), early = web.wallet.seeds.sealed!; assert.ok(early); await t.link(web, phone); assert.deepEqual(kinds(t), ['device', 'device', 'paper']);
+  const paper = await onPaper(web), early = web.wallet.seeds.sealed!; assert.ok(early); await t.link(web, phone); assert.deepEqual(kinds(t), ['device', 'device', 'paper']);
   const old = web.account.holders.find((h) => h.me)!.id, box = await shut(phone); assert.deepEqual(kinds(t), ['device', 'paper']); assert.equal(sealedRing(t).members.has(old), false);
   assert.equal(await web.account.unlock('0000-0000'), false); assert.equal(await web.account.unlock(paper), true);
   assert.equal(await opened(web, box), 'ABCDE1234F'); assert.equal(web.wallet.seeds.sealed, undefined, 'and the browser has let its key go');
@@ -265,8 +281,8 @@ test('a browser that comes in later gets no key to the sealed values, by any way
 });
 test('a browser whose passkey and paper are both gone can still make a new paper key for the records', async () => {
   const t = new Town(), web = await t.device(new Disk(), new Bare()); await web.account.begin(t.server.invite());
-  const first = await web.account.newPaper(); await web.account.unlock(first); await web.account.sealed(true); web.account.shut();
-  await assert.rejects(web.account.newPaper(), Shut); const next = await web.account.newPaper(true); web.say('hello'); await web.sync.round();
+  const first = await onPaper(web); await web.account.unlock(first); await web.account.sealed(true); web.account.shut();
+  await assert.rejects(web.account.newPaper(), Shut); const next = await web.account.newPaper(true); await web.account.wroteDown(); web.say('hello'); await web.sync.round();
   const other = await t.device(); assert.equal(await other.account.enterWithPaper(first), false); assert.equal(await other.account.enterWithPaper(next), true); await other.sync.round(); assert.deepEqual(other.hears(), ['hello']);
   await assert.rejects(other.account.sealed(), Shut);
 });

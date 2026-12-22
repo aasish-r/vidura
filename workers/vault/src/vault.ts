@@ -1,21 +1,21 @@
 // One person's vault: numbered boxes that only their devices can open. This object orders them, counts them and hands them
 // back. It never holds a key, and it never learns how many records there are or which one changed.
 import { DurableObject } from 'cloudflare:workers';
-import { type Member, type Ring, RingError, type Signed, b64, epochOf, equal, nextRing, packRing, sessionOf, signInOk, unpackRing } from '@vidura/crypto/server';
+import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
-import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
+import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, today, where } from '@vidura/server';
-import { Refused, Status, answer, read, told } from './answer.ts';
-import { boxSum, takeFold, takePush } from '@vidura/sync/server';
+import { Refused, Status, answer, body, parse, told } from './answer.ts';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, roomFor, spendOf, takeFold, takePush, takeRings } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
-import { goodEndpoint, sendPush } from './webpush.ts';
+import { sendPush } from './webpush.ts';
 
 type Bytes = Uint8Array;
 type Signedin = Exclude<Call, 'begin' | 'challenge' | 'session' | 'find' | 'linkPut' | 'linkGet' | 'pushKey'>;
 /** Who is asking. `dev` is the number of the ring change that let them in: devices write their boxes under it. */
-interface Who { member: Member; dev: number; since: number }
+interface Who { member: Member; dev: number }
 /** An open socket: whose it is, once it has shown its token. */
 type Line = { member: string } | { waiting: true };
 
@@ -24,7 +24,7 @@ const which = (r: Ringed): 0 | 1 => (r === 'vault' ? 0 : 1);
 
 export class Vault extends DurableObject<Env> {
   sql = this.ctx.storage.sql;
-  private files = new Files(this.env, () => this.sql, this.ctx.id.toString());
+  private files = new Files(this.env, () => this.sql, this.ctx.id.toString(), () => this.made);
   /** False until someone with an invite has made this vault, and again after it is forgotten. Nothing is written before. */
   private made = false;
 
@@ -80,7 +80,7 @@ export class Vault extends DurableObject<Env> {
     const s = this.made ? this.rows<{ member: string; since: number }>('SELECT member, since FROM session WHERE keep = ?', keep)[0] : undefined;
     const ring = s && s.since + TIMES.session > Date.now() ? this.ring(0) : null, member = ring?.members.get(s!.member);
     if (!s || !ring || !member) throw new Status(401);
-    return { member, dev: ring.joined.get(member.id)!, since: s.since };
+    return { member, dev: ring.joined.get(member.id)! };
   }
 
   // --- Answering ----------------------------------------------------------------------------------------------------
@@ -94,7 +94,9 @@ export class Vault extends DurableObject<Env> {
       if (!s) throw new Status(401);
       const keep = buf(s.keep), asks = this.who(keep);
       if (BY_DEVICE.has(name) && asks.member.kind !== 'device') throw new Refused('bad');
-      const m = await read(req, name);
+      const bytes = await body(req, LIMITS.body), m = parse(bytes, name);
+      // A token alone reads. For the rest the holder signs the request itself, so whoever stole one can change nothing.
+      if (!READS.has(name) && !await requestOk(asks.member, s.vault, name, s.keep, new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), req.headers.get('x-proof') ?? '')) throw new Refused('proof');
       return answer(await this.run(name as Signedin, this.who(keep), m as never));     // asked again: a large body takes a while to arrive
     } catch (e) { return this.told(e, name); }
   }
@@ -120,14 +122,16 @@ export class Vault extends DurableObject<Env> {
     foldEnd: ({ snap }) => this.foldEnd(snap),
     ring: (m) => ({ changes: this.rows<{ body: ArrayBuffer; sig: ArrayBuffer }>('SELECT body, sig FROM ring WHERE id > ? AND id < ? ORDER BY id', which(m.which) * RING + m.after, (which(m.which) + 1) * RING)
       .map((c) => ({ body: new Uint8Array(c.body), sig: new Uint8Array(c.sig) })) }),
-    ringAdd: (m, who) => this.ringAdd(m.which, m.change, who),
-    linkOpen: async ({ name }) => { this.notAlone(); this.spend('links', 1, 20); await doorOf(this.env).open(name); return {}; },
-    paperPut: async ({ name, note }, who) => {
-      const last = this.paper(), mine = !!last && equal(last, name);
-      // Replacing one leaves the old paper key unable to find this vault, so it needs a recent sign-in like any removal.
-      if (last && !mine) { this.fresh(who); await doorOf(this.env).drop(last); }
-      if (!await doorOf(this.env).keep(name, note, mine)) throw new Refused('taken');
-      if (!mine) this.sql.exec('INSERT OR REPLACE INTO paper VALUES(1, ?)', buf(name));
+    ringAdd: (m, who) => this.ringAdd(m, who),
+    linkOpen: async ({ name }) => { if (!hasSpare(this.ring(0)!)) throw new Refused('lone'); this.spend('links', 1); await doorOf(this.env).open(name); return {}; },
+    paperPut: async ({ id, name, note }) => {
+      const door = doorOf(this.env), members = this.ring(0)!.members, mine = this.papers().some((p) => equal(p.name, name));
+      // The row is written before the note is left. Stopped between the two, there is a row without a note, which harms nothing.
+      this.spend('writes', 1); this.sql.exec('INSERT OR IGNORE INTO paper VALUES(?, ?)', id, buf(name));
+      if (!await door.keep(name, note, mine)) { if (this.made && !mine) this.sql.exec('DELETE FROM paper WHERE id = ? AND name = ?', id, buf(name)); throw new Refused('taken'); }
+      if (!this.made) { await door.drop([name]); throw new Status(401); }                 // everything was forgotten while the note was on its way
+      await this.tidy((p) => !equal(p.name, name) && (p.id === id || !members.has(p.id)));
+      this.sql.exec('INSERT OR REPLACE INTO paper VALUES(?, ?)', id, buf(name));
       return {};
     },
     filePut: async (m) => {
@@ -135,7 +139,7 @@ export class Vault extends DurableObject<Env> {
       if (m.parts < 1 || m.parts > LIMITS.fileParts || m.i >= m.parts || (parts !== undefined && parts !== m.parts)) throw new Refused('bad');
       if (this.files.has(file, m.i)) return {};
       this.newestKey(m.box);
-      this.room(m.box.length);
+      this.room(m.box.length); this.spend('writes', 1);
       await this.files.put(file, m.i, m.parts, buf(m.box));
       return {};
     },
@@ -144,15 +148,22 @@ export class Vault extends DurableObject<Env> {
       if (!p) throw new Refused('unknown');
       return { parts: p.parts, box: new Uint8Array(p.box) };
     },
-    fileDrop: async ({ files }) => { for (const f of files) await this.files.drop(buf(f)); return {}; },
+    fileDrop: async ({ files }) => {
+      const here = files.map(buf).filter((f) => this.files.parts(f) !== undefined);
+      if (here.length) this.spend('writes', here.length);
+      for (const f of here) await this.files.drop(f);
+      return {};
+    },
     tickets: async ({ kind }) => {
       const most = Number({ read: this.env.LIMIT_READ, words: this.env.LIMIT_WORDS, paper: this.env.LIMIT_PAPER }[kind]);
-      const got = this.spend(kind, { read: 50, words: 5, paper: 20 }[kind], most), day = today(Date.now());
+      const got = this.spend(kind, 0, most), day = today(Date.now());
       return { day, tickets: await Promise.all(Array.from({ length: got }, () => makeTicket(this.env.TICKET_KEY, day, kind))) };
     },
     endpoint: async ({ url }, who) => {
       if (url !== null && !goodEndpoint(url)) throw new Refused('bad');
-      this.sql.exec('INSERT INTO device VALUES(?, 0, NULL, 0, 0, ?) ON CONFLICT(dev) DO UPDATE SET push = excluded.push', who.dev, url);
+      if ((this.rows<{ push: string | null }>('SELECT push FROM device WHERE dev = ?', who.dev)[0]?.push ?? null) !== url) {
+        this.spend('writes', 1); this.sql.exec('INSERT INTO device VALUES(?, 0, NULL, 0, 0, ?) ON CONFLICT(dev) DO UPDATE SET push = excluded.push', who.dev, url);
+      }
       if (url === null) { this.silence(who.dev); await this.wake(); }
       return {};
     },
@@ -160,22 +171,24 @@ export class Vault extends DurableObject<Env> {
       if (m.set.some((r) => r.at % TIMES.reminderStep !== 0)) throw new Refused('bad');
       if (!this.rows('SELECT 1 FROM device WHERE dev = ? AND push IS NOT NULL', who.dev).length) throw new Refused('unknown');
       const from = who.dev * REMIND;
+      // A browser sends all it has each time it opens. What is here already is not written again: every row written is one of the day's.
+      const here = (id: number) => this.rows<{ at: number; body: ArrayBuffer }>('SELECT at, body FROM remind WHERE id = ?', from + id)[0];
       this.ctx.storage.transactionSync(() => {
-        for (const id of m.drop) this.sql.exec('DELETE FROM remind WHERE id = ?', from + id);
-        for (const r of m.set) this.sql.exec('INSERT OR REPLACE INTO remind VALUES(?, ?, ?)', from + r.id, r.at, buf(r.body));
+        const drop = m.drop.filter(here), set = m.set.filter((r) => { const old = m.drop.includes(r.id) ? undefined : here(r.id); return !old || old.at !== r.at || !equal(new Uint8Array(old.body), r.body); });
+        if (drop.length + set.length) this.spend('writes', drop.length + set.length);
+        for (const id of drop) this.sql.exec('DELETE FROM remind WHERE id = ?', from + id);
+        for (const r of set) this.sql.exec('INSERT OR REPLACE INTO remind VALUES(?, ?, ?)', from + r.id, r.at, buf(r.body));
         if (this.rows<{ c: number }>('SELECT count(*) AS c FROM remind WHERE id >= ? AND id < ?', from, from + REMIND)[0].c > LIMITS.reminders) throw new Refused('full');
       });
       await this.wake();
       return {};
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
-    erase: (_, who) => this.erase(who),
+    erase: () => this.erase(),
   };
 
   // --- Rules that several calls share --------------------------------------------------------------------------------
 
-  /** What cannot be undone needs a sign-in from the last few minutes, so a stolen token alone cannot do it. */
-  private fresh(who: Who): void { if (Date.now() - who.since > TIMES.fresh) throw new Refused('proof'); }
   /** A locked box says in the open which key locked it. Work locked with a key someone removed still holds is refused. */
   private newestKey(box: Bytes): void {
     let epoch: number;
@@ -183,23 +196,24 @@ export class Vault extends DurableObject<Env> {
     const now = this.ring(0)!.epoch;
     if (epoch !== now) throw epoch < now ? new Refused('old-key', { epoch: now }) : new Refused('bad');
   }
-  private paper(): Bytes | null { const r = this.rows<{ name: ArrayBuffer }>('SELECT name FROM paper')[0]; return r ? new Uint8Array(r.name) : null; }
-  /** Until a passkey or a paper key can open the vault too, one lost device loses everything. So it stays alone and small. */
-  private notAlone(): void { if (![...this.ring(0)!.members.values()].some((m) => m.kind === 'passkey' || m.kind === 'paper')) throw new Refused('lone'); }
+  private papers(): { id: string; name: Bytes }[] { return this.rows<{ id: string; name: ArrayBuffer }>('SELECT id, name FROM paper').map((r) => ({ id: r.id, name: new Uint8Array(r.name) })); }
+  /** Take notes back from the door. The rows go last: stopped before that, the next one who tidies does it again. */
+  private async tidy(which: (p: { id: string; name: Bytes }) => boolean): Promise<void> {
+    const old = this.papers().filter(which); if (!old.length) return;
+    await doorOf(this.env).drop(old.map((p) => p.name));
+    if (this.made) for (const p of old) this.sql.exec('DELETE FROM paper WHERE id = ? AND name = ?', p.id, buf(p.name));
+  }
   /** `spare`: a snapshot is written beside what it replaces, so folding must still work in a vault that is full. */
   private room(more: number, spare = 1): void {
-    const limit = this.ring(0)!.members.size === 1 ? LIMITS.lone : LIMITS.vault;
-    if (this.sql.databaseSize + this.files.away() + more > limit * spare) throw new Refused('full');
+    if (this.sql.databaseSize + this.files.away() + more > roomFor(this.ring(0)!) * spare) throw new Refused('full');
   }
-  /** Takes up to `n` from today's allowance and says how many it got. One row for every person, whatever they do. */
-  private spend(what: TicketKind | 'holders' | 'links', n: number, most: number): number {
-    const day = today(Date.now()), row = this.rows<Record<string, number>>('SELECT * FROM allow')[0];
-    const a = row?.day === day ? row : { day, read: 0, words: 0, paper: 0, holders: 0, links: 0 };
-    const got = Math.min(n, most - a[what]);
-    if (got <= 0) throw new Refused('full');
-    a[what] += got;
-    this.sql.exec('INSERT OR REPLACE INTO allow VALUES(1, ?, ?, ?, ?, ?, ?)', a.day, a.read, a.words, a.paper, a.holders, a.links);
-    return got;
+  /** Takes from today's allowance and says how much it got. One row for every person, whatever they do. */
+  private spend(what: Spent, n: number, tickets?: number): number {
+    const took = spendOf(this.rows<Allowance>('SELECT day, read, words, paper, holders, links, writes FROM allow')[0], today(Date.now()), what, n, tickets);
+    if (!took) throw new Refused('full');
+    const a = took.next;
+    this.sql.exec('INSERT OR REPLACE INTO allow VALUES(1, ?, ?, ?, ?, ?, ?, ?)', a.day, a.read, a.words, a.paper, a.holders, a.links, a.writes);
+    return took.got;
   }
 
   // --- The ring ------------------------------------------------------------------------------------------------------
@@ -208,31 +222,33 @@ export class Vault extends DurableObject<Env> {
     const r = this.made ? this.rows<{ state: ArrayBuffer }>('SELECT state FROM holders WHERE which = ?', w)[0] : undefined;
     return r ? unpackRing(new Uint8Array(r.state)) : null;
   }
-  private async ringAdd(name: Ringed, change: Signed, who: Who): Promise<Out<'ringAdd'>> {
-    const w = which(name), kept = this.ring(w);
-    // The same change again: its answer was lost.
-    const last = this.rows<{ sig: ArrayBuffer }>('SELECT sig FROM ring WHERE id = ?', w * RING + (kept?.n ?? 0))[0];
-    if (last && equal(new Uint8Array(last.sig), change.sig)) return {};
-    if (kept && numberOf(change) !== kept.n + 1) throw new Refused('behind');
-    let step: Awaited<ReturnType<typeof nextRing>>;
-    try { step = await nextRing(kept, change); } catch (e) { if (e instanceof RingError) throw new Refused('bad'); throw e; }
-    if (w === 0 && step.by !== who.member.id) throw new Refused('bad');      // a session speaks for one holder
-    if (step.out.length) this.fresh(who);
+  private async ringAdd(m: In<'ringAdd'>, who: Who): Promise<Out<'ringAdd'>> {
+    const kept = { vault: this.ring(0)!, sealed: this.ring(1) };
+    const last = (w: 0 | 1) => { const r = this.rows<{ sig: ArrayBuffer }>('SELECT sig FROM ring WHERE id >= ? AND id < ? ORDER BY id DESC LIMIT 1', w * RING, (w + 1) * RING)[0]; return r && new Uint8Array(r.sig); };
+    if (isRepeat({ vault: last(0), sealed: last(1) }, m)) return {};
+    const took = await takeRings(kept, m, who.member.id);
+    if ('no' in took) throw new Refused(took.no);
     this.ctx.storage.transactionSync(() => {
-      // The check waited for the runtime, so look again: another device may have changed the ring meanwhile.
-      if ((this.ring(w)?.n ?? -1) !== step.ring.n - 1) throw new Refused('behind');
-      if (w === 0 && step.in.some((m) => m.kind === 'device')) this.notAlone();
-      if (w === 0 && step.in.length) this.spend('holders', step.in.length, LIMITS.newHoldersADay);
-      this.sql.exec('INSERT INTO ring VALUES(?, ?, ?)', w * RING + step.ring.n, buf(change.body), buf(change.sig));
-      this.sql.exec('INSERT OR REPLACE INTO holders VALUES(?, ?)', w, buf(packRing(slim(step.ring))));
+      // The check waited for the runtime, so look again: another device may have changed a ring meanwhile, or taken this one out.
+      const now = this.ring(0), sealed = this.ring(1);
+      if (now?.n !== kept.vault.n || sealed?.ring !== kept.sealed?.ring || sealed?.n !== kept.sealed?.n) throw new Refused('behind');
+      this.spend('writes', m.vault.length + m.sealed.length);
+      if (took.came.length) this.spend('holders', took.came.length);
+      if (took.anew) this.sql.exec('DELETE FROM ring WHERE id >= ? AND id < ?', RING, 2 * RING);
+      for (const [w, changes, ring] of [[0, m.vault, took.vault], [1, m.sealed, took.sealed]] as const) if (ring && changes.length) {
+        changes.forEach((c, i) => { this.sql.exec('INSERT INTO ring VALUES(?, ?, ?)', w * RING + ring.n - changes.length + 1 + i, buf(c.body), buf(c.sig)); });
+        this.sql.exec('INSERT OR REPLACE INTO holders VALUES(?, ?)', w, buf(packRing(slim(ring))));
+      }
       // A holder taken out of the vault's ring is signed out in the same step.
-      if (w === 0) for (const id of step.out) {
-        this.sql.exec('DELETE FROM session WHERE member = ?', id);
-        this.silence(kept!.joined.get(id)!);
-        this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push IS NOT NULL', kept!.joined.get(id)!);
+      for (const id of took.went) {
+        const dev = kept.vault.joined.get(id)!;
+        this.sql.exec('DELETE FROM session WHERE member = ?', id); this.silence(dev);
+        this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push IS NOT NULL', dev);
       }
     });
-    if (w === 0) for (const [ws, member] of this.lines()) if (step.out.includes(member)) ws.close(4001, 'signed out');
+    for (const [ws, member] of this.lines()) if (took.went.includes(member)) ws.close(4001, 'signed out');
+    // A key on paper that was taken out finds nothing any more. If the door does not answer now, the next paperPut does this.
+    if (took.went.length) try { await this.tidy((p) => took.went.includes(p.id)); } catch { log({ event: 'later', route: 'ringAdd', code: 0, ms: 0, version: 1 }); }
     return {};
   }
 
@@ -288,6 +304,7 @@ export class Vault extends DurableObject<Env> {
     // A random number and not the next one. If numbers came round again, a late part of an abandoned fold could land in a new one.
     const snap = crypto.getRandomValues(new Uint32Array(1))[0];
     this.ctx.storage.transactionSync(() => {
+      this.spend('writes', 1);
       for (const s of this.rows<{ id: number }>('SELECT id FROM snap WHERE live = 0')) this.clearSnap(s.id);
       this.sql.exec('INSERT INTO snap VALUES(?, ?, ?, 0)', snap, upto, parts);
     });
@@ -301,10 +318,10 @@ export class Vault extends DurableObject<Env> {
     const s = this.rows<{ parts: number; live: number }>('SELECT parts, live FROM snap WHERE id = ?', snap)[0];
     if (!s) throw new Refused('gone');
     if (i >= s.parts) throw new Refused('bad');
-    if (s.live) return {};
+    if (s.live || this.rows('SELECT 1 FROM part WHERE id = ?', snap * PART + i).length) return {};
     this.newestKey(box);
-    this.room(box.length, 2);
-    this.sql.exec('INSERT OR IGNORE INTO part VALUES(?, ?)', snap * PART + i, buf(box));
+    this.room(box.length, 2); this.spend('writes', 1);
+    this.sql.exec('INSERT INTO part VALUES(?, ?)', snap * PART + i, buf(box));
     return {};
   }
   private foldEnd(snap: number): Out<'foldEnd'> {
@@ -376,21 +393,16 @@ export class Vault extends DurableObject<Env> {
   // --- Leaving -------------------------------------------------------------------------------------------------------
 
   /** Everything, at once. Cloudflare keeps a recovery copy of an object for 30 days, and the app says so. */
-  private async erase(who: Who): Promise<Out<'erase'>> {
-    this.fresh(who);
-    const paper = this.paper();
-    if (paper) await doorOf(this.env).drop(paper);
-    await this.files.drop();
-    for (const ws of this.ctx.getWebSockets()) ws.close(4001, 'signed out');
+  private async erase(): Promise<Out<'erase'>> {
+    const names = this.papers().map((p) => p.name), ring = unb64(this.ring(0)!.ring);
+    // Closed first: what else is on its way finds no vault, and leaves nothing behind at the door or in the bucket.
     this.made = false;
+    try { await doorOf(this.env).forget(names, ring); await this.files.drop(); } catch (e) { this.made = true; throw e; }
+    for (const ws of this.ctx.getWebSockets()) ws.close(4001, 'signed out');
     await this.ctx.storage.deleteAll();
     return {};
   }
 }
 
-/** Which change it says it is, read before anything is checked. */
-function numberOf(change: Signed): unknown {
-  try { return (JSON.parse(new TextDecoder().decode(change.body)) as { n?: unknown }).n; } catch { throw new Refused('bad'); }
-}
 /** The wrapped keys are in the changes themselves. The kept state needs only who is in, the head and the epoch. */
 export const slim = (r: Ring): Ring => ({ ...r, heads: [], wraps: {}, prevKeys: {} });

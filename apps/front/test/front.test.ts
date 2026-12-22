@@ -37,7 +37,7 @@ test('the phone app may call from its own page, and no other site may', async ()
   const from = (origin: string, method = 'POST') => pass('/v1/pull', { method, ...(method === 'POST' ? { body: 'b' } : {}), headers: { origin } });
   const ok = (await from('https://localhost')).answer.headers;
   assert.equal(ok.get('access-control-allow-origin'), 'https://localhost'); assert.equal(ok.get('access-control-expose-headers'), 'retry-after'); assert.equal(ok.get('access-control-allow-credentials'), null);
-  const ask = await from('https://localhost', 'OPTIONS'); assert.equal(ask.answer.status, 204); assert.equal(ask.got.length, 0); assert.equal(ask.answer.headers.get('access-control-allow-headers'), 'authorization, content-type');
+  const ask = await from('https://localhost', 'OPTIONS'); assert.equal(ask.answer.status, 204); assert.equal(ask.got.length, 0); assert.equal(ask.answer.headers.get('access-control-allow-headers'), 'authorization, content-type, x-proof');
   for (const origin of ['http://localhost', 'https://localhost.example', 'https://localhost:8443', 'https://x.vidura-app.pages.dev', 'null']) {
     assert.equal((await from(origin)).answer.headers.get('access-control-allow-origin'), null, origin); assert.equal((await from(origin, 'OPTIONS')).answer.status, 403, origin);
   }

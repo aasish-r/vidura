@@ -19,7 +19,8 @@ export interface Phone {
   start(): Promise<Start>;
   /** Told while the app is open: it was opened again in some way, or facts are waiting. Returns the way to stop. */
   on(tell: (n: Nudge) => void): () => void;
-  readonly keys: Keys;
+  /** Left out in a browser. What a browser keeps, and where, is the engine's work (packages/engine/src/browser.ts). */
+  readonly keys?: Keys;
   readonly passkeys: Passkeys;
   readonly inbox: Inbox;
   readonly reminders: Reminders;
@@ -41,7 +42,7 @@ export type Nudge = { is: 'opened'; opened: Opened } | { is: 'facts' };
 
 // ---- keys ----
 
-/** The same shape as `Seeds` in @vidura/sync, so it can be handed over as it is. */
+/** `Seeds` in @vidura/sync, for a phone. `save` of the sealed seed asks for a fingerprint and throws when the person says no. */
 export interface Keys {
   /** 'sealed' asks for a fingerprint, every time. null: there is none here, or the person said no.
    *  Throws when a seed is here and its lock no longer opens. That is never the same as "none here". */

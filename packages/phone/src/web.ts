@@ -3,36 +3,6 @@ import type { Bytes, Leave, Phone, SourceName, Speech, Trouble } from './index.t
 import { SOURCES } from './index.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
 
-// ---- keys: a seed in the browser's own store, locked by a key that script can use and cannot read ----
-
-interface Box { by: CryptoKey; iv: Bytes; box: ArrayBuffer }
-const NAME = 'vidura-keys', STORE = 'seed';
-const settle = <T>(r: IDBRequest<T>) => new Promise<T>((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
-async function withStore<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const asked = indexedDB.open(NAME, 1);
-  asked.onupgradeneeded = () => { asked.result.createObjectStore(STORE); };
-  const db = await settle(asked);
-  try {
-    const t = db.transaction(STORE, mode, { durability: 'strict' }), kept = new Promise<void>((yes, no) => { t.oncomplete = () => yes(); t.onabort = () => no(t.error); });
-    const [out] = await Promise.all([settle(work(t.objectStore(STORE))), kept]);
-    return out;
-  } finally { db.close(); }
-}
-const keys: Phone['keys'] = {
-  async load(which) {
-    if (which === 'sealed') return null;                            // a page has no lock that a fingerprint opens each time. A passkey opens the sealed ring instead
-    const kept = await withStore<Box | undefined>('readonly', (s) => s.get(which));
-    return kept ? new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: kept.iv }, kept.by, kept.box)) : null;
-  },
-  async save(which, seed) {
-    if (which === 'sealed') throw new Error('this device cannot keep a sealed seed');
-    const by = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
-    const box = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, by, seed);
-    await withStore('readwrite', (s) => s.put({ by, iv, box } satisfies Box, which));
-  },
-  canSeal: async () => 'cannot',
-};
-
 // ---- passkeys ----
 
 const known = (id: Bytes): PublicKeyCredentialDescriptor[] => [{ type: 'public-key', id }];
@@ -105,12 +75,12 @@ export const webPhone = (host: string): Phone => ({
   kind: 'web',
   start: async () => ({ opened: { by: 'person' }, facts: 0 }),
   on: () => () => {},
-  keys, speech, passkeys: passkeysOver(sheet, host),
+  speech, passkeys: passkeysOver(sheet, host),
   inbox: { take: async () => [], done: async () => {}, bytes: async () => null },
   // A page that is closed cannot ring. The server can wake a browser with a locked message, and that is sync's work (`remind`).
   reminders: { leave: async () => ({ ring: 'cannot', exact: false }), ask: async () => ({ ring: 'cannot', exact: false }), set: async () => {} },
   sources: { leave: async () => none(), ask: async () => none(), read: async () => [], follow: async () => {} },
   offerTile: async () => 'cannot',
   settings: async () => {},
-  forget: async () => { await settle(indexedDB.deleteDatabase(NAME)); },
+  forget: async () => {},                                                  // nothing is kept here
 });

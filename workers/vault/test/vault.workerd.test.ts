@@ -1,9 +1,11 @@
 import { listDurableObjectIds, runDurableObjectAlarm } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { b64, create, holder, memberEntry, add, paperName, paperNote, rand, readPaperNote, signIn, apply } from '@vidura/crypto';
+import { b64, create, holder, memberEntry, add, paperName, paperNote, rand, readPaperNote, signIn, unb64, apply } from '@vidura/crypto';
 import { newSession } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
 import { LIMITS, TIMES } from '@vidura/sync/protocol';
+import { Door } from '../src/door.ts';
+import { placeOf } from '../src/index.ts';
 import { E, HOST, box, call, inside, invite, letIn, main, newLife, raw, session, takeOut } from './client.ts';
 
 // Far ahead of the real clock, which the runtime uses for alarms: here an alarm runs when a test says so.
@@ -51,7 +53,7 @@ describe('a stranger', () => {
     for (const vault of [made, near]) {
       expect(await call('challenge', { vault })).toEqual({ no: 'unknown' });
       expect(await call('session', { vault, key: rand(32), challenge: rand(32), sig: rand(64) })).toEqual({ no: 'unknown' });
-      expect(await call('pull', { after: 0, max: 1 }, newSession(vault).token)).toEqual({ status: 401 });
+      expect(await call('pull', { after: 0, max: 1 }, newSession(unb64(E.ID_KEY), vault).token)).toEqual({ status: 401 });
       expect((await raw('live', '', { method: 'GET', headers: { upgrade: 'websocket', 'sec-websocket-protocol': `vidura.1, ${b64(vault)}` } })).status).toBe(401);
     }
     expect(await call('session', { vault: l.vault, key: l.phone.h.signPub, challenge: rand(32), sig: signIn(h, HOST, l.vault, rand(32)) })).toEqual({ no: 'proof' });
@@ -63,7 +65,7 @@ describe('a stranger', () => {
   test('with a real id but no key writes no row in that vault', async () => {
     const l = await newLife(), rows = () => inside(l.phone.token, (_, s) => ['session', 'log', 'ring', 'allow', 'device'].map((t) => s.storage.sql.exec(`SELECT count(*) AS c FROM ${t}`).one().c));
     const before = await rows();
-    expect(await call('pull', { after: 0, max: 1 }, newSession(l.vault).token)).toEqual({ status: 401 });
+    expect(await call('pull', { after: 0, max: 1 }, newSession(unb64(E.ID_KEY), l.vault).token)).toEqual({ status: 401 });
     expect(await session(l.vault, await holder())).toEqual({ no: 'unknown' });
     expect(await call('session', { vault: l.vault, key: l.phone.h.signPub, challenge: (await call('challenge', { vault: l.vault })).challenge!, sig: rand(64) })).toEqual({ no: 'proof' });
     expect(await rows()).toEqual(before);
@@ -75,6 +77,11 @@ describe('a stranger', () => {
     expect(codes[0]).toBe(200);
     const slow = await raw('find', encode({ name: rand(16) }), { address });
     expect([slow.status, slow.headers.get('retry-after')]).toEqual([429, '60']);
+  });
+  test('has one allowance for a whole home network, however many addresses it has', async () => {
+    const codes: number[] = []; for (let i = 0; i < 65; i++) codes.push((await raw('find', encode({ name: rand(16) }), { address: `2001:db8:fffe:1::${(i + 1).toString(16)}` })).status);
+    expect(codes.filter((c) => c === 429)).toHaveLength(5); expect((await raw('find', encode({ name: rand(16) }), { address: '2001:db8:fffe:2::1' })).status).toBe(200);
+    for (const [ip, place] of [['198.51.100.7', '198.51.100.7'], ['2001:db8:0:1:2:3:4:5', '2001:db8:0:1'], ['2001:0db8::9', '2001:db8:0:0'], ['::1', '0:0:0:0'], ['::ffff:198.51.100.7', '198.51.100.7'], ['none', 'none']]) expect(placeOf(ip)).toBe(place);
   });
 });
 
@@ -118,7 +125,7 @@ describe('who may open it', () => {
     expect(await call('linkOpen', { name: rand(16) }, l.phone.token)).toEqual({ no: 'lone' });
     expect((await letIn(l, 'paper')).got).toEqual({});
     const laptop = await letIn(l, 'device');
-    expect([laptop.got, laptop.dev]).toEqual([{}, 2]);
+    expect([laptop.got, laptop.dev]).toEqual([{}, 3]);                              // the paper key is change 1, and that it was written down is change 2
     expect(await call('linkOpen', { name: rand(16) }, l.phone.token)).toEqual({});
   });
   test('a passkey reads and changes the ring, and does not write', async () => {
@@ -127,7 +134,7 @@ describe('who may open it', () => {
     expect(await call('push', { items: [box(l, pass)] }, pass.token)).toEqual({ no: 'bad' });
     expect(await call('tickets', { kind: 'read' }, pass.token)).toEqual({ no: 'bad' });
     const h = await holder(), change = await add(l.ring, pass.h, pass.me, l.key, memberEntry(l.ring.ring, h, 'device'));
-    expect(await call('ringAdd', { which: 'vault', change }, pass.token)).toEqual({});
+    expect(await call('ringAdd', { vault: [change], sealed: [] }, pass.token)).toEqual({});
     expect((await call('ring', { which: 'vault', after: 0 }, pass.token)).changes).toHaveLength(2);
     expect((await call('ring', { which: 'vault', after: -1 }, pass.token)).changes).toHaveLength(3);
   });
@@ -143,40 +150,15 @@ describe('who may open it', () => {
     expect((await line.closed).code).toBe(4001);
     expect(await inside(l.phone.token, (_, s) => ['remind', 'session'].map((x) => s.storage.sql.exec(`SELECT count(*) AS c FROM ${x} ${x === 'session' ? 'WHERE member = ?' : 'WHERE ? IS NOT NULL'}`, laptop.me).one().c))).toEqual([0, 0]);
   });
-  test('removing a holder needs a sign-in from the last five minutes', async () => {
-    const l = await newLife(), pass = await letIn(l, 'passkey');
-    later(TIMES.fresh + 1000);
-    expect(await takeOut(l, [pass.me])).toEqual({ no: 'proof' });
-    l.phone.token = (await session(l.vault, l.phone.h)).token!;
-    expect(await takeOut(l, [pass.me])).toEqual({});
-  });
   test('a change by someone else, out of turn, or repeated', async () => {
     const l = await newLife(), pass = await letIn(l, 'passkey');
     const mine = await add(l.ring, l.phone.h, l.phone.me, l.key, memberEntry(l.ring.ring, await holder(), 'paper'));
-    expect(await call('ringAdd', { which: 'vault', change: mine }, pass.token)).toEqual({ no: 'bad' });      // signed by another holder
-    expect(await call('ringAdd', { which: 'vault', change: { ...mine, sig: rand(64) } }, l.phone.token)).toEqual({ no: 'bad' });
+    expect(await call('ringAdd', { vault: [mine], sealed: [] }, pass.token)).toEqual({ no: 'bad' });      // signed by another holder
+    expect(await call('ringAdd', { vault: [{ ...mine, sig: rand(64) }], sealed: [] }, l.phone.token)).toEqual({ no: 'bad' });
     const theirs = await add(l.ring, pass.h, pass.me, l.key, memberEntry(l.ring.ring, await holder(), 'paper'));
-    expect(await call('ringAdd', { which: 'vault', change: mine }, l.phone.token)).toEqual({});
-    expect(await call('ringAdd', { which: 'vault', change: mine }, l.phone.token)).toEqual({});               // the answer was lost
-    expect(await call('ringAdd', { which: 'vault', change: theirs }, pass.token)).toEqual({ no: 'behind' });
-    expect(await call('ringAdd', { which: 'vault', change: { body: rand(50), sig: rand(64) } }, l.phone.token)).toEqual({ no: 'bad' });
-  });
-  test('three newcomers a day', async () => {
-    const l = await newLife();
-    for (const k of ['passkey', 'paper', 'device'] as const) expect((await letIn(l, k)).got).toEqual({});
-    expect((await letIn(l, 'device')).got).toEqual({ no: 'full' });
-    later(86_400_000);
-    l.phone.token = (await session(l.vault, l.phone.h)).token!;
-    expect((await letIn(l, 'device')).got).toEqual({});
-  });
-  test('the sealed ring has its own chain', async () => {
-    const l = await newLife(), h = await holder(), g = await create(h);
-    expect(await call('ringAdd', { which: 'sealed', change: g.op }, l.phone.token)).toEqual({});
-    const next = await add(g.state, h, g.me, g.key, memberEntry(g.state.ring, await holder(), 'paper'));
-    expect(await call('ringAdd', { which: 'sealed', change: next }, l.phone.token)).toEqual({});
-    expect((await call('ring', { which: 'sealed', after: -1 }, l.phone.token)).changes).toEqual([g.op, next]);
-    expect(apply(g.state, next).n).toBe(1);
-    expect((await call('pull', { after: 0, max: 1 }, l.phone.token)).ring).toBe(0);
+    expect(await call('ringAdd', { vault: [mine], sealed: [] }, l.phone.token)).toEqual({});
+    expect(await call('ringAdd', { vault: [mine], sealed: [] }, l.phone.token)).toEqual({});               // the answer was lost
+    expect(await call('ringAdd', { vault: [theirs], sealed: [] }, pass.token)).toEqual({ no: 'behind' });
   });
 });
 
@@ -322,15 +304,13 @@ describe('meeting without being signed in', () => {
     expect(await inDoor((s) => s.exec('SELECT count(*) AS c FROM box').one().c)).toBe(0);
   });
   test('a paper key finds its vault, until another replaces it', async () => {
-    const l = await newLife(), t = l.phone.token, secret = rand(16), name = paperName(secret), next = rand(16), note = paperNote(secret, l.vault), other = await newLife();
-    for (let i = 0; i < 2; i++) expect(await call('paperPut', { name, note }, t)).toEqual({});
-    expect(await call('paperPut', { name, note: rand(72) }, other.phone.token)).toEqual({ no: 'taken' });
+    const l = await newLife(), { me: id } = await letIn(l, 'paper'), t = l.phone.token, secret = rand(16), name = paperName(secret), next = rand(16), note = paperNote(secret, l.vault), other = await newLife();
+    for (let i = 0; i < 2; i++) expect(await call('paperPut', { id, name, note }, t)).toEqual({});
+    expect(await call('paperPut', { id, name, note: rand(72) }, other.phone.token)).toEqual({ no: 'taken' });
     expect(readPaperNote(secret, (await call('find', { name })).note!)).toEqual(l.vault);
-    later(TIMES.fresh + 1);
-    expect(await call('paperPut', { name, note }, t)).toEqual({});
-    expect(await call('paperPut', { name: next, note: rand(72) }, t)).toEqual({ no: 'proof' });     // it takes the old one's way in
-    expect((await call('find', { name })).note).toBeDefined();
-    expect(await call('paperPut', { name: next, note: rand(72) }, (await session(l.vault, l.phone.h)).token!)).toEqual({});
+    expect(await call('paperPut', { id: 'coming', name: next, note: rand(72) }, t)).toEqual({});
+    expect((await call('find', { name })).note).toBeDefined();                                       // until the new key is in
+    expect(await takeOut(l, [id])).toEqual({});
     expect(await call('find', { name })).toEqual({ no: 'unknown' });
     expect((await call('find', { name: next })).note).toBeDefined();
   });
@@ -340,12 +320,10 @@ describe('leaving', () => {
   test('everything goes at once, and nothing grows back', async () => {
     const l = await newLife(), t = l.phone.token, name = rand(16), line = await listen(l.vault, t);
     await call('push', { items: [box(l, l.phone)] }, t);
-    await call('paperPut', { name, note: rand(72) }, t);
+    await call('paperPut', { id: l.phone.me, name, note: rand(72) }, t);
     await call('filePut', { file: rand(16), i: 0, parts: 1, box: box(l, l.phone, 100, 1).box }, t);
-    later(TIMES.fresh + 1);
-    expect(await call('erase', { sure: true }, t)).toEqual({ no: 'proof' });
-    expect((await call('pull', { after: 0, max: 1 }, t)).head).toBe(1);
-    const now = (await session(l.vault, l.phone.h)).token!;
+    expect(await call('erase', { sure: true }, t, true)).toEqual({ no: 'proof' });                  // a stolen token
+    const now = t;
     expect(await call('erase', { sure: true }, now)).toEqual({});
     expect((await line.closed).code).toBe(4001);
     expect(await call('find', { name })).toEqual({ no: 'unknown' });
@@ -353,6 +331,15 @@ describe('leaving', () => {
     expect(await session(l.vault, l.phone.h)).toEqual({ no: 'gone' });
     const left = await inside(now, (_, s) => s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'").toArray());
     expect(left).toEqual([]);
+  });
+  test('a paper note that was on its way when everything was forgotten does not stay at the door', async () => {
+    const real = Door.prototype.keep, notes = () => inDoor((s) => s.exec('SELECT count(*) AS c FROM note').one().c);
+    for (const first of [true, false]) {
+      const l = await newLife(), t = l.phone.token, before = await notes(); let go!: () => void, there!: () => void; const gate = new Promise<void>((r) => { go = r; }), arrived = new Promise<void>((r) => { there = r; });
+      const spy = vi.spyOn(Door.prototype, 'keep').mockImplementation((async function (this: Door, ...a: Parameters<Door['keep']>) { const kept = first && real.apply(this, a); there(); await gate; return kept || real.apply(this, a); }) as never);
+      const put = call('paperPut', { id: 'x', name: rand(16), note: rand(72) }, t); await arrived; expect(await call('erase', { sure: true }, t)).toEqual({}); go(); expect(await put).toEqual({ status: 401 }); spy.mockRestore();
+      expect(await notes()).toBe(before);
+    }
   });
 });
 
@@ -368,7 +355,7 @@ describe('an open screen', () => {
     expect(b.got).toEqual([{ head: 0 }]);
   });
   test('a wrong token, or anything after a right one, closes it', async () => {
-    const l = await newLife(), wrong = await listen(l.vault, newSession(l.vault).token), right = await listen(l.vault, l.phone.token);
+    const l = await newLife(), wrong = await listen(l.vault, newSession(unb64(E.ID_KEY), l.vault).token), right = await listen(l.vault, l.phone.token);
     expect((await wrong.closed).code).toBe(4001);
     await right.heard(1);
     right.ws.send('something else');

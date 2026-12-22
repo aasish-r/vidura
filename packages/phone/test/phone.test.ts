@@ -15,9 +15,9 @@ const PRF = { vault: of(1), sealed: of(2) };
 const tick = () => new Promise((r) => { setTimeout(r, 0); });
 
 test('the phone hands over what crypto and sync ask for, without either side importing the other', () => {
-  const p = webPhone('example.test');
-  const passkeys: CryptoPasskeys = p.passkeys, seeds: Seeds = p.keys;
-  assert.ok(passkeys && seeds);
+  const web = webPhone('example.test'), phone = androidPhone('example.test', bridge({})), passkeys: CryptoPasskeys[] = [web.passkeys, phone.passkeys], seeds: Seeds = phone.keys!;
+  assert.ok(passkeys.every(Boolean) && seeds); assert.equal('drop' in seeds, false, 'without `drop`, sync takes it for a device with a fingerprint');
+  assert.equal(web.keys, undefined, 'a browser cannot keep a sealed seed, so it offers no keys that would fail halfway through joining');
 });
 
 test('base64 goes both ways, in either alphabet', async () => {
@@ -61,7 +61,7 @@ test('Hindi and English together in India, and otherwise the phone’s own langu
 test('a browser says cannot, and never yes', async () => {
   const p = webPhone('h.test');
   assert.deepEqual([...new Set(Object.values(await p.sources.leave()))], ['cannot']);
-  assert.equal((await p.reminders.leave()).ring, 'cannot'); assert.equal(await p.keys.canSeal(), 'cannot'); assert.equal(await p.keys.load('sealed'), null); assert.equal(await p.offerTile(), 'cannot');
+  assert.equal((await p.reminders.leave()).ring, 'cannot'); assert.equal(await p.offerTile(), 'cannot');
   const why = await new Promise((ended) => { p.speech.listen(() => {}, ended); });
   assert.equal(why, 'none', 'no speech on the device means no speech, not speech elsewhere');
   assert.equal(await p.speech.fetch(), false);
@@ -92,8 +92,8 @@ test('speech: words come as they are heard, the end comes once, and its reason i
 });
 
 test('an empty seed is none here, and a failure is not', async () => {
-  assert.equal(await androidPhone('h', bridge({ 'Keys.load': () => ({}) })).keys.load('vault'), null);
-  await assert.rejects(androidPhone('h', bridge({ 'Keys.load': () => { throw new Error('unreadable'); } })).keys.load('vault'));
+  assert.equal(await androidPhone('h', bridge({ 'Keys.load': () => ({}) })).keys!.load('vault'), null);
+  await assert.rejects(androidPhone('h', bridge({ 'Keys.load': () => { throw new Error('unreadable'); } })).keys!.load('vault'));
 });
 
 /** A phone whose inbox lives in this test. */

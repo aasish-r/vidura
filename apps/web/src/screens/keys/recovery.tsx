@@ -13,9 +13,11 @@ import { useLock } from './gate.tsx';
 const R = COPY.keys.recovery;
 
 export function RecoveryScreen() {
-  const v = useView('recovery', {}), key = useSignal(''), copied = useSignal(false), stuck = useSignal(false), lock = useLock();
+  const v = useView('recovery', {}), key = useSignal(''), said = useSignal(''), copied = useSignal(false), stuck = useSignal(false), lock = useLock();
   useEffect(() => () => { key.value = ''; }, []);
-  const make = (without?: true) => lock.open(async () => { const d = await step({ step: 'paper', ...(without ? { without } : {}) }); if (d.paper) { key.value = d.paper; stuck.value = false; } else stuck.value = d.need === 'finger'; return d; });
+  const make = (without?: true) => lock.open(async () => { const d = await step({ step: 'paper', ...(without ? { without } : {}) }); if (d.paper) { key.value = d.paper; said.value = d.line ?? ''; stuck.value = false; } else stuck.value = d.need === 'finger'; return d; });
+  /** Only now does it count, and the one before it stops working. */
+  const wrote = async () => { const d = await step({ step: 'wrote' }); if (!d.ok) { said.value = d.line ?? ''; return; } key.value = ''; back(); };
   const copy = async () => { try { await navigator.clipboard.writeText(key.value); copied.value = true; } catch { /* no leave to use the clipboard: the key is on the page, to be written down */ } };
   return (
     <Page ready={!!v}>
@@ -25,7 +27,8 @@ export function RecoveryScreen() {
         <Card label={NAMES.recovery}>
           <p class="paper-key" data-paper>{key.value.split('-').map((four, i) => <span key={i}>{four}{i < 7 && <span class="hidden">-</span>}</span>)}</p>
           <p class="second">{R.once}</p>
-          <Pair><Button look="main" small onClick={() => { key.value = ''; back(); }}>{R.wrote}</Button><Button small onClick={() => void copy()}>{copied.value ? R.copied : R.copy}</Button></Pair>
+          {said.value && <p class="second" role="status">{said.value}</p>}
+          <Pair><Button look="main" small onClick={() => void wrote()}>{R.wrote}</Button><Button small onClick={() => void copy()}>{copied.value ? R.copied : R.copy}</Button></Pair>
         </Card>
       ) : v && (
         <>

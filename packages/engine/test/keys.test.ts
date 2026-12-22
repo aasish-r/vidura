@@ -37,6 +37,8 @@ const step = async (x: Dev, s: KeyStep) => x.e.keys(s), ok = async (x: Dev, s: K
 const status = (x: { e: Host }): Promise<Status> => new Promise((done) => { const stop = x.e.status((s) => { queueMicrotask(() => { stop(); }); done(s); }); });
 const round = async (...xs: Dev[]) => { for (let i = 0; i < 2; i++) for (const x of xs) await x.e.wake(); };
 const notes = async (x: Dev) => (await x.e.once('notes', {})).items.map((n) => n.title).sort(), write = (x: Dev, text: string) => x.e.run({ do: 'write', text });
+/** A key on paper that is on paper. */
+const paperKey = async (x: Dev): Promise<string> => { const { paper } = await ok(x, { step: 'paper' }); await ok(x, { step: 'wrote' }); return paper!; };
 const lockIt = async (x: Dev, f: Finger) => ok(x, { step: 'passkey', made: f.touch((await ok(x, { step: 'ask' })).ask!) }), touch = async (x: Dev, f: Finger) => ok(x, { step: 'finger', with: f.touch((await ok(x, { step: 'ask' })).ask!) });
 async function begun(o: { web?: boolean } = {}) { const t = new Town(), a = t.device('Chrome on Linux', o); await write(a, 'Said before the invite'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); return { t, a, f: new Finger() }; }
 
@@ -61,14 +63,14 @@ test('a password manager that gives no secret is said, and nothing is added', as
   const { a, f } = await begun(), { prf: _, ...bare } = f.touch((await ok(a, { step: 'ask' })).ask!); assert.match((await step(a, { step: 'passkey', made: bare })).line!, /cannot open your records/); assert.equal((await status(a)).alone, true);
 });
 test('a paper key comes back once, opens a new device, and a wrong one says what kind of wrong it is', async () => {
-  const { t, a } = await begun(), { paper } = await ok(a, { step: 'paper' }); assert.match(paper!, /^(\w{4}-){7}\w{4}$/); assert.equal((await a.e.once('recovery', {})).state, 'kept');
+  const { t, a } = await begun(), paper = await paperKey(a); assert.match(paper, /^(\w{4}-){7}\w{4}$/); assert.equal((await a.e.once('recovery', {})).state, 'kept');
   const kept = JSON.stringify([whole(a.e.store), a.sql.all('SELECT * FROM kept')]); assert.ok(!kept.includes(paper!)); assert.ok(!t.sent.some((x) => x.includes(paper!) || x.includes(paper!.replaceAll('-', ''))));
-  const b = t.device('Firefox'), other = await begun(), foreign = (await ok(other.a, { step: 'paper' })).paper!;
+  const b = t.device('Firefox'), other = await begun(), foreign = await paperKey(other.a);
   assert.match((await step(b, { step: 'enter', paper: paper!.replace(/.$/, (c) => (c === '0' ? '2' : '0')) })).line!, /A letter or two/); assert.match((await step(b, { step: 'enter', paper: foreign })).line!, /does not open these/);
   assert.equal((await status(b)).sync, 'none'); await ok(b, { step: 'enter', paper: paper!.toLowerCase().replaceAll('-', ' ') }); await round(b); assert.deepEqual(await notes(b), ['Said before the invite']);
 });
 test('the page asks for two things at once when it opens: the link begun in one of them is known to the yes', async () => {
-  const { t, a } = await begun(); await ok(a, { step: 'paper' }); const b = t.device('Laptop'), secret = (await ok(a, { step: 'code' })).secret!, other = ok(a, { step: 'link', secret });
+  const { t, a } = await begun(); await paperKey(a); const b = t.device('Laptop'), secret = (await ok(a, { step: 'code' })).secret!, other = ok(a, { step: 'link', secret });
   await Promise.all([ok(b, { step: 'link', secret }), ok(b, { step: 'ask' }), other]); const [, y] = await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]); assert.match(y.line!, /You are in/);
 });
 test('what was said a moment ago is said to be waiting, until the server has it', async () => {
@@ -76,7 +78,7 @@ test('what was said a moment ago is said to be waiting, until the server has it'
 });
 test('six digits: the same on both, nothing before both said yes, and a no opens nothing', async () => {
   const { t, a } = await begun(), b = t.device('Laptop'); assert.match((await step(a, { step: 'link', secret: (await ok(a, { step: 'code' })).secret! })).line!, /First make a key on paper/);
-  await ok(a, { step: 'paper' }); const code = await ok(b, { step: 'code' }), secret = code.secret!; assert.equal(code.link, `https://app.example/link#${secret}`);
+  await paperKey(a); const code = await ok(b, { step: 'code' }), secret = code.secret!; assert.equal(code.link, `https://app.example/link#${secret}`);
   const [old, fresh] = await Promise.all([ok(a, { step: 'link', secret }), ok(b, { step: 'link', secret })]); assert.match(old.digits!, /^\d{3} \d{3}$/); assert.equal(old.digits, fresh.digits); assert.deepEqual([old.side, fresh.side], ['old', 'new']);
   await ok(a, { step: 'no' }); assert.equal((await step(a, { step: 'yes' })).ok, false); assert.equal((await a.e.once('devices', {})).devices.length, 1); await ok(b, { step: 'no' });
   const again = (await ok(a, { step: 'code' })).secret!; await Promise.all([ok(a, { step: 'link', secret: again }), ok(b, { step: 'link', secret: again })]); const [x, y] = await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]);
@@ -152,19 +154,43 @@ test('a server put back to an earlier day: the device stops copying and says so,
   const again = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); await round(again); assert.equal((await status(again)).stopped, 'fault'); assert.equal((await notes(again)).length, 3);
 });
 test('a server that hides a box, swaps two, or sends one twice is found out: the copying stops, and nobody is told that all is copied', async () => {
-  const lies: [string, (rows: Row[]) => Row[]][] = [['hides', (r) => r.filter((_, i) => i !== 1)], ['swaps', (r) => r.map((x, i) => (i === 1 ? { ...x, box: r[2].box } : i === 2 ? { ...x, box: r[1].box } : x))], ['repeats', (r) => [...r.slice(0, 2), ...r.slice(1)]]];
+  const lies: [string, (rows: Row[]) => Row[]][] = [['hides', (r) => r.filter((_, i) => i !== 1)], ['swaps', (r) => r], ['repeats', (r) => [...r.slice(0, 2), ...r.slice(1)]]];
   for (const [how, lie] of lies) {
-    const { t, a } = await begun(), { paper } = await ok(a, { step: 'paper' }); for (const x of ['One', 'Two', 'Three', 'Four']) { await write(a, x); await round(a); }
+    const { t, a } = await begun(), paper = await paperKey(a); for (const x of ['One', 'Two', 'Three', 'Four']) { await write(a, x); await round(a); }
+    if (how === 'swaps') { const { log } = [...t.server.spaces.values()][0]; [log[1].box, log[2].box] = [log[2].box, log[1].box]; }
     const b = t.device('Firefox'), call = b.joins.transport.call.bind(b.joins.transport); b.joins.transport.call = (async (name: string, body: never, token?: string) => { const r = await call(name as 'pull', body, token); return name === 'pull' && 'rows' in r && r.rows.length > 3 ? { ...r, rows: lie(r.rows as Row[]) } : r; }) as never;
-    await b.e.keys({ step: 'enter', paper: paper! }); await b.e.wake(); const s = await status(b); assert.equal(s.stopped, 'fault', how); assert.notEqual(s.sync, 'synced', how); assert.match(s.copy!, /stopped copying/, how);
+    await b.e.keys({ step: 'enter', paper: paper! }); await b.e.wake(); const s = await status(b); assert.equal(s.stopped, how === 'swaps' ? 'broken' : 'fault', how); assert.notEqual(s.sync, 'synced', how); assert.match(s.copy!, /stopped copying/, how);
   }
+});
+test('a key on paper counts from the moment she says that she has it, and not before; the old one works until then', async () => {
+  const { t, a } = await begun(), first = (await ok(a, { step: 'paper' })).paper!; await round(a); assert.equal((await status(a)).alone, true); assert.notEqual((await a.e.once('recovery', {})).state, 'kept'); assert.match((await a.e.once('devices', {})).line!, /only device that can open/); assert.deepEqual((await a.e.once('devices', {})).ways, []);
+  await ok(a, { step: 'wrote' }); assert.equal((await status(a)).alone, undefined); assert.equal((await a.e.once('recovery', {})).state, 'kept');
+  const next = (await ok(a, { step: 'paper' })).paper!, b = t.device('Firefox'), c = t.device('Safari'); await ok(b, { step: 'enter', paper: first });
+  a.d.cut = true; await ok(a, { step: 'wrote' }); a.d.cut = false; await round(a, b); assert.equal((await step(c, { step: 'enter', paper: first })).ok, false, 'written down in a lift: done with the next round'); await ok(c, { step: 'enter', paper: next });
+});
+test('one piece of the copy does not open: the copying stops and that is said, she says go on, and everything else is there', async () => {
+  const { t, a } = await begun(), paper = await paperKey(a); for (const x of ['One', 'Two', 'Three']) { await write(a, x); await round(a); }
+  const space = [...t.server.spaces.values()][0], b = t.device('Firefox'), row = space.log.at(-2)!, good = row.box; row.box = good.slice(); row.box[40] ^= 1; await ok(b, { step: 'enter', paper }); await round(b);
+  const s = await status(b); assert.equal(s.stopped, 'broken'); assert.match(s.copy!, /One piece .* does not open/); assert.ok((await write(b, 'Meanwhile')).ok); await round(b); assert.equal((await status(b)).stopped, 'broken', 'nothing goes on by itself');
+  assert.match((await ok(b, { step: 'goOn' })).line!, /went on without/); await round(b, a); assert.equal((await status(b)).stopped, undefined); assert.equal((await status(b)).sync, 'synced');
+  assert.deepEqual(await notes(b), ['Meanwhile', 'One', 'Said before the invite', 'Three']); assert.deepEqual(await notes(a), ['Meanwhile', 'One', 'Said before the invite', 'Three', 'Two']); assert.equal((await step(b, { step: 'goOn' })).ok, false, 'there is nothing to go on from');
+});
+test('a phone whose fingerprints changed asks for another way in once, and then opens what was sealed by itself again', async () => {
+  const { a, f } = await begun({ web: false }); await lockIt(a, f); assert.ok((await a.e.run({ do: 'seal', kind: 'pan', value: PAN })).ok); assert.equal((await status(a)).lock, 'here');
+  a.seeds.kept.set('sealed', rand(32)); assert.equal((await step(a, { step: 'show', kind: 'pan' })).need, 'finger'); assert.equal((await status(a)).lock, 'passkey'); await touch(a, f); assert.equal((await ok(a, { step: 'show', kind: 'pan' })).value, PAN);
+  assert.equal((await status(a)).lock, 'here'); assert.equal((await ok(a, { step: 'show', kind: 'pan' })).value, PAN, 'and now without it');
+});
+test('a phone that alone could open what is sealed, and cannot any more: it says so, and starts again only after a yes', async () => {
+  const { a } = await begun({ web: false }), seal = (over?: true) => a.e.run({ do: 'seal', kind: 'pan', value: PAN, ...(over ? { over } : {}) }); assert.ok((await seal()).ok); await round(a); a.seeds.kept.set('sealed', rand(32));
+  assert.equal((await step(a, { step: 'show', kind: 'pan' })).ok, false); assert.ok((await a.e.run({ do: 'forget', id: 'sealed:pan' })).ok); const no = await seal(); assert.deepEqual([no.ok, no.taken], [false, true]); assert.match(no.line!, /no longer opens, on any device/);
+  assert.ok((await seal(true)).ok); assert.equal((await ok(a, { step: 'show', kind: 'pan' })).value, PAN); assert.ok((await a.e.run({ do: 'seal', kind: 'name', value: 'Meera Sample' })).ok, 'and the next one is only sealed');
 });
 test('three days without a copy are said in the bell, and a day is not', async () => {
   const { t, a } = await begun(); await write(a, 'In the hills'); a.d.cut = true; await a.e.wake(); t.time += 864e5; assert.equal((await a.e.once('bell', {})).notice, undefined);
   t.time += 2.2 * 864e5; const { notice } = await a.e.once('bell', {}); assert.match(notice!.text, /^This device’s records have no copy since /); assert.deepEqual(notice!.go, { to: 'devices' }); a.d.cut = false; await a.e.wake(); assert.equal((await a.e.once('bell', {})).notice, undefined);
 });
 test('before anything opens the records but this device, that is said; and a private window says that it can hold none', async () => {
-  const { a } = await begun(); assert.match((await a.e.once('devices', {})).line!, /only device that can open your records/); await ok(a, { step: 'paper' }); assert.equal((await a.e.once('devices', {})).line, undefined);
+  const { a } = await begun(); assert.match((await a.e.once('devices', {})).line!, /only device that can open your records/); await paperKey(a); assert.equal((await a.e.once('devices', {})).line, undefined);
   const w = createEngine({ clock: () => NOON, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', about: () => ({ forgets: true }) }); assert.match((await w.keys({ step: 'invite', code: 'ABCDEFGHJK' })).line!, /keeps nothing after you close it.*not used up/);
 });
 test('forget everything: the vault, the seeds of the person’s place in it, and what waits are gone, and a new life can begin', async () => {

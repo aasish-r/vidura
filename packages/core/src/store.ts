@@ -21,7 +21,13 @@ interface Version { at: Stamp; src: Stamp; v: unknown; under?: Stamp }
 /** at: who wins. src: which change this VALUE first came from. more: other versions of a person's words, still standing. dead: replaced before they arrived.
  * hides: on `gone`, the words it knew of. Words from a device it had not heard from keep the record in sight. */
 export interface Reg { at: Stamp; src: Stamp; more?: Version[]; dead?: Stamp[]; hides?: Stamp[]; under?: Stamp }
-export interface Snapshot { recs: Rec[]; regs: [Id, Record<string, Reg>][]; forgotten: Id[]; seen: [string, Stamp][]; floor?: [string, Stamp][] }
+export interface Snapshot { recs: Rec[]; regs: [Id, Record<string, Reg>][]; forgotten: Id[]; seen: [string, Stamp][]; floor?: [string, Stamp][]; gaps?: Gap[] }
+/** Changes that this device never got, though it has later ones: a box that did not open, `id`. They are those of device `d` after `from` and before `to`; without `to` none came later yet.
+ *  `over`: words among them that someone has replaced since, as a later change says. Those are known to be gone. */
+export interface Gap { id: string; d: string; from: Stamp; to?: Stamp; over?: string[] }
+/** One version of one field. A stamp alone is not enough: one change may write many records. */
+const wordAt = (at: Stamp, id: Id, f: string): string => `${at} ${id} ${f}`;
+const inGap = (g: Gap, at: Stamp): boolean => g.d === deviceOf(at) && at > g.from && (!g.to || at < g.to);
 /** What has been written since the last `drain`: which records, which entries of the log, and whether what this device has seen moved.
  * A snapshot can change no record and still move that. */
 export interface Dirty { recs: Set<Id>; log: Set<string>; seen: boolean }
@@ -47,9 +53,11 @@ export class Store {
   seen = new Map<string, Stamp>();
   /** What came inside a snapshot. A change from before it is already in the records, and its words may since have been replaced: it is not taken in twice. */
   floor = new Map<string, Stamp>();
+  /** The holes in `seen`. Without them this device would say that it had read words, and replaced them, that it never had. */
+  gaps: Gap[] = [];
   /** While another device's state is only half here: the versions of words replaced meanwhile. A later piece, or a newer state that
    *  takes its place, still holds them, and must not bring them back. */
-  halfway?: Set<Stamp>;
+  halfway?: Set<string>;
   device: string;
   private last = 0;
   private dirty: Dirty = { recs: new Set(), log: new Set(), seen: false };
@@ -145,7 +153,7 @@ export class Store {
     if (!c.ops.length && !c.forget && !c.undoes) return touched;
     this.last = Math.max(this.last, timeOf(c.at));
     if (this.log.has(key) || c.at <= (this.floor.get(deviceOf(c.at)) ?? '') || this.echo(c)) return touched;
-    if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
+    if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { for (const g of this.gaps) if (g.d === deviceOf(c.at) && !g.to) g.to = c.at; this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
     if (c.forget) for (const id of c.forget) { this.erase(id); touched.add(id); }
     const ops = c.ops.filter((o) => !this.forgotten.has(o.id));
     this.log.set(key, ops.length === c.ops.length ? c : { ...c, ops }); this.dirty.log.add(key);
@@ -184,7 +192,8 @@ export class Store {
     // Words: every version stands until someone who had it in front of them replaces it. The newest one is shown.
     const now = (this.recs.get(o.id) as unknown as Record<string, unknown> | undefined)?.[o.f], over = new Set(o.over ?? []), dead = new Set(cur?.dead ?? []);
     const standing: Version[] = cur?.at ? [versionOf(cur, now), ...(cur.more ?? [])] : [];
-    if (this.halfway) for (const s of over) this.halfway.add(s);
+    if (this.halfway) for (const s of over) this.halfway.add(wordAt(s, o.id, o.f));
+    for (const g of this.gaps) for (const s of over) { const word = wordAt(s, o.id, o.f); if (inGap(g, s) && !g.over?.includes(word)) { (g.over ??= []).push(word); this.dirty.seen = true; } }
     for (const s of over) if (!standing.some((x) => x.at === s)) dead.add(s);
     if (!dead.delete(at)) standing.push(mine);
     const left = standing.filter((x) => !over.has(x.at)).sort((a, b) => (a.at < b.at ? 1 : -1)), [top, ...more] = left;
@@ -245,11 +254,11 @@ export class Store {
   }
 
   // ---------- moving a whole life
-  snapshot(): Snapshot { return { recs: [...this.recs.values()], regs: [...this.regs], forgotten: [...this.forgotten], seen: [...this.seen] }; }
+  snapshot(): Snapshot { return { recs: [...this.recs.values()], regs: [...this.regs], forgotten: [...this.forgotten], seen: [...this.seen], ...(this.gaps.length ? { gaps: structuredClone(this.gaps) } : {}) }; }
   /** Start from what this device had saved. */
   restore(s: Snapshot, log: Change[] = []): void {
     for (const r of s.recs) this.put(r);
-    this.regs = new Map(s.regs); this.forgotten = new Set(s.forgotten); this.seen = new Map(s.seen); this.floor = new Map(s.floor);
+    this.regs = new Map(s.regs); this.forgotten = new Set(s.forgotten); this.seen = new Map(s.seen); this.floor = new Map(s.floor); this.gaps = structuredClone(s.gaps ?? []);
     for (const c of log) this.log.set(keyOf(c), c);
     for (const at of this.seen.values()) this.last = Math.max(this.last, timeOf(at));
   }
@@ -259,7 +268,8 @@ export class Store {
    * would look like one that was replaced here. See `mergeOf`.
    */
   join(s: Snapshot, before?: Map<string, Stamp>): Set<Id> {
-    const touched = new Set<Id>(), theirs = new Map(s.seen), mine = before ?? this.seen, had = (seen: Map<string, Stamp>, at: Stamp) => at <= (seen.get(deviceOf(at)) ?? '');
+    const touched = new Set<Id>(), theirs = new Map(s.seen), mine = before ?? this.seen, gaps = new Map([[theirs, s.gaps ?? []], [mine, this.gaps]]);
+    const had = (seen: Map<string, Stamp>, at: Stamp, word: string) => at <= (seen.get(deviceOf(at)) ?? '') && !gaps.get(seen)!.some((g) => inGap(g, at) && !g.over?.includes(word));
     for (const id of s.forgotten) if (!this.forgotten.has(id)) { this.erase(id); touched.add(id); }
     const recs = new Map(s.recs.map((r) => [r.id, r as unknown as Record<string, unknown>]));
     for (const [id, regs] of s.regs) {
@@ -271,19 +281,27 @@ export class Store {
         // A version missing on one side was replaced there if that side had seen it, and is new otherwise.
         const mineNow = (this.recs.get(id) as unknown as Record<string, unknown> | undefined)?.[f];
         const a: Version[] = cur?.at ? [versionOf(cur, mineNow), ...(cur.more ?? [])] : [], b: Version[] = r.at ? [versionOf(r, v), ...(r.more ?? [])] : [];
-        const left = [...a.filter((x) => b.some((y) => y.at === x.at) || !had(theirs, x.at)), ...b.filter((y) => !a.some((x) => x.at === y.at) && !had(mine, y.at) && !this.halfway?.has(y.at))].sort((x, y) => (x.at < y.at ? 1 : -1));
+        const left = [...a.filter((x) => b.some((y) => y.at === x.at) || !had(theirs, x.at, wordAt(x.at, id, f))), ...b.filter((y) => !a.some((x) => x.at === y.at) && !had(mine, y.at, wordAt(y.at, id, f)) && !this.halfway?.has(wordAt(y.at, id, f)))].sort((x, y) => (x.at < y.at ? 1 : -1));
         const [top, ...more] = left; if (!top) continue;
         my[f] = { at: top.at, src: top.src, ...(top.under ? { under: top.under } : {}), ...(more.length ? { more } : {}) }; this.write(id, f, top.v); touched.add(id);
       }
       if (my.gone) this.hide(id);
     }
-    this.dirty.seen = true; if (!before) this.saw(theirs);
+    this.dirty.seen = true; if (!before) this.saw(theirs, s.gaps);
     for (const id of touched) this.dirty.recs.add(id);
     return touched;
   }
-  /** Every change up to these stamps has been taken in, device by device. */
-  saw(theirs: Iterable<[string, Stamp]>): void {
+  /** The next changes of these devices are lost to this one. */
+  lack(id: string, devices: string[]): void {
+    for (const d of devices) if (d !== this.device && !this.gaps.some((g) => g.id === id && g.d === d)) this.gaps.push({ id, d, from: this.seen.get(d) ?? '' });
     this.dirty.seen = true;
+  }
+  /** Only these are still lacking: the others came with a snapshot. */
+  lacking(ids: string[]): void { this.gaps = this.gaps.filter((g) => ids.includes(g.id)); this.dirty.seen = true; }
+  /** Every change up to these stamps has been taken in, device by device, but for `gaps`. */
+  saw(theirs: Iterable<[string, Stamp]>, gaps: Gap[] = []): void {
+    this.dirty.seen = true;
+    for (const g of gaps) { const own = this.gaps.find((x) => x.id === g.id && x.d === g.d); if (own) { own.to ??= g.to; if (g.over) own.over = [...new Set([...own.over ?? [], ...g.over])]; } else if (g.d !== this.device) this.gaps.push(structuredClone(g)); }
     for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, timeOf(at)); }
   }
 

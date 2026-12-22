@@ -22,7 +22,7 @@ const notes = async (e: Host) => (await e.once('notes', {})).items.map((n) => n.
 /** A phone that was used alone for a while, and then a vault with a second device in it, also used alone before. */
 async function two(sql: { a?: NodeSql; b?: NodeSql } = { a: nodeSql(), b: nodeSql() }) {
   const t = new Town(), a = t.engine(sql.a), b = t.engine(sql.b), seeds = { a: wallet(), b: wallet() }; await write(a, 'Said long before', 'old'); await write(a, 'A secret that was forgotten', 'gone'); await a.run({ do: 'forget', id: 'gone' }); await write(b, 'Laptop, alone');
-  const va = await t.vault(a, seeds.a); assert.equal(await sync(a), 'none'); await va.account.begin(t.server.invite()); await va.go(); assert.equal(await sync(a), 'synced'); await va.account.newPaper();
+  const va = await t.vault(a, seeds.a); assert.equal(await sync(a), 'none'); await va.account.begin(t.server.invite()); await va.go(); assert.equal(await sync(a), 'synced'); await va.account.newPaper(); await va.account.wroteDown();
   const vb = await t.vault(b, seeds.b); await link(va, vb); await vb.go(); await va.go(); return { t, a, b, va, vb, seeds, sql };
 }
 

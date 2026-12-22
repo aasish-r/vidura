@@ -1,11 +1,10 @@
-// The two decisions the server makes about boxes, as functions without storage. The Worker calls these inside its transaction,
-// and so does the vault in memory that the tests use, so what is tested is what runs.
-import { epochOf } from '@vidura/crypto/server';
-import { LIMITS, type No } from './protocol.ts';
+// The decisions the server makes, as functions without storage. The Worker calls these, and so does the vault in memory that the
+// tests use, so what is tested is what runs. test/suite.ts asks both the same questions.
+import { type Member, type Ring, RingError, type Signed, counted, epochOf, equal, hasSpare, nextRing, ownerId } from '@vidura/crypto/server';
+import { LIMITS, type No, type TicketKind } from './protocol.ts';
 
 /** What the server remembers of one device: its last number, and the first 16 bytes of the SHA-256 of that box. */
 export interface Seat { lastN: number; lastSum: Uint8Array | null }
-const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i]);
 export const boxSum = async (box: Uint8Array): Promise<Uint8Array> => new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(box))).slice(0, 16);
 
 /** Which of these boxes to store: all from index `from` on. None if `from` is the length: it was all here already. */
@@ -16,7 +15,7 @@ export function takePush(seat: Seat | undefined, epoch: number, items: { n: numb
   // If it does not, or that box has other bytes, two devices are writing under one number.
   if (items[items.length - 1].n < last) return { no: 'copy', lastN: last };
   const mine = items.find((x) => x.n === last);
-  if (mine && seat?.lastSum && !same(mine.sum, seat.lastSum)) return { no: 'copy', lastN: last };
+  if (mine && seat?.lastSum && !equal(mine.sum, seat.lastSum)) return { no: 'copy', lastN: last };
   const from = items.findIndex((x) => x.n > last);
   if (from < 0) return { from: items.length };
   if (items[from].n !== last + 1) return { no: 'gap', lastN: last };
@@ -33,3 +32,64 @@ export function takePush(seat: Seat | undefined, epoch: number, items: { n: numb
  *  under the key before it, must take that for a box slipped in by someone who was taken out. The device reads on, and folds again. */
 export const takeFold = (head: number, covered: number, upto: number, parts: number, epoch: number, next?: Uint8Array): No | null =>
   upto > head || parts < 1 || parts > LIMITS.parts ? { no: 'bad' } : upto <= covered ? { no: 'behind' } : next && epochOf(next) < epoch ? { no: 'old-key', epoch } : null;
+
+// ---- the rings ----
+
+export interface Rings { vault: Ring | null; sealed: Ring | null }
+export interface Changes { vault: Signed[]; sealed: Signed[] }
+/** `came`: who was let into the vault. `went`: who is out of it, and signed out in the same step. `anew`: the sealed ring starts over, so the old chain goes. */
+export interface Taken { vault: Ring; sealed: Ring | null; came: Member[]; went: string[]; anew: boolean }
+/** Which change it says it is, read before anything is checked. */
+const numberOf = (c: Signed): unknown => { try { return (JSON.parse(new TextDecoder().decode(c.body)) as { n?: unknown }).n; } catch { return undefined; } };
+
+/** May these changes be stored? All of them or none. `by` is the holder whose session it is; a vault that is being made has none. */
+export async function takeRings(kept: Rings, changes: Changes, by?: string): Promise<Taken | No> {
+  let { vault, sealed } = kept, anew = false; const came: Member[] = [];
+  if (!changes.vault.length && !changes.sealed.length) return { no: 'bad' };
+  try {
+    for (const c of changes.vault) {
+      if (vault && numberOf(c) !== vault.n + 1) return { no: 'behind' };
+      const s = await nextRing(vault, c);
+      if (by !== undefined && s.by !== by) return { no: 'bad' };                       // a session speaks for one holder
+      // Until something else opens the vault too, one lost device loses everything. So it stays alone.
+      if (vault && s.in.some((m) => m.kind === 'device') && !hasSpare(vault)) return { no: 'lone' };
+      vault = s.ring; came.push(...s.in);
+    }
+    if (!vault) return { no: 'bad' };
+    for (const c of changes.sealed) {
+      const n = numberOf(c);
+      if (n === 0) { if (anew || sealed?.ring === vault.sealed) return { no: 'behind' }; sealed = null; anew = true; } else if (!sealed || n !== sealed.n + 1) return { no: 'behind' };
+      const s = await nextRing(sealed, c);
+      if (s.ring.sealed || s.in.some((m) => !vault!.members.has(ownerId(m.id)))) return { no: 'bad' };
+      sealed = s.ring;
+    }
+  } catch (e) { if (e instanceof RingError) return { no: 'bad' }; throw e; }
+  // A stranger's ring in this place would keep the person's own out for ever, so the vault's ring says which one it is.
+  if ((sealed?.ring ?? null) !== vault.sealed) return { no: 'bad' };
+  const now = vault.members;
+  return { vault, sealed, came, went: [...kept.vault?.members.keys() ?? []].filter((id) => !now.has(id)), anew };
+}
+/** The very same changes were stored last, so their answer was lost. `last`: the signature of each ring's newest change. */
+export const isRepeat = (last: { vault?: Uint8Array; sealed?: Uint8Array }, c: Changes): boolean =>
+  c.vault.length + c.sealed.length > 0 && (['vault', 'sealed'] as const).every((w) => { const mine = c[w].at(-1), have = last[w]; return !mine || (!!have && equal(mine.sig, have)); });
+
+// ---- what a vault may hold, and what a day gives ----
+
+/** While one device alone opens it, a vault stays small: nobody could open it without that device. */
+export const roomFor = (ring: Ring): number => (counted(ring).length <= 1 ? LIMITS.lone : LIMITS.vault);
+export type Spent = TicketKind | 'holders' | 'links' | 'writes';
+export type Allowance = Record<Spent | 'day', number>;
+const MOST = { holders: LIMITS.newHoldersADay, links: LIMITS.linksADay, writes: LIMITS.writesADay } as const, BATCH = { read: 50, words: 5, paper: 20 } as const;
+/** Up to `n` of today's allowance, and what is written down after. All or nothing, except tickets, which come in batches. null: the day's are gone. */
+export function spendOf(kept: Allowance | undefined, day: number, what: Spent, n: number, tickets?: number): { got: number; next: Allowance } | null {
+  const a = kept?.day === day ? kept : { day, read: 0, words: 0, paper: 0, holders: 0, links: 0, writes: 0 }, left = (tickets ?? MOST[what as keyof typeof MOST]) - a[what];
+  const got = tickets === undefined ? n : Math.min(BATCH[what as TicketKind], left);
+  return got <= 0 || got > left ? null : { got, next: { ...a, [what]: a[what] + got } };
+}
+
+// The address of a push service comes from a client. Without this list the server would send requests wherever it was told.
+const SERVICES = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^(?:[a-z0-9-]+\.)?push\.apple\.com$/, /^[a-z0-9-]+\.notify\.windows\.com$/];
+export function goodEndpoint(url: string): boolean {
+  const u = URL.parse(url);
+  return !!u && u.protocol === 'https:' && u.port === '' && !u.username && !u.password && SERVICES.some((s) => s.test(u.hostname));
+}

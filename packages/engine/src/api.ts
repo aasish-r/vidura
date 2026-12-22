@@ -85,7 +85,8 @@ export interface Turn {
 
 /** Everything a person can do without saying it. Each is one change with one undo, and answers with a `Done`. */
 export type Command =
-  | { do: 'undo'; change: string }
+  | { do: 'undo'; change: string }                                // or several, with a space between, as `takeBack` gives them
+  | { do: 'takeBack' }                                           // what was changed by those who came in with an account alone, all of it
   | { do: 'choose'; turn: Id; key: string }                      // a future, or an option of a question
   | { do: 'tick'; id: Id; done: boolean }
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these

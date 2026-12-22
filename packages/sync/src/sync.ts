@@ -76,7 +76,7 @@ const holed = (m: Meta): boolean => !!m.missing?.snap && !m.missing.pool, inside
 const BOX_TEXT = 256_000, MARGIN = 5_000, AT_ONCE = 5_000;
 
 /** What Sync needs of an account: its number, the key, and a way to the server. */
-export type Access = Pick<Account, 'dev' | 'others' | 'vault' | 'lock' | 'call' | 'follow' | 'refresh' | 'renew'> & Partial<Pick<Account, 'finish'>> & { /** Came by an account, and may throw nothing away. */ readonly visitor?: boolean };
+export type Access = Pick<Account, 'dev' | 'others' | 'vault' | 'lock' | 'call' | 'follow' | 'refresh' | 'renew'> & Partial<Pick<Account, 'finish'>> & { /** Came by an account, and may throw nothing away. */ readonly visitor?: boolean; /** Those who came so, by their tag. */ readonly came?: ReadonlyMap<string, unknown> };
 
 export interface Options {
   store: Store; merge: Merge; account: Access;
@@ -259,12 +259,13 @@ export class Sync {
   }
 
   async #take(rows: Row[]): Promise<void> {
-    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta; let copied = false, lost = -1, mine = -1;
+    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, guests = new Set([...this.#account.came?.keys() ?? []].filter((t) => t !== tagOf(this.#meta.dev))); let copied = false, lost = -1, mine = -1;
     for (const r of rows) {
       const sent = r.dev === this.#meta.dev ? own.find((b) => b.n === r.n) : undefined;
       // A box under my number that I did not make: this device is a copy, or an old backup of one.
       if (r.dev === this.#meta.dev && (sent ? !equal(sent.box, r.box) : r.n > this.#meta.n)) { copied = true; break; }
-      try { opened.push(await this.#newer(() => this.#open(r.n, r.dev, r.box))); } catch (e) {
+      // A guest throws nothing away and folds nothing, so its box cannot say that it did.
+      try { const { fold, forgets, ...box } = await this.#newer(() => this.#open(r.n, r.dev, r.box)); opened.push(guests.has(tagOf(r.dev)) ? box : { ...box, ...(fold ? { fold } : {}), ...(forgets ? { forgets } : {}) }); } catch (e) {
         if (!(e instanceof Fault)) throw e;
         if (this.#has(this.#meta, [r.dev, r.n])) mine = r.seq;                           // I wrote it, or read it before, so nothing is lost here. The others need it again
         else if (skip && 'seq' in skip && skip.seq === r.seq) lost = r.seq;
@@ -282,7 +283,13 @@ export class Sync {
       cursor = seq; read[dev] = n; epoch = e;
     }
     let taken = 0, done = 0, waiting = this.#store.waiting(), again = false;
-    const receive = (upTo: number) => { this.#merge.receive(opened.slice(taken, upTo).flatMap((b) => b.changes)); taken = upTo; };
+    const receive = (upTo: number) => {
+      for (let i = taken; i < upTo; ) {
+        const tag = tagOf(rows[i].dev), one = guests.has(tag); let to = i + 1; while (to < upTo && !one && !guests.has(tagOf(rows[to].dev))) to++;
+        const changes = opened.slice(i, to).flatMap((b) => b.changes); if (one) this.#merge.guest(tag, changes, guests); else this.#merge.receive(changes); i = to;
+      }
+      taken = upTo;
+    };
     // A device that folded said what its records looked like after one row. Right after that row we look at ours.
     const compare = (at: number) => {
       const face = told.get(m.cursor);

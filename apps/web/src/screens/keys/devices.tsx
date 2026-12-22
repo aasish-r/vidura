@@ -1,6 +1,6 @@
 // Who can open these records, and taking out what is lost.
 import { useSignal } from '@preact/signals';
-import type { Go, KeyBack } from '@vidura/engine';
+import type { Done, Go, KeyBack, Out } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY, NAMES } from '../../copy.ts';
 import { askToKeep, promised, run, status, useView } from '../../engine.ts';
@@ -13,7 +13,7 @@ import { To } from '../../parts/link.tsx';
 import { LoadAgain } from '../../parts/load-again.tsx';
 import { Saving } from '../../parts/saving.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, Card, FootNote, Pair, Title, Voice, Why } from '../../parts/words.tsx';
+import { Button, Card, FootNote, Pair, Title, Undo, Voice, Why } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { saveAll } from '../../save.ts';
 import { useLock } from './gate.tsx';
@@ -102,8 +102,23 @@ export function DevicesScreen() {
   );
 }
 
+/** What was changed from there, and one button for all of it. It stays when that device is shut out. */
+function Changed({ of, onDone }: { of: NonNullable<Out<'device'>['changed']>; onDone: (d: Done) => void }) {
+  const busy = useSignal(false);
+  const all = async () => { if (busy.value) return; busy.value = true; try { const d = await run({ do: 'takeBack' }); onDone(d); announce(d.line ?? COPY.keys.failed); } finally { busy.value = false; } };
+  return (
+    <section class="gutter">
+      <h2 class="label">{of.title}</h2>
+      <Rows>{of.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>
+      {of.more && <p class="second">{of.more}</p>}
+      {of.elsewhere && <p class="second">{of.elsewhere}</p>}
+      {of.can && <Button look="main" disabled={busy.value} onClick={() => void all()}>{ONE.takeBack}</Button>}
+    </section>
+  );
+}
+
 export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
-  const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), leaving = useSignal(false);
+  const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), leaving = useSignal(false), took = useSignal<Done | undefined>(undefined);
   /** Needs no lock: whoever closes it opens nothing, and nothing goes that is not elsewhere. */
   const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere', ...(files.value ? { without: true as const } : {}) }); if (!d.ok) { files.value = !!d.files; left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
   const out = () => lock.open(async () => { const d = await step({ step: 'remove', id: at.id }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
@@ -125,6 +140,8 @@ export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
         </Card>
       ))}
       {!line.value && lock.gate}
+      {took.value && <div class="gutter keys-form"><Voice>{took.value.line ?? COPY.keys.failed}</Voice>{took.value.change && <Undo change={took.value.change} />}</div>}
+      {v?.changed && <Changed of={v.changed} onDone={(d) => { took.value = d; }} />}
     </Page>
   );
 }

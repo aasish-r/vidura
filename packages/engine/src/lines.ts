@@ -287,6 +287,11 @@ export const L = {
     askedReady: (where: string | undefined) => `A new key on paper was asked for on ${where ?? 'this device'}, and can be made ${where ? 'there' : 'here'} now. If that was not you, stop it.`,
     /** `until`: when it ends by itself if nobody confirms it. */
     unsure: (since: string, until: string | undefined) => `Not confirmed yet. ${since}${until ? `. It ends ${until} by itself` : ''}`,
+    guest: {
+      title: 'Changed through your Google account', something: 'Something', out: 'Taken out', gone: 'It is shut out.', more: (n: number) => `And ${inWords(n)} more`, count: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} changed`,
+      elsewhere: (n: number) => `${upper(inWords(n))} more came before this device did. A device that was in use then can take ${n === 1 ? 'it' : 'them'} back.`, back: (n: number) => `Put back, ${n === 1 ? 'one thing' : `${inWords(n)} things`}.`, nothing: 'There is nothing to put back.',
+      notHere: 'This device came in with your Google account, so it cannot take that back. Another of your devices can.', forget: 'Taken out, on every device. A device where {lock} has been used forgets it for good.',
+    },
     /** Who came and who went. One row each, and the day beside it. */
     told: {
       made: 'A key on paper was made', added: 'Your device’s lock was added as a way in', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'The way in by your device’s lock was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',

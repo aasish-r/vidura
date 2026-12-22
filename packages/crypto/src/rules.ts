@@ -44,6 +44,8 @@ export type Ring = {
   guests: Map<string, string>
   /** keys on paper that a guest by an account made after its three days, and which guest: that one may say it is on paper */
   waited: Map<string, string>
+  /** guests by an account that are out again without a lock of the person's ever having stood behind them. What they wrote stays theirs */
+  left: string[]
   /** a device that waits for a key on paper */
   asked: { by: string; at: number } | null
   /** who came and who went, the newest last. Every device reads the same from the signed changes, so nobody can take a line away */
@@ -203,7 +205,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       next: {
         ring, n: 0, head, heads: [b64(head)], epoch: 1, commit: unb64(op.commit), members: new Map([[m.id, m]]),
         wraps: op.wraps, prevKeys: {}, mustRotate: false, past: new Map([[m.id, [m]]]), joined: new Map([[m.id, 0]]),
-        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), guests: new Map(), waited: new Map(), asked: null, told: [],
+        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), guests: new Map(), waited: new Map(), left: [], asked: null, told: [],
       },
     }
   }
@@ -227,7 +229,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
   const next: Ring = {
     ...prev, n: op.n, head, heads: [...prev.heads, b64(head)], members: new Map(prev.members), wraps: { ...prev.wraps },
     prevKeys: { ...prev.prevKeys }, past: new Map(prev.past), joined: new Map(prev.joined), unsure: [...prev.unsure],
-    since: new Map(prev.since), guests: new Map(prev.guests), waited: new Map(prev.waited), told: [...prev.told],
+    since: new Map(prev.since), guests: new Map(prev.guests), waited: new Map(prev.waited), left: [...prev.left], told: [...prev.told],
   }
   const tell = (did: Told['did'], who: Member[], more: Partial<Told> = {}) => {
     const short = ({ id, kind }: Member): Who => ({ id, kind })
@@ -322,7 +324,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
   if (lock && prev.guests.get(author.id) === 'account') next.guests.delete(author.id)
   next.unsure = next.unsure.filter((i) => next.members.has(i))
   if (next.asked && !next.members.has(next.asked.by)) next.asked = null
-  for (const device of prev.guests.keys()) if (!next.members.has(device)) next.guests.delete(device)
+  for (const [device, how] of prev.guests) if (!next.members.has(device)) { next.guests.delete(device); if (how === 'account') next.left.push(device) }
   for (const [id, m] of next.members) {
     const seen = next.past.get(id) ?? []
     if (!seen.some((x) => x.sign === m.sign)) next.past.set(id, [...seen, m])
@@ -336,5 +338,5 @@ export const packRing = (r: Ring): Bytes => utf8(JSON.stringify({
 }))
 export const unpackRing = (b: Bytes): Ring => {
   const r = JSON.parse(text(b))
-  return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined), since: new Map(r.since), guests: new Map(r.guests), waited: new Map(r.waited ?? []) }
+  return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined), since: new Map(r.since), guests: new Map(r.guests), waited: new Map(r.waited ?? []), left: r.left ?? [] }
 }

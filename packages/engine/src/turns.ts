@@ -1,5 +1,6 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
+import { own } from './own-lock.ts';
 import { addDays, currencyOf as unitIn, type Day, doseName, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Thing, wall, ways, weighty, type World, goesBy } from '@vidura/core';
 import { again, type Answer, blank, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, type Option, type Query, say, sealed, type Sent, settle, tongue, type Took, turn, type Voice, type Weighed, type Why, without } from '@vidura/assistant';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
@@ -127,7 +128,7 @@ export function turnsOf(o: Told): Turns {
     const of = namesOf(o.ctx().s, [...forgot ? [] : [...kept.of ?? [], ...was?.of ?? []], ...idsOf(deeds), ...idsOf(was?.deeds), ...a.question?.options.flatMap((x) => [...idsOf(x.deeds), ...(x.gives ? [x.gives.id] : [])]) ?? []]);
     const choosing = a.state === 'choosing', change = a.change || undefined, page = a.opens === 'known' || a.opens === 'leaves' || a.opens === 'reads' ? { to: a.opens } as Go : undefined, leaving = a.opens === 'export' ? 'export' as const : a.opens === 'forgetEverything' ? 'forget' as const : undefined, held = caught.get(id);
     return {
-      state: a.state, ...(a.line ? { line: a.line } : {}), ...(change ? { change } : {}), ...(deeds.length ? { deeds } : {}),
+      state: a.state, ...(forgot && o.ctx().place.guestHere ? { line: own(L.keys.guest.forget, o.ctx().place.own) } : a.line ? { line: a.line } : {}), ...(change ? { change } : {}), ...(deeds.length ? { deeds } : {}),
       ...(a.question ? { question: { text: a.question.text, options: a.question.options }, ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),

@@ -29,6 +29,7 @@ import type { Telling } from './telling.ts';
 import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Told, Turns } from './turns.ts';
 import type { Vault, VaultSetup } from './vault.ts';
+import { changedBy } from './guests.ts';
 import { whoCame } from './told.ts';
 import type { Secrets } from '@vidura/money';
 import type { Ctx, Place } from './views/types.ts';
@@ -197,10 +198,10 @@ export function createEngine(o: Options): Host {
     const stays = (id: Id) => named(id)?.text === STAYS, ds = all.filter((h) => h.kind === 'device'), ways = every.filter((h) => h.kind !== 'device');
     const v = vault?.status(bare());
     const last = vault?.copied(), old = v && (v.stopped ? v.copy : v.sync !== 'synced' && last !== undefined && o.clock() - last > 3 * 864e5 ? L.noCopySince(v.lastSynced ?? '') : undefined);
-    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone || (vault?.account.vault && ds.length <= 1 && all.length > 1 && all.every((h) => h.kind === 'device' || stays(h.id))) ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, ...(vault?.account.sealedGone ? { sealedGone: true as const } : {}), paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h), thisOne: h.me, ...(h.guest ? { guest: true as const } : {}) })) } : {}), ways: ways.map((h) => ({ id: h.id, name: called(h.kind), note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today)} at ${f.clock(wallAt(Math.floor(h.until / 60_000), o.zone))}`) : stays(h.id) ? `${L.keys.staysHere}. ${since(h)}` : since(h), ...(h.unsure ? { unsure: true as const } : {}), ...(stays(h.id) ? { stays: true as const } : {}), ...(h.kind === 'paper' || named(h.id)?.text === TWICE ? { lasts: true as const } : {}), ...(h.kind === 'account' ? { account: true as const } : {}) })), ...whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins!.name : named(id)?.name ?? L.keys.aDevice), f, day, today) };
+    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone || (vault?.account.vault && ds.length <= 1 && all.length > 1 && all.every((h) => h.kind === 'device' || stays(h.id))) ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, ...(vault?.account.sealedGone ? { sealedGone: true as const } : {}), paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h), thisOne: h.me, ...(h.guest ? { guest: true as const } : {}) })) } : {}), ways: ways.map((h) => ({ id: h.id, name: called(h.kind), note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today)} at ${f.clock(wallAt(Math.floor(h.until / 60_000), o.zone))}`) : stays(h.id) ? `${L.keys.staysHere}. ${since(h)}` : since(h), ...(h.unsure ? { unsure: true as const } : {}), ...(stays(h.id) ? { stays: true as const } : {}), ...(h.kind === 'paper' || named(h.id)?.text === TWICE ? { lasts: true as const } : {}), ...(h.kind === 'account' ? { account: true as const } : {}) })), ...(vault?.account.came.size ? { guests: vault.account.came } : {}), ...(vault?.account.visitor ? { guestHere: true as const } : {}), ...whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins!.name : named(id)?.name ?? L.keys.aDevice), f, day, today, vault?.account.came.size ? s.once('guests', () => changedBy(s, vault!.account.came)) : 0) };
   };
-  /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. */
-  const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || h.kind !== 'device') && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : called(h.kind), by: me, via: 'said' as const, made: ctx().now })))); };
+  /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. A guest names itself and nobody else. */
+  const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || (h.kind !== 'device' && !vault?.account.visitor)) && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : called(h.kind), by: me, via: 'said' as const, made: ctx().now })))); };
   /** What this thread holds beside the records goes with them. */
   const nothingHeld = () => { files.clear(); papers?.clear(); taken = []; mistakes = []; counting = undefined; };
   const theKeys = async () => {
@@ -277,7 +278,7 @@ export function createEngine(o: Options): Host {
     readShared();
   };
   /** Words of something forgotten came in late, or had gone out from here before this device heard of it. They are gone from here by now. The forget is said once more, so that the locked copy is cleaned of them too. */
-  const sayAgain = () => { const ids = life.store.owes(); if (ids.length && !over) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
+  const sayAgain = () => { if (vault?.account.visitor) return; const ids = life.store.owes(); if (ids.length && !over) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.
@@ -314,6 +315,7 @@ export function createEngine(o: Options): Host {
         return papers.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
+        if (cmd.key === ASIDE && vault?.account.visitor) return { ok: false, line: worded(L.keys.guest.forget, ctx().place.own) };
         if (cmd.key === ASIDE) return cmd.option === 'forget' && life.store.aside().some((r) => r.id === cmd.paper) ? change(() => { life.store.forget(cmd.paper, me); return { ok: true }; }) : { ok: false };
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       case 'export': {

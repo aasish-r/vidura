@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { type Change, type Stamp, Store as Core, deviceOf } from '@vidura/core';
 import { b64 } from '@vidura/crypto';
 import * as fc from 'fast-check';
+import { decode } from '../src/cbor.ts';
 import { tagOf } from '../src/merge.ts';
 import { Fault, FOLD, NotNewer, UNDO } from '../src/sync.ts';
 import { type Cut, type Device, World, all } from './world.ts';
@@ -198,6 +199,12 @@ test('7 a snapshot that still holds it cannot bring back what was forgotten here
   a.put('r1', { text: 'old words' }); await w.settle(); a.put('r2', { minutes: 1 }); await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());
   c.forget('r1'); await c.sync.pull(); assert.ok(c.core.get('r2'), 'the snapshot was read'); assert.ok(!c.core.recs.has('r1') && !c.core.regs.has('r1'));
   await w.settle(); for (const D of w.devices) assert.equal(D.core.recs.get('r1'), undefined);
+});
+test('a guest by an account whose app does as it likes: nothing is forgotten by it, nothing counts as folded or forgotten, and what it wrote can be told from everybody else’s', async () => {
+  const w = new World(), [a, b, g] = w.devices; a.put('r1', { text: 'hers' }); a.put('r2', { text: 'hers too' }); await w.settle(); w.came = [2];
+  g.put('r2', { text: 'not hers' }); g.forget('r1'); b.put('r3', { text: 'also hers' }); await g.sync.push(); await b.sync.push(); await a.sync.pull(); await b.sync.pull();
+  for (const x of [a, b]) { assert.ok(x.core.get('r1')); assert.equal(x.core.forgotten.size, 0); assert.equal((decode(x.disk.slot('sync')!) as { forget: unknown }).forget, null, 'nothing has to be folded for it'); assert.deepEqual([...x.core.standsOf(new Set([g.core.device])).keys()], ['r2']); assert.equal([...x.core.log.values()].filter((c) => c.got !== undefined).length, 1); }
+  for (const c of a.core.takeBack(new Set([g.core.device]), 'me').changes) a.sent(c); await a.sync.push(); await b.sync.pull(); for (const x of [a, b]) assert.deepEqual([x.texts('r1'), x.texts('r2'), x.texts('r3')], [['hers'], ['hers too'], ['also hers']]); assert.equal(all(a.core), all(b.core));
 });
 test('7 forgetting is followed by a fold within the day, by the device that forgot, or by another if it is gone', async () => {
   const w = new World(), [a, b] = w.devices;

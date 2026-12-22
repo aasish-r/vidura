@@ -16,7 +16,8 @@ export const deviceOf = (s: Stamp): string => s.slice(11);
  * under: words written on a record that was already gone, and by which `gone`. They do not bring it back. */
 export interface Op { id: Id; f: string; v?: unknown; was?: unknown; src?: Stamp; wasSrc?: Stamp; over?: Stamp[]; under?: Stamp }
 /** part: the audience this piece is locked for. old: its values have been dropped, so it can no longer be undone. */
-export interface Change { at: Stamp; by: Id; from?: Id; undoes?: Stamp; say?: string; part?: Id; forget?: Id[]; old?: true; ops: Op[] }
+/** got: it came from a guest, and when it arrived here, in milliseconds. This device writes it down for itself and tells nobody. */
+export interface Change { at: Stamp; by: Id; from?: Id; undoes?: Stamp; say?: string; part?: Id; forget?: Id[]; old?: true; got?: number; ops: Op[] }
 
 interface Version { at: Stamp; src: Stamp; v: unknown; under?: Stamp }
 /** at: who wins. src: which change this VALUE first came from. more: other versions of a person's words, still standing. dead: replaced before they arrived.
@@ -49,6 +50,9 @@ const drops = (f: string, v: unknown) => v === undefined || (v === null && f !==
 
 /** How long what stood somewhere before a change can be had back. */
 export const UNDO_DAYS = 30;
+type Had = Map<string, { c: Change; o: Op }[]>;
+/** How far a guest's clock may be ahead. One stamp from the end of time would stand above everything for good. */
+const AHEAD = 2 * 366 * 86_400_000;
 /** What is left of a change after that: that it was made, by whom, and which fields it wrote. No value. */
 const slim = (c: Change): Change => ({ ...c, old: true, ops: c.ops.map(({ id, f }) => ({ id, f })) });
 /**
@@ -69,7 +73,7 @@ export class History {
   moved(to: ReadonlyMap<Stamp, Stamp>): void { for (const [was, at] of to) { const n = this.wrote.get(was); if (n !== undefined) this.wrote.set(at, n); } }
   /** The stamp before which everything is old, by this clock. */
   static before(now: number): Stamp { const at = now - UNDO_DAYS * 86_400_000; return at > 0 ? stampOf(at * 1000, '') : ''; }
-  isOld(c: Change, limit = History.before(this.now())): boolean { if (c.old || c.at >= limit) return !!c.old; const n = this.wrote.get(c.at); return n === undefined || this.open() - n >= UNDO_DAYS * 86_400_000; }
+  isOld(c: Change, limit = History.before(this.now())): boolean { if (!c.old && c.got !== undefined) return c.got * 1000 < timeOf(limit); if (c.old || c.at >= limit) return !!c.old; const n = this.wrote.get(c.at); return n === undefined || this.open() - n >= UNDO_DAYS * 86_400_000; }
   get(k: string): Change | undefined { const c = this.log.get(k); return c && !c.old && this.isOld(c) ? slim(c) : c; }
   *entries(): Generator<[string, Change]> { const limit = History.before(this.now()); for (const [k, c] of this.log) yield [k, !c.old && this.isOld(c, limit) ? slim(c) : c]; }
   *values(): Generator<Change> { for (const [, c] of this.entries()) yield c; }
@@ -358,6 +362,71 @@ export class Store {
   }
 
   /**
+   * What a guest wrote (docs/decisions/140). Whoever is behind it may have taken over an account, and may have an app of their own making. So nothing is believed that the change
+   * says about itself: only a change under the guest's own number and with a time that can be, no forget, and what stood there before is what stood HERE. Its thirty days run from its arrival.
+   */
+  guest(c: Change, tag: string, guests: ReadonlySet<string>): Set<Id> {
+    if (deviceOf(c.at) !== tag || !/^[0-9a-z]{11}$/.test(c.at.slice(0, 11)) || !timeOf(c.at) || timeOf(c.at) > (this.now() + AHEAD) * 1000 || !Array.isArray(c.ops)) return new Set();
+    const { forget: _, old: __, ops: all, ...rest } = c, once = new Map(all.map((o) => [`${o.id} ${o.f}`, o]));
+    const late = new Set([...once.values()].filter((o) => (this.regs.get(o.id)?.[o.f]?.at ?? '') > c.at).map((o) => o.id)), had: Had = late.size ? this.had(late) : new Map();
+    const ops = [...once.values()].map(({ was: _, wasSrc: __, ...o }): Op => {
+      const cur = this.regs.get(o.id)?.[o.f]; if (!cur) return o;
+      // It came late and loses: then what stands there may be a guest's as well, and is not what stood there before them.
+      const b = cur.at > c.at ? this.before(o.id, o.f, guests, had) : undefined;
+      return { ...o, was: b ? b.v : (this.recs.get(o.id) as unknown as Record<string, unknown> | undefined)?.[o.f], wasSrc: b ? b.src : cur.src };
+    });
+    return this.receive({ ...rest, got: this.now(), ops });
+  }
+  /** Every write of these records, field by field, the newest first. The whole history is gone through once. */
+  private had(ids: ReadonlySet<Id>): Had {
+    const out: Had = new Map(); for (const c of this.history.values()) for (const o of c.ops) if (ids.has(o.id)) { const k = `${o.id} ${o.f}`, list = out.get(k); if (list) list.push({ c, o }); else out.set(k, [{ c, o }]); }
+    for (const list of out.values()) list.sort((a, b) => (a.c.at < b.c.at ? 1 : -1)); return out;
+  }
+  /** What stood in this field before these devices wrote there. Nothing: not known here any more. */
+  private before(id: Id, f: string, tags: ReadonlySet<string>, had: Had): { v: unknown; src?: Stamp } | undefined {
+    let first: Op | undefined;
+    for (const { c, o } of had.get(`${id} ${f}`) ?? []) { const theirs = tags.has(deviceOf(c.at)); if (c.old) { if (theirs) return undefined; break; } if (!theirs) return { v: o.v, src: o.src ?? c.at }; first = o; }
+    return first && { v: first.was, ...(first.wasSrc ? { src: first.wasSrc } : {}) };
+  }
+  /** Did these devices make it? Then nothing stood there before them. */
+  private fresh(id: Id, kind: string, tags: ReadonlySet<string>, had: Had): boolean { const b = this.before(id, kind, tags, had); return !!b && b.v === undefined; }
+  /** The records in which something of these devices stands now, and the newest stamp of theirs in each. */
+  standsOf(tags: ReadonlySet<string>): Map<Id, Stamp> {
+    const out = new Map<Id, Stamp>(), gone = new Set<Id>(); if (!tags.size) return out;
+    for (const [id, regs] of this.regs) {
+      // Taken out by somebody else since, or made and taken out by themselves: nothing of theirs is to be seen.
+      const kind = regs.role ? 'role' : 'act'; if (this.recs.get(id)?.gone) { if (regs.gone?.at && !tags.has(deviceOf(regs.gone.at))) continue; if (regs[kind] && tags.has(deviceOf(regs[kind].at))) gone.add(id); }
+      for (const f in regs) for (const x of [regs[f], ...(regs[f].more ?? [])]) if (x.at && tags.has(deviceOf(x.at)) && x.at > (out.get(id) ?? '')) out.set(id, x.at);
+    }
+    if (gone.size) { const had = this.had(gone); for (const id of gone) if (this.fresh(id, this.regs.get(id)!.role ? 'role' : 'act', tags, had)) out.delete(id); }
+    return out;
+  }
+  /** Puts back what stood before these devices wrote, all of it, in as few changes as hold it. What somebody else has written since stays. `left`: records that stay as they are, because
+   *  somebody has worked on what these made, or because this device does not know what stood there. `keep`: not touched. */
+  takeBack(tags: ReadonlySet<string>, by: Id, keep: ReadonlySet<Id> = new Set()): { changes: Change[]; left: Id[] } {
+    const left = new Set<Id>(), changes: Change[] = [], theirs = (at: Stamp | undefined) => !!at && tags.has(deviceOf(at)); let ops: Op[] = [], size = 0;
+    const done = () => { if (ops.length) { const c: Change = { at: this.stamp(), by, ops }; this.receive(c); changes.push(c); } ops = []; size = 0; };
+    const all = this.standsOf(tags), had = this.had(new Set(all.keys()));
+    for (const id of all.keys()) {
+      if (keep.has(id)) continue; if (this.newer(id)) { left.add(id); continue; }
+      const regs = this.regs.get(id)!, rec = (this.recs.get(id) ?? {}) as unknown as Record<string, unknown>, one: Op[] = [], kind = regs.role ? 'role' : 'act';
+      if (theirs(regs[kind]?.at) && this.fresh(id, kind, tags, had)) {
+        // They made it. It goes as a whole, unless somebody has worked on it since.
+        if (Object.values(regs).some((r) => r.at && !theirs(r.at))) { if (!rec.gone) left.add(id); continue; }
+        if (!rec.gone) one.push({ id, f: 'gone', v: true, was: undefined, ...(regs.gone ? { wasSrc: regs.gone.src } : {}), over: this.standing(id).map((x) => x.at) });
+      } else for (const [f, r] of Object.entries(regs)) {
+        const all = [r, ...(r.more ?? [])], bad = all.filter((x) => theirs(x.at)); if (!bad.length) continue;
+        // Of a person's words every version is kept, so what stood there may stand there still, beside theirs.
+        const beside = !theirs(r.at) ? { v: rec[f], src: r.src, at: r.at } : (r.more ?? []).find((x) => !theirs(x.at)), b = beside ?? this.before(id, f, tags, had);
+        if (!b) { left.add(id); continue; }
+        one.push({ id, f, v: b.v, was: rec[f], src: b.src ?? '0', wasSrc: r.src, ...(isWords(f) ? { over: [...new Set([r.at, ...bad.map((x) => x.at), ...(beside ? [beside.at] : [])])], ...this.under(id) } : f === 'gone' && b.v ? { over: this.standing(id).map((x) => x.at) } : {}) });
+      }
+      const n = JSON.stringify(one).length; if (size && size + n > 500_000) done(); ops.push(...one); size += n;
+    }
+    done(); return { changes, left: [...left] };
+  }
+
+  /**
    * Forget is not undo. The words go from the record, from every old change that carried them (each op holds the value before it), and from
    * anything that arrives later. Only the id stays, so nothing brings it back. A known line whose id is made from its source is not learned again.
    */
@@ -369,6 +438,8 @@ export class Store {
 
   /** Records whose words turned up here after they had been forgotten, or in something of mine that others may have by now. Who keeps the locked copy small and clean has to hear of the forget once more. */
   private owed = new Set<Id>();
+  /** These were forgotten here, and nobody has been told yet. */
+  owe(ids: Iterable<Id>): void { for (const id of ids) this.owed.add(id); }
   owes(): Id[] { const ids = [...this.owed]; this.owed.clear(); return ids; }
   private clean(f: string, v: unknown, owe: boolean): unknown { return this.forgotten.size && holdsTaken(f) ? untaken(f, v, (id) => this.forgotten.has(id), (id) => { if (owe) this.owed.add(id); }) : v; }
   private cleanOp(o: Op, owe: boolean): Op { if (!holdsTaken(o.f)) return o; const v = this.clean(o.f, o.v, owe), was = this.clean(o.f, o.was, owe); return v === o.v && was === o.was ? o : { ...o, ...(o.v === undefined ? {} : { v }), ...(o.was === undefined ? {} : { was }) }; }
@@ -388,7 +459,7 @@ export class Store {
   /** Old values leave the undo history. What stays says which fields a sentence changed, and no longer what they held. Returns the changes it emptied, `most` of them at the most. */
   trim(before: number, most = Infinity): Change[] {
     const limit = stampOf(before * 1000, ''), out: Change[] = [];
-    for (const [k, c] of this.log) if (!c.old && c.at < limit && this.history.isOld(c, limit)) { if (out.length >= most) break; const less = slim(c); this.log.set(k, less); this.dirty.log.add(k); out.push(less); }
+    for (const [k, c] of this.log) if (!c.old && (c.at < limit || c.got !== undefined) && this.history.isOld(c, limit)) { if (out.length >= most) break; const less = slim(c); this.log.set(k, less); this.dirty.log.add(k); out.push(less); }
     return out;
   }
 

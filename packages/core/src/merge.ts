@@ -8,6 +8,8 @@ type Bytes = Uint8Array;
 export interface Merge {
   /** Any order, any number of times. */
   receive(changes: Bytes[]): void;
+  /** What a guest wrote, `tag`: the store believes less of it. `guests`: all of them. */
+  guest(tag: string, changes: Bytes[], guests: ReadonlySet<string>): void;
   /** The whole state. Part 0 is enough to draw today. */
   parts(today?: string): Bytes[];
   /** Each part can be joined alone, in any order, and again. */
@@ -59,6 +61,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
   return {
     joining: () => joining && { ...joining, over: [...s.halfway ?? []] },
     receive(changes) { for (const b of changes) s.receive(openChange(b)); },
+    guest(tag, changes, guests) { for (const b of changes) s.guest(openChange(b), tag, guests); },
     parts(today = new Date(0).toISOString().slice(0, 10)) {
       const snap = s.snapshot(), regs = new Map(snap.regs), recs = new Map(snap.recs.map((r) => [r.id, r])), from = addDays(today, -14);
       // What today's screen needs goes first: everything that lasts, except finished tasks, and the last fourteen days.

@@ -3,6 +3,8 @@ import { addDays, canon, type Day, digitsOf, doseName, type Effect, type Future,
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent } from './answers/rows.ts';
+import { takeBack } from './guests.ts';
+import { own } from './own-lock.ts';
 import { cardLines, ON_CARD } from './answers/you.ts';
 import { L } from './lines.ts';
 import { WENT, wentMark } from './reply.ts';
@@ -106,7 +108,9 @@ function clearable(c: Ctx, h: Happening): boolean {
 /** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. With something known goes what it had replaced, which said the same less well.
  *  Money that moved stays, or an account would no longer add up. A sentence whose answer only used the thing stays too: those are the person's words. */
 /** Forgets for good. That words of it once went to a model stays known, and nothing about them: "Forget everything" must say that a provider still has something. */
+/** A guest forgets nothing for good, because nobody could take that back. What it is asked to forget is taken out, everywhere, and can be had again. */
 export function forget(c: Ctx, ids: Id[]): void {
+  if (c.place.guestHere) { c.s.commit(c.w.me, ids.map((id) => ({ id, gone: true as const }))); return; }
   const went = ids.some((id) => { return sentOf(c.s.get(id)).length > 0; });
   c.s.forget(ids, c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
 }
@@ -125,7 +129,9 @@ const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => {
 export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'greet' | 'offered' | 'mistake' | 'holdBack' | 'tell' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
-    case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld };
+    case 'takeBack': return takeBack(c);
+    case 'undo': { const several = cmd.change.split(' '); if (several.some((x) => ago(c, x))) return { ok: false, line: L.tooOld };
+      if (several.length > 1) return { ok: true, change: several.reverse().map((change) => run(c, { do: 'undo', change }).change).join(' ') };
       const names = new Map<Id, string>(), ids = [...c.s.history].flatMap(([k, x]) => (k === cmd.change || k.startsWith(`${cmd.change}|`) ? x.ops.map((o) => o.id) : []));
       /** Looked at before and after: what it had made is gone afterwards, and what it had removed is there only then. The sentence itself is not what it did, and a task and its hour are one. */
       const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
@@ -140,7 +146,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
     }
     case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
-    case 'forget': { if (!c.s.get(cmd.id)) return nothing; forget(c, [cmd.id, ...goesWith(c, cmd.id)]); return { ok: true, line: L.forgotten(!!c.joined) }; }
+    case 'forget': { if (!c.s.get(cmd.id)) return nothing; forget(c, [cmd.id, ...goesWith(c, cmd.id)]); return { ok: true, line: c.place.guestHere ? own(L.keys.guest.forget, c.place.own) : L.forgotten(!!c.joined) }; }
     case 'answer': return answered(c, cmd.id, cmd.key);
     case 'pin': {
       const h = c.s.get(cmd.answer), ask = h && !('role' in h) ? h.reply?.ask as Thing['ask'] : undefined; if (!ask || !h || 'role' in h) return nothing;

@@ -62,19 +62,23 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, now: o.clock, ...(o.wait ? { wait: o.wait } : {}) });
   /** What others wrote is drawn once a round has taken it in, and not after each of the small things sync keeps for itself. */
   type Whole = ConstructorParameters<typeof Sync>[0]['merge'];
-  const face = { receive: (cs: Uint8Array[]) => { open(); merge.receive(cs); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
+  const face = { receive: (cs: Uint8Array[]) => { open(); merge.receive(cs); seen = true; }, guest: (tag: string, cs: Uint8Array[], all: ReadonlySet<string>) => { open(); merge.guest(tag, cs, all); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
   let seen = false; const draw = () => { if (seen) { seen = false; o.refresh(); } };
 
   /** The newest change of mine that was handed to sync. */
   let told = ''; const last = (): Stamp => (o.sql ? kept<Stamp>(o.sql, 'told') : told) ?? '';
   const send = (changes: Change[]): Statement[] => {
+    // The others would not take it, and could not take it back. Whoever asks for it is told so before (commands.ts); this is for whoever forgets to.
+    if (account.visitor && changes.some((c) => c.forget)) throw new Error('a guest forgets nothing');
     gather = []; told = changes.at(-1)!.at;
     try { sync!.add(changes.map((c) => ({ at: c.at, change: packChange(c) })), changes.some((c) => c.forget)); return [...gather, keep('told', told)]; } finally { gather = undefined; }
   };
 
   function begin(): void {
     // Used alone until now: everything here goes in under the number this device was given.
-    const first = !store.slot('sync'), all = first ? face.renumber(tagOf(account.dev), o.life().store.retold().map(packChange) as never) : [];
+    const first = !store.slot('sync'), all = first ? face.renumber(tagOf(account.dev), o.life().store.retold().map((c) => { const { forget: _, ...rest } = c; return packChange(account.visitor ? rest : c); }) as never) : [];
+    // What was forgotten here before it came in is said once this device is no guest any more.
+    if (account.visitor) o.life().store.owe(o.life().store.forgotten);
     sync = new Sync({ store, merge: face, account, now: o.clock, onEarly: draw, onWork: () => loop?.work() });
     // Something may have been said between the start of the engine and the moment the keys were there. It is in the log, and is sent now.
     const late = first ? [] : [...o.life().store.log.values()].filter((c) => !c.old && c.at > last() && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));

@@ -6,6 +6,8 @@ import type { Bytes } from '@vidura/crypto';
 export interface Merge {
   /** Take in changes: any order, any number of times. */
   receive(changes: Bytes[]): void;
+  /** What a guest wrote, `tag`. `guests`: all of them. */
+  guest(tag: string, changes: Bytes[], guests: ReadonlySet<string>): void;
   /** The whole state, in pieces. Part 0 is enough to draw today. */
   parts(): Bytes[];
   /** Take in one piece of another device's state. Any order, and again. What is here and not in it stays. */

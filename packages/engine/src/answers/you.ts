@@ -1,4 +1,5 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
+import { changes } from '../guests.ts';
 import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
 import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goesBy } from '@vidura/core';
@@ -159,8 +160,8 @@ export const youViews: Impl<YouViews> = {
     };
   },
   device(c, { id }) {
-    const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
-    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : w?.account ? 'account' : 'passkey', lost: d ? L.keys.lost : [] };
+    const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w, by = changes(c, id), changed = by ? { changed: by } : {}; if (!x) return { name: by ? c.s.find(`holder:${id}`)?.name ?? L.keys.aDevice : L.keys.wayGone, note: by ? L.keys.guest.gone : '', thisOne: false, is: 'gone', lost: [], ...changed };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : w?.account ? 'account' : 'passkey', lost: d ? L.keys.lost : [], ...changed };
   },
 };
 

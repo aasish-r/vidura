@@ -204,6 +204,7 @@ const BREAKS = [
   ['the button always says fingerprint', 'src/own.ts', 'own(line, OWN)', 'own(line)', 'has the word for the device it is on'],
   ['whoever comes back has to look for the way in', 'src/look/first.css', '.first .back-again { margin: -24px 0 -8px; }', '.first .back-again { order: 9; }', 'finds the way in before anything else'],
   ['somebody with a used invite is shown everything at once', 'src/screens/keys/link.tsx', 'const all = !usedUp.value', 'const all = true', 'tapped again', 'world'],
+  ['what a guest changed cannot be taken back on its page', 'src/screens/keys/devices.tsx', '{v?.changed && <Changed', '{false && v?.changed && <Changed', 'from the first yes to a new laptop', 'world'],
   ['the lock is asked for twice in a row', 'src/screens/keys/devices.tsx', 'makePasskey(undefined, first)', 'makePasskey()', 'let in with one touch', 'world'],
   ['a browser without passkeys is offered one', 'src/can-prf.ts', 'if (!P) return false;', 'if (!P) return true;', 'without passkeys says so', 'world'],
   ['the page shows what was true of the copy when it was last open', 'src/screens/keys/devices.tsx', 's?.copy ?? v.copy', 'v.copy', 'said to be waiting at once', 'world'],

@@ -214,6 +214,8 @@ export class Account {
   get guarded(): boolean { return this.#byHand && !this.#first; }
   /** Is there no lock to ask for yet? */
   get #first(): boolean { return isFirst(this.#lock.ring, this.#me); }
+  /** Everyone who came by an account and no lock of this vault ever stood behind, also those who are out again: their id, by their tag. */
+  get came(): Map<string, string> { const { joined, guests, left } = this.#lock.ring; return new Map([...joined].filter(([id]) => guests.get(id) === 'account' || left.includes(id)).map(([id, n]) => [tagOf(n), id])); }
   /** This device came by an account, and no lock of this vault has stood behind it yet. */
   get visitor(): boolean { return byAccount(this.#lock.ring, this.#me); }
   /** This device came in with a key on paper that nobody has confirmed. It reads and writes, and changes nothing about who else may. */

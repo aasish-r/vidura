@@ -5,14 +5,15 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, webkit } from '@playwright/test';
+import { FAIR, judge, MOST_SLOWER } from './judge.ts';
 
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
 /** What is promised, for the slowest of five. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
 const MOST = { opening: 1000, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
-/** A machine on which this piece of work takes longer, the middle one of three, says nothing about the app: a sum, and SQLite as delivered over a table that never changes. Nothing of Vidura is in it.
- *  It was our own opening with 300 records, and then a slower opening made every machine look slow. If the SQLite in packages/engine/vendor is replaced, this number is measured again. */
-const FAST = 720, YARD = path.resolve(import.meta.dirname, '../../../../packages/engine/vendor');
+/** The fixed work that every figure is judged beside (judge.ts): a sum, and SQLite as delivered over a table that never changes. Nothing of Vidura is in it.
+ *  It was our own opening with 300 records once, and then a slower opening made every machine look slow. If the SQLite in packages/engine/vendor is replaced, the number in judge.ts is measured again. */
+const YARD = path.resolve(import.meta.dirname, '../../../../packages/engine/vendor');
 /** The fixed work, in the slowed browser, on a page that holds nothing of ours. */
 async function yardstick() {
   const d = mkdtempSync(path.join(tmpdir(), 'speed-')), c = await chromium.launchPersistentContext(d, LOOK), page = c.pages()[0] ?? await c.newPage();
@@ -26,8 +27,8 @@ async function yardstick() {
   });
   await slow.stop(); await c.close(); rmSync(d, { recursive: true, force: true }); return ms;
 }
-const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = [], yard = [];
-const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); if (most && slowest > most) wrong.push(what); };
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], figures = [], yard = [];
+const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); figures.push({ what, unit, slowest, most }); };
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
 for (let i = 0; ; i++) { if (await fetch(AT).then((r) => r.ok, () => false)) break; if (i > 100) throw new Error('no server'); await wait(100); }
@@ -130,10 +131,10 @@ try {
   say('WebKit, on a machine that never drew with it: painted', cold.painted, 'ms', MOST.cold);
   say('WebKit, at its own speed: the first sentence', warm.painted, 'ms', MOST.sentence);
 } finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
-const fixed = [...yard].sort((a, b) => a - b)[1], slow = fixed > FAST;
-// What is inside every limit on a slow machine is inside them on a fast one too. Only a figure over its limit says nothing there.
-told.push(`The fixed work took ${Math.round(fixed)} ms, at most ${FAST}: ${!slow ? 'judged' : wrong.length ? 'slow machine, not judged, start it again' : 'a slow machine, and inside every limit all the same'}`); console.log(told.at(-1));
+const fixed = [...yard].sort((a, b) => a - b)[1], { verdict, slower, wrong } = judge(figures, fixed), print = (line) => { told.push(line); console.log(line); };
+print(`The fixed work took ${Math.round(fixed)} ms, on a fair machine ${FAIR}: ${slower === 1 ? 'the plain limits hold' : slower > MOST_SLOWER ? 'too slow to tell what is over a limit' : `a time may be ${Math.round((slower - 1) * 100)}% over its limit here`}`);
+if (slower > 1) for (const f of figures) if (f.unit === 'ms' && f.most) print(`On a fair machine: ${f.what.padEnd(58)} about ${Math.round(f.slowest / slower)} ms, at most ${f.most}`);
+print(verdict === 'green' ? 'Green' : `${verdict === 'red' ? 'More than promised' : 'Not measured, this machine is too slow'}: ${wrong.join('; ')}`);
 if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });
-// On GitHub the first machine may hand a figure it cannot judge to another one (web.yml, speed-again). On a fast machine, and on the second, over the limit is red.
-const hand = slow && process.env.ANOTHER === 'yes' && process.env.GITHUB_OUTPUT;
-if (wrong.length) { console.log(`\n${slow ? 'Over the limit on a slow machine' : 'More than promised'}: ${wrong.join('; ')}${hand ? '. Another machine measures again' : ''}`); if (hand) appendFileSync(process.env.GITHUB_OUTPUT, 'slow=yes\n'); else process.exitCode = 1; }
+// On GitHub another machine measures at once when the first could not tell (web.yml, speed-again). When that one cannot either, it is red: not measured is not green.
+if (verdict === 'not measured' && process.env.ANOTHER === 'yes' && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'slow=yes\n'); else if (verdict !== 'green') process.exitCode = 1;

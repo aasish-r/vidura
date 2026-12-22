@@ -83,8 +83,8 @@ test('the key on paper: shown once, a wrong one opens nothing, the right one ope
   await field.fill('0000-0000-0000-0000-0000-0000-0000-0000'); await button(other, 'Open').click(); await expect(other.locator('.voice')).toHaveText(/does not open these records|not right in that key/);
   await field.fill(key.toLowerCase().replaceAll('-', ' ')); await button(other, 'Open').click(); await expect(says(other, /^Back\. Everything is here up to/)).toBeVisible(SLOW); await hasTask(other, 'Water the plants');
 });
-test('a browser without passkeys says so calmly, and shows the other two ways @anywhere', async ({ context, browserName }) => {
-  const page = await context.newPage(); if (browserName === 'chromium') await page.addInitScript(() => { delete (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential; });
+test('a browser without passkeys says so calmly, and shows the other two ways @anywhere', async ({ context }) => {
+  const page = await context.newPage(); await page.addInitScript(() => { delete (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential; });
   await page.goto(at(THREE, '#/enter')); await expect(says(page, 'This browser cannot open your records with a passkey. The other two ways work.')).toBeVisible(); await expect(button(page, 'Use my passkey')).toHaveCount(0); await expect(page.getByLabel('Your key on paper')).toBeVisible(); await expect(button(page, 'Use a device that is in already')).toBeVisible();
 });
 test('an invite that opens nothing is said, and so is one that is used twice @anywhere', async ({ context }) => {

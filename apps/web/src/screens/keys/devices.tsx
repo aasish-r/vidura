@@ -17,7 +17,8 @@ import { useLock } from './gate.tsx';
 const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
 
 /** The offer to lock the records with a fingerprint. Also for the first day, under the first thing that was kept. */
-export function LockOffer({ onDone }: { onDone?: () => void }) {
+/** `when`: is it still to be offered? What came of it stays on the page after that. */
+export function LockOffer({ when, onDone }: { when: boolean; onDone?: () => void }) {
   const said = useSignal(''), done = useSignal(false), busy = useSignal(false);
   useEffect(() => { void getReady(); }, []);
   const finish = (line: string) => { said.value = line; done.value = true; announce(line); onDone?.(); };
@@ -27,7 +28,7 @@ export function LockOffer({ onDone }: { onDone?: () => void }) {
     try { const d = await makePasskey(); if (d.ok) finish(d.line ?? ''); else { said.value = d.line ?? COPY.keys.failed; announce(said.value); } } finally { busy.value = false; }
   };
   if (done.value) return <p class="gutter second" role="status">{said.value}</p>;
-  if (passkeys.value === undefined) return null;
+  if (!when || passkeys.value === undefined) return null;
   if (!passkeys.value) return <Card><p>{LOCK.cannot}</p><To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></Card>;
   return (
     <Card>
@@ -52,7 +53,7 @@ export function DevicesScreen() {
       {v && <Title note={v.copy}>{NAMES.devices}</Title>}
       {v?.line && <div class="gutter"><Voice>{v.line}</Voice></div>}
       {s?.stopped && <div class="gutter"><Button onClick={() => void giveAll()}>{D.all}</Button></div>}
-      {v?.passkey && !s?.stopped && <LockOffer />}
+      <LockOffer when={!!v?.passkey && !s?.stopped} />
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v?.link && <div class="gutter"><Button onClick={() => go({ to: 'link' })}>{D.add}</Button></div>}

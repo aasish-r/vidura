@@ -205,7 +205,7 @@ export const L = {
   you: 'You', callsYou: (as: string) => `Vidura calls you ${as}.`, noAddress: 'Vidura uses no form of address.', iCallYou: (as: string) => `I call you ${as}.`,
   thisPhone: 'This phone', thisDevice: 'This device',
   aboutYouHead: 'About you', connected: 'Connected', yourWho: (who: string) => `your ${who}`,
-  none: 'Nothing yet', yourDevices: 'Your devices', aboutYou: 'What Vidura knows about you', sealed: 'Sealed', sealedNote: 'Facts no model ever sees', whatIRead: 'What Vidura reads', someOn: (n: number, of: number) => n ? `${n} of ${of} on` : 'None on',
+  none: 'Nothing yet', aboutYou: 'What Vidura knows about you', sealed: 'Sealed', sealedNote: 'Facts no model ever sees', whatIRead: 'What Vidura reads', someOn: (n: number, of: number) => n ? `${n} of ${of} on` : 'None on',
   whatLeaves: (kind: 'phone' | 'web') => `What leaves this ${kind === 'phone' ? 'phone' : 'device'}, and when`, recoveryKey: 'Recovery key', keyKept: 'Kept', keyNone: 'Not made yet',
   always: 'Always with Vidura', goWithAll: (n: number) => n ? `${upper(inWords(n))} ${n === 1 ? 'line that goes' : 'lines that go'} with every answer` : 'No line goes with every answer yet',
   allOf: (n: number) => `All ${n}`, fromDays: 'From your days', weeksOf: (n: number, of: number) => `${n} of the last ${of} weeks`, mostDays: (name: string, day: string, at: string) => `${name}, most ${day}s at ${at}.`, takesAbout: (length: string) => `It takes about ${length}.`,

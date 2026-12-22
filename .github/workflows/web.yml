@@ -66,7 +66,7 @@ jobs:
         timeout-minutes: 12
       - run: npx vite build && npm run world
         working-directory: apps/web
-      - name: Break five promises of these, one at a time
+      - name: Break these promises, one at a time
         run: node e2e/breaks.mjs world
         working-directory: apps/web
       - uses: actions/upload-artifact@v4

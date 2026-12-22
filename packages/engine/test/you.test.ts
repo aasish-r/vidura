@@ -143,3 +143,10 @@ test('words that went to a model and were forgotten since still count when every
   assert.match((await e.say('Forget everything')).line!, /provider deletes what it read within 30 days/); await e.run({ do: 'write', text: 'A note' }); await e.run({ do: 'forget', id: (await e.say(FILM)).id });
   await e.say('Undo'); assert.ok(!notes(e).some((n) => n.name === 'A note'), 'the note is the last change');
 });
+test('a file handed over on a note goes with that note and with nothing else; a picture on Notes becomes a note; forgetting the note takes the file', async () => {
+  const e = demoEngine(), bytes = new Uint8Array(500).fill(7), files = (id: string) => [...e.store.things('file')].filter((t) => t.parent === id);
+  const d = await e.run({ do: 'file', name: 'menu.pdf', type: 'application/pdf', bytes, here: { to: 'note', id: 'rasam' } }); assert.equal(d.line, 'Kept with this note.'); assert.deepEqual((await e.once('note', { id: 'rasam' })).files.map((f) => f.name), ['menu.pdf']);
+  const p = await e.run({ do: 'file', name: 'the wall.jpg', type: 'image/jpeg', bytes, here: NOTES }); const id = (p.go as { id: string }).id, v = await e.once('note', { id }); assert.equal(v.title, 'the wall'); assert.deepEqual(v.files.map((f) => f.name), ['the wall.jpg']);
+  const n = e.store.recs.size; await e.run({ do: 'undo', change: p.change! }); assert.equal(files(id).filter((f) => !f.gone).length, 0); assert.ok(n);
+  await e.run({ do: 'forget', id: 'rasam' }); assert.equal(files('rasam').length, 0); assert.deepEqual((await e.once('reads', {})).rows.find((r) => r.source === 'files')!.right, '2 files');
+});

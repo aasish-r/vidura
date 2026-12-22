@@ -1,0 +1,75 @@
+// The records behind Track: every entry, what is had and owed, and the health record. Lists, and nothing that is worked out here.
+import type { Go, Out, Row } from '@vidura/engine';
+import { COPY } from '../../copy.ts';
+import { run, useView } from '../../engine.ts';
+import { announce } from '../../parts/announce.tsx';
+import { BackBar, Page } from '../../parts/frame.tsx';
+import { To } from '../../parts/link.tsx';
+import { ListRow, Rows } from '../../parts/rows.tsx';
+import { Button, FootNote, Title, Voice } from '../../parts/words.tsx';
+import { Examples, RowCard } from './index.tsx';
+
+type Entry = Out<'entries'>['groups'][number]['rows'][number];
+
+/** A payment: what it was, what kind, and how much. One that nobody has sorted asks, once, in its place. */
+function EntryRow({ row }: { row: Entry }) {
+  const sort = async (into: string) => { const d = await run({ do: 'edit', id: row.id, set: { into } }); if (d.line) announce(d.line); };
+  const words = <><span class="name" dir="auto">{row.name}</span>{row.note && <span class="kind">{row.note}</span>}<span class="amount">{row.right}</span></>;
+  return (
+    <li class={`entry tone-${row.tone ?? 'plain'}${row.asks ? ' asks' : ''}`}>
+      {row.go ? <To place={row.go} class="entry-in">{words}</To> : <div class="entry-in">{words}</div>}
+      {row.asks && <div class="entry-asks"><span class="second">{row.asks.text}</span>{row.asks.options.map((o) => <Button key={o.key} small aria-label={`${row.name}: ${o.label}`} onClick={() => void sort(o.key)}>{o.label}</Button>)}</div>}
+    </li>
+  );
+}
+export function EntriesScreen({ at }: { at: Extract<Go, { to: 'entries' }> }) {
+  const v = useView('entries', { ...(at.line ? { line: at.line } : {}), ...(at.month ? { month: at.month } : {}) }), near = [v?.before, v?.after].filter((r): r is Row => !!r);
+  return (
+    <Page ready={!!v} title={v?.title}>
+      <BackBar right={v?.month} />
+      {v && (
+        <>
+          <Title note={v.line}>{v.title}</Title>
+          {v.uncovered && <p class="gutter second uncovered">{v.uncovered}</p>}
+          <div class="gutter entries">{v.groups.map((g) => <section key={g.title}><h2 class="label">{g.title}</h2><ul>{g.rows.map((r) => <EntryRow key={r.id} row={r} />)}</ul></section>)}</div>
+          {v.foot && <FootNote>{v.foot}</FootNote>}
+          {v.examples && <div class="gutter"><Examples of={v.examples} /></div>}
+          {near.length > 0 && <div class="gutter quiet-links"><Rows>{near.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
+        </>
+      )}
+    </Page>
+  );
+}
+
+export function HaveOweScreen() {
+  const v = useView('haveOwe', {});
+  return (
+    <Page ready={!!v}>
+      <BackBar right={v?.day} />
+      {v && (
+        <>
+          <Title note={v.foot}>Have and owe</Title>
+          {v.have.length > 0 && <section class="titled figures"><h2 class="label">{COPY.have}</h2><RowCard rows={v.have} /></section>}
+          {v.owe.length > 0 && <section class="titled figures"><h2 class="label">{COPY.owe}</h2><RowCard rows={v.owe} /></section>}
+          {v.free && <div class="free"><p>{v.free.text}</p><p class="note">{v.free.note}</p></div>}
+          {v.examples && <div class="gutter"><Examples of={v.examples} /></div>}
+        </>
+      )}
+    </Page>
+  );
+}
+
+/** Its detail stands at the right, as on every row of the record. */
+const beside = (r: Row): Row => (r.note && !r.right ? { ...r, right: r.note, note: undefined } : r);
+export function HealthScreen() {
+  const v = useView('health', {}), parts = v ? ([[COPY.ongoing, [...v.about, ...v.medicines]], [COPY.comingUp, v.coming], [COPY.papers, v.papers]] as const).filter(([, rows]) => rows.length) : [];
+  return (
+    <Page ready={!!v}>
+      <BackBar right={v?.name} />
+      {v && <Title>{COPY.healthRecord}</Title>}
+      {v?.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
+      {v?.examples && <div class="gutter"><Examples of={v.examples} /></div>}
+      {parts.map(([title, rows]) => <section key={title} class="titled"><h2 class="label">{title}</h2><RowCard rows={rows.map(beside)} /></section>)}
+    </Page>
+  );
+}

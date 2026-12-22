@@ -94,7 +94,7 @@ export function forget(c: Ctx, ids: Id[]): void {
   const went = ids.some((id) => { const r = c.s.get(id); return !!r && !('role' in r) && !!(r.reply as { sent?: unknown[] } | undefined)?.sent?.length; });
   c.s.forget(ids, c.w.me); if (went && !c.s.find('reads:went')) c.s.commit('vidura', [{ id: 'reads:went', role: 'service', name: 'model', by: 'vidura', via: 'said', state: 'dropped' }]);
 }
-export const goesWith = (c: Ctx, id: Id): Id[] => c.s.find(id) ? [...replacedBy(c, id), ...c.s.touching(id).filter((h) => !(h.act === 'said' && h.thing !== id) && !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id)] : [];
+export const goesWith = (c: Ctx, id: Id): Id[] => c.s.find(id) ? [...replacedBy(c, id), ...(c.s.find(id)!.role === 'note' ? c.s.things('file').filter((t) => t.parent === id).map((t) => t.id) : []), ...c.s.touching(id).filter((h) => !(h.act === 'said' && h.thing !== id) && !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id)] : [];
 function replacedBy(c: Ctx, id: Id): Id[] { const out: Id[] = []; for (let t = c.s.find(id); t?.role === 'known' && t.replaces && !out.includes(t.replaces); t = c.s.find(t.replaces)) out.push(t.replaces); return out.filter((x) => c.s.find(x)?.role === 'known'); }
 
 const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.log].filter(([k]) => k === change || k.startsWith(`${change}|`)); return !all.length || all.some(([, x]) => x.old || x.forget); };

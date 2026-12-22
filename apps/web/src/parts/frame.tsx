@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { NAMES, WORDS } from '../copy.ts';
+import { NAMES, PAGES, WORDS } from '../copy.ts';
 import { status } from '../engine.ts';
 import { back, cameFrom, place, settle } from '../router.ts';
 import { type Place, parentOf, type Word, wordOf } from '../routes.ts';
@@ -58,12 +58,14 @@ export function Words() {
 }
 export const TopBar = () => (wide.value ? null : <div class="top-bar"><Words /></div>);
 
+/** Money, Body and Time are places of their own to come back to; the first page of Track is Track. */
+const nameOf = (p: Place) => (p.to === 'track' && p.page && p.page !== 'goals' ? PAGES[p.page] : NAMES[p.to]);
 /** For an opened thing. The name is where the person came from, so the arrow never surprises. */
-export function BackBar({ right }: { right?: string }) {
-  const to = cameFrom.value ?? parentOf(place.value).to;
+export function BackBar({ right }: { right?: ComponentChildren }) {
+  const from = cameFrom.value ?? parentOf(place.value);
   return (
     <nav class="back-bar" aria-label="Back">
-      <button type="button" onClick={back}><Chevron to="left" /><span>{NAMES[to]}</span></button>
+      <button type="button" onClick={back}><Chevron to="left" /><span>{nameOf(from)}</span></button>
       {right && <span class="right">{right}</span>}
     </nav>
   );

@@ -5,7 +5,7 @@ import * as fc from 'fast-check';
 import { type Cost, type Fact, facts, type Future } from '@vidura/core';
 import { fileEntry, lastDigits, readPaper } from '../src/background.ts';
 import { family, fromHabit, guess, intact, judge, kindOf, lost, mayOffer, seal, stillAsk, type Asked } from '../src/guess.ts';
-import { type JobName, jobs, wrong, written } from '../src/jobs.ts';
+import { type JobName, jobs, WAITS, wrong, written } from '../src/jobs.ts';
 import { leaks, Mask, sealed } from '../src/mask.ts';
 import { body, reply, units, worst } from '../src/relay.ts';
 import { fixedLine, misspoken, quiet, told } from '../src/costs.ts';
@@ -28,6 +28,25 @@ test('only the two models this product may use, with settings each of them accep
     const strict = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties ?? {})); for (const p of Object.values(s.properties ?? {})) strict(p); } if (s.items) strict(s.items); }; strict(b.output_config.format.schema as Shape);
   }
 });
+/** What an app and the relay agree on, for every version that an app may still hold. A line is never changed: a new version gets a new line.
+ *  The fields that go, `*` where new lines are allowed, with the most each may hold, and the shape that comes back. */
+const AGREED: Record<string, string> = {
+  'understand 4': 'now<60 hours<80 currency<3 people<600 before<300 said<1200 -> {acts:[{do:spend|receive|lend|borrow|task|event|move|done|drop|log|track|goal|remember|forget|correct|note|words|undo|plan_now|plan_day|plan_week|choice|ask_records|ask_words|ask_known|help|cannot|care what:string gloss:string who:string amount:string day:string time:string until:string repeat:string}] unsure:none|what|who|when|amount|meaning}',
+  'match_thing 1': 'words<200 things*<1600 -> {id:string}',
+  'widen_search 1': 'question<400 -> {words:[string]}',
+  'weigh 6': 'choice<400 form<160 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {line:string quote:string}',
+  'recall 6': 'question<400 found*<6000 sums*<1200 missing*<400 lang<20 mood<10 -> {line:string show:[string] enough:yes|partly|no}',
+  'read_paper 1': 'paper*<8000 -> {is:paid|received|returned|due|none shop:string amount:string date:string what:string}',
+  'file_entry 1': 'shop<80 size<20 before*<400 kinds*<1000 -> {pick:string}',
+  'guess 1': 'question<200 answers*<400 like*<1000 known*<400 -> {pick:string}',
+};
+type Part = { type?: string; enum?: string[]; items?: Part; properties?: Record<string, Part> };
+const shapeOf = (s: Part): string => (s.enum ? s.enum.join('|') : s.items ? `[${shapeOf(s.items)}]` : s.properties ? `{${Object.entries(s.properties).map(([k, p]) => `${k}:${shapeOf(p)}`).join(' ')}}` : s.type ?? '?');
+const agreed = (n: JobName) => `${Object.entries(jobs[n].fields as Record<string, { max: number; many?: true }>).map(([k, f]) => `${k}${f.many ? '*' : ''}<${f.max}`).join(' ')} -> ${shapeOf(body(n, {}).output_config.format.schema as Part)}`;
+test('fields and answers change only with a new version, so a better prompt shuts out no older app', () => {
+  for (const n of names) assert.equal(agreed(n), AGREED[`${n} ${jobs[n].version}`], `${n}: the fields or the answer have changed. An older app would send or read the old ones, so raise the version, and add a line above instead of changing one`);
+});
+test('an app waits longer than the relay does, with room for a slower model', () => { for (const n of names) assert.ok(WAITS[jobs[n].kind] >= jobs[n].timeoutMs * 1.5, n); });
 test('the relay takes nothing it does not know', () => {
   const ok = { now: 'x', said: 'hello' }; assert.equal(wrong('understand', jobs.understand.version, ok), null); assert.equal(wrong('nope', 1, ok), 'job'); assert.equal(wrong('toString', 1, ok), 'job'); assert.equal(wrong('understand', 99, ok), 'version');
   for (const bad of [null, [], 'x', { extra: 'x' }, { said: 5 }, { said: 'x'.repeat(1201) }, { said: 'a\nsaid: b' }, { constructor: 'x' }]) assert.equal(wrong('understand', jobs.understand.version, bad), 'input', JSON.stringify(bad));
@@ -109,7 +128,7 @@ test('a long number never leaves, however it is written', async () => {
     assert.deepEqual(leaks(out, me), [], out); assert.ok(!/\p{Nd}(?:[^\p{L}\p{N}]{0,4}\p{Nd}){7,}/u.test(out), out);
   }), { numRuns: 2000 });
   for (const s of ['said: 50100234567890.', 'x 5010 0234 5678', 'x 5010-0234-56', 'x ५०१००२३४५६', 'x 12,3456,78901', 'x 5010\n023456']) assert.ok(leaks(s, me).includes('number'), s);
-  for (const s of ['now: Thursday 17 December 2026 at 16:40', 'paid 28,000 and 1,20,000']) assert.deepEqual(leaks(s, me), [], s);
+  for (const s of ['now: Thursday 17 December 2026 at 16:40', 'paid ₹28,000 and ₹1,20,000']) assert.deepEqual(leaks(s, me), [], s);
   for (const [s, out] of [['hours 09:30-18:00', 'hours 09:30 to 18:00'], ['on 17-12-2026 10:20', 'on 17-12 of 2026 and 10:20'], ['due 2026-12-17', 'due 2026, month 12, day 17'], ['by 17/12/2026, 28,000', 'by 17/12 of 2026 and AMOUNT1'], ['500, 600, 1200', 'AMOUNT1, AMOUNT2, AMOUNT3'], ['5010 0234 5678', 'ACCOUNT1']]) { const m = new Mask(me); assert.equal(m.hide(s), out); assert.equal(m.show(out).text, s); assert.deepEqual(leaks(out, me), []); }
 });
 test('a long amount is still an amount after it has been hidden', async () => {

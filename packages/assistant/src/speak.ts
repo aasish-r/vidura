@@ -10,7 +10,7 @@ import { count, fillAddress, say, type Voice } from './lines.ts';
 import { empty } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
 import { gone, type Mask, STAND_IN } from './mask.ts';
-import { DATE, dayIn, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
+import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
 import { named, strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
 
@@ -21,11 +21,11 @@ const TENDER = /\b(headaches?|migraines?|pain|weight|sugar|bp|blood|tablets?|med
 const TENDER_TOO = /(?<!\p{L})(fiebre|febre|dolor|dores|doença|enferm\p{L}+|doente|médic[oa]|hospital|murió|morreu|muerte|morte|funeral|velorio|velório|entierro|enterro|triste|deuda|dívida|fièvre|douleur|malade|mort|obsèques|enterrement|dette|fieber|schmerz\p{L}*|krank\p{L}*|gestorben|beerdigung|schulden|homa|mgonjwa|mazishi|msiba|deni|sakit|demam|meninggal|utang|hutang|lagnat|namatay)(?!\p{L})/iu;
 export const tender = (text: string): boolean => TENDER.test(text) || SLEEP.test(text) || TENDER_TOO.test(text);
 /** Somebody has died. The line then speaks of them and of the family before it speaks of money, and never of the records. */
-const GRIEF = /(?<!\p{L})(funerals?|burials?|burying|cremat\p{L}+|last rites|prayer meet|memorial|condolence\p{L}*|passed away|died|death anniversary|(?:my|his|her|our) late|widow\p{L}*|mourning|grie\p{L}+|antim|terahvi|shraddh?|guzar gay[aei]|velorio|velório|entierro|enterro|murió|morreu|obsèques|beerdigung|gestorben|mazishi|msiba|meninggal|namatay)(?!\p{L})/iu;
+const GRIEF = /(?<!\p{L})(funerals?|burials?|burying|cremat\p{L}+|last rites|prayer meet|memorial|condolence\p{L}*|passed away|died|death anniversary|(?:my|his|her|our) late|widow\p{L}*|mourning|grie\p{L}+|antim|terahvi|shraddh?|guzar gay[aei]|velorio|velório|entierro|enterro|murió|morreu|obsèques|beerdigung|gestorben|mazishi|msiba|meninggal|namatay|first (?:\p{L}+ ){1,3}without (?:him|her|them|my \p{L}+))(?!\p{L})/iu;
 /** "The x ray machine died" is a repair bill, and nobody's funeral. */
 const BROKE = /\b(?:machine|phone|battery|car|bike|scooter|laptop|fridge|tv|computer|printer|engine|mixer|plant|wifi|router|charger|motor|pump|geyser|ac|heater|oven|cooker|kettle|clock|watch|app|site|server|screen|tablet|camera|van|truck|boiler|meter)s? (?:has |have |had |just |finally )*died\b/gi;
 /** What is left of somebody: his room, her sarees. Only where the record knows of a death. */
-const LEFT = /\b(?:his|her|their)\s+(?:old\s+)?(?:rooms?|clothes|things|stuff|cupboard|wardrobe|sarees|saris|shoes|books|belongings|ashes)\b/i;
+const LEFT = /\b(?:his|her|their)\s+(?:old\s+)?(?:rooms?|clothes|things|stuff|cupboard|wardrobe|sarees|saris|shoes|books|belongings|ashes)\b|\bwithout (?:him|her)\b/i;
 export const grief = (text: string): boolean => GRIEF.test(text.replace(BROKE, ''));
 const mood = (gentle: boolean, lost: boolean) => (lost ? 'grief' : gentle ? 'gentle' : '');
 const one = (s: string, max: number) => s.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ').slice(0, max);
@@ -54,7 +54,7 @@ const FORM = {
   two: (ids: string[]) => `two sentences: what it costs, then what is lost otherwise, ${ids.join(' or ')}.`,
   either: () => 'they ask about two things. Speak of both.',
   told: (ids: string[]) => `they told you of the clash. Do not tell it back. ${ids.length ? `Say what they did not know, ${ids.join(' or ')}, or ask` : 'Ask'} about one way out, in a short question.`,
-  free: () => 'one short sentence: nothing stands against it.',
+  free: () => 'one short sentence about the thing itself: the day has room for it.',
 };
 export async function weigh(said: string, w: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
   // All of it once before any of it is used, so that a name that is hidden in one line is hidden in every line, even where it is typed in small letters.
@@ -76,7 +76,7 @@ export async function weigh(said: string, w: Weighed, h: Hands, mask: Mask, send
   });
   if (!r.ok) return { ...first, why: r.why };
   const o = r.out as { line?: unknown; quote?: unknown }, ids = w.facts.filter((f) => f.value).map((f) => f.id), written = quiet(typeof o?.line === 'string' ? o.line.trim() : '', !p.losses.length);
-  const shown = mask.show(written), faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang), ...shown.bad, ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : [])];
+  const shown = mask.show(written), faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed(said, quoted), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang), ...shown.bad, ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : [])];
   faults.push(...wayOut(fill(shown.text, values, speaker, lang)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
   return { ...(faults.length ? first : { ...first, line: fill(shown.text, values, speaker, lang), ...cards(written) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
@@ -109,10 +109,13 @@ export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send
   };
   /** "They pay it back in 15 days", said on the 24th: code says which day that is, because nobody else here counts days. */
   const due = (id: string, text: string, at: Day): string => { const day = ends(text, at); if (!day) return ''; values[`${id}x`] = moment(day, today, { ...o, exact: true }); return ` [that time ends on {${id}x}, "${values[`${id}x`].text}", ${day > today ? 'still ahead' : day < today ? 'gone by' : 'today'}]`; };
-  const rows = found.map((r, i) => { const id = `R${i + 1}`, [text, hint] = hidden(id, r.text, r.from === 'record'); values[id] = moment(r.at.slice(0, 10), today, o); const end = r.from === 'record' ? '' : due(id, one(r.text, 400), r.at.slice(0, 10)); quotes.push(text); hints.push(hint, end, values[id].text); return `${id} ${r.from} on {${id}} ("${values[id].text}"): ${text}${hint}${end}`; });
+  /** "La trae el lunes", said in July: that Monday was in July. A bare day in their own words is counted from the day they said it. */
+  const then = (id: string, text: string, at: Day): string => bareDays(text, at, lang).slice(0, 3).map((d, i) => { const k = `${id}${'yzw'[i]}`; values[k] = moment(d.day, today, { ...o, exact: true }); return ` ["${d.words}" there was {${k}}, "${values[k].text}", ${d.day > today ? 'still ahead' : d.day < today ? 'gone by' : 'today'}. Write {${k}}, never "${d.words}"]`; }).join('');
+  const rows = found.map((r, i) => { const id = `R${i + 1}`, [text, hint] = hidden(id, r.text, r.from === 'record'); values[id] = moment(r.at.slice(0, 10), today, o); const end = r.from === 'record' ? '' : due(id, one(r.text, 400), r.at.slice(0, 10)) + then(id, one(r.text, 400), r.at.slice(0, 10)); quotes.push(text); hints.push(hint, end, values[id].text); return `${id} ${r.from} on {${id}} ("${values[id].text}"): ${text}${hint}${end}`; });
   const sums = l.sums.map((s, i) => { const id = `C${i + 1}`, [covers, hint] = hidden(id, s.covers, true), small = s.kind === 'a count' && /^\d{1,2}$/.test(s.value) && +s.value > 0 && +s.value < 13; values[id] = small ? plain(count(+s.value, lang).toLowerCase()) : filled(s.value, today, o); const row = `${id} ${s.kind}${s.kind === 'a day' || values[id].of ? ` (${told(values[id], id)})` : ''}: ${covers}${hint}`; hints.push(row); return row; });
   const missing = l.missing.map((m, i) => { const x = gap(m, today, o); values[`M${i + 1}`] = x; const row = `M${i + 1} ${told(x, `M${i + 1}`)}: not seen`; hints.push(row); return row; });
   /** What is not known, for a fixed sentence: "2 días", or their own word for it. */
+  const stale = (line: string) => found.some((r) => r.from !== 'record' && bareDays(one(r.text, 400), r.at.slice(0, 10), lang).some((d) => new RegExp(`(?<!\\p{L})${d.words}(?!\\p{L})`, 'iu').test(line)));
   const unknown = () => [...new Set(l.missing.map((m, i) => { const x = values[`M${i + 1}`]; return x.of && lang ? unitsAs(lang, x.text, x.of, h.me.country) ?? `"${m}"` : x.text || `"${m}"`; }))].join(', ');
   /** The record that shares the most with the question, the latest of those, in their own words and with its day. */
   const record = () => {
@@ -128,6 +131,6 @@ export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send
   const r = await send('recall', { question: one(mask.hide(said), 400), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v), mood: mood(gentle, lost) });
   const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
   const got = r.out as { line?: unknown; show?: unknown; enough?: unknown }, written = (typeof got?.line === 'string' ? got.line.trim() : '').replace(/\bI have nothing (?:from|for|on|about) (?=\{M\d+\})/g, 'I know nothing about '), shown = mask.show(written);
-  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said)], lang), ...shown.bad, ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from !== 'record').map((f) => f.text).join(' | '))]; if (faults.length) return { ...below, why: faults.join('; ') };
+  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said), daysNamed(said, v.other ?? v.reads)], lang), ...shown.bad, ...(stale(written.replace(/["“][^"”]*["”]/g, '')) ? ['a day out of an old note'] : []), ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from !== 'record').map((f) => f.text).join(' | '))]; if (faults.length) return { ...below, why: faults.join('; ') };
   return { line: fill(shown.text, values, speaker, lang), show: strings(got.show).flatMap((id) => found[+id.slice(1) - 1] && id[0] === 'R' ? [found[+id.slice(1) - 1].id] : []), none: String(got.enough).toLowerCase() === 'no' };
 }

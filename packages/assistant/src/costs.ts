@@ -37,12 +37,14 @@ const PUT_BY = /\b(fund|money|savings?|account|deposit|budget|pot|kitty|payment|
 /** A title in quotation marks, with a small letter in front as in the middle of a sentence. German keeps its capitals. */
 const quoted = (x: string, me: Pick<Me, 'people' | 'places'>, code: string) => { const first = x.split(/[\s,]/)[0]; return `"${code === 'de' || [...me.people.map((p) => p.name), ...me.places].some((n) => n.toLowerCase().startsWith(first.toLowerCase())) || !/^\p{Lu}\p{Ll}+$/u.test(first) ? x : x[0].toLowerCase() + x.slice(1)}"`; };
 export function purse(x: string, me: Pick<Me, 'people' | 'places'>, o: { hi?: boolean; abroad?: string } = {}): string {
-  if (o.abroad) return `the money for ${quoted(x, me, o.abroad)}`; const as = asSpeech(x, me, o.hi); return PUT_BY.test(x) ? as : o.hi ? `${as} ke paise` : `the money for ${as}`;
+  if (o.abroad) return `the money for ${quoted(x, me, o.abroad)}`; const as = asSpeech(x, me, o.hi); return PUT_BY.test(x) ? (o.hi || /^(?:the|my|our|your|"|\S+['’]s?(?= )|\p{Ll}+ing )/iu.test(as) ? as : `the ${as}`) : o.hi ? `${as} ke paise` : `the money for ${as}`;
 }
 /** A fact as the model is told it: the title as people say it, and money for a debt as money to pay it with. Where somebody has died, what the sale of a thing would bring is said as it is, and not as a loss. */
 export function told(f: Fact, me: Pick<Me, 'people' | 'places'>, lost = false, abroad?: string): string {
-  const x = thingOf(f), as = abroad ? quoted(x, me, abroad) : asSpeech(x, me); if (f.kind === 'without') return f.text; if (lost && f.kind === 'less' && f.side === 'no') return f.text.replace(/ less for .*$/, () => ` would go to ${as}`);
+  // "Ute", "Telescope": one word with a capital may be a person, a brand or a van. In quotation marks the model bends it: "the money for the ute".
+  const x = thingOf(f), as = abroad || (/^\p{Lu}\p{Ll}+$/u.test(x) && !isName(me, x) && !BY_ITSELF.test(x.toLowerCase()) && !THE.test(x.toLowerCase())) ? quoted(x, me, abroad ?? 'en') : asSpeech(x, me); if (f.kind === 'without') return f.text; if (lost && f.kind === 'less' && f.side === 'no') return f.text.replace(/ less for .*$/, () => ` would go to ${as}`);
   if (f.kind === 'less' && OWED.test(x)) return f.text.replace(/ less for .*$/, () => ` less to pay ${abroad ? as : payee(asSpeech(x, me))} with`);
+  if (f.kind === 'fund' && !abroad && as.startsWith('"')) return f.text.replace(x, () => `the money for ${as}`);
   if (f.kind === 'fund') { const [name, ...more] = x.split(', '); return f.text.replace(x, () => [purse(name, me, { abroad }), ...more].join(', ')); }
   if (f.kind === 'shorter' && f.value) return `{${f.id}} less for ${as}`;
   if (!['moved', 'skipped', 'late', 'unplaced', 'shorter', 'clash', 'less'].includes(f.kind) || (!abroad && (/^"/.test(as) || (f.kind === 'shorter' && /^(?:the )?time for/i.test(f.text))))) return f.text;
@@ -50,12 +52,12 @@ export function told(f: Fact, me: Pick<Me, 'people' | 'places'>, lost = false, a
 }
 const words = (s: string) => (s.toLowerCase().replace(/(?<=\p{L})-(?=\p{L})/gu, '').normalize('NFC').match(/[\p{L}\p{M}]{4,}/gu) ?? []).filter((w) => !/^(?:this|that|with|from|have|time|same|hour|would|could|should|when|what)$/.test(w)).map((w) => w.slice(0, 6));
 /** They named it themselves, so it is no news to them: "his match is at 11 and i'm in clinic till 2". What each choice loses is. */
-export const theySaid = (f: Fact, said: string): boolean => { const w = words(thingOf(f)), heard = new Set(words(said)); return w.length > 0 && (f.kind === 'clash' ? w.some((x) => heard.has(x)) : f.kind === 'skipped' && !DROPS.test(said) && w.every((x) => heard.has(x))); };
+export const theySaid = (f: Fact, said: string): boolean => { const w = words(thingOf(f)), heard = new Set(words(said)); if (f.kind === 'clash' && SAME_HOUR.test(said)) return true; return w.length > 0 && (f.kind === 'clash' ? w.some((x) => [...heard].some((y) => x.startsWith(y) || y.startsWith(x))) : f.kind === 'skipped' && !DROPS.test(said) && w.every((x) => heard.has(x))); };
 const DROPS = /(?<!\p{L})(?:skip|miss|drop|leave|cancel|chhod\p{L}*|chod\p{L}*|bunk)(?!\p{L})/iu;
 
 // ---- What kind of answer it is. Code settles this before any model is asked, so that nobody writes a second sentence for want of an order not to
 
-/** `one`: only what it costs. `two`: and then something is lost by leaving it. `either`: they asked about two things. `told`: they told the clash themselves. `free`: nothing stands against it. */
+/** `one`: only what it costs. `two`: and then something is lost by leaving it. `either`: they asked about two things. `told`: they told the clash themselves. `free`: nothing gives way for it. */
 export interface Plan { form: 'one' | 'two' | 'either' | 'told' | 'free'; news: Fact[]; losses: Fact[]; about: Fact[] }
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, ''), OF_TIME = /^(?:even|morn|nigh|toda|week|satu|sund|mond|tues|wedn|thur|frid|hour|time)/;
 const stems = (s: string) => new Set((fold(s.toLowerCase().replace(/(?<=\p{L})-(?=\p{L})/gu, '')).match(/\p{L}{4,}/gu) ?? []).map((w) => w.slice(0, 5)).filter((w) => !OF_TIME.test(w) && !/^(?:with|from|have|that|this|will|would|should|their)$/.test(w)));
@@ -67,7 +69,9 @@ export function adds(f: Fact, said: string): boolean {
 /** "Beach or pool?", "praia ou piscina". Not "yes or no", "or not", and not "take it or leave it". */
 const OR: Record<string, RegExp> = { en: / (?:or|ya) /i, es: / (?:o|u) /i, it: / (?:o|oppure) /i, pt: / ou /i, fr: / ou /i, de: / oder /i };
 const NOT_TWO = /(?<!\p{L})(?:yes or (?:no|nah)|ja oder nein|sí o no|si o no|sì o no|sim ou não|oui ou non|haan ya (?:na|nahi)|or (?:not|what|nah|no|is|am|later|so|something|too)|ya (?:nahi|na|nahin|rehne|chhod\p{L}*|abhi)|oder nicht|ou (?:não|pas|non)|o no|(?:take|let) it or leave it|oder was)(?!\p{L})/iu;
-export const either = (said: string, code = 'en'): boolean => (OR[code] ?? OR.en).test(said.replace(/["“][^"”]*["”]/g, '')) && !NOT_TWO.test(said);
+/** "Anvi wants pizza, Sameer wants dosa": two wishes, and no "or" between them. */
+const TWO_WISHES = /\bwants?\b.+\bwants?\b|\bchahiye\b.+\bchahiye\b/i;
+export const either = (said: string, code = 'en'): boolean => TWO_WISHES.test(said) || (OR[code] ?? OR.en).test(said.replace(/["“][^"”]*["”]/g, '')) && !NOT_TWO.test(said);
 /** `mourners`: somebody has died. What the day means and who will be there is known to them, so only a wish that names somebody is said. */
 export function plan(w: Pick<Weighed, 'facts' | 'ways'>, said: string, code?: string, mourners?: Pick<Me, 'people' | 'places'>): Plan {
   const yes = w.facts.filter((f) => f.side === 'yes' && f.kind !== 'without'), no = w.facts.filter((f) => f.side === 'no'), news = yes.filter((f) => !theySaid(f, said)), losses = no.filter((f) => adds(f, said) && !(mourners && f.kind === 'without' && !mourners.people.some((p) => f.text.includes(p.name)))), about = no.filter((f) => !losses.includes(f));
@@ -88,8 +92,8 @@ export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, 
   const hi = v.lang === 'hi', code = v.other, p = plan(w, o.said ?? '', code), bare = { ...v, address: '' }, seen = new Mask(h.me as Me), person = (f: Fact) => /\b[PN]\d/.test(seen.hide(thingOf(f))), yes = w.facts.filter((f) => f.side === 'yes' && f.kind !== 'without'), no = w.facts.filter((f) => f.side === 'no');
   if (p.form === 'told') return say('someoneElse', {}, bare); if (!o.lost && p.form === 'either' && !yes.length && !p.losses.length) return say('nothingBetween', {}, bare);
   const clause = (f: Fact, as?: 'brings'): string => {
-    const x = code ? quoted(thingOf(f), h.me, code) : f.kind === 'fund' ? purse(thingOf(f), h.me, { hi }) : asSpeech(thingOf(f), h.me, hi), kind = as ?? (f.kind === 'less' && OWED.test(x) ? 'owed' : f.kind === 'shorter' && !f.value ? 'shorterBare' : o.lost && f.kind === 'moved' ? 'canMove' : f.kind);
-    const c: { en: string; hi: string } | undefined = COSTS[kind as keyof typeof COSTS]; const many = !/^\p{Ll}+ing /u.test(x) && /[^s]s$/i.test(x.split(/ (?:for|with|of|at|in|from|before|to) |,/)[0].replace(/['’]s$/, ''));
+    const x = code || v.reads ? quoted(thingOf(f), h.me, code ?? v.reads!) : f.kind === 'fund' ? purse(thingOf(f), h.me, { hi }) : asSpeech(thingOf(f), h.me, hi), kind = as ?? (f.kind === 'less' && OWED.test(x) ? 'owed' : f.kind === 'shorter' && !f.value ? 'shorterBare' : o.lost && f.kind === 'moved' ? 'canMove' : f.kind);
+    const c: { en: string; hi: string } | undefined = COSTS[kind as keyof typeof COSTS]; const many = !v.reads && !/^\p{Ll}+ing /u.test(x) && /[^s]s$/i.test(x.split(/ (?:for|with|of|at|in|from|before|to) |,/)[0].replace(/['’]s$/, ''));
     const there = abroad(COSTS_ABROAD, kind, code); if (there) return there.replace('{thing}', () => x).replace('{value}', () => val(f));
     return (hi ? c.hi : many ? c.en.replace(/\{thing\} (moves|is|has)/, (_, y: string) => `{thing} ${{ moves: 'move', is: 'are', has: 'have' }[y]}`) : c.en).replace('{thing}', () => (kind === 'owed' ? payee(x) : x)).replace('{value}', () => (hi && f.kind === 'moved' ? val(f).replace(/ ko$/, '') : val(f)));
   };
@@ -115,7 +119,7 @@ export function quiet(text: string, one = false): string {
   const line = text.replace(/,? (?:I hear|I heard|suna|suna hai)(?=[,.])/g, '').replace(/\b(a) (no|yes) (?=(?:means|leaves|takes|costs|makes|would)\b)/gi, (_, a: string, w: string) => `${a === 'A' ? 'S' : 's'}aying ${w.toLowerCase()} `), all = line.match(/[^.?]+(?:[.?]+["”]?|$)\s*/g) ?? [line], keep = all.filter((s, i) => (!STILL.test(s) || /\{F\d/.test(s)) && !(i && /\b(?:going|go|be|being) without (?:it|them)[. ]*$/i.test(s) && s.split(' ').length < 9) && !(i && one && EMPTY.test(s.trim()) && !/\{F\d|["“]/.test(s))); if (!keep.length) return line;
   return keep.map((s) => { const m = s.match(/^(.*?),? (?:and|but|aur|y|e|et|und) ([^,]*?)([.]\s*)$/u); return m && STILL.test(m[2]) && !/\{F\d/.test(m[2]) ? m[1] + m[3] : s; }).join('').trim();
 }
-const SAME_HOUR = /(?<!\p{L})(?:at (?:the|that) same (?:hour|time)|(?:usi|ek hi) (?:waqt|samay|time)|(?:stessa ora|misma hora|mesma hora|même heure|gleichen zeit|zelfde (?:uur|tijd)|jam yang sama|saa (?:hiyo hiyo|ileile)|aynı saatte|parehong oras))(?!\p{L})/iu;
+const SAME_HOUR = /(?<!\p{L})(?:(?:at |on )?(?:the |that |at )?(?:very )?same (?:hour|time)|(?:usi|ek hi) (?:waqt|samay|time)|(?:stessa ora|misma hora|mesma hora|même heure|gleichen zeit|zelfde (?:uur|tijd)|jam yang sama|saa (?:hiyo hiyo|ileile)|aynı saatte|parehong oras))(?!\p{L})/iu;
 /** What is wrong with the way a line speaks of the costs. The figures are checked elsewhere. */
 export function misspoken(line: string, facts: Fact[], said: string, lost: boolean, two = false): string[] {
   const bad: string[] = [], own = line.replace(/["“][^"”]*["”]/g, '');
@@ -123,7 +127,7 @@ export function misspoken(line: string, facts: Fact[], said: string, lost: boole
   for (const f of facts) if (f.kind === 'less' && OWED.test(thingOf(f)) && new RegExp(`(?<!\\p{L})(?:gets?|has|have|receives?|with|of|goes|queda con|ha|fica com|hat|a|tiene|tem) \\{${f.id}\\} (?:less|menos|in meno|a menos|weniger|de moins)(?! (?:to|towards?|for|para|per|pour|für)(?!\\p{L}))|(?:ko|mein) \\{${f.id}\\} kam (?:mil|ja)`, 'iu').test(own)) bad.push('a debt that seems to shrink');
   if (!lost) for (const f of facts) if (f.kind === 'less' && new RegExp(`\\{${f.id}\\} (?:would |will )?(?:go|goes|come|comes) (?:in)?to\\b`, 'i').test(own)) bad.push('money that never comes in, spoken of as money that does');
   if (SAME_HOUR.test(own) && facts.some((f) => f.kind === 'clash' && theySaid(f, said))) bad.push('tells them the clash they told');
-  if (/\b(?:goes on without you|there is room for (?:it|them))\b/i.test(own)) bad.push('a worn phrase');
+  if (/\b(?:goes on without you|there is room for (?:it|them)|nothing (?:here |much |really )?(?:stands?|speaks?|is|gets?) (?:against|in the way))\b|(?<!\p{L})(?:nada (?:lo )?(?:se opone|impide)|rien ne s['’]y? ?oppose|nichts (?:spricht|steht) (?:dagegen|dem entgegen)|nulla (?:lo )?(?:vieta|impedisce))/iu.test(own)) bad.push('a worn phrase');
   if (lost && /(?<!\p{L})(?:otherwise|or else|if not|nahi to|nahin to|warna|varna|si no|senão|se no|sinon|sonst|kama sivyo|kalau tidak)(?!\p{L})/iu.test(own)) bad.push('a price on staying away, in grief');
   return bad;
 }

@@ -4,7 +4,7 @@
 import { fold, type Id } from '@vidura/core';
 import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
 import { odd, strictly, typed as looksTyped } from './numbers.ts';
-import { ascii, own as ours, sealed, spelled, STAND_INS } from './sealed.ts';
+import { ascii, own as ours, sealed, spelled, STAND_INS, strange } from './sealed.ts';
 
 export { blank, sealed, type SealedKind } from './sealed.ts';
 
@@ -139,6 +139,8 @@ export class Mask {
     // "pay Kiran5000": a name we are sure of, with a number straight after it.
     out = out.replace(/(?<![\p{L}\p{N}'’]\p{M}*)\p{L}[\p{L}\p{M}]+(?=\p{Nd})/gu, (m) => { const p = this.find(m), low = bare(m); return p || begins(this.known, m).length || (GIVEN.has(low) && !ALSO_WORDS.has(low) && !COMMON.has(low) && !KIN.has(low) && !PLACES.has(low) && !BRANDS.has(low)) ? hold(this.token('P', m, p)) : m; });
     out = this.unknown(out, hold, strictly(text));
+    // A sentence about a password: a word nobody here knows may be the one. It goes as a name goes, and comes back.
+    for (const x of strange(out).reverse()) { const w = out.slice(x.at, x.to), low = bare(w); if (this.find(w) || BRANDS.has(low) || PLACES.has(low) || KIN.has(low) || COMMON.has(low) || GIVEN.has(low)) continue; out = out.slice(0, x.at) + hold(this.token('N', w)) + out.slice(x.to); }
     // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
     const sent = this.names(out, guess).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
     for (const m of sent.matchAll(TOKEN)) { const before = sent[m.index - 1] ?? ''; if (/[A-Za-z_]/.test(before)) this.joined.add(before + m[0]); }
@@ -147,8 +149,16 @@ export class Mask {
 
   /** Every number that nobody can say what it is, and whatever looks like a password. It comes back in the answer, so the sentence is filed as it was said. */
   private unknown(text: string, hold: (t: string) => string, strict: 'code' | 'paper' | ''): string {
-    let out = '', at = 0; for (const o of odd(ours(ascii(text)), strict)) { out += text.slice(at, o.at) + hold(this.token('NUMBER', text.slice(o.at, o.to))); at = o.to; } text = out + text.slice(at);
-    return text.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]+/gu, (m) => { const s = m.replace(/[.,!?;:]+$/, ''); return MARKED.test(s) && looksTyped(s) ? hold(this.token('NUMBER', s)) + m.slice(s.length) : m; });
+    let out = '', at = 0; const line = text; for (const o of odd(ours(ascii(text)), strict)) { out += text.slice(at, o.at) + this.number(text.slice(o.at, o.to), `${line}|${o.at}`, hold); at = o.to; } text = out + text.slice(at);
+    return text.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]+/gu, (m, at: number) => { const s = m.replace(/[.,!?;:]+$/, ''); return MARKED.test(s) && looksTyped(s) ? this.number(s, `${line}|${at}`, hold) + m.slice(s.length) : m; });
+  }
+
+  private places = new Map<string, string>();
+  /** A mark says nothing of what it hides: not how long it is, and not that two are the same. So each place in each line has a mark of its own, and the same line hidden twice gets the same one.
+   *  A request has room for 99. After that the words are "a number", which nobody can turn back. */
+  private number(typed: string, place: string, hold: (t: string) => string): string {
+    let t = this.places.get(place); if (t) return hold(t);
+    const n = (this.count.NUMBER ?? 0) + 1; if (n > 99) return 'a number'; this.count.NUMBER = n; t = `NUMBER${n}`; this.places.set(place, t); this.made.set(t, { text: typed }); return hold(t);
   }
 
   /** Dates and hours are put into words ("17/12 of 2026"), long amounts keep their place as AMOUNT1, and any other long run is an account of some kind. */

@@ -39,7 +39,7 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 2. **One sentence is one change.** Everything a person does becomes one change with one Undo: a tap, a sentence, a choice between futures.
 3. **The engine runs the same with or without a worker, a database, a server or a key.** Tests and the demo use memory. So every screen can be built and tested before sync exists.
 4. **Kotlin moves facts.** Facts go into the inbox and the agenda comes out. The core decides.
-5. **The relay runs jobs, not prompts.** A device sends a job name, its version, masked fields and a ticket.
+5. **The relay runs jobs, not prompts.** A device sends a job name, its version, masked fields and a ticket. The version stands for the fields and the shape of the answer, which every app out there holds. The prompt and the model are the relay's own and change without a new version.
    Nothing is sent before the person has said yes. The answer is a record (`reads:model`), so it holds on every device and has an Undo, and one function in `packages/engine/src/host.ts` refuses every job without it, whoever hands in the way to the relay. After a yes only what waited for that question is read; older sentences are offered.
 
 ## Things every record must allow

@@ -1,6 +1,8 @@
 // Every job a model does for Vidura: what the phone may send, how large, how long to wait, and what the worst answer can cost.
 // Shared by the phone and the relay. The prompts are in relay.ts, which only the relay loads. This file imports nothing.
-// Changing a prompt, a schema or a field of a job means a new version. The relay refuses a version it does not know.
+// The version stands for what an app out there must agree on: the fields that go, the shape that comes back, and what they mean. Change one of these and raise it: the relay refuses a version it does not know, and every older app loses the job.
+// The prompt, the model, the effort, the prices and the relay's own time limit are the relay's, and need no new number. A test holds the agreement of each version (`AGREED` in jobs.test.ts).
+// It cannot see a field that keeps its name and holds something else. That takes a person.
 
 export type Kind = 'read' | 'words' | 'paper';
 /** Largest size in characters. A field that is not `many` may not hold a new line, so it cannot pretend to be another field. */
@@ -12,7 +14,7 @@ export interface Job {
   /** `off`: no thinking, for speed. Sonnet 5.6 always thinks, and effort is the only control over how much. */
   effort: 'off' | 'low' | 'medium';
   maxTokens: number;             // thinking counts towards it
-  timeoutMs: number;
+  timeoutMs: number;             // how long the relay gives the model. An app waits longer than that: `WAITS`
   /** Worst case, in units of a hundredth of a cent. The relay takes this from the day's budget before it calls. A test works it out again from the prompt. */
   units: number;
   fields: Record<string, Field>;
@@ -32,7 +34,7 @@ export const jobs = {
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),
   // The line above two futures
-  weigh: job({ ...SPEAKS, version: 6, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 500,
+  weigh: job({ ...SPEAKS, version: 6, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 540,
     fields: { choice: { max: 400 }, form: { max: 160 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
   // The answer to a question about the past
   recall: job({ ...SPEAKS, version: 6, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 580,
@@ -45,6 +47,9 @@ export const jobs = {
 
 export type JobName = keyof typeof jobs;
 export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J]['fields']]?: string };
+
+/** How long an app waits for an answer, whatever the relay's own limit is. It is in every app that is out there, so it leaves room for a slower model than today's. The relay says `late` by itself when its limit is up. */
+export const WAITS: Record<Kind, number> = { read: 16_000, words: 24_000, paper: 30_000 };
 
 /** What one person may use in a day, counted from midnight UTC, because the relay's tickets are per UTC day. */
 export const LIMITS: Record<Kind, number> = { read: 150, words: 25, paper: 60 };

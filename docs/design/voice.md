@@ -53,10 +53,13 @@ The cards under the line already list every cost. The line says what the person 
 | two | Leaving it loses something else: money, sleep, a person, a last chance | The cost, then that loss |
 | either | "This or that?" | Speaks of both, or says that nothing lies between them |
 | told | They told the clash themselves | Does not tell it back. Says what they did not know, or asks about one way out |
-| free | Nothing stands against it | One short sentence |
+| free | Nothing gives way for it | One short sentence about the thing itself. Never that nothing stands against it: that is an office phrase, and after a death it hurts |
 
 - "Without the boots you go without the boots" cannot be made: code finds that there is no second loss, does not ask for a second sentence, and takes one out that comes all the same (`quiet()`).
-- **What they have just said opens the line**, first of all their own warning: "he paid late last time", "your back after the last move".
+- **What they have just said is not told back as news.** It is woven into the cost in a few words: "with that early start", "after the wedding". Their words after an *earlier* choice may open the line, because they may have forgotten them.
+- **When they are in trouble**, two brides at one hour, the line begins with what they do not know or with a way on.
+- **A cost they named counts**, also when no record has it: four hours of travel, a late fee. When it is the heaviest, it comes first.
+- **Two wishes are two options**, also with no "or" between them: "Anvi wants pizza, Sameer wants dosa".
 - **When somebody has died** there is the line alone: no two cards, no costs in a column, no button. When nothing hangs on it: "That can wait. Nothing needs deciding now."
 - **A choice that names nothing is not weighed.** "Should I just do it" gets "Do what?". "Is it ok to take 3 at once" may be about mangoes or about a medicine, so the phone asks "Of what?" and reads the answer together with the question. If it is a medicine, the limit holds. This needs no model (`nameless.ts`) and no connection.
 - **Titles are handed over as speech.** "New phone" is a saving pot in the record and "the money for the new phone" in a fact. "Review: Q4 plan" is "the review". Titles in another language than the line stay in quotation marks for the model to bend.
@@ -85,6 +88,8 @@ The cards under the line already list every cost. The line says what the person 
 - A gap is said once, in everyday words: "July is missing, so it may be more." Never "Nothing for July", which says zero. A bill or a loan is not "missing", which sounds like theft: "I have not seen the loan, so it may be more." When it cannot be told: "I can't tell", and then who or what can, when there is such a thing: the counter on the inhaler, the pharmacist, Nadia.
 - An entry answers only for what it says. Bought is not sold, and planned is not done.
 - A fresh record is said plainly, with its date. Doubt is for a record that is old, partial or second-hand. The person is never corrected.
+- **A bare day in an old note** is counted from the day of the note. "She brings it back on Monday", said in July, was a Monday in July (`bareDays()` in `moments.ts`). A line that repeats the bare day is not shown.
+- **A title of one word** may be a person, a brand or a van. The model gets it in quotation marks and says it as speech: "the money for the ute". A title in a language that is only read stays in quotation marks.
 - Days that somebody promised are counted by code: "the 15 days end today" (`ends()` in `moments.ts`).
 - A line that fails a check is replaced by the first figure and what it covers, or by the record itself with its date. A line that says nothing, such as "This is what I have", is gone.
 - One person is one name, spelled as their record spells it, however it was typed: "ellies room" is Ellie's room.

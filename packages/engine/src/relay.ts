@@ -1,5 +1,5 @@
 // The way to the model: a job, its input and one ticket. Nothing here says who asks, and the relay cannot know (workers/relay).
-import { type Input, type JobName, jobs, type Reply, type Why } from '@vidura/assistant';
+import { type Input, type JobName, jobs, type Reply, WAITS, type Why } from '@vidura/assistant';
 
 /** One question to a model. Resolves to its answer or to a reason; never throws. */
 export type Relay = (job: JobName, input: Input) => Promise<Reply>;
@@ -15,7 +15,7 @@ const WHY: Record<string, Why> = { job: 'old', version: 'old', input: 'broken', 
 export function relayOver(way: Way): Relay {
   const held: Record<Kind, string[]> = { read: [], words: [], paper: [] };
   return async (job, input) => {
-    const { kind, version, timeoutMs } = jobs[job], signal = AbortSignal.timeout(timeoutMs);
+    const { kind, version } = jobs[job], signal = AbortSignal.timeout(WAITS[kind]);
     // A ticket can be stale (it was yesterday's) or spent, and an answer can come back broken once. Three tries cover one of each and no loop.
     for (let tries = 0, garbled = false; tries < 3; tries++) {
       try {

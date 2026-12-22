@@ -3,6 +3,7 @@ import { useSignal } from '@preact/signals';
 import type { Go, Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
+import { MADE } from '../../mistakes.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { Older } from '../../parts/leave.tsx';
@@ -100,6 +101,7 @@ export function LeavesScreen() {
       {v && <FootNote>{v.foot}</FootNote>}
       {v && v.log.length > 0 && <Group title={COPY.whatWent} rows={v.log} />}
       <p class="gutter"><a class="used" href={PRIVACY}>{COPY.privacy}</a></p>
+      {MADE && <FootNote>{COPY.version(MADE)}</FootNote>}
     </Page>
   );
 }

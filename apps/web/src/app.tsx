@@ -4,6 +4,7 @@ import { COPY } from './copy.ts';
 import { emptied, failed, run, status, stillHere, tookBack } from './engine.ts';
 import { inShell } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
+import { CannotShow, Safe, TryAgain } from './parts/cannot-show.tsx';
 import { Words, wide } from './parts/frame.tsx';
 import { LoadAgain } from './parts/load-again.tsx';
 import { Button, Forget } from './parts/words.tsx';
@@ -68,7 +69,7 @@ const away = (why?: string) => !!status.value?.ready && (why === 'lost' || why =
 const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
   <main class="cannot">
     <h1 class="voice">{why === 'newer' && inShell ? COPY.newer.app : COPY.trouble[why]}</h1>
-    {why === 'newer' ? <LoadAgain /> : !WAITS.has(why) && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
+    {why === 'newer' ? <LoadAgain /> : !WAITS.has(why) && <TryAgain />}
     {away(why) && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
     {why === 'unreadable' && away(why) && <Forget ask={COPY.forgetLocked} onYes={() => run({ do: 'forgetEverything', sure: true })} />}
   </main>
@@ -99,8 +100,8 @@ export function App() {
       {wide.value && <SayBar key="bar" />}
       <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} onFocusIn={() => { if (faded) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
-        {laptop && <section key="day" class="day-side" aria-label="The day"><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></section>}
-        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}{first ? <FirstMinute /> : <><AskedCard /><Screen /></>}</main>
+        {laptop && <section key="day" class="day-side" aria-label="The day"><Safe><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></Safe></section>}
+        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{first ? <Safe key="first"><FirstMinute /></Safe> : <><AskedCard /><Safe key={JSON.stringify(at)}><Screen /></Safe></>}</main>
       </div>
       <Announcer key="heard" />
       {!wide.value && <SayBar key="bar" />}

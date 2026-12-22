@@ -5,6 +5,7 @@ import type { Forgetting } from '@vidura/engine/client';
 import { useEffect, useState } from 'preact/hooks';
 import { COPY } from './copy.ts';
 import { demoAt, drawerAgain, forgetDrawer } from './keep.ts';
+import { breaks, heals } from './mistakes.ts';
 import { phone } from './phone.ts';
 import { draft } from './say/draft.ts';
 
@@ -31,7 +32,7 @@ function keepThem(s: Status) {
 export async function connect(start: () => Promise<Engine>) {
   try {
     const e = await start();
-    e.status((s) => { status.value = s; keepThem(s); });
+    e.status((s) => { failed.value = false; status.value = s; keepThem(s); }, () => { failed.value = true; });
     started(e);
   } catch {
     failed.value = true;
@@ -51,11 +52,11 @@ export function useView<K extends ViewName>(view: K, input: In<K>): Out<K> | und
   const key = view + JSON.stringify(input);
   const [drawn, draw] = useState<{ key: string; out: Out<K> }>();
   useEffect(() => {
-    let over = false, stop = () => {};
+    let over = false, stop = () => {}; const part = `${key} ${crypto.randomUUID()}`;
     void engine.then((e) => {
-      if (!over) stop = e.watch(view, input, (out) => { remember(key, out); draw({ key, out }); });
+      if (!over) stop = e.watch(view, input, (out) => { heals(part); remember(key, out); draw({ key, out }); }, () => { breaks(part); });
     });
-    return () => { over = true; stop(); };
+    return () => { over = true; stop(); heals(part); };
   }, [key]);
   return drawn?.key === key ? drawn.out : (last.get(key) as Out<K> | undefined);
 }

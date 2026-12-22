@@ -4,6 +4,7 @@ import { pdfThread } from '@vidura/money';
 import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
+import { faultOf } from './fault.ts';
 import { createEngine, type Host, type Joins } from './host.ts';
 import { posted } from './post.ts';
 import { readFirst } from './look-first.ts';
@@ -24,7 +25,7 @@ const tell = (m: Tell) => port.postMessage(m), others = (m: Word) => between.pos
 const went = async (part: () => unknown) => { try { await part(); return true; } catch { return false; } };
 
 async function run(start: Start): Promise<void> {
-  const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, random, zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
+  const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, random, ...(start.made ? { made: start.made } : {}), zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
   setInterval(() => host?.tick(), 60_000);
   // The other ways of storing files start threads of their own and need headers that this page does not send.
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
@@ -102,7 +103,7 @@ async function run(start: Start): Promise<void> {
 // No origin to ask for: only the page that started this thread holds the other end, and it can start none but our own (trusted.ts).
 port.addEventListener('message', (e) => {
   const m = e.data as Ask;
-  if (m.k === 'open') void run(m.with).catch(() => { /* the page has been told what is wrong, and nothing on disk was touched */ });
+  if (m.k === 'open') void run(m.with).catch((e: unknown) => { if (!(e instanceof Unreadable || e instanceof Newer)) tell({ k: 'mistake', what: faultOf(e) }); /* the page has been told what is wrong, and nothing on disk was touched */ });
   if (m.k === 'front') { if (host) { host.tick(); void host.wake(); } else { want = true; others('please'); } }
   if (m.k === 'away') void host?.wake();
 });

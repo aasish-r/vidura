@@ -6,6 +6,8 @@ One page for the owner. Find the heading, start at step 1, and write down the ho
 
 **What stays safe in all of them:** the server has no key to anybody's records. Whoever takes the server or its keys gets locked boxes, and what [server.md](server.md) lists under "What the server can see". The one exception is below under "The Cloudflare account".
 
+**Which version somebody has** stands at the foot of "What leaves": seven letters, the first of its commit. The file for programs from "Give me everything" says it too, with our last ten mistakes on that device: the hour, the version, the kind and the place. Ask for those lines and not for the whole file, which holds the person's life.
+
 ## A key of the server is lost or stolen
 
 You notice it by: a mail from GitHub that a secret was found, the workflow **Usage** in red, invites you did not make, or a laptop that is gone.

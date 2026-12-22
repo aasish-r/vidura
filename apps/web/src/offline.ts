@@ -26,6 +26,13 @@ export const tooOld = computed(() => turnedAway.value || status.value?.trouble =
 // "Load the page again" is then true whichever way somebody does it. This window stays as it is until they do.
 effect(() => { if (tooOld.value && !inShell) void letIn(navigator.serviceWorker); });
 
+/** After a mistake of ours: the newest version if it can be had, otherwise this one from its beginning. */
+export async function loadAnew(): Promise<void> {
+  if (await loadNewest().catch(() => false)) return;
+  await settled();
+  location.reload();
+}
+
 /** Opens this window again as the newest version. What was half typed is put away first and comes back with the page. false: the newer one cannot be fetched now. */
 export async function loadNewest(): Promise<boolean> {
   if (await letIn(navigator.serviceWorker) === 'away') return false;

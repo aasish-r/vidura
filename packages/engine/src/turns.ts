@@ -15,7 +15,8 @@ import type { Relay } from './relay.ts';
 import { anySent, CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
 import { sealedAt } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
-import { faultOf, kept as keeps, together, without as less } from './went.ts';
+import { faultOf } from './fault.ts';
+import { kept as keeps, together, without as less } from './went.ts';
 
 export interface Told {
   ctx(at?: { day: Day; now: string }): Ctx;

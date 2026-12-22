@@ -7,6 +7,7 @@ import { convert, digitsOf, estimate, isCurrency, parseMinor, split } from '../s
 import { DE, IN } from '../src/packs/index.ts';
 import { figure, foreignIn } from '../src/table.ts';
 import { alike, calm, clean } from '../src/text.ts';
+import { tableOf } from '../tools/rates.ts';
 import { print } from './make/banks.ts';
 
 const NOISE = new Set(IN.noise), UNITS = ['INR', 'JPY', 'KWD', 'EUR', 'HUF', 'CLF', 'USD'];
@@ -43,4 +44,10 @@ test('a stranger\'s text: nothing hidden, nothing that turns the line round, and
 test('the list of currencies here and the table of decimals in core say the same', () => {
   const codes = Array.from({ length: 26 ** 3 }, (_, i) => String.fromCharCode(65 + Math.floor(i / 676), 65 + (Math.floor(i / 26) % 26), 65 + (i % 26))).filter(isCurrency); assert.equal(codes.length, 165);
   for (const c of codes) assert.equal(digitsOf(c), core.digitsOf(c), c);
+});
+test('the day\'s rates: only real currencies, only fresh ones, and a bad answer is refused', () => {
+  const row = (quote: string, rate: unknown, date = '2026-12-21') => ({ date, base: 'EUR', quote, rate }), base = [row('INR', 98.906), row('USD', 1.0707), row('GBP', 0.83743), row('JPY', 173.05)];
+  const t = tableOf([...base, row('ADA', 8.1), row('AED', 3.932), row('ZWG', 1, '2026-11-01'), row('KWD', -1), row('IQD', 'x'), row('OMR', 1e-9), row('CHF', 0.9, '2027-01-01')], '2026-12-22'); assert.deepEqual([t.day, Object.keys(t.per)], ['2026-12-21', ['AED', 'GBP', 'INR', 'JPY', 'USD']]);
+  assert.deepEqual(estimate({ n: 2_000, unit: 'USD' }, 'INR', t), { n: 184_750, unit: 'INR' });
+  for (const bad of [null, {}, [], base.slice(1), base.map((r) => ({ ...r, date: '2026-12-01' }))]) assert.throws(() => tableOf(bad, '2026-12-22'));
 });

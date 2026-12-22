@@ -45,9 +45,10 @@ The table was made before the peak of 17:22 had ended, so jobs that still waited
 1. **The finding of weight high** of the third security round. It is with a team, privately. No `build/first` before it is mended.
 2. In: everything up to `build/online2`, `build/measure-next`, `build/what-went` (`trial/next` 86a7857, 18:44). #45 and #49 are closed.
 3. Ready on the keeper's `join-j`: `build/walk2` 93fca99 (U2's word is missing; its one red was `went.test.ts`, mended since) and `build/heal2` c57fb1c (#53; K2 has to say whether anything forgotten could have come back).
-4. `build/first-no` with `build/hours` (C2, V1; #50): V1's word is missing, exceptions like "not on Sunday" first. Meets `trial/next` in seven files.
+4. `build/first-no` with `build/hours` a0a6665 (C2, V1; #50), both roads in one join, when `button-words.test.ts` is green and V1 says so. The lead: before `build/first`.
+   Also before anybody is invited: #54 (V2), "tomorrow" between midnight and four.
 5. `build/heard2` (E1): V4's three rules and the lead's fourth, and the numbers of India as a file of their own with a third figure in the guard. Three files meet.
-6. `build/quick3` (V4): the first opening in a new browser, 800 ms on a fair machine. Holds up `main`, no join.
+6. `build/quick3` (V4): the first opening in a new browser is 778 ms on a fair machine now. It holds `walk2`, so it comes after 3.
 7. One whole run on one commit, with every speed for a fair machine. Then `build/first`.
 8. #9, the saved life, last. Then `main` from nothing, real devices, ten openings on the owner's phone.
 
@@ -77,7 +78,8 @@ Each joins when its closing post is on the board, **by the commit that was named
 | 27535e9 | check (second time, a test crossed the minute, V3 has it), evals | green |
 | 27535e9 | web, engine with the Mac, sync, Android | green |
 | 2ef2b04 | all six | green; speed on the second measurement (1,099, then 906 on a fair machine) |
-| 86a7857 | all six | started 18:44 |
+| 86a7857 | check, evals, sync; speed: 864 ms on a fair machine for the first day after years away | green |
+| 86a7857 | web, engine | red by the hour (#54) and by a slow package server; the parts that did not run were started again at 19:03 |
 
 ## Next, in this order
 
@@ -85,5 +87,8 @@ Each joins when its closing post is on the board, **by the commit that was named
 2. Push `join-j` with U2's and K2's word, then six runs once.
 3. `LinkCode` in WebKit, "Load failed": twice on GitHub, 45 of 45 green at U2's. The lead gave it to U2.
 4. The opening has some 77 KB left of 1,480, and 40 of 700 before the first day.
+
+5. Between 18:30 and 22:30 UTC the world test "two devices that seal ... while apart" is red until #54 is mended. The test is right.
+6. A slow package server: from `build/faster` 9b2f1cc on the second try asks another one.
 
 Look at the board first: if this session is still joining, join nothing.

@@ -329,11 +329,13 @@ const BREAKS = [
   ["and on the page", "packages/crypto/src/rules.ts", "if (op.by === prev.asked!.by) {", "if (false) {", "keys", "asked for and stopped again, over and over"],
   ["everything is handed out in a file without the lock", "packages/engine/src/host.ts", "if (!await assured('take')) {", "if (false) {", "keys", "everything in a file: behind the lock"],
   ["one touch is good for many files", "packages/engine/src/host.ts", "cmd.do === 'export' || cmd.do === 'seal' ||", "cmd.do === 'seal' ||", "keys", "everything in a file: behind the lock"],
-  ["nobody is told of a file with everything", "packages/engine/src/host.ts", "made: ctx().now }); tell();", "made: ctx().now }); owed = [];", "keys", "everything in a file"],
+  ["nobody is told of a file with everything", "packages/engine/src/host.ts", "try { tell(); } catch { try", "try { void 0; } catch { try", "keys", "everything in a file"],
   ["an undo takes back that a file was saved", "packages/engine/src/host.ts", "if (stays(cmd)) return { ok: false };", "", "keys", "everything in a file: behind the lock"],
   ["and so does the word", "packages/engine/src/turns.ts", " || id.startsWith('took:')", "", "keys", "everything in a file: behind the lock"],
   ["a device that was away does not hear of the file", "packages/engine/src/host.ts", "heard: learned.get(t.id) ?? at", "heard: at", "keys", "everything in a file: behind the lock"],
-  ["a full disk keeps somebody from their own records", "packages/engine/src/host.ts", "catch (e) { mistake(e); } finally { owed", "finally { owed", "keys", "where nothing locks the records"],
+  ["on a full disk there is no room for the line about a file", "packages/engine/src/host.ts", "await o.room?.give(); tell();", "tell();", "keys", "a full disk: the line that a file was saved"],
+  ["a file goes out though nothing could be written about it", "packages/engine/src/host.ts", "mistake(e); return { ok: false, line: L.noRoom };", "mistake(e);", "keys", "a full disk: the line that a file was saved"],
+  ["the room that was given up is not kept again", "packages/engine/src/host.ts", "void o.room?.keep()", "void o.room?.give()", "keys", "a full disk: the line that a file was saved"],
   ["forget everything needs no lock", "packages/engine/src/host.ts", "if (!may) {", "if (false) {", "keys", "forget everything is asked twice"],
   ["one yes is enough to forget everything", "packages/engine/src/host.ts", "if (!cmd.again || o.clock() - asking > AGAIN) {", "if (false) {", "keys", "forget everything is asked twice"],
   ["an old yes still counts", "packages/engine/src/host.ts", " || o.clock() - asking > AGAIN", "", "keys", "forget everything is asked twice"],
@@ -432,7 +434,7 @@ const BREAKS = [
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],
   ['what an error said is kept', 'packages/engine/src/fault.ts', 'return at ? `${name} ', 'return at ? `${(e as Error).message} ', 'fault', 'the kind and the place'],
   ['what the page hands over is not looked at', 'packages/engine/src/host.ts', 'if (!isMistake(m)) return { ok: false };', '', 'fault', 'could not be written down'],
-  ['mistakes outlive forgetting', 'packages/engine/src/host.ts', 'taken = []; owed = []; mistakes = [];', 'taken = []; owed = [];', 'fault', 'takes the mistakes along'],
+  ['mistakes outlive forgetting', 'packages/engine/src/host.ts', 'taken = []; mistakes = [];', 'taken = [];', 'fault', 'takes the mistakes along'],
 ];
 
 const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

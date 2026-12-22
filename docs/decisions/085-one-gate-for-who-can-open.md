@@ -8,7 +8,7 @@
 3. Without a lock at hand, a paper key is asked for now and made on the same device after three days by the server's clock. Every device says so at each opening, and any of them stops it with one tap.
 4. A new paper key lets a device in, and nothing else, until it is confirmed on a device that was in before it. A device that came in with it is held to that too: its own finger is no lock here. The old one works until then. One that nobody confirms ends after a day. That holds where it is the only key too: whoever has lost the one device and never confirmed the key reads at once, and after three days shuts the old device out.
 5. Who came and who went is read from the ring's signed changes. It stands in the bell for two weeks and in the list, on every device.
-6. The two ways out ask for the same lock where there is one: everything in a file, and forgetting everything. Where nothing locks the records both stay possible. That a file was saved is told on every device: when, and on which one. Forgetting is asked twice, and a device that came in with a key nobody confirmed empties only itself.
+6. The two ways out ask for the same lock where there is one: everything in a file, and forgetting everything. Where nothing locks the records both stay possible. That a file was saved is told on every device: when, and on which one. The line is written before the file is made, and half a megabyte is kept free on the device for it. Without the line there is no file. Forgetting is asked twice, and a device that came in with a key nobody confirmed empties only itself.
 
 **Options weighed.**
 - *A gate in the page.* The page draws, and somebody at the keyboard can go round it.

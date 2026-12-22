@@ -34,6 +34,8 @@ export interface Options {
   sql?: Sql;
   /** The rows of `sql`, when they were read beforehand in pieces. Asked for once, and not kept. */
   rows?: () => Rows | undefined;
+  /** A little room on the disk that is kept for one line: that everything was saved to a file. */
+  room?: { keep(): Promise<boolean>; give(): Promise<void> };
   clock(): number;                                              // milliseconds since 1970
   random(n: number): Uint8Array;
   zone: string; locale: string;
@@ -237,11 +239,10 @@ export function createEngine(o: Options): Host {
   };
   /** That everything was saved to a file stays told. No command takes that line back or changes it. */
   const stays = (cmd: Command): boolean => ('id' in cmd && typeof cmd.id === 'string' && cmd.id.startsWith(TOOK)) || (cmd.do === 'undo' && [...life.store.log].some(([k, x]) => (k === cmd.change || k.startsWith(`${cmd.change}|`)) && x.ops.some((q) => q.id.startsWith(TOOK))));
-  let owed: Thing[] = []; const tell = () => { if (owed.length) try { change(() => life.store.commit(me, owed)); } catch (e) { mistake(e); } finally { owed = owed.filter((t) => !life.store.get(t.id)); } };
   let asking = -Infinity; const AGAIN = 5 * 60_000;
   /** These need more than the records: a lock, a file's bytes, everything at once. */
   const perform = async (cmd: Command): Promise<Done> => {
-    tell(); if (stays(cmd)) return { ok: false };
+    if (stays(cmd)) return { ok: false };
     switch (cmd.do) {
       case 'seal': {
         const name = SEALS[cmd.kind]; if (!name || !cmd.value.trim()) return { ok: false }; const value = tidied(cmd.kind, cmd.value); if (!value) return { ok: false, line: L.keys.notThisKind[cmd.kind] ?? L.notWritten };
@@ -274,8 +275,11 @@ export function createEngine(o: Options): Host {
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       case 'export': {
         if (!await assured('take')) { refresh(); return { ok: false, need: 'finger' }; }
-        // Written down first, for every device: when, and on which. A disk that takes nothing does not keep the records from their person, so then it is written with the next thing that is done.
-        owed.push({ id: `${TOOK}${newId()}`, role: 'service', name: o.joins?.name ?? '', by: me, via: 'worked', made: ctx().now }); tell();
+        // Written down first, for every device: when, and on which. Whoever wants to hide a copy may fill the disk first, so there is room kept for this line, and without the line there is no file.
+        const row: Thing = { id: `${TOOK}${newId()}`, role: 'service', name: o.joins?.name ?? '', by: me, via: 'worked', made: ctx().now };
+        const tell = () => { try { change(() => life.store.commit(me, [row])); } catch (e) { if (!life.store.get(row.id)) throw e; mistake(e); } };       // a page that could not be drawn is no reason
+        try { tell(); } catch { try { await o.room?.give(); tell(); } catch (e) { mistake(e); return { ok: false, line: L.noRoom }; } }
+        void o.room?.keep().catch(() => { /* the next start tries again */ });
         const c = ctx(), text = (s: string) => new TextEncoder().encode(s); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, bytesOf, { ...(o.made ? { made: o.made } : {}), mistakes })) } };
         return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: text(book(c)) } };
       }
@@ -288,7 +292,7 @@ export function createEngine(o: Options): Host {
         let all = !!ctx().joined;
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { all = await (vault ?? await joined()).account.erase() && all; } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
-        const line = L.allForgotten(o.place?.().kind ?? 'web', all); files.clear(); papers?.clear(); taken = []; owed = []; mistakes = []; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
+        const line = L.allForgotten(o.place?.().kind ?? 'web', all); files.clear(); papers?.clear(); taken = []; mistakes = []; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
       case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { turns.answered(cmd.on); readWaiting(); } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       case 'greet': { const as = addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }

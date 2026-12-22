@@ -33,8 +33,9 @@ class Town {
     const transport = this.server.transport((_, b) => { this.sent.push(Buffer.from(b).toString('latin1')); if (d.cut) throw new Offline('cut'); });
     const joins: Joins & { transport: typeof transport } = { base: 'https://app.example', host: 'app.example', name, seeds, transport, wait: async (ms) => { await new Promise((r) => { setTimeout(r, ms / 1000); }); }, clockwork: { now: () => this.time + (o.off ?? 0), random: () => 0.5, after: () => 0, cancel: () => {} },
       post: async (body) => { if (d.cut) throw new Error('cut'); this.asked.push(body); return this.answer(); } };
-    const e = createEngine({ clock: () => { this.time += 1000; return this.time + (o.off ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, papers: { thread: () => 'here' }, ...(o.phone ? { place: () => ({ kind: 'phone' as const }) } : {}) });
-    return { e, d, sql, seeds, joins };
+    const room = { keep: async () => true, give: async () => { /* nothing was kept */ } };
+    const e = createEngine({ clock: () => { this.time += 1000; return this.time + (o.off ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, papers: { thread: () => 'here' }, room, ...(o.phone ? { place: () => ({ kind: 'phone' as const }) } : {}) });
+    return { e, d, sql, seeds, joins, room };
   }
 }
 type Dev = ReturnType<Town['device']>;
@@ -347,7 +348,13 @@ test('everything in a file: behind the lock where there is one, one touch for on
 test('everything in a file where nothing locks the records: given at once, and told', async () => {
   const { t, a } = await begun(); assert.ok((await a.e.run({ do: 'export' })).file); assert.deepEqual((await told(a))[0], [SAVED, 'On Chrome on Linux']); assert.equal((await status(a)).first, false);
   const alone = t.device('Alone'); assert.ok((await alone.e.run({ do: 'export' })).file); assert.deepEqual(await told(alone), [[SAVED, 'On Alone']]); assert.equal((await status(alone)).first, true, 'the person has said nothing yet');
-  const full = alone.sql.transaction.bind(alone.sql); alone.sql.transaction = () => { throw new Error('full'); }; assert.ok((await alone.e.run({ do: 'export' })).file, 'a full disk keeps nobody from their own records'); alone.sql.transaction = full; await write(alone, 'Room again'); assert.equal((await told(alone)).length, 2, 'and it is told as soon as it can be');
+});
+test('a full disk: the line that a file was saved has room of its own, and where even that is gone there is no file', async () => {
+  const { t, a, b, f } = await two(), real = a.sql.transaction.bind(a.sql); let room = 1, full = false; a.sql.transaction = (x) => { if (full && !(room < 0)) throw new Error('full'); room = Math.max(room, 0); real(x); };
+  a.room.give = async () => { room = room > 0 ? -1 : 0; }; a.room.keep = async () => { if (full) return false; room = 1; return true; };
+  full = true; await touch(a, f); assert.ok((await a.e.run({ do: 'export' })).file); assert.deepEqual((await told(a))[0], [SAVED, 'On Chrome on Linux']); assert.equal((await write(a, 'No room for this')).ok, false);
+  await touch(a, f); const no = await a.e.run({ do: 'export' }); assert.equal(no.file, undefined); assert.match(no.line!, /no room.*made none/); assert.equal((await told(a)).filter(([name]) => name === SAVED).length, 1);
+  full = false; await round(a, b); assert.deepEqual((await told(b))[0], [SAVED, 'On Chrome on Linux'], 'the other device is told of the one that was given'); await touch(a, f); assert.ok((await a.e.run({ do: 'export' })).file); assert.equal(room, 1, 'and there is room again'); void t;
 });
 test('on a phone its own lock is asked, and says what for', async () => {
   const t = new Town(), a = t.device('Pixel', { phone: true, web: false }); let answer: 'yes' | 'no' | 'none' = 'no'; const why: unknown[] = []; a.seeds.prove = async (w) => { why.push(w); return answer; };

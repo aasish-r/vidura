@@ -3,7 +3,7 @@ import { wallAt } from '@vidura/core';
 import { pdfThread } from '@vidura/money';
 import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
-import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
+import { type Beside, beside, hasStorage, type Opened, room, Unreadable, Vault } from './browser.ts';
 import { faultOf } from './fault.ts';
 import { createEngine, type Host, type Joins } from './host.ts';
 import { posted } from './post.ts';
@@ -44,7 +44,7 @@ async function run(start: Start): Promise<void> {
     // Asked for before the others are told, so nobody who comes later gets a share before this is over.
     let free = () => {}; const alone = new Promise<void>((yes) => { void navigator.locks.request(WINDOWS, () => { yes(); return new Promise<void>((r) => { free = r; }); }); });
     await navigator.locks.query(); others({ is: 'forget', by: start.id ?? '', life: kept.life, line });
-    const files = await went(async () => { vault ??= new Vault(await sqlite); await vault.empty(); });
+    const files = await went(async () => { vault ??= new Vault(await sqlite); await vault.empty(); await room.give(); });
     const slow = setTimeout(() => { page.say(nothingYet(start, { trouble: 'held' })); others({ is: 'held' }); }, 6000);
     await alone; clearTimeout(slow);
     if (files) await went(() => kept.forgotten());
@@ -76,9 +76,9 @@ async function run(start: Start): Promise<void> {
     const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
     let rows: Rows | undefined;
     try { rows = await readFirst(db.sql, life, (s, day) => { page.look(nothingYet(start, s), day); at('look'); }, breath); at('read'); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
-    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
+    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, room, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
-    want = false; page.attach(host); at('engine'); others('have');
+    want = false; page.attach(host); at('engine'); others('have'); void room.keep().catch(() => { /* the next start tries again */ });
     await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
     letGo = undefined; asked = false; page.detach(); host.stop(); await host.idle(); host = undefined;
     db.close();

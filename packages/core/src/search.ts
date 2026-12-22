@@ -45,3 +45,5 @@ export const SQL = {
   make: `CREATE VIRTUAL TABLE words USING fts5(text, fold, id UNINDEXED, day UNINDEXED, act UNINDEXED, tokenize = 'trigram')`,
   find: `SELECT id, day, text, fold, bm25(words, 2.0, 1.0) AS score FROM words WHERE words MATCH ? AND day BETWEEN ? AND ? ORDER BY score LIMIT 60`,
 };
+/** Any script of India in rough Latin letters, as `latin` does it for Devanagari alone. */
+export const latinOf = (s: string): string => latin(twin(s.normalize()));

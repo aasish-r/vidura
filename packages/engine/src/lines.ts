@@ -142,7 +142,7 @@ export const L = {
   },
   where: { today: 'in your day', week: 'in your week', later: 'on its day', from: (day: string) => `from ${day}`, none: 'no day yet', track: 'on Track', notes: 'in Notes', known: 'I will remember' },
   at: 'at', by: 'by', countedWhenSaid: 'counted when you tell me',
-  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', connect: 'Connect', giveOne: 'Give me one', place: 'Place them' },
+  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', connect: 'Connect', giveOne: 'Give me one', place: 'Place them', add: 'Add it' },
   notRead: 'Kept as you said it, and not read.',
   waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks

@@ -33,12 +33,14 @@ const act = fc.record({ what: fc.constantFrom('write', 'edit', 'remove', 'forget
 test('after any run of changes the disk and the store agree, and so does the search index', async () => {
   await fc.assert(fc.property(fc.array(act, { maxLength: 25 }), (steps) => {
     const { sql, life } = fresh(), s = life.store; let t = T0 + 5e6; const other = new Store('cccc', () => (t += 1000)), mine: Change[] = [];
+    /** What is written again under a forgotten name is kept nowhere, so there is nothing to undo either. */
+    const did = (c: Change) => { if (c.ops.length) mine.push(c); };
     for (const x of steps) { const id = `n${x.n}`;
-      if (x.what === 'write' || x.what === 'edit') mine.push(s.commit('me', [note(id, `${x.w} ${mine.length}`)])); if (x.what === 'remove' && s.get(id)) mine.push(s.commit('me', [{ id, gone: true }])); if (x.what === 'forget') s.forget(id, 'me');
+      if (x.what === 'write' || x.what === 'edit') did(s.commit('me', [note(id, `${x.w} ${mine.length}`)])); if (x.what === 'remove' && s.get(id)) did(s.commit('me', [{ id, gone: true }])); if (x.what === 'forget') s.forget(id, 'me');
       if (x.what === 'undo' && mine.length && !s.log.get(mine.at(-1)!.at)!.old) s.undo(mine.at(-1)!.at, 'me'); if (x.what === 'other') s.receive(other.commit('me', [note(id, `far ${x.w}`)])); if (x.what === 'join') for (const p of mergeOf(other).parts()) mergeOf(s).join(p); if (x.what === 'trim') s.trim(T0 + x.n * 3000);
       save(sql, life); }
     assert.equal(onDisk(sql), whole(s)); assert.deepEqual(drifted(sql, s, searchable as never), []); sql.db.close();
-  }), { numRuns: 150 });
+  }), { numRuns: 150, examples: [[[{ what: 'forget', n: 1, w: 'chai' }, { what: 'write', n: 1, w: 'chai' }, { what: 'undo', n: 0, w: 'chai' }]]] });
 });
 test('forgotten words are nowhere in the file: not in the record, the history, the index or a free page', () => {
   const file = join(dir, 'forget.db'), { sql, life } = fresh(file); life.store.commit('me', [note('a', 'saffron elephant'), note('b', 'plain')]); save(sql, life); life.store.commit('me', [{ ...life.store.thing('a'), text: 'saffron elephants twice' }]); save(sql, life);

@@ -230,3 +230,18 @@ test('a wrong reading ticks no dose and corrects none that nobody spoke of', { t
 test('a word of the body is no medicine because a tablet is named after it', { todo: 'open, and with the lead: nothing is mended before the answer' }, async () => {
   for (const kind of ['move', 'drop'] as const) await misread('Heart tablet', 'Skip the heart to heart with Kiran tonight', wrong(kind, { what: 'heart tablet' }));
 });
+test('a medicine said in any script rings every day, twice each time, and shows no name', async () => {
+  const said: [words: string, what: string, gloss?: string][] = [['shaam ki dawai 8 baje yaad dilana', 'shaam ki dawai'], ['शाम की दवाई 8 बजे याद दिलाना', 'शाम की दवाई'], ['raatri 8 ki tablet gurthu cheyi', 'raatri tablet'], ['రాత్రి 8 కి టాబ్లెట్ గుర్తు చేయి', 'టాబ్లెట్'], ['రాత్రి 8 కి మాత్ర గుర్తు చేయి', 'మాత్ర', 'tablet'],
+    ['இரவு 8 மணிக்கு மாத்திரை ஞாபகப்படுத்து', 'மாத்திரை'], ['iravu 8 manikku maathirai', 'maathirai'], ['ರಾತ್ರಿ 8 ಗಂಟೆಗೆ ಮಾತ್ರೆ', 'ಮಾತ್ರೆ'], ['രാത്രി 8 മണിക്ക് ഗുളിക', 'ഗുളിക'], ['রাত 8 টায় ওষুধ', 'ওষুধ'], ['રાત્રે 8 વાગે ગોળી', 'ગોળી'], ['ਰਾਤ 8 ਵਜੇ ਦਵਾਈ', 'ਦਵਾਈ'], ['रात्री 8 वाजता गोळी', 'गोळी'], ['夜8時に薬', '薬'], ['таблетка в 8 вечера', 'таблетка'], ['حبة الضغط الساعة 8', 'حبة الضغط'], ['ማታ 2 ሰዓት ክኒን', 'ክኒን', 'pill'], ['Blutdrucktablette um 20 Uhr', 'Blutdrucktablette']];
+  for (const [words, what, gloss] of said) {
+    const { e, say } = life(), t = await say(words, A('task', { what, time: '20:00', ...(gloss ? { gloss } : {}) }));
+    for (const day of [TODAY, '2026-12-18', '2026-12-24']) assert.deepEqual(await tonight(e, day), ['20:00', '20:30'], `${words}, on ${day}: ${t.line}`);
+    for (const x of await rings(e)) assert.ok(!`${x.title} ${x.locked} ${x.body ?? ''}`.includes(what), words);
+  }
+  const { e, say } = life(), t = await say('కోర్వానిల్ 8 కి', A('task', { what: 'కోర్వానిల్', time: '20:00' })); assert.equal(t.state, 'asking'); assert.deepEqual(await tonight(e, '2026-12-18'), ['20:00', '20:30'], 'asked, and it rings until the answer is no');
+});
+test('taken and not taken, in letters of India', async () => {
+  for (const [words, what, state] of [['टैबलेट ले ली', 'टैबलेट', 'done'], ['టాబ్లెట్ వేసుకున్నాను', 'టాబ్లెట్', 'done'], ['టాబ్లెట్ వేసుకోలేదు', 'టాబ్లెట్', 'skipped'], ['मैंने दवाई नहीं ली', 'दवाई', 'skipped'], ['மாத்திரை சாப்பிடல', 'மாத்திரை', 'skipped'], ['ಮಾತ್ರೆ ತಗೊಂಡಿಲ್ಲ', 'ಮಾತ್ರೆ', 'skipped'], ['ഗുളിക കഴിച്ചില്ല', 'ഗുളിക', 'skipped'], ['ওষুধ খাইনি', 'ওষুধ', 'skipped']] as const) {
+    const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00')); await say(words, A('log', { what, day: 'today' })); assert.deepEqual(doses(e).map((h) => h.state), [state], words);
+  }
+});

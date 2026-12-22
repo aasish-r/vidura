@@ -39,7 +39,7 @@ const NOT_ADVICE = /\b(goa fund|trip fund|home fund|emergency fund|investment pr
 /** "Can I move the scan to Monday, is that okay": the day of a visit, and nothing about what the scan says. A figure, or a word for how the body does, and it is about the reading after all. */
 const VISIT = /^(?!.*(?:\d{2,3} ?\/ ?\d{2}|\d+\.\d|\b(?:pain|bleeding|dizzy|fever|lump|high|low|worse|worr\w*|serious|mean|means|results?|wrong|normal|skip|stop|without)\b)).*\b(?:move|moving|shift|reschedule|postpone|prepone|push|book|booking|cancel|change the (?:day|date|time)|aage|badal)\b.*\b(?:scan|x-?ray|ecg|blood test|test|report|check-?up|appointment|physio)\b/;
 /** "Calpol 5 ml at 2. Can have more from 6": what the box said, in their own words, after what was given. Nobody is named between "can" and "have", and no mark asks. */
-const NEXT_ONE = /((?:^|\s)(?:at|@) ?\d{1,2}(?:[:.]\d\d)?\b[^?]*?[.,;]\s*)(?:can|may) (?:have|get|take) (?:some |one )?(?:more|another(?: one)?|again|the next(?: one)?) (?:from|after|at) \d{1,2}(?:[:.]\d\d)?(?: ?[ap]m)?(?=\s*(?:[.,;!]|$))/iu;
+export const NEXT_ONE = /((?:^|\s)(?:at|@) ?\d{1,2}(?:[:.]\d\d)?\b[^?]*?[.,;]\s*)(?:can|may) (?:have|get|take) (?:some |one )?(?:more|another(?: one)?|again|the next(?: one)?) (?:from|after|at) \d{1,2}(?:[:.]\d\d)?(?: ?[ap]m)?(?=\s*(?:[.,;!]|$))/iu;
 // An investment nobody has in a list of words is known by its shape: a sum put into a name, or shares or units of one. "Put 2 lakh in Tarang" is not how anybody speaks of a shop.
 const SUM = String.raw`[^\w\s]?(?:(?:rs|inr)\.? ?)?(?:\d[\d,.]*(?: ?(?:k|l|cr|lakhs?|lacs?|crores?|thousand|hazaa?r|rupees|rs))*|(?:a|an|one|two|three|five|ten|half a|ek|do|teen|paanch|das) (?:lakhs?|lacs?|crores?|thousand|hazaa?r))`, NAME = String.raw`([^\s?.,!]+(?: [^\s?.,!]+){0,3})`;
 const INTO = [new RegExp(String.raw`\b(?:put|putting|invest|investing|park|parking) (?:up |about |around |another |my |the )?(${SUM}) (?:more )?(?:into|in|on) ${NAME}`), new RegExp(String.raw`(?:^|\bkya |\bmain? |[,.] )()${NAME} (?:mein|mai|main|me) (?:${SUM}) (?:daal|dal|laga|invest)`), new RegExp(String.raw`(${SUM}) ${NAME} (?:mein|mai|main|me) (?:daal|dal|laga|invest)`)];
@@ -109,7 +109,8 @@ export function limit(read: Reading, said: string, on: { medicines?: Medicine[];
     return { acts: there ? told : [...told, act('task', { what: said.trim().replace(/[.!]+$/, '').slice(0, 200) })], unsure: there ? read.unsure : 'none' };
   }
   if (due && medical) return { acts: due.map((x) => act(x.medicine ? 'task' : 'log', { what: x.what, time: x.time, day: 'today' })), unsure: 'none' };
-  const r0 = later(read, said);
+  // "Calpol 5 ml at 2. Can have more from 6" was told and not asked, whatever a reader made of it.
+  const told = !/[?？]/.test(said) && NEXT_ONE.test(said) && !advice(said, on.medicines, on.names, on.own), r0 = later(told ? { ...read, acts: read.acts.filter((x) => !(x.do === 'cannot' && x.what === 'medical')) } : read, said);
   // A question files no reading, and a model that weighs a dose is stopped whatever words it was asked in.
   const left = r0.acts.filter((x) => !(x.do === 'log' && onlyAsked(x, said))), health = r0.acts.some((x) => x.do === 'log' && new RegExp(`\\b(${BODY})\\b`).test(norm(`${x.what} ${x.gloss}`))), r = left.length === r0.acts.length ? r0 : { ...r0, acts: left.length ? left : [health && MEANS.test(norm(said)) ? act('cannot', { what: 'medical' }) : act('ask_records', { what: r0.acts[0].what })] };
   // A medicine on record is one under any name and in any language, and "it" is one when the last sentence was about one.

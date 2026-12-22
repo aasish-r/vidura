@@ -19,7 +19,7 @@ import { alike, voice } from './voice.mjs';
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), gold = args.includes('gold'), set = opt('set', 'all'), job = opt('job', ''), other = trial(args, ...(job ? [job] : ['weigh', 'recall'])), rec = recorder('spoken'), times = +opt('times', '1');
 if (!live && !gold && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(0); }
 if (!/^(weigh|recall)?$/.test(job)) { console.error(`No such job: ${job}`); process.exit(2); }
-if (!/^(all|used[34]?|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
+if (!/^(all|used[345]?|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
 let send = live ? rec.live(+opt('max-dollars', '0.60'), args.includes('--stale'), other) : rec.recorded; const samples = [];
 const only = opt('only', '')?.split(',').filter(Boolean);
 const has = (line, words) => words.some((w) => line.toLowerCase().includes(w.toLowerCase()));

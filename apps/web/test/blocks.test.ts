@@ -14,7 +14,7 @@ test('no two blocks are drawn on top of each other', async () => {
       const sideways = a.lane / a.lanes < (b.lane + 1) / b.lanes && b.lane / b.lanes < (a.lane + 1) / a.lanes;
       assert.ok(!(sideways && meet(a.at, a.tall, b.at, b.tall)), JSON.stringify([a, b]));
     }
-  }));
+  }), { examples: [[[{ at: 1, minutes: 20 }, { at: 0, minutes: 5 }, { at: 21, minutes: 5 }, { at: 0, minutes: 5 }, { at: 21, minutes: 5 }]]] });   // three beside each other, then two: found by chance
 });
 
 test('a block is never drawn shorter than it is, nor moved', async () => {

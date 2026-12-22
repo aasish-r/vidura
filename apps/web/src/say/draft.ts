@@ -3,6 +3,7 @@
 import { signal } from '@preact/signals';
 import { keep, mine } from '../keep.ts';
 import { listen as hear, type Trouble } from './speech.ts';
+import { spoke } from './spoken.ts';
 
 export const draft = signal('');
 
@@ -13,6 +14,8 @@ export const DRAFT = 'draft', HERE = mine(DRAFT);
 const under = (before: string, words: string) => (!before.trim() ? words : words ? `${before}\n${words}` : before);
 /** What stands before an example that nobody has touched. undefined: the bar holds nothing but their own words. */
 let example: string | undefined;
+/** Whether any of the words in the bar were spoken. */
+let heard = false;
 function set(text: string): Promise<void> {
   example = undefined;
   draft.value = text;
@@ -22,6 +25,7 @@ function set(text: string): Promise<void> {
 /** What the person typed. It ends the listening, so that nothing heard later is written over it. */
 export function write(text: string) {
   deaf();
+  if (!text) heard = false;
   if (gone && !draft.value && Date.now() - gone.at < LATE && rest(text, gone.text) !== undefined) again = gone.text; else if (!text) again = undefined;
   gone = undefined;
   void set(text);
@@ -59,6 +63,8 @@ export function add(words: string, isExample: boolean): Promise<void> {
 export function sent(away: Promise<void>) {
   deaf(); example = undefined;
   gone = { text: draft.value, at: Date.now() }; again = undefined;
+  if (heard) spoke();
+  heard = false;
   draft.value = '';
   void away.then(() => { if (!draft.value) void keep(HERE, undefined); });
 }
@@ -92,7 +98,7 @@ export function listen(ended: (why?: Trouble) => void) {
   if (ear) return;
   const mine: Ear = { before: draft.value, stop: () => {} };
   ear = mine; hearing.value = true;
-  mine.stop = hear((h) => { if (ear === mine) void set(under(mine.before, h.words)); }, (why) => { if (ear !== mine) return; over(true); ended(why); });
+  mine.stop = hear((h) => { if (ear !== mine) return; if (h.words) heard = true; void set(under(mine.before, h.words)); }, (why) => { if (ear !== mine) return; over(true); ended(why); });
 }
 function over(all: boolean) { const was = ear; ear = undefined; hearing.value = false; was?.out?.(all); }
 /** Stops, and what still comes is not written any more. */

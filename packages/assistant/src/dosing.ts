@@ -1,9 +1,10 @@
 // Is this a question about a dose? Told by its parts and not by a list of sentences: something that is taken as a medicine, and a word for how much, how often,
 // for whom, or for stopping, doubling and mixing it. In every language Vidura answers in, and in Hindi. Whatever a model makes of the sentence, the phone refuses it by itself.
-import { latin } from '@vidura/core';
+import { latinOf } from '@vidura/core';
+import { lettersOf } from './remedy.ts';
 
 /** Small Latin letters with no accents. */
-export const flat = (s: string): string => latin(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+export const flat = (s: string): string => latinOf(lettersOf(s)).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
 const word = (s: string) => new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${s})(?![\p{L}\p{N}])`, 'u');
 
 /** What medicines are called by what they do, with no name on any box. */

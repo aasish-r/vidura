@@ -9,4 +9,5 @@
     <color name="icon_canvas">#F4F5F2</color>
     <color name="icon_sleep">#15171A</color>
     <color name="icon_now">#1F5C4A</color>
+    <bool name="by_day">true</bool>
 </resources>

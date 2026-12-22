@@ -1,5 +1,5 @@
 // Ties a phone to the engine: facts in, agenda out. Either side may be a stand-in in a test.
-import type { Agenda, Bytes, Fact, Phone } from './index.ts';
+import type { Agenda, Bytes, Fact, Phone, SourceName } from './index.ts';
 
 /** What the engine offers to a phone. */
 export interface Desk {
@@ -40,4 +40,20 @@ export function join(phone: Phone, desk: Desk): () => void {
     })();
   });
   return () => { over = true; quiet(); stop(); };
+}
+
+/** Keeps the phone reading what the person switched on, and nothing else. Call what it returns with the whole list, each time the list is drawn.
+ *  The first list is what was on already: it is read, and nobody is asked. A source that is new after that was switched on just now, so then the phone may ask. */
+export function reader(phone: Phone, take: (facts: Fact[]) => Promise<unknown>): (names: SourceName[]) => Promise<void> {
+  let last: string[] | undefined, after: Promise<void> = Promise.resolve();
+  const now = async (names: SourceName[]) => {
+    const before = last; last = names;
+    if (before && names.join() === before.join()) return;
+    const fresh = before ? names.filter((n) => !before.includes(n)) : [];
+    if (fresh.length) await phone.sources.ask(fresh);
+    await phone.sources.follow(names);
+    const facts = names.length ? await phone.sources.read(names) : [];
+    if (facts.length) await take(facts);
+  };
+  return (names) => (after = after.then(() => now(names)).catch(() => {}));      // what could not be read is not known, and is read again when the app opens
 }

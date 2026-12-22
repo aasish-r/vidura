@@ -1,6 +1,7 @@
 // Which engine this window talks to. It always lives in a worker, so a long answer never holds up the page.
 import type { Engine } from '@vidura/engine';
 import records from '@vidura/engine/worker?worker&url';
+import papers from '@vidura/money/pdf-thread?worker&url';
 import example from './demo/worker.ts?worker&url';
 import { demoAt } from './keep.ts';
 import { follow, phone } from './phone.ts';
@@ -15,5 +16,5 @@ export async function start(): Promise<Engine> {
   const address = at === null ? records : `${example}?at=${encodeURIComponent(at)}`;
   const make = () => new Worker(ownScript(address), { type: 'module', name: 'engine' });
   const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
-  return openEngine(make, { locale: navigator.language || locale, zone: timeZone, ...(at === null && here.database ? { key: here.database } : {}) });
+  return openEngine(make, { locale: navigator.language || locale, zone: timeZone, papers, ...(at === null && here.database ? { key: here.database } : {}) });
 }

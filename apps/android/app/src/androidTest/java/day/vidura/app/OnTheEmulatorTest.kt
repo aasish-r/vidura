@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import android.os.Build.VERSION.SDK_INT
 import android.provider.CalendarContract.CALLER_IS_SYNCADAPTER
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
@@ -102,18 +103,28 @@ class OnTheEmulatorTest {
     /** Android takes its time to show and to take away, more so on a slow machine. */
     private fun shows(what: String, vararg tags: String) {
         val end = System.currentTimeMillis() + 8000; var now: Set<String>
-        do { Thread.sleep(300); now = notes.activeNotifications.mapTo(HashSet()) { it.tag } } while (now != tags.toSet() && System.currentTimeMillis() < end)
+        do { Thread.sleep(300); now = notes.activeNotifications.filter { it.id == 1 }.mapTo(HashSet()) { it.tag } } while (now != tags.toSet() && System.currentTimeMillis() < end)
         assertEquals(what, tags.toSet(), now)
     }
 
     @Test fun oneAnswerTakesTheRingAwayFilesTheTapAndEndsTheSecondRing() {
-        may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
         val a = agenda(entry("one", now - 1000, "tablet"), entry("two", now + 12_000, "tablet"), entry("other", now - 1000, null))
         Bell.set(ctx, a); shows("both ring", "tablet", "#other")
-        Bell.answer(ctx, "one", "tablet", "taken"); shows("the answered one is gone", "#other")
+        Bell.answer(ctx, "one", "tablet", "taken", closes = false); shows("the answered one is gone", "#other")
         val fact = Inbox.take(ctx).single(); assertEquals("answered", fact.getString("kind")); assertEquals("one", fact.getJSONObject("body").getString("entry")); assertEquals("taken", fact.getJSONObject("body").getString("button"))
         Thread.sleep(maxOf(0, now + 14_000 - System.currentTimeMillis())); Bell.set(ctx, a); shows("the second ring of the same tablet stays away", "#other")
         Bell.set(ctx, agenda(over = listOf("#other"))); shows("what was marked in the app is taken off the screen")
+    }
+
+    @Test fun laterClosesTheNoticeFilesNothingAndTheSecondRingStillComes() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        val a = agenda(entry("first", now - 1000, "pill"), entry("second", now + 15_000, "pill"))
+        Bell.set(ctx, a); shows("the first ring", "pill")
+        Bell.answer(ctx, "first", "pill", "later", closes = true); shows("closed")
+        assertEquals("nothing is filed", 0, Inbox.take(ctx).size)
+        Thread.sleep(maxOf(0, now + 15_500 - System.currentTimeMillis())); Bell.ring(ctx); shows("the second ring", "pill")
+        Bell.set(ctx, agenda(over = listOf("pill")))
     }
 
     // ---- what the phone knows ----
@@ -129,8 +140,9 @@ class OnTheEmulatorTest {
         // Through Health Connect's own call, as its screen does it: only then do the steps this app writes count in its sums.
         val manager = ctx.getSystemService("healthconnect"); val give = manager.javaClass.getMethod("grantHealthPermission", String::class.java, String::class.java)
         test.uiAutomation.adoptShellPermissionIdentity("android.permission.MANAGE_HEALTH_PERMISSIONS")
-        for (p in kinds.map { HealthPermission.getWritePermission(it) } + Sources.HEALTH.keys.flatMap { Sources.needs(it) }) give.invoke(manager, ctx.packageName, p)
-        test.uiAutomation.dropShellPermissionIdentity()
+        val all = kinds.map { HealthPermission.getWritePermission(it) } + Sources.HEALTH.keys.flatMap { Sources.needs(it) }
+        for (p in all) give.invoke(manager, ctx.packageName, p)
+        test.uiAutomation.dropShellPermissionIdentity(); may(*all.toTypedArray())
         val zone = ZoneId.systemDefault(); val day = LocalDate.now().minusDays(2); fun at(h: Double) = day.atStartOfDay(zone).toInstant().plusSeconds((h * 3600).toLong())
         val offset = zone.rules.getOffset(at(0.0)); val by = Metadata.manualEntry()
         val stages = listOf(SleepSessionRecord.Stage(at(1.0), at(3.0), SleepSessionRecord.STAGE_TYPE_DEEP), SleepSessionRecord.Stage(at(3.0), at(3.5), SleepSessionRecord.STAGE_TYPE_AWAKE), SleepSessionRecord.Stage(at(3.5), at(7.0), SleepSessionRecord.STAGE_TYPE_LIGHT))
@@ -141,7 +153,9 @@ class OnTheEmulatorTest {
             MenstruationFlowRecord(time = at(8.0), zoneOffset = offset, metadata = by, flow = MenstruationFlowRecord.FLOW_LIGHT),
             ExerciseSessionRecord(startTime = at(18.0), startZoneOffset = offset, endTime = at(18.75), endZoneOffset = offset, metadata = by, exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, title = "Evening run"),
         )) }
-        val f = read("sleep", "steps", "weight", "cycle", "exercise")
+        var f = read("steps"); val end = System.currentTimeMillis() + 20_000   // the sums come a little after the writing
+        while (f["steps"]!!.getJSONArray("days").length() == 0 && System.currentTimeMillis() < end) { Thread.sleep(1000); f = read("steps") }
+        f = read("sleep", "steps", "weight", "cycle", "exercise")
         assertEquals(330, f["sleep"]!!.getJSONArray("nights").getJSONObject(0).getInt("asleep"))
         val days = f["steps"]!!.getJSONArray("days"); assertEquals("only the day that was counted", 1, days.length())
         assertEquals("$day", days.getJSONObject(0).getString("day")); assertEquals(4321, days.getJSONObject(0).getInt("steps"))
@@ -158,7 +172,7 @@ class OnTheEmulatorTest {
             put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER); put(Calendars.OWNER_ACCOUNT, "test")
         })!!
         try {
-            val id = calendar.lastPathSegment!!.toLong(); val holiday = LocalDate.now().plusDays(3); val hour = System.currentTimeMillis() + 3_600_000
+            val id = calendar.lastPathSegment!!.toLong(); val holiday = LocalDate.now().plusDays(3); val hour = (System.currentTimeMillis() / 1000 + 3600) * 1000   // Android keeps whole seconds
             fun add(title: String, from: Long, to: Long, allDay: Boolean) = assertNotNull(ctx.contentResolver.insert(Events.CONTENT_URI, ContentValues().apply {
                 put(Events.CALENDAR_ID, id); put(Events.TITLE, title); put(Events.DTSTART, from); put(Events.DTEND, to); put(Events.ALL_DAY, if (allDay) 1 else 0); put(Events.EVENT_TIMEZONE, if (allDay) "UTC" else ZoneId.systemDefault().id)
             }))

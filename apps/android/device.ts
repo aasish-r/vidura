@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
+import { accountPdf, month } from '@vidura/money/fixtures';
 
 const [mode, folder = join(tmpdir(), 'vidura-device')] = process.argv.slice(2), byHand = mode === 'phone';
 if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
@@ -53,45 +54,53 @@ async function unlock() {
 /** Finds a word on the screen, whichever app drew it, and presses it. */
 async function press(words: string) {
   const at = await until(`"${words}" on the screen`, 12, () => {
-    sh('uiautomator dump /sdcard/window.xml'); const m = sh('cat /sdcard/window.xml').match(new RegExp(`(?:text|content-desc)="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
+    sh('uiautomator dump /data/local/tmp/window.xml'); const m = sh('cat /data/local/tmp/window.xml').match(new RegExp(`(?:text|content-desc)="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
     return m?.slice(1).map(Number);
   });
   sh(`input tap ${(at[0] + at[2]) / 2} ${(at[1] + at[3]) / 2}`);
 }
+/** Presses a part of the page with a finger, and not with script. */
+async function tap(part: string) { const [x, y] = await page<number[]>(`(() => { const r = document.querySelector(${JSON.stringify(part)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map((n) => Math.round(n * devicePixelRatio)); })()`); sh(`input tap ${x} ${y}`); }
 /** The notifications of our app: what each one says. */
 const ringing = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter((r) => r.includes(`pkg=${APP} `)).map((r) => ({ key: r.match(/ tag=(\S+)/)?.[1] ?? '', text: r.match(/android\.text=String \((.*)\)/)?.[1] ?? '', whole: r }));
 
 // ---- the page ----
 
-interface Answer { id: number; result?: { result?: { value?: unknown }; exceptionDetails?: { text: string; exception?: { description?: string; value?: unknown } } }; error?: { message: string } }
-let socket: WebSocket | undefined, asked = 0;
+interface Answer { id: number; result?: { result?: { value?: unknown }; exceptionDetails?: { text: string; exception?: { description?: string; value?: unknown } } }; error?: { message: string }; method?: string; params?: { sessionId: string; targetInfo: { type: string } } }
+let socket: WebSocket | undefined, asked = 0, workers: string[] = [];
 const waiting = new Map<number, (a: Answer) => void>();
 const pid = () => trySh(`pidof ${APP}`).split(' ')[0];
 async function connect() {
-  socket?.close();
+  socket?.close(); workers = [];
   await until('the page can be reached', 60, async () => {
     const id = pid(); if (!id) return false;
     adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${id}`);
-    const pages = await (await fetch('http://127.0.0.1:9333/json')).json() as { type: string; url: string; webSocketDebuggerUrl: string }[], page = pages.find((p) => p.type === 'page' && p.url.startsWith('https://localhost'));
-    if (!page) return false;
-    socket = await new Promise<WebSocket>((ok, no) => { const w = new WebSocket(page.webSocketDebuggerUrl); w.onopen = () => ok(w); w.onerror = () => no(new Error('no socket')); });
-    socket.onmessage = (e) => { const a = JSON.parse(String(e.data)) as Answer; waiting.get(a.id)?.(a); waiting.delete(a.id); };
-    return true;
+    const pages = await (await fetch('http://127.0.0.1:9333/json')).json() as { type: string; url: string; webSocketDebuggerUrl: string }[], ours = pages.find((p) => p.type === 'page' && p.url.startsWith('https://localhost'));
+    if (!ours) return false;
+    socket = await new Promise<WebSocket>((ok, no) => { const w = new WebSocket(ours.webSocketDebuggerUrl); w.onopen = () => ok(w); w.onerror = () => no(new Error('no socket')); });
+    socket.onmessage = (e) => { const a = JSON.parse(String(e.data)) as Answer; if (a.method === 'Target.attachedToTarget' && a.params?.targetInfo.type === 'worker') workers.push(a.params.sessionId); waiting.get(a.id)?.(a); waiting.delete(a.id); };
+    return await page<number>('1', 2) === 1;                        // a page whose process has ended is still listed for a moment, and never answers
   });
 }
-function send(method: string, params: object = {}, seconds = 30): Promise<Answer> {
+function send(method: string, params: object = {}, seconds = 30, sessionId?: string): Promise<Answer> {
   const id = ++asked;
   return new Promise((ok, no) => {
     const late = setTimeout(() => { waiting.delete(id); no(new Error('the page did not answer')); }, seconds * 1000);
     waiting.set(id, (a) => { clearTimeout(late); ok(a); });
-    socket!.send(JSON.stringify({ id, method, params }));
+    socket!.send(JSON.stringify({ id, method, params, sessionId }));
   });
 }
 /** Runs a line of script in the page and gives back its value. */
-async function page<T>(script: string, seconds = 30): Promise<T> {
-  const a = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true, userGesture: true }, seconds), wrong = a.result?.exceptionDetails;
+async function page<T>(script: string, seconds = 30, worker?: string): Promise<T> {
+  const a = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true, userGesture: true }, seconds, worker), wrong = a.result?.exceptionDetails;
   if (a.error || wrong) throw new Error(a.error?.message ?? (wrong?.exception?.description || JSON.stringify(wrong?.exception?.value ?? wrong?.text)));
   return a.result?.result?.value as T;
+}
+/** Asks the person's own records for a view, in the worker that holds them, for what no page shows yet. */
+async function records(view: string, input: object = {}): Promise<string> {
+  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }); const worker = await until('the records can be reached', 15, () => workers[0]);
+  return page<string>(`new Promise((ok) => { const real = self.postMessage, n = 1e9 + Math.random(); self.postMessage = (m, ...more) => { if (m.n !== n) return real.call(self, m, ...more); self.postMessage = real; ok(JSON.stringify(m)); };
+    self.dispatchEvent(new MessageEvent('message', { data: { k: 'once', n, view: ${JSON.stringify(view)}, input: ${JSON.stringify(input)} } })); })`, 30, worker);
 }
 /** One call to one of our Kotlin plugins, as `android.ts` makes it. */
 const kotlin = <T>(plugin: string, method: string, o: object = {}, seconds = 30) => page<T>(`Capacitor.nativePromise(${JSON.stringify(plugin)}, ${JSON.stringify(method)}, ${JSON.stringify(o)}).catch((e) => { throw e.code || e.message; })`, seconds);
@@ -111,7 +120,7 @@ const setAgenda = (entries: object[], over: string[] = []) => kotlin('Reminders'
 line(`${sh('getprop ro.product.model')}, Android ${sh('getprop ro.build.version.release')} (${sh('getprop ro.build.version.sdk')}), WebView ${sh('dumpsys webviewupdate').match(/Current WebView package.*?, ([\d.]+)/)?.[1] ?? 'unknown'}`);
 if (byHand) await please('Connect the charger, unlock the phone and keep it in your hand.');
 else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_animation_scale 0'); sh('settings put global transition_animation_scale 0'); sh('settings put system screen_off_timeout 1800000'); }
-trySh(`pm clear ${APP}`);
+trySh(`pm clear --user 0 ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
 await check('The app starts, for the first time', async () => { const ms = await start(); await drawn(); await picture('01-first'); return `${ms} ms to the first picture`; });
@@ -229,17 +238,27 @@ if (byHand) {
   await check('The tile, from a locked phone', async () => { await kotlin('Shell', 'offerTile', {}, 60); await lock(); await please('Pull down the quick settings on the locked phone, press "Say it", unlock, and speak a few words.'); await yes('Did the app open and was it already listening?'); return undefined; });
   await check('In the hand: keyboard, scrolling, large text, dark', async () => { await start(); await yes('Open and close the keyboard a few times, scroll the example day, try the largest text and the dark theme in the settings. Is it steady, with nothing cut off or hidden behind the bars?'); return undefined; });
 } else {
-  await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1500); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
+  await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
   await check('Speech that this device does not have is said, and not taken elsewhere', async () => {
-    await connect(); trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`);
+    trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`); await start(); await example();
     const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(ended === 'none' || ended === 'fetch', ended); return ended;
   });
-  await check('A PDF shared from another app arrives whole', async () => {
-    const file = join(folder, 'bill.pdf'), bytes = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); writeFileSync(file, bytes); adb('push', file, '/sdcard/Download/bill.pdf');
-    const uri = sh('content call --uri content://media --method scan_file --arg /sdcard/Download/bill.pdf').match(/content:\/\/[^}\s]+/)?.[0]; must(uri, 'the emulator has no address for the file');
-    sh(`am start -W -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
+  /** As another app does it. `-d` as well: `am` gives leave to read the address there, where another app gives it for the file it shares. */
+  const share = (name: string, bytes: Uint8Array) => {
+    writeFileSync(join(folder, name), bytes); adb('push', join(folder, name), `/sdcard/Download/${name}`); const said = trySh(`content call --uri content://media --method scan_file --arg /sdcard/Download/${name}`);
+    const id = trySh('content query --uri content://media/external/file --projection _id:_display_name').split('\n').find((l) => l.endsWith(`_display_name=${name}`))?.match(/_id=(\d+)/)?.[1]; must(id, `the emulator has no address for the file: ${said}`);
+    const uri = `content://media/external/file/${id}`; sh(`am start -W -a android.intent.action.SEND -d ${uri} -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
+  };
+  const toRecords = async () => { await page("location.href = '/'"); await wait(1500); await connect(); await until('the paper in the records', 20, async () => !(await inbox()).length); };
+  await check('A PDF shared from another app arrives whole, and is filed in the records', async () => {
+    const bytes = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); await start(); await example(); share('bill.pdf', bytes);
     const f = await until('the paper in the inbox', 15, async () => (await inbox()).find((x) => x.kind === 'file')); must(f.body.size === bytes.length && f.body.name === 'bill.pdf', JSON.stringify(f.body));
-    const parts = await Promise.all([0, 1].map((part) => kotlin<{ data: string; more: boolean }>('Inbox', 'bytes', { id: f.id, part }))); must(Buffer.concat(parts.map((p) => Buffer.from(p.data, 'base64'))).equals(bytes) && parts[0].more && !parts[1].more, 'it is not the same file'); await kotlin('Inbox', 'done', { ids: [f.id] }); return undefined;
+    const parts = await Promise.all([0, 1].map((part) => kotlin<{ data: string; more: boolean }>('Inbox', 'bytes', { id: f.id, part }))); must(Buffer.concat(parts.map((p) => Buffer.from(p.data, 'base64'))).equals(bytes) && parts[0].more && !parts[1].more, 'it is not the same file');
+    await toRecords(); return undefined;                             // the example leaves it where it is. The person's own records take it, and only then is it gone from the inbox
+  });
+  await check('A bank statement shared from another app is read, and its balance is in the records', async () => {
+    await start(); await example(); share('statement.pdf', accountPdf(month().account)); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords();
+    await until('its balance in the records', 30, async () => (await records('haveOwe')).includes('₹48,200')); return undefined;
   });
   await check('The records still open after the screen lock is taken away, and after a new one is set', async () => {
     const key = async () => { await start(); await example(); return (await kotlin<{ database: string }>('Shell', 'start')).database; }, one = await key();
@@ -247,17 +266,28 @@ if (byHand) {
   });
   await check('The say bar sits on the keyboard, and the page keeps clear of the bars', async () => {
     await start(); await example(); const roof = await page<number>("parseFloat(getComputedStyle(document.querySelector('.top-bar')).paddingTop)"); must(roof > 20, `the first line begins ${roof} px from the edge`);
-    await press('Tell Vidura, or ask'); await until('the keyboard', 10, () => /mInputShown=true/.test(sh('dumpsys input_method'))); await wait(1500); await picture('12-keyboard');
+    await tap('.say textarea'); await until('the keyboard', 10, () => /mInputShown=true/.test(sh('dumpsys input_method'))); await wait(1500); await picture('12-keyboard');
     const m = await page<{ bar: number; seen: number; page: number; shift: string }>("({ bar: Math.round(document.querySelector('.say').getBoundingClientRect().bottom), seen: Math.round(visualViewport.height + visualViewport.offsetTop), page: innerHeight, shift: document.documentElement.style.getPropertyValue('--keyboard') })");
     must(Math.abs(m.bar - m.seen) <= 2, JSON.stringify(m)); return JSON.stringify(m);
   });
+  await check('No words of ours under the bars or the camera, upright and on its side', async () => {
+    // Every line of words on the page, measured against the room that Android itself says it takes.
+    const inTheWay = () => page<{ room: number[]; words: string[] }>(`(() => { scrollTo(0, 0); const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(p);
+      const s = getComputedStyle(p), room = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat), words = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); p.remove();
+      while (w.nextNode()) { if (w.currentNode.parentElement.closest('.hidden, title, script, style')) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); for (const b of r.getClientRects()) if (b.width && b.height > 4 && b.top < innerHeight && (b.top < room[0] || b.left < room[3] || b.right > innerWidth - room[1])) words.push(w.currentNode.data.trim() + [b.left, b.top, b.right, b.bottom].map(Math.round)); }
+      const say = document.querySelector('.say form').getBoundingClientRect(); if (say.bottom > innerHeight - room[2] || say.left < room[3]) words.push('the say bar'); return { room, words }; })()`);
+    await start(); await example(); await wait(2000); const upright = await inTheWay(); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await wait(4000); await picture('18-side'); const side = await inTheWay(); sh('settings put system user_rotation 0'); await wait(2000);
+    must(upright.room[0] > 0 && side.room.some((n) => n > 0), 'the page was told of no bars'); must(!upright.words.length && !side.words.length, JSON.stringify([upright, side])); return `room above, right, below, left: ${upright.room.join(', ')} upright, ${side.room.join(', ')} on its side`;
+  });
+  /** Three pictures as fast as the phone itself can take them. */
+  const splash = async (name: string) => { stop(); await wait(1500); sh(`am start -n ${SCREEN} & for i in 1 2 3 4; do screencap -p /data/local/tmp/$i.png; done; wait`); for (const i of [1, 2, 3, 4]) adb('pull', `/data/local/tmp/${i}.png`, join(folder, `${name}-${i}.png`)); };
   // Pictures of the example day, to be looked at.
   await check('Pictures', async () => {
     await start(); await example(); await wait(2500); await picture('10-day'); await page("location.hash = '#/tasks'"); await wait(900); await picture('11-tasks');
    
-    sh('cmd uimode night yes'); await wait(1500); await start(); await example(); await wait(1500); await picture('13-dark'); stop(); sh(`am start -n ${SCREEN}`); await wait(120); await picture('14-splash-dark'); sh('cmd uimode night no');
+    sh('cmd uimode night yes'); await wait(1500); await start(); await example(); await wait(1500); await picture('13-dark'); await splash('14-splash-dark'); sh('cmd uimode night no');
     sh('settings put system font_scale 2.0'); stop(); await start(); await example(); await wait(1500); await picture('15-large'); sh('settings put system font_scale 1.0');
-    stop(); sh(`am start -n ${SCREEN}`); await wait(120); await picture('16-splash'); sh(`am start -n ${APP}/day.vidura.app.WhyActivity`); await wait(1500); await picture('17-why-health'); return undefined;
+    await splash('16-splash'); sh(`am start -n ${APP}/day.vidura.app.WhyActivity`); await wait(4000); await picture('17-why-health'); return undefined;
   });
 }
 await check('Forget everything leaves nothing behind', async () => {
@@ -266,6 +296,6 @@ await check('Forget everything leaves nothing behind', async () => {
   must((await kotlin<{ database: string }>('Shell', 'start')).database !== before, 'the old key is still there'); must(!(await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed, 'the seed is still there'); return undefined;
 });
 
-input?.close(); socket?.close(); trySh(`pm clear ${APP}`);
+input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);
 line(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

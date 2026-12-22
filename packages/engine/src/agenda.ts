@@ -32,7 +32,7 @@ export function agendaOf(c: Ctx): Agenda {
     const at = span(open[0].when, zone)![0] * 60_000, clock = c.f.clock(open[0].when.start!), text = L.tablets(open.length, clock, open.every((h) => /\b(tablets?|pills?|capsules?|goli)\b/i.test(nameOf(c.s, h))));
     if (open.every((h) => known(h.thing, h) >= open[0].when.start!)) continue;  // it was said, or moved here, when that minute was over
     // One ring, one more after half an hour, then silence. No name on it: what a tablet is called can say what it is for.
-    const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: text, locked: text, buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later' }], go: go({ to: 'day', day: open[0].when.day }) });
+    const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: text, locked: text, buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later', whileLocked: true, closes: true }], go: go({ to: 'day', day: open[0].when.day }) });
     entries.push(ring(0, at + HALF), ring(1, at + 2 * HOURS));
   }
   const end = Math.max(0, ...entries.map((e) => e.at));

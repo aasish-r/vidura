@@ -9,7 +9,7 @@ import kotlin.random.Random
 class RingsTest {
     private val min = 60_000L
     private fun ring(id: String, at: Long, about: String? = null, exact: Boolean = true, until: Long = at + 240 * min) =
-        Ring(id, at, until, exact, about, "Vidura", "Metformin", "Tablet, 08:00", listOf(Ring.Button("taken", "Taken", true)), "today")
+        Ring(id, at, until, exact, about, "Vidura", "Metformin", "Tablet, 08:00", listOf(Ring.Button("taken", "Taken", true), Ring.Button("later", "Later", true, closes = true)), "today")
     private val morning = listOf(ring("m1", 480 * min, "m"), ring("m2", 510 * min, "m"), ring("e1", 1200 * min, "e"), ring("call", 600 * min, exact = false))
     private fun ids(r: List<Ring>) = r.map { it.id }
 
@@ -26,6 +26,12 @@ class RingsTest {
         assertEquals(1200 * min, a.next(481 * min, true))
         assertEquals(emptyList<String>(), ids(a.due(511 * min)))
         assertEquals("the evening is another tablet", listOf("e1"), ids(a.due(1201 * min)))
+    }
+
+    @Test fun `a button that only closes the notice leaves the second ring to come, and "Taken" does not`() {
+        val r = Rings(morning).let { it.shown(it.due(481 * min)) }
+        assertEquals(listOf("m2"), ids(r.pressed("fact", "m", closes = true).due(511 * min)))
+        assertEquals(emptyList<String>(), ids(r.pressed("fact", "m", closes = false).due(511 * min)))
     }
 
     @Test fun `an answer the core has not filed outlives a new agenda, and one it has filed does not`() {

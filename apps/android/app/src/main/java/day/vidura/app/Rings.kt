@@ -8,18 +8,18 @@ data class Ring(
     val id: String, val at: Long, val until: Long, val exact: Boolean, val about: String?,
     val title: String, val body: String?, val locked: String, val buttons: List<Button>, val go: String?,
 ) {
-    data class Button(val key: String, val label: String, val whileLocked: Boolean)
+    data class Button(val key: String, val label: String, val whileLocked: Boolean, val closes: Boolean = false)
 
     /** What an answer settles: everything about the same thing, or this ring alone. Also its place on the screen, so a second ring takes the place of the first. */
     val key get() = about ?: "#$id"
 
     fun json(): JSONObject = JSONObject().put("id", id).put("at", at).put("until", until).put("exact", exact).put("about", about).put("title", title).put("body", body)
-        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked) })).put("go", go)
+        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked).put("closes", it.closes) })).put("go", go)
 
     companion object {
         fun of(o: JSONObject) = Ring(
             o.getString("id"), o.getLong("at"), o.getLong("until"), o.getBoolean("exact"), o.text("about"), o.getString("title"), o.text("body"), o.getString("locked"),
-            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked")) }, o.text("go"),
+            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked"), it.optBoolean("closes")) }, o.text("go"),
         )
     }
 }
@@ -47,7 +47,8 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
 
     fun shown(rings: List<Ring>) = copy(shown = shown + rings.map { it.id to Shown(it.at, it.key, it.go) })
 
-    /** `fact` is the id under which the answer waits in the inbox. */
+    /** `fact` is the id under which the answer waits in the inbox. A button that only closes the notice answers nothing, so the next ring still comes. */
+    fun pressed(fact: String, key: String, closes: Boolean) = if (closes) this else answered(fact, key)
     fun answered(fact: String, key: String) = copy(answers = answers + (fact to Answer(key, false)))
     fun unanswered(fact: String) = copy(answers = answers - fact)
 

@@ -3,5 +3,5 @@
   "loggingBehavior": "debug",
   "server": { "errorPath": "old.html" },
   "android": { "minWebViewVersion": 144 },
-  "plugins": { "SystemBars": { "initialViewportFitValueHint": "cover" } }
+  "plugins": { "SystemBars": { "insetsHandling": "disable" } }
 }

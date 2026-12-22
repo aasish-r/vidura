@@ -58,7 +58,7 @@ test('shared: a text is a note and no order, and a file keeps its bytes', async 
 
 test('medicines: exact, twice and then silence, three weeks ahead, and the last one says that Vidura must be opened', async () => {
   const e = life(); put(e, ...tablet()); const a = await agenda(e), rings = a.entries.filter((x) => x.about?.startsWith('dose@')); assert.equal(rings[0].at, ist('2026-12-18', '08:00')); assert.equal(rings[1].at, ist('2026-12-18', '08:30')); assert.equal(rings[0].about, rings[1].about); assert.ok(rings.every((x) => x.exact && x.until > x.at));
-  assert.equal(rings.length, 2 * 21); assert.ok(rings.at(-1)!.at > NOW + 14 * 86_400_000); const last = a.entries.at(-1)!; assert.match(last.title, /^Open Vidura/); assert.ok(last.at > rings.at(-1)!.at); assert.deepEqual(rings[0].buttons, [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later' }]);
+  assert.equal(rings.length, 2 * 21); assert.ok(rings.at(-1)!.at > NOW + 14 * 86_400_000); const last = a.entries.at(-1)!; assert.match(last.title, /^Open Vidura/); assert.ok(last.at > rings.at(-1)!.at); assert.deepEqual(rings[0].buttons, [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later', whileLocked: true, closes: true }]);
 });
 test('a locked phone shows no name, and one "Taken" answers two tablets due at one minute', async () => {
   const e = life({ at: () => ist('2026-12-17', '07:00') }); put(e, ...tablet(), ...tablet('bp'), ...tablet('evening', '20:00')); const a = await agenda(e), at8 = a.entries.filter((x) => x.about === 'dose@2026-12-17T08:00'); assert.deepEqual(at8.map((x) => x.locked), ['Two tablets, 08:00', 'Two tablets, 08:00']);

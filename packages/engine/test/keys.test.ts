@@ -30,8 +30,10 @@ const NOON = Date.UTC(2026, 11, 17, 11, 12);
 class Town {
   time = NOON; server = new MemoryServer(() => this.time); sent: string[] = []; constructor() { this.server.tickets = () => ['one', 'two']; } asked: unknown[] = []; told: [string, string][] = []; answer: () => unknown = () => ({ out: { acts: [], unsure: 'none' } });
   device(name: string, o: { off?: number; web?: boolean; phone?: boolean; sql?: NodeSql; seeds?: ReturnType<typeof wallet> } = {}) {
-    const d = { cut: false }, sql = o.sql ?? nodeSql(), seeds = o.seeds ?? wallet(o.web ?? true);
-    const transport = this.server.transport((_, b) => { this.sent.push(Buffer.from(b).toString('latin1')); if (d.cut) throw new Offline('cut'); });
+    const d: { cut: boolean; no?: string; lines: number } = { cut: false, lines: 0 }, sql = o.sql ?? nodeSql(), seeds = o.seeds ?? wallet(o.web ?? true);
+    const real = this.server.transport((_, b) => { this.sent.push(Buffer.from(b).toString('latin1')); if (d.cut) throw new Offline('cut'); });
+    // `no`: a call that the server does not take, as one does that is older than the page.
+    const transport: typeof real = { ...real, call: ((c, b, as) => (c === d.no ? Promise.resolve({ no: 'bad' }) : real.call(c, b, as))) as typeof real.call, ...(real.listen ? { listen: (...a: Parameters<NonNullable<typeof real.listen>>) => { d.lines++; return real.listen!(...a); } } : {}) };
     const joins: Joins & { transport: typeof transport } = { base: 'https://app.example', host: 'app.example', name, seeds, transport, wait: async (ms) => { await new Promise((r) => { setTimeout(r, ms / 1000); }); }, clockwork: { now: () => this.time + (o.off ?? 0), random: () => 0.5, after: () => 0, cancel: () => {} },
       post: async (body) => { if (d.cut) throw new Error('cut'); this.asked.push(body); return this.answer(); }, send: async (to, body) => { if (d.cut) throw new Error('cut'); this.told.push([to, body]); return { ok: true }; } };
     const room = { keep: async () => true, give: async () => { /* nothing was kept */ } };
@@ -199,6 +201,17 @@ test('a server put back to an earlier day: the device stops copying and says so,
   assert.ok((await write(a, 'After the fault')).ok); assert.deepEqual(await notes(a), ['After the fault', 'Said before the invite', 'The next day']); const { file } = await a.e.run({ do: 'export' }); assert.match(new TextDecoder().decode(file!.bytes), /After the fault/);
   const again = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); await round(again); assert.equal((await status(again)).stopped, 'fault'); assert.equal((await notes(again)).length, 3);
 });
+test('the server does not take what is new for a while: it waits and says of when the copy is, after an hour it says so, and it goes on without a new page', async () => {
+  const { t, a } = await begun(); a.d.no = 'push'; await write(a, 'The next day'); await round(a); let s = await status(a); assert.deepEqual([s.stopped, s.sync], [undefined, 'waiting']); assert.match(s.copy!, /^Waiting to be copied: .*\. Last locked copy: \d/); assert.doesNotMatch(s.copy!, /connection|stopped/);
+  for (let i = 0; i < 5; i++) { t.time += 900_000; await round(a); } s = await status(a); assert.equal(s.stopped, 'fault'); assert.match(s.copy!, /^For an hour the server has not taken what is here, so the locked copy is an older one\. .*every quarter of an hour\.$/);
+  a.d.no = undefined; t.time += 900_000; await round(a); s = await status(a); assert.deepEqual([s.stopped, s.sync], [undefined, 'synced']); assert.match(s.copy!, /^Last locked copy: /);
+  const u = new Town(), b = u.device('Chrome'); b.d.no = 'push'; await write(b, 'The first'); await ok(b, { step: 'invite', code: u.server.invite() }); await round(b); assert.match((await status(b)).copy!, /^Waiting to be copied: .*\. There is no locked copy yet\.$/);
+  for (let i = 0; i < 5; i++) { u.time += 900_000; await round(b); } assert.match((await status(b)).copy!, /so there is no locked copy yet\./);
+});
+test('the server lost its own key, and every device was told that it is shut out: once the key is back, they go on by themselves and listen again', async () => {
+  const { t, a } = await begun(), server = t.server as { secret: Uint8Array }, key = server.secret, had = a.d.lines; server.secret = rand(32); await write(a, 'Meanwhile'); await round(a); assert.equal((await status(a)).stopped, 'removed');
+  server.secret = key; t.time += 900_000; await round(a); const s = await status(a); assert.deepEqual([s.stopped, s.sync], [undefined, 'synced']); assert.ok(a.d.lines > had, 'and hears of others again');
+});
 test('copying that stopped is tried again when she asks, and a difference between two devices is told calmly', async () => {
   const { t, a } = await begun(), space = [...t.server.spaces.values()][0] as Space, head = space.head, log = [...space.log]; await write(a, 'The next day'); await round(a); const now = { head: space.head, log: [...space.log] }; space.head = head; space.log.splice(0, space.log.length, ...log); await round(a); assert.equal((await status(a)).stopped, 'fault');
   a.d.cut = true; assert.match((await step(a, { step: 'again' })).line!, /needs a connection/); assert.equal((await status(a)).stopped, 'fault'); a.d.cut = false;
@@ -295,7 +308,7 @@ test('every step about keys that could change who opens the records: with the lo
 });
 test('a key on paper that nobody has confirmed: listed at once on every device with its day and its end, in the bell, and so is its first use', async () => {
   const { t, a, b, paper } = await two(); await touchPaper(a, paper); const next = (await ok(a, { step: 'paper' })).paper!; await round(a, b);
-  for (const x of [a, b]) { assert.deepEqual((await ways(x)).at(-1), ['Key on paper', 'Not confirmed yet. Since today. It ends tomorrow at 16:45 by itself']); assert.deepEqual((await told(x))[0], ['A key on paper was made', 'On Chrome on Linux']); }
+  for (const x of [a, b]) { const [name, note] = (await ways(x)).at(-1)!; assert.equal(name, 'Key on paper'); assert.match(note!, /^Not confirmed yet\. Since today\. It ends tomorrow at (16:45|17:00) by itself$/, 'to the quarter, and this clock ticks with every look at it'); assert.deepEqual((await told(x))[0], ['A key on paper was made', 'On Chrome on Linux']); }
   const c = t.device('Firefox on Windows'); await ok(c, { step: 'enter', paper: next }); await round(c, a, b); for (const x of [a, b]) { assert.deepEqual((await told(x))[0], ['Firefox on Windows came in', 'With a key on paper']); assert.match((await ways(x)).at(-1)![1] ?? '', /^Not confirmed yet/, 'using it confirms nothing'); }
   assert.ok((await status(b)).bell >= 2, 'the bell counts them'); const row = (await b.e.once('bell', {})).told!.rows[0]; assert.equal(row.right, 'today'); assert.equal((await b.e.once('device', { id: (row.go as { id: string }).id })).is, 'device');
   t.time += DAYS + 900_000; await round(a, b); assert.deepEqual((await told(b))[0], ['A key on paper was ended', 'Nobody confirmed it within a day']); assert.equal((await ways(b)).length, 2); assert.equal((await step(t.device('Late'), { step: 'enter', paper: next })).ok, false); assert.match((await step(a, { step: 'wrote' })).line ?? 'nothing was left to confirm', /ended|nothing/);

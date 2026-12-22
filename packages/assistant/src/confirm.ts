@@ -40,8 +40,12 @@ export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });
 /** "Call the landlord" is about the landlord. A title is not read out as if it were a name. */
 export const aboutWhat = (what: string): string => what.trim().replace(new RegExp(`^${TODO} (?=\\S)`, 'i'), '');
 const MANY = /(?:[^s]s|\band\b.*)$/i;
+/** Vidura tells nobody anything, and says so where somebody else is touched. */
+export const notTold = (who: string, v: Voice): string => (who ? say('untold', { who: cap(who) }, plainVoice(v)) : say('untoldBare', {}, plainVoice(v)));
 /** The one or two sentences after a change. `v` says how they are addressed and in which language. */
-export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
+export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
+  // Two sentences at the most, so with several things at once this one goes before the one about a day that is missing: that stands in the list.
+  if (untold !== undefined && deeds.length) return `${deeds.length === 1 ? confirm(deeds, h, v) : say(deeds.length === 2 ? 'both' : 'several', { n: count(deeds.length, v.other ?? v.lang) }, v)} ${notTold(untold, v)}`;
   if (!deeds.length) return say('kept', {}, v);
   if (deeds.length > 1) {
     const n = count(deeds.length, v.other ?? v.lang);

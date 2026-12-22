@@ -11,7 +11,9 @@ const fits = (what: string, may: string) => what === may || (may.endsWith('/*') 
 
 test('every package imports only what the table allows', () => {
   assert.ok(rows.length >= 11, `${rows.length} rows`);
-  for (const { name, folder, may } of rows) for (const what of imports(folder)) if (!/^(node:|cloudflare:|virtual:)/.test(what) && what !== `@vidura/${name}` && !what.startsWith(`@vidura/${name}/`)) assert.ok(may.some((m) => fits(what, m)), `${name} imports ${what}`);
+  // "#india": a package's own name for one of its own files, which Node and a browser read differently. It has to stay inside the package.
+  const own = (folder: string, what: string) => { if (!what.startsWith('#')) return false; const to = (JSON.parse(read(`${folder}/package.json`)) as { imports?: Record<string, Record<string, string>> }).imports?.[what]; assert.ok(to, `${folder} has no ${what}`); for (const f of Object.values(to)) assert.ok(/^\.\/src\/[\w-]+\.ts$/.test(f) && existsSync(`${root}/${folder}/${f}`), `${what} is ${f}`); return true; };
+  for (const { name, folder, may } of rows) for (const what of imports(folder)) if (!own(folder, what) && !/^(node:|cloudflare:|virtual:)/.test(what) && what !== `@vidura/${name}` && !what.startsWith(`@vidura/${name}/`)) assert.ok(may.some((m) => fits(what, m)), `${name} imports ${what}`);
 });
 test('every package has a row, and no row allows what nobody uses', () => {
   for (const p of globSync('packages/*/package.json', { cwd: root })) assert.ok(rows.some((r) => `${r.folder}/package.json` === p), p);

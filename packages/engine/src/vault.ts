@@ -81,7 +81,8 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     const late = first ? [] : [...o.life().store.log.values()].filter((c) => !c.old && c.at > last() && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
     if (all.length) sync.add(all.map((change) => ({ at: openChange(change).at, change }))); else if (late.length) landed(send(late)); else landed([]);
     if (first) { told = o.life().store.seen.get(o.life().store.device) ?? ''; landed([keep('told', told)]); }
-    loop = new Loop(sync, () => !!account.vault, (s) => { if (GONE.has(s.state)) hush(); seen = false; heard(s.state, s.last); o.refresh(); }, o.clockwork); hush = account.listen((head, ring) => loop?.heard(head, ring !== undefined && ring > account.lock.ring.n));
+    loop = new Loop(sync, () => !!account.vault, (s) => { if (GONE.has(s.state)) { hush(); quiet = true; } else if (quiet && s.state === 'synced') hear(); seen = false; heard(s.state, s.last); o.refresh(); }, o.clockwork);
+    let quiet = false; const hear = () => { quiet = false; hush = account.listen((head, ring) => loop?.heard(head, ring !== undefined && ring > account.lock.ring.n)); }; hear();
   }
   let copied = o.sql ? kept<number>(o.sql, 'copied') : undefined, was: State = 'none';
   /** Kept, because "Last locked copy: 9 days ago" has to be true after a restart too. */
@@ -93,7 +94,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const stopped = (): NonNullable<Status['stopped']> | undefined => { const s = loop?.status, kept = sync?.fault;
     // No answer is no all-clear: what stopped the copying stands until it has been looked at and fits.
     return !s || s.state === 'working' || SAID[s.state] ? kept ? kept === 'broken' ? 'broken' : 'fault' : undefined : s.what === 'broken' ? 'broken' : s.state as NonNullable<Status['stopped']>; };
-  const said = (why: NonNullable<Status['stopped']>): string => { const by = why === 'fault' ? account.strange : undefined; return by === undefined ? L.copy.stopped[why] : L.copy.strange(deviceName(o.life().store.find(`holder:${by}`)?.name)); };
+  const said = (why: NonNullable<Status['stopped']>): string => { const by = why === 'fault' ? account.strange : undefined; if (by !== undefined) return L.copy.strange(deviceName(o.life().store.find(`holder:${by}`)?.name)); return why === 'fault' && sync?.fault === 'refused' ? L.copy.refused(!!copied) : L.copy.stopped[why]; };
   if (account.vault) begin();
   return {
     account,
@@ -127,7 +128,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
       const why = stopped();
       const last = copied === undefined ? undefined : moment(c, copied);
-      const copy = why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? said(why) : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
+      const copy = why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? said(why) : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, n && sync?.refused ? last ? L.copy.last(last) : L.copy.notYet : '', shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
       return { sync: shown, copy, ...base, ...(why ? { stopped: why } : {}), ...(last === undefined ? {} : { lastSynced: last }) };
     },
   };

@@ -44,6 +44,8 @@ function settled(r0: Reading, said: string, usual: string): Reading {
   const heard = amountsIn(said, usual).filter((h) => h.sure), money = r.acts.filter((a) => a.amount && !measured(a, said));
   if (heard.length !== 1 || money.length !== 1 || r.acts.some((a) => a.amount && measured(a, said)) || /[×*/]|\dx\d|\d ?x ?\d| x /.test(money[0].amount)) return r;
   const got = parseAmount(money[0].amount, usual); if (got && got.minor === heard[0].minor && got.currency === heard[0].currency) return r;
+  // Two readings of a sum in words, and nobody can tell which is right: a slip in the first or the last word of it looks like nothing at all. It is asked, with both to tap. Figures are figures, and there the phone's own reading stands.
+  if (got && !/\d/.test(heard[0].text)) return { ...r, acts: r.acts.map((a) => (a === money[0] ? { ...a, amount: '', offers: got.among || heard[0].among ? [] : [got, heard[0]].map(({ minor, currency }) => ({ minor, currency })) } : a)) };
   // "Do sau aravai", of which only "do sau" can be read: the smaller half of what the reader copied is not the sum.
   const copied = money[0].amount.toLowerCase(), more = !got && copied.includes(heard[0].text) ? copied.replace(heard[0].text, ' ').match(/[\p{L}\p{M}]{3,}/gu) ?? [] : []; if (more.some((w) => !everyday(w) && !parseAmount(`1 ${w}`, usual))) return r;
   return { ...r, acts: r.acts.map((a) => (a === money[0] ? { ...a, amount: heard[0].among ? heard[0].text : `${heard[0].minor / 10 ** decimals(heard[0].currency)} ${heard[0].currency.toLowerCase()}` } : a)) };

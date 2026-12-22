@@ -20,7 +20,7 @@ New random keys: `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`. Set one w
 | `TICKET_KEY` | Spend our day's money for the model. Not learn anything | Set the same new one in the relay and then in the vault, one right after the other | Sentences wait for a minute or two and are then read |
 | `MODEL_KEY` | Spend money at the provider. Read nothing of ours, since no answers are kept | **Revoke it at the provider first.** Look at the spending there. Make a new one with a limit, and set it in the relay | Until the new one is there, Vidura reads by itself and says that the rest waits |
 | `VAPID` | Send a browser a reminder it cannot open | Set a new one in the vault | Each browser has to allow reminders again. Phones ring by themselves and notice nothing |
-| `ID_KEY` | Knock at the door of the vault service at our cost. Not open a vault or a record | **Lost:** put back the copy that you keep offline. **Stolen:** leave it, look at **Usage** each day, and speak to the lead. Changing it in a hurry shuts everybody out ([server.md](server.md)) | Put back from the copy: nothing |
+| `ID_KEY` | Knock at the door of the vault service at our cost. Not open a vault or a record | **Lost:** put back the copy that you keep offline. **Stolen:** leave it, look at **Usage** each day, and speak to the lead. Changing it in a hurry shuts everybody out ([server.md](server.md)) | Until it is put back every device says that it was shut out. Afterwards each goes on by itself within a quarter of an hour |
 | `CLOUDFLARE_API_TOKEN` | Put a changed app online | Treat it as "The Cloudflare account" below, from step 2 | See there |
 
 ## The signing key of the phone app

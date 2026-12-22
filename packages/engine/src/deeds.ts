@@ -9,6 +9,20 @@ import { upper } from './format.ts';
 import { packOf } from './place.ts';
 import type { Ctx } from './views/types.ts';
 
+/**
+ * What a sentence makes has an id that is worked out from the sentence, the kind of record and a number, and not one by chance. So two devices that file the same
+ * sentence before they have met write one record and not two. A sum is not in it: what was forgotten leaves its id behind, and that must say nothing.
+ */
+export function idsFrom(c: Ctx, from: Id): (kind: string) => Id {
+  const n = new Map<string, number>(), taken = (id: Id) => c.s.recs.has(id) || c.s.forgotten.has(id);
+  return (kind) => { for (;;) { const i = (n.get(kind) ?? 0) + 1; n.set(kind, i); const id = mixed(`${from} ${kind} ${i}`); if (!taken(id)) return id; } };
+}
+/** Sixteen letters of 32, as an id by chance has, that are always the same for the same text. Two rounds of cyrb53, which spreads well and is no secret. */
+function mixed(text: string): Id {
+  const half = (seed: number) => { let a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed; for (let i = 0; i < text.length; i++) { const x = text.charCodeAt(i); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return [a >>> 0, b >>> 0]; };
+  return [...half(1), ...half(2)].map((x) => (x >>> 0).toString(32).padStart(7, '0').slice(-4)).join('');
+}
+
 type Next = Rec | { id: Id; gone: true };
 export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number }
 
@@ -37,7 +51,8 @@ export function legsFor(c: Ctx, what: string, n: number, unit: string, from: Id,
 class Filing {
   private readonly c: Ctx; private readonly d: Draft; private readonly from: Id; private readonly here?: Go;
   private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number;
-  constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.c = c; this.d = d; this.from = from; this.here = here; }
+  private readonly own: (kind: string) => Id;
+  constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
   out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0 } : {}) }; }
 
   /** Every new record names the sentence it came from. One that was there already gains it as one more witness. */
@@ -45,8 +60,8 @@ class Filing {
   /** Changes to what is there keep their own witnesses: it was not this sentence that made them. */
   private change(rs: Next[]): void { for (const r of rs) if ('gone' in r) this.gone.push(r as { id: Id; gone: true }); else this.d.set(r as Rec); }
   private get mine() { return { by: this.c.w.me, via: 'said' as const }; }
-  private thing(role: Thing['role'], name: string, more: Partial<Thing> = {}): Thing { return { id: this.c.id(), role, name, ...this.mine, made: this.c.now, ...more }; }
-  private hap(more: Partial<Happening> & Pick<Happening, 'when'>): Happening { return { id: this.c.id(), act: 'do', ...this.mine, state: more.when.day <= this.c.today ? 'done' : 'planned', effects: [], ...more }; }
+  private thing(role: Thing['role'], name: string, more: Partial<Thing> = {}): Thing { return { id: this.own(role), role, name, ...this.mine, made: this.c.now, ...more }; }
+  private hap(more: Partial<Happening> & Pick<Happening, 'when'>): Happening { return { id: this.own('do'), act: 'do', ...this.mine, state: more.when.day <= this.c.today ? 'done' : 'planned', effects: [], ...more }; }
 
   one(given: Deed): void {
     const t = given.dose === undefined && given.id && ['move', 'drop', 'done'].includes(given.do) ? this.c.s.find(given.id) : undefined, x: Deed = t && isDose(this.c.s, t) ? { ...given, dose: doseName(this.c.s, t) } : given;
@@ -79,7 +94,7 @@ class Filing {
     if (!who) return undefined; if (who.id) return who.id;
     const said = who.name.toLowerCase(), people = [...this.d.things()].filter((t) => t.role === 'person' && t.id !== this.c.w.me), exact = people.find((t) => t.name.toLowerCase() === said), first = exact ? [exact] : people.filter((t) => t.name.toLowerCase().split(' ')[0] === said);
     if (first.length) return first.length === 1 ? first[0].id : undefined;         // two people are called Kiran: tied to neither, and never a third
-    if (!make && !/^\p{Lu}/u.test(who.name)) return undefined;
+    if (!make && (who.unsure || !/^\p{Lu}/u.test(who.name))) return undefined;       // a word that was heard wrongly must not stand among the people for good
     const p = this.thing('person', upper(who.name)); this.put(p); return p.id;
   }
   private side(id: 'work' | 'personal'): Id { if (!this.d.get(id)) this.d.set({ id, role: 'side', name: goesBy(id, 'work') ? 'Work' : 'Personal', ...this.mine }); return id; }
@@ -242,7 +257,7 @@ class Filing {
     const p = pick(this.c.s, x.what, all); if ('one' in p) return p.one;
     return unit === 'm' && /\b(ran|run|running|jog(ged)?|dauda|daudi)\b/.test(w) && all.length === 1 ? all[0] : undefined;
   }
-  private make(id: Id, name: string, unit: string, shape: 'level' | 'mean'): Thing { const free = this.d.get(id) ? this.c.id() : id, t = this.thing('line', name, { id: free, page: 'body', line: { unit, shape, kind: 'body' } }); this.put(t); return t; }
+  private make(id: Id, name: string, unit: string, shape: 'level' | 'mean'): Thing { const free = this.d.get(id) ? this.own('line') : id, t = this.thing('line', name, { id: free, page: 'body', line: { unit, shape, kind: 'body' } }); this.put(t); return t; }
   private log(x: Deed): void {
     if (this.holds(x)) return;
     const { c } = this, w = x.when, day = this.lived(x), line = this.lineFor(x), n = x.measure?.n ?? (line?.line?.unit === 'min' ? this.minutes(w) : line && !x.measure ? 1 : undefined), effects: Effect[] = line && n !== undefined ? [{ thing: line.id, kind: 'reads', n, unit: line.line!.unit }] : [];

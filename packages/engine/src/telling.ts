@@ -1,7 +1,7 @@
 // What must be known of a person's words before they are asked anything, and before a line goes to the people who make Vidura.
 // These rules come with the others, after the first day (reading.ts). Until they are there nobody is asked and nothing is offered.
 import { addDays, type Day } from '@vidura/core';
-import { advice, danger, doubtful, grief, guard, Mask, REMEDY, saysMedicine, sealed, tender, foreign, named } from '@vidura/assistant';
+import { advice, danger, doubtful, fillIndia, lacksIndia, grief, guard, Mask, REMEDY, saysMedicine, sealed, tender, foreign, named } from '@vidura/assistant';
 import { plain, WORDS_MAX } from '@vidura/assistant/counting';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -40,5 +40,7 @@ export function shown(c: Ctx, text: string): string {
 const cut = (s: string): string => s.length <= WORDS_MAX ? s : plain(s.slice(0, WORDS_MAX).replace(/[\uD800-\uDBFF]$/, ''));
 /** The language somebody wrote in, by its English name, when Vidura reads it and does not speak it. */
 const language = (text: string): string => named(foreign(text) ?? '');
-export const telling = { calm, never, shown, language };
+/** Can these rules judge the words yet? The table of number words is a file of its own (docs/decisions/135). Until it is there nothing is offered, and nothing goes. */
+const wants = (c: Ctx, text: string): boolean => lacksIndia([text, ...[...c.s.things()].filter((t) => t.role === 'person' || t.role === 'place').map((t) => t.name)].join('\n'));
+export const telling = { calm, never, shown, language, wants, fetch: fillIndia };
 export type Telling = typeof telling;

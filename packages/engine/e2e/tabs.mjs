@@ -23,6 +23,17 @@ await step('ten reloads, and the rows are there each time', async () => { for (l
 await step('a second tab gets the records, and the first one says they are elsewhere', async () => { b = await open(); assert.equal(await rows(b), 5); await until(a, () => window.now?.trouble === 'elsewhere', 'the first tab does not say so'); assert.ok((await b.evaluate(() => window.write('from b'))).ok); });
 await step('back to the first tab: it asks, gets them, and has what the second wrote', async () => { await a.bringToFront(); await a.evaluate(() => window.dispatchEvent(new Event('focus'))); await ready(a); assert.equal(await rows(a), 6); });
 await step('two tabs do not fight over the records', async () => { await a.evaluate(() => { window.turns = 0; window.engine.status(() => { window.turns++; }); }); await a.waitForTimeout(3000); assert.ok(await a.evaluate(() => window.turns) <= 2); });
+await step('back in the first tab before the second has asked: the one that is looked at has the records, and keeps them (#56)', async () => {
+  const look = (p) => p.evaluate(() => { window.dispatchEvent(new Event('focus')); }), c = await ctx.newPage(); let go = () => {}; const held = new Promise((y) => { go = y; });
+  await c.route(/worker/, async (r) => { await held; await r.continue(); }); await c.goto(url, { waitUntil: 'commit' }); await c.waitForTimeout(500); await look(a); await a.waitForTimeout(100); go();
+  await until(c, () => window.now?.trouble === 'elsewhere', 'the other one does not say where they are'); await a.waitForTimeout(3000); assert.equal((await a.evaluate(() => window.now)).trouble, undefined, 'the tab that is looked at lost them'); assert.equal(await rows(a), 6);
+  await look(c); await ready(c); assert.equal(await rows(c), 6); await look(a); await ready(a); await c.close();
+});
+await step('a tab that is opened behind the others takes nothing from the one that is looked at, and gets the records when it is looked at', async () => {
+  const c = await ctx.newPage(); await c.addInitScript(() => { window.seen = 'hidden'; Object.defineProperty(document, 'visibilityState', { get: () => window.seen }); }); await c.goto(url);
+  await until(c, () => window.now?.trouble === 'elsewhere', 'the hidden one does not say where they are'); await a.waitForTimeout(2000); assert.equal((await a.evaluate(() => window.now)).trouble, undefined, 'a hidden tab took them');
+  await c.evaluate(() => { window.seen = 'visible'; document.dispatchEvent(new Event('visibilitychange')); }); await ready(c); assert.equal(await rows(c), 6); await a.evaluate(() => window.dispatchEvent(new Event('focus'))); await ready(a); await c.close();
+});
 await step('the tab that holds them is closed, and the other goes on', async () => { await a.close(); await ready(b); assert.equal(await rows(b), 6); });
 if (kind !== 'chromium') say('not tested here: a tab that crashes while it writes. Only Chromium can be made to crash.');
 else await step('the tab that holds them crashes in the middle of writing, and nothing written is lost', async () => {

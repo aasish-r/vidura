@@ -60,6 +60,8 @@ export function namedIn(said: string, medicines: Medicine[]): Medicine[] {
 }
 /** Is there a word for medicine in it, in any script we read? */
 export const saysMedicine = (said: string): boolean => new RegExp(`\\b(?:${NOUN}|doses?)\\b`).test(norm(inEnglish(said)));
+/** Is a medicine named here by the name people say, such as Crocin, in any script? */
+export const namesOne = (said: string): boolean => wordsOf(said).some((x) => IS_KNOWN.has(x.w)) || inDevanagari(said).size > 0;
 /** Several records of one medicine, such as eight in the morning and eight at night, are one name. */
 export const oneOf = (list: Medicine[]): Medicine | undefined => new Set(list.map((m) => fold(m.name))).size === 1 ? list[0] : undefined;
 /** "My tablet", "the medicine", "dawai": a medicine, and not which. */

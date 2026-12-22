@@ -92,6 +92,7 @@ test('eight is of the morning or of the evening: that is asked too, and a part o
   const night = await added(A('task', { what: 'take my BP tablet', repeat: 'daily', time: 'night' }), 'Take my BP tablet every night', 'at nine'); assert.ok(night.at.length >= 7 && night.at.every((x) => x.endsWith('21:00')), night.at.join());
   const own = await added(A('task', { what: 'take my BP tablet', repeat: 'daily', time: '21:00' }), 'Take my BP tablet every night'); assert.deepEqual([own.out[0], own.at], ['At what time each night?', []], 'an hour that only the reader wrote is none');
   const two = await added(A('task', { what: 'take metformin', repeat: 'daily' }), 'Take metformin twice a day', '8 am', '8 am and 8 pm'); assert.match(two.out[0], /^At what times/); assert.deepEqual([...new Set(two.at.map((x) => x.slice(11)))].sort(), ['08:00', '20:00']);
+  assert.deepEqual([...new Set((await added(A('task', { what: 'take metformin', repeat: 'daily' }), 'Take metformin twice a day', '8 am 8 pm')).at.map((x) => x.slice(11)))].sort(), ['08:00', '20:00']);
   const tonight = await added(A('task', { what: 'take a Crocin', day: 'today' }), 'Take a Crocin tonight', '9'); assert.deepEqual(tonight.at, ['2026-12-17T21:00']);
 });
 test('the usual hours of a part of the day are buttons, none is chosen, and there is always another', async () => {

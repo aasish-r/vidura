@@ -43,7 +43,7 @@ export function hoursIn(text: string, part = ''): string[][] {
   w.forEach((x, i) => {
     const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : HOURS.get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
     if (saysMedicine(w[i + 1] ?? '') || /^(?:mg|mcg|ml|iu|units?|times?|baar|days?|din|weeks?|months?|puffs?|drops?)$/.test(w[i + 1] ?? '')) return;   // "2 tablets", "500 mg", "for 5 days"
-    const m = t?.[2] ?? '00', near = around(w, i);
+    const m = t?.[2] ?? '00', near = /^[ap]m$/.test(w[i + 1] ?? '') ? [w[i + 1]] : around(w, i).filter((y) => !/^[ap]m$/.test(y));   // "8 am 8 pm": its own am or pm, and never its neighbour's
     if (/^(?:noon|midday|mediodia|mezzogiorno|mittag|midi)$/.test(x)) { out.push(['12:00']); return; } if (/^(?:midnight|mitternacht|minuit)$/.test(x)) { out.push(['00:00']); return; }
     if (h > 12 || h === 0 || (t && t[1].length === 2 && t[1][0] === '0' && t[2])) { out.push([pad(h, m)]); return; }
     const early = near.some((y) => EARLY.test(y)) || (!near.some((y) => LATE.test(y)) && part === 'morning'), late = near.some((y) => LATE.test(y)) || (!near.some((y) => EARLY.test(y)) && /^(?:afternoon|evening|night)$/.test(part)), night = near.some((y) => y !== 'pm' && partOf(y) === 'night') || part === 'night';

@@ -15,13 +15,15 @@ import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { daySaid } from './daywords.ts';
+import { asDevice, back, type Tablet, tabletIs } from './device.ts';
+import { tabletWord } from './remedy.ts';
 import { aboutIt, hourMarked, hourSaid, hoursIn, partSaid, repairs, soonSaid, timeOnly, which } from './which.ts';
 import { doseIn, ended, leftOut, meant, namedIn, onlyNow, overdose, saysMedicine, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
 import { type Declined, guard, neverSent, ownWords, spared, tame } from './guard.ts';
 import { gap } from './moments.ts';
 import { askBack, asksOfNothing, nameless } from './nameless.ts';
 import { loosened, unwritten } from './loose.ts';
-import { doseAlone, onlyWhen } from './dose-alone.ts';
+import { doseAlone, onlyWhen, saysNo } from './dose-alone.ts';
 import { type Read, read as readHere } from './reader.ts';
 import { eitherHour, ending } from './shapes.ts';
 import { shares } from './shares.ts';
@@ -41,8 +43,17 @@ const alarming = (text: string, me: Me) => danger(text) || overdose(text, me.med
 const namesOf = (me: Me): string[] => { const doses = new Set(me.medicines?.map((m) => m.id)); return [...me.people.flatMap((p) => [p.name, ...(p.also ?? [])]), ...me.places, ...me.open.filter((o) => !doses.has(o.id)).map((o) => o.name), ...(me.name ? [me.name] : [])]; };
 const nearDose = (me: Me): boolean => { const near = me.here ?? me.last; return !!near && !!me.medicines?.some((m) => m.id === near.id); };
 /** Our own limits, with what the records say is a medicine. */
-const wants = (text: string, me: Me) => advice(text, me.medicines, namesOf(me), theirs(me)) ?? (nearDose(me) && /^(?:should|shall|can|could|may) i (?:skip|miss|move|double|stop|take|leave)\b.{0,12}\b(?:it|this|that|one)\b/i.test(text.trim()) ? 'take' as const : null);
-const limited = (r: Reading, text: string, me: Me) => limit(r, text, { medicines: me.medicines, names: namesOf(me), near: nearDose(me), own: theirs(me) });
+/** What "tablet" is here, as they answered it or as the sentence says it. */
+const tablet = (text: string, me: Me): Tablet | undefined => { const t = tabletIs(text, me.medicines); return t && (me.tablet ?? t); };
+const wants = (text: string, me: Me) => advice(tablet(text, me) === 'device' ? asDevice(text) : text, me.medicines, namesOf(me), theirs(me)) ?? (nearDose(me) && /^(?:should|shall|can|could|may) i (?:skip|miss|move|double|stop|take|leave)\b.{0,12}\b(?:it|this|that|one)\b/i.test(text.trim()) ? 'take' as const : null);
+const limited = (r: Reading, text: string, me: Me): Reading => {
+  const by = (x: Reading, t: string) => limit(x, t, { medicines: me.medicines, names: namesOf(me), near: nearDose(me), own: theirs(me) }), is = tablet(text, me); if (!is || is === 'medicine') return by(r, text);
+  // Read once more with the word taken for a computer. Where nothing says which it is, and only that word made it a question about a dose, they are asked.
+  const read = back(by({ ...r, acts: r.acts.map((a) => ({ ...a, what: asDevice(a.what), gloss: asDevice(a.gloss) })) }, asDevice(text))); if (is === 'device') return read; const usual = by(r, text), refused = (x: Reading) => x.acts.some((a) => a.do === 'cannot' && a.what === 'medical');
+  return refused(usual) && !refused(read) ? { ...usual, unclear: true } : usual;
+};
+/** "Tablet", and nothing says which. */
+function whichTablet(said: string, v: Voice): { text: string; options: Option[] } { const word = said.normalize('NFC').match(/[\p{L}\p{M}]+/gu)?.find(tabletWord) ?? 'tablet'; return { text: say('isMedicine', { thing: word }, plainVoice(v)), options: [{ key: 'yes', label: say('yesMedicine', {}, v), tablet: 'medicine' }, { key: 'no', label: say('noMedicine', {}, v), tablet: 'device' }] }; }
 const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: [], sent: [], uses: [] });
 
 export async function turn(said: string, h: Hands): Promise<Answer> {
@@ -122,6 +133,7 @@ const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify
 export async function settle(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   const v = voiceFor(h.me.address, said), keep = blank(said);
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });
+  if (o.tablet) return turn(said, { ...h, me: { ...h.me, tablet: o.tablet } });
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await answerIt([choice], said, h, new Mask(h.me), v, nothing(keep), false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.stands) return { ...nothing(keep), state: 'done', line: say('noted', {}, plainVoice(v)) };
   if (o.time && o.deeds?.length) return filed(o.deeds, o.time, h, plainVoice(v), keep);
@@ -134,16 +146,17 @@ export async function asTask(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), words = text.replace(/[.!]+$/, ''), mask = new Mask(h.me); if (alarming(text, h.me)) return care(keep, h, v);
   const here = readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
   const bare = words.replace(/^(?:please |pls )?(?:remind me|yaad dilana)(?: (?:to|about|of|for))? /i, ''), all = hoursIn(words, partSaid(words));
-  const meds = h.me.medicines, others = namesOf(h.me), loose = doseAlone(words, meds, others, true), drug = NOT_TAKEN.test(words) ? undefined : loose ? doseIn(loose.act, meds, others) : SOME_DAY.test(words) ? undefined : doseIn(act('task', { what: bare, repeat: 'daily' }), meds, others);
+  const meds = h.me.medicines, others = namesOf(h.me), loose = doseAlone(words, meds, others, true), refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words)), drug = refused || NOT_TAKEN.test(words) ? undefined : loose ? doseIn(loose.act, meds, others) : SOME_DAY.test(words) ? undefined : doseIn(act('task', { what: bare, repeat: 'daily' }), meds, others);
   if (drug?.sure) {
     const p: Extract<Pending, { need: 'time' }> = { deed: { do: 'task', what: drug.name, dose: drug.name, when: {} }, need: 'time', ...(loose?.act.repeat ? {} : { every: true }) }, quiet = plainVoice(v), hours = loose?.hours ?? all;
     if (loose?.act.repeat) p.deed.repeat = 'daily';
     if (!hours.length) return { ...nothing(keep), state: 'asking', question: { text: say('noHourYet', {}, quiet), options: [], pending: p } };
     const got = atHours(p, hours, h, v); return 'deeds' in got ? filed(got.deeds, p, h, quiet, keep) : { ...nothing(keep), state: 'asking', question: got.question };
   }
-  const e = ending(bare, h.me.today); if (e?.what && (e.day || e.time || e.until || e.repeat)) return carryOut({ acts: [act('task', { ...e })], unsure: 'none', tier: 'pattern', wide: true } as Read, text, h, mask, v, keep, []);
+  // Words about a medicine that is not to be taken: they are kept as they stand, and no dose is made of them on any way.
+  const e = refused ? null : ending(bare, h.me.today); if (e?.what && (e.day || e.time || e.until || e.repeat)) return carryOut({ acts: [act('task', { ...e })], unsure: 'none', tier: 'pattern', wide: true } as Read, text, h, mask, v, keep, []);
   const a = await commit([{ do: 'task', what: words, when: {} }], h, v, keep, []);
-  return all.length && CLOCK.test(words) ? { ...a, line: say('hourNotRead', {}, plainVoice(v)) } : a;
+  return all.length && !refused && CLOCK.test(words) ? { ...a, line: say('hourNotRead', {}, plainVoice(v)) } : a;
 }
 /** Words about a medicine that is not to be taken, or was: no dose is made of those. */
 const NOT_TAKEN = /\b(?:not|no|never|don'?t|stop\w*|skip\w*|took|taken|missed|forgot|had|doctor|ask\w*|side effects?|nahi+n?|mat|band|sin|sem|sans|ohne|senza|kein\w*|nicht|pas)\b/i;
@@ -202,8 +215,8 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const words = (r: Reading): Reading => { const named = r.acts.filter(byName), rest = r.acts.filter((a) => !byName(a)); if (!named.length) return ownWords(r, text, h.me.people, h.me.last?.outside ? '' : h.me.last?.text); return { ...r, acts: [...named, ...(rest.length ? ownWords({ ...r, acts: rest }, text, h.me.people, h.me.last?.outside ? '' : h.me.last?.text).acts : [])] }; };
   if (bad.length) return { why: 'doubt' };
   const listed = (r: Reading): Reading => (h.me.rest ? r : onTheList(r, text, h.me.today));
-  const read = words(listed(mishap(claims(limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, h.me), text), text))), { acts: filing, loose } = loosened(read.acts, text, mask.marks);
-  return { reading: { ...read, acts: filing, ...(loose ? { loose } : {}) } };
+  const held = limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, h.me), read = words(listed(mishap(claims(held, text), text))), { acts: filing, loose } = loosened(read.acts, text, mask.marks);
+  return { reading: { ...read, acts: filing, ...(held.unclear && filing.some((a) => a.do === 'cannot' && a.what === 'medical') ? { unclear: true as const } : {}), ...(loose ? { loose } : {}) } };
 }
 /** The only door out. It reads the finished request once more, and writes down what went. */
 function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input) => Promise<Reply | { ok: false; why: 'leak' }> {
@@ -241,12 +254,12 @@ const IT = /^(it|that|this|this one|that one|the last one|isko|ise|usko|use|woh|
 const ALONE = /^(?:yes,? )?(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take|haven['’]?t taken) (?:it|them)(?: (?:now|just now|already|today|yet))?[.!]*$/i;
 const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'remember']);
 async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
-  const p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
+  const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
   // One question at a time. A second thing that cannot be filed waits in the words, which are kept.
   const wonder = (text: string, options: Option[], pending?: Pending) => { p.question ??= { text, options, ...(pending ? { pending } : {}) }; };
   for (const x of r.acts) {
     // A tablet at eight, with no day, is every day's. The line says so, and Undo takes it back.
-    const drug = x.do === 'task' || x.do === 'event' ? doseIn(x, h.me.medicines, namesOf(h.me)) : undefined, unsaid = !!drug && !x.repeat && !onlyNow(said) && !daySaid(said) && !(x.time && soonSaid(x.time, said, h.me.now.slice(11, 16))), a = unsaid ? { ...x, day: '', ...(x.time ? { repeat: 'daily' as const } : {}) } : x;
+    const drug = kind !== 'device' && (x.do === 'task' || x.do === 'event') ? doseIn(x, h.me.medicines, namesOf(h.me)) : undefined, unsaid = !!drug && !x.repeat && !onlyNow(said) && !daySaid(said) && !(x.time && soonSaid(x.time, said, h.me.now.slice(11, 16))), a = unsaid ? { ...x, day: '', ...(x.time ? { repeat: 'daily' as const } : {}) } : x;
     const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount ? parseAmount(a.amount, h.me.currency) : null, among = money?.among;
     const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}) } } : {};
     const base = { what: a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when, ...(a.do === 'borrow' && partOfIt(r, said) ? { part: true as const } : {}) };
@@ -259,6 +272,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (a.do === 'plan_day' || a.do === 'plan_week') { p.deeds.push({ do: a.do, ...base }); continue; }
     if (a.do === 'care' || !isWrite(a.do)) continue;
     const d: Deed = { do: a.do, ...base, ...(a.repeat ? { repeat: a.repeat as Deed['repeat'] } : {}) };
+    if (drug && kind === 'unclear' && drug.name.split(/\s+/).some(tabletWord) && !p.question) { const q = whichTablet(said, v); wonder(q.text, q.options); continue; }
     // A medicine is filed as one at once: it rings twice, shows no name and no plan touches it. No hour is ever added to one: where none was said, it is asked, and nothing rings until there is an answer.
     if (drug && !bad) {
       if (when.at && !hourSaid(when.at, said) && !soonSaid(when.at, said, h.me.now.slice(11, 16))) delete when.at;
@@ -281,7 +295,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     // The record says what is a medicine, so what is marked, moved or left out is looked for among the medicines first, and by its own name.
     const meds = h.me.medicines ?? [], near = meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id), it = (IT.test(d.what.trim()) && !d.who) || (d.do === 'log' && ALONE.test(said.trim()));
     if (near && d.do === 'correct' && !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me)))) { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
-    const found = !['log', 'move', 'done', 'drop'].includes(d.do) ? undefined : which({ ...d, ...(a.amount ? { measure: parseMeasure(a.amount) ?? { text: a.amount } } : {}) }, said, meds, { it, ...(near ? { near } : {}), today: !when.week && !when.month && (!when.day || when.day === h.me.today) });
+    const found = kind === 'device' || !['log', 'move', 'done', 'drop'].includes(d.do) ? undefined : which({ ...d, ...(a.amount ? { measure: parseMeasure(a.amount) ?? { text: a.amount } } : {}) }, said, meds, { it, ...(near ? { near } : {}), today: !when.week && !when.month && (!when.day || when.day === h.me.today) });
     if (near && d.do === 'correct' && when.part && !when.at) { const q = askTime({ deed: { ...d, id: near.id, dose: near.name, when }, need: 'time' }, h, v); wonder(q.text, q.options, q.pending); continue; }
     if (found === 'words') { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
     // An hour that nobody said is not written to a dose, and an English word beside it that names a medicine nobody spoke of goes too.
@@ -435,6 +449,7 @@ function fillIn(text: string, p: Exclude<Pending, { need: 'what' } | { need: 'ti
 async function carryOut(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, words: string, sent: Answer['sent'], heard = false): Promise<Answer> {
   const keep = unwritten(words, r.loose);
   if (r.acts.some((a) => a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me)))) return { ...care(keep, h, v), sent };
+  if (r.unclear) return { ...nothing(keep), sent, state: 'asking', question: whichTablet(said, v) };
   const p = await resolve(r, said, h, mask, v, sent), quiet = plainVoice(v), first = p.cannot[0], base = { ...nothing(keep), sent };
   if (p.undo && !p.deeds.length) return { ...base, state: 'done', line: await h.undo() ? say('undone', {}, quiet) : say('nothingToUndo', {}, quiet) };
   if (heard) for (const d of p.deeds) d.heard = true;

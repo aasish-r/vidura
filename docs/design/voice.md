@@ -219,6 +219,7 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | A medicine, and no hour was said | At what time, for {thing}? | {thing} kitne baje? |
 | The same, with a part of the day: three hours as buttons, and another | At what time each morning? | Roz subah kitne baje? |
 | The same, for one taken more than once a day | At what times, for {thing}? | {thing} kis kis waqt? |
+| A medicine, and no day was said. It is filed, and one tap changes it | {thing}, every day at {time}. Only today | {thing}, har roz {time}. Sirf aaj |
 | "Make it a task" of a medicine with no hour in it | No hour yet. When? | Abhi koi waqt nahi. Kitne baje? |
 | The same of anything else, with an hour that could not be read | It is on your list. I could not read its hour, so it has none yet. | List mein hai. Iska waqt padha nahi gaya, isliye abhi koi waqt nahi hai. |
 | An hour, and nothing to it | What shall I remind you of then? | Us waqt kya yaad dilana hai? |

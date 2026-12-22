@@ -20,6 +20,16 @@ test('any word that is on no list, and it stays unread: another day, once, not, 
   for (const said of ['thyroid tablet on Monday at 6', 'BP tablet, not at 6', 'the doctor wants a tablet at 6', 'Lunch at 1']) assert.equal(doseAlone(said, [], [], true), undefined, `also when a task was asked for: ${said}`);
   assert.deepEqual(doseAlone('BP tablet, 9 pm, daily, the white one', [], [], true)?.hours, [['21:00']]);
 });
+test('a no is never read as a yes, in any language: not by itself, and not when a task was asked for', () => {
+  for (const said of ['no tomar la pastilla a las 8', 'na goli lena 8 baje', 'I have no tablet at 6', 'não tomar o remédio às 8', 'nahi leni goli 8 baje', 'goli mat lena raat 9 baje', 'ne pas prendre le comprimé à 8 heures', 'die Tablette nicht um 8 nehmen', 'keine Tablette um 8', 'non prendere la pastiglia alle 8', 'tablet at 8, no', 'sin pastilla a las 8', 'never the thyroid tablet at 6', 'no more thyroid tablet at 6', 'without the tablet at 6'])
+    for (const asked of [false, true]) assert.equal(doseAlone(said, [], [], asked), undefined, `${said} (${asked})`);
+  assert.deepEqual(doseAlone('remédio no almoço às 13:00')?.hours ?? 'unread', 'unread', 'a meal is on no list yet, so it is left');
+});
+test('how much is not an hour, and a day in front of the word is a day', () => {
+  assert.deepEqual(doseAlone('insulin 10 at 8')?.hours ?? [['08:00', '20:00']], [['08:00', '20:00']]); assert.deepEqual(doseAlone('thyroid tablet 6')?.hours, [['06:00', '18:00']], 'the only figure');
+  for (const said of ['insulin 10 8', 'insulin 10 at 8 and 12']) assert.ok(!(doseAlone(said)?.hours ?? []).flat().some((h) => h === '10:00' || h === '22:00'), said);
+  for (const said of ['sunday tablet at 8', 'monday thyroid tablet at 6 am', 'itwaar ko goli 8 baje', 'lunes pastilla a las 8', 'dimanche comprimé à 8 heures', 'tablet today at 8']) assert.equal(doseAlone(said), undefined, said);
+});
 test('when, and not what', () => {
   for (const said of ['Every day at 6 in the morning, please.', 'roz subah 6 baje', 'cada día a las 8 de la mañana']) assert.ok(onlyWhen(said), said); for (const said of ['Lunch at 1', 'Every day', 'Move it to 6', 'Every day at 6?']) assert.ok(!onlyWhen(said), said);
   for (const said of ['Remind me to water the plants every day at 6 in the morning, please', 'Yoga every Monday at 7 in the evening']) assert.ok(readsAlone(said), said);

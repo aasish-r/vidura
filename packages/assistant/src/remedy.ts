@@ -89,3 +89,6 @@ const REMIND = /\b(?:remind\w*|reminder|don'?t (?:let me )?forget|yaad|yad|gurth
 export const reminds = (said: string): boolean => REMIND.test(said.normalize('NFC')) || REMIND.test(said.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i'));
 /** Does it end as a question, in the mark of any script? A Greek question ends in what looks like a semicolon. */
 export const marksQuestion = (said: string): boolean => /[?？؟⸮՞፧]["'”’)\s.!]*$/u.test(said.trim()) || (/\p{Script=Greek}/u.test(said) && /[;\u037e]\s*$/u.test(said));
+
+/** Is this one word "tablet", which is a computer too? In Latin letters, and as the English word is written in the scripts of India and beyond. A German "Tablette" is only ever swallowed. */
+export const tabletWord = (w: string): boolean => /^(?:tablets?|tabs?|tabletas?|tablettes?|tablety?|tabletlu|tabletgal\w*)$/i.test(w) || (OF_INDIA.test(w) && /^tablets?$/.test(loan(bones(fold(w)), TAMIL.test(w)) ?? '')) || /^(?:تابلت|التابلت|ٹیبلٹ|ٹیبلیٹ|טאבלט|タブレット|แท็บเล็ต|태블릿)$/u.test(w);

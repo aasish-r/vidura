@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MessageChannel } from 'node:worker_threads';
-import { addDays, canon, isThing, type Reg, Store } from '@vidura/core';
+import { addDays, canon, isThing, type Reg, Store, timeOf } from '@vidura/core';
 import { IST, meera, NOW as EVENING } from '@vidura/core/demo';
 import { createEngine } from '../src/host.ts';
 import { firstLook, readFirst } from '../src/look-first.ts';
@@ -11,7 +11,7 @@ import { connect, nothingYet, type Port, serve } from '../src/wire.ts';
 import { longLife, NOW, TODAY } from '../tools/life.ts';
 import { nodeSql } from './node-sql.ts';
 
-const HOUR = 3_600_000, options = (at: number, me: string) => ({ clock: () => at, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me });
+const HOUR = 3_600_000, MONTH = 30 * 24 * HOUR, options = (at: number, me: string) => ({ clock: () => at, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me });
 const kept = (from: Store) => { const sql = nodeSql(), life = load(sql, () => 1, () => 'aaaa'); life.store.join(from.snapshot()); save(sql, life); return sql; };
 
 test('the first look shows the same day and the same bell as all the records do, at any hour, after changes and moves', async () => {
@@ -47,9 +47,20 @@ test('while the records are read the page has its day; what is said or asked mea
   const e = createEngine({ ...o, sql }); s.attach(e); await until(() => told); assert.ok(told, 'it was said once the records were there'); assert.equal((await said).state, 'done'); await until(() => tracks.length > 0 && days.length > 1); assert.equal(tracks.length > 0, true); assert.ok(days.length >= 2); assert.equal(new Set(days).size, days.length, 'the same day was not sent again');
   assert.equal([...e.store.haps()].filter((h) => h.act === 'said' && h.text === 'Dentist today at 9 pm').length, 1);
 });
+test('after a long absence the old values leave the history in pieces: a sentence is answered meanwhile, and a stop loses nothing that was done', async () => {
+  const sql = nodeSql(), o = options(NOW, 'meera'); prepare(sql); save(sql, { store: longLife(3000) }); const old = (e: { store: Store }) => [...e.store.log.values()].filter((c) => !c.old && timeOf(c.at) / 1000 < NOW - MONTH).length;
+  const onDisk = () => sql.all<{ n: number }>("SELECT count(*) AS n FROM log WHERE body LIKE '%\"v\":%'")[0].n, written: number[] = [], real = sql.transaction.bind(sql); sql.transaction = (all) => { written.push(all.length); real(all); };
+  const all = onDisk(), first = createEngine({ ...o, sql }); assert.ok(all > 2000, `${all} changes with their values`); assert.ok(old(first) > 0 && onDisk() > all / 2, 'the first page did not wait for all of it');
+  assert.equal((await first.say('Lunch 400')).state, 'done'); assert.ok(onDisk() > 1000, 'the answer did not wait for it either'); await new Promise((r) => { setTimeout(r, 180); }); first.stop(); const half = onDisk(); assert.ok(half < all - 400 && half > 500, `stopped in the middle, at ${half} of ${all}`);
+  await new Promise((r) => { setTimeout(r, 120); }); assert.equal(onDisk(), half, 'nothing is written after the stop');
+  const again = createEngine({ ...o, sql }); assert.ok(onDisk() < half, 'it goes on where it was'); for (let i = 0, last = -1; i < 100 && last !== onDisk(); i++) { last = onDisk(); await new Promise((r) => { setTimeout(r, 150); }); }
+  assert.ok(Math.max(...written) <= 300, `at most ${Math.max(...written)} at once`); const limit = NOW - MONTH; again.stop();
+  const whole = load(sql, () => 1, () => 'b').store; assert.equal([...whole.log.values()].filter((c) => !c.old && timeOf(c.at) / 1000 < limit).length, 0, 'in the end none is left'); assert.ok([...whole.log.values()].some((c) => !c.old), 'the last thirty days can still be undone');
+  assert.equal(whole.face(), again.store.face()); assert.equal([...whole.haps()].filter((h) => h.act === 'said' && h.text === 'Lunch 400').length, 1);
+});
 // The shared laptop stops it twenty times.
 test('fifty thousand records, stopped a hundred times while they are read: nothing is written, nothing is said about the whole, and no ring is handed over', async (t) => {
-  const sql = nodeSql(), TIMES = process.env.CI ? 100 : 20; prepare(sql); save(sql, { store: longLife(50_000) }); const o = options(NOW, 'meera'), start = { locale: 'en-IN', zone: IST }, written = () => sql.all<{ n: number }>('SELECT total_changes() AS n')[0].n, rest = () => new Promise<void>((r) => { setImmediate(r); });
+  const sql = nodeSql(), TIMES = process.env.CI ? 100 : 20, years = longLife(50_000); years.trim(NOW - MONTH); prepare(sql); save(sql, { store: years }); const o = options(NOW, 'meera'), start = { locale: 'en-IN', zone: IST }, written = () => sql.all<{ n: number }>('SELECT total_changes() AS n')[0].n, rest = () => new Promise<void>((r) => { setImmediate(r); });
   const before = createEngine({ ...o, sql }), rings: string[] = []; before.agenda((a) => { rings.push(canon(a)); }); await rest(); await before.idle(); const face = before.store.face(), had = written(), size = before.store.recs.size;
   const ports = [new MessageChannel()], client = connect(ports[0].port1 as unknown as Port); t.after(() => { for (const p of ports) { p.port1.close(); p.port2.close(); } });
   const heard = { rings: [] as string[], days: [] as string[], ready: [] as boolean[], answered: [] as string[] };

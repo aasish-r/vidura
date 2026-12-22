@@ -264,6 +264,7 @@ export const LINES = table({
   askLock: { en: 'Lock this with your fingerprint. It then opens on your other devices too, and I never receive the fingerprint.' },
   noLock: { en: 'Then this device is the only way in. You can add it from your initial, at the top.' },
   askHome: { en: 'Safari clears what a page keeps when you have not touched it for seven days. An icon on your Home Screen is left alone. It starts empty, so now is the time.' },
+  askWish: { en: 'Shall I tell the people who make Vidura?' },
   askCounts: { en: 'May this device answer a question about how Vidura is used, once a week at most?' },
   askKeep: { en: 'What is here is only in this browser, and Safari clears a page that is not touched for seven days. A key on paper brings it back.' },
   askMeetings: { en: 'Meetings can come from your calendar. I read it here, and copy only what is on your day.' },

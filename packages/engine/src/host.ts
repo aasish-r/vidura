@@ -18,7 +18,7 @@ import { keep, kept, type Life, load, type Rows, save, type Statement } from './
 import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant';
-import { addressIn, noted } from './answers/first.ts';
+import { addressIn, noted, wished } from './answers/first.ts';
 import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
 import { countryOf } from './place.ts';
 import { CONSENT, covered, isHeld, waits } from './reply.ts';
@@ -300,7 +300,7 @@ export function createEngine(o: Options): Host {
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       case 'greet': { const as = addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
       case 'mistake': { const { at, made, what } = cmd, m = { at, made, what }; if (!isMistake(m)) return { ok: false }; note(m); return { ok: true }; }
-      case 'offered': return change(() => { const c = ctx(), rs = noted(c, cmd.key, cmd.how); if (rs.length) c.s.commit(me, rs); return { ok: true }; });
+      case 'offered': return change(() => { const c = ctx(), rs = cmd.key === 'wish' ? wished(c, cmd.turn, cmd.how) : noted(c, cmd.key, cmd.how); if (rs.length) c.s.commit(me, rs); return { ok: true }; });
       case 'readOlder': turns.release(); readWaiting(); return { ok: true };
       default: return change(() => run(ctx(), cmd));
     }

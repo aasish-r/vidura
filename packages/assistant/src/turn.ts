@@ -8,7 +8,8 @@ import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, u
 import { cap, confirm, described, inSentence, plainVoice, whenText } from './confirm.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
-import type { Answer, Hands, Looked, Me, Named, Option, Pending, Reply, Why } from './hands.ts';
+import { type Answer, type Hands, type Looked, type Me, type Named, type Option, type Pending, type Reply, type Why, type Wish, WISHES } from './hands.ts';
+import { named } from './tongues.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
@@ -23,7 +24,7 @@ import { loosened, unwritten } from './loose.ts';
 import { read as readHere } from './reader.ts';
 import { eitherHour } from './shapes.ts';
 import { shares } from './shares.ts';
-import { lines, recall, type Send, tender, weigh } from './speak.ts';
+import { grief, lines, recall, type Send, tender, weigh } from './speak.ts';
 import { claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, partly, stillToCome } from './told.ts';
 
 /** A PAN opens papers here, and a door, a locker or a bike has a code that somebody has to look up. Only these may be offered a place under Sealed. The PIN of a card, a password and a code that works once are blanked and kept nowhere. */
@@ -350,6 +351,14 @@ function fillIn(text: string, p: Exclude<Pending, { need: 'what' }>, h: Hands): 
 // ---- Doing it
 
 async function carryOut(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, words: string, sent: Answer['sent'], heard = false): Promise<Answer> {
+  const a = await done(r, said, h, mask, v, words, sent, heard), wish = wishIn(r, said, v); return wish && a.state === 'done' ? { ...a, wish } : a;
+}
+/** Did they ask for something that Vidura may well do one day? Only when all that was declined in the sentence is of that kind, and nothing in it is tender. When in doubt, nothing. */
+function wishIn(r: Reading, said: string, v: Voice): Wish | undefined {
+  const no = r.acts.filter((a) => a.do === 'cannot').map((a) => a.what.toLowerCase()); if (tender(said) || grief(said) || doubtful(said) || guard(said)) return undefined;
+  return no.length ? (no.every((x) => (WISHES as readonly string[]).includes(x)) ? no[0] as Wish : undefined) : v.reads && named(v.reads) ? 'language' : undefined;
+}
+async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, words: string, sent: Answer['sent'], heard = false): Promise<Answer> {
   const keep = unwritten(words, r.loose);
   if (r.acts.some((a) => a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me)))) return { ...care(keep, h, v), sent };
   const p = await resolve(r, said, h, mask, v, sent), quiet = plainVoice(v), first = p.cannot[0], base = { ...nothing(keep), sent };

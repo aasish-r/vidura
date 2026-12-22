@@ -20,6 +20,7 @@ export interface Reply {
   shows?: Turn['shows']; go?: Go; could?: true; leaving?: Turn['leaving'];
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
+  wish?: Answer['wish'];         // what may be offered to the people who make Vidura
   sent?: Answer['sent']; uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
   yes?: Stamp;                   // read although it is older than this yes, because the person said so

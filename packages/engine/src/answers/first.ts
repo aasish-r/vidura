@@ -3,7 +3,10 @@
 import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
 import { addressAsked, count, danger, say, type Voice } from '@vidura/assistant';
 import { UNSORTED } from '@vidura/money';
-import { calm } from '../counting.ts';
+import { foreign, named } from '@vidura/assistant';
+import { WORDS_MAX } from '@vidura/assistant/counting';
+import { calm, never, shown } from '../counting.ts';
+import { replyOf } from '../reply.ts';
 import type { Row } from '../api.ts';
 import { inWords, upper, weekday } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
@@ -113,6 +116,19 @@ function onDay(c: Ctx): Offer | undefined {
   return { key: 'place', line: say(n === 1 ? 'sundayPlaceOne' : 'sundayPlace', { n: upper(inWords(n)) }, voice(c)), button: L.offer.place };
 }
 
+/** After something Vidura cannot do yet: shall it tell the people who make it? One offer for a kind of wish in a week, and none to somebody who said that nothing about their use may go. */
+function wishOffer(c: Ctx, h: Happening): Offer | undefined {
+  const kind = replyOf(h)?.wish, text = h.text ?? '', last = kind && c.s.find(`offer:wish:${kind}`), [day, turn] = last?.text?.split(' ') ?? [];
+  if (!kind || !c.counts || c.counts.state === 'no' || never(text) || (last?.state === 'done' && turn === h.id) || (day && turn !== h.id && day > addDays(c.today, -7))) return undefined;
+  const reads = kind === 'language' ? named(foreign(text) ?? '') : '';
+  return { key: 'wish', line: say('askWish', {}, plain), button: L.offer.showWords, no: L.offer.noThanks, words: reads ? L.offer.answerIn(reads) : shown(c, text), max: WORDS_MAX };
+}
+/** What became of it, by its kind and the answer it stood under. */
+export function wished(c: Ctx, turn: Id | undefined, how: 'seen' | 'taken' | 'no'): Thing[] {
+  const h = c.s.get(turn ?? ''), kind = h && !isThing(h) ? replyOf(h)?.wish : undefined; if (!h || !kind) return []; const id = `offer:wish:${kind}`, was = c.s.find(id), text = `${c.today} ${h.id}`, state = how === 'seen' ? 'open' as const : 'done' as const;
+  return was?.text?.endsWith(` ${h.id}`) && (was.state === 'done' || how === 'seen') ? [] : [{ ...(was ?? { id, role: 'service' as const, name: 'wish', by: c.w.me, via: 'worked' as const, made: c.now }), text, state }];
+}
+
 /** In the second week and on a calm day: may this device answer? Both answers are as near, and neither is asked for again. */
 function mayCount(c: Ctx): Offer | undefined {
   return c.counts?.state === 'ask' && since(c, 7) && open(c, 'counts') && calm(c) ? { key: 'counts', line: say('askCounts', {}, plain), about: L.counts.about, button: L.counts.yes, no: L.counts.no, go: { to: 'leaves' } } : undefined;
@@ -127,6 +143,6 @@ export const firstViews: Impl<FirstViews> = {
   offer(c, { turn, device }) {
     if (turn === undefined) { const offer = onDay(c); return offer ? { offer } : {}; }
     const h = c.s.get(turn); if (!h || isThing(h) || h.when.day !== c.today) return {};
-    const state = h.reply?.state, made = c.s.witnessedBy(turn).filter((r) => r.id !== turn), offer = (state === 'done' || state === 'asking') && made.length ? underAnswer(c, made, device) : undefined; return offer ? { offer } : {};
+    const state = h.reply?.state, made = c.s.witnessedBy(turn).filter((r) => r.id !== turn), offer = (state === 'done' || state === 'asking') && made.length ? underAnswer(c, made, device) : undefined, wish = offer ? undefined : wishOffer(c, h), one = offer ?? wish; return one ? { offer: one } : {};
   },
 };

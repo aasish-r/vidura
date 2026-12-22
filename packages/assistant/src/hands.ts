@@ -68,6 +68,9 @@ export interface Hands {
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
 export interface Option { key: string; label: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true }
+/** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */
+export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
+export type Wish = (typeof WISHES)[number];
 export interface Answer {
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;
@@ -82,6 +85,7 @@ export interface Answer {
   opens?: Opens | 'whatNow' | 'planned'; address?: string;
   sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
   uses: Id[];                    // records whose words went with it
+  wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it
   provisional?: true;            // filed as heard
   again?: true;                  // read this sentence again when there is a connection
 }

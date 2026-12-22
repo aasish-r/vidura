@@ -256,3 +256,11 @@ test('a line to the makers: the words are shown with names and numbers out, can 
   await box.fill('One shopping list for two people'); await form.getByRole('button', { name: 'Send it' }).click(); await expect(form.getByText(/^Sent\./)).toBeVisible(); await expect(box).toHaveValue('');
   await box.fill('My insulin should ring twice'); await form.getByRole('button', { name: 'Show me what goes' }).click(); await expect(form.getByText(/medicine/)).toBeVisible(); await expect(box).toHaveValue('My insulin should ring twice');
 });
+
+test('after something Vidura cannot do yet: the wish is offered once, its words can be changed, and they go by a tap', async ({ page }) => {
+  await page.goto('/?demo=counted'); await tell(page, 'Share my shopping list with Kiran'); const card = page.getByRole('region', { name: 'Shall I tell the people who make Vidura?' });
+  const [a, b] = [await card.getByRole('button', { name: 'Show me the words' }).boundingBox(), await card.getByRole('button', { name: 'No', exact: true }).boundingBox()]; expect(Math.abs(a!.width - b!.width)).toBeLessThan(2);
+  await card.getByRole('button', { name: 'Show me the words' }).click(); const box = page.locator('form.tell').getByRole('textbox'); await expect(box).toHaveValue(/shopping list/); await expect(box).not.toHaveValue(/Kiran/);
+  await box.fill('Share a list with somebody'); await page.getByRole('button', { name: 'Send it' }).click(); await expect(page.locator('main').getByText(/^Sent\./).first()).toBeVisible(); await expect(card).toHaveCount(0);
+  await tell(page, 'Share my reading list with Kiran'); await expect(page.locator('.turn .voice')).toBeVisible(); await expect(card).toHaveCount(0);
+});

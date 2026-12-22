@@ -393,7 +393,11 @@ const BREAKS = [
   ['somebody is asked in a bad time', 'packages/engine/src/answers/first.ts', '&& calm(c) ?', '?', 'counting', 'nobody is asked in a bad time'],
   ['what was held back is drawn again', 'packages/engine/src/counting.ts', 'asked: { ...k.asked, [ask]: c.today }', 'asked: k.asked', 'counting', 'held back stays'],
   ['words go before they were shown', 'packages/engine/src/host.ts', 'if (!cmd.sure) return { ok: true, shown', 'if (false) return { ok: true, shown', 'counting', 'nothing goes before the tap'],
-  ['a line about a medicine goes', 'packages/engine/src/counting.ts', "MEDICINE.test(text) || advice(text) ? 'medicine'", "false ? 'medicine'", 'counting', 'a medicine or a secret'],
+  ['a line about a medicine goes', 'packages/engine/src/counting.ts', "if (medicine(text) || advice(text)) return 'medicine';", '', 'counting', 'a medicine or a secret'],
+  ['a wish is offered after what is declined', 'packages/assistant/src/turn.ts', "(no.every((x) => (WISHES as readonly string[]).includes(x))", "(no.length", 'counting', 'a wish is offered only after'],
+  ['a wish is offered on a hard day', 'packages/assistant/src/turn.ts', 'if (tender(said) || grief(said) || doubtful(said) || guard(said)) return undefined;', '', 'counting', 'no wish is offered on a hard day'],
+  ['a wish is offered at every turn', 'packages/engine/src/answers/first.ts', '|| (day && turn !== h.id && day > addDays(c.today, -7))', '', 'counting', 'one offer for a kind of wish'],
+  ['misuse goes from the box', 'packages/engine/src/counting.ts', "is === 'secret' ? 'misuse'", "is === 'secret' ? undefined", 'counting', 'what is misuse goes nowhere'],
   ['one person fills the box', 'packages/engine/src/counting.ts', 'return n >= WORDS_A_MONTH ? undefined', 'return n >= 1e9 ? undefined', 'counting', 'five lines a month'],
 ];
 

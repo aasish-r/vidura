@@ -6,8 +6,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { due } from '@vidura/assistant/relay';
 import { TIME_STEPS, log, timeStep, today } from '@vidura/server';
 
-/** How a call ended. `refused` and `garbled` were paid for; `busy` and `broken` were not. */
-export type How = 'ok' | 'refused' | 'garbled' | 'late' | 'busy' | 'broken';
+/** How a call ended. `refused` and `garbled` were paid for; `busy` and `broken` were not. `kept`: a call of our own that keeps the instructions warm, and nobody's question. */
+export type How = 'kept' | 'ok' | 'refused' | 'garbled' | 'late' | 'busy' | 'broken';
 export interface Call { job: string; version: number; model: string; how: How; ms: number; nanos: number; input: number; written: number; cached: number; output: number }
 /** `at`: hours since 1970, UTC. `span`: 1 for an hour, 24 for a day. `ms`: how many took how long, by TIME_STEPS. */
 export interface Sum { at: number; span: number; job: string; version: number; model: string; how: How; calls: number; nanos: number; input: number; written: number; cached: number; output: number; slowest: number; ms: number[] }

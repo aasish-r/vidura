@@ -101,6 +101,7 @@ The third is taken. The rules, all on the device:
 
 One form with one box, on the page that says what leaves. It shows the words with names and numbers swapped out, in a field that can be changed. What stands there when "Send" is tapped is what goes, with the kind (a wish, or a word about Vidura) and where it is used.
 
+- **A wish is offered** under an answer that said "I cannot do that", and only for these kinds: sharing, sending a message, paying, booking, a forecast, and a language that Vidura reads and does not speak (then only the name of the language stands in the box). Everything else that was declined, and any sentence that is tender, doubtful or about a medicine, gets no offer: the list says what may be offered and not what may not. Once a week for a kind. Nobody is offered it who said no to the weekly answer. A kind of file it cannot read is not offered yet.
 - An answer by tap from a fixed list ("how much would it matter", "who told you") goes the same way, by itself and without words. The server takes them; the app does not ask yet.
 - **It uses one of the day's reading tickets**, as any question does. So a stranger without an invite cannot fill the box, and nobody can send more than a few.
 - 400 characters, none of them invisible. 200 a day from everybody together. When it is full, the device says so and keeps the words.

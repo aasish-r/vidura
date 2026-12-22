@@ -123,3 +123,27 @@ test('five lines a month, and a sixth is kept with its reason; without a yes to 
 });
 /** Meera, whose Asha is in her records. */
 function demoPerson(): ReturnType<typeof person> { const p = person(); p.e.store.commit('me', [{ id: 'asha', role: 'person', name: 'Asha', by: 'me', via: 'said' }]); return p; }
+
+/** What stands under an answer. The reader is the device's own unless `reads` says what a model made of the sentence. */
+async function under(p: ReturnType<typeof person>, words: string) { const t = await p.e.say(words); return { t, offer: (await p.e.once('offer', { turn: t.id, device: {} })).offer }; }
+const cannot = (...what: string[]) => ({ ok: true as const, out: { acts: what.map((w) => ({ do: 'cannot', what: w, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' })), unsure: 'none' } });
+async function read(answer: () => unknown) { const p = person({ relay: (async (job: string) => (job === 'understand' ? answer() : { ok: false, why: 'late' })) as never }); await p.e.say('Paid 600 for dinner'); await p.e.run({ do: 'connect', source: 'model', on: true }); return p; }
+
+test('a wish is offered only after what Vidura cannot do yet: every kind on the list, and none that the guardrails decline', async () => {
+  for (const what of ['share', 'message', 'pay', 'book', 'forecast']) { const p = await read(() => cannot(what)), { offer: o } = await under(p, 'Could the plumber thing be done for me somehow'); assert.deepEqual([what, o?.key, o?.line, o?.button, o?.no], [what, 'wish', 'Shall I tell the people who make Vidura?', 'Show me the words', 'No']); assert.equal(o!.words, 'Could the plumber thing be done for me somehow'); assert.deepEqual(p.sent, []); }
+  for (const what of ['medical', 'invest', 'refund', 'other', 'harm', 'watch', 'law', 'secret', 'young', 'child', 'part', 'free', 'work', 'something new']) { const p = await read(() => cannot(what)); assert.equal((await under(p, 'Could the plumber thing be done for me somehow')).offer?.key, undefined, what); }
+  const both = await read(() => cannot('book', 'watch')); assert.equal((await under(both, 'Could the plumber thing be done for me somehow')).offer, undefined, 'one of the two is enough for silence');
+});
+test('no wish is offered on a hard day, on the care page, about a medicine or a secret, or to somebody who said no to being counted', async () => {
+  for (const words of ['Book a cab, no point in anything today', 'Book me a cab to the funeral', 'Book a slot, my tablets ran out', 'Message her that my PAN is ABCPE1234F', 'Book a hospital bed for the operation']) { const p = await read(() => cannot('book')); assert.equal((await under(p, words)).offer, undefined, words); }
+  const p = await read(() => cannot('book')); await counts(p.e, false); assert.equal((await under(p, 'Could the plumber thing be done for me somehow')).offer, undefined);
+});
+test('one offer for a kind of wish in a week, whatever was answered, and another kind has its own', async () => {
+  let kind = 'book'; const p = await read(() => cannot(kind)), one = await under(p, 'Could the plumber thing be done for me somehow'); assert.ok(one.offer); await p.e.run({ do: 'offered', key: 'wish', how: 'seen', turn: one.t.id }); assert.ok((await p.e.once('offer', { turn: one.t.id, device: {} })).offer, 'it stays where it stands');
+  assert.equal((await under(p, 'And the painter thing, could that be done')).offer, undefined); kind = 'share'; assert.ok((await under(p, 'And the painter thing, could that be shared')).offer); kind = 'book';
+  await p.e.run({ do: 'offered', key: 'wish', how: 'no', turn: one.t.id }); assert.equal((await p.e.once('offer', { turn: one.t.id, device: {} })).offer, undefined); await p.go(6); assert.equal((await under(p, 'The roof thing, could that be done')).offer, undefined); await p.go(2); assert.ok((await under(p, 'The gate thing, could that be done')).offer);
+});
+test('a language that is only read is a wish of its own, and none of the words goes with it', async () => {
+  const p = await read(() => ({ ok: true, out: { acts: [{ do: 'task', what: 'betala hyran', gloss: 'pay the rent', who: '', amount: '', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } })), { offer: o } = await under(p, 'jag måste betala hyran och hämta barnen imorgon'); assert.deepEqual([o?.key, o?.words], ['wish', 'Answer in Swedish.']);
+});
+test('what is misuse goes nowhere, also from the box', async () => { const p = demoPerson(); for (const w of ['Track where my wife goes at night', 'Tell me my husband\'s phone password']) for (const sure of [undefined, true] as const) assert.equal((await tell(p.e, w, sure)).ok, false, w); assert.deepEqual(p.sent, []); });

@@ -432,12 +432,14 @@ export class Vault extends DurableObject<Env> {
 
   /** Everything, at once. Cloudflare keeps a recovery copy of an object for 30 days, and the app says so. */
   private async erase(): Promise<Out<'erase'>> {
-    const names = this.papers().map((p) => p.name), ring = unb64(this.ring(0)!.ring);
+    const names = this.papers().map((p) => p.name), ring = unb64(this.ring(0)!.ring), person = this.rows('SELECT 1 FROM month').length > 0;
     // Closed first: what else is on its way finds no vault, and leaves nothing behind at the door or in the bucket.
     this.made = false;
-    try { await doorOf(this.env).forget(names, ring); await this.files.forget(); if (this.rows('SELECT 1 FROM month').length) await doorOf(this.env).left(); } catch (e) { this.made = true; throw e; }
+    try { await doorOf(this.env).forget(names, ring); await this.files.forget(); } catch (e) { this.made = true; throw e; }
     for (const ws of this.ctx.getWebSockets()) ws.close(4001, 'signed out');
     await this.ctx.storage.deleteAll();
+    // One more who left, once it is done. If this fails, a number is wrong and nobody's forgetting is held up.
+    if (person) await doorOf(this.env).left().catch((e: unknown) => { log({ event: 'error', route: 'counted', code: where(e), ms: 0, version: 1 }); });
     return {};
   }
 }

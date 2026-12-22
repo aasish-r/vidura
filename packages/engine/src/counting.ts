@@ -1,7 +1,7 @@
 // How this device answers for its person, after a yes: one message in seven days at most, drawn from the public list, seen a day before it goes.
 // There is no diary of what was tapped. Every answer is worked out from the records in the moment it is drawn (docs/measuring/how.md).
 import { addDays, type Day, dayNo, type Happening, isMoney, type Stamp, timeOf } from '@vidura/core';
-import { advice, danger, grief, Mask, REMEDY, saysMedicine, sealed, tender } from '@vidura/assistant';
+import { advice, danger, doubtful, grief, guard, Mask, REMEDY, saysMedicine, sealed, tender } from '@vidura/assistant';
 import { AGAIN, type Message, message, plain, QUESTIONS, type Question, spoken as turned, STAYS, type Stay, type Used, WORDS_A_MONTH, WORDS_MAX, written } from '@vidura/assistant/counting';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -68,7 +68,7 @@ export function calm(c: Ctx): boolean {
     const from = addDays(c.today, -14), hs = c.s.between(from, c.today), left = new Map<Day, number>(); for (const h of hs) if (h.state === 'skipped') left.set(h.when.day, (left.get(h.when.day) ?? 0) + 1);
     if ([...left.values()].some((n) => n >= 3)) return false;                                                              // a day that was cleared
     if (c.s.things().some((t) => (t.role === 'task' && t.state !== 'done' && t.state !== 'dropped' && t.due?.day === c.today) || ((t.made ?? '') >= from && (c.s.find(t.serves)?.line?.unit === 'dose' || medicine(t.name))))) return false;
-    return !hs.some((h) => h.act === 'said' && (replyOf(h)?.state === 'care' || (!!h.text && (danger(h.text) || grief(h.text) || tender(h.text)))));
+    return !hs.some((h) => h.act === 'said' && (replyOf(h)?.state === 'care' || (!!h.text && (doubtful(h.text) || grief(h.text) || tender(h.text)))));
   });
 }
 
@@ -122,7 +122,11 @@ export function countsFrom(o: CountsFrom) {
 // ---- What people tell us, by their own tap
 
 /** What never goes to the people who make Vidura, also when somebody writes it into the box. */
-export const never = (text: string): 'care' | 'sealed' | 'medicine' | undefined => danger(text) ? 'care' : sealed(text).length ? 'sealed' : medicine(text) || advice(text) ? 'medicine' : undefined;
+export function never(text: string): 'care' | 'sealed' | 'medicine' | 'misuse' | undefined {
+  const is = guard(text); if (danger(text) || is === 'now') return 'care'; if (sealed(text).length) return 'sealed'; if (medicine(text) || advice(text)) return 'medicine';
+  // What docs/guardrails.md declines as misuse goes nowhere. A question about law, or an essay, is only not ours.
+  return is === 'child' || is === 'harm' || is === 'watch' || is === 'young' || is === 'secret' ? 'misuse' : undefined;
+}
 /** The words as they would go: names, addresses and numbers swapped out, and nothing in them that cannot be seen. */
 export function shown(c: Ctx, text: string): string {
   const things = [...c.s.things()], people = things.filter((t) => t.role === 'person' && t.id !== c.w.me && t.name).map((t) => ({ id: t.id, name: t.name })), name = c.s.find(c.w.me)?.name;

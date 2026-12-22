@@ -6,7 +6,7 @@ import { type Usage, body, by, check, KEPT, keep, keepWorst, nanos, reply, units
 import { message as listed, picked, words as toldBy } from '@vidura/assistant/counting';
 import { log, mac, monthOf, readTicket, same, today, where } from '@vidura/server';
 import type { Tally } from './tally.ts';
-import { COLD, type How, type Till } from './till.ts';
+import { COLD, type Call, type How, type Till } from './till.ts';
 
 export { Tally } from './tally.ts';
 export { Till } from './till.ts';
@@ -58,6 +58,9 @@ export default {
   async scheduled(_event, env): Promise<void> { await keepWarm(env); },
 } satisfies ExportedHandler<Env>;
 
+/** One call as it goes into the sum of its hour. Without `use` nobody said what it cost, and `cost` stands. */
+const callOf = (job: JobName, how: How, ms: number, use?: Usage, cost = 0): Call => ({ job, version: jobs[job].version, model: jobs[job].model, how, ms, nanos: use ? nanos(job, use) : cost * 100_000,
+  input: use?.input_tokens ?? 0, written: use?.cache_creation_input_tokens ?? 0, cached: use?.cache_read_input_tokens ?? 0, output: use?.output_tokens ?? 0 });
 /** The fixed instructions are kept in the maker's cache for the whole service, so that a person who asks once an hour does not pay for writing them. It counts towards the day like any other call, and stops with it. */
 async function keepWarm(env: Env): Promise<void> {
   if (!env.MODEL_KEY) return;                              // no key: the clock finds nothing to do, and asks nothing
@@ -67,13 +70,13 @@ async function keepWarm(env: Env): Promise<void> {
     if (await till.take(id, keepWorst(name), Number(env.DAY_DOLLARS) * UNIT) !== 'ok') break;
     try {
       const m = await new Anthropic({ apiKey: env.MODEL_KEY, maxRetries: 0, timeout: jobs[name].timeoutMs, logLevel: 'off' }).messages.create(keep(name));
-      await till.settle(id, units(name, m.usage)); const warm = !!m.usage.cache_read_input_tokens;
+      await till.settle(id, units(name, m.usage), callOf(name, 'kept', Date.now() - started, m.usage)); const warm = !!m.usage.cache_read_input_tokens;
       // `cold`: it was not there any more. Now and then is nothing. Three times running means that it warms what nobody reads.
       if (await till.kept(name, warm) >= 3) cold = true;
       log({ event: warm ? 'ok' : 'cold', route: `keep/${name}`, code: 200, ms: Date.now() - started, version: 1 });
     } catch (e) {
       // No answer in time: it may have been read, and it may be charged. So it counts as done, or every ten minutes would take the worst price from the people's day.
-      if (e instanceof APIConnectionTimeoutError) await till.kept(name); else await till.settle(id, 0);
+      if (e instanceof APIConnectionTimeoutError) { await till.settle(id, keepWorst(name), callOf(name, 'kept', Date.now() - started, undefined, keepWorst(name))); await till.kept(name); } else await till.settle(id, 0);
       log({ event: 'error', route: `keep/${name}`, code: where(e), ms: Date.now() - started, version: 1 });
     }
   }
@@ -136,9 +139,7 @@ async function ask(m: Asked, env: Env, ctx: ExecutionContext): Promise<Said> {
   // One try only: the phone decides whether waiting longer is worth it. The library must not write logs of its own.
   const model = new Anthropic({ apiKey: env.MODEL_KEY, maxRetries: 0, timeout: job.timeoutMs, logLevel: 'off' }), from = Date.now();
   /** The real price, and one more in the sum of this hour. What was said is not here, and neither is the ticket. */
-  const settle = (how: How, cost: number, use?: Usage) => ctx.waitUntil(till.settle(ticket.id, cost, {
-    job: name, version: job.version, model: job.model, how, ms: Date.now() - from, nanos: use ? nanos(name, use) : cost * 100_000,
-    input: use?.input_tokens ?? 0, written: use?.cache_creation_input_tokens ?? 0, cached: use?.cache_read_input_tokens ?? 0, output: use?.output_tokens ?? 0 }, use && KEPT.includes(name) ? name : undefined));
+  const settle = (how: How, cost: number, use?: Usage) => ctx.waitUntil(till.settle(ticket.id, cost, callOf(name, how, Date.now() - from, use, cost), use && KEPT.includes(name) ? name : undefined));
   try {
     const message = await model.messages.create(body(name, input));
     const said = reply(message);

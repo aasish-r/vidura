@@ -142,7 +142,7 @@ export const L = {
   },
   where: { today: 'in your day', week: 'in your week', later: 'on its day', from: (day: string) => `from ${day}`, none: 'no day yet', track: 'on Track', notes: 'in Notes', known: 'I will remember' },
   at: 'at', by: 'by', countedWhenSaid: 'counted when you tell me',
-  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', connect: 'Connect', giveOne: 'Give me one', place: 'Place them', add: 'Add it' },
+  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', connect: 'Connect', giveOne: 'Give me one', place: 'Place them', add: 'Add it', showWords: 'Show me the words', noThanks: 'No', answerIn: (language: string) => `Answer in ${language}.` },
   notRead: 'Kept as you said it, and not read.',
   waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
@@ -305,7 +305,8 @@ export const L = {
   tell: {
     title: 'Tell the people who make Vidura', note: 'They read every line and cannot answer, because they do not know who wrote it.', sent: 'Sent. I cannot tell you if or when something comes of it.',
     many: 'Five this month have gone. This one is kept here.', full: 'Nothing more can go today. Your words are still in the box.', offline: 'I could not reach the server. Your words are still in the box.', empty: 'There is nothing to send yet.',
-    sealed: 'There is a number or a password in it that I do not pass on. Take it out, and the rest can go.', medicine: 'It has to do with a medicine, and I pass nothing like that on. Take that part out, and the rest can go.',
+    sealed: 'There is a number or a password in it that I do not pass on. Take it out, and the rest can go.', misuse: 'I pass nothing like that on. Your words are still in the box.',
+    medicine: 'It has to do with a medicine, and I pass nothing like that on. Take that part out, and the rest can go.',
   },
   /** Settled in docs/design/voice.md, "The wording of What leaves this phone". */
   promises: (kind: 'phone' | 'web', joined: boolean, model: 'ask' | 'yes' | 'no' | undefined, counts?: 'ask' | 'yes' | 'elsewhere' | 'no') => { const it = kind === 'phone' ? 'this phone' : 'this device'; return [

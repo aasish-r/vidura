@@ -23,28 +23,26 @@ export function Counted({ v }: { v: NonNullable<Leaves['counts']> }) {
   );
 }
 
-/** First the words as they would go, in the same box, so that they can be changed. Then the tap that sends exactly those. */
-export function TellMakers({ v }: { v: NonNullable<Leaves['tell']> }) {
-  const words = useSignal(''), shown = useSignal(false), said = useSignal(''), busy = useSignal(false);
+/** First the words as they would go, in the same box, so that they can be changed. Then the tap that sends exactly those. `start`: words that are shown already, under an answer. */
+export function TellForm({ note, max, start, done }: { note?: string; max: number; start?: string; done?: (line: string) => void }) {
+  const words = useSignal(start ?? ''), shown = useSignal(start !== undefined), said = useSignal(''), busy = useSignal(false);
   const go = async (e: SubmitEvent) => {
     e.preventDefault(); if (busy.value) return; busy.value = true;
-    const kind = new FormData(e.currentTarget as HTMLFormElement).get('kind') ? 'wish' as const : 'word' as const;
+    const kind = start !== undefined || new FormData(e.currentTarget as HTMLFormElement).get('kind') ? 'wish' as const : 'word' as const;
     const d = await run({ do: 'tell', kind, words: words.value, ...(shown.value ? { sure: true as const } : {}) }).finally(() => { busy.value = false; });
     if (d.care) { send(words.value); words.value = ''; return; }
-    if (d.shown !== undefined) { words.value = d.shown; shown.value = true; said.value = COPY.makers.thisGoes; } else { said.value = d.line ?? ''; if (d.ok) { words.value = ''; shown.value = false; } }
+    if (d.shown !== undefined) { words.value = d.shown; shown.value = true; said.value = COPY.makers.thisGoes; } else { said.value = d.line ?? ''; if (d.ok) { words.value = ''; shown.value = false; if (done) { done(d.line ?? ''); return; } } }
     announce(said.value);
   };
-  const leave = () => { shown.value = false; words.value = ''; said.value = ''; };
+  const leave = () => { shown.value = false; words.value = ''; said.value = ''; done?.(''); };
   return (
-    <section class="gutter group makers">
-      <h2 class="label">{v.title}</h2>
-      <form class="card changing" onSubmit={(e) => void go(e)}>
-        <label><span class="second">{shown.value ? COPY.makers.thisGoes : v.note}</span>
-          <textarea name="words" dir="auto" rows={4} required maxLength={shown.value ? v.max : v.max * 2} autoComplete="off" value={words.value} onInput={(e) => { words.value = e.currentTarget.value; }} /></label>
-        <label class="tick-line"><input type="checkbox" name="kind" /> {COPY.makers.wish}</label>
-        {shown.value ? <Pair><Button type="submit" look="firm">{COPY.makers.send}</Button><Button look="firm" onClick={leave}>{COPY.makers.leave}</Button></Pair> : <Button type="submit">{COPY.makers.look}</Button>}
-        {said.value && said.value !== COPY.makers.thisGoes && <p class="second">{said.value}</p>}
-      </form>
-    </section>
+    <form class="card changing tell" onSubmit={(e) => void go(e)}>
+      <label><span class="second">{shown.value ? COPY.makers.thisGoes : note}</span>
+        <textarea name="words" dir="auto" rows={4} required maxLength={shown.value ? max : max * 2} autoComplete="off" value={words.value} onInput={(e) => { words.value = e.currentTarget.value; }} /></label>
+      {start === undefined && <label class="tick-line"><input type="checkbox" name="kind" /> {COPY.makers.wish}</label>}
+      {shown.value ? <Pair><Button type="submit" look="firm">{COPY.makers.send}</Button><Button look="firm" onClick={leave}>{COPY.makers.leave}</Button></Pair> : <Button type="submit">{COPY.makers.look}</Button>}
+      {said.value && said.value !== COPY.makers.thisGoes && <p class="second">{said.value}</p>}
+    </form>
   );
 }
+export const TellMakers = ({ v }: { v: NonNullable<Leaves['tell']> }) => <section class="gutter group makers"><h2 class="label">{v.title}</h2><TellForm note={v.note} max={v.max} /></section>;

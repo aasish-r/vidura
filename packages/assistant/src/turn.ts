@@ -208,11 +208,13 @@ async function aboutDose(whole: string, h: Hands, g: Apart, named?: string): Pro
 }
 /** What a button for a medicine does, so that nobody taps "every day" without having read it. */
 const does = (time: string, d: Deed, h: Hands, v: Voice): string => d.days || (d.repeat === 'daily' && d.when.day) ? `${time}, ${daysText(d, h, v)}` : (d.when.untilDay ? say('eachDayUntil', { time, day: whenText({ day: d.when.untilDay }, h, v) }, v) : d.repeat === 'weekly' && d.when.day ? say('eachWeekFrom', { time, day: whenText({ day: d.when.day }, h, v) }, v) : d.repeat === 'daily' ? say('eachDayAt', { time }, v) : d.when.day ? cap(whenText(d.when, h, v)) : time);
+/** "In an hour", "after 30 minutes", "ek ghante mein": it is the hour, and it was read as one. */
+const SOON = /(?<!\p{L})(?:(?:in|after|within|en|dentro de|em|dans|tra|fra|nach) (?:\d+|an?|one|two|three|half an?|half|una?|media|uma|une|deux|eine[rn]?|zwei|un['’]|due|dos|dois) ?(?:hours?|hrs?|minutes?|mins?|horas?|minutos?|heures?|stunden?|minuten?|or[ae]|minuti)|(?:\d+|ek|do|teen|aadhe|adhe) (?:ghant[ea]|minute?) (?:mein|me|baad|ke baad))(?!\p{L})/giu;
 /** The words about a medicine that a reader put into none of its fields and into nothing else that it read: "three times a week", "unless I fast". */
 function unheard(said: string, acts: Act[], own: Act, me: Me): string {
   const meds = me.medicines ?? [], small = (t: string) => plainWords(t).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], drug = (t: string) => saysMedicine(t) || namesOne(t) || namedIn(t, meds).length > 0, others = new Set(acts.filter((a) => a !== own).flatMap((a) => [a.what, a.gloss, a.who, a.amount]).flatMap(small).filter((w) => w.length > 1)), mine = new Set([own.what, own.gloss].flatMap(small));
   // A piece of the sentence about something else that was read has its own place: "and paid 600 for dinner".
-  const kept = others.size ? said.split(JOINED).filter((x) => drug(x) || !small(x).some((w) => others.has(w))).join(', ') : said, over = takenApart(kept, me.today, meds, namesOf(me)).over;
+  const kept = others.size ? said.split(JOINED).filter((x) => drug(x) || !small(x).some((w) => others.has(w))).join(', ') : said, over = takenApart(kept.replace(SOON, ' '), me.today, meds, namesOf(me)).over;
   return over.split(/,\s*/).filter((piece) => small(piece).some((w) => w.length > 1 && !mine.has(w))).join(', ');
 }
 /** Nobody can tell how far the no reaches, so it is asked with every name. Until then none of them rings. */

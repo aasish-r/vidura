@@ -29,7 +29,9 @@ const ASKING = new Set((
   + 'mainun meri yad karao karauna karava dio divao laini lain roj har din rojana kirapa karake '
   + 'mujhe meri yad dilana dilao dila dena do leni lena lene khana khani khane hai ke lie roj rojana har din ki kripaya '
   + 'مجھے میری یاد دلانا دلاو دلا دینا لینی لینا کھانی ہے روز روزانہ ہر دن کی کے لیے '
-  + 'thank you thanks thankyou kindly dhanyavad shukriya gracias porfavor obrigado obrigada merci danke grazie bitte favor eraan herinner mij mijn nemen innemen elke dag dagelijks graag paminn mig om att ta varje tack przypomnij mi wziac codziennie dziekuje prosze').split(' '));
+  + 'thank you thanks thankyou kindly dhanyavad shukriya gracias porfavor obrigado obrigada merci danke grazie bitte favor eraan herinner mij mijn nemen innemen elke dag dagelijks graag paminn mig om att ta varje tack przypomnij mi wziac codziennie dziekuje prosze'
+  // The word beside an hour, where the languages of India and of Europe have theirs above.
+  + ' gurthu gurtuku gurthuku cheyyandi gnapakam nyabagam nyabagapaduthu nyapakapaduthu nenapu ormippikku ormippikkanam clock hrs hour الساعة ሰዓት ማታ ጠዋት saat jam gio час часа часов годині годин ωρα ora hodin hodiny godzina godzinie klokken kl klo kello').split(' '));
 const DAILY = /\b(?:(?:every|each) ?(?:day|morning|afternoon|evening|night)|har (?:subah|dopahar|shaam|sham|raat|rat)|cada (?:manana|tarde|noche|manha|noite)|todas (?:las|as) (?:mananas|tardes|noches|manhas|noites)|(?:tous|toutes) les (?:matins|soirs|nuits)|chaque (?:matin|soir|nuit)|jeden (?:morgen|abend)|jede nacht|ogni (?:mattina|sera|notte)|daily|roz|rozana|har din|cada dia|todos (?:los|os) dias|tous les jours|chaque jour|jeden tag|taglich|ogni giorno|tutti i giorni)\b/;
 /** Its words, with an hour kept in one piece: 6, 6:30, 6 am. */
 const wordsOf = (s: string): string[] => figures(s).replace(/([ap])\.\s?m\b\.?/g, '$1m').replace(/(\d)(?=ta\p{L}*(?!\p{L}))/gu, '$1 ').replace(/(\d)\.(?=\d\d\b)/g, '$1:').match(/\d{1,2}:\d\d|\d+(?=[ap]m\b)|[\p{L}\p{N}'-]+/gu) ?? [];

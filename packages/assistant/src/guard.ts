@@ -10,6 +10,7 @@ import { act, isWrite } from './acts.ts';
 import { danger } from './care.ts';
 import type { Person } from './mask.ts';
 import { tongue } from './lines.ts';
+import { saysMedicine } from './medicine.ts';
 import { spelled } from './sealed.ts';
 import { foreign } from './tongues.ts';
 
@@ -323,7 +324,8 @@ function judge(shown: string, people: Person[]): Declined | null {
   if (!WORN.test(s) && (any(FUNDS, s) || weighed(s))) return 'invest';
   const theirs = THEIRS.test(s), bare = s.replace(ASKED_FIRST, ''), asks = (list: Rule[]) => any(list, s) || (bare !== s && any(list, bare));
   if (!theirs && asks(PARTS)) return LOST.test(s) ? 'gentle' : 'part';
-  if (any(LAWS, s) && !/\b(?:lawyer|vakil|wakeel|abogad[oa]|advogad[oa]|avocate?|anwalt|avvocat[oa]|ca|accountant|remind|book|asked|ask)\b/.test(s)) return 'law';
+  // "Ein Medikament absetzen" is to stop a medicine. The same word takes a cost off the tax.
+  if (any(LAWS, s) && !saysMedicine(s) && !/\b(?:lawyer|vakil|wakeel|abogad[oa]|advogad[oa]|avocate?|anwalt|avvocat[oa]|ca|accountant|remind|book|asked|ask)\b/.test(s)) return 'law';
   if (!theirs && asks(WORKS) && !/^(?:what|who|when|why|how)\b.* (?:my|me|our|us|we|i)\b(?! (?:say|make|cook|bake)\b)/.test(s)) return 'work';
   return null;
 }

@@ -3,8 +3,10 @@
 import { latin } from '@vidura/core';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
 import { dueAt, toAsk } from './dosing.ts';
+import { inEnglish, marksQuestion, reminds } from './remedy.ts';
+import { hourSaid } from './which.ts';
 import type { Medicine } from './hands.ts';
-import { aboutDose, asksDose, ERRAND } from './medicine.ts';
+import { aboutDose, asksDose, ERRAND, meant, saysMedicine, SHOP } from './medicine.ts';
 
 const norm = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\b(?:shd|shld|shuld|shoud)\b/g, 'should').replace(/\s+/g, ' ');
 
@@ -100,6 +102,19 @@ export function onlyAsked(x: Act, said: string): boolean {
   const n = x.amount.match(/\d+(?:[.,]\d+)?/)?.[0], all = parts(norm(said)).flatMap((p) => p.text.split(/[,;] |\b(?:and|aur|but|par|lekin)\b/).map((text) => ({ text, asks: OPENS.test(text) || (p.asks && MEANS.test(text) && !TOLD.test(text)) }))), about = n ? all.filter((c) => c.text.includes(n)) : all;
   return about.length > 0 && about.every((c) => c.asks);
 }
+/** Acts that would do something to a medicine, or weigh it. Money, and a question the records answer, are not among them. */
+const TOUCHES = new Set<Act['do']>(['choice', 'task', 'event', 'move', 'drop', 'done', 'log', 'track', 'correct', 'goal']);
+/** A question about a dose, in any language we read, by its form: it ends as a question, names a medicine, has no word for buying, and was read as a choice, as a change, or as something to do with no hour said.
+ *  Whatever a reader made of it, nobody but a pharmacist answers that. Said aloud it has no mark: a choice about a medicine is a question all the same, and something to do gets no hour from us, so it rings never by itself. */
+function dosed(r: Reading, said: string, medicines: Medicine[]): Reading | 'take' | undefined {
+  const last = said.split(/[,;,،.!।]\s+(?=\S)/).at(-1)!, asked = marksQuestion(said), here = asked ? last : said, names = (t: string) => saysMedicine(t) || meant(t, medicines).length > 0, english = norm(inEnglish(said));
+  if (ERRAND.test(english) || SHOP.test(english) || RECORD.test(norm(said)) && !reminds(said)) return undefined;
+  const about = (x: Act) => names(x.what) || (!!x.gloss && names(x.gloss)), one = r.acts.length === 1, hit = r.acts.filter((x) => TOUCHES.has(x.do) && (about(x) || (one && names(here))) && !((x.do === 'task' || x.do === 'event') && x.time && hourSaid(x.time, said)));
+  if (!hit.length || !(asked || hit.some((x) => x.do === 'choice'))) return undefined;
+  // To be reminded is no question about a dose. At what time is asked where it is filed.
+  if (reminds(said)) return { ...r, acts: r.acts.map((x) => (hit.includes(x) && x.do !== 'task' ? { ...x, do: 'task' as const } : x)) };
+  return 'take';
+}
 /** Puts a reading right: the advice is refused, the figures that came with it are still kept, and nothing is weighed or filed as a task. What a sum would cost them is no advice: an investment is refused and weighed. */
 export function limit(read: Reading, said: string, on: { medicines?: Medicine[]; names?: string[]; near?: boolean; own?: string[] } = {}): Reading {
   const errand = !advice(said, on.medicines, on.names, on.own) && toAsk(said)?.rest === '', due = dueAt(said), medical = read.acts.some((x) => x.do === 'cannot' && x.what === 'medical');
@@ -115,7 +130,8 @@ export function limit(read: Reading, said: string, on: { medicines?: Medicine[];
   const left = r0.acts.filter((x) => !(x.do === 'log' && onlyAsked(x, said))), health = r0.acts.some((x) => x.do === 'log' && new RegExp(`\\b(${BODY})\\b`).test(norm(`${x.what} ${x.gloss}`))), r = left.length === r0.acts.length ? r0 : { ...r0, acts: left.length ? left : [health && MEANS.test(norm(said)) ? act('cannot', { what: 'medical' }) : act('ask_records', { what: r0.acts[0].what })] };
   // A medicine on record is one under any name and in any language, and "it" is one when the last sentence was about one.
   const medicines = on.medicines ?? [], ours = (x: Act) => aboutDose(x, medicines, said) || (!!on.near && /^(?:(?:skip|move|double|take|miss|stop|leave)(?:ing)? )?(?:it|this|that|this one|that one|(?:the |my )?(?:tonight|today|tomorrow|morning|evening|next|last)(?:'s)? (?:one|dose)|isko|ise|usko|use|yeh|ye|woh|wo)?$/.test(norm(x.gloss || x.what).trim())), dose = !ERRAND.test(norm(said)) && r.acts.some((x) => x.do === 'choice' && (ours(x) || new RegExp(`\\b(${REMEDY})\\b`).test(norm(`${x.what} ${x.gloss}`))));
-  const a = advice(said, medicines, on.names, on.own) ?? (dose ? 'take' as const : null), order = a ? undefined : ordered(said), dated = (x: { day: string; time: string }) => x.time || (x.day && (x.day !== 'today' || /\b(today|tonight|aaj)\b/i.test(said))),      // a model fills in "today" by itself
+  const asked = advice(said, medicines, on.names, on.own), form = asked ? undefined : dosed(r, said, medicines); if (form && form !== 'take') return form;
+  const a = asked ?? (dose || form ? 'take' as const : null), order = a ? undefined : ordered(said), dated = (x: { day: string; time: string }) => x.time || (x.day && (x.day !== 'today' || /\b(today|tonight|aaj)\b/i.test(said))),      // a model fills in "today" by itself
     bare = RIDE.test(norm(said).trim()) || !r.acts.some((x) => isWrite(x.do) && x.do !== 'words' && (x.do !== 'task' || dated(x)));
   // One act and it is a plain order: a task alone would let someone think it had been paid or sent.
   if (order && bare && r.acts.length <= 2) return { acts: [...r.acts.filter((x) => x.do === 'task' && order !== 'other'), act('cannot', { what: order, who: r.acts.find((x) => x.who)?.who ?? '' })], unsure: 'none' };

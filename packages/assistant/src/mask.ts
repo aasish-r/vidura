@@ -122,9 +122,11 @@ export class Mask {
     const p = typeof known === 'object' ? known : undefined, name = kind === 'P' || kind === 'N';
     const key = p ? `known|${p.id}` : known ? `place|${bare(text)}` : name && bare(text).length > 2 ? `name|${bare(text)}` : `${kind}|${text}`, had = this.back.get(key);
     const other = p && INDIC.test(text) !== INDIC.test(p.name);
-    if (had) { const m = this.made.get(had)!; if (p ? !other : name && /^\p{Ll}/u.test(m.text) && /^\p{Lu}/u.test(text)) m.text = p?.name ?? text; return had; }
+    // Typed by the first name alone, it comes back as the first name: "buy a rose" is not "buy a Rose Thomas". The full name wins once it is there.
+    const short = p && !other && /\s/.test(p.name) && ![p.name, ...(p.also ?? [])].some((n) => bare(n) === bare(text)), own = short ? (ALSO_WORDS.has(bare(text)) ? text : p.name.split(/\s+/)[0]) : p?.name;
+    if (had) { const m = this.made.get(had)!; if (short ? /^\p{Ll}/u.test(m.text) && /^\p{Lu}/u.test(own!) : p ? !other : name && /^\p{Ll}/u.test(m.text) && /^\p{Lu}/u.test(text)) m.text = own ?? text; return had; }
     this.count[kind] = (this.count[kind] ?? 0) + 1; const t = `${kind}${this.count[kind]}`;
-    this.back.set(key, t); this.made.set(t, { text: other ? text : p?.name ?? (known as string | undefined) ?? text, ...(p ? { id: p.id, is: p.is } : {}) }); return t;
+    this.back.set(key, t); this.made.set(t, { text: other ? text : own ?? (known as string | undefined) ?? text, ...(p ? { id: p.id, is: p.is } : {}) }); return t;
   }
 
   /** `guess`: also hide capitals that look like a name. Right for a sentence, wrong for a receipt, where every shop has one. */
@@ -140,7 +142,7 @@ export class Mask {
     // Names of more than one word go first, whole.
     for (const p of this.known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n)) out = out.replace(whole(n), (m) => hold(this.token('P', m, p)));
     // "pay Kiran5000": a name we are sure of, with a number straight after it.
-    out = out.replace(/(?<![\p{L}\p{N}'’]\p{M}*)\p{L}[\p{L}\p{M}]+(?=\p{Nd})/gu, (m) => { const p = this.find(m), low = bare(m); return p || (GIVEN.has(low) && !ALSO_WORDS.has(low) && !COMMON.has(low) && !KIN.has(low) && !PLACES.has(low) && !BRANDS.has(low)) ? hold(this.token('P', m, p)) : m; });
+    out = out.replace(/(?<![\p{L}\p{N}'’]\p{M}*)\p{L}[\p{L}\p{M}]+(?=\p{Nd})/gu, (m) => { const p = this.find(m), low = bare(m); return p || begins(this.known, m).length || (GIVEN.has(low) && !ALSO_WORDS.has(low) && !COMMON.has(low) && !KIN.has(low) && !PLACES.has(low) && !BRANDS.has(low)) ? hold(this.token('P', m, p)) : m; });
     // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
     const sent = this.names(out, guess).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
     for (const m of sent.matchAll(TOKEN)) { const before = sent[m.index - 1] ?? ''; if (/[A-Za-z_]/.test(before)) this.joined.add(before + m[0]); }
@@ -172,6 +174,7 @@ export class Mask {
       const listed = GIVEN.has(low) || (indic && [...word].length > 2 && SOUNDS.has(sound(word))), both = ALSO_WORDS.has(low);
       let kind = '';
       if (p) kind = 'P';
+      else if (begins(this.known, word).length) kind = 'N';                                                  // two people are called Kiran: hidden, and tied to neither
       else if (!both && !keep && low.length > 2 && !STOP.has(low) && this.back.has(`name|${low}`)) kind = 'N';                       // hidden once in this request, hidden everywhere in it
       else if (TITLE.test(word) && joins && next) kind = '';                                                   // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
@@ -189,9 +192,8 @@ export class Mask {
   private find(word: string): Person | undefined {
     const low = bare(word), indic = INDIC.test(word);
     const whole = this.known.people.find((p) => [p.name, ...(p.also ?? [])].some((n) => bare(n) === low || (indic !== INDIC.test(n) && !(indic && /\p{Script=Latin}/u.test(word)) && sound(n) === sound(word)))); if (whole) return whole;
-    // "manoj" is Manoj Kumar when only one person begins that way, and the word is not an ordinary one.
-    if (low.length < 3 || TITLE.test(low) || KIN.has(low) || COMMON.has(low) || PLACES.has(low) || ALSO_WORDS.has(low)) return undefined;
-    const first = this.known.people.filter((p) => /\s/.test(p.name) && bare(p.name.split(/\s+/)[0]) === low); return first.length === 1 ? first[0] : undefined;
+    // "manoj" is Manoj Kumar when only one person begins that way.
+    const first = begins(this.known, word); return first.length === 1 ? first[0] : undefined;
   }
   private close = (low: string) => this.known.people.some((p) => [p.name, ...(p.also ?? [])].some((n) => near(low, bare(n))));
 
@@ -207,6 +209,11 @@ export class Mask {
   /** Somebody hidden here has died, by what their own record says they are: "late wife". */
   get mourned(): boolean { return [...this.made.values()].some((m) => /\b(late|died|dead|passed away|deceased|in memory)\b/i.test(m.is ?? '')); }
 }
+/** Those whose full name begins with this word: "kiran" for Kiran Shah and Kiran Rao, also when the word means something else ("will it rain", for who knows a Will Smith: it comes back whole). Not for months, days and the like ("May Chen"). */
+const begins = (k: Known, word: string): Person[] => {
+  const low = bare(word); if (low.length < 3 || TITLE.test(low) || KIN.has(low) || COMMON.has(low) || PLACES.has(low)) return [];
+  return k.people.filter((p) => [p.name, ...(p.also ?? [])].some((n) => /\s/.test(n) && bare(n.split(/\s+/)[0]) === low));
+};
 /** "Amma" on the list of people still names nobody to a stranger, so it is left in. */
 const hideable = (k: Known): Known => ({ places: k.places, people: [...(k.name ? [{ id: 'me', name: k.name, is: 'the person themselves' }] : []), ...k.people.filter((p) => !KIN.has(bare(p.name)))] });
 /** Replace what `re` finds in `seen`, which is the same text with its digits made plain, by the words that stand there in `text`. */
@@ -222,6 +229,7 @@ export function leaks(request: string, known: Known): string[] {
   for (const [kind, re] of PATTERNS) if (!['REF', 'BIRTH', 'ADDRESS'].includes(kind) && ascii(request).search(re) >= 0) found.push(kind.toLowerCase());
   for (const p of known.people) for (const n of [p.name, ...(p.also ?? [])]) if (whole(n).test(request)) found.push('person');
   for (const m of request.matchAll(/[\u0900-\u0d7f]+/g)) if (known.people.some((p) => sound(p.name) === sound(m[0]))) found.push('person');
+  for (const m of request.matchAll(/(?<![\p{L}\p{M}\p{N}'’])\p{L}[\p{L}\p{M}]*(?![\p{L}\p{M}])/gu)) if (begins(known, m[0]).length) found.push('person');      // a first name alone is that person too
   for (const p of known.places) if (whole(p).test(request)) found.push('place');
   return [...new Set(found)];
 }

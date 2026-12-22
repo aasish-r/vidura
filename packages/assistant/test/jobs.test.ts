@@ -52,6 +52,19 @@ test('whatever a sentence holds, hiding and showing gives it back', async () => 
   // Two names run together ("AshaKiran") may not be hidden. The gate then stops the request, so nothing leaves.
   await fc.assert(fc.property(fc.tuple(fc.array(bit, { maxLength: 10 }), fc.constantFrom(' ', '')).map(([x, gap]) => ({ s: x.join(gap), gap })), ({ s, gap }) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); if (gap) assert.equal(back.text, recorded(s)); else assert.equal(loose(back.text), loose(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('number')); if (gap) assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 2000 });
 });
+test('a first name alone is hidden when the full name is known, whoever else has it, and the gate knows it too', () => {
+  const life = (...names: string[]) => ({ places: [], people: names.map((name, i) => ({ id: `p${i}`, name })) });
+  for (const [known, n] of [[life('Kiran Shah', 'Kiran Rao'), 'Kiran'], [life('Kiran Shah'), 'Kiran'], [life('Oluchi Eze', 'Oluchi Obi'), 'Oluchi'], [life('Oluchi Eze'), 'Oluchi'], [life('आशा राव', 'आशा शाह'), 'आशा']] as const)
+    for (const w of [n, n.toLowerCase(), n.toUpperCase()]) for (const s of [`${w} owes me 350`, `lunch with ${w} on friday`, `film dekhi ${w} ke saath`, `${w}'s fees, and ${w}5000`]) {
+      const h = new Mask(known).hide(s); assert.ok(!h.toLowerCase().includes(n.toLowerCase()), h); assert.deepEqual(leaks(h, known), [], h); assert.ok(leaks(s, known).includes('person'), s);
+    }
+  const two = life('Kiran Shah', 'Kiran Rao'), m = new Mask(two), h = m.hide('Kiran paid, kiran shah and Kiran Rao did not'), ts = h.match(/[PN]\d+/g)!;
+  assert.equal(new Set(ts).size, 3, 'which Kiran is not guessed'); assert.equal(m.show(h).text, 'Kiran paid, Kiran Shah and Kiran Rao did not');
+  const back = (known: ReturnType<typeof life>, s: string) => { const m = new Mask(known); return m.show(m.hide(s)).text; };
+  assert.equal(back(life('Rose Thomas'), 'buy a rose'), 'buy a rose'); assert.equal(back(life('Manoj Kumar'), 'lunch with manoj'), 'lunch with Manoj'); assert.equal(back(life('Manoj Kumar'), 'manoj paid, Manoj Kumar did'), 'Manoj Kumar paid, Manoj Kumar did');
+  const one = new Mask(life('Tara Rao')), q = one.hide('when did tara have fever'), r = one.hide('Tara Rao: fever, 101.4'); assert.equal(q.match(/P\d+/)![0], r.match(/P\d+/)![0], 'the question and the record are about one person');
+  const will = new Mask(life('Will Smith')); assert.equal(will.show(will.hide('Will it rain')).text, 'Will it rain'); assert.equal(new Mask(life('May Chen')).hide('the bill in may'), 'the bill in may');
+});
 test('a name or a number typed without a space is hidden, and comes back', () => {
   for (const t of ['Kiran98450 12345', 'call Dr Menon98450 12345', 'आशा9845012345', 'pay Kiran5000', 'pay Kiran5000 and Kiran 5000', 'Kiran5000, Asha200', 'x50100234567890y', 'ܐ Ç០ +91 98450 12345', 'MAP1 and Asha', 'STEP1 with Kiran98450 12345']) {
     const m = new Mask(me), h = m.hide(t); assert.deepEqual(m.show(h), { text: t, bad: [] }, h); assert.deepEqual(leaks(h, me), [], h); assert.doesNotMatch(h, /kiran|asha|आशा|menon|\d{5}/i);

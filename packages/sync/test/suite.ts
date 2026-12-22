@@ -41,8 +41,10 @@ class Life {
     const got = await this.w.call('ringAdd', { vault, sealed }, as); if (!('no' in got) && !('status' in got)) for (const c of vault) this.ring = apply(this.ring, c);
     return got;
   }
-  async letIn(kind: Kind, sure = true): Promise<Seat & { got: Got<'ringAdd'> }> {
-    const h = await holder(), m = memberEntry(this.ring.ring, h, kind), op = await add(this.ring, this.phone.h, this.phone.me, this.key, m);
+  /** `name`: a key on paper whose note is left at the door before it comes in, as a device does it. */
+  async letIn(kind: Kind, sure = true, name?: Bytes, note: Bytes = rand(72)): Promise<Seat & { got: Got<'ringAdd'> }> {
+    const h = await holder(), m = memberEntry(this.ring.ring, h, kind); if (name) this.w.is(await this.call('paperPut', { id: m.id, name, note }), {});
+    const op = await add(this.ring, this.phone.h, this.phone.me, this.key, m);
     const got = await this.add([op, ...(kind === 'paper' && sure ? [confirm(apply(this.ring, op), this.phone.h, this.phone.me, [m.id])] : [])]);
     return { h, me: m.id, as: 'no' in got ? nobody : (await this.signIn(h)).as, dev: this.ring.joined.get(m.id) ?? -1, n: 0, got };
   }
@@ -286,13 +288,24 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.later(TIMES.mailbox + 1); w.is(await w.call('linkGet', { name, slot: 'new1' }), { no: 'unknown' });
   }],
   ['a paper key finds its vault while it is in the ring, or on its way there', async (w) => {
-    const l = await begun(w), m = await begun(w), paper = await l.letIn('paper'), key = await l.letIn('passkey'), [a, b, c] = [rand(16), rand(16), rand(16)], note = rand(72), put = (id: string, name: Bytes, body = note, as = l) => as.call('paperPut', { id, name, note: body }), finds = async (name: Bytes) => (await w.call('find', { name })).no ?? 'found';
+    const l = await begun(w), m = await begun(w), [a, b, c] = [rand(16), rand(16), rand(16)], note = rand(72), paper = await l.letIn('paper', true, a, note), key = await l.letIn('passkey'), put = (id: string, name: Bytes, body = note, as = l) => as.call('paperPut', { id, name, note: body }), finds = async (name: Bytes) => (await w.call('find', { name })).no ?? 'found';
     for (let i = 0; i < 2; i++) w.is(await put(paper.me, a), {}); w.is(await put(paper.me, a, rand(72), m), { no: 'taken' }); w.is(await put(paper.me, a, rand(72)), {}, 'its own it may write again');
     w.is(await put('coming', b), {}); w.is([await finds(a), await finds(b)], ['found', 'found'], 'the old one works until the new one is in'); w.is(await put('another', c), {}); w.is([await finds(a), await finds(b), await finds(c)], ['found', 'unknown', 'found'], 'one that never came goes');
     w.is(await l.takeOut([paper.me]), {}); w.is([await finds(a), key.got], ['unknown', {}]);
   }],
+  ['a note at the door stays with the key it was left for, whoever else leaves one', async (w) => {
+    const l = await begun(w), secret = rand(16), name = paperName(secret), note = paperNote(secret, l.vault), good = await l.letIn('paper', true, name, note), web = await l.letIn('device'), maybe = await l.letIn('paper', false, rand(16)), key = await l.letIn('passkey');
+    const put = (by: Seat, id: string, n: Bytes, x: Bytes = rand(72)) => l.call('paperPut', { id, name: n, note: x }, by.as), stands = async (what: string) => { w.is(await w.call('find', { name }), { note }, what); };
+    for (const [what, by] of [['a device', web], ['a key that nobody confirmed', maybe], ['a passkey', key], ['the one that made it', l.phone]] as const) { w.is(await put(by, good.me, rand(16)), { no: 'taken' }, what); w.is(await put(by, 'another', name), { no: 'taken' }, what); w.is(await put(by, key.me, rand(16)), { no: 'taken' }, `${what}, for who has none`); await stands(what); }
+    w.is(await put(l.phone, good.me, name, note), {}, 'said twice'); await stands('said twice');
+    // One that is on its way, while others leave theirs: it is there when its key comes in.
+    const next = rand(16), h = await holder(), m = memberEntry(l.ring.ring, h, 'paper'), mine = rand(72); w.is(await put(l.phone, m.id, next, mine), {}); for (const by of [web, maybe, key]) for (let i = 0; i < 2; i++) w.is(await put(by, `${by.me}${i}`, rand(16)), {}); w.is(await put(web, m.id, rand(16)), { no: 'taken' }); w.is(await put(web, 'x', next), { no: 'taken' });
+    w.later(86_400_000); w.is(await l.add([await add(l.ring, l.phone.h, l.phone.me, l.key, m)]), {}); w.is(await w.call('find', { name: next }), { note: mine }); await stands('to the end');
+    // Of those that never came, each holder leaves one at most, and it goes with the holder.
+    const left = rand(16); w.is(await put(web, 'y', left), {}); w.is((await w.call('find', { name: left })).no, undefined); w.is(await l.takeOut([web.me]), {}); w.is(await w.call('find', { name: left }), { no: 'unknown' }); await stands('one was taken out');
+  }],
   ['forgetting takes everything, and the same invite opens nothing new', async (w) => {
-    const l = await begun(w), name = rand(16), key = await l.letIn('passkey'); await l.call('push', { items: [l.box()] }); await l.call('paperPut', { id: key.me, name, note: rand(72) }); w.is(await l.call('erase', { sure: true }), {});
+    const l = await begun(w), name = rand(16), key = await l.letIn('passkey'); await l.call('push', { items: [l.box()] }); w.is([key.got, await l.call('paperPut', { id: 'coming', name, note: rand(72) })], [{}, {}]); w.is(await l.call('erase', { sure: true }), {});
     w.is(await l.call('pull', { after: 0, max: 0 }), { status: 401 }); w.is(await l.call('erase', { sure: true }), { status: 401 }); w.is((await l.signIn(l.phone.h)).got, { no: 'gone' }); w.is(await w.call('find', { name }), { no: 'unknown' }); w.is(await w.call('begin', { code: l.code, ring: [l.first], sealed: [] }), { no: 'code' });
   }],
   ['nobody uses up another\'s minute, and whoever asks too often waits', async (w) => {

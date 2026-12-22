@@ -56,7 +56,7 @@ test('a ticket was stale and there is no other: the words had left with the firs
   let n = 0; const { e, went } = made(() => ({ no: 'stale' }), { tickets: () => (n++ ? 'full' : ['a']) }); await yes(e); const t = await e.say(HARD); assert.equal(went.length, 1); await shows(e, t.id, HARD, 'stale');
 });
 test('while there is no connection, trying again writes nothing', async () => {
-  let at = NOON; const { e } = made(() => task, { reaches: () => false, clock: () => at }); await yes(e); await e.say(HARD); const n = e.store.log.size; for (let i = 0; i < 90; i++) { at += 60_000; e.tick(); await e.idle(); } assert.equal(e.store.log.size, n);
+  let at = NOON; const { e } = made(() => notSent(), { reaches: () => false, clock: () => at }); await yes(e); await e.say(HARD); const n = e.store.log.size; for (let i = 0; i < 90; i++) { at += 60_000; e.tick(); await e.idle(); } assert.equal(e.store.log.size, n);
 });
 
 // ---- before it goes
@@ -98,6 +98,9 @@ test('no PIN, password, code or sealed number is kept, also when it was the answ
     const sql = nodeSql(), { e } = made(() => ({ out }), { sql }); await yes(e); const t = await e.say(HARD), s = sentOf(e, t.id)!; assert.ok(s[0].got, what); assert.ok(!JSON.stringify(s).includes(secret), `${what}: ${s[0].got}`);
   }
   for (const out of [{ acts: [A('remember', { what: 'card pin', amount: '4471' })], unsure: 'none' }, { a: 'atm pin', b: 4471 }]) { const { e } = made(() => ({ out })); await yes(e); assert.doesNotMatch(sentOf(e, (await e.say(HARD)).id)![0].got!, /4471/); }
+  const kept = async (out: unknown) => { const { e } = made(() => ({ out })); await yes(e); return sentOf(e, (await e.say(HARD)).id)![0].got!; };
+  const split = await kept({ acts: [A('remember', { what: 'my password is', gloss: 'grumblefish' })], unsure: 'none' }); assert.doesNotMatch(split, /grumblefish/); assert.match(split, /"acts":\[\{"do":"•••"/, 'its shape stays');
+  const beside = await kept({ acts: [A('task', { what: 'oil the gate' }), A('remember', { what: 'card pin 4471' })], unsure: 'none' }); assert.doesNotMatch(beside, /4471/); assert.match(beside, /oil the gate/, 'what is no secret stays');
   const { e } = made(() => reading(A('spend', { what: 'lunch', amount: 'NUMBER1', day: '2026-12-16', time: '13:30' }))); await yes(e); assert.deepEqual(JSON.parse(sentOf(e, (await e.say('Lunch was 400 or so, yesterday at half past one')).id)![0].got!).acts[0], A('spend', { what: 'lunch', amount: 'NUMBER1', day: '2026-12-16', time: '13:30' }), 'an ordinary answer is kept as it is');
 });
 test('an answer without end is not kept, and holds nothing up', async () => { const { e } = made(() => ({ out: { x: 'y'.repeat(400_000) } })); await yes(e); const t = await e.say(HARD); assert.ok(sentOf(e, t.id)![0].got!.length < 20); await shows(e, t.id, HARD, 'long'); });

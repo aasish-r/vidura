@@ -49,6 +49,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 - Every record says who raised it (`by`), for whom (`onBehalfOf`), how it came (`via`) and what vouches for it (`from`).
 - A question has named ways, each with its cost, and can wait for more than one yes.
 - Whatever is told to someone else is written down, word for word, before it is sent (`told`).
+- Whatever goes to a model is written down in the sentence's own record before it goes, and what came back is kept beside it ([044](decisions/044-what-went-is-written-down-first.md)).
 - A record has one audience (`with`). The first release only ever uses "me".
 - A record or field that this version does not know is kept and passed on, never dropped.
 

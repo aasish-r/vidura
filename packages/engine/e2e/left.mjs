@@ -11,7 +11,7 @@ const pages = await serve(8812, undefined, (q, r) => {
 });
 const br = await playwright[kind].launch(), ctx = await br.newContext(), p = await ctx.newPage(); await p.goto(`${AT}/packages/engine/e2e/left.html`);
 /** What `posted` says, and whether the server had the words. */
-const ask = async (url, ms = 1500) => { got = ''; return [await p.evaluate(([u, t]) => new Promise((yes) => { const w = window.w ??= new Worker('left-worker.mjs', { type: 'module' }); w.onmessage = (e) => yes(e.data); w.postMessage([u, t]); }), [url, ms]), got.includes('zephyr')]; };
+const ask = async (url, ms = 1500) => { got = ''; return [await p.evaluate(([u, t]) => new Promise((yes) => { window.w ??= new Worker('left-worker.mjs', { type: 'module' }); const { w } = window; w.onmessage = (e) => yes(e.data); w.postMessage([u, t]); }), [url, ms]), got.includes('zephyr')]; };
 const step = async (name, url, wanted, ms) => { try { assert.deepEqual(await ask(url, ms), wanted); console.log(`ok    ${name}`); } catch (e) { failed++; console.log(`FAIL  ${name}: ${e.message}`); } };
 console.log(kind);
 await step('an answer', `${AT}/ok`, ['{"out":1}', true]);

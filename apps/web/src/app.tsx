@@ -86,12 +86,12 @@ export function App() {
   const coming = trouble === 'lost' && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
-  // The open examples close when somebody goes on to the page by Tab. The page is never out of reach behind them.
+  // On a laptop the open examples close when somebody goes on to the page by Tab, so the page is never out of reach behind them. On a phone the page comes before the bar, and is dimmed and shut off until the examples close.
   // `page` and `heard` stay side by side: whatever changes round them, it is then the bar that is moved and never the page.
   return (
     <>
       {wide.value && <SayBar key="bar" />}
-      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} onFocusIn={() => { if (faded) uncover(); }}>
+      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded && !laptop} onFocusIn={() => { if (faded) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></section>}
         <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}{first ? <FirstMinute /> : <><AskedCard /><Screen /></>}</main>

@@ -393,7 +393,7 @@ const BREAKS = [
   ['somebody is asked in a bad time', 'packages/engine/src/answers/first.ts', '&& calm(c) ?', '?', 'counting', 'nobody is asked in a bad time'],
   ['what was held back is drawn again', 'packages/engine/src/counting.ts', 'asked: { ...k.asked, [ask]: c.today }', 'asked: k.asked', 'counting', 'held back stays'],
   ['words go before they were shown', 'packages/engine/src/host.ts', 'if (!cmd.sure) return { ok: true, shown', 'if (false) return { ok: true, shown', 'counting', 'nothing goes before the tap'],
-  ['a line about a medicine goes', 'packages/engine/src/counting.ts', "MEDICINE.test(text) || advice(text) ? 'medicine'", "false ? 'medicine'", 'counting', 'a medicine or a secret'],
+  ['a line about a medicine goes', 'packages/engine/src/counting.ts', "medicine(text) || advice(text) ? 'medicine'", "false ? 'medicine'", 'counting', 'a medicine or a secret'],
   ['one person fills the box', 'packages/engine/src/counting.ts', 'return n >= WORDS_A_MONTH ? undefined', 'return n >= 1e9 ? undefined', 'counting', 'five lines a month'],
 ];
 

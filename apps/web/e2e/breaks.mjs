@@ -12,7 +12,7 @@ const BREAKS = [
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
-  ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
+  ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
   ['an older state covers the answer', 'src/screens/say/turn.tsx', "v?.said && v.state !== 'reading'", 'v?.said', ' Ask$'],
   ['a store that will not open is not said', 'src/app.tsx', 'failed.value || (trouble && !coming))', 'failed.value)', 'cannot be opened are said'],
@@ -154,6 +154,7 @@ const BREAKS = [
   ['whose the other microphone is, is not said', 'src/say/say-bar.tsx', 'maker.value = what ===', 'maker.value = false && what ===', 'the tap itself puts the caret'],
   ['all windows share one place for a half sentence', 'src/say/draft.ts', 'HERE = mine(DRAFT)', 'HERE = DRAFT', 'half a sentence in one window outlives'],
   ['words from a closed window are in two places for a moment', 'src/keep.ts', 'await (take(value, name) || keep(name, undefined));', "await (take(value, '') || undefined); await keep(name, undefined);", 'half a sentence that is taken over'],
+  ['words that could not be read are said to be back before they are', 'src/say/say.ts', 'await putBack({ text: s.text, at: s.at }, waitingAs(s)).catch(() => {});', '', 'when the rules do not load'],
   ['a window takes the words of one that is open', 'src/keep.ts', 'if (!id || !locks) {', 'if (id || !locks) {', 'keeps its half sentence to itself'],
   ['of two rewrites only the newer one is kept', 'src/rewrites.ts', '...(next ? [alone(next)] : [])', '', 'two rewrites of one note'],
   ['what is typed while Save is at work is lost', 'src/parts/rewrite.tsx', 'if (since.trim() === text.trim() || waiting(of) !== turn) {', 'if (since) {', 'letters typed into a note while Save'],
@@ -197,6 +198,11 @@ const BREAKS = [
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 
+// --lines: only whether each line to break is still there, in a second and without a browser. Run it whenever you move a line, and after each merge.
+if (process.argv[2] === '--lines') {
+  const gone = BREAKS.filter(([, file, from]) => { const at = path.join(root, 'apps/web', file); return !existsSync(at) || !readFileSync(at, 'utf8').includes(from); }); for (const [what, file] of gone) console.log(`STALE   ${what}: the line to break is not there any more, in ${file}`);
+  console.log(gone.length ? `${gone.length} of ${BREAKS.length} point at nothing` : `All ${BREAKS.length} lines are there`); process.exit(gone.length ? 1 : 0);
+}
 const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
 // The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.

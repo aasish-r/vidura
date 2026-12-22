@@ -37,20 +37,30 @@ test('only a finished answer counts', () => {
 });
 
 // ---- Masking
-test('nothing listed in the masking cases leaves, and every line comes back exactly', () => {
+/** What comes back: every word as typed, and a person's name as their record spells it. In the other script it stays as typed, unless both scripts were used. */
+const recorded = (s: string) => (/(?<![\p{L}\p{M}])asha(?![\p{L}\p{M}])/iu.test(s) ? s.replace(/(?<![\p{L}\p{M}])आशा(?![\p{L}\p{M}])/gu, 'Asha') : s).replace(/(?<![\p{L}\p{M}])asha(?![\p{L}\p{M}])/giu, 'Asha').replace(/(?<![\p{L}\p{M}])kiran(?![\p{L}\p{M}])/giu, 'Kiran').replace(/(?<![\p{L}\p{M}])indiranagar(?![\p{L}\p{M}])/giu, 'Indiranagar');
+test('nothing listed in the masking cases leaves, and every line comes back, with names as the record spells them', () => {
   let missed = 0; for (const c of [...evals('masking/cases.jsonl'), ...evals('masking/fresh.jsonl')]) {
-    const m = new Mask(me), t = m.hide(c.text); assert.equal(m.show(t).text, c.text, c.id); if (sealed(c.text).length) continue; assert.deepEqual(leaks(t, me), [], c.id);
+    const m = new Mask(me), t = m.hide(c.text); assert.equal(m.show(t).text, recorded(c.text), c.id); if (sealed(c.text).length) continue; assert.deepEqual(leaks(t, me), [], c.id);
     for (const p of c.pii as string[]) if (new RegExp(`(?<![\\p{L}\\d])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, 'iu').test(t)) missed++;
   }
   assert.ok(missed <= 3, `${missed} got through`);
 });
 test('whatever a sentence holds, hiding and showing gives it back', async () => {
   const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'आशा', 'P1', 'N2', '+91 98450 12345', 'x@y.com', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज'), fc.string({ maxLength: 8, unit: 'grapheme' }));
-  await fc.assert(fc.property(fc.array(bit, { maxLength: 10 }).map((x) => x.join(' ')), (s) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); assert.equal(back.text, s); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 500 });
+  await fc.assert(fc.property(fc.array(bit, { maxLength: 10 }).map((x) => x.join(' ')), (s) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); assert.equal(back.text, recorded(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 500 });
 });
 test('a person written in another script is the same person, and a near miss is not', () => {
-  const m = new Mask(me), t = m.hide('आशा और Asha से मिली'); assert.doesNotMatch(t, /आशा|Asha/); assert.match(m.legend(), /P1: close friend; P2: close friend/);
+  const m = new Mask(me), t = m.hide('आशा और Asha से मिली'); assert.doesNotMatch(t, /आशा|Asha/); assert.equal(m.legend(), 'P1: close friend');
   const n = new Mask(me); assert.doesNotMatch(n.hide('dinner with Kirann'), /Kirann/); assert.doesNotMatch(n.legend(), /brother/); assert.deepEqual(new Mask(me).show('P9 called').bad, ['P9']);
+});
+test('one person is one stand-in, however the name is typed, and comes back as the record has it', () => {
+  const k = { people: [{ id: 'a', name: 'Meher' }, { id: 'b', name: 'Suresh Nair' }, { id: 'c', name: 'Zubin', also: ['Zub'] }], places: ['Alibag'] };
+  const m = new Mask(k), t = m.hide('meher, MEHER and Meher went to alibag, then Alibag, with suresh, Suresh Nair and zub'); assert.equal(t, 'P2, P2 and P2 went to PLACE1, then PLACE1, with P1, P1 and P3'); assert.equal(m.show(t).text, 'Meher, Meher and Meher went to Alibag, then Alibag, with Suresh Nair, Suresh Nair and Zubin');
+  // Nobody on record: the first spelling with a capital wins, and a name seen once in a line is hidden in the next one too.
+  const n = new Mask(k), first = n.hide('dinner with Oyelaran'), later = n.hide('what do i owe oyelaran'); assert.equal(later, `what do i owe ${first.split(' ').at(-1)}`); assert.equal(n.show(later).text, 'what do i owe Oyelaran');
+  const o = new Mask(k), small = o.hide('met raghav'); o.hide('lunch with Raghav'); assert.equal(o.show(small).text, 'met Raghav');
+  const two = new Mask({ people: [{ id: 'a', name: 'Suresh Nair' }, { id: 'b', name: 'Suresh Rao' }], places: [] }); assert.equal(two.show(two.hide('lunch with suresh')).text, 'lunch with suresh', 'two of them: neither is guessed');
 });
 test('a date is not a number plate, and money words are not names', () => {
   for (const s of ['the bill is due on 21 Dec 2026', 'or 4 Jan 2027 at the latest', 'I paid Rs 500 for lunch', 'Move the Review to Friday']) { const t = new Mask(me).hide(s); assert.doesNotMatch(t, /VEHICLE/, s); assert.match(t, /Dec 2026|Jan 2027|Rs 500|Friday/); }

@@ -10,7 +10,7 @@ import { resolveDay, resolveWhen } from './days.ts';
 import type { Answer, Hands, Looked, Named, Option, Pending, Reply, Why } from './hands.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
-import { count, say, tongue, type Voice } from './lines.ts';
+import { count, say, type Voice, voiceFor } from './lines.ts';
 import { blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { gap } from './moments.ts';
 import { read as readHere } from './reader.ts';
@@ -25,7 +25,7 @@ const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
 const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: [], sent: [], uses: [] });
 
 export async function turn(said: string, h: Hands): Promise<Answer> {
-  const text = said.trim(), v: Voice = { address: h.me.address, lang: tongue(text) }, keep = blank(text), quiet = plainVoice(v);
+  const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), quiet = plainVoice(v);
   if (!text) return nothing('');
   if (danger(text)) return care(keep, h, v);
   if (h.me.inCare) return { ...care(keep, h, v), line: joking(text) ? say('careJoke', {}, quiet) : whoWasTold(text) ? say('careNobodyTold', {}, quiet) : say('careKept', {}, quiet), ...(joking(text) ? { state: 'kept' as const, care: undefined } : {}) };
@@ -61,7 +61,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
 
 /** Read again a sentence that was kept or filed without a model. The clock in `h.me` is the one from when it was said. */
 export async function again(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
-  const text = said.trim(), v: Voice = { address: h.me.address, lang: tongue(text) }, keep = blank(text); if (danger(text)) return care(keep, h, v);
+  const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (danger(text)) return care(keep, h, v);
   const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if (!('reading' in got)) return null;
   const { reading } = got;
   if (!before.change) return carryOut(reading, text, h, mask, v, keep, sent);
@@ -76,7 +76,7 @@ const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify
 
 /** An option of a question was tapped. */
 export async function settle(o: Option, said: string, h: Hands): Promise<Answer> {
-  const v: Voice = { address: h.me.address, lang: tongue(said) }, keep = blank(said);
+  const v = voiceFor(h.me.address, said), keep = blank(said);
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });
   return o.deeds?.length ? commit(o.deeds, h, v, keep, []) : { ...nothing(keep), line: say('kept', {}, plainVoice(v)) };
 }

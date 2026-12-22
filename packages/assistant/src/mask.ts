@@ -114,13 +114,15 @@ export class Mask {
   private known: Known;
   constructor(known: Known) { this.known = hideable(known); }
 
-  private token(kind: string, text: string, p?: Person): string {
-    const key = `${kind}|${p ? p.id : text.toLowerCase()}`, had = this.back.get(key);
-    // A person is one stand-in however they are written, but the words must come back exactly, so another spelling gets its own.
-    if (had && this.made.get(had)!.text === text) return had;
-    const exact = `${key}|${text}`, same = this.back.get(exact); if (same) return same;
+  /** One person or place is one stand-in, however it is typed: two would be two people to the model, and "tara" would have no fever while Tara had one.
+   *  It comes back as their own record spells it, or in the other script when it was only ever typed in that. A name nobody has on record comes back with its capital, once it has been seen with one. Everything else comes back exactly. */
+  private token(kind: string, text: string, known?: Person | string): string {
+    const p = typeof known === 'object' ? known : undefined, name = kind === 'P' || kind === 'N';
+    const key = p ? `known|${p.id}` : known ? `place|${bare(text)}` : name ? `name|${bare(text)}` : `${kind}|${text}`, had = this.back.get(key);
+    const other = p && INDIC.test(text) !== INDIC.test(p.name);
+    if (had) { const m = this.made.get(had)!; if (p ? !other : name && /^\p{Ll}/u.test(m.text) && /^\p{Lu}/u.test(text)) m.text = p?.name ?? text; return had; }
     this.count[kind] = (this.count[kind] ?? 0) + 1; const t = `${kind}${this.count[kind]}`;
-    this.back.set(had ? exact : key, t); this.made.set(t, { text, ...(p ? { id: p.id, is: p.is } : {}) }); return t;
+    this.back.set(key, t); this.made.set(t, { text: other ? text : p?.name ?? (known as string | undefined) ?? text, ...(p ? { id: p.id, is: p.is } : {}) }); return t;
   }
 
   /** `guess`: also hide capitals that look like a name. Right for a sentence, wrong for a receipt, where every shop has one. */
@@ -132,7 +134,7 @@ export class Mask {
       if (kind === 'PHONE') out = this.long(out, hold);                                                    // whole runs first: a rule that took half of one would let the other half go
       out = swap(out, ascii(out), re, (m) => hold(this.token(kind, m)));
     }
-    for (const p of this.known.places) out = out.replace(whole(p), (m) => hold(this.token('PLACE', m)));
+    for (const p of this.known.places) out = out.replace(whole(p), (m) => hold(this.token('PLACE', m, p)));
     // Names of more than one word go first, whole.
     for (const p of this.known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n)) out = out.replace(whole(n), (m) => hold(this.token('P', m, p)));
     return this.names(out, guess).replace(/\uE000(\d+)\uE001/g, (_, i) => held[+i]);
@@ -163,6 +165,7 @@ export class Mask {
       const listed = GIVEN.has(low) || (indic && [...word].length > 2 && SOUNDS.has(sound(word))), both = ALSO_WORDS.has(low);
       let kind = '';
       if (p) kind = 'P';
+      else if (!both && !keep && !STOP.has(low) && this.back.has(`name|${low}`)) kind = 'N';                       // hidden once in this request, hidden everywhere in it
       else if (TITLE.test(word) && joins && next) kind = '';                                                   // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
       else if (this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
@@ -178,7 +181,10 @@ export class Mask {
   }
   private find(word: string): Person | undefined {
     const low = bare(word), indic = INDIC.test(word);
-    return this.known.people.find((p) => [p.name, ...(p.also ?? [])].some((n) => bare(n) === low || (indic !== INDIC.test(n) && sound(n) === sound(word))));
+    const whole = this.known.people.find((p) => [p.name, ...(p.also ?? [])].some((n) => bare(n) === low || (indic !== INDIC.test(n) && sound(n) === sound(word)))); if (whole) return whole;
+    // "manoj" is Manoj Kumar when only one person begins that way, and the word is not an ordinary one.
+    if (low.length < 3 || TITLE.test(low) || KIN.has(low) || COMMON.has(low) || PLACES.has(low) || ALSO_WORDS.has(low)) return undefined;
+    const first = this.known.people.filter((p) => /\s/.test(p.name) && bare(p.name.split(/\s+/)[0]) === low); return first.length === 1 ? first[0] : undefined;
   }
   private close = (low: string) => this.known.people.some((p) => [p.name, ...(p.also ?? [])].some((n) => near(low, bare(n))));
 
@@ -191,6 +197,8 @@ export class Mask {
   }
   who(token: string): { name: string; id?: Id } | undefined { const m = this.made.get(token.match(TOKEN)?.[0] ?? ''); return m && { name: m.text, ...(m.id ? { id: m.id } : {}) }; }
   get size(): number { return this.made.size; }
+  /** Somebody hidden here has died, by what their own record says they are: "late wife". */
+  get mourned(): boolean { return [...this.made.values()].some((m) => /\b(late|died|dead|passed away|deceased|in memory)\b/i.test(m.is ?? '')); }
 }
 /** "Amma" on the list of people still names nobody to a stranger, so it is left in. */
 const hideable = (k: Known): Known => ({ places: k.places, people: [...(k.name ? [{ id: 'me', name: k.name, is: 'the person themselves' }] : []), ...k.people.filter((p) => !KIN.has(bare(p.name)))] });

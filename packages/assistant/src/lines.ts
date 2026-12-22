@@ -6,6 +6,8 @@
 //
 // `hi` is Hindi in Latin letters. It avoids forms that mark anyone's gender, Vidura's included. It NEEDS A NATIVE SPEAKER'S READ before release.
 
+import { foreign } from './tongues.ts';
+
 type Entry = { readonly en: string; readonly hi?: string };
 const table = <const T extends Record<string, Entry>>(t: T): T => t;
 
@@ -132,6 +134,8 @@ export const LINES = table({
 
   // ---- Answers from records, when no model words them
   foundBelow: { en: 'This is what I have.', hi: 'Itna mere paas hai.' },
+  firstFigure: { en: '{value}, {covers}.', hi: '{value}.' },
+  figureAlone: { en: '{value}.', hi: '{value}.' },
   foundNothing: { en: 'I found nothing about {words} in what you said, your notes or what I know.', hi: '{words} ke baare mein kuch nahi mila, na aapki baaton mein, na notes mein.' },
   doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },
   gap: { en: 'Nothing was noted for {days}, so I cannot say.', hi: '{days} ka kuch likha nahi hai, isliye keh nahi sakte.' },
@@ -236,7 +240,9 @@ export const LINES = table({
 export type LineKey = keyof typeof LINES;
 type Slot<S extends string> = S extends `${string}{${infer K}}${infer R}` ? (K extends `${string}ddress${string}` ? never : K) | Slot<R> : never;
 export type Slots<K extends LineKey> = Slot<(typeof LINES)[K]['en']>;
-export interface Voice { address: string; lang?: 'en' | 'hi' }
+/** `lang`: the language of the fixed sentences, which exist in two. `other`: the language they wrote in when it is neither, for the lines that a model writes. */
+export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string }
+export const voiceFor = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(other ? { other } : {}) }; };
 
 const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 /** Fill the address. Empty leaves a clean sentence. A second one in the same text is dropped. */
@@ -252,8 +258,8 @@ export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string 
 }
 
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], HINDI = ['', 'Ek', 'Do', 'Teen', 'Chaar', 'Paanch', 'Chhe', 'Saat', 'Aath', 'Nau', 'Das', 'Gyarah', 'Barah'];
-/** Small counts are words in Vidura's mouth: "Three things". */
-export const count = (n: number, lang: Voice['lang'] = 'en'): string => (lang === 'hi' ? HINDI : WORDS)[n] || String(n);
+/** Small counts are words in Vidura's mouth: "Three things". In a language it has no words for, they are digits. */
+export const count = (n: number, lang = 'en'): string => (lang === 'hi' ? HINDI : lang === 'en' ? WORDS : [])[n] || String(n);
 /** The language to answer in: the one this sentence was said in. */
 export function tongue(text: string): 'en' | 'hi' {
   if (/[\u0900-\u097f]/.test(text)) return 'hi';

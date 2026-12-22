@@ -1,27 +1,34 @@
 // The words code puts into a sentence a model wrote: days, lengths of time and small counts, as people say them and in the language of the sentence.
 // "2026-12-19T10:00" is "Saturday morning" on the Thursday before, and "Saturday subah" in Hindi. The exact date and hour stand on the card below the line.
 import { addDays, type Day, dayNo, dow, type Wall } from '@vidura/core';
-import { count, type Voice } from './lines.ts';
+import { count } from './lines.ts';
+import { aroundNow, dayAs, lengthAs, spanAs } from './tongues.ts';
 
-type Lang = Voice['lang'];
-/** `name` needs no "on": today, last Friday. `day` takes one: on Saturday morning. `month` takes "in", and `start` takes "at". */
-export interface Said { text: string; as: 'name' | 'day' | 'month' | 'start' | 'plain' }
-export const plain = (text: string): Said => ({ text, as: 'plain' });
+/** `en`, `hi` for Hindi in Latin letters, or the code of another language, which gets the platform's own formats. */
+type Lang = string | undefined;
+export interface How { lang?: Lang; exact?: boolean; country?: string; part?: boolean }
+/** `name` needs no "on": today, last Friday. `day` takes one: on Saturday morning. `month` takes "in", `start` takes "at", and `span` takes "from".
+ *  `ranged`: it stands for several days. `of`: an English word that the model puts into the language of the answer, because code cannot: "2", of "nights". */
+export interface Said { text: string; as: 'name' | 'day' | 'month' | 'start' | 'span' | 'plain'; ranged?: true; of?: string }
+export const plain = (text: string, of?: string): Said => ({ text, as: 'plain', ...(of ? { of } : {}) });
+const other = (lang: Lang): string | undefined => (lang && lang !== 'en' && lang !== 'hi' ? lang : undefined);
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const th = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 const PART = { en: ['morning', 'afternoon', 'evening', 'night'], hi: ['subah', 'dopahar', 'shaam', 'raat'] };
 const part = (clock: string, hi: boolean) => { const h = +clock.slice(0, 2); return PART[hi ? 'hi' : 'en'][h < 4 ? 3 : h < 12 ? 0 : h < 17 ? 1 : h < 21 ? 2 : 3]; };
 
-/** `exact`: they asked when, so a day months ago keeps its number. `country`: where a month comes before its day. */
-export function moment(at: Day | Wall, today: Day, o: { lang?: Lang; exact?: boolean; country?: string } = {}): Said {
+/** `exact`: they asked when, so a day months ago keeps its number. `country`: where a month comes before its day. `part`: they asked about that evening, so a day gone by keeps it. */
+export function moment(at: Day | Wall, today: Day, o: How = {}): Said {
+  const code = other(o.lang); if (code) return { text: dayAs(code, at, today, o.country), as: 'day' };
   const day = at.slice(0, 10), hi = o.lang === 'hi', p = at.length > 10 ? part(at.slice(11), hi) : '', away = dayNo(day) - dayNo(today), n = +day.slice(8), month = MONTHS[+day.slice(5, 7) - 1], week = DAYS[dow(day)], far = Math.abs(away) > 300 ? ` ${day.slice(0, 4)}` : '';
   const near = (en: string, h: string): Said => ({ text: hi ? [h, p].filter(Boolean).join(' ') : en, as: 'name' });
   if (!away) return near(p === 'night' ? 'tonight' : p ? `this ${p}` : 'today', 'aaj');
   if (away === 1) return near(p ? `tomorrow ${p}` : 'tomorrow', 'kal');
   if (away === -1) return near(p === 'night' ? 'last night' : p ? `yesterday ${p}` : 'yesterday', 'kal');
   if (away > 1 && away < 7) return { text: [week, p].filter(Boolean).join(' '), as: 'day' };
-  if (away < 0 && away > -7) return { text: `${hi ? 'pichhle' : 'last'} ${week}`, as: 'name' };
+  if (away < 0 && away > -7) return { text: [hi ? 'pichhle' : 'last', week, o.part ? p : ''].filter(Boolean).join(' '), as: 'name' };
+  if (o.part && p) { const d = moment(day, today, { ...o, exact: true }); return { text: hi ? `${d.text} ki ${p}` : `the ${p} of ${d.text}`, as: 'day' }; }
   const same = day.slice(0, 7) === today.slice(0, 7), dated = /^(US|PH)$/.test(o.country ?? '') ? `${month} ${n}` : `${n} ${month}`;
   if (Math.abs(away) < 14) return { text: same && !hi ? `${week} the ${th(n)}` : same ? `${week}, ${n} tareekh` : `${week} ${dated}`, as: 'day' };
   if (same) return { text: hi ? `${n} tareekh` : `the ${th(n)}`, as: 'day' };
@@ -45,37 +52,88 @@ export function dayIn(words: string, today: Day): Day | undefined {
   return all.sort((a, b) => Math.abs(dayNo(a) - dayNo(today)) - Math.abs(dayNo(b) - dayNo(today)))[0];
 }
 
-/** 45 minutes, an hour and a half, dedh ghanta. */
-export function length(minutes: number, lang?: Lang): string {
+// ---- Several days, as one value
+
+const SMALL_DAY = '(?<![\\d.,:/₹$€£])\\d{1,2}(?:st|nd|rd|th)?', WORD_DAY = 'today|yesterday|tomorrow', TO = ' ?(?:to|until|till|through|–|-|—) ?';
+/** "1 to 29 January", "28 December to 3 January", "between 1 and 9 May", "1 May to today". One value, because its end alone means something else. */
+export const SPAN = `(?:between (?:${DATE}|${SMALL_DAY}) and ${DATE}|\\b(?:${MONTH} \\d{1,2})${TO}\\d{1,2}(?![\\d:.,]\\d| ?${MONTH})\\b|(?:\\b${DATE}|\\byesterday|${SMALL_DAY})${TO}(?:${DATE}|(?:${WORD_DAY})\\b))`;
+/** "the evening of 7 December", "yesterday evening". */
+export const PARTED = `(?:(?:\\bthe )?\\b(?:morning|afternoon|evening|night) of (?:${DATE}|(?:${WORD_DAY})\\b)|\\b(?:${DATE}|(?:${WORD_DAY})) (?:morning|afternoon|evening|night)\\b)`;
+const HOUR: Record<string, string> = { morning: '09:00', afternoon: '14:00', evening: '19:00', night: '22:00' }, monthEnd = (d: Day) => addDays(`${addDays(`${d.slice(0, 7)}-28`, 4).slice(0, 7)}-01`, -1);
+
+/** The two ends, or nothing when these words are not a stretch of days. */
+export function spanIn(words: string, today: Day): { from: Day; to: Day } | undefined {
+  const s = words.trim(); if (!new RegExp(`^${SPAN}$`, 'i').test(s)) return undefined;
+  const cut = s.replace(/^between /i, '').split(/ (?:to|until|till|through|and) | ?[–—] ?| ?-(?=\d| |[A-Z]) ?/i), [a, b] = [cut[0], cut.at(-1)!], lone = /^\d{1,2}(st|nd|rd|th)?$/i;
+  if (lone.test(b)) { const from = dayIn(a, today), to = from && `${from.slice(0, 8)}${b.replace(/\D/g, '').padStart(2, '0')}`; return from && to && to >= from ? { from, to } : undefined; }
+  const to = dayIn(b, today); if (!to) return undefined;
+  let from = lone.test(a) ? `${to.slice(0, 8)}${a.replace(/\D/g, '').padStart(2, '0')}` : dayIn(a, /\b\d{4}$/.test(a) ? today : to);
+  if (from && from > to && lone.test(a)) from = `${addDays(`${to.slice(0, 7)}-01`, -1).slice(0, 8)}${from.slice(8)}`; else if (from && from > to) from = `${+from.slice(0, 4) - 1}${from.slice(4)}`;
+  return from && from <= to ? { from, to } : undefined;
+}
+/** "this month so far", "from 1 to 29 December", "in December". */
+export function span(from: Day, to: Day, today: Day, o: How = {}): Said {
+  const hi = o.lang === 'hi', code = other(o.lang), said = (text: string, as: Said['as']): Said => ({ text, as, ranged: true });
+  if (from === to) return moment(from, today, o); if (code) return said(spanAs(code, from, to, today, o.country), 'span');
+  const start = from.slice(8) === '01', now = from.slice(0, 7) === today.slice(0, 7), name = MONTHS[+from.slice(5, 7) - 1], year = dayNo(today) - dayNo(from) > 300 ? ` ${to.slice(0, 4)}` : '';
+  if (to === today) {
+    if (start && now) return said(hi ? 'is mahine ab tak' : 'this month so far', 'name'); if (from === `${today.slice(0, 4)}-01-01`) return said(hi ? 'is saal ab tak' : 'this year so far', 'name');
+    const f = moment(from, today, { ...o, exact: true }).text; return said(hi ? `${f} se ab tak` : `since ${f}`, 'name');
+  }
+  if (start && to === monthEnd(from)) return now ? said(hi ? 'is mahine' : 'this month', 'name') : said(`${name}${year}`, 'month');
+  const one = (d: Day) => (/^(US|PH)$/.test(o.country ?? '') ? `${MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8)}` : `${+d.slice(8)} ${MONTHS[+d.slice(5, 7) - 1]}`), same = from.slice(0, 7) === to.slice(0, 7), early = year && from.slice(0, 4) !== to.slice(0, 4) ? ` ${from.slice(0, 4)}` : '', us = /^(US|PH)$/.test(o.country ?? '');
+  const a = same && !us ? String(+from.slice(8)) : `${one(from)}${early}`, b = same && us ? String(+to.slice(8)) : one(to); return said(hi ? `${a} se ${b}${year} tak` : `${a} to ${b}${year}`, 'span');
+}
+
+/** 45 minutes, an hour and a half, dedh ghanta, 2 horas. */
+export function length(minutes: number, lang?: Lang, country?: string): string {
+  const code = other(lang); if (code) return lengthAs(code, minutes, country);
   const h = Math.floor(minutes / 60), m = minutes % 60, hi = lang === 'hi', n = (x: number) => count(x, lang).toLowerCase();
   if (!hi) return !h ? `${m} minutes` : m === 30 ? (h === 1 ? 'an hour and a half' : `${n(h)} and a half hours`) : `${h === 1 ? 'an hour' : `${n(h)} hours`}${m ? ` and ${m} minutes` : ''}`;
   if (m === 30 && h < 3) return ['aadha ghanta', 'dedh ghanta', 'dhai ghante'][h];
   return !h ? `${m} minute` : m === 30 ? `sadhe ${n(h)} ghante` : `${n(h)} ${h === 1 ? 'ghanta' : 'ghante'}${m ? ` ${m} minute` : ''}`;
 }
 
-const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], SPAN: Record<string, [string, string]> = { night: ['raat', 'raaton'], day: ['din', 'dinon'], week: ['hafte', 'hafton'], month: ['mahine', 'mahinon'], entry: ['entry', 'entries'] };
+const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], UNIT: Record<string, [string, string]> = { night: ['raat', 'raaton'], day: ['din', 'dinon'], week: ['hafte', 'hafton'], month: ['mahine', 'mahinon'], entry: ['entry', 'entries'] };
 const PHRASE: Record<string, string> = { 'this week': 'is hafte', 'last week': 'pichhle hafte', 'next week': 'agle hafte', 'this month': 'is mahine', 'last month': 'pichhle mahine', 'last night': 'kal raat', 'some days': 'kuch dinon', 'some nights': 'kuch raaton' };
 /** A few words the engine wrote, such as "two nights" or "nine days in October", for a sentence in this language. In Hindi they come in the form that stands before "ka": "do raaton". */
-export function filled(words: string, today: Day, o: { lang?: Lang; country?: string; exact?: boolean } = {}): Said {
-  const s = words.trim(), d = dayIn(s, today); if (d) return moment(d, today, o);
-  if (o.lang !== 'hi') return plain(s);
-  const l = s.toLowerCase(); if (PHRASE[l]) return plain(PHRASE[l]);
+export function filled(words: string, today: Day, o: How = {}): Said {
+  const s = words.trim(), l = s.toLowerCase(), code = other(o.lang), r = spanIn(s, today); if (r) return span(r.from, r.to, today, o);
+  const p = new RegExp(`^${PARTED}$`, 'i').test(s) ? l.match(/\b(morning|afternoon|evening|night)\b/)![1] : '', d = dayIn(p ? s.replace(new RegExp(`^(the )?${p} of | ${p}$`, 'gi'), '') : s, today);
+  if (d) return p ? (code ? { ...moment(d, today, o), of: p } : moment(`${d}T${HOUR[p]}`, today, { ...o, part: true })) : moment(d, today, o);
+  if (code) return elsewhere(s, code, o.country);
+  if (o.lang !== 'hi') return plain(s); if (PHRASE[l]) return plain(PHRASE[l]);
   const t = l.match(/^(\d+)h(?: ?(\d+)m)?$/); if (t) return plain(length(+t[1] * 60 + +(t[2] ?? 0), 'hi'));
   const m = s.match(new RegExp(`^(\\w+) (night|day|week|month|entr)(s|y|ies)?(?: (?:in|of) (${MONTH}))?$`, 'i')); if (!m) return plain(s);
-  const n = NUMBER.indexOf(m[1].toLowerCase()), many = n > 0 ? count(n, 'hi').toLowerCase() : /^\d+$/.test(m[1]) ? m[1] : 'kuch', of = SPAN[m[2].toLowerCase() === 'entr' ? 'entry' : m[2].toLowerCase()];
+  const n = NUMBER.indexOf(m[1].toLowerCase()), many = n > 0 ? count(n, 'hi').toLowerCase() : /^\d+$/.test(m[1]) ? m[1] : 'kuch', of = UNIT[m[2].toLowerCase() === 'entr' ? 'entry' : m[2].toLowerCase()];
   return plain(`${m[4] ? `${MONTHS.find((x) => x.slice(0, 3).toLowerCase() === m[4].slice(0, 3).toLowerCase())} ${many === 'kuch' || +m[1] !== 1 && n !== 1 ? 'ke' : 'ka'} ` : ''}${many} ${of[many === 'ek' || many === '1' ? 0 : 1]}`);
 }
+const NEAR: Record<string, [number, 'week' | 'month' | 'year']> = { 'this week': [0, 'week'], 'last week': [-1, 'week'], 'next week': [1, 'week'], 'this month': [0, 'month'], 'last month': [-1, 'month'], 'next month': [1, 'month'], 'this year': [0, 'year'], 'last year': [-1, 'year'] };
+/** The same for any other language: digits, the platform's own words, or no text at all. Then `of` holds the English, and the model says it, because English must not stand in the middle of Spanish. */
+function elsewhere(s: string, code: string, country?: string): Said {
+  const l = s.toLowerCase(), t = l.match(/^(\d+)h(?: ?(\d+)m)?$/); if (t) return plain(lengthAs(code, +t[1] * 60 + +(t[2] ?? 0), country));
+  const near = NEAR[l] && aroundNow(code, ...NEAR[l], country); if (near) return plain(near);
+  const n = l.match(/^(\w+) (.+)$/), many = n ? NUMBER.indexOf(n[1]) : -1; if (n && (many > 0 || /^\d+$/.test(n[1]))) return plain(many > 0 ? String(many) : n[1], n[2]);
+  const alone = NUMBER.indexOf(l); if (alone > 0) return plain(String(alone)); return /[a-z]{4,}/i.test(s) ? plain('', s) : plain(s);
+}
 /** Days with nothing in them, for the same place. What cannot be put into Hindi becomes "some days", which is still true. */
-export const gap = (words: string, today: Day, o: { lang?: Lang; country?: string } = {}): Said => { const g = filled(words, today, o); return o.lang === 'hi' && g.as === 'plain' && /\b(the|in|of|and|days?|nights?|weeks?|months?|from|to|on)\b/i.test(g.text) ? plain('kuch dinon') : g; };
+export const gap = (words: string, today: Day, o: How = {}): Said => { const g = filled(words, today, o); return o.lang === 'hi' && g.as === 'plain' && /\b(the|in|of|and|days?|nights?|weeks?|months?|from|to|on)\b/i.test(g.text) ? plain('kuch dinon') : g; };
 
-const LEAD = { name: '', day: 'on ', month: 'in ', start: 'at ' }, TAIL = { name: '', day: ' ko', month: ' mein', start: ' mein' };
+const LEAD = { name: '', day: 'on ', month: 'in ', start: 'at ', span: 'from ', plain: '' }, TAIL = { name: '', day: ' ko', month: ' mein', start: ' mein', span: '', plain: '' };
+/** A small word said twice, once by the model and once by code: "by the the 12th". */
+const TWICE = /(?<![\p{L}\p{M}])(the|an?|on|in|at|to|by|of|from|since|for|last|and|ko|ka|ki|ke|mein|se|tak)\s+\1(?![\p{L}\p{M}])/giu, DOS = /(?<![\p{L}\p{M}])(el|la|los|las|le|les|de|del|do|da|a|o|em|en|no|na|der|die|den|am|im|il)\s+\1(?![\p{L}\p{M}])/giu;
 /** Puts the values in, and puts right the small word beside a day: a model that writes "on {F1}" cannot know whether F1 is a Saturday, a July or a yesterday. */
-export function putIn(line: string, values: Record<string, Said>): string {
-  const filledIn = line.replace(/(\b(?:on|in|at) )?\{([A-Z]\d+[a-z]?)\}( (?:ko|par|pe|mein|me)\b)?/gi, (all, before: string | undefined, id: string, after: string | undefined, at: number) => {
+export function putIn(line: string, values: Record<string, Said>, lang?: Lang): string {
+  if (other(lang)) return line.replace(/\{([A-Z]\d+[a-z]?)\}/gi, (_, id: string) => values[id]?.text ?? '').replace(DOS, '$1').replace(/(^|[.?] +)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
+  const filledIn = line.replace(/(\b(?:on|in|at|from|for|between|over|during|across|since) )?(\bthe )?\{([A-Z]\d+[a-z]?)\}( (?:ko|par|pe|mein|me|se|tak)\b)?/gi, (all, small: string | undefined, the: string | undefined, id: string, tail: string | undefined, at: number) => {
     const v = values[id]; if (!v) return all.replace(`{${id}}`, ''); if (v.as === 'plain') return all.replace(`{${id}}`, () => v.text);
+    // "Before the {R1a} statement" holds a day where a word for the thing belongs: "before last Friday's statement".
+    const noun = the && v.as === 'name' && !v.ranged && /^ (?!and |or |to |with |for |in |on |at |when |is |was |it |you |but |by |from )\p{Ll}/u.test(line.slice(at + all.length)) && !tail; if (noun) return `${small ?? ''}${v.text}'s`;
+    // Only "on", "in" and "at" are put right beside one day. Beside several days every small word is, because "since 1 to 29 May" is nothing.
+    const mine = !small || v.ranged || /^(on|in|at) $/i.test(small), before = mine ? small : undefined, kept = `${mine ? '' : small}${the && v.as === 'day' && !/^the /.test(v.text) ? the : ''}`, after = tail && (v.ranged || !/ (se|tak)$/.test(tail)) ? tail : undefined, rest = after ? '' : tail ?? '';
     // "the last on last Friday" is said "the last on Friday"
-    const twice = v.as === 'name' && /^last \w+day$/.test(v.text) && /\b(last|latest|most recent)\b[^.]{0,16}$/i.test(line.slice(0, at)); if (twice) return `on ${v.text.slice(5)}${after ?? ''}`;
-    return `${before ? LEAD[v.as] : ''}${v.text}${after ? TAIL[v.as] : ''}`;
-  });
+    const twice = v.as === 'name' && /^last \w+day( \w+)?$/.test(v.text) && /\b(last|latest|most recent)\b[^.]{0,16}$/i.test(line.slice(0, at)); if (twice && !kept) return `on ${v.text.slice(5)}${after ?? ''}`;
+    return `${before ? LEAD[v.as] : ''}${kept}${v.text}${after ? TAIL[v.as] : ''}${rest}`;
+  }).replace(TWICE, '$1');
   return filledIn.replace(/(^|[.?] +)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
 }

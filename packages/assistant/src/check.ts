@@ -2,6 +2,7 @@
 import { type Act, type Reading, UNSURE, VERBS } from './acts.ts';
 import { amountsIn, decimals, parseAmount, parseMeasure } from './amounts.ts';
 import { oversteps } from './limits.ts';
+import { weekdays } from './tongues.ts';
 
 const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repeat'] as const;
 const REPEATS = ['', 'daily', 'weekdays', 'weekly', 'monthly'];
@@ -83,24 +84,31 @@ export function heard(a: Act, said: string, usual: string): boolean {
 
 /** Counts and days written out as words. The model gets them behind ids, so one it was not given is its own. "One" and the Hindi "do" are left out: both are everyday words. */
 const COUNTED = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|twice|thrice|half|teen|chaar|paanch|chhe|saat|aath|nau|das|dono baar)\b/gi, DAYS = /\b(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|June|July|August|September|October|November|December|tomorrow|yesterday)\b/g;
+/** The same for a few other languages. "Dos" is two in Spanish and "of the" in Portuguese, so each has its own list. */
+const COUNTED_IN: Record<string, RegExp> = { es: /(?<!\p{L})(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|cien|mil)(?!\p{L})/giu, pt: /(?<!\p{L})(dois|duas|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|cem|mil)(?!\p{L})/giu, fr: /(?<!\p{L})(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|cent|mille)(?!\p{L})/giu, de: /(?<!\p{L})(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwanzig|hundert|tausend)(?!\p{L})/giu };
+/** A word with a digit in it that is the name of a thing: a test, a vitamin, a quarter. */
+const NAMED_SO = /^(hba1c|a1c|spo2|t3|t4|b6|b12|d2|d3|h1n1|q[1-4]|co2|mp3|4g|5g|3d)$/i;
 /** Sentences, not counting a short answer that opens the line: "Not yet." */
 const sentences = (s: string): number => s.split(/[.?](?:\s|$)/).filter((x) => x.trim()).filter((x, i) => i > 0 || x.trim().split(/\s+/).length > 3).length;
 /** voice.md says about 30. A little over is not worth losing a good line for. */
 export const LONGEST_LINE = 36;
 /** A line a model wrote for Vidura to say. `ids`: what it may name. `quotes`: their own words, which may be repeated exactly. `given`: the texts it was shown, where a name such as "Q4 plan" may hold a digit. Returns what is wrong. */
-export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = []): string[] {
-  const bad: string[] = [], known = new Set([...ids, 'address']); let bare = line;
+export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = [], lang?: string): string[] {
+  const bad: string[] = [], seen = given.join(' ').toLowerCase(), shown = new Set(seen.match(/[\p{L}\p{N}]+/gu)), known = new Set([...ids, 'address']); let bare = line;
   for (const m of line.matchAll(/\{([^}]*)\}/g)) if (!known.has(m[1])) bad.push(`unknown id ${m[1]}`);
   for (const m of line.matchAll(/["“]([^"”]+)["”]/g)) { const q = m[1].replace(/[.,]$/, ''); if (quotes.some((x) => x.includes(q))) bare = bare.replace(m[0], ''); else bad.push('a quotation nobody said'); }
   bare = bare.replace(/\{[^}]*\}/g, '');
   if (!line.trim()) bad.push('empty');
-  if (/\p{Nd}/u.test(bare.replace(/\b\p{L}+\d+\b/gu, (w) => (/^(?:P|N|PLACE)\d{1,2}$/.test(w) || given.some((g) => g.includes(w)) ? '' : w)))) bad.push('a figure of its own');
+  if (/\p{Nd}/u.test(bare.replace(/(?<![\p{L}\p{N}])(?=\p{N}*\p{L})[\p{L}\p{N}]+/gu, (w) => (/^(?:P|N|PLACE)\d{1,2}$/.test(w) || NAMED_SO.test(w) || shown.has(w.toLowerCase()) ? '' : w)))) bad.push('a figure of its own');
   if (/https?:|www\.|\]\(|[<>*_#`]/.test(bare)) bad.push('a link or markup');
   if (/[!;—–]|\p{Extended_Pictographic}/u.test(bare)) bad.push('punctuation Vidura does not use');
   if ((line.match(/\{address\}/g) ?? []).length > 1 || /\b(madam|sir|ma'am)\b/i.test(bare)) bad.push('address');
-  if (sentences(bare) > 2 || line.split(/\s+/).length > LONGEST_LINE) bad.push('too long');
-  const seen = given.join(' ').toLowerCase(), own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()));
+  // Three short sentences are read as fast as two long ones, so words are counted, and sentences only when there are many words.
+  const long = line.trim().split(/\s+/).length, parts = sentences(bare); if (long > LONGEST_LINE || parts > 4 || (parts > 2 && long > 24)) bad.push('too long');
+  if (/\b(an?|saying) (no|yes) gives? up\b/i.test(bare)) bad.push('a worn phrase');
+  const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()));
   if (own(COUNTED)) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
+  if (lang && COUNTED_IN[lang] && own(COUNTED_IN[lang])) bad.push('a count of its own'); if (lang && weekdays(lang).some((d) => bare.toLowerCase().includes(d.toLowerCase()) && !seen.includes(d.toLowerCase()))) bad.push('a day of its own');
   const o = oversteps(bare); if (o) bad.push(o);
   return bad;
 }

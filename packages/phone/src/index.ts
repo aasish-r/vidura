@@ -116,8 +116,10 @@ export interface Entry {
   about?: string;                // what it is about. One answer to a ring ends every other ring about the same thing, at once and without opening the records
   title: string; body?: string;  // shown on an open phone. If the person lets the phone show everything while locked, it shows this there too: put nothing in it that must never be seen
   locked: string;                // all that a locked screen may show: "Tablet, 08:00". Never an illness, an amount or a form of address
-  buttons: { key: string; label: string; whileLocked?: true; closes?: true }[];   // whileLocked: may be pressed without unlocking. For "Taken" and nothing that reveals or changes more. closes: it only takes this notice away; nothing is filed, and the next ring about the same thing still comes
-  go?: string;                   // handed back when the person taps it: a place in the app, as JSON
+  buttons: { key: string; label: string; whileLocked?: true; closes?: true }[];   // whileLocked: may be pressed without unlocking. For "Taken", and for the hour of a medicine that is asked without its name. For nothing that reveals or changes more. closes: it only takes this notice away; nothing is filed, and the next ring about the same thing still comes
+  go?: string;
+  /** `<about>/<button>`: silent until that button was pressed on this phone, and then from its next minute on. So an answer on a locked phone rings also while the app stays closed. */
+  after?: string;                   // handed back when the person taps it: a place in the app, as JSON
 }
 /** Everything that is to ring from now on. It replaces the last one whole. Write it far ahead: when the app is not opened, nobody writes the next one.
  *  over: things that need no answer any more. A ring about one of them is taken off the screen. */

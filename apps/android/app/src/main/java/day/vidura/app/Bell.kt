@@ -54,7 +54,7 @@ object Bell {
         val about = key.takeUnless { it.startsWith("#") }
         val fact = Inbox.fact("reminder", "answered", JSONObject().put("entry", entry).put("about", about).put("button", button), id = "reminder:$key@${System.currentTimeMillis()}")
         if (!closes) Inbox.add(ctx, fact)
-        val rings = read(ctx).pressed(fact.getString("id"), key, closes)
+        val rings = read(ctx).pressed(fact.getString("id"), key, closes, button, System.currentTimeMillis())
         write(ctx, rings)
         notes(ctx).cancel(key, TAG_ID)
         arm(ctx, rings, System.currentTimeMillis())

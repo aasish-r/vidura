@@ -19,6 +19,16 @@ export function log(l: Line): void {
 export function where(e: unknown): string {
   if (!(e instanceof Error)) return 'thrown value';
   const kind = /^[A-Za-z]{1,40}$/.test(e.name) ? e.name : 'Error';
-  const place = /([\w.-]+\.(?:ts|js|mjs)):(\d+)/.exec((e.stack ?? '').split('\n').find((s) => /^\s+at /.test(s)) ?? '');
+  const place = /([\w.-]{1,80}\.(?:ts|js|mjs)):(\d{1,7}):\d{1,7}\)?$/.exec(firstPlace(e));
   return place ? `${kind} ${place[1]}:${place[2]}` : kind;
+}
+/** The first line of the stack that is a place. A stack begins with the message, which may look like such a line itself, so the message is taken off the front first.
+ *  When it does not stand there word for word, nobody can say where it ends, and there is no place to tell. */
+function firstPlace(e: Error): string {
+  const { stack, message } = e; if (typeof stack !== 'string' || typeof message !== 'string') return '';
+  // In front of the message stands the error's name, or its class with a code of Node's behind it.
+  const name = typeof e.name === 'string' && stack.startsWith(e.name) ? e.name : /^[\w$]{1,80}(?: \[\w{1,80}\])?/.exec(stack)?.[0] ?? '', head = message ? `${name}: ` : name;
+  if (!stack.startsWith(head + message)) return '';
+  const from = head.length + message.length, line = stack.slice(from, from + 300).split('\n')[1] ?? '';      // a stack has short lines. A longer one is cut, and then ends in no place
+  return stack[from] === '\n' && /^\s+at /.test(line) ? line : '';
 }

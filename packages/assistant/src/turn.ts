@@ -7,6 +7,7 @@ import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
 import { cap, confirm, described, inSentence, plainVoice, whenText } from './confirm.ts';
 import { resolveDay, resolveWhen } from './days.ts';
+import { isRequest, LONGEST } from './door.ts';
 import type { Answer, Hands, Looked, Named, Option, Pending, Reply, Why } from './hands.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
@@ -18,7 +19,6 @@ import { eitherHour, medicineIn } from './shapes.ts';
 import { lines, recall, type Send, tender, weigh } from './speak.ts';
 import { fever, lastDay, leftOver } from './told.ts';
 
-const LONGEST = jobs.understand.fields.said.max;
 /** Only a PAN opens anything, so only a PAN may be offered a place under Sealed. The others are blanked and not kept. */
 const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
   pan: { en: 'a PAN', hi: 'PAN', seal: true }, card: { en: 'a card number', hi: 'card number', seal: false }, aadhaar: { en: 'an Aadhaar number', hi: 'Aadhaar number', seal: false },
@@ -37,7 +37,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
     const k = SEALED[caught.kind], kind = v.lang === 'hi' ? k.hi : k.en;
     return { ...nothing(keep), state: 'stopped', line: say(k.seal ? 'sealedCaught' : 'secretCaught', { kind }, quiet), sealed: { name: kind, seal: k.seal } };
   }
-  const more = h.me.asked && fillIn(text, h.me.asked, h); if (more) return commit([more], h, v, keep, []);
+  const more = h.me.asked && isRequest(text) && fillIn(text, h.me.asked, h); if (more) return commit([more], h, v, keep, []);
 
   const here = readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today });
   if (here?.tier === 'command' && !advice(text)) {
@@ -48,7 +48,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   }
   // Written on Notes. The page promises that nobody reads it before it is asked about, so it is filed here, whole, whatever it seems to say. A heavy word still brings the page with the numbers.
   if (h.me.noting && !asks(text)) { const a = await commit([{ do: 'note', what: text, when: {} }], h, quiet, keep, []); return doubtful(text) ? { ...care(keep, h, v), deeds: a.deeds, change: a.change } : { ...a, line: say('noteKept', {}, quiet) }; }
-  if (text.length > LONGEST) return doubtful(text) ? care(keep, h, v) : commit([{ do: 'words', what: text.slice(0, 200), when: {} }], h, quiet, keep, []);   // a page of a journal, not a request
+  if (!isRequest(text)) return doubtful(text) ? care(keep, h, v) : commit([{ do: 'words', what: text.slice(0, 200), when: {} }], h, quiet, keep, []);   // a page of a journal, not a request
 
   const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent);
   if ('reading' in got) return carryOut(got.reading, text, h, mask, v, keep, sent);
@@ -72,7 +72,7 @@ const asks = (text: string) => text.length <= 200 && !/[.!?\n]\s*\S/.test(text) 
 
 /** Read again a sentence that was kept or filed without a model. The clock in `h.me` is the one from when it was said. */
 export async function again(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
-  const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (danger(text)) return care(keep, h, v);
+  const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (danger(text)) return care(keep, h, v); if (!isRequest(text)) return null;
   const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if (!('reading' in got)) return null;
   const { reading } = got;
   if (!before.change) return carryOut(reading, text, h, mask, v, keep, sent);

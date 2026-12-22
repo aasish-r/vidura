@@ -16,6 +16,7 @@ const SOUTH_ASIA = new Set(['IN', 'PK', 'BD', 'LK', 'NP']);
 
 /** "Meera", "madam please", "my name is Meera", "nothing at all". Undefined: not an answer to how they want to be addressed, so it is a sentence like any other. */
 export function addressIn(text: string): string | undefined {
+  if (text.length > 200) return undefined;                                                          // nobody is called that
   const t = text.trim().replace(/\s+/g, ' ').replace(/[.!।]+$/, ''); if (!t || danger(t)) return undefined;
   const asked = addressAsked(t); if (asked !== undefined) return asked;
   const s = t.toLowerCase().replace(/,? (please|pls|ji)$/, '').replace(/[’‘]/g, "'");

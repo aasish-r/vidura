@@ -26,6 +26,8 @@ export interface Phone {
   readonly reminders: Reminders;
   readonly sources: Sources;
   readonly speech: Speech;
+  /** Puts a secret on the clipboard. On the phone no preview shows it, and it is taken off again after a minute, once Vidura is looked at. A browser can do neither. */
+  copy(secret: string): Promise<void>;
   /** Offer the "Say it" tile among the phone's quick settings. Once, and not on the first day. */
   offerTile(): Promise<'added' | 'no' | 'cannot'>;
   /** The page of the device's settings where a no can be turned round. */

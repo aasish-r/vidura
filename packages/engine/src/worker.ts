@@ -69,6 +69,7 @@ async function run(start: Start): Promise<void> {
   between.postMessage('please');
   for (;;) await navigator.locks.request(LOCK, hold);
 }
+// No origin to ask for: only the page that started this thread holds the other end, and it can start none but our own (trusted.ts).
 port.addEventListener('message', (e) => {
   const m = e.data as Ask;
   if (m.k === 'open') void run(m.with).catch(() => { /* the page has been told what is wrong, and nothing on disk was touched */ });

@@ -24,6 +24,7 @@ class MainActivity : BridgeActivity() {
         if (savedInstanceState == null) Opening.read(this, intent, reopened = false)
         super.onCreate(null)   // The page comes back from its records and not from a saved copy of the view
         val web = bridge ?: return
+        Guard.on(this, web.webView)
 
         // Capacitor would make room for the bars and the keyboard here, and the web view (144 and later) does the same inside the page: together it is twice.
         // So `insetsHandling` is off in capacitor.config.json, and the page keeps clear of both by itself.

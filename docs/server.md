@@ -96,7 +96,7 @@ Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is 
 
 ## Deploying
 
-Only from `main`, with the **Deploy** workflow. It runs all checks, deploys the Workers and then the front, fails if any preview deployment exists, and then walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)).
+Only from `main`, with the **Deploy** workflow. It runs all checks and builds in a job without a secret, deploys the Workers and then the front in a second one that installs the packages and starts only wrangler, fails if any preview deployment exists, and then, in a third job that holds only the owner's key, walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)). Which job may hold which secret is written down in [`tools/safe/workflows.ts`](../tools/safe/workflows.ts), and `npm run check` fails when a workflow does something else.
 
 **Never make a preview deployment of the Pages project.** A preview lives at `something.vidura-app.pages.dev`, below the real address, and a page there can use a real person's passkey. [`move.mjs`](../apps/front/test/move.mjs) shows it in Chromium. Keep the project unconnected to Git, because the connection makes previews by itself. If one exists, delete it at once: `npx wrangler pages deployment delete <id> --project-name vidura-app`.
 
@@ -109,6 +109,8 @@ The workflow needs a GitHub environment named `production`, limited to `main`, w
 - `OWNER_KEY`, for the live check
 
 The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read** and **Cloudflare Pages: Read** only, as repository secrets.
+
+When something goes wrong, start with [when-it-goes-wrong.md](when-it-goes-wrong.md).
 
 By hand, from `main`: `npm run check`, `npm run build --workspace apps/front`, then the three commands under "Deploy" in [`deploy.yml`](../.github/workflows/deploy.yml).
 

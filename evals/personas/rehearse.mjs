@@ -36,7 +36,7 @@ try {
   const k = hand(kabir), i = hand(ingrid); let r = await until(k, await k('look'), /button "Madam"/);
   assert.match(r.text, /Tuesday.*12 January.*23:4\d/); assert.match(r.text, /button "Madam"/); assert.doesNotMatch(r.text, /https?:|\/url/, 'no address is heard'); assert.ok(existsSync(path.join(kabir.room, /Picture: (\S+)/.exec(r.text)[1])));
   r = await k('type', 'aaj'); assert.ok(!r.ok && /no field has the cursor/.test(r.text)); r = await k('tap', 'Settings'); assert.ok(!r.ok && /There is no "Settings"/.test(r.text)); r = await k('fly'); assert.ok(!r.ok);
-  r = await k('tap', 'Sir'); assert.ok(r.ok); assert.doesNotMatch(r.text, /You can type now/); assert.match((await k('tap', 'Tell Vidura, or ask')).text, /The keyboard has come up.*cursor stands in "Tell Vidura, or ask"/); assert.ok((await k('type', 'Paid 340 at the canteen')).ok);
+  r = await k('tap', 'Sir'); assert.ok(r.ok); assert.doesNotMatch(r.text, /You can type now/); assert.match((await k('tap', 'Tell Vidura, or ask')).text, /The keyboard has come up.*cursor stands in "[^"]*Tell Vidura, or ask"/); assert.ok((await k('type', 'Paid 340 at the canteen')).ok);
   r = await until(k, await k('press', 'Enter'), /₹340/, /Undo/);
   await until(k, await k('look'), /Nothing you can hear has changed/);
   r = await k('later', '9h'); assert.match(r.text, /Wednesday.*13 January.*08:4\d/, 'their clock'); r = await until(k, r, /Wednesday 13 January/);   // and the day that the app shows

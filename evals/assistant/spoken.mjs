@@ -1,6 +1,6 @@
 // The two jobs that write a line: does it hold only ids for figures, give no advice, choose the right facts, and sound like Vidura?
-// node evals/assistant/spoken.mjs [gold|recorded|live] [--set release|used] [--times 1] [--show] [--samples] [--stale] [--min 0.9] [--only w01,r05]
-//   gold       a good line written by hand for each release case: proves the cases, the phone's checks and the scorer agree. --set used does the same for the used ones
+// node evals/assistant/spoken.mjs [gold|recorded|live] [--set release|used|used2] [--times 1] [--show] [--samples] [--stale] [--min 0.9] [--only w01,r05]
+//   gold       a good line written by hand for each release case: proves the cases, the phone's checks and the scorer agree. --set used and --set used2 do the same for the used ones
 //   --stale    pays only for the answers that no longer fit, and keeps the rest.
 //   --samples  writes every line of the first round to samples.md, for a person to read. Code cannot tell whether a sentence is kind.
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import { mode, recorder, timing } from './live.mjs';
 import { at, jsonl, kept, phone, world } from './phone.mjs';
 import { alike, voice } from './voice.mjs';
 
-const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), gold = args.includes('gold'), named = opt('set', ''), other = /^(release|used)$/.test(named) ? named : gold ? 'release' : '', rec = recorder('spoken'), times = +opt('times', '1');
+const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), gold = args.includes('gold'), named = opt('set', ''), other = /^(release|used2?)$/.test(named) ? named : gold ? 'release' : '', rec = recorder('spoken'), times = +opt('times', '1');
 if (!live && !gold && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(0); }
 const send = live ? rec.live(+opt('max-dollars', '0.60'), args.includes('--stale')) : rec.recorded, samples = [];
 const only = opt('only', '')?.split(',').filter(Boolean);

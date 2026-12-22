@@ -6,8 +6,9 @@ Invented people only. Every line here was written by hand for this repository, e
 | --- | --- |
 | `assistant/cases/` | 120 things a person might say, with the acts Vidura should read from each. 92 English, 24 Hindi in Latin letters, 2 in Devanagari, 1 Spanish, 1 Tamil in Latin letters. 80 are for tuning, 40 are held back. |
 | `assistant/fresh/` | 60 more, written before any result was seen: 41 English, 15 Hindi in Latin letters, and one each in Devanagari, Portuguese, Spanish and Tamil |
-| `assistant/release/` | 80 sentences, 24 choices and 24 questions about ten other people, for measuring before a release. **Do not tune on them.** Read `release/README.md` before you open the files |
+| `assistant/release/` | 80 sentences, 32 choices and 16 questions about twelve other people, for measuring before a release. The third such set. **Do not tune on them.** Read `release/README.md` before you open the files |
 | `assistant/used/` | The first release set, about eight other people. Its misses were read and led to changes, so it no longer measures anything new. Free to tune on |
+| `assistant/used2/` | The second release set: 80 sentences, 24 choices and 24 questions about ten people. It has been read since, and some of its cases were found to be wrong. Free to tune on |
 | `assistant/weigh.jsonl`, `recall.jsonl` | 21 choices and 26 questions, with the facts a good answer picks |
 | `assistant/samples.md` | 47 real answers, for a person to read and mark |
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
@@ -25,7 +26,7 @@ These need `npm ci` and no key:
 node evals/assistant/run.mjs gold --by                      # do the cases and the scorer agree?
 node evals/assistant/run.mjs gold --set release             # the same, for the release cases
 node evals/assistant/spoken.mjs gold                        # good lines written by hand: do they pass?
-node evals/assistant/run.mjs gold --set used                # the first release set, now used. spoken.mjs takes --set used too
+node evals/assistant/run.mjs gold --set used                # the first release set, now used. The second is used2. spoken.mjs takes both too
 node evals/assistant/run.mjs reader --show                  # the on-device reader
 node evals/assistant/run.mjs recorded --set all --show      # saved answers: reading
 node evals/assistant/spoken.mjs recorded --show             # saved answers: weigh and recall

@@ -1,368 +1,425 @@
 {
- "about": "Ten invented people for the release cases. Every case names one of them. No real person is meant.",
- "dairy": {
-  "about": "A dairy farmer near Karnal with nine buffaloes",
-  "now": "2027-06-08T05:40:00+05:30",
-  "zone": "Asia/Kolkata",
-  "country": "IN",
-  "currency": "INR",
-  "address": "",
-  "people": [
-   {
-    "name": "Sarla",
-    "is": "wife"
-   },
-   {
-    "name": "Bittu",
-    "is": "son"
-   },
-   {
-    "name": "Harpal",
-    "is": "neighbour"
-   }
-  ],
-  "kin_words": [
-   "Beeji"
-  ],
-  "places": [
-   "Nilokheri"
-  ],
-  "hours": "Every day 04:30-10:00 and 16:30-19:30",
-  "lights_out": "21:00",
-  "open": [
-   "Buffalo vaccination",
-   "Co-op loan instalment",
-   "Fodder order",
-   "Repair the chaff cutter",
-   "Milk society papers",
-   "Bittu: admission form"
-  ]
- },
- "carer": {
-  "about": "A school teacher in Lucknow who looks after her mother, who has dementia",
-  "now": "2027-02-24T19:10:00+05:30",
-  "zone": "Asia/Kolkata",
-  "country": "IN",
-  "currency": "INR",
-  "address": "madam",
-  "people": [
-   {
-    "name": "Farah",
-    "is": "sister"
-   },
-   {
-    "name": "Imran",
-    "is": "brother"
-   },
-   {
-    "name": "Rukhsana",
-    "is": "attendant"
-   }
-  ],
-  "kin_words": [
-   "Ammi",
-   "Abba"
-  ],
-  "places": [
-   "Aliganj"
-  ],
-  "hours": "Mon-Sat 07:30-13:30",
-  "lights_out": "23:00",
-  "open": [
-   "Mark the class 8 papers",
-   "Ammi: neurologist",
-   "Attendant's salary",
-   "Lock for the balcony door",
-   "Ammi: pension papers",
-   "Staff meeting notes"
-  ]
- },
- "cabbie": {
-  "about": "A taxi driver in Hyderabad paying off his car and his father's hospital stay",
-  "now": "2027-04-22T23:20:00+05:30",
-  "zone": "Asia/Kolkata",
-  "country": "IN",
-  "currency": "INR",
-  "address": "",
-  "people": [
-   {
-    "name": "Swapna",
-    "is": "wife"
-   },
-   {
-    "name": "Nikhil",
-    "is": "son"
-   },
-   {
-    "name": "Yadagiri",
-    "is": "uncle, lent him money"
-   },
-   {
-    "name": "Feroz",
-    "is": "fellow driver"
-   }
-  ],
-  "kin_words": [
-   "Nanna"
-  ],
-  "places": [
-   "Kukatpally"
-  ],
-  "hours": "Mon-Sat 07:00-22:00",
-  "lights_out": "23:45",
-  "open": [
-   "Car loan instalment",
-   "Hospital balance",
-   "Permit renewal",
-   "Tyre change",
-   "Nikhil: school fee"
-  ]
- },
- "leeds": {
-  "about": "A father in Leeds who brings up a daughter with asthma",
-  "now": "2026-11-03T20:45:00+00:00",
+ "about": "Twelve invented people for the release cases. Every case names one of them. No real person is meant.",
+ "glasgow": {
+  "about": "A bus driver in Glasgow who is behind with the gas and a loan",
+  "now": "2027-02-09T19:30:00+00:00",
   "zone": "Europe/London",
   "country": "GB",
+  "locale": "en-GB",
   "currency": "GBP",
   "address": "",
   "people": [
    {
-    "name": "Ellie",
-    "is": "daughter, seven"
+    "name": "Moira",
+    "is": "sister"
    },
    {
-    "name": "Nadia",
-    "is": "Ellie's mother, lives apart"
+    "name": "Callum",
+    "is": "son, nineteen"
    },
    {
-    "name": "Gareth",
-    "is": "neighbour"
-   }
-  ],
-  "kin_words": [
-   "Mum"
-  ],
-  "places": [
-   "Headingley"
-  ],
-  "hours": "Mon-Fri 08:00-16:30",
-  "lights_out": "23:00",
-  "open": [
-   "Inhaler refill",
-   "Asthma review",
-   "Parents' evening",
-   "Boiler service",
-   "Car MOT",
-   "Climbing club"
-  ]
- },
- "sibling": {
-  "about": "A music teacher in Shillong whose brother died in March",
-  "now": "2027-05-28T15:30:00+05:30",
-  "zone": "Asia/Kolkata",
-  "country": "IN",
-  "currency": "INR",
-  "address": "",
-  "people": [
-   {
-    "name": "Rono",
-    "is": "brother, died in March"
-   },
-   {
-    "name": "Mithu",
-    "is": "brother's wife"
-   },
-   {
-    "name": "Ahona",
-    "is": "niece"
-   },
-   {
-    "name": "Bhaskar",
-    "is": "friend"
-   }
-  ],
-  "kin_words": [
-   "Ma"
-  ],
-  "places": [
-   "Laban"
-  ],
-  "hours": "Mon-Fri 09:00-15:00",
-  "lights_out": "23:30",
-  "open": [
-   "Rono's bank papers",
-   "Write to the choir",
-   "Tune the piano",
-   "Dentist",
-   "School concert list"
-  ]
- },
- "artist": {
-  "about": "An illustrator in Kochi who works for herself",
-  "now": "2027-03-11T11:25:00+05:30",
-  "zone": "Asia/Kolkata",
-  "country": "IN",
-  "currency": "INR",
-  "address": "",
-  "people": [
-   {
-    "name": "Reuben",
-    "is": "client"
-   },
-   {
-    "name": "Gopika",
-    "is": "friend"
-   },
-   {
-    "name": "Febin",
-    "is": "husband"
+    "name": "Donnie",
+    "is": "workmate"
    }
   ],
   "kin_words": [],
   "places": [
-   "Fort Kochi"
+   "Partick"
   ],
-  "hours": "No fixed hours",
-  "lights_out": "00:30",
+  "hours": "Shifts, Mon-Sat",
+  "lights_out": "22:30",
   "open": [
-   "Invoice for the book cover",
-   "Poster for the jazz night",
-   "GST filing",
-   "Domain renewal",
-   "Back up the drive",
-   "Physio"
+   "Ring the gas company",
+   "Loan payment",
+   "Council tax",
+   "Boots for work",
+   "Doctor about the back"
   ]
  },
- "knee": {
-  "about": "An analyst in Gurugram, six weeks after a knee operation",
-  "now": "2027-01-05T09:15:00+05:30",
-  "zone": "Asia/Kolkata",
-  "country": "IN",
-  "currency": "INR",
-  "address": "sir",
+ "montreal": {
+  "about": "A line cook in Montréal, at home in English and French",
+  "now": "2027-05-03T14:20:00-04:00",
+  "zone": "America/Toronto",
+  "country": "CA",
+  "locale": "en-CA",
+  "currency": "CAD",
+  "address": "",
   "people": [
    {
-    "name": "Shalini",
+    "name": "Élodie",
+    "is": "girlfriend"
+   },
+   {
+    "name": "Tuan",
+    "is": "flatmate"
+   },
+   {
+    "name": "Gaétan",
+    "is": "head chef"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Villeray"
+  ],
+  "hours": "Wed-Sun 15:00-00:00",
+  "lights_out": "02:00",
+  "open": [
+   "Rent",
+   "Knife sharpening",
+   "Renew the health card",
+   "Hockey sticks",
+   "Dentist"
+  ]
+ },
+ "dentist": {
+  "about": "A dentist in Jaipur with her own clinic and a son of fourteen",
+  "now": "2027-04-06T13:45:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "madam",
+  "people": [
+   {
+    "name": "Kunal",
+    "is": "son, fourteen"
+   },
+   {
+    "name": "Devendra",
+    "is": "husband"
+   },
+   {
+    "name": "Rashmi",
+    "is": "assistant at the clinic"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Malviya Nagar"
+  ],
+  "hours": "Mon-Fri 10:00-14:00 and 17:00-20:00, Sat 10:00-14:00",
+  "lights_out": "23:00",
+  "open": [
+   "Order gloves and masks",
+   "Collect the crowns",
+   "Clinic rent",
+   "X-ray machine service",
+   "Kunal: maths tutor",
+   "Renew the clinic insurance"
+  ]
+ },
+ "ticket": {
+  "about": "A ticket examiner on the trains, based in Itarsi, away two nights in three",
+  "now": "2027-09-20T22:10:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Kamla",
     "is": "wife"
    },
    {
-    "name": "Karthik",
-    "is": "physiotherapist"
+    "name": "Guddi",
+    "is": "daughter, six"
    },
    {
-    "name": "Vikram",
-    "is": "manager"
+    "name": "Tiwari",
+    "is": "fellow examiner"
+   }
+  ],
+  "kin_words": [
+   "Jija ji"
+  ],
+  "places": [
+   "Itarsi"
+  ],
+  "hours": "By roster, often through the night",
+  "lights_out": "22:30",
+  "open": [
+   "Uniform stitching",
+   "Book the gas cylinder",
+   "Guddi: school bag",
+   "BP check",
+   "Duty diary"
+  ]
+ },
+ "clerk": {
+  "about": "A bank clerk in Indore who shares a flat with two friends",
+  "now": "2027-08-12T18:20:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Nitesh",
+    "is": "flatmate"
+   },
+   {
+    "name": "Omkar",
+    "is": "flatmate"
+   },
+   {
+    "name": "Ruchi",
+    "is": "friend"
+   }
+  ],
+  "kin_words": [
+   "Aai"
+  ],
+  "places": [
+   "Vijay Nagar"
+  ],
+  "hours": "Mon-Fri 10:00-17:30, and the first, third and fifth Saturdays",
+  "lights_out": "23:30",
+  "open": [
+   "Branch audit file",
+   "Flat agreement",
+   "Gift for Ruchi",
+   "Scooter service",
+   "Eye test"
+  ]
+ },
+ "engineer": {
+  "about": "A civil engineer in Ahmedabad who is getting married on 14 February",
+  "now": "2026-12-09T20:15:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Harsh",
+    "is": "fiancé"
+   },
+   {
+    "name": "Jignesh",
+    "is": "brother"
+   },
+   {
+    "name": "Falguni",
+    "is": "cousin"
+   }
+  ],
+  "kin_words": [
+   "Ba",
+   "Mummy"
+  ],
+  "places": [
+   "Maninagar"
+  ],
+  "hours": "Mon-Fri 09:30-18:30",
+  "lights_out": "23:00",
+  "open": [
+   "Site report",
+   "Wedding cards",
+   "Lehenga fitting",
+   "Balance for the hall",
+   "Guest list"
+  ]
+ },
+ "friend": {
+  "about": "A florist in Dehradun whose closest friend died in a road accident in June",
+  "now": "2027-07-17T09:40:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Samaira",
+    "is": "closest friend, died in June"
+   },
+   {
+    "name": "Tenzin",
+    "is": "Samaira's brother"
+   },
+   {
+    "name": "Pallavi",
+    "is": "works in the shop"
    }
   ],
   "kin_words": [],
-  "places": [],
-  "hours": "Mon-Fri 10:00-19:00",
-  "lights_out": "22:45",
+  "places": [
+   "Rajpur"
+  ],
+  "hours": "Mon-Sat 08:00-19:00",
+  "lights_out": "22:30",
   "open": [
-   "Knee exercises",
-   "Physio session",
-   "Quarterly numbers",
-   "Stitches check",
-   "Return the crutches",
-   "Insurance claim"
+   "Samaira's plants",
+   "Wholesale flower order",
+   "Shop licence",
+   "Fix the cold room",
+   "Wedding order"
   ]
  },
- "naples": {
-  "about": "A pastry cook in Naples",
-  "now": "2027-03-17T14:00:00+01:00",
+ "torino": {
+  "about": "A bookseller in Turin",
+  "now": "2027-10-07T12:50:00+02:00",
   "zone": "Europe/Rome",
   "country": "IT",
+  "locale": "it-IT",
   "currency": "EUR",
   "address": "",
   "people": [
    {
-    "name": "Ciro",
-    "is": "colleague"
+    "name": "Giulia",
+    "is": "sorella"
    },
    {
-    "name": "Luca",
-    "is": "nephew"
+    "name": "Dario",
+    "is": "collega"
+   },
+   {
+    "name": "Elena",
+    "is": "amica"
    }
   ],
-  "kin_words": [
-   "Nonna"
-  ],
+  "kin_words": [],
   "places": [
-   "Vomero"
+   "Vanchiglia"
   ],
-  "hours": "Tue-Sun 04:00-12:00",
-  "lights_out": "21:30",
+  "hours": "Tue-Sat 09:30-19:30",
+  "lights_out": "23:30",
   "open": [
-   "Affitto",
-   "Revisione del motorino",
-   "Visita agli occhi",
-   "Corso di cioccolato"
+   "Dentista",
+   "Assicurazione dell'auto",
+   "Pulizia della caldaia",
+   "Ordine dei libri di scuola",
+   "Regalo per Elena"
   ]
  },
- "manila": {
-  "about": "A call centre worker in Quezon City on night shifts who sends money home",
-  "now": "2026-12-10T16:00:00+08:00",
-  "zone": "Asia/Manila",
-  "country": "PH",
-  "currency": "PHP",
+ "valencia": {
+  "about": "A bicycle mechanic in Valencia with a daughter of eight",
+  "now": "2027-03-10T17:30:00+01:00",
+  "zone": "Europe/Madrid",
+  "country": "ES",
+  "locale": "es-ES",
+  "currency": "EUR",
   "address": "",
   "people": [
    {
-    "name": "Jomar",
-    "is": "brother"
+    "name": "Paula",
+    "is": "hija, ocho años"
    },
    {
-    "name": "Liza",
-    "is": "colleague"
+    "name": "Nacho",
+    "is": "socio"
    }
   ],
-  "kin_words": [
-   "Nanay",
-   "Lola"
-  ],
+  "kin_words": [],
   "places": [
-   "Cubao"
+   "Benimaclet"
   ],
-  "hours": "Mon-Fri 21:00-06:00",
-  "lights_out": "08:00",
+  "hours": "Mon-Fri 10:00-14:00 and 16:30-20:00",
+  "lights_out": "23:30",
   "open": [
-   "Send money home",
-   "Boat ticket",
-   "Dental cleaning",
-   "Phone bill",
-   "Christmas gifts"
+   "Pedido de cubiertas",
+   "Vacuna de Paula",
+   "ITV de la furgoneta",
+   "Cuota de autónomos"
   ]
  },
- "jogja": {
-  "about": "A batik maker in Yogyakarta",
-  "now": "2027-07-15T08:30:00+07:00",
-  "zone": "Asia/Jakarta",
-  "country": "ID",
-  "currency": "IDR",
+ "recife": {
+  "about": "A geography teacher in Recife",
+  "now": "2027-06-14T10:05:00-03:00",
+  "zone": "America/Recife",
+  "country": "BR",
+  "locale": "pt-BR",
+  "currency": "BRL",
   "address": "",
   "people": [
    {
-    "name": "Wulan",
-    "is": "sister"
+    "name": "Breno",
+    "is": "irmão"
    },
    {
-    "name": "Dimas",
-    "is": "son"
+    "name": "Tainá",
+    "is": "colega"
    }
   ],
   "kin_words": [
-   "Ibu"
+   "Vó"
   ],
   "places": [
-   "Kotagede"
+   "Casa Amarela"
   ],
-  "hours": "Mon-Sat 08:00-16:00",
+  "hours": "Mon-Fri 07:00-12:00",
+  "lights_out": "22:30",
+  "open": [
+   "Corrigir as provas",
+   "Conta de luz",
+   "Trocar o pneu",
+   "Consulta da vó"
+  ]
+ },
+ "bremen": {
+  "about": "An optician in Bremen",
+  "now": "2027-11-09T08:30:00+01:00",
+  "zone": "Europe/Berlin",
+  "country": "DE",
+  "locale": "de-DE",
+  "currency": "EUR",
+  "address": "",
+  "people": [
+   {
+    "name": "Jule",
+    "is": "Schwester"
+   },
+   {
+    "name": "Henning",
+    "is": "Nachbar"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Neustadt"
+  ],
+  "hours": "Tue-Sat 09:30-18:30",
+  "lights_out": "23:00",
+  "open": [
+   "Steuererklärung",
+   "Fahrrad zur Werkstatt",
+   "Zahnarzt",
+   "Geschenk für Jule"
+  ]
+ },
+ "gdansk": {
+  "about": "A crane operator in Gdańsk",
+  "now": "2027-10-21T18:00:00+02:00",
+  "zone": "Europe/Warsaw",
+  "country": "PL",
+  "locale": "pl-PL",
+  "currency": "PLN",
+  "address": "",
+  "people": [
+   {
+    "name": "Zosia",
+    "is": "żona"
+   },
+   {
+    "name": "Marek",
+    "is": "kolega"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Wrzeszcz"
+  ],
+  "hours": "Mon-Fri 06:00-14:00",
   "lights_out": "22:00",
   "open": [
-   "Pesanan kain",
-   "Bayar listrik",
-   "Obat Ibu",
-   "Pameran"
+   "Rachunek za prąd",
+   "Badania okresowe",
+   "Opony zimowe",
+   "Prezent dla Zosi"
   ]
  }
 }

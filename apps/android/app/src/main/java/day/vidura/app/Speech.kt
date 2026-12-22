@@ -160,7 +160,8 @@ object Ear {
 
     /** What the person said they speak. Empty: they said nothing, and the phone's own settings hold. */
     fun mine(ctx: Context) = Kept.of(ctx).getString("speaks", null)?.split(',').orEmpty()
-    fun speaks(ctx: Context, all: List<String>) = Kept.of(ctx).edit().apply { if (all.isEmpty()) remove("speaks") else putString("speaks", all.joinToString(",")) }.apply()
+    /** On the disk before it answers: an app that is stopped a moment later has kept it. */
+    fun speaks(ctx: Context, all: List<String>) = Kept.of(ctx).edit().apply { if (all.isEmpty()) remove("speaks") else { putString("speaks", all.joinToString(",")); putString("languages", all.joinToString(",")) } }.commit()
 
     fun onMain(work: () -> Unit) { main.post(work) }
 }
@@ -194,7 +195,7 @@ class SpeechPlugin : Plugin() {
     @PluginMethod
     fun languages(call: PluginCall) { Ear.onMain { Ear.has(context) { h -> call.resolve(json("here" to h?.first?.let(::JSONArray), "could" to h?.second?.let(::JSONArray), "mine" to JSONArray(Ear.mine(context)))) } } }
     @PluginMethod
-    fun speaks(call: PluginCall) { val all = call.strings("languages"); Ear.speaks(context, all); if (all.isNotEmpty()) Kept.of(context).edit().putString("languages", all.joinToString(",")).apply(); call.resolve() }
+    fun speaks(call: PluginCall) { if (Ear.speaks(context, call.strings("languages"))) call.resolve() else call.reject("not kept", "not kept") }
     @PluginMethod
     fun stop(call: PluginCall) { Ear.onMain { Ear.stop(); call.resolve() } }
     @PluginMethod

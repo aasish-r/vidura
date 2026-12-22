@@ -68,6 +68,9 @@ const BREAKS = [
   ['the name of a target is cut by its lane', 'src/parts/drawing.tsx', 'setTight(own.left < box.left + 2 || own.right > box.right - 2)', 'setTight(false)', 'every lane stands under its own goal, inside the page: 3 and 2 and 1', 'chromium-laptop'],
   ['the short night does not say how short', 'src/parts/blocks.ts', 'NIGHT_LINE = 35', 'NIGHT_LINE = 60', 'says how long it was'],
   ['what is there every day stands out in the week', 'src/parts/timetable.tsx', "${b.daily ? ' daily' : ''}", '', 'what is there every day steps back'],
+  ['on a laptop the morning after stands on the page twice', 'src/screens/day/day.tsx', 'const shown = wide.value && night.next', 'const shown = !wide.value && night.next', 'how a day closed is told once', 'chromium-laptop'],
+  ['a small line on a laptop stands apart from the words above it', 'src/look/wide.css', '.laptop .foot { padding-left: 4px; }', '.laptop .foot { padding-left: 16px; }', 'small lines begin where', 'chromium-laptop'],
+  ["Vidura's line touches the card under it", 'src/look/wide.css', '.laptop .back-bar ~ .line { padding-bottom: 10px; }', '', 'small lines begin where', 'chromium-laptop'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy
   ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],

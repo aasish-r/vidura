@@ -508,3 +508,27 @@ test('in the week what is there every day steps back, and what belongs to one da
   expect(seen.filter((b) => !['Wind down', 'Dinner'].includes(b.name)).filter((b) => !b.filled)).toEqual([]);
   expect(seen.filter((b) => !b.filled && !b.edge)).toEqual([]);
 });
+
+// ---- What the walk beside the drawings found
+
+test('on a laptop how a day closed is told once, beside the day that stands at the left', async ({ page, look }) => {
+  test.skip(look !== 'laptop' && look !== 'light');
+  await page.goto('/?demo=2026-12-18T07:10#/night/2026-12-17'); await expect(page.getByRole('heading', { name: 'Thursday, closed' })).toBeVisible(); await filled(page);
+  await expect(page.getByText('Friday 18 December', { exact: true })).toHaveCount(1); await expect(page.getByText('Last night · not seen')).toHaveCount(1);
+  await expect(page.locator('main h1')).toHaveCount(1);
+});
+
+test('on a laptop small lines begin where the words above them begin, and no line of Vidura touches a card', async ({ page, look }) => {
+  test.skip(look !== 'laptop');
+  const wrong: string[] = [];
+  for (const at of ['#/sealed', '#/leaves', '#/known/amma', '#/card', '#/reads', '#/recovery', '#/entries', '#/goal/goa', '#/goal/home', '#/fact/garden']) {
+    await open(page, at);
+    wrong.push(...await page.evaluate((at) => {
+      const text = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, out: string[] = [], main = document.querySelector('main')!, lead = main.querySelector('.title h1, .voice');
+      for (const f of main.querySelectorAll('.foot')) if (lead && Math.abs(text(f).left - text(lead).left) > 1) out.push(`${at} ${f.textContent!.slice(0, 30)}: ${Math.round(text(f).left - text(lead).left)}`);
+      for (const l of main.querySelectorAll('.line')) { const next = l.nextElementSibling?.querySelector('.card, .chart, a, p') ?? l.nextElementSibling; if (next && next.getBoundingClientRect().top - l.querySelector('.voice')!.getBoundingClientRect().bottom < 6) out.push(`${at} touches: ${l.textContent!.slice(0, 30)}`); }
+      return out;
+    }, at));
+  }
+  expect(wrong).toEqual([]);
+});

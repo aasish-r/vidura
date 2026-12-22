@@ -79,3 +79,8 @@ test('what is there every day of a week steps back; where it moved, or meets som
   const wed = (await week()).days[2].blocks.find((b) => b.name === 'Wind down')!; assert.ok((await e.run({ do: 'move', id: wed.id, day: '2026-12-23', at: '21:30' })).ok); assert.deepEqual(await of('Wind down'), [true, true, false, true, true, true, true]);
   const thu = (await week()).days[3].blocks.find((b) => b.name === 'Dinner')!; assert.ok((await e.run({ do: 'move', id: 'review1', day: '2026-12-24', at: '19:30' })).ok); assert.equal((await week()).days[3].blocks.find((b) => b.id === thu.id)?.daily, undefined, 'it meets the review');
 });
+test('what you said: what became something is marked, and her own words stand out; two sentences have a stop between them', async () => {
+  const e = demoEngine({ at: Date.parse('2026-12-18T07:10+05:30') }), w = await e.once('words', { day: TODAY }); assert.ok(w.rows.length);
+  for (const r of w.rows) assert.equal(!!r.strong, r.note === 'Your words, kept', r.name); assert.ok(w.rows.filter((r) => !r.strong).every((r) => r.tone === 'plan'));
+  const { stopped } = await import('../src/answers/said.ts'); assert.equal(['From your note “A”', 'Before that: B'].map(stopped).join(' '), 'From your note “A”. Before that: B'); assert.equal(['You said so.', 'Before that: B'].map(stopped).join(' '), 'You said so. Before that: B');
+});

@@ -27,7 +27,7 @@ test('from nothing to a first thing in its place, on this device alone, in well 
   await expect(page.locator('.turn .said')).toHaveText('Dentist tomorrow at four, and call the landlord');
   const card = page.getByRole('region', { name: 'Now in your Vidura' });
   await expect(card.getByRole('listitem')).toHaveCount(2); await expect(card).toContainText('Dentist'); await expect(card).toContainText('16:00'); await expect(card).toContainText('no day yet');
-  await expect(page.locator('.turn .voice')).toHaveText('Noted, madam. I will keep tomorrow at 16:00 for the dentist, and keep calling the landlord on your list until it has a day.');
+  await expect(page.locator('.turn .voice')).toHaveText('Noted, madam. I will keep tomorrow at 16:00 for the dentist, and keep “Call the landlord” on your list until it has a day.');
   await expect(page.getByText('That is all the setup there is.', { exact: false })).toBeVisible();
   expect(Date.now() - began, 'the app\'s own share of the minute').toBeLessThan(15_000);
   expect(sent, 'nothing left the device').toEqual([]);

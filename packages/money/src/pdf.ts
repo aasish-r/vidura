@@ -11,7 +11,8 @@ export type Limits = typeof LIMITS;
 export interface Cell { x: number; r: number; s: string }                                // left edge, right edge, words
 export interface Row { page: number; y: number; h: number; cells: Cell[] }               // y grows downwards; h is the height of the letters
 
-/** Where pdf.js does its work. The engine always gives one for a file from outside: a small file can unpack into a huge one, and a timer cannot interrupt its own thread. `stop` can. */
+/** Where pdf.js does its work. The engine always gives one for a file from outside: a small file can unpack into a huge one, and a timer cannot interrupt its own thread. `stop` can.
+ * 'here' is for tests: the caller has imported './pdf-thread.ts', and pdf.js finds its other half on globalThis. */
 export interface Thread { port: Worker; stop(): void }
 
 export type Opened =
@@ -19,14 +20,7 @@ export type Opened =
   | { ok: false; why: 'locked'; missing: Secret[] }
   | { ok: false; why: 'too big' | 'too slow' | 'broken' | 'picture' };
 
-export interface OpenWith { shapes: string[]; first?: string[]; secrets?: () => Promise<Secrets | undefined>; thread?: Thread; limits?: Partial<Limits> }
-
-async function load(own: boolean) {
-  // In the same thread pdf.js looks for its other half on globalThis before it tries to fetch it from an address.
-  // @ts-expect-error pdf.js ships no types for this file. Importing it is all we do.
-  if (own) await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
-  return import('pdfjs-dist/legacy/build/pdf.mjs');
-}
+export interface OpenWith { shapes: string[]; first?: string[]; secrets?: () => Promise<Secrets | undefined>; thread: Thread | 'here'; limits?: Partial<Limits> }
 
 /** Bytes to rows of words. Tries passwords from the lock if the file asks for one. No message from pdf.js is ever passed on: it could quote the file. */
 export async function open(bytes: Uint8Array, o: OpenWith): Promise<Opened> {
@@ -38,8 +32,8 @@ export async function open(bytes: Uint8Array, o: OpenWith): Promise<Opened> {
   tooSlow.catch(() => {});
   let task: { destroy(): Promise<void> } | undefined, gaveUp: Secret[] | undefined, shape: string | undefined, pdfWorker: { destroy(): void } | undefined;
   try {
-    const pdf = await Promise.race([load(!o.thread), tooSlow]);
-    if (o.thread) pdfWorker = pdf.PDFWorker.create({ port: o.thread.port, verbosity: 0 });
+    const pdf = await Promise.race([import('pdfjs-dist/legacy/build/pdf.mjs'), tooSlow]);
+    if (o.thread !== 'here') pdfWorker = pdf.PDFWorker.create({ port: o.thread.port, verbosity: 0 });
     // A copy: pdf.js takes the memory away from whoever owns it.
     const t = pdf.getDocument({ data: bytes.slice(), verbosity: 0, disableFontFace: true, useSystemFonts: false, useWasm: false, useWorkerFetch: false, enableXfa: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false, maxImageSize: 0, ...(pdfWorker ? { worker: pdfWorker as never } : {}) });
     task = t;
@@ -77,7 +71,7 @@ export async function open(bytes: Uint8Array, o: OpenWith): Promise<Opened> {
     return gaveUp ? { ok: false, why: 'locked', missing: gaveUp } : { ok: false, why: 'broken' };
   } finally {
     clearTimeout(timer);
-    if (late && o.thread) o.thread.stop();                                                 // the other thread may be in a loop and would never answer
+    if (late && o.thread !== 'here') o.thread.stop();                                                 // the other thread may be in a loop and would never answer
     else { await task?.destroy().catch(() => {}); pdfWorker?.destroy(); }
   }
 }

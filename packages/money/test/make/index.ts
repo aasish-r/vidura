@@ -1,4 +1,6 @@
 // `@vidura/money/fixtures`: invented papers for the tests of other packages. Node only, and never in the app.
+// With this imported, `readPaper` works with `thread: 'here'`.
+import '../../src/pdf-thread.ts';
 export { accountPdf, appPdf, cardPdf, SHAPES, type Account, type Card, type Tx } from './banks.ts';
 export { month, SECRETS } from './month.ts';
 export { mail, MAILS } from './mails.ts';

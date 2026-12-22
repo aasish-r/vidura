@@ -1,6 +1,7 @@
 // The sums prove amounts. Here the days are made to prove themselves.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import '../src/pdf-thread.ts';
 import { Store } from '@vidura/core';
 import { meera, T } from '@vidura/core/demo';
 import { daysHold, ordersOf } from '../src/days.ts';
@@ -9,7 +10,7 @@ import { accountPdf, type Account } from './make/banks.ts';
 import { month } from './make/month.ts';
 import { writePdf, type Word } from './make/pdf-writer.ts';
 
-const IN = packs.IN, TODAY = '2026-12-17', read = (b: Uint8Array, today = TODAY) => readPaper(b, { pack: IN, today });
+const IN = packs.IN, TODAY = '2026-12-17', read = (b: Uint8Array, today = TODAY) => readPaper(b, { thread: 'here', pack: IN, today });
 const M = month().account, small: Account = { ...M, txs: M.txs.slice(0, 3), to: '2026-12-02' };
 const know = (s: Store): Known => ({ s, me: 'meera', pack: IN, today: TODAY });
 const fresh = () => { let t = 1; const s = new Store('phone', () => t++); s.commit('meera', [T('meera', 'person', 'Meera')]); return s; };

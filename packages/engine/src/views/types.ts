@@ -14,6 +14,7 @@ export interface Place { kind: 'web' | 'phone'; devices?: { id: string; name: st
 export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; address: string; /** Where they live, as far as the clock and the language can tell: IN. Empty when they cannot. */ country: string; today: string; now: string; /** Shared papers with a question open. */ papers?(): { id: string; title: string; asks: Asks }[]; /** A new id for a new record. For commands; a view has no use for one. */ id(): string;
   /** Where and when something was written: the device by its name, and the moment ready to draw. */
   wrote?(at: string): { where: string; when: string };
+  /** When something came to this device, in words. */ came?(ms: number): string;
   /** This device has a place in a vault, so a locked copy goes there. */
   joined?: true;
   /** The rules about a person's words, once they are there. Before that nobody is asked anything that rests on them. */

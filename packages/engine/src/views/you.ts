@@ -33,5 +33,5 @@ export interface YouViews {
   /** Who can open these records. `link`: a second device can be let in now. */
   devices: { in: Record<string, never>; out: { line?: Line; copy: Text; devices: Row[]; ways: Row[]; link: boolean; passkey: boolean; /** None is there yet. */ account: boolean } };
   device: { in: { id: string }; out: { name: Text; note: Text; thisOne: boolean; is: 'device' | 'passkey' | 'paper' | 'account' | 'gone'; lost: Text[];
-    /** What was changed by those who came in with an account alone. `can`: it can be taken back here, with `takeBack`. */ changed?: { title: Text; rows: Row[]; more?: Text; elsewhere?: Text; can: boolean } } };
+    /** What was changed by those who came in with an account alone. `can`: it can be taken back here, with `takeBack`. */ changed?: { title: Text; rows: Row[]; more?: Text; can: boolean } } };
 }

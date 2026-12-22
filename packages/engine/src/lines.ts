@@ -289,7 +289,7 @@ export const L = {
     unsure: (since: string, until: string | undefined) => `Not confirmed yet. ${since}${until ? `. It ends ${until} by itself` : ''}`,
     guest: {
       title: 'Changed through your Google account', something: 'Something', out: 'Taken out', gone: 'It is shut out.', more: (n: number) => `And ${inWords(n)} more`, count: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} changed`,
-      elsewhere: (n: number) => `${upper(inWords(n))} more came before this device did. A device that was in use then can take ${n === 1 ? 'it' : 'them'} back.`, back: (n: number) => `Put back, ${n === 1 ? 'one thing' : `${inWords(n)} things`}.`, nothing: 'There is nothing to put back.', none: (n: number) => `I could not put ${n === 1 ? 'that one' : `those ${inWords(n)}`} back. Somebody has worked on ${n === 1 ? 'it' : 'them'} since, or I do not know any more what stood there.`,
+      back: (n: number) => `Put back, ${n === 1 ? 'one thing' : `${inWords(n)} things`}.`, nothing: 'There is nothing to put back.', none: (n: number) => `I could not put ${n === 1 ? 'that one' : `those ${inWords(n)}`} back. Somebody has worked on ${n === 1 ? 'it' : 'them'} since.`,
       notHere: 'This device came in with your Google account, so it cannot take that back. Another of your devices can.', forget: 'Taken out, on every device. A device where {lock} has been used forgets it for good.',
     },
     /** Who came and who went. One row each, and the day beside it. */

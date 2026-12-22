@@ -259,7 +259,7 @@ export class Sync {
   }
 
   async #take(rows: Row[]): Promise<void> {
-    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, words = this.#account.asGuest ?? new Map<string, string>(), guests = new Set(words.keys()), theirs = new Set<Box>(); let copied = false, lost = -1, mine = -1;
+    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, words = this.#account.asGuest ?? new Map<string, string>(), theirs = new Set<Box>(); let copied = false, lost = -1, mine = -1;
     for (const r of rows) {
       const sent = r.dev === this.#meta.dev ? own.find((b) => b.n === r.n) : undefined;
       // A box under my number that I did not make: this device is a copy, or an old backup of one.
@@ -292,7 +292,7 @@ export class Sync {
     const receive = (upTo: number) => {
       for (let i = taken; i < upTo; ) {
         const tag = tagOf(rows[i].dev), one = theirs.has(opened[i]); let to = i + 1; while (to < upTo && !one && !theirs.has(opened[to])) to++;
-        const changes = opened.slice(i, to).flatMap((b) => b.changes); if (one) this.#merge.guest(tag, changes, guests); else this.#merge.receive(changes); i = to;
+        const changes = opened.slice(i, to).flatMap((b) => b.changes); if (one) this.#merge.guest(tag, changes); else this.#merge.receive(changes); i = to;
       }
       taken = upTo;
     };

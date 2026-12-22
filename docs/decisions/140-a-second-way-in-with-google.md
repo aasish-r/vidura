@@ -37,13 +37,14 @@
 
 **Security.** *New to read:* our server learns that somebody uses a Google account, and holds half a key and a keyed hash. *Who could misuse it:* whoever has the account; a page that wants to pass its own account off as this person's; our server; Google. *What stops them:* the guest's limits; `state` and `nonce`; the missing half; being seen. *When that fails:* what is not sealed can be read. Shutting the guest out changes the key for all that is written afterwards.
 
-**What a guest changed goes back in one go.** The bell and the page of that device say what was changed through the account, also after it is shut out, and one button puts all of it back, with one Undo. What somebody else wrote since stays, and is named.
-- *Nothing is believed that a guest's change says about itself,* because whoever is behind it may have an app of their own making. Every other device writes down for itself what stood there before any guest and when the change came. A guest's parcel is read against a strict shape and up to a size; what does not fit counts as empty, the same on every device, and nobody's copying stops for it.
-- *A guest forgets nothing for good,* folds nothing and asks for nothing. What it is told to forget is taken out everywhere and can be had again.
-- *A change that is dated more than a day ahead* waits for its day, so nobody moves the clock of the others.
-- *Whoever turns out to be the person* writes as the person from the lock on, and says so in each parcel with a word that nobody could know before. What was written before stays a guest's.
-- *All who came by the account go back together.* One by one, what the second had put over the first would come back as the person's own.
-- *What it cannot do:* it knows only what this device was there for. One that came later says how many more there are, and that an older device can take them back. After thirty days it is over, as with every undo. Something that a guest made and somebody else has worked on since stays, and is named. When two devices take back at the same moment, a sentence can stand there twice. And **what was read stays read.**
+**What a guest changed goes back in one go.** The bell and the page of that device say what was changed through the account, also after it is shut out, and one button puts all of it back, with one Undo.
+- *A guest never touches the person's own records.* What it writes lies on them as a second layer, the newest word for each field, and what is shown is worked out from both. Taking back ends that layer. So it needs no memory of what stood there: that never left. It has no last day, and a device that came later can do it as well.
+- *What the person writes over it* is an answer to it and theirs. What a guest made and the person has worked on since stays, and is named.
+- *A guest's parcel is read against a strict shape and up to a size,* because whoever is behind it may have an app of their own making. Nothing counts but the fields it writes. What does not fit counts as empty, the same on every device, and nobody's copying stops for it. It moves nobody's clock.
+- *A guest forgets nothing for good.* What it is told to forget is taken out everywhere and can be had again.
+- *Whoever turns out to be the person* says so once a lock has stood behind the device: what it wrote as a guest is written again as theirs.
+- *Two laws, tried at random in the tests:* every device ends with the same, and the person's own layer is what it would be if there had never been a guest.
+- *What it cannot do:* **what was read stays read.**
 
 **Google advises against this road for new apps. What does it advise, and what would that cost?**
 

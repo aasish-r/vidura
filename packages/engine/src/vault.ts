@@ -20,6 +20,8 @@ export interface Vault {
   /** Everything was forgotten. A round that still waits for the server ends when it comes back: it reads nothing, writes nothing and takes nothing in any more. */
   end(): void;
   now(): number;
+  /** This device came in with an account alone, and its records have gone in as a guest's. */
+  readonly guest: boolean;
   /** These were just written here. Answers with what must be written in the same transaction. */
   send(changes: Change[]): Statement[];
   /** The records were read from disk again, because a write failed. */
@@ -62,7 +64,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, now: o.clock, ...(o.wait ? { wait: o.wait } : {}) });
   /** What others wrote is drawn once a round has taken it in, and not after each of the small things sync keeps for itself. */
   type Whole = ConstructorParameters<typeof Sync>[0]['merge'];
-  const face = { receive: (cs: Uint8Array[]) => { open(); merge.receive(cs); seen = true; }, guest: (tag: string, cs: Uint8Array[], all: ReadonlySet<string>) => { open(); merge.guest(tag, cs, all); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
+  const face = { receive: (cs: Uint8Array[]) => { open(); merge.receive(cs); seen = true; }, guest: (tag: string, cs: Uint8Array[]) => { open(); merge.guest(tag, cs); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
   let seen = false; const draw = () => { if (seen) { seen = false; o.refresh(); } };
 
   /** The newest change of mine that was handed to sync. */
@@ -76,7 +78,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
 
   function begin(): void {
     // Used alone until now: everything here goes in under the number this device was given.
-    const first = !store.slot('sync'), all = first ? face.renumber(tagOf(account.dev), o.life().store.retold().map((c) => { const { forget: _, ...rest } = c; return packChange(account.visitor ? rest : c); }) as never) : [];
+    const first = !store.slot('sync'), told0 = first ? face.renumber(tagOf(account.dev), o.life().store.retold().map(packChange) as never) : [], all = first && account.visitor ? o.life().store.begins(told0.map(openChange)).map(packChange) : told0;
     // What was forgotten here before it came in is said once this device is no guest any more.
     if (account.visitor) o.life().store.owe(o.life().store.forgotten);
     sync = new Sync({ store, merge: face, account, now: o.clock, onEarly: draw, onWork: () => loop?.work() });
@@ -98,7 +100,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     return !s || s.state === 'working' || SAID[s.state] ? kept ? kept === 'broken' ? 'broken' : 'fault' : undefined : s.what === 'broken' ? 'broken' : s.state as NonNullable<Status['stopped']>; };
   if (account.vault) begin();
   return {
-    account,
+    account, get guest() { return !!sync && account.visitor; },
     async conceal(id, value, anew) {
       const lock = async () => ({ locked: b64(await account.conceal(id, 'locked', new Sealed(value))) });
       try { return await lock(); } catch (e) {

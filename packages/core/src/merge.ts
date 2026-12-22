@@ -1,7 +1,7 @@
 // The store as `sync` sees it: sealed parcels in, sealed parcels out (the lead's ruling: one merge, and it lives here).
 // `sync` never learns what a change or a part holds. Their insides are plain JSON, and can grow: an unknown field is kept and passed on.
 import { canon, type Change, type Op, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
-import { fromGuest } from './guest.ts';
+import { fromGuest, stands, type Lay } from './guest.ts';
 import { isThing, type Id, type Rec } from './schema.ts';
 import { addDays } from './time.ts';
 
@@ -9,8 +9,8 @@ type Bytes = Uint8Array;
 export interface Merge {
   /** Any order, any number of times. */
   receive(changes: Bytes[]): void;
-  /** What a guest wrote, `tag`: the store believes less of it. `guests`: all of them. */
-  guest(tag: string, changes: Bytes[], guests: ReadonlySet<string>): void;
+  /** What a guest wrote, `tag`. It is read against a strict shape, and goes into the second layer. */
+  guest(tag: string, changes: Bytes[]): void;
   /** The whole state. Part 0 is enough to draw today. */
   parts(today?: string): Bytes[];
   /** Each part can be joined alone, in any order, and again. */
@@ -62,17 +62,19 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
   return {
     joining: () => joining && { ...joining, over: [...s.halfway ?? []] },
     receive(changes) { for (const b of changes) s.receive(openChange(b)); },
-    guest(tag, changes, guests) { for (const b of changes) { let c: unknown; try { c = openChange(b); } catch { continue; } const x = fromGuest(c, tag); if (x) s.guest(x, guests); } },
+    guest(tag, changes) { s.lay(changes.flatMap((b) => { try { return fromGuest(openChange(b), tag) ?? []; } catch { return []; } })); },
     parts(today = new Date(0).toISOString().slice(0, 10)) {
       const snap = s.snapshot(), regs = new Map(snap.regs), recs = new Map(snap.recs.map((r) => [r.id, r])), from = addDays(today, -14);
       // What today's screen needs goes first: everything that lasts, except finished tasks, and the last fourteen days.
       const soon = (r: Rec | undefined) => !!r && (isThing(r) ? r.state !== 'done' && r.state !== 'dropped' : (r.when?.day ?? '9') >= from);
       const ids = [...regs.keys()].sort((a, b) => Number(soon(recs.get(b))) - Number(soon(recs.get(a))) || (a < b ? -1 : 1));
-      const packs: { recs: Rec[]; regs: [Id, Record<string, Reg>][] }[] = [{ recs: [], regs: [] }]; let size = 0;
-      const long = new Map(ids.map((id) => [id, JSON.stringify([recs.get(id), regs.get(id)]).length])), all = [...long.values()].reduce((n, x) => n + x, 0);
+      const packs: { recs: Rec[]; regs: [Id, Record<string, Reg>][]; layer?: [Id, string, Lay][] }[] = [{ recs: [], regs: [] }]; let size = 0;
+      const long = new Map(ids.map((id) => [id, JSON.stringify([recs.get(id), regs.get(id)]).length])), laid = (snap.layer ?? []).map((x) => [x, JSON.stringify(x).length] as const), all = [...long.values(), ...laid.map(([, n]) => n)].reduce((n, x) => n + x, 0);
       // Two parts side by side hold more than one part's size between them, so this many characters never give more than MOST parts.
       const most = held.size ?? Math.max(SIZE, Math.ceil((2 * all) / MOST));
       for (const id of ids) { const r = recs.get(id), g = regs.get(id)!, n = long.get(id)!; if (size && size + n > most) { packs.push({ recs: [], regs: [] }); size = 0; } const p = packs.at(-1)!; if (r) p.recs.push(r); p.regs.push([id, g]); size += n; }
+      // The second layer goes field by field, so that no guest makes a record too large for a part.
+      for (const [x, n] of laid) { if (size && size + n > most) { packs.push({ recs: [], regs: [] }); size = 0; } const p = packs.at(-1)!; p.layer ??= []; p.layer.push(x); size += n; }
       const id = digest(canon(snap.seen)) + packs.length;
       return packs.map((p, i) => text.encode(JSON.stringify({ v: 1, id, i, of: packs.length, ...p, forgotten: i ? [] : snap.forgotten, seen: snap.seen, ...(snap.gaps ? { gaps: snap.gaps } : {}) } satisfies Part)));
     },
@@ -85,9 +87,10 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
     },
     /** Everything two devices must agree on: each field, who wrote it, every version of a person's words, and what is forgotten. */
     face() {
-      const recs = [...s.regs].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, g]) => { const r = s.recs.get(id) as unknown as Record<string, unknown> | undefined;
+      const recs = [...s.regs].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, g]) => { const r = (s.layer.has(id) ? s.below.get(id) : s.recs.get(id)) as unknown as Record<string, unknown> | undefined;
         return [id, ...Object.keys(g).sort().filter((f) => g[f].at).map((f) => [f, g[f].at, r?.[f], g[f].more ?? []])]; }).filter((x) => x.length > 1);
-      return digest(canon([recs, [...s.forgotten].sort()]));
+      const laid = [...s.layer].flatMap(([id, l]) => [...l].map(([f, x]) => [id, f, x.g?.at, stands(f, x, s.regs.get(id)?.[f])?.v ?? null, x.shut ?? [], x.open])).sort((a, b) => (`${a[0]} ${a[1]}` < `${b[0]} ${b[1]}` ? -1 : 1));
+      return digest(canon([recs, [...s.forgotten].sort(), ...(laid.length ? [laid] : [])]));
     },
     trim(before) { s.trim(before); },
     lack(id, tags) { s.lack(id, tags); }, lacking(ids) { s.lacking(ids); },

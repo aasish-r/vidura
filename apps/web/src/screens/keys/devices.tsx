@@ -111,7 +111,6 @@ function Changed({ of, onDone }: { of: NonNullable<Out<'device'>['changed']>; on
       <h2 class="label">{of.title}</h2>
       <Rows>{of.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>
       {of.more && <p class="second">{of.more}</p>}
-      {of.elsewhere && <p class="second">{of.elsewhere}</p>}
       {of.can && <Button look="main" disabled={busy.value} onClick={() => void all()}>{ONE.takeBack}</Button>}
     </section>
   );

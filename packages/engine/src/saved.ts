@@ -130,17 +130,21 @@ export function load(sql: Sql, clock: () => number, tag: () => string, rows?: Ro
   const kept = new Map(sql.all<{ k: string; v: string }>('SELECT k, v FROM kept').map((x) => [x.k, x.v])), read = <T>(k: string): T | undefined => kept.has(k) ? JSON.parse(kept.get(k)!) as T : undefined;
   let device = read<string>('device'); if (!device) { device = tag(); sql.run('INSERT INTO kept VALUES (?, ?)', ['device', JSON.stringify(device)]); }
   const store = new Store(device, clock), { recs, regs, log } = rows ?? whole(sql);
-  const snap = { recs, regs, forgotten: gone(sql), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [], gaps: read<Gap[]>('gaps') ?? [] }; store.held = read<Store['held']>('held') ?? [];
-  store.restore(snap, log);
+  const snap = { recs, regs, forgotten: gone(sql), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [], gaps: read<Gap[]>('gaps') ?? [] };
+  const layers = [...kept].flatMap(([k, v]) => (k.startsWith(LAID) ? [[k.slice(LAID.length), ...JSON.parse(v) as [never, never]] as const] : [])) as never;
+  store.restore({ ...snap, layers }, log);
   const joining = read<Joining>('joining'); return { store, ...(joining ? { joining } : {}) };
 }
 
+/** What a guest wrote on a record, and the person's own below it, stand here. The record's own row holds what is shown. */
+const LAID = 'laid:';
 /** The statements that bring the disk up to the store. `more` goes in the same transaction: a file's bytes, or what sync must remember with it. */
 export function save(sql: Sql, { store, joining }: Life, more: Statement[] = []): void {
   const { recs, log, seen } = store.drain(), out: Statement[] = [];
   for (const id of recs) {
     out.push({ sql: 'DELETE FROM words WHERE rowid = (SELECT n FROM rec WHERE id = ?)', args: [id] });
-    if (store.forgotten.has(id)) { out.push({ sql: 'DELETE FROM rec WHERE id = ?', args: [id] }, { sql: 'DELETE FROM file WHERE id = ?', args: [id] }, { sql: 'INSERT OR IGNORE INTO forgotten VALUES (?)', args: [id] }); continue; }
+    if (store.forgotten.has(id)) { out.push({ sql: 'DELETE FROM rec WHERE id = ?', args: [id] }, { sql: 'DELETE FROM file WHERE id = ?', args: [id] }, { sql: 'INSERT OR IGNORE INTO forgotten VALUES (?)', args: [id] }, { sql: 'DELETE FROM kept WHERE k = ?', args: [LAID + id] }); continue; }
+    const l = store.layer.get(id); if (l) out.push(keep(LAID + id, [[...l], store.below.get(id) ?? null]));
     const r = store.recs.get(id), text = r && sound(r) ? searchable(r) : '';
     out.push({ sql: 'INSERT INTO rec(id, body, stamps, day) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body, stamps = excluded.stamps, day = excluded.day', args: [id, r ? JSON.stringify(r) : null, written(store.regs.get(id) ?? {}), r ? dayOf(r) : null] });
     if (text) out.push({ sql: 'INSERT INTO words(rowid, text, fold) SELECT n, ?, ? FROM rec WHERE id = ?', args: [text, fold(text), id] });
@@ -148,7 +152,7 @@ export function save(sql: Sql, { store, joining }: Life, more: Statement[] = [])
   // A change of mine that was given a new stamp leaves its old row behind.
   for (const key of log) { const c = store.log.get(key); out.push(c ? { sql: 'INSERT INTO log VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET body = excluded.body', args: [key, JSON.stringify(short(c))] } : { sql: 'DELETE FROM log WHERE key = ?', args: [key] }); }
   if (!out.length && !more.length && !seen) return;
-  if (seen) out.push(keep('device', store.device), keep('seen', [...store.seen]), keep('floor', [...store.floor]), keep('gaps', store.gaps), keep('held', store.held), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
+  if (seen) out.push(keep('device', store.device), keep('seen', [...store.seen]), keep('floor', [...store.floor]), keep('gaps', store.gaps), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
   sql.transaction([...out, ...more]);
 }
 /** One small thing to remember beside the records. */

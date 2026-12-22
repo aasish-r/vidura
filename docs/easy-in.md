@@ -48,7 +48,7 @@ For somebody who comes back, only the words up to "I have used Vidura before" ar
 2. "Use my Google account" is built as a second way, for whoever chooses it. It is off, and in the web page only.
 3. The key is in two halves, one in the person's own Drive and one with us. We alone can open nothing. **Google can, because it can sign in as the person,** and so can whoever takes the account over. That is said before the yes.
 4. Whoever comes in that way is a guest: reads and writes, never sees what is sealed, lets nobody in or out, and is seen on every other device. Before a new device is let in, the page asks "Are these yours?".
-5. What a guest changed is marked, and goes back in one go for thirty days. A guest forgets nothing for good.
+5. What a guest changed lies on the records as a layer of its own, is marked, and goes back in one go. A guest forgets nothing for good.
 
 **Before it is switched on:** K1's one rule for every guest; the reviewer's look at what is new; and every app that is out has to know the new kind of holder.
 

@@ -125,7 +125,7 @@ export function createEngine(o: Options): Host {
    * A device alone has only its own. What is shown goes by the best clock there is at the moment, and shows again when that one is put right.
    */
   const sure = (): number => !hasVault() ? o.clock() : vault?.heard() ? clock() : Math.min(vault?.copied() ?? (o.sql ? kept<number>(o.sql, 'copied') : undefined) ?? 0, o.clock());
-  const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
+  const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.guest = () => !!vault?.guest; life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
   const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) { life = load(o.sql, clock, tag); ruled(); vault?.reopened(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
@@ -185,6 +185,7 @@ export function createEngine(o: Options): Host {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
       return { where: where ?? L.keys.aDevice, when: `${spoken(f, w.slice(0, 10), c.today)} at ${f.clock(w)}` };
     };
+    c.came = (ms) => { const w = wallAt(Math.floor(ms / 60_000), o.zone); return `${spoken(f, w.slice(0, 10), c.today)} at ${f.clock(w)}`; };
     if (papers) c.papers = () => papers.open(c); return c;
   };
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
@@ -278,7 +279,9 @@ export function createEngine(o: Options): Host {
     readShared();
   };
   /** Words of something forgotten came in late, or had gone out from here before this device heard of it. They are gone from here by now. The forget is said once more, so that the locked copy is cleaned of them too. */
-  const sayAgain = () => { if (vault?.account.visitor) return; const ids = life.store.owes(); if (ids.length && !over) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
+  /** This device was a guest, and a lock of the person's has stood behind it since: what it wrote is theirs, and it says so. */
+  const vouch = () => { const s = life.store; if (!vault?.account.vault || vault.account.visitor || over || !s.laidHere()) return; try { change(() => s.vouch(me)); } catch { /* the disk is full: the next time */ } };
+  const sayAgain = () => { if (vault?.account.visitor) return; queueMicrotask(vouch); const ids = life.store.owes(); if (ids.length && !over) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.

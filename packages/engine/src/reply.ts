@@ -1,6 +1,6 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
 import { addDays, type Day, type Happening, type Id, type Proposal, type Stamp, type Store, type Thing } from '@vidura/core';
-import type { Answer, Deed, Option, Pending } from '@vidura/assistant';
+import type { Answer, Asks, Deed, Option, Pending } from '@vidura/assistant';
 import type { FutureCard, Go, Turn } from './api.ts';
 
 /** A choice as it was put: enough to weigh it again when one way is taken, because life may have moved since. */
@@ -10,7 +10,8 @@ export interface Reply {
   line?: string;
   change?: string;
   deeds?: Deed[];
-  question?: { text: string; options: Option[] };
+  question?: Asks;   // rings: see `Answer` in the assistant
+  hour?: true;                   // it asked for the hour of a medicine, and that is over: what rang about it is taken off the screen
   pending?: Pending;
   weigh?: Weighing; at?: number; cards?: FutureCard[]; more?: true; chosen?: string;   // at: which of the ways is shown beside staying
   quote?: Id;

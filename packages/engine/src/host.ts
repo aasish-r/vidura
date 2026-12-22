@@ -74,7 +74,7 @@ export interface Options {
   /** The way to a vault and to the relay behind it. Opened when this device has a place in one, or when `keys` first asks. Left out: this device stays alone. */
   joins?: Joins;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
-  papers?: Pick<Reader, 'thread' | 'secrets'>;
+  papers?: Pick<Reader, 'thread' | 'secrets' | 'rules'>;
 }
 /** `base`: the app's own address. `name`: what to call this device in the list of devices. `post`: one question to the relay, with nothing that says who asks. */
 export interface Joins extends VaultSetup { base: string; name: string; post: Way['post']; reaches?: Way['reaches'];
@@ -354,7 +354,7 @@ export function createEngine(o: Options): Host {
         } catch { return { ok: false, line: L.tell.offline }; }
         writeCounting(next.after); return { ok: true, line: L.tell.sent };
       }
-      case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { await read().then(({ turns }) => { turns.answered(cmd.on); }, () => { /* the yes or the no stands, and whatever waits is looked at with it before it is read */ }); readWaiting(); }
+      case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { await read().then(({ turns }) => turns.answered(cmd.on), () => { /* the yes or the no stands, and whatever waits is looked at with it before it is read */ }); readWaiting(); }
         if (cmd.source === 'counts') { const { yes: _, next: __, ...rest } = readCounting(), at = life.store.writes(COUNTS).at(-1); writeCounting(cmd.on && at ? { ...rest, yes: at } : rest); if (cmd.on) countNow(); return { ...done, ok: true, line: cmd.on ? L.counts.said : L.counts.saidNo }; } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       case 'greet': { const as = (await read()).addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
@@ -370,7 +370,10 @@ export function createEngine(o: Options): Host {
   const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void, failed?: () => void) => { const w: Watch = { make, draw, ...(failed ? { failed } : {}) }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) try { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); remake(); if (life.store.aside().length > n) refresh(); } catch (e) { cannotDraw(w, e); } }); return () => { watches.delete(w); }; };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
-    if (taken.includes(f.id)) return; const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
+    if (taken.includes(f.id)) return; const hour = f.source === 'reminder' ? /^hour@(.+)$/.exec(f.body.about ?? '')?.[1] : undefined;
+    // Which hour a medicine has was answered on the reminder. It is the button of that sentence, pressed at that minute.
+    if (hour && f.source === 'reminder') { const m = Math.floor(Math.min(f.at, o.clock()) / 60_000); await (await read()).turns.choose(hour, f.body.button, { day: dayToday({ ...ctx().w, now: m }), now: wallAt(m, o.zone) }); }
+    const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
     const now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
     change(() => { id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : []), ...(papers && id && shared && isPdf(shared) ? [papers.toRead(id)] : [])]); taken = next;
   };

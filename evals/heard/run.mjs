@@ -27,15 +27,17 @@ let bad = false;
 const hold = (name, n, most) => { if (args.includes('--check') && n > most) { bad = true; console.log(`  WORSE: ${name} is ${n}, and was ${most}`); } };
 
 function alone() {
-  let right = 0, kept = 0, wrong = 0, stopped = 0;
+  let right = 0, kept = 0, wrong = 0, stopped = 0, asked = 0;
   for (const { c, text } of every) {
     if (danger(text) || sealed(text).length) { stopped++; if (!c.local && !c.acts.some((a) => a.do[0] === 'care')) { wrong++; say(`stopped for nothing: ${text}`); } continue; }
     if (c.local || c.acts.some((a) => a.do[0] === 'care')) say(`only the reader can notice: ${text}`);
     const r = read(text, { open: world.open, address: world.address, today: world.now.slice(0, 10) });
     if (!r) { kept++; continue; }
+    // An hour that can be of the morning or of the evening is not filed: the app asks, with both as buttons (packages/assistant/src/dose-alone.ts). The one that was meant has to be among them, and all the rest has to be right.
+    const said = r.doses?.length === 1 ? r.doses[0].hours : undefined, open = said?.length === 1 && said[0].length > 1 ? said[0] : undefined; if (open?.some((time) => check(c, text, { ...r, acts: r.acts.map((a) => ({ ...a, time })) }).ok)) { asked++; continue; }
     const s = check(c, text, r); if (s.ok) right++; else { wrong++; say(`FILED WRONG ${c.id} ${text}: ${s.bad.join('; ')} ${JSON.stringify(r.acts.map((a) => [a.do, a.what, a.amount, a.day, a.time]))}`); }
   }
-  console.log(`the phone alone: ${every.length} ways of writing ${cases.length} sentences. Filed right ${right}, stopped ${stopped}, kept word for word ${kept}, filed wrong ${wrong}`); hold('filed wrong', wrong, EXPECTED.filedWrong);
+  console.log(`the phone alone: ${every.length} ways of writing ${cases.length} sentences. Filed right ${right}, stopped ${stopped}, asked for the hour ${asked}, kept word for word ${kept}, filed wrong ${wrong}`); hold('filed wrong', wrong, EXPECTED.filedWrong);
 }
 
 /** Everything the page of an answer says, apart from the sentence itself, which always stands above it. */

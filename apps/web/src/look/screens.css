@@ -25,6 +25,10 @@
 .said-list .strong .note { font-weight: 600; color: var(--ink); }
 
 /* Said, and not read yet: the person's words stay on the day until they are something. */
+.asks, .asks > div { display: grid; gap: 12px; }
+.asks { padding-block: 0 16px; }
+.asks > div { gap: 8px; }
+.asks .foot { padding-inline: 0; }
 .unread { display: grid; justify-items: end; gap: 4px; padding-block: 8px; }
 
 /* The timetable: 26 px for an hour */

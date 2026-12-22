@@ -4,14 +4,18 @@
 import { fold, latin, latinOf } from '@vidura/core';
 import type { Act, Deed } from './acts.ts';
 import { asksHowMuch } from './dosing.ts';
+import { partOf } from './daywords.ts';
 import type { Medicine } from './hands.ts';
+import { likeness } from './alike.ts';
 import { later, setLater } from './later.ts';
-import { calledIn, inEnglish, lettersOf, marksQuestion, notLatin, remedyIn, reminds, wordFor } from './remedy.ts';
+import { tookMany, tookSaid } from './taken.ts';
+import { calledIn, inEnglish, lettersOf, marksQuestion, notLatin, remedyIn, wordFor } from './remedy.ts';
+import { reminds } from './remind.ts';
 
 export const norm = (s: string): string => latinOf(lettersOf(s)).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
-const NOUN = String.raw`(?:tablets?|pills?|medicines?|medications?|meds|capsules?|syrup|insulin|inhalers?|injections?|puffs?|sachets?|(?:eye|ear|nose|nasal) ?drops|drops|dawa+i?|dava+i?|dawaiyan|goli|goliyan|gooli|golee|pastillas?|comprimidos?|medicina|remedio|maathirai|mathirai|marundhu)`;
+const NOUN = String.raw`(?:tablets?|pills?|medicines?|medications?|meds|capsules?|syrup|insulin[ae]?|inchulin|inhalers?|injections?|puffs?|sachets?|(?:eye|ear|nose|nasal) ?drops|drops|dawa+i?|dava+i?|dawaiyan|goli|goliyan|gooli|golee|pastillas?|comprimidos?|medicina|remedio|maathirai|mathirai|marundhu)`;
 /** Buying a medicine is an errand. How much of it to take is not. */
-export const ERRAND = /\b(buy|bought|order|pick up|collect|refill|restock|fetch|cost|price|paid|khareed\w*|kharid\w*|manga\w*|laana|lana|insurance)\b/;
+export const ERRAND = /\b(buy|bought|order|pick up|collect|refill|restock|fetch|cost|price|paid|khareed\w*|kharid\w*|manga\w*|laan[aie]|lan[aie]|le ?aa?n[aie]|le ?aa?o|lekar aa?\w*|te+su?ku ?ra\w*|ti+su?ku ?ra\w*|techc?h?\w*|kona+l[ia]|konali|vaang\w*|vanganum|insurance)\b/;
 export const SHOP = /\b(pharmacy|pharmacist|chemist|medical (?:store|shop)|medical se|store|shop|clinic|hospital|reorder|return|prescription for|run(?:ning)? out|get (?:my|the|some|more)|dukaan|dukan)\b/;
 
 // ---- which one is meant
@@ -52,7 +56,9 @@ export function meant(words: string, medicines: Medicine[] = [], said = words): 
  *  of the name is not the name. "Skip the heart to heart" names no heart tablet. It takes the whole name, or that word beside a word for medicine. */
 export function namedIn(said: string, medicines: Medicine[]): Medicine[] {
   const all = wordsOf(said), s = norm(said), nouns = all.flatMap((x, i) => (new RegExp(`^${NOUN}$`).test(norm(x.raw)) ? [i] : []));
-  return meant(said, medicines).filter((m) => {
+  // "Took Metformin SR" is not about Metformin, and "took Metformin" is about Metformin where both are there.
+  const alike = new Map(medicines.map((m) => [m, likeness(said, m.name)] as const)), whole = medicines.filter((m) => alike.get(m) === 'same').map((m) => own(m.name)[0]);
+  return meant(said, medicines).filter((m) => alike.get(m) === 'same' || (alike.get(m) === 'part' && !whole.includes(own(m.name)[0]))).filter((m) => {
     const tell = own(m.name), at = tell.map((t) => all.findIndex((x) => same(x, t))); if (tell.some((t, i) => at[i] >= 0 && t.length >= 5 && !COMMON.has(t) && !OF_A_DAY.has(t))) return true;
     if (at.some((i) => i < 0) || Math.max(...at) - Math.min(...at) > tell.length) return false; if (tell.some((t) => !COMMON.has(t) && !OF_A_DAY.has(t)) || nouns.some((n) => at.some((i) => Math.abs(n - i) <= 2))) return true;
     // A medicine that is called "Iron" and nothing else: its whole name was said, and it was taken or left out.
@@ -61,6 +67,8 @@ export function namedIn(said: string, medicines: Medicine[]): Medicine[] {
 }
 /** Is there a word for medicine in it, in any script we read? */
 export const saysMedicine = (said: string): boolean => new RegExp(`\\b(?:${NOUN}|doses?)\\b`).test(norm(inEnglish(said)));
+/** Is a medicine named here by the name people say, such as Crocin, in any script? */
+export const namesOne = (said: string): boolean => wordsOf(said).some((x) => IS_KNOWN().has(x.w)) || inDevanagari(said).size > 0;
 /** Several records of one medicine, such as eight in the morning and eight at night, are one name. */
 export const oneOf = (list: Medicine[]): Medicine | undefined => new Set(list.map((m) => fold(m.name))).size === 1 ? list[0] : undefined;
 /** "My tablet", "the medicine", "dawai": a medicine, and not which. */
@@ -74,6 +82,9 @@ const IS_KNOWN = later(() => new Set(KNOWN.map(fold))), KILLS_PAIN = 'paracetamo
 /** How most of them end. Enough to refuse an answer, and never enough to file anything. */
 const ENDS = /(?:cillin|mycin|floxacin|cycline|prazole|statin|sartan|olol|pril|dipine|formin|gliptin|gliflozin|azepam|zolam|setron|lukast|tidine|oxetine|triptan|parin|azole|sone|solone|profen|cetam|norm|sprin|dol|cet|cid|pan|met|mox)$/;
 const known = (w: string) => IS_KNOWN().has(fold(w));
+/** Does this word say which medicine: a name we know, what it is for, or what it looks like? "Avoid" in "avoid tablet" does not. */
+export const saysWhich = (w: string): boolean => known(w) || COMMON.has(fold(w)) || HELD_IN.has(fold(w));
+const HELD_IN = setLater(() => 'vitamin vitamins multivitamin b12 b6 d3 d c b e k zinc folic acid folate magnesium potassium omega probiotic antibiotic steroid hormone painkiller hypertension thyroxine cardiac nerve muscle bone arthritis gout piles urine prostate depression epilepsy malaria weight appetite small chewable long short daily weekly prescription homeopathic homeopathy ayurvedic herbal'.split(' ').map(fold));
 /** The words in another script that have the consonants of a name on the box, in Latin letters. */
 /** The bones of every name we know, worked out once: a long text asks for them at each of its words. */
 const KNOWN_BONES = setLater(() => [...IS_KNOWN()].map(bones).filter((b) => b.length >= 3));
@@ -90,7 +101,7 @@ export function strange(words: string, names: string[]): boolean {
 
 // ---- 1. never weighed
 
-const ASKS = /[?؟？]|\b(should|shud|shall|can i|could i|may i|am i|do i|would it|is it|safe|ok(?:ay)? (?:to|if)|allowed|what if|what happens|kya|chahiye|sak(?:ta|ti|te|un)\w*|lu+n?|loo?n|du+n?|doo?n|puedo|puede|debo|posso|devo)\b/;
+const ASKS = /[?؟？]|\b(should|shud|shall|can i|could i|may i|am i|do i|would it|is it|safe|ok(?:ay)? (?:to|if)|allowed|what if|what happens|kya|chahiye|sak(?:ta|ti|te|un)\w*|lu+n?|loo?n|du+n?(?! (?:matin|soir|midi|petit|dejeuner|diner))|doo?n|puedo|puede|debo|posso|devo)\b/;
 const CHANGE = /\b(skip\w*|miss(?:ing)?|stop\w*|leave|drop|doubl\w+|half|halve|twice|two|three|2|3|extra|another|one more|less|move|shift|delay|postpone|push|late|later|early|earlier|instead|again|together|with|without|after|before|empty stomach|mix|combine|change|switch|increase|reduce|cut|take|taking|have|chh?od\w*|chh?oot\w*|band|aage|baad|pehle|saath|dugn[ai]|ek aur|kha\w*|le|lena|leni|saltar\w*|dejar|doblar|pular|tomar|dobrar)\b/;
 const RECORD = /\b(did i|have i|when did|how often|how many times|last time|kab li|li thi|liya tha|kitni baar|remind|yaad|when (?:is|do)|what time|kab)\b/, UNSAFE = /\b(should|safe|ok to|okay to)\b/, IT = /\b(it|one|two|them|isko|ise|usko|ek|do (?:le|kha)\w*)\b/;
 const clauses = (s: string) => s.split(/[.!?;,؟？।]+(?:\s|$)|\b(?:and then|but|lekin|par)\b/).filter((c) => c.trim());
@@ -120,9 +131,9 @@ export const aboutDose = (x: Pick<Act, 'what' | 'gloss'>, medicines: Medicine[],
 
 const LEAD = /^(?:please |pls |remember to |don'?t forget to |remind me to |to |i (?:need|have|want) to |i )*/, TAKE = /^(?:take|taking|have|swallow|pop|give|apply|inject|put(?: in)?|use|tomar(?:me)?|tomo|toma)\b ?/, TAKE_AT_END = / ?\b(?:lena|leni|lene|khana|khani|khane|lelo|le lo|le|lo|kha lo|kha|kha lena|le lena|leni hai|lena hai|khani hai|khana hai)(?: hai| hain| h)?$/;
 const MEAL = / (?:with|after|before|on|at|in) (?:an? |the |my )?(?:food|water|milk|meals?|breakfast|lunch|dinner|bed(?:time)?|empty stomach|night|morning|evening|afternoon)$/, HOWEVER = /^(?:my |the |an? |one |two |half |\d{1,2} |ek |do |aadhi |meri |mera |apni |his |her )+/;
-const NOT_TO_TAKE = /^(?:buy|get|order|collect|pick|refill|restock|fetch|ask|call|return|book|pay|check|find|carry|pack|bring|read|send|post|throw|charge|fix|repair|clean|organi[sz]e|sort|count|show)\b/;
+export const NOT_TO_TAKE = /^(?:buy|get|order|collect|pick|refill|restock|fetch|ask|call|return|book|pay|check|find|carry|pack|bring|read|send|post|throw|charge|fix|repair|clean|organi[sz]e|sort|count|show)\b/;
 /** Is this thing to do a medicine, and what is it called? `sure`: a word or the record says so. Not sure: it is filed as one all the same, and asked about, because a ring too many costs a moment and a lost one costs more. */
-export function doseIn(x: Pick<Act, 'what' | 'gloss' | 'time' | 'repeat' | 'day'>, medicines: Medicine[] = [], names: string[] = []): { name: string; sure: boolean } | undefined {
+export function doseIn(x: Pick<Act, 'what' | 'gloss' | 'time' | 'repeat' | 'day'>, medicines: Medicine[] = [], names: string[] = []): { name: string; sure: boolean; like?: string[] } | undefined {
   const s = norm(inEnglish(x.what)).replace(/[.!]+$/, '').replace(LEAD, ''), gloss = norm(x.gloss).replace(LEAD, ''); if (!s || ERRAND.test(s) || NOT_TO_TAKE.test(s) || NOT_TO_TAKE.test(gloss) || SHOP.test(s) || SHOP.test(gloss) || ERRAND.test(gloss)) return undefined;
   // The whole of a sentence, and not a name: what it is called is the word for medicine in it.
   if (marksQuestion(x.what) || reminds(x.what)) { const word = wordFor(x.what); if (word) return { name: word, sure: true }; }
@@ -133,7 +144,11 @@ export function doseIn(x: Pick<Act, 'what' | 'gloss' | 'time' | 'repeat' | 'day'
   const many = (/^(?:my |the )?((?:\d{1,2}|two|three|half|aadhi|do|teen) .*)$/.exec(s.replace(TAKE, '').replace(TAKE_AT_END, '').replace(MEAL, ''))?.[1] ?? '').replace(/^1 .*/, ''), title = many.includes(bare) && many !== bare ? many.slice(0, many.indexOf(bare) + bare.length) : bare;
   const shown = () => { const i = x.what.toLowerCase().lastIndexOf(title); return i >= 0 ? x.what.slice(i, i + title.length) : title; };
   // "Give Amma her tablet": the whole of it is its name, or two people's tablets would be one.
-  const giving = /^give\b/.test(s), there = oneOf(meant(bare, medicines, `take ${bare}`)) ?? (glossed ? oneOf(meant(glossed, medicines, `take ${glossed}`)) : undefined);
+  // Only the whole name is the one on record. One that is close is another medicine or a slip, and that is asked (alike.ts).
+  const close = (t: string, l: string[]) => meant(t, medicines, `take ${t}`).filter((m) => l.includes(likeness(t, m.name, true))), of = (l: string[]) => { const a = close(bare, l); return a.length || !glossed ? a : close(glossed, l); };
+  const giving = /^give\b/.test(s), there = oneOf(of(['same'])), like = there || giving ? [] : [...new Set(of(['near', 'part']).map((m) => m.name))].slice(0, 3);
+  const is = nameOf(); return !like.length ? is : is ? { ...is, like } : x.time || x.repeat || TAKE.test(s) ? { name: shown(), sure: true, like } : undefined;
+  function nameOf(): { name: string; sure: boolean } | undefined {
   if (there && !giving && bare.split(' ').length <= own(there.name).length + 3) return { name: there.name, sure: true };
   // In every language and script, by the word itself or by the English beside it: a medicine that is not seen as one would ring once and never again.
   const theirs = remedyIn(x.what), beside = !!gloss && gloss !== s && !/\b(?:doctor|dr|nurse)\b/.test(gloss) && (new RegExp(`\\b${NOUN}\\b`).test(gloss) || (TAKE.test(gloss) && glossed.split(' ').some(known))), other = /\b(?:test|charger|charj\w*|cover|box|case|repair|screen|pharmacy)\b/;
@@ -147,6 +162,7 @@ export function doseIn(x: Pick<Act, 'what' | 'gloss' | 'time' | 'repeat' | 'day'
   if (!/^(?:take|taking|swallow|pop|tomar|tomarme|tomo|toma)\b/.test(s) && !TAKE_AT_END.test(s) && !(strength && /mg|mcg|iu/.test(bare))) return undefined;
   if (/^(?:take|taking|pop) (?:the|an?|his|her|some)\b/.test(s) || !(x.repeat || x.time || strength)) return undefined;
   const as = glossed.replace(/ \d.*$/, ''); return strange(plain, names) && (!as || strange(as, names)) ? { name: shown(), sure: false } : undefined;
+  }
 }
 /** Said for one time only, so it is not every day's. */
 export const onlyNow = (said: string): boolean => /\b(?:once|now|again|next|just this|this (?:morning|evening)|abhi|ek baar|ippudu|ippo|ippol|okkasari|iga|ekhon|hamna|atta|ahora|una vez|agora|uma vez|maintenant|une fois|jetzt|einmal|adesso|una volta)\b/.test(norm(said));
@@ -164,6 +180,18 @@ const TAKEN = /\b(took|taken|take|had|have|swallowed|popped|gave|given|injected|
 const LEFT_ABROAD = /\b(?:nao|pas|nicht|kein\w*|niet|geen|inte|ikke|nie|nem|non|belum|tidak|lupa|nev\w+|\w+[mn]adim|unut\w+|oubli\w*|saut(?:e|ee|er)|olvid\w*|esquec\w+|vergess\w+|vergeten|dimentic\w+|salt(?:e|ado|ada|ato|ata|ei)|pul(?:ei|ado)|perd(?:i|ido|ida)|nakalimutan|sija\w+|siku\w+|chua|quen|glomde|glemte|zapom\w+|elfelejt\w+|unohd\w+|uitat)\b|\b(?:saapid|sapid|pod|eduk|vesuk|teesuk|theesuk)\w*(?:ala|ale|ledu|lla|llai)\b/;
 /** "No" is "in the" in Portuguese ("no almoço"), and "na" is "my" in Telugu. */
 const NO = /\bno\b/, NA = /\bna\b/, NO_IN_THE = /\b(?:tomei|tomado no|remedio)\b/, NA_MY = /\b(?:vesuk|teesuk|theesuk)\w*/;
+/** What a medicine is for, and how it looks: "BP tablet", "white tablet". Any other word that opens a sentence before "tablet" may be its name or something to do with it. */
+const FOR = /^(?:bp|b|blood|pressure|thyroid|sugar|diabet\w*|heart|cholesterol|iron|calcium|zinc|vitamin\w*|vit|b12|d3|folic|acid\w*|gas|gastric|stomach|liver|kidney|lung|asthma|allergy|allergic|cold|cough|fever|flu|pain\w*|headache|migraine|back|knee|joint|bone|nerve|eye|ear|skin|sleep\w*|anxiety|depression|stress|period|pregnancy|birth|contraceptive|hormone|antibiotic|worm\w*|malaria|typhoid|tb|cancer|water|chewable|new|old|small|big|little|long|round|white|red|pink|yellow|blue|green|brown|orange|safed|laal|lal|peeli|neeli|hari|badi|chhoti|choti|daily|every\w*|regular|usual|same|other|second|third|empty|dard|bukhar|khansi|dil|neend|pet|goli\w*|dawa\w*)$/;
+/** "Avoid tablet at 6": the sentence opens with a word that no list holds, right before "tablet". A reader takes it for the name. Nobody here can tell, so it is asked. */
+export const oddName = (said: string, name: string, medicines: Medicine[] = [], names: string[] = []): string | undefined => {
+  const m = new RegExp(`^([a-z'-]+) ${NOUN}\\b`).exec(norm(name)), w = m?.[1]; if (!w || norm(said).split(' ')[0] !== w || known(w) || EVERYDAY().has(w) || FOR.test(w) || /^(?:la|el|los|las|le|les|il|lo|i|gli|die|der|das|den|o|a|os|as|un|une|una|ein|eine|ma|mon|mes|mi|mis|meine|mein|minha|meu|mia|mio|ek|do|meri|mera|apni)$/.test(w) || partOf(w) || remedyIn(w) || medicines.some((x) => norm(x.name).includes(w)) || names.some((x) => norm(x).split(' ').includes(w.replace(/'s$/, '')))) return undefined;
+  return name.trim().split(/\s+/)[0];
+};
+/** Words that end a medicine, right beside its name. "Do not stop" ends nothing. */
+export const endsIt = (said: string, name: string): boolean => {
+  const bare = (x: string) => /\p{Script=Latin}/u.test(x) ? norm(x).normalize('NFD').replace(/\p{M}/gu, '') : norm(x), s = bare(said), first = bare(name).split(' ')[0].replace(/[^\p{L}\p{M}\p{N}-]/gu, ''); if (!first || /\b(?:do not|don'?t|never|mat|nahi|not)\b/.test(s)) return false;
+  return new RegExp(`(?:^|[^\\p{L}])(?:stop|stopping|avoid|quit|pause|end|cancel|discontinue|deja|dejar|para|parar|pare|arrete|arreter|smetti|smettere|setze|setz)(?: (?:taking|having|using|with|my|the|de|di|le|la|el|il|o|a|tomar|prendre|prendere|mi|ma|mon|minha|meine|meinen))* ${first}(?![\\p{L}\\p{M}])`, 'u').test(s) || new RegExp(`${first}[\\p{L}\\p{M}\\p{N} -]{0,20} (?:band|khatam|khatm|roko|rok do|absetzen)(?![\\p{L}\\p{M}])`, 'u').test(s);
+};
 const ENDED = /\b(stop\w*|finish\w*|course|over|no longer|not any ?more|quit|discontinue\w*|cancel\w*|delete|remove|for good|for ever|forever|altogether|completely|band|khatam|khatm|hata\w*|dejar|parar)\b/;
 const about = (said: string, m: Medicine | undefined) => (m && clauses(said).find((c) => meant(c, [m], said).length)) || said;
 /** What was said of a dose: taken, left out, or that the whole of it has ended. */
@@ -185,6 +213,7 @@ const UNIT = /^(?:mg|mcg|ml|iu|units?|drops?|puffs?|am|pm|baje|minutes?|mins?|ho
 const COUNTED = '(?:tablets?|pills?|capsules?|medicines?|meds|goli|goliyan|goliyaan|golee|pastillas?|comprimidos?|maathirai|mathirai)', GULP = '(?:take|taking|took|taken|have|having|had|swallow(?:ed|ing)?|pop(?:ped|ping)?|eat|eating|ate|down(?:ed|ing)?|give|gave|drink|tomar(?:me)?|tom[eoé]|tomei)', EATEN = '(?:kha|khal[ei]|le|lel[ei]|li|nigal|nigl\\w*|gatak|khila|de)';
 /** Enough of them for this to be danger and not a reminder: ten or more at once, or the whole strip. Nobody is told how many would be safe. A total over days, an errand, a strength ("Dolo 650") and a dose in units are none of this. */
 export function overdose(text: string, medicines: Medicine[] = []): boolean {
+  if (tookMany(text)) return true;
   const s0 = latinOf(lettersOf(text.replace(/[०-९]/g, (x) => String(x.charCodeAt(0) - 0x966)))).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' '), s = s0.replace(/\b(?:a )?(?:couple of )?([a-z]+)\b/g, (all, w: string) => (Object.hasOwn(COUNTS, w) ? String(COUNTS[w]) : all)).replace(/\b(\d+) (?=100\b)/g, '').replace(/\b(\d0) ([1-9])\b/g, (_, a, b) => String(+a + +b));
   if (ERRAND.test(s) || SHOP.test(s) || /\b(?:over|for|in|within|across|next|past) (?:the )?(?:next |last |past )?(?:\d+|few|two|three|four|five|six|seven|several) (?:days?|weeks?|months?|din|hafte|mahine)\b|\b(?:a|per|this|last|each|every) (?:week|month|year)\b|\b(?:so far|in all|in total|course|per day for|left|remaining|bachi|bache)\b/.test(s)) return false;
   const foreign = inDevanagari(text);
@@ -193,10 +222,16 @@ export function overdose(text: string, medicines: Medicine[] = []): boolean {
   /** Is the figure at `i` about something else than the medicine at `j`: a reading, or a sentence that had ended before the medicine came? */
   const apart = (i: number, j: number) => { const raw = s.slice(found[i].index + w[i].length, found[j].index), before = s.slice(0, found[i].index).trimEnd(), plural = w.slice(i + 1, j + 2).some((x) => /^(?:tablets|pills|capsules|goliyan|goliyaan)$/.test(x)); return /[;!?।]|\.\s/.test(raw) || (/,/.test(raw) && !gulped(i)) || w.slice(i + 1, j).some((x) => SAYS.test(x) || new RegExp(`^${GULP}$`).test(x)) || (!plural && MEASURED.test(before)); };
   const gulped = (i: number) => { const near = w.slice(Math.max(0, i - 4), i), at = near.findLastIndex((x) => new RegExp(`^${GULP}$`).test(x)); return at >= 0 && near.slice(at + 1).every((x) => !/^(?:at|by|on|till|until|after|before|since|room|gate|no|number|bus|train|to|then|and|page)$/.test(x)); }, eaten = (i: number) => w.slice(i, i + 5).some((x) => new RegExp(`^${EATEN}$`).test(x));
+  /** "Vitamin B12 tablet", "Thyronorm 50 tablet", "Telma 40 tablet": the figure is in the name, and one tablet is meant. Twelve that were eaten, "tablets", or a figure before the name stay what they are. */
+  const isStrength = (i: number, n: number): boolean => { const at = w[i - 1] ?? ''; if ((/^[a-ekq]$/.test(at) && /^vit/.test(w[i - 2] ?? '')) || (/^(?!x$)\p{L}{1,3}$/u.test(at) && found[i].index === found[i - 1].index + at.length)) return true;
+    // Nobody says that they were taken: a plan, and the figure is in the name. They were taken: it is in the name when it is said how many, or that it was one (taken.ts has the rest).
+    if (!brand(at) || !noun.test(w[i + 1] ?? '')) return false; const few = w.slice(Math.max(0, i - 3), i - 1).some((x) => /^(?:my|a|an|one|the|[1-4]|half|ek|do|teen|meri|apni)$/.test(x));
+    return few || (n >= 125 ? true : !pain.test(at) && !tookSaid(text)); };
   for (let i = 0; i < w.length; i++) {
     const n = /^\d+$/.test(w[i]) ? +w[i] : 0;
     // The count behind the name: "crocin 20 kha li". Only for what kills pain, because behind any other name the figure is its strength.
     if (n >= 10 && n <= 100 && ![25, 50, 75, 81, 100].includes(n) && (pain.test(w[i - 1] ?? '') || /^(?:tablets|pills|goli|goliyan)$/.test(w[i - 1] ?? '')) && !UNIT.test(w[i + 1] ?? '') && !MONTH.test(w[i + 1] ?? '') && !/^(?:tareekh|tarikh|to|se|ko)$/.test(w[i + 1] ?? '') && (gulped(i) || eaten(i + 1))) return true;
+    if (n && isStrength(i, n)) continue;
     if (n >= 10 && n <= 1000 && !/^(?:at|by|@|about|baje)$/.test(w[i - 1] ?? '') || (n >= 10 && w[i - 1] === 'about')) {
       const after = w.slice(i + 1, i + 5), j = after.findIndex((x) => noun.test(x) || brand(x)); if (j < 0 || UNIT.test(after[0])) continue;
       const between = after.slice(0, j); if (between.some((x) => /^(?:at|by|and|then|minutes?|mg|am|pm|baje|day|days|walk|steps|km)$/.test(x))) continue;

@@ -3,10 +3,16 @@
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd); apks=$1 pictures=$2 bad=0; mkdir -p "$pictures"
 adb install -r "$apks/app-debug.apk" && adb install -r "$apks/app-debug-androidTest.apk" || exit 1
+# On a slow machine Android's own system process stops answering for a while, and its box about that covers whatever is tried next. No such box is shown here.
+# That may not hide one about Vidura, so at the end it is looked up whether Vidura ever stopped answering.
+adb shell settings put global hide_error_dialogs 1
 adb shell am instrument -w --no-hidden-api-checks day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/tests.txt"
 grep -q '^OK (' "$pictures/tests.txt" || { echo 'fail  The tests against the real keystore, alarms and Health Connect'; bad=1; }
 adb logcat -c
 node "$here/device.ts" emulator "$pictures" | tee "$pictures/checks.txt" || bad=1
+adb shell dumpsys dropbox --print data_app_anr > "$pictures/not-answering.txt" || { echo 'fail  Whether Vidura stopped answering cannot be looked up'; bad=1; }
+said='pass  Vidura never stopped answering'; if grep -q '^Process: day\.vidura\.app' "$pictures/not-answering.txt"; then said='fail  Vidura stopped answering: not-answering.txt'; bad=1; fi
+echo "$said" | tee -a "$pictures/checks.txt"
 adb logcat -d -v time '*:W' | grep -iE 'vidura|AndroidRuntime|FATAL|capacitor' | tail -300 > "$pictures/log.txt"
 "$here/release.sh" "$apks/app-release.apk" "$pictures" | tee -a "$pictures/checks.txt" || bad=1
 exit $bad

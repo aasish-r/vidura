@@ -68,7 +68,10 @@ test('on an iPhone in Safari the Home Screen is offered after the first useful t
   const offer = page.getByText('Home Screen', { exact: false });
   await page.goto('/?demo=new'); await expect(button(page, 'Madam')).toBeVisible(); await expect(offer).toHaveCount(0); await button(page, 'Madam').click(); await expect(offer).toHaveCount(0);
   await tell(page, 'Paid 600 for dinner'); await expect(offer).toContainText('seven days'); await expect(offer).toContainText('starts empty');
-  await button(page, 'Show me how').click(); await expect(page.getByText('Press Share, then Add to Home Screen.', { exact: false })).toBeVisible();
+  await button(page, 'Show me how').click(); await expect(page.locator('.offer')).toContainText('Press Share, then Add to Home Screen.');
+  // Waits for the quiet line as well, so that a second voice cannot slip by before it speaks.
+  const aloud = page.getByRole('status').filter({ hasText: 'Press Share, then Add to Home Screen.' });
+  await expect(page.locator('p.hidden[role="status"]')).toContainText('Press Share'); await expect(aloud, 'a screen reader is told once').toHaveCount(1);
   await tell(page, 'Paid 80 for tea'); await expect(page.locator('.turn .voice')).toContainText('₹80'); await expect(button(page, 'Undo')).toBeVisible();
   await page.waitForTimeout(500); await expect(offer, 'an offer comes a moment after its answer, so it is given that moment').toHaveCount(0);
   await context.close();

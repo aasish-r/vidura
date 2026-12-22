@@ -171,6 +171,7 @@ const BREAKS = [
   ["the days of who came are those of a wrong clock", "packages/engine/src/host.ts", "today = day(vault?.account.now() ?? o.clock())", "today = day(o.clock())", "keys", "whose clock is a day wrong"],
   ["whoever came in with an unconfirmed key decides who else does", "packages/crypto/src/rules.ts", "(isBare(author.id) || prev.guests.has(author.id))", "isBare(author.id)", "../sync/server", "lets a device in and does nothing else"],
   ["the finger of a guest opens the gate", "packages/sync/src/account.ts", "return !!this.#s.seeds.drop || this.#lock.ring.guests.has(this.#me);", "return !!this.#s.seeds.drop;", "../sync/gate", "coming in with a new key confirms nothing"],
+  ["a stop that came too late says that it stopped", "packages/sync/src/account.ts", "return !this.#lock.ring.told.some((t) => t.waited && t.n > n);", "return true;", "keys", "a stop that comes after the key was made"],
   ["a copy lets itself in", "packages/sync/src/account.ts", "if (o.quiet) throw new Copied('a copy');", "if (o.quiet) return new Leave();", "../sync/gate", "the key behind the finger has gone"],
 ];
 

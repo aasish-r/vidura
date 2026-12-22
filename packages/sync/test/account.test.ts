@@ -212,6 +212,7 @@ test('a device taken out is out in the same step: its token, its open line, and 
   const { t, phone } = await ready(), laptop = await t.device(); await t.link(phone, laptop); await laptop.sync.round(); await phone.sync.round();
   const heard: number[] = [], token = new TextDecoder().decode(laptop.store.slot('token')!); let ended = 0;
   const hush = laptop.account.listen((head) => heard.push(head)); t.transport.listen!(token, () => {}, () => { ended++; });
+  await new Promise((r) => { setImmediate(r); }); heard.length = 0;                    // the first word on a line says where things stand
   phone.say('while both are in'); await phone.sync.round(); assert.equal(heard.length, 1); assert.equal(t.space.lines.size, 2);
   await phone.account.remove([phone.account.holders.find((h) => h.kind === 'device' && !h.me)!.id]); assert.equal(ended, 1); assert.equal(t.space.lines.size, 0);
   await assert.rejects(t.transport.call('pull', { after: 0, max: 1 }, token), SignedOut); t.transport.listen!(token, () => assert.fail(), () => { ended++; });

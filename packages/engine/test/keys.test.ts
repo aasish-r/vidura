@@ -305,6 +305,10 @@ test('no lock is at hand: a new key is asked for, every device says so, one tap 
   const next = (await ok(a, { step: 'paper' })).paper!; await round(a, b); assert.deepEqual((await told(b))[0], ['A key on paper was made', 'On Chrome on Linux, three days after it was asked for']); assert.equal((await status(b)).asked, undefined);
   await ok(t.device('Old one still works'), { step: 'enter', paper }); await ok(a, { step: 'wrote' }); assert.equal((await step(t.device('Not now'), { step: 'enter', paper })).ok, false); await ok(t.device('The new one'), { step: 'enter', paper: next });
 });
+test('a stop that comes after the key was made says so, and does not say that there is no key', async () => {
+  const { t, a, b } = await two(); await ok(a, { step: 'wait' }); await round(a, b); t.time += 3 * DAYS + 900_000; await round(a, b); assert.match((await status(b)).asked!, /can be made there now/);
+  await ok(a, { step: 'paper' }); const late = await step(b, { step: 'stop' }); assert.equal(late.ok, false); assert.match(late.line!, /made before the stop arrived/); await round(b); assert.equal((await ways(b)).filter(([, note]) => /^Not confirmed/.test(note!)).length, 1); assert.equal((await status(b)).asked, undefined);
+});
 test('a lost phone: come in with the key on paper, type it once more, and the phone is out; every device is told', async () => {
   const { t, a, b, paper } = await two(), c = t.device('New laptop'); await ok(c, { step: 'enter', paper }); await round(c); const lost = (await c.e.once('devices', {})).devices.find((d) => d.name === 'Safari on iPhone')!.id; assert.equal((await step(c, { step: 'remove', id: lost })).need, 'finger'); await touchPaper(c, paper); assert.match((await ok(c, { step: 'remove', id: lost })).line!, /^Shut out/);
   await round(a, b); assert.equal((await status(b)).stopped, 'removed'); assert.deepEqual((await told(a))[0], ['Safari on iPhone was shut out', 'From New laptop']);

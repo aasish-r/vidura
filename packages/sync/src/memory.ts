@@ -56,7 +56,8 @@ export class MemoryServer {
       listen: (token, heard, ended) => {
         let who: Who;
         try { who = this.#signedIn(token); } catch { queueMicrotask(ended); return () => {}; }       // as a socket does: it opens, and closes
-        const line = { member: who.member.id, heard, ended }; who.space.lines.add(line);
+        const line = { member: who.member.id, heard, ended }; who.space.lines.add(line); const { space } = who;
+        queueMicrotask(() => { if (space.lines.has(line)) heard({ head: space.head, ring: space.rings.vault.ring!.n }); });       // the first word on a line, as from the real one
         return () => { who.space.lines.delete(line); };
       },
     };

@@ -1,9 +1,10 @@
 // A key on paper was asked for somewhere without a lock. Every device says so on whatever page is open, at each opening, until it is made or stopped.
 import { signal, useSignal } from '@preact/signals';
-import { COPY } from '../../copy.ts';
+import { COPY, NAMES } from '../../copy.ts';
 import { status } from '../../engine.ts';
 import { step } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
+import { To } from '../../parts/link.tsx';
 import { Button, Card, Pair, Voice } from '../../parts/words.tsx';
 import { place } from '../../router.ts';
 
@@ -14,13 +15,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) seen.
 export function AskedCard() {
   const said = useSignal(''), line = status.value?.asked;
   // The page about the key says the same, with the same button.
-  if (!line || seen.value || place.value.to === 'recovery') return null;
+  if ((!line && !said.value) || seen.value || place.value.to === 'recovery') return null;
   const stop = async () => { const d = await step({ step: 'stop' }); said.value = d.ok ? '' : d.line ?? COPY.keys.failed; if (d.line) announce(d.line); };
   return (
     <Card label={COPY.keys.told}>
-      <Voice>{line}</Voice>
-      {said.value && <p class="second">{said.value}</p>}
-      <Pair><Button look="main" small onClick={() => void stop()}>{COPY.keys.asked.stop}</Button><Button small onClick={() => { seen.value = true; }}>{COPY.keys.asked.leave}</Button></Pair>
+      {line && <Voice>{line}</Voice>}
+      {said.value && <p class="second">{said.value} {!line && <To place={{ to: 'devices' }} class="used">{NAMES.devices}</To>}</p>}
+      {line && <Pair><Button look="main" small onClick={() => void stop()}>{COPY.keys.asked.stop}</Button><Button small onClick={() => { seen.value = true; }}>{COPY.keys.asked.leave}</Button></Pair>}
     </Card>
   );
 }

@@ -147,6 +147,19 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.is(await l.add([askPaper(l.ring, h, me)]), {}); w.later(wait); const other = await add(l.ring, h, me, l.key, memberEntry(l.ring.ring, await holder(), 'passkey'), { waited: true }); w.is(await l.add([other]), { no: 'bad' }, 'a key on paper and nothing else');
     w.is(await l.add([await make()]), {}); w.is(await l.add([await make()]), { no: 'bad' }, 'one'); w.is(await l.add([askPaper(l.ring, h, me)]), {}); w.later(8 * 86_400_000 + wait); w.is(await l.add([await make()]), { no: 'bad' }, 'and not weeks later');
   }],
+  ['a request that was stopped stays stopped, whichever arrives first, the stop or the key', async (w) => {
+    const l = await inBrowser(w), { h, me } = l.phone, key = await l.letIn('passkey'), wait = WAIT * 900_000, stop = () => stopPaper(l.ring, key.h, key.me), make = async () => add(l.ring, h, me, l.key, memberEntry(l.ring.ring, await holder(), 'paper'), { waited: true });
+    const ask = async () => { w.is(await l.add([askPaper(l.ring, h, me)]), {}); w.later(wait); }, kinds = async () => (await l.call('ring', { which: 'vault', after: -1 })).changes!.map((c) => (JSON.parse(new TextDecoder().decode(c.body)) as { kind: string }).kind).slice(-2);
+    // The stop, and then the key that was drawn up before it: also when that is made again on top of the stop.
+    await ask(); const early = await make(); w.is(await l.add([stop()], [], key.as), {}); w.is(await l.call('ringAdd', { vault: [early], sealed: [] }), { no: 'behind' }); w.is(await l.add([await make()]), { no: 'bad' }, 'there is nothing that was asked for'); w.is(await kinds(), ['ask', 'stop']);
+    // The key first: the stop that was drawn up before it is not taken for one, so nobody is told that it was.
+    await ask(); const late = stop(); w.is(await l.add([await make()]), {}); w.is(await l.call('ringAdd', { vault: [late], sealed: [] }, key.as), { no: 'behind' }); w.is(await l.add([stop()], [], key.as), { no: 'bad' }); w.is(await kinds(), ['ask', 'add']);
+    // Both at the same moment, some times over: one of them stands, and the server says to the other that it does not.
+    for (let i = 0; i < 4; i++) {
+      w.later(86_400_000); await ask(); const [a, b] = [stop(), await make()], send = [() => l.call('ringAdd', { vault: [a], sealed: [] }, key.as), () => l.call('ringAdd', { vault: [b], sealed: [] })], got = i % 2 ? await Promise.all(send.map((f) => f())) : (await Promise.all(send.toReversed().map((f) => f()))).toReversed();
+      const won = got.findIndex((x) => !x.no); w.is(got[1 - won], { no: 'behind' }); w.is(got.filter((x) => !x.no).length, 1); l.ring = apply(l.ring, [a, b][won]); w.is(await kinds(), ['ask', won ? 'add' : 'stop']); if (!won) w.is(await l.add([await make()]), { no: 'bad' });
+    }
+  }],
   ['a key on paper that nobody has confirmed lets a device in and does nothing else, and is not confirmed by whoever came in with it', async (w) => {
     const l = await begun(w), old = await l.letIn('paper'), fresh = await l.letIn('paper', false), late = await holder(), mine = memberEntry(l.ring.ring, late, 'device');
     w.is(await l.add([(await remove(l.ring, fresh.h, fresh.me, l.key, [old.me])).op], [], fresh.as), { no: 'bad' }); w.is(await l.add([confirm(l.ring, fresh.h, fresh.me, [fresh.me])], [], fresh.as), { no: 'bad' });

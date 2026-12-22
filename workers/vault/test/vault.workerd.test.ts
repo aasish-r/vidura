@@ -373,10 +373,10 @@ describe('an open screen', () => {
     const laptop = await letIn(l, 'device'), a = await listen(l.vault, l.phone.token), b = await listen(l.vault, laptop.token);
     await a.heard(1); await b.heard(1);
     await call('push', { items: [box(l, laptop)] }, laptop.token);
-    expect(await a.heard(2)).toEqual([{ head: 0 }, { head: 1 }]);
+    expect(await a.heard(2)).toEqual([{ head: 0, ring: l.ring.n }, { head: 1 }]);
     a.ws.send('p');
     expect((await a.heard(3))[2]).toBe('p');
-    expect(b.got).toEqual([{ head: 0 }]);
+    expect(b.got).toEqual([{ head: 0, ring: l.ring.n }]);
   });
   test('a wrong token, or anything after a right one, closes it', async () => {
     const l = await newLife(), wrong = await listen(l.vault, newSession(unb64(E.ID_KEY), l.vault).token), right = await listen(l.vault, l.phone.token);
@@ -388,7 +388,7 @@ describe('an open screen', () => {
   test('strangers who open lines and say nothing do not keep a device from its own', async () => {
     const l = await newLife(); await letIn(l, 'passkey'); const laptop = await letIn(l, 'device');
     const silent = await Promise.all(Array.from({ length: 25 }, () => listen(l.vault))), line = await listen(l.vault, l.phone.token); await line.heard(1);
-    await call('push', { items: [box(l, laptop)] }, laptop.token); expect(await line.heard(2)).toEqual([{ head: 0 }, { head: 1 }]); expect(silent.flatMap((x) => x.got)).toEqual([]);
+    await call('push', { items: [box(l, laptop)] }, laptop.token); expect(await line.heard(2)).toEqual([{ head: 0, ring: l.ring.n }, { head: 1 }]); expect(silent.flatMap((x) => x.got)).toEqual([]);
   });
   test('no token in five seconds closes it, and it hears nothing before', { timeout: 10_000 }, async () => {
     const l = await newLife(), mute = await listen(l.vault);

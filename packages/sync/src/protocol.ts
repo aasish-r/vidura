@@ -129,7 +129,7 @@ export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet']);
 /** Calls that work without a session. Everything else needs one. */
 export const OPEN = new Set<Call>(['begin', 'challenge', 'session', 'find', 'linkPut', 'linkGet', 'pushKey']);
 
-/** Pushed to an open screen when another device wrote something, or changed who can open the records. It carries only the number of the newest box, and of the ring's newest change.
+/** Pushed to an open screen when another device wrote something, or changed who can open the records. It carries only the number of the newest box, and of the ring's newest change. The first word on a line carries both.
  *  Open it with `new WebSocket('wss://<host>/v1/live', [LIVE, b64(vault)])`, then send the token as the first message: a token
  *  never goes into an address. Without a good one in 5 seconds the socket is closed with 4001. The text 'p' is answered with 'p'. */
 export const LIVE = 'vidura.1';

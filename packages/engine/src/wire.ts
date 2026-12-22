@@ -16,7 +16,7 @@ export type Ask =
   | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }
   | { k: 'take'; n: number; facts: Fact[]; files: [string, Bytes | null][] }
   | { k: 'keys'; n: number; s: KeyStep } | { k: 'seed'; n: number; seed: Uint8Array | null; failed?: true }
-  | { k: 'open'; with: Start } | { k: 'front' };
+  | { k: 'open'; with: Start } | { k: 'front' } | { k: 'away' };
 export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: number; turn: Turn } | { k: 'back'; n: number; out: unknown } | { k: 'fault'; n: number; what: string }
   /** Only in the phone's shell: load a seed from its hardware, or keep one there. */
   | { k: 'seed'; n: number; which: 'vault' | 'sealed'; keep?: Uint8Array };
@@ -98,7 +98,7 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
   const answer = (m: number, work: Promise<unknown>) => { work.then((out) => tell({ k: 'back', n: m, out }), (e: unknown) => tell({ k: 'fault', n: m, what: e instanceof Error ? e.name : 'Error' })); };
   const hear = (m: Ask) => {
     if (m.k === 'seed') { const w = seeds.get(m.n); seeds.delete(m.n); if (m.failed) w?.no(new Error('the phone could not open its lock')); else w?.yes(m.seed); return; }
-    if (m.k === 'open' || m.k === 'front') return;                               // for the worker itself
+    if (m.k === 'open' || m.k === 'front' || m.k === 'away') return;                               // for the worker itself
     if (m.k === 'watch' || m.k === 'status' || m.k === 'agenda') { const h: Held = { ask: m }; held.set(m.n, h); if (engine) begin(h); else if (shown && m.k === 'status') tell({ k: 'draw', n: m.n, out: shown }); return; }
     if (m.k === 'stop') { held.get(m.n)?.stop?.(); held.delete(m.n); return; }
     if (!engine) { if (shut(shown)) refuse(m); else waiting.push(m); return; }

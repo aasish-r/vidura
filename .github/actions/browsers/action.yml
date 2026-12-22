@@ -3,6 +3,7 @@ name: Browsers
 description: Playwright's browsers, from the cache when they are there
 inputs:
   names: { description: 'chromium, webkit, firefox, with spaces between', required: true }
+  fonts: { description: '"no" for a job in which no page is looked at. Chromium itself needs nothing more than GitHub''s machines have: what would be fetched for it is fonts', default: 'yes' }
 runs:
   using: composite
   steps:
@@ -31,7 +32,8 @@ runs:
     - shell: bash
       env: { NAMES: '${{ inputs.names }}' }
       run: tools/again.sh timeout -k 10 240 npx playwright install $NAMES
-    - shell: bash
+    - if: inputs.fonts != 'no' || inputs.names != 'chromium'
+      shell: bash
       env: { NAMES: '${{ inputs.names }}' }
       # As root, because the installer is: a limit without that right could not stop it.
       run: tools/again.sh sudo -H env "PATH=$PATH" tools/browser-packages.sh $NAMES

@@ -18,7 +18,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
-        with: { names: '${{ matrix.browser }}' }
+        with: { names: '${{ matrix.browser }}', fonts: 'no' }
       - name: Two tabs, reloads, a crash, a lost store
         run: node packages/engine/e2e/tabs.mjs ${{ matrix.browser }}
       - name: Forget everything with several windows
@@ -44,7 +44,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
-        with: { names: chromium }
+        with: { names: chromium, fonts: 'no' }
       - run: node packages/engine/tools/breaks.mjs
   # An Intel Mac: one comes within seconds or a few minutes, where the arm64 ones did not come at all in more than half of our tries (docs/testing.md). It works 8 to 18 minutes, so it runs only when what lies between the engine and the browser's files has changed:
   # after a push, since the push before. Started by hand on a team's branch, since it left trial/next. By hand anywhere else it always runs, so the joined code meets the Mac.

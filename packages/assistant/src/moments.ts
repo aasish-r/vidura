@@ -6,7 +6,8 @@ import { aroundNow, dayAs, foreign, lengthAs, spanAs, weekdays } from './tongues
 
 /** `en`, `hi` for Hindi in Latin letters, or the code of another language, which gets the platform's own formats. */
 type Lang = string | undefined;
-export interface How { lang?: Lang; exact?: boolean; country?: string; part?: boolean; said?: string; months?: boolean }
+/** `past`: it is about the last or the first time, so a date with no year is one gone by. */
+export interface How { past?: boolean; when?: boolean; lang?: Lang; exact?: boolean; country?: string; part?: boolean; said?: string; months?: boolean }
 /** `name` needs no "on": today, last Friday. `day` takes one: on Saturday morning. `month` takes "in", `start` takes "at", and `span` takes "from".
  *  `ranged`: it stands for several days. `of`: an English word that the model puts into the language of the answer, because code cannot: "2", of "nights". */
 export interface Said { text: string; as: 'name' | 'day' | 'month' | 'start' | 'span' | 'plain'; ranged?: true; of?: string }
@@ -25,9 +26,11 @@ const CALLED: Record<string, [RegExp, string]> = {
 };
 /** `said`: their question, for the name they gave a day. `months`: other months stand in the same answer, so a day of this month names its month too: "6 April", and not "6 tareekh".
  *  `exact`: they asked when, so a day months ago keeps its number. `country`: where a month comes before its day. `part`: they asked about that evening, so a day gone by keeps it. */
+/** Asked when, a day of another year names that year, unless it was only lately. */
+const otherYear = (day: Day, today: Day, o: How): boolean => Boolean(o.when) && day.slice(0, 4) !== today.slice(0, 4) && Math.abs(dayNo(day) - dayNo(today)) > 120;
 export function moment(at: Day | Wall, today: Day, o: How = {}): Said {
-  const code = other(o.lang); if (code) return { text: dayAs(code, at, today, o.country), as: 'day' };
-  const day = at.slice(0, 10), hi = o.lang === 'hi', p = at.length > 10 ? part(at.slice(11), hi) : '', away = dayNo(day) - dayNo(today), n = +day.slice(8), month = MONTHS[+day.slice(5, 7) - 1], week = DAYS[dow(day)], far = Math.abs(away) > 300 ? ` ${day.slice(0, 4)}` : '';
+  const code = other(o.lang); if (code) return { text: dayAs(code, at, today, o.country, otherYear(at.slice(0, 10), today, o)), as: 'day' };
+  const day = at.slice(0, 10), hi = o.lang === 'hi', p = at.length > 10 ? part(at.slice(11), hi) : '', away = dayNo(day) - dayNo(today), n = +day.slice(8), month = MONTHS[+day.slice(5, 7) - 1], week = DAYS[dow(day)], far = Math.abs(away) > 300 || otherYear(day, today, o) ? ` ${day.slice(0, 4)}` : '';
   const called = o.said && CALLED[day.slice(5)]; if (called && called[0].test(o.said!) && Math.abs(away) < 300) return { text: p && o.part ? `${called[1]} ${p}` : called[1], as: 'day' };
   const near = (en: string, h: string): Said => ({ text: hi ? [h, p].filter(Boolean).join(' ') : en, as: 'name' });
   if (!away) return near(p === 'night' ? 'tonight' : p ? `this ${p}` : 'today', 'aaj');
@@ -106,7 +109,7 @@ const PHRASE: Record<string, string> = { 'this week': 'is hafte', 'last week': '
 /** A few words the engine wrote, such as "two nights" or "nine days in October", for a sentence in this language. In Hindi they come in the form that stands before "ka": "do raaton". */
 export function filled(words: string, today: Day, o: How = {}): Said {
   const s = words.trim(), l = s.toLowerCase(), code = other(o.lang), r = spanIn(s, today); if (r) return span(r.from, r.to, today, o);
-  const p = new RegExp(`^${PARTED}$`, 'i').test(s) ? l.match(/\b(morning|afternoon|evening|night)\b/)![1] : '', d = dayIn(p ? s.replace(new RegExp(`^(the )?${p} of | ${p}$`, 'gi'), '') : s, today);
+  const p = new RegExp(`^${PARTED}$`, 'i').test(s) ? l.match(/\b(morning|afternoon|evening|night)\b/)![1] : '', near = dayIn(p ? s.replace(new RegExp(`^(the )?${p} of | ${p}$`, 'gi'), '') : s, today), d = near && o.past && near > today && !/\d{4}/.test(s) ? `${+near.slice(0, 4) - 1}${near.slice(4)}` : near;
   if (d) return p ? (code ? { ...moment(d, today, o), of: p } : moment(`${d}T${HOUR[p]}`, today, { ...o, part: true })) : moment(d, today, o);
   if (code) return elsewhere(s, code, o.country);
   if (o.lang !== 'hi') return plain(s); if (PHRASE[l]) return plain(PHRASE[l]);
@@ -157,11 +160,16 @@ export function bareDays(text: string, said: Day, lang?: Lang): { words: string;
   return out;
 }
 
+/** The days of the week in the languages of India, typed in Latin letters, Sunday first. */
+const LATIN_DAYS = /(?<!\p{L})(?:(n[jy]aya\p{L}*|g?nayir\p{L}*|adivaar\p{L}*|adivar\p{L}*|bhanuva\p{L}*|raviv\p{L}*|itwaar|itvaar|itwar|aitva\p{L}*|r[ao]biba\p{L}*)|(thin?[gk]a[lz]\p{L}*|somv\p{L}*|somav\p{L}*|sombar\p{L}*)|(chovva\p{L}*|sevva\p{L}*|mangal[av]*r\p{L}*|mangalav\p{L}*|mongolba\p{L}*)|(budhan\p{L}*|budha?v\p{L}*|budhba\p{L}*)|(v[iy]yaazha\p{L}*|v[iy]?yazha\p{L}*|guruv\p{L}*|brihos\p{L}*)|(velliya\p{L}*|vellikizh\p{L}*|shukrav\p{L}*|sukrav\p{L}*|shukroba\p{L}*)|(shaniv\p{L}*|saniv\p{L}*|saniya\p{L}*|shaniyaz\p{L}*|sanikizh\p{L}*|shoniba\p{L}*))(?!\p{L})/giu;
 /** The days somebody named, by their English names, when they typed them in a hurry or in another language: "tmrw", "på söndag". The answer may say what they said. */
 export function daysNamed(said: string, code?: string): string {
   // Joiners inside a word are typed or left out as anybody likes. "रविवार" is Hindi, which has no code of its own here.
   const flat = (s: string) => s.replace(/[\u200c\u200d]/g, '').toLowerCase(), low = flat(said), codes = [code ?? foreign(said) ?? 'xx', ...(/[\u0900-\u097f]/.test(said) ? ['hi'] : [])];
   const out = codes.flatMap((c) => weekdays(c).flatMap((n, i) => (low.includes(flat(n).replace(/-feira$/, '')) ? [DAYS[(i + 1) % 7]] : [])));
+  // 土曜 is 土曜日 said short.
+  weekdays('ja').forEach((n, i) => { if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(said) && said.includes(n.slice(0, 2))) out.push(DAYS[(i + 1) % 7]); });
+  for (const m of low.matchAll(LATIN_DAYS)) out.push(DAYS[m.slice(1).findIndex(Boolean)]);
   if (/(?<!\p{L})(?:tmrw|tmrow|tmr|tmw|tomo|tomoz|2moro|2mrw|mañana|amanhã|demain|morgen|domani|imorgon|i ?morgen|jutro|yarın|besok|kesho|завтра|holnap|kal|udya|naalai|naalaiku|repu|naale)(?!\p{L})/iu.test(low) || /(?<![\p{L}\p{M}])(?:कल|उद्या|কাল|কালকে|আগামীকাল|કાલે|ਕੱਲ੍ਹ|ਭਲਕੇ|کل|நாளை|நாளைக்கு|రేపు|ನಾಳೆ|നാളെ|କାଲି)(?![\p{L}\p{M}])/u.test(low)) out.push('tomorrow');
   if (/(?<!\p{L})(?:tonite|2nite|2night|esta noche|ce soir|heute abend|stasera|vanavond|ikväll|bu akşam)(?!\p{L})/iu.test(low)) out.push('tonight');
   if (/(?<!\p{L})(?:hoy|hoje|aujourd'hui|heute|oggi|vandaag|idag|bugün|dziś|aaj)(?!\p{L})/iu.test(low)) out.push('today'); return out.join(' ').toLowerCase();

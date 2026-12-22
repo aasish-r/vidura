@@ -1,0 +1,790 @@
+{
+  "about": "Twenty-three invented people for the release cases. Every case names one of them. No real person is meant.",
+  "warangal": {
+    "about": "The half owner of a photo studio in Warangal",
+    "now": "2029-01-16T19:40:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Bhasker",
+        "is": "owns the other half"
+      },
+      {
+        "name": "Swathi",
+        "is": "wife"
+      },
+      {
+        "name": "Tarun",
+        "is": "son, nine"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Hanamkonda"
+    ],
+    "hours": "Mon-Sat 10:00-20:00",
+    "lights_out": "23:00",
+    "open": [
+      "Wedding album",
+      "Flash repair",
+      "Studio rent",
+      "Tarun: glasses"
+    ]
+  },
+  "panchgani": {
+    "about": "A strawberry grower at Panchgani who shares a jeep with his brother",
+    "now": "2029-02-09T06:50:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Datta",
+        "is": "brother, shares the jeep"
+      },
+      {
+        "name": "Ashwini",
+        "is": "wife"
+      },
+      {
+        "name": "Shreyas",
+        "is": "son, twelve"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Bhilar"
+    ],
+    "hours": "Every day 06:00-16:00",
+    "lights_out": "21:15",
+    "open": [
+      "Strawberry boxes",
+      "Jeep insurance",
+      "Drip pipe",
+      "Shreyas: hostel form"
+    ]
+  },
+  "rajkot": {
+    "about": "A repairer of water pumps in Rajkot",
+    "now": "2029-03-07T13:10:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Bhavna",
+        "is": "wife"
+      },
+      {
+        "name": "Chirag",
+        "is": "helper"
+      },
+      {
+        "name": "Mansi",
+        "is": "daughter, seventeen"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Gondal Road"
+    ],
+    "hours": "Mon-Sat 09:00-19:30",
+    "lights_out": "22:45",
+    "open": [
+      "Pump for the temple",
+      "Copper wire",
+      "Mansi: exam",
+      "Shop tax"
+    ]
+  },
+  "kollam": {
+    "about": "A shift supervisor in a cashew factory in Kollam",
+    "now": "2029-06-19T17:20:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Anoop",
+        "is": "husband"
+      },
+      {
+        "name": "Malavika",
+        "is": "daughter, six"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Chathannoor"
+    ],
+    "hours": "Mon-Sat 08:00-17:00",
+    "lights_out": "22:00",
+    "open": [
+      "Shift list",
+      "Malavika: rain coat",
+      "Gas booking",
+      "Bonus papers"
+    ]
+  },
+  "tirunelveli": {
+    "about": "A halwa seller at the bus stand in Tirunelveli",
+    "now": "2029-04-11T22:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Muthu",
+        "is": "works at the counter"
+      },
+      {
+        "name": "Valli",
+        "is": "wife"
+      },
+      {
+        "name": "Karthika",
+        "is": "daughter, five"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Palayamkottai"
+    ],
+    "hours": "Mon-Sat 11:00-21:30",
+    "lights_out": "23:30",
+    "open": [
+      "Ghee order",
+      "Chit money",
+      "Karthika: ear check",
+      "Counter glass"
+    ]
+  },
+  "mangaluru": {
+    "about": "A clerk in an ice factory in Mangaluru",
+    "now": "2029-08-03T09:15:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Shwetha",
+        "is": "sister"
+      },
+      {
+        "name": "Lathesh",
+        "is": "loader"
+      },
+      {
+        "name": "Deepthi",
+        "is": "wife"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Bunder"
+    ],
+    "hours": "Mon-Sat 06:00-14:00",
+    "lights_out": "22:00",
+    "open": [
+      "Ice bills",
+      "Salt order",
+      "Fan belt",
+      "Shwetha's loan papers"
+    ]
+  },
+  "malda": {
+    "about": "The keeper of a mango orchard near Malda",
+    "now": "2029-05-21T15:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Joydeb",
+        "is": "trader"
+      },
+      {
+        "name": "Mousumi",
+        "is": "wife"
+      },
+      {
+        "name": "Babai",
+        "is": "son, eight"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Kotwali"
+    ],
+    "hours": "Every day 05:30-18:00",
+    "lights_out": "21:30",
+    "open": [
+      "Mango crates",
+      "Spray tank",
+      "Babai: drawing class",
+      "Orchard fence"
+    ]
+  },
+  "bathinda": {
+    "about": "A combine driver in Bathinda who owns half the machine",
+    "now": "2029-04-02T20:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Lakhwinder",
+        "is": "owns the other half"
+      },
+      {
+        "name": "Jaspreet",
+        "is": "wife"
+      },
+      {
+        "name": "Fateh",
+        "is": "son, five"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Goniana"
+    ],
+    "hours": "In the harvest 08:00-21:00",
+    "lights_out": "22:30",
+    "open": [
+      "Combine belt",
+      "Diesel account",
+      "Fateh: admission",
+      "Grease gun"
+    ]
+  },
+  "sambalpur": {
+    "about": "A weaver near Sambalpur",
+    "now": "2029-11-06T10:45:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Rabindra",
+        "is": "yarn dealer"
+      },
+      {
+        "name": "Pramila",
+        "is": "wife"
+      },
+      {
+        "name": "Lipsa",
+        "is": "daughter, fifteen"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Bargarh"
+    ],
+    "hours": "Mon-Sat 08:00-18:00",
+    "lights_out": "21:45",
+    "open": [
+      "Saree for the fair",
+      "Yarn dues",
+      "Lipsa: tuition",
+      "Loom pedal"
+    ]
+  },
+  "moradabad": {
+    "about": "A brass engraver in Moradabad whose father died last winter",
+    "now": "2029-12-12T16:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Naushad",
+        "is": "brother"
+      },
+      {
+        "name": "Rubina",
+        "is": "wife"
+      },
+      {
+        "name": "Ayaan",
+        "is": "son, ten"
+      }
+    ],
+    "kin_words": [
+      "Abba"
+    ],
+    "places": [
+      "Kanth Road"
+    ],
+    "hours": "Sat-Thu 09:30-19:00",
+    "lights_out": "23:15",
+    "open": [
+      "Lamp order",
+      "Acid for cleaning",
+      "Ayaan: cycle",
+      "Abba's tools"
+    ]
+  },
+  "jodhpur": {
+    "about": "A woman who runs a guest house of eight rooms in Jodhpur",
+    "now": "2029-10-24T21:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "madam",
+    "people": [
+      {
+        "name": "Kesar",
+        "is": "cook"
+      },
+      {
+        "name": "Bhanwar",
+        "is": "brother"
+      },
+      {
+        "name": "Tanu",
+        "is": "niece"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Navchokiya"
+    ],
+    "hours": "No fixed hours",
+    "lights_out": "23:45",
+    "open": [
+      "Room 3 tap",
+      "Festival bookings",
+      "Laundry bill",
+      "Roof licence"
+    ]
+  },
+  "gangtok": {
+    "about": "A cook on mountain treks who lives in Gangtok",
+    "now": "2029-03-29T18:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Pema",
+        "is": "wife"
+      },
+      {
+        "name": "Dorjee",
+        "is": "guide"
+      },
+      {
+        "name": "Nima",
+        "is": "son, seven"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Tadong"
+    ],
+    "hours": "No fixed hours",
+    "lights_out": "21:00",
+    "open": [
+      "Stove parts",
+      "Trek list",
+      "Nima: birthday",
+      "Tent zip"
+    ]
+  },
+  "york": {
+    "about": "A stonemason in York with a daughter of eleven",
+    "now": "2029-05-03T16:20:00+01:00",
+    "zone": "Europe/London",
+    "country": "GB",
+    "locale": "en-GB",
+    "currency": "GBP",
+    "address": "",
+    "people": [
+      {
+        "name": "Imogen",
+        "is": "wife"
+      },
+      {
+        "name": "Barnaby",
+        "is": "apprentice"
+      },
+      {
+        "name": "Tess",
+        "is": "daughter, eleven"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Acomb"
+    ],
+    "hours": "Mon-Fri 07:30-16:00",
+    "lights_out": "22:15",
+    "open": [
+      "Arch template",
+      "Lime order",
+      "Van service",
+      "Tess: cello exam"
+    ]
+  },
+  "tulsa": {
+    "about": "The manager of a bowling alley in Tulsa",
+    "now": "2029-02-22T11:00:00-06:00",
+    "zone": "America/Chicago",
+    "country": "US",
+    "locale": "en-US",
+    "currency": "USD",
+    "address": "",
+    "people": [
+      {
+        "name": "Darnell",
+        "is": "mechanic"
+      },
+      {
+        "name": "Renee",
+        "is": "wife"
+      },
+      {
+        "name": "Micah",
+        "is": "son, thirteen"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Kendall"
+    ],
+    "hours": "Tue-Sat 11:00-21:00",
+    "lights_out": "00:15",
+    "open": [
+      "Lane 7 repair",
+      "League sheet",
+      "Shoe order",
+      "Micah: science fair"
+    ]
+  },
+  "hobart": {
+    "about": "A cheese maker in Hobart with a business partner",
+    "now": "2029-07-10T14:00:00+10:00",
+    "zone": "Australia/Hobart",
+    "country": "AU",
+    "locale": "en-AU",
+    "currency": "AUD",
+    "address": "",
+    "people": [
+      {
+        "name": "Fergus",
+        "is": "business partner"
+      },
+      {
+        "name": "Saskia",
+        "is": "girlfriend"
+      },
+      {
+        "name": "Pip",
+        "is": "dog"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Moonah"
+    ],
+    "hours": "Mon-Fri 06:00-14:00",
+    "lights_out": "21:45",
+    "open": [
+      "Brine tank",
+      "Market stall",
+      "Label proofs",
+      "Pip: vet"
+    ]
+  },
+  "naivasha": {
+    "about": "A packer on a rose farm in Naivasha",
+    "now": "2029-09-14T17:45:00+03:00",
+    "zone": "Africa/Nairobi",
+    "country": "KE",
+    "locale": "en-KE",
+    "currency": "KES",
+    "address": "",
+    "people": [
+      {
+        "name": "Wanjiru",
+        "is": "sister"
+      },
+      {
+        "name": "Kamau",
+        "is": "brother"
+      },
+      {
+        "name": "Zawadi",
+        "is": "daughter, three"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Karagita"
+    ],
+    "hours": "Mon-Sat 07:00-16:00",
+    "lights_out": "22:00",
+    "open": [
+      "House rent",
+      "Savings group",
+      "Zawadi: clinic card",
+      "Sewing for Wanjiru"
+    ]
+  },
+  "granada": {
+    "about": "A guitar maker in Granada whose father died in the summer",
+    "now": "2029-01-30T20:00:00+01:00",
+    "zone": "Europe/Madrid",
+    "country": "ES",
+    "locale": "es-ES",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Rocío",
+        "is": "mujer"
+      },
+      {
+        "name": "Iker",
+        "is": "hijo, trece"
+      },
+      {
+        "name": "Manolo",
+        "is": "primo"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Realejo"
+    ],
+    "hours": "Mon-Fri 09:00-19:00",
+    "lights_out": "00:00",
+    "open": [
+      "Guitarra de Cádiz",
+      "Barniz",
+      "Iker: dentista",
+      "Cuerdas"
+    ]
+  },
+  "ghent": {
+    "about": "A brewer in Ghent with a daughter of four",
+    "now": "2029-10-26T12:00:00+02:00",
+    "zone": "Europe/Brussels",
+    "country": "BE",
+    "locale": "nl-BE",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Lotte",
+        "is": "vriendin"
+      },
+      {
+        "name": "Wout",
+        "is": "vennoot"
+      },
+      {
+        "name": "Febe",
+        "is": "dochter, vier"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Ledeberg"
+    ],
+    "hours": "Mon-Fri 08:00-17:00",
+    "lights_out": "23:00",
+    "open": [
+      "Etiketten",
+      "Hop bestellen",
+      "Accijnzen",
+      "Vat herstellen"
+    ]
+  },
+  "graz": {
+    "about": "A driving instructor in Graz with a son of ten",
+    "now": "2029-06-07T19:30:00+02:00",
+    "zone": "Europe/Vienna",
+    "country": "AT",
+    "locale": "de-AT",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Magdalena",
+        "is": "Frau"
+      },
+      {
+        "name": "Lukas",
+        "is": "Sohn, zehn"
+      },
+      {
+        "name": "Ferdinand",
+        "is": "Chef"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Eggenberg"
+    ],
+    "hours": "Mon-Fri 08:00-18:00",
+    "lights_out": "22:30",
+    "open": [
+      "Fahrprüfung",
+      "Reifen",
+      "Lukas: Zeltlager",
+      "Kursbücher"
+    ]
+  },
+  "seoul": {
+    "about": "A teacher of Korean at a night school in Seoul",
+    "now": "2029-04-24T17:30:00+09:00",
+    "zone": "Asia/Seoul",
+    "country": "KR",
+    "locale": "ko-KR",
+    "currency": "KRW",
+    "address": "",
+    "people": [
+      {
+        "name": "지은",
+        "is": "동료"
+      },
+      {
+        "name": "민호",
+        "is": "남편"
+      },
+      {
+        "name": "서연",
+        "is": "딸, 열둘"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "망원동"
+    ],
+    "hours": "Mon-Thu 18:30-21:30",
+    "lights_out": "00:00",
+    "open": [
+      "교재 복사",
+      "출석부",
+      "서연: 안경"
+    ]
+  },
+  "haifa": {
+    "about": "A chess teacher in Haifa",
+    "now": "2029-08-15T16:30:00+03:00",
+    "zone": "Asia/Jerusalem",
+    "country": "IL",
+    "locale": "he-IL",
+    "currency": "ILS",
+    "address": "",
+    "people": [
+      {
+        "name": "נועה",
+        "is": "אישה"
+      },
+      {
+        "name": "איתן",
+        "is": "תלמיד"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "הדר"
+    ],
+    "hours": "Sun-Thu 14:00-20:00",
+    "lights_out": "23:30",
+    "open": [
+      "לוח הטורניר",
+      "שעוני שחמט",
+      "שיעור עם איתן"
+    ]
+  },
+  "chiangmai": {
+    "about": "A maker of paper lanterns in Chiang Mai",
+    "now": "2029-11-14T09:00:00+07:00",
+    "zone": "Asia/Bangkok",
+    "country": "TH",
+    "locale": "th-TH",
+    "currency": "THB",
+    "address": "",
+    "people": [
+      {
+        "name": "นก",
+        "is": "ภรรยา"
+      },
+      {
+        "name": "ต้น",
+        "is": "ลูกชาย"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "วัวลาย"
+    ],
+    "hours": "Every day 08:00-17:00",
+    "lights_out": "22:00",
+    "open": [
+      "โคมสำหรับงาน",
+      "ซื้อกระดาษ",
+      "ค่าเช่าร้าน"
+    ]
+  },
+  "tainan": {
+    "about": "A painter of temple lanterns in Tainan",
+    "now": "2029-02-06T14:20:00+08:00",
+    "zone": "Asia/Taipei",
+    "country": "TW",
+    "locale": "zh-TW",
+    "currency": "TWD",
+    "address": "",
+    "people": [
+      {
+        "name": "雅婷",
+        "is": "妻子"
+      },
+      {
+        "name": "志明",
+        "is": "徒弟"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "中西區"
+    ],
+    "hours": "Mon-Sat 09:00-18:00",
+    "lights_out": "23:00",
+    "open": [
+      "廟裡的燈籠",
+      "顏料",
+      "訂機票"
+    ]
+  }
+}

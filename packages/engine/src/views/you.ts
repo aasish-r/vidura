@@ -1,14 +1,26 @@
 import type { Go, Line, Row, Text } from '../api.ts';
 
 export interface YouViews {
-  you: { in: Record<string, never>; out: { name: Text; address: Text; rows: Row[]; devices: { id: string; name: Text; note: Text; thisOne: boolean }[] } };
-  known: { in: { about?: string }; out: { title: Text; note: Text; always: Row; groups: Row[]; rows: Row[]; before: Row[] } };
-  card: { in: Record<string, never>; out: { rows: Row[]; free: number; line: Line } };
-  fact: { in: { id: string }; out: { text: Text; about: Text; from: { text: Text; go?: Go }; since: Text; replaces: Row[]; usedIn: Row[]; always: boolean } };
-  used: { in: { answer: string }; out: { title: Text; left: Text; card: Row[]; rows: Row[]; request?: Text } };   // request: word for word what left the phone
+  you: { in: Record<string, never>; out: { name: Text; address: Text; groups: { title: Text; rows: Row[] }[];
+    /** The two ways out. `say` is the sentence that opens each of them, from here or from the bar. */
+    exits: { id: string; name: Text; note: Text; say: Text }[]; devices: { id: string; name: Text; note: Text; thisOne: boolean }[] } };
+  known: { in: { about?: string }; out: { title: Text; note: Text; always: Row; groups: Row[]; rows: Row[]; before: Row[];
+    kind?: Text;                  // what sort of thing this is about: People
+    worked?: Row[];               // what the days show about somebody. Counted each time and never kept, so there is nothing to correct
+    all?: Text;                   // "All 14", when there are more than a page shows at first
+    foot?: Text } };
+  card: { in: Record<string, never>; out: { rows: Row[]; free: number; line: Line; foot: Text } };
+  fact: { in: { id: string }; out: { text: Text; about: Text; from: { text: Text; go?: Go }; since: Text; replaces: Row[]; usedIn: Row[]; always: boolean;
+    source: Text;                 // You told me
+    words: Text;                  // what "Correct it" starts from: `edit` with `name`
+    ask: Text; foot: Text } };    // ask: before it is forgotten, because nothing brings it back
+  used: { in: { answer: string }; out: { title: Text; left: Text; card: Row[]; groups: { title: Text; rows: (Row & { ways?: { how: 'untrue' | 'not-for-this'; label: Text }[] })[] }[];
+    always?: Row;                 // the card, when it went too
+    out?: { title: Text; rows: Row[] };   // what is kept and did not go
+    when: Text; request?: Text } };   // request: word for word what left the phone
   sealed: { in: Record<string, never>; out: { note: Text; rows: { kind: string; name: Text; use: Text; set: boolean }[] } };
-  reads: { in: Record<string, never>; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; can: boolean }[] } };
-  leaves: { in: Record<string, never>; out: { promises: { title: Text; text: Text }[]; log: Row[] } };
+  reads: { in: Record<string, never>; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; can: boolean; right?: Text }[]; line: Line; foot: Text; leaves: Row } };
+  leaves: { in: Record<string, never>; out: { title: Text; promises: { id: 'vault' | 'model' | 'never'; title: Text; text: Text; when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[] } };
   recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean } };   // can: false before there is a vault to open
   /** Who can open these records. `link`: a second device can be let in now. */
   devices: { in: Record<string, never>; out: { line?: Line; copy: Text; devices: Row[]; ways: Row[]; link: boolean; passkey: boolean } };

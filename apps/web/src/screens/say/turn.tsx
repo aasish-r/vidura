@@ -12,9 +12,10 @@ import { LockIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Said, Undo, Voice } from '../../parts/words.tsx';
-import { go } from '../../router.ts';
+import { back, go } from '../../router.ts';
+import { saveFile } from '../../save.ts';
 import { answers, show } from '../../say/say.ts';
-import { focusSay } from '../../say/say-bar.tsx';
+import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
 import { opens } from '../left.ts';
 
@@ -127,6 +128,32 @@ const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
   </div>
 );
 
+/** "What can you do?" A tap puts the sentence in the bar, to be changed and sent by the person. */
+const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
+  <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => offer(s)}>{s}</button></li>)}</Rows></section>)}</div>
+);
+
+/** The two ways out. What goes and what stays is the line above; here is the one place that does it. */
+function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
+  const said = useSignal(''), busy = useSignal(false);
+  const act = async (c: Command, after = '') => {
+    if (busy.value) return;
+    busy.value = true;
+    const d = await run(c), saved = !d.file || await saveFile(d.file);
+    busy.value = false;
+    said.value = d.line ?? (saved ? after : COPY.cannotSave);
+    if (said.value) announce(said.value);
+  };
+  return (
+    <div class="gutter-card stack leaving">
+      {how === 'export'
+        ? <><Button look="main" onClick={() => void act({ do: 'export', as: 'page' }, COPY.saved)}>{COPY.savePage}</Button><Button onClick={() => void act({ do: 'export', as: 'data' }, COPY.saved)}>{COPY.saveData}</Button></>
+        : <><Button look="firm" onClick={() => void act({ do: 'forgetEverything', sure: true })}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button></>}
+      {said.value && <p class="second">{said.value}</p>}
+    </div>
+  );
+}
+
 export function Answer({ t }: { t: Turn }) {
   const care = t.state === 'care', rows = !t.shows && !care && t.became.length > 0;
   return (
@@ -142,8 +169,11 @@ export function Answer({ t }: { t: Turn }) {
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.shows && <Shown shows={t.shows} />}
       {rows && <Card><ul class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
+      {t.leaving && <Leaving how={t.leaving} />}
+      {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
       {t.change && t.state === 'done' && t.shows?.view !== 'planned' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {t.foot && <FootNote>{t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
     </>
   );

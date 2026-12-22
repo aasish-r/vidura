@@ -13,10 +13,18 @@ let started: (e: Engine) => void;
 /** Screens may ask before the engine is there. Their questions wait here, and the page is drawn meanwhile. */
 export const engine = new Promise<Engine>((resolve) => { started = resolve; });
 
+/** Once there is something to lose, the browser is asked not to clear it by itself. Only a page can ask: a worker has no such call. */
+let askedToKeep = demoAt !== null;
+function keepThem(s: Status) {
+  if (askedToKeep || !s.ready || s.first || s.forgets || s.trouble) return;
+  askedToKeep = true;
+  void navigator.storage?.persist?.().catch(() => {});
+}
+
 export async function connect(start: () => Promise<Engine>) {
   try {
     const e = await start();
-    e.status((s) => { status.value = s; });
+    e.status((s) => { status.value = s; keepThem(s); });
     started(e);
   } catch {
     failed.value = true;
@@ -45,20 +53,23 @@ export function useView<K extends ViewName>(view: K, input: In<K>): Out<K> | und
   return drawn?.key === key ? drawn.out : (last.get(key) as Out<K> | undefined);
 }
 
-/** The records are gone; what the page itself still holds goes too, and nothing survives a reload. */
-async function startAfresh() {
+/** What was said when everything was forgotten. From then on the window shows that and nothing else. */
+export const emptied = signal<string | undefined>(undefined);
+/** The records are gone; what the page itself still holds goes too, before the person is told so. */
+async function letGo(line: string) {
+  last.clear();
   await forgetDrawer();
   sessionStorage.clear();
   if (demoAt === null) await (await phone).forget();               // in the phone's shell the app ends here
   history.replaceState(null, '', location.pathname + location.search);
-  location.reload();
+  emptied.value = line;
 }
 
 /** For Ctrl+Z: the newest change this window made. */
 export const lastChange = signal<string | undefined>(undefined);
 export async function run(c: Command): Promise<Done> {
   const d = await (await engine).run(c);
-  if (d.ok && c.do === 'forgetEverything') await startAfresh();
+  if (d.ok && c.do === 'forgetEverything') await letGo(d.line ?? '');
   if (d.ok) lastChange.value = c.do === 'undo' ? undefined : d.change;
   return d;
 }

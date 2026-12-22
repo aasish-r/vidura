@@ -30,6 +30,13 @@ export const COPY = {
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',
   couldHear: 'I can hear you on this device, once it has fetched the language. Your voice stays here.', fetchIt: 'Fetch it', canHear: 'I can hear you now.',
   toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.',
+  allNotes: 'Notes', tags: 'Tags', addTag: 'Hang it on something else', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
+  correctIt: 'Correct it', putOnCard: 'Put it on the card that goes with every answer', offCard: 'Take it off the card', about: 'About', cameFrom: 'Came from', since: 'Since', beforeThat: 'Before that', whereUsed: 'Where it was used',
+  searchKnown: 'Search what Vidura knows', restComes: 'The rest comes only with its subject', toldMe: 'You told me', workedAfresh: 'Worked out afresh from your days',
+  wordForWordSent: 'What went, word for word', openIt: 'Open it', connect: 'Connect', turnOff: (name: string) => `${name} is on. Turn it off`, whatWent: 'What went, and when',
+  always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
+  savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', cannotSave: 'The phone app cannot save a file yet. The same page in a browser can.', forgetAll: 'Forget everything', keepAll: 'Keep it all',
+  beginAgain: 'Begin again',
   again: 'Try again', call: (number: string) => `Call ${number}`,
   trouble: {
     broken: 'I could not open your records just now. They are safe where they are.',

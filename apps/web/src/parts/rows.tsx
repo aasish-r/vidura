@@ -61,7 +61,7 @@ export const StripRow = ({ row }: { row: Row & { strip: StripShape } }) => (
 export const ListRow = ({ row, lead }: { row: Row; lead?: ComponentChildren }) => (
   <li class={`row list-row tone-${row.tone ?? 'plain'}`}>
     {inside(row, <>
-      {(lead ?? row.time?.from) && <span class="lead">{lead ?? row.time?.from}</span>}
+      {(lead ?? row.lead ?? row.time?.from) && <span class="lead">{lead ?? row.lead ?? row.time?.from}</span>}
       <Name row={row} />
       {row.right && <span class="right">{row.right}</span>}
       {opens(row.go) && <Chevron />}

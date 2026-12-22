@@ -4,8 +4,6 @@ import type { Place, PlaceName } from '../routes.ts';
 
 export const LEFT = [
   'track', 'goal', 'line', 'entries', 'haveOwe', 'health',
-  'notes', 'note',
-  'you', 'known', 'card', 'fact', 'used', 'reads', 'leaves',
 ] as const satisfies readonly PlaceName[];
 export type Left = (typeof LEFT)[number];
 

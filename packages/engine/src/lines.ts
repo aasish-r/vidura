@@ -11,7 +11,7 @@ export const L = {
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
   notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
-  forgotten: 'Forgotten. It leaves your other devices when they next open.',
+  forgotten: (joined: boolean) => joined ? 'Forgotten. It leaves your other devices when they next open.' : 'Forgotten.',
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
   // the day
   freeAfterOne: (thing: string, a: string) => `${upper(thing)} stands between you and a free evening${a}.`,
@@ -44,7 +44,14 @@ export const L = {
     option: { mine: 'Yes, mine', 'not mine': 'Not mine', new: 'A new one', file: 'File it', leave: 'Leave it' } as Record<string, string>,
     twoBalances: (name: string, day: string) => `Two papers give ${name} a different balance for ${day}. Which one is right?`, thisPaper: (n: string) => `${n}, on this paper`, earlierPaper: (n: string) => `${n}, on the earlier one`,
   },
-  allForgotten: 'Gone from this phone now. Locked copies in our host’s backups are gone within about 30 days.',
+  // the two ways out
+  exits: { all: 'Give me everything', allNote: 'One file to read, and one for programs', none: 'Forget everything', noneNote: 'Says what goes and what stays, and asks once' },
+  giveAll: 'Everything I keep, made into files on this device. They are readable by anyone who has them.', giveAllSealed: 'Everything I keep, made into files on this device, except what is sealed. They are readable by anyone who has them.',
+  forgetAll: (kind: 'phone' | 'web', joined: boolean, sent: boolean) => [
+    joined ? `This ${kind === 'phone' ? 'phone' : 'device'} and the locked copy will both be empty, and so will your other devices when they next open. The server’s locked backups go within about 30 days.` : `This ${kind === 'phone' ? 'phone' : 'device'} will be empty. There is no other copy, so nobody can bring it back.`,
+    sent ? 'The model’s provider deletes what it read within 30 days, unless its safety systems flagged it. Then it may keep it for up to two years.' : ''].filter(Boolean).join(' '),
+  allForgotten: (kind: 'phone' | 'web', joined: boolean) => `Gone from this ${kind === 'phone' ? 'phone' : 'device'} now.${joined ? ' Locked copies in our host’s backups are gone within about 30 days.' : ''}`,
+  notUsedAgain: 'Noted. I will not use it again.', notForSuch: 'Noted. I will leave it out when you ask this again.',
   // a future, and what it costs
   cost: {
     moved: (name: string, when: string) => `${name}, moved to ${when}`,
@@ -106,7 +113,7 @@ export const L = {
   isSealed: 'Sealed. No model sees it.', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
   whatIUsed: { card: 'With every answer', day: 'From your records', words: 'From your words' },
-  hint: { any: 'Tell Vidura, or ask', note: 'Write or say a note', first: 'Dentist on Tuesday at four', week: 'Move my run to evenings on Fridays' },
+  hint: { any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', first: 'Dentist on Tuesday at four', week: 'Move my run to evenings on Fridays' },
   waitingFor: (why: string) => why === 'limit' ? 'Kept. I will read it after midnight.' : why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
   pile: (n: number, was: number | undefined, a: string) => `${upper(inWords(n))} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
@@ -167,22 +174,32 @@ export const L = {
   searchAll: 'Search what you said, your notes and what I know.', searchKnown: 'Search what I know.',
   foundIn: (n: number) => `${inWords(n)} ${n === 1 ? 'place' : 'places'}.`,
   foundNone: (words: string) => `I found nothing about ${words} in what you said, your notes or what I know.`, foundNoneKnown: (words: string) => `I know nothing about ${words}.`,
-  youSaid: 'You said', aNoteGroup: 'A note', notesGroup: 'Notes', whatIKnow: 'What Vidura knows', inRecords: 'In your records',
+  youSaid: 'You said', aNoteGroup: 'A note', notesGroup: 'Notes', whatIKnow: 'What Vidura knows', iKnow: 'What I know', inRecords: 'In your records',
+  searchedHere: (kind: 'phone' | 'web', sent: number) => `Searched on this ${kind === 'phone' ? 'phone' : 'device'}, by word and by date.${sent ? ` ${upper(inWords(sent))} ${sent === 1 ? 'line' : 'lines'} went to the model to word this.` : ''}`,
+  hangsOn: (role: string) => `Hangs on the ${role}`, fromThisNote: 'What I know from it', forgetNote: 'Forget this note for good? Nothing brings it back.',
   saidOn: (day: string) => `You said so ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}.`, beforeThat: (was: string) => `Before that: ${was}`,
   // what is known, and what leaves
   you: 'You', callsYou: (as: string) => `Vidura calls you ${as}.`, noAddress: 'Vidura uses no form of address.', iCallYou: (as: string) => `I call you ${as}.`,
   thisPhone: 'This phone', thisDevice: 'This device',
+  aboutYouHead: 'About you', connected: 'Connected', yourWho: (who: string) => `your ${who}`,
   aboutYou: 'What Vidura knows about you', sealed: 'Sealed', sealedNote: 'Facts no model ever sees', whatIRead: 'What Vidura reads', someOn: (n: number, of: number) => `${n} of ${of} on`,
   whatLeaves: (kind: 'phone' | 'web') => `What leaves this ${kind === 'phone' ? 'phone' : 'device'}, and when`, recoveryKey: 'Recovery key', keyKept: 'Kept', keyNone: 'Not made yet',
   always: 'Always with Vidura', goWithAll: (n: number) => n ? `${upper(inWords(n))} ${n === 1 ? 'line that goes' : 'lines that go'} with every answer` : 'No line goes with every answer yet',
+  allOf: (n: number) => `All ${n}`, fromDays: 'From your days', weeksOf: (n: number, of: number) => `${n} of the last ${of} weeks`, mostDays: (name: string, day: string, at: string) => `${name}, most ${day}s at ${at}.`, takesAbout: (length: string) => `It takes about ${length}.`,
   things: (n: number) => `${inWords(n)} ${n === 1 ? 'thing' : 'things'}`,
   shelves: { people: 'People', goals: 'Goals', money: 'Money', body: 'Body and sleep', work: 'Work', you: 'You', other: 'Other things' },
   knownNote: (n: string) => `${n}. Each is about something, and says where it came from.`, knowNothing: 'Nothing yet. What you tell me to remember is kept here, where you can read it and take it back.',
   notInUse: 'Not in use', replaced: 'Replaced by something newer, or taken back', withSubject: 'These come along when a plan, a task or a note is about them, and at no other time.',
+  cardFoot: (most: number) => `The card holds ${inWords(most)} lines at most, so a new line has to earn its place. Tap a line to change it or take it off.`,
+  comesWith: (name: string) => `These come along when a plan, a task or a note is about ${name}, and at no other time.`,
   cardLine: (n: number) => n ? `${upper(inWords(n))} ${n === 1 ? 'line goes' : 'lines go'} with every answer. Everything else comes only when its subject does.` : 'No line goes with every answer yet. Twenty at most can.',
   workedOut: 'Worked out from your days', fromNote: (name: string) => `From your note “${name}”`, yourNote: (name: string) => `Your note “${name}”`, youToldMe: 'You told me', quote: (words: string) => `“${words}”`, neverUsed: 'Kept as history, never used.',
+  forgetFact: 'Forget this for good? Nothing brings it back.', forgetWithOld: 'Forget this for good, and what it replaced? Nothing brings them back.',
+  factFoot: (kind: 'phone' | 'web', joined: boolean, note: boolean) => `Forgetting takes it off this ${kind === 'phone' ? 'phone' : 'device'}${joined ? ', off your other devices, and out of the locked copy' : ''}.${note ? ' Your note stays.' : ''} An answer that used it keeps what it said then.`,
+  fromYourDay: 'From your day and your lines', fromKnown: 'From what I know', fromWords: 'From your words', leftOut: 'Left out', wrongFact: 'This is wrong', rightNotThis: 'Right, but not for this',
+  didNotGo: 'It did not go with this answer', yourNotes: 'your notes', cardWent: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'line that goes' : 'lines that go'} with every answer`,
   usedFor: (said: string) => `For: ${said}`, nothingSent: 'Nothing left this device for this answer.', notForThis: 'You said: not for this', goneSince: 'Something you have since forgotten',
-  wentToModel: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'line' : 'lines'} went to the model with your words. Names are swapped for stand-ins, and nothing sealed goes.`,
+  wentToModel: (n: number, card: number) => `Tap a line to say it is wrong, or not for this. ${upper(inWords(n + card))} ${n + card === 1 ? 'line' : 'lines'} went to the model with your words${card && n ? `: ${n === 1 ? 'this one' : `these ${inWords(n)}`}, and your card of ${inWords(card)}` : ''}. Names I recognise are swapped for stand-ins. Nothing from Sealed goes.`,
   // keys, devices and the copy on the server
   copy: {
     none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`,
@@ -204,20 +221,25 @@ export const L = {
     shutOut: 'Shut out. It can open nothing new.', wayGone: 'That way in is closed.', sealedLeft: 'It is shut out of your records. For the sealed facts I need your fingerprint or your paper key.',
     back: (upTo: string) => (upTo ? `Back. Everything is here up to ${upTo}.` : 'Back. Everything is here.'),
     forgotten: 'Those records were forgotten, everywhere. Nothing is left to open.', removed: 'This device was shut out from another one.', update: 'A newer Vidura is needed for this. Load the page again.', fault: 'The server’s answer does not fit what is here, so I did not go on. Nothing was changed.',
-    aDevice: 'A device', passkey: 'Passkey', paper: 'Key on paper', thisOne: 'This one', since: (when: string) => `Since ${when}`,
+    yourDevices: 'Your devices', aDevice: 'A device', passkey: 'Passkey', paper: 'Key on paper', thisOne: 'This one', since: (when: string) => `Since ${when}`,
     lost: ['It can open nothing new. What was already on it may still be there, behind its own lock.', 'If your passkey was on it, sign it out of your Google or Apple account as well.'],
-    alone: 'This is the only device that can open your records. Keep a key on paper, and it is not.', noVault: 'You need an invite before there is anything to lock.',
+    alone: 'This is the only device that can open your records. Keep a key on paper, and it is not.', privateWindow: 'This window keeps nothing after you close it, so your records cannot be opened or locked here. Use a usual window. Your invite is not used up.', noVault: 'You need an invite before there is anything to lock.',
     sealedNote: { here: 'Locked on this phone. No model sees these. Your fingerprint shows one.', passkey: 'Locked. No model sees these. Your passkey shows one.', paper: 'Locked. No model sees these. Your key on paper shows one.', none: 'This browser has no lock for these yet. A passkey or a key on paper gives it one.' },
     notThisKind: { card: 'Only the last four digits. I keep no full card number.', pan: 'A PAN is five letters, four digits and a letter.', born: 'I need the whole date.', mobile: 'A mobile number has ten digits or more.' } as Record<string, string>,
   },
   sealUse: { born: 'Part of some statement passwords', name: 'Part of some banks’ passwords', pan: 'Opens your tax papers', card: 'Opens that card’s statement', customer: 'Opens one bank’s statement', mobile: 'Part of some banks’ passwords', account: 'Opens that account’s statement', code: 'Opens the statements it was sent with' } as Record<string, string>,
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' }, files: { name: 'Statements', note: 'Files you hand over' } },
-  onlyOnPhone: 'Only the phone app can read this',
-  promises: (kind: 'phone' | 'web') => { const it = kind === 'phone' ? 'this phone' : 'this device'; return [
-    { title: 'To the vault', text: 'Everything Vidura keeps, locked with a key only your devices hold. The server stores it and cannot read it.' },
-    { title: 'To the model', text: `What you say or ask, and the few records the answer needs. Names, long numbers and addresses are swapped for stand-ins on ${it} first. It travels through a relay shared by everyone, with nothing that says whose it is.` },
-    { title: 'Never', text: 'Sealed things. Your mail and statements themselves: they are read here, and only the entries are kept.' },
-    { title: 'What we do not claim', text: `While it works, the model does read the masked text. Vidura does not claim that nothing leaves ${it}.` }]; },
+  onlyOnPhone: 'Only the phone app can read this', on: 'On', readsFoot: 'Without any of these, Vidura works from what you say.',
+  readsLine: (kind: 'phone' | 'web', n: number, a: string) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
+  whatLeavesTitle: (kind: 'phone' | 'web') => `What leaves this ${kind === 'phone' ? 'phone' : 'device'}`,
+  /** Settled in docs/design/voice.md, "The wording of What leaves this phone". */
+  promises: (kind: 'phone' | 'web', joined: boolean, model: 'ask' | 'yes' | 'no' | undefined) => { const it = kind === 'phone' ? 'this phone' : 'this device'; return [
+    joined ? { id: 'vault' as const, title: 'To the vault', text: 'Everything Vidura keeps, locked with a key only your devices hold. The server stores it and cannot read it.', when: 'As you use Vidura' }
+      : { id: 'vault' as const, title: 'To the vault', text: `Nothing yet. Everything is on ${it} and nowhere else. Once you join with an invite, a locked copy goes to a server that cannot read it.` },
+    { id: 'model' as const, title: 'To the model', text: `What you say or ask, and the few records the answer needs. Ask about your past, and the lines I find go with the question. Names, addresses, and account, card and phone numbers are swapped for stand-ins on ${it} first, wherever I recognise them. So are very large amounts. Everyday amounts and dates are not. It goes through a relay, and the provider is not told whose request it is. The provider deletes requests within 30 days, unless its safety systems flag one. Then it may keep it for up to two years.`, when: model === 'yes' ? 'Each time you say or ask something' : model === 'ask' ? 'Nothing goes before you say yes' : model === 'no' ? 'Nothing goes. You said no.' : 'Nothing goes now. There is no model to ask from here.',
+      ...(model ? { change: model === 'yes' ? { on: false, label: 'Stop sending my words' } : { on: true, label: 'Yes, my words may go' } } : {}) },
+    { id: 'never' as const, title: 'Never', text: `What is kept under Sealed, to a model. What you write in Notes, before you ask about it. Your statements and mail: they are read on ${it}.` }]; },
+  leavesFoot: (kind: 'phone' | 'web') => `While it works, the model does read the masked text. Vidura does not claim that nothing leaves this ${kind === 'phone' ? 'phone' : 'device'}.`,
   keyIsKept: 'You have a key on paper. It opens your records if every device is lost. Vidura keeps no copy of it.',
   keyAbout: (kind: 'phone' | 'web', more: boolean) => more ? 'A way back in that needs no device.' : `The one way back in if this ${kind === 'phone' ? 'phone' : 'device'} is lost.`,
   keyLast: (a: string) => `If your devices and your passkey are ever all gone${a}, only this key lets you back in. Nobody else can.`,
@@ -230,6 +252,7 @@ export const L = {
 /** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. */
 export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code' };
 export const EXAMPLES = {
+  can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'How much did I spend on food this month?', 'What do you know about me?'] }],
   day: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?', 'Lunch with the team, 400', 'What do you know about me?', 'What can you do?'],
   evening: ['Plan tomorrow', 'Good day. Tired, but glad I went.', 'Lunch with the team, 400', 'What do you know about me?'],
   first: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Call home every Sunday at nine', 'What can you do?'],

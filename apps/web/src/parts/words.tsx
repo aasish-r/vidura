@@ -51,4 +51,16 @@ export function Segmented<K extends string>({ name, options, value, onPick }: { 
   );
 }
 
+/** The one question that comes before the act, because nothing brings it back. Asked where the button was, once. */
+export function Forget({ ask, onYes, look = 'plain' }: { ask: string; onYes: () => void; look?: 'plain' | 'text' }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <Button look={look} onClick={() => setAsking(true)}>{COPY.forgetIt}</Button>;
+  return (
+    <fieldset class="forget" aria-label={ask}>
+      <p>{ask}</p>
+      <Pair><Button look="firm" onClick={onYes}>{COPY.forgetIt}</Button><Button onClick={() => setAsking(false)}>{COPY.keepIt}</Button></Pair>
+    </fieldset>
+  );
+}
+
 export const Field = ({ label, ...rest }: { label: string } & JSX.IntrinsicElements['input']) => <label class="field"><span>{label}</span><input {...rest} /></label>;

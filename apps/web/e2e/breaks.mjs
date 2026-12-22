@@ -30,6 +30,16 @@ const BREAKS = [
   ['a row is wider than the page', 'src/look/screens.css', '.placed .lead { min-width: 50px; }', '.placed .lead { min-width: 420px; }', 'PlanWeek'],
   ['the page loads a script from elsewhere', 'src/main.tsx', 'keepFiles();', "keepFiles(); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://example.com/a.css' }));", ' Main$'],
   ['letting go of a block opens it', 'src/parts/lift.ts', "window.addEventListener('click', swallow, true);", '', 'moved by dragging', 'chromium-laptop'],
+  // Notes, You and the page about privacy
+  ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],
+  ['forgetting does not ask', 'src/parts/words.tsx', 'onClick={() => setAsking(true)}', 'onClick={onYes}', 'changed and forgotten'],
+  ['a corrected line is lost from view', 'src/screens/you/known.tsx', "if (d.go) go(d.go, { replace: true });", '', 'corrected on its page'],
+  ['a line cannot be left out', 'src/screens/you/you.tsx', "{ do: 'wrong', answer, id: row.id, how }", "{ do: 'wrong', answer, id: answer, how }", 'left out of the next answer'],
+  ['a sentence to try is sent', 'src/screens/say/turn.tsx', 'onClick={() => offer(s)}', 'onClick={() => { offer(s); go({ to: \'today\' }); }}', 'never sends it'],
+  ['one file is saved for the other', 'src/screens/say/turn.tsx', "{ do: 'export', as: 'data' }", "{ do: 'export', as: 'page' }", 'Give me everything'],
+  ['the page keeps the words that were forgotten', 'src/engine.ts', "emptied.value = line;", '', 'Forget everything'],
+  ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
+  ['the privacy page is not kept for offline', 'vite.config.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],
   ['large text is not large', 'e2e/pictures.spec.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
 ];
 

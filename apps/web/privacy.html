@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Privacy · Vidura</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/look/privacy.css" />
+  </head>
+  <body>
+    <main>
+      <p class="home"><a href="./">Vidura</a></p>
+      <h1>Privacy, in plain words</h1>
+      <p>Vidura is software that uses AI. It is for adults, 18 and over. It does not ask for your date of birth to check that.</p>
+      <p>This page says what is kept, what leaves your device, and what we cannot promise. It needs no script and sets no cookie.</p>
+
+      <h2>What is kept, and where</h2>
+      <p>What you tell Vidura is kept on your device: tasks, notes, money, health, people and your own words.</p>
+      <p>In a browser it is kept in the browser’s own storage, without a lock of ours. Whoever can use your browser can read it. The browser may also clear it. In the phone app it is in a locked database.</p>
+      <p>A file you hand over, such as a bank statement, stays on the device you gave it to. It is read there.</p>
+      <p>What you say aloud is turned into words on your device. If the device cannot do that, Vidura does not listen.</p>
+
+      <h2>The locked copy</h2>
+      <p>If you join with an invite, your records are also copied to our server, so that your other devices can have them. They are locked on your device first. The keys stay with your devices, your passkey and your paper key. We cannot open the copy, and we cannot give you a new key.</p>
+      <p>Our server can see:</p>
+      <ul>
+        <li>how many locked boxes you sent, from which of your devices, in which order, and roughly how large they are</li>
+        <li>which devices, passkeys and paper keys may open the copy, and when each device last signed in</li>
+        <li>how many questions of each kind you asked a model today</li>
+        <li>if you turn on reminders in a browser: where to send them, and the hour of each one that waits, to about five minutes. The words are locked.</li>
+      </ul>
+
+      <h2>What goes to a model</h2>
+      <p>Nothing goes to an AI model before you have said yes. You can take the yes back under “What leaves”. Without it, everything else works, and your words are kept.</p>
+      <p>After a yes, this goes: what you say or ask, and the few records that the answer needs. It goes each time you say or ask something, except for a few exact commands that your device knows.</p>
+      <p>Your device first swaps some things for stand-ins: names, addresses, and account, card and phone numbers, wherever it recognises them, and very large amounts. Everyday amounts, dates and the rest of your words are not swapped. The model reads them.</p>
+      <p>A sentence with something shaped like a PAN, a bank card, an Aadhaar, a password or a one-time code is stopped on your device. Anything else you say goes with the sentence, a birth date too if its shape is not recognised.</p>
+      <p>What you write in Notes does not go when you write it. If you ask about something later, a note that has to do with it can go with your question.</p>
+      <p>Under each answer that used a model, “What I used” shows word for word what was sent.</p>
+
+      <h2>Who runs this</h2>
+      <p>Vidura is made by one person. <a href="https://github.com/aasish-r/vidura">Its code is public</a>. Its servers run on Cloudflare. The model is Claude, by Anthropic.</p>
+      <ul>
+        <li><strong>Our own log</strong> has one line for each request: what kind it was, whether it worked, how long it took. It has no name, no internet address and none of your words.</li>
+        <li><strong>Cloudflare</strong> sees the internet address that a request comes from, as every host does. We do not keep it.</li>
+        <li><strong>Anthropic</strong> gets the question from our server, without your account, your internet address or your device. It <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">deletes requests and answers within 30 days</a>. If its safety systems flag one, it may keep it for up to two years, and the score they gave it for up to seven. It may keep one longer where the law asks for that. It says that it <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training">does not train its models on them</a> by default.</li>
+      </ul>
+      <p>There are no ads and no trackers here. When something breaks, nothing is reported to us by itself.</p>
+
+      <h2>Taking it away, and ending it</h2>
+      <p>Say “Give me everything”. Your device makes two files: one to read, and one for other programs. Sealed facts are left out. Whoever has the files can read them.</p>
+      <p>Say “Forget everything”. Vidura first says what goes and what stays, and asks once. Then the records on this device are gone at once, and so is the locked copy, if you have one. Cloudflare keeps a recovery copy of the locked copy for 30 days, and we cannot switch that off. What Anthropic holds goes as said above.</p>
+
+      <h2>What we cannot promise</h2>
+      <ul>
+        <li>An unusual name, or one that is also an ordinary word, of somebody who is not saved in Vidura, can leave with a sentence.</li>
+        <li>The words around a name can still tell a reader who is meant.</li>
+        <li>If you lose every device, your passkey and your paper key, nobody can open your records again. We cannot either.</li>
+        <li>We cannot protect a device that somebody else can unlock.</li>
+        <li>Vidura is new, and nobody from outside has checked its security.</li>
+      </ul>
+
+      <p class="when">This page describes the app as it was built on 22 December 2026. When the app changes, this page changes with it.</p>
+    </main>
+  </body>
+</html>

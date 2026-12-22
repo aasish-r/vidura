@@ -11,6 +11,7 @@ import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
+import { saveFile } from '../../save.ts';
 import { useLock } from './gate.tsx';
 
 const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
@@ -40,10 +41,7 @@ export function LockOffer({ onDone }: { onDone?: () => void }) {
 /** Everything in one file, for someone whose copy has stopped. Nobody is ever locked out of their own records. */
 async function giveAll() {
   const { file } = await run({ do: 'export' });
-  if (!file) return;
-  const url = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
-  Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  if (file && !await saveFile(file)) announce(COPY.cannotSave);
 }
 
 export function DevicesScreen() {

@@ -1,6 +1,7 @@
 // Everything kept in words: notes, the words of a day, and the search over all of it.
-import type { Happening, Id, Thing } from '@vidura/core';
+import { type Happening, type Id, isThing, type Thing } from '@vidura/core';
 import type { Go, Row } from '../api.ts';
+import { title } from '../commands.ts';
 import { spoken, upper } from '../format.ts';
 import { L } from '../lines.ts';
 import { best, type Hit, search } from '../look.ts';
@@ -10,6 +11,7 @@ import type { Ctx, Impl } from '../views/types.ts';
 import { shortDate } from './drawing.ts';
 import { goTo } from './rows.ts';
 import { onlyWords } from './said.ts';
+import { factText } from './you.ts';
 
 const MOST = 300;
 /** What a note is filed under: the goal or project it hangs on, and Health for whatever hangs on something of the body. */
@@ -38,9 +40,11 @@ export const noteViews: Impl<NoteViews> = {
 
   note(c, { id }) {
     const n = c.s.find(id); if (n?.role !== 'note') return { title: '', text: '', when: '', files: [] };
-    const p = c.s.find(n.parent), go = goTo(c, p), other = c.s.versions(id, 'text')[0];
+    const p = c.s.find(n.parent), go = goTo(c, p), other = c.s.versions(id, 'text')[0], from = c.s.witnessedBy(id).filter((r): r is Thing => isThing(r) && r.role === 'known' && r.state !== 'dropped' && !r.sealed);
+    // Everything a note can hang on that is still going on, and what it hangs on now.
+    const places = c.s.things().filter((t) => (t.role === 'goal' || t.role === 'project') && !t.with && (t.id === n.parent || (t.state !== 'done' && t.state !== 'dropped'))).sort((a, b) => (a.name < b.name ? -1 : 1));
     return {
-      title: n.name, text: n.text ?? '', when: n.made ? c.f.day(n.made.slice(0, 10), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go } } : {}), files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type })),
+      title: n.name, text: rest(n), words: title(n.text ?? '') === n.name ? n.text! : [n.name, n.text].filter(Boolean).join('\n\n'), when: n.made ? c.f.day(n.made.slice(0, 10), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go, kind: L.hangsOn(L.kinds[p.role] ?? p.role) } } : {}), ...(from.length ? { links: { title: L.fromThisNote, rows: from.map((t) => ({ id: t.id, name: factText(c, t), go: { to: 'fact' as const, id: t.id } })) } } : {}), ...(places.length ? { tags: places.map((t) => ({ id: t.id, name: t.name, on: t.id === n.parent })) } : {}), ask: L.forgetNote, files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type })),
       ...(typeof other?.v === 'string' ? { other: { text: other.v, from: L.otherVersion, buttons: [{ key: 'this', label: L.useThis }, { key: 'both', label: L.keepBoth }] } } : {}),
     };
   },
@@ -49,10 +53,10 @@ export const noteViews: Impl<NoteViews> = {
     if (!words.trim()) return { line: within ? L.searchKnown : L.searchAll, groups: [] };
     const hits = best(words, search(c, words, within ? { from: ['known'] } : {})).slice(0, 60), of = (from: Hit['from']) => hits.filter((h) => h.from === from).sort((a, b) => (a.at + a.r.id < b.at + b.r.id ? -1 : 1));
     const row = (h: Hit): Row => {
-      const go: Go | undefined = goTo(c, h.r), day = h.at === c.today ? 'today' : shortDate(c, h.at); if (h.from !== 'known') return { id: h.r.id, name: 'name' in h.r ? h.r.name : h.r.text ?? '', right: day, ...(go ? { go } : {}) };
+      const go: Go | undefined = goTo(c, h.r), day = h.at === c.today ? 'today' : shortDate(c, h.at); if (h.from !== 'known') return { id: h.r.id, name: 'name' in h.r ? h.r.name : h.r.text ?? '', lead: day, ...(go ? { go } : {}) };
       const t = h.r as Thing, was = c.s.find(t.replaces); const note = [t.made ? L.saidOn(spoken(c.f, t.made.slice(0, 10), c.today)) : '', was ? L.beforeThat(was.name) : ''].filter(Boolean).join(' '); return { id: t.id, name: t.name, ...(note ? { note } : {}), ...(go ? { go } : {}) };
     };
-    const groups = ([['said', L.youSaid], ['note', of('note').length === 1 ? L.aNoteGroup : L.notesGroup], ['known', L.whatIKnow], ['record', L.inRecords]] as const).map(([from, title]) => ({ title, rows: of(from).map(row) })).filter((g) => g.rows.length);
+    const groups = ([['said', L.youSaid], ['note', of('note').length === 1 ? L.aNoteGroup : L.notesGroup], ['known', L.iKnow], ['record', L.inRecords]] as const).map(([from, title]) => ({ title, rows: of(from).map(row) })).filter((g) => g.rows.length);
     return { line: hits.length ? upper(L.foundIn(hits.length)) : within ? L.foundNoneKnown(words.trim()) : L.foundNone(words.trim()), groups };
   },
 };

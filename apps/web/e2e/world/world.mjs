@@ -72,7 +72,7 @@ const controls = {
   cut: (door) => { cut.add(Number(door)); for (const end of [...held.get(Number(door))]) end(); }, mend: (door) => { cut.delete(Number(door)); },
   /** Does anything the server keeps hold these words, as text? Every file of its databases, their journals too. */
   holds: (words) => readdirSync(kept, { recursive: true, withFileTypes: true }).some((f) => f.isFile() && readFileSync(path.join(f.parentPath, f.name)).includes(words)),
-  limits: async (json) => { Object.assign(limits, JSON.parse(json)); await mf.setOptions(options()); },
+  limits: async (json) => { if (Object.entries(JSON.parse(json)).every(([k, v]) => limits[k] === v)) return; Object.assign(limits, JSON.parse(json)); await mf.setOptions(options()); },
   /** Remember the server as it is now, and later put it back to that. Nothing else changes: the same address, the same keys. */
   async remember() { await mf.dispose(); rmSync(early, { recursive: true, force: true }); cpSync(kept, early, { recursive: true }); mf = new Miniflare(options()); await mf.ready; },
   async putBack() { await mf.dispose(); rmSync(kept, { recursive: true, force: true }); cpSync(early, kept, { recursive: true }); mf = new Miniflare(options()); await mf.ready; },

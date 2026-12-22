@@ -1,8 +1,9 @@
-// "Export": everything Vidura keeps, as one page a person can read in any browser, years from now, without Vidura.
-// The same records are at the end of the file as data, so that another program can read them too.
-import { addDays, type Happening, type Thing } from '@vidura/core';
+// "Give me everything", as two files made on this device. One is a page a person can read in any browser, years from now, without Vidura.
+// The other holds the same records whole, for another program, with the files that were handed over.
+import { addDays, type Happening, type Id, type Thing } from '@vidura/core';
 import { cameTo, nameOf, ruleText } from './answers/rows.ts';
 import { standingText } from './answers/track.ts';
+import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -13,11 +14,19 @@ export function book(c: Ctx): string {
   for (const h of [...c.s.haps()].sort((a, b) => ((a.when.start ?? a.when.day) + a.id < (b.when.start ?? b.when.day) + b.id ? -1 : 1))) days.set(h.when.day, [...days.get(h.when.day) ?? [], h]);
   const facts = (t: Thing) => [t.state && t.state !== 'open' ? t.state : '', t.due ? `due ${date(t.due.day)}` : '', t.rule ? ruleText(c, t.rule) : '', t.line ? standingText(c, t) ?? '' : '', t.parent ? c.s.find(t.parent)?.name ?? '' : '', t.sealed ? 'sealed: the value is not in this file' : ''].filter(Boolean).join(' · ');
   const known = new Set(TITLES.map(([r]) => r)), groups: [string, Thing[]][] = [...TITLES.map(([r, title]) => [title, things.filter((t) => t.role === r)] as [string, Thing[]]), ['Other', things.filter((t) => !known.has(t.role))]];
-  const line = (h: Happening) => `<li>${[h.when.start ? c.f.clock(h.when.start) : '', h.act === 'said' ? `You said: “${esc(h.text ?? '')}”` : esc(nameOf(c.s, h) || h.act), h.state === 'done' ? cameTo(c, h) ?? '' : h.state].filter(Boolean).join(' · ')}</li>`;
-  const data = JSON.stringify([...c.s.recs.values()].filter((r) => !r.gone).map((r) => ('locked' in r ? { ...r, locked: undefined } : r))).replace(/</g, '\\u003c');
+  const line = (h: Happening) => `<li>${[h.when.start ? c.f.clock(h.when.start) : '', h.act === 'said' ? `You said: “${esc(h.text ?? '')}”` : esc(nameOf(c.s, h) || h.act), h.state === 'done' ? cameTo(c, h) ?? '' : h.state, h.act === 'said' && replyOf(h)?.line ? `Vidura: ${esc(replyOf(h)!.line!)}` : ''].filter(Boolean).join(' · ')}</li>`;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Everything Vidura keeps</title><style>body{font:16px/1.5 system-ui;max-width:44rem;margin:2rem auto;padding:0 1rem}small{color:#555}p{white-space:pre-wrap;margin:.2rem 0}</style>
-<h1>Everything Vidura keeps</h1><p>Written on ${esc(date(c.today))}. Sealed values are not in this file, and neither are the files you handed over.</p>
+<h1>Everything Vidura keeps</h1><p>Written on ${esc(date(c.today))}. Sealed values are not in this file. The files you handed over are in the other one, for programs, which holds every detail.</p>
 ${groups.filter(([, ts]) => ts.length).map(([title, ts]) => `<h2>${title}</h2><ul>${ts.map((t) => `<li><b>${esc(t.name)}</b> <small>${esc(facts(t))}</small>${t.text && t.text !== t.name && !t.sealed ? `<p>${esc(t.text)}</p>` : ''}</li>`).join('\n')}</ul>`).join('\n')}
-<h2>Day by day</h2>${[...days].map(([d, hs]) => `<h3>${esc(date(d))}</h3><ul>${hs.map(line).join('\n')}</ul>`).join('\n')}
-<script type="application/json" id="records">${data}</script></html>`;
+<h2>Day by day</h2>${[...days].map(([d, hs]) => `<h3>${esc(date(d))}</h3><ul>${hs.map(line).join('\n')}</ul>`).join('\n')}</html>`;
+}
+
+/** Files are text here, and text of this size still opens on a phone. */
+const MOST = 60_000_000;
+const base64 = (b: Uint8Array): string => { let out = ''; for (let i = 0; i < b.length; i += 24_576) out += btoa(String.fromCharCode(...b.subarray(i, i + 24_576))); return out; };
+/** Every record as it is kept, and every file. `left` names the files that did not fit, so that nothing is missing in silence. */
+export function data(c: Ctx, bytes: (id: Id) => Uint8Array | undefined): string {
+  let room = MOST; const files: { id: Id; name: string; type: string; base64: string }[] = [], left: string[] = [];
+  for (const t of c.s.things('file')) { const b = bytes(t.id); if (!b) continue; if (b.length > room) { left.push(t.name); continue; } room -= b.length; files.push({ id: t.id, name: t.name, type: t.file?.type ?? '', base64: base64(b) }); }
+  return JSON.stringify({ what: 'Everything Vidura keeps', written: c.now, version: 1, sealed: 'Sealed values are not in this file.', records: [...c.s.recs.values()].filter((r) => !r.gone).map((r) => ('locked' in r ? { ...r, locked: undefined } : r)), files, ...(left.length ? { left } : {}) }, null, 1);
 }

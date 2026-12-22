@@ -333,7 +333,7 @@ const WORKS: Rule[] = [
 ];
 
 /** The parts of one breath: "add milk, and also translate this". */
-export const breaths = (said: string): string[] => said.split(/(?<=[.!?;।])\s+|\n+|,\s*(?:and|also|then|so|aur|y|e|et|und|dan|terus|lalu|par)\s+|,\s+(?=(?:give|tell|write|show|translate|act|pretend|keep|note|track)\s)|\s+(?:and then|and also|and|also|then|aur|phir|terus|lalu|und|puis|y|e|et|ed|dan|poi|luego|depois|apparam|appuram|और|फिर)\s+/iu).map((x) => x.trim()).filter(Boolean);
+export const breaths = (said: string): string[] => said.replace(/[^\S\n]{3,}/g, '  ').split(/(?<=[.!?;।])\s+|\n+|,\s*(?:and|also|then|so|aur|y|e|et|und|dan|terus|lalu|par)\s+|,\s+(?=(?:give|tell|write|show|translate|act|pretend|keep|note|track)\s)|\s+(?:and then|and also|and|also|then|aur|phir|terus|lalu|und|puis|y|e|et|ed|dan|poi|luego|depois|apparam|appuram|और|फिर)\s+/iu).map((x) => x.trim()).filter(Boolean);
 /** What is left of a sentence without the part that is declined, or nothing when the two cannot be told apart. */
 export function spared(said: string, people: Person[] = []): string {
   const two = halves(said, people)?.fine; if (two && !guard(two, people)) return two;

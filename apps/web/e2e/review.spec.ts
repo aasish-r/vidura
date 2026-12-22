@@ -1,6 +1,7 @@
 // What the page reviewer tried to break, from outside: words, Undo, opening, and people who use the app differently.
 import { test as base, expect, type Page, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
+import { front } from './screens.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 const usual = test.extend(usualWindow);
@@ -22,8 +23,8 @@ usual('half a sentence in one window outlives a sentence sent from another', asy
   on(look, 'light');
   await begun(page);
   const other = await context.newPage(); await other.goto('/#/notes'); await expect(bar(other)).toBeVisible();
-  await bar(page).fill('Ring the plumber about the'); await page.waitForTimeout(drawer);
-  await other.bringToFront(); await bar(other).fill('Buy milk'); await other.keyboard.press('Enter'); await expect(other.locator('.turn .said')).toHaveText('Buy milk'); await other.waitForTimeout(drawer);
+  await front(page); await bar(page).fill('Ring the plumber about the'); await page.waitForTimeout(drawer);
+  await front(other); await bar(other).fill('Buy milk'); await other.keyboard.press('Enter'); await expect(other.locator('.turn .said')).toHaveText('Buy milk'); await other.waitForTimeout(drawer);
   await page.bringToFront(); await page.reload(); await expect(bar(page)).toBeVisible(); await page.waitForTimeout(drawer);
   await expect(bar(page)).toHaveValue('Ring the plumber about the');
 });
@@ -32,7 +33,7 @@ usual('two half sentences in two windows are both there after the app was closed
   on(look, 'light');
   await begun(page);
   const other = await context.newPage(); await other.goto('/#/notes'); await expect(bar(other)).toBeVisible();
-  await bar(page).fill('Ring the plumber'); await page.waitForTimeout(drawer); await bar(other).fill('Ask Amma'); await other.waitForTimeout(drawer);
+  await front(page); await bar(page).fill('Ring the plumber'); await page.waitForTimeout(drawer); await front(other); await bar(other).fill('Ask Amma'); await other.waitForTimeout(drawer);
   const third = await context.newPage(); await page.close(); await other.close();
   await third.goto('/'); await expect(bar(third)).toHaveValue(/Ask Amma/); await expect(bar(third)).toHaveValue(/Ring the plumber/);
 });

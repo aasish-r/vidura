@@ -86,7 +86,7 @@ test.describe('a new version', () => {
       expect(mine.filter((f) => before.includes(f)), 'no window mixes two versions').toEqual([]); expect(mine.filter((f) => after.includes(f)).length).toBeGreaterThan(0);
       // Only the window whose button was pressed was loaded again. The other old one goes on, with files the site no longer has.
       await beside.bringToFront();
-      expect(await beside.evaluate(async (all) => { const gone: string[] = []; for (const f of all) if (!(await fetch(f)).ok) gone.push(f); return gone; }, before), 'an old window can still fetch what is its own').toEqual([]);
+      expect(await beside.evaluate(async (all) => { const gone: string[] = []; for (const f of all) if (!(await fetch(f, { cache: 'no-store' })).ok) gone.push(f); return gone; }, before), 'an old window can still fetch what is its own').toEqual([]);
       expect((await uses(beside)).filter((f) => after.includes(f))).toEqual([]);
     } finally { await s.close(); }
   });

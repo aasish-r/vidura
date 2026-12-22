@@ -32,8 +32,8 @@ export interface Named { id: Id; name: string; note?: string; outside?: true }  
 /** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
 export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. `when`: it said an hour and nothing else, "every day at 6". */
-/** `time`: at what time a medicine is taken. No hour is ever added to one by the phone. `times`: how many were said, as in "twice a day". */
-export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number } | { need: 'what'; said: string; when?: true };
+/** `time`: at what time a medicine is taken. No hour is ever added to one by the phone. `times`: how many were said, as in "twice a day". `every`: no word said a day, so it is every day's and the answer offers the one day. `unsure`: nobody can tell whether it is a medicine, and that is asked next. */
+export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; every?: true; unsure?: true } | { need: 'what'; said: string; when?: true };
 
 /** `fast`: more in one minute than anybody says. `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
 export type Why = 'offline' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
@@ -69,7 +69,7 @@ export interface Hands {
 
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
-export interface Option { key: string; label: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true }
+export interface Option { key: string; label: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true } }
 export interface Answer {
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;

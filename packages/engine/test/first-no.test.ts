@@ -19,13 +19,13 @@ test('a whole first day after a no', async () => {
   // The sentence it offers works.
   const lunch = await e.say(held.alone!.try); assert.equal(lunch.state, 'done'); assert.match(lunch.line!, /₹400/);
   // The tablet of the issue: asked, answered by a tap, on the day and with its ring.
-  const tablet = await e.say('Remind me thyroid tablet at 6.'); assert.deepEqual([tablet.state, tablet.question!.options.length, doses(e)], ['asking', 2, []]);
+  const tablet = await e.say('Remind me thyroid tablet at 6.'); assert.deepEqual([tablet.state, tablet.question!.options.map((o) => o.label).slice(0, 2), doses(e)], ['asking', ['06:00', '18:00'], []]);
   const typed = await e.say('Every day at 6 in the morning, please.'); assert.equal(typed.state, 'done', typed.line ?? typed.question?.text); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']);
   await task(e, hard.id); assert.equal((await again(e, hard.id)).state, 'done');
   await e.say('Dentist on Thursday at 4'); await e.say('Call the bank tomorrow'); await e.say('Weight 64.1');
   // In the evening, and the next morning.
   to('2026-12-22T21:30'); assert.equal((await e.once('day', { day: '2026-12-22' })).waiting, undefined, 'nothing waits to be read');
-  to('2026-12-23T06:05'); const d = await e.once('day', { day: '2026-12-23' }), all = [...d.above, ...d.below].map((r) => r.name); assert.ok(all.includes('Thyroid tablet') && all.includes('Call the bank'), all.join());
+  to('2026-12-23T06:05'); const d = await e.once('day', { day: '2026-12-23' }), all = [...d.above, ...d.today ?? [], ...d.below].map((r) => r.name); assert.ok(all.includes('Thyroid tablet') && all.includes('Call the bank'), all.join());
   let s: Status | undefined; e.status((x) => { s = x; }); await e.idle(); await new Promise((r) => { setTimeout(r, 5); }); assert.equal(s!.model, 'no'); assert.deepEqual(sent, [], 'nothing left this device');
 });
 test('"Make it a task" keeps what was said: the day, the hour, and a medicine is one', async () => {

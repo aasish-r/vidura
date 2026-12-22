@@ -7,19 +7,17 @@ import { parseAmount } from './amounts.ts';
 import { isRequest } from './door.ts';
 
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-const HOUR = String.raw`((?:(?:half past |quarter (?:past|to) )?(?:\d{1,2}(?::[0-5]\d)?|${NUMBERS.join('|')})(?: thirty)?)(?: ?[ap]\.?m\.?)?(?: in the (?:morning|afternoon|evening)| at night)?|noon)`;
+const HOUR = String.raw`((?:(?:half past |quarter (?:past|to) )?(?:\d{1,2}(?::[0-5]\d)?|${NUMBERS.join('|')})(?: thirty)?)(?: ?[ap]\.?m\.?)?|noon)`;
 const DAYS = '(?:mon|tues|wednes|thurs|fri|satur|sun)day';
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const DATE = String.raw`(?:on )?(?:the )?(\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MONTHS.map((x) => `${x}|${x.slice(0, 3)}`).join('|')})`;
 const NTH = String.raw`(?:on )?the (\d{1,2})(?:st|nd|rd|th)`;
 const DAY = String.raw`(?:(?:on |this |next )?${DAYS}|today|tonight|tomorrow|tmrw|tmw)`;
 
-/** "6 in the morning" is 6 am, "9 at night" is 9 pm and "12 at night" is midnight. */
-const halfOf = (t: string): string => { const m = t.match(/^(.+?) (?:in the (morning|afternoon|evening)|at (night))$/); if (!m || /[ap]m$/.test(m[1])) return m?.[1] ?? t; const early = m[2] === 'morning' || (m[3] && /^(?:12|twelve|[1-4]|one|two|three|four)(?::|$)/.test(m[1])); return `${m[1]} ${early ? 'am' : 'pm'}`; };
 /** "at four" is the afternoon, "at eight" the morning, unless it is an evening's thing. The answer names the hour, so a wrong guess is seen at once. */
 type Kind = 'ahead' | 'evening' | 'bed' | 'up';
 export function hour(s: string, kind: Kind = 'ahead'): string | null {
-  const t = halfOf(s.trim().toLowerCase().replace(/\./g, '')); if (t === 'noon') return '12:00';
+  const t = s.trim().toLowerCase().replace(/\./g, ''); if (t === 'noon') return '12:00';
   const m = t.match(/^(half past |quarter past |quarter to )?(\d{1,2}|[a-z]+?)(?::(\d\d)| (thirty))? ?(am|pm)?$/); if (!m || (m[1] && (m[3] || m[4]))) return null;
   const named = /^\d/.test(m[2]) ? +m[2] : NUMBERS.indexOf(m[2]) + 1, back = m[1] === 'quarter to ', n = back ? named === 1 ? 12 : named - 1 : named; if ((!named && !/^0/.test(m[2])) || named > 23 || (m[1] && named > 12)) return null;
   const past = m[4] || m[1] === 'half past ' ? '30' : back ? '45' : m[1] ? '15' : m[3] ?? '00', at = (h: number) => `${String(h).padStart(2, '0')}:${past}`; if (m[5]) return n >= 1 && n <= 12 ? at((n % 12) + (m[5] === 'pm' ? 12 : 0)) : null;
@@ -36,8 +34,10 @@ export function ending(words: string, today?: Day): { what: string; day?: string
   for (let m: RegExpMatchArray | null, i = 0; i < 3; i++) {
     m = !said ? what.match(new RegExp(String.raw`^(.+?),? (?:at|by) ${HOUR}$`, 'i')) ?? what.match(/^(.+?),? (\d{1,2}(?::[0-5]\d)? ?[ap]m)$/i) : null;
     if (m) { what = m[1]; said = m[2]; continue; }
+    m = !said ? what.match(new RegExp(String.raw`^(.+?),? at ${HOUR} (?:in the (morning|afternoon|evening)|at (night))$`, 'i')) : null;
+    if (m) { what = m[1]; said = m[2]; part = (m[3] ?? m[4]).toLowerCase(); continue; }
     m = !day && !repeat ? what.match(new RegExp(String.raw`^(.+?),? (?:every (day|morning|evening|night|${DAYS})|(daily))$`, 'i')) : null;
-    if (m) { what = m[1]; const e = (m[2] ?? 'day').toLowerCase(); if (/day$/.test(e) && e !== 'day') { repeat = 'weekly'; day = short(e); } else { repeat = 'daily'; part = e; } continue; }
+    if (m) { what = m[1]; const e = (m[2] ?? 'day').toLowerCase(); if (/day$/.test(e) && e !== 'day') { repeat = 'weekly'; day = short(e); } else { repeat = 'daily'; if (e !== 'day' || !part) part = e; } continue; }
     m = !day && !repeat && today ? what.match(new RegExp(String.raw`^(.+?),? ${DATE}$`, 'i')) : null;
     if (m && today) {
       const month = String(MONTHS.findIndex((x) => x.startsWith(m![3].toLowerCase())) + 1).padStart(2, '0'), date = `${month}-${m[2].padStart(2, '0')}`; what = m[1]; day = `${+today.slice(0, 4) + (date < today.slice(5) ? 1 : 0)}-${date}`; continue;
@@ -50,7 +50,7 @@ export function ending(words: string, today?: Day): { what: string; day?: string
     if (m) { what = m[1]; day = short(m[2]); continue; }
     break;
   }
-  const time = said ? hour(said, part === 'evening' || part === 'night' || day === 'tonight' || EVENING.test(what) ? 'evening' : 'ahead') : part === 'morning' ? '08:00' : part === 'evening' ? '19:00' : part === 'night' ? '21:00' : undefined;
+  const time = said ? hour(said, part === 'morning' ? 'up' : part === 'evening' || part === 'afternoon' || part === 'night' || day === 'tonight' || EVENING.test(what) ? 'evening' : 'ahead') : part === 'morning' ? '08:00' : part === 'evening' ? '19:00' : part === 'night' ? '21:00' : undefined;
   if (time === null) return null; if (day === 'tonight') day = 'today';
   // "By Friday" is its last day and not its day. Any other small word left at the end belongs to a sentence that was not understood.
   const by = day && !time && !repeat && /^(.+?),? by$/i.exec(what); if (by) return { what: by[1].trim(), until: day }; if (day && /\b(by|before|until|till|after|since|from|than|the|a|an|every)$/i.test(what)) return null;

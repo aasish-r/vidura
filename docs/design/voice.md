@@ -217,6 +217,7 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Futures without a model's line | If you do, {thing} moves to {day}. | Haan ho to {thing} ka din {day} ho jayega. |
 | Something to take every day that nobody can place. It is a medicine until they say no | Is {thing} a medicine? | Kya {thing} dawai hai? |
 | A medicine, and no hour was said | At what time, for {thing}? | {thing} kitne baje? |
+| The same, with a part of the day: three hours as buttons, and another | At what time each morning? | Roz subah kitne baje? |
 | The same, for one taken more than once a day | At what times, for {thing}? | {thing} kis kis waqt? |
 | A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |
 | Could not file | I kept your words but could not file them. | Aapki baat rakh li, par samajh nahi paya. |

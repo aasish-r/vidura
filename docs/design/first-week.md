@@ -42,7 +42,7 @@ With no address: *What should I keep an eye on? One thing is enough, or everythi
 | Example | Why it is here |
 | --- | --- |
 | Dentist on Tuesday at four, and call the landlord | Shows that a messy sentence is welcome. **First in the list** |
-| Remind me to take my tablet at eight in the morning | The commonest daily thing, and it repeats |
+| Remind me to take my tablet every morning at eight | The commonest daily thing, and it repeats |
 | Paid 600 for dinner | Money with no symbol: the currency is the phone's |
 | I want to save for a trip by March | A goal, and Vidura asks how much |
 | Count my headaches | Something watched, with no target |

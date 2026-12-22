@@ -1,6 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
-import type { Command, Go, Out, Turn } from '@vidura/engine';
+
 import { useSignal } from '@preact/signals';
+import type { Command, Go, Out, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
@@ -12,8 +13,9 @@ import { To } from '../../parts/link.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Said, Undo, Voice } from '../../parts/words.tsx';
 import { go } from '../../router.ts';
-import { focusSay } from '../../say/say-bar.tsx';
 import { answers, show } from '../../say/say.ts';
+import { focusSay } from '../../say/say-bar.tsx';
+import { opens } from '../left.ts';
 
 /** Runs a choice made on this page. If it leads somewhere, the page follows. */
 async function decide(c: Command) {
@@ -98,7 +100,7 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
       <Futures futures={futures} level={2} lead size={t.quote ? 'usual' : 'large'} stacked={!t.quote} onChoose={choose} between={t.quote && <Quote q={t.quote} />} />
       <div class="under">
         {t.another && <Button look="text" class="quiet" onClick={() => choose('another')}>{COPY.another}</Button>}
-        {t.used && <To place={t.used.go}>{COPY.used}</To>}
+        {t.used && opens(t.used.go) && <To place={t.used.go}>{COPY.used}</To>}
       </div>
     </div>
   );
@@ -138,7 +140,7 @@ export function Answer({ t }: { t: Turn }) {
       {rows && <Card><ul class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
       {t.change && t.state === 'done' && t.shows?.view !== 'planned' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
-      {t.used && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
+      {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
     </>
   );
 }

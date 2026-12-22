@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
+import { site } from '../front/build.ts';
 import { HEADERS } from '../front/policy.ts';
+import { LEFT } from './src/screens/left.ts';
 import { css, icon, themeColours, webManifest } from './tools/tokens.ts';
 
 /** `import 'virtual:tokens.css'` gives the design's values. They are never copied into a source file. */
@@ -38,10 +41,22 @@ function files(): Plugin {
   };
 }
 
+/** Says which pages are left to build, and stops a build that would show a person a page that is not there. */
+function left(): Plugin {
+  return {
+    name: 'vidura-left',
+    buildStart() { if (LEFT.length) this.info(`left to build, and not reachable: ${LEFT.join(', ')}`); },
+    generateBundle(_, bundle) {
+      for (const [name, f] of Object.entries(bundle)) if (f.type === 'chunk' && /(is being built|coming soon|under construction)/i.test(f.code)) this.error(`${name} holds a page that only says it is not built. Leave its name in src/screens/left.ts until it is.`);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
-  plugins: [tokens(), files()], worker: { format: 'es' },
+  define: { __HOST__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts[0]) },   // for the phone's shell, whose own address is localhost
+  plugins: [tokens(), files(), left()], worker: { format: 'es' },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first
   build: {

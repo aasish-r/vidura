@@ -1,0 +1,98 @@
+name: Android
+# The phone app: built, tested, and tried on an emulator. Pictures and both APKs are kept with each run.
+on:
+  push:
+    branches: [main, build/android]
+    paths: ['apps/android/**', 'apps/web/**', 'packages/**', 'package-lock.json', '.github/workflows/android.yml']
+permissions: { contents: read }
+concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci --ignore-scripts
+      - run: npm run build -w @vidura/web && node apps/android/build.ts
+
+      # An update installs over the last one only when both carry the same key. The real key comes from the repository's secrets. Until
+      # it is there, a test key is made here once and kept in the cache. It is not a secret and proves nothing about who built the app.
+      - name: Keep the test key from the last build
+        id: key
+        uses: actions/cache@v4
+        with: { path: ~/test.keystore, key: android-test-key-1 }
+      - name: Choose the key
+        env:
+          REAL: ${{ secrets.ANDROID_KEYSTORE }}
+          REAL_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          REAL_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -n "$REAL" ]; then
+            (umask 077; echo "$REAL" | base64 -d > "$RUNNER_TEMP/real.keystore")
+            { echo "KEYSTORE=$RUNNER_TEMP/real.keystore"; echo "KEYSTORE_PASSWORD=$REAL_PASSWORD"; echo "KEY_ALIAS=$REAL_ALIAS"; } >> "$GITHUB_ENV"
+          else
+            if [ ! -f ~/test.keystore ]; then
+              keytool -genkeypair -keystore ~/test.keystore -storetype PKCS12 -storepass not-a-secret -alias test -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=Vidura test build"
+              echo "::warning::A new test key was made. An app from an earlier build has to be removed before this one installs."
+            fi
+            { echo "KEYSTORE=$HOME/test.keystore"; echo "KEYSTORE_PASSWORD=not-a-secret"; echo "KEY_ALIAS=test"; } >> "$GITHUB_ENV"
+          fi
+
+      - name: Test, look over, and build
+        working-directory: apps/android
+        env: { BUILD_NUMBER: '${{ github.run_number }}' }
+        run: ./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
+      - name: What came out
+        if: always()
+        working-directory: apps/android/app/build
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp outputs/apk/debug/app-debug.apk outputs/apk/release/app-release.apk outputs/apk/androidTest/debug/app-debug-androidTest.apk "$GITHUB_WORKSPACE/out/" || true
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          { for f in "$GITHUB_WORKSPACE"/out/app-{debug,release}.apk; do
+              echo "**$(basename "$f")**: $(stat -c %s "$f") bytes"; "$tools/apksigner" verify --print-certs "$f" | grep -m1 'SHA-256'; echo "machine code inside: $(unzip -l "$f" | grep -c ' lib/' || true) files"; echo
+            done; } | tee -a "$GITHUB_STEP_SUMMARY"
+          find reports test-results -name '*.xml' -o -name '*.txt' 2>/dev/null | head -50
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: apks, path: out/*.apk, retention-days: 30 }
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with: { name: reports, path: apps/android/app/build/reports, retention-days: 7 }
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/real.keystore"
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v5
+        with: { name: apks, path: out }
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: '37.0'
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: apps/android/emulator.sh out pictures
+      - if: always()
+        run: '{ echo ''```''; cat pictures/checks.txt; echo ''```''; } >> "$GITHUB_STEP_SUMMARY"'
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: pictures, path: pictures, retention-days: 14 }

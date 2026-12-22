@@ -1,0 +1,4 @@
+.gradle/
+local.properties
+app/src/main/assets/public/
+app/src/main/assets/background.js

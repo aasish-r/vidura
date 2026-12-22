@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { page, policy } from '../build.ts';
+
+const root = join(import.meta.dirname, '..'), read = (f: string) => readFileSync(join(root, f), 'utf8');
+const manifest = read('app/src/main/AndroidManifest.xml');
+
+test('the colours of the shell are the design’s', () => {
+  const { light, dark } = (JSON.parse(read('../../docs/design/tokens.json')) as { color: Record<'light' | 'dark', Record<string, string>> }).color;
+  const has = (f: string) => Object.fromEntries([...read(`app/src/main/res/${f}/colors.xml`).matchAll(/<color name="(\w+)">([^<]+)</g)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(has('values'), { canvas: light.canvas, ink: light.ink, mark: light.sleep, now: light.plan, icon_canvas: light.canvas, icon_sleep: light.sleep, icon_now: light.plan });
+  assert.deepEqual(has('values-night'), { canvas: dark.canvas, ink: dark.ink, mark: dark.sleepEdge, now: dark.plan });
+});
+
+test('the page may reach Vidura’s own address and nothing else', () => {
+  const p = policy('vidura.example');
+  assert.match(p, /connect-src 'self' https:\/\/vidura\.example wss:\/\/vidura\.example;/);
+  assert.match(p, /^default-src 'none'; script-src 'self' 'wasm-unsafe-eval';/);
+  assert.doesNotMatch(p, /frame-ancestors|unsafe-inline|\*/);
+  assert.ok(page('<head><meta charset="utf-8" /><script src="x"></script>', p).indexOf('Content-Security-Policy') < 60, 'the rules stand before the first script');
+  assert.throws(() => page('<head>', p));
+});
+
+test('nothing is backed up, nothing is sent in the clear, and only what the design asks for is asked of the phone', () => {
+  assert.match(manifest, /android:allowBackup="false"/); assert.match(manifest, /android:usesCleartextTraffic="false"/);
+  const asked = [...manifest.matchAll(/<uses-permission android:name="android\.permission\.([\w.]+)"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(asked, ['INTERNET', 'PACKAGE_USAGE_STATS', 'POST_NOTIFICATIONS', 'READ_CALENDAR', 'RECEIVE_BOOT_COMPLETED', 'RECORD_AUDIO', 'SCHEDULE_EXACT_ALARM', 'USE_BIOMETRIC', 'USE_EXACT_ALARM',
+    'health.READ_EXERCISE', 'health.READ_HEALTH_DATA_IN_BACKGROUND', 'health.READ_MENSTRUATION', 'health.READ_SLEEP', 'health.READ_STEPS', 'health.READ_WEIGHT'], 'no messages, no notifications of other apps, no place, no contacts, nothing written');
+});
+
+test('no part of the build watches the person who uses it', () => {
+  assert.doesNotMatch(read('app/build.gradle.kts') + read('build.gradle.kts'), /firebase|crashlytics|sentry|analytics|bugsnag/i);
+});

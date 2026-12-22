@@ -6,7 +6,8 @@ export const say = async (page: Page, words: string) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('.turn .voice')).toBeVisible();
 };
-export interface Shot { name: string; at?: string; moment?: string; act?: (page: Page) => Promise<unknown> }
+/** `own`: a new person's records, which are empty, in place of the demo. */
+export interface Shot { name: string; own?: true; at?: string; moment?: string; act?: (page: Page) => Promise<unknown> }
 
 export const PHONE: Shot[] = [
   { name: 'Main' },
@@ -27,18 +28,22 @@ export const PHONE: Shot[] = [
   { name: 'Task', at: '#/task/electricity' },
   { name: 'Bell', at: '#/bell' },
   { name: 'Guess', at: '#/bell', act: (p) => p.getByRole('button', { name: 'Let it lapse' }).click() },
+  { name: 'New', own: true },
+  { name: 'NewWeek', own: true, at: '#/week/2026-12-17' },
+  { name: 'NewTasks', own: true, at: '#/tasks' },
+  { name: 'NewBell', own: true, at: '#/bell' },
 ];
 export const LAPTOP: Shot[] = [
   { name: 'WebWeek' },
   { name: 'WebTasks', at: '#/tasks/personal' },
-  { name: 'Web', at: '#/track' },
   { name: 'WebAsk', act: (p) => say(p, 'Asha wants to see a film tonight. Should I say yes?') },
   { name: 'WebTask', at: '#/task/electricity' },
   { name: 'WebBell', at: '#/bell' },
+  { name: 'WebNew', own: true },
 ];
 
 export async function open(page: Page, s: Shot) {
-  await page.goto(`/?demo${s.moment ? `=${s.moment}` : ''}${s.at ?? ''}`);
+  await page.goto(`/${s.own ? '' : `?demo${s.moment ? `=${s.moment}` : ''}`}${s.at ?? ''}`);
   // A page whose records have not come is a picture of nothing.
   const filled = () => expect(page.locator('[aria-busy=true]')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.locator('.page-in > *').nth(1)).toBeVisible();

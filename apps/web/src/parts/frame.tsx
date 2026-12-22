@@ -5,7 +5,8 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { NAMES, WORDS } from '../copy.ts';
 import { status } from '../engine.ts';
 import { back, cameFrom, place, settle } from '../router.ts';
-import { parentOf, type Place, type Word, wordOf } from '../routes.ts';
+import { type Place, parentOf, type Word, wordOf } from '../routes.ts';
+import { opens } from '../screens/left.ts';
 import { BellIcon, Chevron } from './icons.tsx';
 import { To } from './link.tsx';
 
@@ -42,14 +43,16 @@ const Waiting = ({ count }: { count: number }) => (
 
 const HOME: Record<Word, Place> = { day: { to: 'today' }, tasks: { to: 'tasks' }, track: { to: 'track' }, notes: { to: 'notes' } };
 
+const YOU: Place = { to: 'you' };
+
 /** On a laptop the day is always at the left, so its word there is Week. */
 export function Words() {
   const s = status.value, now = wordOf(place.value), words: Word[] = ['day', 'tasks', 'track', 'notes'];
   return (
     <nav class="words" aria-label="Places">
-      <span class="four">{words.map((w) => <To key={w} place={HOME[w]} aria-current={w === now ? 'page' : undefined}>{wide.value && w === 'day' ? 'Week' : WORDS[w]}</To>)}</span>
+      <span class="four">{words.filter((w) => opens(HOME[w])).map((w) => <To key={w} place={HOME[w]} aria-current={w === now ? 'page' : undefined}>{wide.value && w === 'day' ? 'Week' : WORDS[w]}</To>)}</span>
       <Waiting count={s?.bell ?? 0} />
-      <To place={{ to: 'you' }} class="initial" aria-label="You and Vidura"><span>{s?.initial}</span></To>
+      {opens(YOU) && <To place={YOU} class="initial" aria-label="You and Vidura"><span>{s?.initial}</span></To>}
     </nav>
   );
 }

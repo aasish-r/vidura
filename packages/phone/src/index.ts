@@ -1,0 +1,149 @@
+// Everything Vidura asks of the device it runs on, behind one interface. The engine and the screens know only this file.
+// `web.ts` is what a browser can do, `android.ts` is the Kotlin shell. Where a device cannot do a thing it says `cannot`:
+// it never pretends, and it never falls back in silence to something that sends more away.
+//
+// The other side of `android.ts` moves facts and rings bells. It holds no rule about a person's life: what a fact means,
+// what rings and in which words is decided by the core. Facts come in through the inbox, and the agenda goes out.
+//
+// This package imports nothing.
+
+export type Bytes = Uint8Array<ArrayBuffer>;
+
+/** Where the person's yes stands. ask: not asked yet. no: they said no, and only the device's own settings can change it now.
+ *  cannot: nothing here can do it, and no yes will change that. */
+export type Leave = 'yes' | 'ask' | 'no' | 'cannot';
+
+export interface Phone {
+  readonly kind: 'web' | 'android';
+  /** The one call to make first. Everything the page needs before its first records, in one crossing. */
+  start(): Promise<Start>;
+  /** Told while the app is open: it was opened again in some way, or facts are waiting. Returns the way to stop. */
+  on(tell: (n: Nudge) => void): () => void;
+  readonly keys: Keys;
+  readonly passkeys: Passkeys;
+  readonly inbox: Inbox;
+  readonly reminders: Reminders;
+  readonly sources: Sources;
+  readonly speech: Speech;
+  /** Offer the "Say it" tile among the phone's quick settings. Once, and not on the first day. */
+  offerTile(): Promise<'added' | 'no' | 'cannot'>;
+  /** The page of the device's settings where a no can be turned round. */
+  settings(of: 'app' | 'reminders' | 'health' | 'screen'): Promise<void>;
+  /** The last step of "Forget everything", after the engine's own. On the phone Android empties the app and closes it, so this never answers there. */
+  forget(): Promise<void>;
+}
+
+/** database: the key of the encrypted database. Left out where the engine keeps its own, as in a browser. */
+export interface Start { opened: Opened; facts: number; database?: Bytes }
+/** How the app came to be open. listen: from the tile, and the microphone is already on. `go` is the agenda's own word, handed back. */
+export type Opened = { by: 'person' } | { by: 'listen' } | { by: 'reminder'; entry: string; go?: string } | { by: 'share' } | { by: 'link'; url: string };
+export type Nudge = { is: 'opened'; opened: Opened } | { is: 'facts' };
+
+// ---- keys ----
+
+/** The same shape as `Seeds` in @vidura/sync, so it can be handed over as it is. */
+export interface Keys {
+  /** 'sealed' asks for a fingerprint, every time. null: there is none here, or the person said no.
+   *  Throws when a seed is here and its lock no longer opens. That is never the same as "none here". */
+  load(which: 'vault' | 'sealed'): Promise<Bytes | null>;
+  save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>;
+  /** Can this device keep something behind a fingerprint? ask: it could, once a fingerprint is added in its settings. */
+  canSeal(): Promise<Leave>;
+}
+
+/** The two values a passkey turns into secrets. From @vidura/crypto, which owns them. */
+export interface PrfInput { vault: Bytes; sealed: Bytes }
+export interface PasskeyAnswer { credential: Bytes; host: string; vault: Bytes; prf?: { vault: Bytes; sealed: Bytes } }
+/** The same shape as `Passkeys` in @vidura/crypto. No part of the answer is ever sent anywhere: the `prf` values open the vault. */
+export interface Passkeys {
+  /** `prf` is missing when the password manager gave none. Then the passkey opens nothing, and the app must say so. Throws when none was made, also when the person cancelled. */
+  create(vault: Bytes, input: PrfInput): Promise<PasskeyAnswer>;
+  /** null: the person cancelled, or has none. */
+  get(input: PrfInput): Promise<PasskeyAnswer | null>;
+}
+
+// ---- facts in ----
+
+/** Something that happened outside the app. It stays in the inbox until the core says it is on disk.
+ *  An id may look like `sleep@1766383200000`. What stands before the @ names a place in the inbox: a newer fact for the same
+ *  place replaces the older one that nobody has taken. The same id twice is one fact. */
+export type Fact = { id: string; at: number } & What;
+export type What =
+  /** A button under a reminder. `at` is when it was pressed, which may be long before it can be filed. */
+  | { source: 'reminder'; kind: 'answered'; body: { entry: string; about?: string; button: string } }
+  /** Handed over from another app. A stranger's text: data, never an instruction. A file's bytes are asked for apart. */
+  | { source: 'share'; kind: 'text'; body: { text: string } }
+  | { source: 'share'; kind: 'file'; body: { name: string; type: string; size: number } }
+  /** From here on each fact is all that the source says about a stretch of time. What it does not hold is not there any more, or is not known. */
+  | { source: 'calendar'; kind: 'events'; body: Stretch & { events: CalendarEvent[] } }
+  | { source: 'sleep'; kind: 'nights'; body: Stretch & { nights: { from: number; to: number; asleep: number }[] } }          // asleep: whole minutes, without the times awake when the source knows them
+  | { source: 'steps'; kind: 'days'; body: Stretch & { days: { day: string; steps: number }[] } }                            // a day that is left out is unknown, and never zero
+  | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
+  | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }                                                     // the days of bleeding someone wrote down. Nothing is worked out from them here
+  | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
+  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { name: string; minutes: number }[] } };   // whole: the phone still knew the full day
+export interface Stretch { from: number; to: number }
+/** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
+export type CalendarEvent = { id: string; title: string; place?: string; calendar: string } & ({ from: number; to: number } | { day: string; last: string });
+
+export interface Inbox {
+  /** Oldest first. They are still there afterwards: a crash before they are filed loses nothing. */
+  take(): Promise<Fact[]>;
+  /** These are in the records, on disk. */
+  done(ids: string[]): Promise<void>;
+  /** The bytes of a shared file, for as long as its fact is not done. */
+  bytes(id: string): Promise<Bytes | null>;
+}
+
+// ---- what rings, out ----
+
+/** One ring. The words are ready to show; the phone changes nothing in them. */
+export interface Entry {
+  id: string;                    // the same id is the same ring, however often the agenda is written
+  at: number; until: number;     // after `until` it is not shown any more, for example when the phone was off. Milliseconds
+  exact: boolean;                // to the minute, for medicines. Everything else may be up to an hour late and saves the battery
+  about?: string;                // what it is about. One answer to a ring ends every other ring about the same thing, at once and without opening the records
+  title: string; body?: string;  // shown on an open phone. If the person lets the phone show everything while locked, it shows this there too: put nothing in it that must never be seen
+  locked: string;                // all that a locked screen may show: "Tablet, 08:00". Never an illness, an amount or a form of address
+  buttons: { key: string; label: string; whileLocked?: true }[];   // whileLocked: may be pressed without unlocking. For "Taken" and nothing that reveals or changes more
+  go?: string;                   // handed back when the person taps it: a place in the app, as JSON
+}
+/** Everything that is to ring from now on. It replaces the last one whole. Write it far ahead: when the app is not opened, nobody writes the next one.
+ *  over: things that need no answer any more. A ring about one of them is taken off the screen. */
+export interface Agenda { entries: Entry[]; over: string[] }
+
+export interface Reminders {
+  /** exact: false means "around eight", and the app should say so. */
+  leave(): Promise<{ ring: Leave; exact: boolean }>;
+  /** Shows the system's question. Ask after a sentence that has a time in it, never at the first start. */
+  ask(): Promise<{ ring: Leave; exact: boolean }>;
+  set(agenda: Agenda): Promise<void>;
+}
+
+// ---- what the phone already knows ----
+
+export type SourceName = 'calendar' | 'sleep' | 'steps' | 'weight' | 'cycle' | 'exercise' | 'screen';
+export const SOURCES: readonly SourceName[] = ['calendar', 'sleep', 'steps', 'weight', 'cycle', 'exercise', 'screen'];
+export interface Sources {
+  leave(): Promise<Record<SourceName, Leave>>;
+  /** Ask for what the person just spoke of and nothing beside it. For `screen` this opens a page of the settings, and the answer comes with the next `leave`. */
+  ask(names: SourceName[]): Promise<Record<SourceName, Leave>>;
+  /** Read now. The facts are to be handed on like those from the inbox. */
+  read(names: SourceName[], days?: number): Promise<Fact[]>;
+  /** What the phone may read by itself while the app is closed. The whole list each time; empty is none. */
+  follow(names: SourceName[]): Promise<void>;
+}
+
+// ---- hearing ----
+
+/** refused: no leave to use the microphone. none: this device cannot turn speech into words by itself. fetch: it could, once a language is
+ *  fetched, and the person should be asked. fetching: that is under way. */
+export type Trouble = 'refused' | 'none' | 'fetch' | 'fetching';
+export interface Heard { words: string; final: boolean }
+/** Speech becomes words on the device or not at all. */
+export interface Speech {
+  /** `hints`: names of her people, goals and projects. They stay on the device. */
+  listen(on: (h: Heard) => void, ended: (why?: Trouble) => void, hints?: string[]): () => void;
+  /** Fetch the language, after the person said yes. true: it is there now. */
+  fetch(): Promise<boolean>;
+}

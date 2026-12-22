@@ -28,6 +28,7 @@ export const COPY = {
   reading: 'Reading that.', kept: 'Your words are kept.',
   noMicrophone: 'I cannot hear you without the microphone. Typing works the same.',
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',
+  couldHear: 'I can hear you on this device, once it has fetched the language. Your voice stays here.', fetchIt: 'Fetch it', canHear: 'I can hear you now.',
   again: 'Try again',
   trouble: {
     broken: 'I could not open your records just now. They are safe where they are.',
@@ -37,5 +38,4 @@ export const COPY = {
     elsewhere: 'Moving here from your other window.',
   },
   forgets: 'This window keeps nothing after you close it.',
-  toCome: 'This part is being built.',
 } as const;

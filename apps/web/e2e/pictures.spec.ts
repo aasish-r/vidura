@@ -1,7 +1,9 @@
 // A picture of every screen in every look. While there: nothing is wider than the page, nothing is fetched from
 // elsewhere, nothing is refused by the page's own policy, and axe finds nothing serious.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test as base } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
+import { placeAt } from '../src/routes.ts';
+import { opens } from '../src/screens/left.ts';
 import type { Look } from './playwright.config.ts';
 import { LAPTOP, open, PHONE } from './screens.ts';
 
@@ -63,6 +65,8 @@ for (const s of [...PHONE, ...LAPTOP]) {
     await page.screenshot({ path: `pictures/${info.project.name}/${s.name}.png` });
     expect.soft(await tooWide(page), 'nothing wider than the page, no words cut').toEqual([]);
     expect.soft(await axe(page), 'axe').toEqual([]);
+    const links = await page.locator('a[href^="#"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
+    expect.soft(links.filter((to) => !opens(placeAt(to))), 'no link to a page that is not built').toEqual([]);
     expect.soft(outside, 'nothing fetched from elsewhere').toEqual([]);
   });
 }

@@ -1,5 +1,5 @@
 // The promises of the say bar and of "back", tested in a real browser.
-import { expect, type Page, test as base } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 import type { Look } from './playwright.config.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -27,7 +27,7 @@ test('a sentence is on the page at once, before anyone has read it', async ({ pa
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.said')).toHaveText('Lunch with the team, 400');
+  await expect(page.locator('.turn .said')).toHaveText('Lunch with the team, 400');
   await expect(bar(page)).toHaveValue('');
 });
 
@@ -40,7 +40,7 @@ test('a sentence is drawn within a tenth of a second, and then answered', async 
     took.push(await page.evaluate(async (words) => {
       const box = document.querySelector('textarea')!, t = performance.now();
       box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-      while (document.querySelector('.said')?.textContent !== words) await new Promise((r) => requestAnimationFrame(r));
+      while (document.querySelector('.turn .said')?.textContent !== words) await new Promise((r) => requestAnimationFrame(r));
       return Math.round(performance.now() - t);
     }, words));
   }
@@ -70,13 +70,13 @@ test('a sentence sent as the app closes is still delivered', async ({ page, cont
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.said')).toBeVisible();
+  await expect(page.locator('.turn .said')).toBeVisible();
   const where = page.url();
   await page.waitForTimeout(100);
   await page.close();
   const again = await context.newPage();
   await again.goto(where);
-  await expect(again.locator('.said')).toHaveText('Lunch with the team, 400');
+  await expect(again.locator('.turn .said')).toHaveText('Lunch with the team, 400');
   await expect(again.locator('.turn .voice')).toContainText('₹400');
 });
 
@@ -129,7 +129,7 @@ test('an example fills the bar and sends nothing', async ({ page }) => {
   await page.getByRole('button', { name: 'What now?' }).click();
   await expect(bar(page)).toHaveValue('What now?');
   await expect(bar(page)).toBeFocused();
-  await expect(page.locator('.said')).toHaveCount(0);
+  await expect(page.locator('.turn .said')).toHaveCount(0);
 });
 
 test('one answer follows another, and back leads to where the talk began', async ({ page }) => {
@@ -138,7 +138,7 @@ test('one answer follows another, and back leads to where the talk began', async
     await bar(page).click();
     await bar(page).fill(words);
     await page.keyboard.press('Enter');
-    await expect(page.locator('.said')).toHaveText(words);
+    await expect(page.locator('.turn .said')).toHaveText(words);
     await expect(page.locator('.turn .voice')).toBeVisible();
   }
   await page.getByRole('navigation', { name: 'Back' }).getByRole('button').click();
@@ -171,6 +171,13 @@ test('ticking, choosing and undoing change the page', async ({ page }) => {
   await page.getByRole('checkbox', { name: 'Done: Book the flights' }).check();
   await expect(page.getByText('Nine of your own', { exact: false })).toBeVisible();   // the engine has counted again
   await expect(page.getByRole('checkbox', { name: 'Done: Book the flights' })).toBeChecked();   // and the row is still where it was
+});
+
+test('an address of a page that is not built opens the day', async ({ page }) => {
+  await page.goto('/?demo#/track/money');
+  await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/you'; });
+  await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
 });
 
 test('the laptop’s keys', async ({ page, look }) => {
@@ -217,7 +224,7 @@ test('a person’s own records open, are found again after leaving, and move to 
   test.skip(look === 'laptop');
   const refused: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
-  const first = page.getByText('This part is being built.');          // the first minute, which comes only when the records are open and empty
+  const first = page.getByText('Nothing yet. Tell me one thing', { exact: false });   // said only when the records are open and there are none
   await page.goto('/');
   await expect(first).toBeVisible({ timeout: 15_000 });
   expect(refused).toEqual([]);

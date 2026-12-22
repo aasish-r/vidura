@@ -27,11 +27,14 @@ function Strokes({ d, turn }: { d: Drawing; turn: (p: Point) => [number, number]
   );
 }
 const at = ([left, top]: [number, number]) => ({ left: `${left}%`, top: `${top}%` });
+/** A month's name never stands on "Now". One just above it has room on a tall page only. */
+const months = (d: Drawing) => d.months.filter((m) => m.x < d.now - 0.055 || m.x > d.now + 0.01).map((m) => ({ ...m, near: m.x > d.now - 0.1 && m.x < d.now ? 'near' : undefined }));
 const last = (d: Drawing) => d.lived.at(-1)?.at(-1);
 
 /** Payments that have a day, below now, on a guide that is not a path. */
 function Below({ d }: { d: Drawing }) {
-  const marks = d.path ? [] : d.marks.filter((m) => m.ahead), y = last(d)?.y;
+  // One that falls on "now" itself would cover the line's own end. It is in the list that is read out.
+  const marks = d.path ? [] : d.marks.filter((m) => m.ahead && m.x > d.now + 0.03), y = last(d)?.y;
   if (!marks.length || y === undefined) return null;
   return (
     <div class="below" aria-hidden="true">
@@ -80,11 +83,9 @@ export function Lane({ name, value, drawing: d, said = d.said, go }: { name: str
 /** Lanes side by side share one now and one row of months, taken from any of them. More than fit scroll sideways while the months stay. */
 export function Lanes({ of, groups, children }: { of: Drawing; groups?: { name?: string; go?: Place; span: number }[]; children: ComponentChildren }) {
   const named = groups?.some((g) => g.name);
-  // A month's name never stands on "Now".
-  const months = of.months.filter((m) => m.x < of.now - 0.09 || m.x > of.now + 0.01);
   return (
     <div class="lanes">
-      <div class="lane-scale" aria-hidden="true"><div>{months.map((s) => <span key={s.text} style={{ top: `${pin(s.x)}%` }}>{s.text}</span>)}<span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span><i class="lane-now" style={{ top: `${pin(of.now)}%` }} /></div></div>
+      <div class="lane-scale" aria-hidden="true"><div>{months(of).map((s) => <span key={s.text} class={s.near} style={{ top: `${pin(s.x)}%` }}>{s.text}</span>)}<span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span><i class="lane-now" style={{ top: `${pin(of.now)}%` }} /></div></div>
       <section class={named ? 'lane-row grouped' : 'lane-row'} aria-label={COPY.lines}>
         {named && groups?.map((g) => <h2 key={g.name} class="lane-group" style={{ gridColumn: `span ${g.span}` }}>{g.go ? <To place={g.go}>{g.name}</To> : g.name}</h2>)}
         {children}
@@ -93,8 +94,14 @@ export function Lanes({ of, groups, children }: { of: Drawing; groups?: { name?:
   );
 }
 
-export const LineSpark = ({ drawing: d, name, now }: { drawing: Drawing; name: string; now?: boolean }) => {
-  const here = last(d);
+/** Lying flat it is as wide as what there is to show: from its first day to its target, or to now. */
+function flat(d: Drawing): Drawing {
+  const points = [...d.lived.flat(), ...(d.path ?? []), ...(d.target ? [d.target] : [])].map((p) => p.x), from = Math.min(...points, d.now), wide = Math.max(...points, d.now) - from || 1;
+  const x = <P extends { x: number }>(p: P): P => ({ ...p, x: (p.x - from) / wide });
+  return { ...d, now: (d.now - from) / wide, lived: d.lived.map((s) => s.map(x)), ...(d.path ? { path: d.path.map(x) } : {}), ...(d.target ? { target: x(d.target) } : {}) };
+}
+export const LineSpark = ({ drawing, name, now }: { drawing: Drawing; name: string; now?: boolean }) => {
+  const d = flat(drawing), here = last(d);
   return <div class={now ? 'spark tall' : 'spark'} role="img" aria-label={name}>{now && <i class="spark-now" style={{ left: `${pin(d.now)}%` }} />}<Strokes d={d} turn={along} />{here && <i class="dot" style={at(along(here))} />}{d.target && <i class="dot goal" style={at(along(d.target))} />}</div>;
 };
 
@@ -108,7 +115,9 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
     const place = () => {
       const tall = box.current?.clientHeight ?? 0, items = [...(list.current?.children ?? [])] as HTMLElement[], high = items.map((i) => i.offsetHeight), out: number[] = [];
       for (const [i, m] of d.marks.entries()) out.push(Math.max(m.x * tall - 8, i ? out[i - 1] + high[i - 1] + 2 : 4));
-      for (let i = out.length - 1, end = tall - 4; i >= 0; i--) { out[i] = Math.max(0, Math.min(out[i], end - high[i])); end = out[i] - 2; }
+      // What is past stays above "now" if there is room for it there.
+      for (let i = out.length - 1, end = tall - 4; i >= 0; i--) { if (!d.marks[i].ahead) end = Math.min(end, d.now * tall - 3); out[i] = Math.max(0, Math.min(out[i], end - high[i])); end = out[i] - 2; }
+      for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + high[i - 1]);
       setTops((was) => (was.length === out.length && was.every((x, i) => Math.abs(x - out[i]) < 0.5) ? was : out));
     };
     place();
@@ -121,7 +130,7 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
     <figure class={`chart${noted ? ' noted' : ''}`}>
       <figcaption class="hidden">{d.said}</figcaption>
       <div class="chart-box" ref={box}>
-        {(!noted || /^\d{4}$/.test(d.months[0]?.text ?? '')) && <div class="chart-scale" aria-hidden="true">{d.months.filter((m) => m.x < d.now - 0.09 || m.x > d.now + 0.01).map((m) => <span key={m.text} style={{ top: `${pin(m.x)}%` }}>{m.text}</span>)}</div>}
+        {(!noted || d.years) && <div class="chart-scale" aria-hidden="true">{months(d).map((m) => <span key={m.text} class={m.near} style={{ top: `${pin(m.x)}%` }}>{m.text}</span>)}</div>}
         <i class="lane-now" style={{ top: `${pin(d.now)}%` }} /><span class={near || !noted ? 'now-text left' : 'now-text'} aria-hidden="true" style={{ top: `${pin(d.now)}%` }}>Now</span>
         {d.blocks && <Blocks d={d} />}
         {noted && <svg class="leaders" aria-hidden="true">{d.marks.map((m, i) => tops[i] !== undefined && m.y !== undefined && <line key={m.text} x1={`${LEFT_AT + m.y * ACROSS}%`} y1={`${pin(m.x)}%`} x2={`${NOTES_AT - 1.5}%`} y2={tops[i] + 8} />)}</svg>}

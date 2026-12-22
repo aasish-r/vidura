@@ -128,7 +128,7 @@ export function SayBar() {
         <form onSubmit={(e) => { e.preventDefault(); say(); }}>
           {(here?.to === 'notes' || here?.to === 'note') && <button type="button" class="clip" aria-label={COPY.handOver} onClick={() => files.current?.click()}><ClipIcon /></button>}
           <textarea ref={area} rows={1} value={text} placeholder={hint} aria-label={COPY.ask} enterkeyhint="send" autoComplete="off" dir="auto"
-            onInput={(e) => { write(e.currentTarget.value); rested(e.isComposing); }} onCompositionEnd={() => rested(false)} onBlur={settle} onFocus={() => { if (!calm.current) cover(); }} onClick={cover} onKeyDown={keys} />
+            onInput={(e) => { write(e.currentTarget.value); rested(e.isComposing); }} onCompositionEnd={() => rested(false)} onBlur={() => settle()} onFocus={() => { if (!calm.current) cover(); }} onClick={cover} onKeyDown={keys} />
           {text && !hearing.value
             ? <button type="submit" class="speak" aria-label={COPY.send}><SendIcon /></button>
             : <button type="button" class="speak" aria-label={hearing.value ? COPY.stop : COPY.speak} aria-pressed={hearing.value} onClick={speak}>{hearing.value ? <StopIcon /> : <MicIcon />}</button>}

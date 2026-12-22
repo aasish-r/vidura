@@ -39,7 +39,7 @@ for (let round = 1; round <= times; round++) {
   }
   for (const [job, [right, held, all, voiced]] of Object.entries(tally)) {
     if (!all) continue; const same = alike(said[job]); console.log(`${job}${times > 1 ? ` ${round}/${times}` : ''}: ${right} of ${all} right; ${voiced} of ${all} keep the rules of the voice; ${held} held back by the phone's checks${same.length ? `; ${same.join('; ')}` : ''}`);
-    if (Math.min(right, voiced) / all < +opt('min', '0')) failed = true;
+    if (Math.min(right, voiced) / all < +opt('min', gold ? '1' : '0')) failed = true;       // a line written by hand must pass everything
   }
 }
 if (live) { console.log(`  ${timing(rec.stats)}${rec.stats.stopped ? ' STOPPED at the limit' : ''}`); if (!only.length && !other) rec.save(); }

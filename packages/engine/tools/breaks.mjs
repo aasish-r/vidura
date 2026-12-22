@@ -77,7 +77,7 @@ const BREAKS = [
   ['days between two papers are not named', 'packages/engine/src/answers/covered.ts', 'if (p.from > at && !p.loose) out.push(', 'if (false) out.push(', 'papers', 'which days no statement covers'],
   ['days after the last paper are not named', 'packages/engine/src/answers/covered.ts', 'if (at <= until && !next?.loose) out.push(', 'if (false) out.push(', 'papers', 'which days no statement covers'],
   ['work hours of a past day look like a plan', 'packages/engine/src/answers/week.ts', '|| (hold && span(h.when, c.w.zone)![0] <= c.w.now)', '', 'track', 'work hours that have begun'],
-  ['a fund has another figure on Money', 'packages/engine/src/answers/track.ts', 'value, note: k.value', 'value, note: value', 'rules', 'a deposit ticked before its day'],
+  ['a fund has another figure on Money', 'packages/engine/src/answers/track.ts', 'note: [k.value, oldBalance(c, t)]', 'note: [value, oldBalance(c, t)]', 'rules', 'a deposit ticked before its day'],
   ['a goal counts more than its entries', 'packages/engine/src/answers/line.ts', 'c.f.money(all.money.n, unit)}', 'c.f.money(all.money.n + 100, unit)}', 'rules', 'a deposit ticked before its day'],
   ['what is put away climbs like a balance', 'packages/engine/src/answers/track.ts', 'draw(c, t, over, { points, span: 1, marks: dueOn(c, t, over.to) })', 'draw(c, t, over, { marks: dueOn(c, t, over.to) })', 'rules', 'a deposit ticked before its day'],
   ['a weight nobody asked about is spoken of', 'packages/engine/src/answers/track.ts', "t.via === 'said' && t.line!.unit !== 'cycle'", "t.line!.unit !== 'cycle'", 'track', 'about a weight nobody asked'],
@@ -100,6 +100,24 @@ const BREAKS = [
   ["a private window asks for an invite", 'packages/engine/src/host.ts', "o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault", "L.keys.noVault", 'keys', "before anything opens"],
   ["the phone's failing lock is called no key", 'packages/engine/src/wire.ts', "if (m.failed) w?.no(new Error('the phone could not open its lock')); else w?.yes(m.seed);", "w?.yes(m.seed);", 'wire', "on the phone the page fetches"],
   ["the time of the last copy is forgotten", 'packages/engine/src/vault.ts', "copied = at; if", "if", 'keys', "an invite makes a place"],
+  // A figure and its day, records that are gone, and words from outside. Each name begins with "records:".
+  ["records: an entry of today makes an old balance new", 'packages/core/src/lines.ts', "findLast((x) => x.said !== undefined && x.day <= now)", "findLast((x) => x.day <= now)", 'balances', "a balance of August"],
+  ["records: an old balance says what is free", 'packages/core/src/lines.ts', "dayNo(now) - dayNo(at.read) <= FRESH", "dayNo(now) - dayNo(at.read) <= 400", 'balances', "a fresh balance says what is free"],
+  ["records: what is not known about a choice is left out", 'packages/engine/src/answers/futures.ts', "...(o.next ?? f.unknown ? { next: o.next ?? notKnown(c, f.unknown!) } : {})", "...(o.next ? { next: o.next } : {})", 'balances', "a choice that costs money"],
+  ["records: a balance is one of today for the model", 'packages/engine/src/look.ts', "case 'balance': return ofDay(c, at);", "case 'balance': return 'as of today';", 'balances', "an answer names the day of a balance"],
+  ["records: a page asks for a record that is gone", 'packages/engine/src/answers/said.ts', "c.s.find(s.into)?.name.toLowerCase()) :", "c.s.thing(s.into).name.toLowerCase()) :", 'forget', "in turn"],
+  ["records: a goal starts at nothing", 'packages/engine/src/deeds.ts', "shape: 'level' as const, kind: 'fund' as const }, page: 'money' as const }", "shape: 'level' as const, kind: 'fund' as const, start: 0 }, page: 'money' as const }", 'goals', "a new saving goal"],
+  ["records: how much is there is no reading", 'packages/engine/src/deeds.ts', "    if (this.holds(x)) return;\n", "", 'goals', "how much is there is a reading"],
+  ["records: kilos are rupees", 'packages/assistant/src/turn.ts', "if (m) { d.measure = m; delete d.money; }", "void m;", 'goals', "kilos and kilometres"],
+  ["records: an investment nobody knows is weighed as a purchase", 'packages/assistant/src/limits.ts', "  if (!NOT_ADVICE.test(s) && investedIn(s, own)) return 'invest';\n", "", '../assistant/investing', "an investment is known"],
+  ["records: the cost is left out of a refusal", 'packages/assistant/src/limits.ts', "(a === 'invest' && x.do === 'choice' && x.amount) || ", "", '../assistant/investing', "the cost stays beside"],
+  ["records: a model words an investment", 'packages/assistant/src/turn.ts', "line: refusal ?? reason(o.why)", "line: reason(o.why)", 'balances', "an investment is not picked"],
+  ["records: a shared text is called a note of theirs", 'packages/engine/src/answers/rows.ts', "(r.via === 'read' && !(isThing(r) && r.role === 'known'))", "false", 'outside', "a text that was shared"],
+  ["records: the model is not told who wrote it", 'packages/assistant/src/speak.ts', "`, not their words, ${mask.hide(one(r.by, 60))}`", "''", 'outside', "the model is told whose words"],
+  ["records: a line says they said it", 'packages/assistant/src/speak.ts', "if (!YOU_SAID.test(line)) return false;", "return false;", 'outside', "a line that calls them"],
+  ["records: a paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "  if (lost) return 'sums'; ", "  void lost; ", '../money/unread', "an account: one unread row"],
+  ["records: a card's paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "if (lost || (!ls.length && unreadIn(rows, p))) return 'sums';", "void unreadIn; void lost;", '../money/unread', "a card: unread rows"],
+  ["records: a paper that shows no line it could read is a quiet month", 'packages/money/src/table.ts', "return rest.some((c) => /\\p{L}{3}/u.test(c.s))", "return false && rest.some((c) => /\\p{L}{3}/u.test(c.s))", '../money/unread', "a card: unread rows"],
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

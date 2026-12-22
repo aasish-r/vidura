@@ -131,7 +131,7 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
     if (money && /^[^\p{L}\d]*(?:\p{L}{1,3}\.?)?[^\p{L}\d]?[\d.,'’]+[^\d]{0,5}$/u.test(s)) return true;
     if (near(i + 1, UNIT) && /^[\d.,/-]+$/.test(s)) return true;
     // "8.30 ki bus", "the 5.10 start"
-    if (!strict && CLOCK.test(s) && [-3, -2, -1, 1, 2, 3].some((n) => near(i + n, TIMED))) return true;
+    if (!strict && CLOCK.test(s) && ([-3, -2, -1, 1, 2, 3].some((n) => near(i + n, TIMED)) || [1, 2, 3, 4].some((n) => near(i - n, WEEKDAY) || near(i - n, MONTH) || near(i - n, /^\d{1,2}(?:st|nd|rd|th)$/)))) return true;
     // "His locker opens with 31-08-22"
     if (of === 'code' && DATED.test(s) && s.length > 5 && near(i - 1, WITH)) return false;
     const d = DATED.exec(s); if (d && d[2] === '.' && !/\..*\./.test(s) && !near(i - 1, WEEKDAY) && !near(i - 1, DAYLY)) { if (!(CLOCK.test(s) && (near(i - 1, CLOCKED) || near(i + 1, HOURS)))) return near(i - 1, MEASURED) || near(i - 2, MEASURED); return true; }

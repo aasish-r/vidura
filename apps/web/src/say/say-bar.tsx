@@ -27,7 +27,7 @@ export function offer(words: string, by: 'example' | 'shared' = 'example'): Prom
 }
 
 const hour = (at: number) => new Intl.DateTimeFormat(navigator.language, { hour: 'numeric', minute: '2-digit' }).format(at);
-const TROUBLE: Record<Trouble | 'ready' | 'silent', string> = { silent: COPY.noRing, ready: COPY.canHear, refused: COPY.noMicrophone, none: COPY.noSpeech, fetch: COPY.couldHear, fetching: COPY.getSpeech };
+const TROUBLE: Record<Trouble | 'ready' | 'silent', string> = { silent: COPY.noRing, ready: COPY.canHear, refused: COPY.noMicrophone, none: COPY.noSpeech, failed: COPY.notHeard, fetch: COPY.couldHear, fetching: COPY.getSpeech };
 
 function CouldSay({ could, choose }: { could: string[]; choose: () => void }) {
   return (
@@ -51,8 +51,7 @@ export function SayBar() {
   useEffect(() => { box.current = area.current; return () => { box.current = null; }; }, []);
   // Grows with the words, to five lines, and then scrolls.
   const fit = () => {
-    const a = area.current;
-    if (!a) return;
+    const a = area.current; if (!a) return;                                 // measured once more while the page changes under it
     a.style.height = 'auto';
     a.style.height = `${a.scrollHeight + a.offsetHeight - a.clientHeight}px`;
   };
@@ -67,8 +66,8 @@ export function SayBar() {
   }, []);
   // With large words the bar is higher than usual. The page ends above it, so that its last button can always be reached.
   useEffect(() => {
-    const seen = new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${row.current!.offsetHeight}px`));
-    seen.observe(row.current!);
+    const form = row.current!, seen = new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${form.offsetHeight}px`));
+    seen.observe(form);
     return () => { seen.disconnect(); document.documentElement.style.removeProperty('--bar'); };
   }, []);
   useEffect(moveOn, [place.value]);

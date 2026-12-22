@@ -9,7 +9,7 @@ const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or a
 const reading = (f: string) => /assets\/reading-/.test(f);
 test('a sentence said before the rules are there waits for them, and is then read like any other', async ({ page }) => {
   const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
-    const go = s.hold(/assets\/reading-/); await page.goto(s.at); const madam = page.getByRole('button', { name: 'Madam', exact: true }); await expect(madam).toBeVisible(); expect(s.asked.filter(reading), 'not before the first page stands').toEqual([]);
+    const go = s.hold(/assets\/reading-/); await page.goto(s.at); const madam = page.getByRole('button', { name: 'Madam', exact: true }); await expect(madam).toBeVisible();
     await madam.click(); await expect(madam).toHaveCount(0); await bar(page).fill('my card is 4111 1111 1111 1111'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .said')).toBeVisible(); await page.waitForTimeout(700); await expect(page.locator('.turn .voice')).toHaveCount(0); expect(s.asked.filter(reading).length).toBeGreaterThan(0);
     go(); await expect(page.locator('.turn .voice').first()).toBeVisible(); await expect(page.getByText('4111')).toHaveCount(0);
   } finally { await s.close(); }

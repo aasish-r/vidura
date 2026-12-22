@@ -96,7 +96,7 @@ test.describe('a new version', () => {
   /** The files with changing names that this window was given, told apart by version. */
   const uses = (page: Page) => page.evaluate(() => [...new Set([...performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname), ...[...document.scripts].map((s) => new URL(s.src).pathname)])].filter((p) => p.startsWith('/assets/')));
   /** What a person can need of one version and the other does not have. The example life and our own pages are not kept. */
-  const only = (one: string, other: string) => { const has = new Set(assets(other)); return assets(one).filter((f) => !has.has(f) && !/example|parts|long/.test(f)); };
+  const only = (one: string, other: string) => { const has = new Set(assets(other)), kept = readFileSync(path.join(one, 'sw.js'), 'utf8'); return assets(one).filter((f) => !has.has(f) && kept.includes(f)); };
   /** The window a person looks at asks for the records. */
   const front = async (page: Page) => { await page.bringToFront(); await page.evaluate(() => { dispatchEvent(new Event('focus')); }); };
 

@@ -214,9 +214,10 @@ export function createEngine(o: Options): Host {
   /**
    * The rules come after the first day, in a file of their own. Whatever a person says, picks or answers goes through `read`, and `read` gives it to nobody
    * before they are there. So a sentence that is said early waits, and one that cannot be read is not written down, not answered and not sent.
+   * What waited from before is taken up first, or the look for it would find the early sentence too and read it a second time.
    */
   let rules: Promise<{ turns: Turns; addressIn: typeof Reading.addressIn; practise: typeof Reading.practise }> | undefined, reads: Turns | undefined;
-  const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); return { turns: reads, addressIn: m.addressIn, practise: m.practise }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
+  const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); if (!over) busy(reads.again().catch(() => {})); return { turns: reads, addressIn: m.addressIn, practise: m.practise }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
   const told = { ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none') } satisfies Told, said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -302,7 +303,11 @@ export function createEngine(o: Options): Host {
 
   /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */
   const busy = (p: Promise<unknown>) => { said.add(p); void p.finally(() => said.delete(p)); };
-  const readWaiting = (now?: true) => { busy((reads ? reads.again(now) : Promise.resolve(o.shown).then(() => (over ? undefined : read().then(({ turns }) => (over ? undefined : turns.again(now)))))).catch(() => { /* it waits, and is tried again in a minute */ })); };
+  const readWaiting = (now?: true) => {
+    const inAMinute = () => { /* it waits, and is tried again then */ }; if (reads) { busy(reads.again(now).catch(inAMinute)); return; }
+    // With the rules comes the first look at what waits. Nobody who asks whether all is done waits for a day that is not shown yet.
+    const fetch = () => { if (!over) busy(read().catch(inAMinute)); }; if (o.shown) void o.shown.then(fetch); else fetch();
+  };
   /** So is a paper that was shared and not filed. */
   const readShared = () => { for (const p of papers?.wake() ?? []) busy(p); };
   ruled(); tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared);

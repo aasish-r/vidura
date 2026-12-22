@@ -296,7 +296,7 @@ export const LINES = table({
   inviteOnly: { en: 'This is open only to invited people for now. You can look around, but I cannot answer yet.' },
   askNotify: { en: 'To ring you at {time}, I need your phone\'s leave.' },
   noNotify: { en: 'Then I will not ring. {thing} waits in your day.' },
-  askLock: { en: 'Lock this with your fingerprint. It can then open on your other devices too, and I never receive the fingerprint.' },
+  askLock: { en: 'Lock this with {lock}. It can then open on your other devices too, and I never receive {it}.' },
   noLock: { en: 'Then this device is the only way in. You can add it from your initial, at the top.' },
   askHome: { en: 'Safari clears what a page keeps when you have not touched it for seven days. An icon on your Home Screen is left alone. It starts empty, so now is the time.' },
   askWish: { en: 'Shall I tell the people who make Vidura?' },

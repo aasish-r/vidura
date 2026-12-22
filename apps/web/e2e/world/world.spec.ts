@@ -58,8 +58,8 @@ const otherDevice = (page: Page) => page.locator('section').filter({ has: page.g
 /** She closes the passkey's sheet, or opens it again. */
 const sheet = (page: Page, how: 'closed' | 'open') => page.evaluate((h) => { const k = navigator.credentials as CredentialsContainer & { real?: typeof navigator.credentials.get }; k.real ??= k.get.bind(k); k.get = h === 'closed' ? async () => { throw new DOMException('closed', 'NotAllowedError'); } : k.real; }, how);
 const typeKey = async (page: Page, key: string) => { await page.getByLabel(/our key on paper$/).fill(key); await button(page, 'Open').click(); };
-async function lockIt(page: Page) { await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, 'Locked with your fingerprint')).toBeVisible(); }
-async function comeIn(page: Page, door: number) { await page.goto(at(door, '#/enter')); await button(page, 'Use my fingerprint').click(); await expect(says(page, /^Back\. Everything is here up to/)).toBeVisible(SLOW); }
+async function lockIt(page: Page) { await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, /^Locked with this computer’s lock/)).toBeVisible(); }
+async function comeIn(page: Page, door: number) { await page.goto(at(door, '#/enter')); await button(page, 'Use this computer’s lock').click(); await expect(says(page, /^Back\. Everything is here up to/)).toBeVisible(SLOW); }
 /** It counts only once she has said that she has it on paper. */
 async function paperKey(page: Page): Promise<string> { await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await expect(page.locator('[data-paper]')).toBeVisible(); const key = (await page.locator('[data-paper]').textContent())!; await button(page, 'I have written it down').click(); await expect(page.locator('[data-paper]')).toHaveCount(0); return key; }
 
@@ -130,7 +130,7 @@ test('the key on paper: shown once, a wrong one opens nothing, the right one ope
 });
 test('a browser without passkeys says so calmly, and shows the other two ways @anywhere', async ({ context }) => {
   const page = await context.newPage(); await page.addInitScript(() => { delete (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential; });
-  await page.goto(at(THREE, '#/enter')); await expect(says(page, 'This browser cannot open your records with a fingerprint. The other two ways work.')).toBeVisible(); await expect(button(page, 'Use my fingerprint')).toHaveCount(0); await expect(page.getByLabel('Your key on paper')).toBeVisible(); await expect(button(page, 'Use a device that is in already')).toBeVisible();
+  await page.goto(at(THREE, '#/enter')); await expect(says(page, /^This browser cannot open your records with (this computer’s lock|your face or fingerprint)\. The other two ways work\.$/)).toBeVisible(); await expect(page.getByRole('button', { name: /^Use (this|my) / })).toHaveCount(0); await expect(page.getByLabel('Your key on paper')).toBeVisible(); await expect(button(page, 'Use a device that is in already')).toBeVisible();
 });
 test('an invite that opens nothing is said, and so is one that is used twice @anywhere', async ({ context }) => {
   const page = await context.newPage(); await page.goto(at(THREE, 'i#ABCDEFGHJK')); await expect(says(page, 'This invite opens nothing.')).toBeVisible(SLOW); await expect(page.getByRole('heading', { name: 'I have used Vidura before' })).toBeVisible();
@@ -255,7 +255,7 @@ test('a new key on paper: it is in the list and in the bell of the other device 
   const third = await context.newPage(); await third.goto(at(THREE, '#/enter')); await typeKey(third, fresh); await expect(says(third, /does not open these records/)).toBeVisible(SLOW); await typeKey(third, old); await expect(says(third, /^Back\. Everything is here/)).toBeVisible(SLOW);
 });
 test('a passkey beside a key on paper: the lock is asked for before the passkey is made', async ({ context }) => {
-  const page = await withFinger(context); await begun(page); const key = await paperKey(page); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await typeKey(page, key); await expect(says(page, 'Locked with your fingerprint')).toBeVisible(SLOW); await comeIn(page, TWO);
+  const page = await withFinger(context); await begun(page); const key = await paperKey(page); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await typeKey(page, key); await expect(says(page, /^Locked with this computer’s lock/)).toBeVisible(SLOW); await comeIn(page, TWO);
 });
 test('about use: a yes sends nothing on that day, and a line to the makers goes by its tap, with nothing that says who', async ({ context }) => {
   const page = await context.newPage(), out: { url: string; body: string; names: string[] }[] = []; context.on('request', (r) => { if (/\/v1\/(count|words)$/.test(r.url())) out.push({ url: r.url(), body: r.postData() ?? '', names: Object.keys(r.headers()) }); });
@@ -265,5 +265,5 @@ test('about use: a yes sends nothing on that day, and a line to the makers goes 
 });
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
-  await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use my fingerprint').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
+  await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use this computer’s lock').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
 });

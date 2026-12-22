@@ -8,6 +8,7 @@ import { replyOf } from '../reply.ts';
 import type { Row } from '../api.ts';
 import { inWords, upper, weekday, tonight } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
+import { lockWords } from '../own-lock.ts';
 import type { Device, FirstViews, Offer } from '../views/first.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { moment } from './futures.ts';
@@ -93,7 +94,7 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
   }
   // Decision 070: at the first thing kept in a browser, which may clear what it holds, and at the third on a phone. Only once there is a locked copy for a way in to open.
   if (c.place.vault && !copied(c) && (!phone || over(c, 2))) {
-    if (device.finger && !c.place.ways?.some((w) => w.stays)) { if (open(c, 'lock')) return { key: 'lock', line: say('askLock', {}, plain), button: L.offer.lock }; }
+    if (device.finger && !c.place.ways?.some((w) => w.stays)) { if (open(c, 'lock')) return { key: 'lock', line: say('askLock', lockWords(c.place.own), plain), button: L.offer.lock }; }
     else if (open(c, 'keep')) return { key: 'keep', line: say(device.home ? 'askKeep' : 'askPaper', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
   } else if (device.home && !copied(c) && open(c, 'keep')) return { key: 'keep', line: say('askKeep', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
   if (!phone) return typed(c, made);

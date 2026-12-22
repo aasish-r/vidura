@@ -17,6 +17,10 @@ Walking the eight [personas](../personas/README.md) through the drawn screens on
 
 ### Hello · 0 seconds
 
+> **I have used Vidura before**
+
+This stands above everything, small and underlined. Whoever comes back has read the rest once, and at a slow reading speed that page was most of the wait. One tap asks for their own lock. (23 December, I1.)
+
 > *Good evening. I am Vidura. I keep track of things so that you do not have to.*
 
 Under it, in `meta`, new:

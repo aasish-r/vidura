@@ -119,3 +119,14 @@ for (const lost of [2, 99]) test(`the store's program file does not come ${lost 
   else { await expect(page.getByText('I could not open your records just now.')).toBeVisible({ timeout: 15_000 }); await expect(button(page, 'Try again')).toBeVisible(); }
   await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(2); expect(wrong, 'nothing fails unheard').toEqual([]);
 });
+test('whoever comes back finds the way in before anything else on the first page, by eye and by keyboard', async ({ page }) => {
+  await page.goto('/'); const back = button(page, 'I have used Vidura before'); await expect(back).toBeVisible();
+  const [mine, first] = [(await back.boundingBox())!, (await page.getByRole('heading', { level: 1 }).boundingBox())!]; expect(mine.y + mine.height).toBeLessThanOrEqual(first.y + 1); expect(mine.height).toBeGreaterThanOrEqual(44);
+  expect(await page.locator('main').evaluate((m) => (m as HTMLElement).innerText.trim().split('\n')[0])).toBe('I have used Vidura before');
+});
+test('the button for one’s own lock has the word for the device it is on', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'WebKit on this machine has no passkeys, and shows no such button');
+  for (const [ua, words] of [['Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/146.0.0.0 Mobile Safari/537.36', 'Use my fingerprint'], ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1', 'Use my face or fingerprint'], ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/146.0.0.0 Safari/537.36', 'Use this computer’s lock']]) {
+    const context = await browser.newContext({ userAgent: ua, baseURL: SITE, viewport: { width: 390, height: 844 } }), page = await context.newPage(); await page.goto('/#/enter'); await expect(button(page, words)).toBeVisible(); await context.close();
+  }
+});

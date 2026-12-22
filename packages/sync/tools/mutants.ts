@@ -1,11 +1,11 @@
 // Every rule that keeps a life safe, and the smallest edit that breaks it. mutate.ts makes each edit in turn and expects a test to fail.
 // `find` must stand exactly once in the file, so a rule that is rewritten has to be looked at again here.
 export interface Mutant { rule: string; file: string; find: string; put: string; tests: Suite }
-export type Suite = 'story' | 'account' | 'edges' | 'crypto' | 'server' | 'going' | 'stops' | 'asked';
+export type Suite = 'story' | 'account' | 'edges' | 'crypto' | 'server' | 'going' | 'stops' | 'asked' | 'sizes';
 export const SUITES: Record<Suite, string> = {
   story: 'packages/sync/test/sync.test.ts', account: 'packages/sync/test/account.test.ts', edges: 'packages/sync/test/edges.test.ts',
   crypto: 'packages/crypto/test/crypto.test.ts', server: 'packages/crypto/test/server.test.ts',
-  going: 'packages/sync/test/going-on.test.ts', stops: 'packages/sync/test/stops.test.ts', asked: 'packages/sync/test/server.test.ts',
+  going: 'packages/sync/test/going-on.test.ts', stops: 'packages/sync/test/stops.test.ts', asked: 'packages/sync/test/server.test.ts', sizes: 'packages/crypto/test/sizes.test.ts',
 };
 const CORE = 'packages/core/src/store.ts', MERGE = 'packages/core/src/merge.ts', SYNC = 'packages/sync/src/sync.ts', TAKE = 'packages/sync/src/server.ts',
   ACCOUNT = 'packages/sync/src/account.ts', MEMORY = 'packages/sync/src/memory.ts', LOCK = 'packages/crypto/src/envelope.ts', RULES = 'packages/crypto/src/rules.ts',
@@ -129,7 +129,7 @@ export const MUTANTS: Mutant[] = [
   m('asked', MEMORY, 'the note of a paper key goes with the key', 'this.#tidy(s, (id) => took.went.includes(id));', ''),
   m('asked', MEMORY, 'the invite of a vault that was forgotten opens nothing', 'if (x.ring === s.rings.vault.ring!.ring) this.codes.delete(code);', ''),
   m('asked', TAKE, "a day's allowance ends", 'got <= 0 || got > left', 'got <= 0'),
-  m('asked', MEMORY, 'a lost device can be taken out on a day whose rows are used up', "if (!took.went.length) this.#spend(s, 'writes'", "this.#spend(s, 'writes'"),
+  m('asked', MEMORY, 'a lost device can be taken out on a day whose rows are used up', "if (took.counted.changes) { if (!ringsFit(s.bytes, s.ringBytes, took.counted.bytes)) refuse('full'); this.#spend(s, 'writes', took.counted.changes); }", "this.#spend(s, 'writes', changes.vault.length + changes.sealed.length);"),
   // ---- a device that is stopped between two writes ----
   m('stops', ACCOUNT, 'the key in use is kept until the next one counts', "save('vault', concat(this.#seed, seed))", "save('vault', seed)"),
   m('stops', ACCOUNT, 'after a stop it is the same new device, and is let in once', "kept?.length === 64 ? kept.slice(32) : null", 'null'),
@@ -140,6 +140,42 @@ export const MUTANTS: Mutant[] = [
   m('account', ACCOUNT, 'a new paper key ends the old one', 'v.sure([id]); await v.takeOut(', 'v.sure([id]); if (!id) await v.takeOut('),
   m('stops', ACCOUNT, 'and not before it is written down', "await v.takeOut(v.ring.unsure.filter((x) => x !== id));", "await v.takeOut([...v.ring.members.values()].filter((m) => m.kind === 'paper').map((m) => m.id));"),
   m('stops', ACCOUNT, 'the note at the door stands before the key is in the ring', "await v.letIn(memberEntry(v.ring.ring, h, 'paper', id));", "if (r) await this.#s.store.write({ slots: {} }); await v.letIn(memberEntry(v.ring.ring, h, 'paper', newMemberId()));"),
+  // ---- the sizes of a change to a ring ----
+  m('sizes', RULES, 'every field of a change to a ring has one shape and one size', "if (!exact(op, s, said)) no('a field of another shape or size')", ''),
+  m('sizes', RULES, 'a field nobody named is refused', 'Object.hasOwn(all, k) && all[k](v[k])', '!Object.hasOwn(all, k) || all[k](v[k])'),
+  m('sizes', RULES, 'and one that is missing too', 'needed.every((k) => Object.hasOwn(v, k)) && ', ''),
+  m('sizes', RULES, 'an id has the size of an id', '/^~?[\\w-]{21}[AQgw]', '/^~?[\\w-]{21,}[AQgw]'),
+  m('sizes', RULES, 'and so has its second place', '[\\w-]{1,8})?$/', '[\\w-]{1,})?$/'),
+  m('sizes', RULES, 'nobody is named twice', ' && new Set(v).size === v.length', ''),
+  m('sizes', RULES, 'nor are more named than a ring holds', 'isObject(v) && Object.keys(v).length <= MAX_MEMBERS &&', 'isObject(v) &&'),
+  m('sizes', RULES, 'bytes have their number', '`^[\\\\w-]{${Math.floor((bytes * 4) / 3)}}$', '`^[\\\\w-]{${Math.floor((bytes * 4) / 3)},}$'),
+  m('sizes', RULES, 'and one way to be written', "['', '[AQgw]', '[AEIMQUYcgkosw048]'][bytes % 3]", "['', '[\\\\w-]', '[\\\\w-]'][bytes % 3]"),
+  m('sizes', RULES, 'a signing key has 32 bytes', 'sign: (v) => b32(v) && ', "sign: (v) => typeof v === 'string' && "),
+  m('sizes', RULES, 'and stands for somebody', ' && point(unb64(v as string), LOW_SIGN)', ''),
+  m('sizes', RULES, 'nobody comes in with a key that the others cannot lock to', ' && lockable(unb64(v as string))', ''),
+  m('sizes', RULES, 'in its first half', '>= 3329) return false', '>= 9999) return false'),
+  m('sizes', RULES, 'and in its second', 'return point(k.subarray(1184), LOW_LOCK)', 'return true'),
+  m('sizes', RULES, 'a member entry has no field of its own', 'accept: b64Bytes,', 'accept: one(null) ? () => true : b64Bytes,'),
+  m('sizes', RULES, 'a wrapped key has its size', "enc: bin(1120), ct: bin(48)", "enc: bin(1120), ct: (v) => typeof v === 'string'"),
+  m('sizes', RULES, 'and so has what it is locked with', "enc: bin(1120), ct: bin(48)", "enc: (v) => typeof v === 'string', ct: bin(48)"),
+  m('sizes', RULES, 'the commitment has its size', 'commit: b32,', "commit: (v) => typeof v === 'string',"),
+  m('sizes', RULES, 'and the key before', 'prevKey: bin(72)', "prevKey: (v) => typeof v === 'string'"),
+  m('sizes', RULES, 'a first change has no key before it', "prevKey: one('')", "prevKey: (v) => typeof v === 'string'"),
+  m('sizes', RULES, 'its salt has 16 bytes', 'salt: b16', "salt: (v) => typeof v === 'string'"),
+  m('sizes', RULES, 'an heir is an id', '{ heir: id }', "{ heir: (v) => typeof v === 'string' }"),
+  m('sizes', RULES, 'the sealed ring has a name of 32 bytes', 'to: b32', "to: (v) => typeof v === 'string'"),
+  m('sizes', RULES, 'nothing stands between the fields', ' && JSON.stringify(op) === said', ''),
+  m('sizes', RULES, 'or before them', 's.body.length === said.length && ', ''),
+  m('sizes', RULES, 'a signature has 64 bytes', 's.sig.length === 64 && ', ''),
+  m('sizes', PROTOCOL, 'the largest change fits through the door', 'ringChange: 56_500', 'ringChange: 54_000'),
+  m('asked', PROTOCOL, 'the changes to the rings have a limit', 'rings: 8_000_000', 'rings: 80_000_000'),
+  m('asked', TAKE, 'which is asked', ' && rings + more <= LIMITS.rings', ''),
+  m('asked', TAKE, 'and beside it that of the vault', 'all + more <= LIMITS.vault && ', ''),
+  m('asked', MEMORY, 'changes to a ring count towards the size of a vault', 'let n = this.ringBytes;', 'let n = 0;'),
+  m('asked', TAKE, 'taking a holder out never waits', 's.out.length > 0 || ', ''),
+  m('asked', TAKE, 'nor does writing a paper key down', ' || s.ring.unsure.length < before.unsure.length', ''),
+  m('asked', TAKE, 'nothing else rides along with a removal', 'if (!always(before, s)) {', 'if (!counted.changes && !always(before, s) && before === kept.vault) {'),
+  m('asked', TAKE, 'a second place is only in the sealed ring', "if (s.in.some((m) => ownerId(m.id) !== m.id)) return { no: 'bad' };", ''),
   // ---- the sealed ring ----
   m('account', ACCOUNT, 'the sealed values change keys with the vault', "if (s) await s.takeOut([...s.ring.members.keys()].filter((id) => !v.ring.members.has(ownerId(id))));", ''),
   m('account', ACCOUNT, 'nothing is sealed while a browser still has a key to it', 'if (write) await s.takeOut([...s.ring.members.keys()].filter(isBare));', ''),

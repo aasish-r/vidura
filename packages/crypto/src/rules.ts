@@ -1,6 +1,6 @@
 // The rules of a keyring: a signed chain of who holds a key. Pure, small, and without the wrapping code,
 // because the server runs these same rules and must stay light. Making changes is in ring.ts.
-import { type Bytes, b64, equal, hash, lp, text, u32, unb64, utf8 } from './bytes.ts'
+import { type Bytes, b64, equal, hash, hex, lp, text, u32, unb64, utf8 } from './bytes.ts'
 
 export type Role = 'owner' | 'member' | 'keeper'
 /** What the holder is. A vault holds devices, passkeys and paper keys. A shared thing holds people. */
@@ -63,11 +63,61 @@ export const hasSpare = (r: Ring): boolean => counted(r).some((m) => m.kind === 
 export const ownerId = (id: string): string => id.split('+')[0]
 const ROLES: Role[] = ['owner', 'member', 'keeper'], KINDS: Kind[] = ['device', 'passkey', 'paper', 'person']
 
+// ---- the exact shape and size of a change ----
+// Every field of every kind stands here, and one that does not is refused. So the largest change there can be is known, and LIMITS.ringChange in
+// @vidura/sync is set from it: whoever may be taken out, the change that does it always fits.
+type Shape = (v: unknown) => boolean
+/** So many bytes, in the one way base64url writes them. */
+const bin = (bytes: number): Shape => {
+  const re = new RegExp(`^[\\w-]{${Math.floor((bytes * 4) / 3)}}${['', '[AQgw]', '[AEIMQUYcgkosw048]'][bytes % 3]}$`)
+  return (v) => typeof v === 'string' && re.test(v)
+}
+const one = (...of: unknown[]): Shape => (v) => of.includes(v)
+const whole: Shape = (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 0xffffffff
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const fields = (must: Record<string, Shape>, may: Record<string, Shape> = {}): Shape => {
+  const all = { ...may, ...must }, needed = Object.keys(must)
+  return (v) => isObject(v) && needed.every((k) => Object.hasOwn(v, k)) && Object.keys(v).every((k) => Object.hasOwn(all, k) && all[k](v[k]))
+}
+/** 16 random bytes. A browser's begins with ~, and in the sealed ring one that came back has + and up to eight more. */
+const id: Shape = (v) => typeof v === 'string' && /^~?[\w-]{21}[AQgw](?:\+[\w-]{1,8})?$/.test(v)
+const ids: Shape = (v) => Array.isArray(v) && v.length > 0 && v.length <= MAX_MEMBERS && v.every(id) && new Set(v).size === v.length
+/** A point on the curve of our keys that is written in the one right way and is no trivial one. `low`: the two of those that are not 0, 1 or -1. */
+const P = 2n ** 255n - 19n
+const point = (b: Bytes, low: bigint[]): boolean => { const y = BigInt(`0x${hex(b.slice().reverse())}`) & (2n ** 255n - 1n); return y > 1n && y < P - 1n && !low.includes(y) }
+const LOW_SIGN = [0x05fc536d880238b13933c6d305acdfd5f098eff289f4c345b027b2c28f95e826n, 0x7a03ac9277fdc74ec6cc392cfa53202a0f67100d760b3cba4fd84d3d706a17c7n]
+const LOW_LOCK = [0x00b8495f16056286fdb1329ceb8d09da6ac49ff1fae35616aeb8413b7c7aebe0n, 0x57119fd0dd4e22d8868e1c58c45c44045bef839c55b1d0b1248c50a3bc959c5fn]
+/** Whoever changes the key locks it to everybody who stays, so a key that cannot be locked to would stop them: ML-KEM-768 (numbers of 12 bits, each below 3329), then X25519. */
+const lockable = (k: Bytes): boolean => {
+  for (let i = 0; i < 1152; i += 3) if ((k[i] | ((k[i + 1] & 15) << 8)) >= 3329 || ((k[i + 1] >> 4) | (k[i + 2] << 4)) >= 3329) return false
+  return point(k.subarray(1184), LOW_LOCK)
+}
+const b16 = bin(16), b32 = bin(32), b64Bytes = bin(64), b1216 = bin(1216)
+const MEMBER = fields({
+  id, role: one(...ROLES), kind: one(...KINDS), sign: (v) => b32(v) && point(unb64(v as string), LOW_SIGN), kem: (v) => b1216(v) && lockable(unb64(v as string)), accept: b64Bytes,
+}, { invite: one(true) })
+const WRAP = fields({ enc: bin(1120), ct: bin(48) })
+const WRAPS: Shape = (v) => isObject(v) && Object.keys(v).length <= MAX_MEMBERS && Object.entries(v).every(([k, w]) => id(k) && WRAP(w))
+const EVERY = { v: one(1), n: whole, kind: one('genesis', 'add', 'claim', 'remove', 'leave', 'rotate', 'sealed', 'sure') }      // what every change carries
+const AFTER = { ...EVERY, ring: b32, prev: b32, by: id }, REKEY = { epoch: whole, commit: b32, wraps: WRAPS, prevKey: bin(72) }
+const SHAPES: Record<Op['kind'], Shape> = {
+  genesis: fields({ ...EVERY, ...REKEY, prevKey: one(''), salt: b16, add: MEMBER }),
+  add: fields({ ...AFTER, add: MEMBER, wrap: WRAP }), claim: fields({ ...AFTER, ...REKEY, add: MEMBER }), remove: fields({ ...AFTER, ...REKEY, ids }),
+  leave: fields(AFTER, { heir: id }), rotate: fields({ ...AFTER, ...REKEY }, { self: MEMBER }), sealed: fields({ ...AFTER, to: b32 }), sure: fields({ ...AFTER, ids }),
+}
+/** Nothing beside the fields either: no spaces, no field twice, no letter written another way. A kind that only a newer Vidura knows is not judged here. */
+const exact = (op: Op, s: Signed, said: string): boolean => {
+  if (!Object.hasOwn(SHAPES, op.kind)) return true
+  return s.sig.length === 64 && s.body.length === said.length && SHAPES[op.kind](op) && JSON.stringify(op) === said
+}
+
 /** Check one change against the state. The next state holds only if every proof does too. */
 export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[] } {
-  const op = JSON.parse(text(s.body)) as Op, head = opHash(s)
+  const said = text(s.body), op = JSON.parse(said) as Op, head = opHash(s)
+  if (!isObject(op)) no('not a change')
   if (Number.isInteger(op.v) && (op.v as number) > 1) throw new TooNew('a change to the ring by a newer Vidura')
   if (op.v !== 1) no('unknown version')
+  if (!exact(op, s, said)) no('a field of another shape or size')
   const by = (pub: string): Proof => ({ pub: unb64(pub), msg: opMsg(s.body), sig: s.sig, why: 'bad signature' })
   if (op.kind === 'genesis') {
     if (prev) no('second genesis')

@@ -134,7 +134,7 @@ test('whoever is taken out, the key must change: a removal that keeps the old on
   const a = await holder(), b = await holder(), g = await R.create(a), m = R.memberEntry(g.state.ring, b, 'paper'), s = R.apply(g.state, await R.add(g.state, a, g.me, g.key, m))
   const made = async (epoch: number, prev: Uint8Array | null) => R.signed({ ...R.follows(s, g.me), kind: 'remove', ids: [m.id], ...(await R.rekey(s.ring, epoch, prev, [s.members.get(g.me)!])).part }, a)
   R.apply(s, await made(2, g.key))
-  for (const [epoch, prev] of [[1, g.key], [3, g.key], [2, null]] as const) { const op = await made(epoch, prev); assert.throws(() => R.apply(s, op), /bad epoch/) }
+  for (const [epoch, prev, why] of [[1, g.key, /bad epoch/], [3, g.key, /bad epoch/], [2, null, /shape or size/]] as const) { const op = await made(epoch, prev); assert.throws(() => R.apply(s, op), why) }
 })
 test('a kept ring comes back the same', async () => {
   const a = await holder(), g = await R.create(a), s = R.apply(g.state, await R.add(g.state, a, g.me, g.key, R.memberEntry(g.state.ring, await holder(), 'paper')))

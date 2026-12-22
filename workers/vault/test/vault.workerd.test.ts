@@ -173,6 +173,19 @@ describe('who may open it', () => {
   });
 });
 
+describe('the size of the rings', () => {
+  test('a vault that is full takes no change to a ring but one that takes somebody out', async () => {
+    const l = await newLife(), key = await letIn(l, 'passkey'), tablet = await letIn(l, 'device');
+    await inside(l.phone.token, (v) => { (v as unknown as { files: { away(): number } }).files.away = () => LIMITS.vault; });
+    expect((await letIn(l, 'device')).got).toEqual({ no: 'full' }); expect(await takeOut(l, [tablet.me])).toEqual({}); expect(await takeOut(l, [key.me])).toEqual({});
+  });
+  test('what is kept of a ring is who is in it, and of those who left the id alone', async () => {
+    const l = await newLife(), kept = () => inside(l.phone.token, (_, s) => new TextDecoder().decode(s.storage.sql.exec<{ state: ArrayBuffer }>('SELECT state FROM holders WHERE which = 0').one().state));
+    const alone = (await kept()).length; for (let i = 0; i < 4; i++) { const key = await letIn(l, 'passkey'), { sign } = l.ring.members.get(key.me)!; expect(await kept()).toContain(sign); await takeOut(l, [key.me]); const now = await kept(); expect(now).toContain(key.me); expect(now).not.toContain(sign); }
+    expect((await kept()).length - alone).toBeLessThan(4 * 60);
+  });
+});
+
 describe('boxes', () => {
   test('in order, once, and back again byte for byte', async () => {
     const l = await newLife(), a = box(l, l.phone), b = box(l, l.phone), c = box(l, l.phone);

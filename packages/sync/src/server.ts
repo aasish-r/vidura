@@ -37,14 +37,24 @@ export const takeFold = (head: number, covered: number, upto: number, parts: num
 
 export interface Rings { vault: Ring | null; sealed: Ring | null }
 export interface Changes { vault: Signed[]; sealed: Signed[] }
-/** `came`: who was let into the vault. `went`: who is out of it, and signed out in the same step. `anew`: the sealed ring starts over, so the old chain goes. */
-export interface Taken { vault: Ring; sealed: Ring | null; came: Member[]; went: string[]; anew: boolean }
+/** `came`: who was let into the vault. `went`: who is out of it, and signed out in the same step. `anew`: the sealed ring starts over, so the old chain goes.
+ *  `counted`: the changes that need room and a part of the day's allowance, and their bytes. */
+export interface Taken { vault: Ring; sealed: Ring | null; came: Member[]; went: string[]; anew: boolean; counted: { changes: number; bytes: number } }
+/** What one change takes up. */
+export const sizeOf = (c: Signed): number => c.body.length + c.sig.length;
+/**
+ * Taking a holder out, or saying that a paper key is written down, never waits for room or for tomorrow. It is judged change by change, so nothing
+ * else rides along in the same request. Each can happen once for a holder, and letting that holder in was counted: so what goes uncounted has an end.
+ */
+const always = (before: Ring | null, s: { ring: Ring; in: Member[]; out: string[] }): boolean =>
+  !!before && !s.in.length && (s.out.length > 0 || s.ring.unsure.length < before.unsure.length);
 /** Which change it says it is, read before anything is checked. */
 const numberOf = (c: Signed): unknown => { try { return (JSON.parse(new TextDecoder().decode(c.body)) as { n?: unknown }).n; } catch { return undefined; } };
 
 /** May these changes be stored? All of them or none. `by` is the holder whose session it is; a vault that is being made has none. */
 export async function takeRings(kept: Rings, changes: Changes, by?: string): Promise<Taken | No> {
-  let { vault, sealed } = kept, anew = false; const came: Member[] = [];
+  let { vault, sealed } = kept, anew = false; const came: Member[] = [], counted = { changes: 0, bytes: 0 };
+  const count = (before: Ring | null, s: Parameters<typeof always>[1], c: Signed) => { if (!always(before, s)) { counted.changes++; counted.bytes += sizeOf(c); } };
   if (!changes.vault.length && !changes.sealed.length) return { no: 'bad' };
   try {
     for (const c of changes.vault) {
@@ -53,7 +63,9 @@ export async function takeRings(kept: Rings, changes: Changes, by?: string): Pro
       if (by !== undefined && s.by !== by) return { no: 'bad' };                       // a session speaks for one holder
       // Until something else opens the vault too, one lost device loses everything. So it stays alone.
       if (vault && s.in.some((m) => m.kind === 'device') && !hasSpare(vault)) return { no: 'lone' };
-      vault = s.ring; came.push(...s.in);
+      // `id+...` is a holder's second place in the sealed ring, and never a holder of the vault.
+      if (s.in.some((m) => ownerId(m.id) !== m.id)) return { no: 'bad' };
+      count(vault, s, c); vault = s.ring; came.push(...s.in);
     }
     if (!vault) return { no: 'bad' };
     for (const c of changes.sealed) {
@@ -61,13 +73,13 @@ export async function takeRings(kept: Rings, changes: Changes, by?: string): Pro
       if (n === 0) { if (anew || sealed?.ring === vault.sealed) return { no: 'behind' }; sealed = null; anew = true; } else if (!sealed || n !== sealed.n + 1) return { no: 'behind' };
       const s = await nextRing(sealed, c);
       if (s.ring.sealed || s.in.some((m) => !vault!.members.has(ownerId(m.id)))) return { no: 'bad' };
-      sealed = s.ring;
+      count(sealed, s, c); sealed = s.ring;
     }
   } catch (e) { if (e instanceof RingError || e instanceof TooNew) return { no: 'bad' }; throw e; }
   // A stranger's ring in this place would keep the person's own out for ever, so the vault's ring says which one it is.
   if ((sealed?.ring ?? null) !== vault.sealed) return { no: 'bad' };
   const now = vault.members;
-  return { vault, sealed, came, went: [...kept.vault?.members.keys() ?? []].filter((id) => !now.has(id)), anew };
+  return { vault, sealed, came, went: [...kept.vault?.members.keys() ?? []].filter((id) => !now.has(id)), anew, counted };
 }
 /** The very same changes were stored last, so their answer was lost. `last`: the signature of each ring's newest change. */
 export const isRepeat = (last: { vault?: Uint8Array; sealed?: Uint8Array }, c: Changes): boolean =>
@@ -77,6 +89,9 @@ export const isRepeat = (last: { vault?: Uint8Array; sealed?: Uint8Array }, c: C
 
 /** While one device alone opens it, a vault stays small: nobody could open it without that device. */
 export const roomFor = (ring: Ring): number => (counted(ring).length <= 1 ? LIMITS.lone : LIMITS.vault);
+/** May a vault of `all` bytes, `rings` of them changes to its two rings, take `more` of those? They are never folded, and a device fetches them in one answer,
+ *  so they have a limit of their own beside that of the vault. Not `lone`: what ends that is a change to the ring. */
+export const ringsFit = (all: number, rings: number, more: number): boolean => all + more <= LIMITS.vault && rings + more <= LIMITS.rings;
 export type Spent = TicketKind | 'holders' | 'links' | 'writes';
 export type Allowance = Record<Spent | 'day', number>;
 const MOST = { holders: LIMITS.newHoldersADay, links: LIMITS.linksADay, writes: LIMITS.writesADay } as const, BATCH = { read: 50, words: 5, paper: 20 } as const;

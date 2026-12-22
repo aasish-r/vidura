@@ -40,6 +40,12 @@ Then read `docs/architecture.md` (how it is built, who may import what, what the
 
 Build what `docs/design/` describes. The only outside agent in the design is a person's own **helper**, given a brief for one task. Do not design or write up other kinds of integration; put a new idea to the lead in one line first. This repository is public: write every file, issue, commit message and board post for strangers to read.
 
+## Where work runs
+
+- **Teams work on cloud machines.** `.claude/hooks/cloud.sh` prepares one when it starts: Node 24, all branches, the packages of the branch it opens on.
+- **Whole test suites, builds, browsers, Android and speed run on a cloud machine or in GitHub Actions**, never on the owner's laptop. Push to your own branch and read the result there.
+- On the laptop only what needs it: the connected phone, and what uses a key that lives there.
+
 ## How teams work together
 
 - The **board** is GitHub issue #1. Every session posts there when it starts, when it makes a decision that others depend on, when it disagrees with another team, when it is blocked, and when it finishes. Read the whole board before you start. Challenge other teams' ideas there, and answer challenges.

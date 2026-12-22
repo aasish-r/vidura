@@ -22,6 +22,9 @@ export function SealedScreen() {
     document.addEventListener('visibilitychange', away);
     return () => { document.removeEventListener('visibilitychange', away); hide(); value.value = ''; };
   }, []);
+  // A page that says "nothing" asks first. Only a device with a vault has anybody to ask.
+  const vault = !!status.value && status.value.sync !== 'none';
+  useEffect(() => { if (vault) void step({ step: 'hear' }).catch(() => {}); }, [vault]);
   useEffect(() => { if (!shown.value) return; const t = setTimeout(() => { shown.value = undefined; }, SEEN); return () => clearTimeout(t); }, [shown.value]);
   const show = (k: string) => lock.open(async () => { const d = await step({ step: 'show', kind: k }); if (d.value !== undefined) shown.value = { kind: k, value: d.value }; return d; });
   const kept = v?.rows.filter((r) => r.set) ?? [], now = kind.value || v?.rows.find((r) => !r.set)?.kind || v?.rows[0]?.kind || '';

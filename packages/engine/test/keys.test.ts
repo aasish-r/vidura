@@ -372,7 +372,7 @@ test('one touch is good for one thing, also when several are asked for at once',
 });
 test('forget everything beside a file: one of the two, and never both with one touch', async () => {
   for (const turn of [false, true]) {
-    const { t, a, f } = await two(); await a.e.run({ do: 'forgetEverything', sure: true }); await touch(a, f); const both = [() => a.e.run({ do: 'export' }), () => a.e.run({ do: 'forgetEverything', sure: true, again: true })];
+    const { t, a, b, f } = await two(); b.e.stop(); await a.e.run({ do: 'forgetEverything', sure: true }); await touch(a, f); const both = [() => a.e.run({ do: 'export' }), () => a.e.run({ do: 'forgetEverything', sure: true, again: true })];
     const ran = await Promise.all((turn ? both.reverse() : both).map((x) => x())); assert.equal(ran.filter((d) => d.ok).length, 1); assert.equal(t.server.spaces.size, turn ? 0 : 1);
   }
 });

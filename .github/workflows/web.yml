@@ -78,7 +78,7 @@ jobs:
   breaks:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { include: [{ place: usual, share: 0/2 }, { place: usual, share: 1/2 }, { place: world, share: 0/1 }] } }
+    strategy: { fail-fast: false, matrix: { include: [{ place: usual, share: 0/2 }, { place: usual, share: 1/2 }, { place: world, share: 0/2 }, { place: world, share: 1/2 }] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

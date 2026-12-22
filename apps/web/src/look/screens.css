@@ -39,7 +39,9 @@
 .is-today h2 { color: var(--ink); font-weight: 600; }
 .day-column ul { position: relative; height: calc(var(--minutes) * var(--minute)); background: var(--column); border-radius: var(--radius-column); font: var(--type-chart); }
 .is-today ul { background: var(--column-today); }
-.block { position: absolute; left: 0; width: 100%; border-radius: var(--radius-block); padding: 4px 3px; overflow: hidden; overflow-wrap: normal; background: var(--surface); border: 1px solid var(--edge-button); }
+.block { position: absolute; left: 0; width: 100%; border-radius: var(--radius-block); padding: clamp(0px, (var(--tall, 60px) - 1lh) / 2 - 1px, 4px) 3px; overflow: hidden; overflow-wrap: normal; background: var(--surface); border: 1px solid var(--edge-button); }
+/* Whole lines only: as many as the block holds, and dots where the name goes on. The height holds for larger text too. */
+.block .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }
 .block.done { background: var(--block-done); color: var(--on-block-done); border-color: transparent; }
 .block.new { border: 1.5px solid var(--plan); color: var(--plan); font-weight: 600; padding-inline: 1px; }
 .block.unmarked { border-style: dashed; color: var(--ink-2); }

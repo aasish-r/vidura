@@ -4,6 +4,7 @@ import type { Locator } from '@playwright/test';
 import { COPY, NAMES, PAGES } from '../src/copy.ts';
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
+import { emptyDay } from './screens.ts';
 import { stands } from './track.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -152,6 +153,14 @@ test('on a laptop the bar comes first by keyboard, and on a phone the page does'
   await open(page, '#/tasks/personal');
   const first = await page.evaluate(() => !!(document.querySelector('.say')!.compareDocumentPosition(document.querySelector('main')!) & Node.DOCUMENT_POSITION_FOLLOWING));
   expect(first).toBe(look === 'laptop');
+});
+
+test('after the first thing is said on a laptop, the next one can be typed at once', async ({ page, look }) => {
+  on(look, 'laptop');
+  await page.goto('/');
+  await emptyDay(page);
+  await expect(page.locator('.day-side')).toBeVisible();
+  await expect(bar(page)).toBeFocused();
 });
 
 // ---- The way back

@@ -48,12 +48,12 @@ function Screen() {
 }
 
 /** A phone that is turned, or unfolded, takes the bar to its other place among the elements, and a browser lets go of a field that is moved. Whoever is writing goes on. */
-function useSameField(laptop: boolean) {
-  const was = useRef(laptop), field = was.current !== laptop && over.value ? document.activeElement : null;
+function useSameField() {
+  const now = wide.value, was = useRef(now), field = was.current !== now && over.value ? document.activeElement : null;
   useLayoutEffect(() => {
-    was.current = laptop;
+    was.current = now;
     if (field instanceof HTMLTextAreaElement && field !== document.activeElement) field.focus({ preventScroll: true });
-  }, [laptop]);
+  }, [now]);
 }
 
 /** In place of the screens when the records are not at hand. It never looks like a new beginning. */
@@ -76,23 +76,23 @@ const Emptied = ({ line }: { line: string }) => (
 export function App() {
   const at = place.value, first = beginning.value, faded = over.value && !draft.value && !first, laptop = wide.value && !first;
   const trouble = status.value?.trouble;
-  useSameField(laptop);
+  useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
   // Records that a browser cleared come back through the pages for coming in, so those open even now.
   const coming = trouble === 'lost' && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
-  // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a laptop and last on a phone.
+  // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
   // `page` and `heard` stay side by side: whatever changes round them, it is then the bar that is moved and never the page.
   return (
     <>
-      {laptop && <SayBar key="bar" />}
+      {wide.value && <SayBar key="bar" />}
       <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></section>}
         <main key="main">{first ? <FirstMinute /> : <Screen />}</main>
       </div>
       <Announcer key="heard" />
-      {!laptop && <SayBar key="bar" />}
+      {!wide.value && <SayBar key="bar" />}
     </>
   );
 }

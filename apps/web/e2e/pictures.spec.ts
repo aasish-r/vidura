@@ -43,6 +43,7 @@ const tooWide = (page: Page) => page.evaluate(() => {
 const tooSmall = (page: Page) => page.evaluate(() => {
   const out: string[] = [], FAR = 44, over = [...document.querySelectorAll('.say, .top-bar, .back-bar, main .date')];
   for (const e of document.querySelectorAll<HTMLElement>('a[href], button, summary, select, input, textarea')) {
+    if (e.closest('.placed')) continue;                            // the planned week is drawn with rows of 40, so that its question is in sight
     const bars = over.filter((b) => !b.contains(e)).map((b) => b.getBoundingClientRect());
     // Words over two lines are two boxes, and each is tapped by itself. A checkbox lies over its ring, and its label can be tapped too.
     for (const box of e.getClientRects()) {

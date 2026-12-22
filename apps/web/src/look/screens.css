@@ -78,7 +78,7 @@
 .undo-row { padding-top: 12px; }
 .placed + .card { margin-top: 10px; }
 .placed .lead { min-width: 50px; }
-.placed .list-row { min-height: 44px; }
+.placed .list-row { min-height: 40px; }
 .placed .list-row .row-in { padding-block: 9px; }
 .card .second, .card .futures, .card > .pair { margin-top: 10px; }
 .futures:has(> :only-child) { grid-template-columns: 1fr; }

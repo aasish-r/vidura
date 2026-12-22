@@ -8,12 +8,13 @@ export interface Net { fetch: typeof fetch; WebSocket?: typeof WebSocket }
 export function httpTransport(base: string, net: Net = globalThis, patience = 30_000): Transport {
   return {
     async call(call, body, token) {
+      const ask = {
+        method: 'POST', body: encode(body) as Uint8Array<ArrayBuffer>, signal: AbortSignal.timeout(patience), cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+        headers: { 'content-type': 'application/cbor', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      } as const;
       let r: Response, bytes: Uint8Array;
       try {
-        r = await net.fetch(`${base}/v1/${call}`, {
-          method: 'POST', body: encode(body) as Uint8Array<ArrayBuffer>, signal: AbortSignal.timeout(patience), cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
-          headers: { 'content-type': 'application/cbor', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-        });
+        r = await net.fetch(`${base}/v1/${call}`, ask);
         bytes = new Uint8Array(await r.arrayBuffer());
       } catch { throw new Offline('no answer'); }
       if (r.status === 401) throw new SignedOut('sign in again');

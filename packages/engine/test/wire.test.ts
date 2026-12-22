@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { MessageChannel } from 'node:worker_threads';
 import { canon } from '@vidura/core';
 import type { Command, Engine, In, Out, ViewName } from '../src/api.ts';
+import type { Bytes, Fact } from '../src/phone.ts';
 import { demoEngine } from '../src/demo.ts';
 import { connect, nothingYet, serve, type Port } from '../src/wire.ts';
 
@@ -18,6 +19,8 @@ async function play(e: Engine): Promise<string[]> {
   for (const [i, [v, input]] of each.entries()) e.watch(v, input as never, (out: Out<ViewName>) => heard.push(`${i} ${canon(out)}`)); e.status((s) => heard.push(`status ${canon(s)}`)); await rest();
   for (const c of DO) { const d = await e.run(c); heard.push(canon({ ...d, change: d.change ? 'yes' : 'no' })); await rest(); if (c.do === 'move' && d.change) await e.run({ do: 'undo', change: d.change }); await rest(); }
   for (const [v, input] of each) heard.push(canon(await e.once(v, input as never)));
+  const facts: Fact[] = [{ id: 'a', at: Date.UTC(2026, 11, 17, 11), source: 'share', kind: 'text', body: { text: 'Pots, second hand' } }, { id: 'b', at: Date.UTC(2026, 11, 17, 11), source: 'share', kind: 'file', body: { name: 'bill.pdf', type: 'application/pdf', size: 2 } }];
+  e.agenda((a) => heard.push(`agenda ${canon(a)}`)); heard.push(canon(await e.take(facts, async () => new Uint8Array([1, 2]) as Bytes)), canon((await e.once('notes', {})).items.map((n) => n.title))); await rest();
   return heard.sort();
 }
 test('the client and the engine give the same answers, and draw the same number of times', async () => {

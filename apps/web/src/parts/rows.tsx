@@ -3,6 +3,7 @@ import type { Row, Strip as StripShape } from '@vidura/engine';
 import type { ComponentChildren } from 'preact';
 import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
+import { opens } from '../screens/left.ts';
 import { Chevron, Tick } from './icons.tsx';
 import { To } from './link.tsx';
 import { Hidden } from './words.tsx';
@@ -63,7 +64,7 @@ export const ListRow = ({ row, lead }: { row: Row; lead?: ComponentChildren }) =
       {(lead ?? row.time?.from) && <span class="lead">{lead ?? row.time?.from}</span>}
       <Name row={row} />
       {row.right && <span class="right">{row.right}</span>}
-      {row.go && <Chevron />}
+      {opens(row.go) && <Chevron />}
     </>)}
   </li>
 );

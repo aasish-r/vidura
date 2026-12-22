@@ -1,6 +1,7 @@
 // Where the person is. Back always works, and a page is found again where it was left.
 import { batch, signal } from '@preact/signals';
-import { address, parentOf, type Place, type PlaceName, placeAt, same } from './routes.ts';
+import { address, type Place, type PlaceName, parentOf, placeAt, same } from './routes.ts';
+import { opens } from './screens/left.ts';
 
 /** Kept with each step in the browser's history. */
 interface Step { key: string; depth: number; from?: PlaceName; over?: true }
@@ -19,12 +20,16 @@ let onReturn: (() => void) | undefined;
 const newKey = () => crypto.randomUUID();
 const isStep = (x: unknown): x is Step => typeof x === 'object' && x !== null && 'key' in x && 'depth' in x;
 
+/** A page that is not built, in an old address or a reminder, is the day. */
+const built = (to: Place): Place => (opens(to) ? to : { to: 'today' });
+
 function arrive(next: Step, to: Place) {
   step = next;
   batch(() => { place.value = to; cameFrom.value = next.from; over.value = next.over === true; });
 }
 
-export function go(to: Place, how: { replace?: boolean } = {}) {
+export function go(where: Place, how: { replace?: boolean } = {}) {
+  const to = built(where);
   if (same(to, place.value) && !over.value) { window.scrollTo(0, 0); return; }
   if (!over.value) scrolls.set(step.key, window.scrollY);
   wanted = 0;
@@ -73,7 +78,7 @@ export function startRouter() {
   const { over: _, ...plain } = first;
   if (first !== known || first.over) history.replaceState(plain, '');
   wanted = scrolls.get(plain.key) ?? 0;
-  arrive(plain, placeAt(location.hash));
+  arrive(plain, built(placeAt(location.hash)));
 
   window.addEventListener('popstate', (e) => {
     if (onReturn) { onReturn(); onReturn = undefined; return; }
@@ -81,7 +86,7 @@ export function startRouter() {
     if (!isStep(e.state)) history.replaceState(next, '');
     const samePage = next.key === step.key;                        // only the thing over the page went away
     if (!samePage) { scrolls.set(step.key, window.scrollY); wanted = scrolls.get(next.key) ?? 0; }
-    arrive(next, placeAt(location.hash));
+    arrive(next, built(placeAt(location.hash)));
   });
   window.addEventListener('pagehide', () => {
     scrolls.set(step.key, window.scrollY);

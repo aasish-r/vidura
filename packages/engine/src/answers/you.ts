@@ -11,7 +11,7 @@ import { dayRow, goTo, nameOf } from './rows.ts';
 import { atText } from './said.ts';
 
 export const ON_CARD = 20;
-const facts = (c: Ctx): Thing[] => [...c.s.things()].filter((t) => t.role === 'known' && !t.sealed && !t.with);
+const facts = (c: Ctx): Thing[] => c.s.things('known').filter((t) => !t.sealed && !t.with);
 const live = (t: Thing) => t.state !== 'dropped';
 /** How a known line reads. The form of address is stored as the word itself. */
 export const factText = (c: Ctx, t: Thing): string => t.id === 'address' ? (t.text ? L.iCallYou(t.text) : L.noAddress) : t.name;
@@ -34,11 +34,11 @@ const factRow = (c: Ctx, t: Thing): Row => ({ id: t.id, name: factText(c, t), no
 const usedBy = (c: Ctx, id: Id): Happening[] => c.s.touching(id).filter((h) => h.act === 'said' && h.effects.some((e) => e.kind === 'uses' && e.thing === id)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? 1 : -1));
 const READS = ['calendar', 'health', 'mail', 'screen'] as const;
 const reads = (c: Ctx, k: string): boolean => { const t = c.s.find(`reads:${k}`); return !!t && t.state !== 'dropped'; };
-const handed = (c: Ctx): Thing[] => [...c.s.things()].filter((t) => t.role === 'file' && !t.with && !t.parent);
+const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.with && !t.parent);
 
 export const youViews: Impl<YouViews> = {
   you(c) {
-    const here = c.place.kind, n = facts(c).filter(live).length, shut = [...c.s.things()].filter((t) => t.sealed).length, on = READS.filter((k) => reads(c, k)).length + (handed(c).length ? 1 : 0);
+    const here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, on = READS.filter((k) => reads(c, k)).length + (handed(c).length ? 1 : 0);
     return {
       name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress, devices: c.place.devices ?? [{ id: 'this', name: here === 'phone' ? L.thisPhone : L.thisDevice, note: '', thisOne: true }],
       rows: [{ id: 'known', name: L.aboutYou, right: c.f.count(n, 'thing', 'things'), go: { to: 'known' } }, { id: 'sealed', name: L.sealed, note: L.sealedNote, right: c.f.count(shut, 'thing', 'things'), go: { to: 'sealed' } }, { id: 'reads', name: L.whatIRead, right: L.someOn(on, READS.length + 1), go: { to: 'reads' } },

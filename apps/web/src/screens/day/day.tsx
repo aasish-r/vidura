@@ -1,6 +1,7 @@
 // One day: dark sleep at both ends, and "now" between what happened and what is planned.
-import type { Go, Out } from '@vidura/engine';
+
 import { useSignal } from '@preact/signals';
+import type { Go, Out } from '@vidura/engine';
 import { useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { status, useView } from '../../engine.ts';

@@ -36,7 +36,7 @@ export type Why =
   | 'unknown'     // there is no such vault, note or mailbox. session: this holder is not in the ring
   | 'proof'       // session: the signature or the challenge is not good. erase, paperPut, ringAdd: sign in again first, see TIMES.fresh
   | 'lone'        // linkOpen, ringAdd of a device: not before a passkey or a paper key can open the vault too
-  | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend
+  | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend. foldStart: read on first, boxes under the old key are left
   | 'gap'         // push: a box before these never arrived
   | 'copy'        // push: another device is using this device's number
   | 'behind'      // ringAdd: someone changed the ring first. fold: a newer snapshot exists
@@ -94,6 +94,9 @@ export interface Calls {
   /** Reminders for this browser. `id` is the device's own number, and setting it again replaces it. `at` is in seconds. `body` is a whole
    *  RFC 8291 message, already locked to this browser's push key. 'unknown' when there is no endpoint. */
   remind: { in: { set: { id: number; at: number; body: Bytes }[]; drop: number[] }; out: Ok };
+  /** Drop every reminder waiting for another device. A phone that joins says this for each browser, so that a tablet never rings twice.
+   *  A browser puts back what is still its to ring when it is next opened and has caught up. `dev` as in Ring.joined. */
+  silence: { in: { dev: number }; out: Ok };
   /** Forget everything. The vault, its files and its notes are deleted at once. */
   erase: { in: { sure: true }; out: Ok };
 }
@@ -106,7 +109,7 @@ export type Out<K extends Call> = Calls[K]['out'];
 
 /** Calls only a holder of kind `device` may make: they write under its number, or cost something. A passkey or a paper key reads,
  *  changes the ring and erases. */
-export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind']);
+export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence']);
 /** Calls that work without a session. Everything else needs one. */
 export const OPEN = new Set<Call>(['begin', 'challenge', 'session', 'find', 'linkPut', 'linkGet', 'pushKey']);
 
@@ -143,7 +146,7 @@ const SHAPES: Record<Call, Check> = {
   ring: obj({ which: ringed, after: (v) => v === -1 || num(v) }), ringAdd: obj({ which: ringed, change }),
   linkOpen: obj({ name: id16 }), paperPut: obj({ name: id16, note }),
   filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
-  erase: obj({ sure: one(true) }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
+  erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
   endpoint: obj({ url: (v) => v === null || str(1024)(v) }),
   remind: obj({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
 };

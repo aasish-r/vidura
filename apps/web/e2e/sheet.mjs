@@ -6,8 +6,8 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const here = path.resolve(import.meta.dirname, '..'), pictures = path.join(here, 'pictures'), drawn = path.resolve(here, '../../docs/design/shots');
-const PHONE = ['Main', 'DayWeek', 'Week', 'Night', 'Said', 'Say', 'Ask', 'Fit', 'WhatNow', 'PlanWeek', 'AskAgain', 'SealCatch', 'Tasks', 'TasksWork', 'Task', 'Bell', 'Guess', 'Care'];
-const LAPTOP = ['WebWeek', 'WebTasks', 'Web', 'WebAsk', 'WebTask', 'WebBell'];
+const PHONE = ['Main', 'DayWeek', 'Week', 'Night', 'Said', 'Say', 'Ask', 'Fit', 'WhatNow', 'PlanWeek', 'AskAgain', 'SealCatch', 'Tasks', 'TasksWork', 'Task', 'Bell', 'Guess', 'Care', 'New', 'NewWeek', 'NewTasks', 'NewBell'];
+const LAPTOP = ['WebWeek', 'WebTasks', 'WebAsk', 'WebTask', 'WebBell', 'WebNew'];
 const url = async (file) => `data:image/png;base64,${(await readFile(file)).toString('base64')}`;
 const out = path.join(pictures, 'sheets');
 mkdirSync(out, { recursive: true });

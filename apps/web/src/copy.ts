@@ -29,14 +29,13 @@ export const COPY = {
   noMicrophone: 'I cannot hear you without the microphone. Typing works the same.',
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',
   couldHear: 'I can hear you on this device, once it has fetched the language. Your voice stays here.', fetchIt: 'Fetch it', canHear: 'I can hear you now.',
-  cannotOpen: 'I could not open your records just now. They are safe where they are.', again: 'Try again',
+  again: 'Try again',
   trouble: {
+    broken: 'I could not open your records just now. They are safe where they are.',
     lost: 'Your records were in this browser, and they are not here now. Browsers sometimes clear what they keep. Nothing was started over them.',
     unreadable: 'Your records are here, and I cannot open them. I have changed nothing.',
     newer: 'A newer Vidura wrote these records. Load the page again to get it here too.',
     elsewhere: 'Moving here from your other window.',
-    broken: 'I could not open your records just now. They are safe where they are.',
   },
   forgets: 'This window keeps nothing after you close it.',
-  toCome: 'This part is being built.',
 } as const;

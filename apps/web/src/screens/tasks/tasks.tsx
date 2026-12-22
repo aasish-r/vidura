@@ -1,5 +1,5 @@
-import type { Go, Out } from '@vidura/engine';
 import { useSignal } from '@preact/signals';
+import type { Go, Out } from '@vidura/engine';
 import { useRef } from 'preact/hooks';
 import { COPY, SIDES } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';

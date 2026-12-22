@@ -14,7 +14,8 @@ const m = (tests: Suite, file: string, rule: string, find: string, put: string):
 export const MUTANTS: Mutant[] = [
   // ---- the merge, in the core ----
   m('story', CORE, 'the newest write wins, not the last to arrive', "if (!WORDS.has(o.f)) { if (!cur || cur.at < at) {", 'if (!WORDS.has(o.f)) { if (at) {'),
-  m('story', CORE, 'the clock is later than anything seen', 'touched = new Set<Id>(), key = keyOf(c);\n    this.last = Math.max(this.last, timeOf(c.at));', 'touched = new Set<Id>(), key = keyOf(c);'),
+  m('story', CORE, 'the clock is later than anything seen', 'this.last = Math.max(this.last, timeOf(c.at));\n    if (this.log.has(key)', 'if (this.log.has(key)'),
+  m('story', CORE, 'a change that changes nothing leaves no stamp behind, on any device', 'if (!c.ops.length && !c.forget && !c.undoes) return touched;', 'if (!c.ops.length && !c.forget && !c.undoes && deviceOf(c.at) === this.device) return touched;'),
   m('story', CORE, 'two versions of words both stand', 'if (!dead.delete(at)) standing.push(mine);', 'if (!dead.delete(at)) { standing.length = 0; standing.push(mine); }'),
   m('story', CORE, 'words replaced before they arrived stay replaced', 'if (!standing.some((x) => x.at === s)) dead.add(s);', 'if (standing.length > 99) dead.add(s);'),
   m('story', CORE, 'what a snapshot already held is not taken in twice', "|| c.at <= (this.floor.get(deviceOf(c.at)) ?? '')", ''),
@@ -61,7 +62,8 @@ export const MUTANTS: Mutant[] = [
   m('edges', TAKE, 'a device that is behind its own number is a copy', "if (items[items.length - 1].n < last) return { no: 'copy', lastN: last };", ''),
   m('edges', TAKE, 'a hole in a push is refused', "if (items[from].n !== last + 1) return { no: 'gap', lastN: last };", ''),
   m('story', TAKE, 'nothing new is stored under an old key', "if (e !== epoch) return { no: e < epoch ? 'old-key' : 'bad', lastN: last, epoch };", ''),
-  m('edges', TAKE, 'an older snapshot never replaces a newer one', ": upto <= covered ? { no: 'behind' } : null", ': null'),
+  m('edges', TAKE, 'an older snapshot never replaces a newer one', "upto <= covered ? { no: 'behind' } : ", ''),
+  m('story', TAKE, 'a snapshot leaves no box under an older key behind it', "next && epochOf(next) < epoch ? { no: 'old-key', epoch } : null", 'null'),
   // ---- the locks ----
   m('crypto', LOCK, 'a box opens only under its own number', "case 'box': return [u32(p.dev), u32(p.n)]", "case 'box': return [u32(p.dev)]"),
   m('crypto', LOCK, 'and only as its own device', "case 'box': return [u32(p.dev), u32(p.n)]", "case 'box': return [u32(p.n)]"),

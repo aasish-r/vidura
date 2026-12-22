@@ -20,7 +20,7 @@ export function facts(go: Future, no: Future, unitOf: (id: Id) => string = () =>
 }
 
 /** Which open thing does "the call" mean? Give it only the words for the thing, not the whole sentence. One, none, or an honest "these could all be it". Never a guess when two are level. */
-export function pick(s: Store, words: string, among: Thing[] = [...s.things()].filter((t) => ['task', 'rhythm', 'line', 'goal', 'project', 'question'].includes(t.role) && t.state !== 'done' && t.state !== 'dropped')): { one: Thing } | { many: Thing[] } | { none: true } {
+export function pick(s: Store, words: string, among: Thing[] = s.things().filter((t) => ['task', 'rhythm', 'line', 'goal', 'project', 'question'].includes(t.role) && t.state !== 'done' && t.state !== 'dropped')): { one: Thing } | { many: Thing[] } | { none: true } {
   const w = terms(words).map(fold); if (!w.length) return { none: true };
   const score = (t: Thing) => { const all = fold(t.name).split(/[^a-z0-9]+/).filter(Boolean); return w.reduce((n, x) => n + (all.includes(x) ? 1 : x.length > 3 && all.some((y) => y.startsWith(x) || (y.length > 3 && x.startsWith(y))) ? 0.7 : 0), 0) / w.length; };
   const hit = among.map((t) => ({ t, p: score(t) })).filter((x) => x.p >= 0.5).sort((a, b) => b.p - a.p); if (!hit.length) return { none: true };

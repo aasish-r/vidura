@@ -20,7 +20,7 @@ const bodies = (l: Life): Record<Call, Record<string, unknown>> => {
     push: { items: [{ n: 1, box: b }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: b }, foldEnd: { snap: 1 },
     ring: { which: 'vault', after: -1 }, ringAdd: { which: 'vault', change }, linkOpen: { name }, paperPut: { name, note: rand(72) },
     filePut: { file: name, i: 0, parts: 1, box: b }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
-    tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, erase: { sure: true },
+    tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, erase: { sure: true },
   };
 };
 const all = (l: Life) => Object.entries(bodies(l)) as [Call, Record<string, unknown>][];
@@ -54,6 +54,9 @@ describe('every call', () => {
     expect((await raw('pull', '', { method: 'GET', token: l.phone.token })).status).toBe(404);
     expect((await raw('push', new Uint8Array(LIMITS.body + 1), { token: l.phone.token })).status).toBe(413);
     expect((await raw('find', new Uint8Array(LIMITS.body + 1))).status).toBe(413);
+    const find = encode({ name: rand(16) }), named = (n: number) => raw('find', find, { headers: { 'content-length': String(n) } });
+    expect(await no(await named(find.length))).toBe('unknown');
+    expect((await named(LIMITS.body + 1)).status).toBe(413);
   });
   test('answers with headers that keep nothing', async () => {
     const r = await raw('find', encode({ name: rand(16) }));
@@ -82,7 +85,7 @@ describe('the log', () => {
       expect(Object.keys(o)).toEqual(['event', 'route', 'code', 'ms', 'version']);
       expect(o.route === 'none' || o.route === 'invites' || isCall(String(o.route))).toBe(true);
       expect(String(o.event)).toMatch(/^(ok|error|turned-away|no-[a-z-]+)$/);
-      expect(String(o.code)).toMatch(/^(\d{3}|[A-Za-z]+( [\w-]+\.(ts|js|mjs):\d+)?)$/);
+      expect(String(o.code)).toMatch(/^(\d{3}|[A-Za-z]+( [\w.-]+\.(ts|js|mjs):\d+)?)$/);
       for (const secret of ['5ec2e7', 'lunch', l.phone.token, l.phone.token.split('.')[0], l.phone.me]) expect(s).not.toContain(secret);
     }
   });
@@ -160,6 +163,15 @@ describe('reminders', () => {
     expect(await call('endpoint', { url: null }, t)).toEqual({});
     expect(await waiting(l)).toBe(0);
     expect(await inside(t, (_, s) => s.storage.getAlarm())).toBeNull();
+  });
+  test('of a browser are dropped when a phone says so, and the browser may set new ones', async () => {
+    const l = await ready(), t = l.phone.token; await letIn(l, 'paper');
+    const phone = await letIn(l, 'device');
+    expect(await call('silence', { dev: phone.dev }, phone.token)).toEqual({});
+    expect(await waiting(l)).toBe(1);
+    expect(await call('silence', { dev: l.phone.dev }, phone.token)).toEqual({});
+    expect([await waiting(l), await inside(t, (_, s) => s.storage.getAlarm())]).toEqual([0, null]);
+    expect(await call('remind', { set: [{ id: 9, at, body }], drop: [] }, t)).toEqual({});
   });
   test('keep to five-minute marks and to 200', async () => {
     const l = await ready(), t = l.phone.token, many = (n: number, from: number) => Array.from({ length: n }, (_, i) => ({ id: from + i, at, body }));

@@ -23,6 +23,7 @@ jobs:
         working-directory: apps/web
         run: npx vite build --mode pictures
       - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 6
       - name: Pictures, behaviour and accessibility
         working-directory: apps/web
         run: npm run pictures
@@ -46,5 +47,6 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+        timeout-minutes: 6
       - run: node e2e/breaks.mjs
         working-directory: apps/web

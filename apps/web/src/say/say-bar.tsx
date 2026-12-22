@@ -66,7 +66,7 @@ export function SayBar() {
   };
   const tell = (what: Trouble | 'ready') => { trouble.value = what; announce(TROUBLE[what]); };
   /** The language is fetched after a yes, because it may cost the person's data. */
-  const get = async () => { tell('fetching'); if (await fetchSpeech()) tell('ready'); };
+  const get = async () => { tell('fetching'); tell(await fetchSpeech() ? 'ready' : 'none'); };
   useEffect(() => { if (askedToSpeak.value) { askedToSpeak.value = false; if (!hearing.value) listen(); } }, [askedToSpeak.value]);
   const keys = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); say(); }

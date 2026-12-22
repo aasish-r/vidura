@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, type Day, digitsOf, type Effect, type Future, type Happening, type Id, isMoney, planWeek, type Rec, type Thing, wall } from '@vidura/core';
+import { addDays, type Day, digitsOf, type Effect, type Future, type Happening, type Id, isMoney, isNight, planWeek, type Rec, span, type Thing, wall } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent } from './answers/rows.ts';
@@ -69,6 +69,11 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
   if (into) { const from = spent(h)?.into; if (!from) return undefined; effects = effects.map((e) => e.thing === from ? { ...e, thing: into } : e); }
   const at = h.when.start?.slice(11); return [{ ...h, ...words, effects, when: { ...h.when, ...(day ? { day, ...(at ? { start: wall(day, at) } : {}) } : {}), ...(minutes ? { minutes } : {}) } }];
 }
+/** What a day can lose. A medicine never goes with the rest, money that is due is still due, and what is over or belongs to somebody else is left alone. */
+function clearable(c: Ctx, h: Happening): boolean {
+  const t = c.s.find(h.thing), x = span(h.when, c.w.zone);
+  return h.act === 'do' && h.state === 'planned' && !(x && x[1] <= c.w.now) && !h.effects.some((e) => e.kind === 'moves') && !isNight(c.s, h) && c.s.find(t?.serves)?.line?.unit !== 'dose' && (t?.holder === undefined || t.holder === c.w.me);
+}
 /** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. Money that moved stays, or an account would no longer add up. */
 export const goesWith = (c: Ctx, id: Id): Id[] => c.s.find(id) ? c.s.touching(id).filter((h) => !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id) : [];
 
@@ -82,6 +87,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'expor
     case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld }; const { change, kept } = c.s.undo(cmd.change, c.w.me), left = named(c, kept.map((o) => o.id)); return { ok: true, change: change.at, ...(left.length ? { line: L.leftAlone(left) } : {}) }; }
     case 'tick': return save(c, ticked(c, cmd.id, cmd.done));
     case 'move': { const next = moved(c, cmd.id, cmd.day, cmd.at); return next.length ? save(c, next) : nothing; }
+    case 'clear': return save(c, c.s.between(cmd.day, cmd.day).filter((h) => clearable(c, h)).map((h) => c.s.find(h.thing)?.role === 'task' ? { id: h.id, gone: true } : { ...h, state: 'skipped' }));
     case 'place': {
       const p = planWeek(c.w, cmd.from, cmd.to), only = cmd.ids === 'all' ? undefined : new Set(cmd.ids);
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
@@ -142,6 +148,6 @@ function answered(c: Ctx, id: Id, key: string): Done {
   const way = q && waysToPlace(c, q, key); return way ? save(c, toSave(c, way, { task: q })) : nothing;
 }
 /** renewal<2000: the kind of a question, said in words. */
-const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = [...c.s.things()].find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
+const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = c.s.things().find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
 /** A note is called by its first line, cut at a word. */
 export const title = (text: string): string => { const line = text.split('\n')[0].trim(); if (line.length <= 60) return line; const cut = line.slice(0, 60); return `${cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60)}…`; };

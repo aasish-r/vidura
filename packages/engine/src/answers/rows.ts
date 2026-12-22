@@ -42,14 +42,23 @@ export function spent(h: Happening): { n: number; unit: string; into: string } |
 /** Minutes as a plan: 90 min, 2h, 5 min. */
 export const planned = (c: Ctx, n: number): string => n < 120 ? `${n} min` : c.f.minutes(n);
 
+/** "Not marked" is never "not taken". Marked, it says when it was due and when it was taken, the same on every page. */
+export function medicineRow(c: Ctx, h: Happening): Row {
+  const name = c.s.thing(c.s.thing(h.thing!).serves!).name, at = c.s.find(h.thing)?.rule?.at, from = h.state === 'done' && at && !h.moves?.length ? at : h.when.start?.slice(11) ?? at, base = { id: h.id, name, ...(from ? { time: { from } } : {}) };
+  if (h.state === 'done') return { ...base, tone: 'done', tick: 'done', right: h.when.start ? `taken ${c.f.clock(h.when.start)}` : 'taken' };
+  if (h.state === 'skipped') return { ...base, tone: 'done', right: 'left out' };
+  const due = !h.when.start || h.when.start <= c.now;
+  return { ...base, tick: 'open', tone: due ? 'attention' : 'plan', ...(due ? { right: 'not marked' } : {}) };
+}
 /** A row of the day. */
 export function dayRow(c: Ctx, h: Happening): Row {
+  if (c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose') return medicineRow(c, h);
   const t = c.s.find(h.thing), row: Row = { id: h.id, name: nameOf(c.s, h), tone: 'plain', ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) };
   const x = span(h.when, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
   if (h.state === 'done') { const right = cameTo(c, h); return { ...row, tone: 'done', ...(right ? { right } : {}), ...(t?.role === 'task' ? { tick: 'done' as const } : {}) }; }
   if (h.state === 'skipped') return { ...row, tone: 'done', right: 'left out' };
-  if (x && x[1] <= c.w.now && h.when.day < c.today && t?.role === 'rhythm' && c.s.find(t.serves)?.line?.unit !== 'dose') return { ...row, tick: 'open' };   // a routine on a day that is over: it can still be marked, and nothing is said about it
+  if (x && x[1] <= c.w.now && h.when.day < c.today && t?.role === 'rhythm') return { ...row, tick: 'open' };   // a routine on a day that is over: it can still be marked, and nothing is said about it
   if (x && x[1] <= c.w.now) return { ...row, tone: 'unknown', right: 'not marked', tick: 'open' };
   const pays = spent(h); if (pays && t?.role !== 'task') row.right = c.f.money(pays.n, pays.unit);
   if (t?.role === 'task') { row.tick = 'open'; if (h.when.start && h.when.minutes && h.when.minutes >= 45) row.right = planned(c, h.when.minutes); }

@@ -46,32 +46,28 @@ export class MemoryStore implements Store {
   }
 }
 
-/** The part of the engine's database door that this needs. */
-export interface Sql {
-  all<T = Record<string, unknown>>(sql: string, args?: unknown[]): T[];
-  transaction(statements: { sql: string; args?: unknown[] }[]): void;
-}
+export interface Statement { sql: string; args?: unknown[] }
 export const SYNC_TABLES = [
   'CREATE TABLE IF NOT EXISTS sync_slot (name TEXT PRIMARY KEY, body BLOB NOT NULL) WITHOUT ROWID',
   'CREATE TABLE IF NOT EXISTS sync_pending (i INTEGER PRIMARY KEY, body BLOB NOT NULL)',
   'CREATE TABLE IF NOT EXISTS sync_box (n INTEGER PRIMARY KEY, box BLOB NOT NULL)',
 ];
-/** `records` gives the statements for everything the merge took in since the last write, so that both move in one transaction. */
-export function sqlStore(db: Sql, records: () => { sql: string; args?: unknown[] }[]): Store {
-  db.transaction(SYNC_TABLES.map((sql) => ({ sql })));
+const statements = (w: Write): Statement[] => [
+  ...Object.entries(w.slots ?? {}).map(([k, v]) => v ? { sql: 'INSERT INTO sync_slot VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET body = excluded.body', args: [k, v] } : { sql: 'DELETE FROM sync_slot WHERE name = ?', args: [k] }),
+  ...(w.took ? [{ sql: 'DELETE FROM sync_pending WHERE i IN (SELECT i FROM sync_pending ORDER BY i LIMIT ?)', args: [w.took] }] : []),
+  ...(w.pend ?? []).map((c) => ({ sql: 'INSERT INTO sync_pending VALUES ((SELECT ifnull(max(i), 0) + 1 FROM sync_pending), ?)', args: [c] })),
+  ...(w.done === undefined ? [] : [{ sql: 'DELETE FROM sync_box WHERE n <= ?', args: [w.done] }]),
+  ...(w.boxes ?? []).map((b) => ({ sql: 'INSERT INTO sync_box VALUES (?, ?)', args: [b.n, b.box] })),
+];
+/** `save` runs these statements in one transaction, with those for everything the merge took in since the last time. */
+export function sqlStore(all: <T>(sql: string, args?: unknown[]) => T[], save: (mine: Statement[]) => void): Store {
+  save(SYNC_TABLES.map((sql) => ({ sql })));
   const bytes = (b: unknown) => new Uint8Array(b as Uint8Array);
   return {
-    slot: (name) => { const r = db.all<{ body: unknown }>('SELECT body FROM sync_slot WHERE name = ?', [name])[0]; return r && bytes(r.body); },
-    pending: (limit = -1) => db.all<{ body: unknown }>('SELECT body FROM sync_pending ORDER BY i LIMIT ?', [limit]).map((r) => bytes(r.body)),
-    boxes: (limit = -1) => db.all<{ n: number; box: unknown }>('SELECT n, box FROM sync_box ORDER BY n LIMIT ?', [limit]).map((r) => ({ n: r.n, box: bytes(r.box) })),
-    waiting: () => db.all<{ n: number }>('SELECT (SELECT count(*) FROM sync_pending) + (SELECT count(*) FROM sync_box) AS n')[0].n,
-    write: (w) => db.transaction([
-      ...Object.entries(w.slots ?? {}).map(([k, v]) => v ? { sql: 'INSERT INTO sync_slot VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET body = excluded.body', args: [k, v] } : { sql: 'DELETE FROM sync_slot WHERE name = ?', args: [k] }),
-      ...(w.took ? [{ sql: 'DELETE FROM sync_pending WHERE i IN (SELECT i FROM sync_pending ORDER BY i LIMIT ?)', args: [w.took] }] : []),
-      ...(w.pend ?? []).map((c) => ({ sql: 'INSERT INTO sync_pending VALUES ((SELECT ifnull(max(i), 0) + 1 FROM sync_pending), ?)', args: [c] })),
-      ...(w.done === undefined ? [] : [{ sql: 'DELETE FROM sync_box WHERE n <= ?', args: [w.done] }]),
-      ...(w.boxes ?? []).map((b) => ({ sql: 'INSERT INTO sync_box VALUES (?, ?)', args: [b.n, b.box] })),
-      ...records(),
-    ]),
+    slot: (name) => { const r = all<{ body: unknown }>('SELECT body FROM sync_slot WHERE name = ?', [name])[0]; return r && bytes(r.body); },
+    pending: (limit = -1) => all<{ body: unknown }>('SELECT body FROM sync_pending ORDER BY i LIMIT ?', [limit]).map((r) => bytes(r.body)),
+    boxes: (limit = -1) => all<{ n: number; box: unknown }>('SELECT n, box FROM sync_box ORDER BY n LIMIT ?', [limit]).map((r) => ({ n: r.n, box: bytes(r.box) })),
+    waiting: () => all<{ n: number }>('SELECT (SELECT count(*) FROM sync_pending) + (SELECT count(*) FROM sync_box) AS n')[0].n,
+    write: (w) => save(statements(w)),
   };
 }

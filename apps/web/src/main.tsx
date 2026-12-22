@@ -11,8 +11,8 @@ import { keepFiles } from './offline.ts';
 import { joinPhone } from './phone.ts';
 import { startRouter } from './router.ts';
 import { followKeyboard } from './say/keyboard.ts';
-import { offer } from './say/say-bar.tsx';
 import { draft, resume } from './say/say.ts';
+import { offer } from './say/say-bar.tsx';
 import { start } from './start.ts';
 import { followTextSize } from './text-size.ts';
 

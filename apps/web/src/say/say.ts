@@ -5,6 +5,7 @@ import { engine, lastChange, status } from '../engine.ts';
 import { keep, read, readAll } from '../keep.ts';
 import { go, place } from '../router.ts';
 import type { Place } from '../routes.ts';
+import { opens } from '../screens/left.ts';
 
 /** On its way to the engine. `id` is also the turn's id, so sending again after a crash files it once. */
 interface Sent { id: string; text: string; at: number; here?: Go }
@@ -41,7 +42,10 @@ export function asGo(p: Place): Go | undefined {
 
 async function deliver(s: Sent) {
   const e = await engine;
-  show(await e.say(s.text, s.here, show, s.id));
+  const t = await e.say(s.text, s.here, show, s.id), at = place.value;
+  show(t);
+  // "What do you know about me?" is answered by a page. Nobody is taken there who has gone on to something else.
+  if (opens(t.go) && at.to === 'turn' && at.id === t.id) go(t.go, { replace: true });
   void keep(waitingAs(s), undefined);
 }
 

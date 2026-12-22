@@ -28,6 +28,7 @@ for (const f of ['webauthn', 'assetlinks.json']) {
   const r = await got(`/.well-known/${f}`);
   assert.equal(r.status, 200, f); assert.match(r.headers.get('content-type') ?? '', /^application\/json/, f); await r.json();
 }
+for (const path of ['/i', '/link']) assert.deepEqual([(await got(path)).status, (await got(path)).headers.get('content-security-policy')], [200, policy], path);
 assert.equal((await got('/no-such-page')).status, 404);
 assert.equal((await got('/v1/no-such-call', { method: 'POST' })).status, 404);
 say('front: the page, its policy and the two well-known files are right');

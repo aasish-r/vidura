@@ -31,7 +31,7 @@ if (first.status) { say(`The tests fail before anything is broken.\n${(first.std
 let missed = 0;
 for (const [what, file, from, to] of BREAKS) {
   const path = join(code, file), whole = readFileSync(path, 'utf8');
-  if (!whole.includes(from)) throw new Error(`${file} no longer holds what "${what}" breaks`);
+  if (!whole.includes(from)) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); continue; }     // red at the end, and the ones after it are tried all the same
   writeFileSync(path, whole.replaceAll(from, to)); const r = run(); writeFileSync(path, whole);
   const caught = r.status !== 0 && /tests? completed, \d+ failed/.test(r.stdout + r.stderr);   // it must be a test that fails, and not the build
   if (!caught) { missed++; say((r.stdout + r.stderr).slice(0, 800)); }

@@ -148,7 +148,8 @@ export class Mask {
     if (plain.text.replace(/\D/g, '') === text.replace(/\D/g, '') && !DISGUISED.test(text)) { const out = this.hidden(text, guess), seen = plainForm(out).text, had = this.made.size; this.hidden(seen, guess); if (this.made.size === had) return out; }
     // It goes in its plain form. Each thing that is hidden comes back as it was typed, and so does the whole of it.
     this.own(text); const out = this.hidden(plain.text, guess), alone = new Mask(this.known);
-    for (const [t, m] of this.made) if (!before.has(t)) { const i = plain.text.indexOf(m.text); if (i >= 0) m.text = plain.typed(i, i + m.text.length); }
+    for (const [t, m] of this.made) if (!before.has(t) && m.text !== t) {          // "N2" that they typed themselves stands for itself: with the unseen sign behind it, it would come back twice
+      const i = plain.text.indexOf(m.text); if (i >= 0) m.text = plain.typed(i, i + m.text.length); }
     this.worded.set(out, alone.show(alone.hidden(text, guess)).text); return out;
   }
   /** "P1" typed by the person stands for itself, and our own numbers start after it. */

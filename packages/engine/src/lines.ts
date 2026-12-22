@@ -22,6 +22,8 @@ export const L = {
   shortNight: (slept: string) => `A short night, ${slept}.`,
   nothingFixed: (noDay: number) => noDay ? `Nothing is fixed today. ${upper(inWords(noDay))} ${noDay === 1 ? 'thing has' : 'things have'} no day.` : 'Nothing is fixed today.',
   nothingYet: 'Nothing yet. Tell me one thing that has to happen this week.',
+  firstPage: (count: string, n: number, next: string | undefined) => `A first page. ${count} ${n === 1 ? 'thing' : 'things'} kept${next ? `, and ${next}` : ''}.`,
+  nextIs: (next: string) => `${next}. Nothing is fixed today.`,
   nothingThen: 'Nothing is fixed on this day.',
   nothingWritten: 'Nothing was written down on this day.',
   sleepNotSeen: 'Last night · not seen',
@@ -104,7 +106,17 @@ export const L = {
   isSealed: 'Sealed. No model sees it.', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
   whatIUsed: { card: 'With every answer', day: 'From your records', words: 'From your words' },
-  hint: { any: 'Tell Vidura, or ask', note: 'Write or say a note', first: 'Dentist on Tuesday at four', week: 'Move my run to evenings on Fridays' },
+  hint: { any: 'Tell Vidura, or ask', note: 'Write or say a note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
+  // the first minute and the first days
+  first: {
+    madam: 'Madam', sir: 'Sir', byName: 'By my name',
+    about: 'I am software that uses AI, and I am for adults, 18 and over. Your records are kept locked on this device. No sentence goes to an AI model before you say yes.',
+    title: 'People say things like', foot: 'Tap one to change it. Anything you say works.',
+    now: 'Now in your Vidura', allSetup: 'That is all the setup there is.', noRing: 'A page in a browser cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?',
+  },
+  where: { today: 'in your day', week: 'in your week', later: 'on its day', from: (day: string) => `from ${day}`, none: 'no day yet', track: 'on Track', notes: 'in Notes', known: 'I will remember' },
+  at: 'at', by: 'by', countedWhenSaid: 'counted when you tell me',
+  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', connect: 'Connect', giveOne: 'Give me one', place: 'Place them' },
   waitingFor: (why: string) => why === 'limit' ? 'Kept. I will read it after midnight.' : why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
   pile: (n: number, was: number | undefined, a: string) => `${upper(inWords(n))} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
@@ -201,7 +213,8 @@ export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Nam
 export const EXAMPLES = {
   day: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?', 'Lunch with the team, 400', 'What do you know about me?', 'What can you do?'],
   evening: ['Plan tomorrow', 'Good day. Tired, but glad I went.', 'Lunch with the team, 400', 'What do you know about me?'],
-  first: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Call home every Sunday at nine', 'What can you do?'],
+  // Every one of these is read on the device alone: nobody has said yes to anything yet. (packages/engine/test/first.test.ts says each of them.)
+  first: ['Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet at eight', 'Paid 600 for dinner', 'I want to save for a trip by March', 'Count my headaches', 'What can you do?'],
   week: ['Move my run to evenings on Fridays', 'Plan my week', 'What is free on Saturday?'], tasks: ['Remind me to pay the electricity bill', 'Move the review to Saturday morning', 'What has waited longest?'],
   notes: ['The long run felt easy today', 'What did I say about the budget?'], you: ['What do you know about me?', 'Call me by my name', 'I never want calls after ten'],
   goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'] };

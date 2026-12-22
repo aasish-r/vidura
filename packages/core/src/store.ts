@@ -103,6 +103,11 @@ export class Store {
   /** Other versions of a person's words that two devices wrote without seeing each other, newest first. */
   versions(id: Id, f: string): { at: Stamp; v: unknown }[] { return (this.regs.get(id)?.[f]?.more ?? []).map(({ at, v }) => ({ at, v })); }
 
+  /** The change this value was written by. */
+  wrote(id: Id, f: string): Stamp | undefined { return this.regs.get(id)?.[f]?.at; }
+  /** The changes that wrote this record, oldest first: when it was made, changed, taken back. */
+  writes(id: Id): Stamp[] { const out: Stamp[] = []; for (const c of this.log.values()) if (c.ops.some((o) => o.id === id)) out.push(c.at); return out.sort(); }
+
   // ---------- writing
   /** t = max(last + 1, wall clock). So an edit made after seeing another always wins, even when a clock is a year out. */
   private stamp(): Stamp { this.last = Math.max(this.last + 1, this.now() * 1000); return stampOf(this.last, this.device); }

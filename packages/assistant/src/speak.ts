@@ -4,7 +4,7 @@ import type { Fact } from '@vidura/core';
 import type { Hands, Looked, Reply, Weighed } from './hands.ts';
 import { lineFaults } from './check.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
-import { cap, plainVoice } from './confirm.ts';
+import { cap, inSentence, plainVoice } from './confirm.ts';
 import { type Mask, STAND_IN } from './mask.ts';
 import { DATE, dayIn, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
 import { named } from './tongues.ts';
@@ -45,12 +45,12 @@ const thingOf = (f: Fact) => f.text.replace(/^\{F\d+\} (?:from|less for) /, '').
 export function fixedLine(w: Weighed, h: Near, v: Voice): string {
   const yes = w.facts.filter((f) => f.side === 'yes'), of = (k: Fact['kind']) => yes.find((f) => f.kind === k), val = (f: Fact) => shownAs(f, h, v.lang)?.text ?? '', bare = plainVoice(v);
   const dry = of('below'); if (dry) return say('runsDry', { amount: val(dry) }, bare);
-  if (!w.ways.length) { const c = of('clash'), l = of('late'); return c ? say('clash', { thing: cap(thingOf(c)) }, v) : l ? say('wouldBeLate', { thing: thingOf(l) }, v) : say('noPlaceFound', {}, v); }
+  if (!w.ways.length) { const c = of('clash'), l = of('late'); return c ? say('clash', { thing: cap(inSentence(thingOf(c))) }, v) : l ? say('wouldBeLate', { thing: inSentence(thingOf(l)) }, v) : say('noPlaceFound', {}, v); }
   const moves = w.ways[0].moves.flatMap((id) => yes.filter((f) => f.id === id)), moved = moves.find((f) => f.kind === 'moved'), sleep = of('sleep'), fund = of('fund');
   if (sleep) return say('costsSleep', { amount: val(sleep) }, bare);
-  if (moved && moves.length === 2) return say('fitsIfTwo', { thing: thingOf(moved), day: val(moved) }, v);
-  if (moved) return moves.length > 1 ? say('fitsIfMany', { thing: thingOf(moved), day: val(moved), n: count(moves.length - 1, v.lang).toLowerCase() }, v) : say('fitsIf', { thing: thingOf(moved), day: val(moved) }, v).replace(/\b((?:aaj|kal)(?: \w+)?) ko /, '$1 ');
-  if (moves[0]) return say('fitsSkip', { thing: thingOf(moves[0]) }, v);
+  if (moved && moves.length === 2) return say('fitsIfTwo', { thing: inSentence(thingOf(moved)), day: val(moved) }, v);
+  if (moved) return moves.length > 1 ? say('fitsIfMany', { thing: inSentence(thingOf(moved)), day: val(moved), n: count(moves.length - 1, v.lang).toLowerCase() }, v) : say('fitsIf', { thing: inSentence(thingOf(moved)), day: val(moved) }, v).replace(/\b((?:aaj|kal)(?: \w+)?) ko /, '$1 ');
+  if (moves[0]) return say('fitsSkip', { thing: inSentence(thingOf(moves[0])) }, v);
   if (fund) return say('fitsMoney', { amount: val(fund), thing: thingOf(fund) }, v);
   return yes.length || w.facts.length ? say('futuresOnly', {}, v) : say('fitsFree', {}, v);
 }

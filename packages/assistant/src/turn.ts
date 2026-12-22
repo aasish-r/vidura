@@ -14,6 +14,7 @@ import { count, say, type Voice, voiceFor } from './lines.ts';
 import { begins, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { gap } from './moments.ts';
 import { read as readHere } from './reader.ts';
+import { medicineIn } from './shapes.ts';
 import { lines, recall, type Send, tender, weigh } from './speak.ts';
 import { fever, lastDay, leftOver } from './told.ts';
 
@@ -38,7 +39,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   }
   const more = h.me.asked && fillIn(text, h.me.asked, h); if (more) return commit([more], h, v, keep, []);
 
-  const here = readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address });
+  const here = readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today });
   if (here?.tier === 'command' && !advice(text)) {
     if (here.address !== undefined) return { ...await commit([{ do: 'address', what: here.address, when: {} }], h, { ...v, address: here.address }, keep, []), address: here.address };
     return { ...await carryOut(here, text, h, new Mask(h.me), v, keep, []), ...(here.opens ? { opens: here.opens } : {}) };
@@ -140,7 +141,9 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
   const p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
   // One question at a time. A second thing that cannot be filed waits in the words, which are kept.
   const wonder = (text: string, options: Option[], pending?: Pending) => { p.question ??= { text, options, ...(pending ? { pending } : {}) }; };
-  for (const a of r.acts) {
+  for (const x of r.acts) {
+    // A tablet at eight, with no day, is every day's. The line says so, and Undo takes it back.
+    const a = x.do === 'task' && medicineIn(x.what) && x.time && !x.day && !x.repeat && !/\b(once|now|this (morning|evening)|abhi)\b/i.test(said) ? { ...x, repeat: 'daily' } : x;
     const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount ? parseAmount(a.amount, h.me.currency) : null;
     const same = a.who && h.me.people.find((x) => [x.name, ...(x.also ?? [])].some((n) => n.toLowerCase() === a.who.toLowerCase())), named = same ? [same] : a.who ? begins(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}) } } : {};
     const base = { what: a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money } : {}), when };
@@ -229,6 +232,9 @@ async function carryOut(r: Reading, said: string, h: Hands, mask: Mask, v: Voice
   let a: Answer = p.deeds.length ? await commit(p.deeds, h, tender(said) ? quiet : v, keep, sent) : { ...base, line: p.line };
   if (refusal) a = { ...a, state: 'done', line: refusal };
   if (p.question) return { ...a, state: 'asking', question: p.question, line: refusal ?? (p.deeds.length ? say('alsoKept', {}, quiet) : undefined) };
+  // A goal is kept at once, and asks for the one thing that makes it a line: how much.
+  const aim = heard ? undefined : p.deeds.find((d) => d.do === 'goal' && !d.money && !d.measure);
+  if (aim && !p.queries.length) return { ...a, state: 'asking', question: { text: say('goalNoAmount', { thing: cap(aim.what) }, quiet), options: [], pending: { deed: aim, need: 'amount' } } };
   if (p.queries.length) return answerIt(p.queries, said, h, mask, v, a, heard);
   if (p.now) return { ...a, state: 'done', line: a.change ? a.line : undefined, opens: 'whatNow' };
   if (p.help && !p.deeds.length && !refusal) return p.help.what === 'ai' || /\b(ai|bot|human|person|real|robot)\b/i.test(said) ? { ...a, state: 'done', line: say('iAmSoftware', {}, quiet) } : { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };

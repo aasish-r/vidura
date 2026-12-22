@@ -56,3 +56,36 @@ test('the first minute: how to be addressed, then one sentence, and then it is o
   await e.say('Lunch 400'); assert.equal((await status(e)).start, undefined);
   const early = made(); await early.e.say('Lunch 400'); assert.equal((await status(early.e)).start, undefined, 'someone who spoke first is not asked again');
 });
+test('a no ends what waited before it: after a later yes it is offered, and does not go by itself', async () => {
+  // Said with a yes and no connection, then a no, then a yes. With the same words on a second device that hears of the no by sync, and with a yes that is taken back in place of a no.
+  const roads: ((e: Host, first: string, other: Host) => Promise<unknown>)[] = [
+    async (e) => { await model(e, false); await model(e, true); },
+    async (e, first) => { await e.run({ do: 'undo', change: first }); await model(e, true); },
+    async (e, _, other) => { other.store.join(e.store.snapshot()); for (const c of e.store.log.values()) other.store.receive(c); await model(other, false); await model(other, true); for (const c of other.store.log.values()) e.store.receive(c); },
+  ];
+  for (const road of roads) {
+    let up = false; const sent: string[] = [], relay: Relay = async (job, input) => { if (!up) return { ok: false, why: 'offline' }; sent.push(JSON.stringify(input)); return job === 'understand' ? { ok: true, out: { acts: [task], unsure: 'none' } } : { ok: false, why: 'late' }; };
+    const { e } = made({ relay }), { e: other } = made(), first = await model(e, true), t = await e.say(HARD), l = await e.say('Lunch 400'); await road(e, first.change!, other); up = true; e.tick(); await e.idle();
+    assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'Two older sentences are waiting. Shall I read them too?'); assert.deepEqual([(await turn(e, t.id)).unread, (await turn(e, t.id)).line], ['held', 'Kept, and not read. On this device alone I read only simple things.']); assert.equal((await turn(e, l.id)).provisional, undefined);
+    await e.say(HARD); assert.equal(sent.length, 1, 'a new one is covered'); assert.doesNotMatch(sent[0], /Lunch/); await e.run({ do: 'readOlder' }); await e.idle(); assert.equal(sent.length, 3); assert.equal((await status(e)).older, undefined);
+  }
+});
+test('a sentence said on one device after a no on another, which had not arrived, is offered after the next yes', async () => {
+  const { e: other } = made({ clock: () => NOW * 60_000 - 3_600_000 }); await model(other, false); const { e, sent } = made(), t = await e.say(HARD); assert.equal(t.unread, 'unasked');
+  for (const c of other.store.log.values()) e.store.receive(c); await model(e, true); e.tick(); await e.idle(); assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'One older sentence is waiting. Shall I read it too?');
+});
+test('whatever the order of saying, yes, no, taking back, losing the connection and time, only what may leave leaves', async () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    let x = seed * 7919, n = 0, up = true, at = NOW * 60_000; const rnd = (k: number) => { x = (x * 48271) % 2147483647; return x % k; };
+    const may = new Map<string, boolean>(), wrong: string[] = []; let now: 'ask' | 'yes' | 'no' = 'ask', undo: string | undefined;
+    const relay: Relay = async (job, input) => { if (now !== 'yes') wrong.push(`${job} while ${now}`); if (!up) return { ok: false, why: 'offline' }; if (job === 'understand') { const said = (input as { said: string }).said; if (!may.get(said)) wrong.push(said); } return job === 'understand' ? { ok: true, out: { acts: [task], unsure: 'none' } } : { ok: false, why: 'late' }; };
+    const { e } = made({ relay, clock: () => at }), end = (asked: boolean) => { for (const [k, v] of may) if (v || !asked) may.set(k, false); };
+    for (let i = 0; i < 40; i++) { const step = rnd(7); at += 61_000 * (1 + rnd(90));
+      if (step < 2) { const words = `The plumber wants calling back, number ${'abcdefghijklmnopqrstuvwxyz'[n % 26]}${n++}`; may.set(words, now !== 'no'); await e.say(words); }
+      else if (step === 2) { if (now !== 'yes') { if (now === 'no') end(false); now = 'yes'; } undo = (await model(e, true)).change ?? undo; }
+      else if (step === 3) { end(false); now = 'no'; await model(e, false); undo = undefined; }
+      else if (step === 4 && undo && now === 'yes') { const was = e.store.writes('reads:model').length; end(false); now = 'no'; await e.run({ do: 'undo', change: undo }); now = was === 1 ? 'ask' : 'no'; undo = undefined; }
+      else if (step === 5) up = !up; else if (step === 6 && now === 'yes' && rnd(4) === 0) { for (const k of may.keys()) may.set(k, true); await e.run({ do: 'readOlder' }); }
+      e.tick(); await e.idle(); assert.deepEqual(wrong, [], `seed ${seed}, step ${i}`); }
+  }
+});

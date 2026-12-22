@@ -14,7 +14,9 @@ import type { Agenda, Bytes, Fact } from './phone.ts';
 import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
 import type { Relay } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant';
-import { isHeld, waits } from './reply.ts';
+import { addressIn, noted } from './answers/first.ts';
+import { countryOf } from './place.ts';
+import { CONSENT, covered, isHeld, waits } from './reply.ts';
 import type { Sql } from './sql.ts';
 import { sealedLine, turnsOf } from './turns.ts';
 import type { Vault, VaultSetup } from './vault.ts';
@@ -98,10 +100,10 @@ export function createEngine(o: Options): Host {
   /** `at`: as it was when a sentence was said, for one that is read later. */
   const ctx = (at?: { day: Day; now: string }): Ctx => {
     const store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    return { s: store, w, f, place: o.place?.() ?? { kind: 'web' }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId };
+    return { s: store, w, f, place: o.place?.() ?? { kind: 'web' }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId };
   };
   /** May words leave for a model? The person says so once, and nothing goes before that, whoever asks: every job passes here. */
-  const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!o.relay || o.reach?.() === false) return 'alone'; const t = life.store.find('reads:model'); return !t ? 'ask' : t.state === 'open' ? 'yes' : 'no'; };
+  const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!o.relay || o.reach?.() === false) return 'alone'; const t = life.store.find(CONSENT); return !t ? 'ask' : t.state === 'open' ? 'yes' : 'no'; };
   const relay: Relay = async (job, input) => { const m = model(); return m === 'yes' ? o.relay!(job, input) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
   const turns = turnsOf({ relay, may: () => model() === 'yes', ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.seal ? { seal: o.seal } : {}) }), said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
@@ -116,10 +118,10 @@ export function createEngine(o: Options): Host {
     for (const w of watches) try { const out = w.make(c), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { queueMicrotask(() => { throw e; }); }
   };
   const status = (c: Ctx): Status => {
-    const store = life.store, name = store.find(me)?.name ?? '', kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), older = kept.filter(isHeld).length;
+    const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.
     const start = !store.haps().next().done ? undefined : store.find('address') ? 'say' as const : 'hello' as const;
-    return { ready: true, first: !store.recs.size, ...(vault?.status(c) ?? { sync: 'none' as const }), waiting: kept.filter((h) => waits(h) && !isHeld(h)).length, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
+    return { ready: true, first: !store.recs.size, ...(vault?.status(c) ?? { sync: 'none' as const }), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
   /** These need more than the records: a lock, a file's bytes, everything at once. */
   const perform = async (cmd: Command): Promise<Done> => {
@@ -145,6 +147,9 @@ export function createEngine(o: Options): Host {
         if (vault) { try { await vault.account.erase(); } catch { return { ok: false, line: L.notReached }; } vault.stop(); vault = undefined; }
         files.clear(); papers?.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line: L.allForgotten }; }
       case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { turns.answered(cmd.on); readWaiting(); } return done; }
+      // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
+      case 'greet': { const as = addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
+      case 'offered': return change(() => { const c = ctx(), rs = noted(c, cmd.key, cmd.how); if (rs.length) c.s.commit(me, rs); return { ok: true }; });
       case 'readOlder': turns.release(); readWaiting(); return { ok: true };
       default: return change(() => run(ctx(), cmd));
     }

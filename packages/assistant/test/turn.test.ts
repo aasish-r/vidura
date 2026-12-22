@@ -16,7 +16,7 @@ test('one sentence, one change, and what is said about it', async () => {
 });
 test('several acts are one change, and Undo takes them all back', async () => {
   const e = new Engine({ understand: reading(['spend', { what: 'lunch', amount: '240' }], ['spend', { what: 'auto', amount: '80' }], ['task', { what: 'call the bank' }]) }), a = await run('lunch 240 auto 80 and call the bank sometime', e);
-  assert.equal(a.line, 'Three things, all kept, madam.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds.length, 3);
+  assert.equal(a.line, 'Three things, all kept, madam. The bank still needs a day.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds.length, 3);
   assert.equal((await run('undo', e, {}, 'turn-2')).line, 'Back as it was.'); assert.equal(e.live.length, 0);
   assert.equal((await run('undo', e, {}, 'turn-3')).line, 'There is nothing to take back.');
 });
@@ -97,7 +97,7 @@ test('read again later: the same reading says nothing, a different one replaces 
   const e = new Engine(); e.down = 'offline'; const a = await run('Lunch 400', e); e.down = undefined;
   e.answers = { understand: reading(['spend', { what: 'Lunch', amount: '400', day: 'today' }]) }; assert.equal(await again('Lunch 400', a, e.hands('turn-2')), null); assert.equal(e.live.length, 1);
   e.answers = { understand: reading(['task', { what: 'lunch', time: '16:00' }]) }; const b = await again('Lunch 400', a, e.hands('turn-3'));
-  assert.equal(b?.line, 'I read this again and changed it. ₹400, lunch, today is now lunch, 16:00.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds[0].do, 'task');
+  assert.equal(b?.line, 'I read this again and changed it. ₹400, lunch, today is now lunch, tomorrow at 16:00.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds[0].do, 'task');
   e.answers = { understand: reading(['care']) }; assert.equal((await again('Lunch 400', a, e.hands('turn-4')))?.state, 'care');
 });
 test('the app closes between the answer and the write, or just after it: still one change', async () => {
@@ -149,11 +149,11 @@ test('a choice: the model orders and words, the phone writes the figures, and no
   const w = e.sent.find((s) => s.job === 'weigh')!.input; for (const x of ['₹', '700', '10:00', 'Asha', 'madam']) assert.ok(!JSON.stringify(w).includes(x), x);
 });
 test('a line that breaks a rule, or never comes, is replaced by a fixed one', async () => {
-  for (const bad of ['You should go.', 'It costs 700.', 'It moves to {F8}.', 'Go for it!', '']) assert.equal((await run('should I go for the film tonight', choosing(bad))).line, 'It fits, madam, if Review: Q4 plan moves to Saturday morning.', bad);
+  for (const bad of ['You should go.', 'It costs 700.', 'It moves to {F8}.', 'Go for it!', '']) assert.equal((await run('should I go for the film tonight', choosing(bad))).line, 'It fits, madam, if the review moves to Saturday morning.', bad);
   const e = choosing('x'); const send = e.hands().send; e.more.send = async (j, i) => (j === 'weigh' ? { ok: false, why: 'limit' } : send(j, i)); const a = await run('should I go for the film tonight', e); assert.equal(a.line, 'The figures are all here, madam. My longer answers return at 05:30.'); assert.equal(a.state, 'choosing');
 });
 test('a choice with no connection still shows both futures when the phone knows the thing', async () => {
-  const e = choosing('x'); e.down = 'offline'; const a = await run('Should I go to the film tonight?', e); assert.equal(a.state, 'choosing'); assert.equal(a.line, 'It fits, madam, if Review: Q4 plan moves to Saturday morning.'); assert.ok(a.again);
+  const e = choosing('x'); e.down = 'offline'; const a = await run('Should I go to the film tonight?', e); assert.equal(a.state, 'choosing'); assert.equal(a.line, 'It fits, madam, if the review moves to Saturday morning.'); assert.ok(a.again);
 });
 const asking = (verb: Verb, l: Partial<Looked>, out?: unknown) => { const e = new Engine({ understand: reading([verb, { what: 'goa budget' }]), ...(out ? { recall: out } : {}), widen_search: { words: ['trip'] } }); e.more.look = async () => ({ found: [], sums: [], missing: [], ...l }); return e; };
 test('a question about her own words is answered in them, with every figure put back by the phone', async () => {

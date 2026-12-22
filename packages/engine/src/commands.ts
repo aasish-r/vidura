@@ -91,7 +91,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.log].filt
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'choose' | 'readOlder' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'choose' | 'readOlder' | 'greet' | 'offered' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
     case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld }; const { change, kept } = c.s.undo(cmd.change, c.w.me), left = named(c, kept.map((o) => o.id)); return { ok: true, change: change.at, ...(left.length ? { line: L.leftAlone(left) } : {}) }; }

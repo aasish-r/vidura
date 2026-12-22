@@ -1,5 +1,5 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
-import type { Day, Happening, Id, Proposal, Thing } from '@vidura/core';
+import type { Day, Happening, Id, Proposal, Stamp, Store, Thing } from '@vidura/core';
 import type { Answer, Deed, Option, Pending } from '@vidura/assistant';
 import type { FutureCard, Go, Turn } from './api.ts';
 
@@ -21,6 +21,7 @@ export interface Reply {
   care?: Turn['care']; sealedKind?: string;
   sent?: Answer['sent']; uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
+  yes?: Stamp;                   // read although it is older than this yes, because the person said so
 }
 /** Why a sentence is still to be read. `stopped`: the app ended while it was being read. `unasked`: the question whether words may go to a model stands under it.
  *  `held`: said when nothing could or might leave. A later yes was not about these words, so they are read only when the person says so. */
@@ -29,4 +30,14 @@ export const replyOf = (h: Happening | undefined): Reply | undefined => h?.reply
 /** Said, and still waiting to be read. */
 export const waits = (h: Happening): boolean => h.act === 'said' && !!replyOf(h)?.waits;
 export const isHeld = (h: Happening): boolean => waits(h) && replyOf(h)!.waits === 'held';
+export const CONSENT = 'reads:model';
+/**
+ * Does the yes that stands now cover this sentence? Only if nothing but that yes came after it: a no, or a yes that was taken back, ends what was said before it,
+ * on whatever device it was said. Worked out from the records each time a sentence is about to go, so that no road leads round it.
+ */
+export function covered(s: Store, h: Happening): boolean {
+  const all = s.writes(CONSENT); if (!all.length || replyOf(h)?.yes === all.at(-1)) return true;
+  const at = s.wrote(h.id, 'act') ?? '', after = all.filter((x) => x > at).length, open = s.find(CONSENT)?.state === 'open';
+  return !after || (open && after === 1 && all.length === 1);
+}
 export interface Spoken { said: string; day: Day; at: string }

@@ -10,11 +10,12 @@ import { announce } from './announce.tsx';
 import { Button } from './words.tsx';
 
 let count = 0;
-/** What is in it is drawn, or `instead` if that fails. It never takes the rest of the page with it. */
-export class Safe extends Component<{ children: ComponentChildren; instead?: () => ComponentChildren }, { failed: boolean }> {
+/** What is in it is drawn, or `instead` if that fails. It never takes the rest of the page with it. `of`: what it shows. After a failure something else is tried afresh. */
+export class Safe extends Component<{ children: ComponentChildren; of?: unknown; instead?: () => ComponentChildren }, { failed: boolean }> {
   part = `drawn ${++count}`;
   override state = { failed: false };
   override componentDidCatch(e: unknown) { caught(e); breaks(this.part); this.setState({ failed: true }); }
+  override componentDidUpdate(was: { of?: unknown }) { if (this.state.failed && was.of !== this.props.of) { heals(this.part); this.setState({ failed: false }); } }
   override componentWillUnmount() { heals(this.part); }
   render() { return this.state.failed ? this.props.instead?.() ?? null : this.props.children; }
 }

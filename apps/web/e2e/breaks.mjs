@@ -21,7 +21,7 @@ const BREAKS = [
   ['a paper is answered with the wrong option', 'src/parts/paper.tsx', 'void pick(o.key)', 'void pick(asks.options[0].key)', 'waits in the bell'],
   ['the ground stops at the bar', 'src/look/parts.css', 'inset: 0 -100vw;', 'inset: 0;', 'on its side'],
   ['a page never gets its records', 'src/engine.ts', 'remember(key, out); draw({ key, out });', 'void out;', ' Said$'],
-  ['the page waits for the first answer', 'src/main.tsx', "render(<App />, document.getElementById('app')!);", "void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
+  ['the page waits for the first answer', 'src/main.tsx', "<App /></Safe>, document.getElementById('app')!);", "{null}</Safe>, document.getElementById('app')!); void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
   ['an example is sent by itself', 'src/say/say-bar.tsx', 'onClick={() => void offer(c)}', 'onClick={() => void offer(c).then(sendDraft)}', 'fills the bar'],
   ['the bar ignores the keyboard', 'src/say/keyboard.ts', "seen.addEventListener('resize', place);", '', 'exactly on the keyboard'],
   ['back opens a page at its top', 'src/router.ts', 'came.y ?? opening', 'opening', 'where it was left'],
@@ -151,7 +151,7 @@ const BREAKS = [
   ['a tick swallows Ctrl+Z', 'src/keys.ts', 'input:not([type=checkbox], [type=radio])', 'input', 'what it took back, until'],
   ['what was taken back is only spoken', 'src/app.tsx', '{tookBack.value && !first &&', '{false &&', 'what it took back, until'],
   // the first minute
-  ['a new person meets an empty day', 'src/app.tsx', '{first ? <FirstMinute />', '{first && !first ? <FirstMinute />', 'from nothing to a first thing'],
+  ['a new person meets an empty day', 'src/app.tsx', '{first ? <Safe key="first">', '{first && !first ? <Safe key="first">', 'from nothing to a first thing'],
   ['Hello does not say what it is', 'src/screens/first/first.tsx', '{v.about} <a', '<a', 'from nothing to a first thing'],
   ['an example files itself in the first minute', 'src/screens/first/first.tsx', 'onClick={() => void offer(c)}', "onClick={() => void import('../../say/say.ts').then((m) => m.send(c))}", 'from nothing to a first thing'],
   ['a name is taken for a sentence', 'src/say/say.ts', "if (!said || beginning.value !== 'hello')", "if (said || beginning.value !== 'hello')", 'a name is typed'],

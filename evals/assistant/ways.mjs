@@ -5,12 +5,12 @@ import { body } from '../../packages/assistant/src/relay.ts';
 const HAIKU = [0.1, 0.2, 0.01, 0.5], SONNET = [2, 4, 0.1, 10], FLASH = [0.3, 0.3, 0.006, 1.2], PRO = [1.32, 1.32, 0.044, 3.96];   // the last two at the dear hours
 const ROOM = { off: 0, low: 1600, medium: 3200, high: 6400, max: 12800 };
 
-/** Fields that were not said are left out of the answer, instead of standing there empty. Only `do` and the fields of an answer in words stay required. */
-function short(b) {
+/** Fields that were not said are left out of the answer, instead of standing there empty. `always`: those that have to be there all the same, empty or not, so that nobody forgets to look for them. */
+function short(b, always = ['do']) {
   const schema = structuredClone(b.output_config.format.schema), item = schema.properties.acts?.items; if (!item) return b;
-  item.required = ['do']; schema.required = ['acts']; for (const p of Object.values(item.properties)) if (p.description) p.description = p.description.replace(/ (?:Otherwise empty|Empty)\.?$/, '');
-  const text = b.system[0].text.replace(/^\{"acts":.*$/gm, (l) => { const o = JSON.parse(l); return JSON.stringify({ acts: o.acts.map((a) => Object.fromEntries(Object.entries(a).filter(([, v]) => v !== ''))), ...(o.unsure === 'none' ? {} : { unsure: o.unsure }) }); })
-    .replace('leave the field empty and set unsure to none', 'leave the field out, and unsure too').replace('Leave day empty for a task', 'Leave day out for a task') + '\n\nLeave out every field that was not said, and unsure when nothing is unsure.';
+  item.required = Object.keys(item.properties).filter((k) => always.includes(k)); schema.required = ['acts']; for (const [k, p] of Object.entries(item.properties)) if (p.description && !always.includes(k)) p.description = p.description.replace(/ (?:Otherwise empty|Empty)\.?$/, '');
+  const text = b.system[0].text.replace(/^\{"acts":.*$/gm, (l) => { const o = JSON.parse(l); return JSON.stringify({ acts: o.acts.map((a) => Object.fromEntries(Object.entries(a).filter(([k, v]) => v !== '' || always.includes(k)))), ...(o.unsure === 'none' ? {} : { unsure: o.unsure }) }); })
+    .replace('leave the field empty and set unsure to none', 'leave the field out, and unsure too').replace('Leave day empty for a task', 'Leave day out for a task') + `\n\nLeave out every field that was not said, and unsure when nothing is unsure.${always.length > 1 ? ` Only ${always.join(', ')} are always there, empty when they were not said.` : ''}`;
   return { ...b, system: [{ ...b.system[0], text }], output_config: { ...b.output_config, format: { type: 'json_schema', schema } } };
 }
 /** Asks for less thought. Thinking is more than half of what comes back, and most sentences are plain. */
@@ -23,6 +23,7 @@ const claude = (model, effort, price, more = {}) => ({ maker: 'claude', model, e
 export const WAYS = {
   today: { maker: 'claude' },
   'sonnet-low': claude('claude-sonnet-5-6', 'low', SONNET), 'sonnet-low-short': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short' }),
+  'sonnet-low-lean': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'lean' }),
   'sonnet-low-short-brief': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short', brief: true }),
   'sonnet-medium': claude('claude-sonnet-5-6', 'medium', SONNET),
   'haiku-off': claude('claude-haiku-5-5', 'off', HAIKU), 'haiku-low': claude('claude-haiku-5-5', 'low', HAIKU), 'haiku-medium': claude('claude-haiku-5-5', 'medium', HAIKU), 'haiku-high': claude('claude-haiku-5-5', 'high', HAIKU),
@@ -38,7 +39,7 @@ export function request(name, job, input) {
   const w = WAYS[name], b = body(job, input); if (name === 'today') return b;
   const { thinking: _, ...rest } = b, off = w.effort === 'off';
   const out = { ...rest, model: w.model, max_tokens: Math.max(b.max_tokens, ROOM[w.effort]), ...(off ? { thinking: { type: 'disabled' } } : {}), output_config: { format: b.output_config.format, ...(off ? {} : { effort: w.effort }) } };
-  const f = w.form === 'short' ? short(out) : out; return w.brief ? brief(f) : f;
+  const f = w.form ? short(out, w.form === 'lean' ? ['do', 'what', 'who', 'amount'] : undefined) : out; return w.brief ? brief(f) : f;
 }
 export const priceOf = (name, b) => WAYS[name].price ?? { 'claude-haiku-5-5': HAIKU, 'claude-sonnet-5-6': SONNET }[b.model];
 /** For the cap alone, in hundredths of a cent. `tokens`: in, written, cached, out. */

@@ -56,7 +56,7 @@ if (process.argv[1]?.endsWith('ask.mjs')) {
       } catch (e) { r = { no: 'busy' }; failed++; if (failed < 4) console.log(`  ${way}: ${e.constructor.name} ${e.status ?? ''} ${String(e.error?.error?.message ?? (w.maker === 'claude' ? '' : e.message)).slice(0, 160)}`); }
       busy--; ms += performance.now() - t;
     }
-    rows.push({ way, job, id, q, form: formOf(way, { job, input }), round, ...('out' in r ? { out: w.form === 'short' ? widened(r.out) : r.out } : { no: r.no }), tokens, ms: Math.round(ms), tries });
+    rows.push({ way, job, id, q, form: formOf(way, { job, input }), round, ...('out' in r ? { out: w.form ? widened(r.out) : r.out } : { no: r.no }), tokens, ms: Math.round(ms), tries });
   }
   // The first question of each way goes alone, so that its instructions are in the cache for the rest. Then the ways take turns, so that they share the same minutes.
   const had = new Set(args.includes('--new') && fs.existsSync(at('trials/')) ? fs.readdirSync(at('trials/')).filter((f) => f.startsWith('ways-')).flatMap((f) => jsonl(`trials/${f}`).map((r) => `${r.way} ${r.q} ${r.form}`)) : []);

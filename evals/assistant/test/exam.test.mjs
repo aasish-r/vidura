@@ -50,9 +50,12 @@ test('today is what ships, and every way starts from it', () => {
   for (const w of Object.keys(WAYS)) { const b = request(w, 'understand', input); assert.equal(b.messages[0].content, body('understand', input).messages[0].content); if (WAYS[w].price) assert.ok(heaviest(WAYS[w].price, b) > 0); if (w.startsWith('sonnet')) assert.equal(b.thinking, undefined); }
 });
 test('the short form says the same, and comes back as the agreed one', () => {
-  const b = request('sonnet-low-short', 'understand', input), was = body('understand', input), lines = (t) => t.system[0].text.split('\n').filter((l) => l.startsWith('{"acts"')).map((l) => JSON.parse(l));
+  for (const way of ['sonnet-low-short', 'sonnet-low-lean']) {
+  const b = request(way, 'understand', input), was = body('understand', input), lines = (t) => t.system[0].text.split('\n').filter((l) => l.startsWith('{"acts"')).map((l) => JSON.parse(l));
   assert.deepEqual(lines(b).map(widened), lines(was)); assert.ok(b.system[0].text.length < was.system[0].text.length); for (const l of lines(b)) assert.ok(toReading(widened(l)));
   assert.deepEqual(was, body('understand', input));
+  for (const l of lines(b)) for (const a of l.acts) assert.ok(b.output_config.format.schema.properties.acts.items.required.every((k) => k in a));
+  }
 });
 test('another maker gets no name of ours, and an answer in another form is broken', async () => {
   const b = request('standin', 'understand', input), sent = MAKERS.deepseek.ask(b, WAYS['flash-low']); assert.doesNotMatch(JSON.stringify(sent), /vidura|mahabharata/i); assert.match(JSON.stringify(sent), /json/);

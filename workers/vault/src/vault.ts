@@ -6,7 +6,7 @@ import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayLeave } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
@@ -209,7 +209,7 @@ export class Vault extends DurableObject<Env> {
       return {};
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
-    erase: () => this.erase(),
+    erase: (_, { member }) => { if (!mayErase(this.ring(0)!, member.id)) throw new Refused('bad'); return this.erase(); },
   };
 
   // --- Rules that several calls share --------------------------------------------------------------------------------

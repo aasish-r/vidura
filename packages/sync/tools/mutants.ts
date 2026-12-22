@@ -106,7 +106,7 @@ export const MUTANTS: Mutant[] = [
   // ---- a browser, which cannot keep a key behind a fingerprint ----
   m('account', ACCOUNT, 'a sealed value under a newer key is opened after asking for the key', 'if (!(e instanceof NewerKey) || !this.#vault) throw e;', 'throw e;'),
   m('account', ACCOUNT, 'a new vault is not begun over one whose key has gone', "if (s.store.slot('vault')) throw new KeyLost('no key');", ''),
-  m('account', ACCOUNT, 'what was touched is forgotten after use', 'shut(): void { this.#opener = null; this.#proof = null; this.#sealer = null; }', 'shut(): void { }'),
+  m('account', ACCOUNT, 'what was touched is forgotten after use', 'this.#opener = null; this.#proof = null; this.#sealer = null; return open;', 'return open;'),
 
   // ---- a token alone reads, and a key does the rest ----
   m('asked', MEMORY, 'whoever stole a token writes, deletes and spends nothing', "return { no: 'proof' };\n      return await this.#inside", ";\n      return await this.#inside"),
@@ -139,7 +139,7 @@ export const MUTANTS: Mutant[] = [
   m('stops', ACCOUNT, 'one seed is left when the new one counts', 'for (let at = 0; at + 32 <= seeds.length; at += 32)', 'for (let at = 0; at < 32; at += 32)'),
   m('stops', ACCOUNT, 'what was changed here before the vault was made is not lost with an answer', "if (before) {", 'if (!code) {'),
   m('account', ACCOUNT, 'the new device sees for itself that it is in', "&& ++looks % 5) return undefined;", "&& ++looks) return undefined;"),
-  m('account', ACCOUNT, 'a new paper key ends the old one', 'v.sure([id]); await v.takeOut(', 'v.sure([id]); if (!id) await v.takeOut('),
+  m('account', ACCOUNT, 'a new paper key ends the old one', 'v.sure([id]); if (by || !isBound(v.ring, me)) await v.takeOut(', 'v.sure([id]); if (!id) await v.takeOut('),
   m('stops', ACCOUNT, 'and not before it is written down', "await v.takeOut(v.ring.unsure.filter((x) => x !== id));", "await v.takeOut([...v.ring.members.values()].filter((m) => m.kind === 'paper').map((m) => m.id));"),
   m('stops', ACCOUNT, 'the note at the door stands before the key is in the ring', "await v.letIn(memberEntry(v.ring.ring, h, 'paper', id));", "if (r) await this.#s.store.write({ slots: {} }); await v.letIn(memberEntry(v.ring.ring, h, 'paper', newMemberId()));"),
   // ---- the sizes of a change to a ring ----
@@ -182,7 +182,7 @@ export const MUTANTS: Mutant[] = [
   // ---- the sealed ring ----
   m('account', ACCOUNT, 'the sealed values change keys with the vault', "if (s) await s.takeOut([...s.ring.members.keys()].filter((id) => !v.ring.members.has(ownerId(id))));", ''),
   m('account', ACCOUNT, 'nothing is sealed while a browser still has a key to it', 'if (write) await s.takeOut([...s.ring.members.keys()].filter(isBare));', ''),
-  m('account', ACCOUNT, "a browser's own key never opens a sealed value", 'if (this.#s.seeds.drop && !this.#opener) throw new Shut();', ''),
+  m('account', ACCOUNT, "a browser's own key never opens a sealed value", 'if (this.#s.seeds.drop && !open.opener) throw new Shut();', ''),
   m('account', ACCOUNT, 'a browser that is linked gets no key to them', '|| !sealed || isBare(entry.id)) return;', '|| !sealed) return;'),
   m('account', ACCOUNT, 'nor one that comes in by itself', 'if (!x || this.#s.seeds.drop) return;', 'if (!x) return;'),
   m('account', ACCOUNT, 'a new way in does not wait for a lock that has gone', "if (said === 'yes') return new Leave(); none", 'none'),

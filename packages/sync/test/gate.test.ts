@@ -32,7 +32,7 @@ const kinds = (a: Account) => a.holders.map((h) => h.kind + (h.unsure ? '?' : ''
 /** One device with a passkey, a key on paper, a second device, and one more key on paper that nobody has confirmed. `a` has just been opened again. */
 async function scene(web: boolean, sealed: boolean): Promise<Scene> {
   const t = new Town(), seeds = web ? new Browser() : new Phone(), store = new MemoryStore(), first = await t.open(seeds, store), key = new Key(); await first.begin(t.server.invite());
-  const paper = await first.newPaper(); await first.wroteDown(); await first.unlock(paper); await first.addPasskey(key); if (sealed) await first.sealed(true);
+  const paper = await first.newPaper(); await first.wroteDown(); await first.unlock(paper); await first.addPasskey(key); if (sealed) { await first.unlock(paper); await first.sealed(true); }
   const other = await t.open(new Phone()); await other.enterWithPaper(paper); await first.unlock(paper); const left = await first.newPaper(); t.time += DAY / 2;       // the next day by UTC, with new room for newcomers, and the unconfirmed key is still good
   return { t, a: await t.open(seeds, store), seeds, store, other, key, paper, left };
 }
@@ -54,7 +54,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   enterWithPasskey: async (s) => { const k = new Key(); k.vault = s.key.vault; await (await s.t.open(new Browser())).enterWithPasskey(k); },
 };
 /** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
-const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
+const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'assure', 'take', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
 test('every method of Account stands in one of the two lists', () => {
   const named = new Set([...Object.keys(STEPS).map((x) => x.split(',')[0]), ...REST]);
   assert.deepEqual(Object.getOwnPropertyNames(Account.prototype).filter((x) => !named.has(x)), [], 'does it change who can open the records? Then it belongs in STEPS'); assert.deepEqual([...named].filter((x) => !Object.hasOwn(Account.prototype, x)), [], 'gone from Account');

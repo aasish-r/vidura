@@ -342,13 +342,15 @@ if (byHand) {
   // Android's own sheet, pressed as a person would. What lies there afterwards is read over USB.
   const says = () => page<string>("document.querySelector('.leaving .second')?.textContent ?? ''");
   const begin = async (what: string) => { await page(`[...document.querySelectorAll('.leaving button')].find((b) => b.textContent === ${JSON.stringify(what)}).click()`); };
+  // The phone's own lock comes first.
+  const code = async () => { await until('the prompt', 20, () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join())); await wait(1000); sh(`input text ${PIN}`); sh('input keyevent 66'); };
   await check('"Give me everything" is saved where the person says, and closing the sheet saves nothing', async () => {
     stop(); await start();   // the question about the microphone, from the tile, would lie on top of the sheet's answer
     await example(); await page("(() => { const t = document.querySelector('.say textarea'); t.value = 'Give me everything'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); t.form.requestSubmit(); })()");
-    await until('the two buttons', 10, () => page<boolean>("document.querySelectorAll('.leaving button').length === 2")); await begin('Save the page to read'); await until('the sheet', 10, () => /documentsui/i.test(sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0] ?? '')); await wait(1500); await picture('21-save');
+    await until('the two buttons', 10, () => page<boolean>("document.querySelectorAll('.leaving button').length === 2")); await begin('Save the page to read'); await code(); await until('the sheet', 10, () => /documentsui/i.test(sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0] ?? '')); await wait(1500); await picture('21-save');
     for (let i = 0; i < 3 && !inFront(sh('dumpsys activity activities'), APP); i++) { sh('input keyevent 4'); await wait(1000); }
     must(await says() === '', `it says "${await says()}"`); must(!there('vidura-2'), 'something was saved');
-    await begin('Save the page to read'); await saveIt(); await until('the answer', 20, async () => await says() === 'Saved where you chose.'); await picture('22-saved');
+    await begin('Save the page to read'); await code(); await saveIt(); await until('the answer', 20, async () => await says() === 'Saved where you chose.'); await picture('22-saved');
     const file = trySh('cat /sdcard/Download/vidura-2*.html'); must(file.trimEnd().endsWith('</html>') && file.includes('Goa'), `the page is not whole: ${file.length} characters`); return `${file.length} characters`;
   });
   for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`A file of 40 MB is saved whole${of > 1 ? `, ${n}` : ''}`, async () => {

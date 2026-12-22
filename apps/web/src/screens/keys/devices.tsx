@@ -43,7 +43,7 @@ export function LockOffer({ when, onDone }: { when: boolean; onDone?: () => void
 
 /** Everything in one file, for someone whose copy has stopped. Nobody is ever locked out of their own records. */
 async function giveAll() {
-  const said = await saveAll({ do: 'export' }); if (said) announce(said);
+  const d = await saveAll({ do: 'export' }); if (d.line) announce(d.line); return d;
 }
 
 export function DevicesScreen() {
@@ -63,7 +63,7 @@ export function DevicesScreen() {
       {s?.stopped === 'copy' && <div class="gutter"><Button look="main" disabled={lock.busy} onClick={() => void renew()}>{D.renew}</Button></div>}
       {lock.gate}
       {(s?.stopped === 'fault' || asking.value) && <div class="gutter"><Button look="main" onClick={() => void ask('again')}>{D.again}</Button></div>}
-      {s?.stopped && <div class="gutter"><Button onClick={() => void giveAll()}>{D.all}</Button><Saving /></div>}
+      {s?.stopped && <div class="gutter"><Button disabled={lock.busy} onClick={() => void lock.open(giveAll)}>{D.all}</Button><Saving /></div>}
       <LockOffer when={!!v?.passkey && !s?.stopped} />
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
@@ -87,6 +87,7 @@ export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
       {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && (v.thisOne ? <p class="gutter second">{ONE.thisOne}</p> : (
         <Card>
           <h2 class="strong">{v.is === 'device' ? ONE.lost : ONE.close}</h2>
+          {v.wait && <p>{v.wait}</p>}
           {v.is === 'device' ? v.lost.map((x) => <p key={x} class="second">{x}</p>) : <p class="second">{ONE.closeNote}</p>}
           <Pair><Button look="main" small disabled={lock.busy} onClick={() => void out()}>{v.is === 'device' ? ONE.out : ONE.close}</Button><Button small onClick={back}>{v.is === 'device' ? ONE.not : COPY.keys.notNow}</Button></Pair>
         </Card>

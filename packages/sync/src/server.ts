@@ -118,6 +118,7 @@ export const isLeft = (ring: Ring, p: Note, by: string): boolean => !ring.member
 
 /** While one device alone opens it, a vault stays small: nobody could open it without that device. */
 export const roomFor = (ring: Ring): number => (counted(ring).length <= 1 ? LIMITS.lone : LIMITS.vault);
+export { mayErase } from '@vidura/crypto/server';
 /** May a vault of `all` bytes, `rings` of them changes to its two rings, take `more` of those? They are never folded, and a device fetches them in one answer,
  *  so they have a limit of their own beside that of the vault. Not `lone`: what ends that is a change to the ring. */
 export const ringsFit = (all: number, rings: number, more: number): boolean => all + more <= LIMITS.vault && rings + more <= LIMITS.rings;

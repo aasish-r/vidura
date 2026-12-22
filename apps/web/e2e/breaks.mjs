@@ -33,7 +33,7 @@ const BREAKS = [
   ['files for later come before the first screen', 'src/offline.ts', 'if (!failed.value && !status.value?.ready && !status.value?.trouble) return;', '', 'waits for its records'],
   ['the page does not ask for its fonts', 'vite.config.ts', 'tokens(), fonts(), ', 'tokens(), ', 'two fonts'],
   ['one part that will not go keeps the others', 'src/engine.ts', '.then((x) => x !== false, () => false)', '.then((x) => x !== false)', 'goes on to its end'],
-  ['a way out that broke off says nothing', 'src/screens/say/turn.tsx', 'catch { said.value = COPY.notFinished; }', 'catch { void 0; }', 'breaks off says so'],
+  ['a way out that broke off says nothing', 'src/screens/say/turn.tsx', 'catch { d = { ok: false }; said.value = COPY.notFinished; }', 'catch { d = { ok: false }; }', 'breaks off says so'],
   ['grey words are too faint', '../../docs/design/tokens.json', '"ink2": "#5B6168"', '"ink2": "#9AA0A6"', ' Main$'],
   ['a heading level is skipped', 'src/screens/say/turn.tsx', 'futures={futures} level={2}', 'futures={futures} level={3}', ' Ask$'],
   ['words run into their neighbour', 'src/look/screens.css', '.what-now .lead { min-width: 62px; }', '.what-now .lead { min-width: 0; width: 30px; }', 'WhatNow'],
@@ -86,7 +86,7 @@ const BREAKS = [
   ['a corrected line is lost from view', 'src/screens/you/known.tsx', "if (d.go) go(d.go, { replace: true });", '', 'corrected on its page'],
   ['a line cannot be left out', 'src/screens/you/you.tsx', "{ do: 'wrong', answer, id: row.id, how }", "{ do: 'wrong', answer, id: answer, how }", 'left out of the next answer'],
   ['a sentence to try is sent', 'src/screens/say/turn.tsx', 'onClick={() => void offer(s)}', 'onClick={() => { void offer(s); go({ to: \'today\' }); }}', 'never sends it'],
-  ['one file is saved for the other', 'src/screens/say/turn.tsx', "{ do: 'export', as: 'data' }", "{ do: 'export', as: 'page' }", 'Give me everything'],
+  ['one file is saved for the other', 'src/screens/say/turn.tsx', "void save('data')", "void save('page')", 'Give me everything'],
   ['the page keeps the words that were forgotten', 'src/engine.ts', "emptied.value = line;", '', 'Forget everything'],
   ['good records that a mistake of ours keeps shut can be forgotten', 'src/app.tsx', '!!status.value?.ready && (why', 'true && (why', 'are never offered to be forgotten'],
   ['a view that fails leaves an empty page', 'src/engine.ts', '() => { breaks(part); }', '() => {}', 'says so when a view fails in the engine'],
@@ -215,6 +215,7 @@ const BREAKS = [
   ['a newer page is told that it is too old', '../../packages/engine/src/relay.ts', "early: 'resting'", "early: 'old'", 'for the minutes in which', 'world'],
   ['words that came before there was a key for the model are put away', '../../packages/engine/src/turns.ts', "why === 'no' || why === 'alone' ? 'held'", "why === 'no' || why === 'alone' || why === 'resting' ? 'held'", 'before there is a key for the model', 'world'],
   ['nobody can say that a device is theirs', 'src/screens/keys/devices.tsx', '{v?.guest && !line.value && <Card>', '{v?.guest && !v && <Card>', 'one tap there is enough', 'world'],
+  ['a file with everything is saved without the lock being asked on the page', 'src/screens/say/turn.tsx', "act(() => lock.open(() => work({ do: 'export', as })))", "act(() => work({ do: 'export', as }))", 'everything in a file', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 

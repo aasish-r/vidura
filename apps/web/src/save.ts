@@ -8,11 +8,11 @@ import { phone } from './phone.ts';
 /** What is on its way now, in bytes. Without a size it is still being made. A life of many years takes a while, and nobody sits before a page that says nothing (parts/saving.tsx). */
 export const saving = signal<{ done?: number; size?: number; stop?: () => void } | undefined>(undefined);
 
-/** Makes a file and saves it. Answers with what to tell the person. Nothing, when they closed the phone's sheet: they know that. */
-export async function saveAll(c: Command): Promise<string> {
-  if (saving.value) return '';
+/** Makes a file and saves it. Answers with what to tell the person. Nothing, when they closed the phone's sheet: they know that. `need`: the lock is asked for first. */
+export async function saveAll(c: Command): Promise<Done> {
+  if (saving.value) return { ok: false, line: '' };
   saving.value = {};
-  try { const d = await run(c); return d.line ?? (d.file ? await saveFile(d.file) : ''); } finally { saving.value = undefined; }
+  try { const d = await run(c); return d.file ? { ok: true, line: await saveFile(d.file) } : d; } finally { saving.value = undefined; }
 }
 
 async function saveFile({ name, type, bytes }: NonNullable<Done['file']>): Promise<string> {

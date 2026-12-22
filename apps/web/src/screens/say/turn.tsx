@@ -1,7 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
 import { useSignal } from '@preact/signals';
-import type { Command, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
+import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
@@ -13,7 +13,7 @@ import { MakeTask, MayGo, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { OfferCard } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
-import { Button, Card, FootNote, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
+import { Button, Card, FootNote, Pair, Said, Undo, useInPlace, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { Saving } from '../../parts/saving.tsx';
 import { saveAll } from '../../save.ts';
@@ -141,21 +141,29 @@ const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
 
 /** The two ways out. What goes and what stays is the line above; here is the one place that does it. */
 function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
-  const said = useSignal(''), busy = useSignal(false);
-  const act = async (c: Command) => {
-    if (busy.value) return;
-    busy.value = true;
-    try {
-      said.value = '';
-      said.value = c.do === 'export' ? await saveAll(c) : (await run(c)).line ?? '';
-    } catch { said.value = COPY.notFinished; } finally { busy.value = false; }
+  const said = useSignal(''), again = useSignal(''), busy = useSignal(false), lock = useLock(true), { box, opened, closed } = useInPlace();
+  const work = async (c: Command): Promise<Done> => {
+    said.value = ''; let d: Done;
+    try { d = c.do === 'export' ? await saveAll(c) : await run(c); said.value = d.need ? '' : d.line ?? d.again ?? ''; } catch { d = { ok: false }; said.value = COPY.notFinished; }
     if (said.value) announce(said.value);
+    return d.need ? d : { ok: true };          // what came of it is said here, once
   };
+  const act = async (what: () => Promise<unknown>) => { if (busy.value) return; busy.value = true; try { await what(); } finally { busy.value = false; } };
+  const save = (as: 'page' | 'data') => act(() => lock.open(() => work({ do: 'export', as })));
+  /** Asked once more, in a box of its own under the first button, so that a second tap on the same place does nothing. */
+  const ask = () => act(async () => { const d = await run({ do: 'forgetEverything', sure: true }); if (d.again) { again.value = d.again; opened(); } else if (d.line) { said.value = d.line; announce(d.line); } });
   return (
     <div class="gutter-card stack leaving">
       {how === 'export'
-        ? <><Button look="main" onClick={() => void act({ do: 'export', as: 'page' })}>{COPY.savePage}</Button><Button onClick={() => void act({ do: 'export', as: 'data' })}>{COPY.saveData}</Button></>
-        : <><Button look="firm" onClick={() => void act({ do: 'forgetEverything', sure: true })}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button></>}
+        ? <><Button look="main" onClick={() => void save('page')}>{COPY.savePage}</Button><Button onClick={() => void save('data')}>{COPY.saveData}</Button></>
+        : <><Button look="firm" onClick={() => void ask()}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button></>}
+      {again.value && (
+        <fieldset class="forget" aria-label={again.value} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}>
+          <p>{again.value}</p>
+          <Pair><Button onClick={() => { again.value = ''; closed(); }}>{COPY.keepIt}</Button><Button look="firm" onClick={() => void act(() => lock.open(() => work({ do: 'forgetEverything', sure: true, again: true })))}>{COPY.forgetYes}</Button></Pair>
+        </fieldset>
+      )}
+      {lock.gate}
       <Saving />
       {said.value && <p class="second">{said.value}</p>}
     </div>

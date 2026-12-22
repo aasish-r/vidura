@@ -43,7 +43,7 @@ export function LockOffer({ when, onDone }: { when: boolean; onDone?: () => void
 /** Everything in one file, for someone whose copy has stopped. Nobody is ever locked out of their own records. */
 async function giveAll() {
   const { file } = await run({ do: 'export' });
-  if (file && !await saveFile(file)) announce(COPY.cannotSave);
+  if (file) { const said = await saveFile(file); if (said) announce(said); }
 }
 
 export function DevicesScreen() {

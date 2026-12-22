@@ -110,7 +110,7 @@ export const webPhone = (host: string): Phone => ({
   // A page that is closed cannot ring. The server can wake a browser with a locked message, and that is sync's work (`remind`).
   reminders: { leave: async () => ({ ring: 'cannot', exact: false }), ask: async () => ({ ring: 'cannot', exact: false }), set: async () => {} },
   sources: { leave: async () => none(), ask: async () => none(), read: async () => [], follow: async () => {} },
-  offerTile: async () => 'cannot',
+  tile: async () => 'cannot', offerTile: async () => 'cannot', save: async () => 'cannot',
   settings: async () => {},
   forget: async () => { await settle(indexedDB.deleteDatabase(NAME)); },
 });

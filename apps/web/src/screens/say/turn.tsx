@@ -138,19 +138,20 @@ const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
 /** The two ways out. What goes and what stays is the line above; here is the one place that does it. */
 function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
   const said = useSignal(''), busy = useSignal(false);
-  const act = async (c: Command, after = '') => {
+  const act = async (c: Command) => {
     if (busy.value) return;
     busy.value = true;
     try {
-      const d = await run(c), saved = !d.file || await saveFile(d.file);
-      said.value = d.line ?? (saved ? after : COPY.cannotSave);
+      said.value = '';
+      const d = await run(c), saved = d.file ? await saveFile(d.file) : '';
+      said.value = d.line ?? saved;
     } catch { said.value = COPY.notFinished; } finally { busy.value = false; }
     if (said.value) announce(said.value);
   };
   return (
     <div class="gutter-card stack leaving">
       {how === 'export'
-        ? <><Button look="main" onClick={() => void act({ do: 'export', as: 'page' }, COPY.saved)}>{COPY.savePage}</Button><Button onClick={() => void act({ do: 'export', as: 'data' }, COPY.saved)}>{COPY.saveData}</Button></>
+        ? <><Button look="main" onClick={() => void act({ do: 'export', as: 'page' })}>{COPY.savePage}</Button><Button onClick={() => void act({ do: 'export', as: 'data' })}>{COPY.saveData}</Button></>
         : <><Button look="firm" onClick={() => void act({ do: 'forgetEverything', sure: true })}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button></>}
       {said.value && <p class="second">{said.value}</p>}
     </div>

@@ -39,6 +39,25 @@ test('words spoken, shared and tapped go under half a sentence, and the last wor
   expect([...went.said.values()]).toEqual(['Lunch 400', whole]);
 });
 
+test('on the phone "Give me everything" goes where the person says, and what did not get there is said', async ({ page }) => {
+  await onPhone(page); await tell(page, 'Give me everything'); const save = button(page, 'Save the page to read'), says = page.locator('.leaving .second');
+  await shell(page, (s) => { s.sheet = 'closed'; }); await save.click(); await page.waitForTimeout(300); await expect(says).toHaveCount(0); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
+  await shell(page, (s) => { s.sheet = 'full'; }); await save.click(); await expect(says).toHaveText('There is no room for it there. Nothing was saved.'); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
+  await shell(page, (s) => { s.sheet = 'saves'; }); await save.click(); await expect(says).toHaveText('Saved where you chose.');
+  await button(page, 'Save the file for programs').click(); await expect.poll(() => shell(page, (s) => Object.keys(s.saved).length)).toBe(2);
+  const all = await shell(page, (s) => s.saved) as Record<string, number>; expect(Object.keys(all).map((n) => n.split('.').pop()).sort()).toEqual(['html', 'json']); for (const n of Object.values(all)) expect(n).toBeGreaterThan(200);
+});
+
+for (const says of ['added', 'no'] as const) test(`"Say it" is offered after the third sentence that was spoken, typed ones do not count, and the phone answers "${says}"`, async ({ page }) => {
+  await onPhone(page); await page.evaluate((x) => { (globalThis as unknown as { shell: Shell }).shell.tileSays = x; }, says); const add = button(page, 'Add it');
+  const speak = async (words: string) => { await shell(page, (s) => s.tile()); await expect.poll(() => page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.hear(w), words)).toBe(true); await bar(page).press('Enter'); await expect(page.locator('.turn .said')).toHaveText(words); await expect(page.locator('.turn .voice')).toBeVisible(); };
+  await tell(page, 'Buy tea'); await expect(page.locator('.turn .said')).toHaveText('Buy tea'); await tell(page, 'Buy rice'); await expect(page.locator('.turn .said')).toHaveText('Buy rice');
+  await speak('Buy milk'); await speak('Buy bread'); await page.waitForTimeout(300); await expect(add).toHaveCount(0);
+  await speak('Buy soap'); await expect(add).toBeVisible(); await picture(page, `Tile-${says}`); expect(await shell(page, (s) => s.tileAsked), 'the phone asks only after a yes to us').toBe(0);
+  await add.click(); await expect(page.locator('.offer')).toHaveText(says === 'added' ? /^It is there\./ : /^Then not\./); expect(await shell(page, (s) => s.tileAsked)).toBe(1);
+  await speak('Buy salt'); await page.waitForTimeout(300); await expect(add).toHaveCount(0);
+});
+
 test('typing while it listens is not written over by what is heard later', async ({ page }) => {
   await onPhone(page);
   await shell(page, (s) => s.tile()); await expect.poll(() => shell(page, (s) => s.hear('lunch with'))).toBe(true);

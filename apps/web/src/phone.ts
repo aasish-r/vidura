@@ -5,6 +5,7 @@ import type { Agenda, Fact, Opened, Phone, SourceName } from '@vidura/phone';
 import { phoneHere } from '@vidura/phone/here';
 import { join, reader } from '@vidura/phone/join';
 import { demoAt } from './keep.ts';
+import { speaksOften } from './say/spoken.ts';
 import { go } from './router.ts';
 import { address, placeAt } from './routes.ts';
 
@@ -35,12 +36,15 @@ export const safariPage = (n: { userAgent: string; maxTouchPoints: number; stand
   n.standalone === false && (/iPhone|iPad|iPod/.test(n.userAgent) || (/Macintosh/.test(n.userAgent) && n.maxTouchPoints > 1)) && /Version\/[\d.]+.* Safari\//.test(n.userAgent);
 /** What this device could still do for them. The engine offers only that. */
 export async function can(): Promise<Can> {
-  const { ring } = await (await phone).reminders.leave();
-  return { ...(ring === 'ask' || ring === 'cannot' ? { ring } : {}), ...(safariPage(navigator) ? { home: true as const } : {}) };
+  const p = await phone, { ring } = await p.reminders.leave(), tile = await speaksOften() && await p.tile() === 'ask';
+  return { ...(ring === 'ask' || ring === 'cannot' ? { ring } : {}), ...(safariPage(navigator) ? { home: true as const } : {}), ...(tile ? { tile: true as const } : {}) };
 }
 
 /** The phone's own question. true: Vidura may ring now. */
 export async function allowRinging(): Promise<boolean> { wantsToRing.value = undefined; return (await (await phone).reminders.ask()).ring === 'yes'; }
+
+/** The phone's own question about "Say it". */
+export const addTile = async () => (await phone).offerTile().catch(() => 'cannot' as const);
 
 /** What one row of "What Vidura reads" means on the phone. Mail and files are not read there. */
 const READS: Record<Out<'reads'>['rows'][number]['source'], SourceName[]> = { calendar: ['calendar'], health: ['sleep', 'steps', 'weight', 'cycle', 'exercise'], screen: ['screen'], mail: [], files: [] };

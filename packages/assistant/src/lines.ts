@@ -244,6 +244,7 @@ export const LINES = table({
   askStatement: { en: 'You have typed {n} payments. A statement from your bank could do that.' },
   askCalendar: { en: 'Doctor\'s appointments can come from your calendar. I read it here, and copy only what is on your day.' },
   askHealth: { en: 'Sleep and steps can come from your phone\'s health hub.' },
+  askTile: { en: '“Say it” can stand among your phone\'s quick settings. One press there, and I listen.' },
   askRecovery: { en: 'This is the only device that can open your records. Keep a key on paper, and it is not.' },
   noMicrophone: { en: 'I cannot hear you without the microphone. Typing works the same.' },
   noLanguagePack: { en: 'This device has no {language} for listening. It can fetch it, or you can type.' },

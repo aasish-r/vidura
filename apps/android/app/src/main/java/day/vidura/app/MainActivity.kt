@@ -20,7 +20,7 @@ class MainActivity : BridgeActivity() {
     private var place: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        registerPlugins(listOf(ShellPlugin::class.java, KeysPlugin::class.java, PasskeysPlugin::class.java, InboxPlugin::class.java, RemindersPlugin::class.java, SourcesPlugin::class.java, SpeechPlugin::class.java))
+        registerPlugins(listOf(ShellPlugin::class.java, KeysPlugin::class.java, PasskeysPlugin::class.java, InboxPlugin::class.java, RemindersPlugin::class.java, SourcesPlugin::class.java, SpeechPlugin::class.java, SavePlugin::class.java))
         if (savedInstanceState == null) Opening.read(this, intent, reopened = false)
         super.onCreate(null)   // The page comes back from its records and not from a saved copy of the view
         val web = bridge ?: return

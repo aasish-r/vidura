@@ -3,11 +3,12 @@ import type { Go, Line, Text } from '../api.ts';
 /** What only the device can tell about itself, so that nothing is offered that it cannot do. */
 export interface Device {
   ring?: 'ask' | 'cannot';   // ask: the phone was never asked for leave. cannot: a page in a browser, which cannot ring when it is closed
+  tile?: true;               // three sentences were spoken here, and "Say it" is not among the phone's quick settings yet
   home?: true;               // Safari on an iPhone, not opened from an icon: it can be put on the Home Screen
 }
 /** One thing worth doing, said once under an answer or on the day. A screen draws one at most. */
 export interface Offer {
-  key: 'ring' | 'home' | 'keep' | 'calendar' | 'health' | 'statement' | 'place';
+  key: 'ring' | 'home' | 'keep' | 'calendar' | 'health' | 'statement' | 'place' | 'tile';
   line: Line; button: Text;
   more?: Text;               // what the button uncovers, when the person has to do it themselves
   go?: Go;                   // where the button leads

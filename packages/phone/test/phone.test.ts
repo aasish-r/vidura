@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Passkeys as CryptoPasskeys } from '@vidura/crypto';
 import type { Seeds } from '@vidura/sync';
 import * as fc from 'fast-check';
-import { androidPhone, type Bridge, languages, replyFrom } from '../src/android.ts';
+import { androidPhone, type Bridge, languages, PART, replyFrom } from '../src/android.ts';
 import { b64url, unb64 } from '../src/bytes.ts';
 import type { Agenda, Fact, Nudge, Phone } from '../src/index.ts';
 import { type Desk, join, reader } from '../src/join.ts';
@@ -61,7 +61,7 @@ test('Hindi and English together in India, and otherwise the phone’s own langu
 test('a browser says cannot, and never yes', async () => {
   const p = webPhone('h.test');
   assert.deepEqual([...new Set(Object.values(await p.sources.leave()))], ['cannot']);
-  assert.equal((await p.reminders.leave()).ring, 'cannot'); assert.equal(await p.keys.canSeal(), 'cannot'); assert.equal(await p.keys.load('sealed'), null); assert.equal(await p.offerTile(), 'cannot');
+  assert.equal((await p.reminders.leave()).ring, 'cannot'); assert.equal(await p.keys.canSeal(), 'cannot'); assert.equal(await p.keys.load('sealed'), null); assert.equal(await p.offerTile(), 'cannot'); assert.equal(await p.tile(), 'cannot'); assert.equal(await p.save({ name: 'a', type: 'b', bytes: of(1) }), 'cannot');
   const why = await new Promise((ended) => { p.speech.listen(() => {}, ended); });
   assert.equal(why, 'none', 'no speech on the device means no speech, not speech elsewhere');
   assert.equal(await p.speech.fetch(), false);
@@ -81,6 +81,15 @@ test('a shared file arrives whole, however many parts it takes', async () => {
     assert.deepEqual(await p.inbox.bytes('x'), new Uint8Array(file));
   }));
   assert.equal(await androidPhone('h', bridge({ 'Inbox.bytes': () => ({ more: false }) })).inbox.bytes('gone'), null);
+});
+
+test('a file goes out whole and in order, and one that breaks off is taken back and not called saved', async () => {
+  const life = new Uint8Array(PART * 2 + 77).map((_, i) => (i * 31) % 251), file = { name: 'vidura.html', type: 'text/html', bytes: life };
+  const place = (more: Record<string, (o: Record<string, unknown>) => unknown> = {}) => { const parts: Uint8Array[] = []; return { parts, b: bridge({ 'Save.open': () => ({ open: true }), 'Save.write': (o) => { parts.push(unb64(o.data as string)); return {}; }, 'Save.close': () => ({}), 'Save.drop': () => ({}), ...more }) }; };
+  const good = place(); assert.equal(await androidPhone('h', good.b).save(file), 'saved'); assert.deepEqual(Buffer.concat(good.parts), Buffer.from(life)); assert.deepEqual(good.b.calls, ['Save.open', 'Save.write', 'Save.write', 'Save.write', 'Save.close']);
+  const shut = place({ 'Save.open': () => ({ open: false }) }); assert.equal(await androidPhone('h', shut.b).save(file), 'closed'); assert.deepEqual(shut.b.calls, ['Save.open']);
+  const no = (code: string) => () => { throw Object.assign(new Error(code), { code }); };
+  for (const [step, code, says] of [['Save.write', 'full', 'full'], ['Save.close', 'full', 'full'], ['Save.write', 'IOException', 'failed'], ['Save.open', 'busy', 'failed']] as const) { const { b } = place({ [step]: no(code) }); assert.equal(await androidPhone('h', b).save(file), says, `${step} ${code}`); assert.equal(b.calls.at(-1), 'Save.drop'); }
 });
 
 test('speech: words come as they are heard, the end comes once, and its reason is told', () => {

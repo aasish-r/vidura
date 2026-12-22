@@ -289,6 +289,35 @@ if (byHand) {
   await check('In the hand: keyboard, scrolling, large text, dark', async () => { await start(); await yes('Open and close the keyboard a few times, scroll the example day, try the largest text and the dark theme in the settings. Is it steady, with nothing cut off or hidden behind the bars?'); return undefined; });
 } else {
   await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => inFront(sh('dumpsys activity activities'), APP)); trySh('cmd statusbar collapse'); return undefined; });
+  // Android's own sheet, pressed as a person would. What lies there afterwards is read over USB.
+  const there = (name: string) => trySh(`ls /sdcard/Download`).split('\n').some((f) => f.trim().startsWith(name)), says = () => page<string>("document.querySelector('.leaving .second')?.textContent ?? ''");
+  const begin = async (what: string) => { await page(`[...document.querySelectorAll('.leaving button')].find((b) => b.textContent === ${JSON.stringify(what)}).click()`); };
+  await check('"Give me everything" is saved where the person says, and closing the sheet saves nothing', async () => {
+    await start(); await example(); await page("(() => { const t = document.querySelector('.say textarea'); t.value = 'Give me everything'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); t.form.requestSubmit(); })()");
+    await until('the two buttons', 10, () => page<boolean>("document.querySelectorAll('.leaving button').length === 2")); await begin('Save the page to read'); await until('the sheet', 10, () => /documentsui/i.test(sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0] ?? '')); await wait(1500); await picture('21-save');
+    for (let i = 0; i < 3 && !inFront(sh('dumpsys activity activities'), APP); i++) { sh('input keyevent 4'); await wait(1000); }
+    must(await says() === '', `it says "${await says()}"`); must(!there('vidura-2'), 'something was saved');
+    await begin('Save the page to read'); await press('Save'); await until('the answer', 20, async () => await says() === 'Saved where you chose.'); await picture('22-saved');
+    const file = trySh('cat /sdcard/Download/vidura-2*.html'); must(file.trimEnd().endsWith('</html>') && file.includes('Goa'), `the page is not whole: ${file.length} characters`); return `${file.length} characters`;
+  });
+  /** A life as large as `size`, through the same plugin, in the same parts as the app. Answers with the kind of the failure, if there was one. */
+  const large = async (name: string, size: number) => {
+    await page(`(() => { globalThis.went = (async () => { const at = (m, o = {}) => Capacitor.nativePromise('Save', m, o), part = btoa('m'.repeat(1 << 19)).replace(/=+$/, ''); try { await at('open', { name: ${JSON.stringify(name)}, type: 'text/html' }); for (let n = 0; n < ${size}; n += 1 << 19) await at('write', { data: part }); await at('close'); return 'saved'; } catch (e) { await at('drop'); return e.code || e.message; } })(); })()`);
+    await press('Save'); return page<string>('globalThis.went', 120);
+  };
+  const LARGE = 40 << 20;
+  await check('A file of 40 MB is saved whole', async () => {
+    const from = now(), how = await large('vidura-large.html', LARGE), took = now() - from; must(how === 'saved', how); const size = Number(sh('stat -c %s /sdcard/Download/vidura-large.html')); must(size === LARGE, `${size} bytes`); sh('rm /sdcard/Download/vidura-large.html'); return `${(took / 1000).toFixed(1)} s, with the press in the sheet`;
+  });
+  await check('With no room left it says so, and leaves no half of a file', async () => {
+    const free = Number(sh('df -k /data').trim().split('\n').at(-1)!.split(/\s+/)[3]) * 1024;
+    try { sh(`fallocate -l ${free - (15 << 20)} /data/local/tmp/full`); const how = await large('vidura-full.html', LARGE); must(how === 'full', how); must(!there('vidura-full'), 'half a file is left'); } finally { trySh('rm -f /data/local/tmp/full'); } return undefined;
+  });
+  await check('The phone is asked for the tile, and knows afterwards whether it is there', async () => {
+    sh(`cmd statusbar remove-tile ${APP}/day.vidura.app.SayTile`); await start(); await until('not there', 10, async () => (await kotlin<{ tile: string }>('Shell', 'tile')).tile === 'ask');
+    await page("(() => { globalThis.asked = Capacitor.nativePromise('Shell', 'offerTile', {}); })()"); await wait(1500); await picture('23-tile'); await press('Add tile'); const { tile } = await page<{ tile: string }>('globalThis.asked', 20); must(tile === 'added', tile);
+    await until('there', 10, async () => (await kotlin<{ tile: string }>('Shell', 'tile')).tile === 'yes'); return undefined;
+  });
   await check('Speech that this device does not have is said, and not taken elsewhere', async () => {
     trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`); stop(); await start();   // stopped first: the tile's own listening would end this one
     await example();

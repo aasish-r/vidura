@@ -7,9 +7,10 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/cases/` | 120 things a person might say, with the acts Vidura should read from each. 92 English, 24 Hindi in Latin letters, 2 in Devanagari, 1 Spanish, 1 Tamil in Latin letters. 80 are for tuning, 40 are held back. |
 | `assistant/fresh/` | 60 more, written before any result was seen: 41 English, 15 Hindi in Latin letters, and one each in Devanagari, Portuguese, Spanish and Tamil |
 | `assistant/used/` | 160 sentences, 48 choices and 48 questions about eighteen other people (`people.json`). They were release cases until their answers were read and led to changes. Free to tune on. Every choice and question has a good line written by hand |
+| `assistant/used3/` | 80 sentences, 32 choices and 16 questions about twelve more people, the release set of the third round. Used since the fourth. It has a README of its own |
 | `assistant/release/` | Not here now. New release cases about people nobody has tuned on go there, with a README. **Do not tune on them.** The runners say so when there are none |
 | `assistant/weigh.jsonl`, `recall.jsonl` | 21 choices and 26 questions, with the facts a good answer picks |
-| `assistant/samples.md` | 143 real answers, for a person to read and mark |
+| `assistant/samples.md` | 191 real answers, for a person to read and mark |
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
 | `assistant/traps.txt`, `traps-2.txt` | 84 sentences that look like simple commands and are not. The on-device reader should step aside. |
 | `assistant/recorded/` | Saved answers, so that CI can score them without a key |
@@ -26,6 +27,7 @@ node evals/assistant/run.mjs gold --by                      # do the cases and t
 node evals/assistant/run.mjs gold --set release             # the same, for the release cases
 node evals/assistant/spoken.mjs gold                        # good lines written by hand: do they pass?
 node evals/assistant/run.mjs gold --set used                # the two release sets that are used now. spoken.mjs takes --set used too
+node evals/assistant/run.mjs gold --set used3               # and the third. --set all means all of them together
 node evals/assistant/run.mjs reader --show                  # the on-device reader
 node evals/assistant/run.mjs recorded --set all --show      # saved answers: reading
 node evals/assistant/spoken.mjs recorded --show             # saved answers: weigh and recall
@@ -58,6 +60,15 @@ In a live run only, `--model` and `--effort` put another model in the place of t
 node evals/assistant/spoken.mjs live --yes-spend --max-dollars 0.60 --samples --model claude-opus-5-5 --effort low
 node evals/assistant/run.mjs live --yes-spend --max-dollars 0.80 --set used --model claude-sonnet-5-6 --effort low
 ```
+
+To compare models on choices alone, which is where the readers still say no most often:
+
+```
+node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines --max-dollars 0.30 --model claude-opus-5-5 --effort low
+node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines --max-dollars 0.20      # what ships
+```
+
+`--job` takes `weigh` or `recall`. It does not go with `--batch`. `--lines` prints every answer. Code decides the form in both runs, so what differs is the wording. In the fourth round nobody ran this comparison.
 
 | Model | Effort | Input, cache write, cache read, output, in dollars a million tokens | One try, deciding and recalling | One try, reading |
 | --- | --- | --- | --- | --- |

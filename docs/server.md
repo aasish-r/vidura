@@ -61,7 +61,7 @@ They are in `LIMITS` in [`protocol.ts`](../packages/sync/src/protocol.ts). A day
 | Parts in one snapshot · holders in one ring | 200 · 32 |
 | Lines open at once, and as many that have not shown a token yet | 20 |
 
-Three things never wait for tomorrow: taking a holder out, switching reminders off, and forgetting everything. Taking a holder out does not wait for room either, and nothing else in the same request goes uncounted with it ([085](decisions/085-a-change-to-a-ring-has-a-known-size.md)). What is on the server already is not written again and costs nothing. Forgetting a vault ends its invite, so the same one opens no second vault with a new day's allowance.
+Three things never wait for tomorrow: taking a holder out, switching reminders off, and forgetting everything. Taking a holder out does not wait for room either, and nothing else in the same request goes uncounted with it ([086](decisions/086-a-change-to-a-ring-has-a-known-size.md)). What is on the server already is not written again and costs nothing. Forgetting a vault ends its invite, so the same one opens no second vault with a new day's allowance.
 
 A paper key counts as a way in once the person has said that it is written down. Until then no second device is let in and the vault stays small.
 

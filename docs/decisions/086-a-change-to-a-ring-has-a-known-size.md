@@ -1,4 +1,4 @@
-# 085 · A change to a ring has a known size
+# 086 · A change to a ring has a known size
 
 22 December 2026 · team K2 · adds to [081](081-sign-in-with-the-ring.md) and [083](083-a-token-reads-a-key-writes.md) · the code is in `packages/crypto/src/rules.ts`, `packages/sync/src/server.ts` and `workers/vault/src/vault.ts`
 

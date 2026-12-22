@@ -3,7 +3,7 @@
 import { latin } from '@vidura/core';
 import type { Measure, Money } from './acts.ts';
 import { HINDI } from './digits.ts';
-import { digitWord } from './numbers.ts';
+import { digitWord, worth } from './numbers.ts';
 import { everyday } from './tongues.ts';
 
 const UNIT: Record<string, number> = { sau: 100, hundred: 100, k: 1e3, hazaar: 1e3, hazar: 1e3, hajar: 1e3, hajaar: 1e3, thousand: 1e3, elfu: 1e3, mil: 1e3, ribu: 1e3, rb: 1e3, tausend: 1e3, mila: 1e3, duizend: 1e3, tusen: 1e3, bin: 1e3, laki: 1e5, juta: 1e6, jt: 1e6, hundert: 100, honderd: 100, ratus: 100,  lakh: 1e5, lac: 1e5, lakhs: 1e5, l: 1e5, crore: 1e7, crores: 1e7, cr: 1e7, m: 1e6, mn: 1e6, million: 1e6 };
@@ -26,6 +26,7 @@ const HALVES: Record<string, number> = { dhai: 2.5, dhaai: 2.5, adhai: 2.5, dedh
 const SIGNS: { re: RegExp; is: string; family?: string; ask?: string }[] = [
   { re: /r\$|\breais\b|\breal\b|\bbrl\b/, is: 'BRL' }, { re: /₹|\binr\b/, is: 'INR' },
   { re: /\brs\b\.?|\brupees?\b|\brupaye?\b|\brupiya\b/, is: 'INR', family: 'INR PKR LKR NPR MUR SCR', ask: 'INR PKR LKR' },
+  { re: /(?<!\p{L})(?:rupa+y[ai]*(?:lu|la)?|ruba+i|రూపాయ\p{L}*\p{M}*|రూపాయలు|ரூபா\p{L}*\p{M}*|ரூபாய்)(?![\p{L}\p{M}])/u, is: 'INR', family: 'INR LKR' },
   { re: /\bbucks?\b/, is: 'USD', family: 'USD CAD AUD NZD SGD HKD INR PKR ZAR', ask: 'USD CAD AUD' },
   { re: /€|\beuros?\b|\beur\b/, is: 'EUR' }, { re: /£|\bquid\b|\bgbp\b/, is: 'GBP' }, { re: /\bpounds?\b/, is: 'GBP', family: 'GBP EGP' },
   { re: /\bksh\b\.?|\bkes\b|\bbob\b/, is: 'KES' }, { re: /\bshillings?\b/, is: 'KES', family: 'KES TZS UGX', ask: 'KES TZS UGX' },
@@ -58,7 +59,7 @@ export function parseAmount(raw: string, usual = 'INR'): Parsed | null {
     const a = number(op[1], currency), b = number(op[3], currency);
     if (a === null || b === null || (op[2] === '/' && b === 0)) return null;
     v = op[2] === '/' ? a / b : a * b;
-  } else v = number(s, currency);
+  } else v = number(s, currency) ?? worth(s)?.n ?? null;
   const of = (c: string) => (v === null ? 0 : Math.round(v * 10 ** decimals(c))), minor = of(currency);
   return v === null || !Number.isSafeInteger(minor) ? null : { minor, currency, ...(ask ? { among: ask.map((c) => ({ minor: of(c), currency: c })) } : {}) };
 }
@@ -106,7 +107,7 @@ export function amountsIn(text: string, usual = 'INR'): (Parsed & { sure: boolea
       const before = w[i - 1] ?? ';', after = w[i + n] ?? ';', strange = (x: string) => x !== ';' && !everyday(x) && !(x in UNIT);
       if ((ALONE.has(w[i]) && !LINK.has(before) && !(before in UNIT) && digitWord(before)) || (!/^[\d.,]+$/.test(phrase) && !(after in NUM) && after.length > 3 && !LINK.has(after) && !(after in UNIT) && digitWord(after))) { i += n - 1; break; }
       if (ALONE.has(w[i]) && strange(before) && /\p{L}/u.test(before)) { out.push({ ...a, text: phrase, sure: false }); i += n - 1; break; }   // "umpteen hundred", "chai sau": believed only when the reader says so too
-      out.push({ ...a, text: phrase, sure: /\d/.test(phrase) || w.slice(i, i + n).some((x) => ALONE.has(x)) }); i += n - 1; break; }
+      out.push({ ...a, text: phrase, sure: /\d/.test(phrase) || w.slice(i, i + n).some((x) => ALONE.has(x)) || (n > 1 && w.slice(i, i + n).some((_, k, all) => worth(all.slice(0, k + 1).join(' '))?.scaled)) }); i += n - 1; break; }
   }
   return out;
 }

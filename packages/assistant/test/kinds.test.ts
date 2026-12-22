@@ -129,3 +129,9 @@ test('a name in its own letters is hidden with its ending, and small words are n
   const m = () => new Mask({ people: [], places: [] }); assert.equal(m().hide('ik ben moe'), 'ik ben moe'); assert.equal(m().hide('guest house khula rakhun ya bhai ke ghar jaun'), 'guest house khula rakhun ya bhai ke ghar jaun'); assert.match(m().hide('with ben on sunday'), /P1/);
   assert.ok(!either('wout vraagt of ik zijn hond neem', 'nl')); assert.ok(either('thee of koffie', 'nl'));
 });
+test('everyday words of the spoken set are no names, and the names beside them are still hidden', () => {
+  const m = (people: string[] = []) => new Mask({ people: people.map((name, i) => ({ id: `p${i}`, name }) as never), places: [] });
+  for (const s of ['पौने दो सौ की दवाई आई', 'डिनर साठी 600 दिले', 'ఆటో కి ఆరు వందలు ఇచ్చాను', 'Morgen um 17 Uhr Zahnarzt.', 'heute Nacht ohne Licht gefahren', 'insulin lena bhool gayi dopahar ka', 'please stop saying sir every time']) assert.doesNotMatch(m().hide(s), /\b[PN]\d/, s);
+  for (const s of ['करण को 500 दिए', 'लता की दवाई आई', 'Uhr von Anke gekauft', 'lena ko 500 diye', 'কিরণকে ওষুধ দিও']) assert.match(m(['Kiran', 'Lata']).hide(bareNames(s, ['Kiran', 'Lata'], undefined)), /[PN]1/, s);
+  assert.match(m(['Ravi']).hide('रवि को फोन करना है'), /^P1/); assert.match(m(['Aru']).hide('ఆరు కి ఫోన్ చేయాలి'), /^P1/);        // somebody on record is hidden whatever else the word means
+});

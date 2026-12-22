@@ -8,8 +8,9 @@ echo "Android $(adb shell getprop ro.build.version.release), $(adb shell dumpsys
 # The slow emulator's own home screen may stop answering, and its notice would cover the page. A stop of ours is looked for in the log.
 adb shell settings put global hide_error_dialogs 1; adb logcat -c
 adb install -r "$apks/app-debug.apk" >/dev/null && adb install -r "$apks/app-debug-androidTest.apk" >/dev/null && say pass "It installs" || say fail "It installs"
+# Reading the calendar and Health Connect needs a newer web view, so those tests step aside here.
 adb shell am instrument -w --no-hidden-api-checks $app.test/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/tests.txt"
-grep -q '^OK (' "$pictures/tests.txt" && say pass "Keys, inbox, alarms and calendar" || say fail "Keys, inbox, alarms and calendar"
+grep -q '^OK (' "$pictures/tests.txt" && say pass "Keys, inbox and alarms" || say fail "Keys, inbox and alarms"
 adb shell am start -W -n $app/day.vidura.app.MainActivity >/dev/null; sleep 15
 adb exec-out screencap -p > "$pictures/oldest.png"
 adb shell pidof $app >/dev/null && ! adb logcat -d | grep -qE "ANR in $app|Process: $app," && say pass "It runs" || say fail "It runs"

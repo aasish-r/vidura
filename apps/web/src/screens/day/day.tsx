@@ -44,8 +44,7 @@ function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string
 /** Folded or not is remembered while the app is open, so coming back finds the page as it was. */
 const kept = { open: false };
 
-/** On the very first day there is no band for the night before: Vidura was not there, so it has nothing to have missed. And a week
- *  with nothing in it is not drawn. */
+/** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
   const slept = v.sleptBefore;
   return (

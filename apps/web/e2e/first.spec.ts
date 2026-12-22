@@ -2,7 +2,7 @@
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
-import { grow } from './screens.ts';
+import { grow, say } from './screens.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
@@ -28,7 +28,7 @@ test('from nothing to a first thing in its place, on this device alone, in well 
   await expect(page.locator('.turn .said')).toHaveText('Dentist tomorrow at four, and call the landlord');
   const card = page.getByRole('region', { name: 'Now in your Vidura' });
   await expect(card.getByRole('listitem')).toHaveCount(2); await expect(card).toContainText('Dentist'); await expect(card).toContainText('16:00'); await expect(card).toContainText('no day yet');
-  await expect(page.locator('.turn .voice')).toHaveText('Noted, madam. I will keep tomorrow at 16:00 for the dentist, and keep calling the landlord on your list.');
+  await expect(page.locator('.turn .voice')).toHaveText('Noted, madam. I will keep tomorrow at 16:00 for the dentist, and keep “Call the landlord” on your list.');
   await expect(page.getByText('That is all the setup there is.', { exact: false })).toBeVisible();
   expect(Date.now() - began, 'the app\'s own share of the minute').toBeLessThan(15_000);
   expect(sent, 'nothing left the device').toEqual([]);
@@ -120,4 +120,30 @@ test('on an iPhone in Safari the Home Screen is offered after the first useful t
 test('no other browser is offered an icon', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'Paid 600 for dinner');
   await expect(page.getByText('Now in your Vidura')).toBeVisible(); await page.waitForTimeout(200); await expect(page.locator('.offer')).toHaveCount(0);
+});
+
+test('nothing of the app is shown before it is known who is there: no day, no words at the top, no bar', async ({ page }) => {
+  let go = () => {}; const held = new Promise<void>((yes) => { go = yes; }); await page.route(/assets\/worker/, async (r) => { await held; await r.continue(); });
+  await page.goto('/', { waitUntil: 'commit' }); await expect(page.locator('main.opening')).toBeAttached();
+  await page.waitForTimeout(300); expect((await page.locator('#app').ariaSnapshot()).replace(/\s|-|main|paragraph|:|Vidura/g, ''), 'its name at most').toBe('');
+  await expect(page.locator('a, button, textarea, .day')).toHaveCount(0);
+  go(); await expect(page.getByRole('button', { name: 'Madam', exact: true })).toBeVisible(); await expect(page.locator('main.opening')).toHaveCount(0);
+});
+
+test('the page is there at once for somebody who has begun, also while the records are on their way, and not after everything was forgotten', async ({ browser, browserName }) => {
+  test.skip(browserName === 'webkit', 'a window here is a private one, and keeps nothing');
+  const context = await browser.newContext({ baseURL: SITE }), page = await context.newPage();
+  await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await say(page, 'Buy a ladder by Friday');
+  await page.route(/assets\/worker/, () => {}); await page.goto('/#/', { waitUntil: 'commit' }); await page.reload({ waitUntil: 'commit' });
+  await expect(page.getByRole('textbox', { name: 'Tell Vidura, or ask' })).toBeVisible(); await expect(page.getByRole('link', { name: 'Tasks' })).toBeVisible();
+  await context.close();
+});
+
+// The page asks once and the engine's thread after it, so that a line that breaks twice meets a try of the thread's own.
+for (const lost of [2, 99]) test(`the store's program file does not come ${lost === 2 ? 'twice, and once is not enough: it is asked for again' : 'at all: the page says so, and offers to try again'}`, async ({ page }) => {
+  let asked = 0; await page.route(/\.wasm$/, (r) => (++asked > lost ? r.continue() : r.abort())); const wrong: string[] = []; page.on('pageerror', (e) => wrong.push(e.message)); page.on('console', (m) => { if (/Unhandled/.test(m.text())) wrong.push(m.text()); });
+  await page.goto('/');
+  if (lost === 2 || await page.evaluate(() => navigator.storage.getDirectory().then(() => false, () => true))) await expect(button(page, 'Madam')).toBeVisible();   // a window that keeps nothing needs no store
+  else { await expect(page.getByText('I could not open your records just now.')).toBeVisible({ timeout: 15_000 }); await expect(button(page, 'Try again')).toBeVisible(); }
+  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(2); expect(wrong, 'nothing fails unheard').toEqual([]);
 });

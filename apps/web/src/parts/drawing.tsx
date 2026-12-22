@@ -49,8 +49,22 @@ function Blocks({ d }: { d: Drawing }) {
 function Goal({ d }: { d: Drawing }) {
   const t = d.target;
   if (!t) return null;
-  if (wide.value) return <span class="goal-text left" style={at(down(t))}>{t.text}</span>;
-  return <span class={t.x > 0.92 ? 'goal-text under over' : 'goal-text under'} style={{ top: `${pin(t.x)}%` }}><b>{t.amount ?? t.text}</b>{t.day}</span>;
+  if (wide.value) return <Beside t={t} />;
+  return <Under t={t} />;
+}
+type Target = NonNullable<Drawing['target']>;
+const Under = ({ t }: { t: Target }) => <span class={t.x > 0.92 ? 'goal-text under over' : 'goal-text under'} style={{ top: `${pin(t.x)}%` }}><b>{t.amount ?? t.text}</b>{t.day}</span>;
+/** On a wide page it stands on one line at the left of its point. Where the lane is too narrow for that, as with six of them, it stands under it as on a phone, and nothing is cut. */
+function Beside({ t }: { t: Target }) {
+  const line = useRef<HTMLSpanElement>(null), [tight, setTight] = useState(false);
+  useLayoutEffect(() => {
+    const e = line.current, lane = e?.closest<HTMLElement>('.lane-box'); if (!e || !lane) return;
+    const look = () => { const own = e.getBoundingClientRect(), box = lane.getBoundingClientRect(); setTight(own.left < box.left + 2 || own.right > box.right - 2); };
+    look();
+    const seen = new ResizeObserver(look); seen.observe(lane); seen.observe(e);
+    return () => seen.disconnect();
+  }, [t]);
+  return <><span ref={line} class="goal-measure" aria-hidden="true" style={at(down(t))}>{t.text}</span>{tight ? <Under t={t} /> : <span class="goal-text left" style={at(down(t))}>{t.text}</span>}</>;
 }
 
 /** One tall lane, which opens its line. `said` is the whole line in a sentence, for someone who cannot see it. */

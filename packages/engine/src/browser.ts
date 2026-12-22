@@ -102,5 +102,10 @@ export async function beside(given?: Uint8Array, knew?: string): Promise<Beside>
   return { key, life, ...(over ? { over } : {}), seeds, had: await had, close: () => { db.close(); }, mark: (had) => put({ had }), forget: (line) => write((s) => { s.clear(); s.put(line, 'forgetting'); }), forgotten: () => write((s) => { s.delete('forgetting'); }) };
 }
 
+/** The store's program. A line that breaks for a moment is met by asking again. The library's own way of fetching it neither tries twice nor ever says that it failed: whoever waited for it waited for good. */
+export async function program(at: string, pauses = [500, 2000]): Promise<WebAssembly.Module> {
+  for (const pause of [...pauses, undefined]) try { return await WebAssembly.compileStreaming(fetch(at, { credentials: 'same-origin' })); } catch (e) { if (pause === undefined) throw e; await new Promise((r) => { setTimeout(r, pause); }); }
+  throw new Error('no program');
+}
 /** Does this window have private storage at all? A private window in Safari and Firefox does not. */
 export const hasStorage = async (): Promise<boolean> => { try { await navigator.storage.getDirectory(); return true; } catch { return false; } };

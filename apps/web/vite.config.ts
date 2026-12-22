@@ -63,6 +63,18 @@ function fonts(): Plugin {
   };
 }
 
+/** The engine's thread is started by a small file that comes before the page's own script (src/early.ts). */
+function early(): Plugin {
+  return {
+    name: 'vidura-early',
+    transformIndexHtml: { order: 'post', handler(_, { bundle, filename }) {
+      if (!bundle || !/(^|\/)index\.html$/.test(filename)) return [];
+      const file = Object.values(bundle).find((f) => f.type === 'chunk' && f.isEntry && f.name === 'early'); if (!file) throw new Error('no file starts the engine');
+      return [{ tag: 'script', attrs: { type: 'module', crossorigin: '', src: `./${file.fileName}` }, injectTo: 'head-prepend' as const }];
+    } },
+  };
+}
+
 /** Says which pages are left to build, and stops a build that would show a person a page that is not there. */
 function left(): Plugin {
   return {
@@ -101,14 +113,14 @@ export default defineConfig(({ mode }) => {
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
   define: { __MADE__: JSON.stringify(made()), __HOST__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts[0]) },   // for the phone's shell, whose own address is localhost
-  plugins: [tokens(), fonts(), files(), left(), likePages(), packages.page], worker: { format: 'es', plugins: () => [packages.worker()] },
+  plugins: [tokens(), fonts(), early(), files(), left(), likePages(), packages.page], worker: { format: 'es', plugins: () => [packages.worker()] },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first
   build: {
     target: ['chrome144', 'safari18'],
     manifest: true,
     // The page of parts and the long life to measure with are for us, not for a release.
-    rollupOptions: { input: ['index.html', 'privacy.html', 'src/sw.ts', ...(mode === 'pictures' ? ['parts.html', 'long.html'] : [])], output: { entryFileNames: (c) => (c.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') } },
+    rollupOptions: { input: ['index.html', 'privacy.html', 'src/sw.ts', 'src/early.ts', ...(mode === 'pictures' ? ['parts.html', 'long.html'] : [])], output: { entryFileNames: (c) => (c.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') } },
   },
   };
 });

@@ -116,14 +116,15 @@ export function NightScreen({ at }: { at: Extract<Go, { to: 'night' }> }) {
 }
 function Closed({ night }: { night: Out<'night'> }) {
   const v = useView('day', { day: night.next });
-  const slept = v?.sleptBefore;
+  // On a laptop today stands at the left already, with the night before it, and is not drawn twice.
+  const shown = wide.value && night.next === status.value?.dayAt, slept = shown ? undefined : v?.sleptBefore, Name = shown ? 'h1' as const : 'h2' as const;
   return (
     <>
-      <div class="day closed">
+      <div class={shown ? 'day closed alone' : 'day closed'}>
         {night.last && <ol role="list" class="rows plain"><DayRow row={night.last} /></ol>}
         {(night.parts.length > 0 || night.words) && (
           <section class="card note-card" aria-labelledby="closed">
-            <h2 id="closed">{night.title}</h2>
+            <Name id="closed" {...(shown ? { tabIndex: -1, 'data-lead': true } : {})}>{night.title}</Name>
             {night.parts.map((p) => <div key={p.key} class={`part about-${p.key}`}><h3>{p.label}</h3><p>{p.text}</p></div>)}
             {night.words && (
               <To place={night.words.go} class="part own-words">
@@ -135,8 +136,8 @@ function Closed({ night }: { night: Out<'night'> }) {
         )}
         {slept && <SleepBand parts={[slept.out, slept.text, slept.up]} known={slept.known} />}
       </div>
-      {v && <DayHead v={v} />}
-      {v && <DayBody v={v} day={night.next} head={false} />}
+      {v && !shown && <DayHead v={v} />}
+      {v && !shown && <DayBody v={v} day={night.next} head={false} />}
     </>
   );
 }

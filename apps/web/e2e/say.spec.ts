@@ -346,7 +346,8 @@ test('a person’s own records open, are found again after leaving, and move to 
   await expect(page.locator('.turn .voice')).toContainText('₹400');
   await page.goto('/');
   await expect(page.locator('.day')).toBeVisible({ timeout: 15_000 });
-  const today = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
+  // A day begins at 04:00 when no waking is recorded (`dayOf` in the core): at half past midnight it is still the one before.
+  const today = await page.evaluate(() => new Date(Date.now() - 4 * 36e5).toLocaleDateString('en-CA'));
   await page.goto(`/#/words/${today}`);
   await expect(page.getByText('Lunch 400')).toHaveCount(1);
   const other = await context.newPage();

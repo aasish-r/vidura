@@ -77,7 +77,7 @@ const BREAKS = [
   ['the page keeps the words that were forgotten', 'src/engine.ts', "emptied.value = line;", '', 'Forget everything'],
   ['good records that a mistake of ours keeps shut can be forgotten', 'src/app.tsx', '!!status.value?.ready && (why', 'true && (why', 'are never offered to be forgotten'],
   ['another window keeps the words that were forgotten', 'src/start.ts', 'at === null ? forgetting : undefined', 'undefined', 'every other one lets go'],
-  ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const gone = wipe;', 'const gone = wipe; gone(true);', 'and not before'],
+  ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'and not before'],
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
   ['the privacy page is not kept for offline', 'tools/kept.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],
   ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'not measured are named'],

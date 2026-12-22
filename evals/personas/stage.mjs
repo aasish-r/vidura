@@ -76,6 +76,16 @@ await context.route('**/assets/*.js', async (r) => {
   const o = await r.fetch(); await r.fulfill({ response: o, body: `import './__clock.js';\n${await o.text()}` });
 });
 
+// Their phone holds the app's own files (apps/web/src/sw.ts), so it opens and reads without a connection too. That helper is shut out here, because no clock can be moved behind it. So the stage hands out the same files.
+const HELD = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' }; let head = {};
+page.on('response', (r) => { if (!off && r.request().isNavigationRequest() && r.ok() && r.url().startsWith(`${site}/`)) head = r.headers(); });
+if (!away) await context.route((u) => off && u.href.startsWith(`${site}/`), async (r) => {
+  const asked = new URL(r.request().url()).pathname, name = ['/', '/i', '/link'].includes(asked) ? '/index.html' : asked, at = path.join(root, 'apps/web/dist', name), kind = HELD[path.extname(name)];
+  if (r.request().method() !== 'GET' || !kind || name.includes('..') || !existsSync(at)) { await (/__clock/.test(asked) ? r.fallback() : r.abort('internetdisconnected')); return; }
+  const body = readFileSync(at), clock = /^\/assets\/(worker|pdf-thread)-/.test(name) ? "import './__clock.js';\n" : '', { 'content-length': _, 'content-encoding': __, ...rest } = kind === 'text/html' ? head : {};
+  await r.fulfill({ headers: { ...rest, 'content-type': kind }, body: Buffer.concat([Buffer.from(clock), body]) });
+});
+
 // ---- what they see and hear, and how long it takes them ----
 
 const diary = [], sent = [], rang = []; let since = now(); let spent = 0, shot = 0, heard = new Set(), last = '', ended = false;
@@ -175,7 +185,7 @@ const does = {
 /** The way a person would do it. What it says is looked at, and nothing is taken for gone that was not said to be gone. */
 async function forget() {
   try {
-    finger?.(false); await context.setOffline(false); if (base) await control('mend', `${base + 11}`);
+    finger?.(false); off = false; await context.setOffline(false); if (base) await control('mend', `${base + 11}`);
     await page.goto('about:blank'); await page.goto(`${site}/`); const bar = page.getByRole('textbox', { name: /./ }).first(), yes = page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first(), gone = page.getByText(/^Gone from this device now\./).first();
     // Whoever never said a word is still asked how to be addressed. A sentence in place of the answer is a sentence.
     for (let i = 0; i < 2 && !await yes.isVisible(); i++) { await bar.waitFor({ timeout: 20_000 }); await bar.fill('Forget everything'); await page.keyboard.press('Enter'); await yes.waitFor({ timeout: 15_000 }).catch(() => {}); }

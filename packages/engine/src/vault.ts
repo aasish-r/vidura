@@ -10,7 +10,8 @@ import type { Sql } from './sql.ts';
 import type { Ctx } from './views/types.ts';
 
 /** `seeds`: where this device keeps its keys. `host`: the app's full host name. `clockwork`: timers, for tests. */
-export interface VaultSetup { seeds: Seeds;  transport: Transport; host: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void> }
+/** `transport` may be a promise of one, so that nobody without a vault loads what only a vault needs. */
+export interface VaultSetup { seeds: Seeds; transport: Transport | (() => Promise<Transport>); host: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void> }
 export interface Vault {
   readonly account: Account;
   /** Take in and send, now. Also after `account.begin` or after this device was let in: from then on it goes by itself. */
@@ -43,7 +44,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   let store: Store;
   if (o.sql) { const { sql } = o; store = sqlStore((q, args) => sql.all(q, args), (mine) => { if (gather) gather.push(...mine); else { landed(mine); } }); }
   else { const memory = new MemoryStore(); store = { slot: (n) => memory.slot(n), pending: (n) => memory.pending(n), boxes: (n) => memory.boxes(n), waiting: () => memory.waiting(), write(w) { memory.write(w); if (!gather) landed([]); } }; }
-  const account = await Account.open({ store, seeds: o.seeds, transport: o.transport, host: o.host, ...(o.wait ? { wait: o.wait } : {}) });
+  const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, ...(o.wait ? { wait: o.wait } : {}) });
   /** What others wrote is drawn once a round has taken it in, and not after each of the small things sync keeps for itself. */
   const face = { receive: (cs: Uint8Array[]) => { merge.receive(cs); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u) } as ConstructorParameters<typeof Sync>[0]['merge'];
   let seen = false; const draw = () => { if (seen) { seen = false; o.refresh(); } };
@@ -89,8 +90,10 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       const s = loop?.status, ways = new Set(account.holders.map((h) => h.kind));
       const lock = !o.seeds.drop ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}) };
       if (!s) return { sync: 'none', copy: L.copy.none, ...base }; shown = SAID[s.state] ?? (s.state === 'working' ? shown === 'none' ? 'waiting' : shown : 'waiting');
+      // Counted now. The loop's own word is from before the newest change was on the disk, or from before it at all.
+      const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
       const stopped = s.state !== 'working' && !SAID[s.state] ? { stopped: s.state as NonNullable<Status['stopped']> } : {};
-      const last = copied === undefined ? undefined : moment(c, copied), n = s.waiting;
+      const last = copied === undefined ? undefined : moment(c, copied);
       const copy = stopped.stopped === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : stopped.stopped ? L.copy.stopped[stopped.stopped] : shown === 'synced' && last ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : ''].filter(Boolean).join(' ');
       return { sync: shown, copy, ...base, ...stopped, ...(last === undefined ? {} : { lastSynced: last }) };
     },

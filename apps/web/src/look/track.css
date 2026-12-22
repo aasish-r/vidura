@@ -15,7 +15,7 @@
 .lane-scale > div { position: relative; height: var(--lane-tall); border-block: 8px solid transparent; }
 .lane-scale span { position: absolute; }
 .lane-scale .is-now, .now-text { color: var(--plan); font-weight: 600; transform: translateY(calc(-100% - 2px)); }
-.lines-card .lane-scale .near { display: none; }
+.lines-card .lane-scale .near, .chart-scale .near { display: none; }
 .lane-row { flex: 1; min-width: 0; display: grid; grid-auto-flow: column dense; grid-template-rows: auto auto; grid-auto-columns: minmax(72px, 1fr); column-gap: 4px; overflow: auto hidden; }
 .lane-row:has(> .lane:nth-of-type(5)) { grid-auto-columns: minmax(84px, 1fr); }
 .lane-row.grouped { grid-template-rows: auto auto auto; }
@@ -35,7 +35,7 @@
 .lane:not(:last-child) .lane-now { right: -4px; }
 .goal-text { position: absolute; transform: translate(10px, -50%); font: var(--type-chart); font-weight: 600; color: var(--plan); white-space: nowrap; }
 .goal-text.left { transform: translate(calc(-100% - 12px), -50%); }
-.goal-text.under { left: 0; right: 0; display: grid; justify-items: center; font-weight: 400; transform: translateY(9px); }
+.goal-text.under { left: 0; right: 0; display: grid; justify-items: center; font-weight: 400; transform: translateY(11px); }
 .goal-text.over { transform: translateY(calc(-100% - 9px)); }
 .no-data { position: absolute; left: 50%; transform: translate(-50%, -50%); padding: 0 2px; font: var(--type-chart); color: var(--ink-2); background: var(--surface); white-space: nowrap; }
 .ends { position: absolute; right: 6px; bottom: 16px; display: grid; font: var(--type-chart); font-weight: 600; color: var(--plan); }
@@ -54,6 +54,8 @@
 .chart-box { position: relative; height: 306px; border-block: 10px solid transparent; }
 .chart-in { position: absolute; inset: 0 14% 0 20%; }
 .noted .chart-in { inset: 0 52.5% 0 8%; }
+/* The name of a target stands at its right, so there has to be room for it. */
+.aimed .chart-in { inset: 0 46% 0 16%; }
 .chart-scale { position: absolute; inset: 0 auto 0 12px; font: var(--type-chart); color: var(--ink-2); }
 .chart-scale span { position: absolute; }
 .chart .usual-text { left: calc(50% + 32px); right: auto; transform: translateY(-50%); }

@@ -66,7 +66,7 @@ export const COPY = {
   },
   keys: {
     moved: 'The records moved to another window. Try again there.', nothing: 'Nothing was opened.', notNow: 'Not now', back: 'Back', failed: 'That did not work. Nothing was changed.',
-    sealed: { none: 'Nothing is sealed yet.', typed: 'Typed here, it goes straight to the lock. It never passes through the say bar.', what: 'What is it?', value: 'Type it here', seal: 'Seal it', show: 'Show', hide: 'Hide', forget: 'Forget it', dots: '••••••', hidden: 'Sealed',
+    sealed: { none: 'Nothing is sealed yet.', typed: 'Typed here, it goes straight to the lock. It never passes through the say bar.', over: 'Put it in its place', keep: 'Leave it as it is', what: 'What is it?', value: 'Type it here', seal: 'Seal it', show: 'Show', hide: 'Hide', forget: 'Forget it', dots: '••••••', hidden: 'Sealed',
       works: 'From these I work out each bank’s password, so you type each fact once.',
       stops: 'In what you say, I stop numbers I can tell by their shape: a PAN, a card, an Aadhaar. Anything else you say goes with the sentence, a birth date too.',
       never: 'Vidura keeps no full card number, CVV, PIN, one-time code or net-banking password. Those are for paying, and Vidura does not pay.' },

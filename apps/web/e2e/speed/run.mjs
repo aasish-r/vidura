@@ -11,7 +11,7 @@ const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'e
 /** What is promised, for the slowest of five. */
 const MOST = { opening: 1000, tick: 100, sentence: 250, memory: 250 };
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = [];
-const say = (what, all, unit, most) => { const slowest = Math.max(...all); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); if (most && slowest > most) wrong.push(what); };
+const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); if (most && slowest > most) wrong.push(what); };
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
 for (let i = 0; ; i++) { if (await fetch(AT).then((r) => r.ok, () => false)) break; if (i > 100) throw new Error('no server'); await wait(100); }
@@ -25,16 +25,19 @@ async function slowed(browser) {
   const turning = (async () => { while (on) { all('SIGCONT'); await wait(2); all('SIGSTOP'); await wait(2 * (SLOWER - 1)); } all('SIGCONT'); })();
   return { cdp, pids: () => pids, async stop() { on = false; await Promise.all([finding, turning]); all('SIGCONT'); } };
 }
-/** What the engine's worker holds, its database included, with whatever it has not cleared away yet. */
-async function held(cdp) {
-  const { targetInfos } = await cdp.send('Target.getTargets'); let most = 0;
-  for (const t of targetInfos.filter((x) => x.type === 'worker')) {
-    const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: t.targetId, flatten: false });
-    const answer = new Promise((yes) => { const hear = (m) => { if (m.sessionId === sessionId) { cdp.off('Target.receivedMessageFromTarget', hear); yes(JSON.parse(m.message)); } }; cdp.on('Target.receivedMessageFromTarget', hear); });
-    await cdp.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id: 1, method: 'Runtime.getHeapUsage' }) });
-    const { result } = await answer; most = Math.max(most, ((result?.usedSize ?? 0) + (result?.embedderHeapUsedSize ?? 0) + (result?.backingStorageSize ?? 0)) / 1e6);
-  }
-  return most;
+/** What the engine's worker holds, its database included, with whatever it has not cleared away yet. A page's workers show themselves only to that page. */
+async function engineOf(page) {
+  const cdp = await page.context().newCDPSession(page), workers = [], answers = new Map(); let n = 0;
+  cdp.on('Target.attachedToTarget', (e) => { if (e.targetInfo.type === 'worker') workers.push(e.sessionId); });
+  cdp.on('Target.receivedMessageFromTarget', (e) => { const m = JSON.parse(e.message); answers.get(m.id)?.(m.result); });
+  await cdp.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: false });
+  return async () => {
+    let most = 0; for (const sessionId of workers) {
+      const id = ++n, got = new Promise((yes) => { answers.set(id, yes); setTimeout(yes, 20_000); }); await cdp.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id, method: 'Runtime.getHeapUsage' }) }).catch(() => {});
+      const u = await got; most = Math.max(most, ((u?.usedSize ?? 0) + (u?.embedderHeapUsedSize ?? 0) + (u?.backingStorageSize ?? 0)) / 1e6);
+    }
+    if (most < 5) throw new Error('the engine was not found, so what it holds is not known'); return most;
+  };
 }
 const peak = (pid) => Number(readFileSync(`/proc/${pid}/status`, 'utf8').match(/VmHWM:\s+(\d+)/)?.[1] ?? 0) / 1000;
 /** Marks the moment the day is on the page and ready to be painted, counted from the opening. */
@@ -59,12 +62,18 @@ try {
     const title = await p.title(); console.log(title); if (title.startsWith('failed')) throw new Error(title); await c.close();
     const d = await chromium.launchPersistentContext(dir, LOOK), q = await d.newPage(); await q.goto(AT); await q.locator('.day .row').first().waitFor({ timeout: 120_000 }); await wait(2000); await d.close();      // the first start of a day tidies the log
   }
+  const alone = [];                                                             // how much of the opening is not about how much there is
+  for (let i = 0; i < 3; i++) {
+    const d = mkdtempSync(path.join(tmpdir(), 'speed-')), c = await chromium.launchPersistentContext(d, LOOK), p = await c.newPage(); await p.goto(`${AT}/long.html?records=300`); await p.waitForFunction(() => /^(written|failed)/.test(document.title), undefined, { timeout: 60_000 }); await c.close();
+    const e = await chromium.launchPersistentContext(d, LOOK), page = e.pages()[0] ?? await e.newPage(); await page.addInitScript(seeDay); const slow = await slowed(e.browser()); await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); alone.push(await page.evaluate(() => window.dayAt)); await slow.stop(); await e.close(); rmSync(d, { recursive: true, force: true });
+  }
+  say(`Chromium, ${SLOWER} times slower: the same opening with 300 records`, alone, 'ms');
   const opening = [], sentence = [], answered = [], ticks = [], memory = [], process_ = [];
   for (let i = 0; i < TIMES; i++) {
-    const c = await chromium.launchPersistentContext(dir, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const slow = await slowed(c.browser());
-    await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); opening.push(await page.evaluate(() => window.dayAt)); memory.push(await held(slow.cdp));
+    const c = await chromium.launchPersistentContext(dir, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const held = await engineOf(page), slow = await slowed(c.browser());
+    await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); opening.push(await page.evaluate(() => window.dayAt)); memory.push(await held());
     const said = Date.now(); sentence.push(await first(page, `Lunch ${400 + i}`)); await page.locator('.turn .voice').first().waitFor({ timeout: 120_000 }); answered.push(Date.now() - said); await wait(1500);
-    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held(slow.cdp));
+    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held());
     console.log(`${i + 1}: day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-1))} ms, answered ${answered.at(-1)} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')} MB`);
     process_.push(Math.max(...slow.pids().map(peak))); await slow.stop(); await c.close();
   }

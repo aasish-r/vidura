@@ -1,6 +1,6 @@
 // The promises of Notes and You, and of the page about privacy, tested in a real browser.
 import { readFile } from 'node:fs/promises';
-import { test as base, expect, type Page } from './errors.ts';
+import { test as base, expect, type Page, usual } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -97,11 +97,11 @@ test('"Give me everything" saves a page a person can read and a file for program
 /** The locked key of the records in this browser, which lies beside the file they are in. Without it the file is noise, whoever finds what is left of it. */
 const lockedKey = (page: Page) => page.evaluate(() => new Promise<string>((yes, no) => {
   const o = indexedDB.open('vidura');
+  o.onupgradeneeded = () => no(new Error('this window keeps no records'));
   o.onerror = () => no(o.error);
   o.onsuccess = () => { const r = o.result.transaction('beside').objectStore('beside').get('key'); r.onsuccess = () => { o.result.close(); yes([...new Uint8Array((r.result as { box?: ArrayBuffer } | undefined)?.box ?? new ArrayBuffer(0))].join()); }; };
 }));
-
-test('"Forget everything" does nothing until its own button is pressed, and then nothing is left on the device', async ({ page }) => {
+usual('"Forget everything" does nothing until its own button is pressed, and then nothing is left on the device', async ({ page }) => {
   await page.goto('/#/tasks');
   await tell(page, 'Buy a ladder by Friday');
   await expect(page.locator('.turn .voice')).toBeVisible();
@@ -122,8 +122,8 @@ test('"Forget everything" does nothing until its own button is pressed, and then
   await expect(page.getByText('ladder')).toHaveCount(0);
 });
 
-for (const how of ['refuses to open or to delete', 'holds on to'] as const) test(`"Forget everything" goes on to its end when the browser ${how} what was being typed, and says so`, async ({ page }) => {
-  if (how === 'holds on to') await page.addInitScript(() => { indexedDB.open('vidura-page', 1).onupgradeneeded = function () { this.result.createObjectStore('kept'); }; });      // a window that does not let go
+for (const how of ['refuses to open or to delete', 'holds on to'] as const) usual(`"Forget everything" goes on to its end when the browser ${how} what was being typed, and says so`, async ({ page }) => {
+  if (how === 'holds on to') await page.addInitScript(() => { const o = indexedDB.open('vidura-page', 1); o.onupgradeneeded = () => { o.result.createObjectStore('kept'); }; Object.assign(globalThis, { o }); });      // a window that does not let go
   else await page.addInitScript(() => { for (const what of ['open', 'deleteDatabase'] as const) { const real = IDBFactory.prototype[what]; IDBFactory.prototype[what] = function (this: IDBFactory, name: string, ...more: []) { if (name === 'vidura-page') throw new DOMException('no', 'UnknownError'); return real.call(this, name, ...more); }; } });
   await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
   await page.evaluate(() => { sessionStorage.setItem('scrolls', '[]'); });

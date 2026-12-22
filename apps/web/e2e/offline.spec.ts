@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { expect, type Page, test } from './errors.ts';
+import { expect, type Page, usual as test } from './errors.ts';
 import { assets, site } from './site.ts';
 
 test.use({ serviceWorkers: 'allow' });
@@ -43,12 +43,14 @@ test('nothing for a later day is fetched while the first screen waits for its re
 });
 
 test('the two fonts of the first words are asked for by the page itself, once', async ({ page }) => {
-  const asked: string[] = [], said: string[] = [];
-  page.on('request', (r) => { if (r.url().endsWith('.woff2')) asked.push(r.url().replace(/.*\/|-[\w-]{8}\.woff2/g, '')); }); page.on('console', (m) => { if (/preload/.test(m.text())) said.push(m.text()); });
-  await page.route(/assets\/worker-/, () => {});                                    // Vidura says nothing yet, so its voice is not needed by anything that is drawn
-  await page.goto('/'); await expect.poll(() => [...asked].sort()).toEqual(['inter-basic', 'newsreader-italic-basic']);
-  await page.unrouteAll(); await page.reload(); await expect(page.locator('.first .voice-first')).toBeVisible(); await page.waitForTimeout(4000);
-  expect(said, 'a font that was fetched and not used').toEqual([]);
+  // The site holds the engine back, so Vidura says nothing yet, and its voice is needed by nothing that is drawn. What the site is asked for is counted there: a browser reports what it had already, too.
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), fonts = () => s.asked.filter((f) => f.endsWith('.woff2')).map((f) => f.replace(/.*\/|-[\w-]{8}\.woff2/g, '')).sort(), said: string[] = [];
+  page.on('console', (m) => { if (/preload/.test(m.text())) said.push(m.text()); });
+  try {
+    const go = s.hold(/assets\/worker-/); await page.goto(s.at); await expect(bar(page)).toBeVisible(); await expect.poll(fonts).toEqual(['inter-basic', 'newsreader-italic-basic']);
+    go(); await expect(page.locator('.first .voice-first')).toBeVisible(); await page.waitForTimeout(4000);
+    expect(said, 'a font that was fetched and not used').toEqual([]); expect(fonts(), 'fetched once, though used in many places').toEqual(['inter-basic', 'newsreader-italic-basic']);
+  } finally { await s.close(); }
 });
 
 test.describe('a new version', () => {
@@ -71,10 +73,10 @@ test.describe('a new version', () => {
     try {
       await begun(old, s.at); await old.goto(`${s.at}/#/tasks/personal`); await old.reload(); await expect(ladder(old)).toBeVisible();
       const beside = await context.newPage(); await beside.goto(`${s.at}/#/notes`); await beside.evaluate(() => { document.title = 'still here'; });
-      s.put(next);
+      // Half a sentence in the old window. Then a window of a later version takes the records and changes them, and the old one asks for them again.
+      await bar(old).fill('Ask Amma about the'); s.put(next);
       const fresh = await context.newPage(); await fresh.goto(`${s.at}/fresh#/tasks/personal`); await expect(ladder(fresh)).toBeVisible({ timeout: 20_000 });
-      // Half a sentence in the old window, and then it asks for records that a later version has changed.
-      await bar(old).fill('Ask Amma about the'); await front(old);
+      await front(old);
       const line = old.getByRole('heading', { name: 'A newer Vidura wrote these records.', exact: false }); await expect(line).toBeVisible({ timeout: 20_000 });
       await old.getByRole('main').getByRole('button').click();
       await expect(ladder(old)).toBeVisible({ timeout: 30_000 }); await expect(line).toHaveCount(0); await expect(bar(old)).toHaveValue('Ask Amma about the');

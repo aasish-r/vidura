@@ -6,6 +6,8 @@
 //
 // `hi` is Hindi in Latin letters. It avoids forms that mark anyone's gender, Vidura's included. It NEEDS A NATIVE SPEAKER'S READ before release.
 
+import { foreign } from './tongues.ts';
+
 type Entry = { readonly en: string; readonly hi?: string };
 const table = <const T extends Record<string, Entry>>(t: T): T => t;
 
@@ -78,6 +80,7 @@ export const LINES = table({
   fitsFree: { en: 'It fits{, address}. Nothing has to move.', hi: 'Ho jayega{, address}. Kuch hatana nahi padega.' },
   fitsIf: { en: 'It fits{, address,} if {thing} moves to {day}.', hi: 'Ho jayega{, address}, agar {thing} {day} ko chala jaye.' },
   fitsIfMany: { en: 'It fits{, address,} if {thing} moves to {day}, and {n} more things move.', hi: 'Ho jayega{, address}, agar {thing} {day} ko jaye, aur {n} cheezein aur hatein.' },
+  fitsIfTwo: { en: 'It fits{, address,} if {thing} moves to {day}, and one more thing moves.', hi: 'Ho jayega{, address}, agar {thing} {day} ko jaye, aur ek cheez aur hate.' },
   fitsSkip: { en: 'It fits{, address,} if {thing} waits this once.', hi: 'Ho jayega{, address}, agar is baar {thing} ruk jaye.' },
   fitsMoney: { en: 'It fits{, address}. {amount} comes out of {thing}.', hi: 'Ho jayega{, address}. {amount} {thing} se jayenge.' },
   costsSleep: { en: 'It fits{, address,} if {amount} comes out of sleep.', hi: 'Ho jayega{, address}, agar neend se {amount} jaye.' },
@@ -132,6 +135,8 @@ export const LINES = table({
 
   // ---- Answers from records, when no model words them
   foundBelow: { en: 'This is what I have.', hi: 'Itna mere paas hai.' },
+  firstFigure: { en: '{value}. {covers}.', hi: '{value}.' },
+  figureAlone: { en: '{value}.', hi: '{value}.' },
   foundNothing: { en: 'I found nothing about {words} in what you said, your notes or what I know.', hi: '{words} ke baare mein kuch nahi mila, na aapki baaton mein, na notes mein.' },
   doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },
   gap: { en: 'Nothing was noted for {days}, so I cannot say.', hi: '{days} ka kuch likha nahi hai, isliye keh nahi sakte.' },
@@ -236,7 +241,9 @@ export const LINES = table({
 export type LineKey = keyof typeof LINES;
 type Slot<S extends string> = S extends `${string}{${infer K}}${infer R}` ? (K extends `${string}ddress${string}` ? never : K) | Slot<R> : never;
 export type Slots<K extends LineKey> = Slot<(typeof LINES)[K]['en']>;
-export interface Voice { address: string; lang?: 'en' | 'hi' }
+/** `lang`: the language of the fixed sentences, which exist in two. `other`: the language they wrote in when it is neither, for the lines that a model writes. */
+export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string }
+export const voiceFor = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(other ? { other } : {}) }; };
 
 const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 /** Fill the address. Empty leaves a clean sentence. A second one in the same text is dropped. */
@@ -252,11 +259,11 @@ export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string 
 }
 
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], HINDI = ['', 'Ek', 'Do', 'Teen', 'Chaar', 'Paanch', 'Chhe', 'Saat', 'Aath', 'Nau', 'Das', 'Gyarah', 'Barah'];
-/** Small counts are words in Vidura's mouth: "Three things". */
-export const count = (n: number, lang: Voice['lang'] = 'en'): string => (lang === 'hi' ? HINDI : WORDS)[n] || String(n);
+/** Small counts are words in Vidura's mouth: "Three things". In a language it has no words for, they are digits. */
+export const count = (n: number, lang = 'en'): string => (lang === 'hi' ? HINDI : lang === 'en' ? WORDS : [])[n] || String(n);
 /** The language to answer in: the one this sentence was said in. */
 export function tongue(text: string): 'en' | 'hi' {
   if (/[\u0900-\u097f]/.test(text)) return 'hi';
   const w = text.toLowerCase().match(/[a-z]+/g) ?? [], hits = w.filter((x) => HINGLISH.has(x)).length; return hits >= 2 || (hits === 1 && w.length <= 4) ? 'hi' : 'en';
 }
-const HINGLISH = new Set('hai hain tha thi ho hua hui gaya gayi gaye diye diya liya liye karna karo kar kiya karu karun raha rahi rahe ka ki ke ko se mein mera meri mere mujhe aaj kal parso nahi nahin kya kyu kyun kitna kitne kitni aur bhi wapas abhi ab wala wali yaad baare lagta laga lagi lene dene lena dena jana jaana accha acha bahut thoda baad pehle subah shaam raat khana paisa paise rupaye udhaar chahiye bola batao'.split(' '));
+const HINGLISH = new Set('hai hain tha thi ho hua hui gaya gayi gaye diye diya liya liye karna karo kar kiya karu karun raha rahi rahe ka ki ke ko se mein mera meri mere mujhe aaj kal parso nahi nahin kya kyu kyun kitna kitne kitni aur bhi wapas abhi ab wala wali yaad baare lagta laga lagi lene dene lena dena jana jaana accha acha bahut thoda baad pehle subah shaam raat khana paisa paise rupaye udhaar chahiye bola batao hafta hafte mahina mahine saal kaisa kaisi kaise kab kahan kaun kuch neend lu loon lun jau jaun jaye pe toh tak agar yeh woh hu hoon kharch kharche socha socho mann ghar dawai zyada jyada kam bas sirf tum aap'.split(' '));

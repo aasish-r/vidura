@@ -63,6 +63,8 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 - A medicine rings on **one device only**: the phone if there is one. Another device may show it, and never rings.
 - Clearing a day never clears a medicine.
+- The care page rests on a list of phrases on the phone and on the model. The list misses most of what people say sideways, and with no connection it is all there is, so doubt shows the page. The counts are in `docs/design/states.md`.
+- A sentence with a question mark never files money. Code checks it, whatever the model read.
 - Digits of an account or a card never go to a model. Code reads them on the phone.
 - A day when "the money is there" is named only from a fresh balance reading. Show the reading's date and say "before everyday spending". Otherwise say what is not known.
 - The app calls no other company's address. Exchange rates come as a daily file beside the app.

@@ -53,7 +53,7 @@ export const COPY = {
   savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', savedThere: 'Saved where you chose.', noRoom: 'There is no room for it there. Nothing was saved.', notSaved: 'That did not finish, and nothing was saved. Try again.', 
   makingFile: 'Making the file.', savingNow: 'Saving.', savingSoFar: (done: number, all: number) => `Saving. ${done} of ${all} MB.`, stopSaving: 'Stop', savingStopped: 'Stopped. Nothing was saved.',
   savedHalf: 'It did not get there, and part of a file may be left in that place. Take it away before you try again.',
-  forgetAll: 'Forget everything', keepAll: 'Keep it all',
+  forgetAll: 'Forget everything', forgetYes: 'Yes, forget it all', keepAll: 'Keep it all',
   cannotShow: { safe: 'I cannot show this page properly. The mistake is mine, and your records are safe.', ours: 'I cannot show this page properly. The mistake is mine.' },
   version: (made: string) => `This is version ${made}.`,
   beginAgain: 'Begin again',

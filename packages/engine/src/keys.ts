@@ -143,7 +143,7 @@ export function keysOf(o: KeysOf) {
         const inside = s.with ? await account.enterWithPasskey({ create: async () => s.with!, get: async () => s.with! }) : await account.enterWithPaper(s.paper ?? '');
         if (!inside) return { ok: false, line: s.with ? L.keys.noSecret : L.keys.notOurs };
         o.invite.set(undefined); o.changed('joined'); await v.go();
-        return { ok: true, line: came(v, L.keys.back(o.upTo())) };
+        return { ok: true, line: `${came(v, L.keys.back(o.upTo()))}${account.guest ? ` ${L.keys.guest}` : ''}` };
       }
       case 'code': { const secret = b64(newLinkSecret()); return { ok: true, secret, link: `${o.base}/link#${secret}` }; }
       case 'link': {

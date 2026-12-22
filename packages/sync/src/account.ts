@@ -36,8 +36,10 @@ export interface Seeds {
   /** Only where no fingerprint can guard a key: in a browser. Takes the sealed seed away for good. See "a bare device" below. */
   drop?(which: 'sealed'): Promise<void>;
   /** Only on a phone: its own lock, asked now. A finger, a face or its code. 'none': the phone itself says that no lock is set up on it. Everything else that is not a yes is a no. */
-  prove?(): Promise<'yes' | 'no' | 'none'>;
+  prove?(why?: LockFor): Promise<'yes' | 'no' | 'none'>;
 }
+/** What the phone's lock is asked for, so that its prompt can say it: who may open, everything saved to a file, everything forgotten. */
+export type LockFor = 'ways' | 'take' | 'forget';
 export interface Setup { store: Store; seeds: Seeds; transport: Transport; /** The app's full host name. */ host: string; wait?: (ms: number) => Promise<void>; /** This device's clock. The server's word puts it right. */ now?: () => number }
 
 /** The vault has gone: "Forget everything" was said on another device. */
@@ -336,6 +338,19 @@ export class Account {
     if (o.quiet) throw new Copied('a copy'); throw new Shut();
   }
 
+  /**
+   * The lock, for what changes no ring and is as weighty: taking everything along, and forgetting everything. Works without a connection. Where neither this
+   * device nor the vault has a lock, nobody is held back from their own records. Shut: there is one, and it did not open.
+   */
+  async assure(why: LockFor): Promise<void> {
+    const { ring } = this.#lock, m = this.#proof && memberOf(ring, this.#proof), spare = hasSpare(ring); if (m && isLock(ring, m)) return;
+    if (!this.#s.seeds.drop) {
+      let said: 'yes' | 'no' | 'none' = 'no'; try { said = await this.#s.seeds.prove?.(why) ?? 'no'; } catch { /* unclear is no */ }
+      if (said === 'no') throw new Shut(); if (said === 'yes' && !(this.guest && spare)) return;          // a guest's own finger says nothing about whose vault this is
+    }
+    if (spare) throw new Shut();
+  }
+
   /** Change the rings, in one step. If another device was quicker, look again and decide again. An edit that finds nothing left to do changes nothing.
    *  `leave`: from the gate. Without it no change of who can open the records goes out, whatever the edit says. */
   async #change(edit: Edit, leave: Leave | null, opens: Opener | null = leave?.opens ?? null, more: Record<string, Bytes | null> = {}): Promise<void> {
@@ -368,7 +383,7 @@ export class Account {
     const secret = typeof by === 'string' ? parseRecovery(by) : null, of = async (w: Which) => (typeof by === 'string' ? secret && await paperHolder(secret, w) : by.prf && await passkeyHolder(by.prf, w)), h = await of('sealed'), mine = await of('vault');
     if (!h || !mine) return false;
     const known = () => !!memberOf(this.#lock.ring, mine) && !!this.#sealed && !!memberOf(this.#sealed, h);
-    if (!known() && this.#vault) try { await this.refresh(); } catch (e) { if (!(e instanceof Offline) || !memberOf(this.#lock.ring, mine)) throw e; }
+    if (!known() && this.#vault) try { await this.refresh(); } catch (e) { if (!memberOf(this.#lock.ring, mine)) throw e; /* no connection, or this device was shut out: what it knew of this lock stands here */ }
     const lock = memberOf(this.#lock.ring, mine); if (!lock) return false;
     this.#proof = mine; this.#sealer = h;
     const m = this.#sealed && memberOf(this.#sealed, h);

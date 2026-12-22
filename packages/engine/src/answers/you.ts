@@ -147,7 +147,7 @@ export const youViews: Impl<YouViews> = {
   },
   device(c, { id }) {
     const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
-    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [] };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [], ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}) };
   },
 };
 

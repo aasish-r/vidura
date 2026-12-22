@@ -11,6 +11,7 @@ export const L = {
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
+  forgetAgain: (kind: 'phone' | 'web', joined: boolean) => joined ? 'Everything goes, from every device of yours and from the locked copy. Nobody can bring it back. Shall I?' : `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}, and nobody can bring it back. Shall I?`,
   notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
   forgotten: (joined: boolean) => joined ? 'Forgotten. It leaves your other devices when they next open.' : 'Forgotten.',
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
@@ -275,10 +276,12 @@ export const L = {
     waits: 'Asked for. Until then every device of yours says so, and any of them can stop it.', tooLate: 'That key waited more than a day for a yes, so it has ended. The one before it still works. A new one can be made.', madeAlready: 'That key was made before the stop arrived. It stands under Your devices, and can be closed there.', stoppedIt: 'Stopped. No new key is made.', renewed: 'This is a device of its own now, and copying goes on.',
     asked: (where: string | undefined, from: string) => `A new key on paper was asked for on ${where ?? 'this device'}. It can be made ${where ? 'there' : 'here'} from ${from}. If that was not you, stop it.`,
     askedReady: (where: string | undefined) => `A new key on paper was asked for on ${where ?? 'this device'}, and can be made ${where ? 'there' : 'here'} now. If that was not you, stop it.`,
+    guest: 'This key was never confirmed, so you can read and write everything here now, and shut another device out in three days, once you have asked for a new key here.',
     /** `until`: when it ends by itself if nobody confirms it. */
     unsure: (since: string, until: string | undefined) => `Not confirmed yet. ${since}${until ? `. It ends ${until} by itself` : ''}`,
     /** Who came and who went. One row each, and the day beside it. */
     told: {
+      saved: 'Everything was saved to a file', askedOften: (times: string) => `A new key on paper was asked for and stopped again, ${times}`,
       made: 'A key on paper was made', added: 'A passkey was added', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'A passkey was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
       on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, three days after it was asked for`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With a passkey', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
     },

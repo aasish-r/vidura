@@ -8,6 +8,7 @@ import { CHANGE_MAX } from '@vidura/sync';
 import type { Done } from '../src/api.ts';
 import { createEngine, type Host, type Options } from '../src/host.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
+import { forgetAll } from './twice.ts';
 
 const NOW = Date.UTC(2026, 11, 17, 11, 12);
 const engine = (records: Store = meera(), more: Partial<Options> = {}): Host => createEngine({ records, sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, ...more });
@@ -56,7 +57,7 @@ test('a statement shared from another app is read at once; one that needs an ans
   await give('s2', accountPdf({ ...month().account, holder: 'ARJUN SAMPLE', ends: '9999' })); assert.equal(e.store.find('in:s2')?.role, 'file'); const d = await e.run({ do: 'read', id: 'in:s2' }); assert.ok(d.asks); let y = await pick(e, d, 'mine'); while (y.asks) y = await pick(e, y, 'new'); assert.ok(y.change); assert.equal(e.store.get('in:s2'), undefined);
 });
 test('everything forgotten while a paper is being read: nothing of it comes back', async () => {
-  const e = createEngine({ clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }), reading = hand(e, accountPdf(month().account)); await e.run({ do: 'forgetEverything', sure: true }); await reading; assert.equal(e.store.recs.size, 0);
+  const e = createEngine({ clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }), reading = hand(e, accountPdf(month().account)); await forgetAll(e); await reading; assert.equal(e.store.recs.size, 0);
 });
 test('a year of payments is one change that can be sent; more than a change can hold is refused whole, and said', async () => {
   const lines = (n: number): Tx[] => Array.from({ length: n }, (_, i) => ({ day: addDays('2026-01-01', Math.floor((i * 340) / n)), n: -(1000 + i * 7), words: `UPI-SHOP NUMBER ${i}-pay@okbank`, ref: String(600_000_000_000 + i) })), paper = (n: number) => accountPdf(small(lines(n), { opening: 1e9, from: '2026-01-01', to: '2026-12-10' }));

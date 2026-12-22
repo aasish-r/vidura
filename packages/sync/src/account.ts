@@ -216,6 +216,9 @@ export class Account {
   get #first(): boolean { return isFirst(this.#lock.ring, this.#me); }
   /** Everyone who came by an account and no lock of this vault ever stood behind, also those who are out again: their id, by their tag. */
   get came(): Map<string, string> { const { joined, guests, left } = this.#lock.ring; return new Map([...joined].filter(([id]) => guests.get(id) === 'account' || left.includes(id)).map(([id, n]) => [tagOf(n), id])); }
+  /** Every device whose boxes are a guest's, by its tag: all that came by an account. One behind whom a lock has stood since says so in each box from then on, with this word; what it wrote before stays a guest's. */
+  get asGuest(): Map<string, string> { const { joined, proven } = this.#lock.ring; return new Map([...[...this.came.keys()].map((t) => [t, ''] as const), ...[...proven].map(([id, word]) => [tagOf(joined.get(id)!), word] as const)]); }
+  get proof(): string | undefined { return this.#lock.ring.proven.get(this.#me); }
   /** This device came by an account, and no lock of this vault has stood behind it yet. */
   get visitor(): boolean { return byAccount(this.#lock.ring, this.#me); }
   /** This device came in with a key on paper that nobody has confirmed. It reads and writes, and changes nothing about who else may. */
@@ -612,8 +615,9 @@ export class Account {
   async lookByAccount(k: { theirs: Bytes; ours: Bytes; note: Bytes }): Promise<{ since: number; devices: { browser: boolean; since: number }[] } | undefined> {
     this.#mustBeNew(); let vault: Bytes; try { vault = readAccountNote(k.theirs, k.ours, k.note); } catch { return undefined; }
     const h = await accountHolder(k.theirs, k.ours), as = await this.#session(h, vault); if ('no' in as) throw new Refused(as.no); const r = await this.#s.transport.call('ring', { which: 'vault', after: -1 }, as); if (isNo(r)) throw new Refused(r.no);
-    const ring = replay(r.changes), first = JSON.parse(text(r.changes[0].body)) as { at: number };
-    return { since: first.at * QUARTER, devices: [...ring.members.values()].filter((m) => m.kind === 'device').map((m) => ({ browser: isBare(m.id), since: ring.since.get(m.id)! * QUARTER })) };
+    const ring = replay(r.changes), mine = [...ring.members.values()].find((m) => m.kind === 'account' && m.sign === b64(h.signPub)); if (!mine) return undefined;
+    // Since when the account opens them, and not since when they are there: the server holds this hour against its own, and that one is only said by whoever began them.
+    return { since: ring.since.get(mine.id)! * QUARTER, devices: [...ring.members.values()].filter((m) => m.kind === 'device').map((m) => ({ browser: isBare(m.id), since: ring.since.get(m.id)! * QUARTER })) };
   }
   /** false: the two halves do not belong together. This device is a guest until a lock of this vault is used on it. */
   async enterWithAccount(k: { theirs: Bytes; ours: Bytes; note: Bytes }): Promise<boolean> {

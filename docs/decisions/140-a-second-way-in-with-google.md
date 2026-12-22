@@ -23,7 +23,7 @@
 
 **Beside an account alone no second device is let in.** There has to be a fingerprint or a key on paper first, or two browsers and an account could never put anybody out.
 
-**Whose records?** On the first entry by an account the page says since when they are there and how many phones and browsers open them, and asks "Are these yours?" before this device is let in. And an account that was closed as a way in stays closed for a year, for everybody's records and also for the person's own: our server keeps its keyed hash and the month, and nothing else.
+**Whose records?** On the first entry by an account the page says since when this account opens them, which our server holds against its own clock, and how many phones and browsers do, and asks "Are these yours?" before this device is let in. And an account that was closed as a way in stays closed for a year, for everybody's records and also for the person's own: our server keeps its keyed hash and the month, and nothing else. The price: whoever has the account for a moment can close it for its owner too.
 
 **The points that decide**
 - **The token for Drive never reaches our server.** Google sends it back behind the `#`, which no browser sends on, and Drive answers a page directly (F, and tried by hand). None of Google's scripts is in our page. Google calls this road ["strongly discouraged"](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow) and advises a code instead. We found no promise that a page can use a code without a secret, and a secret would be on our server, where the token then passes. Against the known faults of this road stand `state`, a `nonce` that only this window knows, and taking the answer out of the address at once.
@@ -38,10 +38,12 @@
 **Security.** *New to read:* our server learns that somebody uses a Google account, and holds half a key and a keyed hash. *Who could misuse it:* whoever has the account; a page that wants to pass its own account off as this person's; our server; Google. *What stops them:* the guest's limits; `state` and `nonce`; the missing half; being seen. *When that fails:* what is not sealed can be read. Shutting the guest out changes the key for all that is written afterwards.
 
 **What a guest changed goes back in one go.** The bell and the page of that device say what was changed through the account, also after it is shut out, and one button puts all of it back, with one Undo. What somebody else wrote since stays, and is named.
-- *Nothing is believed that a guest's change says about itself,* because whoever is behind it may have an app of their own making. Every other device writes down for itself what stood there before and when the change came. A change under another device's number, or from years ahead, is not taken in.
-- *A guest forgets nothing for good.* What it is told to forget is taken out everywhere and can be had again.
+- *Nothing is believed that a guest's change says about itself,* because whoever is behind it may have an app of their own making. Every other device writes down for itself what stood there before any guest and when the change came. A guest's parcel is read against a strict shape and up to a size; what does not fit counts as empty, the same on every device, and nobody's copying stops for it.
+- *A guest forgets nothing for good,* folds nothing and asks for nothing. What it is told to forget is taken out everywhere and can be had again.
+- *A change that is dated more than a day ahead* waits for its day, so nobody moves the clock of the others.
+- *Whoever turns out to be the person* writes as the person from the lock on, and says so in each parcel with a word that nobody could know before. What was written before stays a guest's.
 - *All who came by the account go back together.* One by one, what the second had put over the first would come back as the person's own.
-- *What it cannot do:* it knows only what this device was there for. One that came later says how many more there are, and that an older device can take them back. After thirty days it is over, as with every undo. And **what was read stays read.**
+- *What it cannot do:* it knows only what this device was there for. One that came later says how many more there are, and that an older device can take them back. After thirty days it is over, as with every undo. Something that a guest made and somebody else has worked on since stays, and is named. When two devices take back at the same moment, a sentence can stand there twice. And **what was read stays read.**
 
 **Google advises against this road for new apps. What does it advise, and what would that cost?**
 

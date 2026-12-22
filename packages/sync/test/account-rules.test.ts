@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Holder, type Kind, type Ring, RingError, type Signed, accountFile, accountHolder, accountNote, add, apply, askPaper, confirm, create, holder, isFirst, isLock, lapsed, memberEntry, nameSealed, newHalf, rand, readAccountNote, remove, stopPaper } from '@vidura/crypto';
 import { accountName } from '@vidura/crypto/server';
+import { takeRings } from '../src/server.ts';
 
 async function ring() {
   const phone = await holder(), g = await create(phone), theirs = newHalf(), ours = newHalf(), h = await accountHolder(theirs, ours), way = memberEntry(g.state.ring, h, 'account');
@@ -21,6 +22,8 @@ test('an account lets a device in, and no more', async () => {
 test('an account does not open what is sealed, and no ring begins with one', async () => {
   const { h } = await ring(), phone = await holder(), s = await create(phone); refused(s.state, await add(s.state, phone, s.me, s.key, memberEntry(s.state.ring, h, 'account')), /does not open what is sealed/, 'sealed');
   await assert.rejects(async () => create(h, 'account'), /does not begin with an account/);
+  // Records that are new to the server bring no account along: whoever comes in by it is told since when it opens them, and only the server's own hour can say that.
+  const mine = await holder(), v = await create(mine, 'device'), more = await add(v.state, mine, v.me, v.key, memberEntry(v.state.ring, h, 'account')); assert.deepEqual(await takeRings({ vault: null, sealed: null }, { vault: [v.op, more], sealed: [] }, Date.now()), { no: 'bad' }); assert.ok(!('no' in await takeRings({ vault: null, sealed: null }, { vault: [v.op], sealed: [] }, Date.now())));
 });
 test('two halves make one key: either alone, or one that is not its own, opens nothing, and a key on paper never finds the half that lies with us', async () => {
   const { theirs, ours } = await ring(), vault = rand(32), note = accountNote(theirs, ours, vault); assert.deepEqual(readAccountNote(theirs, ours, note), vault);

@@ -32,7 +32,8 @@ class Seat implements Access {
   get dev(): number { return this.lock.ring.joined.get(history.ids[this.me])!; }
   get lock(): Lock { return history.locks[this.ringN]; }
   /** The ring's history holds more devices than a story does. Here those count that have been in it. */
-  get came(): Map<string, string> { return new Map(this.w.came.map((i) => [tagOf(this.lock.ring.joined.get(history.ids[i])!), history.ids[i]])); }
+  get asGuest(): Map<string, string> { return new Map(this.w.came.map((i) => [tagOf(this.lock.ring.joined.get(history.ids[i])!), this.w.proven.get(i) ?? ''])); }
+  get proof(): string | undefined { return this.w.proven.get(this.me); }
   others(): number[] { return [...this.w.inside].filter((i) => i !== this.me).map((i) => this.lock.ring.joined.get(history.ids[i])!); }
   async call<K extends Call>(call: K, body: In<K>): Promise<Out<K> | No> {
     if (!this.token) this.token = this.w.signIn(history.ids[this.me]);
@@ -77,7 +78,7 @@ export class World {
     if (!after) this.sent.push({ call, bytes });
     if (this.cut && this.cut.after === after && this.cut.at-- <= 0) throw new Offline('cut');
   });
-  /** Those who came in with an account alone. */ came: number[] = [];
+  /** Those who came in with an account alone. */ came: number[] = []; proven = new Map<number, string>();
   devices: Device[]; readonly partSize: number; readonly inside = new Set<number>();
   /** partSize 1: every record in a part of its own. */
   constructor(partSize = 1) {

@@ -67,6 +67,8 @@ export async function takeRings(kept: Rings, changes: Changes, now: number, by?:
   if (!changes.vault.length && !changes.sealed.length) return { no: 'bad' };
   if (by === undefined && changes.vault.some((c) => says(c).kind === 'ask')) return { no: 'bad' };      // nobody waited in front of us
   try {
+    // Nor has an account been added before we were there: its half lies with us, and its hour is told to whoever comes in by it.
+    if (by === undefined && changes.vault.some((c) => { const { kind, add } = says(c) as { kind: string; add?: { kind?: string } }; return kind === 'add' && add?.kind === 'account'; })) return { no: 'bad' };
     for (const c of changes.vault) {
       if (vault && says(c).n !== vault.n + 1) return { no: 'behind' };
       if (by !== undefined && says(c).kind !== 'sealed' && !onTime(c, now)) return { no: 'clock', now };

@@ -1,6 +1,7 @@
 // The store as `sync` sees it: sealed parcels in, sealed parcels out (the lead's ruling: one merge, and it lives here).
 // `sync` never learns what a change or a part holds. Their insides are plain JSON, and can grow: an unknown field is kept and passed on.
 import { canon, type Change, type Op, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
+import { fromGuest } from './guest.ts';
 import { isThing, type Id, type Rec } from './schema.ts';
 import { addDays } from './time.ts';
 
@@ -61,7 +62,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
   return {
     joining: () => joining && { ...joining, over: [...s.halfway ?? []] },
     receive(changes) { for (const b of changes) s.receive(openChange(b)); },
-    guest(tag, changes, guests) { for (const b of changes) s.guest(openChange(b), tag, guests); },
+    guest(tag, changes, guests) { for (const b of changes) { let c: unknown; try { c = openChange(b); } catch { continue; } const x = fromGuest(c, tag); if (x) s.guest(x, guests); } },
     parts(today = new Date(0).toISOString().slice(0, 10)) {
       const snap = s.snapshot(), regs = new Map(snap.regs), recs = new Map(snap.recs.map((r) => [r.id, r])), from = addDays(today, -14);
       // What today's screen needs goes first: everything that lasts, except finished tasks, and the last fourteen days.

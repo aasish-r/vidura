@@ -46,6 +46,8 @@ export type Ring = {
   waited: Map<string, string>
   /** guests by an account that are out again without a lock of the person's ever having stood behind them. What they wrote stays theirs */
   left: string[]
+  /** guests by an account behind whom a lock of the person's has stood since, and the change that said so. Its hash could not be known before, so a box that names it was written after */
+  proven: Map<string, string>
   /** a device that waits for a key on paper */
   asked: { by: string; at: number } | null
   /** who came and who went, the newest last. Every device reads the same from the signed changes, so nobody can take a line away */
@@ -205,7 +207,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       next: {
         ring, n: 0, head, heads: [b64(head)], epoch: 1, commit: unb64(op.commit), members: new Map([[m.id, m]]),
         wraps: op.wraps, prevKeys: {}, mustRotate: false, past: new Map([[m.id, [m]]]), joined: new Map([[m.id, 0]]),
-        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), guests: new Map(), waited: new Map(), left: [], asked: null, told: [],
+        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), guests: new Map(), waited: new Map(), left: [], proven: new Map(), asked: null, told: [],
       },
     }
   }
@@ -229,7 +231,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
   const next: Ring = {
     ...prev, n: op.n, head, heads: [...prev.heads, b64(head)], members: new Map(prev.members), wraps: { ...prev.wraps },
     prevKeys: { ...prev.prevKeys }, past: new Map(prev.past), joined: new Map(prev.joined), unsure: [...prev.unsure],
-    since: new Map(prev.since), guests: new Map(prev.guests), waited: new Map(prev.waited), left: [...prev.left], told: [...prev.told],
+    since: new Map(prev.since), guests: new Map(prev.guests), waited: new Map(prev.waited), left: [...prev.left], proven: new Map(prev.proven), told: [...prev.told],
   }
   const tell = (did: Told['did'], who: Member[], more: Partial<Told> = {}) => {
     const short = ({ id, kind }: Member): Who => ({ id, kind })
@@ -321,7 +323,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
     default: throw new TooNew('a kind of change that only a newer Vidura knows')
   }
   // A lock of this vault stood behind what this guest did, so it is the person's own.
-  if (lock && prev.guests.get(author.id) === 'account') next.guests.delete(author.id)
+  if (lock && prev.guests.get(author.id) === 'account') { next.guests.delete(author.id); next.proven.set(author.id, b64(head)) }
   next.unsure = next.unsure.filter((i) => next.members.has(i))
   if (next.asked && !next.members.has(next.asked.by)) next.asked = null
   for (const [device, how] of prev.guests) if (!next.members.has(device)) { next.guests.delete(device); if (how === 'account') next.left.push(device) }
@@ -334,9 +336,9 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
 
 /** A checked ring, to keep on a device or in the server's table, so that only the newest change is ever checked again. */
 export const packRing = (r: Ring): Bytes => utf8(JSON.stringify({
-  ...r, head: b64(r.head), commit: b64(r.commit), members: [...r.members], past: [...r.past], joined: [...r.joined], since: [...r.since], guests: [...r.guests], waited: [...r.waited],
+  ...r, head: b64(r.head), commit: b64(r.commit), members: [...r.members], past: [...r.past], joined: [...r.joined], since: [...r.since], guests: [...r.guests], waited: [...r.waited], proven: [...r.proven],
 }))
 export const unpackRing = (b: Bytes): Ring => {
   const r = JSON.parse(text(b))
-  return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined), since: new Map(r.since), guests: new Map(r.guests), waited: new Map(r.waited ?? []), left: r.left ?? [] }
+  return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined), since: new Map(r.since), guests: new Map(r.guests), waited: new Map(r.waited ?? []), left: r.left ?? [], proven: new Map(r.proven ?? []) }
 }

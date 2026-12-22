@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { type Change, type Stamp, Store as Core, deviceOf } from '@vidura/core';
 import { b64 } from '@vidura/crypto';
 import * as fc from 'fast-check';
-import { decode } from '../src/cbor.ts';
+import { decode, encode } from '../src/cbor.ts';
 import { tagOf } from '../src/merge.ts';
 import { Fault, FOLD, NotNewer, UNDO } from '../src/sync.ts';
 import { type Cut, type Device, World, all } from './world.ts';
@@ -205,6 +205,17 @@ test('a guest by an account whose app does as it likes: nothing is forgotten by 
   g.put('r2', { text: 'not hers' }); g.forget('r1'); b.put('r3', { text: 'also hers' }); await g.sync.push(); await b.sync.push(); await a.sync.pull(); await b.sync.pull();
   for (const x of [a, b]) { assert.ok(x.core.get('r1')); assert.equal(x.core.forgotten.size, 0); assert.equal((decode(x.disk.slot('sync')!) as { forget: unknown }).forget, null, 'nothing has to be folded for it'); assert.deepEqual([...x.core.standsOf(new Set([g.core.device])).keys()], ['r2']); assert.equal([...x.core.log.values()].filter((c) => c.got !== undefined).length, 1); }
   for (const c of a.core.takeBack(new Set([g.core.device]), 'me').changes) a.sent(c); await a.sync.push(); await b.sync.pull(); for (const x of [a, b]) assert.deepEqual([x.texts('r1'), x.texts('r2'), x.texts('r3')], [['hers'], ['hers too'], ['also hers']]); assert.equal(all(a.core), all(b.core));
+});
+test('a guest’s parcel that does not fit stops nobody: it counts as empty, on every device, and what comes after it is read', async () => {
+  const deflate = async (b: Uint8Array): Promise<Uint8Array> => new Uint8Array([1, ...new Uint8Array(await new Response(new Blob([new Uint8Array(b)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())]);
+  const w = new World(), [a, b, g] = w.devices; a.put('r1', { text: 'hers' }); await w.settle(); w.came = [2]; const dev = g.seat.dev; let n = w.space.log.filter((r) => r.dev === dev).at(-1)?.n ?? 0;
+  const bad: Record<string, Uint8Array> = { 'another format': new Uint8Array([2, 1, 2, 3]), 'no parcel at all': new Uint8Array([1, 9, 9, 9]), empty: new Uint8Array(0), 'no changes': await deflate(encode({ fold: { upto: 1 } })), 'no list': await deflate(encode({ changes: 5 })), 'no bytes': await deflate(encode({ changes: ['x'] })), 'not a change': await deflate(encode({ changes: [new Uint8Array([1, 2, 3])] })), 'thirty megabytes of nothing': await deflate(new Uint8Array(30_000_000)), 'asks for everything': await deflate(encode({ changes: [], wants: [[1, 1]], has: [[1, 1]], lacksMore: 1, forgets: true, fold: { upto: 1, face: 'x' } })) };
+  for (const plain of Object.values(bad)) w.space.log.push({ seq: ++w.space.head, dev, n: ++n, box: g.seat.lock.seal({ at: 'box', dev, n }, plain as never) }); b.put('r2', { text: 'after it' }); await b.sync.push(); const before = [a, b].map((x) => x.disk.boxes().length);
+  for (const [i, x] of [a, b, w.fresh()].entries()) { const t = performance.now(); await x.sync.pull(); assert.ok(performance.now() - t < 2000); assert.deepEqual([x.texts('r1'), x.texts('r2')], [['hers'], ['after it']]); await x.sync.push(); if (i < 2) assert.equal(x.disk.boxes().length, before[i] ? 0 : before[i], 'and writes nothing down for it'); const m = decode(x.disk.slot('sync')!) as { forget: unknown; folded: number }; assert.equal(m.forget, null); assert.equal(m.folded, 0); }
+});
+test('what a guest wrote before a lock stood behind it stays a guest’s, for whoever reads it later too, and what it writes after that is the person’s', async () => {
+  const w = new World(), [a, b, g] = w.devices; a.put('r1', { text: 'one' }); a.put('r2', { text: 'two' }); await w.settle(); w.came = [2]; g.forget('r1'); await g.sync.push(); await a.sync.pull(); assert.ok(a.core.get('r1'));
+  w.proven.set(2, 'the hash of that change'); g.forget('r2'); await g.sync.push(); await a.sync.pull(); await b.sync.pull(); for (const x of [a, b]) { assert.ok(x.core.get('r1'), 'before'); assert.equal(x.core.get('r2'), undefined, 'after'); } assert.equal(all(a.core), all(b.core));
 });
 test('7 forgetting is followed by a fold within the day, by the device that forgot, or by another if it is gone', async () => {
   const w = new World(), [a, b] = w.devices;

@@ -3,7 +3,7 @@
 import { NewerKey, RingError, TooNew, equal } from '@vidura/crypto';
 import { type Account, Forgotten, Refused } from './account.ts';
 import { decode, encode } from './cbor.ts';
-import { type Box, type Fold, type Head, type Lost, type Part, boxIn, boxOut, partIn, partOut } from './format.ts';
+import { type Box, type Fold, type Head, type Lost, type Part, boxIn, guestIn, boxOut, partIn, partOut } from './format.ts';
 import { type Merge, tagOf } from './merge.ts';
 import { LIMITS, type Row, type Snap, type Why, isNo } from './protocol.ts';
 import type { Sent, Store, Write } from './store.ts';
@@ -76,7 +76,7 @@ const holed = (m: Meta): boolean => !!m.missing?.snap && !m.missing.pool, inside
 const BOX_TEXT = 256_000, MARGIN = 5_000, AT_ONCE = 5_000;
 
 /** What Sync needs of an account: its number, the key, and a way to the server. */
-export type Access = Pick<Account, 'dev' | 'others' | 'vault' | 'lock' | 'call' | 'follow' | 'refresh' | 'renew'> & Partial<Pick<Account, 'finish'>> & { /** Came by an account, and may throw nothing away. */ readonly visitor?: boolean; /** Those who came so, by their tag. */ readonly came?: ReadonlyMap<string, unknown> };
+export type Access = Pick<Account, 'dev' | 'others' | 'vault' | 'lock' | 'call' | 'follow' | 'refresh' | 'renew'> & Partial<Pick<Account, 'finish'>> & { /** Came by an account, and may throw nothing away. */ readonly visitor?: boolean; /** Whose boxes are a guest's, by their tag, and the word that ends it. */ readonly asGuest?: ReadonlyMap<string, string>; /** This device's own such word. */ readonly proof?: string | undefined };
 
 export interface Options {
   store: Store; merge: Merge; account: Access;
@@ -195,7 +195,7 @@ export class Sync {
       if (!all.length && !mark && !wants && !has.length) return;
       // One change may be nearly as long as a box, so what has gathered before it goes alone.
       for (let size = 0; changes.length < all.length && size < BOX_TEXT && (!size || size + all[changes.length].length <= CHANGE_MAX);) { size += all[changes.length].length; changes.push(all[changes.length]); }
-      const n = this.#meta.n + 1, box = await this.#seal(n, { changes, ...(forgets ? { forgets } : {}), ...(mark ? { fold: mark } : {}), ...(wants ? { wants: missing?.lost ?? [] } : {}), ...(wants && missing?.snap ? { lacksMore: missing.snap } : {}), ...(has.length ? { has } : {}) });
+      const n = this.#meta.n + 1, box = await this.#seal(n, { changes, ...(forgets ? { forgets } : {}), ...(mark ? { fold: mark } : {}), ...(wants ? { wants: missing?.lost ?? [] } : {}), ...(wants && missing?.snap ? { lacksMore: missing.snap } : {}), ...(has.length ? { has } : {}), ...(this.#account.proof ? { proof: this.#account.proof } : {}) });
       // More may have been written during the locking, a forget too, so what is left is asked now.
       this.#save({ n, mark: null, wants: false, has: [], forgets: this.#meta.forgets && this.#store.pending(changes.length + 1).length > changes.length }, { took: changes.length, boxes: [{ n, box }] });
     }
@@ -259,13 +259,19 @@ export class Sync {
   }
 
   async #take(rows: Row[]): Promise<void> {
-    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, guests = new Set([...this.#account.came?.keys() ?? []].filter((t) => t !== tagOf(this.#meta.dev))); let copied = false, lost = -1, mine = -1;
+    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, words = this.#account.asGuest ?? new Map<string, string>(), guests = new Set(words.keys()), theirs = new Set<Box>(); let copied = false, lost = -1, mine = -1;
     for (const r of rows) {
       const sent = r.dev === this.#meta.dev ? own.find((b) => b.n === r.n) : undefined;
       // A box under my number that I did not make: this device is a copy, or an old backup of one.
       if (r.dev === this.#meta.dev && (sent ? !equal(sent.box, r.box) : r.n > this.#meta.n)) { copied = true; break; }
-      // A guest throws nothing away and folds nothing, so its box cannot say that it did.
-      try { const { fold, forgets, ...box } = await this.#newer(() => this.#open(r.n, r.dev, r.box)); opened.push(guests.has(tagOf(r.dev)) ? box : { ...box, ...(fold ? { fold } : {}), ...(forgets ? { forgets } : {}) }); } catch (e) {
+      try {
+        const word = r.dev === this.#meta.dev ? undefined : words.get(tagOf(r.dev));
+        if (word !== undefined) {
+          const box = await this.#newer(async () => guestIn(this.#account.lock.open({ at: 'box', dev: r.dev, n: r.n }, r.box)));
+          if (!word || box.proof !== word) { const one = { changes: box.changes }; theirs.add(one); opened.push(one); continue; }
+        }
+        opened.push(await this.#newer(() => this.#open(r.n, r.dev, r.box)));
+      } catch (e) {
         if (!(e instanceof Fault)) throw e;
         if (this.#has(this.#meta, [r.dev, r.n])) mine = r.seq;                           // I wrote it, or read it before, so nothing is lost here. The others need it again
         else if (skip && 'seq' in skip && skip.seq === r.seq) lost = r.seq;
@@ -285,7 +291,7 @@ export class Sync {
     let taken = 0, done = 0, waiting = this.#store.waiting(), again = false;
     const receive = (upTo: number) => {
       for (let i = taken; i < upTo; ) {
-        const tag = tagOf(rows[i].dev), one = guests.has(tag); let to = i + 1; while (to < upTo && !one && !guests.has(tagOf(rows[to].dev))) to++;
+        const tag = tagOf(rows[i].dev), one = theirs.has(opened[i]); let to = i + 1; while (to < upTo && !one && !theirs.has(opened[to])) to++;
         const changes = opened.slice(i, to).flatMap((b) => b.changes); if (one) this.#merge.guest(tag, changes, guests); else this.#merge.receive(changes); i = to;
       }
       taken = upTo;

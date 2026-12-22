@@ -62,7 +62,7 @@ export interface KeyBack {
   ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true };
   /** Half a key that goes into the person's own folder, and the name of its file there. */
   half?: Bytes; file?: string;
-  /** "Are these yours?": since when the records are there, and what opens them. */
+  /** "Are these yours?": since when the account opens the records, and what else does. */
   yours?: string;
   paper?: string; link?: string; secret?: string; digits?: string; side?: 'old' | 'new'; value?: string;
   /** Two or more were sealed apart. `value` is missing where nothing opens one any more. */
@@ -153,7 +153,7 @@ export function keysOf(o: KeysOf) {
         clearTimeout(timer); timer = setTimeout(() => { account.shut(); }, MINUTE); (timer as { unref?(): void }).unref?.(); return { ok: true };
       }
       case 'passkey': {
-        const none = !account.guarded, made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
+        const none = !account.holders.some((h) => !h.unsure && h.kind !== 'device'), made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
         // Whoever makes the first lock in order to let a device in has just touched it. A second touch of the same lock would prove nothing more. K1's conditions stand at `waiting`.
         if (made && s.goOn && none) { waiting = { secret: s.goOn, by: s.made }; const mine = waiting, late = setTimeout(() => { if (waiting === mine) waiting = undefined; }, MINUTE); (late as { unref?(): void }).unref?.(); }
         if (!made) return { ok: false, line: L.keys.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays !== undefined) o.kept(made.id, stays); void v.go();

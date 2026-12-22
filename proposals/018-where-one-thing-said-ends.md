@@ -28,7 +28,7 @@ The first one fails in English too: with "but" the task stays open, with "and" i
 1. **They ask another question.** A guard asks "do we know what this is?", and not to know is the safe answer. A rule about money asks "what is it worth?", and there a guess helps. In one place one of the two gets the wrong answer.
 2. **The sets would not notice.** I put the same fault into the guards' cuts as well. Every set still said 0 missed on a limit, and only 2 of 85 tests were red. One mistake there would open several at once, almost unseen. *Those two tests are thin: worth a few more sentences with the dose in the second half.*
 
-**Speed is no reason for it any more.** A sentence takes about 7 ms here, all rules together. At least 40% of that is the search for secrets, which stays. Reading sums is 9%.
+**Speed is no reason for it any more.** A sentence takes about 7 ms on this machine, all rules and the test's own work together. At least 40% of that is the search for secrets, which stays. Reading sums is 9%.
 
 **After it,** only if a rule asks for it: where each part stands in the sentence, so that a rule can say which part a sum came from. I would not build that beforehand.
 

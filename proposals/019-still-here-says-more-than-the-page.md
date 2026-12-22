@@ -19,7 +19,7 @@ And one sentence in `docs/server.md` says too much for us: "One yes or no in fou
 - `privacy.html`: "It says that you are still here, **in which month you began, whether something you gave Vidura earlier was of use, and whether you use the Android app, an iPhone or a browser**. Or it says yes or no to one question from a list, and where you use it."
 - `server.md`: "**Of the questions about a life,** one yes or no in four is turned round on the device."
 
-**Good, and worth knowing:** I held the rest of the page against the code of that branch and found no other difference. Nothing goes before a yes. The relay takes only messages from the public list, to the letter. Each vault's number for the month is named on the page, though no yes is asked for it.
+**Good, and worth knowing:** I held the new section of the page, "How we learn how Vidura is used", against the counting code of that branch and found no other difference. The rest of the page I did not check again. Nothing goes before a yes. The relay takes only messages from the public list, to the letter. Each vault's number for the month is named on the page, though no yes is asked for it.
 
 **For the join:** `build/server3` and `build/measure-joined` both add a step at the same place in the vault's `tables.ts`. Git shows the clash. **Both steps have to stay, server3's first**, because it is joined first. A vault that has run one order never runs the other.
 

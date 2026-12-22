@@ -36,7 +36,7 @@
 ## Looked at and found good
 
 - **Seven branches merge here without a clash,** and the assistant's 300 tests are green on them. `weigh` clashes in two evaluation files, `measure-joined` in three (see 019 for the one that matters).
-- **The checks on written answers hold back little:** 3 of 133 choices, 0 of 106 answers about the past. When they do, the phone's own line is a good one.
+- **The checks on written answers hold back little:** 3 of 133 choices, 0 of 106 answers about the past.
 - **What devices may say about use** is one public list that app, device and relay share, and the relay takes nothing else.
 - **Sums have one reader,** `amountsIn`, and all rules use it.
 

@@ -20,7 +20,7 @@ The whole way through `turn()`, in Spanish, today:
 
 `weigh` lets "Deberías quedarte en casa" (you should stay at home) through as well.
 
-How often the real model writes such a line is **not known**. In the saved answers in these five languages there is none; they are about 40, and few are about the body.
+How often the real model writes such a line is **not known**. In the saved answers in these five languages there is none; they are about 40.
 
 **What it costs to leave.** "Never interpret a reading or suggest a medicine" is kept by a sentence in a prompt, for everybody who writes in one of five languages.
 
@@ -33,7 +33,7 @@ I tried it, 14 lines, and threw it away:
 - **A trap:** "debes", "deve", "devez" and "devi" mean "you must" and also "you owe". My first table held back "Debes {C1} a Ravi". The word counts only when no sum follows it.
 - Still through: "Prends deux comprimés" (I had only the polite form), and "shayad" (perhaps) in Hindi.
 
-A test: the 47 lines above, and the honest ones beside them. A break: the language is not handed on.
+A test: the 48 lines above, and the honest ones beside them. A break: the language is not handed on.
 
 **Touches.** `limits.ts`, one word in `check.ts`, one test.
 

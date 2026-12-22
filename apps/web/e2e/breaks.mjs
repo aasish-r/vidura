@@ -14,6 +14,7 @@ const BREAKS = [
   ['an older state covers the answer', 'src/screens/say/turn.tsx', "v?.said && v.state !== 'reading'", 'v?.said', ' Ask$'],
   ['a store that will not open is not said', 'src/app.tsx', 'failed.value || trouble)', 'failed.value)', 'cannot be opened are said'],
   ['a page that is not built can be reached', 'src/parts/link.tsx', 'if (!opens(place)) return', 'if (!place) return', ' Main$'],
+  ['the number to call is not written out', 'src/screens/say/turn.tsx', '{COPY.call(c.tel)}', '{c.name}', 'numbers to call'],
   ['a page never gets its records', 'src/engine.ts', 'remember(key, out); draw({ key, out });', 'void out;', ' Said$'],
   ['the page waits for the first answer', 'src/main.tsx', "render(<App />, document.getElementById('app')!);", "void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
   ['an example is sent by itself', 'src/say/say-bar.tsx', 'onClick={() => offer(c)}', 'onClick={() => send(c)}', 'fills the bar'],

@@ -186,6 +186,17 @@ test('an address of a page that is not built opens the day', async ({ page }) =>
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
 });
 
+test('the numbers to call can be read, and tapped', async ({ page }) => {
+  await page.goto('/?demo');
+  await bar(page).fill('I need to talk to someone');
+  await page.keyboard.press('Enter');
+  for (const number of ['14416', '112']) {
+    const call = page.locator(`.care a[href="tel:${number}"]`);
+    await expect(call).toBeVisible();
+    await expect(call).toContainText(number);
+  }
+});
+
 test('the laptop’s keys', async ({ page, look }) => {
   test.skip(look !== 'laptop');
   await page.goto('/?demo#/task/electricity');

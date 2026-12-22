@@ -29,7 +29,7 @@ export const COPY = {
   noMicrophone: 'I cannot hear you without the microphone. Typing works the same.',
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',
   couldHear: 'I can hear you on this device, once it has fetched the language. Your voice stays here.', fetchIt: 'Fetch it', canHear: 'I can hear you now.',
-  again: 'Try again',
+  again: 'Try again', call: (number: string) => `Call ${number}`,
   trouble: {
     broken: 'I could not open your records just now. They are safe where they are.',
     lost: 'Your records were in this browser, and they are not here now. Browsers sometimes clear what they keep. Nothing was started over them.',

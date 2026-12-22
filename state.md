@@ -48,16 +48,20 @@ Some jobs still waited when the last two rows were made, so those can only get l
 
 ## The critical path to the first testers
 
-1. **The finding of weight high** of the third security round. It is with a team, privately. No `build/first` before it is mended.
-2. The six runs on `trial/next` 77ed91f.
-3. `build/first-no` with `build/hours` (C2, V1; #50, #57), from `build/next-hours`. One gate for medicines on both roads.
-4. `build/heard2` (E1).
-5. I1's first part: the lock is offered at its moment. A must before anybody is invited.
-6. #54 (V2) and #55 (V3, on `build/keeps-trying`), before anybody is invited.
-7. One whole run on one commit, with every speed for a fair machine. Then `build/first`.
-8. #9, the saved life, last. Then `main` from nothing, real devices, ten openings on the owner's phone.
+20:12 UTC, by the keeper.
 
-Each joins when its closing post is on the board, **by the commit that was named there and not by the name of the branch**: `build/personas` was one push further when I merged it.
+1. **Two findings of weight high** (security, round 5). They are with their teams, privately. No `build/first` before they are mended. The keeper asks the lead "go or wait" for each branch and joins nothing without it.
+2. In: 77ed91f with `walk2`, `heal2`, `quick3`, `what-went`, and 19702fa with `still-here` and `faster`.
+3. `build/meet` (the hourly session) settles the clashes of all that comes, one merge for each branch. The keeper takes it in steps, each with runs of its own:
+   a. `fix-records` (#54, V2), `looked-at` with `not-told` (#56, U2), `keeps-trying` (#55, V3), `heard2` (E1). Each needs its team's word; the lead's go is there. With `keeps-trying` syncing the long way is started again.
+   b. `easy-in-first` 44fbff2 (I1), a join of its own, with Android and the engine.
+   c. `hours` c301cfa (V1, C2; #50, #57) with V1's word, then `both-roads`. U1's second trial waits for it, so it may go before b.
+4. **Room in the opening:** `hours` alone 1,478 of 1,480 KB, `heard2` some 32 more. K1 decides about `@noble/curves`, which is in the package twice (26 KB).
+5. Later: `weigh3` (M1), `one-record` (V4, #58), `easy-in` and `easy-in-next` (I1; the first: wait), `care-first` (C2).
+6. One whole run on one commit, with every speed for a fair machine and syncing the long way. Then `build/first`.
+7. #9, the saved life, last. Then `main` from nothing, real devices, ten openings on the owner's phone.
+
+Merge by the commit that was approved, never by the name of a branch. Look at the exit code of lint, not at its last line. `npm run lines` after every merge: it asks all three lists for the line and for the test that must notice.
 
 ## Chokes
 
@@ -85,6 +89,8 @@ Each joins when its closing post is on the board, **by the commit that was named
 | 2ef2b04 | all six | green; speed on the second measurement (1,099, then 906 on a fair machine) |
 | 86a7857 | check, evals, sync; speed: 864 ms on a fair machine for the first day after years away | green |
 | 86a7857 | web, engine | red by the hour (#54) and by a slow package server; the parts that did not run were started again at 19:03 |
-| 77ed91f | all six | started about 19:29 |
+| 77ed91f | check, evals, Android; web with speed (771 ms on a fair machine for the first day after years away) but for #54 and three breaks, mended in 19702fa | green |
+| 77ed91f | engine: one break by luck (K2, "it still wants them"); the simulated iPhone did not start, started again | open |
+| 19702fa | only check: text, tests and tools | started 20:11 |
 
 Look at the board first: if the keeper is still joining, join nothing.

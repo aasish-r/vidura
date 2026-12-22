@@ -107,7 +107,7 @@ async function run(start: Start): Promise<void> {
     const end = await (first ?? turn()); first = undefined;
     if (end === 'over') return;
     // A private window keeps nothing after it closes. It works, and says so.
-    if (end === 'alone') { host = createEngine({ ...life, about: () => ({ forgets: true }) }); page.attach(host); return; }
+    if (end === 'alone') { host = createEngine({ ...life, place: () => ({ ...life.place(), forgets: true }), about: () => ({ forgets: true }) }); page.attach(host); return; }
   }
 }
 // No origin to ask for: only the page that started this thread holds the other end, and it can start none but our own (trusted.ts).

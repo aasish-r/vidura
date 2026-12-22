@@ -1,11 +1,9 @@
 // The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
 // docs/design/first-week.md has the words and the order.
 import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
-import { addressAsked, count, danger, say, type Voice } from '@vidura/assistant';
+import { count, say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money';
-import { foreign, named } from '@vidura/assistant';
 import { WORDS_MAX } from '@vidura/assistant/counting';
-import { calm, never, shown } from '../counting.ts';
 import { replyOf } from '../reply.ts';
 import type { Row } from '../api.ts';
 import { inWords, upper, weekday } from '../format.ts';
@@ -17,19 +15,6 @@ import { dayRow, goTo, inSentence, nameOf, ruleText, spent } from './rows.ts';
 
 const voice = (c: Ctx): Voice => ({ address: c.address, lang: 'en' }), plain: Voice = { address: '', lang: 'en' };
 const SOUTH_ASIA = new Set(['IN', 'PK', 'BD', 'LK', 'NP']);
-
-/** "Meera", "madam please", "my name is Meera", "nothing at all". Undefined: not an answer to how they want to be addressed, so it is a sentence like any other. */
-export function addressIn(text: string): string | undefined {
-  if (text.length > 200) return undefined;                                                          // nobody is called that
-  const t = text.trim().replace(/\s+/g, ' ').replace(/[.!।]+$/, ''); if (!t || danger(t)) return undefined;
-  const asked = addressAsked(t); if (asked !== undefined) return asked;
-  const s = t.toLowerCase().replace(/,? (please|pls|ji)$/, '').replace(/[’‘]/g, "'");
-  if (/^(no|none|nothing|neither|neither of them|nothing at all|no thanks|no thank you|not at all|skip|skip it|whatever|anything|any|you choose|up to you|as you like|it does(n't| not) matter|i don't (mind|care)|kuch nahi|kuchh nahi|kuch bhi nahi|rehne do)$/.test(s)) return '';
-  const title = s.match(/^(?:as |just |by )?(sir|madam|ma'?am)$/); if (title) return title[1] === 'maam' ? "ma'am" : title[1];
-  const name = t.match(/^(?:(?:my name is|my name's|i am|i'm|it is|it's|this is|mera naam|by my name|just|as|by) )?([\p{L}\p{M}][\p{L}\p{M}.'’-]*(?: [\p{L}\p{M}][\p{L}\p{M}.'’-]*){0,2})(?: hai)?$/iu)?.[1];
-  // Up to three words that are nothing but a name. Anything with a verb, a day or a greeting in it is a sentence.
-  return name && name.length <= 30 && !/\b(hi|hello|hey|namaste|what|who|how|why|when|where|which|can|could|should|will|do|does|is|are|the|a|an|and|or|to|for|my|me|you|i|it|at|on|in|of|with|by|from|today|tonight|tomorrow|yesterday|now|call|buy|pay|paid|remind|plan|count|save|slept|undo|help|note|lunch|dinner|breakfast|dentist|doctor|meeting|test|ok|okay|yes|please|\p{L}+day)\b/iu.test(name) ? upper(name) : undefined;
-}
 
 /** The first thing said that became something, on the day it was said. Later days open it like any other answer. */
 export function isFirst(c: Ctx, h: Happening, made: (id: Id) => Rec[]): boolean {
@@ -119,9 +104,9 @@ function onDay(c: Ctx): Offer | undefined {
 /** After something Vidura cannot do yet: shall it tell the people who make it? One offer for a kind of wish in a week, and none to somebody who said that nothing about their use may go. */
 function wishOffer(c: Ctx, h: Happening): Offer | undefined {
   const kind = replyOf(h)?.wish, text = h.text ?? '', last = kind && c.s.find(`offer:wish:${kind}`), [day, turn] = last?.text?.split(' ') ?? [];
-  if (!kind || !c.counts || c.counts.state === 'no' || never(text) || (last?.state === 'done' && turn === h.id) || (day && turn !== h.id && day > addDays(c.today, -7))) return undefined;
-  const reads = kind === 'language' ? named(foreign(text) ?? '') : '';
-  return { key: 'wish', line: say('askWish', {}, plain), button: L.offer.showWords, no: L.offer.noThanks, words: reads ? L.offer.answerIn(reads) : shown(c, text), max: WORDS_MAX };
+  if (!kind || !c.counts || c.counts.state === 'no' || !c.telling || c.telling.never(text) || (last?.state === 'done' && turn === h.id) || (day && turn !== h.id && day > addDays(c.today, -7))) return undefined;
+  const reads = kind === 'language' ? c.telling.language(text) : '';
+  return { key: 'wish', line: say('askWish', {}, plain), button: L.offer.showWords, no: L.offer.noThanks, words: reads ? L.offer.answerIn(reads) : c.telling.shown(c, text), max: WORDS_MAX };
 }
 /** What became of it, by its kind and the answer it stood under. */
 export function wished(c: Ctx, turn: Id | undefined, how: 'seen' | 'taken' | 'no'): Thing[] {
@@ -131,7 +116,7 @@ export function wished(c: Ctx, turn: Id | undefined, how: 'seen' | 'taken' | 'no
 
 /** In the second week and on a calm day: may this device answer? Both answers are as near, and neither is asked for again. */
 function mayCount(c: Ctx): Offer | undefined {
-  return c.counts?.state === 'ask' && since(c, 7) && open(c, 'counts') && calm(c) ? { key: 'counts', line: say('askCounts', {}, plain), about: L.counts.about, button: L.counts.yes, no: L.counts.no, go: { to: 'leaves' } } : undefined;
+  return c.counts?.state === 'ask' && since(c, 7) && open(c, 'counts') && c.telling?.calm(c) ? { key: 'counts', line: say('askCounts', {}, plain), about: L.counts.about, button: L.counts.yes, no: L.counts.no, go: { to: 'leaves' } } : undefined;
 }
 
 export const firstViews: Impl<FirstViews> = {

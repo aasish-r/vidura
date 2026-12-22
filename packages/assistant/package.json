@@ -1,3 +1,3 @@
 { "name": "@vidura/assistant", "version": "0.0.0", "private": true, "type": "module",
-  "exports": { ".": "./src/index.ts", "./jobs": "./src/jobs.ts", "./relay": "./src/relay.ts", "./lines": "./src/lines.ts", "./counting": "./src/counting.ts" },
+  "exports": { ".": "./src/index.ts", "./jobs": "./src/jobs.ts", "./relay": "./src/relay.ts", "./lines": "./src/lines.ts", "./phrase": "./src/phrase.ts", "./counting": "./src/counting.ts" },
   "dependencies": { "@vidura/core": "*" } }

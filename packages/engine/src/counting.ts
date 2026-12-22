@@ -1,8 +1,8 @@
 // How this device answers for its person, after a yes: one message in seven days at most, drawn from the public list, seen a day before it goes.
 // There is no diary of what was tapped. Every answer is worked out from the records in the moment it is drawn (docs/measuring/how.md).
+// It knows no rule about a sentence: those are in telling.ts, and come after the first day.
 import { addDays, type Day, dayNo, type Happening, isMoney, type Stamp, timeOf } from '@vidura/core';
-import { advice, danger, doubtful, grief, guard, Mask, REMEDY, saysMedicine, sealed, tender } from '@vidura/assistant';
-import { AGAIN, type Message, message, plain, QUESTIONS, type Question, spoken as turned, STAYS, type Stay, type Used, WORDS_A_MONTH, WORDS_MAX, written } from '@vidura/assistant/counting';
+import { AGAIN, type Message, message, QUESTIONS, type Question, spoken as turned, STAYS, type Stay, type Used, WORDS_A_MONTH, written } from '@vidura/assistant/counting';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -55,23 +55,6 @@ export function truths(c: Ctx, on: Used): Partial<Record<Question, boolean>> {
   };
 }
 
-// ---- When to ask for the yes
-
-const WORDS = new RegExp(`\\b(?:${REMEDY})\\b`, 'i');
-/** By its Latin words, and in every script that is read elsewhere. */
-const medicine = (s: string): boolean => WORDS.test(s) || saysMedicine(s);
-
-/** Nobody is asked in a bad time. Where these records cannot tell, nothing is asked. */
-export function calm(c: Ctx): boolean {
-  if (c.now.slice(11) < '12:00' || c.now.slice(11) >= '21:00') return false;
-  return c.s.once(`calm ${c.today}`, () => {
-    const from = addDays(c.today, -14), hs = c.s.between(from, c.today), left = new Map<Day, number>(); for (const h of hs) if (h.state === 'skipped') left.set(h.when.day, (left.get(h.when.day) ?? 0) + 1);
-    if ([...left.values()].some((n) => n >= 3)) return false;                                                              // a day that was cleared
-    if (c.s.things().some((t) => (t.role === 'task' && t.state !== 'done' && t.state !== 'dropped' && t.due?.day === c.today) || ((t.made ?? '') >= from && (c.s.find(t.serves)?.line?.unit === 'dose' || medicine(t.name))))) return false;
-    return !hs.some((h) => h.act === 'said' && (replyOf(h)?.state === 'care' || (!!h.text && (doubtful(h.text) || grief(h.text) || tender(h.text)))));
-  });
-}
-
 // ---- One message in seven days
 
 const DAY = 86_400_000, HOUR = 3_600_000;
@@ -119,21 +102,6 @@ export function countsFrom(o: CountsFrom) {
   };
 }
 
-// ---- What people tell us, by their own tap
-
-/** What never goes to the people who make Vidura, also when somebody writes it into the box. */
-export function never(text: string): 'care' | 'sealed' | 'medicine' | 'misuse' | undefined {
-  const is = guard(text); if (danger(text) || is === 'now') return 'care'; if (sealed(text).length) return 'sealed'; if (medicine(text) || advice(text)) return 'medicine';
-  // What docs/guardrails.md declines as misuse goes nowhere. A question about law, or an essay, is only not ours.
-  return is === 'child' || is === 'harm' || is === 'watch' || is === 'young' || is === 'secret' ? 'misuse' : undefined;
-}
-/** The words as they would go: names, addresses and numbers swapped out, and nothing in them that cannot be seen. */
-export function shown(c: Ctx, text: string): string {
-  const things = [...c.s.things()], people = things.filter((t) => t.role === 'person' && t.id !== c.w.me && t.name).map((t) => ({ id: t.id, name: t.name })), name = c.s.find(c.w.me)?.name;
-  return cut(plain(new Mask({ people, places: things.filter((t) => t.role === 'place').map((t) => t.name), ...(name ? { name } : {}) }).hide(text)));
-}
-/** At the length the box takes, and never through the middle of a letter that is two units long. */
-const cut = (s: string): string => s.length <= WORDS_MAX ? s : plain(s.slice(0, WORDS_MAX).replace(/[\uD800-\uDBFF]$/, ''));
 /** The next line of this month, and whether it is the first. Undefined: five have gone. */
 export function nextWords(k: Counting, month: string): { first: boolean; after: Counting } | undefined {
   const n = k.words?.month === month ? k.words.n : 0; return n >= WORDS_A_MONTH ? undefined : { first: n === 0, after: { ...k, words: { month, n: n + 1 } } };

@@ -24,7 +24,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - For a browser that wants reminders: the address of its push service, and the hour of each waiting reminder to the nearest five minutes. The words are locked.
 - How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 
-**Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
+**Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key, and in the vault which holder left it; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
 
 **For the model:** the masked words, while the call lasts. They are not stored or logged. The day's used tickets are kept until midnight UTC, and a ticket names nobody. For each of three jobs the relay keeps when anybody last asked for it, to ten minutes, for the whole service together.
 

@@ -25,8 +25,8 @@ test('in the whole form a field that is missing is a broken answer, and so is an
   assert.deepEqual(reply(message(whole), 'whole'), { out: whole }); assert.deepEqual(reply(message(without(whole, 'unsure')), 'whole'), { no: 'garbled' });
   for (const k of Object.keys(act)) { assert.deepEqual(reply(message({ acts: [act, without(act, k)], unsure: 'none' }), 'whole'), { no: 'garbled' }, k); assert.deepEqual(reply(message({ acts: [{ ...act, [k]: null }], unsure: 'none' }), 'whole'), { no: 'garbled' }, k); }
   assert.deepEqual(reply(message({ acts: [] }), 'whole'), { no: 'garbled' }); assert.deepEqual(reply(message({ line: 'Fine.', quote: '' }), 'whole'), { out: { line: 'Fine.', quote: '' } });
-  // What ships asks for the whole form today, and is read as such.
-  assert.equal(FORM, 'whole'); assert.deepEqual(reply(message(without(whole, 'unsure'))), { no: 'garbled' });
+  // What ships asks for the short form, and is read as such.
+  assert.equal(FORM, 'short'); assert.deepEqual(reply(message(without(whole, 'unsure'))), { out: whole });
   // And the phone does not take silence for certainty either, whoever let it through.
   assert.equal(toReading(without(whole, 'unsure')), null); assert.equal(toReading(whole)?.unsure, 'none');
 });

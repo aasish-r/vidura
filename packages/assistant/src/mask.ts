@@ -2,8 +2,11 @@
 // Order matters. A sealed shape stops everything. Then patterns, then the person's own people, then guesses. A last gate reads the finished request.
 // One Mask lives for one request, so a stand-in means nothing in the next one.
 import { fold, type Id } from '@vidura/core';
+import { setLater } from './later.ts';
 import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
 import { odd, strictly, typed as looksTyped } from './numbers.ts';
+import { type Row, pieces as spelledRows } from './pieces.ts';
+import { plainForm } from './plain.ts';
 import { ascii, own as ours, sealed, spelled, STAND_INS, strange } from './sealed.ts';
 
 export { blank, sealed, type SealedKind } from './sealed.ts';
@@ -77,7 +80,7 @@ const devanagari = (s: string) => [...s].map((c) => { const n = c.codePointAt(0)
 const INDIC = /[\u0900-\u0d7f]/;
 /** How a word sounds, whatever script it is in. Used only across scripts: in one script the spelling itself is compared. */
 const sound = (w: string) => fold(devanagari(w));
-const SOUNDS = new Set([...GIVEN].map(sound));
+const SOUNDS = setLater(() => [...GIVEN].map(sound));
 
 /** One letter apart, for names of five letters or more. */
 function near(a: string, b: string): boolean {
@@ -99,6 +102,9 @@ const GLUED = /^(?:[cdjlmnst]|qu|jusqu|lorsqu|puisqu|quoiqu|un|all|dall|dell|nel
 /** What is glued to the end of a name: "Kiran'll", "Elif'in", and in Hindi typed in a hurry "kiranko". */
 const TAIL = /['’]\p{Ll}+$/u, HINDI_TAIL = /(?:ko|ka|ki|ke|ne|se|ji|la|bhai|didi)$/i;
 const STOP = list('the my our your his her their this that it me him them us you a an some any is was be are not no i we and or but aur ek kal aaj later again back when if tomorrow today tonight now in at on for to of about');
+
+/** Something unseen, or a ring or a stroke, right behind a digit. */
+const DISGUISED = /\p{N}[\p{Cf}\p{Cc}\p{M}\p{Default_Ignorable_Code_Point}]/u;
 
 export class Mask {
   private back = new Map<string, string>();
@@ -124,9 +130,24 @@ export class Mask {
 
   /** `guess`: also hide capitals that look like a name. Right for a sentence, wrong for a receipt, where every shop has one. */
   hide(text: string, guess = true): string {
-    // "P1" typed by the person stands for itself, and our own numbers start after it.
+    const plain = plainForm(text); if (plain.text === text) return this.hidden(text, guess);
+    const before = new Set(this.made.keys());
+    // Signs that hide no number, such as a heart or "25 m²": the sentence is read as it was typed, and once more in its plain form to see that nothing is left.
+    if (plain.text.replace(/\D/g, '') === text.replace(/\D/g, '') && !DISGUISED.test(text)) { const out = this.hidden(text, guess), seen = plainForm(out).text, had = this.made.size; this.hidden(seen, guess); if (this.made.size === had) return out; }
+    // It goes in its plain form. Each thing that is hidden comes back as it was typed, and so does the whole of it.
+    this.own(text); const out = this.hidden(plain.text, guess), alone = new Mask(this.known);
+    for (const [t, m] of this.made) if (!before.has(t)) { const i = plain.text.indexOf(m.text); if (i >= 0) m.text = plain.typed(i, i + m.text.length); }
+    this.worded.set(out, alone.show(alone.hidden(text, guess)).text); return out;
+  }
+  /** "P1" typed by the person stands for itself, and our own numbers start after it. */
+  private own(text: string): void {
     for (const m of text.matchAll(TOKEN)) if (!this.made.has(m[0])) { this.count[m[1]] = Math.max(this.count[m[1]] ?? 0, +m[2]); this.made.set(m[0], { text: m[0] }); }
+  }
+  private hidden(text: string, guess: boolean): string {
+    this.own(text);
     const held: string[] = [], hold = (t: string) => `\uE000${held.push(t) - 1}\uE001`; let out = text.replace(TOKEN, (t) => hold(t));
+    // "H D F C zero zero zero one two three four": letters and figures said one by one are one number, and go as one.
+    for (const r of mixed(out).reverse()) out = out.slice(0, r.from) + hold(this.token(r.as.some((s) => VEHICLES.test(s)) ? 'VEHICLE' : r.as.some((s) => /^[a-z]{4}0[a-z\d]{6}$/.test(s)) ? 'IFSC' : 'NUMBER', out.slice(r.from, r.to))) + out.slice(r.to);
     // "Nine eight four five zero one": a long number said as words is as long as one in figures.
     for (const r of spelled(out).filter(long).reverse()) out = out.slice(0, r.at) + hold(this.token(r.digits.length === 10 ? 'PHONE' : 'ACCOUNT', out.slice(r.at, r.to))) + out.slice(r.to);
     for (const [kind, re] of PATTERNS) {
@@ -270,9 +291,18 @@ function swap(text: string, seen: string, re: RegExp, put: (m: string, at: numbe
 const whole = (s: string) => new RegExp(`(?<![\\p{L}\\p{M}])${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{M}])`, 'giu');
 
 /** The last gate, run on the finished request. A fault in a rule above, or a field somebody forgot to mask, must not be able to send. */
-export function leaks(request: string, known: Known): string[] {
+const VEHICLES = /^[a-z]{2}\d{1,2}[a-z]{1,3}\d{4}$/;
+/** Rows with letters and figures in them that were said one by one, the longest at each place. "KA 01 AB 1234" was written, and has a pattern of its own. */
+function mixed(text: string): Row[] {
+  const all = spelledRows(ours(text)).filter((r) => r.spelt > 2 && r.single > 1 && !r.block && r.as.some((s) => s.length > 5 && (s.match(/\d/g) ?? []).length > 2 && /[a-z]/.test(s))), out: Row[] = [];
+  const known = (r: Row) => +r.as.some((s) => VEHICLES.test(s) || /^[a-z]{4}0[a-z\d]{6}$/.test(s)); all.sort((a, b) => known(b) - known(a));                       // "car k a zero one ...": in Kurdish a car is a four
+  for (const r of all) if (!out.some((o) => o.from < r.to && o.to > r.from)) out.push(r); return out.sort((a, b) => a.from - b.from);
+}
+export function leaks(sent: string, known: Known): string[] {
+  const request = plainForm(sent).text;
   const found: string[] = sealed(request).map((h) => h.kind); known = hideable(known);
   for (const line of request.split('\n')) if (odd(ascii(ours(line))).length) found.push('number');                                                              // whatever field it stands in
+  if (request.split('\n').some((l) => mixed(l).length)) found.push('number');
   if (ascii(request.replace(TOKEN, 'x')).search(RUN) >= 0 || spelled(request).some(long)) found.push('number');                                                // asks nothing of the patterns above, so their holes are not its holes
   for (const [kind, re] of PATTERNS) if (!['REF', 'BIRTH', 'ADDRESS'].includes(kind) && ascii(request).search(re) >= 0) found.push(kind.toLowerCase());
   for (const p of known.people) for (const n of [p.name, ...(p.also ?? [])]) if (whole(n).test(request)) found.push('person');

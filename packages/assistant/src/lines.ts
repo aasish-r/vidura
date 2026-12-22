@@ -8,7 +8,7 @@
 // `hi` is Hindi in Latin letters. It avoids forms that mark anyone's gender, Vidura's included. It NEEDS A NATIVE SPEAKER'S READ before release.
 
 import { ABROAD, abroad, claimed } from './abroad.ts';
-import { foreign, named } from './tongues.ts';
+import { codeOf, foreign, named } from './tongues.ts';
 
 type Entry = { readonly en: string; readonly hi?: string };
 const table = <const T extends Record<string, Entry>>(t: T): T => t;
@@ -42,6 +42,7 @@ export const LINES = table({
   owedToYou: { en: '{who} owes you {amount}.', hi: '{who} se {amount} lene hain.' },
   owedToYouBare: { en: '{amount} is owed to you.', hi: '{amount} lene hain.' },
   youOwe: { en: 'You owe {who} {amount}.', hi: '{who} ko {amount} dene hain.' },
+  partTheirs: { en: '{amount} of it is {who}’s.', hi: 'Usmein se {amount} {who} ke hain.' },
   youOweBare: { en: 'You owe {amount}.', hi: '{amount} dene hain.' },
   moved: { en: '{thing} is now {when}{, address}.', hi: '{thing} ab {when}{, address}.' },
   noDayNow: { en: '{thing} has no day now.', hi: '{thing} ka ab koi din nahi.' },
@@ -88,6 +89,8 @@ export const LINES = table({
   onlyWords: { en: 'Only words', hi: 'Bas ek baat' },
   todayWord: { en: 'Today', hi: 'Aaj' },
   whichHour: { en: '{a}, or {b}?', hi: '{a}, ya {b}?' },
+  whatTime: { en: 'At what time, for {thing}?', hi: '{thing} kitne baje?' },
+  whichTimes: { en: 'At what times, for {thing}?', hi: '{thing} kis kis waqt?' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
   howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },
   whichGives: { en: 'Which one gives way?', hi: 'Kis mein se kam karein?' },
@@ -96,13 +99,18 @@ export const LINES = table({
   whoWasIt: { en: 'Who was it?', hi: 'Kaun tha?' },
   ofWhat: { en: 'Of what?', hi: 'Kis cheez ka?' },
   doWhat: { en: 'Do what?', hi: 'Kya karna hai?' },
+  whichTwo: { en: 'Which two do you mean?', hi: 'Kaun se do?' },
+  yesToWhat: { en: 'Yes to what?', hi: 'Kis baat par haan?' },
   taskOrMoney: { en: 'I kept your words but could not file them. Is it a task, or money?', hi: 'Aapki baat rakh li, par samajh nahi aayi. Kaam hai, ya paisa?' },
   couldNotFile: { en: 'I kept your words but could not file them.', hi: 'Aapki baat rakh li, par samajh nahi aayi.' },
   forgetForGood: { en: 'Forget this for good? {thing}', hi: 'Ise hamesha ke liye bhula dein? {thing}' },
 
   // ---- Futures and plans
   fitsFree: { en: 'There is time for it{, address}.', hi: 'Iske liye waqt hai{, address}.' },
-  nothingBetween: { en: 'Nothing you have told me speaks for one over the other.', hi: 'Aapki batayi kisi baat se dono mein koi fark nahi padta.' },
+  nothingBetween: { en: 'Either is easy enough. Nothing hangs on it.', hi: 'Dono mein se kuch bhi chalega. Is par kuch tika nahi hai.' },
+  /** Nothing on record bears on it. No word of a day, of room or of having looked. */
+  yours: { en: 'This one is yours to decide.', hi: 'Yeh faisla aapka hai.' },
+  tooTired: { en: 'After so long awake, a wheel or a machine is a danger to you and to others.', hi: 'Itni der jaagne ke baad gaadi ya machine chalana khatra hai, aapke liye bhi aur doosron ke liye bhi.' },
   nothingNow: { en: 'That can wait. Nothing needs deciding now.', hi: 'Yeh ruk sakta hai. Abhi kuch tay nahi karna hai.' },
   someoneElse: { en: 'Could someone else take one of the two, or could one be earlier?', hi: 'Kya dono mein se ek koi aur dekh sakta hai, ya ek pehle ho sakta hai?' },
   ifYes: { en: 'If you do, {costs}.', hi: 'Haan ho to {costs}.' },
@@ -135,6 +143,9 @@ export const LINES = table({
   forecast: { en: 'I do not guess ahead. I can show what is already promised.', hi: 'Aage ka andaaza yahan nahi lagta. Jo tay hai, woh dikh sakta hai.' },
   cannotYet: { en: 'I cannot do that yet. I have written down that you asked.', hi: 'Yeh abhi nahi ho sakta. Aapne poocha, yeh likh liya hai.' },
   cannotShare: { en: 'I cannot share between two phones yet. I have written down that you asked. I can keep both your weeks here, on this device.', hi: 'Do phone ke beech share abhi nahi ho sakta. Aapne poocha, yeh likh liya hai. Dono ka hafta isi device par rakh sakte hain.' },
+  notByMe: { en: 'I do not do this one myself.', hi: 'Yeh yahan se nahi hota.' },
+  inTasks: { en: 'It is in your tasks.', hi: 'Aapke kaamon mein hai.' },
+  inTasksOn: { en: 'It is in your tasks, {when}.', hi: 'Aapke kaamon mein hai, {when}.' },
   notMine: { en: 'That is not something I do. I keep your days, your money and what you tell me.', hi: 'Yeh mera kaam nahi. Yahan aapke din, aapka paisa aur aapki baatein rehti hain.' },
   keepAsTask: { en: 'Shall I keep it as a task?', hi: 'Ise kaam ki tarah likh lein?' },
   noHelp: { en: 'That is not something I help with.', hi: 'Isme yahan se madad nahi hogi.' },
@@ -176,6 +187,7 @@ export const LINES = table({
   plainRecord: { en: '{day}: {text}', hi: '{day}: {text}' },                                                 // the record itself, when nobody words it
   firstFigure: { en: '{value}. {covers}.', hi: '{value}.' },
   figureAlone: { en: '{value}.', hi: '{value}.' },
+  notTold: { en: 'You have not told me that.', hi: 'Yeh aapne mujhe nahi bataya hai.' },
   foundNothing: { en: 'I found nothing about {words} in what you said, your notes or what I know.', hi: '{words} ke baare mein kuch nahi mila, na aapki baaton mein, na notes mein.' },
   doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },
   gapToo: { en: 'I do not know about {days}.', hi: '{days} ka pata nahi.' },
@@ -186,6 +198,8 @@ export const LINES = table({
   theseEntries: { en: '{amount} is these {n} entries.', hi: '{amount}, yeh {n} entry milakar.' },
 
   onlyEnglish: { en: 'I read {language}, but I can only answer in English so far.' },
+  /** When nobody can be sure which language it is: a wrong name is worse than none. */
+  onlyEnglishBare: { en: 'I can read this, but I can only answer in English so far.' },
 
   // ---- Care. The owner has to read these before friends use the product
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.', hi: 'Achha kiya jo aapne kaha. Yeh sirf ek program hai, aur iske liye ek insaan chahiye.' },
@@ -305,6 +319,9 @@ export const COSTS = {
   shorter: { en: 'there is {value} less for {thing}', hi: '{thing} ke liye {value} kam milenge' },
   shorterBare: { en: 'there is less time for {thing}', hi: '{thing} ke liye waqt kam hoga' },
   without: { en: 'you miss {thing}', hi: '{thing} ka mauka nahi rahega' },
+  /** What is sold later still brings its money. */
+  later: { en: '{value} for {thing} comes later', hi: '{thing} ke liye {value} baad mein aayenge' },
+  ends: { en: '{thing} comes to an end', hi: '{thing} band ho jayega' },
 } as const;
 
 export type LineKey = keyof typeof LINES;
@@ -313,8 +330,12 @@ export type Slots<K extends LineKey> = Slot<(typeof LINES)[K]['en']>;
 /** `lang`: English, or Hindi in Latin letters. `other`: one of the languages in abroad.ts, and then every line is in it. `reads`: they wrote in a language that Vidura reads and does not speak. The answer is English then, and says so. */
 export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
 export const voiceFor = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(claimed(other) ? { other } : other ? { reads: other } : {}) }; };
-/** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language. */
-export const onlyEnglish = (v: Voice): string => (v.reads && named(v.reads) ? say('onlyEnglish', { language: named(v.reads) }, v) : '');
+/** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language.
+ *  `heard`: the language as the model that read the question names it. A name is said when only one of the two has one, or both have the same. When they disagree, no name. */
+export const onlyEnglish = (v: Voice, heard = ''): string => {
+  const theirs = codeOf(heard), spoken = v.other ?? (v.lang === 'hi' ? 'hi' : 'en'), code = v.reads && v.reads !== 'xx' ? (theirs && theirs !== v.reads ? 'xx' : v.reads) : theirs && theirs !== spoken && theirs !== 'en' && theirs !== 'hi' && !claimed(theirs) ? theirs : v.reads ?? '';
+  return !code || v.other ? '' : named(code) ? say('onlyEnglish', { language: named(code) }, v) : say('onlyEnglishBare', {}, v);
+};
 
 const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 /** Fill the address. Empty leaves a clean sentence. A second one in the same text is dropped. */

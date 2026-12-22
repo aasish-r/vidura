@@ -4,13 +4,14 @@ export { type Call, type CareScreen, careScreen, danger, doubtful, LINES as CARE
 export { advice, limit, oversteps, REMEDY } from './limits.ts';
 export { grief, tender } from './speak.ts';
 export { type Input, type Job, type JobName, jobs, LIMITS, WAITS, written } from './jobs.ts';
+export { practise } from './practice.ts';
 export { count, fillAddress, type LineKey, LINES, say, tongue, type Voice, voiceFor } from './lines.ts';
 export { blank, type Known, leaks, Mask, type Person, sealed } from './mask.ts';
 export * from './hands.ts';
 export { addressAsked, read, readsAlone, type Opens } from './reader.ts';
-export { inSentence } from './confirm.ts';
+export { inSentence } from './phrase.ts';
 export { medicineIn } from './shapes.ts';
-export { saysMedicine, doseAt, meant, overdose } from './medicine.ts';
+export { saysMedicine, meant, overdose } from './medicine.ts';
 export { again, settle, turn, without } from './turn.ts';
 export * from './guess.ts';
 export * from './background.ts';

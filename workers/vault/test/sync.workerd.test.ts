@@ -20,6 +20,7 @@ test('two devices, from an invite to forgetting everything', async () => {
   await phone.account.begin(code); await phone.sync.round(); const paper = await phone.account.newPaper(); await phone.account.wroteDown();
   const secret = newLinkSecret(), [old, fresh] = await Promise.all([phone.account.linkOther(secret), laptop.account.linkHere(secret)]); expect(old.digits).toBe(fresh.digits);
   laptop.say('b', 'said on the laptop alone'); await Promise.all([old.letIn(), fresh.come()]);
+  const kept = phone.account.holders.find((h) => h.kind === 'paper')!.id; expect(await laptop.account.call('paperPut', { id: kept, name: rand(16), note: rand(72) })).toEqual({ no: 'taken' });      // the key on paper opens the third device below
   for (const d of [laptop, phone, laptop]) await d.sync.round();
   expect(phone.core.thing('b').text).toBe('said on the laptop alone'); expect(phone.merge.face()).toBe(laptop.merge.face());
 

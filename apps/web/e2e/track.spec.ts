@@ -69,6 +69,8 @@ for (const goals of [[1], [2, 1], [1, 1, 1], [2, 2], [3, 2, 1]]) {
     await page.goto('/?demo#/track');
     await expect(page.locator('.lane')).toHaveCount(goals.reduce((a, b) => a + b));
     if (goals.length === 3 && goals[0] === 3) await page.screenshot({ path: `pictures/${info.project.name}/ManyLanes.png` });
+    // The name of a target is whole and inside its own lane, on one line or on two.
+    expect(await page.locator('.lane').evaluateAll((all) => all.flatMap((l) => { const lane = l.querySelector('.lane-box')!.getBoundingClientRect(), t = l.querySelector('.goal-text'); if (!t) return ['no name']; const out: string[] = [], range = document.createRange(); range.selectNodeContents(t); const b = range.getBoundingClientRect(); if (b.left < lane.left || b.right > lane.right || b.bottom > lane.bottom) out.push(`${t.textContent}: ${Math.round(b.left)} to ${Math.round(b.right)} in ${Math.round(lane.left)} to ${Math.round(lane.right)}`); if (!/3h a day/.test(t.textContent!) || !/31 Jan/.test(t.textContent!)) out.push(`says ${t.textContent}`); return out; }))).toEqual([]);
     const box = (sel: string) => page.locator(sel).evaluateAll((all) => all.map((e) => { const b = e.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom) }; }));
     const heads = await box('.lane-group'), lanes = await box('.lane-box'), [row] = await box('.lane-row'), width = page.viewportSize()!.width;
     let at = 0;

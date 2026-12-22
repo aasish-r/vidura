@@ -27,6 +27,18 @@ function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
       time: `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(span(h.when, c.w.zone)![1], c.w.zone))}`, ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 }
 
+/** What is there on every day of the week, by name, with the hour it has on most of them. Worked out each time and kept nowhere. It counts by the day a routine was meant for,
+ *  so one that was moved, left out or not marked is still a daily one. Two routines of one name, such as an early and a late dinner, are one thing to whoever looks. */
+function dailyHours(c: Ctx, mon: Day, sun: Day): Map<string, string> {
+  const seen = new Map<string, Map<Day, string>>();
+  for (const h of c.s.between(addDays(mon, -7), addDays(sun, 7))) { const t = c.s.find(h.thing), d = h.slot ?? h.when.day; if (h.act !== 'do' || t?.role !== 'rhythm' || !h.when.start || d < mon || d > sun || giveOf(c.s, h) === 'hold' || isNight(c.s, h)) continue;
+    const key = nameOf(c.s, h).trim().toLowerCase(); (seen.get(key) ?? seen.set(key, new Map()).get(key)!).set(d, h.when.day === d ? h.when.start.slice(11) : ''); }
+  return new Map([...seen].flatMap(([name, days]) => {
+    if (days.size < 7) return [];
+    const times = Map.groupBy(days.values(), (x) => x), [hour, on] = [...times].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))[0]; return hour && on.length >= 4 ? [[name, hour] as const] : [];
+  }));
+}
+
 /** The day a change is mostly about: the first day ahead that it put something on or took something from. */
 const touchedBy = (c: Ctx, x: Change | undefined): Happening[] => [...new Set((x?.ops ?? []).filter((o) => ['when', 'state', 'act', 'effects'].includes(o.f)).map((o) => o.id))].map((id) => c.s.get(id)).filter((r): r is Happening => !!r && !('role' in r) && r.act === 'do');
 const isNew = (x: Change, h: Happening) => x.ops.some((o) => o.id === h.id && o.f === 'act') && !h.slot;
@@ -54,6 +66,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
     const [mon, sun] = weekOf(day), days: Day[] = []; for (let d = mon; d <= sun; d = addDays(d, 1)) days.push(d);
     const cols = days.map((d) => ({ d, blocks: blocksOf(c, d) })), awake = cols.flatMap((x) => x.blocks).filter((b) => !b.kind.startsWith('sleep'));
     const top = Math.floor(Math.min(300, ...awake.map((b) => b.at)) / 60) * 60, bottom = Math.max(1440, ...awake.map((b) => b.end)), clock = (m: number) => c.f.clock(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    const daily = dailyHours(c, mon, sun), sleeps = (b: Block) => b.kind.startsWith('sleep'), quiet = (b: Block, all: Block[]) => { const at = daily.get(b.name.trim().toLowerCase()); return !!at && !sleeps(b) && b.at === +at.slice(0, 2) * 60 + +at.slice(3) && !all.some((o) => o !== b && !sleeps(o) && o.at < b.at + b.minutes && b.at < o.at + o.minutes); };
     const hours = []; for (let m = Math.ceil(top / 180) * 180; m < bottom; m += 180) hours.push({ at: m - top, label: clock(m).slice(0, 2) });
     const shorts = days.filter((d) => d <= c.today).flatMap((d) => { const h = nightBefore(c, d); return h && isShort(c, h) ? [d] : []; }), loose = noDay(c.s, c.w.me, c.today);
     const now = minuteOf(c.now, c.today) - top;
@@ -63,7 +76,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
       days: cols.map(({ d, blocks }) => { const h = nightBefore(c, d); return {
         day: d, label: `${weekday(d).charAt(0)} ${+d.slice(8)}`, name: c.f.day(d, { long: true }), isToday: d === c.today, past: d < c.today, go: { to: 'day' as const, day: d }, strip: strip(c, d),
         ...(h && shorts.includes(d) ? { shortNight: c.f.minutes(asleepFor(h)) } : {}),
-        blocks: blocks.flatMap(({ end, ...b }) => { const at = Math.max(0, b.at - top); return end - top > at ? [{ ...b, at, minutes: end - top - at }] : []; }) }; }),
+        blocks: blocks.flatMap((x) => { const { end, ...b } = x, at = Math.max(0, b.at - top); return end - top > at ? [{ ...b, ...(quiet(x, blocks) ? { daily: true as const } : {}), at, minutes: end - top - at }] : []; }) }; }),
       noDay: { count: loose.length, text: loose.length ? L.notPlaced(loose.map((t) => t.name)) : '' },
     };
   },

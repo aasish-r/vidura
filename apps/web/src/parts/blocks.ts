@@ -3,6 +3,8 @@ export interface Placed<B> { block: B; at: number; tall: number; lane: number; l
 
 /** A block shorter than this cannot hold its own name well, so it is drawn a little taller where there is room: 26 px, as the drawing has it. */
 export const READABLE = 60;
+/** A night has no edge and no space round its words, so its length is written from here on. */
+export const NIGHT_LINE = 35;
 /** A block this short is a mark and not a word, and stays one. */
 const NAMELESS = 20;
 /** Under this a line of words does not fit whole. The block is drawn, and its name is heard and stands on the day. Half a line is never drawn. */

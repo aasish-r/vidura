@@ -1,7 +1,7 @@
 /* The day */
 .closed { padding-top: 8px; gap: 8px; }
 .card.note-card { margin: 0; display: grid; gap: 12px; }
-.note-card h2 { font: var(--type-meta-strong); }
+.note-card :is(h1, h2) { font: var(--type-meta-strong); }
 .part { display: grid; gap: 4px; }
 .part h3, .own-head { font: var(--type-label); color: var(--ink-2); }
 .part.about-tomorrow h3 { font: var(--type-label-strong); color: var(--plan); }
@@ -47,6 +47,7 @@
 .block.done { background: var(--block-done); color: var(--on-block-done); border-color: transparent; }
 .block.new { border: 1.5px solid var(--plan); color: var(--plan); font-weight: 600; padding-inline: 1px; }
 .block.unmarked { border-style: dashed; color: var(--ink-2); }
+.block.daily { background: inherit; border: 1px solid var(--edge-button); color: var(--ink-2); }   /* the ground of its own day, so only its edge is seen. What is there every day steps back, so that what belongs to one day is seen */
 .block.sleep, .block.sleepAhead { white-space: nowrap; border: 0; border-radius: 0; display: grid; place-items: center; background: var(--sleep); color: var(--on-sleep); padding: 0; }
 .block.sleepAhead { background: var(--sleep-ahead); color: var(--on-sleep-ahead); }
 .block.first { border-radius: var(--radius-column) var(--radius-column) 0 0; }
@@ -148,7 +149,7 @@ main > .card { margin-top: 16px; }
 .to-lock p { font: var(--type-meta); }
 .to-lock select, .to-lock .into { min-height: 48px; width: 100%; border: 1px solid var(--field); border-radius: var(--radius-band); padding: 0 14px; background: none; color: inherit; font: var(--type-body); }
 /* Safari draws a light box of its own here, with our light words on it. */
-.to-lock select { appearance: none; padding-right: 40px; text-overflow: ellipsis; background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 20px center / 6px 6px no-repeat, linear-gradient(-45deg, currentColor 50%, transparent 50%) right 14px center / 6px 6px no-repeat; }
+.to-lock select { appearance: none; padding-right: 40px; text-overflow: ellipsis; background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 20px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, currentColor 50%) right 14px center / 6px 6px no-repeat; }
 .to-lock option { background: var(--surface); color: var(--ink); }
 .to-lock .into { display: flex; align-items: center; gap: 10px; }
 .to-lock .into:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }

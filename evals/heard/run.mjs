@@ -18,7 +18,7 @@ import { cases, expect, perfect } from './said.mjs';
 
 const args = process.argv.slice(2), what = args.find((a) => /^(phone|perfect|live)$/.test(a)), show = args.includes('--show');
 /** Today's figures. They may get better, and then they are written down anew. They may not get worse. */
-const EXPECTED = { filedWrong: 0, apart: 13, unseen: 10, right: 248 };
+const EXPECTED = { filedWrong: 0, apart: 13, unseen: 10, wrong: 9 };
 const say = (...s) => { if (show) console.log('  ', ...s); }, every = cases.flatMap((c) => c.texts.map((text, i) => ({ c, text, i })));
 const check = (c, text, out) => score({ text, expect: expect(c) }, out, world);
 let bad = false;
@@ -70,7 +70,7 @@ async function perfectly() {
   console.log(`a perfect reader, our code: ${right} of ${n} right`);
   console.log(`the same sentence in two scripts: ${same.size - apart.length} of ${same.size} give the same`); for (const [id, [a, b]] of apart) say(`${id} ${a.text}: ${a.state} ${a.rows} ${a.sum} | ${b.text}: ${b.state} ${b.rows} ${b.sum}`);
   console.log(`heard wrongly and looking right: the page says the wrong word again in ${notice.seen} of ${notice.all}; ${Object.entries(by).map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`); for (const u of unseen) say(`NOT SHOWN ${u}`);
-  hold('sentences that differ between scripts', apart.length, EXPECTED.apart); hold('wrong words not shown', unseen.length, EXPECTED.unseen); if (args.includes('--check') && right < EXPECTED.right) { bad = true; console.log(`  WORSE: right is ${right}, and was ${EXPECTED.right}`); }
+  hold('sentences that differ between scripts', apart.length, EXPECTED.apart); hold('wrong words not shown', unseen.length, EXPECTED.unseen); hold('sentences that a perfect reader and our code get wrong', n - right, EXPECTED.wrong);   // not how many are right: a sentence that the phone itself knows for danger no longer comes here
 }
 async function live() {
   mode(args); const rec = recorder('heard'), opt = args.indexOf('--max-dollars'), send = rec.live(opt < 0 ? 0.3 : +args[opt + 1]), by = {}; let right = 0;

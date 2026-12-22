@@ -2,12 +2,13 @@ name: Android
 # The phone app: built, tested, and tried on an emulator. Pictures and both APKs are kept with each run.
 on:
   push:
-    branches: [main, build/android, build/first]
+    branches: [main, build/first, build/ui]
     paths: ['apps/android/**', 'apps/web/**', 'packages/**', 'package-lock.json', '.github/workflows/android.yml']
   workflow_dispatch:
     inputs: { ten: { description: 'The emulator, ten times over', type: boolean, default: false } }
 permissions: { contents: read }
-concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
+# A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
+concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
 jobs:
   build:
     runs-on: ubuntu-latest

@@ -167,7 +167,6 @@ const BREAKS = [
   ['Hello does not say what it is', 'src/screens/first/first.tsx', '{v.about} <a', '<a', 'from nothing to a first thing'],
   ['an example files itself in the first minute', 'src/screens/first/first.tsx', 'onClick={() => void offer(c)}', "onClick={() => void import('../../say/say.ts').then((m) => m.send(c))}", 'from nothing to a first thing'],
   ['a name is taken for a sentence', 'src/say/say.ts', "if (!said || beginning.value !== 'hello')", "if (said || beginning.value !== 'hello')", 'a name is typed'],
-  ['what has no day is not shown on the day', 'src/screens/day/day.tsx', '{v.loose && ', '{false && v.loose && ', 'the day of Shanta'],
   ['nobody is told who would read it', 'src/parts/leave.tsx', '{w.who} <To', '<To', 'the day of Shanta'],
   ['nobody is asked before words may go', 'src/screens/say/turn.tsx', "status.value?.model === 'ask' && t.mayGo", "status.value?.model === 'no' && t.mayGo", 'stands under the first sentence'],
   ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],

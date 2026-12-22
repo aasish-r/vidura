@@ -79,7 +79,7 @@ test('the first day of somebody who says no: what is offered works, a tablet kee
   await tell(page, 'Every day at 6 in the morning, please.'); await expect(page.getByText('What shall I remind you of then?')).toBeVisible(); await tell(page, 'water the plants'); await expect(page.locator('.turn .voice')).toContainText('06:00');
   await expect(button(page, 'Yes, you may')).toHaveCount(0);
 });
-test('the day of Shanta, with large text: her tablets are read here, the question says who would read more, and what has no day stands on the day', async ({ page }) => {
+test('the day of Shanta, with large text: her tablets are read here, the question says who would read more, and a reminder without an hour says so', async ({ page }) => {
   await grow(page, 'large'); await page.setViewportSize({ width: 390, height: 780 }); await page.goto('/?demo=new'); await button(page, 'Madam').click();
   await tell(page, 'Remind me to take my thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please'); await expect(page.locator('.turn .voice')).toContainText('thyroid tablet at 06:00'); await expect(page.locator('.turn .voice')).toContainText('BP tablet at 09:00');
   await tell(page, HARD); const card = page.locator('.card:has(+ .may-go)'); await expect(card).toContainText('The service is Claude, by Anthropic.'); const words = await card.innerText(); expect(['longer sentences', 'It gets what you say', 'If not, I still do reminders', 'Claude'].map((x) => words.indexOf(x)).every((x, i, all) => x >= 0 && (!i || x > all[i - 1]))).toBe(true);

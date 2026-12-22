@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import '../src/pdf-thread.ts';
 import * as fc from 'fast-check';
 import { balance, haveOwe, spending, Store, wrong, type Happening, type Rec, type Thing } from '@vidura/core';
 import { meera, pay, rs, T, H } from '@vidura/core/demo';
@@ -10,7 +11,7 @@ import { month, SECRETS } from './make/month.ts';
 const TODAY = '2026-12-17', IN = packs.IN;
 const fresh = () => { let t = 1; const s = new Store('phone', () => t++); s.commit('meera', [T('meera', 'person', 'Meera'), T('asha', 'person', 'Asha')]); return s; };
 const know = (s: Store, more: Partial<Known> = {}): Known => ({ s, me: 'meera', pack: IN, today: TODAY, ...more });
-const read = async (b: Uint8Array): Promise<Paper> => { const p = await readPaper(b, { pack: IN, today: '2027-01-20' }); assert.ok(p.ok, JSON.stringify(p)); return p; };
+const read = async (b: Uint8Array): Promise<Paper> => { const p = await readPaper(b, { thread: 'here', pack: IN, today: '2027-01-20' }); assert.ok(p.ok, JSON.stringify(p)); return p; };
 /** Write it, and hold every record to the core's own rules. */
 const write = (s: Store, f: Filing) => { assert.deepEqual(f.needs, []); const c = s.commit('meera', f.records); for (const r of f.records) assert.deepEqual(wrong(r, s.get), [], JSON.stringify(r)); return c; };
 const pays = (s: Store) => [...s.haps()].filter((h) => h.act === 'do' && h.state === 'done');

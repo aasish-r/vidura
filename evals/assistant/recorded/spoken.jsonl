@@ -58,6 +58,7 @@
 {"key":"99ebb667e5fd6320","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going in on Monday leaves {F1} less for your knee exercises. With one more week at home, you miss sitting with the team before the quarter closes.","quote":""}}
 {"key":"86afb4735c689b5a","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Shaadi mein jaane par stitches check takrayega, kyunki dono ek hi waqt par hain. Na jaane par saalon baad poore parivaar se milna reh jayega.","quote":""}}
 {"key":"50bfb073d4528718","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The physio session would be left out. Without the drive, you miss the first night away with P1 since the operation.","quote":""}}
+{"key":"bfc697fe4c7a9659","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Bik gaya toh bachhda ghar se chala jayega. Nahi becha toh co-op loan chukane ke liye {F1} kam rahenge.","quote":""}}
 {"key":"26258b4c2585e75f","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Chaare ke paise se {F1} jayenge aur bhains ka teeka {F2} ko hoga. Na jaane par doodh ki nayi machine chalti dekhna reh jayega.","quote":""}}
 {"key":"3685be28d765e790","job":"weigh","out":{"tongue":"English","kind":"cost","line":"N1 and N2 had last Christmas without you, and staying leaves them without you again. Go home, and there is {F1} less to pay P1's tuition with.","quote":""}}
 {"key":"3925316245001dd7","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleep after a shift comes first, you've said, and this takes {F1} of it. Without P1's slot, the next free cleaning is in February.","quote":""}}
@@ -347,6 +348,7 @@
 {"key":"d2a10959bad7b5b3","job":"weigh","out":{"tongue":"Chinese","kind":"which","line":"","quote":""}}
 {"key":"9e7f8945e85b18ac","job":"weigh","out":{"tongue":"Dutch","kind":"cost","line":"You would have your allergy to deal with around P1's dog, and your Sunday walk would be left out.","quote":""}}
 {"key":"62b399def9525abc","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Buying the newer truck instead of running the old one, as P1 suggests, would leave the boat money {F1} lighter.","quote":""}}
+{"key":"eef404fd8edd2c7f","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Working would leave out the Saturday off you have been without since March. If you turn the abbey down, there is {F2} less for the kiln.","quote":""}}
 {"key":"ba72e976b73bd522","job":"weigh","out":{"tongue":"English","kind":"cost","line":"For that first ask from P1 in ages, your label proofs would wait until {F1}.","quote":""}}
 {"key":"6713b49acf8fddcf","job":"weigh","out":{"tongue":"Punjabi","kind":"cost","line":"Do hafte ghar se door rehne ke baad, P2 ke saath mela bhi chhoot jayega. Yeh kaam na lene par tractor ke liye {F2} kam aayenge.","quote":""}}
 {"key":"652a9bd4e30fd674","job":"recall","out":{"tongue":"English","line":"P1's cousin. It was lent on {R1}, till the festival is over.","show":["R1"],"enough":"yes"}}

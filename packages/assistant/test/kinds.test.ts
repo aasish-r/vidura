@@ -127,7 +127,7 @@ test('asked when, a day of last year has its year', () => {
   const o = { exact: true, when: true }; assert.equal(moment('2028-06-19', '2029-04-11', o).text, '19 June 2028'); assert.equal(moment('2028-12-19', '2029-01-11', o).text, '19 December'); assert.match(moment('2028-06-19', '2029-04-11', { ...o, lang: 'de' }).text, /2028/);
   assert.equal(filled('Wed 27 Sep', '2029-05-03', { ...o, past: true }).text, '27 September 2028');
 });
-test('a name in its own letters is hidden with its ending, and small words are no names', () => {
+test('a name in its own letters is the one on record, and small words are no names', () => {
   for (const [s, n] of [['வள்ளியோட வீடு', 'Valli'], ['বাবাইয়ের ছবি', 'Babai'], ['किरणला सांग', 'Kiran'], ['ಕಿರಣ್‌ಗೆ ಹೇಳು', 'Kiran']] as const) { const m = new Mask({ people: [{ id: 'p', name: n } as never], places: [] }), out = m.hide(bareNames(s, [n], undefined)); assert.match(out, /^P1/, `${s}: ${out}`); }
   const m = () => new Mask({ people: [], places: [] }); assert.equal(m().hide('ik ben moe'), 'ik ben moe'); assert.equal(m().hide('guest house khula rakhun ya bhai ke ghar jaun'), 'guest house khula rakhun ya bhai ke ghar jaun'); assert.match(m().hide('with ben on sunday'), /P1/);
   assert.ok(!either('wout vraagt of ik zijn hond neem', 'nl')); assert.ok(either('thee of koffie', 'nl'));

@@ -18,7 +18,7 @@ import { aboutIt, hourSaid, repairs, which } from './which.ts';
 import { doseAt, doseIn, ended, leftOut, meant, namedIn, onlyNow, overdose, saysMedicine, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
 import { type Declined, guard, neverSent, ownWords, spared, tame } from './guard.ts';
 import { gap } from './moments.ts';
-import { asksOfNothing, counts, nameless } from './nameless.ts';
+import { askBack, asksOfNothing, nameless } from './nameless.ts';
 import { loosened, unwritten } from './loose.ts';
 import { read as readHere } from './reader.ts';
 import { eitherHour } from './shapes.ts';
@@ -327,7 +327,7 @@ function taskOrMoney(said: string, h: Hands, v: Voice): { state: 'asking'; quest
 }
 /** "138 bucks", said where no money is called that. Guessed, it would stand in the records as rupees or dollars that nobody spent. */
 const whichMoney = (d: Deed, among: Money[], h: Hands, v: Voice): { text: string; options: Option[] } => ({ text: say('whichMoney', {}, plainVoice(v)), options: [...new Map([...among, { minor: among[0].minor, currency: h.me.currency }].map((m) => [m.currency, m])).values()].slice(0, 5).map((m) => ({ key: m.currency.toLowerCase(), label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })) });
-const aboutWhat = (said: string, v: Voice) => say(counts(said) ? 'ofWhat' : 'doWhat', {}, plainVoice(v));
+const aboutWhat = (said: string, v: Voice) => [say(askBack(said), {}, plainVoice(v)), onlyEnglish(v)].filter(Boolean).join(' ');
 function ask(p: Pending, v: Voice, base: Answer): Answer {
   const text = p.need === 'what' ? aboutWhat(p.said, v) : p.need === 'amount' ? say('howMuch', {}, v) : p.need === 'who' ? say('whoWasIt', {}, v) : say('whichDay', { thing: p.deed.what || thisOne(v) }, v);
   return { ...base, state: 'asking', question: { text, options: [], pending: p } };
@@ -409,10 +409,12 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
     const o = await weigh(said, w, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v);
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
-    const line = [refusal ?? reason(o.why) ?? o.line, onlyEnglish(v)].filter(Boolean).join(' ');
+    const line = [refusal ?? reason(o.why) ?? o.line, onlyEnglish(v, o.tongue)].filter(Boolean).join(' ');
     if (o.bare) return { ...a, state: 'done', line };
     return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w.earlier ? { quote: w.earlier.id } : {}) }, uses: w.earlier && o.why === undefined ? [w.earlier.id] : [] };
   }
+  /** A thing of a word or three can be named in a sentence of ours. A whole question pasted into one is broken. */
+  const nothingOf = (x: string) => (x.trim().split(/\s+/).length < 4 && x.trim() !== said.trim() ? say('foundNothing', { words: x.trim() }, quiet) : say('notTold', {}, quiet));
   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
   const look = async (x: Query) => { const l = await h.look(x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; };
   for (const x of q) await look(x);
@@ -422,10 +424,10 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
     const r = await send('widen_search', { question: mask.hide(said.replace(/\s+/g, ' ')).slice(0, 400) }), other = r.ok ? (r.out as { words?: unknown })?.words : [];
     const more = Array.isArray(other) ? other.filter((x): x is string => typeof x === 'string' && /^[\p{L}\p{M}'-]{2,30}$/u.test(x)).slice(0, 6) : []; if (more.length) await look({ ...q[0], what: more.join(' ') });
   }
-  if (!any()) return { ...a, state: 'done', line: seen.missing.length ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : say('foundNothing', { words }, quiet) };
+  if (!any()) return { ...a, state: 'done', line: seen.missing.length ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [nothingOf(words), onlyEnglish(v)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;
-  return { ...a, state: 'done', line: [reason(o.why) ?? (told ? say('foundNothing', { words }, quiet) : o.line), onlyEnglish(v)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
+  return { ...a, state: 'done', line: [reason(o.why) ?? (told ? nothingOf(words) : o.line), onlyEnglish(v, o.tongue)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
 }
 
 const SHOULD = /^(?:should i|shall i|can i|could i|is it (?:ok|okay|fine) if i|kya (?:main|mai) )\s*(.{3,80}?)\s*(today|tonight|tomorrow|on \w+day)?\s*\?$/i;

@@ -1,0 +1,56 @@
+// What kind of question a choice is, and what is said when the answer is in another language than the question. From the answers that two readers turned down in round six, by cause and with other people.
+import assert from 'node:assert/strict'; import { test } from 'node:test';
+import type { Fact } from '@vidura/core';
+import type { Weighed } from '../src/hands.ts';
+import { LINES, onlyEnglish, voiceFor } from '../src/lines.ts';
+import { Mask } from '../src/mask.ts';
+import { askBack, empty } from '../src/nameless.ts';
+import { atTheWheel, either, forGood, plan, soldLater } from '../src/costs.ts';
+import { recall, weigh } from '../src/speak.ts';
+import { bareNames, codeOf, foreign, readable } from '../src/tongues.ts';
+import { Engine } from './phone.ts';
+
+const f = (id: string, side: 'yes' | 'no', kind: string, text: string, n?: number) => ({ id, side, kind, text, ...(n ? { value: { n, unit: kind === 'sleep' ? 'min' : 'INR' } } : {}) }) as unknown as Fact;
+const ask = async (said: string, facts: Fact[] = [], out?: object, more: Partial<Weighed> = {}, people: { name: string; is: string }[] = []) => { const e = new Engine(out ? { weigh: { tongue: '', kind: 'cost', line: '', quote: '', ...out } } : {}), h = e.hands('turn-1'); h.me.people = [...h.me.people, ...people.map((p, i) => ({ id: `q${i}`, ...p }))] as typeof h.me.people; return { ...await weigh(said, { facts, ways: [], ...more }, h, new Mask(h.me), h.send, voiceFor('', said)), asked: e.sent.length, sent: JSON.stringify(e.sent) }; };
+
+test('nothing was named: the phone asks which, and claims to have looked at nothing', async () => {
+  for (const [s, k] of [['this one or that one', 'whichTwo'], ['first or second?', 'whichTwo'], ['idhu venuma adhu venuma', 'whichTwo'], ['haan bolun kya', 'yesToWhat'], ['shall i say yes', 'yesToWhat'], ['karun ya nahi', 'doWhat'], ['செய்யலாமா வேண்டாமா', 'doWhat'], ['ঐটা', '']] as const) { if (!k) continue; if (s.startsWith('idhu')) { assert.equal(askBack(s), k); continue; } assert.ok(empty(s), s); const a = await ask(s, [], { line: 'The day has room for it.' }); assert.equal(a.asked, 0, s); assert.ok(a.what && a.bare); assert.ok([LINES[k].en, LINES[k].hi].includes(a.line as never), `${s}: ${a.line}`); }
+  const unknown = await ask('kini tabi eyi', [], { kind: 'which', tongue: 'Yoruba' }); assert.equal(unknown.asked, 1); assert.ok(unknown.what); assert.equal(unknown.line, LINES.doWhat.en);
+});
+test('with nothing on record there is no day and no room to speak of', async () => {
+  const s = 'do i tell my sister what her husband said'; assert.equal(plan({ facts: [], ways: [] }, s).form, 'open'); assert.equal((await ask(s)).line, LINES.yours.en);
+  for (const line of ['The day has room for it.', 'I did not find a place for it.', 'There is time for that talk.', 'It fits on Sunday.']) { const a = await ask(s, [], { kind: 'theirs', line }); assert.equal(a.line, LINES.yours.en, line); assert.ok(a.bare); }
+  const good = 'That is between you and your sister, and yours to decide.', a = await ask(s, [], { kind: 'theirs', line: good }); assert.equal(a.line, good); assert.ok(a.bare); assert.doesNotMatch(a.sent, /<facts>/);
+  assert.equal((await ask('tea at the corner this afternoon?', [], undefined, { ways: [{ id: 'W1', moves: [] }] })).line, LINES.fitsFree.en.replace('{, address}', ''));
+});
+test('beside grief stands no price', async () => {
+  const facts = [f('F1', 'no', 'less', '{F1} less for Kitchen', 900000)], s = 'mums sewing machine. my cousin wants to buy it and i cant even take the cover off yet', a = await ask(s, facts, { kind: 'theirs', line: 'Keeping it leaves {F1} less for the kitchen.' });
+  assert.doesNotMatch(a.sent, /Kitchen/); assert.equal(a.line, LINES.nothingNow.en); assert.ok(a.bare); assert.equal((await ask(s, facts)).line, LINES.nothingNow.en);
+  assert.match((await ask('sell the old sewing machine, 9000?', facts, { line: 'Keeping it leaves {F1} less for the kitchen.' })).line, /9,000/);
+});
+test('what is sold later is not lost, what ends for good is not left out this once, and long awake at a wheel is a danger', async () => {
+  const less = f('F1', 'no', 'less', '{F1} less for Tractor', 500000), skip = f('F1', 'yes', 'skipped', 'Football practice, this time');
+  for (const s of ['sell the onions now or keep them in cold storage', 'pyaaz abhi bechun ya baad mein']) { assert.ok(soldLater(less, s), s); const a = await ask(s, [less], { line: 'X' }); assert.match(a.sent, /later and not now/); assert.doesNotMatch(a.sent, /less for/); assert.doesNotMatch((await ask(s, [less])).line, /less/); }
+  for (const s of ['sell the bike?', 'keep the bike or not']) assert.ok(!soldLater(less, s), s);
+  assert.ok(forGood(skip, 'my son wants to quit football')); assert.ok(!forGood(skip, 'can he quit early today')); assert.match((await ask('my son wants to quit football. let him?', [skip], { line: 'X' })).sent, /would end/); assert.doesNotMatch((await ask('my son wants to quit football. let him?', [skip])).line, /this time|once/);
+  const sleep = f('F1', 'yes', 'sleep', '{F1} of sleep', 180), t = await ask('they want me to drive the late truck too, up since 4', [sleep], { line: 'X' }); assert.match(t.sent, /awake very long/); assert.match((await ask('they want me to drive the late truck too, up since 4', [sleep])).line, /^After so long awake/); assert.ok(!atTheWheel('drive to the fair on sunday?'));
+});
+test('"this or that" is heard in the languages that are only read', () => {
+  for (const [s, c] of [['kávé vagy tea', 'hu'], ['ਚਾਹ ਜਾਂ ਕੌਫੀ', 'pa'], ['ಚಹಾ ಅಥವಾ ಕಾಫಿ', 'kn'], ['چائے یا کافی', 'ur'], ['चाय या कॉफी', 'en'], ['chaha gheu ka coffee gheu', 'mr'], ['coffee illa tea', 'ta'], ['tea leka coffee', 'te'], ['চা না কফি নেব', 'bn']] as const) assert.ok(either(s, c), s);
+  assert.ok(!either('চা নেব না', 'bn')); assert.ok(!either('do i forgive him or not at all'));
+});
+test('a language is named when it is sure, and never wrongly', () => {
+  for (const [s, c] of [['पाण्याची टाकी कधी भरली?', 'mr'], ['पानी की टंकी कब भरी?', undefined], ['चाचा को पैसे दूँ?', undefined], ['mennyi pénz kell holnap', 'hu'], ['ମୁଁ ଯିବି କି', 'or'], ['tusi kehnde ho ki main jawan', 'pa']] as const) assert.equal(foreign(s), c, s);
+  for (const s of ['kal kitna kharch hua', 'should i go to the fair', 'paid the milkman 300', 'raat ko neend nahi aayi']) assert.equal(onlyEnglish(voiceFor('', s)), '', s);
+  const v = voiceFor('', 'mirchi ippude ammala leka tarvata'); assert.match(onlyEnglish(v, 'Telugu'), /^I read Telugu,/); assert.match(onlyEnglish(v, 'Kannada'), /^I can read this, but/, 'two that do not agree name none');
+  assert.match(onlyEnglish(voiceFor('', 'kini tabi eyi'), 'Yoruba'), /^I read Yoruba,/); assert.equal(onlyEnglish(voiceFor('', 'kini tabi eyi'), 'Martian'), ''); assert.equal(onlyEnglish(voiceFor('', 'tea or coffee'), 'English'), ''); assert.equal(onlyEnglish(voiceFor('', '¿té o café?'), 'Spanish'), '');
+  assert.equal(codeOf('Bengali'), 'bn'); assert.equal(codeOf('kannada'), 'kn'); assert.equal(codeOf(''), undefined);
+});
+test('a name stands as it is on record, goes out hidden with any ending, and can be read', async () => {
+  for (const [s, n, c, want] of [['odaadtam Zolinak', 'Zoli', 'hu', 'odaadtam Zoli'], ['edzés Áronnal', 'Áron', 'hu', 'edzés Áron'], ['Annával és Annamarival', 'Anna', 'hu', 'Annával és Annamarival'], ["Kerem'in okulu", 'Kerem', 'tr', 'Kerem okulu'], ['Leelage helali', 'Leela', 'kn', 'Leela helali'], ['Zolinak', 'Zoli', undefined, 'Zolinak']] as const) assert.equal(bareNames(s, [n], c), want, s);
+  const a = await ask('hétfőn odaadjam Zolinak a kulcsot, vagy vigyem holnap?', [], { kind: 'theirs', line: 'P1 can have it either day.' }, {}, [{ name: 'Zoli', is: 'coach' }]); assert.doesNotMatch(a.sent, /Zoli/); assert.match(a.line, /^Zoli can have/);
+  assert.equal(readable('The market with ମିନତି waits.'), 'The market with Minati waits.'); assert.equal(readable('You said "ಪವನ್".'), 'You said "ಪವನ್".');
+});
+test('a question is never pasted into an answer', async () => {
+  const e = new Engine({}), h = e.hands(), s = 'what did grandma call the blue boat', r = await recall(s, { found: [], sums: [], missing: [] }, h, new Mask(h.me), h.send, voiceFor('', s)); assert.equal(r.line, LINES.notTold.en);
+});

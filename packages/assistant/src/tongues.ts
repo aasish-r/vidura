@@ -1,6 +1,6 @@
 // Which language a sentence is in, when it is neither English nor Hindi, and how the platform writes a day or a length of time there.
 // Vidura's own fixed sentences exist in English and in Hindi. A line that a model writes can be in any language, and what code puts into it has to be in the same one.
-import { addDays, type Day, dayNo, type Wall } from '@vidura/core';
+import { addDays, type Day, dayNo, latinOf, type Wall } from '@vidura/core';
 
 const words = (s: string) => new Set(s.split(' '));
 /** Small everyday words that point to one language. Words that are also English or Hindi in Latin letters are left out. */
@@ -17,23 +17,51 @@ const MARKS: [string, Set<string>][] = [
   ['sw', words('mimi wewe lini ngapi nini nani wapi vipi leo kesho usiku wiki mwezi mwaka kwa wa ni nina nilinunua nililipa nimelipa hii huu pesa shule kulipa niende nilienda mara mwisho')],
   ['fil', words('ako ikaw siya kailan magkano ilan sino saan bakit paano ngayon kahapon bukas gabi linggo buwan taon ang ng mga hindi pwede puwede dapat noong huling')],
   ['tr', words('sen bir ne zaman kaç kim nerede neden bugün dün yarın akşam gece hafta yıl için ve değil mı miyim mıyım bu')],
-  // Languages of India in Latin letters. The platform writes these only in their own script, so days and counts stay in plain digits.
-  ['xx', words('enna eppo eppadi evlo evvalavu naalaikku naalai innikku netru nethu indha kaalaila saayangalam manikku naan en enakku pannanum vaanganum irukku eppudu entha nenu repu eevala ivala ninna yavaga eshtu naanu ivattu nale eppol ethra njan innu naale ami amar kobe koto aajke kadhi kiti mala maza ahe aahe kyare ketla ketlu chhe mane')],
+  ['hu', words('vagy nem hogy és van volt lesz mikor mennyi hol holnap tegnap hétfőn kedden szerdán csütörtökön pénteken szombaton vasárnap nálam nekem neki utoljára ugyanakkor hagyjam akarja akarom kell menjek vegyek mit miért egy az ezt azt még már csak veszek megyek legyen')],
+  ['ro', words('și sau este sunt cât când unde mâine azi ieri să mă pentru vreau trebuie cumpăr merg săptămâna')],
+  ['cs', words('jsem kdy kolik zítra dnes včera mám mám-li koupit jít nebo když ještě peníze týden')],
+  ['fi', words('minä onko milloin paljonko huomenna tänään eilen vai pitäisikö menenkö ostanko viikko vuosi')],
+  ['vi', words('tôi không bao nhiêu hôm nay ngày mai có nên mua hay đi tiền')],
+  // Languages of India in Latin letters. They are answered in English, so nothing has to be written in them, and only their name is needed.
+  ['ta', words('enna eppo eppadi evlo evvalavu naalaikku naalai innikku netru nethu indha kaalaila saayangalam manikku naan en enakku unakku pannanum vaanganum irukku illa kooda pogalama pogalaama pannalama pannalaama vendama vendaama venum venam mudikkalama mudikkanum kudukkalama')],
+  ['te', words('eppudu entha nenu repu eevala ivala ninna ippude ippudu naaku naku nuvvu meeru undi unnayi ledu leka leda kavali ivvali cheyyali pettala pettali ammala ammali inka enduku ekkada konala konali vellala vellali')],
+  ['kn', words('yavaga eshtu naanu ivattu nale ninna helala helali nodide nodidde jote mattu beda beku yaake gottu maadali maadla hogala hogli avala avanu avalu kodla kodisla hudugi')],
+  ['ml', words('eppol ethra njan innu naale enthu evide venam venda cheyyano pokano vaangano kodukkano atho undo alle')],
+  ['bn', words('ami amar tumi tomar kobe koto aajke kothay keno korbo jabo nebo debo khabo kinbo eta ota holo hobe hoyeche bhalo kichu ekta naki dibo')],
+  ['mr', words('kadhi kiti mala maza mazi majha majhi ahe aahe aahet gheu gheto gheun junich zala jhala zali nako pahije kuthe aata ani aani khup mhanje mhanun tula tyala tila amhi tumhi deu karaycha')],
+  ['gu', words('kyare ketla ketlu ketli chhe mane tame nathi karvu javu aapvu levu joie maru tamaru kem aapu jaiye')],
+  ['pa', words('kehnda kehndi kehnde milange karange karda kardi tusi tussi tenu mainu sanu ohna ohnu ehnu kithe kiddan hunda hundi vadhu jawange laina chahida chahidi painda vekh kujh hor')],
 ];
 const ENGLISH = words("the i i'm i've my is are was were did do does how much many what when where who which should can could have has had to of for and in on at it this that with from last a an be will not we you if about so go");
 const HINDI = words('aadha aadhi aadhe bachche bachcha dena lena leni deni lun loon jau jaun chahiye raha rahi rahe wala wali saath agar toh phir abhi hai hain tha thi ka ki ke ko mein se kya kab kitna kitne kitni aaj kal nahi aur par pe hua hui gaya gayi liya diya karna karu kar mera meri mere maine raat subah shaam');
-const SCRIPTS: [string, RegExp][] = [['ta', /[\u0b80-\u0bff]/], ['te', /[\u0c00-\u0c7f]/], ['kn', /[\u0c80-\u0cff]/], ['ml', /[\u0d00-\u0d7f]/], ['bn', /[\u0980-\u09ff]/], ['gu', /[\u0a80-\u0aff]/], ['pa', /[\u0a00-\u0a7f]/], ['ur', /[ٹڈڑےں]/], ['ar', /[\u0600-\u06ff]/], ['uk', /[іїєґ]/i], ['ru', /[\u0400-\u04ff]/], ['el', /[\u0370-\u03ff]/], ['he', /[\u0590-\u05ff]/], ['th', /[\u0e00-\u0e7f]/], ['ko', /[\uac00-\ud7af]/], ['ja', /[\u3040-\u30ff]/], ['zh', /[\u4e00-\u9fff]/], ['am', /[\u1200-\u137f]/]];
+const SCRIPTS: [string, RegExp][] = [['ta', /[\u0b80-\u0bff]/], ['te', /[\u0c00-\u0c7f]/], ['kn', /[\u0c80-\u0cff]/], ['ml', /[\u0d00-\u0d7f]/], ['bn', /[\u0980-\u09ff]/], ['or', /[\u0b00-\u0b7f]/], ['si', /[\u0d80-\u0dff]/], ['gu', /[\u0a80-\u0aff]/], ['pa', /[\u0a00-\u0a7f]/], ['ur', /[ٹڈڑےں]/], ['ar', /[\u0600-\u06ff]/], ['uk', /[іїєґ]/i], ['ru', /[\u0400-\u04ff]/], ['el', /[\u0370-\u03ff]/], ['he', /[\u0590-\u05ff]/], ['th', /[\u0e00-\u0e7f]/], ['ko', /[\uac00-\ud7af]/], ['ja', /[\u3040-\u30ff]/], ['zh', /[\u4e00-\u9fff]/], ['am', /[\u1200-\u137f]/]];
 
+const SPOKEN = new Set(['es', 'pt', 'fr', 'de', 'it']);
+/** Read, never written, and known here by a few words only. */
+const UNSPOKEN = new Set(['hu', 'ro', 'cs', 'fi', 'vi', 'ta', 'te', 'kn', 'ml', 'bn', 'mr', 'gu', 'pa']);
 /** A small everyday word of any language here. */
 export const everyday = (w: string): boolean => ENGLISH.has(w) || HINDI.has(w) || MARKS.some(([, set]) => set.has(w));
+/** Marathi and Nepali share their letters with Hindi. These words, and the letter that Hindi does not have, tell them apart. */
+const NAGARI: [string, RegExp][] = [
+  ['mr', /ळ|(?<![\p{L}\p{M}])(?:आहेत?|नाहीत?|केव्हा|कधी|किती|मला|तुला|त्याला|तिला|आणि|झाल[ाीेो]|बदलल[ाीे]|शेवटच[ाीे]|माझ[ाीे]|माझ्या|घेऊ|करू|जाऊ|देऊ|हवं|हवे|नको|काय|कुठे|आज|उद्या|काल)(?![\p{L}\p{M}])|[\p{L}\p{M}]{2,}(?:ीच[ाीे]|च्या)(?![\p{L}\p{M}])/gu],
+  ['ne', /(?<![\p{L}\p{M}])(?:छन?|छु|छैन|हुन्छ|गर्ने|गर्नु|गरेको|भयो|कति|कहिले|मलाई|तिमी|हामी|भोलि|हिजो|लाई)(?![\p{L}\p{M}])/gu],
+];
+/** "आज" and "करू" are at home in both, so one such word alone is no proof. */
+const SHARED = /^(?:आज|काल|काय|जाऊ|करू|कति)$/u;
 /** The code of the language, `xx` for one that code cannot write, or nothing for English and Hindi. When in doubt, nothing. */
 export function foreign(text: string): string | undefined {
-  if (/[\u0900-\u097f]/.test(text)) return undefined; for (const [code, re] of SCRIPTS) if (re.test(text)) return code;
+  if (/[\u0900-\u097f]/.test(text)) return NAGARI.find(([, re]) => { const hit = text.match(re) ?? []; return hit.length > 1 || (hit.length === 1 && !SHARED.test(hit[0])); })?.[0]; for (const [code, re] of SCRIPTS) if (re.test(text)) return code;
   const w = text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}'’]+/gu) ?? [], found = (set: Set<string>) => [...new Set(w)].filter((x) => set.has(x)), hits = (set: Set<string>) => found(set).length;
   // "Quando", "la" and "con" are at home in three languages. When two are level, the words that only one of them has decide, and when those are level too, no language is named.
   const own = /[¿¡ñ]/i.test(text) ? 'es' : /[ãõ]/i.test(text) ? 'pt' : '', ranked = MARKS.map(([code, set]) => ({ code, n: hits(set) + (code === own ? 1 : 0), only: found(set).filter((x) => MARKS.filter(([, other]) => other.has(x)).length === 1).length, sure: code === own || found(set).some((x) => x.length > 4) })).sort((a, b) => b.n - a.n || b.only - a.only), [best, next] = ranked, home = Math.max(hits(ENGLISH), hits(HINDI));
   // One short word proves nothing: "le" is French, and it is Hindi for "take".
-  if (best.n > home && (best.n > 1 || (best.sure && w.length < 5))) return best.n === next.n && best.only === next.only ? 'xx' : best.code;
+  if (best.n > home && (best.n > 1 || (best.sure && w.length < 5))) {
+    if (best.n === next.n && best.only === next.only) return 'xx';
+    // "la ... chi", "ta ... na": two scraps of three letters are at home in Marathi and Bengali as well. A longer word of another list, or no longer word at all in a language that is only read, and nobody can be sure.
+    const mine = found(MARKS.find(([c]) => c === best.code)![1]); if (best.n < 3 && best.code !== own && mine.every((x) => x.length < 4) && (!SPOKEN.has(best.code) || MARKS.some(([c, set]) => c !== best.code && found(set).some((x) => x.length > 3 && !mine.includes(x))))) return 'xx';
+    // Neighbours such as Telugu and Kannada share words, and a wrong name is worse than none: two words that no other list has, or it stays without a name.
+    return UNSPOKEN.has(best.code) && best.only < 2 ? 'xx' : best.code;
+  }
   return !home && w.length > 3 && w.some((x) => /[^\p{ASCII}'’]/u.test(x)) ? 'xx' : undefined;
 }
 /** Is this line clearly in another language than `want`? Italian once came back in Spanish. Two words more than the right language has are asked for, because neighbours share many. */
@@ -86,3 +114,22 @@ export function unitsAs(code: string, n: string, of: string, country?: string): 
 export const aroundNow = (code: string, by: number, unit: 'day' | 'week' | 'month' | 'year', country?: string): string | undefined => (code === 'xx' ? undefined : new Intl.RelativeTimeFormat(place(code, country), { numeric: 'auto' }).format(by, unit));
 /** The seven weekdays, to notice one that a model wrote by itself. */
 export const weekdays = (code: string): string[] => (code === 'xx' ? [] : Array.from({ length: 7 }, (_, i) => write(code, undefined, { weekday: 'long' }).format(at(addDays('2026-12-14', i)))));
+
+// ---- A name as it stands on record
+
+/** What languages hang on to a name. In an answer in another language only the name is wanted: "Zoli", and not "Zolinak". */
+const ENDINGS: Record<string, string> = {
+  hu: 'nak|nek|val|vel|\\p{L}al|\\p{L}el|t|at|et|ot|öt|hoz|hez|höz|tól|től|ról|ről|nál|nél|ra|re|ba|be|ban|ben|ból|ből|ért|é|éval|ig|ék|éknak|éknál', tr: "['’](?:a|e|ya|ye|ı|i|u|ü|yı|yi|yu|yü|nın|nin|nun|nün|ın|in|un|ün|da|de|ta|te|dan|den|tan|ten|la|le|yla|yle)", fi: 'n|lle|lla|lta|lle|ssa|sta|a|ä|lle|ksi',
+  ta: 'kku|ku|oda|kitta|ode|a', te: 'ki|ku|ni|nu|tho|to|di', kn: 'ge|na|nige|alli|du|inda', ml: 'inu|nu|inte|nte|ude|odu|e', bn: 'er|r|ke|der|te', mr: 'la|cha|chi|che|ne|shi|sathi', gu: 'ne|no|ni|na|nu|e', pa: 'nu|da|di|de|ne',
+};
+const plainly = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function bareNames(text: string, names: string[], code: string | undefined): string {
+  const ends = code && ENDINGS[code]; if (!ends) return text; const known = new Set(names.map((n) => n.toLowerCase()));
+  return names.filter((n) => n.length > 2 && !/\s/.test(n)).reduce((s, n) => s.replace(new RegExp(`(?<![\\p{L}\\p{M}])(${plainly(n)})-?(?:${ends})(?![\\p{L}\\p{M}])`, 'giu'), (m, own: string) => (known.has(m.toLowerCase()) ? m : own)), text);
+}
+/** Words in a script of India, outside quotation marks, in Latin letters: for whoever is answered in English, a name has to be readable there. */
+export const readable = (line: string): string => line.split(/(["“][^"”]*["”])/).map((part, i) => (i % 2 ? part : part.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { const s = latinOf(w); return s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()); }))).join('');
+
+/** The code of a language by its English name, as a model gives it: "Kannada". Nothing for a name nobody knows. */
+const CODES = 'en hi es pt fr de it pl nl sv id sw fil tr hu ro cs fi vi ta te kn ml bn or mr ne gu pa ur ar uk ru el he th ko ja zh am si no da is et lv lt sk sl hr sr bs bg mk sq ca eu gl cy ga mt af zu xh yo ig ha so rw mg ms jv su ceb my km lo ka hy az kk uz mn fa ps ku pcm as sd ks'.split(' ');
+export const codeOf = (name: string): string | undefined => { const n = name.trim().toLowerCase(); return n ? CODES.find((c) => { const known = named(c).toLowerCase(); return known === n || (n === 'bengali' && c === 'bn') || (n === 'oriya' && c === 'or') || (n === 'tagalog' && c === 'fil') || (n === 'hinglish' && c === 'hi'); }) : undefined; };

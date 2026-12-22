@@ -102,7 +102,7 @@ test('a second loss is found by code, or there is no second sentence', async () 
 test('this or that is not a yes or no to the first', async () => {
   for (const [s, code] of [['blue or green napkins', 'en'], ['praia ou piscina no domingo?', 'pt'], ['train ya bus?', 'en'], ['Kaffee oder Tee?', 'de'], ['rojo o azul?', 'es']]) assert.ok(either(s, code), s);
   for (const [s, code] of [['should i go or not', 'en'], ['ja oder nein?', 'de'], ['jaun ya nahi', 'en'], ['is it too soon or what', 'en'], ['¿voy al concierto?', 'es'], ['posso ir?', 'pt']]) assert.ok(!either(s, code), s);
-  const a = await answer('praia ou piscina no domingo?', w(fact('F1', 'no', 'without', 'Praia'))); assert.match(a.line, /^Nada do que você me contou/); assert.ok(a.bare); assert.equal(a.asked, undefined, 'no model is needed to say so');
+  const a = await answer('praia ou piscina no domingo?', w(fact('F1', 'no', 'without', 'Praia'))); assert.ok(a.asked!.form.startsWith('two things, and nothing on record')); assert.equal(a.asked!.facts, undefined, 'there is no fact to give'); assert.ok(a.bare); assert.equal((await answer('praia ou piscina no domingo?', w(fact('F1', 'no', 'without', 'Praia')), 'A tarde tem espaço {F9}.')).line, 'Qualquer um dos dois serve. Nada depende disso.');
 });
 test('a clash they told is not told back', async () => {
   const x: Weighed = { ways: [], facts: [fact('F1', 'yes', 'clash', 'Clinic is at the same hour'), fact('F2', 'no', 'without', "Kiran's match")] }, said = 'kirans match is sat at 11 and im in clinic till 2';

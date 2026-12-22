@@ -15,6 +15,9 @@ const list = (items: object, description = '') => ({ type: 'array', items, ...(d
 /** Every field is required and nothing else is allowed. Empty strings stand for "not said": optional fields slow the first call and gain nothing. */
 const shape = (properties: Record<string, object>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 
+/** So that an answer in another language than the question can say so. */
+const TONGUE = text('The language the question is in, by its English name, such as Kannada or Hungarian. Hindi in Latin letters is Hindi. Empty when you are not sure.');
+
 const SCHEMA: Record<JobName, object> = {
   understand: shape({
     acts: list(shape({
@@ -33,10 +36,13 @@ const SCHEMA: Record<JobName, object> = {
   match_thing: shape({ id: text('The id of one title, or empty.') }),
   widen_search: shape({ words: list({ type: 'string' }, 'Six at most.') }),
   weigh: shape({
-    line: text('What Vidura says, under 30 words, in the given form. Amounts, times and days only as {ids}.'),
+    tongue: TONGUE,
+    kind: one(['cost', 'theirs', 'which', 'light'], 'What sort of question it is.'),
+    line: text('What Vidura says, under 30 words, in the given form. Amounts, times and days only as {ids}. Empty when kind is which.'),
     quote: text('S1 if the line uses their earlier words, or they bear on this. Otherwise empty.'),
   }),
   recall: shape({
+    tongue: TONGUE,
     line: text('The answer, which comes first, under 30 words. Amounts, times, days and counts only as {ids}.'),
     show: list({ type: 'string' }, 'Ids of the lines and sums that support the answer, oldest first.'),
     enough: one(['yes', 'partly', 'no']),

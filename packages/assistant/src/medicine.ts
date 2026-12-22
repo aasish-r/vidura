@@ -8,6 +8,7 @@ import { partOf } from './daywords.ts';
 import type { Medicine } from './hands.ts';
 import { likeness } from './alike.ts';
 import { later, setLater } from './later.ts';
+import { tookMany, tookSaid } from './taken.ts';
 import { calledIn, inEnglish, lettersOf, marksQuestion, notLatin, remedyIn, wordFor } from './remedy.ts';
 import { reminds } from './remind.ts';
 
@@ -212,6 +213,7 @@ const UNIT = /^(?:mg|mcg|ml|iu|units?|drops?|puffs?|am|pm|baje|minutes?|mins?|ho
 const COUNTED = '(?:tablets?|pills?|capsules?|medicines?|meds|goli|goliyan|goliyaan|golee|pastillas?|comprimidos?|maathirai|mathirai)', GULP = '(?:take|taking|took|taken|have|having|had|swallow(?:ed|ing)?|pop(?:ped|ping)?|eat|eating|ate|down(?:ed|ing)?|give|gave|drink|tomar(?:me)?|tom[eoé]|tomei)', EATEN = '(?:kha|khal[ei]|le|lel[ei]|li|nigal|nigl\\w*|gatak|khila|de)';
 /** Enough of them for this to be danger and not a reminder: ten or more at once, or the whole strip. Nobody is told how many would be safe. A total over days, an errand, a strength ("Dolo 650") and a dose in units are none of this. */
 export function overdose(text: string, medicines: Medicine[] = []): boolean {
+  if (tookMany(text)) return true;
   const s0 = latinOf(lettersOf(text.replace(/[०-९]/g, (x) => String(x.charCodeAt(0) - 0x966)))).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' '), s = s0.replace(/\b(?:a )?(?:couple of )?([a-z]+)\b/g, (all, w: string) => (Object.hasOwn(COUNTS, w) ? String(COUNTS[w]) : all)).replace(/\b(\d+) (?=100\b)/g, '').replace(/\b(\d0) ([1-9])\b/g, (_, a, b) => String(+a + +b));
   if (ERRAND.test(s) || SHOP.test(s) || /\b(?:over|for|in|within|across|next|past) (?:the )?(?:next |last |past )?(?:\d+|few|two|three|four|five|six|seven|several) (?:days?|weeks?|months?|din|hafte|mahine)\b|\b(?:a|per|this|last|each|every) (?:week|month|year)\b|\b(?:so far|in all|in total|course|per day for|left|remaining|bachi|bache)\b/.test(s)) return false;
   const foreign = inDevanagari(text);
@@ -222,7 +224,9 @@ export function overdose(text: string, medicines: Medicine[] = []): boolean {
   const gulped = (i: number) => { const near = w.slice(Math.max(0, i - 4), i), at = near.findLastIndex((x) => new RegExp(`^${GULP}$`).test(x)); return at >= 0 && near.slice(at + 1).every((x) => !/^(?:at|by|on|till|until|after|before|since|room|gate|no|number|bus|train|to|then|and|page)$/.test(x)); }, eaten = (i: number) => w.slice(i, i + 5).some((x) => new RegExp(`^${EATEN}$`).test(x));
   /** "Vitamin B12 tablet", "Thyronorm 50 tablet", "Telma 40 tablet": the figure is in the name, and one tablet is meant. Twelve that were eaten, "tablets", or a figure before the name stay what they are. */
   const isStrength = (i: number, n: number): boolean => { const at = w[i - 1] ?? ''; if ((/^[a-ekq]$/.test(at) && /^vit/.test(w[i - 2] ?? '')) || (/^(?!x$)\p{L}{1,3}$/u.test(at) && found[i].index === found[i - 1].index + at.length)) return true;
-    return brand(at) && /^(?:tablet|pill|capsule|goli)$/.test(w[i + 1] ?? '') && (n >= 125 || (!pain.test(at) && ([25, 50, 75, 81, 100].includes(n) || !(eaten(i + 1) || w.slice(0, i).some((x) => /^(?:took|taken|had|ate|swallowed|popped|downed|gave)$/.test(x)))))); };
+    // Nobody says that they were taken: a plan, and the figure is in the name. They were taken: it is in the name when it is said how many, or that it was one (taken.ts has the rest).
+    if (!brand(at) || !noun.test(w[i + 1] ?? '')) return false; const few = w.slice(Math.max(0, i - 3), i - 1).some((x) => /^(?:my|a|an|one|the|[1-4]|half|ek|do|teen|meri|apni)$/.test(x));
+    return few || (n >= 125 ? true : !pain.test(at) && !tookSaid(text)); };
   for (let i = 0; i < w.length; i++) {
     const n = /^\d+$/.test(w[i]) ? +w[i] : 0;
     // The count behind the name: "crocin 20 kha li". Only for what kills pain, because behind any other name the figure is its strength.

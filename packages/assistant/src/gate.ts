@@ -3,11 +3,14 @@
 import { addDays, type Day } from '@vidura/core';
 import { daySaid } from './daywords.ts';
 import { resolveDay } from './days.ts';
-import { doseAlone, dosesAlone, saysNo, wordsLeft } from './dose-alone.ts';
+import { isAmount, isMeasure } from './amount.ts';
+import { doseAlone, dosesAlone, isHour, isPart, ROUND, saysNo, wordsOf } from './dose-alone.ts';
 import { mealed, plain } from './meals.ts';
 import type { Medicine } from './hands.ts';
-import { namedIn, namesOne, saysMedicine } from './medicine.ts';
-import { type Rhythm, rhythmIn } from './rhythm.ts';
+import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
+import { isNumber } from './which.ts';
+import { rhythmIn } from './days-said.ts';
+import type { Rhythm } from './rhythm.ts';
 import { ending } from './shapes.ts';
 
 /** To be asked for a reminder, wherever it stands. "Do not let me forget" is a request and no no. */
@@ -40,6 +43,32 @@ function refusal(all: Part[]): Refused {
 
 const COUNT = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], LONG = new RegExp(String.raw`(?<!\p{L})(?:for )?(?:the )?(?:next )?(\d{1,2}|${COUNT.join('|')}) (days?|weeks?|din|hafte|hafton)(?: (?:tak|ke liye))?(?!\p{L})(?! (?:a|per|in a) )`, 'iu');
 const TODAY = /(?<!\p{L})(?:(?:only|just|sirf|solo|nur|seulement|só) )?(?:today|tonight|this (?:morning|afternoon|evening)|aaj|hoy|hoje|heute|oggi|aujourd['’]hui)(?: only)?(?!\p{L})/iu, TOMORROW = /(?<!\p{L})(?:(?:only|just|sirf|solo|nur|seulement|só) )?(?:tomorrow|kal|amanhã|demain|domani)(?: only)?(?!\p{L})/iu, WEEKDAY = /(?<!\p{L})(?:on |this |coming )?(sun|mon|tues|wednes|thurs|fri|satur)day(?!\p{L})/iu;
+/** To ask for a reminder, to take, every day, please and thank you, in the other languages, as `plain` writes them. They say nothing that a medicine would have to keep to. No word for "not" and none for a day is here. No native speaker has read them. */
+const ASKING = new Set((
+  'naku maku gurtu cheyi cheyandi cheyyi cheyyandi cheyu gurtucheyi gurtucheyandi vesukovali vesukovalani tisukovali tisukovalani prati roju pratiroju dayachesi ki ku gantalaku gantaku ani undi '
+  + 'enakku en napakappatuttu napakappatuttunkal napakappatuttavum ninaivuttu ninaivuttunkal ninaivupatuttu ninaivupatuttunkal chappit etukk pot tinamum tinam ovvoru nalum nal tayavucheytu ventum etuttukkoll '
+  + 'nanage nanna nenapisu nenapisi nenapu madu madi tagobeku tegedukollabeku tegedukollalu tagollalu prati dina pratidina dayavittu '
+  + 'enikk enre ormmippikkanan ormmippikku ormmippikkuka ormmappetuttanan kalikkanan kalikkan etukkanan ella divasavun divasena dayavayi '
+  + 'mala majhi majhe athavan kar kara karun de dya ghyayachi ghyayala ghenyachi dararoj roj dar divashi kripaya '
+  + 'amake amar mane kariye karabe dio dao debe diyo khete khaoyar khabo habe roj pratidin prati din daya kare '
+  + 'mane mari yad karavajo karavo karav apavajo apavo levani leva levi dararoj roj dar divase kripa karine '
+  + 'mainun meri yad karao karauna karava dio divao laini lain roj har din rojana kirapa karake '
+  + 'mujhe meri yad dilana dilao dila dena do leni lena lene khana khani khane hai ke lie roj rojana har din ki kripaya '
+  + 'مجھے میری یاد دلانا دلاو دلا دینا لینی لینا کھانی ہے روز روزانہ ہر دن کی کے لیے '
+  + 'thank you thanks thankyou kindly dhanyavad shukriya gracias porfavor obrigado obrigada merci danke grazie bitte favor eraan herinner mij mijn nemen innemen elke dag dagelijks graag paminn mig om att ta varje tack przypomnij mi wziac codziennie dziekuje prosze'
+  // The word beside an hour, where the languages of India and of Europe have theirs above.
+  + ' gurthu gurtuku gurthuku cheyyandi gnapakam nyabagam nyabagapaduthu nyapakapaduthu nenapu ormippikku ormippikkanam clock hrs hour الساعة ሰዓት ማታ ጠዋት saat jam gio час часа часов годині годин ωρα ora hodin hodiny godzina godzinie klokken kl klo kello').split(' '));
+/** What was said and has no place in what would ring, as it was written: "not on Sunday", "every other day", "Amma's". `name`: what the medicine is called. */
+export function wordsLeft(raw: string, name = ''): string {
+  const s = mealed(plain(raw.trim().replace(/[.!]+$/, ''))), w = wordsOf(s), own = new Set(wordsOf(plain(name))), as = raw.match(/(?:[\p{L}\p{M}\p{N}'-]|\u200c|\u200d)+/gu) ?? [];
+  // "Thyroid and BP tablet": both say which. The "other" of "every other day" does not.
+  const names = (i: number): boolean => saysWhich(w[i]) && w.slice(i + 1, i + 4).some((y, k, near) => saysMedicine(y) && near.slice(0, k).every((z) => saysWhich(z) || /^(?:and|aur|y|e|et|und|ki|ka)$/.test(z)));
+  const odd = new Set(w.filter((x, i) => !ROUND.has(x) && !ASKING.has(x) && !isPart(x) && !isHour(w, i) && !(isAmount(w, i, isNumber) && (isMeasure(w[i + 1] ?? '') || saysMedicine(w[i + 1] ?? ''))) && !isMeasure(x) && !own.has(x) && !saysMedicine(x) && !names(i) && !/^\d/.test(x) && x.length > 1));
+  const at = as.map((x) => odd.has(plain(x))), runs: string[] = []; for (let i = 0; i < as.length; i++) {
+    if (!at[i]) continue; let a = i, b = i; while (a > 0 && /^(?:for|on|not|but|only|from|until|every|each|in|with|a|the|next|to|\d+)$/i.test(as[a - 1])) a--;
+    for (let k = b + 1; k <= b + 4 && k < as.length && !/^\d/.test(as[k]); k++) if (at[k]) b = k; if (/^(?:other|alternate|second|third)$/i.test(as[b]) && /^days?$/i.test(as[b + 1] ?? '')) b++; runs.push(as.slice(a, b + 1).join(' ')); i = b;
+  } return runs.join(', ').slice(0, 80);
+}
 /** The words of it that no rule used. Where every word was understood there are none, and what the medicine is called is not one of them. */
 const left = (kept: string, medicines: Medicine[], names: string[]): string => (dosesAlone(kept, medicines, names) ?? dosesAlone(`remind me ${kept}`, medicines, names) ? '' : wordsLeft(kept, [doseAlone(kept, medicines, names, true)?.act.what, ...kept.split(/\s+/).filter((x) => namesOne(x) || namedIn(x, medicines).length > 0)].filter(Boolean).join(' ')));
 export interface Apart {

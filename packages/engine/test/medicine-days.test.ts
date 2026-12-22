@@ -1,7 +1,8 @@
 // "Mondays and Thursdays" is possible, and "not on Sunday" is not Sunday: which days a medicine rings is what the person said, whatever a reader made of it. No native speaker has read these sentences.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Act, rhythmIn } from '@vidura/assistant';
+import type { Act } from '@vidura/assistant';
+import { rhythmIn } from '../../assistant/src/days-said.ts';
 import { createEngine } from '../src/host.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30'), DAYS = Array.from({ length: 22 }, (_, i) => new Date(Date.UTC(2026, 11, 22 + i)).toISOString().slice(0, 10)), wd = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay();

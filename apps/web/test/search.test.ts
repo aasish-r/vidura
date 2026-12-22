@@ -1,7 +1,7 @@
 // The search that says "the server can read nothing" must find words when they are there. Otherwise its answer means nothing.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -17,4 +17,15 @@ test('words in a row are found as text, as base64 wherever it begins, and squeez
   assert.deepEqual(put(around(WORDS)), ['text']); assert.deepEqual(put(around(Buffer.from(WORDS, 'utf16le'))), ['text']); assert.deepEqual(put(around(Buffer.from(WORDS).toString('hex'))), ['hex']);
   for (const before of ['', 'a', 'ab', 'abc']) for (const how of ['base64', 'base64url'] as const) assert.deepEqual(put(around(Buffer.from(`${before}${WORDS} and more`).toString(how))), ['base64'], `${how} after "${before}"`);
   for (const k of [0, 1, 7]) assert.deepEqual(put(around(deflateRawSync(Buffer.from(`{"name":"${WORDS}","by":"me","made":"2026-12-17"}`.repeat(3))), k)), ['squeezed']);
+});
+test('the server tidies up while its disk is read: what moved out of the journal meanwhile is found all the same', () => {
+  // The words lie in the journal only. After the first file has been read, SQLite writes them into the main file and takes the journal away.
+  const dir = mkdtempSync(path.join(tmpdir(), 'vidura-tidy-'));
+  try {
+    const db = new DatabaseSync(path.join(dir, 'a.sqlite')); db.exec("PRAGMA journal_mode = WAL; PRAGMA wal_autocheckpoint = 0; CREATE TABLE log (box BLOB); INSERT INTO log VALUES ('nothing')"); db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    db.prepare('INSERT INTO log VALUES (?)').run(Buffer.from('Call the bank today')); assert.ok(!readFileSync(path.join(dir, 'a.sqlite')).includes('Call the bank'));
+    let read = 0; assert.deepEqual(search(dir, 'Call the bank', () => { if (++read === 1) db.close(); }), ['text']); assert.ok(read > 1); assert.deepEqual(readdirSync(dir), ['a.sqlite']);
+    // A disk that never holds still is not called clean.
+    let n = 0; assert.throws(() => search(dir, 'Call the bank', () => { writeFileSync(path.join(dir, 'busy'), 'x'.repeat(++n)); }), /never held still/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

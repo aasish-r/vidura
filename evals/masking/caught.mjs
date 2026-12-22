@@ -1,5 +1,5 @@
 // Both sides of the rule about numbers (docs/decisions/042): secrets that got through, and ordinary sentences that were stopped for nothing.
-// node evals/masking/secrets.mjs [--show] [--set all|unseen|<name>] [--with path/to/another/mask.ts]
+// node evals/masking/caught.mjs [--show] [--set all|unseen|<name>] [--with path/to/another/mask.ts]
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 import { kept, world } from '../assistant/phone.mjs';
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), show = args.includes('--show'), only = opt('set', 'all');

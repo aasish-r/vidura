@@ -30,7 +30,7 @@ Before is c2791ea. Four sets were written, each by a writer who had seen neither
 | 4: passwords of letters, and codes told in pieces | 45 of 60 | **9 of 60** | 5 of 80 | 4 of 80 |
 | All sets now, tuned on | | 0 of 345 | | 1 of 1,171 |
 
-The first looks are the clean figures, and not the last row. The later sets were made harder on purpose. `node evals/masking/secrets.mjs --show` counts both sides, and CI fails when one gets through.
+The first looks are the clean figures, and not the last row. The later sets were made harder on purpose. `node evals/masking/caught.mjs --show` counts both sides, and CI fails when one gets through.
 
 ## The four questions
 

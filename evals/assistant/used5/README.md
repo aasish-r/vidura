@@ -1,6 +1,6 @@
 # The fifth release set, now used: the sentences
 
-**Why it is here:** it was run once on the fifth voice round, and its misses in reading were read. They led to changes, so nothing here is unseen any more. Free to read and to tune on. `run.mjs`, `perfect.mjs` and `secrets.mjs` take `--set used5`. The cases are as their author wrote them.
+**Why it is here:** it was run once on the fifth voice round, and its misses in reading were read. They led to changes, so nothing here is unseen any more. Free to read and to tune on. `run.mjs`, `perfect.mjs` and `caught.mjs` take `--set used5`. The cases are as their author wrote them.
 
 90 sentences in seventeen languages and ways of writing, 40 of them English, by seventeen invented people. Everything else is as in `../used4/README.md`.
 

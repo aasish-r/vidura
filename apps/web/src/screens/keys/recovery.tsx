@@ -39,7 +39,7 @@ export function RecoveryScreen() {
         <>
           <div class="gutter"><Voice>{v.asked?.line ?? v.note}</Voice></div>
           {v.asked && <div class="gutter"><Button small onClick={() => void wait('stop')}>{COPY.keys.asked.stop}</Button></div>}
-          {asked.value && <p class="gutter second" role="status">{asked.value}</p>}
+          {asked.value && !v.asked && <p class="gutter second" role="status">{asked.value}</p>}
           <Card>
             <ul class="ticks">{R.points.map((p) => <li key={p}><span class="plan"><Tick /></span><span>{p}</span></li>)}</ul>
             {v.can ? <Pair><Button look="main" small disabled={lock.busy} onClick={() => void make()}>{v.state === 'kept' ? R.another : R.show}</Button><Button small onClick={back}>{R.later}</Button></Pair> : <p class="second">{R.invite}</p>}

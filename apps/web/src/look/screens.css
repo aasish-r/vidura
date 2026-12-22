@@ -123,6 +123,11 @@
 .gutter:has(> .voice) + .card, .gutter + .gutter > .button { margin-top: 16px; }
 .gutter + .gutter:has(> h2) { padding-top: 16px; }
 .keys-form { display: grid; gap: 12px; }
+/* The lock, asked for under the card or in the card that needs it. */
+.card + .card:has(.keys-form) { margin-top: 10px; }
+.card .card:has(.keys-form) { margin: 10px 0 0; padding: 0; }
+/* What is said above every page. */
+main > .card { margin-top: 16px; }
 .card > p + .pair, .card > .second + .pair, .ticks + .pair { margin-top: 12px; }
 .sealed-list strong { font-weight: 600; }
 .sealed-list .row-in { min-height: 56px; }

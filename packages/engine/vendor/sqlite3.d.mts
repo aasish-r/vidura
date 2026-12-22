@@ -1,7 +1,7 @@
 // Only the part of the library that the engine uses.
 export interface Database { exec(o: string | { sql: string; bind?: unknown[]; rowMode?: 'object'; returnValue?: 'resultRows' }): unknown; prepare(sql: string): Prepared; selectValue(sql: string): unknown; close(): void }
 export interface Prepared { bind(args: unknown[]): Prepared; stepReset(): Prepared; finalize(): void }
-export interface Pool { pauseVfs(): void; unpauseVfs(): Promise<unknown>; isPaused(): boolean; getFileNames(): string[]; unlink(name: string): boolean }
+export interface Pool { pauseVfs(): void; unpauseVfs(): Promise<unknown>; isPaused(): boolean; getFileNames(): string[]; unlink(name: string): boolean; wipeFiles(): Promise<unknown> }
 export interface PoolOptions { name: string; initialCapacity: number; preserveOnInitFailure: boolean; forceReinitIfPreviouslyFailed: boolean }
 export interface Sqlite {
   installOpfsSAHPoolVfs(o: PoolOptions): Promise<Pool>;

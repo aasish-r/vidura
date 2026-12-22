@@ -77,7 +77,7 @@ const BREAKS = [
   ['the files of a forgotten note stay', 'packages/engine/src/commands.ts', "(c.s.find(id)!.role === 'note' ? ", '(false ? ', 'you', 'a file handed over on a note'],
   ['what was forgotten is taken for never sent', 'packages/engine/src/commands.ts', "if (went && !c.s.find('reads:went'))", 'if (false)', 'you', 'words that went to a model and were forgotten'],
   ['what goes and what stays is not said first', 'packages/engine/src/answers/said.ts', "line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) :", 'line:', 'you', '"Forget everything"'],
-  ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (await o.wipe() === false)', 'if ((void o.wipe(), true) === false)', 'you', 'is said when it is gone'],
+  ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (await o.wipe(line) === false)', 'if ((void o.wipe(line), true) === false)', 'you', 'is said when it is gone'],
   // Keys, devices and what is sealed
   ['everything is said to be here before it came', 'packages/engine/src/keys.ts', 'line: v.copied() === undefined ? L.keys.coming : L.keys.back(', 'line: L.keys.back(', 'keys', 'the records have not come'],
   ['what has not come is called nothing', 'packages/engine/src/answers/you.ts', 'c.place.coming || c.place.behind ? L.keys.sealedNotHere', 'false ? L.keys.sealedNotHere', 'keys', 'the records have not come'],

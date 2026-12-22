@@ -24,9 +24,9 @@ async function openDrawer(): Promise<{ db: IDBDatabase; key: CryptoKey }> {
   return { db, key: there ?? mine };
 }
 
-let opened: ReturnType<typeof openDrawer> | undefined;
+let opened: ReturnType<typeof openDrawer> | undefined, over = false;
 /** A browser that refused once is asked again the next time. */
-const drawer = () => (opened ??= openDrawer().catch((e: unknown) => { opened = undefined; throw e; }));
+const drawer = () => over ? Promise.reject(new Error('forgotten')) : (opened ??= openDrawer().catch((e: unknown) => { opened = undefined; throw e; }));
 
 export async function read<T>(name: string): Promise<T | undefined> {
   try {
@@ -75,10 +75,12 @@ export function keep(name: string, value: unknown): Promise<void> {
 /** Everything that was given to `keep` so far has been put away, or could not be. */
 export const settled = async (): Promise<void> => { await Promise.all(writing.values()); };
 
-/** Part of "Forget everything": the drawer and its key are gone. false: the browser did not let go of them. */
+/** Part of "Forget everything": the drawer and its key are gone, and this window puts nothing into a new one. false: the browser did not let go of them. */
 export async function forgetDrawer(): Promise<boolean> {
-  const { db } = await drawer().catch(() => ({ db: undefined }));
-  db?.close();
+  const { db } = await (opened ?? Promise.resolve({ db: undefined })).catch(() => ({ db: undefined }));
+  over = true; db?.close();
   opened = undefined;
   return done(indexedDB.deleteDatabase(drawerName)).then(() => true);
 }
+/** Nothing was forgotten after all, so the drawer is used as before. */
+export const drawerAgain = () => { over = false; };

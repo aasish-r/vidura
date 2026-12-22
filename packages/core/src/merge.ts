@@ -47,7 +47,7 @@ export function readChange(b: Bytes): Change | undefined { const c = parsed(b); 
 /** What I wrote myself. */
 export const openChange = (b: Bytes): Change => opened(JSON.parse(read.decode(b)) as Packed);
 function opened(c: Packed): Change {
-  return { ...c, ops: c.ops.flatMap(([id, writes]) => writes.map((w): Op => (Array.isArray(w) ? { id, f: w[0], v: w[1] } : { id, ...w }))) };
+  return { ...c, ops: c.ops.flatMap(([id, writes]) => writes.map((w): Op => (Array.isArray(w) ? { id, f: w[0], v: w[1] } : { ...w, id }))) };
 }
 /** Characters in a part, well under the largest box. A long life gets larger parts and not more of them: the server keeps 200 at most. */
 const SIZE = 400_000, MOST = 190;

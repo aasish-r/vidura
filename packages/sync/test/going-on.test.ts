@@ -59,9 +59,9 @@ test('words that were replaced do not come back, though the one who folds never 
   const w = new World(), [a, b, c] = w.devices; c.put('p', { text: 'first' }); await rounds(c); await rounds(a); spoil(w, 0); w.time += 1000; a.put('p', { text: 'second' }); await rounds(a); w.time += 1000; b.put('p', { text: 'third' }); await willing(b); assert.equal(b.sync.lacks, true);
   for (let i = 0; i < 4; i++) { w.time += FOLD.others + FOLD.mine; await willing(a, b, c); } for (const d of [a, b, c]) assert.deepEqual([d.texts('p'), d.sync.differs, d.sync.lacks], [['third', 'second'], false, false]); assert.equal(all(a.core), all(c.core)); assert.equal(all(b.core), all(c.core));
 });
-test('what a newer Vidura wrote is never offered to be left out', async () => {
+test('what a newer Vidura wrote is no fault, and the person may go on without it', async () => {
   const w = new World(), [a, b] = w.devices; a.put('one', { text: 'one' }); await a.sync.push(); const row = w.space.log[0]; row.box = b.seat.lock.seal({ at: 'box', dev: a.seat.dev, n: 1 }, new Uint8Array([2, 0]));
-  await assert.rejects(b.sync.round(), TooNew); assert.deepEqual([b.sync.fault, b.sync.goOn(), b.sync.lacks], [null, false, false]);
+  await assert.rejects(b.sync.round(), TooNew); assert.deepEqual([b.sync.fault, b.sync.lacks, b.sync.goOn()], [null, false, true]); await b.sync.round(); assert.equal(b.sync.lacks, true);
 });
 test('a key that this device has not fetched yet is fetched, and nobody is asked', async () => {
   const w = new World(), [a, b] = w.devices; await rounds(a, b); w.rekey(); await a.seat.refresh(); a.put('one', { text: 'one' }); await a.sync.push(); await b.sync.round(); assert.deepEqual([b.sync.fault, b.texts('one')], [null, ['one']]);

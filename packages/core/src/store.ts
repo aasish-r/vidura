@@ -46,6 +46,8 @@ const versionOf = (r: Reg, v: unknown): Version => ({ at: r.at, src: r.src, v, .
 /** Fields the index looks at. */
 const INDEXED = new Set(['role', 'from', 'when', 'thing', 'effects']);
 const drops = (f: string, v: unknown) => v === undefined || (v === null && f !== 'holder');
+/** Words that are null are words that were taken away, wherever they stand: or a device that got them first would keep another nothing than one that got them later. */
+const wordsOf = (x: Version): Version => (x.v === null ? { ...x, v: undefined } : x);
 
 /** How long what stood somewhere before a change can be had back. */
 export const UNDO_DAYS = 30;
@@ -311,6 +313,7 @@ export class Store {
     if (o.f === 'gone') { if (!cur || cur.at < at) { regs.gone = { at, src: mine.src, ...(o.v ? { hides: o.over ?? [] } : {}) }; this.hide(o.id); } return; }
     if (!isWords(o.f)) { if (!cur || cur.at < at) { regs[o.f] = { at, src: mine.src }; this.write(o.id, o.f, o.v); } return; }
     // Words: every version stands until someone who had it in front of them replaces it. The newest one is shown.
+    mine.v ??= undefined;
     const now = (this.recs.get(o.id) as unknown as Record<string, unknown> | undefined)?.[o.f], over = new Set(o.over ?? []), dead = new Set(cur?.dead ?? []);
     const standing: Version[] = cur?.at ? [versionOf(cur, now), ...(cur.more ?? [])] : [];
     if (this.halfway) for (const s of over) this.halfway.add(wordAt(s, o.id, o.f));
@@ -422,7 +425,7 @@ export class Store {
         if (!isWords(f)) { if (!cur || cur.at < r.at) { my[f] = r; if (f !== 'gone') this.write(id, f, v); touched.add(id); } continue; }
         // A version missing on one side was replaced there if that side had seen it, and is new otherwise.
         const mineNow = (this.recs.get(id) as unknown as Record<string, unknown> | undefined)?.[f];
-        const a: Version[] = cur?.at ? [versionOf(cur, mineNow), ...(cur.more ?? [])] : [], b: Version[] = r.at ? [versionOf(r, v), ...(r.more ?? [])] : [];
+        const a: Version[] = cur?.at ? [versionOf(cur, mineNow), ...(cur.more ?? [])] : [], b: Version[] = r.at ? [versionOf(r, v), ...(r.more ?? [])].map(wordsOf) : [];
         const left = [...a.filter((x) => b.some((y) => y.at === x.at) || !had(theirs, x.at, wordAt(x.at, id, f))), ...b.filter((y) => !a.some((x) => x.at === y.at) && !had(mine, y.at, wordAt(y.at, id, f)) && !this.halfway?.has(wordAt(y.at, id, f)))].sort((x, y) => (x.at < y.at ? 1 : -1));
         const [top, ...more] = left; if (!top) continue;
         my[f] = { at: top.at, src: top.src, ...(top.under ? { under: top.under } : {}), ...(more.length ? { more } : {}) }; this.write(id, f, top.v); touched.add(id);

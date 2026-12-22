@@ -40,7 +40,7 @@ function like(v: unknown, must: [string, Check][], may: [string, Check][]): v is
   return true;
 }
 const WRITE: [string, Check][] = [['src', mark], ['wasSrc', mark], ['over', some(mark)], ['under', mark]];
-const write: Check = (w) => (Array.isArray(w) ? w.length === 2 && goodName(w[0]) && plain(w[1]) : like(w, [['f', goodName]], WRITE) && plain(w));
+const write: Check = (w) => (Array.isArray(w) ? w.length === 2 && goodName(w[0]) && plain(w[1]) : like(w, [['f', goodName]], WRITE) && !Object.hasOwn(w, 'id') && plain(w));      // whose field it is stands beside it, and only there
 const CHANGE: [string, Check][] = [['from', text], ['undoes', mark], ['say', text], ['part', id], ['forget', some(id)], ['old', flag]];
 /** One change as it travels: see `packChange`. */
 export function fitsChange(v: unknown): boolean {

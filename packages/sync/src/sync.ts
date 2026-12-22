@@ -280,14 +280,16 @@ export class Sync {
   }
 
   async #take(rows: Row[]): Promise<void> {
-    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, lost = new Set<number>(), mine = new Set<number>(), odd = new Set<number>(); let copied = false;
+    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, lost = new Set<number>(), mine = new Set<number>(), odd = new Set<number>(); let copied = false, /** How far the server's own snapshot goes. */ there = this.#meta.folded;
     for (const r of rows) {
       const sent = r.dev === this.#meta.dev ? own.find((b) => b.n === r.n) : undefined;
       // A box under my number that I did not make: this device is a copy, or an old backup of one.
       if (r.dev === this.#meta.dev && (sent ? !equal(sent.box, r.box) : r.n > this.#meta.n)) { copied = true; break; }
       try {
         const { fold, ...box } = await this.#newer(() => this.#open(r.n, r.dev, r.box));
-        opened.push({ ...box, ...(fold && fold.upto < r.seq ? { fold } : {}) });         // nobody can have folded what came after this
+        // A device that says it folded is held to it. Were it believed, one that never did could keep everybody else from it, and what was forgotten would lie on the server for good.
+        if (fold && fold.upto > there) { const now = await this.#account.call('pull', { after: 0, max: 1 }); if (!isNo(now)) there = now.snap?.upto ?? 0; }
+        opened.push({ ...box, ...(fold && fold.upto <= there ? { fold } : {}) });
       } catch (e) {
         if (e instanceof Unfit) odd.add(r.dev);                                          // it opened, and is no box. That is so for every device, so nobody has to be asked
         else if (!(e instanceof Fault) && !(e instanceof TooNew)) throw e;
@@ -299,7 +301,7 @@ export class Sync {
       }
     }
     // Look at every row first. The merge takes in all of them or none, because it cannot give anything back.
-    const m = structuredClone(this.#meta), told = new Map(opened.flatMap((b) => (b.fold && !b.fold.lost?.length && !b.fold.pool ? [[b.fold.upto, b.fold.face] as const] : [])));
+    const m = structuredClone(this.#meta), told = new Map<number, string[]>(); for (const { fold: f } of opened) if (f && !f.lost?.length && !f.pool) told.set(f.upto, [...told.get(f.upto) ?? [], f.face]);
     let { cursor, epoch } = m; const read = { ...m.read };
     for (const i of opened.keys()) {
       const { seq, dev, n, box } = rows[i], e = lost.has(seq) ? epoch : this.#epoch(box);
@@ -310,9 +312,9 @@ export class Sync {
     const receive = (upTo: number) => { const all = opened.slice(taken, upTo).flatMap((b, i) => b.changes.map((c) => [c, rows[taken + i].dev] as const)); for (const i of this.#merge.receive(all.map(([c]) => c))) odd.add(all[i][1]); taken = upTo; };
     // A device that folded said what its records looked like after one row. Right after that row we look at ours.
     const compare = (at: number) => {
-      const face = told.get(m.cursor);
-      if (face === undefined || m.missing || !this.#clean(m, waiting)) return;
-      receive(at); m.differs = this.#merge.face() !== face;
+      const faces = told.get(m.cursor);
+      if (!faces || m.missing || !this.#clean(m, waiting)) return;
+      receive(at); m.differs = !faces.includes(this.#merge.face());      // one that says the same is enough: the other may only be saying so
     };
     compare(0);
     for (const [i, b] of opened.entries()) {

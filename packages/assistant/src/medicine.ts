@@ -15,7 +15,7 @@ import { reminds } from './remind.ts';
 export const norm = (s: string): string => latinOf(lettersOf(s)).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
 const NOUN = String.raw`(?:tablets?|pills?|medicines?|medications?|meds|capsules?|syrup|insulin[ae]?|inchulin|inhalers?|injections?|puffs?|sachets?|(?:eye|ear|nose|nasal) ?drops|drops|dawa+i?|dava+i?|dawaiyan|goli|goliyan|gooli|golee|pastillas?|comprimidos?|medicina|remedio|maathirai|mathirai|marundhu)`;
 /** Buying a medicine is an errand. How much of it to take is not. */
-export const ERRAND = /\b(buy|bought|order|pick up|collect|refill|restock|fetch|cost|price|paid|khareed\w*|kharid\w*|manga\w*|laana|lana|insurance)\b/;
+export const ERRAND = /\b(buy|bought|order|pick up|collect|refill|restock|fetch|cost|price|paid|khareed\w*|kharid\w*|manga\w*|laan[aie]|lan[aie]|le ?aa?n[aie]|le ?aa?o|lekar aa?\w*|te+su?ku ?ra\w*|ti+su?ku ?ra\w*|techc?h?\w*|kona+l[ia]|konali|vaang\w*|vanganum|insurance)\b/;
 export const SHOP = /\b(pharmacy|pharmacist|chemist|medical (?:store|shop)|medical se|store|shop|clinic|hospital|reorder|return|prescription for|run(?:ning)? out|get (?:my|the|some|more)|dukaan|dukan)\b/;
 
 // ---- which one is meant

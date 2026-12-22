@@ -49,8 +49,8 @@ async function deliver(s: Sent, made = act()) {
 const isNotRead = (e: unknown) => e instanceof Error && (e.name === 'NotRead' || e.message === 'NotRead');
 /** The words go back to where they were said from, above whatever was begun since. They leave the place where they waited in the same write, so they are not sent a second time at the next start. `away`: until they lie there, there is nothing to take out. */
 function backInTheBar(s: Sent, away: Promise<void>) {
-  show({ ...answers.value.get(s.id)!, state: 'kept', line: COPY.notReadYet });
-  void away.then(() => putBack({ text: s.text, at: s.at }, waitingAs(s)));
+  // It is said once they lie in the bar's own place on the disk: whoever reads it may load the page again at once.
+  void away.then(() => putBack({ text: s.text, at: s.at }, waitingAs(s))).then(() => show({ ...answers.value.get(s.id)!, state: 'kept', line: COPY.notReadYet }));
 }
 
 /** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. `stay`: the next one is being written already. */

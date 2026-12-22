@@ -29,7 +29,7 @@ export class Till extends DurableObject {
     });
     if (this.sql.exec('SELECT 1 FROM spent WHERE id = ?', ticket).toArray().length) return 'spent';
     if (this.total + worst > cap) return 'resting';        // the ticket is not used up
-    this.sql.exec('INSERT INTO spent VALUES(?, ?)', ticket, worst);
+    this.sql.exec('INSERT INTO spent(id, units) VALUES(?, ?)', ticket, worst);
     if (this.total < cap / 2 && this.total + worst >= cap / 2) log({ event: 'half', route: 'day', code: 0, ms: 0, version: 1 });
     this.total += worst;
     return 'ok';

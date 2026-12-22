@@ -63,6 +63,8 @@ export { Door }; export default worker;
 export class Vault extends Real { async push(items, who) { const r = await this.env.TAP.fetch('http://tap/', { method: 'POST', body: encode({ items }) }); return super.push(decode(new Uint8Array(await r.arrayBuffer())).items, who); } }` } }),
   relay: await bundle(`workers/relay/${relay.main}`),
 };
+/** Without it: the service before its owner has set a key for the model. */
+let key = true;
 const limits = { ...vault.vars, APP_HOST: 'localhost' };
 /** How far the server's clock is ahead of this machine's. The app puts its own clock right by the server's, so whoever plays another day has to move both. */
 let ahead = 0;
@@ -72,7 +74,7 @@ const options = () => ({ ...convertV4MiniflareOptions({
     { name: 'front', modules: true, script: moved(scripts.front), compatibilityDate: front.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
     { name: 'vault', modules: true, script: moved(scripts.vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), serviceBindings: { TAP: tap }, bindings: { ...limits, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
       ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
-    { name: 'relay', modules: true, script: moved(scripts.relay), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', MODEL_KEY: 'a model key that only the tests use' }, outboundService: REAL ? async (req) => { const r = await fetch(REAL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await req.text() }); return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } }); } : model },
+    { name: 'relay', modules: true, script: moved(scripts.relay), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', ...(key ? { MODEL_KEY: 'a model key that only the tests use' } : {}) }, outboundService: REAL ? async (req) => { const r = await fetch(REAL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await req.text() }); return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } }); } : model },
   ],
 }), resourcePersistencePath: kept });
 let mf = new Miniflare(options()); await mf.ready;
@@ -108,6 +110,8 @@ const controls = {
   sent: () => sent.map((b) => b.slice(0, 64)), forgetSent: () => { sent = []; }, leak: (json) => { leak = json ? JSON.parse(json) : undefined; },
   /** Is that box in the log, in the row where its words would lie? */
   lies: (start) => lies(kept, 'log', Buffer.from(start, 'hex')),
+  /** Takes the key for the model away, or sets it. Nothing else is touched, as with `wrangler secret put`. */
+  key: async (has) => { if (key === (has === 'yes')) return; key = has === 'yes'; await mf.setOptions(options()); },
   limits: async (json) => { if (Object.entries(JSON.parse(json)).every(([k, v]) => limits[k] === v)) return; Object.assign(limits, JSON.parse(json)); await mf.setOptions(options()); },
   /** Another day, for the whole server: so many milliseconds ahead of this machine. */
   ahead: async (ms) => { ahead = Number(ms); await mf.setOptions(options()); await mf.ready; },

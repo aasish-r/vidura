@@ -42,10 +42,10 @@ Nothing is typed in any of them but a key on paper, and on the first device the 
 1. The mended fingerprint is the first way, with the key on paper behind it. It needs nobody else.
 2. "Use my Google account" is built as a second way, for whoever chooses it. It is off, and in the web page only.
 3. The key is in two halves, one in the person's own Drive and one with us. We alone can open nothing. **Google can, because it can sign in as the person,** and so can whoever takes the account over. That is said before the yes.
-4. Whoever comes in that way is a guest: reads and writes, never sees what is sealed, lets nobody in or out, and is seen on every other device.
+4. Whoever comes in that way is a guest: reads and writes, never sees what is sealed, lets nobody in or out, and is seen on every other device. Before a new device is let in, the page asks "Are these yours?".
 5. For a new Android phone, Android's own Restore Credentials should be tried next: nothing to tap, and nobody signs in anywhere.
 
-**Before it is switched on:** K1's yes to the ring's part (K2 has no objection to its sizes); the one point of the review that lies in the private repository; what a guest changed marked, and taken back in one go; and every app that is out has to know the new kind of holder.
+**Before it is switched on:** K1's yes to the ring's part (K2 has no objection to its sizes); what a guest changed marked, and taken back in one go; and every app that is out has to know the new kind of holder.
 
 ## What the owner does at Google
 
@@ -68,4 +68,5 @@ At a new address, step 6 gets one line more. For more than 100 people, step 4 is
 - **The Android app.** Its code reads where a passkey lies, but it was not built or run here.
 - **Cloudflare:** that `/g` gets its own policy there. If it does not, the stricter one stands and Google simply does not work.
 - **WebKit** walks only what it can: it has no fingerprint reader on this machine.
+- **By the reviewer:** the last changes, made after the second round. They are closing one device without its files, shutting everybody out who came by the account, "Are these yours?", and the year in which a closed account stays closed.
 - **The words** have been read by no person, and in no language but English.

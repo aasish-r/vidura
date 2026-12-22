@@ -410,7 +410,7 @@ class Google {
   folder = new Map<string, Uint8Array>(); sub: string; t: Town; constructor(t: Town, sub = '4711') { this.t = t; this.sub = sub; t.server.google ??= { client: 'app', keys: async () => open }; }
   async sign(): Promise<{ token: string; seed: Uint8Array<ArrayBuffer> }> { const seed = rand(32), now = Math.floor(this.t.time / 1000); return { seed: seed as never, token: await asGoogle(secret, {}, { iss: 'https://accounts.google.com', aud: 'app', sub: this.sub, nonce: b64(hash(seed)), iat: now, exp: now + 3600 }) }; }
   async add(x: Dev): Promise<KeyBack> { const made = await ok(x, { step: 'account' }); this.folder.set(made.file!, made.half!); return step(x, { step: 'accountIn', sign: await this.sign() }); }
-  async enter(x: Dev): Promise<KeyBack> { const at = await step(x, { step: 'accountFind', sign: await this.sign() }); return at.ok ? step(x, { step: 'accountEnter', half: (this.folder.get(at.file!) ?? new Uint8Array()) as never }) : at; }
+  async enter(x: Dev): Promise<KeyBack> { const at = await step(x, { step: 'accountFind', sign: await this.sign() }); if (!at.ok) return at; const asked = await step(x, { step: 'accountEnter', half: (this.folder.get(at.file!) ?? new Uint8Array()) as never }); if (!asked.ok) return asked; assert.match(asked.yours!, /^Are these yours\?/); return step(x, { step: 'accountYes' }); }
 }
 const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['sign', 'verify']), secret = await crypto.subtle.exportKey('jwk', pair.privateKey), { n, e } = await crypto.subtle.exportKey('jwk', pair.publicKey), open = { kid: 'test', kty: 'RSA', n: n!, e: e! };
 test('a Google account: a new device has everything but what is sealed, every other device says so, and it can be shut out and the way closed there', async () => {
@@ -424,7 +424,7 @@ test('a Google account: a new device has everything but what is sealed, every ot
   const second = t.device('Edge on Windows'); assert.equal((await g.enter(second)).ok, true); await round(second, a);
   const row = (await a.e.once('devices', {})).devices.find((d) => d.name === 'Firefox on Windows')!; await touch(a, f); assert.match((await ok(a, { step: 'remove', id: row.id })).line!, /together with the way in by Google account/); assert.ok(!(await ways(a)).some(([w]) => w === 'Google account'), 'or it would be back in a minute'); await round(b); assert.equal((await status(b)).stopped, 'removed');
   await round(second); assert.equal((await status(second)).stopped, 'removed', 'and so is whoever else came by it');
-  assert.match((await g.enter(t.device('Late'))).line!, /No records here/);
+  assert.match((await g.enter(t.device('Late'))).line!, /closed as a way in in December 2026/);
 });
 test('a Google account beside one device is no lock and does not end the offer of one: the first fingerprint is made without waiting, and what somebody lost comes back', async () => {
   const { t, a, f } = await begun(), g = new Google(t); await a.e.say('Buy milk'); await ok(a, { step: 'hear' }); assert.equal((await g.add(a)).ok, true); assert.equal((await offer(a, { finger: true }))?.key, 'lock'); assert.doesNotMatch((await a.e.once('you', {})).groups.flatMap((x) => x.rows).find((r) => r.id === 'devices')!.note!, /Only this device/);
@@ -451,6 +451,15 @@ test('a guest by an account that is the person’s own becomes a device like any
 test('closing one device never ends what lies there alone: a file, what only it can unseal, and a fingerprint of which nobody knows whether it has a second copy', async () => {
   const gone: string[] = [], wipe = async (line: string) => { gone.push(line); return true; }, shut = async (x: Dev) => (await x.e.run({ do: 'leaveHere' })).line!;
   const one = await begun({ wipe }); await lockIt(one.a, one.f); await round(one.a); assert.match(await shut(one.a), /Nothing but this device/);
-  const two = await begun({ wipe }); await ok(two.a, { step: 'passkey', made: { ...two.f.touch((await ok(two.a, { step: 'ask' })).ask!), stays: false } }); await two.a.e.run({ do: 'file', name: 'page.png', type: 'image/png', bytes: new Uint8Array(7) as never }); await round(two.a); assert.match(await shut(two.a), /files here that lie on no other device/);
+  const two = await begun({ wipe }); await ok(two.a, { step: 'passkey', made: { ...two.f.touch((await ok(two.a, { step: 'ask' })).ask!), stays: false } }); await two.a.e.run({ do: 'file', name: 'page.png', type: 'image/png', bytes: new Uint8Array(7) as never }); await round(two.a); assert.match(await shut(two.a), /files here that lie on no other device/); assert.deepEqual(gone, []); assert.equal((await two.a.e.run({ do: 'leaveHere', without: true })).ok, true, 'said once, and then it is theirs to decide'); assert.equal(gone.splice(0).length, 1);
   const three = await begun({ web: false, wipe }), g = new Google(three.t); assert.equal((await g.add(three.a)).ok, true); const guest = three.t.device('Guest'); await g.enter(guest); await round(three.a, guest); assert.match(await shut(three.a), /Nothing but this device/, 'a guest is nobody to leave it to'); assert.deepEqual(gone, []);
+});
+test('an account that was closed leads nobody anywhere for a year, and an account shows whose records it opens before this device is let in', async () => {
+  const { t, a, f } = await begun(), g = new Google(t); assert.equal((await g.add(a)).ok, true); await lockIt(a, f); await round(a);
+  const b = t.device('New'), before = rings(t), at = await ok(b, { step: 'accountFind', sign: await g.sign() }), asked = await ok(b, { step: 'accountEnter', half: g.folder.get(at.file!) as never }); assert.match(asked.yours!, /^Are these yours\? They began today, and one browser opens them now\./); assert.equal(rings(t), before, 'nothing was let in'); assert.equal((await status(b)).sync, 'none');
+  await ok(b, { step: 'no' }); assert.equal((await step(b, { step: 'accountYes' })).ok, false, 'after a no there is nothing to say yes to'); assert.equal(rings(t), before);
+  await touch(a, f); await ok(a, { step: 'remove', id: (await a.e.once('devices', {})).ways.find((w) => w.name === 'Google account')!.id });
+  // Whoever has the account now, with records of their own.
+  const c = t.device('Stranger'); await write(c, 'x'); await ok(c, { step: 'invite', code: t.server.invite() }); assert.match((await g.add(c)).line!, /closed as a way in in December 2026, and stays closed for a year/); assert.match((await g.enter(t.device('Mine'))).line!, /stays closed for a year/);
+  t.time += 367 * DAYS; assert.equal((await g.add(c)).ok, true);
 });

@@ -9,6 +9,7 @@ import type { Env } from './env.ts';
 const buf = (b: Uint8Array): ArrayBuffer => b.slice().buffer as ArrayBuffer;
 const same = (a: ArrayBuffer, b: Uint8Array): boolean => { const x = new Uint8Array(a); return x.length === b.length && x.every((v, i) => v === b[i]); };
 
+const MONTH = 30.5 * 86_400_000;
 /** The word for invites of our own checks. Whoever comes with one is no person, and is counted nowhere. */
 export const CHECK = 'check';
 
@@ -20,6 +21,7 @@ export class Door extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS invite(code BLOB PRIMARY KEY, until INTEGER NOT NULL, ring BLOB) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS note(name BLOB PRIMARY KEY, note BLOB NOT NULL) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS box(name BLOB NOT NULL, slot TEXT NOT NULL, until INTEGER NOT NULL, body BLOB, PRIMARY KEY(name, slot)) STRICT, WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS closed(name BLOB PRIMARY KEY, month TEXT NOT NULL) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS way(code BLOB PRIMARY KEY, how TEXT NOT NULL) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS people(month TEXT NOT NULL, step INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(month, step)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS moved(month TEXT NOT NULL, what TEXT NOT NULL, how TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(month, what, how)) STRICT, WITHOUT ROWID;`);
@@ -53,6 +55,10 @@ export class Door extends DurableObject<Env> {
     return same(this.sql.exec<{ note: ArrayBuffer }>('SELECT note FROM note WHERE name = ?', buf(name)).one().note, note);     // its answer was lost
   }
   drop(names: Uint8Array[]): void { for (const n of names) this.sql.exec('DELETE FROM note WHERE name = ?', buf(n)); }
+  /** A way in by an account was closed. For a year nobody puts that account in front of any records again, or whoever has taken it over could lead its owner to their own. `name` is the same keyed hash as before, and says nothing about whose it was. */
+  async close(names: Uint8Array[]): Promise<void> { const now = Date.now(); for (const n of names) { this.sql.exec('INSERT OR REPLACE INTO closed(name, month) VALUES(?, ?)', buf(n), monthOf(now)); this.sql.exec('DELETE FROM note WHERE name = ?', buf(n)); } if (names.length) await this.wake(now + MONTH); }
+  /** The month it was closed in, for twelve months. */
+  closed(name: Uint8Array): string | null { return this.sql.exec<{ month: string }>('SELECT month FROM closed WHERE name = ? AND month > ?', buf(name), monthOf(Date.now() - 12 * MONTH)).toArray()[0]?.month ?? null; }
   /** A vault is forgotten: its notes go, and its invite, or the same code would open a new one with a new day's allowance. */
   forget(names: Uint8Array[], ring: Uint8Array): void { this.drop(names); this.sql.exec('DELETE FROM invite WHERE ring = ?', buf(ring)); }
 
@@ -121,6 +127,8 @@ export class Door extends DurableObject<Env> {
     this.sql.exec('DELETE FROM way WHERE code NOT IN (SELECT code FROM invite)');
     this.sql.exec('DELETE FROM box WHERE until <= ?', now);
     const next = this.sql.exec<{ at: number | null }>('SELECT min(until) AS at FROM (SELECT until FROM invite UNION ALL SELECT until FROM box)').one().at;
-    if (next !== null) await this.ctx.storage.setAlarm(next);
+    this.sql.exec('DELETE FROM closed WHERE month <= ?', monthOf(now - 12 * MONTH));
+    const later = this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM closed').one().n ? now + MONTH : null, at = [next, later].filter((x) => x !== null);
+    if (at.length) await this.ctx.storage.setAlarm(Math.min(...at));
   }
 }

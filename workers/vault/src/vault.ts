@@ -7,7 +7,7 @@ import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Ok, type Out, R
 import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { accountOf } from './account.ts';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, packHalf, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayAsk, mayLeave } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, packHalf, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isHalf, isLeft, mayAsk, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
@@ -148,7 +148,7 @@ export class Vault extends DurableObject<Env> {
     ringAdd: (m, who) => this.ringAdd(m, who),
     linkOpen: async ({ name }) => { if (!hasLock(this.ring(0)!)) throw new Refused('lone'); this.spend('links', 1); await doorOf(this.env).open(name); return {}; },
     paperPut: (m, who) => this.leave(m.id, m.name, m.note, who.member.id),
-    halfPut: async (m, who) => { const name = await accountOf(this.env, m.token, m.seed, Date.now()); if (!name) throw new Refused('proof'); return this.leave(m.id, name, packHalf(m.half, m.note), who.member.id, true); },
+    halfPut: async (m, who) => { const name = await accountOf(this.env, m.token, m.seed, Date.now()); if (!name) throw new Refused('proof'); const month = await doorOf(this.env).closed(name); if (month) throw new Refused('closed', { month }); return this.leave(m.id, name, packHalf(m.half, m.note), who.member.id, true); },
     filePut: async (m) => {
       const file = buf(m.file), parts = this.files.parts(file);
       if (m.parts < 1 || m.parts > LIMITS.fileParts || m.i >= m.parts || (parts !== undefined && parts !== m.parts)) throw new Refused('bad');
@@ -217,8 +217,8 @@ export class Vault extends DurableObject<Env> {
   private papers(): Note[] { return this.rows<{ id: string; name: ArrayBuffer; who: string | null }>('SELECT id, name, who FROM paper').map((r) => ({ ...r, name: new Uint8Array(r.name) })); }
   /** Take notes back from the door. The rows go last: stopped before that, the next one who tidies does it again. */
   private async tidy(which: (p: Note) => boolean): Promise<void> {
-    const old = this.papers().filter(which); if (!old.length) return;
-    await doorOf(this.env).drop(old.map((p) => p.name));
+    const old = this.papers().filter(which); if (!old.length) return; const door = doorOf(this.env), ends = old.filter((p) => isHalf(p.name) && this.ring(0)!.past.has(p.id)).map((p) => p.name);
+    if (ends.length) await door.close(ends); await door.drop(old.map((p) => p.name));
     if (this.made) for (const p of old) this.sql.exec('DELETE FROM paper WHERE id = ? AND name = ?', p.id, buf(p.name));
   }
   /** `spare`: a snapshot is written beside what it replaces, so folding must still work in a vault that is full. */

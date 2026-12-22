@@ -28,7 +28,8 @@ export type KeyStep =
   | { step: 'account' }                                           // two halves for a new one. Theirs comes back in `half`, to be put into the file `file`
   | { step: 'accountIn'; sign: Signed }                           // it lies there now: let it in
   | { step: 'accountFind'; sign: Signed }                         // "I have used Vidura before": which file?
-  | { step: 'accountEnter'; half: Bytes }                         // what lay in it
+  | { step: 'accountEnter'; half: Bytes }                         // what lay in it. Answers with `yours`, a question, before anything is let in
+  | { step: 'accountYes' }                                        // they are
   | { step: 'code' }                                              // a new code for a second device, to show
   | { step: 'link'; secret: string }                              // the same code on both devices. Answers with the six digits
   | { step: 'yes' } | { step: 'no' }                              // the digits are the same, or not. On the new device `yes` waits for the other one's yes
@@ -39,7 +40,7 @@ export type KeyStep =
   | { step: 'show'; kind: string };                               // one sealed fact, for the eyes
 /** Every step, and whether it could change who can open the records. test/gate.test.ts tries each that does at a shut lock, so a new one has to be put here. */
 export const STEPS = {
-  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, account: false, accountFind: false, accountEnter: false, no: false, enter: false, wait: false, stop: false, keep: false,
+  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, account: false, accountFind: false, accountEnter: false, accountYes: false, no: false, enter: false, wait: false, stop: false, keep: false,
   passkey: true, accountIn: true, paper: true, wrote: true, link: true, yes: true, remove: true, renew: true, afresh: true,
 } as const satisfies Record<KeyStep['step'], boolean>;
 export interface KeyBack {
@@ -58,6 +59,8 @@ export interface KeyBack {
   ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true };
   /** Half a key that goes into the person's own folder, and the name of its file there. */
   half?: Bytes; file?: string;
+  /** "Are these yours?": since when the records are there, and what opens them. */
+  yours?: string;
   paper?: string; link?: string; secret?: string; digits?: string; side?: 'old' | 'new'; value?: string;
   /** Two or more were sealed apart. `value` is missing where nothing opens one any more. */
   values?: { key: string; value?: string }[];
@@ -80,6 +83,8 @@ export interface KeysOf {
   reveal(kind: string): Promise<Pick<KeyBack, 'value' | 'values' | 'line'> | undefined>;
   /** This one of them is right. false: it is not there, or does not open. */
   settle(kind: string, key: string): Promise<boolean>;
+  /** A day in words. */
+  day(ms: number): string;
   /** The newest thing another device wrote, ready to say. */
   upTo(): string;
   nameOf(id: Id): string;
@@ -103,7 +108,7 @@ function why(e: unknown): string | undefined {
 export function keysOf(o: KeysOf) {
   let linking: { stop: AbortController; yes?: () => Promise<void>; side: 'old' | 'new' } | undefined, timer: ReturnType<typeof setTimeout> | undefined;
   /** One half or both of an account, between two steps of the page. */
-  let made: { theirs: Bytes; ours: Bytes } | undefined, found: { ours: Bytes; note: Bytes } | undefined;
+  let made: { theirs: Bytes; ours: Bytes } | undefined, found: { ours: Bytes; note: Bytes; theirs?: Bytes } | undefined;
   const end = () => { linking?.stop.abort(); linking = undefined; made = undefined; found = undefined; };
   /** The lock is shut again after the step it was opened for. */
   const shut = (v: Vault) => { clearTimeout(timer); v.account.shut(); };
@@ -170,15 +175,20 @@ export function keysOf(o: KeysOf) {
       case 'account': { const { file, ...both } = account.newAccount(); made = both; return { ok: true, file, half: both.theirs.slice() }; }
       case 'accountIn': {
         if (!made) return { ok: false, line: L.keys.failed };
-        try { await account.addAccount(made, s.sign); } catch (e) { if (e instanceof Refused && e.why === 'taken') return { ok: false, line: L.keys.accountTaken }; if (e instanceof Refused && e.why === 'proof') return { ok: false, line: L.keys.accountOld }; throw e; } finally { shut(v); }
+        try { await account.addAccount(made, s.sign); } catch (e) { if (e instanceof Refused && e.why === 'closed') return { ok: false, line: L.keys.accountClosed(e.month ?? '') }; if (e instanceof Refused && e.why === 'taken') return { ok: false, line: L.keys.accountTaken }; if (e instanceof Refused && e.why === 'proof') return { ok: false, line: L.keys.accountOld }; throw e; } finally { shut(v); }
         made = undefined; o.changed('ring'); void v.go(); return { ok: true, line: L.keys.accountIn };
       }
       case 'accountFind': {
         if (account.vault) return { ok: false, line: L.keys.already };
-        try { const { file, ...rest } = await account.findAccount(s.sign); found = rest; return { ok: true, file }; } catch (e) { if (e instanceof Refused && (e.why === 'unknown' || e.why === 'proof')) return { ok: false, line: e.why === 'proof' ? L.keys.accountOld : L.keys.accountNone }; throw e; }
+        try { const { file, ...rest } = await account.findAccount(s.sign); found = rest; return { ok: true, file }; } catch (e) { if (e instanceof Refused && e.why === 'closed') return { ok: false, line: L.keys.accountClosed(e.month ?? '') }; if (e instanceof Refused && (e.why === 'unknown' || e.why === 'proof')) return { ok: false, line: e.why === 'proof' ? L.keys.accountOld : L.keys.accountNone }; throw e; }
       }
       case 'accountEnter': {
-        const mine = found; found = undefined; if (!mine || s.half.length !== 32 || !await account.enterWithAccount({ theirs: s.half, ...mine })) return { ok: false, line: L.keys.accountHalf };
+        const mine = found; found = undefined; if (!mine || s.half.length !== 32) return { ok: false, line: L.keys.accountHalf };
+        const both = { ...mine, theirs: s.half.slice() as Bytes }, seen = await account.lookByAccount(both); if (!seen) return { ok: false, line: L.keys.accountHalf };
+        found = both; return { ok: true, yours: L.keys.yours(o.day(seen.since), seen.devices.filter((d) => !d.browser).length, seen.devices.filter((d) => d.browser).length) };
+      }
+      case 'accountYes': {
+        const mine = found; found = undefined; if (!mine?.theirs || !await account.enterWithAccount({ ...mine, theirs: mine.theirs })) return { ok: false, line: L.keys.accountHalf };
         o.invite.set(undefined); o.changed('joined'); await v.go(); return { ok: true, line: came(v, L.keys.back(o.upTo())), ...whole(v) };
       }
       case 'code': { const secret = b64(newLinkSecret()); return { ok: true, secret, link: `${o.base}/link#${secret}` }; }

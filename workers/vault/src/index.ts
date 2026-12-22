@@ -103,7 +103,8 @@ const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
   },
   async halfGet({ token, seed }, env) {
     const name = await accountOf(env, token, seed, Date.now()); if (!name) throw new Refused('proof');
-    const kept = await doorOf(env).find(name); if (!kept) throw new Refused('unknown');
+    const door = doorOf(env), month = await door.closed(name); if (month) throw new Refused('closed', { month });
+    const kept = await door.find(name); if (!kept) throw new Refused('unknown');
     return openHalf(kept);
   },
   async linkPut(m, env) {

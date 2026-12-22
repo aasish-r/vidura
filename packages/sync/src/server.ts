@@ -117,6 +117,8 @@ export const isLeft = (ring: Ring, p: Note, by: string): boolean => !ring.member
 
 /** Our half and the note of an account lie at the door in one row. */
 export const packHalf = (half: Uint8Array, note: Uint8Array): Uint8Array => { const b = new Uint8Array(half.length + note.length); b.set(half); b.set(note, half.length); return b; };
+/** The half of an account, by its name of 17 bytes. A key on paper has 16. */
+export const isHalf = (name: Uint8Array): boolean => name.length === 17;
 export const openHalf = (b: Uint8Array) => ({ half: b.slice(0, 32) as Bytes, note: b.slice(32) as Bytes });
 
 // ---- what a vault may hold, and what a day gives ----

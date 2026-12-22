@@ -100,9 +100,9 @@ export function DevicesScreen() {
 }
 
 export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
-  const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), leaving = useSignal(false);
+  const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), leaving = useSignal(false);
   /** Needs no lock: whoever closes it opens nothing, and nothing goes that is not elsewhere. */
-  const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere' }); if (!d.ok) { left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
+  const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere', ...(files.value ? { without: true as const } : {}) }); if (!d.ok) { files.value = !!d.files; left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
   const out = () => lock.open(async () => { const d = await step({ step: 'remove', id: at.id }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   return (
     <Page ready={!!v}>
@@ -111,13 +111,13 @@ export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
       {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && (v.thisOne ? (
         <Card>
           <p>{ONE.thisOne}</p><p class="second">{ONE.leaveNote}</p>
-          <Pair><Button small disabled={leaving.value} onClick={() => void leave()}>{ONE.leave}</Button><Button small onClick={back}>{COPY.keys.notNow}</Button></Pair>
+          <Pair><Button small disabled={leaving.value} onClick={() => void leave()}>{files.value ? ONE.leaveWithout : ONE.leave}</Button><Button small onClick={back}>{COPY.keys.notNow}</Button></Pair>
           {left.value && <p class="second">{left.value}</p>}
         </Card>
       ) : (
         <Card>
           <h2 class="strong">{v.is === 'device' ? ONE.lost : ONE.close}</h2>
-          {v.is === 'device' ? v.lost.map((x) => <p key={x} class="second">{x}</p>) : <p class="second">{ONE.closeNote}</p>}
+          {v.is === 'device' ? v.lost.map((x) => <p key={x} class="second">{x}</p>) : <p class="second">{v.is === 'account' ? ONE.closeGoogle : ONE.closeNote}</p>}
           <Pair><Button look="main" small disabled={lock.busy} onClick={() => void out()}>{v.is === 'device' ? ONE.out : ONE.close}</Button><Button small onClick={back}>{v.is === 'device' ? ONE.not : COPY.keys.notNow}</Button></Pair>
         </Card>
       ))}

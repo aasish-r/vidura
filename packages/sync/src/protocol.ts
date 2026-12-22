@@ -49,6 +49,7 @@ export type Why =
   | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend. foldStart: read on first, boxes under the old key are left
   | 'gap'         // push: a box before these never arrived
   | 'copy'        // push: another device is using this device's number
+  | 'closed'      // halfGet, halfPut: this account was a way into somebody's records and was closed, in `month`. For a year it is none again
   | 'near'        // ringAdd: a guest by an account waits for a key on paper, and another device has been in use lately. It is let in there and not by waiting
   | 'clock'       // ringAdd: the change says another hour than ours. `now` is ours: make it again
   | 'behind'      // ringAdd: someone changed the ring first. fold: a newer snapshot exists
@@ -57,7 +58,7 @@ export type Why =
   | 'taken'       // linkPut: someone else already left that note
   | 'bad'         // it breaks a rule, or a part of a fold is missing. Sending it again will not help
   | 'full';       // over a limit
-export interface No { no: Why; lastN?: number; epoch?: number; now?: number }
+export interface No { no: Why; lastN?: number; epoch?: number; now?: number; month?: string }
 
 export type Ringed = 'vault' | 'sealed';
 /** One stored box. `dev` is the number of the ring change that let the device in (Ring.joined). It is set from the session, never from the message. */

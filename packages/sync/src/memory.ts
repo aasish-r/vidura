@@ -7,7 +7,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayAsk, mayLeave, openHalf, over, packHalf, ringsFit, roomFor, signedIn, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isHalf, isLeft, isRepeat, mayAsk, mayLeave, openHalf, over, packHalf, ringsFit, roomFor, signedIn, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -36,7 +36,7 @@ export class MemoryServer {
   readonly host = 'app.example';
   readonly secret: Bytes = newChallenge();
   spaces = new Map<string, Space>(); codes = new Map<string, { until: number; ring: string | null }>();       // hash of the code -> the ring that used it, for a day
-  boxes = new Map<string, { until: number; notes: Map<string, Bytes> }>(); papers = new Map<string, Bytes>();
+  boxes = new Map<string, { until: number; notes: Map<string, Bytes> }>(); papers = new Map<string, Bytes>(); closed = new Map<string, number>();
   now: () => number;
   tickets?: () => string[];
   /** Set by a test that signs in with an account. Without it nobody does, as with the switch off. */
@@ -127,7 +127,7 @@ export class MemoryServer {
       }
       case 'pushKey': return { key: this.secret };                          // reminders are the Worker's: here they are taken and never ring
       case 'find': { const note = this.papers.get(b64((body as In<'find'>).name)); return note ? { note } : { no: 'unknown' }; }
-      case 'halfGet': { const { token, seed } = body as In<'halfGet'>, who = await this.#account(token, seed), kept = who && this.papers.get(b64(who)); return kept ? openHalf(kept) : { no: who ? 'unknown' : 'proof' }; }
+      case 'halfGet': { const { token, seed } = body as In<'halfGet'>, who = await this.#account(token, seed), kept = who && this.papers.get(b64(who)), over = who && this.#closed(who); return over ? over : kept ? openHalf(kept) : { no: who ? 'unknown' : 'proof' }; }
       case 'linkPut': {
         const { name, slot, body: note } = body as In<'linkPut'>, box = this.#mailbox(name);
         if (!box) return { no: 'unknown' };
@@ -140,6 +140,7 @@ export class MemoryServer {
   }
   /** Where the half of whoever signed in lies. */
   async #account(token: string, seed: Bytes): Promise<Bytes | null> { const who = this.google && await signedIn(token, seed, { ...this.google, now: this.now() }); return who ? accountName(this.secret, who) : null; }
+  #closed(name: Bytes): No | undefined { const at = this.closed.get(b64(name)); return at !== undefined && this.now() - at < 366 * 86_400_000 ? { no: 'closed', month: new Date(at).toISOString().slice(0, 7) } : undefined; }
   #mailbox(name: Bytes) { const b = this.boxes.get(b64(name)); return b && b.until > this.now() ? b : undefined; }
 
   async #ringAdd(s: Space, changes: Changes, by: string): Promise<void> {
@@ -155,6 +156,7 @@ export class MemoryServer {
     for (const l of s.lines) if (took.went.includes(l.member)) { s.lines.delete(l); l.ended(); }
     for (const l of s.lines) if (l.member !== by) l.heard({ head: s.head, ring: took.vault.n });
     for (const id of took.went) { const dev = kept.vault!.joined.get(id)!; s.reminders.delete(dev); if (s.push.has(dev)) s.push.set(dev, null); }
+    for (const p of s.papers.values()) if (isHalf(p.name) && took.went.includes(p.id)) this.closed.set(b64(p.name), this.now());
     this.#tidy(s, (p) => took.went.includes(p.id) || (took.went.includes(p.who ?? '') && !took.vault.members.has(p.id)));
   }
   /** Take notes back from the door. */
@@ -230,7 +232,7 @@ export class MemoryServer {
         return {};
       }
       case 'paperPut': case 'halfPut': {
-        const m = body as In<'halfPut'>, whole = call === 'halfPut', name = whole ? await this.#account(m.token, m.seed) : (body as In<'paperPut'>).name; if (!name) return { no: 'proof' };
+        const m = body as In<'halfPut'>, whole = call === 'halfPut', name = whole ? await this.#account(m.token, m.seed) : (body as In<'paperPut'>).name; if (!name) return { no: 'proof' }; const over = whole && this.#closed(name); if (over) return over;
         const holder = m.id, note = (whole ? packHalf(m.half, m.note) : m.note) as Bytes, k = b64(name), there = this.papers.get(k);
         const mine: Note = { id: holder, name, who: member.id }; if (!mayLeave(ring(), [...s.papers.values()], mine)) return { no: 'taken' };
         const own = s.papers.get(k); if (there && !equal(there, note) && (!own || (whole && ring().members.has(own.id)))) return { no: 'taken' };       // a half whose key is in is never put in another's place

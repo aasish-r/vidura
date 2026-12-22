@@ -41,7 +41,7 @@ function Offered({ turn, device }: { turn?: string; device: Can }) {
   }, [key]);
   if (key === 'lock' && !locking.value) locking.value = true;
   // The button that asks for the finger has to be the one that is tapped, so the card with it stands here and is not a page away.
-  if (locking.value) return <LockOffer when onDone={(how) => { void note({ do: 'offered', key: 'lock', how, ...(turn ? { turn } : {}) }); }} />;
+  if (locking.value) return <div class="lock-offer"><LockOffer when onDone={(how) => { void note({ do: 'offered', key: 'lock', how, ...(turn ? { turn } : {}) }); }} /></div>;
   if (answered.value !== undefined) return answered.value ? <div class="card offer"><p>{answered.value}</p></div> : null;
   if (!o) return null;
   const end = (words: string, how: 'taken' | 'no' = 'taken') => { answered.value = words; if (words) announce(words); void note({ do: 'offered', key: o.key, how, ...(turn ? { turn } : {}) }); };

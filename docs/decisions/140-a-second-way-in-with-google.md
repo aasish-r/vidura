@@ -23,6 +23,8 @@
 
 **Beside an account alone no second device is let in.** There has to be a fingerprint or a key on paper first, or two browsers and an account could never put anybody out.
 
+**Whose records?** On the first entry by an account the page says since when they are there and how many phones and browsers open them, and asks "Are these yours?" before this device is let in. And an account that was closed as a way in stays closed for a year, for everybody's records and also for the person's own: our server keeps its keyed hash and the month, and nothing else.
+
 **The points that decide**
 - **The token for Drive never reaches our server.** Google sends it back behind the `#`, which no browser sends on, and Drive answers a page directly (F, and tried by hand). None of Google's scripts is in our page. Google calls this road ["strongly discouraged"](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow) and advises a code instead. We found no promise that a page can use a code without a secret, and a secret would be on our server, where the token then passes. Against the known faults of this road stand `state`, a `nonce` that only this window knows, and taking the answer out of the address at once.
 - **The content policy of the app is unchanged.** Only `/g` may speak to `www.googleapis.com`, and the app is loaded afresh when that is done.
@@ -35,7 +37,7 @@
 
 **Security.** *New to read:* our server learns that somebody uses a Google account, and holds half a key and a keyed hash. *Who could misuse it:* whoever has the account; a page that wants to pass its own account off as this person's; our server; Google. *What stops them:* the guest's limits; `state` and `nonce`; the missing half; being seen. *When that fails:* what is not sealed can be read. Shutting the guest out changes the key for all that is written afterwards.
 
-**Before it is switched on:** one point of the review, in the private repository, has to be settled. What a guest changed or forgot has to be marked, and taken back in one go from a full device (the lead's condition; not built yet). And every app that is out must know the new kind of holder. One that does not takes the change for a broken ring and stops. So the reading comes with one version and the button with a later one.
+**Before it is switched on:** what a guest changed or forgot has to be marked, and taken back in one go from a full device (the lead's condition; not built yet). And every app that is out must know the new kind of holder. One that does not takes the change for a broken ring and stops. So the reading comes with one version and the button with a later one.
 
 **F** is a fact on the maker's page. **Guesses, to be tried with a real client:** that `openid` alone is enough (one page of Google's asks for profile or email beside it), and that a page below `pages.dev` may stand in the console. The second may mean: not before `vidura.day`.
 

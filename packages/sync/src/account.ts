@@ -15,7 +15,7 @@
 import {
   type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, accountFile, accountHolder, accountNote, newHalf, readAccountNote, type Sealed, type Signed, type Told, UNSURE, waitOf, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
   deviceId, digits, byAccount, hasLock, holder, isBare, isFirst, isLock, kept, lapsed, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
-  passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
+  passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, replay, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
 import { tagOf } from './merge.ts';
@@ -44,7 +44,7 @@ export interface Setup { store: Store; seeds: Seeds; transport: Transport; /** T
 export class Forgotten extends Error {}
 /** This device is no longer in the ring. It may keep what it has, and can fetch nothing. */
 export class Removed extends Error {}
-export class Refused extends Error { readonly why: Why; constructor(why: Why) { super(why); this.why = why; } }
+export class Refused extends Error { readonly why: Why; readonly month?: string; constructor(why: Why, month?: string) { super(why); this.why = why; if (month) this.month = month; } }
 /** Nobody answered in time, or the notes do not fit together. Start again with a new code. */
 export class LinkFailed extends Error {}
 /** This device belongs to a vault, and its own key has gone. What it holds is untouched. */
@@ -465,7 +465,7 @@ export class Account {
   /** Let it in. It opens the records and never what is sealed. `sign`: that company's word on who this is, and what the page put into it. */
   async addAccount(k: { theirs: Bytes; ours: Bytes }, sign: { token: string; seed: Bytes }): Promise<void> {
     const vault = this.#needVault(), leave = await this.#gate(), id = newMemberId(), h = await accountHolder(k.theirs, k.ours), r = await this.call('halfPut', { id, ...sign, half: k.ours, note: accountNote(k.theirs, k.ours, vault) });
-    if (isNo(r)) throw new Refused(r.no);
+    if (isNo(r)) throw new Refused(r.no, r.month);
     await this.#change((v) => v.letIn(memberEntry(v.ring.ring, h, 'account', id)), leave, null);
   }
   /**
@@ -604,7 +604,14 @@ export class Account {
   }
   /** Our server's half, and what the file with the other one is called. */
   async findAccount(sign: { token: string; seed: Bytes }): Promise<{ file: string; ours: Bytes; note: Bytes }> {
-    this.#mustBeNew(); const r = await this.#s.transport.call('halfGet', sign); if (isNo(r)) throw new Refused(r.no); return { file: accountFile(r.half), ours: r.half, note: r.note };
+    this.#mustBeNew(); const r = await this.#s.transport.call('halfGet', sign); if (isNo(r)) throw new Refused(r.no, r.month); return { file: accountFile(r.half), ours: r.half, note: r.note };
+  }
+  /** Before anything is let in or written: since when are these records there, and what opens them? The names of the devices are records themselves, so nobody outside has them. undefined: the two halves do not belong together. */
+  async lookByAccount(k: { theirs: Bytes; ours: Bytes; note: Bytes }): Promise<{ since: number; devices: { browser: boolean; since: number }[] } | undefined> {
+    this.#mustBeNew(); let vault: Bytes; try { vault = readAccountNote(k.theirs, k.ours, k.note); } catch { return undefined; }
+    const h = await accountHolder(k.theirs, k.ours), as = await this.#session(h, vault); if ('no' in as) throw new Refused(as.no); const r = await this.#s.transport.call('ring', { which: 'vault', after: -1 }, as); if (isNo(r)) throw new Refused(r.no);
+    const ring = replay(r.changes), first = JSON.parse(text(r.changes[0].body)) as { at: number };
+    return { since: first.at * QUARTER, devices: [...ring.members.values()].filter((m) => m.kind === 'device').map((m) => ({ browser: isBare(m.id), since: ring.since.get(m.id)! * QUARTER })) };
   }
   /** false: the two halves do not belong together. This device is a guest until a lock of this vault is used on it. */
   async enterWithAccount(k: { theirs: Bytes; ours: Bytes; note: Bytes }): Promise<boolean> {

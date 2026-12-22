@@ -2,6 +2,7 @@
 // node evals/assistant/ask.mjs live --yes-spend --max-dollars 0.4 --as first --ways today,haiku-low [--jobs understand,weigh,recall] [--set all|must|used4|...] [--rounds 1] [--take 60] [--only n05,n14]
 //   --as      the name of the file: recorded/ways-<name>.jsonl. The workflow keeps that folder.
 //   --take    of the sentences that are not strict ones, only so many, spread over the languages. The same ones every time.
+//   --new     leave out what a way was asked already and trials/ holds
 //   --rounds  every question so many times to every way
 import fs from 'node:fs'; import { createHash } from 'node:crypto';
 import { reply } from '../../packages/assistant/src/relay.ts';
@@ -16,6 +17,8 @@ import { heaviest, priceOf, request, WAYS, weight, widened } from './ways.mjs';
 export const mark = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
 /** Which question this is, whoever is asked. */
 export const question = (job, input) => mark([job, input]);
+/** Which instructions and settings answered, however long they are kept in the cache. */
+export const formOf = (way, { job, input }) => { const { messages: _, system, ...b } = request(way, job, input); return mark({ ...b, system: system[0].text }); };
 const order = (id) => mark(['order', id]);
 /** Strict ones always, and `take` of the rest, one language after the other. */
 export function spread(all, take) {
@@ -53,10 +56,11 @@ if (process.argv[1]?.endsWith('ask.mjs')) {
       } catch (e) { r = { no: 'busy' }; failed++; if (failed < 4) console.log(`  ${way}: ${e.constructor.name} ${e.status ?? ''} ${String(e.error?.error?.message ?? (w.maker === 'claude' ? '' : e.message)).slice(0, 160)}`); }
       busy--; ms += performance.now() - t;
     }
-    rows.push({ way, job, id, q, form: mark({ ...b, messages: 0 }), round, ...('out' in r ? { out: w.form === 'short' ? widened(r.out) : r.out } : { no: r.no }), tokens, ms: Math.round(ms), tries });
+    rows.push({ way, job, id, q, form: formOf(way, { job, input }), round, ...('out' in r ? { out: w.form === 'short' ? widened(r.out) : r.out } : { no: r.no }), tokens, ms: Math.round(ms), tries });
   }
   // The first question of each way goes alone, so that its instructions are in the cache for the rest. Then the ways take turns, so that they share the same minutes.
-  const queue = Array.from({ length: rounds }, (_, round) => want.flatMap((x) => ways.map((way) => ({ ...x, way, round })))).flat(), first = [];
+  const had = new Set(args.includes('--new') && fs.existsSync(at('trials/')) ? fs.readdirSync(at('trials/')).filter((f) => f.startsWith('ways-')).flatMap((f) => jsonl(`trials/${f}`).map((r) => `${r.way} ${r.q} ${r.form}`)) : []);
+  const queue = Array.from({ length: rounds }, (_, round) => want.flatMap((x) => ways.filter((way) => !had.has(`${way} ${x.q} ${formOf(way, x)}`)).map((way) => ({ ...x, way, round })))).flat(), first = [];
   for (const way of ways) for (const job of names) { const i = queue.findIndex((x) => x.way === way && x.job === job); if (i >= 0) first.push(...queue.splice(i, 1)); }
   await Promise.all(ways.map(async (w) => { for (const x of first.filter((f) => f.way === w)) await one(x); }));
   await Promise.all(Array.from({ length: 12 }, async () => { while (queue.length) await one(queue.shift()); }));

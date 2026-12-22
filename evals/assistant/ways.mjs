@@ -1,8 +1,8 @@
 // The ways that are compared: a maker, a model, an effort, and the form of the request. `today` is what ships, taken from jobs.ts and not written here twice.
-// Prices only hold a run under its cap. They are the makers' own public ones, read on 22 December 2026: input, cache write, cache read, output, for a million tokens.
+// Prices only hold a run under its cap. They are the makers' own public ones, read on 22 December 2026: input, cache write (for an hour), cache read, output, for a million tokens.
 import { body } from '../../packages/assistant/src/relay.ts';
 
-const HAIKU = [0.1, 0.125, 0.01, 0.5], SONNET = [2, 2.5, 0.1, 10], FLASH = [0.3, 0.3, 0.006, 1.2], PRO = [1.32, 1.32, 0.044, 3.96];   // the last two at the dear hours
+const HAIKU = [0.1, 0.2, 0.01, 0.5], SONNET = [2, 4, 0.1, 10], FLASH = [0.3, 0.3, 0.006, 1.2], PRO = [1.32, 1.32, 0.044, 3.96];   // the last two at the dear hours
 const ROOM = { off: 0, low: 1600, medium: 3200, high: 6400, max: 12800 };
 
 /** Fields that were not said are left out of the answer, instead of standing there empty. Only `do` and the fields of an answer in words stay required. */
@@ -13,6 +13,8 @@ function short(b) {
     .replace('leave the field empty and set unsure to none', 'leave the field out, and unsure too').replace('Leave day empty for a task', 'Leave day out for a task') + '\n\nLeave out every field that was not said, and unsure when nothing is unsure.';
   return { ...b, system: [{ ...b.system[0], text }], output_config: { ...b.output_config, format: { type: 'json_schema', schema } } };
 }
+/** Asks for less thought. Thinking is more than half of what comes back, and most sentences are plain. */
+const brief = (b) => ({ ...b, system: [{ ...b.system[0], text: `${b.system[0].text}\n\nMost of what people say is plain: answer it at once, without thinking first. Think only when two readings compete.` }] });
 const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repeat'];
 /** The short answer in the form that the phone has agreed to. */
 export const widened = (o) => (Array.isArray(o?.acts) ? { acts: o.acts.map((a) => ({ do: a.do, ...Object.fromEntries(FIELDS.map((f) => [f, a[f] ?? ''])) })), unsure: o.unsure ?? 'none' } : o);
@@ -21,6 +23,7 @@ const claude = (model, effort, price, more = {}) => ({ maker: 'claude', model, e
 export const WAYS = {
   today: { maker: 'claude' },
   'sonnet-low': claude('claude-sonnet-5-6', 'low', SONNET), 'sonnet-low-short': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short' }),
+  'sonnet-low-short-brief': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short', brief: true }),
   'sonnet-medium': claude('claude-sonnet-5-6', 'medium', SONNET),
   'haiku-off': claude('claude-haiku-5-5', 'off', HAIKU), 'haiku-low': claude('claude-haiku-5-5', 'low', HAIKU), 'haiku-medium': claude('claude-haiku-5-5', 'medium', HAIKU), 'haiku-high': claude('claude-haiku-5-5', 'high', HAIKU),
   'haiku-low-short': claude('claude-haiku-5-5', 'low', HAIKU, { form: 'short' }), 'haiku-medium-short': claude('claude-haiku-5-5', 'medium', HAIKU, { form: 'short' }),
@@ -35,7 +38,7 @@ export function request(name, job, input) {
   const w = WAYS[name], b = body(job, input); if (name === 'today') return b;
   const { thinking: _, ...rest } = b, off = w.effort === 'off';
   const out = { ...rest, model: w.model, max_tokens: Math.max(b.max_tokens, ROOM[w.effort]), ...(off ? { thinking: { type: 'disabled' } } : {}), output_config: { format: b.output_config.format, ...(off ? {} : { effort: w.effort }) } };
-  return w.form === 'short' ? short(out) : out;
+  const f = w.form === 'short' ? short(out) : out; return w.brief ? brief(f) : f;
 }
 export const priceOf = (name, b) => WAYS[name].price ?? { 'claude-haiku-5-5': HAIKU, 'claude-sonnet-5-6': SONNET }[b.model];
 /** For the cap alone, in hundredths of a cent. `tokens`: in, written, cached, out. */

@@ -1,11 +1,12 @@
 // Scores saved answers and compares two ways on the same sentences. No key, no net, no money: run it as often as you like. The bar is in docs/decisions/120.
 // node evals/assistant/exam.mjs [--than today] [--ways haiku-low,...] [--job understand] [--files first,strict] [--show] [--by]
-//   A way may be a chain, "haiku-low>today": the first answers, and the second is asked where `doubts` finds a reason. Tokens and waits of both are counted.
+//   A way may be a chain, "haiku-low~unsure~twice>today": the first answers, and the second is asked where one of its checks (doubts.mjs) finds a reason. Tokens and waits of both are counted.
+//   --files is not needed for a chain over several files: everything that is saved is read.
 import fs from 'node:fs';
 import { jobs } from '../../packages/assistant/src/jobs.ts';
 import { must, reading, sentences, wrongSums } from './cases.mjs';
 import { question, said } from './ask.mjs';
-import { doubts } from './doubts.mjs';
+import { doubts, TIMES } from './doubts.mjs';
 import { judge } from './judge.mjs';
 import { at, world } from './phone.mjs';
 import { score } from './score.mjs';
@@ -38,9 +39,11 @@ export function load(names) {
 const LATE = (r) => r.ms > jobs[r.job].timeoutMs;
 /** What one way answers to one question in one round, with what it took. A chain is put together here from the answers of its parts. */
 export function answerOf(by, way, q, round, told) {
-  const [first, ...rest] = way.split('>'), rows = by.get(`${first} ${q}`), r = rows?.[round]; if (!r) return null;
-  const mine = { out: r.out, no: r.no ?? (LATE(r) ? 'late' : undefined), tokens: { [first]: r.tokens }, ms: r.ms, asked: [first] }; if (!rest.length) return mine;
-  const why = mine.no ? mine.no : doubts(r, rows, told, first); if (!why) return mine;
+  const [head, ...rest] = way.split('>'), [first, ...checks] = head.split('~'), rows = by.get(`${first} ${q}`), r = rows?.[round]; if (!r) return null;
+  // Asked more than once at the same time: all are paid for, and the slowest is waited for.
+  const times = Math.max(1, ...checks.map((k) => TIMES[k] ?? 1)); if (rows.length < times) return null; const more = Array.from({ length: times - 1 }, (_, i) => rows[(round + 1 + i) % rows.length]), all = [r, ...more];
+  const mine = { out: r.out, no: all.find((x) => x.no)?.no ?? (all.some(LATE) ? 'late' : undefined), tokens: { [first]: [0, 1, 2, 3, 4].map((i) => all.reduce((n, x) => n + (x.tokens[i] ?? 0), 0)) }, ms: Math.max(...all.map((x) => x.ms)), asked: [first] }; if (!rest.length) return mine;
+  const why = mine.no ? mine.no : doubts(r, more, told, checks); if (!why) return mine;
   const next = answerOf(by, rest.join('>'), q, round % (by.get(`${rest[0]} ${q}`)?.length || 1), told); if (!next) return null;
   return { ...next, tokens: { ...mine.tokens, ...next.tokens }, ms: mine.ms + next.ms, asked: [first, ...next.asked], why };
 }

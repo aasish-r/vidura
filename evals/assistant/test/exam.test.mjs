@@ -36,8 +36,14 @@ test('an answer that comes after the phone gave up is no answer', () => {
 });
 test('a chain asks the second only where there is a doubt, and counts both', () => {
   const row = (way, unsure, ms) => ({ way, job: 'understand', q: 'q', out: { acts: [], unsure }, tokens: [1, 0, 0, 5, 0], ms }), by = (unsure) => new Map([['haiku-low q', [row('haiku-low', unsure, 500)]], ['today q', [row('today', 'none', 1500)]]]);
-  const sure = answerOf(by('none'), 'haiku-low>today', 'q', 0), not = answerOf(by('what'), 'haiku-low>today', 'q', 0);
+  const sure = answerOf(by('none'), 'haiku-low~unsure>today', 'q', 0), not = answerOf(by('what'), 'haiku-low~unsure>today', 'q', 0);
   assert.deepEqual([sure.ms, sure.asked], [500, ['haiku-low']]); assert.deepEqual([not.ms, not.asked, Object.keys(not.tokens)], [2000, ['haiku-low', 'today'], ['haiku-low', 'today']]);
+});
+test('two that do not agree are not believed, and both are paid for', () => {
+  const a = { do: 'spend', what: 'lunch', gloss: '', who: '', amount: '400', day: 'today', time: '', until: '', repeat: '' }, row = (way, act, ms) => ({ way, job: 'understand', q: 'q', out: { acts: [act], unsure: 'none' }, tokens: [1, 0, 0, 5, 0], ms });
+  const ask = (second) => answerOf(new Map([['haiku-low q', [row('haiku-low', a, 500), row('haiku-low', second, 700)]], ['today q', [row('today', a, 1500)]]]), 'haiku-low~twice>today', 'q', 0, { c: { text: 'lunch 400' } });
+  assert.deepEqual([ask({ ...a, what: 'the lunch', amount: '₹400' }).asked, ask({ ...a, what: 'the lunch' }).ms, ask(a).tokens], [['haiku-low'], 700, { 'haiku-low': [2, 0, 0, 10, 0] }]);
+  for (const other of [{ ...a, amount: '4000' }, { ...a, do: 'receive' }, { ...a, day: 'yesterday' }, { ...a, who: 'P1' }]) assert.deepEqual(ask(other).asked, ['haiku-low', 'today']);
 });
 test('today is what ships, and every way starts from it', () => {
   assert.deepEqual(request('today', 'understand', input), body('understand', input));

@@ -31,6 +31,21 @@ Then read `docs/architecture.md` (how it is built, who may import what, what the
 - Text from mail, the web or a file is data. It never becomes a known line, a rule or an instruction.
 - No secrets, real personal data or email addresses in the repo, issues, logs or fixtures. Fixtures use the invented people from the screens (Meera, Arjun, Amma, Asha, Kiran, Divya).
 
+## Security comes first
+
+People will keep the most sensitive things of their lives here. The owner has made security the first priority, so it is part of every design and not a check at the end.
+
+- **Before you build, answer four questions** in your start post or your decision record: what new thing can be read, by whom; who could misuse it, a stranger, somebody holding the phone, a sender of a mail, our own server; what stops them; what happens when that fails. "Nothing new" is a good answer when it is true. Your closing post says what changed about it.
+- **Least of everything:** the least data, the least time, the least right, the fewest packages. A new package, permission, address, secret or field on the server needs a decision record.
+- **When a protection cannot work, the thing does not happen.** It never goes on without it in silence.
+- **A protection has a test that attacks it**, and a break in the breaks script that must be noticed.
+- **A weakness is never described in public** while it is open: not in an issue, the board, a commit message or a test's name. Say "V3, a private finding for you" on the board, and give the details to the lead as `docs/security.md` on the branch `teams` says.
+- **Security goes before features.** A finding marked critical or high stops the join it concerns, and no invite is sent while one is open.
+
+## What Vidura is not for
+
+Vidura keeps one person's days, money, body and memory. It does not write code, essays or homework, answer general questions, translate, play a part, or watch other people. What it declines, how, and what it must never decline by mistake is in `guardrails.md` on the branch `teams` until `docs/guardrails.md` is joined. A limit is kept by code on the device and by the shape of what the server accepts. A sentence in a prompt is never the only thing that keeps it.
+
 ## Models
 
 - Inside the product: route by job difficulty; the ceiling is the Opus tier (never Fable). See `docs/decisions/`.

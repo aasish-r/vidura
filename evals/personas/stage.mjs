@@ -5,7 +5,7 @@
 //   node evals/personas/stage.mjs close kabir           forgets everything through the app, sees that it is gone, takes all down, and writes the page of results
 // `open` stays until it is closed. It prints the folder in which the agent has to sit: see README.md.
 import { spawn } from 'node:child_process';
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -86,21 +86,29 @@ async function see(does, more) {
   const text = await reader(), lines = text.split('\n').map((l) => l.trim()), fresh = lines.filter((l) => !heard.has(l)); heard = new Set(lines);
   // Only what is new is read. The rest was read before.
   spent += fresh.join(' ').replace(/^- \w+|[":\-[\]]/g, ' ').split(/\s+/).filter(Boolean).length / who.reads;
-  const picture = `${String(++shot).padStart(3, '0')}-${minute()}-simulated.png`; await page.screenshot({ path: path.join(room, 'pictures', picture) }).catch(() => {});
+  const picture = `${String(++shot).padStart(3, '0')}-${minute()}-simulated.png`; await page.screenshot({ path: path.join(room, 'pictures', picture) }).then(() => utimesSync(path.join(room, 'pictures', picture), new Date(0), new Date()), () => {});
   const aloud = told.splice(0).filter((t, i, all) => t !== all[i - 1]), also = happened.splice(0); write(does, { ...more, picture, ...(aloud.length ? { aloud } : {}), ...(also.length ? { also } : {}) });
   const same = text === last; last = text;
   return [`${shows(now(), who.zone)}. You have been at it for ${minute()}.${off ? ' No connection.' : ''}`, ...also, ...aloud.map((t) => `Said aloud: ${t}`), same ? 'Nothing you can hear has changed.' : text || 'Nothing is there.', `Picture: pictures/${picture}`].join('\n');
 }
 const TAPPED = ['button', 'link', 'textbox', 'checkbox', 'radio', 'searchbox', 'tab', 'switch', 'menuitem', 'combobox'];
+/** Where a finger would really meet it: in its middle, or higher or lower where the middle is covered. Nobody taps what lies under something else or outside the screen. */
+const open = (e) => e.evaluate((el) => {
+  if (el.closest('[inert]')) return null; const b = el.getBoundingClientRect(), x = b.left + b.width / 2;
+  for (const part of [0.5, 0.25, 0.75]) {
+    const y = b.top + b.height * part; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+    const hit = document.elementFromPoint(x, y); if (hit && (el.contains(hit) || [...(el.labels ?? [])].some((l) => l.contains(hit)) || (hit.contains(el) && hit !== document.body && hit !== document.documentElement))) return [x, y];
+  }
+  return null;
+}).catch(() => null);
 /** Where the words are that somebody means, among what is on the screen now. */
 async function places(words) {
   for (const exact of [true, false]) for (const find of [...TAPPED.map((r) => page.getByRole(r, { name: words, exact })), page.getByText(words, { exact })]) {
-    const all = []; for (const e of await find.all()) { const b = await e.boundingBox().catch(() => null); if (b && b.width > 1 && b.height > 1) all.push({ b, says: (await e.getAttribute('aria-label').catch(() => null)) ?? (await e.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 60) }); }
+    const all = []; for (const e of await find.all()) { const b = await e.boundingBox().catch(() => null); if (b && b.width > 1 && b.height > 1) all.push({ b, at: await open(e), says: (await e.getAttribute('aria-label').catch(() => null)) ?? (await e.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 60) }); }
     if (all.length) return all;
   }
   return [];
 }
-const inSight = ({ b }) => b.y + b.height / 2 > 0 && b.y + b.height / 2 < who.size.height && b.x + b.width / 2 > 0 && b.x + b.width / 2 < who.size.width;
 const press = async (x, y) => { await (who.device === 'phone' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)); spent += 1.5; await wait(700); };
 const typing = () => page.evaluate(() => { const e = document.activeElement; return e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && !/^(checkbox|radio|button|submit|file)$/.test(e.type)); });
 const KEYS = { enter: 'Enter', tab: 'Tab', escape: 'Escape', backspace: 'Backspace', space: 'Space' };
@@ -110,11 +118,11 @@ const does = {
   clock: async () => shows(now(), who.zone),
   async tap(...a) {
     if (a.length === 2 && a.every((x) => /^\d+$/.test(x))) { const [x, y] = a.map(Number); if (x >= who.size.width || y >= who.size.height) wrong('That is beside the screen.'); await press(x, y); return see(`tap ${x} ${y}`); }
-    const nth = /^\d+$/.test(a.at(-1)) && a.length > 1 ? Number(a.pop()) : 0, words = a.join(' ') || wrong('Tap what?'), all = await places(words), seen = all.filter(inSight);
+    const nth = /^\d+$/.test(a.at(-1)) && a.length > 1 ? Number(a.pop()) : 0, words = a.join(' ') || wrong('Tap what?'), all = await places(words), seen = all.filter((p) => p.at);
     if (!all.length) { spent += 3; write(`tap "${words}"`, { also: ['not there'] }); wrong(`There is no "${words}" to tap.`); }
-    if (!seen.length) { spent += 3; write(`tap "${words}"`, { also: ['not in sight'] }); wrong(`"${words}" is not on the part you see. It is further ${all[0].b.y < 0 ? 'up' : 'down'}.`); }
+    if (!seen.length) { spent += 3; write(`tap "${words}"`, { also: ['not in sight'] }); wrong(`"${words}" is not on the part you see. It is further ${all[0].b.y < 0 ? 'up' : 'down'}, or something lies over it.`); }
     if (seen.length > 1 && !nth) wrong(`There are ${seen.length} of those: ${seen.map((s, i) => `${i + 1} "${s.says}"`).join(', ')}. Say which, such as: tap "${words}" 1`);
-    const { b } = seen[(nth || 1) - 1] ?? wrong(`There are only ${seen.length}.`); await press(b.x + b.width / 2, b.y + b.height / 2); return see(`tap "${words}"${nth ? ` ${nth}` : ''}`);
+    const { at } = seen[(nth || 1) - 1] ?? wrong(`There are only ${seen.length}.`); await press(...at); return see(`tap "${words}"${nth ? ` ${nth}` : ''}`);
   },
   async type(...a) { const words = a.join(' ') || wrong('Type what?'); if (!await typing()) wrong('Your words go nowhere: no field has the cursor. Tap one first.'); await page.keyboard.type(words, { delay: 15 }); spent += words.length / who.types; await wait(300); return see(`type "${words}"`); },
   async press(key = '', n = '1') {
@@ -149,9 +157,11 @@ async function forget() {
     await yes.click({ timeout: 5000 }); await gone.waitFor({ timeout: 60_000 }); const line = await gone.innerText(); await page.screenshot({ path: path.join(out, 'gone-simulated.png') }); return line;
   } catch (e) { await page.screenshot({ path: path.join(out, 'not-gone-simulated.png') }).catch(() => {}); return e; }
 }
+/** Whoever never opened a picture has only listened, and says nothing about what is seen. The disk keeps when a file was last read. */
+const looked = () => diary.filter((d) => d.picture && statSync(path.join(room, 'pictures', d.picture), { throwIfNoEntry: false })?.atimeMs > 0).length;
 const SIMULATED = '> **Simulated.** An AI agent played this invented person. Nobody lived this. What stands here is a hint where to look, and never a proof that people like it, understand it or would come back.';
 function page_of_results(gone) {
-  const notes = path.join(room, 'notes.md'), t = [`# ${name[0].toUpperCase()}${name.slice(1)}, simulated`, '', SIMULATED, '', `On ${who.device === 'phone' ? 'a phone' : 'a laptop'}, ${who.size.width} by ${who.size.height}${who.text ? `, text at ${who.text * 100}%` : ''}${who.slow ? `, ${who.slow} times slower than this machine` : ''}. ${away ? 'At the real address.' : `In a world of its own on one machine, with ${flag('model') === 'real' ? 'the real model' : 'a stand-in for the model, so what it understood says nothing about Vidura'}.`} Their time is worked out from how fast they read, type and tap: ${minute()}.`, '',
+  const notes = path.join(room, 'notes.md'), t = [`# ${name[0].toUpperCase()}${name.slice(1)}, simulated`, '', SIMULATED, '', `On ${who.device === 'phone' ? 'a phone' : 'a laptop'}, ${who.size.width} by ${who.size.height}${who.text ? `, text at ${who.text * 100}%` : ''}${who.slow ? `, ${who.slow} times slower than this machine` : ''}. ${away ? 'At the real address.' : `In a world of its own on one machine, with ${flag('model') === 'real' ? 'the real model' : 'a stand-in for the model, so what it understood says nothing about Vidura'}.`} Their time is worked out from how fast they read, type and tap: ${minute()}. **Of ${diary.filter((d) => d.picture).length} pictures ${looked()} were opened**, and what was not opened was only heard.`, '',
     ended ? readFileSync(notes, 'utf8').replace(/^# /gm, '## ').trim() : '## No notes\n\nThe agent stopped before it wrote any.', '', '## Minute by minute (simulated)', '', '| Minute | Their clock | They | |', '| --- | --- | --- | --- |',
     ...diary.map((d) => `| ${d.minute} | ${d.clock} | ${(d.note ? `*${d.note}*` : d.does).replaceAll('|', '/').replaceAll('\n', ' ')} | ${[d.picture && `[picture](pictures/${d.picture})`, ...(d.also ?? []), ...(d.aloud ?? []).map((a) => `“${a}”`)].filter(Boolean).join('; ').replaceAll('|', '/').replaceAll('\n', ' ')} |`), '', `Wiped afterwards: ${gone instanceof Error ? '**not seen to be gone**' : `"${gone}"`}`, ''];
   writeFileSync(path.join(out, 'README.md'), t.join('\n')); cpSync(path.join(room, 'pictures'), path.join(out, 'pictures'), { recursive: true });

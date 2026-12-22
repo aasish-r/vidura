@@ -38,4 +38,5 @@ The minutes in the results are **not** measured. They are worked out: how many n
 - No keyboard covers half the screen, and no real microphone hears a wrong word. `type` stands for both.
 - The fingerprint always works, once they say yes. Shanta's works one time in three.
 - An agent is patient and polite. It finds dead ends, broken promises and words that confuse. It does not know boredom, delight or trust.
+- It is told to look at every picture. The result says how many it opened; where that is few, it has only listened.
 - It is told to stay in its room, and nothing forces it. What it did stands in the diary; whether it looked elsewhere stands only in the session it ran in.

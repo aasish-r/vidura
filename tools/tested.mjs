@@ -13,7 +13,7 @@ const times = (n, one) => Array.from({ length: n }, (_, i) => one(i));
 const LANES = [
   { pictures: [{ in: web, run: ['npx', ['vite', 'build', '--mode', 'pictures']] }, { in: web, run: playwright('-c', 'e2e/playwright.config.ts') }],
     breaks: [{ in: web, run: node('e2e/breaks.mjs') }] },
-  { world: [{ in: web, run: ['npx', ['vite', 'build']] }, { in: web, run: playwright('-c', 'e2e/world/world.config.ts') }, { in: web, run: node('e2e/breaks.mjs', 'world') },
+  { world: [{ in: web, run: ['npx', ['vite', 'build']] }, { in: web, run: playwright('-c', 'e2e/world/world.config.ts') }, { in: web, run: node('e2e/breaks.mjs', 'world') }, { run: node('evals/personas/rehearse.mjs') },
     // Nothing from outside runs or is reached, on the page as Pages serves it.
     { run: npm('build', '-w', '@vidura/web') }, { run: npm('build', '-w', '@vidura/front') }, { run: node('apps/front/test/outside.mjs', 'chromium', 'webkit') }],
     engine: [...['chromium', 'webkit'].flatMap((b) => [{ run: node('packages/engine/e2e/tabs.mjs', b) }, { run: node('packages/engine/e2e/left.mjs', b) }, { run: node('packages/engine/e2e/forget.mjs', b) }, { run: node('packages/engine/e2e/papers/run.mjs', b) }]), { run: node('packages/engine/tools/breaks.mjs') }] },

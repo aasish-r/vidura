@@ -36,9 +36,10 @@ try {
   r = await k('type', 'aaj'); assert.ok(!r.ok && /no field has the cursor/.test(r.text)); r = await k('tap', 'Settings'); assert.ok(!r.ok && /There is no "Settings"/.test(r.text)); r = await k('fly'); assert.ok(!r.ok);
   assert.ok((await k('tap', 'Sir')).ok); assert.ok((await k('tap', 'Tell Vidura, or ask')).ok); assert.ok((await k('type', 'Paid 340 at the canteen')).ok);
   r = await k('press', 'Enter'); r = /340/.test(r.text) && /Undo/.test(r.text) ? r : await k('wait', '4'); assert.match(r.text, /₹340/); assert.match(r.text, /Undo/);
-  assert.match((await k('look')).text, /Nothing you can hear has changed/);
+  await k('wait', '3'); assert.match((await k('look')).text, /Nothing you can hear has changed/);
   r = await k('later', '9h'); assert.match(r.text, /Wednesday.*13 January.*08:4\d/, 'their clock'); assert.match(r.text, /Wednesday 13 January/, 'and the day that the app shows');
-  assert.ok((await k('data', 'off')).ok); await k('tap', 'Tell Vidura, or ask'); await k('type', 'Paid 20 for tea'); r = await k('press', 'Enter'); r = /₹20/.test(r.text) ? r : await k('wait', '4'); assert.match(r.text, /No connection/); assert.match(r.text, /₹20/); assert.ok((await k('data', 'on')).ok);
+  assert.ok((await k('data', 'off')).ok); await k('tap', 'Tell Vidura, or ask'); r = await k('tap', 'Tasks'); assert.ok(!r.ok, 'what lies behind the examples cannot be tapped'); await k('type', 'Paid 20 for tea'); r = await k('press', 'Enter'); r = /₹20/.test(r.text) ? r : await k('wait', '4'); assert.match(r.text, /No connection/); assert.match(r.text, /₹20/); assert.ok((await k('data', 'on')).ok);
+  readFileSync(path.join(kabir.room, /Picture: (\S+)/.exec(r.text)[1]));   // one is looked at
   // The finger is asked for, and a no is a no.
   await i('look'); await i('tap', 'By my name'); await i('type', 'Ingrid'); await i('press', 'Enter'); await i('wait', '2'); await i('tap', 'Tell Vidura, or ask'); await i('type', 'Remind me to ring the plumber tomorrow'); await i('press', 'Enter'); await i('wait', '3');
   await i('tap', 'You and Vidura'); await i('wait', '1'); r = await i('tap', 'Your devices'); if (!r.ok) { await i('scroll', 'down'); r = await i('tap', 'Your devices'); } assert.ok(r.ok, r.text);
@@ -51,7 +52,7 @@ try {
 }
 for (const [n, r] of results.entries()) {
   assert.ok(r.ok && /the app said so/.test(r.text), r.text); assert.ok(!existsSync(rooms[n].room), 'the room is gone');
-  const at_ = path.join(root, /page of results: (\S+)/.exec(r.text)[1]), page = readFileSync(at_, 'utf8'); assert.match(page.split('\n')[0], /simulated/); assert.match(page, /\*\*Simulated\.\*\*/); assert.match(page, /accha hai/);
+  const at_ = path.join(root, /page of results: (\S+)/.exec(r.text)[1]), page = readFileSync(at_, 'utf8'); assert.match(page.split('\n')[0], /simulated/); assert.match(page, /\*\*Simulated\.\*\*/); assert.match(page, /accha hai/); assert.match(page, n ? /pictures 0 were opened/ : /pictures 1 were opened/);
   const pictures = readdirSync(path.join(path.dirname(at_), 'pictures')); assert.ok(pictures.length > 5 && pictures.every((p) => p.includes('simulated')));
 }
 for (const n of ['kabir', 'ingrid']) assert.ok(!(await fetch(`http://localhost:${4310 + 20 * Object.keys(PEOPLE).indexOf(n)}/ready`).then(() => true, () => false)), 'their world is gone');

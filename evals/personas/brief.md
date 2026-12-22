@@ -8,7 +8,7 @@
 | --- | --- |
 | look at the screen | `./phone look` |
 | tap something you see | `./phone tap "the words on it"`, or `./phone tap 180 420` for a place in the picture |
-| write where the cursor is | `./phone type "your words"`. Speaking into the keyboard's microphone is the same thing |
+| write where the cursor is (tap the field first) | `./phone type "your words"`. Speaking into the keyboard's microphone is the same thing |
 | press a key | `./phone press Enter`, `Back`, `Tab`, `Escape`, or `Backspace 5` |
 | move the page | `./phone scroll down`, `./phone scroll up` |
 | do nothing for a while | `./phone wait 5` (seconds) |
@@ -18,7 +18,7 @@
 | say what goes through your head | `./phone note "..."` |
 | stop | `./phone done` |
 
-After each of these you are told what a screen reader would say, how long it took you, and where the picture lies. **Look at the picture** when you would look at the screen: what you hear is not all that is seen, and what is far down is heard but not seen.
+**One command at a time.** Never two in one line: nobody knows what they will tap next before they have seen what came. After each of these you are told what a screen reader would say, how long it took you, and where the picture lies. **Then open the picture and look at it, each time something has changed.** You are somebody with eyes: what you hear is not all that is seen, and what is far down is heard but not seen.
 
 ## How to be honest
 

@@ -49,7 +49,7 @@ export async function weigh(said: string, w: Weighed, h: Hands, mask: Mask, send
   const first = { line: fixedLine(w, h, speaker, (f) => shownAs(f, h, v.lang)?.text ?? '', { said, lost }), lead: w.ways[0]?.id ?? '', yes: side('yes'), no: side('no'), quote: false };
   // "The watch", when they asked about the watch, gives the line nothing to say. Any other word in the fact is worth hearing.
   const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], asked = new Set([...words(asking), 'the', 'a', 'an', 'your', 'it']), itself = (f: Fact) => f.kind === 'without' && words(mask.hide(f.text)).every((x) => asked.has(x));
-  const values = Object.fromEntries(w.facts.flatMap((f) => { const x = shownAs(f, h, lang); return x ? [[f.id, x]] : []; })), told = w.facts.map((f) => `${mask.hide(toldFact(f, h.me))}${f.value ? ` ({${f.id}} is ${sort(f, values[f.id])})` : ''}`);
+  const values = Object.fromEntries(w.facts.flatMap((f) => { const x = shownAs(f, h, lang); return x ? [[f.id, x]] : []; })), told = w.facts.map((f) => `${mask.hide(toldFact(f, h.me, lost))}${f.value ? ` ({${f.id}} is ${sort(f, values[f.id])})` : ''}`);
   const r = await send('weigh', {
     choice: one(asking, 400), facts: lines(w.facts.map((f, i) => one(`${f.id} ${f.side}, ${f.kind}: ${told[i]}${itself(f) ? ' (the thing itself)' : theySaid(f, said) ? ' (they said this themselves)' : ''}`, 300)), 2400),
     ways: lines(w.ways.map((x) => `${x.id} ${x.moves.length ? `makes room by ${x.moves.join(', ')}` : 'there is room'}`), 600),

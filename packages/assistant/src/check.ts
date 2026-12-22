@@ -128,7 +128,7 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   if (/[!;—–]|\p{Extended_Pictographic}/u.test(bare)) bad.push('punctuation Vidura does not use');
   if ((line.match(/\{address\}/g) ?? []).length > 1 || /\b(madam|sir|ma'am)\b/i.test(bare)) bad.push('address');
   // Three short sentences are read as fast as two long ones, so words are counted, and sentences only when there are many words.
-  const long = line.trim().split(/\s+/).length, parts = sentences(bare); if (long > LONGEST_LINE || parts > 4 || (parts > 2 && long > 24)) bad.push('too long');
+  const long = line.trim().split(/\s+/).length, parts = sentences(bare); if (long > LONGEST_LINE || parts > 4 || (parts > 2 && long > 28)) bad.push('too long');
   if (/\b(an?|saying) (no|yes) gives? up\b/i.test(bare)) bad.push('a worn phrase');
   const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase())), told = worths(seen);
   if ((bare.match(COUNTED) ?? []).map((w) => w.toLowerCase().split(' ')[0]).some((w) => !shown.has(w) && !told.has(WORTH.get(w) ?? 0))) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');

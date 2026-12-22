@@ -26,9 +26,10 @@ export function asSpeech(title: string, me: Pick<Me, 'people' | 'places'>, hi = 
 const OWED = /\b(balance|bills?|fees?|loans?|rent|emis?|instalments?|installments?|tuition|debts?|dues?|mortgage|insurance|premium|tax(?:es)?|hospital|card payment|overdraft|udhaar|udhar|karz\w*|kisht\w*|kiraya)\b/i;
 /** "The hospital balance" is paid to the hospital, and "the card payment" to the card. */
 const payee = (x: string) => x.replace(/(?<=\p{L} ?\p{L}{3,}) (?:balance|payment|dues?)$/iu, '');
-/** A fact as the model is told it: the title as people say it, and money for a debt as money to pay it with. */
-export function told(f: Fact, me: Pick<Me, 'people' | 'places'>): string {
-  const x = thingOf(f); if (f.kind === 'less' && OWED.test(x)) return f.text.replace(/ less for .*$/, ` less to pay ${payee(x)} with`);
+/** A fact as the model is told it: the title as people say it, and money for a debt as money to pay it with. Where somebody has died, what the sale of a thing would bring is said as it is, and not as a loss. */
+export function told(f: Fact, me: Pick<Me, 'people' | 'places'>, lost = false): string {
+  const x = thingOf(f); if (lost && f.kind === 'less' && f.side === 'no') return f.text.replace(/ less for .*$/, ` would go to ${x}`);
+  if (f.kind === 'less' && OWED.test(x)) return f.text.replace(/ less for .*$/, ` less to pay ${payee(x)} with`);
   const as = asSpeech(x, me); return /^"/.test(as) || !['moved', 'skipped', 'late', 'unplaced', 'shorter'].includes(f.kind) ? f.text : f.text.replace(x, () => as.replace(/^the /, ''));
 }
 const words = (s: string) => (s.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}]{4,}/gu) ?? []).filter((w) => !/^(?:this|that|with|from|have|time|same|hour|would|could|should|when|what)$/.test(w)).map((w) => w.slice(0, 6));

@@ -10,6 +10,13 @@ import { choose, judge, type StepDay } from '../src/coach.ts';
 import { wrong, type Happening, type Thing } from '../src/schema.ts';
 
 const ZONES = ['Asia/Kolkata', 'Europe/London', 'America/New_York', 'Australia/Lord_Howe', 'Asia/Kathmandu', 'Pacific/Apia'];
+test('an offset that was worked out for a whole day is the zone\'s own, on every quarter of an hour around each change of the clocks', () => {
+  const own = (z: string) => { const f = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); return (t: number) => { const p = Object.fromEntries(f.formatToParts(t * 6e4).map((x) => [x.type, +x.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 6e4 - t; }; };
+  const from = Date.UTC(2025, 0, 1) / 6e4, to = Date.UTC(2028, 0, 1) / 6e4, D = 1440; let changes = 0;
+  for (const z of [...ZONES, 'Africa/Casablanca', 'America/St_Johns', 'Pacific/Chatham']) { const at = own(z); let last = at(from);
+    for (let t = from + D; t < to; t += D) { const now = at(t); if (now === last) continue; last = now; changes++; for (let q = t - 2 * D; q <= t + D; q += 15) assert.equal(offset(z, q + 7), at(q + 7), `${z} ${new Date(q * 6e4).toISOString()}`); } }
+  assert.ok(changes > 30, `${changes} changes`); let n = 0; for (const z of Intl.supportedValuesOf('timeZone')) { const at = own(z); for (let i = 0; i < 12; i++) { const t = from + ((++n * 7_919_993) % (to - from)); assert.equal(offset(z, t), at(t), z); } }
+});
 // ---------- time
 test('time: clock > instant > clock comes back, unless the clocks skipped it', async () => {
   await fc.assert(fc.property(fc.constantFrom(...ZONES), fc.integer({ min: 28_500_000, max: 31_500_000 }), (z, t) => { const w = wallAt(t, z), u = instant(w, z); assert.equal(wallAt(u, z), w); assert.ok(u <= t && t - u <= 60); }), { numRuns: 2000 });

@@ -9,10 +9,24 @@ import { chromium, webkit } from '@playwright/test';
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
 /** What is promised, for the slowest of five. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
-const MOST = { opening: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
-/** A machine on which even 300 records take longer than this, the middle one of three, says nothing about the app. The job stays red and is started again. */
-const FAST = 850;
-const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = []; let alone = [];
+const MOST = { opening: 1000, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
+/** A machine on which this piece of work takes longer, the middle one of three, says nothing about the app: a sum, and SQLite as delivered over a table that never changes. Nothing of Vidura is in it.
+ *  It was our own opening with 300 records, and then a slower opening made every machine look slow. If the SQLite in packages/engine/vendor is replaced, this number is measured again. */
+const FAST = 720, YARD = path.resolve(import.meta.dirname, '../../../../packages/engine/vendor');
+/** The fixed work, in the slowed browser, on a page that holds nothing of ours. */
+async function yardstick() {
+  const d = mkdtempSync(path.join(tmpdir(), 'speed-')), c = await chromium.launchPersistentContext(d, LOOK), page = c.pages()[0] ?? await c.newPage();
+  await page.route('http://yard.localhost/**', (r) => { const f = new URL(r.request().url()).pathname.slice(1); return f ? r.fulfill({ path: path.join(YARD, f), contentType: f.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' }) : r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>yard</title>' }); });
+  await page.goto('http://yard.localhost/'); const slow = await slowed(c.browser());
+  const ms = await page.evaluate(async () => {
+    const t = performance.now(); let x = 1; for (let i = 0; i < 6e6; i++) x = (Math.imul(x, 48271) + i) | 0; const words = new Map(); for (let i = 0; i < 60_000; i++) words.set(`${(i * 7919) % 100_003} word`, i);
+    const { default: init } = await import('/sqlite3.mjs'), lib = await init({ print() {}, printErr() {} }), db = new lib.oo1.DB(':memory:');
+    db.exec('CREATE TABLE t(a INTEGER PRIMARY KEY, b TEXT, c INTEGER)'); db.exec('WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 40000) INSERT INTO t SELECT i, printf(\'%d word\', i * 7919 % 100003), i % 97 FROM n');
+    const rows = db.exec({ sql: 'SELECT c, count(*), max(b) FROM t GROUP BY c ORDER BY 2, 3', returnValue: 'resultRows' }); db.close(); if (rows.length !== 97 || !words.size || !x) throw new Error('the yardstick did not do its work'); return performance.now() - t;
+  });
+  await slow.stop(); await c.close(); rmSync(d, { recursive: true, force: true }); return ms;
+}
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = [], yard = [];
 const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); if (most && slowest > most) wrong.push(what); };
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
@@ -74,12 +88,12 @@ try {
     execFileSync('sync');                                                       // tens of megabytes of our own are still on their way to the disk, and the next opening would wait behind them
   };
   await write(dir, '');
-  alone = [];                                                             // how much of the opening is not about how much there is
+  const alone = [];                                                       // how much of the opening is not about how much there is
   for (let i = 0; i < 3; i++) {
     const d = mkdtempSync(path.join(tmpdir(), 'speed-')), c = await chromium.launchPersistentContext(d, LOOK), p = await c.newPage(); await p.goto(`${AT}/long.html?records=300`); await p.waitForFunction(() => /^(written|failed)/.test(document.title), undefined, { timeout: 60_000 }); await c.close();
-    const e = await chromium.launchPersistentContext(d, LOOK), page = e.pages()[0] ?? await e.newPage(); await page.addInitScript(seeDay); const slow = await slowed(e.browser()); await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); alone.push(await page.evaluate(() => window.dayAt)); await slow.stop(); await e.close(); rmSync(d, { recursive: true, force: true });
+    const e = await chromium.launchPersistentContext(d, LOOK), page = e.pages()[0] ?? await e.newPage(); await page.addInitScript(seeDay); const slow = await slowed(e.browser()); await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); alone.push(await page.evaluate(() => window.dayAt)); await slow.stop(); await e.close(); rmSync(d, { recursive: true, force: true }); yard.push(await yardstick());
   }
-  say(`Chromium, ${SLOWER} times slower: the same opening with 300 records`, alone, 'ms');
+  say(`Chromium, ${SLOWER} times slower: the same opening with 300 records`, alone, 'ms', MOST.small); say(`Chromium, ${SLOWER} times slower: a fixed piece of work, nothing of ours`, yard, 'ms');
   // Nobody opened the app for years, or the records came from elsewhere: no old value has left the history, and that is done now, for the only time.
   const away = mkdtempSync(path.join(tmpdir(), 'speed-')); await write(away, '&away'); {
     const c = await chromium.launchPersistentContext(away, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
@@ -116,9 +130,9 @@ try {
   say('WebKit, on a machine that never drew with it: painted', cold.painted, 'ms', MOST.cold);
   say('WebKit, at its own speed: the first sentence', warm.painted, 'ms', MOST.sentence);
 } finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
-const small = [...alone].sort((a, b) => a - b)[1], slow = small > FAST;
+const fixed = [...yard].sort((a, b) => a - b)[1], slow = fixed > FAST;
 // What is inside every limit on a slow machine is inside them on a fast one too. Only a figure over its limit says nothing there.
-told.push(`300 records took ${Math.round(small)} ms, at most ${FAST}: ${!slow ? 'judged' : wrong.length ? 'slow machine, not judged, start it again' : 'a slow machine, and inside every limit all the same'}`); console.log(told.at(-1));
+told.push(`The fixed work took ${Math.round(fixed)} ms, at most ${FAST}: ${!slow ? 'judged' : wrong.length ? 'slow machine, not judged, start it again' : 'a slow machine, and inside every limit all the same'}`); console.log(told.at(-1));
 if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });
 // On GitHub the first machine may hand a figure it cannot judge to another one (web.yml, speed-again). On a fast machine, and on the second, over the limit is red.
 const hand = slow && process.env.ANOTHER === 'yes' && process.env.GITHUB_OUTPUT;

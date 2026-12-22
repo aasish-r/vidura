@@ -2,7 +2,7 @@
 // The order is the safety of it. Danger first, then numbers that must not travel, then exact commands, then the model, then our own limits on what it wrote.
 import { addDays, dow, instant, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
-import { decimals, goalIn, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
+import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
 import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
@@ -15,6 +15,7 @@ import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
+import { asPerson } from './who.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { aboutIt, hourSaid, hoursIn, partSaid, repairs, soonSaid, timeOnly, which } from './which.ts';
 import { doseIn, ended, leftOut, meant, namedIn, onlyNow, overdose, saysMedicine, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
@@ -167,7 +168,7 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const filed = ticked(lastDay(fever(leftOver(money, text, h.me.currency), text), text, h.me.today), text, h.me.open.map((o) => o.name), h.me.currency), reading = dated(happened(howMuch(mends(shareOnly(notLent(stillToCome(halfDone(partly(forgets(filed, text), text), text, h.me.open.map((o) => o.name)), text), text, h.me.currency), text), text, h.me.last?.outside ? undefined : h.me.last?.text), text)), text, h.me.today);
   for (const a of reading.acts) {
     // An amount that was not said now is taken out: copied from the last sentence, or worked out in a model's head. A row that needs one then asks for it.
-    const o = heard(a, text, h.me.currency) ? a : { ...a, amount: '' };
+    const o = heard(a, text, h.me.currency) ? a : { ...a, amount: '', ...offered(text, a.amount, h.me.currency) };
     // One appointment read twice, once for each half of a name, is one appointment.
     if (o.amount && reading.unsure === 'amount') reading.unsure = 'none';                                    // it was said, and code could read it
     if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
@@ -181,6 +182,8 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const read = words(listed(mishap(claims(limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, h.me), text), text))), { acts: filing, loose } = loosened(read.acts, text, mask.marks);
   return { reading: { ...read, acts: filing, ...(loose ? { loose } : {}) } };
 }
+/** A sum in words with a slip in it: the one that the reader says, when the words can mean it, or else the only one they can mean. Several, and nothing is offered. */
+function offered(text: string, amount: string, usual: string): { offers?: Money[] } { const could = meantBy(text, usual), got = parseAmount(amount, could[0]?.currency ?? usual), one = could.find((m) => m.minor === got?.minor) ?? (could.length === 1 ? could[0] : undefined); return one ? { offers: [one] } : {}; }
 /** The fields that hold the sentence itself. It is read together with the one before when that asked for a word. */
 const OWN = ['said', 'choice', 'question', 'words'];
 /** The only door out. It reads the finished request once more, and writes down what went. */
@@ -218,6 +221,8 @@ const IT = /^(it|that|this|this one|that one|the last one|isko|ise|usko|use|woh|
 
 /** "I took it", "I skipped it", with nothing before it: about the medicine that is due, if one is, and about nothing else. */
 const ALONE = /^(?:yes,? )?(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take|haven['’]?t taken) (?:it|them)(?: (?:now|just now|already|today|yet))?[.!]*$/i;
+/** Where a name that is not on record would make somebody new, though nobody asked for that. Money lent or borrowed needs a name, and a fact is about somebody. */
+const NEW = new Set<string>(['task', 'event', 'spend', 'receive']);
 const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'remember']);
 async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
   const p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
@@ -227,8 +232,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     // A tablet at eight, with no day, is every day's. The line says so, and Undo takes it back.
     const drug = x.do === 'task' || x.do === 'event' ? doseIn(x, h.me.medicines, namesOf(h.me)) : undefined, a = drug && x.time && !x.day && !x.repeat && !onlyNow(said) ? { ...x, repeat: 'daily' } : x;
     const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount ? parseAmount(a.amount, h.me.currency) : null, among = money?.among;
-    const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}) } } : {};
-    const base = { what: a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when, ...(a.do === 'borrow' && partOfIt(r, said) ? { part: true as const } : {}) };
+    const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, doubted = !!a.who && !named.length && NEW.has(a.do) && !asPerson(said, a.who), who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}), ...(doubted ? { unsure: true as const } : {}) } } : {};
+    const base = { what: doubted && a.what && !a.what.toLowerCase().includes(a.who.toLowerCase()) ? `${a.what}, ${a.who}` : a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when, ...(a.do === 'borrow' && partOfIt(r, said) ? { part: true as const } : {}) };
     if (a.do === 'undo') { p.undo = true; continue; }
     if (a.do === 'plan_now') { p.now = true; continue; }
     if (a.do === 'help') { p.help = a; continue; }
@@ -282,7 +287,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':
         d.when = when.day || bad ? when : { ...when, day: h.me.today };
-        if (!money) { wonder(say('howMuch', {}, v), [], { deed: d, need: 'amount' }); continue; }
+        if (!money) { wonder(say('howMuch', {}, v), (a.offers ?? []).map((m, i) => ({ key: `sum${i + 1}`, label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })), { deed: d, need: 'amount' }); continue; }
         if (among) { const q = whichMoney(d, among, h, v); wonder(q.text, q.options); continue; }
         if ((d.do === 'lend' || d.do === 'borrow') && !d.who && unsure.is === 'who') { wonder(say('whoWasIt', {}, v), [], { deed: d, need: 'who' }); continue; }
         break;
@@ -415,7 +420,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
 
 async function commit(deeds: Deed[], h: Hands, v: Voice, keep: string, sent: Answer['sent'], instead?: string): Promise<Answer> {
   const done = await h.commit(deeds, instead), base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
-  if (!plans) return { ...base, line: confirm(deeds, h, v) };
+  if (!plans) return { ...base, line: confirm(deeds, h, v, done.untold) };
   const n = done.placed ?? 0, left = done.left ?? 0;
   return { ...base, opens: 'planned', line: left ? say('placedNotAll', { n: count(n, v.other ?? v.lang), left: count(left, v.other ?? v.lang) }, v) : n ? say('placed', { n: count(n, v.other ?? v.lang) }, v) : say('nothingToPlace', {}, v) };
 }

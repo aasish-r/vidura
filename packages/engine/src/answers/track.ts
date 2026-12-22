@@ -1,4 +1,4 @@
-import { addDays, bucketOf, committed, dayNo, haveOwe, history, isMoney, ledger, nextBucket, path, spending, spendKinds, standing, type Day, type Happening, type Thing } from '@vidura/core';
+import { addDays, bucketOf, committed, type Day, dayNo, type Happening, haveOwe, history, isDose, isMoney, ledger, nextBucket, path, spending, spendKinds, standing, type Thing } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import type { Bar, Card, Page, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -137,7 +137,7 @@ export function comingMoney(c: Ctx, days = 45): Row[] {
 
 /** Medicines for today, from their rhythms. "Not marked" is never "not taken". */
 export function medicinesToday(c: Ctx): Row[] {
-  return c.s.between(c.today, c.today).filter((h) => c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose').map((h) => medicineRow(c, h));
+  return c.s.between(c.today, c.today).filter((h) => h.act === 'do' && isDose(c.s, h)).map((h) => medicineRow(c, h));
 }
 
 function bodyLine(c: Ctx, lines: Thing[]): Line | undefined {

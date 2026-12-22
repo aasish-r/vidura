@@ -3,7 +3,7 @@ import { addDays, dow } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands } from './hands.ts';
 import { count, say, type Voice } from './lines.ts';
-import { medicineIn, TODO } from './shapes.ts';
+import { TODO } from './shapes.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
 const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: 'kal' }, PARTS = { morning: 'subah', afternoon: 'dopahar', evening: 'shaam', night: 'raat' };
@@ -48,7 +48,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
     const kept = deeds.length === 2 ? say(plain ? 'bothPlain' : 'both', {}, v) : say(plain ? 'severalPlain' : 'several', { n }, v);
     return !open.length ? kept : `${kept} ${open.length > 1 ? say('someNeedDay', { n: count(open.length, v.lang) }, v) : say(MANY.test(open[0].what) ? 'needDay' : 'needsDay', { thing: cap(aboutWhat(open[0].what)) }, v)}`;
   }
-  const d = deeds[0], thing = cap(d.what.trim()), when = whenText(d.when, h, v), day = when || whenText({ day: h.me.today }, h, v);
+  const d = deeds[0], thing = cap((d.dose || d.what).trim()), when = whenText(d.when, h, v), day = when || whenText({ day: h.me.today }, h, v);
   const amount = d.money ? h.f.money(d.money.minor, d.money.currency) : '', who = d.who?.name ?? '';
   if (d.heard) return amount && thing ? say('heardMoney', { amount, kind: thing.toLowerCase() }, v) : say('heard', { thing: thing || amount }, v);
   switch (d.do) {
@@ -57,14 +57,14 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
     case 'lend': return who ? say('owedToYou', { who: cap(who), amount }, v) : say('owedToYouBare', { amount }, v);
     case 'borrow': return who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
-      const drug = d.repeat === 'daily' && d.when.at && medicineIn(d.what); if (drug) return say('tablet', { thing: cap(drug), time: h.f.clock(d.when.at!) }, v);
+      if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
       if (!when) return say('thingNoDay', { thing }, v);
       return d.repeat ? say('thingRepeats', { thing, when, often: OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
     }
     case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
     case 'done': return say('done', { thing }, v);
     case 'drop': return d.when.day ? say('droppedDay', { thing, day }, v) : say('dropped', { thing }, v);
-    case 'log': if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure ? say('reading', { thing, value: d.measure.text, day }, v) : say('happened', { thing, day }, v);
+    case 'log': if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure ? say('reading', { thing, value: d.measure.text, day }, v) : say('happened', { thing, day }, v);
     case 'track': return say('counting', { thing }, v);
     case 'goal': return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
     case 'remember': return say('remembered', {}, v);

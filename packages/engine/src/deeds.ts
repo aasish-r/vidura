@@ -1,7 +1,7 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, balance, type Day, dayNo, dow, type Effect, type Happening, type Id, isThing, mins, pick, planWeek, type Rec, type Rule, sideOf, type Thing, wall, type Window } from '@vidura/core';
-import { type Deed, medicineIn, type When, type Who } from '@vidura/assistant';
+import { addDays, balance, canon, type Clock, type Day, dayNo, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, sameDose, sideOf, type Thing, wall, type Window } from '@vidura/core';
+import { type Deed, doseAt, medicineIn, type When, type Who } from '@vidura/assistant';
 import { Draft, lastTime, moves, owedBy, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
@@ -48,11 +48,12 @@ class Filing {
   private thing(role: Thing['role'], name: string, more: Partial<Thing> = {}): Thing { return { id: this.c.id(), role, name, ...this.mine, made: this.c.now, ...more }; }
   private hap(more: Partial<Happening> & Pick<Happening, 'when'>): Happening { return { id: this.c.id(), act: 'do', ...this.mine, state: more.when.day <= this.c.today ? 'done' : 'planned', effects: [], ...more }; }
 
-  one(x: Deed): void {
+  one(given: Deed): void {
+    const t = given.dose === undefined && given.id && ['move', 'drop', 'done'].includes(given.do) ? this.c.s.find(given.id) : undefined, x: Deed = t && isDose(this.c.s, t) ? { ...given, dose: doseName(this.c.s, t) } : given;
     switch (x.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow': this.money(x); break;
       case 'task': this.task(x); break;
-      case 'event': if (x.when.day || x.repeat) this.event(x); else this.task(x); break;
+      case 'event': if (x.dose || (x.repeat && medicineIn(x.what))) this.medicine(x); else if (x.when.day || x.repeat) this.event(x); else this.task(x); break;
       case 'move': this.move(x); break;
       case 'done': this.done(x); break;
       case 'drop': this.drop(x); break;
@@ -106,17 +107,42 @@ class Filing {
 
   // ---- things to do
   private task(x: Deed): void {
+    if (x.dose || (x.repeat && medicineIn(x.what))) { this.medicine(x); return; }
     const w = x.when, who = this.person(x.who), base = { parent: this.parent(), ...(who ? { about: who } : {}) };
     const does = x.money ? { does: this.legs(x, x.money.minor, x.money.currency) } : {};
-    if (x.repeat && medicineIn(x.what)) { this.medicine(x, medicineIn(x.what)!); return; }
     if (x.repeat) { this.put(this.thing('rhythm', upper(x.what), { ...base, ...does, give: 'move', rule: this.rule(x) })); return; }
     const minutes = this.minutes(w), t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', minutes: minutes ?? GUESSED_MINUTES, ...(minutes ? {} : { guessed: ['minutes'] }) }); this.put(t);
     if (w.day) this.put(this.hap({ id: `plan:${t.id}`, thing: t.id, state: 'planned', when: { day: w.day, ...(w.at ? { start: wall(w.day, w.at), minutes: t.minutes } : {}) } }));
   }
-  /** Something to take: a line that counts the doses, and the hours it is due. It has its own answer to "did I take it?", and clearing a day never clears it. */
-  private medicine(x: Deed, name: string): void {
-    const there = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && t.state !== 'dropped' && t.name.toLowerCase() === name.toLowerCase()), line = there ?? this.thing('line', upper(name), { page: 'body', line: { unit: 'dose', shape: 'sum', kind: 'body' } }); if (!there) this.put(line);
-    this.put(this.thing('rhythm', line.name, { serves: line.id, give: 'skip', rule: this.rule(x), does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }));
+  /** Something to take: a line that counts the doses, and the hours it is due. It has its own answer to "did I take it?", and clearing a day never clears it.
+   *  One evening's tablet is the same thing for one day, so that it too rings twice and shows no name. */
+  private medicine(x0: Deed): void {
+    const { c } = this, name = (x0.dose || medicineIn(x0.what) || x0.what).trim(), x: Deed = { ...x0, when: { ...x0.when, at: doseAt(x0.when, x0.what) } }, day = x.when.day ?? c.today;
+    const there = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && t.state !== 'dropped' && sameDose(t.name, name)), rule: Rule = x.repeat ? this.rule(x) : { freq: 'day', from: day, until: day, at: x.when.at, minutes: 60 };
+    // Said twice, it is one medicine: the same hours are not written down a second time, or it would ring for two.
+    const facts = (r: Rule) => canon({ freq: r.freq, every: r.every ?? 1, on: [...r.on ?? []].sort(), monthDay: r.monthDay ?? null, at: r.at ?? null, until: r.until ?? null }); if (this.hours(name).some((t) => facts(t.rule!) === facts(rule) && t.rule!.from <= rule.from)) return;
+    // Its dose of that day, at another hour: the one that is there is put there. A second one beside it would be a double dose.
+    const due = x.repeat ? undefined : this.nearest(this.waiting(name, day), x.when.at); if (due) { if (due.when.start !== wall(day, x.when.at!)) this.change(moved(c, due.id, day, x.when.at)); return; }
+    // The line gains this sentence as a witness, also when it was there: an Undo of the first sentence must not take it from under the second.
+    const line = there ?? this.thing('line', upper(name), { page: 'body', line: { unit: 'dose', shape: 'sum', kind: 'body' } }); this.put(line);
+    this.put(this.thing('rhythm', line.name, { serves: line.id, give: 'skip', rule, does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }));
+  }
+  /** Everything that repeats for a medicine of that name, on whichever device it was written down. With no name: for all of them. */
+  private hours(name: string): Thing[] { return [...this.d.things()].filter((t) => t.role === 'rhythm' && t.rule && t.state !== 'dropped' && isDose(this.c.s, t) && (!name || sameDose(doseName(this.c.s, t), name) || sameDose(t.name, name))); }
+  private waiting(name: string, day: Day): Happening[] { const of = new Set(this.hours(name).map((t) => t.id)); return this.c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && of.has(h.thing!)); }
+  /** Of several that day, the one that is meant: nearest to the hour that was said, else the last one that was due, else the next. */
+  private nearest(hs: Happening[], at?: string): Happening | undefined {
+    const m = (h: Happening) => mins(h.when.start?.slice(11) ?? '00:00'), due = hs.filter((h) => (h.when.start ?? h.when.day) <= this.c.now);
+    return at ? [...hs].sort((a, b) => Math.abs(m(a) - mins(at as Clock)) - Math.abs(m(b) - mins(at as Clock)))[0] : due.at(-1) ?? hs[0];
+  }
+  /** Taken, or left out: a plain record of what the person says happened. True when it was one of the doses, or a medicine for when it is needed. */
+  private dose(x: Deed): boolean {
+    const { c } = this, w = x.when, day = this.lived(x), all = this.waiting(x.dose!, day), names = (hs: Happening[]) => new Set(hs.map((h) => fold(doseName(c.s, h)))).size, due = all.filter((h) => (h.when.start ?? h.when.day) <= c.now);
+    // Which one was not said. One alone can be meant, or nothing is marked, which is the safe side.
+    const hs = x.dose ? all : x.what === 'it' || names(all) > 1 ? names(due) === 1 ? due : [] : all, h = this.nearest(hs, w.at);
+    if (h) { this.change(x.left ? [{ ...h, state: 'skipped' }] : ticked(c, h.id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: wall(day, w.at) } } : r)); return true; }
+    const line = x.dose ? [...this.d.things()].find((t) => t.role === 'line' && isDose(c.s, t) && t.state !== 'dropped' && sameDose(t.name, x.dose!)) : undefined; if (x.left || !line || this.hours(x.dose!).some((t) => !t.rule!.until || t.rule!.until >= day)) return false;
+    this.put(this.hap({ text: line.name, state: 'done', effects: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }], when: { day, ...(w.at ? { start: wall(day, w.at) } : day === c.today ? { start: c.now } : {}) } })); return true;
   }
   private event(x: Deed): void {
     const w = x.when, who = this.person(x.who), about = who ? { about: who } : {}, name = upper(x.what), day = w.day ?? this.c.today, minutes = this.minutes(w) ?? 60;
@@ -132,6 +158,10 @@ class Filing {
   }
   private move(x: Deed): void {
     const { c } = this, w = x.when, t = c.s.find(x.id), h = x.id ? happening(c, x.id) : undefined; if (!x.id) return;
+    if (x.dose) {   // another hour for good is its rule, and another hour today is today's dose. Of two a day, the nearer one moves
+      const near = (all: Thing[]) => all.sort((a, b) => Math.abs(mins(a.rule!.at ?? '00:00') - mins(w.at ?? '00:00')) - Math.abs(mins(b.rule!.at ?? '00:00') - mins(w.at ?? '00:00')))[0], r = near(this.hours(x.dose)), day = w.day ?? c.today;
+      if (r && w.at && !w.day) this.change([{ ...r, rule: { ...r.rule!, at: w.at } }]); else { const o = this.nearest(this.waiting(x.dose, c.today), w.at) ?? (r && this.turnOf(r, undefined, 0)); if (o && (w.day || w.at || w.part)) this.change(moved(c, o.id, day, w.at ?? (w.part ? doseAt(w) : undefined))); } return;
+    }
     if (t?.role === 'rhythm' && t.rule && (x.repeat || (!w.day && w.at))) { this.put({ ...t, rule: { ...t.rule, ...(x.repeat ? this.rule(x) : {}), ...(w.at ? { at: w.at } : {}), minutes: this.minutes(w) ?? t.rule.minutes } as Rule }); return; }   // "my run to seven": the rule itself
     const what = h ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);
     if (day) { this.change(moved(c, id, day, at)); return; }
@@ -145,11 +175,16 @@ class Filing {
   private done(x: Deed): void {
     const { c } = this, t = c.s.find(x.id), day = this.lived(x);
     if (!x.id) { this.put(this.hap({ text: upper(x.what), when: { day }, state: 'done' })); return; }
+    if (x.dose && this.dose(x)) return;
     if (t?.role === 'rhythm') { const h = this.turnOf(t, x.when.day, 2); if (h) this.change(ticked(c, h.id, true)); else this.put(this.hap({ thing: t.id, when: { day }, state: 'done', effects: t.does ?? [] })); return; }
     this.change(ticked(c, x.id, true).map((r) => !isThing(r) && x.when.day && x.when.day < c.today ? { ...r, when: { day } } : isThing(r) && x.when.day && x.when.day < c.today ? { ...r, closed: wall(x.when.day, '12:00') } : r));
   }
   private drop(x: Deed): void {
-    const { c } = this, h = x.id ? happening(c, x.id) : undefined, t = c.s.find(x.id); if (h) { this.change([{ ...h, state: 'skipped' }]); return; } if (!t) return;
+    const { c } = this, h = x.id ? happening(c, x.id) : undefined, t = c.s.find(x.id);
+    if (x.dose) {   // one day's dose, or the whole medicine when they said that it has ended
+      if (x.when.day) { const o = this.nearest(this.waiting(x.dose, x.when.day), x.when.at); if (o) this.change([{ ...o, state: 'skipped' }]); } else this.change(this.hours(x.dose).map((r) => ({ ...r, state: 'dropped', closed: c.now }))); return;
+    }
+    if (h) { this.change([{ ...h, state: 'skipped' }]); return; } if (!t) return;
     if (t.role === 'rhythm' && x.when.day) { const o = this.turnOf(t, x.when.day, 0); if (o) this.change([{ ...o, state: 'skipped' }]); return; }
     const plan = this.planOf(t.id); this.change([{ ...t, state: 'dropped', closed: c.now }, ...(plan ? [{ id: plan.id, gone: true as const }] : [])]);
   }
@@ -214,14 +249,12 @@ class Filing {
       const start = w.at ? wall(w.at >= '12:00' ? addDays(day, -1) : day, w.at) : undefined, old = c.s.touching('sleep').find((h) => h.when.day === day && h.state === 'done');
       this.put({ ...(old ?? this.hap({ text: 'Slept', when: { day } })), effects, when: { day, ...(start ? { start } : {}), minutes: n } }); return;
     }
-    // "Took the tablet" ticks the medicine only when one alone can be meant. Otherwise it stays unmarked, which is the safe side.
-    const doses = c.s.between(day, day).filter((h) => h.state === 'planned' && c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose'), dose = doses.filter((h) => { const l = c.s.thing(c.s.thing(h.thing!).serves!); return 'one' in pick(c.s, x.what, [l]) || (doses.length === 1 && /\b(tablets?|pills?|medicines?|dawai?|goli|dose)\b/i.test(x.what)); });
-    if (dose.length === 1) { this.change(ticked(c, dose[0].id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: wall(day, w.at) } } : r)); return; }
+    if (x.dose !== undefined && this.dose(x)) return;
     // Something planned for that day that was done: it is that one, with its reading, and not a second one beside it.
-    const plan = c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing), near = pick(c.s, x.what, plan.map((h) => ({ ...c.s.thing(h.thing!), id: h.id })));
+    const plan = c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing && !isDose(c.s, h)), near = pick(c.s, x.what, plan.map((h) => ({ ...c.s.thing(h.thing!), id: h.id })));
     const was = 'one' in near ? plan.find((h) => h.id === near.one.id) : undefined, start = w.at ? { start: wall(day, w.at) } : {};
     if (was) { this.change([{ ...was, state: 'done', effects: [...was.effects, ...effects], when: { ...was.when, ...start, ...(long ? { minutes: long } : {}), ...(!w.at && was.when.start && was.when.start > c.now ? { start: undefined } : {}) } }]); return; }
-    this.put(this.hap({ text: upper(x.what) + (x.measure && !effects.length ? `, ${x.measure.text}` : ''), state: 'done', effects, when: { day, ...start, ...(long ? { minutes: long } : {}) } }));
+    this.put(this.hap({ text: x.left ? `${upper(x.dose || x.what)}, left out` : upper(x.dose || x.what) + (x.measure && !effects.length ? `, ${x.measure.text}` : ''), state: 'done', effects, when: { day, ...start, ...(long ? { minutes: long } : {}) } }));
   }
   private goal(x: Deed): void {
     const w = x.when, by = w.day ?? w.untilDay ?? (this.limits(w).due?.day), name = upper(x.what), things = [...this.d.things()];
@@ -235,6 +268,10 @@ class Filing {
   // ---- putting it right
   private correct(x: Deed): void {
     const { c } = this, id = x.id, r = id ? c.s.get(id) : undefined; if (!id || !r) return; const w = x.when;
+    if (isThing(r) && isDose(c.s, r)) {   // the medicine itself: its hours, and its name wherever it stands
+      const at = w.at ?? (w.part ? doseAt(w) : undefined), all = r.line ? this.hours(r.name) : [r], next = x.repeat || at ? all.slice(0, 1).map((t) => ({ ...t, rule: { ...t.rule!, ...(x.repeat ? this.rule(x) : {}), ...(at ? { at } : {}) } as Rule })) : [];
+      if (next.length) this.change(next); if (x.what) this.change((edited(c, id, { name: upper(x.what) }) ?? []).map((n) => 'role' in n && next.some((t) => t.id === n.id) ? { ...n, rule: next[0].rule } : n)); return;
+    }
     if (isThing(r)) {
       const does = x.money && r.does ? withAmount(r.does, x.money.minor) : undefined, words = x.what ? (r.role === 'known' ? edited(c, id, { text: x.what, name: upper(x.what) }) ?? [] : [{ ...r, name: upper(x.what), ...(r.role === 'note' ? { text: x.what } : {}) }]) : [r];
       this.change(words.map((n) => does && n.id === id && 'role' in n ? { ...n, does } : n)); if (w.day || w.at) this.change(moved(c, id, w.day ?? this.planOf(id)?.when.day ?? c.today, w.at)); return;

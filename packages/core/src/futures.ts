@@ -2,6 +2,7 @@
 // Nothing here is saved until the person chooses. Choosing is one change, so it is one undo.
 import type { Day, Effect, Happening, Id, Proposal, Thing, When } from './schema.ts';
 import type { Store } from './store.ts';
+import { isDose, isDoseId } from './dose.ts';
 import { currencyOf } from './facts.ts';
 import { balance, path, type Path } from './lines.ts';
 import { search, starts, type Block, type Item } from './plan.ts';
@@ -57,12 +58,14 @@ export function opens(w: World, t: Thing | undefined, from: number, to: number, 
   return out;
 }
 
-export function weigh(w0: World, p: Proposal): Future {
+export function weigh(w0: World, asked: Proposal): Future {
+  // A medicine is outside every plan. The plan goes over it and it still rings: it is never moved, left out, shortened or in the way, and a proposal that names one leaves it alone.
+  const own = (id: Id) => !isDoseId(w0.s, id), p: Proposal = { ...asked, ...(asked.drop ? { drop: asked.drop.filter(own) } : {}), ...(asked.move ? { move: asked.move.filter((m) => own(m.id)) } : {}) };
   const trip = p.trip, w: World = trip ? { ...w0, zoneOn: (d) => d >= trip.from && d <= trip.to ? trip.zone : w0.zoneOn?.(d) ?? w0.zone } : w0;
   const { s, now, zone } = w, zoneAt = (d: Day) => w.zoneOn?.(d) ?? zone, there = (t: number) => { const d = wallAt(t, zone).slice(0, 10); return wallAt(t, zoneAt(d)); };
   const today = wallAt(now, zone).slice(0, 10), days = w.horizon ?? 14, last = addDays(today, days), zoff = offset(zone, now);
   const costs: Cost[] = [], does: Happening[] = [], tell: string[] = [], ask = new Set<Id>(); let fits = true, proven = true;
-  const all = [...s.between(addDays(today, -1), last).filter((h) => !w.plus?.some((x) => x.id === h.id)), ...(w.plus ?? [])].filter((h) => h.act === 'do' && h.state === 'planned' && !p.drop?.includes(h.id) && !p.move?.some((m) => m.id === h.id));
+  const all = [...s.between(addDays(today, -1), last).filter((h) => !w.plus?.some((x) => x.id === h.id)), ...(w.plus ?? [])].filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !p.drop?.includes(h.id) && !p.move?.some((m) => m.id === h.id));
   const timed = all.flatMap((h) => { const x = span(h.when, zoneAt(h.when.day)); return x && x[1] > x[0] && x[1] > now && mine(s, h, w.me) ? [{ h, a: x[0], b: x[1], give: giveOf(s, h) }] : []; });
   const holds = timed.filter((t) => t.give === 'hold'); for (const t of holds) timed.splice(timed.indexOf(t), 1);
   const isSleep = (h: Happening) => thingOf(s, h)?.serves === 'sleep';
@@ -70,8 +73,8 @@ export function weigh(w0: World, p: Proposal): Future {
   // 1. What the proposal itself puts in time, with the way there and back.
   const put: { a: number; b: number; name: string }[] = [];
   const newOnes = [...(p.add ?? []).map((x) => ({ x, when: x.when, id: undefined as Id | undefined })), ...(p.move ?? []).map((m) => ({ x: undefined, when: m.to as When | undefined, id: m.id }))];
-  for (const { x, when: asked, id } of newOnes) {
-    let when = asked;
+  for (const { x, when: at, id } of newOnes) {
+    let when = at;
     if (x?.windows && !when?.start) {                                         // "sometime on Saturday": take its first free place
       const o = starts({ id: 'new', name: x.name, minutes: x.minutes ?? 60, opens: opens(w, undefined, now, instant(wall(last, '23:59'), zone), { windows: x.windows }) }, timed.map((t) => ({ id: t.h.id, name: '', from: t.a, to: t.b })), STEP);
       if (o.length) { const q = wallAt(Math.min(...o), zone); when = { day: q.slice(0, 10), start: q, minutes: x.minutes ?? 60 }; }

@@ -10,13 +10,13 @@ import { hoursIn, partSaid } from './which.ts';
 /** What stands round a name and an hour and changes neither. No word for "not", for a day, for "once" or for something that happened is among them. */
 const ROUND = new Set(('remind reminder me to of about for take taking have need my the a an at by in on every each day daily everyday please pls oclock and i '
   + 'roz rozana har din mujhe muje yaad dilana dilao dilaana dila dena do baje ko ki ka ke meri mera apni lena leni lene hai hain khana khani leta leti hoon hun subah-subah aur '
-  + 'recuerdame recordar tomar tomo cada dia dias todos los las la el mi a de por del y favor '
+  + 'recuerdame recordar tomar tomo cada dia dias todos todas los las la el mi a de por del y favor '
   + 'lembra lembre me lembrar todo todos os as minha meu o os da as e '
-  + 'rappelle rappelez moi rappelle-moi rappelez-moi prendre prends je tous les jours chaque jour le ma mon du au matin heures heure h et '
-  + 'erinner erinnere mich an meine mein die das den nehmen nehme ich jeden tag taglich um uhr am und bitte '
+  + 'rappelle rappelez moi rappelle-moi rappelez-moi prendre prends je tous toutes les jours chaque jour le ma mon du au matin heures heure h et '
+  + 'erinner erinnere mich an meine mein die das den nehmen nehme ich jeden jede tag taglich um uhr am und bitte '
   + 'ricordami prendere prendo ogni giorno tutti i giorni il mia mio alle ore di per favore mealbreakfast meallunch mealdinner mealany '
   + 'gantalaku gantalaki gantala gantaku gantege gante manikku maniku manikk mani vajata vajta vaje vagye vage tay ta roju rojoo pratiroju dinamum tinamum tinamu pratidin protidin roj dararoj daroj pratidina dinavu divasavum ennum').split(' '));
-const DAILY = /\b(?:every ?day|each day|daily|roz|rozana|har din|cada dia|todos (?:los|os) dias|tous les jours|chaque jour|jeden tag|taglich|ogni giorno|tutti i giorni)\b/;
+const DAILY = /\b(?:(?:every|each) ?(?:day|morning|afternoon|evening|night)|har (?:subah|dopahar|shaam|sham|raat|rat)|cada (?:manana|tarde|noche|manha|noite)|todas (?:las|as) (?:mananas|tardes|noches|manhas|noites)|(?:tous|toutes) les (?:matins|soirs|nuits)|chaque (?:matin|soir|nuit)|jeden (?:morgen|abend)|jede nacht|ogni (?:mattina|sera|notte)|daily|roz|rozana|har din|cada dia|todos (?:los|os) dias|tous les jours|chaque jour|jeden tag|taglich|ogni giorno|tutti i giorni)\b/;
 /** Its words, with an hour kept in one piece: 6, 6:30, 6 am. */
 const wordsOf = (s: string): string[] => s.replace(/([ap])\.\s?m\b\.?/g, '$1m').replace(/(\d)(?=ta\p{L}*(?!\p{L}))/gu, '$1 ').replace(/(\d)\.(?=\d\d\b)/g, '$1:').match(/\d{1,2}:\d\d|\d+(?=[ap]m\b)|[\p{L}\p{N}'-]+/gu) ?? [];
 const BEFORE = /^(?:at|by|as|las|um|alle|a|and|y|e|et|und|aur)$/, AFTER = /^(?:am|pm|baje|bje|o'?clock|uhr|h|heures?|ore|gant\w+|mani\w*|vaj\w+|vag\w+|ta|tay)$/;

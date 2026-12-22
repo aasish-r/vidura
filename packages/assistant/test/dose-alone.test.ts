@@ -61,3 +61,6 @@ test('a word before "tablet" that no list knows is no name by itself: at the sta
   for (const said of ['Losartan tablet at 6 am', 'white tablet at 6 am', 'remind me Shelcal tablet at 6 am', 'vitamin D tablet at 6 am', 'dil ki goli subah 6 baje']) assert.ok(doseAlone(said), said);
   assert.ok(doseAlone('my shelcal tablet at 6 am', [{ id: 'm', name: 'Shelcal' }]), 'on record');
 });
+test('"every night" says every day, in the languages we speak', () => {
+  for (const said of ['take the tablet at 9 every night', 'BP tablet every morning at 8', 'har raat 9 baje BP ki goli', 'la pastilla para la tensión todas las noches a las 9', 'o remédio da pressão todas as noites às 9', 'le comprimé pour la tension tous les soirs à 9 heures', 'die Blutdrucktablette jeden Abend um 9 Uhr', 'la compressa per la pressione ogni sera alle 9']) assert.deepEqual([doseAlone(said)?.act.repeat, doseAlone(said)?.hours.length], ['daily', 1], said);
+});

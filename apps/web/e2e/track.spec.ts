@@ -1,7 +1,7 @@
 // What Track promises, and handing over a file, in a real browser.
 import { Buffer } from 'node:buffer';
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { demoEngine } from '@vidura/engine/demo';
+import { test as base, expect, type Locator, type Page } from './errors.ts';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
 import { say } from './screens.ts';

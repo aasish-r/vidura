@@ -108,10 +108,10 @@ export function createEngine(o: Options): Host {
 
   const newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   /** `at`: as it was when a sentence was said, for one that is read later. */
-  const bare = (): Ctx => { const store = life.store, w: World = { s: store, now: Math.floor(o.clock() / 60_000), zone: o.zone, me }; return { s: store, w, f, place: { kind: 'web' }, address: '', country: '', today: dayToday(w), now: wallAt(w.now, w.zone), id: newId }; };
+  const bare = (): Ctx => { const store = life.store, w: World = { s: store, now: Math.floor(o.clock() / 60_000), zone: o.zone, me }; return { s: store, w, f, place: { kind: 'web' }, address: '', country: countryOf(o.locale, o.zone), today: dayToday(w), now: wallAt(w.now, w.zone), id: newId }; };
   const ctx = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    return { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasPlace() ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    return { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
   };
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
   let joining: Promise<Vault> | undefined, keys: ReturnType<typeof keysOf> | undefined, keyless = false, wantsFinger = false, inviteHeld: string | undefined, over = false;
@@ -148,7 +148,9 @@ export function createEngine(o: Options): Host {
   };
   const way: Relay | undefined = o.relay ?? (o.joins && relayOver({ post: o.joins.post, async tickets(kind) { const { account } = await joined(); if (!account.vault) throw new Error('no vault'); const r = await account.call('tickets', { kind }); return 'no' in r ? 'full' : r.tickets; } }));
   /** An account may ask. Before the vault is open, whether this device has one is read from the disk. */
-  const reached = (): boolean => !!o.relay || (vault ? !!vault.account.vault : hasSlot('vault'));
+  const reached = (): boolean => !!o.relay || hasVault();
+  /** Is there a locked copy on the server? An invite that still waits for a connection has made none. */
+  const hasVault = (): boolean => (vault ? !!vault.account.vault : hasSlot('vault'));
   /** May words leave for a model? The person says so once, and nothing goes before that, whoever asks: every job passes here. */
   const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!way || (o.reach ?? reached)() === false) return 'alone'; const t = life.store.find(CONSENT); return !t ? 'ask' : t.state === 'open' ? 'yes' : 'no'; };
   const relay: Relay = async (job, input) => { const m = model(); return m === 'yes' ? way!(job, input) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
@@ -203,7 +205,7 @@ export function createEngine(o: Options): Host {
       case 'choose': return turns.choose(cmd.turn, cmd.key);
       case 'forgetEverything': {
         // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.
-        const line = L.allForgotten(o.place?.().kind ?? 'web', hasPlace());
+        const line = L.allForgotten(o.place?.().kind ?? 'web', hasVault());
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.stop(); vault = undefined; joining = undefined; inviteHeld = undefined; }
         files.clear(); papers?.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
@@ -241,7 +243,7 @@ export function createEngine(o: Options): Host {
   const host: Host = {
     async wake() { await wake(); if (!over) readWaiting(true); }, stop() { over = true; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
-      if (!o.joins) return { ok: false, line: L.keys.noVault };
+      if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
     },
     get store() { return life.store; }, ctx, change, tick() { tidy(); refresh(); readWaiting(); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
@@ -271,7 +273,7 @@ export function createEngine(o: Options): Host {
 /** Why the server has nothing left to do for this device. The messages are ours, from packages/sync. */
 const OUTSIDE = new Set(['the vault has gone', 'not in the ring', 'taken out of the ring', 'no key']);
 /** Only what Vidura wrote down about devices and sources, and no word of the person yet. */
-function nothingSaid(s: Store): boolean { for (const r of s.recs.values()) if (!(isThing(r) && r.role === 'service' && /^(holder|reads):/.test(r.id))) return false; return true; }
+function nothingSaid(s: Store): boolean { for (const r of s.recs.values()) if (!(isThing(r) && r.role === 'service' && /^(holder|reads|offer):/.test(r.id))) return false; return true; }
 /** A fact as banks use it. Empty: it cannot be one. */
 function tidied(kind: string, typed: string): string {
   const v = typed.trim(), digits = v.replace(/\D/g, '');

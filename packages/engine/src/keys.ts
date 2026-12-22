@@ -84,7 +84,7 @@ export function keysOf(o: KeysOf) {
         const by = s.with ?? s.paper; if (!by) return { ok: false };
         if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: L.keys.mistyped };
         if (!await account.unlock(by)) return { ok: false, line: s.with && !s.with.prf ? L.keys.noSecret : L.keys.notOurs };
-        clearTimeout(timer); timer = setTimeout(() => { account.shut(); }, MINUTE); return { ok: true };
+        clearTimeout(timer); timer = setTimeout(() => { account.shut(); }, MINUTE); (timer as { unref?(): void }).unref?.(); return { ok: true };
       }
       case 'passkey': {
         const made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);

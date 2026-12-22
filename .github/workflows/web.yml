@@ -78,6 +78,9 @@ jobs:
         timeout-minutes: 6
       - run: npx vite build && npm run world
         working-directory: apps/web
+      - name: Break these promises, one at a time
+        run: node e2e/breaks.mjs world
+        working-directory: apps/web
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: world-traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }

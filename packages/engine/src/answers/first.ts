@@ -60,7 +60,7 @@ function open(c: Ctx, key: Offer['key']): boolean {
 }
 /** Has anything been said here for so many days? */
 const since = (c: Ctx, days: number): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day <= addDays(c.today, -days)) return true; return false; };
-const copied = (c: Ctx) => !!c.place.paper || !!c.place.ways?.length || (c.place.devices?.length ?? 0) > 1;
+const copied = (c: Ctx) => !!c.place.ways?.length || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
 /** More has been said here than anyone wants to say again. An empty icon would then be a loss. */
 const full = (c: Ctx): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > 3) return true; return false; };
 

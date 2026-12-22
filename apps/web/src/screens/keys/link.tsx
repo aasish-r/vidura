@@ -90,7 +90,7 @@ export function EnterScreen() {
     try { const d = await how(); line.value = d.line ?? (d.ok ? '' : COPY.keys.failed); if (d.ok) { inside.value = true; typed.value = ''; } if (line.value) announce(line.value); } finally { busy.value = false; }
   };
   return (
-    <Page ready title={NAMES.enter}>
+    <Page ready={passkeys.value !== undefined} title={NAMES.enter}>
       <BackBar />
       <Title note={E.line}>{NAMES.enter}</Title>
       {(line.value || inviteSaid.value) && <div class="gutter"><Voice>{line.value || inviteSaid.value}</Voice></div>}

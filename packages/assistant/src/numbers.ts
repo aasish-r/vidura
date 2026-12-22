@@ -158,12 +158,16 @@ function inOne(all: string[], lang: string): { n: number; scaled: boolean } | nu
 /** What a phrase of number words is worth, when every word of it belongs to one language and all languages that could be meant say the same. Else null, and the person is asked. `scaled`: a hundred or a thousand is in it. `indian`: by a table of a language of India. */
 export function worth(phrase: string): { n: number; scaled: boolean; indian: boolean } | null {
   needWhole(phrase);
-  const all = phrase.toLowerCase().replace(/(?<=\p{L})[-\u2010\u2011](?=\p{L})/gu, ' ').trim().split(/\s+/); if (!all[0] || all.length > 12) return null;
+  const all = phrase.toLowerCase().replace(/(?<=\p{L})[-\u2010\u2011](?=\p{L})/gu, ' ').trim().split(/\s+/); if (!all[0] || all.length > 20) return null;
   if (all.some((w) => { const m = means(w); return m.has('') || (!m.size && !Object.values(LINKS).some((l) => l.has(w))); })) return null;
   const found = Object.keys(LINKS).flatMap((l) => { const x = inOne(all, l); return x ? { ...x, indian: !LINKS[l].size } : []; }); return found.length && found.every((x) => x.n === found[0].n) ? found[0] : null;
 }
-/** The number words of the languages this phrase can be read in, for somebody who looks for a slip of spelling beside it. */
-export function wordsOf(phrase: string): Iterable<string>[] { const all = phrase.toLowerCase().split(/\s+/); return Object.keys(LINKS).filter((l) => inOne(all, l)).map((l) => valued().get(l)!.keys()); }
+/** The languages this phrase can be read in as a number, by the tables above. */
+export const readIn = (phrase: string): string[] => { const all = phrase.toLowerCase().split(/[\s-]+/); return Object.keys(LINKS).filter((l) => inOne(all, l)); };
+/** The number words of such a language, for somebody who looks for a slip of spelling beside one. */
+export const wordsIn = (lang: string): string[] => [...valued().get(lang)?.keys() ?? [], ...LINKS[lang] ?? []];
+/** Is it a number word of one of these languages? */
+export const isWorth = (w: string): boolean => { const m = means(w); return m.size > 0 && !m.has(''); };
 
 // ---- Three digits in a row, in any language there is a table for
 

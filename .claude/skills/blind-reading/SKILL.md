@@ -1,0 +1,27 @@
+---
+name: blind-reading
+description: Judge what a language model writes, or compare two models or prompts, with unseen cases and blind readers. Use when asked which model or prompt is better, whether answers are good enough to ship, to set up an evaluation or human review of model output, or when an automatic score looks too good.
+---
+
+# Judging what a model writes
+
+Making new answers costs money when the model is paid: ask before you do. `blind.mjs` itself calls nothing.
+
+1. **Write down first what would decide it.** For example "change if it gets half as many noes". Not after the numbers are there.
+2. **Take cases nobody has tuned on,** written by somebody who saw neither the code nor the earlier cases. A set is used once. When its answers have been read and something was changed, it is practice.
+3. **Give the readers everything the person would see, and nothing else.** Find the code that draws the screen and make `shown` with it: whatever code puts before, after or around the answer belongs to it. The test cases alone are not the screen. Facts the model had and the person cannot see go under a heading of their own.
+4. `node "${CLAUDE_SKILL_DIR}/blind.mjs" make answers.jsonl <folder>` shuffles, takes the names off, and refuses when a case lacks an answer or a writer's name shows. **Hold three entries beside the real screen before anybody reads.**
+5. **Two readers who do not know each other's marks,** nor who wrote what, nor what you hope for. They get `answers.md` and never `private/`. Each answer: `good`, `fine` or `no`, and a reason for each `no`. Agents can read, but say that they were agents.
+6. `node "${CLAUDE_SKILL_DIR}/blind.mjs" tally <folder> <marks 1> <marks 2>`. Read the reasons before the counts. Cases refused for every writer point at your own prompt, data or code, not at the model.
+7. Report: the count for each reader, how often they agree, how many cases, which cases you left out and why, and the rule from step 1. A difference of a few cases is no result.
+
+## For a filter or a gate
+
+Count both mistakes side by side: what got through, and what was stopped for nothing. One without the other can always be made perfect.
+
+## Traps we fell into
+
+- Automatic scores said 16 of 16. Two blind readers each refused answers.
+- Something the screen adds to an answer was missing in the readers' file. Nine of 48 cases got unfair marks for it and had to be set aside.
+- A rule for secrets that did well on known cases let 61 of 80 through on a fresh set. A list of examples is not a rule.
+- Two models failed on the same cases. The causes were in our code and prompt.

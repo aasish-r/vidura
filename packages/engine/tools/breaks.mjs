@@ -210,6 +210,8 @@ const BREAKS = [
   ['a device whose records are on their way is greeted as new', 'packages/engine/src/host.ts', 'c.place.coming || !store.haps()', '!store.haps()', 'keys', 'the records have not come'],
   ['a round goes on after everything was forgotten', 'packages/engine/src/vault.ts', 'end() { over = true; hush();', 'end() { hush();', 'keys', 'a round that still waits for the server'],
   ['two steps at once each make their own keeper of keys', 'packages/engine/src/host.ts', 'keys ??= keysOf({', 'keys = keysOf({', 'keys', 'two things at once'],
+  ['nobody is told of when the copy is while the server takes nothing', 'packages/engine/src/vault.ts', 'n && sync?.refused ?', 'n && !sync ?', 'keys', 'does not take what is new'],
+  ['whoever was told that it is shut out never listens again', 'packages/engine/src/vault.ts', "else if (quiet && s.state === 'synced') hear();", '', 'keys', 'lost its own key'],
   ['what was said a moment ago counts as copied', 'packages/engine/src/vault.ts', 'sync?.waiting ?? s.waiting', 's.waiting', 'keys', 'said a moment ago'],
   ['what was just said waits until the app is opened again', 'packages/engine/src/client.ts', "? 'front' : 'away'", "? 'front' : 'front'", 'wire', 'covered'],
   ["an invite without a connection is lost", 'packages/engine/src/keys.ts', "    o.invite.set(code);\n", "    void code;\n", 'keys', "an invite makes a place"],

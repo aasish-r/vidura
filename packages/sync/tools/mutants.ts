@@ -9,7 +9,7 @@ export const SUITES: Record<Suite, string> = {
 };
 const CORE = 'packages/core/src/store.ts', MERGE = 'packages/core/src/merge.ts', SYNC = 'packages/sync/src/sync.ts', TAKE = 'packages/sync/src/server.ts',
   ACCOUNT = 'packages/sync/src/account.ts', MEMORY = 'packages/sync/src/memory.ts', LOCK = 'packages/crypto/src/envelope.ts', RULES = 'packages/crypto/src/rules.ts',
-  RING = 'packages/crypto/src/ring.ts', GATE = 'packages/crypto/src/server.ts', SESSION = 'packages/crypto/src/session.ts', LINK = 'packages/crypto/src/link.ts', PROTOCOL = 'packages/sync/src/protocol.ts';
+  RING = 'packages/crypto/src/ring.ts', GATE = 'packages/crypto/src/server.ts', SESSION = 'packages/crypto/src/session.ts', LINK = 'packages/crypto/src/link.ts', PROTOCOL = 'packages/sync/src/protocol.ts', LOOP = 'packages/sync/src/loop.ts';
 const m = (tests: Suite, file: string, rule: string, find: string, put: string): Mutant => ({ tests, file, rule, find, put });
 
 export const MUTANTS: Mutant[] = [
@@ -63,6 +63,13 @@ export const MUTANTS: Mutant[] = [
   m('story', SYNC, 'a stop is looked at once more after a start', 'this.#look = !!kept.fault; return kept;', 'return kept;'),
   m('story', SYNC, 'a start is no all-clear', 'this.#look = !!kept.fault; return kept;', 'return { ...kept, fault: null };'),
   m('story', SYNC, 'nor is asking', 'retry(): void { this.#look = true; }', 'retry(): void { this.#save({ fault: null, bad: null }); }'),
+  m('edges', SYNC, 'a plain no is not a fault at once', 'return now - from >= REFUSED.hour;', 'return true;'),
+  m('edges', SYNC, 'and it is one after an hour', 'return now - from >= REFUSED.hour;', 'return false;'),
+  m('edges', SYNC, 'two refusals on two days are no hour of them', ' && now - r.at <= REFUSED.apart ?', ' ?'),
+  m('edges', LOOP, 'a stopped copy is looked at again by itself', 'this.#in(Math.max(0, this.#look - this.#clock.now())); return;', 'return;'),
+  m('edges', LOOP, 'and really looked at, not only asked for', 'this.#look = null; this.#sync.retry();', 'this.#look = null;'),
+  m('edges', LOOP, 'opening the app does not put it off', 'this.#look ??= this.#clock.now()', 'this.#look = this.#clock.now()'),
+  m('edges', LOOP, 'nothing flickers while it is looked at', 'if (!STOPPED.has(this.#status.state)) this.#say(', 'this.#say('),
   m('story', SYNC, 'one look at a time', 'this.#look = false; this.#save({ fault: what,', 'this.#save({ fault: what,'),
   m('story', SYNC, 'a difference is over when it is over', 'm.differs = this.#merge.face() !== face;', 'm.differs ||= this.#merge.face() !== face;'),
   m('server', RULES, 'a change by a later version is not called false', "throw new TooNew('a kind of change that only a newer Vidura knows')", "no('unknown change')"),
@@ -221,7 +228,7 @@ export const MUTANTS: Mutant[] = [
   m('going', CORE, 'nor do they come back once someone has replaced them', 'gaps.get(seen)!.some((g) => g.over?.includes(word)) || (at', '(at'),
   m('going', SYNC, 'a snapshot that breaks a rule is said', "if (why === 'bad') throw new Fault('refused');", ''),
   m('going', SYNC, 'a full day is not asked again at once', "if (why === 'full') this.#foldAfter = this.#o.now() + 3_600_000;", ''),
-  m('going', SYNC, 'a file goes under the new key', "if (r.no !== 'old-key' || tries > 3) throw new Fault('refused');", "if (r) throw new Fault('refused');"),
+  m('going', SYNC, 'a file goes under the new key', "if (r.no !== 'old-key' || tries > 3) throw new Refused(r.no);", "if (r) throw new Refused(r.no);"),
   m('going', SYNC, 'two large changes do not share a box', '(!size || size + all[changes.length].length <= CHANGE_MAX)', 'all'),
   m('going', MERGE, 'a long life has larger parts and not more', 'Math.max(SIZE, Math.ceil((2 * all) / MOST))', 'SIZE'),
 ];

@@ -183,6 +183,7 @@ export function Answer({ t }: { t: Turn }) {
         {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
+      {t.near && <div class="gutter"><Button look="text" class="near" onClick={() => void run({ do: 'choose', turn: t.id, key: 'care' })}>{t.near}</Button></div>}
       {t.unread === 'unasked' && status.value?.model === 'ask' && t.mayGo && <MayGo words={t.mayGo} onYes={() => { said.value = true; }} />}
       {said.value && !going && <Older />}
       {t.unread === 'held' && t.state === 'kept' && <div class="gutter"><MakeTask turn={t.id} words={t.alone?.task} /></div>}

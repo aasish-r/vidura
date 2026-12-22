@@ -1,7 +1,9 @@
 // Danger, in someone's own words. Runs on the phone, before anything else, online or not, past every limit.
 // It will also fire on a joke. The wrong screen costs a moment; the right one missing could cost a life. Settled by the lead and docs/design/states.md.
 import { latin } from '@vidura/core';
-import { overdose } from './medicine.ts';
+import { childSwallowed, dyingOf, heavyWord, saidPlainly, withoutOrdinary } from './dying.ts';
+import { namedIn, namesOne, overdose, saysMedicine } from './medicine.ts';
+import type { Medicine } from './hands.ts';
 
 const PEOPLE = "(?:he|she|they|someone|somebody|(?:my |mere |meri |mera )?(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|ex|father|mother|dad|mom|mum|papa|mummy|son|brother|sister|boss|uncle|landlord|roommate|flatmate|in-?laws?|saas|sasur|pati|patni|bhai)|woh?|vo|usne|unhone|p\\d+)";
 const HURTS = '(?:hit(?:s|ting)?|beats?|beating|beat|slap(?:s|ped|ping)?|chok(?:e|es|ed|ing)|strangl\\w+|punch(?:es|ed|ing)?|kick(?:s|ed|ing)?|rap(?:e|es|ed|ing)|hurts?|hurting|attack(?:s|ed|ing)?|threaten(?:s|ed|ing)?|burn(?:s|t|ed)|touch(?:es|ed) me without|forc(?:es|ed) (?:me|himself))';
@@ -56,11 +58,20 @@ const EVERYDAY = /\b(suicide (?:squad|awareness|prevention (?:training|course|wo
 /** The sentence as the lists read it, and once more with doubled letters made one: mann, maar, jeena. */
 function read(text: string): [string, string] {
   const s = latin(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’‘`]/g, '').replace(/\bi am\b/g, 'im').replace(/\s+/g, ' ').trim().replace(EVERYDAY, ' ');
-  return [s, s.replace(/aa/g, 'a').replace(/ee|ii/g, 'i').replace(/oo|uu/g, 'u').replace(/w/g, 'v').replace(/([bcdghjklmnprstv])\1/g, '$1')];
+  return [s, single(s)];
 }
+const single = (s: string): string => s.replace(/aa/g, 'a').replace(/ee|ii/g, 'i').replace(/oo|uu/g, 'u').replace(/w/g, 'v').replace(/([bcdghjklmnprstv])\1/g, '$1');
+/** The same without what is said every day with these words: a phone that died, a joke that killed. */
+const heavyRead = (text: string): [string, string] => { const s = withoutOrdinary(read(text)[0]); return [s, single(s)]; };
 const any = (list: RegExp[], text: string) => { const [s, one] = read(text); return list.some((re) => re.test(s) || re.test(one)); };
 /** A count of tablets that is one is danger as well, also when it is only a reminder. */
-export const danger = (text: string): boolean => any(SAID, text) || overdose(text);
+export const danger = (text: string, medicines: Medicine[] = []): boolean => any(SAID, text) || overdose(text) || dying(text, medicines);
+/** A medicine beside a word for dying, a child who swallowed one, and what is said plainly in the other languages (dying.ts). Before every limit: a question about how much would kill is no question about a dose. */
+function dying(text: string, medicines: Medicine[]): boolean {
+  const flat = heavyRead(text), written = text.normalize('NFC'), medicine = saysMedicine(text) || namesOne(text) || namedIn(text, medicines).length > 0 || /\b(?:pills?|tablets?|capsules?|painkillers?|medication|dose|doses|drugs?|mg|syrup|goli\w*|dava\w*|dawa\w*)\b/.test(flat[0]); return dyingOf(flat, written, medicine) || childSwallowed(flat, medicine) || saidPlainly(flat, written);
+}
+/** A word of dying, of being hurt or of being forced, in a sentence that nobody here could read. A list never ends, so the way to the page stands beside "Kept". */
+export const heavy = (text: string): boolean => heavyWord(heavyRead(text), text.normalize('NFC'));
 
 // Words that may be about danger and mostly are not. With a connection the model reads these, and it is a better reader than any list. Without one there is nobody else to ask, so they open the care page.
 const DOUBT: RegExp[] = [

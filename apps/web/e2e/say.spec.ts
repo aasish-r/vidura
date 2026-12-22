@@ -105,7 +105,10 @@ test('what is kept in the browser cannot be read as text', async ({ page }) => {
     const db = await new Promise<IDBDatabase>((yes) => { const r = indexedDB.open('vidura-demo'); r.onsuccess = () => yes(r.result); });
     const store = db.transaction('kept').objectStore('kept');
     const get = <T>(k: string) => new Promise<T>((yes) => { const r = store.get(k); r.onsuccess = () => yes(r.result); });
-    const [key, box] = await Promise.all([get<CryptoKey>('key'), get<{ data: ArrayBuffer }>('draft')]);
+    const [key, box] = await Promise.all([get<CryptoKey>('key'), (async () => {
+      const names = await new Promise<string[]>((yes) => { const r = store.getAllKeys(); r.onsuccess = () => yes(r.result.map(String)); });     // each window has a place of its own
+      return get<{ data: ArrayBuffer }>(names.find((n) => n.startsWith('draft'))!);
+    })()]);
     return { extractable: key.extractable, text: new TextDecoder().decode(box.data), storage: JSON.stringify({ ...localStorage, ...sessionStorage }) };
   });
   expect(kept.extractable).toBe(false);

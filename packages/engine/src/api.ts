@@ -110,6 +110,7 @@ export type Command =
   | { do: 'forgetEverything'; sure: true };
 
 export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
+  what?: Text;                                                   // what an undo took back: its name, and how many more there were
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */

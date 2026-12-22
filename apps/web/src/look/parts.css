@@ -51,6 +51,7 @@
 .stack { display: grid; gap: 8px; }
 .pair .button, .stack .button { padding-inline: 10px; }
 .undone { font: var(--type-second); color: var(--ink-2); min-height: 44px; display: flex; align-items: center; }
+.took-back { padding: 0 20px; }
 /* The page puts the focus on these to have them read. There is nothing to press, so nothing is outlined. */
 .undone:focus-visible, .forget:focus-visible, .moving form:focus-visible { outline: none; }
 

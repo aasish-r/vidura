@@ -2,8 +2,10 @@
 // the real Worker in its own runtime (workers/vault/test/suite.workerd.test.ts). If the one in memory were kinder, every test that uses it would
 // prove less than it says.
 import {
-  type Bytes, type Holder, type Kind, type Ring, type Signed, Lock, add, apply, confirm, create, holder, memberEntry, nameSealed, paperName, paperNote, prove, rand, remove, signIn,
+  type Bytes, type Holder, type Kind, type Ring, type Signed, Lock, WAIT, add, apply, askPaper, confirm, create, holder, memberEntry, nameSealed, paperName, paperNote, prove, rand, remove, signIn, stopPaper,
 } from '@vidura/crypto';
+import { sign } from '../../crypto/src/identity.ts';
+import { opMsg } from '../../crypto/src/rules.ts';
 import { type Call, type In, LIMITS, type No, OPEN, type Out, PER_MINUTE, type Pass, READS, TIMES } from '../src/protocol.ts';
 
 export type Got<K extends Call> = Partial<Out<K>> & Partial<No> & { status?: number };
@@ -24,8 +26,9 @@ const nobody: Pass = { token: '', prove: () => '' };
 class Life {
   w: World; vault!: Bytes; ring!: Ring; key!: Bytes; phone!: Seat; code = ''; first!: Signed;
   constructor(w: World) { this.w = w; }
-  async begin(): Promise<this> {
-    const h = await holder(), g = await create(h); this.code = await this.w.invite(); this.first = g.op;
+  /** `id`: a browser's begins with a wave. */
+  async begin(id?: string): Promise<this> {
+    const h = await holder(), g = await create(h, 'device', id); this.code = await this.w.invite(); this.first = g.op;
     this.vault = (await this.w.call('begin', { code: this.code, ring: [g.op], sealed: [] })).vault!; this.ring = g.state; this.key = g.key;
     this.phone = { h, me: g.me, as: (await this.signIn(h)).as, dev: 0, n: 0 }; return this;
   }
@@ -49,6 +52,7 @@ class Life {
   call<K extends Call>(name: K, body: In<K>, as: Pass | string = this.phone.as): Promise<Got<K>> { return this.w.call(name, body, as); }
 }
 const begun = (w: World) => new Life(w).begin();
+const inBrowser = (w: World) => new Life(w).begin('~a browser');
 const push = 'https://fcm.googleapis.com/fcm/send/x';
 
 /** One good body for each call that needs a session. */
@@ -113,6 +117,38 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     const l = await begun(w), key = await l.letIn('passkey'), entry = async (by: Seat) => add(l.ring, by.h, by.me, l.key, memberEntry(l.ring.ring, await holder(), 'paper')), mine = await entry(l.phone), theirs = await entry(key), ask = (c: Signed, as = l.phone.as) => l.call('ringAdd', { vault: [c], sealed: [] }, as);
     w.is(await ask(mine, key.as), { no: 'bad' }); w.is(await ask({ ...mine, sig: rand(64) }), { no: 'bad' }); w.is(await ask({ body: rand(50), sig: rand(64) }), { no: 'behind' });
     w.is(await ask(mine), {}); w.is(await ask(mine), {}, 'the answer was lost'); w.is(await ask(theirs, key.as), { no: 'behind' }); w.is(await l.call('ringAdd', { vault: [], sealed: [] }), { no: 'bad' });
+  }],
+  ['a change to the ring says when it was made, and the server holds that against its own clock', async (w) => {
+    const l = await begun(w), now = Date.now(), op = async (at: number) => add(l.ring, l.phone.h, l.phone.me, l.key, memberEntry(l.ring.ring, await holder(), 'passkey'), { at });
+    for (const at of [now - 3_600_000, now + 3_600_000, now - 4 * 86_400_000]) w.is(await l.add([await op(at)]), { no: 'clock', now }, String(at - now));
+    w.is(await l.add([await op(now)]), {});
+  }],
+  ['a browser changes who can open the vault with a lock behind it, once there is one, and not alone', async (w) => {
+    const l = await inBrowser(w), { h, me } = l.phone, entry = async (kind: Kind) => memberEntry(l.ring.ring, await holder(), kind), key = await l.letIn('passkey'), paper = await l.letIn('paper', false); w.is(key.got, {}, 'the first way in: there was no lock yet'); w.is(paper.got, { no: 'bad' });
+    const lock = { id: key.me, h: key.h }, other = { id: key.me, h: await holder() }, mine = { id: me, h };
+    for (const [what, by] of [['none', null], ['somebody else\'s hand', other], ['its own', mine]] as const) {
+      for (const kind of ['paper', 'passkey', 'device'] as const) w.is(await l.add([await add(l.ring, h, me, l.key, await entry(kind), { lock: by })]), { no: 'bad' }, `${kind}: ${what}`);
+      w.is(await l.add([(await remove(l.ring, h, me, l.key, [key.me], { lock: by })).op]), { no: 'bad' }, what);
+    }
+    w.is(await l.add([await add(l.ring, h, me, l.key, await entry('paper'), { waited: true })]), { no: 'bad' }, 'nobody asked');
+    // The signature of the lock is for this very change.
+    const good = await add(l.ring, h, me, l.key, await entry('paper'), { lock }), { lock: from } = JSON.parse(new TextDecoder().decode(good.body)) as { lock: object }, taken = await add(l.ring, h, me, l.key, await entry('paper'));
+    const body = new TextEncoder().encode(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(taken.body)) as object, lock: from })); w.is(await l.add([{ body, sig: sign(h, opMsg(body)) }]), { no: 'bad' }, 'taken from another change');
+    w.is(await l.add([good]), {});
+  }],
+  ['a key on paper without a lock: asked for first, three days by the clock of the server, and anyone who is in can stop it', async (w) => {
+    const l = await inBrowser(w), { h, me } = l.phone, key = await l.letIn('passkey'), make = async () => add(l.ring, h, me, l.key, memberEntry(l.ring.ring, await holder(), 'paper'), { waited: true }), wait = WAIT * 900_000;
+    w.is(await l.add([askPaper(l.ring, h, me, { at: Date.now() - wait })]), { no: 'clock', now: Date.now() }, 'nobody waits in the past'); w.is(await l.add([askPaper(l.ring, h, me)]), {}); w.is(await l.add([await make()]), { no: 'bad' }); w.later(wait - 1_000_000); w.is(await l.add([await make()]), { no: 'bad' }, 'not quite');
+    w.is(await l.add([askPaper(l.ring, h, me)]), { no: 'bad' }, 'asking again changes nothing'); w.is(await l.add([stopPaper(l.ring, key.h, key.me)], [], key.as), {}); w.later(1_000_000); w.is(await l.add([await make()]), { no: 'bad' }, 'stopped');
+    w.is(await l.add([askPaper(l.ring, h, me)]), {}); w.later(wait); const other = await add(l.ring, h, me, l.key, memberEntry(l.ring.ring, await holder(), 'passkey'), { waited: true }); w.is(await l.add([other]), { no: 'bad' }, 'a key on paper and nothing else');
+    w.is(await l.add([await make()]), {}); w.is(await l.add([await make()]), { no: 'bad' }, 'one'); w.is(await l.add([askPaper(l.ring, h, me)]), {}); w.later(8 * 86_400_000 + wait); w.is(await l.add([await make()]), { no: 'bad' }, 'and not weeks later');
+  }],
+  ['a key on paper that nobody has confirmed lets a device in and does nothing else, and is not confirmed by whoever came in with it', async (w) => {
+    const l = await begun(w), old = await l.letIn('paper'), fresh = await l.letIn('paper', false), late = await holder(), mine = memberEntry(l.ring.ring, late, 'device');
+    w.is(await l.add([(await remove(l.ring, fresh.h, fresh.me, l.key, [old.me])).op], [], fresh.as), { no: 'bad' }); w.is(await l.add([confirm(l.ring, fresh.h, fresh.me, [fresh.me])], [], fresh.as), { no: 'bad' });
+    w.is(await l.add([await add(l.ring, fresh.h, fresh.me, l.key, memberEntry(l.ring.ring, await holder(), 'paper'))], [], fresh.as), { no: 'bad' });
+    w.is(await l.add([await add(l.ring, fresh.h, fresh.me, l.key, mine)], [], fresh.as), {}); const as = (await l.signIn(late)).as; w.is(await l.add([confirm(l.ring, late, mine.id, [fresh.me])], [], as), { no: 'bad' });
+    w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [fresh.me])]), {}); w.is(await l.takeOut([old.me]), {});
   }],
   ['the sealed ring is the one that the vault names, and a new one takes its place', async (w) => {
     const l = await begun(w), { h, me } = l.phone, key = await l.letIn('passkey'), s = await create(h, 'device', me), other = await create(await holder()), name = (r: string) => nameSealed(l.ring, h, me, r), read = async () => (await l.call('ring', { which: 'sealed', after: -1 })).changes;

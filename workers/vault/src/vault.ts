@@ -231,8 +231,8 @@ export class Vault extends DurableObject<Env> {
     const kept = { vault: this.ring(0)!, sealed: this.ring(1) };
     const last = (w: 0 | 1) => { const r = this.rows<{ sig: ArrayBuffer }>('SELECT sig FROM ring WHERE id >= ? AND id < ? ORDER BY id DESC LIMIT 1', w * RING, (w + 1) * RING)[0]; return r && new Uint8Array(r.sig); };
     if (isRepeat({ vault: last(0), sealed: last(1) }, m)) return {};
-    const took = await takeRings(kept, m, who.member.id);
-    if ('no' in took) throw new Refused(took.no);
+    const took = await takeRings(kept, m, Date.now(), who.member.id);
+    if ('no' in took) throw new Refused(took.no, took);
     this.ctx.storage.transactionSync(() => {
       // The check waited for the runtime, so look again: another device may have changed a ring meanwhile, or taken this one out.
       const now = this.ring(0), sealed = this.ring(1);
@@ -253,6 +253,9 @@ export class Vault extends DurableObject<Env> {
       }
     });
     for (const [ws, member] of this.lines()) if (took.went.includes(member)) ws.close(4001, 'signed out');
+    // Who can open the records is told at once, and not with the next thing somebody writes.
+    const news = encode({ head: this.head(), ring: took.vault.n });
+    for (const [ws, member] of this.lines()) if (member !== who.member.id && !took.went.includes(member)) ws.send(news);
     // A key on paper that was taken out finds nothing any more. If the door does not answer now, the next paperPut does this.
     if (took.went.length) try { await this.tidy((p) => took.went.includes(p.id)); } catch { log({ event: 'later', route: 'ringAdd', code: 0, ms: 0, version: 1 }); }
     return {};
@@ -414,5 +417,5 @@ export class Vault extends DurableObject<Env> {
   }
 }
 
-/** The wrapped keys are in the changes themselves. The kept state needs only who is in, the head and the epoch. */
-export const slim = (r: Ring): Ring => ({ ...r, heads: [], wraps: {}, prevKeys: {} });
+/** The wrapped keys are in the changes themselves. The kept state needs only who is in, the head, the epoch, and who waits for a key on paper. */
+export const slim = (r: Ring): Ring => ({ ...r, heads: [], wraps: {}, prevKeys: {}, since: new Map(), told: [] });

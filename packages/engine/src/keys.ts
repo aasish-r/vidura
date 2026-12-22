@@ -14,9 +14,12 @@ export type KeyStep =
   | { step: 'ask' }                                               // what a passkey has to be asked. Ask for it before the tap, because a browser opens its sheet only right after one
   | { step: 'passkey'; made: Touched }                            // one was made: let it in
   | { step: 'finger'; with?: Touched; paper?: string }            // opens the lock of the sealed facts for the next step or command, for a minute at most
-  | { step: 'paper'; without?: true }                             // make a key on paper. It comes back once, in `paper`. without: nothing at hand opens the sealed facts, and the person knows that the new key will not either
+  | { step: 'paper' }                                             // make a key on paper. It comes back once, in `paper`
+  | { step: 'wait' }                                              // no lock is at hand: ask for a key on paper, to be made on this device in three days. Every device says so until then
+  | { step: 'stop' }                                              // no to that, on any device
   | { step: 'wrote' }                                             // the key on paper is on paper. Until this is said it does not count, and the one before it goes on working
   | { step: 'goOn' }                                              // one piece of the copy does not open (`stopped: 'broken'`): go on without it
+  | { step: 'renew' }                                             // this is a copy of another device (`stopped: 'copy'`): go on as one of its own
   | { step: 'again' }                                             // copying has stopped (`stopped: 'fault'`): look once more
   | { step: 'enter'; with?: Touched; paper?: string }             // "I have used Vidura before"
   | { step: 'code' }                                              // a new code for a second device, to show
@@ -25,11 +28,17 @@ export type KeyStep =
   | { step: 'remove'; id: string }                                // a lost device, or a way in that is not to be used again
   | { step: 'hear' }                                              // ask the server now, because somebody looks at what may have changed. The pages draw what came
   | { step: 'show'; kind: string };                               // one sealed fact, for the eyes
+/** Every step, and whether it could change who can open the records. test/gate.test.ts tries each that does at a shut lock, so a new one has to be put here. */
+export const STEPS = {
+  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, enter: false, wait: false, stop: false,
+  passkey: true, paper: true, wrote: true, link: true, yes: true, remove: true, renew: true,
+} as const satisfies Record<KeyStep['step'], boolean>;
 export interface KeyBack {
   ok: boolean; line?: string;
   /** Touch the passkey or type the paper key (`finger`), and then ask again. */
   need?: 'finger';
-  ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes } };
+  /** `first`: open the lock with `finger` before a passkey is made, or it would be made for nothing. */
+  ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true };
   paper?: string; link?: string; secret?: string; digits?: string; side?: 'old' | 'new'; value?: string;
 }
 
@@ -90,7 +99,7 @@ export function keysOf(o: KeysOf) {
     if (s.step === 'invite') return begin(s.code);
     const v = await o.vault(), { account } = v;
     switch (s.step) {
-      case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT } };
+      case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT, ...(account.guarded ? { first: true as const } : {}) } };
       case 'finger': {
         const by = s.with ?? s.paper; if (!by) return { ok: false };
         if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: L.keys.mistyped };
@@ -102,9 +111,14 @@ export function keysOf(o: KeysOf) {
         if (!made) return { ok: false, line: L.keys.noSecret }; o.changed('ring'); void v.go(); return { ok: true, line: opens(v, made.id) ? L.keys.locked : `${L.keys.locked} ${L.keys.withoutSealed}` };
       }
       case 'paper': {
-        const paper = await account.newPaper(s.without); shut(v); o.changed('ring'); void v.go();
-        return { ok: true, paper, ...(s.without || opens(v, account.holders.find((h) => h.unsure)?.id) ? {} : { line: L.keys.withoutSealed }) };
+        const paper = await account.newPaper(); shut(v); o.changed('ring'); void v.go();
+        return { ok: true, paper, ...(opens(v, account.holders.find((h) => h.unsure)?.id) ? {} : { line: L.keys.withoutSealed }) };
       }
+      case 'wait': case 'stop': {
+        await (s.step === 'wait' ? account.askPaper() : account.stopPaper()); o.changed('ring'); void v.go();
+        return { ok: true, line: s.step === 'stop' ? L.keys.stoppedIt : L.keys.waits };
+      }
+      case 'renew': { try { await account.renew(true); } finally { shut(v); } o.changed('joined'); await v.go(); return { ok: true, line: L.keys.renewed }; }
       case 'wrote': {
         // Without a connection it is remembered, and done with the next round.
         try { await account.wroteDown(); } catch (e) { if (!(e instanceof Offline || e instanceof Resting)) throw e; }
@@ -138,7 +152,7 @@ export function keysOf(o: KeysOf) {
         o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? L.keys.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: L.keys.sealedLeft };
       }
       case 'hear': { await v.go(); return { ok: true }; }
-      case 'show': { try { const value = await o.reveal(s.kind); return value === undefined ? { ok: false } : { ok: true, value }; } finally { shut(v); } }
+      case 'show': { const { half } = account; try { const value = await o.reveal(s.kind); return value === undefined ? { ok: false } : { ok: true, value }; } catch (e) { if (half && e instanceof Shut) return { ok: false, need: 'finger', line: L.keys.withoutSealed }; throw e; } finally { shut(v); } }
     }
   }
   return {

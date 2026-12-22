@@ -23,6 +23,7 @@ class Place extends Disk { life = new Life();
   again(): Place { const p = new Place(this.copy()); Object.assign(p, { recs: this.recs, log: this.log, rest: this.rest }); return p; } }
 class Wallet implements Seeds { seeds = new Map<Which, Bytes>(); life = new Life(); bare: boolean; drop?: (w: 'sealed') => Promise<void>;
   constructor(bare = false) { this.bare = bare; if (bare) this.drop = async (w) => { this.life.step(); this.seeds.delete(w); this.life.step(); }; }
+  async prove() { this.life.step(); return 'yes' as const; }
   async load(w: Which) { this.life.step(); return this.seeds.get(w) ?? null; }
   async save(w: Which, s: Bytes) { this.life.step(); this.seeds.set(w, s); this.life.step(); } }
 class Passkey implements Passkeys { secret = rand(32); vault: Bytes | null = null;
@@ -106,8 +107,8 @@ test('the very first paper key: until it is written down, this device is still a
 }));
 test('a copy that takes a number of its own', () => everywhere(9, async () => {
   const s = await scene(), wallet = new Wallet(); wallet.seeds = new Map(s.one.wallet.seeds); s.two = await s.t.device(s.one.disk.again(), wallet); s.two.say('two'); return s;
-}, (s) => s.two, (s) => s.two.account.renew(), async (s, what) => {
-  s.two = await s.t.again(s.two); if (s.two.account.dev === s.one.account.dev) await s.two.account.renew(); await both(s, async () => s.one, async () => s.two, what);
+}, (s) => s.two, (s) => s.two.account.renew(true), async (s, what) => {
+  s.two = await s.t.again(s.two); if (s.two.account.dev === s.one.account.dev) await s.two.account.renew(true); await both(s, async () => s.one, async () => s.two, what);
   assert.equal(s.two.account.holders.filter((h) => h.kind === 'device').length, 2, `${what}: one number more, not two`);
 }));
 test('taking a device out', () => everywhere(5, async () => { const s = await scene(); await s.two.account.enterWithPaper(s.paper); await both(s, async () => s.one, async () => s.two, 'before'); return s; }, (s) => s.one, (s) => s.one.account.remove([s.two.account.holders.find((h) => h.me)!.id]), async (s, what) => {

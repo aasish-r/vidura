@@ -43,13 +43,14 @@ export type Why =
   | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend. foldStart: read on first, boxes under the old key are left
   | 'gap'         // push: a box before these never arrived
   | 'copy'        // push: another device is using this device's number
+  | 'clock'       // ringAdd: the change says another hour than ours. `now` is ours: make it again
   | 'behind'      // ringAdd: someone changed the ring first. fold: a newer snapshot exists
   | 'gone'        // part, foldPart: this snapshot has been replaced. session: the vault was forgotten
   | 'wait'        // linkGet: nothing there yet
   | 'taken'       // linkPut: someone else already left that note
   | 'bad'         // it breaks a rule, or a part of a fold is missing. Sending it again will not help
   | 'full';       // over a limit
-export interface No { no: Why; lastN?: number; epoch?: number }
+export interface No { no: Why; lastN?: number; epoch?: number; now?: number }
 
 export type Ringed = 'vault' | 'sealed';
 /** One stored box. `dev` is the number of the ring change that let the device in (Ring.joined). It is set from the session, never from the message. */
@@ -87,7 +88,7 @@ export interface Calls {
   /**
    * Changes to one ring or to both, in one step or not at all. The rules, beside those of a ring (rules.ts in @vidura/crypto):
    * changes to the vault's ring are signed by the holder who is signed in; the sealed ring is the one the vault's ring names, so a new one comes with
-   * the change that names it, and takes the place of the last; and only holders of the vault may be let into it.
+   * the change that names it, and takes the place of the last; and only holders of the vault may be let into it. Each change says when it was made, by our clock.
    */
   ringAdd: { in: { vault: Signed[]; sealed: Signed[] }; out: Ok };
   linkOpen: { in: { name: Bytes }; out: Ok };
@@ -125,11 +126,11 @@ export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet']);
 /** Calls that work without a session. Everything else needs one. */
 export const OPEN = new Set<Call>(['begin', 'challenge', 'session', 'find', 'linkPut', 'linkGet', 'pushKey']);
 
-/** Pushed to an open screen when another device wrote something. It carries only the number of the newest box.
+/** Pushed to an open screen when another device wrote something, or changed who can open the records. It carries only the number of the newest box, and of the ring's newest change.
  *  Open it with `new WebSocket('wss://<host>/v1/live', [LIVE, b64(vault)])`, then send the token as the first message: a token
  *  never goes into an address. Without a good one in 5 seconds the socket is closed with 4001. The text 'p' is answered with 'p'. */
 export const LIVE = 'vidura.1';
-export interface Live { head: number }
+export interface Live { head: number; ring?: number }
 
 // ---- reading a message from outside ----
 // A body must have exactly these parts. Anything more is refused, so a field that should never leave a device (a PRF value,

@@ -83,7 +83,7 @@ test('the vault\'s ring names its sealed ring, and a paper key counts once it ha
   await assert.rejects(async () => S.nextRing(two, R.confirm(two, await holder(), g.me, [paper.id])), /bad signature/)
 })
 test('a change that a later version made is not called false: it says that an update is needed, and the server only refuses it', async () => {
-  const h = await holder(), g = await R.create(h), later = (o: object) => { const body = utf8(JSON.stringify({ v: 1, n: 1, ring: g.state.ring, prev: b64(g.state.head), by: g.me, kind: 'sure', ids: [], ...o })); return { body, sig: sign(h, opMsg(body)) }; };
+  const h = await holder(), g = await R.create(h), later = (o: object) => { const body = utf8(JSON.stringify({ v: 1, n: 1, ring: g.state.ring, prev: b64(g.state.head), by: g.me, at: 0, kind: 'sure', ids: [], ...o })); return { body, sig: sign(h, opMsg(body)) }; };
   for (const o of [{ v: 2 }, { v: 2, n: 0, kind: 'genesis' }, { kind: 'something new' }]) { assert.throws(() => R.apply(g.state, later(o)), S.TooNew, JSON.stringify(o)); await assert.rejects(S.nextRing(g.state, later(o)), S.TooNew); }
   for (const o of [{ v: 0 }, { v: 'x' }, { v: 1.5 }, { kind: 'something new', prev: b64(new Uint8Array(32)) }, { kind: 'something new', by: 'a stranger' }]) assert.throws(() => R.apply(g.state, later(o)), S.RingError, JSON.stringify(o));
 });

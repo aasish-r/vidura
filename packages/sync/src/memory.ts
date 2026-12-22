@@ -87,7 +87,7 @@ export class MemoryServer {
     const now = this.now();
     switch (call) {
       case 'begin': {
-        const { code, ring, sealed } = body as In<'begin'>, s = new Space(), key = b64(inviteCodeHash(code)), took = await takeRings({ vault: null, sealed: null }, { vault: ring, sealed });
+        const { code, ring, sealed } = body as In<'begin'>, s = new Space(), key = b64(inviteCodeHash(code)), took = await takeRings({ vault: null, sealed: null }, { vault: ring, sealed }, now);
         if ('no' in took) return took.no === 'behind' ? { no: 'bad' } : took;
         s.rings = { vault: { ring: took.vault, changes: ring }, sealed: { ring: took.sealed, changes: sealed } };
         const name = took.vault.ring, used = this.codes.get(key), id = makeVaultId(this.secret, name);
@@ -136,14 +136,15 @@ export class MemoryServer {
   async #ringAdd(s: Space, changes: Changes, by: string): Promise<void> {
     const { vault, sealed } = s.rings, kept = { vault: vault.ring, sealed: sealed.ring };
     if (isRepeat({ vault: vault.changes.at(-1)?.sig, sealed: sealed.changes.at(-1)?.sig }, changes)) return;
-    const took = await takeRings(kept, changes, by);
-    if ('no' in took) return refuse(took.no);
+    const took = await takeRings(kept, changes, this.now(), by);
+    if ('no' in took) return refuse(took.no, took);
     if (vault.ring !== kept.vault || sealed.ring !== kept.sealed) return refuse('behind');        // someone was quicker while the signatures were checked
     if (!took.went.length) this.#spend(s, 'writes', changes.vault.length + changes.sealed.length);
     if (took.came.length) this.#spend(s, 'holders', took.came.length);
     vault.ring = took.vault; vault.changes.push(...changes.vault); sealed.ring = took.sealed; if (took.anew) sealed.changes.length = 0; sealed.changes.push(...changes.sealed);
     for (const [k, x] of s.sessions) if (took.went.includes(x.member)) s.sessions.delete(k);
     for (const l of s.lines) if (took.went.includes(l.member)) { s.lines.delete(l); l.ended(); }
+    for (const l of s.lines) if (l.member !== by) l.heard({ head: s.head, ring: took.vault.n });
     for (const id of took.went) { const dev = kept.vault!.joined.get(id)!; s.reminders.delete(dev); if (s.push.has(dev)) s.push.set(dev, null); }
     this.#tidy(s, (id) => took.went.includes(id));
   }

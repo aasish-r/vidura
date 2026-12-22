@@ -1,0 +1,145 @@
+// The gate in front of who can open the records. Every step that changes that is tried here with the lock refused, cancelled and missing, and both
+// rings must be as they were, on the device and on the server. A new method of Account has to be put in one of the two lists below, or this fails.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, hash, newLinkSecret, ownerId, rand } from '@vidura/crypto';
+import { Account, Copied, Declined, Refused, type Seeds, Shut } from '../src/account.ts';
+import { encode } from '../src/cbor.ts';
+import { MemoryServer } from '../src/memory.ts';
+import { Offline } from '../src/protocol.ts';
+import { MemoryStore } from '../src/store.ts';
+
+const DAY = 86_400_000;
+/** A phone. `finger`: what the prompt for the sealed key does. `code`: what the phone's own lock says. */
+class Phone implements Seeds { kept: Partial<Record<Which, Bytes>> = {}; finger: 'fits' | 'no' | 'gone' = 'fits'; code: 'yes' | 'no' | 'none' | 'breaks' = 'yes'; asked = 0;
+  #touch() { this.asked++; if (this.finger === 'no') throw new Declined(); if (this.finger === 'gone') throw new Error('unreadable'); }
+  async load(w: Which) { if (w === 'sealed') this.#touch(); return this.kept[w] ?? null; }
+  async save(w: Which, s: Bytes) { if (w === 'sealed') this.#touch(); this.kept[w] = s; }
+  async prove() { this.asked++; if (this.code === 'breaks') throw new Error('no answer'); return this.code; } }
+/** A browser. It has nothing of its own to ask. */
+class Browser implements Seeds { kept: Partial<Record<Which, Bytes>> = {}; async load(w: Which) { return this.kept[w] ?? null; } async save(w: Which, s: Bytes) { this.kept[w] = s; } async drop() { delete this.kept.sealed; } }
+class Key implements Passkeys { secret = rand(32); vault: Bytes | null = null; gives = true;
+  answer(): PasskeyAnswer { const of = (x: Bytes) => hash(new Uint8Array([...this.secret, ...x])); return { credential: rand(16), host: 'app.example', vault: this.vault!, ...(this.gives ? { prf: { vault: of(PRF_INPUT.vault), sealed: of(PRF_INPUT.sealed) } } : {}) }; }
+  async create(vault: Bytes) { this.vault = vault; return this.answer(); } async get() { return this.vault ? this.answer() : null; } }
+class Town { time = 1_797_000_000_000; server = new MemoryServer(() => this.time); cut = false;
+  open(seeds: Seeds, store = new MemoryStore()) { return Account.open({ store, seeds, transport: this.server.transport(() => { if (this.cut) throw new Offline('cut'); }), host: 'app.example', now: () => this.time, wait: async (ms) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); } }); }
+  get rings() { return [...this.server.spaces.values()][0].rings; } }
+interface Scene { t: Town; a: Account; seeds: Phone | Browser; store: MemoryStore; other: Account; key: Key; paper: string; left: string }
+const kinds = (a: Account) => a.holders.map((h) => h.kind + (h.unsure ? '?' : '')).sort(), mine = (a: Account) => a.holders.find((h) => h.me)!.id;
+/** One device with a passkey, a key on paper, a second device, and one more key on paper that nobody has confirmed. `a` has just been opened again. */
+async function scene(web: boolean, sealed: boolean): Promise<Scene> {
+  const t = new Town(), seeds = web ? new Browser() : new Phone(), store = new MemoryStore(), first = await t.open(seeds, store), key = new Key(); await first.begin(t.server.invite());
+  const paper = await first.newPaper(); await first.wroteDown(); await first.unlock(paper); await first.addPasskey(key); if (sealed) await first.sealed(true);
+  const other = await t.open(new Phone()); await other.enterWithPaper(paper); await first.unlock(paper); const left = await first.newPaper(); t.time += DAY;
+  return { t, a: await t.open(seeds, store), seeds, store, other, key, paper, left };
+}
+
+/** Every step that lets somebody in or takes somebody out, or decides which key on paper counts. */
+const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
+  addPasskey: (s) => s.a.addPasskey(new Key()),
+  newPaper: (s) => s.a.newPaper(),
+  wroteDown: (s) => s.a.wroteDown(),
+  linkOther: (s) => s.a.linkOther(newLinkSecret()),
+  renew: (s) => s.a.renew(true),
+  'renew, when nobody is looking': (s) => s.a.renew(),
+  'remove, a device': (s) => s.a.remove([mine(s.other)]),
+  'remove, a passkey': (s) => s.a.remove([s.a.holders.find((h) => h.kind === 'passkey')!.id]),
+  'remove, a key on paper': (s) => s.a.remove([s.a.holders.find((h) => h.kind === 'paper')!.id]),
+  sealed: (s) => s.a.sealed(true),
+  conceal: (s) => s.a.conceal('r', 'pan', null as never),
+  enterWithPasskey: async (s) => { const k = new Key(); k.vault = s.key.vault; await (await s.t.open(new Browser())).enterWithPasskey(k); },
+};
+/** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
+const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'holderOf', 'alone', 'guarded', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
+test('every method of Account stands in one of the two lists', () => {
+  const named = new Set([...Object.keys(STEPS).map((x) => x.split(',')[0]), ...REST]);
+  assert.deepEqual(Object.getOwnPropertyNames(Account.prototype).filter((x) => !named.has(x)), [], 'does it change who can open the records? Then it belongs in STEPS'); assert.deepEqual([...named].filter((x) => !Object.hasOwn(Account.prototype, x)), [], 'gone from Account');
+});
+
+const SHUT: [name: string, web: boolean, shut: (s: Scene) => unknown][] = [
+  ['a phone: the finger is refused, and then the code', false, (s) => { Object.assign(s.seeds, { finger: 'no', code: 'no' }); }],
+  ['a phone: the key behind the finger has gone, and the code is refused', false, (s) => { Object.assign(s.seeds, { finger: 'gone', code: 'no' }); }],
+  ['a phone: its lock gives no answer', false, (s) => { Object.assign(s.seeds, { finger: 'no', code: 'breaks' }); }],
+  ['a phone: no lock is set up on it, and others are in', false, (s) => { Object.assign(s.seeds, { finger: 'gone', code: 'none' }); }],
+  ['a phone of an older shell that cannot ask', false, (s) => { Object.assign(s.seeds, { finger: 'gone', prove: undefined }); }],
+  ['a browser: the sheet was closed', true, () => {}],
+  ['a browser: a passkey of somebody else', true, async (s) => { const k = new Key(); k.vault = s.key.vault; assert.equal(await s.a.unlock(k.answer()), false); }],
+  ['a browser: a passkey without its secret', true, async (s) => { s.key.gives = false; assert.equal(await s.a.unlock(s.key.answer()), false); }],
+  ['a browser: a wrong key on paper', true, async (s) => { assert.equal(await s.a.unlock('0000-0000'), false); }],
+  ['a browser: the lock was open for something else, and is shut again', true, async (s) => { assert.equal(await s.a.unlock(s.paper), true); s.a.shut(); }],
+];
+for (const [name, web, shut] of SHUT) for (const sealed of [true, false]) test(`the gate stays shut and both rings are as they were. ${name}${sealed ? '' : ', and nothing was sealed yet'}`, async () => {
+  const s = await scene(web, sealed); await shut(s); const now = () => encode([s.t.rings.vault.changes, s.t.rings.sealed.changes].map((r) => r.map((c) => c.sig))), before = now(), was = kinds(s.a), n = s.a.lock.ring.n;
+  for (const [step, go] of Object.entries(STEPS)) {
+    await assert.rejects(go(s), (e) => e instanceof Shut || e instanceof Copied || (e instanceof Refused && e.why === 'unknown'), step);
+    assert.deepEqual(now(), before, `${step}: on the server`); assert.deepEqual([kinds(s.a), s.a.lock.ring.n], [was, n], `${step}: on the device`);
+  }
+  for (const p of [s.paper, s.left]) assert.equal(await (await s.t.open(new Phone())).enterWithPaper(p), true, 'each key still does what it did');
+});
+test('the same steps go through once the lock is open, so the table above says something', async () => {
+  for (const web of [true, false]) for (const [step, go] of Object.entries(STEPS)) {
+    if (/^(conceal|enterWithPasskey|linkOther)$/.test(step) || step.includes('nobody')) continue;
+    const s = await scene(web, true); if (web) await s.a.unlock(s.paper); const n = s.t.rings.vault.ring!.n + s.t.rings.sealed.ring!.n; await go(s);
+    if (step !== 'sealed') assert.ok(s.t.rings.vault.ring!.n + s.t.rings.sealed.ring!.n > n, step);
+  }
+});
+test('the lock is good for one opening, and the code of the phone does in place of a finger that does not fit', async () => {
+  const s = await scene(false, true), p = s.seeds as Phone; p.asked = 0; await s.a.addPasskey(new Key()); assert.equal(p.asked, 1, 'one touch in the usual case'); p.finger = 'no'; p.code = 'yes'; const made = await s.a.addPasskey(new Key()); assert.ok(made);
+  assert.equal(s.a.holders.find((h) => h.id === made.id)!.sealed, false, 'the code does not open what is sealed'); p.finger = 'fits'; await s.a.sealed(); assert.equal(s.a.opensSealed, true, 'a refusal is not taken for a loss');
+});
+
+test('somebody at an open device: no key, no way back in, and what they do leave is said on every device', async () => {
+  for (const web of [true, false]) {
+    const { t, a, seeds, other, paper } = await scene(web, true); if (!web) Object.assign(seeds, { finger: 'no', code: 'no' }); await assert.rejects(a.newPaper(), Shut);
+    // All that is left is to ask. It is seen at once, waits, and one tap ends it, on a device with no lock at hand.
+    await a.askPaper(); await other.refresh(); assert.deepEqual([other.asked!.by, other.asked!.me, other.asked!.ready], [mine(a), false, false]); assert.equal(other.told.at(-1)!.did, 'ask'); assert.ok(Math.abs(other.asked!.from - t.time - 3 * DAY) <= 900_000);
+    t.time += 2 * DAY; await assert.rejects(a.newPaper(), Shut); t.time -= 1.5 * DAY; await assert.rejects(a.newPaper(), Shut); t.time += 1.5 * DAY;
+    await other.stopPaper(); t.time += 5 * DAY; await assert.rejects(a.newPaper(), Shut); assert.equal(a.asked, undefined); await a.refresh(); assert.deepEqual(a.told.slice(-2).map((x) => x.did), ['ask', 'stop']);
+    assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true, 'the key of the person who lives here');
+  }
+});
+test('a clock that was turned forward on the device does not shorten the three days', async () => {
+  const t = new Town(); let ahead = 0; const store = new MemoryStore(), a = await Account.open({ store, seeds: new Browser(), transport: t.server.transport(), host: 'app.example', now: () => t.time + ahead }); await a.begin(t.server.invite());
+  await a.newPaper(); await a.wroteDown(); await a.askPaper(); ahead = 4 * DAY; assert.equal(a.asked!.ready, true, 'so it believes'); await assert.rejects(a.newPaper()); assert.deepEqual(kinds(a), ['device', 'paper']); assert.equal(t.rings.vault.ring!.members.size, 2); assert.equal(a.asked!.ready, false, 'and is put right');
+});
+test('a passkey is lost and no paper is at hand: after three days a new key is made here, it counts once it is confirmed, and the old one works until then', async () => {
+  const { t, a, paper } = await scene(true, true); await a.askPaper(); await a.askPaper(); assert.equal(a.told.filter((x) => x.did === 'ask').length, 1, 'asking twice is asking once'); t.time += 3 * DAY + 900_000; assert.equal(a.asked!.ready, true);
+  const next = await a.newPaper(), line = a.told.at(-1)!; assert.deepEqual([line.did, line.waited, line.who[0].kind], ['add', true, 'paper']); assert.equal(a.asked, undefined); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true);
+  await a.wroteDown(); assert.deepEqual(kinds(a).filter((k) => k.startsWith('paper')), ['paper']); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false); const fresh = await t.open(new Browser()); assert.equal(await fresh.enterWithPaper(next), true);
+  assert.equal(await fresh.unlock(next), true); assert.equal(await fresh.remove([mine(a)]), false, 'the records are shut to it; what is sealed needs a lock that opens that'); await assert.rejects(a.refresh());
+});
+test('coming in with a new key confirms nothing: the old one works, and whoever came in can neither confirm the new one nor end the old', async () => {
+  const { t, a, paper, left } = await scene(false, true), b = await t.open(new Browser()); assert.equal(await b.enterWithPaper(left), true); assert.deepEqual(kinds(b).filter((k) => k.startsWith('paper')), ['paper', 'paper?']);
+  assert.equal(await b.unlock(left), true); for (const go of [() => b.wroteDown(), () => b.remove([mine(a)]), () => b.newPaper(), () => b.addPasskey(new Key())]) await assert.rejects(go()); b.shut();
+  assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true); await a.refresh(); assert.deepEqual(a.told.filter((x) => x.did === 'add' && x.by.kind === 'paper').length, 3, 'each entry is in the list'); await a.wroteDown(); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false);
+});
+test('a lost phone: whoever comes in with the key on paper shuts it out at once, on a new phone and in a browser', async () => {
+  for (const seeds of [new Phone(), new Browser()]) {
+    const { t, a, paper } = await scene(false, true), b = await t.open(seeds); await b.enterWithPaper(paper); await b.unlock(paper); assert.equal(await b.remove([mine(a)]), true); await assert.rejects(a.refresh());
+    const { vault, sealed } = t.rings; for (const r of [vault, sealed]) assert.ok(![...r.ring!.members.keys()].some((x) => ownerId(x) === mine(a))); assert.equal(b.told.at(-1)!.lock, 'paper');
+  }
+});
+test('a new finger on the phone: its own lock opens the gate, and the new key opens the records and not what is sealed', async () => {
+  const { t, a, seeds } = await scene(false, true); (seeds as Phone).finger = 'gone'; const next = await a.newPaper(); await a.wroteDown(); assert.equal(a.holders.find((h) => h.kind === 'paper')!.sealed, false); assert.equal(await (await t.open(new Phone())).enterWithPaper(next), true);
+});
+test('no connection: nothing is changed, here or there, and the same step works when it is back', async () => {
+  for (const web of [true, false]) {
+    const s = await scene(web, true), was = [s.t.rings.vault.changes.length, s.a.lock.ring.n], open = async () => { if (web) assert.equal(await s.a.unlock(s.paper), true); }; s.t.cut = true;
+    for (const step of ['addPasskey', 'newPaper', 'remove, a device', 'renew']) { await open(); await assert.rejects(STEPS[step](s), Offline, step); assert.deepEqual([s.t.rings.vault.changes.length, s.a.lock.ring.n], was, step); }
+    await assert.rejects(s.a.askPaper(), Offline); s.t.cut = false; await open(); await STEPS['remove, a device'](s); assert.ok(!s.a.holders.some((h) => h.id === mine(s.other)));
+  }
+});
+test('the first way in needs no lock, because there is none yet. A phone that has one is asked for it all the same', async () => {
+  const t = new Town(), web = await t.open(new Browser()); await web.begin(t.server.invite()); assert.ok(await web.addPasskey(new Key())); assert.equal(web.told.at(-1)!.first, true); await assert.rejects(web.newPaper(), Shut);
+  const bare = new Phone(); Object.assign(bare, { finger: 'gone', code: 'none' }); const open = await t.open(bare); await open.begin(t.server.invite()); assert.ok(await open.newPaper()); await open.wroteDown(); await assert.rejects(open.addPasskey(new Key()), Shut);
+  const no = new Phone(); Object.assign(no, { finger: 'no', code: 'no' }); const phone = await t.open(no); await phone.begin(t.server.invite()); await assert.rejects(phone.addPasskey(new Key()), Shut); await assert.rejects(phone.addPasskey(new Key()), Shut); assert.deepEqual(kinds(phone), ['device']);
+});
+test('a new lock for sealed values, when the old one has gone, needs the finger as well: refused, both rings stay as they are', async () => {
+  const t = new Town(), p = new Phone(), a = await t.open(p); await a.begin(t.server.invite()); await a.sealed(true); p.finger = 'gone'; await assert.rejects(a.sealed(), Shut); assert.equal(a.sealedGone, true);
+  const now = () => encode([t.rings.vault.changes, t.rings.sealed.changes].map((r) => r.map((c) => c.sig))), before = now(); p.finger = 'no'; await assert.rejects(a.sealAnew(), Shut); assert.deepEqual(now(), before); p.finger = 'fits'; await a.sealAnew(); assert.notDeepEqual(now(), before);
+});
+test('who came and who went is on every device, with the hour each of them heard of it, and a device that comes later reads it too', async () => {
+  const { t, a, other, paper } = await scene(false, true); t.time += DAY; await a.remove([a.holders.find((h) => h.kind === 'passkey')!.id]); const at = t.time; t.time += 2 * DAY; await other.refresh(); const line = other.told.at(-1)!;
+  assert.deepEqual([line.did, line.who.map((x) => x.kind), line.by.id], ['remove', ['passkey'], mine(a)]); assert.ok(at - line.at < 900_000 && line.heard === t.time); assert.deepEqual(other.told.map((x) => x.n), a.told.map((x) => x.n));
+  const late = await t.open(new Browser()); await late.enterWithPaper(paper); assert.deepEqual(late.told.slice(0, -1).map((x) => x.n), a.told.map((x) => x.n)); assert.equal(late.told.at(-2)!.heard, line.at);
+});

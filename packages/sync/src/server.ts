@@ -1,6 +1,6 @@
 // The decisions the server makes, as functions without storage. The Worker calls these, and so does the vault in memory that the
 // tests use, so what is tested is what runs. test/suite.ts asks both the same questions.
-import { type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasSpare, nextRing, ownerId } from '@vidura/crypto/server';
+import { type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasSpare, nextRing, ownerId, quarter } from '@vidura/crypto/server';
 import { LIMITS, type No, type TicketKind } from './protocol.ts';
 
 /** What the server remembers of one device: its last number, and the first 16 bytes of the SHA-256 of that box. */
@@ -39,35 +39,40 @@ export interface Rings { vault: Ring | null; sealed: Ring | null }
 export interface Changes { vault: Signed[]; sealed: Signed[] }
 /** `came`: who was let into the vault. `went`: who is out of it, and signed out in the same step. `anew`: the sealed ring starts over, so the old chain goes. */
 export interface Taken { vault: Ring; sealed: Ring | null; came: Member[]; went: string[]; anew: boolean }
-/** Which change it says it is, read before anything is checked. */
-const numberOf = (c: Signed): unknown => { try { return (JSON.parse(new TextDecoder().decode(c.body)) as { n?: unknown }).n; } catch { return undefined; } };
+/** What a change says of itself, read before anything is checked. */
+const says = (c: Signed): { n?: unknown; at?: unknown; kind?: unknown } => { try { return JSON.parse(new TextDecoder().decode(c.body)) as object ?? {}; } catch { return {}; } };
+/** Changes to the vault's ring carry their hour, and days are counted from it. So it has to be ours, give or take a quarter.
+ *  Naming the sealed ring tells nobody anything, and may have been done before there was a server to ask. */
+const onTime = (c: Signed, now: number): boolean => Math.abs(Number(says(c).at) - quarter(now)) <= 1;
 
-/** May these changes be stored? All of them or none. `by` is the holder whose session it is; a vault that is being made has none. */
-export async function takeRings(kept: Rings, changes: Changes, by?: string): Promise<Taken | No> {
+/** May these changes be stored? All of them or none. `by` is the holder whose session it is; a vault that is being made has none, and what happened before it had a server has the device's own hours. */
+export async function takeRings(kept: Rings, changes: Changes, now: number, by?: string): Promise<Taken | No> {
   let { vault, sealed } = kept, anew = false; const came: Member[] = [];
   if (!changes.vault.length && !changes.sealed.length) return { no: 'bad' };
+  if (by === undefined && changes.vault.some((c) => says(c).kind === 'ask')) return { no: 'bad' };      // nobody waited in front of us
   try {
     for (const c of changes.vault) {
-      if (vault && numberOf(c) !== vault.n + 1) return { no: 'behind' };
+      if (vault && says(c).n !== vault.n + 1) return { no: 'behind' };
+      if (by !== undefined && says(c).kind !== 'sealed' && !onTime(c, now)) return { no: 'clock', now };
       const s = await nextRing(vault, c);
       if (by !== undefined && s.by !== by) return { no: 'bad' };                       // a session speaks for one holder
-      // Until something else opens the vault too, one lost device loses everything. So it stays alone.
-      if (vault && s.in.some((m) => m.kind === 'device') && !hasSpare(vault)) return { no: 'lone' };
+      // Until something else opens the vault too, one lost device loses everything. So it stays alone. Whoever comes in with a key on paper has that something in hand.
+      if (vault && s.in.some((m) => m.kind === 'device') && !hasSpare(vault) && vault.members.get(s.by)?.kind === 'device') return { no: 'lone' };
       vault = s.ring; came.push(...s.in);
     }
     if (!vault) return { no: 'bad' };
     for (const c of changes.sealed) {
-      const n = numberOf(c);
+      const { n } = says(c);
       if (n === 0) { if (anew || sealed?.ring === vault.sealed) return { no: 'behind' }; sealed = null; anew = true; } else if (!sealed || n !== sealed.n + 1) return { no: 'behind' };
-      const s = await nextRing(sealed, c);
+      const s = await nextRing(sealed, c, 'sealed');
       if (s.ring.sealed || s.in.some((m) => !vault!.members.has(ownerId(m.id)))) return { no: 'bad' };
       sealed = s.ring;
     }
   } catch (e) { if (e instanceof RingError || e instanceof TooNew) return { no: 'bad' }; throw e; }
   // A stranger's ring in this place would keep the person's own out for ever, so the vault's ring says which one it is.
   if ((sealed?.ring ?? null) !== vault.sealed) return { no: 'bad' };
-  const now = vault.members;
-  return { vault, sealed, came, went: [...kept.vault?.members.keys() ?? []].filter((id) => !now.has(id)), anew };
+  const { members } = vault;
+  return { vault, sealed, came, went: [...kept.vault?.members.keys() ?? []].filter((id) => !members.has(id)), anew };
 }
 /** The very same changes were stored last, so their answer was lost. `last`: the signature of each ring's newest change. */
 export const isRepeat = (last: { vault?: Uint8Array; sealed?: Uint8Array }, c: Changes): boolean =>

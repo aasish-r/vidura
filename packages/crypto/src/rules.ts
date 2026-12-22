@@ -8,16 +8,20 @@ export type Kind = 'device' | 'passkey' | 'paper' | 'person'
 export type Member = { id: string; role: Role; kind: Kind; sign: string; kem: string; accept: string; invite?: true }
 export type Wrap = { enc: string; ct: string }
 export type Rekey = { epoch: number; commit: string; prevKey: string; wraps: Record<string, Wrap> }
-type Follows = { v: 1; n: number; ring: string; prev: string; by: string }
+/** `at`: when, in quarter hours since 1970, so that the day is right in every time zone and the server learns no more than that. It holds this against its own clock.
+ *  `lock`: a passkey or a key on paper signed this change as well. See "What a browser may do alone" below. */
+type Follows = { v: 1; n: number; ring: string; prev: string; by: string; at: number; lock?: { id: string; sig: string } }
 export type Op =
-  | ({ v: 1; n: 0; kind: 'genesis'; salt: string; add: Member } & Rekey)
-  | (Follows & { kind: 'add'; add: Member; wrap: Wrap })
+  | ({ v: 1; n: 0; kind: 'genesis'; at: number; salt: string; add: Member } & Rekey)
+  | (Follows & { kind: 'add'; add: Member; wrap: Wrap; waited?: true })     // waited: a key on paper that was asked for, and has waited its three days
   | (Follows & { kind: 'claim'; add: Member } & Rekey)
   | (Follows & { kind: 'remove'; ids: string[] } & Rekey)
   | (Follows & { kind: 'leave'; heir?: string })
   | (Follows & { kind: 'rotate'; self?: Member } & Rekey)
   | (Follows & { kind: 'sealed'; to: string })        // the vault's ring names the one ring that locks the sealed values. Naming another puts it in the place of the last
   | (Follows & { kind: 'sure'; ids: string[] })       // these keys on paper have been written down
+  | (Follows & { kind: 'ask' })                       // this device asks for a key on paper, because no lock is at hand. Opens nothing
+  | (Follows & { kind: 'stop' })                      // anyone who is in says no to that
 /** `body` is the exact bytes that were signed. It is never written out again, so no canonical JSON is needed. */
 export type Signed = { body: Bytes; sig: Bytes }
 export type Ring = {
@@ -33,7 +37,16 @@ export type Ring = {
   sealed: string | null
   /** keys on paper that nobody has said they wrote down. They open the ring, and do not count as another way in */
   unsure: string[]
+  /** when each member came, in quarter hours */
+  since: Map<string, number>
+  /** a device that waits for a key on paper */
+  asked: { by: string; at: number } | null
+  /** who came and who went, the newest last. Every device reads the same from the signed changes, so nobody can take a line away */
+  told: Told[]
 }
+type Who = { id: string; kind: Kind }
+/** `lock`: what was touched or typed for it. `first`: nothing but one device opened the ring yet, so there was no lock to ask for. */
+export type Told = { n: number; at: number; did: 'add' | 'remove' | 'ask' | 'stop'; who: Who[]; by: Who; lock?: Kind; first?: true; waited?: true }
 /** A signature the caller must check before believing the step. Split out so that a device can use noble and the server the runtime's own Ed25519. */
 export type Proof = { pub: Bytes; msg: Bytes; sig: Bytes; why: string }
 
@@ -53,6 +66,9 @@ const opHash = (s: Signed) => hash(lp('vidura/1/op-hash', s.body, s.sig))
 export const accepted = (ring: string, m: Member): Proof =>
   ({ pub: unb64(m.sign), msg: acceptMsg(ring, m), sig: unb64(m.accept), why: 'newcomer did not accept' })
 
+const when = (at: unknown): boolean => Number.isSafeInteger(at) && (at as number) >= 0
+/** Lines kept in `told`. A person rarely has more in years. */
+const TOLD = 40
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 export const MAX_MEMBERS = 32
 /** Who holds a key and can be counted on. A key on paper that may never have been seen is not among them. */
@@ -61,10 +77,36 @@ export const counted = (r: Ring): Member[] => [...r.members.values()].filter((m)
 export const hasSpare = (r: Ring): boolean => counted(r).some((m) => m.kind === 'passkey' || m.kind === 'paper')
 /** In the sealed ring a device that lost its key there comes back as `id+1`, because an id is never used twice. This is whose it is. */
 export const ownerId = (id: string): string => id.split('+')[0]
+/** A browser cannot keep a key behind a finger. Its id says so, and everyone who holds the ring can see it. */
+export const BARE = '~'
+export const isBare = (id: string): boolean => id.startsWith(BARE)
+/** Quarter hours. A key that was asked for waits three days. Made within a week after that, or it has to be asked for again. */
+export const QUARTER = 900_000, WAIT = 3 * 96, LAPSE = 10 * 96
+export const quarter = (ms: number): number => Math.floor(ms / QUARTER)
+/** What a passkey or a key on paper signs when it stands behind a change: this change, at this place in this ring, and nothing else. */
+export const lockMsg = (op: Exclude<Op, { kind: 'genesis' }>): Bytes => {
+  const about = op.kind === 'add' || op.kind === 'claim' ? [op.add.id, op.add.role, op.add.kind, op.add.sign, op.add.kem] : 'ids' in op ? op.ids : op.kind === 'sealed' ? [op.to] : []
+  return lp('vidura/1/lock', unb64(op.ring), unb64(op.prev), utf8(op.by), utf8(op.kind), utf8(String(op.at)), ...about.map((x) => utf8(x)))
+}
+/**
+ * What a browser may do alone. Whoever sits at an open one can use its key without being asked for anything. So once something else opens the ring too, a
+ * browser changes who can open it only with that lock's signature. Without it, it may ask, stop, confirm, end the keys on paper that a confirmed one
+ * replaces, and make the key that has waited. The server and every device run this, so a changed page gains nothing.
+ */
+const alone = (r: Ring, op: Exclude<Op, { kind: 'genesis' }>): boolean => {
+  if (op.kind === 'ask' || op.kind === 'stop' || op.kind === 'sure') return true
+  if (op.kind === 'add') return !!op.waited
+  const newest = Math.max(-1, ...counted(r).filter((m) => m.kind === 'paper').map((m) => r.joined.get(m.id)!))
+  return op.kind === 'remove' && op.ids.every((i) => r.members.get(i)?.kind === 'paper' && r.joined.get(i)! < newest)
+}
+/** Is this holder a lock, which may stand behind a change? A key on paper that nobody has confirmed lets a device in and does nothing more, as long as a
+ *  confirmed lock is there: so whoever has only the new key can neither confirm it nor end the old one. */
+export const isLock = (r: Ring, m: Member): boolean => (m.kind === 'passkey' || m.kind === 'paper') && (!r.unsure.includes(m.id) || !hasSpare(r))
 const ROLES: Role[] = ['owner', 'member', 'keeper'], KINDS: Kind[] = ['device', 'passkey', 'paper', 'person']
 
-/** Check one change against the state. The next state holds only if every proof does too. */
-export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[] } {
+/** Check one change against the state. The next state holds only if every proof does too. `which`: the rules about locks are for the ring of the records. Whoever
+ *  is let into the sealed one has to be in that first, and nobody changes the sealed one without having opened it. */
+export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = 'vault'): { next: Ring; proofs: Proof[] } {
   const op = JSON.parse(text(s.body)) as Op, head = opHash(s)
   if (Number.isInteger(op.v) && (op.v as number) > 1) throw new TooNew('a change to the ring by a newer Vidura')
   if (op.v !== 1) no('unknown version')
@@ -72,14 +114,14 @@ export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[
   if (op.kind === 'genesis') {
     if (prev) no('second genesis')
     const m = op.add, ring = ringIdOf(op.salt, m)
-    if (op.n !== 0 || op.epoch !== 1 || op.prevKey !== '' || m.role !== 'owner' || m.invite || !KINDS.includes(m.kind)) no('bad genesis')
+    if (!when(op.at) || op.n !== 0 || op.epoch !== 1 || op.prevKey !== '' || m.role !== 'owner' || m.invite || !KINDS.includes(m.kind)) no('bad genesis')
     if (!sameSet(Object.keys(op.wraps), [m.id])) no('wraps do not match members')
     return {
       proofs: [by(m.sign), accepted(ring, m)],
       next: {
         ring, n: 0, head, heads: [b64(head)], epoch: 1, commit: unb64(op.commit), members: new Map([[m.id, m]]),
         wraps: op.wraps, prevKeys: {}, mustRotate: false, past: new Map([[m.id, [m]]]), joined: new Map([[m.id, 0]]),
-        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [],
+        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), asked: null, told: [],
       },
     }
   }
@@ -88,14 +130,28 @@ export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[
   const author = prev.members.get(op.by) ?? no('author is not in the ring')
   if (author.invite && op.kind !== 'claim') no('an invite can only be claimed')
   const proofs = [by(author.sign)]
+  if (!when(op.at)) no('no time')
+  const lone = counted(prev).length <= 1, lock = op.lock && (prev.members.get(op.lock.id) ?? no('that lock is not in the ring'))
+  if (lock) {
+    if (!isLock(prev, lock)) no('that is no lock')
+    proofs.push({ pub: unb64(lock.sign), msg: lockMsg(op), sig: unb64(op.lock!.sig), why: 'bad lock' })
+  } else if (which === 'vault' && isBare(author.id) && !lone && !alone(prev, op)) no('a browser needs the lock for this')
+  if (which === 'vault' && author.kind === 'paper' && !isLock(prev, author) && !(op.kind === 'add' && op.add.kind === 'device')) no('a key that is not confirmed lets a device in, and no more')
+  // The word that a key is on paper comes from a device that was in before the key was made, and not from one that came in with it.
+  if (which === 'vault' && op.kind === 'sure' && !lone && !lock && op.ids.some((i) => prev.joined.get(author.id)! > (prev.joined.get(i) ?? -1))) no('confirmed by a device that came later')
   const next: Ring = {
     ...prev, n: op.n, head, heads: [...prev.heads, b64(head)], members: new Map(prev.members), wraps: { ...prev.wraps },
     prevKeys: { ...prev.prevKeys }, past: new Map(prev.past), joined: new Map(prev.joined), unsure: [...prev.unsure],
+    since: new Map(prev.since), told: [...prev.told],
+  }
+  const tell = (did: Told['did'], who: Member[], more: Partial<Told> = {}) => {
+    const short = ({ id, kind }: Member): Who => ({ id, kind })
+    next.told = [...next.told, { n: op.n, at: op.at, did, who: who.map(short), by: short(author), ...(lock ? { lock: lock.kind } : {}), ...more }].slice(-TOLD)
   }
   const letIn = (m: Member) => {
     if (prev.past.has(m.id)) no('id already used')
     if (!ROLES.includes(m.role) || !KINDS.includes(m.kind)) no('unknown role or kind')
-    proofs.push(accepted(prev.ring, m)); next.members.set(m.id, m); next.joined.set(m.id, op.n)
+    proofs.push(accepted(prev.ring, m)); next.members.set(m.id, m); next.joined.set(m.id, op.n); next.since.set(m.id, op.at)
     if (m.kind === 'paper') next.unsure.push(m.id)
   }
   const takeKey = (r: Rekey) => {
@@ -109,7 +165,13 @@ export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[
       if (author.role !== 'owner') no('only an owner can add')
       if (prev.mustRotate) no('rotate first')
       if (prev.members.size >= MAX_MEMBERS) no('ring is full')
+      if (op.waited) {
+        if (op.add.kind !== 'paper' || prev.asked?.by !== op.by) return no('that was not asked for')
+        if (op.at < prev.asked.at + WAIT || op.at >= prev.asked.at + LAPSE) no('not at this time')
+        next.asked = null
+      }
       letIn(op.add); next.wraps[op.add.id] = op.wrap
+      tell('add', [op.add], { ...(lone && isBare(author.id) ? { first: true as const } : {}), ...(op.waited ? { waited: true as const } : {}) })
       break
     case 'claim':
       if (!author.invite) no('not an invite')
@@ -120,6 +182,7 @@ export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[
       if (author.role !== 'owner') no('only an owner can remove')
       if (!op.ids.length || op.ids.some((i) => !prev.members.has(i) || i === op.by)) no('bad removal')
       for (const i of op.ids) next.members.delete(i)
+      tell('remove', op.ids.map((i) => prev.members.get(i)!))
       takeKey(op)
       break
     case 'leave': {
@@ -149,9 +212,19 @@ export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[
       if (!op.ids.length || op.ids.some((i) => !prev.unsure.includes(i))) no('nothing to confirm')
       next.unsure = next.unsure.filter((i) => !op.ids.includes(i))
       break
+    case 'ask':
+      if (author.kind !== 'device' || lone) no('there is nothing to wait for')
+      if (prev.asked && op.at < prev.asked.at + LAPSE) no('asked for already')
+      next.asked = { by: op.by, at: op.at }; tell('ask', [author])
+      break
+    case 'stop':
+      if (!prev.asked) no('nothing to stop')
+      tell('stop', [prev.members.get(prev.asked!.by) ?? author]); next.asked = null
+      break
     default: throw new TooNew('a kind of change that only a newer Vidura knows')
   }
   next.unsure = next.unsure.filter((i) => next.members.has(i))
+  if (next.asked && !next.members.has(next.asked.by)) next.asked = null
   for (const [id, m] of next.members) {
     const seen = next.past.get(id) ?? []
     if (!seen.some((x) => x.sign === m.sign)) next.past.set(id, [...seen, m])
@@ -161,9 +234,9 @@ export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[
 
 /** A checked ring, to keep on a device or in the server's table, so that only the newest change is ever checked again. */
 export const packRing = (r: Ring): Bytes => utf8(JSON.stringify({
-  ...r, head: b64(r.head), commit: b64(r.commit), members: [...r.members], past: [...r.past], joined: [...r.joined],
+  ...r, head: b64(r.head), commit: b64(r.commit), members: [...r.members], past: [...r.past], joined: [...r.joined], since: [...r.since],
 }))
 export const unpackRing = (b: Bytes): Ring => {
   const r = JSON.parse(text(b))
-  return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined) }
+  return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined), since: new Map(r.since) }
 }

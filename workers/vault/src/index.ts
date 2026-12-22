@@ -71,7 +71,7 @@ async function notTooFast(limit: RateLimit, key: string): Promise<void> { if (!(
 
 const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
   async begin(m, env) {
-    const took = await takeRings({ vault: null, sealed: null }, { vault: m.ring, sealed: m.sealed });
+    const took = await takeRings({ vault: null, sealed: null }, { vault: m.ring, sealed: m.sealed }, Date.now());
     if ('no' in took) throw new Refused(took.no === 'behind' ? 'bad' : took.no);
     const { vault, sealed } = took;
     // The invite is spent only once everything else is known to be right.

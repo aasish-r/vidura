@@ -1,7 +1,7 @@
 // When to sync. Take in on opening, send about two seconds after a change, and when the server does not answer,
 // wait longer each time. The app never waits for any of this.
 import { TooNew } from '@vidura/crypto';
-import { Forgotten, Refused, Removed } from './account.ts';
+import { Copied, Forgotten, Refused, Removed } from './account.ts';
 import { Offline, Outdated, Resting, SignedOut } from './protocol.ts';
 import { Fault, Full, type Sync } from './sync.ts';
 
@@ -11,6 +11,7 @@ export type State =
   | 'offline' | 'resting'
   | 'full'        // the vault is full. Reading works
   | 'lone'        // a second copy of the only device. It can join once a paper key has been made here
+  | 'copy'        // a copy of another device. It goes on as one of its own once somebody opens its lock
   | 'update'      // this Vidura is too old: for the server, or for what another device wrote
   | 'removed'     // this device was taken out
   | 'forgotten'   // everything was forgotten, from another device
@@ -20,7 +21,7 @@ export interface Status { state: State; waiting: number; last?: number; /** For 
 
 export const GATHER = 2_000, GAP = { first: 2_000, most: 15 * 60_000 } as const;
 /** States that time does not cure. */
-const STOPPED = new Set<State>(['update', 'removed', 'forgotten', 'fault']);
+const STOPPED = new Set<State>(['copy', 'update', 'removed', 'forgotten', 'fault']);
 
 export interface Clockwork { now(): number; random(): number; after(ms: number, f: () => void): unknown; cancel(timer: unknown): void }
 const REAL: Clockwork = {
@@ -41,8 +42,8 @@ export class Loop {
     if (this.#status.state === 'synced' || this.#status.state === 'waiting') this.#say('waiting');
     if (this.#misses === 0 && !STOPPED.has(this.#status.state)) this.#in(GATHER);       // when the server is resting, the next try is already planned
   }
-  /** The server says there is a newer box. */
-  heard(head: number): void { if (head > this.#sync.cursor && this.#misses === 0) void this.#go(); }
+  /** The server says there is a newer box. `ring`: who can open the records has changed. */
+  heard(head: number, ring = false): void { if ((ring || head > this.#sync.cursor) && this.#misses === 0) void this.#go(); }
   stop(): void { this.#stopped = true; if (this.#timer) this.#clock.cancel(this.#timer.id); this.#timer = null; }
 
   #in(ms: number): void {
@@ -77,7 +78,7 @@ export class Loop {
     } while (this.#again);
   }
   #failed(e: unknown): void {
-    const state: State = e instanceof Resting ? 'resting' : e instanceof Full ? 'full' : e instanceof TooNew || e instanceof Outdated ? 'update' : e instanceof Removed ? 'removed'
+    const state: State = e instanceof Resting ? 'resting' : e instanceof Full ? 'full' : e instanceof TooNew || e instanceof Outdated ? 'update' : e instanceof Removed ? 'removed' : e instanceof Copied ? 'copy'
       : e instanceof Refused && e.why === 'lone' ? 'lone' : e instanceof Forgotten ? 'forgotten' : e instanceof Fault ? 'fault' : e instanceof Offline || e instanceof SignedOut || e instanceof Refused ? 'offline' : 'fault';
     this.#say(state, state !== 'fault' ? undefined : e instanceof Fault ? e.what : (e as Error).name);
     if (STOPPED.has(state)) return;

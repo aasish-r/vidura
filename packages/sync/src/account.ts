@@ -9,27 +9,35 @@
 // Two rules for every step here. A device can be stopped between any two writes, and finds its way in at the next start: a new key
 // is kept beside the old one before anyone hears of it, and one write of the store says which of them counts. And what changes both
 // rings goes to the server as one call. test/stops.test.ts stops each step at every place.
+//
+// And one gate: whatever changes who can open the records passes `#gate`, which asks for the lock afresh, and `#change` sends no such change without
+// what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
-  type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, type Sealed, type Signed, type Which, add, apply, b64, commitment, concat, confirm, counted, create,
-  deviceId, digits, holder, kept, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
-  passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, text, unpackRing, utf8,
+  type Bytes, type Holder, type Kind, LAPSE, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, type Sealed, type Signed, type Told, WAIT, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
+  deviceId, digits, holder, isBare, isLock, kept, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
 import { tagOf } from './merge.ts';
 import { type Call, type In, type No, Offline, type Out, type Pass, Resting, SignedOut, TIMES, type Transport, type Why, isNo } from './protocol.ts';
 import type { Store } from './store.ts';
 
+/** Thrown by a phone's `load`, `save` and nothing else: the person closed the prompt, or the finger did not fit. It says nothing about whether the key is still there. */
+export class Declined extends Error { constructor() { super('cancelled'); } }
+
 /** Where this device's two seeds live: the Android Keystore, or IndexedDB (lockSeed in @vidura/crypto). */
 export interface Seeds {
-  /** Gives back what was saved, byte for byte. 'sealed' asks for a fingerprint. null: there is none here, or the person said no. Throws when it is
-   *  there and will never open again: Android lets go of such a key when a fingerprint is added. */
+  /** Gives back what was saved, byte for byte. 'sealed' asks for a fingerprint. null: there is none here. Throws `Declined` when the person said no, and
+   *  anything else when it is there and will never open again: Android lets go of such a key when a fingerprint is added. */
   load(which: Which): Promise<Bytes | null>;
   /** All or nothing. 'vault' may be two seeds, 64 bytes: the one in use, and one this device is about to change to. */
   save(which: Which, seed: Bytes): Promise<void>;
   /** Only where no fingerprint can guard a key: in a browser. Takes the sealed seed away for good. See "a bare device" below. */
   drop?(which: 'sealed'): Promise<void>;
+  /** Only on a phone: its own lock, asked now. A finger, a face or its code. 'none': the phone itself says that no lock is set up on it. Everything else that is not a yes is a no. */
+  prove?(): Promise<'yes' | 'no' | 'none'>;
 }
-export interface Setup { store: Store; seeds: Seeds; transport: Transport; /** The app's full host name. */ host: string; wait?: (ms: number) => Promise<void> }
+export interface Setup { store: Store; seeds: Seeds; transport: Transport; /** The app's full host name. */ host: string; wait?: (ms: number) => Promise<void>; /** This device's clock. The server's word puts it right. */ now?: () => number }
 
 /** The vault has gone: "Forget everything" was said on another device. */
 export class Forgotten extends Error {}
@@ -42,20 +50,24 @@ export class LinkFailed extends Error {}
 export class KeyLost extends Error {}
 /** The sealed values stay shut: no fingerprint was given, or this device was never let in. `lost`: this device's own key to them has gone, so asking again will not help. */
 export class Shut extends Error { readonly lost: boolean; constructor(lost = false) { super('sealed'); this.lost = lost; } }
+/** This device is a copy of another one, and may take a place of its own only when somebody opens its lock. */
+export class Copied extends Error {}
 /** This value was locked with a ring that is no longer there. Nobody can open it: it has to be told again. */
 export class Unopenable extends Error {}
 
 /** One line of "Who can open this". Names are the app's: it keeps them as records, by `id`. `unsure`: a paper key nobody has said they wrote down, which
  *  does not count as a way in. `sealed`: it opens the sealed values too. */
-export interface HolderLine { id: string; kind: Kind; me: boolean; unsure?: true; sealed: boolean }
+export interface HolderLine { id: string; kind: Kind; me: boolean; unsure?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number }
+/** Somebody came or went, or asked for a key on paper. `at`: when, in milliseconds. `heard`: when this device learned of it. */
+export interface Heard extends Omit<Told, 'at'> { at: number; heard: number }
+/** A key on paper that was asked for on the device `by`. It can be made there from `from` until `until`. */
+export interface Asked { by: string; me: boolean; at: number; from: number; until: number; ready: boolean }
 
 /**
  * A bare device is one that cannot keep a key behind a fingerprint: a browser. Its id says so, and everyone who holds the ring can see it.
  * It has a key to the sealed ring only to let the first others in, and nothing is sealed while it does: whoever seals first takes it out,
  * and the ring's key changes in the same step. From then on a passkey that is touched, or a paper key that is typed, opens the ring there.
  */
-const BARE = '~';
-const isBare = (id: string): boolean => id.startsWith(BARE);
 const idFor = (seeds: Seeds, seed: Bytes): string => (seeds.drop ? BARE : '') + deviceId(seed);
 /** A place in the sealed ring that nobody has had. ownerId() says whose it is. */
 const sealedId = (id: string): string => `${id}+${b64(rand(6))}`;
@@ -65,6 +77,13 @@ const cbor = (v: unknown) => encode(v) as Bytes;
 const SLOTS = ['old1', 'new1', 'old2', 'new2', 'old3'] as const;
 type Slot = typeof SLOTS[number];
 
+/** What the gate gave: leave for one change of who can open the records. `lock`: what was touched or typed, which signs the change too. `opens`: what opens the
+ *  sealed ring, if anything does. `waited`: nobody stopped the key on paper that was asked for here three days ago. */
+class Leave { readonly lock: By | null; readonly opens: Opener | null; readonly waited: boolean;
+  constructor(o: { lock?: By | null; opens?: Opener | null; waited?: boolean } = {}) { this.lock = o.lock ?? null; this.opens = o.opens ?? null; this.waited = !!o.waited; }
+  /** The same leave, once the ring it was to make is there. */
+  made(): Leave { return new Leave({ lock: this.lock, opens: this.opens && { me: this.opens.me, h: this.opens.h }, waited: this.waited }); }
+}
 interface Rings { vault: Ring; sealed: Ring | null }
 /** Who makes a change: a holder, and the id it has in that ring. */
 interface By { me: string; h: Holder }
@@ -73,32 +92,36 @@ interface Opener extends By { born?: { op: Signed; ring: Ring; key: Bytes; over:
 
 /** Several changes to one ring, each on top of the last. */
 class Draft {
-  readonly ops: Signed[] = []; ring: Ring; #key: Bytes; readonly #by: By;
-  constructor(ring: Ring, key: Bytes, by: By) { this.ring = ring; this.#key = key; this.#by = by; }
-  static async of(ring: Ring, by: By): Promise<Draft> { return new Draft(ring, (await Lock.open(ring, by.me, by.h)).key, by); }
-  static born(b: NonNullable<Opener['born']>, by: By): Draft { const d = new Draft(b.ring, b.key, by); d.ops.push(b.op); return d; }
-  #put(op: Signed): void { this.ring = apply(this.ring, op); this.ops.push(op); }
+  readonly ops: Signed[] = []; ring: Ring; readonly which: Which; #key: Bytes; readonly #by: By; readonly #with: With;
+  constructor(which: Which, ring: Ring, key: Bytes, by: By, more: With) { this.which = which; this.ring = ring; this.#key = key; this.#by = by; this.#with = more; }
+  static async of(which: Which, ring: Ring, by: By, more: With): Promise<Draft> { return new Draft(which, ring, (await Lock.open(ring, by.me, by.h)).key, by, more); }
+  static born(b: NonNullable<Opener['born']>, by: By, more: With): Draft { const d = new Draft('sealed', b.ring, b.key, by, more); d.ops.push(b.op); return d; }
+  #put(op: Signed): void { this.ring = apply(this.ring, op, this.which); this.ops.push(op); }
   /** Nothing happens to one who has been here: that is our own change, whose answer was lost. */
-  async letIn(m: Member): Promise<void> { if (!this.ring.past.has(m.id)) this.#put(await add(this.ring, this.#by.h, this.#by.me, this.#key, m)); }
+  async letIn(m: Member): Promise<void> { if (!this.ring.past.has(m.id)) this.#put(await add(this.ring, this.#by.h, this.#by.me, this.#key, m, this.#with)); }
   async takeOut(ids: string[]): Promise<void> {
     const left = ids.filter((id) => this.ring.members.has(id) && id !== this.#by.me); if (!left.length) return;
-    const r = await remove(this.ring, this.#by.h, this.#by.me, this.#key, left); this.#key = r.key; this.#put(r.op);
+    const r = await remove(this.ring, this.#by.h, this.#by.me, this.#key, left, this.#with); this.#key = r.key; this.#put(r.op);
   }
-  sure(ids: string[]): void { const left = ids.filter((id) => this.ring.unsure.includes(id)); if (left.length) this.#put(confirm(this.ring, this.#by.h, this.#by.me, left)); }
-  name(sealed: string): void { if (this.ring.sealed !== sealed) this.#put(nameSealed(this.ring, this.#by.h, this.#by.me, sealed)); }
+  sure(ids: string[]): void { const left = ids.filter((id) => this.ring.unsure.includes(id)); if (left.length) this.#put(confirm(this.ring, this.#by.h, this.#by.me, left, this.#with)); }
+  name(sealed: string): void { if (this.ring.sealed !== sealed) this.#put(nameSealed(this.ring, this.#by.h, this.#by.me, sealed, this.#with)); }
+  ask(): void { this.#put(askPaper(this.ring, this.#by.h, this.#by.me, this.#with)); }
+  stop(): void { if (this.ring.asked) this.#put(stopPaper(this.ring, this.#by.h, this.#by.me, this.#with)); }
 }
 type Edit = (v: Draft, s: Draft | null) => Promise<void> | void;
 /** Work out one change to one ring or both. Whoever opens the sealed ring also takes out those who are no longer in the vault. */
-async function draft(have: Rings, by: By, opens: Opener | null, edit: Edit): Promise<{ v: Draft; s: Draft | null }> {
-  const v = await Draft.of(have.vault, by); let s: Draft | null = null;
-  if (opens?.born) { if ((have.sealed?.ring ?? null) !== opens.born.over) throw new Refused('behind'); s = Draft.born(opens.born, opens); v.name(s.ring.ring); }
-  else if (opens && have.sealed?.members.has(opens.me)) s = await Draft.of(have.sealed, opens);
+async function draft(have: Rings, by: By, opens: Opener | null, edit: Edit, at: number, leave?: Leave): Promise<{ v: Draft; s: Draft | null }> {
+  const v = await Draft.of('vault', have.vault, by, { at, ...(leave?.lock ? { lock: { id: leave.lock.me, h: leave.lock.h } } : {}), ...(leave?.waited ? { waited: true } : {}) }); let s: Draft | null = null;
+  if (opens?.born) { if ((have.sealed?.ring ?? null) !== opens.born.over) throw new Refused('behind'); s = Draft.born(opens.born, opens, { at }); v.name(s.ring.ring); }
+  else if (opens && have.sealed?.members.has(opens.me)) s = await Draft.of('sealed', have.sealed, opens, { at });
   await edit(v, s);
   if (s) await s.takeOut([...s.ring.members.keys()].filter((id) => !v.ring.members.has(ownerId(id))));
   return { v, s };
 }
-/** The person wrote this paper key down, so it counts from now on and those before it stop working. */
-const sureOf = async (v: Draft, id: string): Promise<void> => { v.sure([id]); await v.takeOut([...v.ring.members.values()].filter((m) => m.kind === 'paper' && m.id !== id).map((m) => m.id)); };
+/** The person wrote this paper key down, so it counts from now on and those before it stop working. One that came later is not touched. */
+const sureOf = async (v: Draft, id: string): Promise<void> => { const { joined } = v.ring; v.sure([id]); await v.takeOut([...v.ring.members.values()].filter((m) => m.kind === 'paper' && joined.get(m.id)! < joined.get(id)!).map((m) => m.id)); };
+/** Would this change who can open the records? */
+const moves = (was: Ring, now: Ring): boolean => was.members.size !== now.members.size || [...now.members.keys()].some((id) => !was.members.has(id));
 
 /** Read what is new in both rings. A chain that does not follow from the one we hold is refused, so nobody can put us back in time, and so is a sealed ring that the vault's does not name. */
 async function readRings(ask: (which: Which, after: number) => Promise<Signed[]>, vault: Ring | null, sealed: Ring | null): Promise<Rings> {
@@ -108,7 +131,7 @@ async function readRings(ask: (which: Which, after: number) => Promise<Signed[]>
     if (!now.sealed) return { vault: now, sealed: null };
     const from = sealed?.ring === now.sealed ? sealed : null;
     try {
-      const other = (await ask('sealed', from?.n ?? -1)).reduce<Ring | null>((s, c) => apply(s, c), from);
+      const other = (await ask('sealed', from?.n ?? -1)).reduce<Ring | null>((s, c) => apply(s, c, 'sealed'), from);
       if (other?.ring === now.sealed) return { vault: now, sealed: other };
       throw new RingError('ring: not the sealed ring that the vault names');
     } catch (e) { if (!(e instanceof RingError) || tries > 1) throw e; }       // replaced between the two questions: ask again
@@ -120,10 +143,14 @@ export class Account {
   readonly #s: Setup; #me: string; #holder: Holder; #seed: Bytes; #lock: Lock; #vault: Bytes | null; #token: string | null; #sealed: Ring | null;
   /** What was just touched or typed, until `shut`. Never written down. */
   #opener: Holder | null = null;
+  /** The same, as it stands in the ring of the records: proof that whoever asks has a lock of this vault. */
+  #proof: Holder | null = null;
+  /** How far the server's clock is ahead of this one. */
+  #ahead = 0;
   /** This device's own key to the sealed ring was asked for and has gone. */
   #lost = false;
-  /** The paper key that is on the screen, and what opened the sealed ring for it. */
-  #fresh: { id: string; opens: Opener | null } | null = null;
+  /** The paper key that is on the screen. It passed the gate, so the word that it is on paper needs no second one, for an hour. `opens`: itself, in the sealed ring. */
+  #fresh: { id: string; opens: Opener | null; until: number } | null = null;
   private constructor(s: Setup, me: string, h: Holder, seed: Bytes, lock: Lock) {
     this.#s = s; this.#me = me; this.#holder = h; this.#seed = seed; this.#lock = lock;
     this.#vault = s.store.slot('vault') ?? null;
@@ -146,7 +173,7 @@ export class Account {
     }
     // The vault is there and this device's key to it is not. A new ring here would pass for the vault's own, and be refused for ever.
     if (s.store.slot('vault')) throw new KeyLost('no key');
-    const fresh = newDeviceSeed(), h = await holder(fresh), g = await create(h, 'device', idFor(s.seeds, fresh));
+    const fresh = newDeviceSeed(), h = await holder(fresh), g = await create(h, 'device', idFor(s.seeds, fresh), (s.now ?? Date.now)());
     await s.seeds.save('vault', fresh);
     s.store.write({ slots: { me: utf8(g.me), 'ring.vault': packRing(g.state), 'new.vault': cbor([g.op]), 'ring.sealed': null, 'new.sealed': null, coming: null, opens: null } });
     return new Account(s, g.me, h, fresh, new Lock(g.state, g.key));
@@ -159,14 +186,27 @@ export class Account {
   /** The numbers of the other devices that belong here now. */
   others(): number[] { const { members, joined } = this.#lock.ring; return [...members.values()].filter((m) => m.kind === 'device' && m.id !== this.#me).map((m) => joined.get(m.id)!); }
   get holders(): HolderLine[] {
-    const { members, unsure } = this.#lock.ring, inside = new Set([...this.#sealed?.members.keys() ?? []].map(ownerId));
-    return [...members.values()].map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, sealed: inside.has(m.id), ...(unsure.includes(m.id) ? { unsure: true as const } : {}) }));
+    const { members, unsure, since } = this.#lock.ring, inside = new Set([...this.#sealed?.members.keys() ?? []].map(ownerId));
+    return [...members.values()].map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const } : {}) }));
+  }
+  /** The hour, as the server has it. */
+  now(): number { return (this.#s.now ?? Date.now)() + this.#ahead; }
+  /** Who came and who went, the newest last. It is read from the signed changes, so every device has the same, and none can take a line away. */
+  get told(): Heard[] {
+    const b = this.#s.store.slot('heard'), heard = new Map(b ? decode(b) as [number, number][] : []);
+    return this.#lock.ring.told.map((t) => ({ ...t, at: t.at * QUARTER, heard: heard.get(t.n) ?? t.at * QUARTER }));
+  }
+  get asked(): Asked | undefined {
+    const a = this.#lock.ring.asked, from = a && (a.at + WAIT) * QUARTER, until = a && (a.at + LAPSE) * QUARTER, now = this.now(); if (!a || now >= until!) return undefined;
+    return { by: a.by, me: a.by === this.#me, at: a.at * QUARTER, from: from!, until: until!, ready: now >= from! };
   }
   /** Whose tag is this, at the end of a stamp? For "another version, from your laptop". */
   holderOf(tag: string): string | undefined { return [...this.#lock.ring.joined].find(([, n]) => tagOf(n) === tag)?.[0]; }
   /** Losing this device would lose everything. While true, the app should offer the paper key today, and nothing can be linked: the
    *  server lets a second device in only when a passkey or a paper key could open the vault too, and says 'lone' until then. */
   get alone(): boolean { return counted(this.#lock.ring).length <= 1; }
+  /** Is there a lock that has to be opened by hand before who can open the records is changed here? A phone asks for its own by itself. */
+  get guarded(): boolean { return !!this.#s.seeds.drop && !this.alone; }
   /** Does this device open the sealed values by itself, after a fingerprint? If not, a passkey or a paper key has to. */
   get opensSealed(): boolean { return !this.#s.seeds.drop && !this.#lost && (!this.#sealed || this.holders.some((h) => h.me && h.sealed)); }
   /** This device's key to the sealed values has gone and it was the only one, so nothing opens them any more. */
@@ -197,8 +237,10 @@ export class Account {
     const c = await this.#s.transport.call('challenge', { vault });
     if (isNo(c)) return c;
     const r = await this.#s.transport.call('session', { vault, key: h.signPub, challenge: c.challenge, sig: signIn(h, this.#s.host, vault, c.challenge) });
-    return isNo(r) ? r : this.#pass(h, r.token);
+    if (isNo(r)) return r;
+    this.#hour(r.now); return this.#pass(h, r.token);
   }
+  #hour(now: number): void { this.#ahead = now - (this.#s.now ?? Date.now)(); }
   /** A signed-in call. Signs in when it has to. */
   async call<K extends Call>(call: K, body: In<K>): Promise<Out<K> | No> {
     if (!this.#vault) throw new Error('no vault yet');
@@ -225,13 +267,13 @@ export class Account {
     }
   }
   /** Hear about new boxes while the app is open. When the line breaks it is opened again, after longer and longer gaps. */
-  listen(heard: (head: number) => void): () => void {
+  listen(heard: (head: number, ring?: number) => void): () => void {
     let hush = () => {}, over = false, misses = 0;
     const later = () => { void (this.#s.wait ?? pause)(Math.min(300_000, 2000 * 2 ** misses++)).then(start); };
     const start = () => {
       if (over || !this.#s.transport.listen) return;
       if (!this.#token) { later(); return; }              // the next call signs in
-      hush = this.#s.transport.listen(this.#token, (l) => { misses = 0; heard(l.head); }, () => { if (!over) later(); });
+      hush = this.#s.transport.listen(this.#token, (l) => { misses = 0; heard(l.head, l.ring); }, () => { if (!over) later(); });
     };
     start();
     return () => { over = true; hush(); };
@@ -252,17 +294,46 @@ export class Account {
   /** One write for both rings, and believed only after it. */
   async #keep(now: Rings, slots: Record<string, Bytes | null> = {}): Promise<void> {
     const lock = now.vault === this.#lock.ring ? this.#lock : await Lock.open(now.vault, this.#me, this.#holder);
+    const { n } = this.#lock.ring, b = this.#s.store.slot('heard'), hour = this.now(), there = new Set(now.vault.told.map((t) => t.n));
+    if (now.vault.n > n) slots = { ...slots, heard: cbor([...(b ? decode(b) as [number, number][] : []).filter(([k]) => there.has(k)), ...now.vault.told.filter((t) => t.n > n).map((t) => [t.n, hour])]) };
     this.#s.store.write({ slots: { ...slots, 'ring.vault': packRing(now.vault), 'ring.sealed': now.sealed ? packRing(now.sealed) : null } });
     this.#lock = lock; this.#sealed = now.sealed;
   }
-  /** Change the rings, in one step. If another device was quicker, look again and decide again. An edit that finds nothing left to do changes nothing. */
-  async #change(edit: Edit, opens: Opener | null = null, more: Record<string, Bytes | null> = {}): Promise<void> {
+  /**
+   * The gate. Asks for the lock afresh, and gives leave for one change of who can open the records. In a browser the lock is a passkey that is touched or a
+   * key on paper that is typed (`unlock`). On a phone it is that, or the phone's own. Shut: it did not open, whatever the reason, and nothing may be changed.
+   * There are two ways past it, and neither follows from a no:
+   * - Nothing opens the records yet but this one device, and it has no lock of its own to ask. That is a browser, or a phone that says itself that none is set up.
+   * - `paper`: a key on paper was asked for here, three days have gone by on the server's clock, every device said so, and nobody stopped it.
+   * `quiet`: nobody is looking, so no prompt.
+   */
+  async #gate(o: { paper?: true; quiet?: true } = {}): Promise<Leave> {
+    const by = (): By | undefined => { const m = this.#proof && memberOf(this.#lock.ring, this.#proof); return m && isLock(this.#lock.ring, m) ? { me: m.id, h: this.#proof! } : undefined; };
+    const lock = by(), opener = this.#opener && this.#sealed && memberOf(this.#sealed, this.#opener);
+    if (lock) return new Leave({ lock, opens: opener ? { me: opener.id, h: this.#opener! } : null });
+    let none = !!this.#s.seeds.drop;
+    if (!none && !o.quiet) {
+      // The finger that opens the sealed ring is the phone's lock as well, so in most cases it is asked for once.
+      try { return new Leave({ opens: await this.#openSealed() }); } catch (e) { if (!(e instanceof Shut)) throw e; }
+      let said: 'yes' | 'no' | 'none' = 'no'; try { said = await this.#s.seeds.prove?.() ?? 'no'; } catch { /* unclear is no */ }
+      if (said === 'yes') return new Leave(); none = said === 'none';
+    }
+    if (this.#vault) await this.refresh();                                 // another device may have made a lock meanwhile, or stopped the wait
+    if ((none || o.quiet) && this.alone) return new Leave({ opens: this.#s.seeds.drop ? await this.#openSealed().catch((e: unknown) => { if (e instanceof Shut) return null; throw e; }) : null });
+    if (o.paper && this.asked?.me && this.asked.ready) return new Leave({ waited: true });
+    if (o.quiet) throw new Copied('a copy'); throw new Shut();
+  }
+
+  /** Change the rings, in one step. If another device was quicker, look again and decide again. An edit that finds nothing left to do changes nothing.
+   *  `leave`: from the gate. Without it no change of who can open the records goes out, whatever the edit says. */
+  async #change(edit: Edit, leave: Leave | null, opens: Opener | null = leave?.opens ?? null, more: Record<string, Bytes | null> = {}): Promise<void> {
     for (let tries = 0; tries < 5; tries++) {
-      const { v, s } = await draft({ vault: this.#lock.ring, sealed: this.#sealed }, { me: this.#me, h: this.#holder }, opens, edit), sealed = s?.ops ?? [], slots: Record<string, Bytes | null> = { ...more };
+      const { v, s } = await draft({ vault: this.#lock.ring, sealed: this.#sealed }, { me: this.#me, h: this.#holder }, opens, edit, this.now(), leave ?? undefined), sealed = s?.ops ?? [], slots: Record<string, Bytes | null> = { ...more };
       if (!v.ops.length && !sealed.length) { if (Object.keys(more).length) this.#s.store.write({ slots: more }); return; }
+      if (!leave && moves(this.#lock.ring, v.ring)) throw new Shut();
       if (this.#vault) {
         const r = await this.call('ringAdd', { vault: v.ops, sealed });
-        if (isNo(r)) { if (r.no !== 'behind') throw new Refused(r.no); await this.refresh(); continue; }
+        if (isNo(r)) { if (r.no === 'clock' && r.now !== undefined) { this.#hour(r.now); continue; } if (r.no !== 'behind') throw new Refused(r.no); await this.refresh(); continue; }
       } else {
         const unsent = (w: Which) => { const b = this.#s.store.slot(`new.${w}`); return b ? decode(b) as Signed[] : []; };
         slots['new.vault'] = cbor([...unsent('vault'), ...v.ops]);
@@ -276,22 +347,28 @@ export class Account {
   // ---- sealed values ----
 
   /**
-   * The passkey that was just touched, or the paper key that was just typed, opens the sealed values until `shut`. false: it is not one of this vault's.
+   * The passkey that was just touched, or the paper key that was just typed, is the lock: it opens the sealed values, and the gate, until `shut`. false: it is
+   * not one of this vault's. One that opens the records and not what is sealed opens the gate alone (`half`).
    * Works offline for a holder this device has heard of. A phone that lost its own key to them gets a new one here.
    */
   async unlock(by: PasskeyAnswer | string): Promise<boolean> {
-    const secret = typeof by === 'string' ? parseRecovery(by) : null, h = typeof by === 'string' ? secret && await paperHolder(secret, 'sealed') : by.prf && await passkeyHolder(by.prf, 'sealed');
-    if (!h) return false;
-    const known = () => !!this.#sealed && !!memberOf(this.#sealed, h);
-    if (!known() && this.#vault) await this.refresh();
-    const m = this.#sealed && memberOf(this.#sealed, h); if (!m) return false;
-    this.#opener = h;
-    if (!this.opensSealed && !this.#s.seeds.drop) try { await this.#comeBack({ me: m.id, h }); } catch { /* no fingerprint, or no connection: the next time then. It is open for now all the same */ }
-    // Whoever types a paper key has it on paper.
-    if (typeof by === 'string' && this.#lock.ring.unsure.includes(ownerId(m.id))) try { await this.wroteDown(ownerId(m.id)); } catch { /* remembered, and done with the next round */ }
+    this.shut();
+    const secret = typeof by === 'string' ? parseRecovery(by) : null, of = async (w: Which) => (typeof by === 'string' ? secret && await paperHolder(secret, w) : by.prf && await passkeyHolder(by.prf, w)), h = await of('sealed'), mine = await of('vault');
+    if (!h || !mine) return false;
+    const known = () => !!memberOf(this.#lock.ring, mine) && !!this.#sealed && !!memberOf(this.#sealed, h);
+    if (!known() && this.#vault) try { await this.refresh(); } catch (e) { if (!(e instanceof Offline) || !memberOf(this.#lock.ring, mine)) throw e; }
+    const lock = memberOf(this.#lock.ring, mine); if (!lock) return false;
+    this.#proof = mine;
+    const m = this.#sealed && memberOf(this.#sealed, h);
+    if (m) this.#opener = h;
+    if (m && !this.opensSealed && !this.#s.seeds.drop) try { await this.#comeBack({ me: m.id, h }); } catch { /* no fingerprint, or no connection: the next time then. It is open for now all the same */ }
+    // Whoever types a paper key, on a device that was in before it was made, has it on paper.
+    if (typeof by === 'string' && this.#lock.ring.unsure.includes(lock.id) && this.#before(lock.id)) try { await this.#wrote(lock.id); } catch { /* remembered, and done with the next round */ }
     return true;
   }
-  shut(): void { this.#opener = null; }
+  shut(): void { this.#opener = null; this.#proof = null; }
+  /** What was touched or typed opens the records, and not what is sealed. */
+  get half(): boolean { return !!this.#proof && !this.#opener; }
   /** A new key to the sealed ring for this device, let in by whoever opened it. The old one, which nobody has any more, goes. */
   async #comeBack(opens: Opener): Promise<void> {
     const seed = newDeviceSeed(), h = await holder(seed), id = sealedId(this.#me);
@@ -299,7 +376,7 @@ export class Account {
     await this.#change(async (_, s) => {
       if (!s) throw new Shut();
       await s.letIn(memberEntry(s.ring.ring, h, 'device', id)); await s.takeOut([...s.ring.members.keys()].filter((x) => ownerId(x) === this.#me && x !== id));
-    }, opens);
+    }, null, opens);
     this.#lost = false; this.#opens();
   }
 
@@ -307,7 +384,7 @@ export class Account {
   async sealed(write = false): Promise<Lock> {
     if (this.#s.seeds.drop && !this.#opener) throw new Shut();
     const opens = await this.#openSealed();
-    if (opens.born || write) await this.#change(async (_, s) => { if (!s) throw new Shut(); if (write) await s.takeOut([...s.ring.members.keys()].filter(isBare)); }, opens);
+    if (opens.born || write) await this.#change(async (_, s) => { if (!s) throw new Shut(); if (write) await s.takeOut([...s.ring.members.keys()].filter(isBare)); }, null, opens);
     await this.#gone();
     return Lock.open(this.#sealed!, opens.me, opens.h);
   }
@@ -323,14 +400,14 @@ export class Account {
   async sealAnew(): Promise<void> {
     if (!this.sealedGone) return;
     const opens = await this.#bear(this.#sealed!.ring);
-    await this.#change(() => {}, opens); this.#lost = false;
+    await this.#change(() => {}, null, opens); this.#lost = false;
   }
   /** Out of the sealed ring: then a browser's key to it goes as well. */
   async #gone(): Promise<void> { if (this.#s.seeds.drop && this.#sealed && ![...this.#sealed.members.keys()].some((id) => ownerId(id) === this.#me)) await this.#s.seeds.drop('sealed'); }
   /** A new sealed ring, not told to anyone yet. Its seed is kept first. */
   async #bear(over: string | null): Promise<Opener> {
     const seed = newDeviceSeed(), h = await holder(seed);
-    try { await this.#s.seeds.save('sealed', seed); } catch { this.#lost = true; throw new Shut(true); }        // no fingerprint is known to this phone
+    try { await this.#s.seeds.save('sealed', seed); } catch (e) { if (e instanceof Declined) throw new Shut(); this.#lost = true; throw new Shut(true); }        // no fingerprint is known to this phone
     this.#lost = false;
     const g = await create(h, 'device', over ? sealedId(this.#me) : this.#me);
     return { me: g.me, h, born: { op: g.op, ring: g.state, key: g.key, over } };
@@ -344,7 +421,7 @@ export class Account {
     if (this.#lost) throw new Shut(true);
     if (![...this.#sealed.members.keys()].some((id) => ownerId(id) === this.#me)) throw new Shut(!this.#s.seeds.drop);
     let seed: Bytes | null;
-    try { seed = await this.#s.seeds.load('sealed'); } catch { this.#lost = true; throw new Shut(true); }
+    try { seed = await this.#s.seeds.load('sealed'); } catch (e) { if (e instanceof Declined) throw new Shut(); this.#lost = true; throw new Shut(true); }
     // Stopped just after it came in, this device never kept one. Otherwise the person said no.
     if (!seed) { this.#lost = !this.#s.store.slot('opens'); throw new Shut(this.#lost); }
     const h = await holder(seed), mine = memberOf(this.#sealed, h);
@@ -355,61 +432,76 @@ export class Account {
   }
   /** Remember that this device has a key to the sealed ring, so that no answer is known to be a no. */
   #opens(): void { if (!this.#s.store.slot('opens')) this.#s.store.write({ slots: { opens: utf8('1') } }); }
-  /** The same for a new way in. The vault never waits for the sealed ring: when this device's key to it has gone, null, and the newcomer opens the records alone. */
-  async #forNewcomer(): Promise<Opener | null> { try { return await this.#openSealed(); } catch (e) { if (e instanceof Shut && e.lost) return null; throw e; } }
 
   // ---- more ways in ----
 
   /** Make a passkey that opens the vault. false: it can sign in but gives no secret, so it would open nothing and was not added. Whether it opens the sealed values too is in `holders`. */
   async addPasskey(p: Passkeys): Promise<{ credential: Bytes; host: string; id: string } | false> {
-    const made = await p.create(this.#needVault(), PRF_INPUT);
+    const leave = await this.#gate(), made = await p.create(this.#needVault(), PRF_INPUT);
     if (!made.prf) return false;
     const id = newMemberId(), h = await passkeyHolder(made.prf, 'vault'), s = await passkeyHolder(made.prf, 'sealed');
-    await this.#change(async (v, sealed) => { await v.letIn(memberEntry(v.ring.ring, h, 'passkey', id)); await sealed?.letIn(memberEntry(sealed.ring.ring, s, 'passkey', id)); }, await this.#forNewcomer());
+    await this.#change(async (v, sealed) => { await v.letIn(memberEntry(v.ring.ring, h, 'passkey', id)); await sealed?.letIn(memberEntry(sealed.ring.ring, s, 'passkey', id)); }, leave);
     return { credential: made.credential, host: made.host, id };
   }
   /**
    * A new paper key. Show the text once, and call `wroteDown` when the person says so: until then it opens the vault, counts for nothing, and the one
    * before it goes on working. One that nobody wrote down goes when the next is made.
-   * `without`: nothing here opens the sealed values, and the person knows. The new key then opens the records and not those.
+   * It opens the sealed values too if the lock that was opened for it does; that is in `holders`.
    */
-  async newPaper(without = false): Promise<string> {
-    const vault = this.#needVault(), opens = without ? null : await this.#forNewcomer(), secret = newRecoverySecret(), id = newMemberId(), h = await paperHolder(secret, 'vault'), s = await paperHolder(secret, 'sealed');
+  async newPaper(): Promise<string> {
+    const vault = this.#needVault(), leave = await this.#gate({ paper: true }), secret = newRecoverySecret(), id = newMemberId(), h = await paperHolder(secret, 'vault'), s = await paperHolder(secret, 'sealed');
     // The note at the door first. A key in the ring that finds no vault would be worse than a note that nobody asks for.
     const r = await this.call('paperPut', { id, name: paperName(secret), note: paperNote(secret, vault) });
     if (isNo(r)) throw new Refused(r.no);
     await this.#change(async (v, sealed) => {
-      await v.takeOut(v.ring.unsure.filter((x) => x !== id));
+      if (!leave.waited) await v.takeOut(v.ring.unsure.filter((x) => x !== id));       // the word that it is on paper ends those before it
       await v.letIn(memberEntry(v.ring.ring, h, 'paper', id)); await sealed?.letIn(memberEntry(sealed.ring.ring, s, 'paper', id));
-    }, opens);
-    this.#fresh = { id, opens: opens && { me: opens.me, h: opens.h } };
+    }, leave);
+    this.#fresh = { id, opens: this.#sealed?.members.has(id) ? { me: id, h: s } : null, until: this.now() + 3_600_000 };
     return recoveryText(secret);
   }
+  /** No lock is at hand. A key on paper can be made here in three days, and every device says so until then. */
+  async askPaper(): Promise<void> {
+    this.#needVault(); await this.refresh(); if (this.alone) throw new Error('nothing to wait for');
+    if (this.asked) return;
+    await this.#change((v) => { v.ask(); }, null);
+  }
+  /** On any device, and with no lock: this only keeps somebody out. */
+  async stopPaper(): Promise<void> { await this.refresh(); await this.#change((v) => { v.stop(); }, null); }
   /** The person has the paper key on paper. Written here first, so that it is done with the next round if there is no connection now. */
   async wroteDown(id = this.#fresh?.id ?? this.#lock.ring.unsure[0]): Promise<void> {
     if (!id) return;
-    this.#s.store.write({ slots: { wrote: utf8(id) } });
-    await this.finish();
+    // It ends the keys before it, so it is not for whoever happens to sit here: the key was made here just now, or the lock is asked for.
+    if (this.#fresh?.id !== id || this.now() > this.#fresh.until) await this.#gate();
+    if (!this.#before(id)) throw new Refused('bad');
+    await this.#wrote(id);
   }
+  async #wrote(id: string): Promise<void> { this.#s.store.write({ slots: { wrote: utf8(id) } }); await this.finish(); }
+  /** Was this device in before that key was made? One that came in with it does not confirm it. */
+  #before(id: string): boolean { return this.alone || this.dev < (this.#lock.ring.joined.get(id) ?? -1); }
   /** What a step before this left to do. Sync asks at the start of every round. */
   async finish(): Promise<void> {
     const b = this.#s.store.slot('wrote'); if (!b || !this.#vault) return;
     const id = text(b), opens = this.#fresh?.id === id ? this.#fresh.opens : null;
-    await this.#change((v) => (v.ring.members.has(id) ? sureOf(v, id) : undefined), opens, { wrote: null });
+    try { await this.#change((v) => (v.ring.members.has(id) ? sureOf(v, id) : undefined), new Leave(), opens, { wrote: null }); } catch (e) {
+      if (!(e instanceof RingError)) throw e;
+      this.#s.store.write({ slots: { wrote: null } });                     // the rules say no, and will say it tomorrow too. The key stays as it was
+    }
     this.#fresh = null;
   }
   #needVault(): Bytes { if (!this.#vault) throw new Error('no vault yet'); return this.#vault; }
 
   /**
    * Take holders out: a lost phone, an old paper key. The key changes in the same step, so they open nothing written from now on.
-   * false: done for the records, but the sealed ring needs a fingerprint first. Call again when there is one.
+   * Shut: nobody opened the lock, and nothing was changed. The key on paper opens it, so whoever lost a phone and came in with that shuts the phone out at once.
+   * false: done for the records, but what opened the lock does not open the sealed ring. Call again with something that does.
    */
   async remove(ids: string[]): Promise<boolean> {
     if (ids.includes(this.#me)) throw new Error('a device cannot take itself out');
-    let opens: Opener | null = null;
-    if (this.holders.some((h) => h.sealed && ids.includes(h.id)) || this.#left().length) try { opens = await this.#openSealed(); } catch (e) { if (!(e instanceof Shut)) throw e; }
-    await this.#change((v) => v.takeOut(ids), opens);
-    return this.sealedGone || !this.#left().length;
+    const leave = await this.#gate(), mine = leave.opens && ownerId(leave.opens.me);
+    await this.#change((v) => v.takeOut(ids), leave);
+    // A passkey that closes itself stays in the sealed ring until something else is sealed. It reaches nothing there.
+    return this.sealedGone || this.#left().every((id) => ownerId(id) === mine);
   }
   /** Those who are still in the sealed ring and no longer in the vault. They reach nothing, because the server knows them no more. */
   #left(): string[] { return [...this.#sealed?.members.keys() ?? []].filter((id) => !this.#lock.ring.members.has(ownerId(id))); }
@@ -418,11 +510,12 @@ export class Account {
    * This device turned out to be a copy of another (a restored backup). It takes a new key and a new number, and leaves the old
    * ones to the other. If the other one is gone, the person can take it out of the list like any lost device.
    * Refused 'lone' when nothing but this one device opens the vault: a paper key must be made first, and then this works.
+   * It lets one more device in, so it passes the gate. Sync calls it when nobody is looking, and then says `Copied`; `asks`: the person is there.
    */
-  async renew(): Promise<void> {
-    await this.refresh();
+  async renew(asks = false): Promise<void> {
+    const leave = await this.#gate(asks ? {} : { quiet: true }); await this.refresh();
     const next = await this.#next(this.#lock.ring.ring);
-    await this.#change((v) => v.letIn(memberEntry(v.ring.ring, next.h, 'device', next.id)));
+    await this.#change((v) => v.letIn(memberEntry(v.ring.ring, next.h, 'device', next.id)), leave, null);
     // Its sealed key stays under the old id, which it can no longer use: sealed values are shut here until a passkey or paper key opens them.
     await this.#become(this.#needVault(), next, { vault: this.#lock.ring, sealed: this.#sealed });
   }
@@ -445,7 +538,7 @@ export class Account {
   /** From here on this device is `next`. One write says so. Before it the old key counts, after it the new one, and both are there. */
   async #become(vault: Bytes, next: { seed: Bytes; h: Holder; id: string }, rings: Rings, sealed?: { seed: Bytes; h: Holder }): Promise<void> {
     const lock = await Lock.open(rings.vault, next.id, next.h);
-    this.#s.store.write({ slots: { me: utf8(next.id), vault, token: null, coming: null, opens: null, wrote: null, began: null, 'ring.vault': packRing(rings.vault), 'ring.sealed': rings.sealed ? packRing(rings.sealed) : null, 'new.vault': null, 'new.sealed': null } });
+    this.#s.store.write({ slots: { me: utf8(next.id), vault, token: null, coming: null, opens: null, wrote: null, began: null, heard: null, 'ring.vault': packRing(rings.vault), 'ring.sealed': rings.sealed ? packRing(rings.sealed) : null, 'new.vault': null, 'new.sealed': null } });
     this.#me = next.id; this.#holder = next.h; this.#seed = next.seed; this.#lock = lock; this.#vault = vault; this.#token = null; this.#sealed = rings.sealed; this.#lost = false; this.#fresh = null;
     // This device is in. If it is stopped here, the next start tidies the first, and a passkey or a paper key puts back the second.
     try { await this.#s.seeds.save('vault', next.seed); } catch { /* the next start does it */ }
@@ -479,16 +572,16 @@ export class Account {
       const by = memberOf(have.vault, h), other = have.sealed && memberOf(have.sealed, s); if (!by) throw new Refused('unknown');
       const next = await this.#next(have.vault.ring), seed = newDeviceSeed(), sealed = { seed, h: await holder(seed) };
       const d = await draft(have, { me: by.id, h }, other ? { me: other.id, h: s } : null, async (v, x) => {
-        if (v.ring.unsure.includes(by.id)) await sureOf(v, by.id);          // it was typed in, so it has been written down
+        // What came in is the lock itself. A new key on paper is not confirmed by it: that is said on a device that was in before.
         await v.letIn(memberEntry(v.ring.ring, next.h, 'device', next.id));
         if (!x || this.#s.seeds.drop) return;
         await x.takeOut([...x.ring.members.keys()].filter((id) => ownerId(id) === next.id));
         await x.letIn(memberEntry(x.ring.ring, sealed.h, 'device', sealedId(next.id)));
-      });
+      }, this.now());
       const changes = { vault: d.v.ops, sealed: d.s?.ops ?? [] };
       if (changes.vault.length + changes.sealed.length) {
         const r = await this.#s.transport.call('ringAdd', changes, as);
-        if (isNo(r)) { if (r.no !== 'behind' || tries > 4) throw new Refused(r.no); continue; }
+        if (isNo(r)) { if (r.no === 'clock' && r.now !== undefined) this.#hour(r.now); else if (r.no !== 'behind') throw new Refused(r.no); if (tries > 4) throw new Refused(r.no); continue; }
       }
       return this.#become(vault, next, { vault: d.v.ring, sealed: d.s?.ring ?? have.sealed }, sealed);
     }
@@ -528,8 +621,8 @@ export class Account {
   /** On the device that is already in. `stop`: the person went away. Show the digits, ask, and only then `letIn`. */
   async linkOther(secret: Bytes, stop?: AbortSignal): Promise<{ digits: string; letIn: () => Promise<void> }> {
     const vault = this.#needVault(); if (this.alone) await this.refresh(); if (this.alone) throw new Refused('lone');
-    let opens = await this.#forNewcomer();
-    if (opens?.born) { await this.#change(() => {}, opens); opens = { me: opens.me, h: opens.h }; }        // the newcomer agrees to a ring that is there
+    let leave = await this.#gate(); const opens = !!leave.opens;
+    if (leave.opens?.born) { await this.#change(() => {}, leave); leave = leave.made(); }        // the newcomer agrees to a ring that is there
     const old1 = cbor([vault, this.#lock.ring.ring, opens ? this.#sealed!.ring : null]), opened = await this.call('linkOpen', { name: mailboxName(secret) });
     if (isNo(opened)) throw new Refused(opened.no);
     await this.#put(secret, 'old1', old1, stop);
@@ -545,7 +638,7 @@ export class Account {
         await this.#change(async (v, s) => {
           await v.letIn(entry); if (!s || !sealed || isBare(entry.id)) return;
           await s.letIn(sealed); await s.takeOut([...s.ring.members.keys()].filter((id) => ownerId(id) === entry.id && id !== sealed.id));       // from an earlier try
-        }, opens);
+        }, leave);
         await this.#put(secret, 'old3', utf8('in'), stop);
       },
     };

@@ -38,6 +38,12 @@ const rows = (p) => p.evaluate(() => window.rows());
 /** A page of the same place without an engine, to do what a browser or an older day may have done. */
 const bare = async (ctx) => { const p = await ctx().newPage(); await p.goto(url.replace('page.html', 'none')); return p; };
 const beside = (p, work, arg) => p.evaluate(([w, a]) => new Promise((ok, no) => { const o = indexedDB.open('vidura'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('beside', 'readwrite'), s = t.objectStore('beside'); let out; const g = s.get(a ?? 'key'); g.onsuccess = () => { out = !!g.result; if (w === 'lose the key') { window.lost = g.result; s.delete('key'); s.delete('life'); } if (w === 'asked') { s.clear(); s.put('Gone from this device now.', 'forgetting'); } if (w === 'bring the key back') s.put(window.lost, 'key'); }; t.oncomplete = () => { o.result.close(); ok(out); }; }; }), [work, arg]);
+/** All that lies in this browser for Vidura: what stands beside the records, and the bytes of every file of the store. */
+const lies = (p) => p.evaluate(async () => {
+  const names = await new Promise((ok, no) => { const o = indexedDB.open('vidura'); o.onerror = () => no(o.error); o.onsuccess = () => { const g = o.result.transaction('beside').objectStore('beside').getAllKeys(); g.onsuccess = () => { o.result.close(); ok(g.result); }; }; });
+  let files = 0; const walk = async (d) => { for await (const h of d.values()) if (h.kind === 'directory') await walk(h); else { const f = await h.getFile(), b = new Uint8Array(await f.arrayBuffer()); files += b.subarray(4096).some((x) => x) ? 1 : 0; } }; await walk(await navigator.storage.getDirectory());
+  return { names, files };
+});
 const written = async (p, n = 3) => { for (let i = 0; i < n; i++) assert.ok((await p.evaluate((k) => window.write(`monsoon ${k}`), i)).ok); };
 
 for (const n of [2, 3]) await one(n === 2 ? '2 windows, the other behind it' : '3 windows, the others behind it', async ({ open }) => {
@@ -81,6 +87,13 @@ await one('a window that cannot let go is waited for, and that is said', async (
   const a = await open(); await forget(a); for (const p of [a, b]) await until(p, () => window.now?.trouble === 'held', 'it is not said that one window holds on');
   assert.equal(await a.evaluate(() => window.answer ?? window.ended), undefined, '"gone" was said too early'); assert.equal(await b.evaluate(() => window.ended), undefined);
   await c.close(); await answered(a); await ended(a); await ended(b);
+});
+await one('after the end nothing lies in this browser, and no window that was there brings anything back', async ({ open, ctx }) => {
+  const b = await open(); await written(b); const a = await open(), p = await bare(ctx); const before = await lies(p); assert.ok(before.names.includes('key') && before.files > 0, JSON.stringify(before));
+  await forget(a); await answered(a); await ended(a); await ended(b);
+  // Long enough for a window to begin again unseen, and both are looked at once more.
+  for (const x of [a, b]) { await x.bringToFront(); await x.evaluate(() => window.dispatchEvent(new Event('focus'))); await x.waitForTimeout(700); }
+  assert.deepEqual(await lies(p), { names: [], files: 0 });
 });
 await one('a window reads the key anew at each of its turns', async ({ open, ctx }) => {
   // b has had a turn, and waits for the next one while a has the records. Nobody tells it that everything beside them went meanwhile: only reading shows it.

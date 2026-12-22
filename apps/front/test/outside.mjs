@@ -72,24 +72,26 @@ try {
     say(`-- ${name}`);
     const browser = await playwright[name].launch();
     /** A fresh page each time, so that one try does not stand in the way of the next. `act` gets the folder that is this try's own at the other address. */
-    const on = async (address, act, after) => {
+    const on = async (address, act, after, wait = async (page) => { await page.waitForTimeout(400); }) => {
       const context = await browser.newContext({ serviceWorkers: 'block' }), page = await context.newPage(), own = `/t${++count}`;
-      try { await page.goto(address.replace('OWN', own)); await act(page, OUT + own); await page.waitForTimeout(400); return after ? await after(page, own) : heard.filter((h) => h.path.startsWith(`${own}/`)).map((h) => h.path); } finally { await context.close(); }
+      try { await page.goto(address.replace('OWN', own)); await act(page, OUT + own); await wait(page, own); return after ? await after(page, own) : heard.filter((h) => h.path.startsWith(`${own}/`)).map((h) => h.path); } finally { await context.close(); }
     };
     const run = (f) => (page, o) => page.evaluate(`(async () => { try { await Promise.race([(${f})(${JSON.stringify(o)}), new Promise((y) => setTimeout(y, 1000))]); } catch {} })()`);
     /** Six at a time. */
     const all = async (tries, one) => { const left = Object.entries(tries); await Promise.all(Array.from({ length: 6 }, async () => { for (let t = left.shift(); t; t = left.shift()) await one(...t); })); };
     await all(SENDS, async (n, f) => {
       if (n === 'fetched ahead' && name === 'webkit') return;
-      const free = await on(BARE, run(f)); if (!free.length) { check(false, `${n}: does not even work without rules, so this proves nothing`); return; }
-      const got = await on(`${SITE}/`, run(f)); check(got.length === 0, `nothing leaves: ${n}${got.length ? ` (${got})` : ''}`);
+      // A slow machine may ask late. So the free page is waited for, and ours then gets twice as long to give itself away.
+      let took = 0; const free = await on(BARE, run(f), undefined, async (page, own) => { const from = Date.now(); while (Date.now() - from < 10_000 && !heard.some((h) => h.path.startsWith(`${own}/`))) await page.waitForTimeout(50); took = Date.now() - from; });
+      if (!free.length) { check(false, `${n}: does not even work without rules, so this proves nothing`); return; }
+      const got = await on(`${SITE}/`, run(f), undefined, (page) => page.waitForTimeout(Math.max(400, 2 * took))); check(got.length === 0, `nothing leaves: ${n}${got.length ? ` (${got})` : ''}`);
     });
     const ran = (page) => page.evaluate('globalThis.ran === true');
     await all(RUNS, async (n, f) => {
       if (!await on(BARE, run(f), ran)) { check(false, `${n}: does not even run without rules, so this proves nothing`); return; }
       check(!await on(`${SITE}/`, run(f), ran), `nothing runs: ${n}`);
     });
-    await all(HOLDS, async (rule, n) => { check((await on(`${BARE}/?loose=${rule}`, run(SENDS[n]))).length > 0, `noticed, were it given away: ${rule}`); });
+    await all(HOLDS, async (rule, n) => { check((await on(`${BARE}/?loose=${rule}`, run(SENDS[n]), undefined, async (page, own) => { for (let i = 0; i < 200 && !heard.some((h) => h.path.startsWith(`${own}/`)); i++) await page.waitForTimeout(50); })).length > 0, `noticed, were it given away: ${rule}`); });
     const framed = await on(`${OUT}OWN/framing`, async () => {}, async (page) => { const f = page.frames()[1]; return f ? await f.evaluate('!!document.getElementById("app")').catch(() => false) : false; });
     check(!framed, 'no other page can put ours in a frame');
     const link = await on(`${SITE}/i#CODE`, (page, o) => page.evaluate(`{ const a = document.createElement('a'); a.href = ${JSON.stringify(`${o}/link`)}; document.body.append(a); a.click(); }`), async (page, own) => { await page.waitForURL(`${OUT}${own}/link`); return heard.filter((h) => h.path === `${own}/link`); });

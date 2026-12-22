@@ -93,6 +93,10 @@ export const L = {
   atWork: (n: number, today: string[], a: string) => `${upper(inWords(n))} at work${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
   sideEmpty: 'Nothing waiting on this side.',
   lastDayToday: 'Today is the last day.',
+  // what rings. A locked phone shows these to anyone: never a name, an illness or an amount
+  tablets: (n: number, at: string, all: boolean) => `${n === 1 ? (all ? 'Tablet' : 'Medicine') : `${upper(inWords(n))} ${all ? 'tablets' : 'medicines'}`}, ${at}`,
+  reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
+  openAgain: 'Open Vidura once, so that I can go on reminding you.',
   noDayYet: 'It has no day yet.',
   waited: (weeks: number) => `This has waited ${inWords(weeks)} weeks. Give it a day, or let it go?`,
   // track

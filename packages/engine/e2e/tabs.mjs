@@ -6,12 +6,14 @@ import { join } from 'node:path';
 import * as playwright from 'playwright';
 import { serve } from './serve.mjs';
 
-const kind = process.argv[2], server = await serve(8811), url = 'http://localhost:8811/packages/engine/e2e/page.html', results = []; let failed = 0;
+const kind = process.argv[2], server = await serve(8811), url = 'http://localhost:8811/packages/engine/e2e/page.html'; let failed = 0;
+/** Each line as it happens, so a run that hangs still shows how far it came. */
+const say = (line) => process.stdout.write(`${line}\n`); say(kind);
 const ctx = await playwright[kind].launchPersistentContext(mkdtempSync(join(tmpdir(), 'tabs-')));
 const until = async (page, f, what, ms = 20_000) => { try { await page.waitForFunction(f, undefined, { timeout: ms }); } catch { throw new Error(`${what}. Status: ${JSON.stringify(await page.evaluate(() => [window.now, window.faults]))}`); } };
 const ready = (p) => until(p, () => window.now?.ready === true, 'never became ready'), open = async () => { const p = await ctx.newPage(); await p.goto(url); await ready(p); return p; };
 const rows = (p) => p.evaluate(() => window.rows()), pool = (p, m) => p.evaluate((x) => window.pool(x), m);
-const step = async (name, f) => { const at = Date.now(); try { const note = await Promise.race([f(), new Promise((_, no) => setTimeout(no, 60_000, new Error('no end after a minute')))]); results.push(`ok    ${name}${note ? ` · ${note}` : ''} · ${Date.now() - at} ms`); } catch (e) { failed++; results.push(`FAIL  ${name}\n      ${String(e.message).slice(0, 700)}`); } };
+const step = async (name, f) => { const at = Date.now(); try { const note = await Promise.race([f(), new Promise((_, no) => setTimeout(no, 60_000, new Error('no end after a minute')))]); say(`ok    ${name}${note ? ` · ${note}` : ''} · ${Date.now() - at} ms`); } catch (e) { failed++; say(`FAIL  ${name}\n      ${String(e.message).slice(0, 700)}`); } };
 
 let a, b;
 await step('a first start is empty, says it is first, and keeps what is written', async () => { a = await open(); assert.equal((await a.evaluate(() => window.now)).first, true); assert.equal(await rows(a), 0); for (let i = 0; i < 5; i++) assert.ok((await a.evaluate((n) => window.write(`monsoon notes ${n}`), i)).ok); assert.equal(await rows(a), 5); });
@@ -22,7 +24,7 @@ await step('a second tab gets the records, and the first one says they are elsew
 await step('back to the first tab: it asks, gets them, and has what the second wrote', async () => { await a.bringToFront(); await a.evaluate(() => window.dispatchEvent(new Event('focus'))); await ready(a); assert.equal(await rows(a), 6); });
 await step('two tabs do not fight over the records', async () => { await a.evaluate(() => { window.turns = 0; window.engine.status(() => { window.turns++; }); }); await a.waitForTimeout(3000); assert.ok(await a.evaluate(() => window.turns) <= 2); });
 await step('the tab that holds them is closed, and the other goes on', async () => { await a.close(); await ready(b); assert.equal(await rows(b), 6); });
-if (kind !== 'chromium') results.push('not tested here: a tab that crashes while it writes. Only Chromium can be made to crash.');
+if (kind !== 'chromium') say('not tested here: a tab that crashes while it writes. Only Chromium can be made to crash.');
 else await step('the tab that holds them crashes in the middle of writing, and nothing written is lost', async () => {
   const c = await open(); await c.evaluate(() => { window.done = 0; const on = async () => { if ((await window.write(`crash ${window.done}`)).ok) window.done++; void on(); }; void on(); }); await c.waitForTimeout(500); const wrote = await c.evaluate(() => window.done);
   const cdp = await ctx.newCDPSession(c); cdp.send('Page.crash').catch(() => {}); await b.waitForTimeout(500); await b.evaluate(() => window.dispatchEvent(new Event('focus'))); await ready(b); const n = await rows(b); assert.ok(n >= 6 + wrote, `${n} rows, at least ${6 + wrote} were confirmed`); await c.close().catch(() => {}); return `${wrote} writes confirmed before the crash, ${n - 6} found`; });
@@ -39,4 +41,4 @@ await step('forget everything: empty, first again, and still so after a reload',
 await ctx.close();
 await step('a worker that does not load is said, and the page does not wait for ever', async () => { const br = await playwright[kind].launch(), p = await (await br.newContext()).newPage(); await p.goto(`${url}?broken`); await until(p, () => window.now?.trouble === 'broken', 'silent'); assert.equal(await p.evaluate(() => window.write('x').then(() => 'kept', (e) => e.message)), 'NotOpen'); await br.close(); });
 await step('a private window works', async () => { const br = await playwright[kind].launch(), p = await (await br.newContext()).newPage(); await p.goto(url); await ready(p); assert.ok((await p.evaluate(() => window.write('x'))).ok); assert.equal(await rows(p), 1); const f = await p.evaluate(() => window.now.forgets); await br.close(); return f ? 'no private storage: it says that it keeps nothing' : 'this browser gives it storage and does not tell that it will be wiped'; });
-server.close(); process.stdout.write(`${kind}\n${results.join('\n')}\n`); process.exit(failed ? 1 : 0);
+server.close(); process.exit(failed ? 1 : 0);

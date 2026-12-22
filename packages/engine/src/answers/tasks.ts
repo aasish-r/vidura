@@ -53,7 +53,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       ...(done && t.closed ? [{ label: 'Done', value: upper(spoken(c.f, t.closed.slice(0, 10), c.today)) }] : []),
     ];
     const buttons: TaskViews['task']['out']['buttons'] = done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [
-      { key: 'done', label: pays ? 'I have paid it' : 'Done' }, ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];
+      { key: 'done', label: pays ? L.paid : 'Done' }, ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];
     return {
       title: t.name, done, notes, facts, buttons,
       ...(waited >= 3 ? { line: L.waited(waited) } : {}), ...(source(c, t.from) ? { source: source(c, t.from)! } : {}),

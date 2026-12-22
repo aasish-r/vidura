@@ -4,6 +4,7 @@ import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
 import { createEngine, type Host } from './host.ts';
 import { Newer } from './saved.ts';
+import type { Place } from './views/types.ts';
 import { type Ask, nothingYet, type Port, serve, type Start } from './wire.ts';
 
 const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), between = new BroadcastChannel(LOCK), random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
@@ -11,7 +12,7 @@ const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), be
 let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe = false;
 
 async function run(start: Start): Promise<void> {
-  const life = { clock: Date.now, random, zone: start.zone, locale: start.locale };
+  const life = { clock: Date.now, random, zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
   setInterval(() => host?.tick(), 60_000);
   let safe: Beside | undefined;
   try { if (await hasStorage()) safe = await beside(start.key); } catch { /* no place to keep a key: the same as a private window */ }

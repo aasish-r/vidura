@@ -6,7 +6,7 @@ import { spoken, weekday } from '../format.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
 import { weekOf } from './day.ts';
 import { draw, sixMonths } from './drawing.ts';
-import { goTo, nextDay, spent, taskRow } from './rows.ts';
+import { goTo, medicineRow, nextDay, spent, taskRow } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
 const linesOn = (c: Ctx, page: Page) => [...c.s.things()].filter((t) => t.role === 'line' && t.page === page && mineAlone(t) && t.line!.unit !== 'dose');
@@ -99,13 +99,6 @@ export function comingMoney(c: Ctx, days = 45): Row[] {
 /** Medicines for today, from their rhythms. "Not marked" is never "not taken". */
 export function medicinesToday(c: Ctx): Row[] {
   return c.s.between(c.today, c.today).filter((h) => c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose').map((h) => medicineRow(c, h));
-}
-export function medicineRow(c: Ctx, h: Happening): Row {
-  const name = c.s.thing(c.s.thing(h.thing!).serves!).name, from = c.s.find(h.thing)?.rule?.at ?? h.when.start?.slice(11), base = { id: h.id, name, ...(from ? { time: { from } } : {}) };
-  if (h.state === 'done') return { ...base, tone: 'done', tick: 'done', right: h.when.start ? `taken ${c.f.clock(h.when.start)}` : 'taken' };
-  if (h.state === 'skipped') return { ...base, tone: 'done', right: 'left out' };
-  const due = !h.when.start || h.when.start <= c.now;
-  return { ...base, tick: 'open', tone: due ? 'attention' : 'plan', ...(due ? { right: 'not marked' } : {}) };
 }
 
 function bodyLine(c: Ctx, lines: Thing[]): Line | undefined {

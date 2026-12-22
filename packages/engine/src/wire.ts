@@ -1,12 +1,14 @@
 // The same Engine over messages. A page holds a `connect`ed engine; the worker holds the real one behind `serve`.
 import { canon, type Id } from '@vidura/core';
 import type { Command, Engine, Go, Status, Turn, ViewName } from './api.ts';
+import type { Bytes, Fact } from './phone.ts';
 
 /** What the page must tell the worker once: how this person reads, and on the phone the database key, which the shell unlocked. */
 export interface Start { locale: string; zone: string; key?: Uint8Array }
 export type Ask =
-  | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'stop'; n: number }
+  | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'agenda'; n: number } | { k: 'stop'; n: number }
   | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }
+  | { k: 'take'; n: number; facts: Fact[]; files: [string, Bytes | null][] }
   | { k: 'open'; with: Start } | { k: 'front' };
 export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: number; turn: Turn } | { k: 'back'; n: number; out: unknown } | { k: 'fault'; n: number; what: string };
 
@@ -50,6 +52,9 @@ export function connect(first: Port): Engine & { move(to: Port | undefined): voi
     move, broken,
     watch: (view, input, draw) => watching((k) => ({ k: 'watch', n: k, view, input }), draw as never),
     status: (draw) => watching((k) => ({ k: 'status', n: k }), draw as never),
+    agenda: (draw) => watching((k) => ({ k: 'agenda', n: k }), draw as never),
+    // The files go along, because a function cannot cross to a worker. Handing facts over twice is harmless, so this is sent again to a new worker.
+    take: async (facts, bytes) => { const files: [string, Bytes | null][] = []; for (const f of facts) if (f.source === 'share' && f.kind === 'file') files.push([f.id, await bytes(f.id)]); return ask((k) => ({ k: 'take', n: k, facts, files })); },
     once: (view, input) => ask((k) => ({ k: 'once', n: k, view, input })),
     run: (c) => ask((k) => ({ k: 'run', n: k, c })),
     say: (text, here, onStep, id) => ask((k) => ({ k: 'say', n: k, text, ...(here ? { here } : {}), ...(id ? { id } : {}) }), onStep),
@@ -61,23 +66,24 @@ export function connect(first: Port): Engine & { move(to: Port | undefined): voi
  * An engine can be taken away and another attached (the database moved to another tab and came back): every watch goes on by itself.
  */
 export function serve(port: Port): { attach(e: Engine): void; detach(): void; say(s: Status): void } {
-  interface Held { ask: Extract<Ask, { k: 'watch' | 'status' }>; last?: string; stop?: () => void }
+  interface Held { ask: Extract<Ask, { k: 'watch' | 'status' | 'agenda' }>; last?: string; stop?: () => void }
   let engine: Engine | undefined; const held = new Map<number, Held>(), waiting: Ask[] = [];
   const tell = (m: Tell) => port.postMessage(m); let shown: Status | undefined;
-  const refuse = (m: Ask) => { if (m.k === 'once' || m.k === 'run' || m.k === 'say') tell({ k: 'fault', n: m.n, what: 'NotOpen' }); };
+  const refuse = (m: Ask) => { if (m.k === 'once' || m.k === 'run' || m.k === 'say' || m.k === 'take') tell({ k: 'fault', n: m.n, what: 'NotOpen' }); };
   const begin = (h: Held) => {
     const draw = (out: unknown) => { const key = canon(out); if (key !== h.last) { h.last = key; tell({ k: 'draw', n: h.ask.n, out }); } };
-    h.stop = h.ask.k === 'status' ? engine!.status(draw) : engine!.watch(h.ask.view, h.ask.input as never, draw);
+    h.stop = h.ask.k === 'status' ? engine!.status(draw) : h.ask.k === 'agenda' ? engine!.agenda(draw) : engine!.watch(h.ask.view, h.ask.input as never, draw);
   };
   /** Only the kind of a fault crosses over. Its message could carry a record's words. */
   const answer = (m: number, work: Promise<unknown>) => { work.then((out) => tell({ k: 'back', n: m, out }), (e: unknown) => tell({ k: 'fault', n: m, what: e instanceof Error ? e.name : 'Error' })); };
   const hear = (m: Ask) => {
     if (m.k === 'open' || m.k === 'front') return;                               // for the worker itself
-    if (m.k === 'watch' || m.k === 'status') { const h: Held = { ask: m }; held.set(m.n, h); if (engine) begin(h); else if (shown && m.k === 'status') tell({ k: 'draw', n: m.n, out: shown }); return; }
+    if (m.k === 'watch' || m.k === 'status' || m.k === 'agenda') { const h: Held = { ask: m }; held.set(m.n, h); if (engine) begin(h); else if (shown && m.k === 'status') tell({ k: 'draw', n: m.n, out: shown }); return; }
     if (m.k === 'stop') { held.get(m.n)?.stop?.(); held.delete(m.n); return; }
     if (!engine) { if (shut(shown)) refuse(m); else waiting.push(m); return; }
     if (m.k === 'once') answer(m.n, engine.once(m.view, m.input as never));
     else if (m.k === 'run') answer(m.n, engine.run(m.c));
+    else if (m.k === 'take') { const files = new Map(m.files); answer(m.n, engine.take(m.facts, async (id) => files.get(id) ?? null)); }
     else answer(m.n, engine.say(m.text, m.here, (turn) => tell({ k: 'step', n: m.n, turn }), m.id));
   };
   port.addEventListener('message', (e) => { hear(e.data as Ask); }); port.start?.();

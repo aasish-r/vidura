@@ -11,16 +11,18 @@ const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => e.thing === 's
 const isSleep = (h: Happening) => h.effects.some((e) => e.thing === 'sleep');
 const minutesPast = (c: Ctx, h: Happening) => span(h.when, c.w.zone)![1];
 
+/** Time asleep. From lights out to getting up is longer, when a watch has seen the times awake. */
+export const asleepFor = (h: Happening): number => h.effects.find((e) => e.thing === 'sleep')?.n ?? h.when.minutes ?? 0;
 /** The night that ended on this day, as it was measured. */
-export const nightBefore = (c: Ctx, d: Day): Happening | undefined => c.s.between(d, d).filter((h) => h.state === 'done' && isSleep(h)).sort((a, b) => (b.when.minutes ?? 0) - (a.when.minutes ?? 0))[0];
+export const nightBefore = (c: Ctx, d: Day): Happening | undefined => c.s.between(d, d).filter((h) => h.state === 'done' && isSleep(h)).sort((a, b) => asleepFor(b) - asleepFor(a))[0];
 /** Short beside this person's own nights, and not beside anyone's idea of a good one. */
 export function isShort(c: Ctx, h: Happening): boolean {
-  const own = c.s.touching('sleep').filter((x) => x.state === 'done' && x.when.day < h.when.day && x.when.day >= addDays(h.when.day, -28)).map((x) => x.when.minutes ?? 0).sort((a, b) => a - b);
-  return own.length >= 7 && (h.when.minutes ?? 0) <= own[Math.floor(own.length / 2)] - 25;
+  const own = c.s.touching('sleep').filter((x) => x.state === 'done' && x.when.day < h.when.day && x.when.day >= addDays(h.when.day, -28)).map(asleepFor).sort((a, b) => a - b);
+  return own.length >= 7 && asleepFor(h) <= own[Math.floor(own.length / 2)] - 25;
 }
 function sleptBefore(c: Ctx, d: Day): DayViews['day']['out']['sleptBefore'] {
   const h = nightBefore(c, d), go = { to: 'night' as const, day: addDays(d, -1) };
-  if (h) return { text: `Slept ${c.f.minutes(h.when.minutes ?? 0)}`, known: true, ...(h.when.start ? { up: `Up ${c.f.clock(wallAt(minutesPast(c, h), c.w.zone))}`, out: `Lights out ${c.f.clock(h.when.start)}` } : {}), ...(isShort(c, h) ? { short: true as const } : {}), go };
+  if (h) return { text: `Slept ${c.f.minutes(asleepFor(h))}`, known: true, ...(h.when.start ? { up: `Up ${c.f.clock(wallAt(minutesPast(c, h), c.w.zone))}`, out: `Lights out ${c.f.clock(h.when.start)}` } : {}), ...(isShort(c, h) ? { short: true as const } : {}), go };
   const ahead = d > c.today ? nightAhead(c, addDays(d, -1)) : undefined;
   return ahead ? { text: `Sleep until ${c.f.clock(wallAt(minutesPast(c, ahead), c.w.zone))}`, known: true } : { text: L.sleepNotSeen, known: false, go };
 }
@@ -34,7 +36,7 @@ export function sleepAfter(c: Ctx, d: Day): DayViews['day']['out']['sleepAfter']
 function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefined): string | undefined {
   const a = to(c.address), at = (h: Happening) => c.f.clock(h.when.start!), role = (h: Happening) => c.s.find(h.thing)?.role;
   const ahead = parts.below.filter((h) => span(h.when, c.w.zone)![0] > c.w.now), tasks = ahead.filter((h) => role(h) === 'task'), big = tasks.filter((h) => (h.when.minutes ?? 0) >= 45);
-  if (night && isShort(c, night) && c.f.clock(wallAt(c.w.now, c.w.zone)) < '12:00') return L.shortNight(c.f.minutes(night.when.minutes ?? 0));
+  if (night && isShort(c, night) && c.f.clock(wallAt(c.w.now, c.w.zone)) < '12:00') return L.shortNight(c.f.minutes(asleepFor(night)));
   const moved = ahead.map((h) => ({ h, times: new Set((h.moves ?? []).map((m) => m.from.day).filter((d) => d !== h.when.day)).size })).find((x) => x.times && role(x.h) === 'task');
   if (moved) return L.movedHere(nameOf(c.s, moved.h), at(moved.h), moved.times, a);
   if (big.length === 1) return L.freeAfterOne(inSentence(nameOf(c.s, big[0]), 'one'), a);

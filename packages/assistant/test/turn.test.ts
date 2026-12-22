@@ -16,7 +16,7 @@ test('one sentence, one change, and what is said about it', async () => {
 });
 test('several acts are one change, and Undo takes them all back', async () => {
   const e = new Engine({ understand: reading(['spend', { what: 'lunch', amount: '240' }], ['spend', { what: 'auto', amount: '80' }], ['task', { what: 'call the bank' }]) }), a = await run('lunch 240 auto 80 and call the bank sometime', e);
-  assert.equal(a.line, 'Three things, all kept, madam.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds.length, 3);
+  assert.equal(a.line, 'Three things, all kept, madam. The bank still needs a day.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds.length, 3);
   assert.equal((await run('undo', e, {}, 'turn-2')).line, 'Back as it was.'); assert.equal(e.live.length, 0);
   assert.equal((await run('undo', e, {}, 'turn-3')).line, 'There is nothing to take back.');
 });
@@ -97,7 +97,7 @@ test('read again later: the same reading says nothing, a different one replaces 
   const e = new Engine(); e.down = 'offline'; const a = await run('Lunch 400', e); e.down = undefined;
   e.answers = { understand: reading(['spend', { what: 'Lunch', amount: '400', day: 'today' }]) }; assert.equal(await again('Lunch 400', a, e.hands('turn-2')), null); assert.equal(e.live.length, 1);
   e.answers = { understand: reading(['task', { what: 'lunch', time: '16:00' }]) }; const b = await again('Lunch 400', a, e.hands('turn-3'));
-  assert.equal(b?.line, 'I read this again and changed it. ₹400, lunch, today is now lunch, 16:00.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds[0].do, 'task');
+  assert.equal(b?.line, 'I read this again and changed it. ₹400, lunch, today is now lunch, tomorrow at 16:00.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds[0].do, 'task');
   e.answers = { understand: reading(['care']) }; assert.equal((await again('Lunch 400', a, e.hands('turn-4')))?.state, 'care');
 });
 test('the app closes between the answer and the write, or just after it: still one change', async () => {

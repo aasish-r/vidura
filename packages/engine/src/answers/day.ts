@@ -2,7 +2,9 @@ import { addDays, day as dayOf, dayNo, dow, giveOf, type Day, type Happening, is
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { replyOf, waits } from '../reply.ts';
+import { isHeld, replyOf, waitedOut, waits } from '../reply.ts';
+import { folded, saidOn } from './said.ts';
+import { inWords, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
 import { dayRow, inSentence, nameOf, strip } from './rows.ts';
 
@@ -45,8 +47,10 @@ function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefi
   const out = ahead.filter((h) => !role(h));
   if (out.length) return L.onlyThis(nameOf(c.s, out[0]), at(out[0]), a);
   const last = parts.noHour.find((h) => c.s.find(h.thing)?.due?.day === c.today);
-  if (last) return L.lastDay(nameOf(c.s, last));
+  if (last) return L.lastDay(upper(inSentence(nameOf(c.s, last))));
   if (tasks.length) return L.onlyThis(nameOf(c.s, tasks[0]), at(tasks[0]), a);
+  // A tablet that is due is waiting, so nobody is told that nothing is.
+  if ([...parts.notMarked, ...parts.below].some((h) => h.when.start && h.when.start <= c.now && c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose')) return L.nothingAhead;
   return parts.above.length || parts.below.length ? L.freeAlready(a) : undefined;
 }
 
@@ -78,22 +82,34 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     const below = parts.below.filter((h) => !isNight(c.s, h) && (giveOf(c.s, h) !== 'hold' || d > c.today)), rows = (hs: Happening[]): Row[] => hs.map((h) => dayRow(c, h));
     // One thing at most stands out: the longest task still ahead of her today.
     const chief = isToday ? below.filter((h) => c.s.find(h.thing)?.role === 'task' && (h.when.minutes ?? 0) >= 45).sort((x, y) => y.when.minutes! - x.when.minutes!)[0] : undefined;
-    const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && dayNo(c.today) - dayNo(firstDay(c) ?? c.today) < 7;
-    const said = isToday ? line(c, parts, night) : undefined, slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
+    const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
+    const first = isToday ? firstPage(c, bare) : undefined, said = first ?? (isToday ? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
-      title: c.f.day(d, { long: true }), isToday, ...(said && !bare ? { line: said } : {}),
+      title: c.f.day(d, { long: true }), isToday, ...(said && (!bare || first) ? { line: said } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now' } : {}),
       ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
-      ...(bare ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
+      ...(bare && !first ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : c.place.coming ? L.keys.coming : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
       ...(rest ? { rest } : {}),
-      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(replyOf(h)!.waits!) })) } : {}),
+      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(waitedOut(h, c.today) ? 'held' : replyOf(h)!.waits!), ...(isHeld(h) ? { held: true as const } : {}) })) } : {}),
     };
   },
 };
+/** The first days, before a day has much in it. On the first evening the page is closed with a count, and a day with nothing fixed names the next thing that is. */
+function firstPage(c: Ctx, bare: boolean): string | undefined {
+  const old = firstDay(c), n = old && c.today === old && c.now.slice(11) >= '20:00' ? keptToday(c) : 0; if (!n && (!bare || !old || dayNo(c.today) - dayNo(old) >= 7)) return undefined;
+  const h = c.s.between(addDays(c.today, 1), addDays(c.today, 14)).filter((x) => x.act === 'do' && x.state === 'planned' && x.via === 'said' && !x.thing).sort((x, y) => (x.when.start ?? x.when.day) < (y.when.start ?? y.when.day) ? -1 : 1)[0];
+  const next = h && `${inSentence(nameOf(c.s, h))} is ${h.when.day === addDays(c.today, 1) ? 'tomorrow' : `on ${weekday(h.when.day)}`}`, near = h && h.when.day <= addDays(c.today, 6);
+  return n ? L.firstPage(upper(inWords(n)), n, near ? next : undefined) : near ? L.nextIs(upper(next!)) : undefined;
+}
+/** What the sentences of today made, as the rows under their answers count it. */
+const keptToday = (c: Ctx): number => folded(saidOn(c, c.today).flatMap((h) => c.s.witnessedBy(h.id))).length;
 /** Was anything written down here before this day? */
 const hereBefore = (c: Ctx, d: Day): boolean => c.s.things().some((t) => !!t.made && t.made.slice(0, 10) < d) || [...c.s.haps()].some((h) => h.act === 'said' && h.when.day < d);
-/** The first day anything was written down, so that a first week can be told from an empty one. */
-const firstDay = (c: Ctx): Day | undefined => { let first: Day | undefined; for (const t of c.s.things()) { const d = t.made?.slice(0, 10); if (d && (!first || d < first)) first = d; } return first; };
-/** Sentences that were kept and not read yet, because there was no connection or the day's readings were used up. */
-const unread = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter(waits);
+/** The first day anything was said or written down, so that a first week can be told from an empty one. A day more than a week ago is as good as the first one, so no long life is walked through. */
+function firstDay(c: Ctx): Day | undefined {
+  const long = addDays(c.today, -8); let first: Day | undefined; const days = function* () { for (const t of c.s.things()) if (t.role !== 'service' && t.id !== 'address' && t.made) yield t.made.slice(0, 10); for (const h of c.s.haps()) if (h.act === 'said') yield h.when.day; };
+  for (const d of days()) { if (!first || d < first) first = d; if (first <= long) return first; } return first;
+}
+/** Sentences that were kept and not read yet, because there was no connection or the day's readings were used up. One that was filed as heard has been understood: its rows stand in the day, and it is not listed as waiting. */
+const unread = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => waits(h) && !replyOf(h)!.provisional);

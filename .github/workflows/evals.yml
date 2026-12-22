@@ -21,9 +21,12 @@ jobs:
       - run: node evals/assistant/spoken.mjs gold --set used --show
       - run: node evals/assistant/run.mjs gold --set used3
       - run: node evals/assistant/spoken.mjs gold --set used3 --show
+      - run: node evals/assistant/run.mjs gold --set used4
+      - run: node evals/assistant/spoken.mjs gold --set used4 --show
       - run: node evals/assistant/run.mjs reader --show --min 1
       - run: node evals/assistant/run.mjs recorded --set all --show --by --min 0.92
       - run: node evals/assistant/spoken.mjs recorded --show --min 0.9
       - run: node evals/assistant/small.mjs recorded
       - run: node evals/care/score.mjs --show
       - run: node evals/masking/score.mjs --show
+      - run: node evals/masking/secrets.mjs --show

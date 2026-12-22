@@ -21,10 +21,29 @@ async function agree(e: Host): Promise<void> {
   }
   const goals = await e.once('track', { page: 'goals' }), fund = goals.groups.flatMap((g) => g.cards).find((x) => x.id === 'fund'), own = await e.once('line', { id: 'fund' }), have = (await e.once('haveOwe', {})).have.find((r) => r.id === 'fund');
   if (fund) { assert.ok(own.text.startsWith(fund.value), `${own.text} ${fund.value}`); if (have) assert.equal(have.right, fund.value); assert.equal((await e.once('goal', { id: 'goa' })).cards.find((x) => x.id === 'fund')!.value, fund.value); if (own.kinds && card) assert.deepEqual(own.kinds, card.bars); }
+  await sameEverywhere(e);
   for (const r of (await e.once('haveOwe', {})).have) assert.ok((await e.once('line', { id: r.id })).text.startsWith(r.right!), `${r.name}: ${r.right} in the list, and on its own page ${(await e.once('line', { id: r.id })).text}`);
   let bell = -1; e.status((s) => { bell = s.bell; })(); const b = await e.once('bell', {}); if (bell >= 0) assert.equal(bell, b.tasks.length + b.questions.filter((q) => !q.decided).length, 'the bell and its page');
   const day = await e.once('day', { day: e.ctx().today }), week = await e.once('week', { day: e.ctx().today }), loose = Number(/(\d+) without/.exec(day.rest?.next?.text ?? '')?.[1] ?? 0); assert.equal(week.noDay.count, loose, 'the week and the day count the same things without a day');
-  const w = await e.once('tasks', { side: 'work' }), p = await e.once('tasks', { side: 'personal' }); assert.deepEqual(w.counts, p.counts); const known = await e.once('known', {}); assert.equal((await e.once('you', {})).rows[0].right, known.groups.length ? known.note.split('.')[0] : '0 things');
+  const w = await e.once('tasks', { side: 'work' }), p = await e.once('tasks', { side: 'personal' }); assert.deepEqual(w.counts, p.counts); const known = await e.once('known', {}); assert.equal((await e.once('you', {})).groups[0].rows[0].right, known.groups.length ? known.note.split('.')[0] : '0 things');
+}
+/** Track and every page under it. A line's figure is one figure: on Track, on its goal, in what is had and owed, on its own page and at the end of its drawing. */
+async function sameEverywhere(e: Host): Promise<void> {
+  const pages = await Promise.all((['goals', 'money', 'body', 'time'] as const).map((page) => e.once('track', { page }))), own = await e.once('haveOwe', {}), held = new Map([...own.have, ...own.owe].map((r) => [r.id, r.right!])), first = await e.once('track', {});
+  assert.equal(first.page, first.pages![0] ?? 'goals'); for (const t of pages) assert.equal(t.pages!.includes(t.page!), !!(t.groups.length || t.rows.length || t.coming.length || t.medicines!.length), 'a word is there when its page has something');
+  const onTrack = new Map<string, string>(), cards = pages.flatMap((t) => t.groups.flatMap((g) => g.cards)).filter((k) => k.go.to === 'line' && k.go.id === k.id);
+  for (const k of cards) {
+    const line = await e.once('line', { id: k.id }), figure = k.name === 'Put away' ? k.note! : k.value; assert.equal(onTrack.get(k.id) ?? figure, figure, `${k.name} on two pages`); onTrack.set(k.id, figure);
+    if (!k.tooFew && !/none noted/.test(figure)) assert.ok(line.text.toLowerCase().includes(figure.toLowerCase()), `${k.name}: ${figure} on Track, and on its own page ${line.text}`); else if (k.tooFew) assert.equal(line.text, k.tooFew);
+    if (k.name === 'Put away') { if (k.drawing) assert.ok(k.value.startsWith(k.drawing.lived.flat().at(-1)!.value), `Put away: ${k.value} above the line, and at its end ${k.drawing.lived.flat().at(-1)!.value}`); }
+    else if (held.has(k.id) && k.drawing) { const end = k.drawing.lived.flat().at(-1)!; assert.equal(end.value.replace(/ left$/, ''), held.get(k.id), `${k.name}: the end of its drawing`); assert.equal(line.drawing!.lived.flat().at(-1)!.value, end.value); assert.equal(line.list[0]?.value ?? end.value, end.value); }
+  }
+  for (const g of pages[0].groups) {
+    const own = await e.once('goal', { id: (g.go as { id: string }).id }); assert.deepEqual(own.cards.map((k) => [k.id, k.value, k.aim]), g.cards.map((k) => [k.id, k.value, k.aim]), `${g.name} on Track and on its own page`);
+    const spent = own.given.find((r) => r.id === 'money'), all = await e.once('entries', { line: (g.go as { id: string }).id }), rows = all.groups.flatMap((x) => x.rows);
+    if (spent) { assert.equal(rupees(spent.right!.split(', ')[0].replaceAll(',', '')), rows.reduce((n, r) => n + rupees(r.right), 0), `${g.name}: what was spent on it`); assert.equal(Number(/(\d+) entr/.exec(spent.right!)![1]), rows.length); assert.equal(rupees(/^(\S+) is/.exec(all.line!)![1]), rows.reduce((n, r) => n + rupees(r.right), 0)); } else assert.equal(rows.length, 0);
+  }
+  const body = pages[2], health = await e.once('health', {}); for (const r of body.coming) assert.deepEqual(health.coming.find((x) => x.id === r.id), r); const papers = body.rows.find((r) => r.name === 'Papers'); if (papers) assert.equal(papers.right, String(health.papers.length));
 }
 test('a deposit ticked before its day is done today, on all five places, and is not asked for again; a tick taken off puts its day back', async () => {
   for (const id of ['dep1', 'dep3']) {
@@ -81,5 +100,5 @@ test('nothing that was not seen is a zero: with readings taken away at random, n
 test('fields and roles this version does not know survive the disk, a change beside them, and an export', async () => {
   const sql = nodeSql(), open = () => createEngine({ sql, clock: () => Date.UTC(2026, 11, 17, 11, 12), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), e = open();
   const odd = [{ id: 'z1', role: 'aura', name: 'From later', by: 'me', via: 'said', shine: { deep: [1, 2] } }, { id: 'z2', role: 'task', name: 'Known role', by: 'me', via: 'said', state: 'open', weather: 'rain' }, { id: 'z3', act: 'hum', by: 'me', via: 'said', state: 'done', when: { day: '2026-12-17', moon: 'full' }, effects: [{ thing: 'z1', kind: 'glows', n: 3, unit: 'lm' }], pitch: 440 }] as unknown as Rec[]; e.change(() => e.store.commit('me', odd));
-  await e.run({ do: 'tick', id: 'z2', done: true }); for (const [v, ins] of ALL) for (const i of ins) await e.once(v, i as never); const again = open(); assert.equal(onDisk(sql), whole(again.store)); assert.deepEqual(again.store.get('z1'), odd[0]); assert.deepEqual(again.store.get('z3'), odd[2]); assert.equal((again.store.get('z2') as unknown as { weather: string }).weather, 'rain'); assert.match(new TextDecoder().decode((await again.run({ do: 'export' })).file!.bytes), /"weather":"rain"/);
+  await e.run({ do: 'tick', id: 'z2', done: true }); for (const [v, ins] of ALL) for (const i of ins) await e.once(v, i as never); const again = open(); assert.equal(onDisk(sql), whole(again.store)); assert.deepEqual(again.store.get('z1'), odd[0]); assert.deepEqual(again.store.get('z3'), odd[2]); assert.equal((again.store.get('z2') as unknown as { weather: string }).weather, 'rain'); assert.match(new TextDecoder().decode((await again.run({ do: 'export', as: 'data' })).file!.bytes), /"weather": "rain"/);
 });

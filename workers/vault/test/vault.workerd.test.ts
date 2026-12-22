@@ -70,7 +70,8 @@ describe('a stranger', () => {
   });
   test('is slowed down by address', async () => {
     const address = '2001:db8:ffff::1', codes: number[] = [];
-    for (let i = 0; i < 65; i++) codes.push((await raw('find', encode({ name: rand(16) }), { address })).status);
+    // Sixty a minute, by the clock: when a new minute begins on the way, the first sixty-five may all pass.
+    for (let i = 0; i < 130 && codes.at(-1) !== 429; i++) codes.push((await raw('find', encode({ name: rand(16) }), { address })).status);
     expect(codes.filter((c) => c === 429).length).toBeGreaterThan(0);
     expect(codes[0]).toBe(200);
     const slow = await raw('find', encode({ name: rand(16) }), { address });

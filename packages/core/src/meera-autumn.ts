@@ -10,8 +10,13 @@ const EARLIER: [string, string, string, number, true?][] = [
   ['2026-10-03', 'Groceries and eating out', 'food', 4_200], ['2026-10-07', 'Trains and cabs', 'travel', 3_400], ['2026-10-09', 'Bills', 'bills', 12_000], ['2026-10-14', 'Clothes', 'shopping', 2_900], ['2026-10-16', 'Groceries', 'food', 4_500], ['2026-10-22', 'Groceries', 'food', 2_650], ['2026-10-27', 'Goa guide and maps', 'travel', 1_150, true],
   ['2026-11-04', 'Groceries and eating out', 'food', 4_600], ['2026-11-06', 'Trains and cabs', 'travel', 3_000], ['2026-11-09', 'Bills', 'bills', 12_300], ['2026-11-13', 'Shoes', 'shopping', 3_100], ['2026-11-17', 'Groceries', 'food', 5_200], ['2026-11-24', 'Groceries', 'food', 3_000], ['2026-11-28', 'Hold on the Goa stay', 'travel', 1_200, true],
 ];
+/** Rupees a month for the car. ₹2,10,000 is left in December, so it clears in August 2027, as drawn. */
+export const EMI = 26_250;
+const PAID = ['2026-10-05', '2026-11-05', '2026-12-05'];
+/** The mutual fund's months before December. */
+const PUT = ['2026-10-15', '2026-11-15'];
 /** Rupees the account must have held at the end of September for these to be paid from it. */
-export const OPENING = EARLIER.reduce((n, x) => n + x[3], 0);
+export const OPENING = EARLIER.reduce((n, x) => n + x[3], 0) + PAID.length * EMI + PUT.length * 5_000;
 
 /** Five nights in November nobody measured: the phone was not on her. A gap, never a zero. */
 const dark = (d: string) => d >= '2026-11-09' && d <= '2026-11-13';
@@ -35,7 +40,9 @@ export function autumn(s: Store): Rec[] {
     did(H(at(d, '14:00', 168), { via: 'read', text: 'Meetings', effects: [min('meetings', 168), min('worktime', 168)] }));
     did(H(at(d, '16:50', 108), { ...measured, text: 'Mail and chat', effects: [min('mailchat', 108), min('worktime', 108)] }));
   }
-  for (const [d, c, n, text] of [['2026-12-10', '21:00', 25, 'Call Amma'], ['2026-12-12', '13:00', 240, 'Lunch at home, everyone'], ['2026-12-13', '15:00', 165, 'Asha']] as const) did(H(at(d, c, n), { text, effects: [min('people', n)] }));
+  for (const [d, c, n, text] of [['2026-12-10', '21:00', 25, 'Call Amma'], ['2026-12-12', '13:00', 240, 'Lunch at home, everyone'], ['2026-12-13', '15:00', 165, 'Asha']] as const) did(H(at(d, c, n), { text, ...(text === 'Call Amma' ? { about: 'amma' } : {}), effects: [min('people', n)] }));
+  // Most Thursdays she calls her mother: eleven of the last thirteen, the one above among them.
+  for (const d of ['2026-09-17', '2026-09-24', '2026-10-01', '2026-10-08', '2026-10-22', '2026-10-29', '2026-11-05', '2026-11-12', '2026-11-26', '2026-12-03']) did(H(at(d, '21:00', 25), { text: 'Call Amma', about: 'amma' }));
   for (const h of s.haps()) {
     if (h.effects.some((e) => e.thing === 'deep')) out.push({ ...h, effects: [...h.effects, min('worktime', h.when.minutes!)] });
     if (h.text === 'Dinner with Asha about Goa') out.push({ ...h, effects: [...h.effects, min('people', 110)] });
@@ -78,6 +85,11 @@ export function autumn(s: Store): Rec[] {
   // Money before December.
   for (const [day, text, kind, r, goa] of EARLIER) did(H({ day }, { via: 'read', text, effects: pay('account', kind, r, ...(goa ? [{ thing: 'goa', kind: 'serves' as const, n: rs(r), unit: 'INR' }] : [])) }));
 
+  for (const day of PUT) did(H({ day }, { via: 'read', text: 'Mutual fund, monthly', effects: pay('account', 'mf', 5_000) }));
+  for (const day of PAID) did(H({ day }, { via: 'read', text: 'Car loan', effects: pay('account', 'loan', EMI) }));
+  // Screens in the evenings before last week: only how long, since nobody kept the hours.
+  for (let d = '2026-10-19', i = 0; d < '2026-12-07'; d = addDays(d, 1), i++) if (!dark(d)) did(H({ day: d }, { ...measured, text: 'Screens', effects: [min('screen', (d < '2026-11-01' ? 104 : d < '2026-11-16' ? 97 : d < '2026-11-23' ? 86 : 80) + WOBBLE[i % 7])] }));
+
   // When each task was written down, which is how the pile a month ago can be counted.
   const made: Record<string, string> = { leave: '10-12', flights: '10-12', stay: '10-12', groceries: '10-01', gift: '11-10', flats: '11-14', cousins: '12-02', electricity: '12-17', passport: '12-09', dentist: '12-09', review: '12-07', present: '12-07', appraisal: '12-01', proofs: '12-01', restaurant: '12-02', cake: '12-02', papers: '11-14', clean: '10-01' };
   for (const [id, d] of Object.entries(made)) change(id, { ...(out.findLast((r) => r.id === id) as Thing | undefined), made: `2026-${d}T10:00` });
@@ -86,9 +98,13 @@ export function autumn(s: Store): Rec[] {
   change('electricity', { made: '2026-12-17T08:05', text: 'For November', from: [{ id: 'said1', as: 'said' }], does: pay('account', 'bills', 1_840) });
   did(H(at('2026-12-17', '08:06'), { act: 'comment', thing: 'electricity', text: 'Pay after the salary lands.' }));
 
+  // The home they save for together. Both see what it stands at, on the first of each month; the bonus came in April.
+  change('homefund', { made: '2026-01-01T09:00' });
+  for (let m = 2, v = 800_000; m <= 12; m++) { v += m === 5 ? 170_000 : 45_000; did(H({ day: `2026-${String(m).padStart(2, '0')}-01` }, { act: 'reading', with: 'arjun', text: 'Home together', effects: [reads('homefund', rs(v), 'INR')] })); }
+
   // Notes, papers and her own words.
   const note = (id: Id, name: string, day: string, text: string, more: Partial<Thing> = {}) => out.push(T(id, 'note', name, { text, made: `${day}T20:00`, ...more }));
-  change('places', { made: '2026-12-15T20:00', text: 'Palolem at sunrise, before the crowds. The spice farm near Ponda. Book a day ahead. That café in Assagao with the long table.' }); change('balcony', { made: '2026-05-03T20:00' });
+  change('places', { made: '2026-12-15T20:00', text: 'Palolem at sunrise, before the crowds.\n\nThe spice farm near Ponda. Book a day ahead.\n\nThat café in Assagao with the long table.' }); change('balcony', { made: '2026-05-03T20:00' });
   out.push(T('beachmap', 'file', 'beach-map.pdf', { parent: 'places', made: '2026-12-15T20:01', file: { type: 'application/pdf', size: 420_000 } }), T('recipes', 'project', 'Recipes'));
   note('rasam', "Amma's rasam", '2026-12-12', 'Tamarind the size of a lime, two tomatoes, a fistful of dal.', { parent: 'recipes' });
   note('sensitive', 'Questions for the dentist', '2026-12-09', 'Sensitivity on the left side. Is a night guard worth it?', { parent: 'dentist' });

@@ -7,15 +7,17 @@ import path from 'node:path';
 const here = path.resolve(import.meta.dirname, '..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
+  ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/say.ts', 'void keep(DRAFT, text ?', 'void Promise.resolve(text ?', 'half-written sentence'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'void keep(waitingAs(s), s)', 'void Promise.resolve()', 'sent as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
   ['an older state covers the answer', 'src/screens/say/turn.tsx', "v?.said && v.state !== 'reading'", 'v?.said', ' Ask$'],
-  ['a store that will not open is not said', 'src/app.tsx', 'failed.value || trouble)', 'failed.value)', 'cannot be opened are said'],
-  ['a page that is not built can be reached', 'src/parts/link.tsx', 'if (!opens(place)) return', 'if (!place) return', ' Main$'],
+  ['a store that will not open is not said', 'src/app.tsx', 'failed.value || (trouble && !coming))', 'failed.value)', 'cannot be opened are said'],
+  ['an address without its record is opened', 'src/routes.ts', 'else if (NEEDED.has(field)) return', 'else if (field === LEFT_OUT) return', 'leads nowhere'],
   ['the number to call is not written out', 'src/screens/say/turn.tsx', '{COPY.call(c.tel)}', '{c.name}', 'numbers to call'],
-  ['a paper is answered with the wrong option', 'src/screens/bell/bell.tsx', 'settle(title, asks, o.key)', 'settle(title, asks, asks.options[0].key)', 'waits in the bell'],
+  ['a paper is answered with the wrong option', 'src/parts/paper.tsx', 'void pick(o.key)', 'void pick(asks.options[0].key)', 'waits in the bell'],
   ['the ground stops at the bar', 'src/look/parts.css', 'inset: 0 -100vw;', 'inset: 0;', 'on its side'],
   ['a page never gets its records', 'src/engine.ts', 'remember(key, out); draw({ key, out });', 'void out;', ' Said$'],
   ['the page waits for the first answer', 'src/main.tsx', "render(<App />, document.getElementById('app')!);", "void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
@@ -30,30 +32,80 @@ const BREAKS = [
   ['a row is wider than the page', 'src/look/screens.css', '.placed .lead { min-width: 50px; }', '.placed .lead { min-width: 420px; }', 'PlanWeek'],
   ['the page loads a script from elsewhere', 'src/main.tsx', 'keepFiles();', "keepFiles(); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://example.com/a.css' }));", ' Main$'],
   ['letting go of a block opens it', 'src/parts/lift.ts', "window.addEventListener('click', swallow, true);", '', 'moved by dragging', 'chromium-laptop'],
-  ['large text is not large', 'e2e/pictures.spec.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
+  // Notes, You and the page about privacy
+  ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],
+  ['a file on a note lies loose', 'src/say/hand.ts', '...(here ? { here } : {})', '...(here ? {} : { here })', 'stands on that note'],
+  ['the last button hides under a high bar', 'src/say/say-bar.tsx', "'--bar', `${form.offsetHeight}px`", "'--bar', '48px'", ' NoteForget$', 'chromium-large'],
+  ['forgetting does not ask', 'src/parts/words.tsx', 'onClick={() => setAsking(true)}', 'onClick={onYes}', 'changed and forgotten'],
+  ['a corrected line is lost from view', 'src/screens/you/known.tsx', "if (d.go) go(d.go, { replace: true });", '', 'corrected on its page'],
+  ['a line cannot be left out', 'src/screens/you/you.tsx', "{ do: 'wrong', answer, id: row.id, how }", "{ do: 'wrong', answer, id: answer, how }", 'left out of the next answer'],
+  ['a sentence to try is sent', 'src/screens/say/turn.tsx', 'onClick={() => offer(s)}', 'onClick={() => { offer(s); go({ to: \'today\' }); }}', 'never sends it'],
+  ['one file is saved for the other', 'src/screens/say/turn.tsx', "{ do: 'export', as: 'data' }", "{ do: 'export', as: 'page' }", 'Give me everything'],
+  ['the page keeps the words that were forgotten', 'src/engine.ts', "emptied.value = line;", '', 'Forget everything'],
+  ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
+  ['the privacy page is not kept for offline', 'vite.config.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],
+  ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'not measured are named'],
+  ['lanes are laid after the goals and not under them', 'src/look/track.css', 'grid-auto-flow: column dense;', 'grid-auto-flow: column;', 'stands under its own goal'],
+  ['a name lies on the line of now', 'src/parts/drawing.tsx', 'm.ahead && m.x > d.now + 0.03', 'm.ahead', 'lies on another: Money'],
+  ['December stands under October', 'src/look/track.css', '.weeks p span:not(:first-child, :last-child) { display: none; }', '', 'months of a drawing', 'chromium-large'],
+  ['a month lies on Now', 'src/parts/drawing.tsx', 'top + high > line - high - 2', 'false', 'months beside a line'],
+  ['two months lie on each other', 'src/parts/drawing.tsx', 'top + high > next', 'false', 'the later one is named'],
+  ['the arrow says Track for Money', 'src/parts/frame.tsx', '? PAGES[p.page] : NAMES[p.to]', '? NAMES.track : NAMES[p.to]', 'arrow names'],
+  ['notes beside a line lie on each other', 'src/parts/drawing.tsx', 'for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + high[i - 1]);', 'for (const [i, m] of d.marks.entries()) out[i] = m.x * tall - 8;', 'lies on another'],
+  ['a payment is sorted as something else', 'src/screens/track/records.tsx', 'void sort(o.key)', 'void sort(row.asks!.options[0].key)', 'answer sorts it'],
+  ['an example is sent from an empty page', 'src/screens/track/index.tsx', 'onClick={() => offer(x)}', 'onClick={() => { location.hash = `#/turn/${x}`; }}', 'only fills the say bar'],
+  ['the answer to a step has no Undo', 'src/screens/track/index.tsx', 'did.value.change && <Undo', 'false && <Undo', 'answer to a step'],
+  ['a file is not read', 'src/say/hand.ts', "type, bytes: new Uint8Array(await f.arrayBuffer())", "type, bytes: new Uint8Array(3)", 'chosen is read here'],
+  ['a question about a paper is lost on the way', 'src/say/hand.ts', "handed.value.filter((h) => !h.done || h.done.asks); };", 'handed.value.filter((h) => !h.done); };', 'leaves a question open'],
+  ['a dropped file takes the page away', 'src/say/hand.ts', "    e.preventDefault();\n    hand(", '    hand(', 'picture that is dropped'],
+  ['any kind of file is taken', 'src/say/hand.ts', "!type.startsWith('image/')", 'false', 'picture that is dropped'],
+  ['large text is not large', 'e2e/screens.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
+  // the first minute
+  ['a new person meets an empty day', 'src/app.tsx', 'if (first) return', 'if (first && !first) return', 'from nothing to a first thing'],
+  ['Hello does not say what it is', 'src/screens/first/first.tsx', '{v.about} <a', '<a', 'from nothing to a first thing'],
+  ['an example files itself in the first minute', 'src/screens/first/first.tsx', 'onClick={() => offer(c)}', "onClick={() => void import('../../say/say.ts').then((m) => m.send(c))}", 'from nothing to a first thing'],
+  ['a name is taken for a sentence', 'src/say/say-bar.tsx', "if (first === 'hello' && said)", "if (first === 'say' && said && !said)", 'a name is typed'],
+  ['nobody is asked before words may go', 'src/screens/say/turn.tsx', "status.value?.model === 'ask' && <MayGo", "status.value?.model === 'no' && <MayGo", 'stands under the first sentence'],
+  ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
+  ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && <div", '{false && <div', 'stands under the first sentence'],
+  ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
+  ['an offer is not remembered', 'src/parts/offer.tsx', "void note({ do: 'offered', key: o.key, how }); };", 'void how; };', 'on an iPhone in Safari'],
+  // These need the server too. They run in the workflow's job "world".
+  ['words leave beside the locked box, as text', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = b.changes[0] ?? new Uint8Array(), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
+  ['words leave beside the locked box, as base64', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = new TextEncoder().encode(btoa(String.fromCharCode(...(b.changes[0] ?? [])))), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
+  ['words leave squeezed and not locked', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = plain, all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
+  ['the browser is never asked to keep the records', 'src/engine.ts', 'void (ASKS_ALOUD ?', 'void (true ?', 'asked to keep the records', 'world'],
+  ['what came of locking is gone before it is read', 'src/screens/keys/devices.tsx', 'if (done.value) return', 'if (done.value && when) return', 'two browsers, one life', 'world'],
+  ['the invite stays in the address', 'src/arrival.ts', "  history.replaceState(null, '',", "  void (null, '',", 'shown once, a wrong one', 'world'],
+  ['a browser without passkeys is offered one', 'src/lock.ts', 'if (!P) return false;', 'if (!P) return true;', 'without passkeys says so', 'world'],
+  ['the page shows what was true of the copy when it was last open', 'src/screens/keys/devices.tsx', 's?.copy ?? v.copy', 'v.copy', 'said to be waiting at once', 'world'],
+  ['whoever is stopped cannot take the records along', 'src/screens/keys/devices.tsx', '{s?.stopped && <div', '{false && <div', 'put back to an earlier day', 'world'],
+  ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 
+const place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world'));
+const config = (project) => (project === 'world' ? ['-c', 'e2e/world/world.config.ts', '--project', 'chromium'] : ['-c', 'e2e/playwright.config.ts', '--project', project]);
 const run = (cmd, args) => { try { execFileSync(cmd, args, { cwd: here, stdio: 'pipe', encoding: 'utf8' }); return { ok: true, out: '' }; } catch (e) { return { ok: false, out: `${e.stdout ?? ''}` }; } };
-const guards = (project) => BREAKS.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]).join('|');
+const guards = (project) => mine.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]).join('|');
 // A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken.
 if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log('It does not build, so no break proves anything'); process.exit(1); }
-for (const project of new Set(BREAKS.map((b) => b[5] ?? 'chromium-light'))) {
-  const { ok, out } = run('npx', ['playwright', 'test', '-c', 'e2e/playwright.config.ts', '--project', project, '-g', guards(project)]);
+for (const project of new Set(mine.map((b) => b[5] ?? 'chromium-light'))) {
+  const { ok, out } = run('npx', ['playwright', 'test', ...config(project), '-g', guards(project)]);
   if (!ok) { console.log(`Tests fail with nothing broken (${project}), so no break proves anything\n${out.slice(-1500)}`); process.exit(1); }
 }
 let missed = 0;
-for (const [what, name, from, to, guard, project = 'chromium-light'] of BREAKS) {
+for (const [what, name, from, to, guard, project = 'chromium-light'] of mine) {
   const file = path.join(here, name), was = readFileSync(file, 'utf8');
   if (!was.includes(from)) { console.log(`STALE   ${what}: the line to break is not there any more`); missed++; continue; }
   writeFileSync(file, was.replace(from, () => to));
   try {
     if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log(`STALE   ${what}: it does not build`); missed++; continue; }
-    const { ok, out } = run('npx', ['playwright', 'test', '-c', 'e2e/playwright.config.ts', '--project', project, '-g', guard]);
+    const { ok, out } = run('npx', ['playwright', 'test', ...config(project), '-g', guard]);
     // Failing for want of a test is not noticing.
     const noticed = !ok && /\d+ failed/.test(out);
     console.log(`${noticed ? 'caught ' : 'MISSED '} ${what}`);
     if (!noticed) { missed++; console.log(out.slice(-600)); }
   } finally { writeFileSync(file, was); }
 }
-console.log(missed ? `${missed} of ${BREAKS.length} went unnoticed` : `All ${BREAKS.length} were noticed`);
+console.log(missed ? `${missed} of ${mine.length} went unnoticed` : `All ${mine.length} were noticed`);
 process.exit(missed ? 1 : 0);

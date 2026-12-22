@@ -61,7 +61,7 @@ test('what asks about money is weighed or looked up, and a bill paid with no amo
 
 test('exact commands never fire on a sentence that only looks like one', () => {
   let loose = 0; const open = ['Review: Q4 plan', 'Passport form', 'Call Amma', 'Guitar practice', 'Gym'];
-  for (const l of [...evals('assistant/traps.txt'), ...evals('assistant/traps-2.txt')]) { const r = read(l, { open }); if (r) { assert.equal(r.tier, 'pattern', l); loose++; } }
+  for (const l of [...evals('assistant/traps.txt'), ...evals('assistant/traps-2.txt'), ...evals('assistant/traps-3.txt')]) { const r = read(l, { open, today }); if (r) { assert.equal(r.tier, 'pattern', l); loose++; } }
   assert.ok(loose <= 1, `${loose} traps were read as a simple shape`);
 });
 test('simple shapes are read without a model, and several of them only when each is sure', () => {
@@ -131,4 +131,15 @@ test('a line from a model may hold no figure of its own, no link, no order, and 
   for (const l of ['Your HbA1c was {F2}.', 'Your hba1c was {F2}, and B12 was {F2}.', 'The 4B flat has {F2}.', '{F2} in all. {F2} on the card. The loan is not in it.']) assert.deepEqual(lineFaults(l, ['F2'], [], ['the 4b flat']), [], l);
   assert.ok(lineFaults('Then the review moves to {F2}, which is a long way off, and the dinner with the whole family moves too. The film is short. The night is long.', ['F2']).includes('too long'), 'three sentences are too many when they are long');
   for (const l of ['Aapko jana chahiye.', 'It will probably rise.', 'Great work on the run.', 'You have put this off twice.']) assert.ok(oversteps(l), l);
+});
+
+test('the simple sentences of a first day are read on the phone: when, how often, what to count, what to save for, a night', () => {
+  const got = (l: string) => read(l, { today })?.acts.map((a) => [a.do, a.what, a.amount, a.day, a.time, a.until, a.repeat].join('|').replace(/\|+$/, ''));
+  for (const [l, want] of [
+    ['Dentist on Tuesday at four, and call the landlord', ['event|Dentist||tue|16:00', 'task|call the landlord']], ['Dentist at four on Tuesday', ['event|Dentist||tue|16:00']], ["Kiran's wedding on Saturday", ["event|Kiran's wedding||sat"]], ['Flight on 3 January at quarter to six', ['event|Flight||2027-01-03|17:45']],
+    ['Dinner with Asha on Friday at half past eight', ['event|Dinner with Asha||fri|20:30']], ['Meeting tomorrow at 10:30', ['event|Meeting||tomorrow|10:30']], ['Gym every day at seven', ['event|Gym|||07:00||daily']], ['Water the plants every Sunday', ['task|Water the plants||sun|||weekly']], ['Buy milk and eggs', ['task|Buy milk and eggs']], ['call Amma and buy milk', ['task|call Amma', 'task|buy milk']],
+    ['Remind me to take my blood pressure tablet every night', ['task|take my blood pressure tablet|||21:00||daily']], ['I take a blood pressure tablet every morning, and I get migraines.', ['task|take a blood pressure tablet|||08:00||daily', 'track|migraines']], ['I want to save $5,000 for a new bike by June', ['goal|new bike|$5,000|2027-06']], ['Slept 11 to 6', ['log|slept||today|23:00|06:00']], ['Slept 12 to 7:30', ['log|slept||today|00:00|07:30']], ['Did I take my tablet?', ['ask_records|tablet||today']],
+    ['Lunch with Kiran at 1', ['event|Lunch with Kiran|||13:00']], ['Gym 7am', ['event|Gym|||07:00']], ['Meeting with Kiran 3pm tomorrow', ['event|Meeting with Kiran||tomorrow|15:00']], ['On Friday at five, haircut', ['event|haircut||fri|17:00']], ['Tomorrow at 9 meeting with Kiran', ['event|meeting with Kiran||tomorrow|09:00']],
+    ['Remind me to call the bank on the 5th', ['task|call the bank||2027-01-05']], ['Pay rent on the 5th', ['task|Pay rent||2027-01-05']], ['Pay the electricity bill', ['task|Pay the electricity bill']], ['Dentist on the 28th at 4:30', ['event|Dentist||2026-12-28|16:30']], ['Note: the blue tiles, not the green', ['note|the blue tiles, not the green']],
+  ] as const) assert.deepEqual(got(l), want, l);
 });

@@ -1,8 +1,8 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
 import { addDays, balance, type Day, dayNo, dow, type Effect, type Happening, type Id, isThing, mins, pick, planWeek, type Rec, type Rule, sideOf, type Thing, wall, type Window } from '@vidura/core';
-import type { Deed, When, Who } from '@vidura/assistant';
-import { Draft, moves, owedBy, past, sort, UNSORTED } from '@vidura/money';
+import { type Deed, medicineIn, type When, type Who } from '@vidura/assistant';
+import { Draft, lastTime, moves, owedBy, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
 import { upper } from './format.ts';
@@ -36,7 +36,7 @@ export function legsFor(c: Ctx, what: string, n: number, unit: string, from: Id,
 
 class Filing {
   private readonly c: Ctx; private readonly d: Draft; private readonly from: Id; private readonly here?: Go;
-  private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number; private shops?: ReturnType<typeof past>;
+  private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number;
   constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.c = c; this.d = d; this.from = from; this.here = here; }
   out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0 } : {}) }; }
 
@@ -62,7 +62,10 @@ class Filing {
       case 'remember': this.put(this.thing('known', upper(x.what.trim()), { about: this.person(x.who, true) ?? this.c.w.me })); break;
       case 'forget': if (x.id) this.forget.push(x.id); break;
       case 'correct': this.correct(x); break;
-      case 'note': { const g = this.goalHere(); this.put(this.thing('note', title(upper(x.what.trim())), { text: x.what.trim(), ...(g ? { parent: g } : {}) })); break; }
+      case 'note': {
+        // "Add to this note": the words go under what is there.
+        const h = this.here, open = h?.to === 'note' ? this.c.s.find(h.id) : undefined; if (open?.role === 'note') { this.change([{ ...open, text: [open.text ?? open.name, x.what.trim()].join('\n\n') }]); break; }
+        const g = this.goalHere(); this.put(this.thing('note', title(upper(x.what.trim())), { text: x.what.trim(), ...(g ? { parent: g } : {}) })); break; }
       case 'address': this.change([addressed(this.c, x.what)]); break;
       case 'plan_day': case 'plan_week': this.plan(x); break;
       case 'words': break;                                                       // the sentence itself is the record
@@ -79,7 +82,7 @@ class Filing {
     const p = this.thing('person', upper(who.name)); this.put(p); return p.id;
   }
   private side(id: 'work' | 'personal'): Id { if (!this.d.get(id)) this.d.set({ id, role: 'side', name: id === 'work' ? 'Work' : 'Personal', ...this.mine }); return id; }
-  private goalHere(): Id | undefined { const h = this.here, at = h && 'id' in h ? this.c.s.find(h.id) : undefined; return at && (at.role === 'goal' || at.role === 'project') ? at.id : undefined; }
+  private goalHere(): Id | undefined { const h = this.here, at = this.c.s.find(h && 'id' in h ? h.id : h?.to === 'notes' ? h.filter : undefined); return at && (at.role === 'goal' || at.role === 'project') ? at.id : undefined; }
   /** Said on a goal's page it belongs to the goal; on the page of a side, or of a task, to that side. */
   private parent(): Id {
     const h = this.here, g = this.goalHere(); if (g) return g;
@@ -89,7 +92,8 @@ class Filing {
 
   // ---- when
   private rule(x: Deed): Rule {
-    const w = x.when, from = w.day ?? this.c.today, minutes = this.minutes(w) ?? (w.at ? 60 : undefined), at = { ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };
+    // An hour that has passed today begins tomorrow: nobody missed what they had not asked for yet.
+    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, from = w.day ?? (late ? addDays(this.c.today, 1) : this.c.today), minutes = this.minutes(w) ?? (w.at ? 60 : undefined), at = { ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };
     return x.repeat === 'daily' ? { freq: 'day', from, ...at } : x.repeat === 'weekdays' ? { freq: 'week', on: [1, 2, 3, 4, 5], from, ...at } : x.repeat === 'monthly' ? { freq: 'month', monthDay: +from.slice(8), from, ...at } : { freq: 'week', on: [dow(from)], from, ...at };
   }
   private minutes(w: When): number | undefined { if (!w.at || !w.untilAt) return undefined; const n = mins(w.untilAt) - mins(w.at); return n > 0 ? n : n + 1440; }
@@ -104,9 +108,15 @@ class Filing {
   private task(x: Deed): void {
     const w = x.when, who = this.person(x.who), base = { parent: this.parent(), ...(who ? { about: who } : {}) };
     const does = x.money ? { does: this.legs(x, x.money.minor, x.money.currency) } : {};
+    if (x.repeat && medicineIn(x.what)) { this.medicine(x, medicineIn(x.what)!); return; }
     if (x.repeat) { this.put(this.thing('rhythm', upper(x.what), { ...base, ...does, give: 'move', rule: this.rule(x) })); return; }
     const minutes = this.minutes(w), t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', minutes: minutes ?? GUESSED_MINUTES, ...(minutes ? {} : { guessed: ['minutes'] }) }); this.put(t);
     if (w.day) this.put(this.hap({ id: `plan:${t.id}`, thing: t.id, state: 'planned', when: { day: w.day, ...(w.at ? { start: wall(w.day, w.at), minutes: t.minutes } : {}) } }));
+  }
+  /** Something to take: a line that counts the doses, and the hours it is due. It has its own answer to "did I take it?", and clearing a day never clears it. */
+  private medicine(x: Deed, name: string): void {
+    const there = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && t.state !== 'dropped' && t.name.toLowerCase() === name.toLowerCase()), line = there ?? this.thing('line', upper(name), { page: 'body', line: { unit: 'dose', shape: 'sum', kind: 'body' } }); if (!there) this.put(line);
+    this.put(this.thing('rhythm', line.name, { serves: line.id, give: 'skip', rule: this.rule(x), does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }));
   }
   private event(x: Deed): void {
     const w = x.when, who = this.person(x.who), about = who ? { about: who } : {}, name = upper(x.what), day = w.day ?? this.c.today, minutes = this.minutes(w) ?? 60;
@@ -146,7 +156,8 @@ class Filing {
   private plan(x: Deed): void {
     const { c } = this, w = x.when, day = w.day ?? c.today, sunday = (d: Day) => addDays(d, 6 - ((dow(d) + 6) % 7));
     // A week asked for on its last evening means the days that come, and not the two hours that are left.
-    const week = w.week ?? c.today, a = x.do === 'plan_day' ? day : week < c.today ? c.today : week, b = x.do === 'plan_day' ? day : w.week ? addDays(w.week, 6) : dayNo(sunday(c.today)) - dayNo(c.today) < 1 ? addDays(c.today, 7) : sunday(c.today);
+    const last = dow(c.today) === 0 && (!w.week || w.week <= c.today), week = last ? addDays(c.today, c.now.slice(11) >= '17:00' ? 1 : 0) : w.week ?? c.today;
+    const a = x.do === 'plan_day' ? day : week < c.today ? c.today : week, b = x.do === 'plan_day' ? day : last ? addDays(c.today, 7) : w.week ? addDays(w.week, 6) : sunday(c.today);
     const p = planWeek(c.w, a, b < a ? a : b); this.change(p.does); this.placed = p.does.length; this.left = p.out.length;
   }
 
@@ -159,7 +170,7 @@ class Filing {
   }
   /** What it was for: the shop as it was filed last time, then an everyday word, then a line of their own by name. Else it waits unsorted, and still counts. */
   private kind(what: string, unit: string): Id {
-    this.shops ??= past(this.d); const known = what ? sort(this.d, what, unit, this.shops) : undefined; if (known) return known.line;
+    const known = what ? sort(this.d, what, unit, lastTime(this.d)) : undefined; if (known) return known.line;
     const own = pick(this.c.s, what, [...this.d.things()].filter((t) => t.line?.kind === 'spend' && t.line.unit === unit && t.parent)); if ('one' in own) return own.one.id;
     return this.d.line((SPOKEN.find(([r]) => r.test(what))?.[1] ?? UNSORTED) as typeof UNSORTED, unit);
   }
@@ -213,7 +224,9 @@ class Filing {
     this.put(this.hap({ text: upper(x.what) + (x.measure && !effects.length ? `, ${x.measure.text}` : ''), state: 'done', effects, when: { day, ...start, ...(long ? { minutes: long } : {}) } }));
   }
   private goal(x: Deed): void {
-    const g = this.thing('goal', upper(x.what), { parent: this.side('personal') }), w = x.when, by = w.day ?? w.untilDay ?? (this.limits(w).due?.day); this.put(g);
+    const w = x.when, by = w.day ?? w.untilDay ?? (this.limits(w).due?.day), name = upper(x.what), things = [...this.d.things()];
+    // Named a moment ago without a figure: this is the figure, and not a second goal.
+    const bare = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name && !things.some((l) => l.role === 'line' && l.parent === t.id)), g = bare ?? this.thing('goal', name, { parent: this.side('personal'), ...(by ? { due: { day: by } } : {}) }); if (!bare) this.put(g);
     const value = x.money?.minor ?? x.measure?.n; if (value === undefined) return;
     const m = x.money ? { line: { unit: x.money.currency, shape: 'level' as const, kind: 'fund' as const, start: 0 }, page: 'money' as const } : { line: this.measure(x).line, page: this.measure(x).page };
     this.put(this.thing('line', upper(x.what), { ...m, parent: g.id, ...(by ? { target: { value, by, since: this.c.today, start: 0 } } : {}) }));

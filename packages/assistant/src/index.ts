@@ -6,7 +6,9 @@ export { type Input, type Job, type JobName, jobs, LIMITS, written } from './job
 export { count, fillAddress, type LineKey, LINES, say, tongue, type Voice, voiceFor } from './lines.ts';
 export { blank, type Known, leaks, Mask, type Person, sealed } from './mask.ts';
 export * from './hands.ts';
-export { addressAsked, read, type Opens } from './reader.ts';
-export { again, settle, turn } from './turn.ts';
+export { addressAsked, read, readsAlone, type Opens } from './reader.ts';
+export { inSentence } from './confirm.ts';
+export { medicineIn } from './shapes.ts';
+export { again, settle, turn, without } from './turn.ts';
 export * from './guess.ts';
 export * from './background.ts';

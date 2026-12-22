@@ -1,2 +1,181 @@
-// Track: goals, money, body, time, and what opens from them. Not built yet: see ../left.ts and "Adding a screen" in the README.
-export {};
+// Track: goals, money, body and time, and the pages of one goal and one line. Every figure and every sentence is the engine's.
+import { useSignal } from '@preact/signals';
+import type { Done, Go, Out, Row } from '@vidura/engine';
+import { COPY, NAMES, PAGES } from '../../copy.ts';
+import { run, useView } from '../../engine.ts';
+import { announce } from '../../parts/announce.tsx';
+import { Bars, Chart, Lane, Lanes, LineSpark, ShareBar, Weeks } from '../../parts/drawing.tsx';
+import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
+import { Chevron } from '../../parts/icons.tsx';
+import { To } from '../../parts/link.tsx';
+import { ListRow, Rows, TaskRow } from '../../parts/rows.tsx';
+import { Button, Pair, Title, Undo, Voice } from '../../parts/words.tsx';
+import { offer } from '../../say/say-bar.tsx';
+
+type Track = Out<'track'>;
+type CardOf = Track['groups'][number]['cards'][number];
+type PageName = NonNullable<Track['page']>;
+
+/** Three things to say where there is nothing yet. A tap puts the words in the say bar and sends nothing. */
+export const Examples = ({ of }: { of: string[] }) => (of.length ? <ul class="rows ruled examples">{of.slice(0, 3).map((x) => <li key={x} class="row"><button type="button" class="row-in" onClick={() => offer(x)}>{x}</button></li>)}</ul> : null);
+
+/** A line with too few readings, or one balance that never moved, is a row: its name, and what there is. */
+const cardRow = (k: CardOf): Row => ({ id: k.id, name: k.name, go: k.go, ...(k.tooFew ? { note: k.tooFew } : { right: k.value, ...(k.note ? { note: k.note } : {}) }) });
+const isLane = (k: CardOf) => !!k.drawing && !k.weeks && !k.tooFew;
+
+/** Everything that can be drawn, side by side under its goal, and the rest as rows. */
+function AllLanes({ groups }: { groups: Track['groups'] }) {
+  const drawn = groups.map((g) => ({ ...g, cards: g.cards.filter(isLane) })).filter((g) => g.cards.length), all = drawn.flatMap((g) => g.cards), rows = groups.flatMap((g) => g.cards).filter((k) => !isLane(k) && !k.weeks);
+  return (
+    <>
+      {all[0]?.drawing && <Lanes of={all[0].drawing} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{all.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} />)}</Lanes>}
+      {rows.length > 0 && <Rows>{rows.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows>}
+    </>
+  );
+}
+
+const Goals = ({ v }: { v: Track }) => <><AllLanes groups={v.groups} />{v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</>;
+
+function Money({ v }: { v: Track }) {
+  const lines = v.groups.filter((g) => !g.name), drawn = lines.some((g) => g.cards.some(isLane));
+  return (
+    <>
+      <AllLanes groups={lines} />
+      {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+      {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
+    </>
+  );
+}
+
+/** A small heading, and rows under it, on one white card. */
+export const RowCard = ({ title, rows }: { title?: string; rows: Row[] }) => (rows.length ? <section class="card row-card">{title && <h2 class="label">{title}</h2>}<Rows>{rows.map((r) => <ListRow key={r.id} row={r.time ? { ...r, time: undefined, right: [r.time.from, r.right].filter(Boolean).join(', ') } : r} />)}</Rows></section> : null);
+
+function Body({ v }: { v: Track }) {
+  const lines = v.groups.filter((g) => !g.name), counted = lines.flatMap((g) => g.cards).filter((k) => k.weeks), rest = lines.map((g) => ({ ...g, cards: g.cards.filter((k) => !k.weeks) })).filter((g) => g.cards.length);
+  return (
+    <div class="cards">
+      {counted.map((k) => (
+        <section key={k.id} class="card counted">
+          <div class="card-head"><h2><To place={k.go}>{k.name}</To></h2><span class="second">{k.value}</span></div>
+          <Weeks weeks={k.weeks!} months={k.months} />
+          {k.note && <p class="second">{k.note}</p>}
+        </section>
+      ))}
+      {rest.length > 0 && <section class="card lines-card"><AllLanes groups={rest} /></section>}
+      <RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} />
+      <RowCard title={COPY.comingUp} rows={v.coming} />
+      {v.rows.map((r) => (r.note ? <section key={r.id} class="card row-card"><h2 class="label">{r.name}</h2><Rows><ListRow row={{ ...r, name: r.note, note: undefined }} /></Rows></section> : <RowCard key={r.id} rows={[r]} />))}
+    </div>
+  );
+}
+
+function Time({ v }: { v: Track }) {
+  const all = v.groups.filter((g) => !g.name).flatMap((g) => g.cards), week = all.filter((k) => k.bars), lines = all.filter((k) => !k.bars);
+  return (
+    <div class="cards">
+      {week.map((k, i) => <section key={k.id} class="card time-card"><div class="card-head"><h2>{k.name}</h2>{i === 0 && <span class="second">{k.value}</span>}</div>{i === 0 ? <ShareBar shares={k.bars!} /> : <Bars bars={k.bars!} />}</section>)}
+      {lines.map((k) => (
+        <To key={k.id} place={k.go} class="card spark-card">
+          <span><strong>{k.name}</strong><span class="second">{k.tooFew ?? [k.value, k.note].filter(Boolean).join('. ')}</span></span>
+          {k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} />}
+        </To>
+      ))}
+    </div>
+  );
+}
+
+const PARTS = { goals: Goals, money: Money, body: Body, time: Time };
+export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
+  const v = useView('track', at.page ? { page: at.page } : {}), page: PageName = v?.page ?? at.page ?? 'goals', Part = PARTS[page], kept = v?.groups.filter((g) => g.name && page !== 'goals' || g.cards.some((k) => k.id.startsWith('card:'))) ?? [];
+  return (
+    <Page ready={!!v} title={at.page && at.page !== 'goals' ? PAGES[at.page] : undefined}>
+      <TopBar />
+      {v && <SubWords now={page} to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />}
+      {v?.line ? <div class="line"><Voice heading>{v.line}</Voice></div> : v && <h1 class="hidden" tabIndex={-1} data-lead>{PAGES[page]}</h1>}
+      {v && (
+        <div class={`track track-${page}`}>
+          <Part v={{ ...v, groups: v.groups.filter((g) => !kept.includes(g)) }} />
+          {kept.map((g) => <section key={g.name}><h2 class="label">{g.name}</h2><Rows>{g.cards.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows></section>)}
+          <Examples of={v.examples} />
+        </div>
+      )}
+    </Page>
+  );
+}
+
+/** A page whose thing was forgotten, or never was. */
+export const Nothing = ({ name }: { name: string }) => <Title note={COPY.nothingHere}>{name}</Title>;
+
+/** A goal's line, with how far it is and where it is going. */
+const GoalCard = ({ k }: { k: CardOf }) => (
+  <To place={k.go} class="card goal-card">
+    <span class="card-head"><strong>{k.name}</strong><span class="second">{[k.value, k.of].filter(Boolean).join(' ')}</span></span>
+    {k.tooFew ? <span class="second">{k.tooFew}</span> : k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} now />}
+    <span class="aim"><span>{k.aim}</span><Chevron /></span>
+  </To>
+);
+/** A goal that is years away: its line stands as tall as on its own page, because a spark would hide how far it is. */
+const FarGoal = ({ k }: { k: CardOf }) => (
+  <section class="far-goal">
+    <To place={k.go} class="far-head"><span class="second">{[k.value, k.of].filter(Boolean).join(' ')}</span><Chevron /></To>
+    <Chart drawing={k.drawing!} />
+  </section>
+);
+export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
+  const v = useView('goal', { id: at.id }), given = v ? [...v.given, ...v.notes] : [];
+  return (
+    <Page ready={!!v} title={v?.title || undefined}>
+      <BackBar right={v?.kind} />
+      {v && !v.title && <Nothing name={NAMES.goal} />}
+      {v?.title && (
+        <>
+          <Title>{v.title}</Title>
+          {v.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
+          <div class="cards">{v.cards.map((k) => (k.drawing?.years ? <FarGoal key={k.id} k={k} /> : <GoalCard key={k.id} k={k} />))}</div>
+          {v.todo.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.toDo}</h2><ul class="rows plain">{v.todo.map((r) => <TaskRow key={r.id} row={r} />)}</ul></section>}
+          {given.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.given}</h2><Rows>{given.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+        </>
+      )}
+    </Page>
+  );
+}
+
+/** The coach's one step, with what it did. Its answer stands where the question was, with its Undo. */
+function Step({ s }: { s?: Out<'line'>['step'] }) {
+  const did = useSignal<Done | undefined>(undefined);
+  const press = async (id: string, key: string) => { const d = await run({ do: 'answer', id, key }); did.value = d; if (d.line) announce(d.line); };
+  if (did.value?.ok) return <section class="card step"><p>{did.value.line}</p>{did.value.change && <Undo change={did.value.change} />}</section>;
+  return s ? (
+    <section class="card step">
+      <h2 class="label">{COPY.stepInPlay}</h2>
+      <p class="step-is">{s.text}</p>
+      <p class="step-moved"><span>{COPY.before} <strong>{s.before}</strong></span><span>{COPY.since} <strong class="plan">{s.since}</strong></span></p>
+      <Voice>{s.line}</Voice>
+      <Pair>{s.buttons.map((b, i) => <Button key={b.key} small look={i === 0 ? 'main' : 'plain'} onClick={() => void press(s.id, b.key)}>{b.label}</Button>)}</Pair>
+    </section>
+  ) : null;
+}
+export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
+  const v = useView('line', { id: at.id });
+  return (
+    <Page ready={!!v} title={v?.title || undefined}>
+      <BackBar right={v?.parent && <To place={v.parent.go}>{v.parent.name}</To>} />
+      {v && !v.title && <Nothing name={NAMES.line} />}
+      {v?.title && (
+        <>
+          <Title note={v.text}>{v.title}</Title>
+          {v.note && <p class="gutter second">{v.note}</p>}
+          <div class="cards">
+            {v.drawing && <Chart drawing={v.drawing} />}
+            {v.asks?.map((r) => <section key={r.id} class="card row-card waits"><Rows><ListRow row={r} lead={<i class="dot-waits" />} /></Rows></section>)}
+            <Step key={at.id} s={v.step} />
+          </div>
+          {v.broke?.bars && <section class="gutter listed"><h2 class="label">{v.broke.title}</h2><Bars bars={v.broke.bars} /></section>}
+          {v.kinds && <section class="gutter listed"><h2 class="label">{v.kindsTitle}</h2><Bars bars={v.kinds} /></section>}
+          {!v.drawing && v.list.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.figures}</h2><Rows>{v.list.map((x) => <ListRow key={x.when} row={{ id: x.when, name: x.when, right: x.value }} />)}</Rows></section>}
+          {v.links && <div class="gutter quiet-links"><Rows>{v.links.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
+        </>
+      )}
+    </Page>
+  );
+}

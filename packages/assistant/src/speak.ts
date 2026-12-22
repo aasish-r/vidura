@@ -10,7 +10,7 @@ import { empty } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
 import { gone, type Mask, STAND_IN } from './mask.ts';
 import { DATE, dayIn, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
-import { strays, unitsAs } from './tongues.ts';
+import { named, strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
 
 export type Send = <J extends JobName>(job: J, input: Input<J>) => Promise<Reply>;
@@ -100,7 +100,7 @@ export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send
   /** `ours`: a program wrote this text, so a date in it may be said the short way. Their own words stay as they said them. */
   const hidden = (id: string, text: string, ours: boolean): [string, string] => {
     let n = 0, hint = ''; const out = mask.hide(one(text, 400)).replace(new RegExp(`${STAND_IN}|${SPAN}|${PARTED}|\\b${DATE}|${FIGURE.source}`, 'giu'), (m) => {
-      if (/^[A-Z]+\d+$/.test(m) && !m.startsWith('AMOUNT')) return m; if (n >= 26) return 'a figure';
+      if (/^[A-Z]+\d+$/.test(m) && !/^(?:AMOUNT|NUMBER)/.test(m)) return m; if (n >= 26) return 'a figure';
       const k = `${id}${String.fromCharCode(97 + n++)}`, was = mask.show(m.trim()).text, day = dayIn(was, today), long = !day && new RegExp(`^(?:${SPAN}|${PARTED})$`, 'iu').test(was); values[k] = ours && (day || long) ? filled(was, today, o) : plain(was);
       if (day) hint += ` [{${k}} is "${values[k].text}", ${day > today ? 'still ahead' : day < today ? 'gone by' : 'today'}]`; else if (long) hint += ` [{${k}} is ${told(values[k], k)}]`; return `{${k}}${m.endsWith(' ') ? ' ' : ''}`;
     }); return [out, hint];

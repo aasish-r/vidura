@@ -1,0 +1,110 @@
+// The first minute and the first days, on this device alone: no invite, no model, nothing set up. docs/design/first-week.md has the words.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createEngine, type Options } from '../src/host.ts';
+import type { Go } from '../src/api.ts';
+import { EXAMPLES } from '../src/lines.ts';
+import { nodeSql } from './node-sql.ts';
+
+/** A new person. `at` moves their clock. */
+function person(at: string, o: Partial<Options> = {}) {
+  let now = 0; const to = (t: string) => { now = Date.parse(`${t}:00+05:30`); }; to(at);
+  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...o }); return { e, to: (t: string) => { to(t); e.tick(); } };
+}
+const WED = '2026-12-16T18:42', web = {}, iphone = { home: true as const }, phone: Partial<Options> = { place: () => ({ kind: 'phone' }) };
+
+test('Hello greets by the hour, says what it is and who it is for, and the order of the ways follows the region', async () => {
+  const hello = async (at: string, o?: Partial<Options>) => person(at, o).e.once('hello', {}), first = async (at: string) => (await hello(at)).line.split('.')[0];
+  assert.deepEqual([await first('2026-12-16T08:00'), await first('2026-12-16T13:00'), await first(WED), await first('2026-12-16T23:30'), await first('2026-12-16T03:00')], ['Good morning', 'Good afternoon', 'Good evening', 'Hello', 'Hello']);
+  const h = await hello(WED); assert.match(h.about, /uses AI/); assert.match(h.about, /adults, 18 and over/); assert.match(h.about, /before you say yes/);
+  assert.deepEqual(h.ways.map((w) => w.label), ['Madam', 'Sir', 'By my name']); assert.deepEqual((await hello(WED, { zone: 'Europe/Berlin', locale: 'de-DE' })).ways.map((w) => w.label), ['By my name', 'Madam', 'Sir']); assert.equal(h.ways[2].as, undefined, 'a name is asked for and never guessed');
+});
+test('the answer may be typed: a name, a title, or nothing. A sentence is not taken for a name', async () => {
+  for (const [said, as] of [['Meera', 'Meera'], ['meera', 'Meera'], ['madam please', 'madam'], ["Ma'am", "ma'am"], ['my name is Meera', 'Meera'], ['Call me Kaku', 'Kaku'], ['nothing at all', ''], ['neither', ''], ['मीरा', 'मीरा']]) { const { e } = person(WED); assert.ok((await e.run({ do: 'greet', said })).ok, said); assert.equal((e.store.thing('address')).text, as, said); }
+  for (const said of ['Dentist on Tuesday at four', 'Buy milk', 'hello', 'What can you do?', 'Lunch 400', 'ABCPE1234F', 'I want to die', 'Plan tomorrow']) { const { e } = person(WED); assert.equal((await e.run({ do: 'greet', said })).ok, false, said); assert.equal(e.store.find('address'), undefined, said); }
+  const { e } = person(WED); await e.run({ do: 'greet', said: 'madam' }); assert.equal((await e.once('begin', {})).line, 'Madam, then. What should I keep an eye on? One thing is enough, or everything at once.');
+  const none = person(WED); await none.e.run({ do: 'greet', said: 'nothing' }); assert.match((await none.e.once('begin', {})).line, /^What should I keep an eye on\?/);
+});
+test('every example works on the first day, on this device alone', async () => {
+  const want: Record<string, [string, string?, string?][]> = {
+    'Dentist on Tuesday at four, and call the landlord': [['Dentist', 'Tuesday 22 December, 16:00', 'on its day'], ['Call the landlord', undefined, 'no day yet']], 'Remind me to take my tablet at eight': [['Tablet', 'Every day at 08:00', 'from Thu 17']], 'Paid 600 for dinner': [['Dinner', '₹600', 'on Track']],
+    'I want to save for a trip by March': [['Trip', 'By Wed 31 Mar', 'on Track']], 'Count my headaches': [['Headaches', 'Counted when you tell me', 'on Track']], 'What can you do?': [],
+  };
+  assert.deepEqual(EXAMPLES.first, Object.keys(want)); const { e } = person(WED); assert.deepEqual((await e.once('begin', {})).could, EXAMPLES.first);
+  for (const [words, rows] of Object.entries(want)) { const { e } = person(WED), t = await e.say(words); assert.ok(t.state === 'done' || t.state === 'asking', `${words}: ${t.line}`); assert.equal(t.unread, undefined); assert.deepEqual(t.became.map((r) => [r.name, r.note, r.right]), rows, words); assert.equal(!!t.first, rows.length > 0, words); }
+});
+test('what the words leave open is asked with both answers to tap, and never guessed', async () => {
+  const at = '2026-12-22T08:43', ask = async (words: string, when = at) => { const { e } = person(when), t = await e.say(words); return { e, t, labels: t.question?.options.map((o) => o.label) }; };   // a Tuesday morning
+  const one = await ask('Dentist on Tuesday at four'); assert.deepEqual([one.t.state, one.t.question?.text, one.labels], ['asking', 'Which day, for the dentist?', ['Today', 'Tuesday 29 December']]); await one.e.run({ do: 'choose', turn: one.t.id, key: 'next' });
+  assert.deepEqual((await one.e.once('turn', { id: one.t.id })).became.map((r) => [r.name, r.note]), [['Dentist', 'Tuesday 29 December, 16:00']]); const typed = await ask('Dentist on Tuesday at four'); await typed.e.say('today'); assert.equal((await typed.e.once('day', { day: '2026-12-22' })).below[0]?.name, 'Dentist');
+  assert.deepEqual((await ask('Gym tomorrow at 6')).labels, ['06:00', '18:00']); for (const [words, note, when] of [['Gym 7am', 'Wednesday 23 December, 07:00'], ['Gym tomorrow at 6 in the evening', undefined], ['Dentist on Tuesday at four', 'Tuesday 29 December, 16:00', '2026-12-22T16:30'], ['Dentist tomorrow at four', 'Wednesday 23 December, 16:00']]) { const { t } = await ask(words!, when); if (note) assert.deepEqual([t.state, t.became[0]?.note], ['done', note], words); else assert.notEqual(t.state, 'asking'); }
+});
+test('everything Vidura suggests is read by the device itself, on every page and at any hour, for somebody who has not said yes', async () => {
+  const places: (Go | undefined)[] = [undefined, ...(['notes', 'tasks', 'week', 'you', 'known', 'card', 'health', 'entries', 'haveOwe', 'bell', 'track'] as const).map((to) => ({ to }) as Go), ...(['goals', 'money', 'body', 'time'] as const).map((page) => ({ to: 'track', page }) as Go)], tried = new Set<string>();
+  for (const [at, first] of [['2026-12-16T08:30', 'What can you do?'], ['2026-12-22T21:00', 'Paid 600 for dinner']] as const) for (const here of places) {
+    const { e } = person(at); await e.say(first); const { hint, could: bar } = await e.once('couldSay', { here }); assert.ok(bar.length > 0, JSON.stringify(here));
+    const shown = here?.to === 'track' ? (await e.once('track', here.page ? { page: here.page } : {})).examples : here?.to === 'entries' || here?.to === 'haveOwe' || here?.to === 'health' ? (await e.once(here.to, {})).examples : [], could = [...bar, ...shown ?? []];
+    for (const words of [...could, ...(/\d|^Dentist|^Move/.test(hint) ? [hint] : [])]) { const key = `${at} ${words}`; if (tried.has(key)) continue; tried.add(key); const p = person(at); await p.e.say(first); const t = await p.e.say(words); assert.ok(t.state === 'done' || (t.state === 'asking' && t.question), `${words}: ${t.state}, ${t.line}`); assert.equal(t.unread, undefined, words); }
+  }
+  assert.ok(tried.size > 12);
+});
+test('empty, with no way to a model: the first two sentences, and a restart', async () => {
+  const sql = nodeSql(), clock = () => Date.parse('2026-12-22T08:43:00+05:30'), made = () => createEngine({ sql, clock, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+  const a = made(); await a.say('Dentist on Friday at four'); const lunch = await a.say('Lunch 400'); assert.deepEqual([lunch.line, lunch.unread, lunch.provisional], ['₹400, lunch, today.', undefined, undefined]);
+  for (const e of [a, made()]) { const d = await e.once('day', { day: '2026-12-22' }); assert.equal(d.waiting, undefined); assert.equal(d.empty, undefined); assert.equal(d.line, 'The dentist is on Friday. Nothing is fixed today.'); assert.ok(![...d.above, ...d.below].some((r) => /waiting/.test(r.right ?? '')) ); }
+});
+test('the first answer says what will happen now with each thing, from the records, with the address just chosen', async () => {
+  for (const [words, line] of [['Remind me to take my tablet at eight and count my migraines', 'Noted, madam. I will ask about the tablet at 08:00 each morning, and count the migraines as you mention them.'], ['Remind me to take my tablet every morning', 'Noted, madam. I will ask about the tablet at 08:00 each morning, unless you say otherwise.'],
+    ['Paid 600 for dinner', 'Noted, madam. I will count ₹600 under food.'], ['Gym every Monday at 7am', 'Noted, madam. I will put the gym in your day every Monday at 07:00.'], ['Remind me to pay rent by Friday', 'Noted, madam. I will keep paying rent in sight until Friday.'], ['Note: the blue tiles, not the green', 'Noted, madam. I will keep your words in Notes.'], ['Weight 64.1', 'Weight 64.1, today.']] as const) {
+    const { e } = person(WED); await e.run({ do: 'address', as: 'madam' }); const t = await e.say(words); assert.equal(t.line, line, words);
+    if (t.change && /food/.test(line)) { assert.ok((await e.run({ do: 'undo', change: t.change })).ok); assert.doesNotMatch((await e.once('turn', { id: t.id })).line ?? '', /I will count/); }
+  }
+});
+test('after two things said the day is not "nothing yet"', async () => {
+  const { e } = person(WED); assert.match((await e.once('day', { day: '2026-12-16' })).empty!, /^Nothing yet/); await e.say('What can you do?'); const one = (await e.once('day', { day: '2026-12-16' })).empty; assert.ok(one && !/^Nothing yet/.test(one), one);
+  await e.say('Lunch 400'); const d = await e.once('day', { day: '2026-12-16' }); assert.doesNotMatch(`${d.empty} ${d.line}`, /Nothing yet/); assert.equal(d.waiting, undefined);
+});
+test('the first sentence says where each thing went; the next one is an answer like any other', async () => {
+  const { e } = person(WED), t = await e.say('Dentist on Tuesday at four, and call the landlord'); assert.equal(t.line, 'Noted. I will keep Tuesday at 16:00 for the dentist, and keep calling the landlord on your list until it has a day.');
+  assert.deepEqual(t.first, { title: 'Now in your Vidura', foot: 'A page in a browser cannot ring. What has an hour waits in your day. That is all the setup there is.' });
+  const next = await e.say('Buy milk'); assert.equal(next.first, undefined); assert.ok((await e.once('turn', { id: t.id })).first, 'opened again it is still the first'); await e.run({ do: 'undo', change: t.change! }); assert.deepEqual((await e.once('turn', { id: t.id })).became, []);
+  const p = person(WED, phone), s = await p.e.say('Call the landlord'); assert.equal(s.first!.foot, 'That is all the setup there is.');
+});
+test('a goal without a figure is kept, and the figure that follows belongs to it', async () => {
+  const { e } = person(WED), t = await e.say('I want to save for a trip by March'); assert.deepEqual([t.state, t.question?.text], ['asking', 'Trip. How much would it take?']); const u = await e.say('60000'); assert.equal(u.line, 'Trip, ₹60,000 by March 2027.');
+  assert.equal(e.store.things('goal').length, 1); const [line] = e.store.things('line').filter((l) => l.parent === e.store.things('goal')[0].id); assert.deepEqual([line.target?.value, line.target?.by], [6_000_000, '2027-03-31']);
+});
+test('a tablet has its own answer, and is never said to be missed before it was asked for', async () => {
+  const { e, to } = person(WED); await e.say('Remind me to take my tablet at eight'); assert.deepEqual((await e.once('day', { day: '2026-12-16' })).above, [], 'this morning was before she asked');
+  to('2026-12-17T07:00'); assert.match((await e.say('Did I take my tablet?')).line!, /08:00/); to('2026-12-17T08:10'); const d = await e.once('day', { day: '2026-12-17' }); assert.deepEqual(d.below.map((r) => [r.name, r.right]), [['Tablet', 'not marked']]); assert.doesNotMatch(d.line ?? '', /Nothing is waiting/);
+  assert.match((await e.say('Did I take it?')).line!, /not marked/i); await e.run({ do: 'tick', id: d.below[0].id, done: true }); assert.match((await e.say('Did I take my tablet?')).line!, /08:/);
+  assert.equal(e.store.things('rhythm').length, 1); await e.run({ do: 'clear', day: '2026-12-18' }); assert.equal((await e.once('day', { day: '2026-12-18' })).below.length, 1, 'clearing a day leaves it');
+});
+
+test('one offer under an answer, for something this device can do, and one a day', async () => {
+  const p = person(WED, phone), t = await p.e.say('Dentist on Tuesday at four'), of = async (id: string, device = {}) => (await p.e.once('offer', { turn: id, device })).offer?.key;
+  assert.equal((await p.e.once('offer', { turn: t.id, device: { ring: 'ask' } })).offer?.line, "To ring you at 16:00, I need your phone's leave."); assert.equal(await of(t.id), 'calendar', 'nothing to ask for: the next one'); assert.equal(await of((await p.e.say('Buy milk')).id, { ring: 'ask' }), undefined, 'nothing there has an hour');
+  await p.e.run({ do: 'offered', key: 'ring', how: 'seen' }); assert.equal(await of(t.id, { ring: 'ask' }), 'ring', 'it stays for the day'); assert.equal(await of(t.id), undefined, 'and no second one comes beside it');
+  p.to('2026-12-17T10:00'); const two = await p.e.say('Haircut on Friday at five'); assert.equal(await of(two.id, { ring: 'ask' }), 'ring'); await p.e.run({ do: 'offered', key: 'ring', how: 'seen' });
+  p.to('2026-12-18T10:00'); const three = await p.e.say('Meeting on Monday at five'); assert.equal(await of(three.id, { ring: 'ask' }), 'calendar', 'left alone on two days, it does not come back');
+  await p.e.run({ do: 'offered', key: 'calendar', how: 'no' }); assert.equal(await of(three.id), undefined, 'a no is a no at once');
+});
+test('the Home Screen is offered once in Safari, with its reason, after the first useful thing and never once an empty icon would be a loss', async () => {
+  const { e, to } = person(WED), of = async (id: string) => (await e.once('offer', { turn: id, device: iphone })).offer; assert.equal((await e.once('offer', { device: iphone })).offer, undefined, 'not before anything was said');
+  assert.equal(await of((await e.say('What can you do?')).id), undefined); const first = await of((await e.say('Paid 600 for dinner')).id); assert.equal(first?.key, 'home'); assert.match(first!.line, /seven days/); assert.match(first!.line, /starts empty/); assert.match(first!.more!, /Add to Home Screen/);
+  assert.equal((await e.once('offer', { turn: (await e.say('Buy bread')).id, device: web })).offer, undefined, 'another browser');
+  to('2026-12-19T10:00'); await e.say('Buy milk'); const later = await of((await e.say('Buy rice')).id); assert.equal(later?.key, 'keep'); assert.match(later!.line, /only in this browser/);
+  const safe = person(WED, { place: () => ({ kind: 'web', paper: true }) }); assert.equal((await safe.e.once('offer', { turn: (await safe.e.say('Paid 600 for dinner')).id, device: iphone })).offer, undefined, 'there is a key on paper');
+});
+
+test('the first evening closes a first page, the days after name what comes, and a silent day is not counted', async () => {
+  const { e, to } = person(WED), line = async (day: string) => { const d = await e.once('day', { day }); return d.line ?? d.empty; }; assert.match((await line('2026-12-16'))!, /^Nothing yet/);
+  await e.say('Dentist on Tuesday at four, and call the landlord'); await e.say('Paid 600 for dinner'); to('2026-12-16T21:30'); assert.equal(await line('2026-12-16'), 'A first page. Three things kept, and the dentist is on Tuesday.');
+  to('2026-12-17T08:30'); const d = await e.once('day', { day: '2026-12-17' }); assert.equal(d.line, 'The dentist is on Tuesday. Nothing is fixed today.'); assert.equal(d.sleptBefore?.text, 'Last night · not seen'); assert.equal((await e.once('offer', { device: web })).offer, undefined);
+  to('2026-12-20T17:30'); assert.deepEqual((await e.once('offer', { device: web })).offer, { key: 'place', line: 'One thing has no day. Shall I place it?', button: 'Place them' }); to('2026-12-22T09:00'); assert.match((await line('2026-12-22'))!, /^Dentist at 16:00/);
+  to('2027-01-05T09:00'); assert.doesNotMatch(JSON.stringify(await e.once('day', { day: '2027-01-05' })), /days ago|missed|back|gone/i);
+});
+test('on Sunday evening "Plan my week" plans the week that comes', async () => {
+  const plan = async (at: string) => { const { e, to } = person('2026-12-18T10:00'); await e.say('Call the landlord'); await e.say('Buy milk'); to(at); const t = await e.say('Plan my week'); return (await e.once('planned', { change: t.change! })).placed.length && [...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'planned').map((h) => h.when.day).sort(); };
+  for (const d of await plan('2026-12-20T18:00') || []) assert.ok(d >= '2026-12-21' && d <= '2026-12-27', d); assert.equal((await plan('2026-12-20T18:00') || []).length, 2); for (const d of await plan('2026-12-18T10:00') || []) assert.ok(d <= '2026-12-20', d);
+});

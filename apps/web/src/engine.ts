@@ -13,10 +13,22 @@ let started: (e: Engine) => void;
 /** Screens may ask before the engine is there. Their questions wait here, and the page is drawn meanwhile. */
 export const engine = new Promise<Engine>((resolve) => { started = resolve; });
 
+/** Has this browser promised not to clear the records by itself? undefined: not known yet, or nothing is kept so far. The phone's shell never clears them. */
+export const promised = signal<boolean | undefined>('Capacitor' in globalThis ? true : undefined);
+/** Only a page can ask for that: a worker has no such call. Firefox puts the question to the person, so there it is asked from a button that says why. */
+export async function askToKeep() { promised.value = await navigator.storage?.persist?.().catch(() => false) ?? false; }
+const ASKS_ALOUD = /Firefox\//.test(navigator.userAgent);
+/** Once there is something to lose, and not before. */
+function keepThem(s: Status) {
+  if (demoAt !== null || promised.value !== undefined || !s.ready || s.first || s.forgets || s.trouble) return;
+  promised.value = false;
+  void (ASKS_ALOUD ? navigator.storage.persisted().then((yes) => { promised.value = yes; }, () => {}) : askToKeep());
+}
+
 export async function connect(start: () => Promise<Engine>) {
   try {
     const e = await start();
-    e.status((s) => { status.value = s; });
+    e.status((s) => { status.value = s; keepThem(s); });
     started(e);
   } catch {
     failed.value = true;
@@ -45,20 +57,23 @@ export function useView<K extends ViewName>(view: K, input: In<K>): Out<K> | und
   return drawn?.key === key ? drawn.out : (last.get(key) as Out<K> | undefined);
 }
 
-/** The records are gone; what the page itself still holds goes too, and nothing survives a reload. */
-async function startAfresh() {
+/** What was said when everything was forgotten. From then on the window shows that and nothing else. */
+export const emptied = signal<string | undefined>(undefined);
+/** The records are gone; what the page itself still holds goes too, before the person is told so. */
+async function letGo(line: string) {
+  last.clear();
   await forgetDrawer();
   sessionStorage.clear();
   if (demoAt === null) await (await phone).forget();               // in the phone's shell the app ends here
   history.replaceState(null, '', location.pathname + location.search);
-  location.reload();
+  emptied.value = line;
 }
 
 /** For Ctrl+Z: the newest change this window made. */
 export const lastChange = signal<string | undefined>(undefined);
 export async function run(c: Command): Promise<Done> {
   const d = await (await engine).run(c);
-  if (d.ok && c.do === 'forgetEverything') await startAfresh();
+  if (d.ok && c.do === 'forgetEverything') await letGo(d.line ?? '');
   if (d.ok) lastChange.value = c.do === 'undo' ? undefined : d.change;
   return d;
 }

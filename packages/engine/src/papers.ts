@@ -1,16 +1,20 @@
 // A paper that was handed over: read it, ask what it cannot say by itself, and write what it proves as one change. The reading is @vidura/money's.
-import { type Day, isThing, type Happening, type Id, type Rec } from '@vidura/core';
+import { isThing, type Happening, type Id, type Rec } from '@vidura/core';
 import { type Answers, type Filing, type Need, type Paper, propose, readPaper, type ReadWith, type Secrets } from '@vidura/money';
 import type { Asks, Done } from './api.ts';
+import { stretch } from './answers/covered.ts';
 import { spoken } from './format.ts';
 import { L } from './lines.ts';
 import { currencyOf, packOf } from './place.ts';
 import { keep, type Statement } from './saved.ts';
 import type { Ctx } from './views/types.ts';
 
-/** `from`: the file it came from, if that is kept already. The paper takes its place. */
-interface Handed { bytes: Uint8Array; type: string; name: string; from?: Id }
-interface Waiting extends Handed { paper: Paper; answers: Answers }
+/** `from`: the files it came from, if they are kept already. The paper takes their place. The same paper may have been shared twice. */
+interface Handed { bytes: Uint8Array; type: string; name: string; from?: Id[] }
+/** `open`: it has asked something before. From then on it is never filed without an answer. `shut`: sealed facts might open it, and the finger was missing. */
+interface Waiting extends Handed { paper: Paper; answers: Answers; open?: boolean; shut?: boolean }
+/** A shared file that is not filed yet: still to be read, or read and `asked`. After it is filed or put away an asked one stays here, so that it asks again when that is undone. */
+export interface Shared { id: Id; asked?: true }
 export interface Reader {
   ctx(): Ctx; locale: string; zone: string;
   change<T>(work: () => T, more?: (out: T) => Statement[]): T;
@@ -18,17 +22,27 @@ export interface Reader {
   thread(): ReadWith['thread'];
   /** What banks make passwords of, from the lock. Asked for only when a file is locked, used and dropped. */
   secrets?(): Promise<Secrets | undefined>;
+  /** There are sealed facts that could open it, and the finger was missing. */
+  shut?(): boolean;
   /** Password shapes that opened a file before. A shape is not a secret. */
   shapes(): string[];
   /** Keep these bytes under this id, in the same transaction as the record. */
   stored(id: Id, bytes: Uint8Array): Statement[];
+  bytes(id: Id): Uint8Array | undefined;
+  /** The shared files as they were left. */
+  shared(): Shared[];
 }
 
+/** The key of the question that is left when the paper's own has settled itself. */
+const SHALL = 'shall', FINGER = 'finger';
+/** Something about the paper itself was answered, and not only whether to unlock it. */
+const settled = (a: Answers): boolean => Object.keys(a).some((k) => k !== FINGER);
 export const isPdf = (b: Uint8Array): boolean => String.fromCharCode(...b.subarray(0, 5)) === '%PDF-';
 
+type Question = Omit<Asks, 'paper'>;
 /** Two papers that print different balances for one day. The newer one must not win in silence, so she is asked. */
-function clash(c: Ctx, paper: Id, records: Rec[], answers: Answers): { records: Rec[]; asks?: Omit<Asks, 'paper'> } {
-  const n = (h: Happening) => h.effects[0]?.n ?? 0; let asks: Omit<Asks, 'paper'> | undefined;
+function clash(c: Ctx, paper: Id, records: Rec[], answers: Answers): { records: Rec[]; asks?: Question } {
+  const n = (h: Happening) => h.effects[0]?.n ?? 0; let asks: Question | undefined;
   const out = records.map((r) => {
     if (isThing(r) || r.act !== 'reading') return r;
     const old = c.s.get(r.id); if (!old || isThing(old) || n(old) === n(r) || !old.from?.some((s) => s.as === 'statement' && s.id !== paper)) return r;
@@ -39,7 +53,7 @@ function clash(c: Ctx, paper: Id, records: Rec[], answers: Answers): { records: 
   return { records: out, ...(asks ? { asks } : {}) };
 }
 
-function asked(c: Ctx, n: Need): Omit<Asks, 'paper'> {
+function asked(c: Ctx, n: Need): Question {
   const label = (o: Need['options'][number]) => o.name ?? (o.day ? c.f.day(o.day, { from: c.today }) : L.paper.option[o.key] ?? o.key), days = n.options.flatMap((o) => (o.day ? [c.f.day(o.day, { from: c.today })] : []));
   const text = n.about === 'damaged' ? L.paper.damaged : n.about === 'days' ? L.paper.days(days) : n.about === 'whose' ? L.paper.whose(n.kind, n.ends, n.holder) : L.paper.which(n.kind, n.ends);
   return { key: n.key, text, options: n.options.map((o) => ({ key: o.key, label: label(o) })) };
@@ -47,46 +61,88 @@ function asked(c: Ctx, n: Need): Omit<Asks, 'paper'> {
 
 /** What was filed, and then only what she must know: a figure that was changed, days that no paper covers, lines that were left out. */
 function told(c: Ctx, f: Filing): string {
-  const { lines, added, unread } = f.counts, span = (a: Day, b: Day) => (a === b ? spoken(c.f, a, c.today) : `${c.f.day(a, { from: c.today })} ${L.paper.to} ${c.f.day(b, { from: c.today })}`), one = f.corrected[0];
+  const { lines, added, unread } = f.counts, one = f.corrected[0];
   return [
     lines ? L.paper.filed(lines, added) : '', f.corrected.length === 1 ? L.paper.corrected(c.f.amount(Math.abs(one.was), one.unit), c.f.amount(Math.abs(one.now), one.unit)) : f.corrected.length ? L.paper.correctedMany(f.corrected.length) : '',
-    f.gaps.length ? L.paper.gap(f.gaps.map((g) => span(g.from, g.to)).join(` ${L.paper.and} `)) : '', unread ? L.paper.unread(unread) : '',
+    f.gaps.length ? L.paper.gap(f.gaps.map((g) => stretch(c, g.from, g.to)).join(` ${L.paper.and} `)) : '', unread ? L.paper.unread(unread) : '',
   ].filter(Boolean).join(' ');
 }
 
 export function papersOf(o: Reader) {
-  /** Papers with a question open. In memory only: until it is answered nothing is kept, and the file can be handed over again. */
+  /** Papers with a question open. In memory only: a shared file is read again after a restart, and any other can be handed over again. */
   const waiting = new Map<Id, Waiting>(); let era = 0;
-  const base = (c: Ctx, h: Handed) => ({ by: c.w.me, via: 'said' as const, made: c.now, file: { type: h.type, size: h.bytes.length } });
+  /** All that is kept of a question is which file it is about. What a paper says is in the paper. */
+  let shared = o.shared(); const reading = new Set<Id>(), failed = new Set<Id>();
+  /** The list with these files marked, or taken off it. A file that was forgotten for good leaves it too. */
+  const mark = (from: Id[] = [], asked?: true): Statement => {
+    shared = [...shared.filter((x) => !from.includes(x.id) && o.ctx().s.recs.has(x.id)), ...(asked ? from.map((id) => ({ id, asked })) : [])]; return keep('shared', shared);
+  };
+  const base = (c: Ctx, h: Handed) => ({ by: c.w.me, via: 'said' as const, made: c.now, file: { type: h.type, size: h.bytes.length } }), gone = (h: Handed) => (h.from ?? []).map((id) => ({ id, gone: true as const }));
   /** Just the file, as it is. */
   const keepFile = (h: Handed, line?: string): Done => {
-    if (h.from) return { ok: true, ...(line ? { line } : {}) };
+    if (h.from) { o.change(() => {}, () => [mark(h.from)]); return { ok: true, ...(line ? { line } : {}) }; }
     return o.change(() => { const c = o.ctx(), id = c.id(), ch = c.s.commit(c.w.me, [{ id, role: 'file', name: h.name, ...base(c, h) }]); return { id, done: { ok: true, change: ch.at, ...(line ? { line } : {}) } }; }, (x) => o.stored(x.id, h.bytes)).done;
   };
+  /** Nothing of it is filed. A file that was kept until now goes as well. */
+  const putAway = (w: Waiting, line: string): Done => {
+    if (!w.from) return { ok: true, line };
+    return o.change(() => { const c = o.ctx(), ch = c.s.commit(c.w.me, gone(w)); return { ok: true, ...(ch.ops.length ? { change: ch.at } : {}), line }; }, () => (w.open ? [] : [mark(w.from)]));
+  };
+  /** What the paper would write as life is now, or what it has to ask first. */
+  const weighed = (c: Ctx, { paper, answers, open, shut }: Waiting): { f: Filing; records: Rec[]; asks?: Question } => {
+    const f = propose(paper, { s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today }, answers);
+    if (shut && answers[FINGER] !== 'keep') return { f, records: [], asks: { key: FINGER, text: L.finger, options: [{ key: 'open', label: L.openIt }, { key: 'keep', label: L.leaveIt }], finger: true } };
+    if (f.needs.length) return { f, records: [], asks: asked(c, f.needs[0]) };
+    const { records, asks } = clash(c, paper.id ?? '', f.records, answers);
+    // Its question has settled itself since, for example because the account was made in the meantime. It is still hers to say.
+    const still = open && !f.already && !Object.keys(answers).length ? { key: SHALL, text: L.paper.shall, options: ['file', 'leave'].map((key) => ({ key, label: L.paper.option[key] })) } : undefined;
+    return { f, records, ...(asks ?? still ? { asks: asks ?? still } : {}) };
+  };
   const go = (w: Waiting): Done => {
-    const c = o.ctx(), { paper } = w, id = paper.id ?? '', f = propose(paper, { s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today }, w.answers); waiting.delete(id);
-    const ask = (a: Omit<Asks, 'paper'>): Done => { waiting.set(id, w); return { ok: true, asks: { paper: id, ...a } }; };
-    if (f.already) return { ok: true, line: L.paper.already };
-    if (f.needs.length) return ask(asked(c, f.needs[0]));
-    if (!f.records.length) return paper.ok ? { ok: true, line: L.paper.nothingKept } : keepFile(w, paper.why === 'not a statement' ? undefined : paper.why === 'locked' ? L.paper.locked(paper.missing ?? []) : L.paper.notRead);
-    const { records, asks } = clash(c, id, f.records, w.answers); if (asks) return ask(asks);
+    const c = o.ctx(), { paper } = w, id = paper.id ?? '', { f, records, asks } = weighed(c, w), old = waiting.get(id); waiting.delete(id);
+    if (asks) {
+      const from = [...new Set([...old?.from ?? [], ...w.from ?? []])]; waiting.set(id, { ...w, ...(from.length ? { from, open: true } : {}) });
+      if (from.length) o.change(() => {}, () => [mark(from, true)]); return { ok: true, asks: { paper: id, ...asks } };
+    }
+    if (f.already) { putAway(w, ''); return { ok: true, line: L.paper.already }; }
+    if (w.answers[SHALL] === 'leave' || (!f.records.length && (paper.ok || settled(w.answers)))) return putAway(w, L.paper.nothingKept);
+    if (!f.records.length) return keepFile(w, paper.ok || paper.why === 'not a statement' ? undefined : paper.why === 'locked' ? L.paper.locked(paper.missing ?? []) : L.paper.notRead);
     const mine = records.map((r) => (r.id === id ? { ...r, ...base(c, w) } : r)), shape = paper.ok ? paper.shape : undefined;
     return o.change(() => {
-      const ch = c.s.commit(c.w.me, [...mine, ...(w.from ? [{ id: w.from, gone: true as const }] : [])]); return { ok: true, change: ch.at, line: paper.ok ? told(c, f) : L.paper.noSum };
-    }, () => [...(c.s.get(id) ? o.stored(id, w.bytes) : []), ...(shape && !o.shapes().includes(shape) ? [keep('shapes', [shape, ...o.shapes()].slice(0, 10))] : [])]);
+      const ch = c.s.commit(c.w.me, [...mine, ...gone(w)]); return { ok: true, change: ch.at, line: paper.ok ? told(c, f) : L.paper.noSum };
+    }, () => [...(c.s.get(id) ? o.stored(id, w.bytes) : []), ...(w.open ? [] : [mark(w.from)]), ...(shape && !o.shapes().includes(shape) ? [keep('shapes', [shape, ...o.shapes()].slice(0, 10))] : [])]);
   };
+  const hand = async (h: Handed, open?: boolean, answers: Answers = {}): Promise<Done> => {
+    if (!isPdf(h.bytes)) return keepFile(h);
+    const c = o.ctx(), mine = era, thread = o.thread();
+    // pdf.js takes the bytes away to its own thread, and these are still to be kept.
+    const paper = await readPaper(h.bytes.slice(), { pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
+    return mine === era ? go({ ...h, paper, answers, ...(open ? { open } : {}), ...(!paper.ok && paper.why === 'locked' && o.shut?.() ? { shut: true } : {}) }) : { ok: false };   // everything was forgotten while it was read
+  };
+  const there = (c: Ctx, id: Id) => !!c.s.find(id);
   return {
-
-    async hand(h: Handed): Promise<Done> {
-      if (!isPdf(h.bytes)) return keepFile(h);
-      const c = o.ctx(), mine = era, thread = o.thread();
-      // pdf.js takes the bytes away to its own thread, and these are still to be kept.
-      const paper = await readPaper(h.bytes.slice(), { pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
-      return mine === era ? go({ ...h, paper, answers: {} }) : { ok: false };            // everything was forgotten while it was read
+    hand,
+    /** A file was shared and is about to be kept: it is to be read, also if the app is stopped before that. */
+    toRead: (id: Id): Statement => { shared = [...shared.filter((x) => x.id !== id), { id }]; return keep('shared', shared); },
+    /** Reads what is still to be read, and what asked something before a restart or before an undo. */
+    wake(): Promise<unknown>[] {
+      const c = o.ctx(), open = new Set([...waiting.values()].flatMap((w) => w.from ?? []));
+      return shared.filter(({ id }) => there(c, id) && !open.has(id) && !reading.has(id) && !failed.has(id)).map(({ id, asked }) => {
+        const t = c.s.thing(id), bytes = o.bytes(id); reading.add(id);
+        return (bytes ? hand({ bytes, type: t.file?.type ?? '', name: t.name, from: [id] }, asked) : Promise.reject(new Error('no bytes'))).catch(() => { failed.add(id); }).finally(() => reading.delete(id));
+      });
     },
-    answer(paper: Id, key: string, option: string): Done {
-      const w = waiting.get(paper); return w ? go({ ...w, answers: { ...w.answers, [key]: option } }) : { ok: false, line: L.paper.again };
+    /** What the bell shows: a line for each shared paper that asks something. */
+    open(c: Ctx): { id: Id; title: string; asks: Asks }[] {
+      return [...waiting].flatMap(([id, w]) => {
+        const asks = w.from?.some((x) => there(c, x)) ? weighed(c, w).asks : undefined; if (!asks) return [];
+        const s = w.paper.ok && !w.paper.either && !w.paper.damaged ? w.paper.statements[0] : undefined; return [{ id, title: L.paper.here(s && c.f.month(s.to, { long: true })), asks: { paper: id, ...asks } }];
+      });
     },
-    clear() { waiting.clear(); era++; },
+    answer(paper: Id, key: string, option: string): Done | Promise<Done> {
+      const w = waiting.get(paper); if (w && key === FINGER && option === 'open') return hand({ bytes: w.bytes, type: w.type, name: w.name, ...(w.from ? { from: w.from } : {}) }, w.open, { [FINGER]: 'open' });
+      return w ? go({ ...w, answers: { ...w.answers, [key]: option } }) : { ok: false, line: L.paper.again };
+    },
+    clear() { waiting.clear(); failed.clear(); shared = []; era++; },
   };
 }

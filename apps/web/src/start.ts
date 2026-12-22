@@ -4,10 +4,11 @@ import records from '@vidura/engine/worker?worker&url';
 import papers from '@vidura/money/pdf-thread?worker&url';
 import example from './demo/worker.ts?worker&url';
 import { demoAt } from './keep.ts';
+import { joins } from './lock.ts';
 import { follow, phone } from './phone.ts';
 import { ownScript } from './trusted.ts';
 
-/** This person's records. `?demo` opens Meera's life instead, kept in memory and gone when the window closes; `?demo=2026-12-18T07:10` opens it at that moment. */
+/** This person's records. `?demo` opens Meera's life instead, kept in memory and gone when the window closes; `?demo=2026-12-18T07:10` opens it at that moment, and `?demo=new` is somebody's first minute. */
 export async function start(): Promise<Engine> {
   const at = demoAt;
   // The engine's script and, on the phone, the key of the records and what the app was opened for: asked for side by side.
@@ -15,6 +16,6 @@ export async function start(): Promise<Engine> {
   follow(here.opened);
   const address = at === null ? records : `${example}?at=${encodeURIComponent(at)}`;
   const make = () => new Worker(ownScript(address), { type: 'module', name: 'engine' });
-  const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
-  return openEngine(make, { locale: navigator.language || locale, zone: timeZone, papers, ...(at === null && here.database ? { key: here.database } : {}) });
+  const way = joins(), { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  return openEngine(make, { locale: navigator.language || locale, zone: timeZone, papers, ...(at === null && here.database ? { key: here.database } : {}), ...(way ? { joins: way } : {}) }, way?.keeps ? (await phone).keys : undefined);
 }

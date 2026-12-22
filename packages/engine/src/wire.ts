@@ -1,19 +1,27 @@
 // The same Engine over messages. A page holds a `connect`ed engine; the worker holds the real one behind `serve`.
 import { canon, type Id } from '@vidura/core';
 import type { Command, Engine, Go, Status, Turn, ViewName } from './api.ts';
+import type { KeyStep } from './keys.ts';
 import type { Bytes, Fact } from './phone.ts';
 
 /**
  * What the page must tell the worker once: how this person reads, and on the phone the database key, which the shell unlocked.
  * `papers`: the address of the thread that reads papers, from `import papers from '@vidura/money/pdf-thread?worker&url'`. Without it a statement is kept and not read.
  */
-export interface Start { locale: string; zone: string; key?: Uint8Array; papers?: string }
+export interface Start { locale: string; zone: string; key?: Uint8Array; papers?: string;
+  /** The way to a vault. `base`: the app's address, to which its passkeys belong, with `https://`. `name`: this device in the list of devices. `keeps`: the page keeps the seeds, because only the phone's shell can. Left out: this window stays alone, as the demo does. */
+  joins?: { base: string; host: string; name: string; keeps?: true } }
 export type Ask =
   | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'agenda'; n: number } | { k: 'stop'; n: number }
   | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }
   | { k: 'take'; n: number; facts: Fact[]; files: [string, Bytes | null][] }
-  | { k: 'open'; with: Start } | { k: 'front' };
-export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: number; turn: Turn } | { k: 'back'; n: number; out: unknown } | { k: 'fault'; n: number; what: string };
+  | { k: 'keys'; n: number; s: KeyStep } | { k: 'seed'; n: number; seed: Uint8Array | null; failed?: true }
+  | { k: 'open'; with: Start } | { k: 'front' } | { k: 'away' };
+export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: number; turn: Turn } | { k: 'back'; n: number; out: unknown } | { k: 'fault'; n: number; what: string }
+  /** Only in the phone's shell: load a seed from its hardware, or keep one there. */
+  | { k: 'seed'; n: number; which: 'vault' | 'sealed'; keep?: Uint8Array };
+/** Where the phone's shell keeps seeds. The same shape as in packages/phone. */
+export interface Shell { load(which: 'vault' | 'sealed'): Promise<Uint8Array | null>; save(which: 'vault' | 'sealed', seed: Bytes): Promise<void> }
 
 /** What a Worker, a MessagePort and a test have in common. */
 export interface Port { postMessage(m: unknown): void; addEventListener(t: 'message', f: (e: { data: unknown }) => void): void; start?(): void }
@@ -25,12 +33,18 @@ export const nothingYet = (start: Start, more: Partial<Status>): Status => ({ re
  * `move`: go on with another worker, or with none for now. Watches are set again; what cannot be repeated safely fails with `Stopped`.
  * `broken`: the worker reported an error. If it never said a word it did not load, and the page is told so. Without this it would wait for ever and say nothing.
  */
-export function connect(first: Port): Engine & { move(to: Port | undefined): void; broken(s: Status): void } {
+export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | undefined): void; broken(s: Status): void } {
   interface Wait { ask: Ask; sent: boolean; done: (out: never) => void; fail: (e: Error) => void; step?: (t: Turn) => void }
   let n = 0, port: Port | undefined, heard = false, dead: Status | undefined; const draws = new Map<number, { ask: Ask; draw: (out: never) => void }>(), waits = new Map<number, Wait>();
   const hear = (from: Port) => (e: { data: unknown }) => {
     if (from !== port) return; heard = true;
-    const m = e.data as Tell, wait = waits.get(m.n);
+    const m = e.data as Tell;
+    if (m.k === 'seed') {
+      const back = (seed: Uint8Array | null, failed?: true) => from.postMessage({ k: 'seed', n: m.n, seed, ...(failed ? { failed } : {}) } satisfies Ask);
+      if (!shell) back(null, true); else (m.keep ? shell.save(m.which, m.keep as Bytes).then(() => null) : shell.load(m.which)).then((s) => { back(s); }, () => { back(null, true); });
+      return;
+    }
+    const wait = waits.get(m.n);
     if (m.k === 'draw') draws.get(m.n)?.draw(m.out as never);
     else if (m.k === 'step') wait?.step?.(m.turn);
     else { waits.delete(m.n); if (m.k === 'back') wait?.done(m.out as never); else wait?.fail(new Error(m.what)); }
@@ -38,7 +52,7 @@ export function connect(first: Port): Engine & { move(to: Port | undefined): voi
   const move = (to: Port | undefined) => {
     port = to; heard = false; dead = undefined;
     // A command that was under way may have been written or not, so it is not sent twice. A sentence has an id, and the same id is one sentence.
-    for (const [k, w] of waits) if (w.sent && (w.ask.k === 'run' || (w.ask.k === 'say' && !w.ask.id))) { waits.delete(k); w.fail(new Error('Stopped')); } else w.sent = false;
+    for (const [k, w] of waits) if (w.sent && (w.ask.k === 'run' || w.ask.k === 'keys' || (w.ask.k === 'say' && !w.ask.id))) { waits.delete(k); w.fail(new Error('Stopped')); } else w.sent = false;
     if (!to) return;
     to.addEventListener('message', hear(to)); to.start?.();
     for (const { ask } of draws.values()) to.postMessage(ask);
@@ -60,6 +74,7 @@ export function connect(first: Port): Engine & { move(to: Port | undefined): voi
     take: async (facts, bytes) => { const files: [string, Bytes | null][] = []; for (const f of facts) if (f.source === 'share' && f.kind === 'file') files.push([f.id, await bytes(f.id)]); return ask((k) => ({ k: 'take', n: k, facts, files })); },
     once: (view, input) => ask((k) => ({ k: 'once', n: k, view, input })),
     run: (c) => ask((k) => ({ k: 'run', n: k, c })),
+    keys: (s) => ask((k) => ({ k: 'keys', n: k, s })),
     say: (text, here, onStep, id) => ask((k) => ({ k: 'say', n: k, text, ...(here ? { here } : {}), ...(id ? { id } : {}) }), onStep),
   };
 }
@@ -68,32 +83,41 @@ export function connect(first: Port): Engine & { move(to: Port | undefined): voi
  * The worker's end. It listens at once and keeps what it hears until an engine is attached, so nothing said while the database opens is lost.
  * An engine can be taken away and another attached (the database moved to another tab and came back): every watch goes on by itself.
  */
-export function serve(port: Port): { attach(e: Engine): void; detach(): void; say(s: Status): void } {
+export function serve(port: Port): { attach(e: Engine): void; detach(): void; say(s: Status): void; look(s: Status, day: (d: string) => Promise<unknown> | undefined): void; readonly shell: Shell } {
   interface Held { ask: Extract<Ask, { k: 'watch' | 'status' | 'agenda' }>; last?: string; stop?: () => void }
-  let engine: Engine | undefined; const held = new Map<number, Held>(), waiting: Ask[] = [];
+  let engine: Engine | undefined, glimpsed: ((d: string) => Promise<unknown> | undefined) | undefined; const held = new Map<number, Held>(), waiting: Ask[] = [];
+  const seeds = new Map<number, { yes(s: Uint8Array | null): void; no(e: Error): void }>(); let asked = 0;
+  const seed = (which: 'vault' | 'sealed', keep?: Uint8Array) => new Promise<Uint8Array | null>((yes, no) => { const n = ++asked; seeds.set(n, { yes, no }); tell({ k: 'seed', n, which, ...(keep ? { keep } : {}) }); });
   const tell = (m: Tell) => port.postMessage(m); let shown: Status | undefined;
-  const refuse = (m: Ask) => { if (m.k === 'once' || m.k === 'run' || m.k === 'say' || m.k === 'take') tell({ k: 'fault', n: m.n, what: 'NotOpen' }); };
+  const refuse = (m: Ask) => { if (m.k === 'once' || m.k === 'run' || m.k === 'keys' || m.k === 'say' || m.k === 'take') tell({ k: 'fault', n: m.n, what: 'NotOpen' }); };
   const begin = (h: Held) => {
     const draw = (out: unknown) => { const key = canon(out); if (key !== h.last) { h.last = key; tell({ k: 'draw', n: h.ask.n, out }); } };
     h.stop = h.ask.k === 'status' ? engine!.status(draw) : h.ask.k === 'agenda' ? engine!.agenda(draw) : engine!.watch(h.ask.view, h.ask.input as never, draw);
   };
+  /** A day, from what could be read quickly. The same words are not sent twice when the engine says them too. */
+  const glance = (h: Held) => { if (h.ask.k !== 'watch' || h.ask.view !== 'day') return; void glimpsed?.((h.ask.input as { day: string }).day)?.then((out) => { if (!engine && held.get(h.ask.n) === h) { h.last = canon(out); tell({ k: 'draw', n: h.ask.n, out }); } }, () => {}); };
   /** Only the kind of a fault crosses over. Its message could carry a record's words. */
   const answer = (m: number, work: Promise<unknown>) => { work.then((out) => tell({ k: 'back', n: m, out }), (e: unknown) => tell({ k: 'fault', n: m, what: e instanceof Error ? e.name : 'Error' })); };
   const hear = (m: Ask) => {
-    if (m.k === 'open' || m.k === 'front') return;                               // for the worker itself
-    if (m.k === 'watch' || m.k === 'status' || m.k === 'agenda') { const h: Held = { ask: m }; held.set(m.n, h); if (engine) begin(h); else if (shown && m.k === 'status') tell({ k: 'draw', n: m.n, out: shown }); return; }
+    if (m.k === 'seed') { const w = seeds.get(m.n); seeds.delete(m.n); if (m.failed) w?.no(new Error('the phone could not open its lock')); else w?.yes(m.seed); return; }
+    if (m.k === 'open' || m.k === 'front' || m.k === 'away') return;                               // for the worker itself
+    if (m.k === 'watch' || m.k === 'status' || m.k === 'agenda') { const h: Held = { ask: m }; held.set(m.n, h); if (engine) begin(h); else if (shown && m.k === 'status') tell({ k: 'draw', n: m.n, out: shown }); else glance(h); return; }
     if (m.k === 'stop') { held.get(m.n)?.stop?.(); held.delete(m.n); return; }
     if (!engine) { if (shut(shown)) refuse(m); else waiting.push(m); return; }
     if (m.k === 'once') answer(m.n, engine.once(m.view, m.input as never));
     else if (m.k === 'run') answer(m.n, engine.run(m.c));
+    else if (m.k === 'keys') answer(m.n, engine.keys(m.s));
     else if (m.k === 'take') { const files = new Map(m.files); answer(m.n, engine.take(m.facts, async (id) => files.get(id) ?? null)); }
     else answer(m.n, engine.say(m.text, m.here, (turn) => tell({ k: 'step', n: m.n, turn }), m.id));
   };
   port.addEventListener('message', (e) => { hear(e.data as Ask); }); port.start?.();
   return {
-    attach(e) { engine = e; shown = undefined; for (const h of held.values()) begin(h); for (const m of waiting.splice(0)) hear(m); },
+    shell: { load: (which) => seed(which), async save(which, s) { await seed(which, s); } },
+    attach(e) { engine = e; shown = undefined; glimpsed = undefined; for (const h of held.values()) begin(h); for (const m of waiting.splice(0)) hear(m); },
     /** What to show while there is no engine. Open elsewhere: questions wait. Will not open at all: they are refused, so that no screen waits for ever. */
     say(s) { shown = s; if (shut(s)) for (const m of waiting.splice(0)) refuse(m); for (const h of held.values()) if (h.ask.k === 'status') { h.last = canon(s); tell({ k: 'draw', n: h.ask.n, out: s }); } },
+    /** While the records are read: the state as far as it is known, and the days around today. Whatever is asked or said meanwhile waits for the engine. */
+    look(s, day) { this.say(s); glimpsed = day; for (const h of held.values()) glance(h); },
     detach() { for (const h of held.values()) { h.stop?.(); delete h.stop; } engine = undefined; },
   };
 }

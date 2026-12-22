@@ -5,6 +5,7 @@ import type { Hands } from './hands.ts';
 import { abroad, OFTEN_ABROAD } from './abroad.ts';
 import { count, say, type Voice } from './lines.ts';
 import { aroundNow, dayAs } from './tongues.ts';
+import { medicineIn, TODO } from './shapes.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
 const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: 'kal' }, PARTS = { morning: 'subah', afternoon: 'dopahar', evening: 'shaam', night: 'raat' };
@@ -35,13 +36,27 @@ export function whenText(w: When, h: Speaker, v: Voice): string {
 const PLAIN = new Set(['log', 'track', 'borrow', 'forget', 'words', 'note']);
 export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });
 
+/** "Call the landlord" is about the landlord. A title is not read out as if it were a name. */
+export const aboutWhat = (what: string): string => what.trim().replace(new RegExp(`^${TODO} (?=\\S)`, 'i'), '');
+const MANY = /(?:[^s]s|\band\b.*)$/i;
+const DOING = /^(call|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick|print|submit|repair|replace|prepare|pack|reply|apply|get|pay|book|text|send|order|finish|write|read|visit|meet|plan|move|take|order|book|check|file|post|make|cook|sort|learn|update) (?=\S)/i;
+const NOUNS = /^(dentist|doctor|physio|haircut|gym|meeting|interview|exam|class|lesson|appointment|flight|train|review|passport|laundry|rent|run|walk|jog|swim|workout|standup)\b/i;
+/** A thing's name inside a sentence. A title is a label, not a word: "Review: Q4 plan" is "the review", "Call Amma" is "calling Amma", "Dentist" is "the dentist". */
+export function inSentence(name: string, article: 'the' | 'one' = 'the'): string {
+  const n = name.trim(), kind = /^(\p{L}+): /u.exec(n); if (kind) return `${article} ${kind[1].toLowerCase()}`;
+  const verb = DOING.exec(n)?.[1].toLowerCase(); if (verb) return `${/^(get|submit|plan)$/.test(verb) ? verb + verb.at(-1) : verb.replace(/e$/, '')}ing${n.slice(verb.length)}`;
+  return NOUNS.test(n) ? `the ${n.charAt(0).toLowerCase()}${n.slice(1)}` : n;
+}
+
 /** The one or two sentences after a change. `v` says how they are addressed and in which language. */
 export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
   if (!deeds.length) return say('kept', {}, v);
   if (deeds.length > 1) {
     const n = count(deeds.length, v.other ?? v.lang);
     if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
-    return deeds.some((d) => PLAIN.has(d.do)) ? say('severalPlain', { n }, v) : say('several', { n }, v);
+    const plain = deeds.some((d) => PLAIN.has(d.do)), open = deeds.filter((d) => d.do === 'task' && !d.repeat && !Object.keys(d.when).length);
+    const kept = deeds.length === 2 ? say(plain ? 'bothPlain' : 'both', {}, v) : say(plain ? 'severalPlain' : 'several', { n }, v);
+    return !open.length ? kept : `${kept} ${open.length > 1 ? say('someNeedDay', { n: count(open.length, v.other ?? v.lang) }, v) : say(MANY.test(open[0].what) ? 'needDay' : 'needsDay', { thing: cap(aboutWhat(open[0].what)) }, v)}`;
   }
   const d = deeds[0], thing = cap(d.what.trim()), when = whenText(d.when, h, v), day = when || whenText({ day: h.me.today }, h, v);
   const amount = d.money ? h.f.money(d.money.minor, d.money.currency) : '', who = d.who?.name ?? '';
@@ -52,13 +67,14 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
     case 'lend': return who ? say('owedToYou', { who: cap(who), amount }, v) : say('owedToYouBare', { amount }, v);
     case 'borrow': return who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
+      const drug = d.repeat === 'daily' && d.when.at && medicineIn(d.what); if (drug) return say('tablet', { thing: cap(drug), time: h.f.clock(d.when.at!) }, v);
       if (!when) return say('thingNoDay', { thing }, v);
       return d.repeat ? say('thingRepeats', { thing, when, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
     }
     case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
     case 'done': return say('done', { thing }, v);
     case 'drop': return d.when.day ? say('droppedDay', { thing, day }, v) : say('dropped', { thing }, v);
-    case 'log': return d.measure ? say('reading', { thing, value: d.measure.text, day }, v) : say('happened', { thing, day }, v);
+    case 'log': if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure ? say('reading', { thing, value: d.measure.text, day }, v) : say('happened', { thing, day }, v);
     case 'track': return say('counting', { thing }, v);
     case 'goal': return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
     case 'remember': return say('remembered', {}, v);

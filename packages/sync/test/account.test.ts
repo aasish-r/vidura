@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, parseRecovery, paperName, rand, signIn, unb64, utf8 } from '@vidura/crypto';
 import { type Change, type Thing, packChange } from '@vidura/core';
-import { Account, Forgotten, LinkFailed, Refused, Removed, type Seeds, Shut } from '../src/account.ts';
+import { Account, Forgotten, KeyLost, LinkFailed, Refused, Removed, type Seeds, Shut } from '../src/account.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { MemoryServer } from '../src/memory.ts';
 import { tagOf } from '../src/merge.ts';
@@ -16,6 +16,8 @@ class Wallet implements Seeds {
   async load(w: Which) { if (w === 'sealed') { this.asked++; if (!this.finger) return null; } return this.seeds[w] ?? null; }
   async save(w: Which, s: Bytes) { this.seeds[w] = s; }
 }
+/** A browser: no fingerprint of its own to keep a key behind. */
+class Bare extends Wallet { async drop() { delete this.seeds.sealed; } }
 /** A passkey that syncs between a person's devices, as Google's and Apple's do. */
 class Passkey implements Passkeys {
   secret = rand(32); vault: Bytes | null = null; gives = true; seen: Bytes[] = [];
@@ -226,4 +228,49 @@ test('10 no request ever carries a seed, a PRF value, a paper key, a sealed valu
     if (call === 'ringAdd') { const c = decode(bytes) as { change: { body: Bytes } }; for (const s of secrets) assert.ok(!new TextDecoder().decode(c.change.body).includes(b64(s))); }
   }
   assert.ok(finds(encode({ x: utf8(words) }), utf8(words)), 'the search itself works');
+});
+
+// ---- a browser, which cannot keep a key behind a fingerprint ----
+
+const sealedRing = (t: Town) => t.space.rings.sealed.ring!, kinds = (t: Town) => [...sealedRing(t).members.values()].map((m) => m.kind).sort();
+const touch = async (d: Dev, key: Passkey) => d.account.unlock((await key.get({ vault: utf8('vidura/1/unlock'), sealed: utf8('vidura/1/sealed') } as typeof PRF_INPUT))!);
+const pan = new Sealed('ABCDE1234F'), shut = (d: Dev) => d.account.conceal('r', 'pan', pan), opened = async (d: Dev, box: Bytes) => (await d.account.reveal('r', 'pan', box)).use((v) => v);
+test('a browser never keeps a key that opens something sealed: the first who seals takes it out, and changes the key', async () => {
+  const t = new Town(), key = new Passkey(), web = await t.device(new Disk(), new Bare()); await web.account.begin(t.server.invite());
+  await assert.rejects(web.account.sealed(true), Shut);                                                       // nothing here could guard it
+  assert.ok(await web.account.addPasskey(key)); assert.deepEqual(kinds(t), ['device', 'passkey']);
+  const early = web.wallet.seeds.sealed!; await assert.rejects(web.account.sealed(true), Shut);
+  assert.equal(await touch(web, new Passkey()).catch(() => false), false); assert.equal(await touch(web, key), true);
+  const box = await shut(web); assert.deepEqual(kinds(t), ['passkey']); assert.equal(web.wallet.seeds.sealed, undefined);
+  // Whoever copied the browser's key before then opens nothing with it.
+  const { Lock } = await import('@vidura/crypto'), me = web.account.holders.find((h) => h.me)!.id; await assert.rejects(Lock.open(sealedRing(t), me, await holder(early)));
+  assert.equal(sealedRing(t).epoch, 2);
+  web.account.shut(); await assert.rejects(web.account.sealed(), Shut); await touch(web, key); assert.equal(await opened(web, box), 'ABCDE1234F');
+});
+test('a phone that comes into a browser\'s vault seals nothing that the browser could open', async () => {
+  const t = new Town(), web = await t.device(new Disk(), new Bare()), phone = await t.device(); await web.account.begin(t.server.invite());
+  const paper = await web.account.newPaper(), early = web.wallet.seeds.sealed!; assert.ok(early); await t.link(web, phone); assert.deepEqual(kinds(t), ['device', 'device', 'paper']);
+  const old = web.account.holders.find((h) => h.me)!.id, box = await shut(phone); assert.deepEqual(kinds(t), ['device', 'paper']); assert.equal(sealedRing(t).members.has(old), false);
+  assert.equal(await web.account.unlock('0000-0000'), false); assert.equal(await web.account.unlock(paper), true);
+  assert.equal(await opened(web, box), 'ABCDE1234F'); assert.equal(web.wallet.seeds.sealed, undefined, 'and the browser has let its key go');
+});
+test('a browser that comes in later gets no key to the sealed values, by any way in', async () => {
+  const { t, phone, paper } = await ready(), key = new Passkey(); await phone.account.addPasskey(key); const inside = kinds(t);
+  const linked = await t.device(new Disk(), new Bare()), typed = await t.device(new Disk(), new Bare()), touched = await t.device(new Disk(), new Bare());
+  await t.link(phone, linked); await typed.account.enterWithPaper(paper); await touched.account.enterWithPasskey(key);
+  assert.deepEqual(kinds(t), inside); const box = await shut(phone);
+  for (const web of [linked, typed, touched]) { await web.sync.round(); assert.equal(web.wallet.seeds.sealed, undefined); await assert.rejects(web.account.sealed(), Shut); await touch(web, key); assert.equal(await opened(web, box), 'ABCDE1234F'); }
+  // With a passkey touched, a browser can take a lost phone out of both rings.
+  const lost = phone.account.holders.find((h) => h.me)!.id; assert.equal(await touched.account.remove([lost]), true); assert.equal(sealedRing(t).members.has(lost), false);
+});
+test('a browser whose passkey and paper are both gone can still make a new paper key for the records', async () => {
+  const t = new Town(), web = await t.device(new Disk(), new Bare()); await web.account.begin(t.server.invite());
+  const first = await web.account.newPaper(); await web.account.unlock(first); await web.account.sealed(true); web.account.shut();
+  await assert.rejects(web.account.newPaper(), Shut); const next = await web.account.newPaper(true); web.say('hello'); await web.sync.round();
+  const other = await t.device(); assert.equal(await other.account.enterWithPaper(first), false); assert.equal(await other.account.enterWithPaper(next), true); await other.sync.round(); assert.deepEqual(other.hears(), ['hello']);
+  await assert.rejects(other.account.sealed(), Shut);
+});
+test('a device whose own key has gone says so, and does not begin a new vault over the old one', async () => {
+  const { t, phone } = await ready(); phone.say('hello'); await phone.sync.round(); const before = [...phone.store.slot('ring.vault')!];
+  await assert.rejects(t.device(phone.store, new Wallet()), KeyLost); assert.deepEqual([...phone.store.slot('ring.vault')!], before);
 });

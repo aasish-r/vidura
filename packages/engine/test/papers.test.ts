@@ -63,3 +63,44 @@ test('a year of payments is one change that can be sent; more than a change can 
   const e = engine(), d = await hand(e, paper(2000)); assert.ok(d.change, d.line); const bytes = packChange(e.store.log.get(d.change!)!).length; assert.ok(bytes < CHANGE_MAX * 0.95, `${bytes}`); assert.equal(LARGEST, CHANGE_MAX);
   const f = engine(), before = whole(f.store), no = await hand(f, paper(4000)); assert.equal(no.ok, false); assert.match(no.line!, /more than I can take in at once/); assert.equal(whole(f.store), before);
 });
+test('the entries and the account say which days no statement covers, and an account without a paper says nothing about any day', async () => {
+  const e = engine(), page = async (month?: string, line?: string) => (await e.once('entries', { ...(line ? { line } : {}), ...(month ? { month } : {}) })).uncovered; assert.equal(await page(), undefined);
+  await hand(e, accountPdf(small([{ day: '2026-11-05', n: -100, words: 'X' }], { from: '2026-11-04', to: '2026-11-10' }))); assert.equal(await page('2026-11'), 'No statement of Salary account covers Sun 1 Nov to Tue 3 Nov and Wed 11 Nov to Mon 30 Nov, so a payment may be missing.');
+  const d = await hand(e, accountPdf(small([{ day: '2026-11-22', n: -100, words: 'X' }], { from: '2026-11-21', to: '2026-12-10' }))), nov = await page('2026-11'), days = 'Wed 11 Nov to Fri 20 Nov';
+  assert.ok(d.line!.includes(days)); assert.equal(nov, `No statement of Salary account covers Sun 1 Nov to Tue 3 Nov and ${days}, so a payment may be missing.`, 'the paper and the page name the same days');
+  const dec = await page(); assert.equal(dec, 'No statement of Salary account covers Fri 11 to today, so a payment may be missing.'); assert.equal(await page(undefined, 'account'), dec); assert.equal((await e.once('line', { id: 'account' })).note, dec); assert.equal(await page(undefined, 'fund'), undefined); assert.equal((await e.once('line', { id: 'fund' })).note, undefined);
+  const f = engine(); await hand(f, accountPdf(month(true).account)); assert.equal((await f.once('entries', {})).uncovered, undefined, 'a statement for the whole of it leaves nothing to say');
+});
+
+const pdf = accountPdf(month().account), MINE = { ...month().account, holder: 'ARJUN SAMPLE', ends: '9999' }, whose = accountPdf(MINE);
+let seen = 0; const share = async (e: Host, bytes: Uint8Array) => { const id = `s${++seen}`; assert.deepEqual(await e.take([{ id, at: NOW, source: 'share', kind: 'file', body: { name: 'november.pdf', type: 'application/pdf', size: bytes.length } }], async () => bytes as Uint8Array<ArrayBuffer>), [id]); await e.idle(); return `in:${id}`; };
+const card = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.asks), rung = (e: Host) => { let n = -1; e.status((s) => { n = s.bell; }); return Promise.resolve().then(() => n); };
+/** The same records opened again, as after the phone was switched off. */
+const again = async (sql: ReturnType<typeof nodeSql>): Promise<Host> => { const e = createEngine({ sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }); await Promise.resolve(); await e.idle(); return e; };
+
+test('shared, asked, restarted, answered, filed, undone: the question waits in the bell and counts, and the undone paper asks again', async () => {
+  const sql = nodeSql(), first = engine(meera(), { sql }), was = await rung(first), before = face(first), id = await share(first, whose), [q] = await card(first);
+  assert.equal(q.title, 'Your statement for December is here.'); assert.match(q.asks!.text, /Is the account ending 9999 yours\?/); assert.deepEqual(q.futures, []); assert.equal(await rung(first), was + 1); assert.equal(face(first), before, 'nothing is filed before the answer');
+  const e = await again(sql); assert.deepEqual(await card(e), [q], 'the same question after a restart'); assert.equal(await rung(e), was + 1);
+  let d = await pick(e, { ok: true, asks: q.asks! }, 'mine'); while (d.asks) { assert.deepEqual((await card(e)).map((x) => x.asks), [d.asks], 'the next question takes its place'); d = await pick(e, d, 'new'); }
+  assert.ok(d.change); assert.notEqual(face(e), before); assert.deepEqual(await card(e), []); assert.equal(await rung(e), was); assert.equal(e.store.find(id), undefined, 'the paper took the place of the file'); assert.deepEqual(await card(await again(sql)), [], 'and it stays answered');
+  await e.run({ do: 'undo', change: d.change! }); await e.idle(); assert.equal(face(e), before); assert.ok(e.store.find(id)); assert.deepEqual(await card(e), [q]);
+});
+test('shared twice is asked once, and "not mine" puts both files away for good, until that is undone', async () => {
+  const sql = nodeSql(), e = engine(meera(), { sql }), before = face(e), ids = [await share(e, whose), await share(e, whose)], all = await card(e); assert.equal(all.length, 1); assert.equal((await card(await again(sql))).length, 1);
+  const d = await pick(e, { ok: true, asks: all[0].asks! }, 'not mine'); assert.deepEqual([d.line, face(e)], ['Then I have kept nothing from it.', before]); assert.ok(d.change); assert.deepEqual(ids.map((x) => e.store.find(x)), [undefined, undefined]); assert.deepEqual(await card(e), []); assert.deepEqual(await card(await again(sql)), []);
+  await e.run({ do: 'undo', change: d.change! }); await e.idle(); assert.equal((await card(e)).length, 1);
+});
+test('a question that settles itself is still hers to answer, a paper that asks nothing is filed at once, and once undone it is left alone', async () => {
+  const sql = nodeSql(), e = engine(meera(), { sql }); await share(e, whose); const own = await hand(e, whose); let d = await pick(e, own, 'mine'); while (d.asks) d = await pick(e, d, 'new'); assert.ok(d.change); assert.deepEqual(await card(e), [], 'the very same paper, filed from the page');
+  const part = (from: string, to: string) => accountPdf({ ...MINE, from, to, opening: MINE.txs.reduce((n, t) => (t.day < from ? n + t.n : n), MINE.opening), txs: MINE.txs.filter((t) => t.day >= from && t.day <= to) }), disk = nodeSql(), f = engine(meera(), { sql: disk }); await share(f, part('2026-11-18', '2026-11-30'));
+  let x = await pick(f, await hand(f, part('2026-12-01', '2026-12-17')), 'mine'); while (x.asks) x = await pick(f, x, 'new'); assert.ok(x.change);
+  for (const life of [f, await again(disk)]) { const [q] = await card(life); assert.equal(q?.title, 'Your statement for November is here.'); assert.equal(q.asks!.text, 'Shall I file it?', 'not filed in silence, also not at the next start'); }
+  for (const [key, line] of [['leave', /kept nothing/], ['file', /^\d+ entr/]] as const) {
+    const h = await again(disk), [q] = await card(h), d = await pick(h, { ok: true, asks: q.asks! }, key); assert.match(d.line!, line); assert.deepEqual(await card(h), []); if (key === 'leave') { await h.run({ do: 'undo', change: d.change! }); await h.idle(); }
+  }
+  const g = engine(meera(), { sql: nodeSql() }), was = face(g), id = await share(g, pdf); assert.notEqual(face(g), was); assert.deepEqual(await card(g), []); const undo = [...g.store.log.keys()].at(-1)!; await g.run({ do: 'undo', change: undo }); await g.idle(); assert.equal(face(g), was); assert.ok(g.store.find(id));
+});
+test('stopped between keeping a shared paper and reading it, it is read at the next start', async () => {
+  const sql = nodeSql(), e = engine(meera(), { sql, papers: { thread: () => { throw new Error('stopped'); } } }); await share(e, whose); assert.deepEqual(await card(e), []); assert.equal((await card(await again(sql))).length, 1);
+});

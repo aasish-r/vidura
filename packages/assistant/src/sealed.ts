@@ -1,6 +1,13 @@
 // Numbers and secrets that never leave the phone, not even masked, and are not kept in plain words either.
 // A shape is looked for in the text as it was typed, and once more in runs that somebody spelled out: "4 8 2 1", "A B C P E", "nine eight four".
 import { latin } from '@vidura/core';
+import { barren, beside, NAMES, typed as looksTyped } from './numbers.ts';
+
+/** What the mask puts in the place of a word. */
+export const STAND_INS = 'P N PLACE LINK EMAIL UPI IFSC VEHICLE PHONE REF ACCOUNT AMOUNT BIRTH ADDRESS NUMBER'.split(' ');
+const OURS = new RegExp(`(?:${STAND_INS.join('|')})\\d{1,2}(?!\\d)·?|\\uE000\\d+\\uE001`, 'g');
+/** The text with every stand-in blanked out, place for place: the digit in "P1" is ours. */
+export const own = (s: string): string => s.replace(OURS, (m) => '\uE002'.repeat(m.length));
 
 export type SealedKind = 'pan' | 'card' | 'aadhaar' | 'tax' | 'code' | 'password' | 'passport' | 'voter' | 'gst';
 export interface SealedHit { kind: SealedKind; text: string }
@@ -39,7 +46,8 @@ export function spelled(text: string): Run[] {
 // ---- What follows "password", "pin" or "the code is"
 
 /** Words that stand after these in an everyday sentence and give nothing away: "reset my gmail password tomorrow", "the pin is bent". */
-const PLAIN = list(`a an the my our your his her its their this that these those it i we you he she they and or but so if then than when while as of to for from in on at by with without about into over under not no never yes ok okay please pls again soon later now today tonight tomorrow yesterday everywhere anymore already still just only also too very more less all any some every each next last first one once twice what how where who whom whose which why hdfc icici sbi axis kotak aadhaar
+const PLAIN = list(`überlegen ausdenken choose think pick pensar inventar inventer pensare bedenken hitta wymyślić sochna encore semana semaine woche settimana vecka hafta tydzień minggu arbeit trabajo travail lavoro trabalho jobb werk iş pracy banco banca banque escuela école schule scuola escola skolan school okul szkoły work team site system asap immediately everyone somewhere anywhere before after during until till since within through via across around between behind near inside outside fürs vom beim nach vor bei auf seit wegen avant après depuis sur chez antes después desde hasta sobre depois até sem prima dopo senza innan efter från på till före na voor op bij uit przed po bez dla önce sonra
+  a an the my our your his her its their this that these those it i we you he she they and or but so if then than when while as of to for from in on at by with without about into over under not no never yes ok okay please pls again soon later now today tonight tomorrow yesterday everywhere anymore already still just only also too very more less all any some every each next last first one once twice what how where who whom whose which why hdfc icici sbi axis kotak aadhaar
   is are was were be been has have had do does did can could will would should shall may might must need needs needed want wants let lets
   change changed changes changing reset resets resetting update updated updates updating forget forgot forgotten lost find found remember remind reminder set save saved share shared send sent give given gave get got ask asked tell told said check checked write written wrote use used type typed enter entered put keep kept stop make made fix fixed renew renewed add remove delete try tried expire expired expires expiring hint manager managers protected protect policy length rules generator screen page box field list book app apps email mail link sheet file folder question questions problem problems issue issues recovery change-over working works work worked correct incorrect wrong right same different new old weak strong stronger strongest long longer short easy hard simple safe secret private hidden broken bent loose stuck sharp missing gone empty blank due ready done fine good bad late required mandatory necessary optional pending blocked locked invalid valid active inactive unknown public available confidential
   code codes number numbers cushion board badge badges hole up down back off out money point points drop drops monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun january february march april june july august september october november december week month year morning evening night noon weekend minute minutes hour hours day days
@@ -54,10 +62,22 @@ const PLAIN = list(`a an the my our your his her its their this that these those
 const WORD = `(?:pass ?words?|pass ?codes?|pwd|passwd|contrase[ñn]a|senha|mot de passe|mdp|passwort|kennwort|parola d'ordine|पासवर्ड)`, PINS = '(?:otp|cvv2?|cvc|m?pin|one[- ]time (?:code|password)|verification code|geheimzahl|पिन|ओटीपी|सीवीवी)';
 /** "Locker code 4821". Before a word such as "area" or "discount" a code is no secret. */
 const LOCKED = '(?:locker|door|gate|safe|vault|alarm|lock|entry|access|security|bike|building|garage|flat|lift|card|atm|phone|house|main door|almirah|tijori|suitcase|trunk)', OPEN = /\b(?:pin|zip|post(?:al)?|area|country|city|dial(?:ling)?|std|discount|promo|coupon|voucher|offer|referral|gift|dress|error|source|qr|bar|morse|colou?r|hsn|sac|ifsc|swift|branch|product|item|course|subject|exam|paper|hotel|flight|airport|booking)$/i;
-const JOIN = '(?:\\s*[=:]\\s*|\\s+(?:is|are|was|hai|est|es|é|è|ist|to|है)(?:\\s+(?:now|ab|also))?(?:\\s*[:=]\\s*|\\s+)|\\s*[-–]\\s*)', FOR = '(?:\\s+(?:for|of|to|on|ka|ki|ke|de|del|da|do|du|für)\\s+(?:(?:the|my|our|la|le|il|o|a)\\s+)?[\\p{L}\\p{N}\'’-]+(?:\\s+(?:card|account|app|door|bank|wifi|locker))?)?';
+const JOIN = '(?:\\s*[=:]\\s*|\\s+(?:is|are|was|hai|est|es|é|è|ist|to|है)(?:\\s+(?:now|ab|also))?(?:\\s*[:=]\\s*|\\s+)|\\s*[-–]\\s*)', FOR = '(?:\\s+(?:for|of|to|on|ka|ki|ke|de|del|da|do|du|für)\\s+(?:(?:the|my|our|la|le|il|o|a|die|der|das|den|dem|el|los|las|les|os|as|un|une|una|uma|het|de|min|mein\\p{L}*|mi|meu|minha|mon|ma)\\s+)?[\\p{L}\\p{N}\'’-]+(?:\\s+(?:card|account|app|door|bank|wifi|locker))?)?';
 /** A stand-in is what the mask put there. It holds nothing. */
-const STANDS = /^(?:P|N|PLACE|LINK|EMAIL|UPI|IFSC|VEHICLE|PHONE|REF|ACCOUNT|AMOUNT|BIRTH|ADDRESS)\d{1,2}$/, MONEY = /^(?:₹|\$|€|£|rs\.?)|^[\d.,]+(?:k|rs)$/i;
+const STANDS = new RegExp(`^(?:${STAND_INS.join('|')})\\d{1,2}$`), MONEY = /^(?:₹|\$|€|£|rs\.?)|^[\d.,]+(?:k|rs)$/i;
 const trim = (s: string) => s.replace(/^["'“”‘’(]+|["'“”‘’).,!?;:]+$/g, ''), ordinary = (s: string) => { const t = trim(s); return !t || PLAIN.has(t.toLowerCase().replace(/['’]s$/, '')) || STANDS.test(t) || MONEY.test(t) || /^•+$/.test(t); };
+
+/** Models and names that look like something typed into a password field. */
+const NOT_TYPED = /^(?:iphone|ipad|galaxy|pixel|windows|redmi|oneplus|covid|playstation|xbox|macbook|web|office)[-\s]?\d+\p{L}*$|@.+\.|^https?:|^www\.|^[\d.,:/+-]+\p{L}{0,6}$|^\p{L}{0,3}\d{1,2}$/iu;
+/** What a login or a password is said to be. */
+const GIVEN = /(?<!\p{L})(?:log ?-?in|l[oö]sen|user ?(?:name|id)|pass(?:word|code|phrase)?|pw|wi-?fi pass\p{L}*|l[oö]senord\p{L}*|passord\p{L}*|adgangskode\p{L}*|wachtwoord|salasana\p{L}*|[sş]ifre\p{L}*|parola\p{L}*|has[lł]o|kata sandi\p{L}*|sandi|nenosiri|heslo|identifiant|парол\p{L}+|كلمة (?:السر|المرور)|पासवर्ड)(?: [^\s:=,.!?]+){0,4}?\s*(?::|=|(?<!\p{L})(?:is|are|hai|är|er|is|on|jest|to|adalah|ni|est|ist|è|é|es|это|हैं?|هي|هو)(?!\p{L})|[-–—])\s*([^\s]+)/giu;
+/** "The wifi is purplekettle", "get on the internet with purple kettle seven". */
+const NET = /(?<!\p{L})(?:wi-?fi\p{L}{0,3}|internet\p{L}{0,2}|wlan|router|hotspot)\s*(?::|=|(?<!\p{L})(?:is|with|hai|är|med|er|ist|mit|est|avec|es|con|é|com|è|met|to|jest|z|ile)(?!\p{L}))\s*([^\s]+)/giu;
+const EVERYDAY = list(`free included available on off down up ready there here spotty patchy dead working fast faster slower great terrible awful bad very really so still always only being getting going gone just back me you us them him her it this that these those what which some any
+  mera meri mein se band chalu kharab theek nahi langsam schnell weg tot da kaputt nicht so zu meinem dem der lent coupé mort en ne pas trop mon ma le la un une bueno malo lento caído muy mi el los las otra otro lento ruim bom muito meu minha o os as uma trasig långsamt min mitt nere igen kapot traag mijn de het weer lento giù molto mio mia il lo i gli yavaş bozuk wolny moim słaby
+  slow down fast working wrong old new expired broken too not the a an same fine good bad strong weak short long easy hard gone back off on up due at in for my your in-use taken
+  för fel gammalt nytt inte samma utgånget bytt borta bra dåligt fout oud nieuw niet verlopen vergeten goed slecht te hetzelfde kwijt feil ikke gammelt nytt det samme udløbet väärä vanha uusi ei
+  yanlış eski yeni aynı değil yok kötü çok zayıf unuttum złe stare nowe nie takie samo wygasło za słabe zbyt salah lama baru sama tidak lupa mbaya zamani mpya si ile неверный старый новый не слишком пора нужно غلط قديمة جديدة galat purana bhool गलत पुराना नया भूल क्या बदलना नहीं`);
 
 export function sealed(typed: string): SealedHit[] {
   const text = ascii(typed), hit: SealedHit[] = [], put = (kind: SealedKind, at: number, to: number) => { const t = typed.slice(at, to).trim(); if (t && !hit.some((h) => h.text === t || h.text.includes(t))) hit.push({ kind, text: t }); };
@@ -92,7 +112,14 @@ export function sealed(typed: string): SealedHit[] {
   for (const m of text.matchAll(new RegExp(`\\b${LOCKED} (?:code|combination|number)\\b(?: is| hai|:|=)?\\s*(\\d{3,8})\\b(?![.,]\\d)`, 'gi'))) add('code', m, m[1]);
   // Whatever stands after the word, also when it is a plain word: "password hunter", "my gmail password is Sunshine", "the code is blue42".
   for (const m of typed.matchAll(new RegExp(`(?<!\\p{L})${WORD}(?!\\p{L})${FOR}(${JOIN})?\\s*(["“'][^"”'\\n]{3,40}["”']|[^\\s]+)`, 'giu'))) if (!ordinary(m[2]) && (m[1] || trim(m[2]).length > 3)) put('password', m.index + m[0].length - m[2].length, m.index + m[0].replace(/[.,!?;:]+$/, '').length);
-  for (const m of typed.matchAll(new RegExp(`(?<!\\p{L})(?:${PINS}|(?<open>(?:\\p{L}+ )?)(?:code|código|codigo|codice|combination))(?!\\p{L}| code)${FOR}${JOIN}\\s*(["“'][^"”'\\n]{3,40}["”']|[^\\s]+)`, 'giu'))) if (!ordinary(m[2]) && !OPEN.test((m.groups?.open ?? '').trim())) put('code', m.index + m[0].length - m[2].length, m.index + m[0].replace(/[.,!?;:]+$/, '').length);
+  for (const m of barren(typed).matchAll(new RegExp(`(?<!\\p{L})(?:${PINS}|(?<open>(?:\\p{L}+ )?)(?:code|código|codigo|codice|combination))(?!\\p{L}| code)${FOR}${JOIN}\\s*(["“'][^"”'\\n]{3,40}["”']|[^\\s]+)`, 'giu'))) if (!ordinary(m[2]) && !OPEN.test((m.groups?.open ?? '').trim())) put('code', m.index + m[0].length - m[2].length, m.index + m[0].replace(/[.,!?;:]+$/, '').length);
+  // Letters with figures or marks in them, in a sentence about a password or a login. And "my login is breeandme", in any language we have the words for.
+  if (NAMES.test(barren(text)) || /internet|wi-?fi/i.test(text)) {
+    for (const m of typed.matchAll(/[^\s"“”]+/gu)) if (looksTyped(trim(m[0])) && !ordinary(m[0]) && !NOT_TYPED.test(trim(m[0]))) put('password', m.index + m[0].indexOf(trim(m[0])), m.index + m[0].indexOf(trim(m[0])) + trim(m[0]).length);
+    for (const re of [GIVEN, NET]) for (const m of typed.matchAll(re)) if (!ordinary(m[1]) && !EVERYDAY.has(trim(m[1]).toLowerCase()) && trim(m[1]).length > 2) put('password', m.index + m[0].length - m[1].length, m.index + m[0].replace(/[.,!?;:]+$/, '').length);
+  }
+  // The rule that needs no shape: a number that is not known to be ordinary, beside a code, a card, a login or a paper. Each line by itself.
+  let at = 0; for (const line of text.split('\n')) { for (const o of beside(own(line))) put(/a+dh?aa?r|आधार/i.test(line) ? 'aadhaar' : /pass(?:port|aport)|पासपोर्ट/i.test(line) ? 'passport' : 'code', at + o.at, at + o.to); at += line.length + 1; }
   return hit;
 }
 /** The sentence as it may be kept: the number is gone, the rest is hers. */

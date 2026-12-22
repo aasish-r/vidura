@@ -6,12 +6,14 @@ import type { PlaceName, Word } from './routes.ts';
 export const WORDS: Record<Word, string> = { day: 'Day', tasks: 'Tasks', track: 'Track', notes: 'Notes' };
 export const SIDES = { work: 'Work', personal: 'Personal' } as const;
 
+export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time' } as const;
+
 /** What each place is called beside the back arrow and in the window's title. */
 export const NAMES: Record<PlaceName, string> = {
   today: 'Day', day: 'Day', week: 'Timetable', night: 'Day', words: 'What you said', said: 'What you said', turn: 'Answer', care: 'Day',
   tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', entries: 'Entries', haveOwe: 'Have and owe', health: 'Health',
   notes: 'Notes', note: 'Note', bell: 'Waiting on you', you: 'You', known: 'What Vidura knows', card: 'Always with Vidura', fact: 'Known',
-  used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', recovery: 'Recovery key',
+  used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', recovery: 'Recovery key', devices: 'Your devices', device: 'Device', link: 'A second device', enter: 'I have used Vidura before',
 };
 
 export const COPY = {
@@ -28,8 +30,25 @@ export const COPY = {
   reading: 'Reading that.', kept: 'Your words are kept.',
   noMicrophone: 'I cannot hear you without the microphone. Typing works the same.',
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',
-  couldHear: 'I can hear you on this device, once it has fetched the language. Your voice stays here.', fetchIt: 'Fetch it', canHear: 'I can hear you now.',
-  toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.',
+  couldHear: 'I can hear you on this device, once it has fetched the language. Your voice stays here.', fetchIt: 'Fetch it', canHear: 'I can hear you now.', notHeard: 'I could not listen just now. Try again, or type it.',
+  toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.', willRing: 'Good. I will ring you.', planMyWeek: 'Plan my week',
+  first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before', alone: 'To read more than that, I need an invite.', invite: 'I have one' },
+  mayGo: {
+    name: 'May your words go to an AI model?',
+    what: 'May your words go to an AI model? It is Claude, by Anthropic. It gets what you say and the few records an answer needs. Names, addresses and numbers that I recognise are swapped out first.', more: 'What leaves, and when',
+    without: 'Without it I read only simple sentences, on this device. Everything you say is kept either way.', yes: 'Yes, they may', no: 'No, keep them here', older: 'Read them', task: 'Make it a task',
+  },
+  allNotes: 'Notes', tags: 'Tags', addTag: 'Hang it on something else', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
+  correctIt: 'Correct it', putOnCard: 'Put it on the card that goes with every answer', offCard: 'Take it off the card', about: 'About', cameFrom: 'Came from', beforeThat: 'Before that', whereUsed: 'Where it was used',
+  searchKnown: 'Search what Vidura knows', restComes: 'The rest comes only with its subject', toldMe: 'You told me', workedAfresh: 'Worked out afresh from your days',
+  wordForWordSent: 'What went, word for word', openIt: 'Open it', connect: 'Connect', turnOff: (name: string) => `${name} is on. Turn it off`, whatWent: 'What went, and when',
+  always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
+  savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', cannotSave: 'The phone app cannot save a file yet. The same page in a browser can.', forgetAll: 'Forget everything', keepAll: 'Keep it all',
+  beginAgain: 'Begin again',
+  lines: 'Lines', toDo: 'To do', given: 'Given to it so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures',
+  every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', comingUp: 'Coming up', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', nothingHere: 'There is nothing here any more.',
+  handed: 'Handed over', handOver: 'Hand over a statement or a picture', letGo: 'Let go, and I will read it.', readingFile: (name: string) => `Reading ${name}.`, keptFile: (name: string) => `I have kept ${name}.`,
+  onlyPapers: 'I can take a PDF or a picture.', tooBig: 'A file can be 25 MB at most, and not empty.', notHanded: 'I could not take that file. Nothing was changed.',
   again: 'Try again', call: (number: string) => `Call ${number}`,
   trouble: {
     broken: 'I could not open your records just now. They are safe where they are.',
@@ -37,6 +56,22 @@ export const COPY = {
     unreadable: 'Your records are here, and I cannot open them. I have changed nothing.',
     newer: 'A newer Vidura wrote these records. Load the page again to get it here too.',
     elsewhere: 'Moving here from your other window.',
+  },
+  keys: {
+    moved: 'The records moved to another window. Try again there.', nothing: 'Nothing was opened.', notNow: 'Not now', back: 'Back', failed: 'That did not work. Nothing was changed.',
+    sealed: { typed: 'Typed here, it goes straight to the lock. It never passes through the say bar.', over: 'Put it in its place', keep: 'Leave it as it is', what: 'What is it?', value: 'Type it here', seal: 'Seal it', show: 'Show', hide: 'Hide', forget: 'Forget it', dots: '••••••', hidden: 'Sealed',
+      works: 'From these I work out each bank’s password, so you type each fact once.',
+      stops: 'In what you say, I stop numbers I can tell by their shape: a PAN, a card, an Aadhaar. Anything else you say goes with the sentence, a birth date too.',
+      never: 'Vidura keeps no full card number, CVV, PIN, one-time code or net-banking password. Those are for paying, and Vidura does not pay.' },
+    gate: { finger: 'This needs your lock.', passkey: 'Use my passkey', paper: 'Or type your key on paper', paperOnly: 'Your key on paper', open: 'Open' },
+    recovery: { points: ['A key, shown once', 'Write it on paper, or save it in your password manager', 'Vidura keeps no copy'], show: 'Show my key', later: 'Later', another: 'Make a new key', wrote: 'I have written it down', copy: 'Copy it', copied: 'Copied',
+      once: 'This is the only time I can show it.', ends: 'A new key ends the old one.', others: 'A second phone or laptop of yours can also let a new one in.', without: 'I have neither. Make the key without it', withoutNote: 'It opens your records. It does not open what is sealed now.', invite: 'You need an invite first. Without one there is no locked copy for a key to open.' },
+    lock: { line: 'Lock this with your fingerprint. It then opens on your other devices too, and I never receive the fingerprint.', yes: 'Lock it', no: 'Then this device is the only way in. You can add it from your initial, at the top.', cannot: 'This browser cannot make a passkey that opens your records. A key on paper does the same, on any device.', paper: 'Make a key on paper' },
+    devices: { list: 'Devices', ways: 'Other ways in', add: 'Let another device in', enter: 'I have used Vidura before', lone: 'A second device can come in once there is a key on paper or a passkey.', all: 'Give me everything', mayClear: 'This browser may clear what it keeps when space runs short. It has not promised otherwise.', askIt: 'Ask it to keep my records' },
+    device: { lost: 'Is it lost?', out: 'Shut it out', not: 'Not lost', close: 'Close this way in', closeNote: 'It will open nothing any more. Your devices stay as they are.', thisOne: 'This is the device you are holding.' },
+    link: { show: 'Show this to the other device', how: 'Point the camera of the other one at it. It works both ways round, and for ten minutes.', copy: 'Copy the link instead', waiting: 'Waiting for the other device.', oldAsks: 'A new device wants to open your records.', oldNote: 'Go on only if it is in front of you and shows the same number.', newAsks: 'Does your other device show this number?', newNote: 'Then say yes there too.', yes: 'It is the same', no: 'It is not', again: 'Start again', done: 'Done' },
+    enter: { line: 'Your records open with a key that only you have.', passkey: 'Use my passkey', cannot: 'This browser cannot open your records with a passkey. The other two ways work.', paper: 'Your key on paper', open: 'Open', other: 'Use a device that is in already', note: 'Vidura keeps no copy of any key. Without one of these, nobody can open your records.' },
+    lostHere: 'Open them from your locked copy',
   },
   forgets: 'This window keeps nothing after you close it.',
 } as const;

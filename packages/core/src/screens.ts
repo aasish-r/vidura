@@ -98,7 +98,8 @@ export function spending(s: Store, a: Day, b: Day): { by: { t: Thing; v: number 
   const by = all.filter((t) => t.line!.unit === unit).map((t) => ({ t, v: sum(t) })).filter((x): x is { t: Thing; v: number } => x.v !== null).sort((x, y) => y.v - x.v || (x.t.id < y.t.id ? -1 : 1));
   // Two currencies are never added. What was spent in another one stands beside the total, in its own.
   for (const t of all) if (t.line!.unit !== unit) { const v = sum(t); if (v !== null) add(t.line!.unit, v); }
-  for (const t of all) for (const h of s.touching(t.id)) if (h.state === 'done' && h.when.day >= a && h.when.day <= b) for (const e of h.effects) if (e.thing === t.id && e.kind === 'moves' && e.unit !== t.line!.unit) add(e.unit!, e.n!);
+  const foreign = (t: Thing) => s.once(`foreign ${t.id}`, () => s.touching(t.id).filter((h) => h.state === 'done').flatMap((h) => h.effects.filter((e) => e.thing === t.id && e.kind === 'moves' && e.unit !== t.line!.unit).map((e) => ({ day: h.when.day, unit: e.unit!, n: e.n! }))));
+  for (const t of all) for (const e of foreign(t)) if (e.day >= a && e.day <= b) add(e.unit, e.n);
   return { by, total: by.length ? by.reduce((n, x) => n + x.v, 0) : null, unit, other };
 }
 /** The currency they live in: the one of the account they use, or of the first money they noted. The same on every device, whatever order the records came in. */
@@ -116,7 +117,8 @@ export const haveOwe = (s: Store, now: Day) => { const v = s.things().filter((t)
 /** Time: every minute of the stretch goes to exactly one kind; what is left was not seen. A minute claimed twice goes to the earlier kind in `order`. */
 export function ledger(s: Store, a: Day, b: Day, zone: string, kindOf: (h: Happening) => string | undefined, order: string[]) {
   const A = instant(wall(a, '00:00'), zone), B = instant(wall(addDays(b, 1), '00:00'), zone), took = new Uint8Array(B - A), out: Record<string, number> = {};
-  for (const [i, k] of order.entries()) { for (const h of s.haps()) { if (h.state !== 'done' || h.act !== 'do' || kindOf(h) !== k) continue; const x = span(h.when, zone); if (x) for (let t = Math.max(x[0], A); t < Math.min(x[1], B); t++) if (!took[t - A]) took[t - A] = i + 1; } out[k] = 0; }
+  const done = s.between(addDays(a, -7), addDays(b, 2)).filter((h) => h.state === 'done' && h.act === 'do').map((h) => ({ h, kind: kindOf(h) }));             // a night belongs to the day it ends on, and nothing that is done lasts longer than a week
+  for (const [i, k] of order.entries()) { for (const { h, kind } of done) { if (kind !== k) continue; const x = span(h.when, zone); if (x) for (let t = Math.max(x[0], A); t < Math.min(x[1], B); t++) if (!took[t - A]) took[t - A] = i + 1; } out[k] = 0; }
   let unseen = 0; for (const q of took) if (q) out[order[q - 1]]++; else unseen++; return { ...out, unseen, total: B - A } as Record<string, number>;
 }
 /** Bell: questions still open, and tasks due before their next free chance that have no day. */

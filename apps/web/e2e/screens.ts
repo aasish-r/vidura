@@ -1,13 +1,27 @@
 // How to reach every screen, and which drawn one it stands beside.
 import { expect, type Page } from '@playwright/test';
+import type { Look } from './playwright.config.ts';
+
+/** Text at twice the size, set before the page draws anything. The html element is not there yet when this runs, so it waits for it. */
+export const grow = (page: Page, which: Look) => page.addInitScript((zoomed) => {
+  new MutationObserver((_, watcher) => {
+    if (!document.documentElement) return;
+    watcher.disconnect();
+    if (zoomed) document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%');
+    else document.documentElement.style.fontSize = '200%';
+  }).observe(document, { childList: true });
+}, which === 'zoomed');
+export const isBig = (which: Look) => which === 'large' || which === 'zoomed';
 
 export const say = async (page: Page, words: string) => {
   await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words);
   await page.keyboard.press('Enter');
   await expect(page.locator('.turn .voice')).toBeVisible();
 };
-/** `own`: a new person's records, which are empty, in place of the demo. */
-export interface Shot { name: string; own?: true; at?: string; moment?: string; act?: (page: Page) => Promise<unknown> }
+/** The day of somebody whose first sentence made nothing: the first minute is over, and the day is empty. */
+const emptyDay = async (page: Page) => { await say(page, 'What can you do?'); await page.goto('/#/'); await expect(page.locator('.day')).toBeVisible(); };
+/** `own`: a new person's records, which are empty, in place of the demo. `before`: done before the page is opened. */
+export interface Shot { name: string; own?: true; at?: string; moment?: string; act?: (page: Page) => Promise<unknown>; before?: (page: Page) => Promise<unknown> }
 
 export const PHONE: Shot[] = [
   { name: 'Main' },
@@ -28,7 +42,17 @@ export const PHONE: Shot[] = [
   { name: 'Task', at: '#/task/electricity' },
   { name: 'Bell', at: '#/bell' },
   { name: 'Guess', at: '#/bell', act: (p) => p.getByRole('button', { name: 'Let it lapse' }).click() },
-  { name: 'New', own: true },
+  { name: 'Sealed', at: '#/sealed' },
+  { name: 'Recovery', at: '#/recovery' },
+  { name: 'Devices', at: '#/devices' },
+  { name: 'Lost', at: '#/device/laptop' },
+  { name: 'New', own: true, act: emptyDay },
+  { name: 'NewSealed', own: true, at: '#/sealed' },
+  { name: 'NewRecovery', own: true, at: '#/recovery' },
+  { name: 'NewDevices', own: true, at: '#/devices' },
+  { name: 'Enter', own: true, at: '#/enter' },
+  // Playwright's WebKit windows are private ones: there it is the page that says so.
+  { name: 'LinkCode', own: true, at: '#/link', act: async (p) => { await p.route('**/v1/**', () => {}); await p.reload(); await expect(p.locator('svg.code').or(p.getByText(/^This window keeps nothing/)).first()).toBeVisible(); } },
   { name: 'NewWeek', own: true, at: '#/week/2026-12-17' },
   { name: 'NewTasks', own: true, at: '#/tasks' },
   { name: 'NewBell', own: true, at: '#/bell' },
@@ -39,14 +63,16 @@ export const LAPTOP: Shot[] = [
   { name: 'WebAsk', act: (p) => say(p, 'Asha wants to see a film tonight. Should I say yes?') },
   { name: 'WebTask', at: '#/task/electricity' },
   { name: 'WebBell', at: '#/bell' },
-  { name: 'WebNew', own: true },
+  { name: 'WebSealed', at: '#/sealed' },
+  { name: 'WebNew', own: true, act: emptyDay },
 ];
 
 export async function open(page: Page, s: Shot) {
+  await s.before?.(page);
   await page.goto(`/${s.own ? '' : `?demo${s.moment ? `=${s.moment}` : ''}`}${s.at ?? ''}`);
   // A page whose records have not come is a picture of nothing.
   const filled = () => expect(page.locator('[aria-busy=true]')).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator('.page-in > *').nth(1)).toBeVisible();
+  await expect(page.locator('.page-in > :nth-child(2), .page-in > .first').first()).toBeVisible();
   await filled();
   await s.act?.(page);
   await filled();

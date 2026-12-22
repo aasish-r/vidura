@@ -40,6 +40,7 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 3. **The engine runs the same with or without a worker, a database, a server or a key.** Tests and the demo use memory. So every screen can be built and tested before sync exists.
 4. **Kotlin moves facts.** Facts go into the inbox and the agenda comes out. The core decides.
 5. **The relay runs jobs, not prompts.** A device sends a job name, its version, masked fields and a ticket.
+   Nothing is sent before the person has said yes. The answer is a record (`reads:model`), so it holds on every device and has an Undo, and one function in `packages/engine/src/host.ts` refuses every job without it, whoever hands in the way to the relay. After a yes only what waited for that question is read; older sentences are offered.
 
 ## Things every record must allow
 
@@ -50,6 +51,25 @@ These cost nothing now and are expensive later. The core has the fields already.
 - Whatever is told to someone else is written down, word for word, before it is sent (`told`).
 - A record has one audience (`with`). The first release only ever uses "me".
 - A record or field that this version does not know is kept and passed on, never dropped.
+
+## Keys, and what a server's owner could still see
+
+**Where the keys are.** The engine's worker holds the keyring, and the page never sees it. A page shows the passkey's own sheet, because only a page can, hands what it gave to the worker, and empties its copy. A paper key is shown once and is not kept. On the phone the device's own keys lie in its hardware. In a browser they lie in the browser's storage beside the records, so whoever can use the browser can read the records. A browser never keeps the key to sealed facts: each time, a passkey or the paper key opens it for one step ([082](decisions/082-a-browser-does-not-keep-the-sealed-key.md)).
+
+**What the owner of the server can see** is listed, line by line, in [server.md](server.md). In short: how many boxes, from which device, how large and in which order; which devices, passkeys and paper keys there are, and which of the devices are browsers; when each last signed in; internet addresses, as any host. After a yes, the masked sentences while the model reads them, without knowing whose they are. The two workers belong to one owner, so somebody who watched both at the same moment could guess by the time which vault a sentence came from.
+
+**What that owner could do, and what is noticed**
+
+| The server | What happens |
+| --- | --- |
+| hides, swaps, repeats or changes a box, or puts itself back to an earlier day | The device stops copying and says so. The app stays open, new words are kept on the device, and "Give me everything" is offered |
+| lets in a device of its own, or shows an old ring | Refused. A change to the ring is signed by someone inside it, and a device never goes back to an older ring |
+| makes up a vault for a device that is linking | Refused. The six digits differ, or the paper key does not open it |
+| shows one device nothing new, and says there is nothing | **Not noticed until the devices' boxes meet.** Each one says when it last copied, and not that the others have been heard |
+| refuses everything | Noticed. The app works alone, and says after three days since when there is no copy |
+| **sends a browser a changed app** | **Not noticed.** A web page comes from its server each time, and a changed one could read whatever it opens. The phone app carries its own files. This is the best reason to use the phone app for what is most private |
+
+**What this does not do yet.** A server that was put back is noticed and not healed: each device goes on alone. If every way in that opens sealed facts is lost, they are lost, and there is no page that starts them afresh. There is room for one sealed fact of each kind. A second one asks before it takes the place, but two devices that seal the same kind while apart end with one of the two, and nobody is told.
 
 ## Scope of the first release
 
@@ -69,7 +89,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 - A sentence with a question mark never files money. Code checks it, whatever the model read.
 - A choice that names nothing ("is it ok to take 3 at once") is never weighed. The phone asks "Of what?", because the thing may be a medicine, or "Do what?".
 - Code decides the form of an answer to a choice: one sentence or two, both options, or a way out. The model writes the words. Five languages besides English and Hindi have every fixed line; any other is read, and answered in English with a sentence that says so ([voice](design/voice.md)).
-- Digits of an account or a card never go to a model. Code reads them on the phone.
+- A number goes to a model only when the phone can say what it is: money, a date, an hour, a small count, a measure. Any other goes out as a mark, and beside a word for a code, a card, a login or a paper the sentence stops ([042](decisions/042-a-number-has-to-say-what-it-is.md)). Digits of an account or a card never go.
 - A day when "the money is there" is named only from a fresh balance reading. Show the reading's date and say "before everyday spending". Otherwise say what is not known.
 - The app calls no other company's address. Exchange rates come as a daily file beside the app.
 

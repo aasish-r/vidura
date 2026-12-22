@@ -1,6 +1,6 @@
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MessageChannel } from 'node:worker_threads';
+import { MessageChannel as Channel } from 'node:worker_threads';
 import { canon } from '@vidura/core';
 import type { Command, Engine, In, Out, ViewName } from '../src/api.ts';
 import type { Bytes, Fact } from '../src/phone.ts';
@@ -11,6 +11,13 @@ const TODAY = '2026-12-17', rest = (ms = 30) => new Promise<void>((r) => setTime
 const VIEWS: { [K in ViewName]?: In<K>[] } = { day: [{ day: TODAY }, { day: '2026-12-19' }], tasks: [{ side: 'work' }, { side: 'personal' }], task: [{ id: 'electricity' }], track: [{ page: 'goals' }, { page: 'money' }] };
 const each = Object.entries(VIEWS).flatMap(([v, ins]) => ins.map((i) => [v as ViewName, i] as const));
 const DO: Command[] = [{ do: 'tick', id: 'electricity', done: true }, { do: 'move', id: 'call1', day: '2026-12-18' }, { do: 'tick', id: 'nothing', done: true }, { do: 'move', id: 'flights', day: '2026-12-22', at: '19:00' }];
+
+/** Every channel is closed after its test, also after one that failed: an open one keeps the whole run waiting for ever. */
+const opened: Channel[] = [];
+class MessageChannel extends Channel { constructor() { super(); opened.push(this); } }
+afterEach(() => { for (const c of opened.splice(0)) { c.port1.close(); c.port2.close(); } });
+/** A busy machine takes longer than any wait that is written down. */
+const until = async (is: () => boolean) => { for (let i = 0; i < 500 && !is(); i++) await rest(10); };
 
 function pair() { const { port1, port2 } = new MessageChannel(); const s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); return { s, client, close: () => { port1.close(); port2.close(); } }; }
 /** Play the same evening on any engine, and write down everything it answers and draws. */
@@ -34,7 +41,7 @@ test('what is asked before the database is open is answered when it is; a change
 });
 test('a worker that never spoke did not load: the page is told, and nothing waits for ever. One that spoke is not called broken', async () => {
   const { s, client, close } = pair(), troubles: unknown[] = []; client.status((x) => troubles.push(x.trouble)); const asked = assert.rejects(client.once('tasks', { side: 'work' }), /NotOpen/); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); await asked; assert.deepEqual(troubles, ['broken']); await assert.rejects(client.run(DO[0]), /NotOpen/, 'nor what is asked later'); const later: unknown[] = []; client.status((x) => later.push(x.trouble)); assert.deepEqual(later, ['broken'], 'and who comes late is told');
-  s.attach(demoEngine()); await rest(); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); assert.deepEqual(troubles, ['broken', undefined]); close();
+  s.attach(demoEngine()); await until(() => troubles.length > 1); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); assert.deepEqual(troubles, ['broken', undefined]); close();
 });
 test('a fault crosses with its kind only', async () => {
   const { s, client, close } = pair(); s.attach(demoEngine()); await assert.rejects(client.once('a secret name' as 'task', { id: 'x' }), (e: Error) => !e.message.includes('secret')); close();
@@ -44,4 +51,23 @@ test('another worker takes over: watches go on, a question is asked again, and a
   const asked = client.once('tasks', { side: 'work' }), run = client.run(DO[0]), stopped = assert.rejects(run, /Stopped/), said = client.say('hello', undefined, undefined, 'one-id'); client.move(undefined); const late = client.run(DO[1]); await stopped;
   const e = demoEngine(), s = serve(two.port2 as unknown as Port); s.attach({ ...e, run: (c) => { ran.push(c); return e.run(c); } }); client.move(two.port1 as unknown as Port);
   assert.equal((await asked).counts.work, 4); assert.equal((await said).id, 'one-id'); assert.ok((await late).ok); assert.deepEqual(ran, [DO[1]]); await rest(); assert.ok(days.length >= 1); for (const c of [one, two]) { c.port1.close(); c.port2.close(); }
+});
+test('on the phone the page fetches and keeps the seeds, and a phone that cannot open its lock is an error and not "none"', async (t) => {
+  const { port1, port2 } = new MessageChannel(), kept = new Map<string, Bytes>(); let broken = false; t.after(() => { port1.close(); port2.close(); });
+  const s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port, { load: async (w) => { if (broken) throw new Error('changed'); return kept.get(w) ?? null; }, save: async (w, x) => { kept.set(w, x); } });
+  assert.equal(await s.shell.load('vault'), null); await s.shell.save('vault', new Uint8Array(32).fill(7)); assert.deepEqual(await s.shell.load('vault'), new Uint8Array(32).fill(7)); assert.equal(await s.shell.load('sealed'), null);
+  broken = true; await assert.rejects(s.shell.load('vault'), /could not open its lock/); void client;
+});
+test('a page without a shell never says that there is no seed: it says that it cannot', async () => {
+  const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port); connect(port1 as unknown as Port); await assert.rejects(s.shell.load('vault')); port1.close(); port2.close();
+});
+test('a question about keys that was on its way when the records moved is answered no, and is not asked again', async () => {
+  const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); let asked = 0; s.attach({ ...demoEngine({ at: Date.UTC(2026, 11, 17, 11, 12) }), keys: () => { asked++; return new Promise(() => {}); } } as never); const q = client.keys({ step: 'paper' }); await rest(); assert.equal(asked, 1);
+  const two = new MessageChannel(); client.move(two.port1 as unknown as Port); await assert.rejects(q); for (const p of [port1, port2, two.port1, two.port2]) p.close();
+});
+test('when the page is covered, the worker is told to send what is waiting, and it does not ask for the records', async (t) => {
+  const { openEngine } = await import('../src/client.ts'), told: string[] = [], heard = new Map<string, () => void>(), page = { visibilityState: 'visible', addEventListener: (k: string, f: () => void) => { heard.set(k, f); } }, g = globalThis as Record<string, unknown>;
+  g.document = page; g.addEventListener = () => {}; t.after(() => { delete g.document; delete g.addEventListener; });
+  openEngine(() => ({ addEventListener() {}, postMessage(m: { k: string }) { told.push(m.k); }, terminate() {} }) as unknown as Worker, { locale: 'en-IN', zone: 'Asia/Kolkata' });
+  heard.get('visibilitychange')!(); page.visibilityState = 'hidden'; heard.get('visibilitychange')!(); assert.deepEqual(told.filter((k) => k === 'front' || k === 'away'), ['front', 'away']);
 });

@@ -1,12 +1,16 @@
 // A picture of every screen in every look. While there: nothing is wider than the page, nothing is fetched from
 // elsewhere, nothing is refused by the page's own policy, and axe finds nothing serious.
 import AxeBuilder from '@axe-core/playwright';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Page } from './errors.ts';
 import { placeAt } from '../src/routes.ts';
 import { opens } from '../src/screens/left.ts';
 import type { Look } from './playwright.config.ts';
-import { LAPTOP, open, PHONE } from './screens.ts';
+import { FIRST, FIRST_LAPTOP } from './first.ts';
+import { grow, isBig, LAPTOP as MAIN_LAPTOP, open, PHONE as MAIN } from './screens.ts';
+import { TRACK, TRACK_LAPTOP } from './track.ts';
+import { YOU, YOU_LAPTOP } from './you.ts';
 
+const PHONE = [...MAIN, ...FIRST, ...TRACK, ...YOU], LAPTOP = [...MAIN_LAPTOP, ...FIRST_LAPTOP, ...TRACK_LAPTOP, ...YOU_LAPTOP];
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 
 /** Anything whose right edge is off the page, unless it sits in a stretch that is meant to scroll sideways or is only heard. */
@@ -26,24 +30,13 @@ const tooWide = (page: Page) => page.evaluate(() => {
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     let box = n.parentElement!;
     while (getComputedStyle(box).display === 'inline') box = box.parentElement!;
-    if (!n.textContent!.trim() || box.closest('.hidden, .lane-row, .timetable, svg')) continue;
+    if (!n.textContent!.trim() || box.closest('.hidden, .lane-row, .timetable, svg, details:not([open]) > :not(summary)') || getComputedStyle(box).textOverflow === 'ellipsis') continue;   // an ellipsis says that there is more, and a tap shows it
     range.selectNodeContents(n);
     const words = range.getBoundingClientRect(), own = box.getBoundingClientRect();
     if (words.right > own.right + 2) out.push(`out of its box: ${box.className}: ${n.textContent!.slice(0, 40)}`);
   }
   return out;
 });
-
-/** Text at twice the size, set before the page draws anything. The html element is not there yet when this runs, so it waits for it. */
-const grow = (page: Page, which: Look) => page.addInitScript((zoomed) => {
-  new MutationObserver((_, watcher) => {
-    if (!document.documentElement) return;
-    watcher.disconnect();
-    if (zoomed) document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%');
-    else document.documentElement.style.fontSize = '200%';
-  }).observe(document, { childList: true });
-}, which === 'zoomed');
-const isBig = (which: Look) => which === 'large' || which === 'zoomed';
 
 /** Without this, a picture of "large text" could show usual text and pass. A line of text is 20 px high at the usual size. */
 const lineHeight = (page: Page) => page.evaluate(() => document.querySelector<HTMLElement>('.probe')!.offsetHeight);
@@ -79,4 +72,19 @@ test('Parts', async ({ page, look: which }, info) => {
   await page.screenshot({ path: `pictures/${info.project.name}/Parts.png`, fullPage: true });
   expect.soft(await tooWide(page)).toEqual([]);
   expect.soft(await axe(page)).toEqual([]);
+});
+
+// It has no script, so nothing on it can say that it is ready, and nothing needs to.
+test('Privacy', async ({ page, look: which }, info) => {
+  if (isBig(which)) await grow(page, which);
+  const outside: string[] = [], refused: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173/')) outside.push(r.url()); });
+  page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
+  await page.goto('/privacy');
+  await page.evaluate(() => document.fonts.ready);
+  expect.soft(refused).toEqual([]);
+  await page.screenshot({ path: `pictures/${info.project.name}/Privacy.png`, fullPage: true });
+  expect.soft(await tooWide(page)).toEqual([]);
+  expect.soft(await axe(page)).toEqual([]);
+  expect.soft(outside, 'nothing fetched from elsewhere').toEqual([]);
 });

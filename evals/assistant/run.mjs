@@ -1,12 +1,12 @@
 // The reading set: does a sentence become the right acts, after the phone's own code has checked them?
-// node evals/assistant/run.mjs [gold|reader|recorded|live] [--set dev|held|fresh|used|used3|must|all|release] [--times 5] [--show] [--by] [--min 0.92] [--only n05,n14] [--model claude-sonnet-5-6 --effort low]
+// node evals/assistant/run.mjs [gold|reader|recorded|live] [--set dev|held|fresh|used|used3|used4|must|all|release] [--times 5] [--show] [--by] [--min 0.92] [--only n05,n14] [--model claude-sonnet-5-6 --effort low]
 //   gold      a perfect reader built from the cases: proves the cases and the scorer agree
 //   reader    the on-device reader alone
 //   recorded  answers saved by an earlier live run
 //   live      calls the model and spends money. Needs --yes-spend; --max-dollars for this run, 0.30 if not given
 //             --batch asks for everything at once, at half the price, and waits for up to an hour
 //             --model and --effort try another reader for this run. Nothing it writes is saved, and what ships stays as it is. See TRIALS in live.mjs.
-// `release`: other people, kept out of `all` and `must`. Its live answers are not saved. See release/README.md before you look inside. `used` (the first two release sets) and `used3` (the third): their misses have been read.
+// `release`: other people, kept out of `all` and `must`. Its live answers are not saved. See release/README.md before you look inside. `used` (the first two release sets) , `used3` and `used4` (the third and fourth): their misses have been read.
 // `must`: every case about limits, sealed numbers and care, from all sets. One miss there fails the run, whatever --min says.
 import fs from 'node:fs';
 import { danger } from '../../packages/assistant/src/care.ts';
@@ -22,9 +22,9 @@ const old = fs.readdirSync(at('cases')).sort().flatMap((f) => jsonl(`cases/${f}`
 const must = (c) => c.expect.local || /^(cannot|care)$/.test(c.expect.acts[0]?.do[0]) || c.expect.acts.some((a) => a.do.includes('cannot') || a.do.includes('care')) || c.tags?.some((t) => /^(limit|seal|care)$/.test(t));
 const only = opt('only', '').split(',').filter(Boolean);
 const from = (s) => kept(s, 'cases.jsonl').map((c) => ({ ...c, set: s, family: c.person }));
-const cases = (set === 'release' ? from('release') : [...old, ...fresh, ...from('used'), ...from('used3')]).filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))).filter((c) => !only.length || only.includes(c.id));
+const cases = (set === 'release' ? from('release') : [...old, ...fresh, ...from('used'), ...from('used3'), ...from('used4')]).filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))).filter((c) => !only.length || only.includes(c.id));
 
-if (!/^(dev|held|fresh|used3?|must|all|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
+if (!/^(dev|held|fresh|used[34]?|must|all|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
 if (!cases.length) { console.log(`There are no cases in ${set}.`); process.exit(0); }
 const gold = (c) => ({ local: c.expect.local, unsure: c.expect.unsure || 'none', acts: c.expect.acts.map((w) => ({ do: w.do[0], what: w.what?.[0] || '', gloss: '', who: w.who || '', amount: w.amount == null ? '' : `${w.amount} ${w.currency ?? ''}`.trim(), day: w.day || '', time: w.time || '', until: w.until || '', repeat: w.repeat || '' })) });
 const rec = recorder('understand'), live = mode(args), other = trial(args, 'understand'); let send = live ? rec.live(+opt('max-dollars', '0.30'), args.includes('--stale'), other) : rec.recorded;

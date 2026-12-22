@@ -1,5 +1,5 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
-import type { Day, Happening, Id, Proposal, Thing } from '@vidura/core';
+import { addDays, type Day, type Happening, type Id, type Proposal, type Stamp, type Store, type Thing } from '@vidura/core';
 import type { Answer, Deed, Option, Pending } from '@vidura/assistant';
 import type { FutureCard, Go, Turn } from './api.ts';
 
@@ -17,14 +17,31 @@ export interface Reply {
   show?: Id[];                   // records that were the answer
   sums?: { value: string; covers: string }[];   // the figures behind a line, as they were worked out then
   ask?: Thing['ask'];            // what `pin` keeps
-  shows?: Turn['shows']; go?: Go;
+  shows?: Turn['shows']; go?: Go; could?: true; leaving?: Turn['leaving'];
+  here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
   sent?: Answer['sent']; uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
+  yes?: Stamp;                   // read although it is older than this yes, because the person said so
 }
-/** Why a sentence is still to be read. `stopped`: the app ended while it was being read. */
-export type Waits = 'offline' | 'late' | 'limit' | 'resting' | 'old' | 'stopped';
+/** Why a sentence is still to be read. `stopped`: the app ended while it was being read. `unasked`: the question whether words may go to a model stands under it.
+ *  `held`: said when nothing could or might leave. A later yes was not about these words, so they are read only when the person says so. */
+export type Waits = 'offline' | 'late' | 'limit' | 'resting' | 'old' | 'stopped' | 'unasked' | 'held';
 export const replyOf = (h: Happening | undefined): Reply | undefined => h?.reply as Reply | undefined;
 /** Said, and still waiting to be read. */
 export const waits = (h: Happening): boolean => h.act === 'said' && !!replyOf(h)?.waits;
+/** A sentence waits this many days to be read. After that it stays as it was said, and nothing may promise otherwise. */
+export const WAITS_DAYS = 30;
+export const waitedOut = (h: Happening, today: Day): boolean => waits(h) && replyOf(h)!.state === 'kept' && h.when.day < addDays(today, -WAITS_DAYS);
+export const isHeld = (h: Happening): boolean => waits(h) && replyOf(h)!.waits === 'held';
+export const CONSENT = 'reads:model';
+/**
+ * Does the yes that stands now cover this sentence? Only if nothing but that yes came after it: a no, or a yes that was taken back, ends what was said before it,
+ * on whatever device it was said. Worked out from the records each time a sentence is about to go, so that no road leads round it.
+ */
+export function covered(s: Store, h: Happening): boolean {
+  const all = s.writes(CONSENT); if (!all.length || replyOf(h)?.yes === all.at(-1)) return true;
+  const at = s.wrote(h.id, 'act') ?? '', after = all.filter((x) => x > at).length, open = s.find(CONSENT)?.state === 'open';
+  return !after || (open && after === 1 && all.length === 1);
+}
 export interface Spoken { said: string; day: Day; at: string }

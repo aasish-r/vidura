@@ -1,0 +1,26 @@
+/* The first minute */
+.first { padding: calc(64px + var(--roof)) 24px 0; display: grid; gap: 24px; max-width: 480px; }
+.first.hello { padding-top: calc(clamp(40px, 13vh, 112px) + var(--roof)); }
+.first h2 { font: var(--type-body); font-weight: 500; color: var(--ink-2); }
+.first .notice { font: var(--type-meta); color: var(--ink-2); margin-top: -8px; }
+.notice a, a.in-line { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.first .ways { display: grid; gap: 10px; }
+.first .used { justify-self: start; margin-top: -8px; }
+.people-say, .people-say ul { display: grid; gap: 8px; }
+.people-say button { width: 100%; min-height: 44px; padding: 10px 16px; border: 1px solid var(--field); border-radius: var(--radius-band); background: var(--surface); text-align: left; }
+.people-say button:active { background-image: linear-gradient(var(--pressed), var(--pressed)); }
+.people-say .foot { padding: 2px 0 0; }
+.now-in .list-row { min-height: 54px; }
+.now-in .list-row .row-in { padding-block: 8px; }
+.now-in + .button, .now-in + .undone { margin-top: 8px; }
+.card.offer { display: flex; align-items: center; gap: 12px; padding: 14px 16px; font: var(--type-second); }
+.offer p { flex: 1; min-width: 0; }
+.offer .button { flex: none; }
+.card + .card.offer, .card + .undo-row + .card.offer { margin-top: 16px; }
+.day-line + .card.offer { margin-bottom: 12px; }
+[data-text='large'] .card.offer { flex-direction: column; align-items: flex-start; }
+
+@media (min-width: 840px) {
+  .phone.beginning { max-width: 752px; margin: 0 auto; }
+  .first { padding-top: 96px; max-width: 520px; }
+}

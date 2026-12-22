@@ -38,6 +38,7 @@ export function HealthScreen() {
 | `parts/futures.tsx`, `timetable.tsx` | Two futures with "It costs"; the week |
 | `parts/link.tsx` | `To`, a real link to a place |
 | `engine.ts` | `useView`, `run` for a command, `status` |
+| `screens/keys/gate.tsx` | `useLock`: `ask` opens the lock for one step, `gate` is what to draw meanwhile. `LockOffer` in `devices.tsx` offers a passkey or a paper key |
 | `say/` | `send` a sentence; `offer` puts words in the bar and sends nothing |
 
 ## Rules the build checks
@@ -50,10 +51,16 @@ export function HealthScreen() {
 
 ## Pictures
 
-Every push to `build/**` draws each screen in Chromium and WebKit: light, dark and 200% text at 390 × 844, and 1360 × 900. It runs axe, checks that nothing is wider than the page, and puts each picture beside the drawn one in `pictures/sheets`. Fetch them with `gh run download <run> -n pictures`. Add a screen to `e2e/screens.ts` and it is in all of them. Browsers do not run on the shared laptop.
+Every push to `build/**` draws each screen in Chromium and WebKit: light, dark and 200% text at 390 × 844, and 1360 × 900. It runs axe, checks that nothing is wider than the page, and puts each picture beside the drawn one in `pictures/sheets`. Fetch them with `gh run download <run> -n pictures`. Add a screen to `e2e/screens.ts`, or to the list of its area (`e2e/you.ts`), and it is in all of them. Browsers do not run on the shared laptop.
+
+`e2e/world` walks the whole way in browsers against our real workers in Cloudflare's local runtime, with a stand-in for the model: invites, passkeys (Chromium's virtual ones), linking, sealing, the relay, a server that was put back. `npm run world` in CI, after a build. Its three doors are three ports, so each one is a device of its own. Every browser test imports `test` from `e2e/errors.ts`, which fails on an error that nobody caught.
 
 `e2e/breaks.mjs` breaks one rule at a time in CI and expects its test to fail. A new promise gets a line there.
 
+## The page about privacy
+
+`privacy.html` is a page of its own: no script, so it can be read before anything else runs, and when nothing does. A site serves it at `/privacy`, the phone app at `privacy.html`; `src/privacy.ts` knows which. Its style sheet gets the tokens from `vite.config.ts`. Every sentence on it must be true of the code as it is. When you change what leaves, what is kept or what is logged, change the page in the same commit.
+
 ## The demo
 
-`/?demo` is Meera's life in the real engine, in memory. `src/demo/life.ts` makes up one thing only: the model, because a demo has no account to ask one with. A few sentences have their reading written there. Any other sentence that the device cannot read by itself is kept, and says so. `/?demo=2026-12-18T07:10` opens the next morning, after she has lived the evening.
+`/?demo` is Meera's life in the real engine, in memory. `src/demo/life.ts` makes up one thing only: the model, because a demo has no account to ask one with. A few sentences have their reading written there. Any other sentence that the device cannot read by itself is kept, and says so. `/?demo=2026-12-18T07:10` opens the next morning, after she has lived the evening. `/?demo=new` is the first minute of somebody with nothing yet, who has not said yes to a model.

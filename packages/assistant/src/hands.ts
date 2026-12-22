@@ -20,13 +20,15 @@ export interface Me extends Known {
   here?: Named;                  // the record on the screen it was said on
   asked?: Pending;               // the last turn asked for one missing thing
   inCare?: true;                 // the care page is showing
+  noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   chosen?: { name: string; tel: string };
 }
 export interface Named { id: Id; name: string; note?: string }           // note tells two of the same name apart: "Saturday"
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. */
 export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { need: 'what'; said: string };
 
-export type Why = 'offline' | 'late' | 'limit' | 'resting' | 'refused' | 'broken' | 'old';
+/** `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
+export type Why = 'offline' | 'late' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
 export type Reply = { ok: true; out: unknown } | { ok: false; why: Why };
 
 /** A line the search found. The engine may hand over a whole record: only these four fields are ever read. */
@@ -38,7 +40,7 @@ export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[
 
 export interface Hands {
   me: Me;
-  f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day }): string; clock(c: Clock | Wall): string };
+  f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number }>;   // ONE change with one undo. `instead`: takes that change back in the same step

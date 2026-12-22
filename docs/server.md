@@ -18,7 +18,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 
 - How many boxes were sent, by which of their devices, how large each is, and in which order. Not when each one came.
 - How many boxes each device sent today, and the date.
-- Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in.
+- Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in. The id of a browser says that it is one.
 - When each device last signed in.
 - How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough.
 - For a browser that wants reminders: the address of its push service, and the hour of each waiting reminder to the nearest five minutes. The words are locked.

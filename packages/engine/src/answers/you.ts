@@ -1,11 +1,13 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
-import { type Happening, type Id, isThing, type Thing } from '@vidura/core';
+import { sealedAt } from '../sealed.ts';
+import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing } from '@vidura/core';
 import type { Row } from '../api.ts';
-import { spoken, upper } from '../format.ts';
+import { spoken, upper, weekday } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
 import { replyOf } from '../reply.ts';
 import type { YouViews } from '../views/you.ts';
 import type { Ctx, Impl } from '../views/types.ts';
+import { shortDate } from './drawing.ts';
 import { someNames } from './line.ts';
 import { dayRow, goTo, nameOf } from './rows.ts';
 import { atText } from './said.ts';
@@ -34,15 +36,34 @@ const factRow = (c: Ctx, t: Thing): Row => ({ id: t.id, name: factText(c, t), no
 const usedBy = (c: Ctx, id: Id): Happening[] => c.s.touching(id).filter((h) => h.act === 'said' && h.effects.some((e) => e.kind === 'uses' && e.thing === id)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? 1 : -1));
 const READS = ['calendar', 'health', 'mail', 'screen'] as const;
 const reads = (c: Ctx, k: string): boolean => { const t = c.s.find(`reads:${k}`); return !!t && t.state !== 'dropped'; };
+/** What can be read at all. Mail waits for its switch, so nobody is offered it; one that is on is shown, so that it can be turned off. */
+const readable = (c: Ctx) => READS.filter((k) => k !== 'mail' || reads(c, k));
 const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.with && !t.parent);
+
+/** How many lines a page about one thing shows before "All 14". */
+const MOST = 6, WEEKS = 13;
+/** What the days themselves show about somebody: what is done with them on the same weekday in most of the last thirteen weeks, and how long it takes. */
+function shown(c: Ctx, about: Id): Row[] {
+  const by = new Map<string, Happening[]>(), out: Row[] = [];
+  for (const h of c.s.between(addDays(c.today, -7 * WEEKS), addDays(c.today, -1))) { const t = c.s.find(h.thing), name = nameOf(c.s, h); if (h.act !== 'do' || h.state !== 'done' || !h.when.start || !name || (h.about !== about && t?.about !== about)) continue; by.set(name, [...by.get(name) ?? [], h]); }
+  const middle = <T>(xs: T[]): T => [...xs].sort((a, b) => (a < b ? -1 : 1))[Math.floor(xs.length / 2)];
+  for (const [name, hs] of [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const days = Array.from({ length: 7 }, (_, d) => hs.filter((h) => dow(h.when.day) === d)), most = days.reduce((a, b) => (b.length > a.length ? b : a)), weeks = new Set(most.map((h) => Math.floor((dayNo(c.today) - 1 - dayNo(h.when.day)) / 7))).size; if (weeks <= WEEKS / 2) continue;
+    out.push({ id: `shown:${name}`, name: L.mostDays(name, weekday(most[0].when.day), c.f.clock(middle(most.map((h) => h.when.start!.slice(11))))), note: L.weeksOf(weeks, WEEKS) });
+    const long = most.map((h) => h.when.minutes).filter((x): x is number => !!x); if (long.length > WEEKS / 2) out.push({ id: `length:${name}`, name: L.takesAbout(c.f.minutes(Math.round(middle(long) / 5) * 5).replace(/^(\d+)m$/, '$1 minutes')), note: L.fromDays });
+  }
+  return out;
+}
 
 export const youViews: Impl<YouViews> = {
   you(c) {
-    const here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, on = READS.filter((k) => reads(c, k)).length + (handed(c).length ? 1 : 0);
+    const here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => reads(c, k)).length + (handed(c).length ? 1 : 0);
     return {
-      name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress, devices: c.place.devices ?? [{ id: 'this', name: here === 'phone' ? L.thisPhone : L.thisDevice, note: '', thisOne: true }],
-      rows: [{ id: 'known', name: L.aboutYou, right: c.f.count(n, 'thing', 'things'), go: { to: 'known' } }, { id: 'sealed', name: L.sealed, note: L.sealedNote, right: c.f.count(shut, 'thing', 'things'), go: { to: 'sealed' } }, { id: 'reads', name: L.whatIRead, right: L.someOn(on, READS.length + 1), go: { to: 'reads' } },
-        { id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'recovery', name: L.recoveryKey, right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }],
+      name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress,
+      groups: [{ title: L.aboutYouHead, rows: [{ id: 'known', name: L.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : L.none, go: { to: 'known' } }, { id: 'sealed', name: L.sealed, note: L.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : L.none, go: { to: 'sealed' } }] },
+        { title: L.connected, rows: [{ id: 'reads', name: L.whatIRead, right: L.someOn(on, can.length + 1), go: { to: 'reads' } }] },
+        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: c.place.copy ?? L.copy.none, go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }] }],
+      exits: [{ id: 'export', name: L.exits.all, note: L.exits.allNote, say: L.exits.all }, { id: 'forget', name: L.exits.none, note: L.exits.noneNote, say: L.exits.none }],
     };
   },
 
@@ -58,46 +79,82 @@ export const youViews: Impl<YouViews> = {
       const who = new Map<Id, number>(); for (const t of now) if (shelf(c, t) === 'people') who.set(t.about!, (who.get(t.about!) ?? 0) + 1);
       return { ...base, title: L.shelves.people, note: L.withSubject, groups: [...who].map(([id, n]) => ({ id, name: c.s.thing(id).name, ...(c.s.thing(id).text ? { note: c.s.thing(id).text! } : {}), right: String(n), go: { to: 'known' as const, about: id } })).sort((a, b) => (a.name < b.name ? -1 : 1)) };
     }
-    if ((SHELVES as string[]).includes(about)) return { ...base, title: L.shelves[about as Shelf], note: L.withSubject, rows: byDay(now.filter((t) => shelf(c, t) === about)) };
-    const t = c.s.find(about), mine = (x: Thing) => x.about === about, rows = now.filter(mine);
-    return { ...base, title: t?.name ?? '', note: [t?.role === 'person' && t.text ? `${upper(t.text)}.` : '', `${upper(L.things(rows.length))}.`, L.withSubject].filter(Boolean).join(' '), rows: byDay(rows), before: before.filter(mine).map((x) => factRow(c, x)) };
+    if ((SHELVES as string[]).includes(about)) return { ...base, title: L.shelves[about as Shelf], note: L.withSubject, rows: byDay(now.filter((t) => shelf(c, t) === about)), ...(now.filter((t) => shelf(c, t) === about).length > MOST ? { all: L.allOf(now.filter((t) => shelf(c, t) === about).length) } : {}) };
+    const t = c.s.find(about), mine = (x: Thing) => x.about === about, rows = now.filter(mine), worked = t ? shown(c, t.id) : [];
+    return {
+      ...base, title: t?.name ?? '', note: [t?.role === 'person' && t.text ? `${upper(/^(a|an|the|my|your) /i.test(t.text) ? t.text : L.yourWho(t.text))}.` : '', `${upper(L.things(rows.length + worked.length))}.`].filter(Boolean).join(' '), rows: byDay(rows), before: before.filter(mine).map((x) => factRow(c, x)),
+      ...(rows[0] ? { kind: L.shelves[shelf(c, rows[0])] } : {}), ...(worked.length ? { worked } : {}), ...(rows.length > MOST ? { all: L.allOf(rows.length) } : {}), ...(t ? { foot: L.comesWith(t.name) } : {}),
+    };
   },
 
-  card(c) { const all = cardLines(c); return { rows: all.map((t) => factRow(c, t)), free: Math.max(0, ON_CARD - all.length), line: L.cardLine(all.length) }; },
+  card(c) { const all = cardLines(c); return { rows: all.map((t) => factRow(c, t)), free: Math.max(0, ON_CARD - all.length), line: L.cardLine(all.length), foot: L.cardFoot(ON_CARD, all.length) }; },
 
   fact(c, { id }) {
-    const t = c.s.find(id); if (t?.role !== 'known' || t.sealed) return { text: '', about: '', from: { text: '' }, since: '', replaces: [], usedIn: [], always: false };
+    const t = c.s.find(id); if (t?.role !== 'known' || t.sealed) return { text: '', about: '', from: { text: '' }, since: '', replaces: [], usedIn: [], always: false, source: '', words: '', ask: '', foot: '' };
     const src = t.from?.map((x) => c.s.get(x.id)).find((r) => !!r), go = goTo(c, src), was = c.s.find(t.replaces);
     return {
+      source: t.via === 'worked' ? L.workedOut : L.youToldMe, words: t.id === 'address' ? t.text ?? '' : t.name, ask: was ? L.forgetWithOld : L.forgetFact, foot: L.factFoot(c.place.kind, !!c.joined, !!src && isThing(src) && src.role === 'note'),
       text: factText(c, t), about: t.about === c.w.me ? L.you : c.s.find(t.about)?.name ?? '', always: !!t.always || t.id === 'address', since: t.made ? `${c.f.day(t.made.slice(0, 10), { long: true }).replace(/^\S+ /, '')} ${t.made.slice(0, 4)}` : L.unknown,
       from: { text: t.via === 'worked' ? L.workedOut : src ? isThing(src) ? L.yourNote(src.name) : L.quote(src.text ?? '') : L.youToldMe, ...(go ? { go } : {}) },
-      replaces: was ? [{ id: was.id, name: was.name, note: L.neverUsed }] : [], usedIn: usedBy(c, id).slice(0, 20).map((h) => ({ id: h.id, name: h.text ?? '', right: c.f.day(h.when.day, { from: c.today }), go: { to: 'turn', id: h.id } })),
+      replaces: was ? [{ id: was.id, name: was.name, note: L.neverUsed }] : [], usedIn: usedBy(c, id).slice(0, 20).map((h) => ({ id: h.id, name: h.text ?? '', lead: shortDate(c, h.when.day), go: { to: 'turn', id: h.id } })),
     };
   },
 
   used(c, { answer }) {
-    const h = c.s.get(answer), r = h && !isThing(h) ? replyOf(h) : undefined; if (!h || isThing(h) || !r) return { title: '', left: L.nothingSent, card: [], rows: [] };
-    const { card, rows } = usedIn(c, h), n = card.length + rows.length, no = new Set(c.s.between(h.when.day, c.today).filter((x) => x.act === 'answer' && x.instead === h.id).map((x) => x.thing));
+    const h = c.s.get(answer), r = h && !isThing(h) ? replyOf(h) : undefined; if (!h || isThing(h) || !r) return { title: '', left: L.nothingSent, card: [], groups: [], when: '' };
+    const { card, rows } = usedIn(c, h), no = new Set(c.s.between(h.when.day, c.today).filter((x) => x.act === 'answer' && x.instead === h.id).map((x) => x.thing)), sent = !!r.sent?.length;
+    const of = (id: Id) => { const x = c.s.get(id); return !x || (!isThing(x) && x.act !== 'said') ? 'day' : !isThing(x) || x.role === 'note' ? 'words' : x.role === 'known' ? 'known' : 'day'; };
+    const drawn = rows.map((x) => {
+      const t = c.s.find(x.id), known = t?.role === 'known'; if (no.has(x.id)) return { ...x, note: L.notForThis }; if (!c.s.get(x.id) || (known && !live(t))) return x;
+      return { ...x, ways: [...(known ? [{ how: 'untrue' as const, label: L.wrongFact }] : []), { how: 'not-for-this' as const, label: L.rightNotThis }] };
+    });
     return {
-      title: L.usedFor(h.text ?? ''), card, rows: rows.map((x) => (no.has(x.id) ? { ...x, note: L.notForThis } : x)),
-      left: r.sent?.length ? L.wentToModel(n) : L.nothingSent, ...(r.sent?.length ? { request: r.sent.map((x) => x.text).join('\n\n') } : {}),
+      title: L.usedFor(h.text ?? ''), when: atText(c, h), card, groups: ([['day', L.fromYourDay], ['known', L.fromKnown], ['words', L.fromWords]] as const).map(([k, title]) => ({ title, rows: drawn.filter((x) => of(x.id) === k) })).filter((g) => g.rows.length),
+      ...(card.length ? { always: { id: 'card', name: L.always, note: L.cardWent(card.length), go: { to: 'card' as const } } } : {}), ...(sent && outOf(c, h).length ? { out: { title: L.leftOut, rows: [{ id: 'out', name: upper(outOf(c, h).join(', ').replace(/, ([^,]*)$/, ' and $1')), note: L.didNotGo }] } } : {}),
+      left: sent ? L.wentToModel(rows.length, card.length) : L.nothingSent, ...(sent ? { request: r.sent!.map((x) => x.text).join('\n\n') } : {}),
     };
   },
 
-  sealed: (c) => ({ rows: Object.entries(SEALS).map(([kind, name]) => ({ kind, name, use: L.sealUse[kind], set: !!c.s.find(`sealed:${kind}`)?.sealed })) }),
+  sealed: (c) => ({ note: L.keys.sealedNote[c.place.lock ?? 'none'], none: c.place.coming || c.place.behind ? L.keys.sealedNotHere : L.keys.sealedNone, rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing; return { kind, name, use: L.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}) }; }) }),
 
   reads(c) {
-    const n = handed(c).length, phone = c.place.kind === 'phone';
-    return { rows: [...READS.map((k) => ({ source: k, name: L.reads[k].name, note: phone || k === 'mail' ? L.reads[k].note : L.onlyOnPhone, on: reads(c, k), can: phone || k === 'mail' })), { source: 'files' as const, name: L.reads.files.name, note: n ? `${L.reads.files.note}, ${c.f.count(n, 'so far', 'so far')}` : L.reads.files.note, on: n > 0, can: true }] };
+    const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
+    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), able = phone || k === 'mail'; return { source: k, name: L.reads[k].name, note: able ? L.reads[k].note : L.onlyOnPhone, on, can: able, ...(on ? { right: L.on } : {}) }; };
+    return {
+      line: L.readsLine(kind, can.length + 1, at), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
+      rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],
+    };
   },
 
   leaves(c) {
     const sent = [...c.s.haps()].filter((h) => h.act === 'said' && replyOf(h)?.sent?.length).sort((a, b) => ((a.when.start ?? '') < (b.when.start ?? '') ? 1 : -1)).slice(0, 30);
-    return { promises: L.promises(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
+    return { title: L.whatLeavesTitle(c.place.kind), promises: L.promises(c.place.kind, !!c.joined, c.model), foot: L.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
   },
 
-  recovery: (c) => ({ state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : L.keyWarning(c.place.kind, c.address ? `, ${c.address}` : '') }),
+  recovery(c) {
+    const more = !!c.place.ways?.some((w) => w.name === L.keys.passkey) || (c.place.devices?.length ?? 0) > 1, to = c.address ? `, ${c.address}` : '';
+    return { about: L.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : more ? L.keyLast(to) : L.keyWarning(c.place.kind, to) };
+  },
+
+  devices(c) {
+    const ds = c.place.devices ?? [], ways = c.place.ways ?? [];
+    return {
+      ...(c.place.alone ? { line: L.keys.alone } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.length > 0, passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey),
+      devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.map((w) => ({ id: w.id, name: w.name, note: w.note, go: w.name === L.keys.paper ? { to: 'recovery' as const } : { to: 'device' as const, id: w.id } })),
+    };
+  },
+  device(c, { id }) {
+    const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [] };
+  },
 };
+
+/** What there is and what did not go: health, notes and money, named only when the answer had nothing of theirs. */
+function outOf(c: Ctx, h: Happening): string[] {
+  const r = replyOf(h)!, ids = [...r.uses ?? [], ...(r.facts ?? []).map((f) => f.about)], used = ids.map((id) => c.s.get(id ?? '')).filter((x) => !!x), things = [...c.s.things()], bodily = (t: Thing | undefined) => t?.page === 'body' || t?.line?.kind === 'body';
+  const has = (of: (t: Thing) => boolean) => things.some((t) => !t.sealed && !t.with && of(t)), went = (of: (t: Thing) => boolean) => used.some((x) => isThing(x) ? of(x) : [x.thing, ...x.effects.map((e) => e.thing)].some((id) => { const t = c.s.find(id); return !!t && of(t); }));
+  return [has(bodily) && !went(bodily) && !/\b(sleep|asleep|slept|weight)\b/i.test((r.facts ?? []).map((f) => f.text).join(' ') + (r.sums ?? []).map((x) => x.covers).join(' ')) ? L.health.toLowerCase() : '', has((t) => t.role === 'note') && !went((t) => t.role === 'note') ? L.yourNotes : ''].filter(Boolean);
+}
 
 /** Everything an answer took, by record and by figure. The count under the answer is the length of this. */
 export function usedIn(c: Ctx, h: Happening): { card: Row[]; rows: Row[] } {

@@ -1,5 +1,5 @@
 // The promises of the say bar and of "back", tested in a real browser.
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -178,6 +178,12 @@ test('the bar sits exactly on the keyboard', async ({ page, look }) => {
   }
 });
 
+test('a tick is on the page before the engine has answered, and goes away again if the engine says no', async ({ page }) => {
+  // The tick reaches the engine a second late, and names a task that is not there.
+  await page.addInitScript(() => { const post = Worker.prototype.postMessage as (this: Worker, m: unknown) => void; Worker.prototype.postMessage = function (this: Worker, m: { k?: string; c?: { do: string } }) { if (m.k === 'run' && m.c?.do === 'tick') setTimeout(() => post.call(this, { ...m, c: { do: 'tick', id: 'nothing', done: true } }), 1000); else post.call(this, m); } as typeof Worker.prototype.postMessage; });
+  await page.goto('/?demo#/tasks/personal'); const row = page.locator('.task-row', { hasText: 'Book the flights' }); await expect(row).toBeVisible();
+  await row.getByRole('checkbox').click(); await expect(row).toHaveClass(/ticked/, { timeout: 500 }); await expect(row).not.toHaveClass(/ticked/); await expect(row.getByRole('checkbox')).not.toBeChecked();
+});
 test('ticking, choosing and undoing change the page', async ({ page }) => {
   await page.goto('/?demo#/bell');
   await page.getByRole('button', { name: 'Let it lapse' }).click();
@@ -241,10 +247,10 @@ test('on its side, nothing shows beside the say bar', async ({ page, look }) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
-test('an address of a page that is not built opens the day', async ({ page }) => {
-  await page.goto('/?demo#/track/money');
+test('an address that leads nowhere opens the day', async ({ page }) => {
+  await page.goto('/?demo#/nowhere');
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
-  await page.evaluate(() => { location.hash = '#/you'; });
+  await page.evaluate(() => { location.hash = '#/note'; });                // a page that needs to know which one
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
 });
 
@@ -303,11 +309,10 @@ test('a person’s own records open, are found again after leaving, and move to 
   test.skip(look === 'laptop');
   const refused: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
-  const first = page.getByText('Nothing yet. Tell me one thing', { exact: false });   // said only when the records are open and there are none
+  const first = page.getByRole('button', { name: 'By my name' });   // asked only when the records are open and there are none
   await page.goto('/');
   await expect(first).toBeVisible({ timeout: 15_000 });
   expect(refused).toEqual([]);
-  for (const nothing of ['Last night', 'The rest of the week']) await expect(page.getByText(nothing, { exact: false })).toHaveCount(0);   // the first day is the date, one line and now
   await page.goto('/?demo');
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
   await page.goto('/');

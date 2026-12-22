@@ -3,7 +3,8 @@
 // One Mask lives for one request, so a stand-in means nothing in the next one.
 import { fold, type Id } from '@vidura/core';
 import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
-import { ascii, sealed, spelled } from './sealed.ts';
+import { odd, strictly, typed as looksTyped } from './numbers.ts';
+import { ascii, own as ours, sealed, spelled, STAND_INS } from './sealed.ts';
 
 export { blank, sealed, type SealedKind } from './sealed.ts';
 
@@ -12,7 +13,7 @@ export interface Known { people: Person[]; places: string[]; name?: string }   /
 
 // ---- Patterns
 
-const KINDS = 'P N PLACE LINK EMAIL UPI IFSC VEHICLE PHONE REF ACCOUNT AMOUNT BIRTH ADDRESS'.split(' ');
+const KINDS = STAND_INS;
 // No word boundary: "Kiran98450 12345" leaves as "P1PHONE1", and both must be found again.
 const TOKEN = new RegExp(`(${KINDS.join('|')})(\\d{1,2})(?!\\d)`, 'g');
 export const STAND_IN = `\\b(?:${KINDS.join('|')})\\d+\\b`;
@@ -31,6 +32,9 @@ const PATTERNS: [string, RegExp][] = [
   ['ADDRESS', /\b(?:flat|house|door|plot|apt|apartment)\b\.?(?: no\.?)? ?#?\d+\w*(?:,[^,\n]{2,40}){0,5}/gi],
   ['ADDRESS', new RegExp(`(?:#?\\b\\d+[\\w/-]*, ?)?\\b(?:\\d+(?:st|nd|rd|th) (?:\\p{L}+ )?(?:${STREET})\\b|\\d+[a-z]? \\p{Lu}\\p{L}+ (?:${STREET})\\b)(?:, ?[^,\\n]{2,30}){0,3}`, 'giu')],
 ];
+
+/** A mark inside a word: "blue#moon". */
+const MARKED = /\p{L}[!#$%^*=+_]+\p{L}/u;
 
 // ---- Long numbers. Not a pattern but a count, so a number nobody thought of is caught too
 
@@ -134,10 +138,17 @@ export class Mask {
     for (const p of this.known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n)) out = out.replace(whole(n), (m) => hold(this.token('P', m, p))).replace(whole(`${n}s`), (m) => `${hold(this.token('P', m.slice(0, -1), p))}'s`);
     // "pay Kiran5000": a name we are sure of, with a number straight after it.
     out = out.replace(/(?<![\p{L}\p{N}'’]\p{M}*)\p{L}[\p{L}\p{M}]+(?=\p{Nd})/gu, (m) => { const p = this.find(m), low = bare(m); return p || begins(this.known, m).length || (GIVEN.has(low) && !ALSO_WORDS.has(low) && !COMMON.has(low) && !KIN.has(low) && !PLACES.has(low) && !BRANDS.has(low)) ? hold(this.token('P', m, p)) : m; });
+    out = this.unknown(out, hold, strictly(text));
     // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
     const sent = this.names(out, guess).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
     for (const m of sent.matchAll(TOKEN)) { const before = sent[m.index - 1] ?? ''; if (/[A-Za-z_]/.test(before)) this.joined.add(before + m[0]); }
     return sent;
+  }
+
+  /** Every number that nobody can say what it is, and whatever looks like a password. It comes back in the answer, so the sentence is filed as it was said. */
+  private unknown(text: string, hold: (t: string) => string, strict: 'code' | 'paper' | ''): string {
+    let out = '', at = 0; for (const o of odd(ours(ascii(text)), strict)) { out += text.slice(at, o.at) + hold(this.token('NUMBER', text.slice(o.at, o.to))); at = o.to; } text = out + text.slice(at);
+    return text.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]+/gu, (m) => { const s = m.replace(/[.,!?;:]+$/, ''); return MARKED.test(s) && looksTyped(s) ? hold(this.token('NUMBER', s)) + m.slice(s.length) : m; });
   }
 
   /** Dates and hours are put into words ("17/12 of 2026"), long amounts keep their place as AMOUNT1, and any other long run is an account of some kind. */
@@ -240,6 +251,7 @@ const whole = (s: string) => new RegExp(`(?<![\\p{L}\\p{M}])${s.replace(/[.*+?^$
 /** The last gate, run on the finished request. A fault in a rule above, or a field somebody forgot to mask, must not be able to send. */
 export function leaks(request: string, known: Known): string[] {
   const found: string[] = sealed(request).map((h) => h.kind); known = hideable(known);
+  for (const line of request.split('\n')) if (odd(ours(ascii(line))).length) found.push('number');                                                              // whatever field it stands in
   if (ascii(request.replace(TOKEN, 'x')).search(RUN) >= 0 || spelled(request).some(long)) found.push('number');                                                // asks nothing of the patterns above, so their holes are not its holes
   for (const [kind, re] of PATTERNS) if (!['REF', 'BIRTH', 'ADDRESS'].includes(kind) && ascii(request).search(re) >= 0) found.push(kind.toLowerCase());
   for (const p of known.people) for (const n of [p.name, ...(p.also ?? [])]) if (whole(n).test(request)) found.push('person');

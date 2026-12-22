@@ -1,0 +1,40 @@
+// The screens of Notes and You, for the list in screens.ts.
+import { expect } from '@playwright/test';
+import { say, type Shot } from './screens.ts';
+
+const FILM = 'Asha wants to see a film tonight. Should I say yes?';
+const FRIDAY = '2026-12-18T07:10';
+const used: Shot['act'] = async (p) => { await say(p, FILM); await p.getByRole('link', { name: 'What I used' }).click(); await expect(p.getByRole('heading', { name: 'What I used' })).toBeVisible(); };
+
+export const YOU: Shot[] = [
+  { name: 'Notes', moment: FRIDAY, at: '#/notes' },
+  { name: 'Note', at: '#/note/places' },
+  { name: 'NoteTags', at: '#/note/places', act: (p) => p.getByRole('button', { name: 'Hang it on something else' }).click() },
+  { name: 'NoteForget', at: '#/note/places', act: (p) => p.getByRole('button', { name: 'Forget it' }).click() },
+  { name: 'NoteLinks', at: '#/note/balcony' },
+  { name: 'Find', act: (p) => say(p, 'What did I say about the Goa budget?') },
+  { name: 'You', at: '#/you' },
+  { name: 'Known', at: '#/known' },
+  { name: 'KnownFind', at: '#/known', act: async (p) => { await p.getByRole('searchbox').fill('balcony'); await expect(p.getByRole('link', { name: 'She gardens in pots on her balcony.' })).toBeVisible(); } },
+  { name: 'KnownAbout', at: '#/known/amma' },
+  { name: 'KnownCard', at: '#/card' },
+  { name: 'Fact', at: '#/fact/garden' },
+  { name: 'Used', act: used },
+  { name: 'UsedTap', act: async (p) => { await used!(p); await p.locator('.used-row .row-in').last().click(); } },
+  { name: 'Reads', at: '#/reads' },
+  { name: 'Leaves', at: '#/leaves' },
+  { name: 'Can', act: (p) => say(p, 'What can you do?') },
+  { name: 'Everything', act: (p) => say(p, 'Give me everything') },
+  { name: 'Forget', act: (p) => say(p, 'Forget everything') },
+  { name: 'NewNotes', own: true, at: '#/notes' },
+  { name: 'NewYou', own: true, at: '#/you' },
+  { name: 'NewKnown', own: true, at: '#/known' },
+  { name: 'NewCard', own: true, at: '#/card' },
+  { name: 'NewReads', own: true, at: '#/reads' },
+  { name: 'NewLeaves', own: true, at: '#/leaves' },
+];
+export const YOU_LAPTOP: Shot[] = [
+  { name: 'WebNotes', moment: FRIDAY, at: '#/notes' },
+  { name: 'WebYou', at: '#/you' },
+  { name: 'WebFact', at: '#/fact/garden' },
+];

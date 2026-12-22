@@ -8,6 +8,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/fresh/` | 60 more, written before any result was seen: 41 English, 15 Hindi in Latin letters, and one each in Devanagari, Portuguese, Spanish and Tamil |
 | `assistant/used/` | 160 sentences, 48 choices and 48 questions about eighteen other people (`people.json`). They were release cases until their answers were read and led to changes. Free to tune on. Every choice and question has a good line written by hand |
 | `assistant/used3/` | 80 sentences, 32 choices and 16 questions about twelve more people, the release set of the third round. Used since the fourth. It has a README of its own |
+| `assistant/used4/` | 80 sentences, 32 choices and 16 questions, the release set of the fourth round. Used since the fifth. It has a README of its own |
 | `assistant/release/` | Not here now. New release cases about people nobody has tuned on go there, with a README. **Do not tune on them.** The runners say so when there are none |
 | `assistant/weigh.jsonl`, `recall.jsonl` | 21 choices and 26 questions, with the facts a good answer picks |
 | `assistant/samples.md` | 191 real answers, for a person to read and mark |
@@ -34,6 +35,7 @@ node evals/assistant/spoken.mjs recorded --show             # saved answers: wei
 node evals/assistant/small.mjs recorded                     # saved answers: the short jobs
 node evals/care/score.mjs --show
 node evals/masking/score.mjs --show
+node evals/masking/secrets.mjs --show                       # secrets that got through, and ordinary sentences stopped for nothing
 ```
 
 These spend money and need a key in `ANTHROPIC_API_KEY`. The runner sets aside the worst case of each call before it makes it, keeps a running total, and stops by itself at 3 dollars whatever it is told:

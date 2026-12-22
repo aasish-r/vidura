@@ -75,7 +75,7 @@ test('a known name with an s and no apostrophe is hidden, the gate knows it, and
   }
   // Two people are called Kiran: hidden, and tied to neither.
   const two = new Mask(k), t = two.hide('kirans fees'); assert.equal(t, "N1's fees"); assert.equal(two.show(t).text, "kiran's fees");
-  for (const s of ['two dozen roses', 'exam marks came today', 'the devs are late', 'say our graces', 'new jeans 1200', 'lunch with james', 'this class has less gas', 'yes, news as always']) { const m = new Mask(k), h = m.hide(s); assert.equal(m.show(h).text.toLowerCase(), s); if (!s.includes('james')) assert.equal(h, s); assert.deepEqual(leaks(h, k), [], s); }
+  for (const s of ['two dozen roses', 'exam marks came today', 'the devs are late', 'say our graces', 'new jeans ₹1200', 'lunch with james', 'this class has less gas', 'yes, news as always']) { const m = new Mask(k), h = m.hide(s); assert.equal(m.show(h).text.toLowerCase(), s); if (!s.includes('james')) assert.equal(h, s); assert.deepEqual(leaks(h, k), [], s); }
 });
 test('a name or a number typed without a space is hidden, and comes back', () => {
   for (const t of ['Kiran98450 12345', 'call Dr Menon98450 12345', 'आशा9845012345', 'pay Kiran5000', 'pay Kiran5000 and Kiran 5000', 'Kiran5000, Asha200', 'x50100234567890y', 'ܐ Ç០ +91 98450 12345', 'MAP1 and Asha', 'STEP1 with Kiran98450 12345']) {

@@ -1,0 +1,51 @@
+// The lock, for whatever needs it: a sealed fact, a way in taken out, a locked statement. In a browser the passkey is asked first, straight
+// from the tap, and the key on paper is there when that did not work. The phone asks for the finger by itself.
+import { useSignal } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
+import { COPY } from '../../copy.ts';
+import { status } from '../../engine.ts';
+import { getReady, passkeys, step, touch } from '../../lock.ts';
+import { announce } from '../../parts/announce.tsx';
+import { Button, Card, Field } from '../../parts/words.tsx';
+
+type Back = { ok: boolean; line?: string; need?: 'finger' };
+const G = COPY.keys.gate;
+
+/** `open` does the work behind the lock. `gate` is what to draw where the work was asked for: nothing, until the lock did not open by itself. */
+export function useLock() {
+  const waits = useSignal<(() => Promise<Back>) | undefined>(undefined), line = useSignal(''), busy = useSignal(false), typed = useSignal('');
+  useEffect(() => { void getReady(); }, []);
+  const say = (words: string | undefined) => { line.value = words ?? ''; if (words) announce(words); };
+  const work = async (what: () => Promise<Back>) => {
+    waits.value = undefined; line.value = '';
+    const d = await what();
+    waits.value = d.need ? what : undefined;
+    if (d.need) say(d.line ?? G.finger); else say(d.ok ? undefined : d.line);
+  };
+  const once = async (go: () => Promise<unknown>) => { if (busy.value) return; busy.value = true; try { await go(); } finally { busy.value = false; } };
+  const finger = async (what: () => Promise<Back>) => {
+    const d = await touch((a) => ({ step: 'finger', with: a }));
+    if (d.ok) return work(what);
+    waits.value = what; say(d.line);
+  };
+  const open = (what: () => Promise<Back>) => once(() => (status.value?.lock === 'passkey' && passkeys.value ? finger(what) : work(what)));
+  /** The work was tried, not from a tap, and needs the lock. */
+  const ask = (what: () => Promise<Back>) => { waits.value = what; say(G.finger); };
+  const paper = () => once(async () => {
+    const what = waits.value, d = await step({ step: 'finger', paper: typed.value });
+    if (!d.ok) { say(d.line); return; }
+    typed.value = '';
+    if (what) await work(what);
+  });
+  const gate = waits.value ? (
+    <Card label={G.finger}>
+      <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void paper(); }}>
+        {line.value && <p role="status">{line.value}</p>}
+        {passkeys.value && <Button look="main" onClick={() => { const what = waits.value; if (what) void once(() => finger(what)); }}>{G.passkey}</Button>}
+        <Field label={passkeys.value ? G.paper : G.paperOnly} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; }} />
+        <div class="pair"><Button type="submit" small disabled={!typed.value.trim()}>{G.open}</Button><Button small onClick={() => { waits.value = undefined; typed.value = ''; say(undefined); }}>{COPY.keys.notNow}</Button></div>
+      </form>
+    </Card>
+  ) : line.value ? <p class="foot" role="status">{line.value}</p> : null;
+  return { open, ask, gate, busy: busy.value };
+}

@@ -26,11 +26,12 @@ export function spread(all, take) {
   for (let i = 0; some.length < take && by.some((l) => l[i]); i++) for (const l of by) if (l[i] && some.length < take) some.push(l[i]);
   return all.filter((c) => must(c) || some.includes(c));
 }
-export const said = (job) => [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
+/** `used5` and `used6` stand outside `all`, as in spoken.mjs. */
+export const said = (job, set = 'all') => (/^used[56]$/.test(set) ? kept(set, `${job}.jsonl`).map((c) => ({ ...c, set })) : [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))]);
 /** Every request that these cases lead to, found by running the phone's own code with nobody at the other end. */
 export async function questions(names, { set = 'all', take = 0, only = [] } = {}) {
   const want = []; for (const job of names) {
-    const all = job === 'understand' ? spread(sentences().filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))), take) : said(job).filter((c) => set === 'all' || c.set === set).sort((a, b) => (order(a.id) < order(b.id) ? -1 : 1)).slice(0, take || undefined);
+    const all = job === 'understand' ? spread(sentences().filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))), take) : said(job, set).filter((c) => set === 'all' || c.set === set).sort((a, b) => (order(a.id) < order(b.id) ? -1 : 1)).slice(0, take || undefined);
     for (const c of all.filter((x) => !only.length || only.includes(x.id))) { const send = async (j, input) => { if (j === job) want.push({ job, id: c.id, input, q: question(job, input) }); return { ok: false, why: 'offline' }; }; await (job === 'understand' ? reading(c, send) : speak(job, c, send)); }
   }
   return want;

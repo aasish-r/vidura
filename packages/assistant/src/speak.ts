@@ -5,13 +5,13 @@ import type { Found, Hands, Looked, Reply, Weighed } from './hands.ts';
 import { lineFaults } from './check.ts';
 import { readsOut, tame, wayOut } from './guard.ts';
 import { type Claimed, claimed, SPEAKS } from './abroad.ts';
-import { byWeight, fixedLine, noWayOut, misspoken, plan, quiet, theySaid, told as toldFact } from './costs.ts';
+import { byWeight, fixedLine, forGood, longAwake, notReady, noWayOut, misspoken, plan, quiet, theySaid, told as toldFact, soldLater } from './costs.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
-import { empty, leavesOpen } from './nameless.ts';
+import { askBack, empty, leavesOpen } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
 import { gone, type Mask, STAND_IN } from './mask.ts';
 import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
-import { named, strays, unitsAs } from './tongues.ts';
+import { bareNames, codeOf, named, readable, strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
 import { amountsIn } from './amounts.ts';
 
@@ -27,6 +27,8 @@ const GRIEF = /(?<!\p{L})(funerals?|burials?|burying|cremat\p{L}+|last rites|pra
 const BROKE = /\b(?:machine|phone|battery|car|bike|scooter|laptop|fridge|tv|computer|printer|engine|mixer|plant|wifi|router|charger|motor|pump|geyser|ac|heater|oven|cooker|kettle|clock|watch|app|site|server|screen|tablet|camera|van|truck|boiler|meter)s? (?:has |have |had |just |finally )*died\b/gi;
 /** What is left of somebody: his room, her sarees. Only where the record knows of a death. */
 const LEFT = /\b(?:his|her|their)\s+(?:old\s+)?(?:rooms?|clothes|things|stuff|cupboard|wardrobe|sarees|saris|shoes|books|belongings|ashes)\b|\bwithout (?:him|her)\b/i;
+/** With nothing on record there is no day and no room to speak of, and nobody has looked. */
+const OF_ROOM = /(?<!\p{L})(?:(?:has|have|is|there['’]?s|got) (?:the )?(?:room|time|space|place) for|the (?:day|evening|week|weekend|afternoon|morning) (?:has|is free)|fits?|I (?:have )?(?:looked|checked|weighed|did not find|found no)|jagah|waqt hai|fit ho)(?!\p{L})/iu;
 export const grief = (text: string): boolean => GRIEF.test(text.replace(BROKE, ''));
 const mood = (gentle: boolean, lost: boolean) => (lost ? 'grief' : gentle ? 'gentle' : '');
 const one = (s: string, max: number) => s.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ').slice(0, max);
@@ -60,65 +62,79 @@ const shownAs = (f: Fact, h: Near, lang: string | undefined, said = ''): Said | 
 /** What the model is told a value is. A day comes with its words, so that the sentence can be built around them. */
 const sort = (f: Fact, said: Said | undefined) => (!f.value ? '' : 'n' in f.value ? (f.value.unit === 'min' ? 'a length of time' : 'an amount of money') : `a day, "${said?.text}"`);
 /** `bare`: the line alone, with no two ways and no buttons under it: nothing hangs on it, or somebody has died and a ledger would hurt. `what`: nothing was named, and the line asks. */
-export interface Weighing { line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string }
+/** `tongue`: the language of the question, as the model names it. */
+export interface Weighing { tongue?: string; line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string }
 /** What the model is told of the form. Code has already settled it: see `plan`. */
 const FORM = {
   one: () => 'one sentence: what it costs. Nothing else is lost by leaving it.',
   two: (ids: string[]) => `two sentences: what it costs, then what is lost otherwise, ${ids.join(' or ')}.`,
-  either: () => 'they ask about two things. Speak of both.',
+  either: () => 'they ask about two things. Speak of both: what the one costs, and what they go without if it is that one.',
+  open: () => 'nothing on record bears on this. Say in kind what sort of question it is. No cost, no day, no room for it.',
+  lost: () => 'somebody has died, and nothing hurries. Kind is theirs. No price and no day.',
+  light: () => 'two things, and nothing on record hangs on them. Kind is light, unless it is theirs or they named nothing.',
   told: (ids: string[]) => `they told you of the clash. Do not tell it back. ${ids.length ? `Say what they did not know, ${ids.join(' or ')}, or ask` : 'Ask'} about one way out, in a short question.`,
   free: () => 'one short sentence about the thing itself: the day has room for it.',
 };
-export async function weigh(said: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
+export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
   // A title may be a stranger's, from a calendar. No link and no number to call gets from there into a line.
-  const w: Weighed = { ...given, facts: given.facts.map((f) => ({ ...f, text: tame(f.text) })) };
+  // A name comes without the endings of their language: it is hidden then like any other, and the line has it as it stands on record.
+  const known = h.me.people.map((x) => x.name), said = bareNames(asked, known, v.reads), w: Weighed = { ...given, facts: given.facts.map((f) => ({ ...f, text: bareNames(tame(f.text), known, v.reads) })) };
   // All of it once before any of it is used, so that a name that is hidden in one line is hidden in every line, even where it is typed in small letters.
   const quoted = v.other ?? v.reads; for (const t of [said, ...w.facts.map((f) => toldFact(f, h.me, false, quoted)), w.earlier?.text ?? '', ...h.me.rules]) mask.hide(t);
-  const side = (s: Fact['side']) => w.facts.filter((f) => f.side === s), asking = mask.hide(said), lost = mask.mourned || grief(`${said} ${w.facts.map((f) => f.text).join(' ')}`) || (LEFT.test(said) && h.me.people.some((x) => gone(x.is))), lang = spoken(v), p = plan(w, said, v.other, lost ? h.me : undefined);
+  const side = (s: Fact['side']) => w.facts.filter((f) => f.side === s), asking = mask.hide(said), lost = mask.mourned || grief(`${said} ${w.facts.map((f) => f.text).join(' ')}`) || (LEFT.test(said) && h.me.people.some((x) => gone(x.is))) || notReady(said), lang = spoken(v), p = plan(w, said, v.other ?? v.reads, lost ? h.me : undefined);
   const gentle = lost || w.tender || tender(said) || w.facts.some((f) => f.kind === 'below' || TENDER.test(f.text)), speaker = gentle ? plainVoice(v) : v;
   // The way that moves the fewest things leads. The first of two that are level.
   const lead = [...w.ways].sort((a, b) => a.moves.length - b.moves.length)[0]?.id ?? '', cards = (line: string) => ({ lead, yes: byWeight(side('yes'), line), no: byWeight(side('no'), line) });
-  const first = { line: fixedLine(w, h, speaker, (f) => shownAs(f, h, lang, said)?.text ?? '', { said, lost }), ...cards(''), quote: false, ...(lost ? { bare: true as const } : {}) };
-  if (!w.facts.length && (empty(asking) || leavesOpen(asking))) return { ...first, line: say('doWhat', {}, plainVoice(v)), bare: true, what: true };
+  const plainly = (s: string) => (v.other ? s : readable(s, true)), first = { line: plainly(fixedLine(w, h, speaker, (f) => shownAs(f, h, lang, said)?.text ?? '', { said, lost })), ...cards(''), quote: false, ...(lost ? { bare: true as const } : {}) };
+  if (!w.facts.length && (empty(asking) || leavesOpen(asking))) return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true };
   // Somebody has died, and nothing has to be settled. No model is asked, and no two ways are drawn.
-  if (lost && p.form !== 'told' && !p.news.length && !p.losses.length) return { ...first, line: say('nothingNow', {}, plainVoice(v)), bare: true };
-  if (p.form === 'either' && !p.news.length && !p.losses.length) return { ...first, bare: true };
+  if (lost && p.form === 'lost' && !given.facts.some((f) => f.kind === 'less')) return { ...first, line: say('nothingNow', {}, plainVoice(v)), bare: true };
   // Two things at one hour, and one of them nobody can do in their place. Both are named with what is lost, and no way out is offered that is none.
   if (p.form === 'told' && !lost && noWayOut(said, w.facts)) return first;
-  const values = Object.fromEntries(w.facts.flatMap((f) => { const x = shownAs(f, h, lang, said); return x ? [[f.id, x]] : []; })), told = w.facts.map((f) => `${mask.hide(toldFact(f, h.me, lost, quoted))}${f.value ? ` ({${f.id}} is ${sort(f, values[f.id])})` : ''}`);
+  /** As the model is told it: money for something that is only sold later comes later, and what they end for good is not left out "this once". */
+  const after = (f: Fact, s: string) => (soldLater(f, said) ? s.replace(/ less for (.*)$/, ' for $1, later and not now') : forGood(f, said) ? s.replace(/, (?:left out this once|this time)$/, ', which would end') : s);
+  const values = Object.fromEntries(w.facts.flatMap((f) => { const x = shownAs(f, h, lang, said); return x ? [[f.id, x]] : []; })), told = w.facts.map((f) => `${mask.hide(after(f, toldFact(f, h.me, lost, quoted)))}${f.value ? ` ({${f.id}} is ${sort(f, values[f.id])})` : ''}`);
   const row = (f: Fact, i: number) => one(`${f.id} ${p.about.includes(f) ? 'only names what they asked about' : f.side === 'yes' ? 'if they do' : 'if they do not'}: ${told[i]}${theySaid(f, said) ? ' (they said this themselves)' : f.kind === 'less' && !lost ? ' (money that would never come in)' : ''}`, 300);
+  const bareForm = p.form === 'open' || p.form === 'lost' || p.form === 'light';
   const r = await send('weigh', {
-    choice: one(asking, 400), form: FORM[p.form](p.losses.map((f) => f.id)).slice(0, 160), facts: lines(w.facts.map(row), 2400),
+    choice: one(asking, 400), form: `${FORM[p.form](p.losses.map((f) => f.id))}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 160), ...(bareForm ? {} : { facts: lines(w.facts.map(row), 2400) }),
     ...(w.earlier ? { earlier: `S1 "${one(mask.hide(w.earlier.text), 280)}"` } : {}), ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: LANG(v), mood: mood(gentle, lost),
   });
-  if (!r.ok) return { ...first, why: r.why };
-  const o = r.out as { line?: unknown; quote?: unknown }, ids = w.facts.filter((f) => f.value).map((f) => f.id), written = quiet(typeof o?.line === 'string' ? o.line.trim() : '', !p.losses.length);
-  const shown = mask.show(written), faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed(said, quoted), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang), ...shown.bad, ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : [])];
+  if (!r.ok) return { ...first, ...(bareForm ? { bare: true as const } : {}), why: r.why };
+  const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '';
+  // Nothing was named, in words that nobody here has on a list. The phone asks, with its own question.
+  if (bareForm && !lost && o?.kind === 'which') return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true, tongue };
+  const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = quiet(typeof o?.line === 'string' ? o.line.trim() : '', !p.losses.length);
+  const put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) }, faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed(said, daysIn(quoted, tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang), ...shown.bad, ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : [])];
   faults.push(...wayOut(fill(shown.text, values, speaker, lang)), ...readsOut(shown.text, w.facts.map((f) => f.text)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
-  return { ...(faults.length ? first : { ...first, line: once(fill(shown.text, values, speaker, lang)), ...cards(written) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
+  if (bareForm && !w.ways.length && OF_ROOM.test(written)) faults.push('speaks of room where there is none to speak of');
+  return { tongue, ...(faults.length ? { ...first, ...(bareForm ? { bare: true as const } : {}) } : { ...first, line: once(fill(shown.text, values, speaker, lang)), ...cards(written), ...(bareForm ? { bare: true as const } : {}) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
 }
+/** The language whose names of days count: the phone's own guess, or, where it has none, the one the model named. */
+const daysIn = (code: string | undefined, tongue: string) => (code && code !== 'xx' ? code : codeOf(tongue) || code);
 const fill = (line: string, values: Record<string, Said>, v: Voice, lang?: string) => fillAddress(putIn(line, values, lang), v.address).replace(/^(["“]?)(\p{Ll})/u, (_, q, c) => q + c.toUpperCase());
 
 // ---- A question about the past
 
 /** Every figure in a line of theirs goes behind an id, so that no figure can come back changed: "{R2a}". */
 const FIGURE = /(?<![\p{L}\p{N}])(?:₹|rs\.?[ \u00a0]?|€[ \u00a0]?|£|\$|[kt]sh[ \u00a0]?|r\$[ \u00a0]?|rp[ \u00a0]?|₱|₦)?\d(?:(?:[\d,]|[\u00a0\u202f](?=\d{3}(?!\d)))*\d)?(?:[.:/]\d+)*(?: ?(?:k|lakh|lac|crore|hazaar|hazar|thousand|million|%|am|pm|kg|km|rupees|euros?|pounds?)\b)?/giu;
-/** They asked when, so the day itself is the answer. In any language but English and Hindi a day always keeps its number, so those need no words here. */
+/** They asked when, so the day itself is the answer. In a language that is only read nobody here can tell whether they did, so there a day is always exact. In any language but English and Hindi a day always keeps its number, so those need no words here. */
 const WHEN = /\b(when|what (date|day)|which (date|day)|how long (ago|since|has it been)|last time|kab|kis (din|tareekh|date)|kitne din|pichhli baar)\b|(?<!\p{L}\p{M}*)(कब|किस दिन)/iu;
 /** "Nothing for July" says zero, and about money it is false. A gap is something not known. */
 const LIKE_ZERO = /(?<!\p{L})(?:(?<!know )nothing(?! about| you | here )|none|zero|nil|no (?:entries|spending|money)|nada|nichts|rien|kuch nahi|kuch nahin)(?!\p{L})[^.]*\{M\d|\{M\d+\}[^.]*(?<!\p{L})(?:(?<!know )nothing(?! about| you | here )|zero|nil|kuch nahi|kuch nahin)(?!\p{L})/iu;
-export interface Recalled { line: string; show: string[]; none: boolean; why?: string }
+export interface Recalled { tongue?: string; line: string; show: string[]; none: boolean; why?: string }
 const YOU_SAID = /\b(you|you'd|you've|you had|you have) (said|told|wrote|mentioned|noted|asked)\b|\b(your|in your) (own )?words\b|\baapne (kaha|bataya|likha|bola)\b/i;
 /** "You said" about rows that somebody else wrote. Of the rows it names, or of all where it names none, one must be the person's own. */
 function callsTheirs(line: string, found: Found[], show: string[]): boolean {
   if (!YOU_SAID.test(line)) return false; const named = [...show, ...(line.match(/R\d+/g) ?? [])].flatMap((id) => (id[0] === 'R' && found[parseInt(id.slice(1), 10) - 1]) || []), rows = named.length ? named : found; return rows.length > 0 && rows.every((f) => f.by);
 }
-export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Recalled> {
+export async function recall(asked: string, looked: Looked, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Recalled> {
+  const known = h.me.people.map((x) => x.name), said = bareNames(asked, known, v.reads), l: Looked = { ...looked, found: looked.found.map((f) => ({ ...f, text: bareNames(f.text, known, v.reads) })) };
   for (const t of [said, ...l.found.flatMap((f) => (f.by ? [f.text, f.by] : [f.text])), ...l.sums.map((s) => s.covers)]) mask.hide(one(t, 400));        // see `weigh`
   const lang = spoken(v), values: Record<string, Said> = {}, quotes: string[] = [], hints: string[] = [], found = l.found.slice(-30), today = h.me.today;
   /** More than one month in the answer: then a day of this month says its month as well. */
-  const months = new Set([today, ...found.map((f) => f.at)].map((d) => (d as Day).slice(0, 7))).size > 1, o = { lang, country: h.me.country, exact: WHEN.test(said), said, months };
+  const months = new Set([today, ...found.map((f) => f.at)].map((d) => (d as Day).slice(0, 7))).size > 1, o = { lang, country: h.me.country, exact: WHEN.test(said) || Boolean(v.reads), said, months };
   /** What the model is told that a value is. `of`: a word that code could not put into the language of the answer. */
   const told = (s: Said, k: string) => (s.of ? `"${s.text}" and then "${s.of}", in the language of the answer: write {${k}} and your word for it` : `"${s.text}"`);
   /** `ours`: a program wrote this text, so a date in it may be said the short way. Their own words stay as they said them. */
@@ -146,13 +162,13 @@ export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send
   };
   /** No line from a model, or one that broke a rule. A figure the phone worked out answers best, and after that the plain record. */
   const firstFigure = () => {
-    const s = l.sums[0], value = values.C1?.text; if (!s && !found.length && l.missing.length) return say('gap', { days: unknown() }, plainVoice(speaker)); if (!s || !value) return found.length ? record() : say('foundNothing', { words: `"${one(said, 80)}"` }, plainVoice(speaker));
+    const s = l.sums[0], value = values.C1?.text; if (!s && !found.length && l.missing.length) return say('gap', { days: unknown() }, plainVoice(speaker)); if (!s || !value) return found.length ? record() : say('notTold', {}, plainVoice(speaker));
     const unseen = l.missing.length ? ` ${say('gapToo', { days: unknown() }, plainVoice(speaker))}` : '', covers = mask.show(putIn(hidden('C1', s.covers, true)[0], values)).text; return v.other || v.lang === 'hi' ? say('figureAlone', { value }, speaker) + unseen : say('firstFigure', { value, covers: cap(covers.replace(/[.]$/, '')) }, speaker) + unseen;
   };
   const lost = mask.mourned || grief(`${said} ${found.map((f) => f.text).join(' ')}`), gentle = lost || tender(`${said} ${found.map((f) => f.text).join(' ')} ${l.sums.map((s) => s.covers).join(' ')}`), speaker = gentle ? plainVoice(v) : v, all = [...found.map((f) => f.id)];
   const r = await send('recall', { question: one(mask.hide(said), 400), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v), mood: mood(gentle, lost) });
   const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
-  const got = r.out as { line?: unknown; show?: unknown; enough?: unknown }, written = (typeof got?.line === 'string' ? got.line.trim() : '').replace(/\bI have nothing (?:from|for|on|about) (?=\{M\d+\})/g, 'I know nothing about '), shown = mask.show(written);
-  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said), daysNamed(said, v.other ?? v.reads)], lang), ...shown.bad, ...(stale(written.replace(/["“][^"”]*["”]/g, '')) ? ['a day out of an old note'] : []), ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(callsTheirs(written, found, strings(got?.show)) ? ['calls the words of somebody else their own'] : []), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from !== 'record').map((f) => f.text).join(' | ')), ...readsOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from === 'record').map((f) => f.text))]; if (faults.length) return { ...below, why: faults.join('; ') };
-  return { line: fill(shown.text, values, speaker, lang), show: strings(got.show).flatMap((id) => found[+id.slice(1) - 1] && id[0] === 'R' ? [found[+id.slice(1) - 1].id] : []), none: String(got.enough).toLowerCase() === 'no' };
+  const got = r.out as { line?: unknown; show?: unknown; enough?: unknown; tongue?: unknown }, tongue = typeof got?.tongue === 'string' ? got.tongue.slice(0, 30) : '', written = (typeof got?.line === 'string' ? got.line.trim() : '').replace(/\bI have nothing (?:from|for|on|about) (?=\{M\d+\})/g, 'I know nothing about '), put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) };
+  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said), daysNamed(said, daysIn(v.other ?? v.reads, tongue))], lang), ...shown.bad, ...(stale(written.replace(/["“][^"”]*["”]/g, '')) ? ['a day out of an old note'] : []), ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(callsTheirs(written, found, strings(got?.show)) ? ['calls the words of somebody else their own'] : []), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from !== 'record').map((f) => f.text).join(' | ')), ...readsOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from === 'record').map((f) => f.text))]; if (faults.length) return { ...below, tongue, why: faults.join('; ') };
+  return { tongue, line: fill(shown.text, values, speaker, lang), show: strings(got.show).flatMap((id) => found[+id.slice(1) - 1] && id[0] === 'R' ? [found[+id.slice(1) - 1].id] : []), none: String(got.enough).toLowerCase() === 'no' };
 }

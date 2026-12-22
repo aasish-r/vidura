@@ -7,6 +7,7 @@ import { COPY, NAMES } from '../../copy.ts';
 import { cameBack, comingIn, getReady, passkeys, step, touch } from '../../lock.ts';
 import { status } from '../../engine.ts';
 import { turnedAway } from '../../offline.ts';
+import { mine } from '../../own.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { LoadAgain } from '../../parts/load-again.tsx';
@@ -124,7 +125,7 @@ export function EnterScreen() {
         <>
           <Card>
             <div class="keys-form">
-              {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void finger()}>{E.passkey}</Button> : <p class="second">{E.cannot}</p>}
+              {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void finger()}>{mine(E.passkey)}</Button> : <p class="second">{mine(E.cannot)}</p>}
               <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void come(() => step({ step: 'enter', paper: typed.value }), true); }}>
                 <Field label={E.paper} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} />
                 <Button type="submit" disabled={busy.value || !typed.value.trim()}>{E.open}</Button>

@@ -1,4 +1,5 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
+import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
 import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goesBy } from '@vidura/core';
 import type { Row } from '../api.ts';
@@ -129,7 +130,7 @@ export const youViews: Impl<YouViews> = {
     };
   },
 
-  sealed: (c) => ({ note: L.keys.sealedNote[c.place.lock ?? 'none'], none: c.place.coming || c.place.behind ? L.keys.sealedNotHere : L.keys.sealedNone, ...(c.place.sealedGone && Object.keys(SEALS).some((k) => sealedAt(c.s, k).thing?.sealed) ? { gone: L.keys.gone } : {}), rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing, all = sealedValues(c.s, kind); return { kind, name, use: L.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}), ...(all.length > 1 ? { apart: all.map(({ at }) => { const w = c.wrote?.(at); return { key: at, note: w ? L.keys.sealedOn(w.where, w.when) : '' }; }) } : {}) }; }) }),
+  sealed: (c) => ({ note: own(L.keys.sealedNote[c.place.lock ?? 'none'], c.place.own), none: c.place.coming || c.place.behind ? L.keys.sealedNotHere : L.keys.sealedNone, ...(c.place.sealedGone && Object.keys(SEALS).some((k) => sealedAt(c.s, k).thing?.sealed) ? { gone: L.keys.gone } : {}), rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing, all = sealedValues(c.s, kind); return { kind, name, use: L.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}), ...(all.length > 1 ? { apart: all.map(({ at }) => { const w = c.wrote?.(at); return { key: at, note: w ? L.keys.sealedOn(w.where, w.when) : '' }; }) } : {}) }; }) }),
 
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';

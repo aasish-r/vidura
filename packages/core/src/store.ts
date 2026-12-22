@@ -38,37 +38,9 @@ const versionOf = (r: Reg, v: unknown): Version => ({ at: r.at, src: r.src, v, .
 const INDEXED = new Set(['role', 'from', 'when', 'thing', 'effects']);
 const drops = (f: string, v: unknown) => v === undefined || (v === null && f !== 'holder');
 
-/** The registers of every record. Measured with 50,000 records they were half of all that the engine held, because each field carried its stamp twice
- *  and nearly every record was written by one change, or by two. So a record at rest keeps its field names, in a list that all records of its shape
- *  share, and its stamps once. It is opened when it is asked for, and closed again by `rest`. */
-class Registers {
-  private readonly all = new Map<Id, Record<string, Reg> | Resting>();
-  private readonly shapes = new Map<string, readonly string[]>();
-  private readonly open = new Set<Id>();
-  constructor(from: Iterable<[Id, Record<string, Reg>]> = []) { for (const [id, r] of from) this.all.set(id, this.close(r)); }
-  get size(): number { return this.all.size; }
-  /** What comes back may be changed only after it was put in with `set`. */
-  get(id: Id): Record<string, Reg> | undefined { const r = this.all.get(id); return r instanceof Resting ? r.regs() : r; }
-  set(id: Id, r: Record<string, Reg>): void { this.all.set(id, r); this.open.add(id); }
-  has(id: Id): boolean { return this.all.has(id); }
-  delete(id: Id): void { this.all.delete(id); this.open.delete(id); }
-  *[Symbol.iterator](): Generator<[Id, Record<string, Reg>]> { for (const [id, r] of this.all) yield [id, r instanceof Resting ? r.regs() : r]; }
-  rest(): void { for (const id of this.open) { const r = this.all.get(id); if (r && !(r instanceof Resting)) this.all.set(id, this.close(r)); } this.open.clear(); }
-  private close(r: Record<string, Reg>): Record<string, Reg> | Resting {
-    const names = Object.keys(r), at = names.map((f) => r[f].at); if (!names.length || names.some((f) => Object.keys(r[f]).length !== 2 || r[f].src !== r[f].at)) return r;      // put back by an undo, or words with another version: as it is
-    const key = names.join(), shape = this.shapes.get(key) ?? names; if (shape === names) this.shapes.set(key, names); return new Resting(shape, at.every((x) => x === at[0]) ? at[0] : at);
-  }
-}
-class Resting {
-  private readonly names: readonly string[];
-  private readonly at: Stamp | Stamp[];
-  constructor(names: readonly string[], at: Stamp | Stamp[]) { this.names = names; this.at = at; }
-  regs(): Record<string, Reg> { const out: Record<string, Reg> = {}; for (let i = 0; i < this.names.length; i++) { const at = typeof this.at === 'string' ? this.at : this.at[i]; out[this.names[i]] = { at, src: at }; } return out; }
-}
-
 export class Store {
   recs = new Map<Id, Rec>();
-  regs = new Registers();
+  regs = new Map<Id, Record<string, Reg>>();
   log = new Map<string, Change>();
   forgotten = new Set<Id>();
   /** The newest stamp taken in from each device. Each device's changes arrive in order, so everything older has been seen too. */
@@ -87,9 +59,6 @@ export class Store {
   private byDay = new Map<Day, Set<Id>>();
   private byThing = new Map<Id, Set<Id>>();
   private bySource = new Map<Id, Set<Id>>();
-  /** The changes each sentence made, and the ones that undid a change, by their key in the log. */
-  private made = new Map<Id, string[]>();
-  private undoings = new Map<Stamp, string[]>();
   /** Stretches asked for since the last write. Weighing a week asks for the same ones hundreds of times. */
   private asked = new Map<string, Happening[]>();
   private lists = new Map<Role | undefined, Thing[]>();
@@ -139,14 +108,6 @@ export class Store {
   /** The changes that wrote this record, oldest first: when it was made, changed, taken back. */
   writes(id: Id): Stamp[] { const out: Stamp[] = []; for (const c of this.log.values()) if (c.ops.some((o) => o.id === id)) out.push(c.at); return out.sort(); }
 
-  /** What this sentence, mail or note changed, in the order it came. Undoing something is not counted. */
-  causedBy(source: Id): Change[] { return (this.made.get(source) ?? []).map((k) => this.log.get(k)!); }
-  undone(at: Stamp): boolean { return this.undoings.has(at); }
-  private note(key: string, c: Change): void {
-    const add = (m: Map<string, string[]>, k: string) => { const had = m.get(k); if (had) had.push(key); else m.set(k, [key]); };
-    if (c.undoes) add(this.undoings, c.undoes); else if (c.from) add(this.made, c.from);
-  }
-
   // ---------- writing
   /** t = max(last + 1, wall clock). So an edit made after seeing another always wins, even when a clock is a year out. */
   private stamp(): Stamp { this.last = Math.max(this.last + 1, this.now() * 1000); return stampOf(this.last, this.device); }
@@ -187,9 +148,9 @@ export class Store {
     if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
     if (c.forget) for (const id of c.forget) { this.erase(id); touched.add(id); }
     const ops = c.ops.filter((o) => !this.forgotten.has(o.id));
-    this.log.set(key, ops.length === c.ops.length ? c : { ...c, ops }); this.dirty.log.add(key); this.note(key, c);
+    this.log.set(key, ops.length === c.ops.length ? c : { ...c, ops }); this.dirty.log.add(key);
     for (const o of ops) { this.apply(c.at, o); touched.add(o.id); this.dirty.recs.add(o.id); }
-    this.regs.rest(); return touched;
+    return touched;
   }
   /** Everything written since the last time, once. Whoever keeps the records on disk asks after each change. */
   /** My own changes since the last `drain` that came after this stamp. Only what the log holds may be sent. */
@@ -288,8 +249,8 @@ export class Store {
   /** Start from what this device had saved. */
   restore(s: Snapshot, log: Change[] = []): void {
     for (const r of s.recs) this.put(r);
-    this.regs = new Registers(s.regs); this.forgotten = new Set(s.forgotten); this.seen = new Map(s.seen); this.floor = new Map(s.floor);
-    for (const c of log) { const key = keyOf(c); this.log.set(key, c); this.note(key, c); }
+    this.regs = new Map(s.regs); this.forgotten = new Set(s.forgotten); this.seen = new Map(s.seen); this.floor = new Map(s.floor);
+    for (const c of log) this.log.set(keyOf(c), c);
     for (const at of this.seen.values()) this.last = Math.max(this.last, timeOf(at));
   }
   /**
@@ -316,7 +277,7 @@ export class Store {
       }
       if (my.gone) this.hide(id);
     }
-    this.regs.rest(); this.dirty.seen = true; if (!before) this.saw(theirs);
+    this.dirty.seen = true; if (!before) this.saw(theirs);
     for (const id of touched) this.dirty.recs.add(id);
     return touched;
   }
@@ -341,7 +302,6 @@ export class Store {
       this.regs.set(id, Object.fromEntries(Object.entries(regs).map(([f, r]) => [f, { ...all(r), ...(r.more ? { more: r.more.map(all) } : {}) }]))); this.dirty.recs.add(id);
     }
     for (const [k, c] of [...this.log]) if (to.has(c.at)) { const x = change(c); this.log.delete(k); this.log.set(keyOf(x), x); this.dirty.log.add(k).add(keyOf(x)); }
-    this.regs.rest(); this.made.clear(); this.undoings.clear(); for (const [k, c] of this.log) this.note(k, c);
     let had = this.floor.get(old) ?? ''; for (const c of this.log.values()) if (deviceOf(c.at) === old && c.at > had) had = c.at;
     if (had) this.seen.set(old, had); else this.seen.delete(old);
     const last = unsent.at(-1); if (last) this.seen.set(device, n(last.at));

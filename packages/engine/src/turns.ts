@@ -196,7 +196,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
 /** The two pages where words are a note, whatever they say. */
 const isNoting = (here: Go | undefined): boolean => here?.to === 'notes' || here?.to === 'note';
 const clockAt = (m: number): string => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-const undone = (c: Ctx, at: string): boolean => c.s.undone(at);
+const undone = (c: Ctx, at: string): boolean => [...c.s.log.values()].some((x) => x.undoes === at);
 /** The newest change that can still be taken back, whatever made it. The words of a sentence are not a change: they stay. */
 function lastChange(c: Ctx): string | undefined {
   const all = [...c.s.log.values()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return id === 'reads:went' || (!!r && !isThing(r) && r.act === 'said'); };

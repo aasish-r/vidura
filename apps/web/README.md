@@ -50,9 +50,13 @@ export function HealthScreen() {
 
 ## Pictures
 
-Every push to `build/**` draws each screen in Chromium and WebKit: light, dark and 200% text at 390 × 844, and 1360 × 900. It runs axe, checks that nothing is wider than the page, and puts each picture beside the drawn one in `pictures/sheets`. Fetch them with `gh run download <run> -n pictures`. Add a screen to `e2e/screens.ts` and it is in all of them. Browsers do not run on the shared laptop.
+Every push to `build/**` draws each screen in Chromium and WebKit: light, dark and 200% text at 390 × 844, and 1360 × 900. It runs axe, checks that nothing is wider than the page, and puts each picture beside the drawn one in `pictures/sheets`. Fetch them with `gh run download <run> -n pictures`. Add a screen to `e2e/screens.ts`, or to the list of its area (`e2e/you.ts`), and it is in all of them. Browsers do not run on the shared laptop.
 
 `e2e/breaks.mjs` breaks one rule at a time in CI and expects its test to fail. A new promise gets a line there.
+
+## The page about privacy
+
+`privacy.html` is a page of its own: no script, so it can be read before anything else runs, and when nothing does. A site serves it at `/privacy`, the phone app at `privacy.html`; `src/privacy.ts` knows which. Its style sheet gets the tokens from `vite.config.ts`. Every sentence on it must be true of the code as it is. When you change what leaves, what is kept or what is logged, change the page in the same commit.
 
 ## The demo
 

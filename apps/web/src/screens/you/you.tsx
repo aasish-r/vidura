@@ -9,11 +9,9 @@ import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, FootNote, Title, Voice } from '../../parts/words.tsx';
+import { PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { Group } from './known.tsx';
-
-/** The page is a file of its own and needs no script. A site finds it without its ending; the files packed in the phone app do not. */
-export const PRIVACY = 'Capacitor' in globalThis ? './privacy.html' : './privacy';
 
 export function YouScreen() {
   const v = useView('you', {});

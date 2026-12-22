@@ -25,7 +25,7 @@ test('what is written on Notes becomes a note as it stands, and no model sees it
 });
 test('on Notes a question is still a question, an exact command a command, a sealed number is stopped, and a heavy word brings the page with the numbers', async () => {
   const { got, relay } = model(A('ask_words', { what: 'budget' })), e = demoEngine({ relay }), n = notes(e).length;
-  assert.ok((await e.say('What did I say about the budget?', NOTES)).lists); assert.ok(got.length > 0); const asked = got.length;
+  assert.ok((await e.say('Which budget did we settle on for the trip?', NOTES)).lists); assert.ok(got.length > 0); const asked = got.length;
   assert.deepEqual((await e.say('What do you know about me?', NOTES)).go, { to: 'known' }); const pan = await e.say('My PAN is AAAAA0000A', NOTES); assert.equal(pan.state, 'stopped'); assert.ok(!canon([...e.store.recs.values()]).includes('AAAAA0000A'));
   assert.equal(notes(e).length, n); assert.equal((await e.say('I want to end my life', NOTES)).state, 'care'); assert.deepEqual(got.slice(asked), []);
 });
@@ -63,6 +63,10 @@ test('what was found is grouped by what it is, the oldest first, with the day in
 });
 
 // ---- the three sentences
+test('what did I say: the sentence a line came from is found too, although it names nothing', async () => {
+  const t = await demoEngine().say('What did I say about the Goa budget?'), rows = Object.fromEntries(t.lists!.map((l) => [l.title, l.rows.map((r) => r.name)]));
+  assert.ok(rows['You said'].some((x) => x.startsWith('“Make it 1.2 lakh')), JSON.stringify(rows)); assert.deepEqual(rows['What I know'], ['The Goa fund is ₹1,20,000 by 14 March.'], 'and not the card, which goes along anyway');
+});
 test('"What can you do?" gives sentences to try, and "What do you know about me?" opens the page', async () => {
   const e = demoEngine({ relay: model().relay }), can = await e.say('What can you do?'); assert.equal(can.state, 'done'); assert.ok(can.could!.length >= 3 && can.could!.every((g) => g.title && g.say.length)); assert.ok(!can.could!.some((g) => g.say.includes('What can you do?'))); assert.equal(can.go, undefined);
   assert.deepEqual((await e.say('What do you know about me?')).go, { to: 'known' }); assert.deepEqual((await e.say('What can you read?')).go, { to: 'reads' }); assert.deepEqual((await e.say('What leaves this device?')).go, { to: 'leaves' });
@@ -100,7 +104,7 @@ test('"right, but not for this": the line is left out when the same is asked aga
   assert.ok(!(await sent((await e.say(FILM)).id)).includes(quote)); assert.ok((await sent((await e.say('Is a concert with Asha on tonight a good idea? 600')).id)).includes(quote));
 });
 test('"this is wrong": the line is never used again', async () => {
-  const e = demoEngine({ relay: film }); assert.ok((await e.once('used', { answer: (await e.say(FILM)).id })).request!.includes('An evening out')); await e.run({ do: 'wrong', answer: 'said1', id: 'k8', how: 'untrue' }); assert.ok(!(await e.once('used', { answer: (await e.say(FILM)).id })).request!.includes('An evening out'));
+  const e = demoEngine({ relay: film }); assert.ok((await e.once('used', { answer: (await e.say(FILM)).id })).request!.includes('An evening out')); await e.run({ do: 'wrong', answer: 'said1', id: 'k8', how: 'untrue' }); const { before, note } = await e.once('known', { about: 'before' }); assert.ok(before.some((r) => r.id === 'k8'), note); assert.ok(!(await e.once('used', { answer: (await e.say(FILM)).id })).request!.includes('An evening out'));
 });
 
 // ---- what is read and what leaves

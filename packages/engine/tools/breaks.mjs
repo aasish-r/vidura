@@ -18,6 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a name in Telugu letters is another name', 'packages/core/src/search.ts', "latin(twin(s.normalize('NFC')))", 'latin(s)', '../core/scripts', 'a name is one name'],
+  ['the spoken end of a name is lost', 'packages/core/src/search.ts', "s.replace(SPOKEN, '$1\\u0c3e')", 's', '../core/scripts', 'a name is one name'],
   ['words leave before a yes', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'no' ? way!(job, input, leaves)", 'yes', 'before a yes nothing leaves'],
   ['words leave after a no', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'ask' ? way!(job, input, leaves)", 'yes', 'a no is a no'],
   ['what does not fit comes with one way only', 'packages/engine/src/answers/week.ts', 'ways.length === 1 ? [...ways, leave] : ways', 'ways', 'views', 'what does not fit into the week comes with two ways'],
@@ -74,6 +76,11 @@ const BREAKS = [
   ['what was taken is not asked of the records', 'packages/assistant/src/dosing.ts', "if (ELSEWHERE.test(s) && ", "if (false && ", '../assistant/dosing', 'children, kilos, trains'],
   ['to ask the pharmacist is refused', 'packages/assistant/src/limits.ts', 'if (errand && !/', 'if (false && errand && !/', '../assistant/dosing', 'to ask the doctor or the pharmacist'],
   ['the hour of his painkiller is refused', 'packages/assistant/src/limits.ts', 'if (due && medical)', 'if (false && due && medical)', '../assistant/dosing', 'a medicine that somebody takes already'],
+  ['a medicine in another script is a task: it rings once', 'packages/assistant/src/medicine.ts', '((theirs || beside ||', '((beside ||', 'medicine', 'a medicine said in any script'],
+  ['the English beside a word is not looked at: a medicine rings once', 'packages/assistant/src/medicine.ts', '((theirs || beside ||', '((theirs ||', '../assistant/remedy', 'where the word is not on any list'],
+  ['a word nobody can place rings once and nobody asks', 'packages/assistant/src/medicine.ts', 'if (notLatin(x.what) && !gloss && x.time', 'if (false && !gloss && x.time', '../assistant/remedy', 'another script, a word nobody can place'],
+  ['a loan word in Tamil letters is unknown', 'packages/assistant/src/remedy.ts', 'TAMIL.test(w) ? LOAN_TA.get(hard(b)) :', '', '../assistant/remedy', 'a medicine is one in every language'],
+  ['a dose not taken is taken, in Telugu', 'packages/assistant/src/remedy.ts', '(NOT_AT_END.test(w) ||', '(', 'medicine', 'taken and not taken, in letters of India'],
   ['a reading marks a dose', 'packages/engine/src/deeds.ts', '&& !!c.s.find(h.thing) && !isDose(c.s, h))', '&& !!c.s.find(h.thing))', 'medicine', 'a reading, a test or an illness'],
   ['a loose search marks a dose', 'packages/assistant/src/turn.ts', 'near.filter((n) => !meds.some((m) => m.id === n.id))', 'near', 'medicine', 'a reading, a test or an illness'],
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],

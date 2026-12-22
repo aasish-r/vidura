@@ -60,7 +60,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
 }
 /** The fund that was just put in the place of the one that gives way, while the choice that asked for it stands open. */
 function nowGives(c: Ctx, r: Reply, back: boolean): { gives?: string } {
-  const id = r.state === 'choosing' && r.change && !back ? c.s.log.get(r.change)?.ops.find((o) => o.f === 'takesSpare' && o.v)?.id : undefined, t = c.s.find(id); return t ? { gives: L.nowGives(t.name) } : {};
+  const id = r.state === 'choosing' && r.change && !back ? c.s.history.get(r.change)?.ops.find((o) => o.f === 'takesSpare' && o.v)?.id : undefined, t = c.s.find(id); return t ? { gives: L.nowGives(t.name) } : {};
 }
 /** What was found, by what it is: the person's own words, notes, what is known, and the rest of the records. The oldest first, so that a change of mind reads in its order. */
 function foundIn(c: Ctx, rs: Rec[]): { title: string; rows: Row[] }[] {

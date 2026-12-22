@@ -95,7 +95,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
   },
 
   changed(c, { change }) {
-    const x = c.s.log.get(change), hs = touchedBy(c, x); if (!x || !hs.length) return { rows: [] };
+    const x = c.s.history.get(change), hs = touchedBy(c, x); if (!x || !hs.length) return { rows: [] };
     const left = (h: Happening) => h.moves?.at(-1)?.from.day, day = hs.map((h) => isNew(x, h) ? h.when.day : left(h) ?? h.when.day).sort()[0], ids = new Set(hs.map((h) => h.id));
     const off = hs.filter((h) => h.when.day !== day && left(h) === day), today = day === c.today, p = dayOf(c.w, day);
     const rows: Row[] = [...p.noHour, ...p.below].filter((h) => !isNight(c.s, h) && giveOf(c.s, h) !== 'hold').map((h) => { const r = dayRow(c, h), was = h.moves?.at(-1)?.from; return !ids.has(h.id) ? r : { ...r, tone: 'plan' as const, ...(isNew(x, h) ? { right: L.isNew } : was?.start && was.day === day && was.start !== h.when.start ? { note: `was ${c.f.clock(was.start)}` } : {}) }; });
@@ -104,7 +104,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
   },
 
   planned(c, { change }) {
-    const x = c.s.log.get(change), hs = touchedBy(c, x).filter((h) => h.when.start && c.s.find(h.thing)?.role === 'task').sort((a, b) => (a.when.start! < b.when.start! ? -1 : 1)), first = hs[0]?.when.day ?? c.today, [mon, sun] = weekOf(first);
+    const x = c.s.history.get(change), hs = touchedBy(c, x).filter((h) => h.when.start && c.s.find(h.thing)?.role === 'task').sort((a, b) => (a.when.start! < b.when.start! ? -1 : 1)), first = hs[0]?.when.day ?? c.today, [mon, sun] = weekOf(first);
     const end = sun > first ? sun : addDays(first, 6), still = planWeek(c.w, first, end).out, a = to(c.address);
     return {
       title: `Week of ${c.f.day(mon, { long: true }).replace(/^\S+ /, '')}${x ? `, ${L.newSince(c.now.slice(11))}` : ''}`, line: L.placed(hs.length, still.length, a),

@@ -8,11 +8,32 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 
 | What | For | How it was proven | Last used |
 | --- | --- | --- | --- |
-| `blind-reading` | Judging what a model writes, or comparing two models | See round 1. **It made a difference** | 22 Dec 2026, by L1 |
-| `deliberate-breaks` | A runner for deliberate faults that changes no file | See round 1. **Still being tried** | 22 Dec 2026, by L1 |
+| `blind-reading` | Judging what a model writes, or comparing two models | Round 1: without it the known mistake was made again | 22 Dec 2026, by L1 |
+| `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found | 22 Dec 2026, by L1 |
 
 ## Thrown out
 
 | What | Why |
 | --- | --- |
-| A skill for reading a red run, with a script | Two agents took three red runs, one with the skill. Both found the same four causes with the same number of steps. The agent with it was a little more careful: it wrote "not known yet" where the other gave a reason |
+| `red-run`: a skill for reading a red run, with a script | Round 1: no difference |
+| `test-the-tests`: how to think about deliberate breaks, with a runner that changed files | Round 1: no difference, and the agent without it wrote a better runner. That runner's idea is in `deliberate-breaks` |
+
+## Round 1, 22 December 2026
+
+One agent for each side, so these are single tries and not statistics. The agents could not read the board or each other's work.
+
+**Blind reading.** The case: the 96 answers of the fourth voice round, to be made ready for two readers. In the real round a line that the app adds ("I read Turkish, but ...") was missing, and nine of 48 cases were marked unfairly.
+- Without: shuffled, unnamed, both orders balanced, a page to mark on, and **the line was missing again**, in every entry. 20 calls.
+- With: the line was there, in seven cases. It also said that the cases had been tuned on, and asked for the deciding rule before the marks. 29 calls.
+- The skill had named "the language note", which was too much help. Reworded without it, a third agent put the line in too, in the same seven cases. 40 calls.
+- `blind.mjs tally` gives 82 of 96 for the marks of that round, the number the lead had counted.
+- It costs more: about 1.6 times the tokens.
+
+**Deliberate breaks, how to think.** The case: five breaks of the engine, two of which proved nothing. Both agents found both, for the same reasons (10 and 12 calls). Thrown out.
+
+**Deliberate breaks, the runner.** The case: all 124 breaks of the engine on `build/fix-server` 5ac4b49, on one machine with four processors.
+- The runner there: 5 min 16 s, "all 124 were noticed". This one: 1 min 19 s, 123 caught and **one void**: "the first look forgets what the days name" did not parse, so no test ran. With `;` in place of nothing it is caught, so the test is sound and only the break was not. An earlier version, which changed files, gave the same 123 and 1.
+- Five of the 123 are caught by an error the test ran into and not by a check.
+- Six new breaks for `packages/money`, one agent each. Without: six caught, 17 calls, 230 s. With: six caught, 10 calls, 136 s, and one was missed at first because **the test for "two phones" gave both phones the same name**. The first agent chose other promises, so finding it was partly luck. Checked by hand: with the old test the fault goes unnoticed.
+
+**A red run.** The case: runs 51007465095, 50994959618 and 51000748938. Both agents found the same four failures and the same causes, in 13 and 12 calls. The one with the skill wrote "not known yet" for one cause where the other gave a reason. Thrown out.

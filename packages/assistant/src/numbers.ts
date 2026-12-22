@@ -169,6 +169,7 @@ export interface Odd { at: number; to: number; digits: number; how: 'digits' | '
 export const firstFrom = (all: { at: number }[], at: number): number => { let a = 0, b = all.length; while (a < b) { const m = (a + b) >> 1; if (all[m].at < at) a = m + 1; else b = m; } return a; };
 /** Numbers in `text` that are not known to be ordinary. Digits of every script must have been made plain, and stand-ins blanked out, place for place.
  *  `of`: a code, a card or a login is spoken of, or a paper. Then what looks like a price, a year or a small count is not believed without its sign, its month or its unit. */
+const NEAR_DAY = /^(?:tomorrow|tmrw|tonight|today|kal|aaj|parso|mañana|hoy|amanhã|hoje|demain|aujourd['’]hui|morgen|heute|domani|oggi|besok|kesho|leo|imorgon|i\s?morgen|yarın|bugün|jutro|dziś|завтра|сегодня|कल|आज|repu|naalaikku|naale)$/iu;
 export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
   // Each line by itself, as the last gate reads them: a sign on the next line says nothing about this one.
   if (text.includes('\n')) { let at = 0; return text.split('\n').flatMap((line) => { const found = odd(line, of).map((o) => ({ ...o, at: o.at + at, to: o.to + at })); at += line.length + 1; return found; }); }
@@ -225,6 +226,8 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
     if (!strict && CLOCK.test(s) && ([-3, -2, -1, 1, 2, 3].some((n) => near(i + n, TIMED)) || [1, 2, 3, 4].some((n) => near(i - n, WEEKDAY) || near(i - n, MONTH) || near(i - n, /^\d{1,2}(?:st|nd|rd|th)$/)))) return true;
     // "Bus 5.40 pe school gate se": the gate is where it leaves from.
     if (of === 'code' && CLOCK.test(s) && near(i - 1, TIMED)) return true;
+    // "6.15 tomorrow, not 8": beside a day of these few, or put in the place of another hour, it is an hour.
+    if (!strict && /^(?:[01]?\d|2[0-3])[.][0-5]\d$/.test(s) && (near(i + 1, NEAR_DAY) || near(i - 1, NEAR_DAY) || (near(i + 1, /^(?:not|nahi\p{L}?|no|não|nicht|pas|non|statt|instead)$/iu) && near(i + 2, /^\d{1,2}(?:[.:]\d\d)?$/)))) return true;
     // "His locker opens with 31-08-22"
     if (of === 'code' && DATED.test(s) && s.length > 5 && near(i - 1, WITH)) return false;
     const d = DATED.exec(s); if (d && d[2] === '.' && !/\..*\./.test(s) && !near(i - 1, WEEKDAY) && !near(i - 1, DAYLY) && !near(i + 1, /^of$/)) { if (!(CLOCK.test(s) && (near(i - 1, CLOCKED) || near(i + 1, HOURS)))) return near(i - 1, MEASURED) || near(i - 2, MEASURED); return true; }

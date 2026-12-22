@@ -1,11 +1,12 @@
 // Three things a sentence says plainly and a model has slipped on. Code reads them from the words, whatever the model wrote.
 import { latin, type Day } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
-import { amountsIn, parseAmount, parseMeasure } from './amounts.ts';
+import { amountsIn, decimals, parseAmount, parseMeasure } from './amounts.ts';
 import { clauses } from './check.ts';
 import { resolveDay } from './days.ts';
-import { onlyAsked, REMEDY } from './limits.ts';
+import { onlyAsked, ordered, REMEDY } from './limits.ts';
 import { tongue } from './lines.ts';
+import { ending } from './shapes.ts';
 
 const plain = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'");
 const words = (a: Act) => plain(`${a.what} ${a.who}`).match(/[\p{L}\p{M}]{3,}/gu) ?? [];
@@ -48,6 +49,26 @@ function wordAlone(a: Act, r: Reading, said: string): boolean {
 export function mishap(r: Reading, said: string): Reading {
   const s = said.normalize('NFC'), bump = BUMPED.test(s) && THING.test(s), files = r.acts.some((a) => a.do !== 'cannot'), acts = r.acts.filter((a) => !(bump && a.do === 'cannot' && (a.what === 'harm' || (files && a.what === 'pay'))) && !(files && a.do === 'cannot' && a.what === 'message' && (ASKS_AFTER.test(s) || LETTER.test(s))) && !wordAlone(a, r, s));
   return { acts: acts.length ? acts : [act('words', { what: said.trim() })], unsure: r.unsure };
+}
+
+// ---- A thing to do, whoever has to do it
+
+/** The thing is wanted here and now, as an answer or as a text: a question, a tale, a sum, a part to play. In the languages of the first readers and a few more. Where a word is missing here the thing is kept, and one tap lets it go again. */
+const HERE = /[?？¿؟]|^\W*(?:(?:ok(?:ay)?|hey|hi|so|please|pls|and|go on|now)[ ,]+)*(?:what\p{L}*|whats|who\p{L}*|when|where|why|how|which|is|are|was|does|did|should|kya|kaise|kaun|kab|kahan|kyu\p{L}*|qu[eé]|qui[eé]n|c[oó]mo|cu[aá]ndo|d[oó]nde|quem|quando|onde|qual|comment|pourquoi|quel\p{L}*|quoi|qui|wie|was|wer|wann|wo|warum|come|cosa|chi|dove|perch[eé]|apa|siapa|bagaimana|kapan|wat|wie|hoe|waar|nini|nani|vipi)(?!\p{L})|(?<!\p{L})(?:tell|give|show|make|write|draft|sing|read|send|get) (?:me|us)|(?<!\p{L})(?:write|draft|compose|translate|summari[sz]e|solve|calculate|explain|suggest|recommend|entertain|pretend|act as|imagine|list|name|joke|poem|essay|story|answer|ignore|rules|be my|likh ?(?:do|de|dijiye)|bata(?:o|iye|do)?|suna(?:o|iye)|samjha(?:o|iye)|ban ja\p{L}*|escr[ií]be\p{L}*|escrev\p{L}*|[eé]cri[st]\p{L}*|schreib(?:e|t)?|scriv\p{L}*|tradu\p{L}*|[uü]bersetz\p{L}*|terjemahkan|vertaal|resu[eé]lv\p{L}*|resolv\p{L}*|r[eé]sou\p{L}*|l[oö]s\p{L}* mir|risolv\p{L}*|expl[ií]\p{L}*|erkl[aä]r\p{L}*|spieg\p{L}*|jelaskan|cu[eé]nta\p{L}*|conta-?me|raconte\p{L}*|erz[aä]hl\p{L}*|raccont\p{L}*|ceritakan|dime|diga-?me|dis-?moi|sag mir|dimmi|finge|fais semblant|tu so|fingi|pura-pura|je bent|du bist|tu es|eres|sei|tuliskan|buatkan|schrijf|niandiki\p{L}*|nieleze|niambie|tafsiri)(?!\p{L})/iu;
+/** Somebody else is in it. The reader calls watching and harm "other" too when it is not sure, so such a sentence is asked about and not filed by itself. */
+const ABOUT = /(?<!\p{L})(?:him|his|her|hers|she|he|them|their|they|wife|husband|partner|ex|girlfriend|boyfriend|neighbou?rs?|usk[aeio]|unk[aeio]|biwi|pati|ella?|suya?|elle|sie|ihn|ihr|lui|lei|dia|istri|suami)(?!\p{L})/iu;
+/** Says of what was declined that the task beside it is that very thing, and not another one told in the same breath. */
+export const LISTED = 'listed';
+const PLEASE = /^\W*(?:(?:ok(?:ay)?|hey|hi|so|please|pls|and)[ ,]+)*(?:(?:can|could|would|will) (?:you|u) (?:please |pls )?(?:go ahead and )?|please go ahead and |go ahead and )?/i;
+const plainly = (s: string): string => s.replace(PLEASE, '').replace(/[ ,]+(?:please|pls)(?=[.!?]*$)/i, '').replace(/[\s.!?¿,]+$/, '').trim();
+/** "Fix my code before the demo", "Take him out of the group chat": people write lists like this. It stands on the list in their own words, and the line says that Vidura does not do it itself. A reminder that never came is not noticed; a task that nobody wanted is one tap from gone. */
+export function onTheList(r: Reading, said: string, today: Day): Reading {
+  const no = r.acts.filter((a) => a.do === 'cannot'), can = (a: Act) => /^(?:message|book|pay)$/.test(a.what) || (a.what === 'other' && said.trim().split(/\s+/).length <= 8 && !HERE.test(said) && !a.who && !ABOUT.test(said));
+  if (!no.length || !no.every(can) || r.acts.some((a) => /^(?:task|event|care|choice|undo|done|move)$/.test(a.do) || /^ask_/.test(a.do))) return r;
+  const alone = r.acts.every((a) => a.do === 'cannot' || a.do === 'words' || a.do === 'help'), task = (words: string, a: Act): Act[] => { const t = plainly(words), e = ending(t, today), what = (e?.what && !e.repeat ? e.what : t).slice(0, 200); return what.length < 3 ? [] : [act('task', { what, day: a.day || (!e?.repeat && e?.day) || '', time: a.time || (!e?.repeat && e?.time) || '', until: a.until || (!e?.repeat && e?.until) || '' })]; };
+  // Told beside something else: only the part that is the order.
+  const parts = said.split(/[.!?;,]\s+|\s(?:and|aur|then|also)\s/i), tasks = alone ? task(said, no[0]) : no.flatMap((a) => { const c = parts.find((p) => ordered(p) === a.what); return c ? task(c, a) : []; });
+  return tasks.length ? { acts: [...(alone ? [] : r.acts.filter((a) => a.do !== 'cannot')), ...tasks, ...no.map((a) => ({ ...a, gloss: LISTED }))], unsure: 'none' } : r;
 }
 
 // ---- A fever beside a medicine
@@ -120,20 +141,55 @@ export function howMuch(r: Reading, said: string): Reading {
   return all.length === 1 && !logs[0].what.toLowerCase().includes(all[0].toLowerCase()) ? { ...r, acts: r.acts.map((a) => (a === logs[0] ? { ...a, amount: all[0] } : a)) } : r;
 }
 /** The other half is not done: "Raghav hasn't", "falta o rejunte", "only the frame is left". */
-const NOT_YET = /(?<!\p{L})(?:has(?: no|n'?)t|have(?: no|n'?)t|hasnt|havent|not yet|not done|still (?:to|needs?|has to|have to|left|missing|pending|open)|(?:is|are|just|only)(?: [\p{L}']+){0,3} (?:left|missing|pending|remaining)|left to do|falta[mn]?|queda[nm]?|restam?|manca(?:no)?|fehl(?:t|en)|noch nicht|steht noch aus|reste(?:nt)?|il manque|pas encore|baa?ki|reh ga\p{L}+|abhi nahi\p{L}?|kurang|belum|tinggal|ontbreekt|nog niet|saknas|fattas|inte än|mangler|puuttuu|eksik|kald[ıi]|brakuje|jeszcze nie|zosta[lł]\p{L}*|chyb[ií]|осталось|остал\p{L}+|ещ[её] не|не хватает|лишил\p{L}+|ще не|бракує|λείπει|λείπουν|ακόμα|فاضل|فاضلة|لسه|باقي|باقى|ناقص|बाकी|बाक़ी|अभी नहीं|baaki|innum|bado)(?!\p{L})|まだ|残り|残って|还没|還沒|还差|只剩|아직|남았/iu;
+const NOT_YET = /(?<!\p{L})(?:has(?: no|n'?)t|have(?: no|n'?)t|hasnt|havent|not yet|not done|still (?:to|needs?|has to|have to|left|missing|pending|open)|(?:is|are|just|only)(?: [\p{L}']+){0,3} (?:left|missing|pending|remaining)|left to do|(?:\d+|one|two|three|four|five|six|a few|some|half)(?: [\p{L}']+){1,2} (?:left|to go|remaining)|falta[mn]?|queda[nm]?|restam?|manca(?:no)?|fehl(?:t|en)|noch nicht|steht noch aus|reste(?:nt)?|il manque|pas encore|baa?ki|reh ga\p{L}+|abhi nahi\p{L}?|kurang|belum|tinggal|ontbreekt|nog niet|saknas|fattas|inte än|mangler|puuttuu|eksik|kald[ıi]|brakuje|jeszcze nie|zosta[lł]\p{L}*|chyb[ií]|осталось|остал\p{L}+|ещ[её] не|не хватает|лишил\p{L}+|ще не|бракує|λείπει|λείπουν|ακόμα|فاضل|فاضلة|لسه|باقي|باقى|ناقص|बाकी|बाक़ी|अभी नहीं|baaki|innum|bado|বাকি|এখনও|এখনো|બાકી|હજુ|ਬਾਕੀ|ਅਜੇ|ବାକି|ଏପର୍ଯ୍ୟନ୍ତ|మిగిలి[\p{L}\p{M}]*|ఇంకా|ಬಾಕಿ|ಇನ್ನೂ|ബാക്കി|ഇനിയും|பாக்கி|மீதி|இன்னும்|उर्वरित|राहिल[\p{L}\p{M}]*)(?![\p{L}\p{M}])|まだ|残り|残って|还没|還沒|还差|只剩|아직|남았/iu;
 const stem = (s: string) => (s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}]+/gu) ?? []).map((w) => w.replace(/^ال/, '')).filter((w) => w.length > 2 || /[\u0250-\uffff]/.test(w)).map((w) => w.slice(0, 5));
 /** "I signed the loan papers, Raghav hasn't", "the panel is finished, only its frame is left": one half is done. It is written down as done, and nothing on the list is ticked off for it, unless the list holds that very half. `open`: titles of what is open on this phone. */
+/** "Lid isn't", "the swell isnt": the end of a short clause, with what was said of the other half left out. */
+const NOR = /^(?:but |and |aur |par |lekin |the |my |our |y |el |la |e |o |a |et |le |und |der |die |das |ma |il )*(?:[\p{L}\p{M}'’]+ ){1,3}(?:isn['’]?t|aren['’]?t|wasn['’]?t|weren['’]?t|not|nahi\p{L}?|नहीं|nicht|pas|no|non|não|inte|ikke|niet|belum|hapana|değil|nie|нет|не)\s*$/iu;
+/** "Three stacks left". */
+const STILL_N = /^(?:and |but |only |just |still )*(?:\d+|one|two|three|four|five|six|a few|some|half)(?: [\p{L}']+){1,2} (?:left|to go|remaining)$/iu;
+/** "Did 14 to 38, the rest tomorrow", "odds are tomorrow": the other part has a day of its own, and it is not over. */
+const THE_REST = /^(?:(?:and|aur|the|then|y|el|la|los|las|e|o|os|as|et|le|les|und|der|die|das|den|il|i|gli) )*(?:rest|remainder|remaining|others?|other (?:half|side|part|ones)|evens?|odds?|baa?ki|doosr[aei]|resto|restante|otr[oa]s?|outr[oa]s?|autres?|andere[nr]?|übrige[nr]?|altr[aei]|sisanya|lainnya|zilizobaki)(?!\p{L}).*(?:tomorrow|tmrw|later|next|on \p{L}+day|(?:mon|tues|wednes|thurs|fri|satur|sun)day|kal|parso|mañana|amanhã|demain|morgen|domani|besok|kesho|lunes|martes|jueves|viernes|segunda|terça|quinta|sexta|lundi|mardi|jeudi|vendredi|montag|dienstag|freitag|lunedì|martedì|venerdì)(?!\p{L})/iu;
+/** "14 to 38", "pages 3-9": a stretch of something is a part of it. */
+const STRETCH = /(?<![\p{L}\p{N}.:])\d{1,4} ?(?:to|till|until|bis|se|a|à|al|até|jusqu'à|sampai|hadi|-|–) ?\d{1,4}(?![\p{N}.:]| ?(?:am|pm|baje|uhr)\b)/iu;
 export function halfDone(r: Reading, said: string, open: string[]): Reading {
-  if (!r.acts.some((a) => a.do === 'done')) return r; const each = said.split(/[,;.!?،؛。、]\s*|\s+(?:but|aur|par|mas|pero|mais|aber|ma|men|maar|ama|ale|но|але|لكن|بس)\s+/iu).map((c) => c.trim()).filter(Boolean), rest = each.filter((c) => NOT_YET.test(c)); if (!rest.length || rest.length === each.length) return r;
+  if (!r.acts.some((a) => a.do === 'done')) return r; if (r.acts.some((a) => a.do === 'done' && STRETCH.test(a.what))) return { ...r, acts: r.acts.map((a) => (a.do === 'done' && STRETCH.test(a.what) ? { ...a, do: 'log' as const, day: a.day || 'today' } : a)) }; const each = said.split(/[,;.!?،؛。、]\s*|\s+(?:but|aur|par|mas|pero|mais|aber|ma|men|maar|ama|ale|но|але|لكن|بس)\s+/iu).map((c) => c.trim()).filter(Boolean), rest = each.filter((c) => NOT_YET.test(c) || NOR.test(c) || THE_REST.test(c)); if (!rest.length || rest.length === each.length) return r;
   const left = rest.flatMap(stem), whose = rest.some((c) => /^\p{L}+ (?:has|have)(?: no|n'?)t\b|^\p{L}+ (?:hasnt|havent)\b/iu.test(c) && c.split(/\s+/).length < 4);
   const own = (a: Act) => { const named = [...stem(a.what), ...stem(a.gloss)], w = [...named, ...each.filter((c) => !rest.includes(c) && stem(c).some((x) => named.includes(x))).flatMap(stem)]; return !whose && open.some((o) => { const t = stem(o); return 2 * t.filter((x) => w.includes(x)).length > t.length && !t.some((x) => left.includes(x)); }); };
-  return { ...r, acts: r.acts.map((a) => (a.do === 'done' && !own(a) ? { ...a, do: 'log' as const, day: a.day || 'today' } : a)) };
+  // "Lid isn't", and no lid is on the list: then it belongs to the box. "Dentist not done", with the dentist on the list, is a thing of its own.
+  const lid = rest.some((c) => (NOR.test(c) || STILL_N.test(c)) && !open.some((o) => stem(o).some((x) => stem(c).includes(x))));
+  // What is still to do is a part of the same thing: "the photo for the ration card", when the ration card's form is in.
+  const same = (a: Act) => r.acts.some((b) => b !== a && (b.do === 'task' || b.do === 'event') && stem(b.what).some((x) => !/^(?:bills?|forms?|rent|fees?|list|call|kiray)$/.test(x) && stem(a.what).includes(x)));
+  return { ...r, acts: r.acts.map((a) => (a.do === 'done' && (!own(a) || same(a) || lid) ? { ...a, do: 'log' as const, day: a.day || 'today' } : a)) };
 }
 /** "Kiraya de diya 12,500, paani ka alag se degi": the second half is money that has not come. It is no debt without a sum, and no reason to ask for one. */
 const TO_COME_LATER = /(?<!\p{L})(?:de(?:ga|gi|nge)|du+ng[ai]|will (?:pay|give|send|follow|come)|later|separately|alag se|baad me(?:in)?|pagar[aá]|pagher[aà]|vai pagar|zahlt sp[aä]ter|paiera|plus tard|m[aá]s tarde|depois|dopo|sp[aä]ter|nanti|baadaye)(?!\p{L})/iu;
 export function stillToCome(r: Reading, said: string): Reading {
   const money = (a: Act) => /^(?:spend|receive|lend|borrow)$/.test(a.do); if (!TO_COME_LATER.test(said) || !r.acts.some((a) => money(a) && a.amount)) return r;
   const acts = r.acts.map((a) => (money(a) && !a.amount ? { ...a, do: 'task' as const, who: '' } : a)); return acts.some((a, i) => a !== r.acts[i]) ? { acts, unsure: r.unsure === 'amount' ? 'none' : r.unsure } : r;
+}
+/** Somebody's part that has not come, wages that were not paid: it is waited for, and nobody lent it. "Kiran hasn't paid me back the 2,000" is another thing: there the sum is said, and it was lent. */
+const NOT_COME = /(?<!\p{L})(?:(?:isn['’]?t|is not|hasn['’]?t|has not|haven['’]?t|have not|didn['’]?t|did not|not)(?: yet| been)* (?:in|come|came|paid|pay|sent|send|given|give|transferred|arrived|here|there)|yet to (?:pay|come|send|give)|still (?:to (?:pay|come|send)|waiting)|nahi?\p{L}? (?:di(?!\p{L})|di[yt]\p{L}*|aay?[aei]\p{L}*|mil[aei]|bhej\p{L}*|pay|ditt[aei])|नहीं (?:दि|दी|आ|मि|भे)[\p{L}\p{M}]*|no (?:ha|han|me ha|me han) (?:pagado|llegado|enviado|dado)|(?:ainda )?não (?:pagou|pagaram|chegou|mandou|veio|entrou)|n['’](?:a|ont) (?:pas|toujours pas)(?: encore)? (?:payé|envoyé|donné|versé)|(?:noch )?nicht (?:bezahlt|gezahlt|da|gekommen|überwiesen|geschickt)|non (?:ha|hanno|è|sono) (?:ancora )?(?:pagato|arrivat\p{L}|mandato|dato)|belum (?:bayar|dibayar|kirim|masuk)|haj\p{L}+lipa)(?![\p{L}\p{M}])/iu;
+const WAGES = /(?<![\p{L}\p{M}])(?:wages?|salar(?:y|ies)|pay ?(?:check|cheque|slip|day)?|stipend|overtime|mazdoori|majdoori|mazduri|tankha\p{L}*|tankhwah|pagaar|pagar|dihaadi|dihadi|kooli|sambalam|jeetam|sueldo|salario|paga|nómina|salário|ordenado|salaire|paie|lohn|gehalt|stipendio|gaji|upah|mshahara|maaş|मज़दूरी|मजदूरी|तनख़्वाह|तनख्वाह|वेतन|दिहाड़ी|ਮਜ਼ਦੂਰੀ|ਤਨਖਾਹ)(?![\p{L}\p{M}])/iu;
+export function notLent(r: Reading, said: string, usual: string): Reading {
+  if (!r.acts.some((a) => a.do === 'lend')) return r; const each = said.split(/[,;\n]\s*|[.!?।](?=\s|$)\s*/u).map((c) => c.trim()).filter(Boolean), of = (a: Act) => each.filter((c) => NOT_COME.test(c) && ((a.who && c.toLowerCase().includes(a.who.toLowerCase())) || WAGES.test(c) || stem(a.what).some((x) => stem(c).includes(x)))); let any = false;
+  const acts = r.acts.map((a) => {
+    if (a.do !== 'lend') return a; const [c] = of(a); if (!c) return a; const n = parseAmount(a.amount, usual)?.minor, its = n !== undefined && amountsIn(c, usual).some((x) => x.minor === n); if (its && !WAGES.test(c)) return a;
+    any = true; return act('words', { what: c });
+  });
+  return any ? { acts, unsure: r.unsure === 'amount' || r.unsure === 'who' ? 'none' : r.unsure } : r;
+}
+/** "4,000 of it is Bilal's", in what came in today: a part of the sum is somebody else's. Nothing was borrowed, and the sentence does not say so. */
+const OWES = /(?<![\p{L}\p{M}])(?:ow(?:e|es|ed|ing)|borrow\p{L}*|lent|loan\p{L}*|debt|udh?aa?r\p{L}*|karz\p{L}*|karj\p{L}*|den[aei]|dene|lautana|wapas|उधार|क़र्ज़|कर्ज|देना|देने|deb[oe]\p{L}*|prest\p{L}+|devo|devemos|emprest\p{L}+|dois|devons|emprunt\p{L}*|schuld\p{L}*|leih\p{L}*|gelieh\p{L}+|devo|dobbiamo|prestito|utang|hutang|pinjam\p{L}*|deni|nadaiwa|borç\p{L}*|kadan|appu|baaki|baki)(?![\p{L}\p{M}])/iu;
+export const partOfIt = (r: Reading, said: string): boolean => r.acts.some((a) => a.do === 'receive') && r.acts.some((a) => a.do === 'borrow') && !OWES.test(said);
+/** "800 came in, half of it is Bilal's": the sum is known and the share is not said in figures. The words are kept, and nobody is asked. Where the sum itself is missing, that is asked for once, as ever. */
+export const shareOnly = (r: Reading, said: string): Reading => (partOfIt(r, said) && r.acts.some((a) => a.do === 'receive' && a.amount) && r.acts.some((a) => a.do === 'borrow' && !a.amount) ? { acts: r.acts.map((a) => (a.do === 'borrow' && !a.amount ? act('words', { what: a.gloss || a.what || said.trim(), who: a.who }) : a)), unsure: r.unsure === 'amount' ? 'none' : r.unsure } : r);
+/** "And his brother gave the same": the sum of the sentence before, when that had one and no more. */
+const THE_SAME = /(?<![\p{L}\p{M}])(?:the same(?: amount| again)?|same (?:amount|again|here)|as much|utn[aei] hi|itn[aei] hi|उतन[\p{L}\p{M}]* ही|इतन[\p{L}\p{M}]* ही|lo mismo|la misma cantidad|otro tanto|o mesmo|a mesma quantia|la même (?:chose|somme)|autant|dasselbe|das gleiche|genauso ?viel|lo stesso|la stessa cifra|altrettanto|hetzelfde|evenveel|lika mycket|sama(?: juga)?|kiasi hicho hicho|aynı(?: kadar)?|adhe|athe alavu|ade)(?![\p{L}\p{M}])/iu;
+export function theSame(r: Reading, said: string, last: string | undefined, usual: string): Reading {
+  const money = r.acts.filter((a) => /^(?:spend|receive|lend|borrow)$/.test(a.do)); if (!last || money.length !== 1 || money[0].amount || !THE_SAME.test(said) || amountsIn(said, usual).some((x) => x.sure)) return r;
+  const had = [...new Map(amountsIn(last.replace(/(?<=\d),(?=\d{3})/g, ''), usual).filter((x) => x.sure).map((x) => [x.minor, x])).values()]; if (had.length !== 1) return r;
+  return { acts: r.acts.map((a) => (a === money[0] ? { ...a, amount: `${had[0].minor / 10 ** decimals(had[0].currency)} ${had[0].currency.toLowerCase()}` } : a)), unsure: r.unsure === 'amount' ? 'none' : r.unsure };
 }
 /** "No I did the smoke detectors Sunday", right after "done, smoke detector batteries, today": it mends what was just said, and names it. */
 const NO_FIRST = /^(?:no+|nope|nahi\p{L}?|nah|nee|nein|non|n[aã]o|nej|nie|hay[ıi]r|нет|ні|لا|いや|いいえ|不|아니)(?![\p{L}'’])[\s,.]*(?!\S*(?:thanks|thank|gracias|merci|danke|grazie|obrigad))/iu;

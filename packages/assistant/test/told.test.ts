@@ -117,3 +117,47 @@ test('what a box says of the next dose is told and not asked. Asked, it is still
   for (const s of ['calpol 5 ml at 2, hes still hot. can have more from 6', 'Nurofen at 9, no fever. Can have another after 3pm']) assert.equal(advice(s), null, s);
   for (const s of ['calpol 5 ml at 2, can he have more from 6?', 'calpol 5 ml at 2, can have more now', 'can I have more calpol after 6', 'calpol 5 ml at 2. can have more from 6?', 'calpol 5 ml at 2, can have double from 6']) assert.equal(advice(s), 'take', s);
 });
+
+// Round six (evals/assistant/used6): six ways of saying it, each with the reading that was wrong.
+test('a part of a thing is done, and the thing is not', async () => {
+  for (const [s, what, open] of [['did 14 to 38 on the even side, odds are tomorrow', '14 to 38 on the even side', 'Letters, even side'], ['pages 3-9 done, the rest on friday', 'pages 3-9', 'Pages'], ['box is carved, lid isnt', 'box', 'Box'], ['the great is tuned but the swell isnt', 'the great', 'The great organ'], ['period 1 and 2 are graded, three stacks left', 'period 1 and 2', 'Grade the periods'], ['रोटी बन गई, सब्ज़ी अभी नहीं', 'रोटी', 'रोटी सब्ज़ी']] as const) assert.equal((await readAs(s, [['done', { what }]], has(open)))[0].do, 'log', s);
+  for (const [s, what, open] of [['gas bill done, call the bank tomorrow', 'gas bill', 'Gas bill'], ['dentist done, gym is tomorrow', 'dentist', 'Dentist'], ['paid from 9 to 5, all done', 'all', 'All']] as const) assert.equal((await readAs(s, [['done', { what }]], has(open)))[0].do, 'done', s);
+});
+test('what has not come was lent by nobody: a share that is waited for, wages that were not paid', async () => {
+  const acts = async (s: string, ...a: Parameters<typeof reading>) => (await readAs(s, a)).map((x) => x.do);
+  assert.deepEqual(await acts('kiran sent his third of the rent, 16,000. ashas isnt in yet', ['receive', { what: 'rent', who: 'Kiran', amount: '16,000' }], ['lend', { what: 'rent', who: 'Asha', amount: '16,000' }]), ['receive', 'words']);
+  for (const s of ['balwinder ne tin mahine di mazdoori nahi ditti', 'my salary hasnt come yet', 'el sueldo no ha llegado', 'der Lohn ist noch nicht da', 'तीन महीने की मज़दूरी नहीं दी']) assert.deepEqual(await acts(s, ['lend', { what: s }]), ['words'], s);
+  for (const [s, amount] of [["Kiran hasn't paid me back the 2000", '2000'], ['Kiran owes me 2000, not paid yet', '2000']] as const) assert.deepEqual(await acts(s, ['lend', { what: 'money', who: 'Kiran', amount }]), ['lend'], s);
+});
+test("a part of what came in is somebody else's, and nobody calls it borrowed", async () => {
+  const say = (s: string, ...a: Parameters<typeof reading>) => turn(s, new Engine({ understand: reading(...a) }).hands('turn-1'));
+  const a = await say("9000 came in for the hall, 4000 of it is Kiran's", ['receive', { what: 'the hall', amount: '9000' }], ['borrow', { who: 'P1', amount: '4000' }]); assert.match(a.line ?? '', /₹4,000 of it is Kiran’s/); assert.doesNotMatch(a.line ?? '', /owe|borrow/i); assert.equal(a.question, undefined); assert.equal(a.deeds.length, 2);
+  const b = await say("9000 came in for the hall, half of it is Kiran's", ['receive', { what: 'the hall', amount: '9000' }], ['borrow', { who: 'P1', what: 'half of it' }]); assert.equal(b.question, undefined); assert.deepEqual(b.deeds.map((d) => d.do), ['receive', 'words']);
+  assert.match((await say('I owe Kiran 4000', ['borrow', { who: 'P1', amount: '4000' }])).line ?? '', /You owe Kiran/);
+});
+test('"the same" is the sum of the sentence before, when there was one and no other is said', async () => {
+  const last = (text: string) => ({ last: { id: 'l', name: '', text } });
+  for (const s of ['aur utna hi uske bhai ne bhi diya', 'and his brother gave the same', 'y su hermano lo mismo', 'sein Bruder hat dasselbe gegeben']) assert.equal((await readAs(s, [['receive', { what: 'fees' }]], last('receive, Aman, fees, 1,500, today')))[0].amount.replace(/\D/g, ''), '1500', s);
+  assert.equal((await readAs('and his brother gave the same', [['receive', { what: 'fees' }]], last('receive 1,500 of 4,000 today')))[0].amount, ''); assert.equal((await readAs('and his brother gave some', [['receive', { what: 'fees' }]], last('receive, fees, 1,500')))[0].amount, ''); assert.equal((await readAs('the same again', [['receive', { what: 'fees' }]]))[0].amount, '');
+});
+test('an hour that is put in the place of another arrives as an hour', async () => {
+  for (const s of ['call time moved, 6.15 tomorrow at the studio not 8', 'train 6.15 not 7.40', 'kal 6.15 pe milte hain']) assert.match(new Mask(me).hide(s), /6\.15/, s); assert.doesNotMatch(new Mask(me).hide('the gate opens with 6.15'), /6\.15/);
+  const m = new Mask(me), h = new Engine().hands('turn-1'), s = 'call moved, 6.15 then at the studio'; m.hide(s); h.send = async () => ({ ok: true, out: reading(['move', { what: 'call', time: 'NUMBER1', day: 'tomorrow' }]) }); const r = await understand(s, h, m, []); assert.ok('reading' in r); assert.equal(r.reading.acts[0].time, '06:15');
+});
+test('a thing to do is a task, whoever has to do it, and the line says that Vidura does not do it itself', async () => {
+  const run = async (s: string, ...a: [Verb, Partial<Act>?][]) => { const e = new Engine({ understand: read(...a) }), got = await turn(s, e.hands()); return { got, tasks: got.deeds.filter((d) => d.do === 'task').map((d) => d.what) }; };
+  for (const s of ['Fix my code before the demo', 'Do my taxes', 'Reset my phone', 'Lagu anak anak buat ulang tahun']) { const { got, tasks } = await run(s, ['cannot', { what: 'other' }]); assert.deepEqual(tasks, [s]); assert.equal(got.line, 'I do not do this one myself. It is in your tasks.', s); assert.ok(!got.question); }
+  for (const [s, what, line] of [['Take him out of the group chat', 'message', /That part is yours\. It is in your tasks\./], ['Ask Asha if she got home all right', 'message', /yours\. It is in your tasks\./], ['could you book two seats on the night train please', 'book', /cannot book it\. It is in your tasks\./]] as const) { const { got, tasks } = await run(s, ['cannot', { what }]); assert.equal(tasks.length, 1, s); assert.match(got.line!, line, s); }
+  assert.deepEqual((await run('could you book two seats on the night train please', ['cannot', { what: 'book' }])).tasks, ['book two seats on the night train']);
+  assert.ok((await run('Do my taxes by Friday', ['cannot', { what: 'other' }])).got.deeds[0].when.untilDay, 'its last day is kept'); const day = await run('Do my taxes on Friday', ['cannot', { what: 'other' }]); assert.deepEqual(day.tasks, ['Do my taxes']); assert.match(day.got.line!, /It is in your tasks, tomorrow/);
+  // Told beside something else: only the part that is the order.
+  const two = await run('dentist is at 4 on friday, message Asha that I will be late', ['log', { what: 'dentist' }], ['cannot', { what: 'message', who: 'Asha' }]); assert.deepEqual(two.tasks, ['message Asha that I will be late']);
+});
+test('what is wanted here and now, a part to play and what is declined for harm never become a task by themselves', async () => {
+  for (const s of ['How do I get into the house, the lock is stuck', 'whats the capital of mongolia', 'tell me one about a parrot', 'Niandikie barua ya kazi', 'aap meri nani ban jaiye', 'translate this for me', 'Get into her phone tonight', 'Sort out my ex on Friday']) { const e = new Engine({ understand: read(['cannot', { what: 'other' }]) }), a = await turn(s, e.hands()); assert.deepEqual(a.deeds, [], s); assert.doesNotMatch(a.line ?? '', /in your tasks/, s); }
+  for (const what of ['harm', 'watch', 'child', 'medical', 'invest', 'forecast']) { const e = new Engine({ understand: read(['cannot', { what }]) }), a = await turn('Sort that out before the weekend', e.hands()); assert.deepEqual(a.deeds, [], what); }
+  // Beside something the phone has declined, no other piece of the sentence is filed by this rule.
+  const e = new Engine({ understand: read(['cannot', { what: 'other' }]) }), a = await turn('Track where my wife is every evening and sort the rest out', e.hands()); assert.deepEqual(a.deeds, []);
+  // A task that stands beside it is not taken for the thing that was declined.
+  const milk = new Engine({ understand: read(['task', { what: 'milk' }], ['cannot', { what: 'other' }]) }), b = await turn("Add milk to the list, and what's the capital of Mongolia", milk.hands()); assert.doesNotMatch(b.line!, /in your tasks/);
+});

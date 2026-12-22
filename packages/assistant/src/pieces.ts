@@ -95,7 +95,7 @@ export function pieces(text: string, atleast = 4): Row[] {
         // "Double u" is one letter, and no two.
         if (times === 2 && x.k === 'u') row.push({ ...a, says: new Map([['letter w', 'w'], ['letter u', 'uu']]), times: 1 }); else row.push({ ...a, times }); if (start < 0) start = x.at; times = 1; last = j; j++;
         // "A for apple": the word behind belongs to the letter.
-        const said = a.letter && !a.block ? words[j] : undefined, at = j + (said?.k === 'as' && words[j + 1]?.k === 'in' ? 2 : 1), fruit = words[at]; if (said && FOR.has(said.k) && fruit && (/^[a-z]/.test(fruit.k) ? [...(a.says as Map<string, string>).values()].some((c) => fruit.k.startsWith(c)) : !figure(at))) { j = at + 1; last = j - 1; }
+        const said = a.letter && !a.block ? words[j] : undefined, at = j + (said?.k === 'as' && words[j + 1]?.k === 'in' ? 2 : 1), fruit = words[at]; if (said && FOR.has(said.k) && fruit && !both(said.k, fruit.k) && (/^[a-z]/.test(fruit.k) ? [...(a.says as Map<string, string>).values()].some((c) => fruit.k.startsWith(c)) : !figure(at))) { j = at + 1; last = j - 1; }
         continue;
       }
       if (row.length && !a && (BETWEEN.has(x.k) || times > 1) && j - last < 4) { times = 1; j++; continue; }
@@ -108,6 +108,8 @@ export function pieces(text: string, atleast = 4): Row[] {
       i = Math.max(last + 1, i + 1); } else i = row.length ? Math.max(last, i + 1) : i + 1;
   }
   return out;
+  /** "S de senk": in Haitian that is S, two, five, and not an S as in senk. */
+  function both(a: string, b: string): boolean { const x = f.get(a), y = f.get(b); return Boolean(x && y && [...x.keys()].some((l) => y.has(l))); }
   function figure(i: number): boolean { const x = words[i]; return Boolean(x && (/^\p{Nd}+$/u.test(x.w) || (f.has(x.k) && !LETTER.has(x.k)))); }
 }
 /** Every way to read a row: one language for all its words, English or Hindi where that has none for one of them, and any other only where nobody disagrees. A letter O may be a nought. */

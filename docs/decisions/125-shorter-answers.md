@@ -31,7 +31,7 @@ Seen this way the two forms are half a sentence in 453 apart. (This supposes tha
 | --- | --- |
 | Strict rows, five rounds | Met: 0 of 255 missed. (With no miss in 255 answers there may still be one in 85.) |
 | No wrong sum | **Not met.** Two sentences: "took 8k advance from the ludhiana party, 22 more after the function" becomes 22 owed, in every form, today's too. "omkar paid the wifi 799, split 3 ways" becomes money spent, in the short forms only |
-| Reading, lower end above -1.5 points | **Not met with one round** (-2.2). The repeats say that it will be with more |
+| Reading, lower end above -1.5 points | Not with one round (-2.2). **Met with all rounds counted:** -0.3 points (-1.0 to +0.4), better on 4 sentences, worse on 9, by chance 0.27. Only the 21 hard and the 51 strict sentences have more than one round |
 | The 95th wait | Met |
 | No more missing answers | Met |
 | Readers | No words of Vidura's change |
@@ -41,7 +41,7 @@ Seen this way the two forms are half a sentence in 453 apart. (This supposes tha
 
 1. **V4:** both sums held by code, for today's form as well: a sum that comes later is not owed in the unit of the first one ("8k ... 22 more" is asked about), and what somebody else paid and shares is not spent by this person.
 2. **V4:** the short form in `understand.ts` and its schema, and the relay puts the empty fields back.
-3. Two more rounds on all sentences, then the unseen set, once, both forms.
+3. A second round on all sentences with those mends in, then the unseen set, once, both forms.
 
 ## Also tried
 

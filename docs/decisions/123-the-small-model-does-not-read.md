@@ -26,6 +26,8 @@ Worked out from the same saved answers with `doubts.mjs`. "Lets through" is a wr
 | two different settings do not agree, or unsure | 54 | 1.5 |
 | any two of five answers do not agree, or unsure | 67 | 0.7 |
 
+Put together on all 453 sentences, two answers of the low setting and the short form of today's reader (decision 125) in doubt: the second is asked for 28 of 100, 92.6% right, 5.2 points under today (3.0 to 7.5), 8 wrong sums, one strict miss, and a 95th wait of 4.7 seconds where today has 3.0.
+
 - What a check lets through comes on top of what the larger reader gets wrong itself.
 - A model that is wrong is mostly wrong the same way twice. Agreement finds slips and not misunderstandings.
 - Whoever is asked about twice waits for two models, one after the other. As soon as that is more than one sentence in twenty, the 95th wait is longer than today's, and the bar of decision 120 says no.

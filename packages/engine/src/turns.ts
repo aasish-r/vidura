@@ -115,7 +115,9 @@ export function turnsOf(o: Told): Turns {
       async commit(deeds, instead) {
         return o.change((c) => {
           if (!get(id)) throw new Error('forgotten');                          // while it was read: nothing is made of words that are gone
-          const now = at ? o.ctx(at) : c; if (instead) replace(c, id, instead);
+          const now = at ? o.ctx(at) : c;
+          // "7 pm", said after "Remind me to call Asha", replaces what the earlier sentence had made. That is no other reading of this one, so it is taken back like anything else.
+          if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) replace(c, id, instead); else c.s.undo(instead, c.w.me); }
           const f = file(now, deeds, id, me.currency, here), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           for (const x of f.forget) forget(c, [x, ...goesWith(c, x)]);

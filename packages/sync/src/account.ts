@@ -369,8 +369,9 @@ export class Account {
     const r = await this.#s.transport.call('linkPut', { name: mailboxName(secret), slot, body: sealNote(secret, slot, msg) });
     if (isNo(r)) throw new LinkFailed(r.no);
   }
-  async #get(secret: Bytes, slot: 'old1' | 'new1' | 'old2' | 'new2' | 'old3'): Promise<Bytes> {
+  async #get(secret: Bytes, slot: 'old1' | 'new1' | 'old2' | 'new2' | 'old3', stop?: AbortSignal): Promise<Bytes> {
     for (let waited = 0; waited < TIMES.mailbox; waited += 1000) {
+      if (stop?.aborted) throw new LinkFailed('stopped');
       const r = await this.#s.transport.call('linkGet', { name: mailboxName(secret), slot });
       if (!isNo(r)) { try { return openNote(secret, slot, r.body); } catch { throw new LinkFailed('not ours'); } }
       if (r.no !== 'wait' && r.no !== 'unknown') throw new LinkFailed(r.no);     // unknown: the old device has not scanned the code yet
@@ -378,15 +379,15 @@ export class Account {
     }
     throw new LinkFailed('nobody answered');
   }
-  /** On the device that is already in. Show the digits, ask, and only then `letIn`. */
-  async linkOther(secret: Bytes): Promise<{ digits: string; letIn: () => Promise<void> }> {
+  /** On the device that is already in. `stop`: the person went away. Show the digits, ask, and only then `letIn`. */
+  async linkOther(secret: Bytes, stop?: AbortSignal): Promise<{ digits: string; letIn: () => Promise<void> }> {
     const vault = this.#needVault(), mine = await this.#openSealed(), old1 = cbor([vault, this.#lock.ring.ring, mine.ring.ring]);
     const opened = await this.call('linkOpen', { name: mailboxName(secret) });
     if (isNo(opened)) throw new Refused(opened.no);
     await this.#put(secret, 'old1', old1);
-    const new1 = await this.#get(secret, 'new1'), old2 = rand(32);
+    const new1 = await this.#get(secret, 'new1', stop), old2 = rand(32);
     await this.#put(secret, 'old2', old2);
-    const new2 = await this.#get(secret, 'new2');
+    const new2 = await this.#get(secret, 'new2', stop);
     if (!kept(secret, new1, new2)) throw new LinkFailed('changed its mind');
     const [entry, sealed] = decode(new2) as [Member, Member];
     if (entry.kind !== 'device' || entry.role !== 'owner' || entry.id !== sealed.id) throw new LinkFailed('not a device');
@@ -400,18 +401,18 @@ export class Account {
     };
   }
   /** On the new device. `come` finishes once the person has said yes on the other one. */
-  async linkHere(secret: Bytes): Promise<{ digits: string; come: () => Promise<void> }> {
+  async linkHere(secret: Bytes, stop?: AbortSignal): Promise<{ digits: string; come: () => Promise<void> }> {
     this.#mustBeNew();
-    const old1 = await this.#get(secret, 'old1'), [vault, ring, sealedRing] = decode(old1) as [Bytes, string, string];
+    const old1 = await this.#get(secret, 'old1', stop), [vault, ring, sealedRing] = decode(old1) as [Bytes, string, string];
     const seeds = { vault: newDeviceSeed(), sealed: newDeviceSeed() }, id = idFor(this.#s.seeds), h = await holder(seeds.vault);
     const new2 = cbor([memberEntry(ring, h, 'device', id), memberEntry(sealedRing, await holder(seeds.sealed), 'device', id)]), new1 = commitment(secret, new2);
     await this.#put(secret, 'new1', new1);
-    const old2 = await this.#get(secret, 'old2');
+    const old2 = await this.#get(secret, 'old2', stop);
     await this.#put(secret, 'new2', new2);
     return {
       digits: digits(secret, { old1, new1, old2, new2 }),
       come: async () => {
-        await this.#get(secret, 'old3');
+        await this.#get(secret, 'old3', stop);
         const token = await this.#session(h, vault);
         if (typeof token !== 'string') throw new LinkFailed(token.no);
         const get = async (which: Which) => { const r = await this.#s.transport.call('ring', { which, after: -1 }, token); if (isNo(r)) throw new LinkFailed(r.no); return replay(r.changes); };

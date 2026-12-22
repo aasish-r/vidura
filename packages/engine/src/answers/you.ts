@@ -84,7 +84,7 @@ export const youViews: Impl<YouViews> = {
     };
   },
 
-  sealed: (c) => ({ rows: Object.entries(SEALS).map(([kind, name]) => ({ kind, name, use: L.sealUse[kind], set: !!c.s.find(`sealed:${kind}`)?.sealed })) }),
+  sealed: (c) => ({ note: L.keys.sealedNote[c.place.lock ?? 'none'], rows: Object.entries(SEALS).map(([kind, name]) => ({ kind, name, use: L.sealUse[kind], set: !!c.s.find(`sealed:${kind}`)?.sealed })) }),
 
   reads(c) {
     const n = handed(c).length, phone = c.place.kind === 'phone';
@@ -96,7 +96,19 @@ export const youViews: Impl<YouViews> = {
     return { promises: L.promises(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
   },
 
-  recovery: (c) => ({ state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : L.keyWarning(c.place.kind, c.address ? `, ${c.address}` : '') }),
+  recovery: (c) => ({ can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : L.keyWarning(c.place.kind, c.address ? `, ${c.address}` : '') }),
+
+  devices(c) {
+    const ds = c.place.devices ?? [], ways = c.place.ways ?? [];
+    return {
+      ...(c.place.alone ? { line: L.keys.alone } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.length > 0, passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey),
+      devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.map((w) => ({ id: w.id, name: w.name, note: w.note, go: w.name === L.keys.paper ? { to: 'recovery' as const } : { to: 'device' as const, id: w.id } })),
+    };
+  },
+  device(c, { id }) {
+    const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [] };
+  },
 };
 
 /** Everything an answer took, by record and by figure. The count under the answer is the length of this. */

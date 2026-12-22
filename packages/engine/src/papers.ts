@@ -18,6 +18,8 @@ export interface Reader {
   thread(): ReadWith['thread'];
   /** What banks make passwords of, from the lock. Asked for only when a file is locked, used and dropped. */
   secrets?(): Promise<Secrets | undefined>;
+  /** There are sealed facts that could open it, and the finger was missing. */
+  shut?(): boolean;
   /** Password shapes that opened a file before. A shape is not a secret. */
   shapes(): string[];
   /** Keep these bytes under this id, in the same transaction as the record. */
@@ -66,6 +68,7 @@ export function papersOf(o: Reader) {
   const go = (w: Waiting): Done => {
     const c = o.ctx(), { paper } = w, id = paper.id ?? '', f = propose(paper, { s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today }, w.answers); waiting.delete(id);
     const ask = (a: Omit<Asks, 'paper'>): Done => { waiting.set(id, w); return { ok: true, asks: { paper: id, ...a } }; };
+    if (!paper.ok && paper.why === 'locked' && w.answers.finger !== 'keep' && o.shut?.()) return ask({ key: 'finger', text: L.finger, options: [{ key: 'open', label: L.openIt }, { key: 'keep', label: L.leaveIt }], finger: true });
     if (f.already) return { ok: true, line: L.paper.already };
     if (f.needs.length) return ask(asked(c, f.needs[0]));
     if (!f.records.length) return paper.ok ? { ok: true, line: L.paper.nothingKept } : keepFile(w, paper.why === 'not a statement' ? undefined : paper.why === 'locked' ? L.paper.locked(paper.missing ?? []) : L.paper.notRead);
@@ -84,8 +87,9 @@ export function papersOf(o: Reader) {
       const paper = await readPaper(h.bytes.slice(), { pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
       return mine === era ? go({ ...h, paper, answers: {} }) : { ok: false };            // everything was forgotten while it was read
     },
-    answer(paper: Id, key: string, option: string): Done {
-      const w = waiting.get(paper); return w ? go({ ...w, answers: { ...w.answers, [key]: option } }) : { ok: false, line: L.paper.again };
+    answer(paper: Id, key: string, option: string): Done | Promise<Done> {
+      const w = waiting.get(paper); if (w && key === 'finger' && option === 'open') return this.hand(w);
+      return w ? go({ ...w, answers: { ...w.answers, [key]: option } }) : { ok: false, line: L.paper.again };
     },
     clear() { waiting.clear(); era++; },
   };

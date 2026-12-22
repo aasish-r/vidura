@@ -92,7 +92,7 @@ export const MUTANTS: Mutant[] = [
   m('account', ACCOUNT, 'a new device joins only the vault it was shown', "if (got.vault.ring !== ring || got.sealed.ring !== sealedRing) throw new LinkFailed('another vault');", ''),
   m('account', ACCOUNT, 'a copied device takes a new number', "this.#s.store.write({ slots: { me: utf8(id), token: null } });", ''),
   m('account', ACCOUNT, 'an old session is renewed before what cannot be undone', "|| (isNo(r) && r.no === 'proof');", ';'),
-  m('account', ACCOUNT, 'a new paper key ends the old one', 'if (old.length) await this.#remove(old, async () => mine.h);', ''),
+  m('account', ACCOUNT, 'a new paper key ends the old one', 'if (old.length) await this.#remove(old,', 'if (old.length > 9) await this.#remove(old,'),
   m('account', ACCOUNT, 'the sealed values change keys with the vault', 'if (!this.#sealed || !ids.some((i) => this.#sealed!.members.has(i))) return true;', 'if (ids.length) return true;'),
   m('account', LINK, 'not even half a secret leaves the device', "derive(secret, 'vidura/1/lookup').slice(0, 16)", 'secret.slice(0, 16)'),
   // ---- the server in memory, which plays the Worker's part ----

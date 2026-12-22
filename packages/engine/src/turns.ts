@@ -20,13 +20,17 @@ export interface Told {
   change<T>(work: (c: Ctx) => T): T;
   clock(): number;
   relay?: Relay; locale: string; zone: string;
-  seal?(kind: string, value: string): Promise<void>;
+  /** What is to be stored for it. 'finger': the lock has to be opened first. 'none': there is no lock here. */
+  seal(kind: string, value: string): Promise<{ locked?: string } | 'finger' | 'none'>;
+  /** Is there a lock here at all? Only then is it offered. */
+  canSeal(): boolean;
 }
 export interface Turns {
   say(text: string, here: Go | undefined, onStep: ((t: Turn) => void) | undefined, id: Id): Promise<Turn>;
   choose(id: Id, key: string): Promise<Done>;
   /** Read again what had to wait. Stops at the first sentence that still cannot be read. */
-  again(): Promise<void>;
+  /** `now`: something changed, such as the connection, so do not wait for the next try. The day's limit still holds. */
+  again(now?: true): Promise<void>;
   /** This sentence is being read right now. */
   busy(id: Id): boolean;
 }
@@ -87,7 +91,7 @@ export function turnsOf(o: Told): Turns {
     const c = o.ctx(), keep = blank(text), at = old?.when.start ? { day: old.when.day, now: old.when.start } : undefined, hit = sealed(text)[0];
     if (old && causes(c, id).changed.length) { finish(c, id); return draw(id); }                       // it was filed, and the app ended before the answer was written
     if (!old) o.change((x) => { x.s.commit(x.w.me, [{ id, act: 'said', by: x.w.me, via: 'said', text: keep, state: 'done', effects: [], when: { day: x.today, start: x.now }, reply: { state: 'reading' } }]); });
-    if (hit && SEALS[hit.kind] && o.seal) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? hit.text.replace(/\D/g, '').slice(-4) : hit.text });
+    if (hit && SEALS[hit.kind] && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? hit.text.replace(/\D/g, '').slice(-4) : hit.text });
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     let r: Reply; try { const a = await turn(text, hands); r = replyFor(id, a, kept, why.last); write(id, r, a.keep); }
@@ -101,7 +105,10 @@ export function turnsOf(o: Told): Turns {
     const h = get(id), r = replyOf(h); if (!h || !r) return { ok: false };
     if (r.sealedKind !== undefined) {
       const held = caught.get(id); if (key !== 'seal' && key !== 'forget') return { ok: false };
-      if (key === 'seal' && held && o.seal) { try { await o.seal(held.kind, held.value); } catch { return { ok: false, line: L.noLock }; } o.change((c) => c.s.commit(c.w.me, [sealedLine(c, held.kind)], { from: id })); }
+      if (key === 'seal' && held) {
+        const got = await o.seal(held.kind, held.value).catch(() => 'none' as const); if (got === 'finger') return { ok: false, need: 'finger' }; if (got === 'none') return { ok: false, line: L.noLock };
+        o.change((c) => c.s.commit(c.w.me, [sealedLine(c, held.kind, got.locked)], { from: id }));
+      }
       caught.delete(id); const line = key === 'seal' ? held ? L.isSealed : L.sayAgain : L.numberGone; write(id, { state: 'done', line }); return { ok: true, line };
     }
     if (r.weigh) return pickWay(h, r, key);
@@ -132,17 +139,18 @@ export function turnsOf(o: Told): Turns {
     write(h.id, replyFor(h.id, a, kept, undefined)); return true;
   }
   const run = (id: Id, work: () => Promise<Turn>): Promise<Turn> => { const had = working.get(id); if (had) return had; const p = work().finally(() => working.delete(id)); working.set(id, p); return p; };
-  let rereading: Promise<void> | undefined, notBefore = 0, failed = 0;
+  let rereading: Promise<void> | undefined, notBefore = 0, failed = 0, spentToday = false;
   /** After a failure the next try waits a minute, then two, up to an hour. Once the day's readings are used up, it waits for the next day of the relay. */
-  const rest = (why: Waits | undefined) => { const now = o.clock(); failed++; notBefore = why === 'limit' ? (Math.floor(now / 864e5) + 1) * 864e5 : now + Math.min(60, 2 ** (failed - 1)) * 60_000; };
+  const rest = (why: Waits | undefined) => { const now = o.clock(); failed++; spentToday = why === 'limit'; notBefore = why === 'limit' ? (Math.floor(now / 864e5) + 1) * 864e5 : now + Math.min(60, 2 ** (failed - 1)) * 60_000; };
   return {
     busy: (id) => working.has(id),
     say: (text, here, onStep, id) => run(id, () => answer(id, text, here, onStep)), choose,
-    again() {
+    again(now) {
+      if (now && !spentToday) { notBefore = 0; failed = 0; }
       rereading ??= (async () => {
         const c = o.ctx(), all = c.s.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said' && !working.has(h.id));
         for (const h of all.filter((x) => replyOf(x)?.state === 'reading')) await run(h.id, () => answer(h.id, h.text ?? '', undefined));
-        if (o.relay && o.clock() >= notBefore) for (const { id } of all.filter((x) => replyOf(x)?.waits)) { const h = get(id); if (!h || !replyOf(h)?.waits) continue; if (await readAgain(h)) failed = 0; else { rest(replyOf(get(id))?.waits); break; } }
+        if (o.relay && o.clock() >= notBefore) for (const { id } of all.filter((x) => replyOf(x)?.waits)) { const h = get(id); if (!h || !replyOf(h)?.waits) continue; if (await readAgain(h)) { failed = 0; spentToday = false; } else { rest(replyOf(get(id))?.waits); break; } }
       })().finally(() => { rereading = undefined; }); return rereading;
     },
   };
@@ -175,7 +183,7 @@ function lastChange(c: Ctx): string | undefined {
   const all = [...c.s.log.values()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return !!r && !isThing(r) && r.act === 'said'; };
   return all.filter((x) => !x.undoes && !x.old && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
 }
-export function sealedLine(c: Ctx, kind: string): Rec { const at = `sealed:${kind}`; return { ...(c.s.find(at) ?? { id: at, role: 'known', name: SEALS[kind], about: c.w.me, by: c.w.me, via: 'said', made: c.now }), sealed: true }; }
+export function sealedLine(c: Ctx, kind: string, locked?: string): Rec { const at = `sealed:${kind}`; return { ...(c.s.find(at) ?? { id: at, role: 'known', name: SEALS[kind], about: c.w.me, by: c.w.me, via: 'said', made: c.now }), sealed: true, ...(locked ? { locked } : {}) }; }
 
 // ---- a choice
 

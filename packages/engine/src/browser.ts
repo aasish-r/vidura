@@ -53,20 +53,29 @@ export class Vault {
 }
 
 /** What this browser keeps beside the store: the key that locks it, and that it once held records. A small database of its own, because the store cannot hold its own key. */
-export interface Beside { key: Uint8Array; had: boolean; mark(had: boolean): Promise<void>; clear(): Promise<void> }
+/** `seeds`: this device's own keys to the vault, each locked by a key that script can use and cannot read. They stay in the worker, and go with the store. */
+export interface Beside { key: Uint8Array; had: boolean; seeds: { load(which: 'vault' | 'sealed'): Promise<Uint8Array<ArrayBuffer> | null>; save(which: 'vault' | 'sealed', seed: Uint8Array): Promise<void>; drop(which: 'sealed'): Promise<void> }; mark(had: boolean): Promise<void>; clear(): Promise<void> }
+interface Locked { by: CryptoKey; iv: Uint8Array<ArrayBuffer>; box: ArrayBuffer }
 const settle = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => { ok(r.result); }; r.onerror = () => { no(r.error ?? new Error('idb')); }; });
 export async function beside(given?: Uint8Array): Promise<Beside> {
   const opening = indexedDB.open('vidura', 1); opening.onupgradeneeded = () => { opening.result.createObjectStore('beside'); };
   const db = await settle(opening), get = <T>(k: string) => settle(db.transaction('beside').objectStore('beside').get(k)) as Promise<T | undefined>;
   const put = (all: Record<string, unknown>) => new Promise<void>((ok, no) => { const t = db.transaction('beside', 'readwrite', { durability: 'strict' }); for (const [k, v] of Object.entries(all)) t.objectStore('beside').put(v, k); t.oncomplete = () => { ok(); }; t.onabort = () => { no(t.error ?? new Error('idb')); }; });
+  const lock = async (raw: Uint8Array): Promise<Locked> => { const by = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = crypto.getRandomValues(new Uint8Array(12)); return { by, iv, box: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, by, new Uint8Array(raw)) }; };
+  const unlock = async (x: Locked) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: x.iv }, x.by, x.box));
   let key = given;
   if (!key) {
     // The key that locks the key never leaves the browser's own store: script can use it and cannot read it.
-    const saved = await get<{ by: CryptoKey; iv: BufferSource; box: BufferSource }>('key');
-    if (saved) key = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: saved.iv }, saved.by, saved.box));
-    else { const by = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = crypto.getRandomValues(new Uint8Array(12)), raw = crypto.getRandomValues(new Uint8Array(32)); await put({ key: { by, iv, box: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, by, raw) } }); key = raw; }
+    const saved = await get<Locked>('key');
+    if (saved) key = await unlock(saved);
+    else { const raw = crypto.getRandomValues(new Uint8Array(32)); await put({ key: await lock(raw) }); key = raw; }
   }
-  return { key, had: !!await get('had'), mark: (had) => put({ had }), clear: () => new Promise((ok, no) => { const t = db.transaction('beside', 'readwrite'); t.objectStore('beside').clear(); t.oncomplete = () => { ok(); }; t.onabort = () => { no(t.error ?? new Error('idb')); }; }) };
+  const seeds: Beside['seeds'] = {
+    async load(which) { const x = await get<Locked | null>(`seed.${which}`); return x ? unlock(x) : null; },
+    async save(which, seed) { await put({ [`seed.${which}`]: await lock(seed) }); },
+    async drop(which) { await put({ [`seed.${which}`]: null }); },
+  };
+  return { key, seeds, had: !!await get('had'), mark: (had) => put({ had }), clear: () => new Promise((ok, no) => { const t = db.transaction('beside', 'readwrite'); t.objectStore('beside').clear(); t.oncomplete = () => { ok(); }; t.onabort = () => { no(t.error ?? new Error('idb')); }; }) };
 }
 
 /** Does this window have private storage at all? A private window in Safari and Firefox does not. */

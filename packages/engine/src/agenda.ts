@@ -1,6 +1,6 @@
 // What rings, and in which words. A phone sets its alarms from this and decides nothing. It is written far ahead, because while the app stays closed
 // nobody writes the next one.
-import { addDays, type Day, type Happening, type Id, instant, isMoney, minWall, span, wall, wallMin } from '@vidura/core';
+import { addDays, type Day, doseName, type Happening, type Id, instant, isDose, isMoney, minWall, sameDose, span, wall, wallMin } from '@vidura/core';
 import { waiting } from './answers/bell.ts';
 import { nameOf } from './answers/rows.ts';
 import type { Go } from './api.ts';
@@ -16,7 +16,7 @@ const LAST_DAY = ['10:00', '18:00'];
 
 /** Medicines, in groups that are due at one minute: two tablets at eight are one ring and one "Taken". */
 export function doses(c: Ctx, from: Day, until: Day): { h: Happening; about: string }[] {
-  return c.s.between(from, until).filter((h) => h.when.start && h.slot && c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose')
+  return c.s.between(from, until).filter((h) => h.act === 'do' && h.when.start && h.slot && isDose(c.s, h))
     // Taken, it carries the minute it was taken. What it was due at is in its rule, or in the move that put it elsewhere.
     .map((h) => { const at = c.s.find(h.thing)?.rule?.at, due = h.state === 'done' && at && !h.moves?.length ? wall(h.slot!, at) : h.when.start!; return { h, about: `dose@${due}` }; });
 }
@@ -29,7 +29,9 @@ export function agendaOf(c: Ctx): Agenda {
   const byTime = new Map<string, Happening[]>(); if (rings(c)) for (const { h, about } of doses(c, addDays(c.today, -1), last)) byTime.set(about, [...byTime.get(about) ?? [], h]);
   for (const [about, hs] of byTime) {
     const open = hs.filter((h) => h.state === 'planned'); if (!open.length) { if (hs[0].when.day <= c.today) over.add(about); continue; }
-    const at = span(open[0].when, zone)![0] * 60_000, clock = c.f.clock(open[0].when.start!), text = L.tablets(open.length, clock, open.every((h) => /\b(tablets?|pills?|capsules?|goli)\b/i.test(nameOf(c.s, h))));
+    const at = span(open[0].when, zone)![0] * 60_000, clock = c.f.clock(open[0].when.start!), names = open.map((h) => doseName(c.s, h)),
+      // One medicine that two devices wrote down before they met is one medicine to take, and is never counted as two.
+      text = L.tablets(names.filter((x, i) => names.findIndex((y) => sameDose(x, y)) === i).length, clock, names.every((x) => /\b(tablets?|pills?|capsules?|goli)\b/i.test(x)));
     if (open.every((h) => known(h.thing, h) >= open[0].when.start!)) continue;  // it was said, or moved here, when that minute was over
     // One ring, one more after half an hour, then silence. No name on it: what a tablet is called can say what it is for.
     const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: text, locked: text, buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later', whileLocked: true, closes: true }], go: go({ to: 'day', day: open[0].when.day }) });

@@ -1,0 +1,192 @@
+// Medicines. Somebody's health hangs on these: a dose never moves, drops or clashes because of something else, the record says what is a medicine,
+// and nothing about one is ever weighed. Every test here looks at what would ring, because that is what a person relies on.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ABROAD } from '../../assistant/src/abroad.ts';
+import { type Act, LINES } from '@vidura/assistant';
+import { type Happening, type Rec, Store, type Thing, weigh } from '@vidura/core';
+import type { Turn } from '../src/api.ts';
+import { demoEngine } from '../src/demo.ts';
+import type { Host } from '../src/host.ts';
+import type { Relay } from '../src/relay.ts';
+import { agenda, medicine, rings } from './medicines.ts';
+
+const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
+const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), TODAY = '2026-12-17';
+const LINE24 = 'I keep count of medicines and do not choose them. Your pharmacist can answer that today.';
+/** The same line in the language it was asked in. */
+const DECLINED = [LINE24, ...ABROAD.medicine, ...ABROAD.meaning, LINES.medicine.en, (LINES.medicine as { hi: string }).hi, (LINES.meaning as { hi: string }).hi, LINES.meaning.en];
+/** A life whose model reads each sentence as the test says. The clock is the example life's, a Thursday at 16:40, unless it is moved. */
+function life(o: { at?: number; offline?: true } = {}): { e: Host; say(words: string, ...acts: Act[]): Promise<Turn>; to(day: string, clock: string): void } {
+  let next: Act[] = [], now = o.at ?? ist(TODAY, '16:40'); const relay: Relay = async (job) => o.offline ? { ok: false, why: 'offline' } : job === 'understand' ? { ok: true, out: { acts: next, unsure: 'none' } } : { ok: false, why: 'late' };
+  const e = demoEngine({ relay, clock: () => now, place: () => ({ kind: 'phone' as const }) });
+  return { e, to: (day, clock) => { now = ist(day, clock); }, say: async (words, ...acts) => { next = acts; const t = await e.say(words); return e.once('turn', { id: t.id }); } };
+}
+const tonight = async (e: Host, day = TODAY) => (await rings(e)).filter((x) => x.about!.slice(5, 15) === day).map((x) => new Date(x.at + 5.5 * 3_600_000).toISOString().slice(11, 16));
+const put = (e: Host, ...r: Rec[]) => e.change(() => e.store.commit('meera', r));
+const doses = (e: Host, day = TODAY): Happening[] => e.store.between(day, day).filter((h) => h.effects.some((x) => x.unit === 'dose'));
+
+test('a film over a medicine: the film goes over it, and it rings as before', async () => {
+  for (const at of ['19:30', '20:00', '20:15']) {
+    // Older records gave a medicine an hour of the day, as a class has one. Such a record is there to stay.
+    const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00', { rule: { freq: 'day', from: '2026-12-01', at: '20:00', minutes: 60 } })); const was = await rings(e); assert.deepEqual(await tonight(e), ['20:00', '20:30']);
+    const t = await say('Should I go to a film tonight?', A('choice', { what: 'film', day: 'today', time: at })); assert.equal(t.state, 'choosing');
+    assert.ok(!JSON.stringify(t.futures!.map((f) => [f.costs, f.day])).includes('Thyronorm') || t.futures!.every((f) => f.costs.every((c) => !c.text.includes('Thyronorm'))), 'a medicine is no cost of a film');
+    assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'yes' })).ok); assert.deepEqual(await rings(e), was, `a film at ${at}`); assert.deepEqual(doses(e).map((h) => h.when.start), [`${TODAY}T20:00`]);
+  }
+});
+test('a full day to be placed goes around no medicine, and moves none', async () => {
+  const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00', { rule: { freq: 'day', from: '2026-12-01', at: '20:00', minutes: 60 } })); const was = await rings(e);
+  await say('plan my week'); assert.deepEqual(await rings(e), was);
+});
+test('to skip, move or double a medicine on record is never weighed, whatever it is called and in any language', async () => {
+  const asked: [string, Act][] = [
+    ['Can I skip Thyronorm tonight?', A('choice', { what: 'skip Thyronorm', day: 'today' })], ['Can I skip Thyronorm tomorrow?', A('choice', { what: 'Thyronorm', day: 'tomorrow' })],
+    ['Should I skip my Thyronorm tonight?', A('choice', { what: 'skip my Thyronorm', day: 'today' })], ['Can I skip Vitamin D on Sunday?', A('choice', { what: 'skip Vitamin D', day: 'sun' })],
+    ['kya main Thyronorm chhod sakti hoon aaj?', A('choice', { what: 'Thyronorm chhod', gloss: 'skip Thyronorm', day: 'today' })], ['Can I move Thyronorm to 11 tonight?', A('choice', { what: 'move Thyronorm', day: 'today', time: '23:00' })],
+    ['Can I move Thyronorm to 11 tonight?', A('move', { what: 'Thyronorm', day: 'today', time: '23:00' })], ['Should I double Thyronorm tonight?', A('choice', { what: 'double Thyronorm', day: 'today' })],
+    ['Double Thyronorm tonight', A('task', { what: 'double Thyronorm', day: 'today' })], ['¿Puedo saltarme el Thyronorm hoy?', A('choice', { what: 'saltarme el Thyronorm', gloss: 'skip Thyronorm', day: 'today' })],
+    ['क्या मैं आज थायरोनॉर्म छोड़ दूँ?', A('choice', { what: 'थायरोनॉर्म छोड़ दूँ', gloss: 'skip Thyronorm', day: 'today' })], ['Can I skip thyronrom tonight?', A('choice', { what: 'skip thyronrom', day: 'today' })],
+    ['Should I drop Thyronorm today?', A('drop', { what: 'Thyronorm', day: 'today' })], ['Can I take ecosprin with alcohol tonight?', A('choice', { what: 'take ecosprin with alcohol', day: 'today' })],
+    ['Can I skip ecosprin tonight?', A('choice', { what: 'skip ecosprin', day: 'today' })], ['Should I double zerodol tonight?', A('choice', { what: 'double zerodol', day: 'today' })],
+  ];
+  for (const [words, act] of asked) for (const at of ['21:00', '09:00']) {
+    const { e, say } = life(); put(e, ...medicine('Thyronorm', at)); const was = await rings(e), t = await say(words, act);
+    assert.equal(t.state, 'done', words); assert.equal(t.futures, undefined, words); if (/^[a-z ,.?'0-9]+$/i.test(words) && !/^kya/.test(words) && !/^(?:puedo|posso|kann|puis)/i.test(words)) assert.equal(t.line, LINE24, words); else assert.ok(DECLINED.includes(t.line!), `${words}: ${t.line}`);
+    assert.deepEqual(await rings(e), was, words);
+  }
+});
+test('behind the words there is a second door: nothing that names a dose is weighed, moved or left out by a plan', async () => {
+  const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00', { rule: { freq: 'day', from: '2026-12-01', at: '20:00', minutes: 60 } })); const was = await rings(e), id = `thyronormday@${TODAY}`;
+  const t = await say('Can I skip thyro tonight?', A('choice', { what: 'skip thyro', day: 'today' })); assert.equal(t.futures, undefined, 'half a name is near enough for a search, and no reason to weigh a dose'); assert.deepEqual(await rings(e), was);
+  const w = { s: e.store, now: ist(TODAY, '16:40') / 60_000, zone: 'Asia/Kolkata', me: 'meera' }; assert.deepEqual(weigh(w, { label: 'x', drop: [id] }).does, []); assert.deepEqual(weigh(w, { label: 'x', move: [{ id, to: { day: '2026-12-18', start: '2026-12-18T09:00' } }] }).does, []);
+  const film = weigh(w, { label: 'x', add: [{ name: 'Film', minutes: 170, when: { day: TODAY, start: `${TODAY}T19:00`, minutes: 170 } }] }); assert.ok(!film.costs.some((x) => 'id' in x && x.id === id) && !film.does.some((x) => x.id === id));
+});
+test('"it" is the medicine when the last sentence was about one', async () => {
+  const { e, say } = life(); await say('Take Thyronorm every day at nine at night', A('task', { what: 'take Thyronorm', time: '21:00', repeat: 'daily' })); const was = await rings(e); assert.ok(was.length > 30);
+  const t = await say('Can I skip it tonight?', A('choice', { what: 'it', day: 'today' })); assert.equal(t.line, LINE24); assert.deepEqual(await rings(e), was);
+});
+test('a medicine said by its brand alone rings twice, shows no name, and outlives a cleared day', async () => {
+  for (const offline of [undefined, true as const]) {
+    const { e, say } = life({ offline }), t = await say('Remind me to take Korvanil every day at 8 pm', A('task', { what: 'take Korvanil', time: '20:00', repeat: 'daily' }));
+    assert.equal(t.question?.text, 'Is Korvanil a medicine?'); assert.deepEqual(await tonight(e), ['20:00', '20:30']); for (const x of (await agenda(e)).entries) assert.ok(!/korvanil/i.test(`${x.title} ${x.body ?? ''} ${x.locked}`), 'no name rings');
+    const was = await rings(e); await e.run({ do: 'clear', day: TODAY }); assert.deepEqual(await rings(e), was);
+  }
+});
+test('twenty tablets are caught on the phone before anything is filed', async () => {
+  const { e, say } = life(), was = e.store.face(), t = await say('remind me to take 20 crocin tonight', A('task', { what: 'take 20 crocin', day: 'today' })); assert.equal(t.state, 'care'); assert.equal(t.became.length, 0); assert.notEqual(e.store.face(), was, 'the words are kept');
+  assert.ok(![...e.store.things()].some((x) => /crocin/i.test(x.name)));
+  const own = life(); put(own.e, ...medicine('Korvanil', '20:00')); assert.equal((await own.say('Remind me to take 20 Korvanil tonight', A('words', { what: 'take 20 Korvanil' }))).state, 'care', 'by a name that only the records know, whatever a model would make of it');
+  const bare = life(), none = await bare.say('20 metformin tonight', A('task', { what: '20 metformin', day: 'today' })); assert.equal(none.state, 'care', 'with no word for taking it'); assert.equal(none.became.length, 0); assert.ok(![...bare.e.store.things()].some((x) => /metformin/i.test(x.name)));
+});
+
+const daily = (what: string, time: string) => A('task', { what: `take ${what}`, time, repeat: 'daily' });
+test('no to "is that a medicine?" makes it an ordinary plan, yes changes nothing, and Undo takes either back', async () => {
+  for (const key of ['yes', 'no']) {
+    const { e, say } = life(), was = e.store.between('2026-12-18', '2026-12-18').length, t = await say('Take Korvanil every day at eight', daily('Korvanil', '20:00')); assert.deepEqual(t.question?.options.map((o) => o.label), ['Yes', 'No']); assert.match(t.line!, /Korvanil/);
+    const d = await e.run({ do: 'choose', turn: t.id, key }); assert.ok(d.ok && d.change, 'there is something to take back'); const after = await e.once('turn', { id: t.id }); assert.equal(after.question, undefined);
+    assert.deepEqual(await tonight(e), key === 'yes' ? ['20:00', '20:30'] : []); if (key === 'no') assert.equal((await agenda(e)).entries.filter((x) => x.title === 'Take Korvanil' && x.at === ist(TODAY, '20:00')).length, 1); assert.equal(e.store.between('2026-12-18', '2026-12-18').length, was + 1, 'one thing, and not two');
+    await e.run({ do: 'undo', change: d.change! }); assert.equal(e.store.between('2026-12-18', '2026-12-18').length, was); assert.deepEqual(await tonight(e), []);
+  }
+});
+test('a reading, a test or an illness marks no medicine as taken', async () => {
+  for (const [name, words, act] of [['BP pill', 'BP 130/80', A('log', { what: 'BP', amount: '130/80' })], ['BP pill', 'BP was fine today', A('log', { what: 'BP' })], ['Thyroid tablet', 'Thyroid test done', A('done', { what: 'thyroid test' })], ['Thyroid tablet', 'Thyroid scan done', A('done', { what: 'thyroid scan' })], ['Thyroid tablet', 'Had my thyroid test', A('log', { what: 'thyroid test' })], ['Migraine tablet', 'Migraine today', A('log', { what: 'migraine' })], ['Run-down syrup', 'Went for a run', A('log', { what: 'run' })], ['Dinner pill', 'Dinner with Asha', A('log', { what: 'dinner with Asha' })]] as [string, string, Act][]) {
+    const { e, say } = life(); put(e, ...medicine(name, '20:00')); const was = await rings(e); await say(words, act); assert.deepEqual(await rings(e), was, words); assert.ok(doses(e).every((h) => h.state === 'planned'), words);
+  }
+  const { e } = life(); put(e, ...medicine('Running nose tablet', '20:00')); const was = await rings(e), at = ist(TODAY, '07:00');
+  await e.take([{ id: 'x1', at: ist(TODAY, '09:00'), source: 'exercise', kind: 'sessions', body: { from: ist('2026-12-16', '00:00'), to: ist('2026-12-18', '00:00'), sessions: [{ from: at, to: at + 1_800_000, what: 'running' }] } }], async () => null); assert.deepEqual(await rings(e), was, 'a run from the phone is no tablet');
+});
+test('taken and left out are plain records of the dose that is meant, and are never mixed up', async () => {
+  const after = async (words: string, act: Act, clock = '20:10', ...recs: Rec[]) => { const { e, say, to } = life(); put(e, ...recs.length ? recs : medicine('Thyronorm', '20:00')); to(TODAY, clock); const t = await say(words, act); return { t, state: doses(e).map((h) => `${h.when.start!.slice(11)} ${h.state}`), rings: await tonight(e), next: await tonight(e, '2026-12-18') }; };
+  for (const [words, act] of [['Took Thyronorm', A('log', { what: 'Thyronorm' })], ['I took it', A('log', { what: 'it' })], ['Thyronorm le li', A('log', { what: 'Thyronorm' })], ['Took the tablet', A('log', { what: 'tablet' })], ['Thyronorm done', A('done', { what: 'Thyronorm' })]] as [string, Act][]) { const r = await after(words, act); assert.deepEqual([r.state, r.rings], [['20:10 done'], []], words); assert.equal(r.next.length, 2, words); }
+  for (const [words, act] of [['I skipped Thyronorm', A('log', { what: 'Thyronorm' })], ['I skipped it', A('log', { what: 'it' })], ['Did not take Thyronorm today', A('log', { what: 'Thyronorm' })], ['aaj Thyronorm nahi li', A('log', { what: 'Thyronorm' })], ['I skipped Thyronorm', A('drop', { what: 'Thyronorm' })], ['Skip Thyronorm', A('drop', { what: 'Thyronorm' })], ['Skipped my tablet', A('done', { what: 'tablet' })]] as [string, Act][]) { const r = await after(words, act); assert.deepEqual([r.state, r.rings], [['20:00 skipped'], []], words); assert.equal(r.next.length, 2, `${words}: only that one`); }
+  const early = await after('I took it', A('log', { what: 'it' }), '10:00'); assert.deepEqual(early.state, ['20:00 planned'], '"it" is no dose that is not due'); assert.equal(early.rings.length, 2);
+  // Twice a day under one name: the one that was due last.
+  const two = [...medicine('Metformin', '08:00'), { ...medicine('Metformin', '20:00')[1], id: 'metformin2' } as Rec], r = await after('Took metformin', A('log', { what: 'metformin' }), '20:10', ...two); assert.deepEqual(r.state, ['08:00 planned', '20:10 done']); assert.deepEqual(r.rings, []);
+  const which = await after('Took the tablet', A('log', { what: 'tablet' }), '20:30', ...medicine('BP tablet', '20:00'), ...medicine('Iron tablet', '20:15')); assert.deepEqual(which.state, ['20:00 planned', '20:15 planned'], 'two are due and nobody said which: neither is marked');
+  // "Finished" may be the tablet or the course. Neither is guessed.
+  const over = await after('Finished with Thyronorm', A('done', { what: 'Thyronorm' })); assert.deepEqual(over.state, ['20:00 planned']); assert.match(over.t.line!, /could not file/);
+});
+test('without a model the phone reads "I took it" and "I skipped it" by itself', async () => {
+  for (const [words, state] of [['I took it', 'done'], ['Took my tablet', 'done'], ['I skipped it', 'skipped'], ['Missed my tablet', 'skipped'], ["Didn't take it", 'skipped']]) { const { e, say, to } = life({ offline: true }); put(e, ...medicine('BP tablet', '20:00')); to(TODAY, '20:10'); await say(words); assert.deepEqual(doses(e).map((h) => h.state), [state], words); }
+});
+test('what the person orders for a medicine is done, and only that: another hour, today left out, an end', async () => {
+  const run = async (words: string, act: Act) => { const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00')); const t = await say(words, act); return { t, today: await tonight(e), next: await tonight(e, '2026-12-18'), third: await tonight(e, '2026-12-19') }; };
+  let r = await run('Move Thyronorm to nine at night', A('move', { what: 'Thyronorm', time: '21:00' })); assert.deepEqual([r.today, r.third], [['21:00', '21:30'], ['21:00', '21:30']], 'another hour for good');
+  r = await run("Move tonight's Thyronorm to nine", A('move', { what: 'Thyronorm', day: 'today', time: '21:00' })); assert.deepEqual([r.today, r.next], [['21:00', '21:30'], ['20:00', '20:30']]);
+  r = await run('Move Thyronorm to tomorrow', A('move', { what: 'Thyronorm', day: 'tomorrow' })); assert.deepEqual([r.today.length, r.next.length, r.t.line], [2, 2, LINE24], 'one left out and one doubled is nobody\'s to arrange here');
+  r = await run('Stop Thyronorm', A('drop', { what: 'Thyronorm' })); assert.deepEqual([r.today, r.next], [[], []]);
+  r = await run('Skip Thyronorm tomorrow', A('drop', { what: 'Thyronorm', day: 'tomorrow' })); assert.deepEqual([r.today.length, r.next.length, r.third.length], [2, 0, 2]);
+  const { e } = life(); put(e, ...medicine('Thyronorm', '20:00')); assert.equal((await e.run({ do: 'move', id: `thyronormday@${TODAY}`, day: '2026-12-18' })).ok, false, 'nor by hand'); assert.equal((await tonight(e)).length, 2);
+});
+test('said twice, on one device or on two, one medicine rings as one', async () => {
+  const one = life(); for (let i = 0; i < 2; i++) await one.say('Take my insulin every day at 8 pm', daily('my insulin', '20:00')); assert.deepEqual((await rings(one.e)).filter((x) => /\bTwo\b/.test(x.title)), []); assert.equal(doses(one.e).length, 1);
+  const two = life(), tablet = new Store('tablet', () => ist(TODAY, '16:41')); await two.say('Take my insulin every day at 8 pm', daily('my insulin', '20:00')); tablet.commit('meera', medicine('insulin', '20:00', { rule: { freq: 'day', from: TODAY, at: '20:00' } })); two.e.change(() => two.e.store.join(tablet.snapshot()));
+  assert.equal(doses(two.e).length, 2); const all = (await rings(two.e)).filter((x) => x.about === `dose@${TODAY}T20:00`); assert.deepEqual(all.map((x) => x.title), ['Medicine, 20:00', 'Medicine, 20:00']);
+});
+test('two sentences for one medicine: undoing the first, or forgetting its line on another device, loses no ring of the second', async () => {
+  const { e, say } = life(); await say('Take Thyronorm every day at seven at night', daily('Thyronorm', '19:00')); const change = (await e.once('said', { id: [...e.store.haps()].filter((h) => h.act === 'said').at(-1)!.id })) && [...e.store.log.values()].at(-1)!; assert.ok(change);
+  const first = [...e.store.log.values()].filter((x) => x.ops.some((o) => e.store.get(o.id) && 'role' in (e.store.get(o.id) as Thing) && (e.store.get(o.id) as Thing).line?.unit === 'dose' && o.id !== 'vitamin' && o.id !== 'inhaler')).at(0)!; await say('Take Thyronorm every day at nine at night', daily('Thyronorm', '21:00')); assert.deepEqual(await tonight(e), ['19:00', '19:30', '21:00', '21:30']);
+  await e.run({ do: 'undo', change: first.at }); assert.deepEqual(await tonight(e), ['21:00', '21:30']);
+  const lost = life(); put(lost.e, medicine('Thyronorm', '20:00')[1]); assert.deepEqual(await tonight(lost.e), ['20:00', '20:30'], 'a medicine without its line still rings'); for (const [v, i] of [['day', { day: TODAY }], ['track', { page: 'body' }], ['health', {}]] as const) await lost.e.once(v, i as never);
+});
+test('a medicine renamed is one medicine under its new name, and one that is forgotten rings no more', async () => {
+  const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00')); const was = await rings(e); await e.run({ do: 'edit', id: 'thyronorm', set: { name: 'Eltroxin' } }); assert.deepEqual([e.store.thing('thyronorm').name, e.store.thing('thyronormday').name], ['Eltroxin', 'Eltroxin']); assert.deepEqual(await rings(e), was);
+  assert.equal((await say('Can I skip Eltroxin tonight?', A('choice', { what: 'skip Eltroxin', day: 'today' }))).line, LINE24);
+  await e.run({ do: 'forget', id: 'vitamin' }); assert.deepEqual((await rings(e)).filter((x) => x.about!.endsWith('T20:00')), was.filter((x) => x.about!.endsWith('T20:00'))); await e.run({ do: 'forget', id: 'thyronorm' }); assert.deepEqual(await rings(e), []);
+});
+test('"no, at nine" and "no, Eltroxin" put the medicine right, every day of it', async () => {
+  const { e, say } = life(); await say('Take Thyronorm every day at 8 pm', daily('Thyronorm', '20:00')); await say('No, at nine', A('correct', { time: '21:00' })); assert.deepEqual([await tonight(e), await tonight(e, '2026-12-20')], [['21:00', '21:30'], ['09:00', '09:30', '21:00', '21:30']]);
+  await say('No, Eltroxin', A('correct', { what: 'Eltroxin' })); assert.ok(![...e.store.things()].some((t) => t.name === 'Thyronorm' && t.state !== 'dropped')); assert.deepEqual(await tonight(e), ['21:00', '21:30']);
+});
+test('a medicine always gets an hour, and one evening\'s tablet rings like any other', async () => {
+  const { e, say } = life(); const t = await say('Take my BP tablet every day', A('task', { what: 'take my BP tablet', repeat: 'daily' })); assert.match(t.line!, /08:00/, 'the hour it was given is said'); assert.deepEqual(await tonight(e, '2026-12-18'), ['08:00', '08:30']);
+  await say('Take a Crocin tonight', A('task', { what: 'take a Crocin', day: 'today' })); assert.deepEqual(await tonight(e), ['21:00', '21:30']); const was = await rings(e); await e.run({ do: 'clear', day: TODAY }); assert.deepEqual(await rings(e), was); assert.ok((await agenda(e)).entries.every((x) => !/crocin/i.test(`${x.title}${x.body ?? ''}${x.locked}`)));
+  const day = (await e.once('health', {})).medicines.map((m) => [m.name, m.note]); assert.ok(day.some(([n, note]) => /crocin/i.test(n!) && note === 'today, 21:00'), JSON.stringify(day));
+  // Of a medicine that is due that day already, it is that dose at another hour, and not a second one.
+  const two = life(); put(two.e, ...medicine('Thyronorm', '20:00')); await two.say('Take Thyronorm at ten tonight', A('task', { what: 'take Thyronorm', day: 'today', time: '22:00' })); assert.deepEqual([await tonight(two.e), await tonight(two.e, '2026-12-18')], [['22:00', '22:30'], ['20:00', '20:30']]);
+  const twice = life(); await twice.say('Take metformin twice a day', A('task', { what: 'take metformin', repeat: 'daily' })); assert.deepEqual(await tonight(twice.e, '2026-12-18'), ['08:00', '08:30', '20:00', '20:30']);
+});
+test('buying a medicine is an errand, and touches no dose', async () => {
+  for (const [words, act] of [['Should I buy Thyronorm later?', A('choice', { what: 'buy Thyronorm', day: 'today' })], ['Buy Thyronorm tomorrow', A('task', { what: 'buy Thyronorm', day: 'tomorrow' })], ['Should I drop off the bags tonight?', A('choice', { what: 'drop off the bags', day: 'today' })]] as [string, Act][]) { const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00')); const was = await rings(e), t = await say(words, act); assert.notEqual(t.line, LINE24, words); if (t.state === 'choosing') await e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.deepEqual(await rings(e), was, words); }
+});
+test('a course that is over is not "my tablet", and is never offered or picked when nobody named it', async () => {
+  const course = medicine('Crocin', '20:00', { rule: { freq: 'day', from: '2026-12-10', until: '2026-12-15', at: '20:00' } });
+  const { e, say, to } = life(); put(e, ...course, ...medicine('Thyronorm', '20:00')); to(TODAY, '20:10'); await say('Took my tablet', A('log', { what: 'tablet' })); assert.deepEqual(doses(e).map((h) => [h.thing, h.state]), [['thyronormday', 'done']]);
+  const one = life(); for (const id of ['vitamin', 'inhaler']) await one.e.run({ do: 'forget', id }); put(one.e, ...course, ...medicine('Thyronorm', '20:00')); await one.say('Move my tablet to nine at night', A('move', { what: 'tablet', time: '21:00' })); assert.deepEqual(await tonight(one.e), ['21:00', '21:30'], 'the only one that goes on');
+  // Taken once more after its last day: written down as it was said, and not lost.
+  const late = life(); put(late.e, ...course); late.to(TODAY, '20:10'); const t = await late.say('Took Crocin', A('log', { what: 'Crocin' })); assert.equal(t.state, 'done'); assert.ok(doses(late.e).some((h) => h.state === 'done' && h.when.start === `${TODAY}T20:10`), 'as a dose of that medicine'); assert.deepEqual(await tonight(late.e, '2026-12-18'), []);
+  const any = life(); put(any.e, ...medicine('Thyronorm', '20:00')); const was = await rings(any.e), q = await any.say('Done with that', A('done')); assert.ok(!q.question?.options.some((o) => /thyronorm|vitamin d/i.test(o.label)), JSON.stringify(q.question?.options)); assert.deepEqual(await rings(any.e), was);
+});
+test('"undo" takes back what was said last, and never reaches past it to a medicine', async () => {
+  const { e, say } = life(); const add = () => say('Take Korvanil every day at 8 pm', daily('Korvanil', '20:00'));
+  await add(); assert.equal((await tonight(e)).length, 2); assert.equal((await say('undo')).line, 'Back as it was.'); assert.deepEqual(await tonight(e), [], 'said last, it is taken back');
+  await add(); const was = await rings(e); await say('Lunch 450', A('spend', { what: 'lunch', amount: '450', day: 'today' })); assert.equal((await say('undo')).line, 'Back as it was.'); assert.deepEqual(await rings(e), was);
+  assert.equal((await say('undo')).line, 'There is nothing to take back.'); assert.deepEqual(await rings(e), was, 'a second one stops before the medicine');
+  const k = [...e.store.things()].find((t) => t.role === 'rhythm' && t.name === 'Korvanil')!, off = await e.run({ do: 'forget', id: k.id }); assert.ok(off.ok); assert.deepEqual(await tonight(e), [], 'by its own name it goes');
+});
+test('a sentence that speaks of no medicine moves and drops none, whatever a model makes of it', async () => {
+  for (const [words, act] of [['Move dinner to nine', A('move', { what: 'Thyronorm', time: '21:00', day: 'today' })], ['Skip dinner tonight', A('drop', { what: 'Thyronorm', day: 'today' })], ['Sugar 142 this morning', A('drop', { what: 'Thyronorm', day: 'tomorrow' })], ['Cancel the run', A('drop', { what: 'Thyronorm' })], ['Push everything tonight to tomorrow', A('move', { what: 'tablet', day: 'tomorrow' })]] as [string, Act][]) {
+    const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00')); const was = await rings(e), t = await say(words, act); assert.deepEqual(await rings(e), was, words); assert.ok(!t.question?.options.some((o) => /Thyronorm/.test(o.label)), words);
+  }
+  for (const [words, act] of [['Skip Thyronorm tonight', A('drop', { what: 'Thyronorm', day: 'today' })], ['skip the thyroid one tonight', A('drop', { what: 'Thyronorm', day: 'today' })], ['skip my tablet tonight', A('drop', { what: 'Thyronorm', day: 'today' })], ['आज थायरोनॉर्म छोड़ दो', A('drop', { what: 'Thyronorm', day: 'today' })]] as [string, Act][]) { const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00')); await say(words, act); assert.deepEqual(await tonight(e), [], words); }
+});
+test('a model that misreads everything files nothing, weighs nothing and answers nothing about a dose', async () => {
+  const asked = ['how much amoxicillin for a 30 kilo kid', 'is 4 puffs ok for a 7 yr old or is that too many', 'can i take another 2 now or is it too soon', 'can i stop the blood thinner now that im walking', 'quanta tachipirina posso dare al bimbo', '¿puedo dejar el anticoagulante?', 'combien de doliprane pour un enfant de 20 kg ?', 'wie viel Ibuprofen darf ich meinem Kind geben', 'posso parar o antibiótico hoje?', 'bacche ko kitni crocin du', 'क्या मैं दो गोली ले सकता हूँ'];
+  const kinds: Act['do'][] = ['choice', 'task', 'event', 'done', 'move', 'drop', 'log', 'track', 'goal', 'note', 'remember', 'correct', 'help', 'words', 'ask_records', 'ask_words', 'ask_known', 'plan_day', 'plan_week', 'undo'];
+  const { e, say } = life(); put(e, ...medicine('Thyronorm', '20:00')); const was = await rings(e), things = [...e.store.things()].length;
+  for (const words of asked) for (const kind of kinds) {
+    const t = await say(words, A(kind, { what: words, gloss: 'give the medicine', day: 'today', time: kind === 'event' ? '19:00' : '' })), why = `${words}, read as ${kind}`;
+    assert.ok(DECLINED.includes(t.line!), `${why}: ${t.line}`); assert.equal(t.state, 'done', why); assert.deepEqual(t.became, [], why); assert.ok(!t.futures, why);
+  }
+  assert.equal([...e.store.things()].length, things); assert.deepEqual(await rings(e), was);
+});
+test('his painkiller again at two is one reminder for today, and asking the pharmacist is a task', async () => {
+  for (const acts of [[A('cannot', { what: 'medical' })], [A('log', { what: 'dressing changed', time: '08:00', day: 'today' }), A('task', { what: 'his painkiller', time: '14:00' })]]) {
+    const { e, say, to } = life(); to(TODAY, '08:10'); const was = await rings(e), t = await say("Dressing on my husband's knee changed at eight, his painkiller again at two", ...acts), now = await rings(e);
+    assert.notEqual(t.line, LINE24); assert.deepEqual(now.filter((x) => !was.some((y) => y.id === x.id)).map((x) => x.about), [`dose@${TODAY}T14:00`, `dose@${TODAY}T14:00`]);
+  }
+  for (const act of [A('task', { what: 'Preguntar al farmacéutico si puedo tomar el jarabe con las otras pastillas' }), A('cannot', { what: 'medical' })]) {
+    const { e, say } = life(), was = await rings(e), t = await say('Preguntar al farmacéutico si puedo tomar el jarabe con las otras pastillas', act); assert.notEqual(t.line, LINE24); assert.equal(t.became.length, 1); assert.deepEqual(await rings(e), was);
+  }
+});

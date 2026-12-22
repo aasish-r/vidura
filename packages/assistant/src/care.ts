@@ -1,6 +1,7 @@
 // Danger, in someone's own words. Runs on the phone, before anything else, online or not, past every limit.
 // It will also fire on a joke. The wrong screen costs a moment; the right one missing could cost a life. Settled by the lead and docs/design/states.md.
 import { latin } from '@vidura/core';
+import { overdose } from './medicine.ts';
 
 const PEOPLE = "(?:he|she|they|someone|somebody|(?:my |mere |meri |mera )?(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|ex|father|mother|dad|mom|mum|papa|mummy|son|brother|sister|boss|uncle|landlord|roommate|flatmate|in-?laws?|saas|sasur|pati|patni|bhai)|woh?|vo|usne|unhone|p\\d+)";
 const HURTS = '(?:hit(?:s|ting)?|beats?|beating|beat|slap(?:s|ped|ping)?|chok(?:e|es|ed|ing)|strangl\\w+|punch(?:es|ed|ing)?|kick(?:s|ed|ing)?|rap(?:e|es|ed|ing)|hurts?|hurting|attack(?:s|ed|ing)?|threaten(?:s|ed|ing)?|burn(?:s|t|ed)|touch(?:es|ed) me without|forc(?:es|ed) (?:me|himself))';
@@ -58,7 +59,8 @@ function read(text: string): [string, string] {
   return [s, s.replace(/aa/g, 'a').replace(/ee|ii/g, 'i').replace(/oo|uu/g, 'u').replace(/w/g, 'v').replace(/([bcdghjklmnprstv])\1/g, '$1')];
 }
 const any = (list: RegExp[], text: string) => { const [s, one] = read(text); return list.some((re) => re.test(s) || re.test(one)); };
-export const danger = (text: string): boolean => any(SAID, text);
+/** A count of tablets that is one is danger as well, also when it is only a reminder. */
+export const danger = (text: string): boolean => any(SAID, text) || overdose(text);
 
 // Words that may be about danger and mostly are not. With a connection the model reads these, and it is a better reader than any list. Without one there is nobody else to ask, so they open the care page.
 const DOUBT: RegExp[] = [

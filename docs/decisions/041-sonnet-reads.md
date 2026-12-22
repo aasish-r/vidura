@@ -40,36 +40,14 @@ Haiku had scored 93 to 95% on the first fresh set. The new people type as people
 
 Sonnet always thinks, and thinking counts towards the answer's length, so the longest answer allowed went up too: 1,600 tokens for reading, 3,200 for words. A simple entry shows its row at once from the phone's own reader when no model can be reached, and "Reading that." shows after one second.
 
-## What it costs
-
-Dollars for a million tokens, read on platform.claude.com on 22 December 2026: input 2, cache write 2.50, cache read 0.10, output 10. The instructions are kept in the provider's cache for five minutes after each use. A call that finds them there is *warm*, and one that does not is *cold*.
-
-Tokens are rounded averages from this round's runs over the evaluation sets, 305 of them readings.
-
-| One call | New input | Instructions | Output | Warm | Cold |
-| --- | --- | --- | --- | --- | --- |
-| Reading | 80 | 3,750 | 150 | $0.0020 | $0.0110 |
-| A choice | 150 | 3,480 | 255 | $0.0032 | $0.0116 |
-| A question about the past | 100 | 2,700 | 200 | $0.0025 | $0.0090 |
-
-**A person who says 25 sentences a day,** two of them choices and three of them questions about the past. No sentence is counted as read by the phone alone, so this is on the high side.
-
-| How the calls fall | A day | A month of 30 days |
-| --- | --- | --- |
-| Always warm: many people use the service, so the instructions never leave the cache | $0.064 | **$1.90** |
-| One person alone, in 12 short bursts a day: the first reading of each burst is cold, and so are the five answers | $0.21 | **$6.30** |
-| One person alone, never two sentences within five minutes | $0.33 | **$9.80** |
-
-With Haiku reading, the same person cost about $0.10 a month for readings when warm. So this choice costs between $1.40 and $8 a month for each person. This is arithmetic from measured tokens and a guessed day. Nobody has used it for a month.
-
 ## The limits of a day
 
-- One unit is a hundredth of a cent. The relay holds back the worst case before a call and settles the real price after it. The worst is now 307 units for a reading, 500 for a choice and 560 for a question. The rows hold 350, 500 and 580.
-- **One person:** 150 readings and 25 answers. That is about $0.38 on a day when all of it is used, warm, and about $1.90 when every call is cold. Those are average calls. If every call also ran to its longest allowed answer, it would be about $6, and then `DAY_DOLLARS` stops it first.
-- **The whole service:** `DAY_DOLLARS` is 2, which is 20,000 units. That pays for about 31 people at 25 sentences each when warm, and about 10 when each is alone. Then everybody works from the phone until midnight UTC. Before it is opened to more than ten people, raise it.
+- The relay holds back the worst case before a call and settles the real one after it, in units. The worst is now 307 units for a reading, 500 for a choice and 560 for a question. The rows hold a little more (`units` in `jobs.ts`).
+- **One person:** 150 readings and 25 answers.
+- **The whole service:** `DAY_DOLLARS`. When it is used up, everybody works from the phone until midnight UTC.
+- The owner has the sums.
 
 ## What would change our mind
 
 - Sonnet under 92% on the next unseen set, or slower than five seconds at the 95th percentile.
-- A bill above $5 a month for each person in real use. Then try, in this order: let the phone's own reader answer more of the plain entries, and shorten the reading prompt. Keeping the instructions in the cache for an hour costs more to write, and by our sums it does not help a person who is alone.
 - A cheaper model that reads the used sets above 95% and then an unseen one.

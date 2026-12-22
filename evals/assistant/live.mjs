@@ -37,7 +37,7 @@ export function trial(args, ...jobs) {
 export function recorder(set) {
   const file = at(`recorded/${set}.jsonl`), saved = new Map(fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => { const r = JSON.parse(l); return [r.key, r]; }) : []);
   const used = new Map(), stats = { ms: [], units: 0, calls: 0, stale: 0, stopped: false, broken: 0, tokens: [] };
-  /** Input, written to the cache, read from it, and output. The monthly cost in docs/decisions/041 is worked out from these. */
+  /** Input, written to the cache, read from it, and output. */
   const tally = (job, u) => { stats.calls++; stats.tokens.push([job, u.input_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0, u.output_tokens]); };
   const write = (m) => { fs.mkdirSync(at('recorded/'), { recursive: true }); fs.writeFileSync(file, `${[...m.values()].map((r) => JSON.stringify(r)).join('\n')}\n`); };
   return {

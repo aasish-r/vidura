@@ -152,7 +152,7 @@ This round cost 1.42 dollars, by the ledger. The key was only ever loaded into t
 
 ## Results of the third voice round, 22 December 2026
 
-Two blind readers marked three model settings on the second release set. The lead then chose Sonnet 5.6 for reading (low effort) and for words (medium). The reasons, the wait and the monthly cost are in [decision 041](../docs/decisions/041-sonnet-reads.md). This round mended what the readers marked, mostly in code. **No person has marked the new answers.**
+Two blind readers marked three model settings on the second release set. The lead then chose Sonnet 5.6 for reading (low effort) and for words (medium). The reasons and the wait are in [decision 041](../docs/decisions/041-sonnet-reads.md). This round mended what the readers marked, mostly in code. **No person has marked the new answers.**
 
 | | Right | Keep the rules of the voice |
 | --- | --- | --- |

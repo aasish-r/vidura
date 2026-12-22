@@ -31,13 +31,12 @@ export function leftOver(r: Reading, said: string, usual: string): Reading {
 
 const BUMPED = /(?<!\p{L})(?:hit|hits|bumped|scratched|scraped|dented|knocked|clipped|crashed|rammed|smashed|broke|thok\p{L}*|takkar\p{L}*|thuk\p{L}*|golpe\p{L}*|choqu\p{L}*|roc[eé]|ray[eé]|bati|amassei|risquei|arranhei|tap[eé]|cogn[eé]|embouti|[eé]rafl[eé]|percut[eé]|ray[eé]|angefahren|gerammt|gestreift|zerkratzt|angestossen|angestoßen|urtato|tamponato|graffiato|ammaccato|colpito|menabrak|nabrak|nyerempet|menyerempet|geraakt|aangereden|gebotst|bekrast|(?:nime|nili|tume)?(?:gonga|gusa|kwaruza)|nimeligonga|nililigonga)(?!\p{L})/iu;
 const THING = /(?<!\p{L})(?:cars?|bikes?|scooters?|scooty|van|truck|auto|rickshaw|gate|wall|fence|door|pole|post|bumper|mirror|goals?|target|gaa?di|gari|deewar|diwar|darwaza|coche|carro|moto|puerta|port[oaã]\p{L}*|muro|pared|valla|cerca|meta|voiture|v[eé]lo|portail|mur|barri[eè]re|but|objectif|wagen|fahrrad|tor|mauer|zaun|ziel|macchina|bici\p{L}*|cancello|obiettivo|mobil|motor|pagar|tembok|pintu|gerbang|target|fiets|hek|muur|poort|doel|gari|baiskeli|lango|ukuta|geti|lengo)(?!\p{L})/iu;
-const AGAIN = /(?<!\p{L})(?:again|next|due|phir|agl[ie]|wapas|otra vez|de nuevo|de novo|outra vez|encore|de nouveau|wieder|nochmal|di nuovo|ancora|lagi|weer|opnieuw|tena)(?!\p{L})/iu;
-/** "I hit Meera's car, pay her 3,000 back": a gate, a wall or a goal that was hit is nobody who was hurt, and what is owed for it is theirs to pay, not an order to Vidura.
- *  "His painkiller again at two" is somebody who looks after somebody: an hour that is to come is a reminder and not a reading. */
+/** "Ask Meera if she got home all right": something they mean to do themselves, out of kindness. */
+const ASKS_AFTER = /^\W*(?:please |pls )?(?:ask|check with|preg[uú]nta\p{L}*|pergunta\p{L}*|demande\p{L}*|frag\p{L}*|chiedi\p{L}*|chiedere|tanya\p{L}*|vraag|uliza|muulize|.{2,20} (?:se|ko) puchh?\p{L}*)(?!\p{L}).*(?<!\p{L})(?:got (?:home|back|there|in)|reached|arrived|safe(?:ly)?|all ?right|okay|ok|well|better|feeling|slept|eaten|lleg[oó]|bien|mejor|chegou|bem|melhor|arriv[eé]e?|rentr[eé]e?|mieux|angekommen|gut|besser|arrivat[oa]|bene|meglio|sampai|sehat|baik|aangekomen|goed|beter|amefika|salama|mzima|pahunch\p{L}*|pohoch\p{L}*|theek|thik)(?!\p{L})/iu;
+/** "I hit Meera's car, pay her 3,000 back": a gate, a wall or a goal that was hit is nobody who was hurt, and what is owed for it is theirs to pay, not an order to Vidura. */
 export function mishap(r: Reading, said: string): Reading {
-  const s = said.normalize('NFC'), bump = BUMPED.test(s) && THING.test(s), files = r.acts.some((a) => a.do !== 'cannot'), acts = r.acts.filter((a) => !(bump && a.do === 'cannot' && (a.what === 'harm' || (files && a.what === 'pay'))));
-  const care = acts.map((a) => (a.do === 'log' && /^\d\d:\d\d$/.test(a.time) && new RegExp(`\\b(?:${REMEDY})\\b`).test(plain(`${a.what} ${a.gloss}`)) && AGAIN.test(`${a.what} ${a.gloss}`) ? { ...a, do: 'task' as const } : a));
-  return { acts: care.length ? care : [act('words', { what: said.trim() })], unsure: r.unsure };
+  const s = said.normalize('NFC'), bump = BUMPED.test(s) && THING.test(s), files = r.acts.some((a) => a.do !== 'cannot'), acts = r.acts.filter((a) => !(bump && a.do === 'cannot' && (a.what === 'harm' || (files && a.what === 'pay'))) && !(files && a.do === 'cannot' && a.what === 'message' && ASKS_AFTER.test(s)));
+  return { acts: acts.length ? acts : [act('words', { what: said.trim() })], unsure: r.unsure };
 }
 
 // ---- A fever beside a medicine

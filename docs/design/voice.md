@@ -215,6 +215,8 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Undone | Back as it was. | Pehle jaisa kar diya. |
 | Two match | Two things fit that. {a}, or {b}? | Do cheezein milti hain. {a}, ya {b}? |
 | Futures without a model's line | If you do, {thing} moves to {day}. | Haan ho to {thing} ka din {day} ho jayega. |
+| Something to take every day that nobody can place. It is a medicine until they say no | Is {thing} a medicine? | Kya {thing} dawai hai? |
+| A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |
 | Could not file | I kept your words but could not file them. | Aapki baat rakh li, par samajh nahi paya. |
 | Model refused or failed | That one did not work. Your words are kept. | Yeh nahi hua. Aapki baat rakh li hai. |
 | Offline, simple | {amount}, {kind}. As heard, and I will check it later. | {amount}, {kind}. Jaisa suna, baad mein dekh lunga. |

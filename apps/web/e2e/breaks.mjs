@@ -100,14 +100,19 @@ const place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.fil
 const config = (project) => (project === 'world' ? ['-c', 'e2e/world/world.config.ts', '--project', 'chromium'] : ['-c', 'e2e/playwright.config.ts', '--project', project]);
 const run = (cmd, args) => { try { execFileSync(cmd, args, { cwd: here, stdio: 'pipe', encoding: 'utf8' }); return { ok: true, out: '' }; } catch (e) { return { ok: false, out: `${e.stdout ?? ''}` }; } };
 const guards = (project) => mine.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]).join('|');
-// A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken.
+// A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken. What such a test guards is not proved; the rest still is.
 if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log('It does not build, so no break proves anything'); process.exit(1); }
+const red = new Map();
 for (const project of new Set(mine.map((b) => b[5] ?? 'chromium-light'))) {
   const { ok, out } = run('npx', ['playwright', 'test', ...config(project), '-g', guards(project)]);
-  if (!ok) { console.log(`Tests fail with nothing broken (${project}), so no break proves anything\n${out.slice(-1500)}`); process.exit(1); }
+  const names = [...new Set([...out.matchAll(/^\s+\d+\) (\[.*?)[ ─]*$/gm)].map((m) => m[1]))]; red.set(project, names);
+  if (ok) continue;
+  console.log(`Tests fail with nothing broken (${project})\n${names.join('\n')}\n${out.slice(-1500)}`);
+  if (!names.length) process.exit(1);
 }
 let missed = 0;
 for (const [what, name, from, to, guard, project = 'chromium-light'] of mine) {
+  if (red.get(project).some((t) => new RegExp(guard).test(t))) { console.log(`UNKNOWN ${what}: its test fails by itself`); missed++; continue; }
   const file = path.join(here, name), was = readFileSync(file, 'utf8');
   if (!was.includes(from)) { console.log(`STALE   ${what}: the line to break is not there any more`); missed++; continue; }
   writeFileSync(file, was.replace(from, () => to));

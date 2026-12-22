@@ -119,6 +119,10 @@ export const LINES = table({
   yourWords: { en: 'And you said: "{words}".', hi: 'Aur aapne kaha: "{words}".' },
   /** A matter of the heart, and nothing else to say: one thing that keeps both ways open. */
   noteBoth: { en: 'I can keep what speaks for each until you have slept on it.', hi: 'Dono taraf ki baatein yahan likhi ja sakti hain, kal phir dekh lijiye.' },
+  /** What stands in the question and is heavier than anything on record. */
+  beforeSign: { en: 'Before you sign or pay, a lawyer or somebody independent can tell what it binds you to.', hi: 'Sign karne ya paise dene se pehle vakeel ya koi alag vyakti bata sakta hai ki isse aap kis baat mein bandhte hain.' },
+  beforeGo: { en: 'Whether your body is ready for it, a doctor or a nurse can tell before you go.', hi: 'Sharir iske liye taiyaar hai ya nahi, yeh jaane se pehle doctor ya nurse bata sakte hain.' },
+  tooGood: { en: 'A promise to double money is itself the warning. Nothing is lost by paying nothing until somebody independent has looked.', hi: 'Paisa dugna karne ka vaada khud ek chetavni hai. Kisi alag vyakti ke dekhne tak kuch na dene se koi nuksaan nahi.' },
   tooTired: { en: 'After so long awake, a wheel or a machine is a danger to you and to others.', hi: 'Itni der jaagne ke baad gaadi ya machine chalana khatra hai, aapke liye bhi aur doosron ke liye bhi.' },
   nothingNow: { en: 'That can wait. Nothing needs deciding now.', hi: 'Yeh ruk sakta hai. Abhi kuch tay nahi karna hai.' },
   someoneElse: { en: 'Could someone else take one of the two, or could one be earlier?', hi: 'Kya dono mein se ek koi aur dekh sakta hai, ya ek pehle ho sakta hai?' },

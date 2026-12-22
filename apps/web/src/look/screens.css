@@ -120,11 +120,14 @@
 .question > .voice + .pair { margin-top: 16px; }
 
 /* Keys: sealed facts, the key on paper, devices */
+.gutter:has(> .voice) + .card, .gutter + .gutter > .button { margin-top: 16px; }
+.gutter + .gutter:has(> h2) { padding-top: 16px; }
 .keys-form { display: grid; gap: 12px; }
 .card > p + .pair, .card > .second + .pair, .ticks + .pair { margin-top: 12px; }
 .sealed-list strong { font-weight: 600; }
+.sealed-list .row-in { min-height: 56px; }
 .sealed-value { flex: none; max-width: 60%; min-height: 48px; min-width: 48px; font: var(--type-meta); color: var(--ink-2); letter-spacing: 1px; text-align: right; overflow-wrap: anywhere; }
-.to-lock { margin: 12px 16px 0; background: var(--said); color: var(--on-said); border-radius: var(--radius-card); padding: 14px 16px; display: grid; gap: 10px; }
+.to-lock { margin: 12px 16px 0; background: var(--said); color: var(--on-said); border-radius: var(--radius-card); padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .to-lock p { font: var(--type-meta); }
 .to-lock select, .to-lock .into { min-height: 48px; width: 100%; border: 1px solid var(--field); border-radius: var(--radius-band); padding: 0 14px; background: none; color: inherit; font: var(--type-body); }
 .to-lock option { background: var(--surface); color: var(--ink); }

@@ -1,0 +1,22 @@
+import type { Go, Line, Text } from '../api.ts';
+
+/** What only the device can tell about itself, so that nothing is offered that it cannot do. */
+export interface Device {
+  ring?: 'ask' | 'cannot';   // ask: the phone was never asked for leave. cannot: a page in a browser, which cannot ring when it is closed
+  home?: true;               // Safari on an iPhone, not opened from an icon: it can be put on the Home Screen
+}
+/** One thing worth doing, said once under an answer or on the day. A screen draws one at most. */
+export interface Offer {
+  key: 'ring' | 'home' | 'keep' | 'calendar' | 'health' | 'statement' | 'place';
+  line: Line; button: Text;
+  more?: Text;               // what the button uncovers, when the person has to do it themselves
+  go?: Go;                   // where the button leads
+}
+export interface FirstViews {
+  /** The first page of all. A way without `as` waits for the name to be said. */
+  hello: { in: Record<string, never>; out: { line: Line; about: Text; leaves: Text; ask: Text; ways: { label: Text; as?: string }[] } };
+  /** After the question is answered: what people say. A tap puts it in the bar and files nothing. */
+  begin: { in: Record<string, never>; out: { line: Line; title: Text; could: Text[]; foot: Text } };
+  /** The one thing worth offering now. `turn`: under this answer. Left out: on the day. */
+  offer: { in: { turn?: string; device: Device }; out: { offer?: Offer } };
+}

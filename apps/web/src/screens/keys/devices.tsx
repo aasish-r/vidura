@@ -3,7 +3,7 @@ import { useSignal } from '@preact/signals';
 import type { Go } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY, NAMES } from '../../copy.ts';
-import { run, status, useView } from '../../engine.ts';
+import { askToKeep, promised, run, status, useView } from '../../engine.ts';
 import { getReady, makePasskey, passkeys, step } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
@@ -11,6 +11,7 @@ import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
+import { saveFile } from '../../save.ts';
 import { useLock } from './gate.tsx';
 
 const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
@@ -40,10 +41,7 @@ export function LockOffer({ onDone }: { onDone?: () => void }) {
 /** Everything in one file, for someone whose copy has stopped. Nobody is ever locked out of their own records. */
 async function giveAll() {
   const { file } = await run({ do: 'export' });
-  if (!file) return;
-  const url = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
-  Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  if (file && !await saveFile(file)) announce(COPY.cannotSave);
 }
 
 export function DevicesScreen() {
@@ -58,6 +56,7 @@ export function DevicesScreen() {
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v?.link && <div class="gutter"><Button onClick={() => go({ to: 'link' })}>{D.add}</Button></div>}
+      {promised.value === false && <div class="gutter"><p class="second">{D.mayClear}</p><Button look="text" onClick={() => void askToKeep()}>{D.askIt}</Button></div>}
       {v && v.devices.length > 0 && !v.link && <FootNote>{D.lone}</FootNote>}
       {v && !v.devices.length && <div class="gutter"><Button onClick={() => go({ to: 'enter' })}>{D.enter}</Button></div>}
     </Page>

@@ -38,7 +38,7 @@ async function run(start: Start): Promise<void> {
     }
     const { had } = kept; let marked = had;
     const about = (): Partial<Status> => (had && host && !host.store.recs.size && !host.store.forgotten.size ? { trouble: 'lost', first: false } : {});
-    const saved = () => { if (marked) return; marked = true; void kept.mark(true).then(() => navigator.storage.persist()); };
+    const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
     try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, about, saved, wipe() { wipe = true; letGo?.(); } }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
     want = false; page.attach(host); between.postMessage('have');

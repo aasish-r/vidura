@@ -12,7 +12,7 @@ import { L, SEALS } from './lines.ts';
 import { earlier, look, named, notFor } from './look.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
-import { isHeld, type Reply, replyOf, type Waits, waits, type Weighing } from './reply.ts';
+import { CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, type Weighing } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface Told {
@@ -57,7 +57,7 @@ export function turnsOf(o: Told): Turns {
     const kept: Partial<Reply> = {}, why: { last?: Why } = {}, me = meOf(o, id, here, at);
     const hands: Hands = {
       me, f: o.ctx().f,
-      async send<J extends JobName>(job: J, input: Input<J>) { const r = o.relay ? await o.relay(job, input as Input) : { ok: false as const, why: 'offline' as const }; if (!r.ok) why.last = r.why; return r; },
+      async send<J extends JobName>(job: J, input: Input<J>) { const h = get(id), r = h && !covered(o.ctx().s, h) ? { ok: false as const, why: 'no' as const } : o.relay ? await o.relay(job, input as Input) : { ok: false as const, why: 'offline' as const }; if (!r.ok) why.last = r.why; return r; },
       async find(words, among) { return named(o.ctx(at), words, among); },
       async commit(deeds, instead) {
         return o.change((c) => {
@@ -146,20 +146,20 @@ export function turnsOf(o: Told): Turns {
     write(h.id, replyFor(h.id, a, kept, undefined)); return true;
   }
   const recent = (c: Ctx) => c.s.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said' && !working.has(h.id));
-  /** The same reply with another reason to wait. One change for all of them. */
-  const rewait = (from: Waits, to: Waits, line?: (h: Happening) => string) => { const hs = recent(o.ctx()).filter((h) => replyOf(h)?.waits === from); if (hs.length) o.change((c) => { c.s.commit(c.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: to, ...(line && h.reply?.state === 'kept' ? { line: line(h) } : {}) } }))); }); };
+  /** What a no came after waits for the person, here and on every other device, and says so where it stands. */
+  const hold = () => { const c = o.ctx(), hs = recent(c).filter((h) => waits(h) && !isHeld(h) && !covered(c.s, h)); if (hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'held', ...(h.reply?.state === 'kept' ? { line: say('saidNo', {}, voice(x, h.text ?? '')) } : {}) } }))); }); };
   const run = (id: Id, work: () => Promise<Turn>): Promise<Turn> => { const had = working.get(id); if (had) return had; const p = work().finally(() => working.delete(id)); working.set(id, p); return p; };
   let rereading: Promise<void> | undefined, notBefore = 0, failed = 0, spentToday = false;
   /** After a failure the next try waits a minute, then two, up to an hour. Once the day's readings are used up, it waits for the next day of the relay. */
   const rest = (why: Waits | undefined) => { const now = o.clock(); failed++; spentToday = why === 'limit'; notBefore = why === 'limit' ? (Math.floor(now / 864e5) + 1) * 864e5 : now + Math.min(60, 2 ** (failed - 1)) * 60_000; };
   return {
     busy: (id) => working.has(id),
-    answered(yes) { if (yes) { if (!spentToday) notBefore = 0; failed = 0; } else rewait('unasked', 'held', (h) => say('saidNo', {}, voice(o.ctx(), h.text ?? ''))); },
-    release() { if (!spentToday) notBefore = 0; rewait('held', 'offline'); },
+    answered(yes) { if (yes) { if (!spentToday) notBefore = 0; failed = 0; } hold(); },
+    release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter(isHeld); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
     say: (text, here, onStep, id) => run(id, () => answer(id, text, here, onStep)), choose,
     again(now) {
       if (now && !spentToday) { notBefore = 0; failed = 0; }
-      rereading ??= (async () => {
+      hold(); rereading ??= (async () => {
         const all = recent(o.ctx());
         for (const h of all.filter((x) => replyOf(x)?.state === 'reading')) await run(h.id, () => answer(h.id, h.text ?? '', undefined));
         if (o.may() && o.clock() >= notBefore) for (const { id } of all.filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue; if (await readAgain(h)) { failed = 0; spentToday = false; } else { rest(replyOf(get(id))?.waits); break; } }

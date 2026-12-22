@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './errors.ts';
 
 test.use({ serviceWorkers: 'allow' });
 test('the app opens with no connection', async ({ page, context, browserName }, info) => {

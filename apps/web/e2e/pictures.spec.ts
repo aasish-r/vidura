@@ -1,7 +1,7 @@
 // A picture of every screen in every look. While there: nothing is wider than the page, nothing is fetched from
 // elsewhere, nothing is refused by the page's own policy, and axe finds nothing serious.
 import AxeBuilder from '@axe-core/playwright';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Page } from './errors.ts';
 import { placeAt } from '../src/routes.ts';
 import { opens } from '../src/screens/left.ts';
 import type { Look } from './playwright.config.ts';

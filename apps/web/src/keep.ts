@@ -2,10 +2,11 @@
 // and the ones on their way to the engine. The key is made in this browser and cannot be read out of it, not even by us.
 // It is not the vault. It exists so that a closed app never costs anyone a sentence.
 
+import { demoAt } from './asked.ts';
+
 interface Box { iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer }
 const STORE = 'kept';
-/** `?demo`: Meera's life instead of this person's, and at which moment. null: these are the person's own records. */
-export const demoAt = new URLSearchParams(location.search).get('demo');
+export { demoAt };
 /** The demo has a drawer of its own, so that trying it never touches a person's words. */
 const drawerName = demoAt === null ? 'vidura-page' : 'vidura-demo';
 

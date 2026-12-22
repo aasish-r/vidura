@@ -111,10 +111,11 @@ test('the page is there at once for somebody who has begun, also while the recor
   await context.close();
 });
 
-for (const lost of [1, 99]) test(`the store's program file does not come ${lost === 1 ? 'once: it is asked for again' : 'at all: the page says so, and offers to try again'}`, async ({ page }) => {
+// The page asks once and the engine's thread after it, so that a line that breaks twice meets a try of the thread's own.
+for (const lost of [2, 99]) test(`the store's program file does not come ${lost === 2 ? 'twice, and once is not enough: it is asked for again' : 'at all: the page says so, and offers to try again'}`, async ({ page }) => {
   let asked = 0; await page.route(/\.wasm$/, (r) => (++asked > lost ? r.continue() : r.abort())); const wrong: string[] = []; page.on('pageerror', (e) => wrong.push(e.message)); page.on('console', (m) => { if (/Unhandled/.test(m.text())) wrong.push(m.text()); });
   await page.goto('/');
-  if (lost === 1 || await page.evaluate(() => navigator.storage.getDirectory().then(() => false, () => true))) await expect(button(page, 'Madam')).toBeVisible();   // a window that keeps nothing needs no store
+  if (lost === 2 || await page.evaluate(() => navigator.storage.getDirectory().then(() => false, () => true))) await expect(button(page, 'Madam')).toBeVisible();   // a window that keeps nothing needs no store
   else { await expect(page.getByText('I could not open your records just now.')).toBeVisible({ timeout: 15_000 }); await expect(button(page, 'Try again')).toBeVisible(); }
-  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(1); expect(wrong, 'nothing fails unheard').toEqual([]);
+  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(2); expect(wrong, 'nothing fails unheard').toEqual([]);
 });

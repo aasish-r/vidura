@@ -106,9 +106,9 @@ test.describe('a new version', () => {
     const s = await site(dist), old = await context.newPage(), before = only(dist, next), after = only(next, dist);
     try {
       await begun(old, s.at); await old.goto(`${s.at}/#/tasks/personal`); await old.reload(); await expect(ladder(old)).toBeVisible();
-      const beside = await context.newPage(); await beside.goto(`${s.at}/#/notes`); await beside.evaluate(() => { document.title = 'still here'; });
+      const beside = await context.newPage(); await beside.goto(`${s.at}/#/notes`); await beside.evaluate(() => { document.title = 'still here'; }); await expect(old.getByText('Moving here from your other window.')).toBeVisible({ timeout: 20_000 });
       // Half a sentence in the old window. Then a window of a later version takes the records and changes them, and the old one asks for them again.
-      await bar(old).fill('Ask Amma about the'); s.put(next);
+      await front(old); await bar(old).fill('Ask Amma about the'); s.put(next);
       const fresh = await context.newPage(); await fresh.goto(`${s.at}/fresh#/tasks/personal`); await expect(ladder(fresh)).toBeVisible({ timeout: 20_000 });
       await front(old);
       const line = old.getByRole('heading', { name: 'A newer Vidura wrote these records.', exact: false }); await expect(line).toBeVisible({ timeout: 20_000 });

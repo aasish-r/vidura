@@ -31,6 +31,8 @@ const opening = start();
 startRouter();
 followTextSize();
 noteMistakes(engine);
+// One turn for everybody else before the long one: the engine's thread was asked for a moment ago, and a browser starts it only when this script takes a break.
+await new Promise((go) => { setTimeout(go); });
 render(<Safe instead={() => <main class="cannot"><CannotShow /></main>}><App /></Safe>, document.getElementById('app')!);
 followKeyboard();
 startKeys();

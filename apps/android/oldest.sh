@@ -15,6 +15,7 @@ adb exec-out screencap -p > "$pictures/oldest.png"
 adb shell pidof $app >/dev/null && ! adb logcat -d | grep -qE "ANR in $app|Process: $app," && say pass "It runs" || say fail "It runs"
 # Looked at twice: the web view tells its words only to someone who has asked before.
 adb shell uiautomator dump /data/local/tmp/window.xml >/dev/null; sleep 5; adb shell uiautomator dump /data/local/tmp/window.xml >/dev/null; adb shell cat /data/local/tmp/window.xml > "$pictures/window.xml"
+grep -q "package=\"$app\"" "$pictures/window.xml" || say fail "Something else lies over the app: $(grep -oE 'text="[^"]+"' "$pictures/window.xml" | cut -d\" -f2 | paste -sd, -)"
 grep -q "WebView" "$pictures/window.xml" && grep -q "One update first" "$pictures/window.xml" && say pass "It says that the web view is too old" || say fail "It says that the web view is too old"
 at=$(grep -oE 'text="Open the Play Store"[^>]*bounds="[^"]*"' "$pictures/window.xml" | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); read -r x1 y1 x2 y2 <<< "$at"
 # This emulator has no Play Store. That Android is asked for that page is as far as it goes here.

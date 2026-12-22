@@ -56,7 +56,7 @@ object Ear {
     }
 
     fun listen(ctx: Context, languages: List<String>, hints: List<String>, to: Hears) {
-        hears?.hear(null, false, "")
+        hears?.let { note("taken over by another listener"); it.hear(null, false, "") }
         hears = to
         if (recogniser != null) { if (words.isNotEmpty()) to.hear(words, false, null) } else begin(ctx.applicationContext, languages, hints)
     }
@@ -114,7 +114,7 @@ object Ear {
     private class Listener(private val r: SpeechRecognizer) : RecognitionListener {
         private fun best(b: Bundle?) = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
         override fun onPartialResults(b: Bundle?) { best(b).let { if (it.isNotEmpty() && recogniser === r) { words = it; hears?.hear(it, false, null) } } }
-        override fun onResults(b: Bundle?) { best(b).let { if (it.isNotEmpty()) hears?.hear(it, true, null) }; end(r, "") }
+        override fun onResults(b: Bundle?) { note("ended with results"); best(b).let { if (it.isNotEmpty()) hears?.hear(it, true, null) }; end(r, "") }
         override fun onError(error: Int) { note("ended with $error"); end(r, whyEnded(error, stopped)) }
         override fun onReadyForSpeech(p: Bundle?) {}
         override fun onBeginningOfSpeech() {}

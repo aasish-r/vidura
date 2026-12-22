@@ -29,13 +29,22 @@ Round 1, 22 December, 08:05 to 09:00 UTC (stopped by the usage limit from 08:27 
 | The pages waited for `build/first` | before round 1 | joined in `trial/ui`, eleven clashes settled. Results below |
 | The speed job is red by the luck of the machine | before round 1 | 300 records opened in under 850 ms: 6 of 7 green. Slower: 2 of 14. C4 has built "slow machine, not judged", which stays red |
 | `npm run tested` was red on breaks | round 1 | Vite's own lock took a server stopped a moment ago for a running one. Mended with `--bypass-lock` on `build/faster` and `trial/ui`; the port stays strict |
-| Caches of 12.4 GB, downloads refused | round 1 | `build/caches`, on top of `build/security`. Waits for the lead, see below |
-| `fix-records` and `fix-medicine` clash in 12 files | round 1 | V2 is asked to merge medicines now. **Check that it was done** |
+| Caches of 12.4 GB, downloads refused | round 1 | `build/caches`, on top of `build/security`: 1.1 GB for one set, read by engine and Android on GitHub. No minutes saved. That the size caused the refusals is not proven. Waits for the lead, see below |
+| `fix-records` and `fix-medicine` clash in 12 files | round 1 | done: 3 files now, and `voice4` with `fix-medicine` none |
 | Teams push too seldom | round 1 | a hook that pushes each commit, see below. Waits for the lead |
 
 ## Results on `trial/ui`
 
-Still running when this was written.
+| Part | On | Result |
+| --- | --- | --- |
+| Pictures and behaviour, both browsers | db11a27 | 1,165 pass. WebBell in WebKit hung once while opening, 12 of 12 when repeated, cause not found |
+| World | 79272a4 | green, 12 of 12 breaks noticed |
+| Engine | 79272a4 | green, 117 of 117 noticed |
+| Check, evaluation sets | 79272a4 | green |
+| Syncing | 261ed3f | green, 5 times 4,000 histories, 91 of 91 rules |
+| Web breaks | adc393b | running when this was written |
+
+Not run: Android and speed on the joined pages. No `Tested-tree` line was written, because the parts ran on different commits.
 
 ## What waits for the lead
 
@@ -63,8 +72,9 @@ It makes every commit public at once. A team that works on a private finding has
 
 ## Next round, in this order
 
+0. The session of round 1 may still be at work on the web breaks: read the last UNBLOCK post first.
 1. `build/ui`: is it green on GitHub? What is red goes to U1, U2 or U3 by its file.
-2. Have V2 and V4 merged medicines? Count the clashes again (`git merge-tree --write-tree --name-only`).
+2. Count the clashes between the branches again (`git merge-tree --write-tree --name-only`), above all with `fix-server`, K1 and K2.
 3. Caches: is the file on `main`, and does a job say "Cache restored"? Post minutes and GB.
 4. Take L1's runner for breaks (79 s in place of 5 min 16 s) into `npm run tested` once it is joined.
 5. The web breaks are the longest part of `npm run tested`: give each share a port of its own.

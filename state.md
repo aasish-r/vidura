@@ -1,80 +1,64 @@
 # The unblocker's page
 
-Round 1, 22 December, 08:05 to 09:00 UTC (stopped by the usage limit from 08:27 to 08:43).
+Round 2, 22 December, 09:05 to 09:35 UTC. Round 1 ended at 09:27 with `build/ui` (856237b).
 
 ## Measures
 
-| | 08:05 | 08:45 |
+| | Round 1 | Round 2 |
 | --- | --- | --- |
-| Jobs waiting | 63 (the lead's count) | about 27 at 08:23, before the new triggers reached every branch |
-| Wait of a job before it starts, middle | 5 to 13 min | 0.4 min, longest 4.8 (20 jobs since 08:25) |
-| "Sync, the long way" | 920 of 2,714 runner minutes in 200 runs, 649 of them cancelled | only on `build/first`, `build/ui`, `main` |
-| Browser runs of `build/first` that were cut off by the next push | 4 of the last 7 | none: the run is finished, the newest one behind it waits |
-| `build/first` | never all green | 2acc238 green in all: pictures, breaks, world, speed, engine, Android, Check |
+| Wait of a job before it starts, middle | 0.4 min, longest 4.8 | 0.3 min, longest 4.4 (67 jobs since 09:05) |
+| A browser run from start to its last result | 13 to 14 min on `build/first`, 20 on `trial/ui` | 8 min on `build/faster` (6.8 to the last test, then the contact sheets) |
+| Page breaks on GitHub, the same 63 | 10 to 12 min | 5.0 on one machine, 3.6 on two |
+| Engine breaks, the same 117, on a team's machine | 5 min 16 s (L1's figure) | 1 min 15 s |
+| Android builds refused by Maven Central | several in the hour | none of the 2 builds that read `main`'s cache |
+| Files that clash between the pages and `build/k1` | 13 | none, joined in `trial/keys` |
 
 ## The critical path to the first testers
 
-1. `build/ui` from `trial/ui`, everything once on GitHub, then the review of the pages.
-2. Medicines (V1), then voice with guardrails (V4, G1, W1), then records (V2).
-3. Keys: K2, then K1, then the server (V3). No join while a finding of weight high is open.
-4. Security's build and page (S1), then the caches on top of it.
-5. #9, #17, #16, #25. Then everything on `main` from nothing, and real devices.
+1. `build/ui`: everything runs on GitHub now, then the review of the pages.
+2. **Keys: `trial/keys` = `build/ui` + K1 + K2 + V3.** No join while a finding of weight high is open.
+3. Medicines (V1), then voice with guardrails (V4, G1, W1), then records (V2).
+4. Security's build and page (S1), then `build/caches`.
+5. #9, #17, #16, which nobody has. #9 waits for records and the server by the lead's rule.
+6. Everything on `main` from nothing, and real devices.
 
-1, 2 and 3 go side by side.
+1 to 4 go side by side.
 
 ## Chokes
 
 | Choke | Since | State |
 | --- | --- | --- |
-| The pages waited for `build/first` | before round 1 | joined in `trial/ui`, eleven clashes settled. Results below |
-| The speed job is red by the luck of the machine | before round 1 | 300 records opened in under 850 ms: 6 of 7 green. Slower: 2 of 14. C4 has built "slow machine, not judged", which stays red |
-| `npm run tested` was red on breaks | round 1 | Vite's own lock took a server stopped a moment ago for a running one. Mended with `--bypass-lock` on `build/faster` and `trial/ui`; the port stays strict |
-| Caches of 12.4 GB, downloads refused | round 1 | `build/caches`, on top of `build/security`: 1.1 GB for one set, read by engine and Android on GitHub. No minutes saved. That the size caused the refusals is not proven. Waits for the lead, see below |
-| `fix-records` and `fix-medicine` clash in 12 files | round 1 | done: 3 files now, and `voice4` with `fix-medicine` none |
-| Teams push too seldom | round 1 | a hook that pushes each commit, see below. Waits for the lead |
+| Pages and keys clashed in 13 files | round 2 | settled in `trial/keys` |
+| Android is red because Maven Central refuses GitHub's machines | round 1 | the reading of `main`'s cache and a second try are taken out of `build/caches` and stand on `build/faster`. Waits for the lead's join |
+| Browser runs: one browser after the other, breaks one by one | round 2 | on `build/faster`, with the same tests and the same breaks. Waits for the lead's join |
+| Every two teams clash in the engine's list of breaks | round 1 | `.gitattributes` on `build/faster` keeps both sides' lines. Tried on five pairs of branches. It helps a branch once it has merged `build/first` |
+| `voice4` and `fix-records` clash in 6 files, `security` and `trial/keys` in 6 | round 1 | open, first thing next round |
 
-## Results on `trial/ui`
+## Results on `trial/keys`
 
 | Part | On | Result |
 | --- | --- | --- |
-| Pictures and behaviour, both browsers | db11a27 | 1,165 pass. WebBell in WebKit hung once while opening, 12 of 12 when repeated, cause not found |
-| World | 79272a4 | green, 12 of 12 breaks noticed |
-| Engine | 79272a4 | green, 117 of 117 noticed |
-| Check, evaluation sets | 79272a4 | green |
-| Syncing | 261ed3f | green, 5 times 4,000 histories, 91 of 91 rules |
-| Web breaks | adc393b | running when this was written |
+| Check, engine with 149 breaks | dea1fda, here | green |
+| Evaluation sets | e2a98b2, here | green |
+| Pictures in both browsers, world, speed, 121 page breaks | dea1fda, GitHub | green |
+| World breaks, Android on the emulator | dea1fda, GitHub | running when this was written (runs 51021104795 and 51021108830) |
+| Syncing the long way | e2a98b2, GitHub | green but for one rule whose test no longer notices. The lead gave it to K2 |
 
-Not run: Android and speed on the joined pages. No `Tested-tree` line was written, because the parts ran on different commits.
+After dea1fda came only the merge of `build/ui`, which changed no file.
 
 ## What waits for the lead
 
-1. **`build/faster`** (ee11e4d or newer): join it. Without `--bypass-lock` every `npm run tested` with breaks can fail for nothing.
-2. **`.github/workflows/caches.yml` on `build/caches`**: read it and put it on `main`. Then start it by hand with the commit of `build/first` you have read, in full (40 letters). Then join `build/caches` after `build/security`.
-3. **Delete the old caches yourself.** This machine may not: "Access to this GitHub Actions path is not permitted through this proxy" (403), for reading the list too. After step 2, all of `Linux-X64-browsers-*`, `node-cache-*` and `setup-java-*`, and never `android-test-key-1`. Also what `trial/caches` saved, and then the branch.
-4. **Push by itself**, in `.claude/hooks/cloud.sh` on `main`. Tried in an empty repository: it pushes a team's branch after each commit, and never `main`, `build/first` or `build/ui`, and never by force.
-
-```sh
-cat > .git/hooks/post-commit <<'HOOK'
-#!/bin/sh
-b=$(git symbolic-ref --quiet --short HEAD) || exit 0
-case "$b" in main|build/first|build/ui) exit 0 ;; esac
-(git push --quiet -u origin "$b" >/dev/null 2>&1 &)
-HOOK
-chmod +x .git/hooks/post-commit
-```
-
-It makes every commit public at once. A team that works on a private finding has to know that.
+1. **Join `build/faster`.** Its browser run is green in all (51020971208). Its Android run (51019648579) is green but for the emulator, which was still running.
+2. **`caches.yml` on `build/caches`** has a Gradle step that goes on after a refusal. Copy it to `main` when convenient. The cache is filled, so there is no hurry.
+3. **A second address for Gradle: my proposal is no.** Every branch reads what `main` has kept, so Maven Central is asked only when a version changes. A mirror would need a list of checksums that somebody has to keep.
 
 ## What this machine may and may not do
 
-- `gh issue comment`, `gh pr` and all of GraphQL: no. `gh api repos/.../issues/1/comments -F body=@file`: yes. Labels, issues, starting and cancelling runs: yes. Caches: no.
-- `git push` of new branches: yes.
+- `gh issue comment`, `gh pr` and all of GraphQL: no. `gh api repos/.../issues/1/comments -F body=@file`: yes. Labels, issues, starting runs: yes. Starting a run's failed jobs again: refused with 403 while that run is still going. Caches: no.
 
 ## Next round, in this order
 
-0. The session of round 1 may still be at work on the web breaks: read the last UNBLOCK post first.
-1. `build/ui`: is it green on GitHub? What is red goes to U1, U2 or U3 by its file.
-2. Count the clashes between the branches again (`git merge-tree --write-tree --name-only`), above all with `fix-server`, K1 and K2.
-3. Caches: is the file on `main`, and does a job say "Cache restored"? Post minutes and GB.
-4. Take L1's runner for breaks (79 s in place of 5 min 16 s) into `npm run tested` once it is joined.
-5. The web breaks are the longest part of `npm run tested`: give each share a port of its own.
+1. `build/ui` and `trial/keys`: is all of it green on GitHub? What is red goes to its team.
+2. Settle `build/security` with `trial/keys`, and `voice4` with `fix-records`, each in a trial branch, before anybody has to join them.
+3. World breaks are now the longest part of the breaks, because the world has one set of ports.
+4. Who takes #9, #16 and #17?

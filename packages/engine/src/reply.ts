@@ -25,7 +25,7 @@ export interface Reply {
   waits?: Waits; provisional?: true;
   /** The records this answer was made from, by name or by their words. When one of them is forgotten, every device takes the answer out, and `lost` is what is left (core/taken.ts). */
   of?: Id[]; lost?: true;
-  /** The changes this answer knew of: those it made, and those of the answer before it. `asked`: what another device had made of the sentence, and the person was asked about (twins.ts). */
+  /** The changes this answer knew of: those it made, and those of the answer before it. `asked`: what else had been made of the sentence, and is settled: another device's answer that the person was asked about, or one that a better one replaced (twins.ts). */
   counts?: Stamp[]; asked?: Stamp[];
   yes?: Stamp;                   // read although it is older than this yes, because the person said so
 }

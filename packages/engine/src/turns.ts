@@ -12,7 +12,7 @@ import { L, SEALS } from './lines.ts';
 import { earlier, look, named, notFor } from './look.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
-import { causedBy, REREAD } from './twins.ts';
+import { causedBy } from './twins.ts';
 import { CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
 import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
@@ -62,9 +62,11 @@ export function turnsOf(o: Told): Turns {
   /** What this device sent stands in a field of its own beside the answer. No answer can shorten it, and no other device writes there. */
   const mine = () => sentField(o.ctx().s.device), ownSent = (h: Happening | undefined): Sent[] => (h as unknown as Record<string, Sent[]> | undefined)?.[mine()] ?? [], withSent = (h: Happening, sent: Sent[]): Happening => ({ ...h, [mine()]: sent.length ? sent : undefined });
   /** What was known of a sentence when the work on it began. Something may come in from another device meanwhile, and the answer that is made here does not know of it. */
-  const began = new Map<Id, { known: string[]; there: Set<string> }>();
-  const begin = (id: Id) => { const all = causedBy(o.ctx(), id).map((x) => x.at), r = replyOf(get(id)); began.set(id, { known: r && r.state !== 'reading' ? r.counts ?? all : [], there: new Set(all) }); };
-  const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...r.counts ?? [], ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && !b?.there.has(at))])], ...(asked.length ? { asked } : {}) }; };
+  const began = new Map<Id, { known: string[]; there: Set<string>; replaced: string[] }>();
+  const begin = (id: Id) => { const all = causedBy(o.ctx(), id).map((x) => x.at), r = replyOf(get(id)); began.set(id, { known: r && r.state !== 'reading' ? r.counts ?? all : [], there: new Set(all), replaced: [] }); };
+  /** A better answer takes the place of what this sentence had made. It does not count it any more, and that is all: so it can stand again where another device's answer does count it (twins.ts). */
+  const replace = (c: Ctx, id: Id, at: string) => { const b = began.get(id); if (b) { b.known = b.known.filter((x) => x !== at); b.replaced.push(at); } if (c.s.history.get(at)?.old) throw new Error('nothing to undo'); c.s.agree(id, (x) => x.at !== at, 'vidura'); };
+  const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...r.counts ?? [], ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && !b?.there.has(at))])], ...(asked.length ? { asked } : {}) }; };
   const write = (id: Id, reply: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...withSent(h, together(ownSent(h), back.get(id))), ...(text !== undefined ? { text } : {}), reply: { ...reply, ...counted(c, id, reply) } as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });
 
   /**
@@ -106,7 +108,7 @@ export function turnsOf(o: Told): Turns {
       async commit(deeds, instead) {
         return o.change((c) => {
           if (!get(id)) throw new Error('forgotten');                          // while it was read: nothing is made of words that are gone
-          const now = at ? o.ctx(at) : c; if (instead) c.s.undo(instead, c.w.me, { say: REREAD });
+          const now = at ? o.ctx(at) : c; if (instead) replace(c, id, instead);
           const f = file(now, deeds, id, me.currency, here), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           for (const x of f.forget) forget(c, [x, ...goesWith(c, x)]);
           return { change: ch?.ops.length ? ch.at : '', ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
@@ -226,6 +228,8 @@ export function turnsOf(o: Told): Turns {
     say: (text, here, onStep, id) => run(id, () => answer(id, text, here, onStep)), choose,
     again(now) {
       if (now && !spentToday) { notBefore = 0; failed = 0; }
+      // One is under way that began when there was no reason to try. What is new gets its turn after it.
+      if (now && rereading) return rereading.then(() => this.again());
       hold(); rereading ??= (async () => {
         const all = recent(o.ctx());
         for (const h of all.filter((x) => replyOf(x)?.state === 'reading')) await run(h.id, () => answer(h.id, h.text ?? '', undefined));
@@ -273,7 +277,7 @@ const undone = (c: Ctx, at: string): boolean => c.s.undone(at);
 /** The newest change that can still be taken back, whatever made it. The words of a sentence are not a change: they stay. */
 function lastChange(c: Ctx): string | undefined {
   const all = [...c.s.history.values()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return goesBy(id, 'reads:went') || (!!r && !isThing(r) && r.act === 'said'); };
-  return all.filter((x) => !x.undoes && x.say !== EVENED && !x.old && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
+  return all.filter((x) => !x.undoes && x.say !== EVENED && c.s.holds(x.at) && !x.old && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
 }
 /** Would "undo" reach back over other sentences to a medicine? What it took back would be a ring, and nobody would see which. That one has its own Undo, beside it. */
 function overMedicine(c: Ctx, at: string, own: Id): boolean {

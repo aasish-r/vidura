@@ -342,7 +342,7 @@ export class Store {
    * Undo = a new change that puts back every field this change still owns. A field written since, by anyone, is left
    * alone and named, so nobody's later work is lost. A record the change made is marked gone, not half-emptied.
    */
-  undo(at: Stamp, by: Id, meta: { say?: string } = {}): { change: Change; kept: Op[] } {
+  undo(at: Stamp, by: Id): { change: Change; kept: Op[] } {
     const parts = [...this.log].filter(([k]) => k === at || k.startsWith(at + '|')).map(([, x]) => x);   // one sentence may live in two logs; it is still one undo
     if (!parts.length || parts.some((p) => p.old || p.forget)) throw new Error('nothing to undo');
     const every = parts.flatMap((x) => x.ops), all = every.filter((o) => !this.newer(o.id)), ops: Op[] = [], kept: Op[] = every.filter((o) => this.newer(o.id)), src = (id: Id, f: string) => this.regs.get(id)?.[f]?.src;
@@ -357,10 +357,10 @@ export class Store {
       if (src(o.id, o.f) !== (o.src ?? at)) kept.push(o);                      // o.src: undoing an undo
       else back(o.id, o.f, o.was, o.v, { src: o.wasSrc ?? '0', wasSrc: o.src ?? at });
     }
-    const change: Change = { at: this.stamp(), by, ...meta, undoes: at, ops }; this.receive(change); return { change, kept };
+    const change: Change = { at: this.stamp(), by, undoes: at, ops }; this.receive(change); return { change, kept };
   }
-  /** What took this change back. */
-  tookBack(at: Stamp): Change[] { return (this.undoings.get(at) ?? []).map((k) => this.log.get(k)!); }
+  /** Is anything of this change still in the records? What `agree` took off is not, though nobody took it back. */
+  holds(at: Stamp): boolean { return !!this.log.get(at)?.ops.some((o) => this.regs.get(o.id)?.[o.f]?.src === at && !this.recs.get(o.id)?.gone); }
 
   /**
    * Two devices worked on one sentence before they had met, and both wrote. Only what `stands` says is to stay: every field that another of the sentence's changes

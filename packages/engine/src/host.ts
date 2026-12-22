@@ -364,9 +364,9 @@ export function createEngine(o: Options): Host {
   const caughtUp = (): Promise<unknown> | undefined => {
     const c = bare(), some = (vault || joining || hasPlace()) && c.s.between(addDays(c.today, -WAITS_DAYS), c.today).some((h) => (waits(h) && !isHeld(h)) || replyOf(h)?.state === 'reading'), last = vault?.heard() ? vault.copied() : undefined;
     if (!some || (last !== undefined && Math.abs(o.clock() - last) < 20_000)) return undefined;
-    return catching ??= Promise.race([(async () => { await (vault ?? await joined()).go(); })().catch(() => { /* said in Status */ }), new Promise((go) => { setTimeout(go, CATCH_UP); })]).finally(() => { catching = undefined; });
+    catching ??= Promise.race([(async () => { await (vault ?? await joined()).go(); })().catch(() => { /* said in Status */ }), new Promise((go) => { setTimeout(go, CATCH_UP); })]).finally(() => { catching = undefined; }); return catching;
   };
-  const takeUp = async (now?: true): Promise<void> => { const first = caughtUp(); if (first) await first; if (!over) await reads!.again(now); };
+  const takeUp = (now?: true): Promise<void> => { const first = caughtUp(), go = () => (over ? Promise.resolve() : reads!.again(now)); return first ? first.then(go) : go(); };
   /** Something came in from another device, or the work on a sentence has ended: every sentence has one answer again. */
   const met = () => {
     if (over) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;

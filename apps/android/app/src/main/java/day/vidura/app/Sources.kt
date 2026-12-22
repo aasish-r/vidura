@@ -62,7 +62,8 @@ object Sources {
     fun healthThere(ctx: Context) = HealthConnectClient.getSdkStatus(ctx) == HealthConnectClient.SDK_AVAILABLE
     fun screenAllowed(ctx: Context) = ctx.getSystemService(AppOpsManager::class.java).unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName) == AppOpsManager.MODE_ALLOWED
 
-    /** One text for the readers. A source without leave, or one that fails, is left out: the reader takes that as "not known". */
+    /** One text for the readers. A source without leave, or one that fails, is left out: the reader takes that as "not known".
+     *  `refused` names those that Android's own service said no to. It may do so although the leave is given (issue 26), and then that is not "nothing there". */
     suspend fun raw(ctx: Context, names: Collection<String>, days: Int): String {
         val now = Instant.now(); val zone = ZoneId.systemDefault(); val today = LocalDate.now(zone)
         val dates = (days - 1L downTo 0L).map { today.minusDays(it) }
@@ -70,14 +71,15 @@ object Sources {
         val from = dates.first().start()
         val out = JSONObject().put("now", now.toEpochMilli())
             .put("days", list(dates) { JSONObject().put("day", "$it").put("from", it.start().toEpochMilli()).put("to", it.plusDays(1).start().toEpochMilli()) })
+        val refused = JSONArray()
         for (name in names) try {
             out.put(name, when (name) {
                 "calendar" -> calendar(ctx, from.toEpochMilli(), today.plusDays(AHEAD).start().toEpochMilli())
                 "screen" -> if (screenAllowed(ctx)) screen(ctx, maxOf(from, today.minusDays(SCREEN_DAYS.toLong()).start()).toEpochMilli(), now.toEpochMilli()) else null
                 else -> if (healthThere(ctx)) health(HealthConnectClient.getOrCreate(ctx), name, from, now, dates, zone) else null
             })
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { }
-        return out.toString()
+        } catch (e: CancellationException) { throw e } catch (_: SecurityException) { refused.put(name) } catch (_: Exception) { }
+        return out.put("refused", refused).toString()
     }
 
     private fun calendar(ctx: Context, from: Long, to: Long): JSONObject {

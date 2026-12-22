@@ -30,12 +30,12 @@ test('a whole first day after a no', async () => {
 });
 test('"Make it a task" keeps what was said: the day, the hour, and a medicine is one', async () => {
   const make = async (said: string) => { const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say(said); assert.equal(t.unread, 'held', said); assert.ok((await task(e, t.id)).ok, said); return { e, t: await again(e, t.id) }; };
-  const white = await make('BP tablet, 9 pm, daily, the white one'); assert.deepEqual(doses(white.e), ['BP tablet 21:00']);
+  { const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('BP tablet, 9 pm, daily, the white one'); assert.deepEqual([t.state, t.unread, doses(e), t.question!.options[0].label], ['asking', undefined, [], '21:00'], 'a medicine and an hour are the request, and what nobody understood is asked'); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.deepEqual(doses(e), ['BP tablet 21:00']); }
   // No hour in it: asked, and nothing rings before there is an answer.
   const none = await make('my white tablet for the heart'); assert.deepEqual([none.t.state, none.t.question?.text, doses(none.e)], ['asking', 'This does not ring yet. When shall I remind you?', []]); await none.e.say('8 in the morning'); assert.equal(doses(none.e).length, 1); assert.match(doses(none.e)[0], / 08:00$/);
   const friday = await make('Someone should ask the landlord on Friday'); assert.match(friday.t.became[0].note!, /^Friday 25 December/);
   // What cannot be read is said.
-  for (const [said, line, hours] of [['The tablet thing at 6 or so', 'This does not ring yet. When shall I remind you?', ['Today at 18:00', 'Wed 23 at 06:00']], ['kal 6 baje bank jaana hai', 'Yeh abhi nahi bajega. Kab yaad dilana hai?', ['Wed 23, 06:00', 'Wed 23, 18:00']]] as const) { const { t } = await make(said); assert.deepEqual([t.state, t.question?.text], ['asking', line]); assert.deepEqual(t.question!.options.slice(0, 2).map((o) => o.label), hours); assert.equal(t.became.length, 1); }
+  for (const [said, line, hours] of [['The plumber thing at 6 or so', 'This does not ring yet. When shall I remind you?', ['Today at 18:00', 'Wed 23 at 06:00']], ['kal 6 baje bank jaana hai', 'Yeh abhi nahi bajega. Kab yaad dilana hai?', ['Wed 23, 06:00', 'Wed 23, 18:00']]] as const) { const { t } = await make(said); assert.deepEqual([t.state, t.question?.text], ['asking', line]); assert.deepEqual(t.question!.options.slice(0, 2).map((o) => o.label), hours); assert.equal(t.became.length, 1); }
 });
 test('a question that nobody answers is no silence: the phone rings with it at each hour it could be, also for a task made after a no', async () => {
   const rings = async (e: Host) => { let all: { at: number; title?: string; locked?: string }[] = []; const stop = e.agenda((a) => { all = a.entries as never; }); await new Promise((r) => { setTimeout(r, 10); }); stop(); return all; };
@@ -93,7 +93,7 @@ test('the answer may be said as well, a day that was said stays, and what is don
   const u = await e.say('Remind me to oil the door'); assert.ok((await e.once('day', { day: '2026-12-22' })).asks?.length); await e.run({ do: 'tick', id: u.became[0].id, done: true }); assert.equal((await e.once('day', { day: '2026-12-22' })).asks, undefined);
 });
 test('an hour beside something else is not given to a medicine by itself: it is a button', async () => {
-  for (const said of ['Remind me thyroid tablet at 6 am and dinner at 9 pm', 'Remind me about my thyroid tablet and the BP tablet at 9 am']) { const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say(said); assert.deepEqual([t.state, doses(e)], ['asking', []], said); assert.ok(t.question!.options.some((o) => o.label === '09:00' || o.label === '21:00'), said); }
+  for (const said of ['Remind me thyroid tablet at 6 am and dinner at 9 pm', 'Remind me about my thyroid tablet and the BP tablet at 9 am']) { const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say(said); assert.deepEqual([t.state, doses(e)], ['asking', []], said); assert.ok(t.question!.options.some((o) => o.label === '09:00, every day' || o.label === '21:00, every day'), said); }
 });
 test('a reminder that waited for the yes becomes the question after a no, and with other words nothing changes', async () => {
   const { e } = person('2026-12-22T09:40'), gas = await e.say('Remind me that the gas man should be asked about the pipe'), other = await e.say('Someone should ask the landlord about the heating'); assert.equal(gas.unread, 'unasked'); await no(e);

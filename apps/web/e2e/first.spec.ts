@@ -74,8 +74,7 @@ for (const [width, height] of [[320, 568], [390, 780], [780, 390], [1360, 700]] 
 test('the first day of somebody who says no: what is offered works, a tablet keeps its hour, and nothing is asked twice', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click();
   await expect(page.getByText('This I can read here:')).toBeVisible(); await button(page, 'Lunch 400').click(); await expect(bar(page)).toHaveValue('Lunch 400'); await bar(page).press('Enter'); await expect(page.locator('.turn .voice')).toContainText('₹400');
-  await tell(page, 'My thyroid tablet, at 6, the small one'); await expect(page.locator('.turn .voice')).toContainText('Kept, and not read'); await button(page, 'Make it a task').click();
-  await expect(button(page, '06:00')).toBeVisible(); await expect(button(page, '18:00')).toBeVisible(); await button(page, '06:00').click(); await expect(page.locator('.turn .voice')).toContainText('06:00');
+  await tell(page, 'My thyroid tablet, at 6, the small one'); await expect(button(page, '06:00, every day')).toBeVisible(); await expect(button(page, '18:00, every day')).toBeVisible(); await button(page, '06:00, every day').click(); await expect(page.locator('.turn .voice')).toContainText('06:00');
   await tell(page, 'Every day at 6 in the morning, please.'); await expect(page.getByText('What shall I remind you of then?')).toBeVisible(); await tell(page, 'water the plants'); await expect(page.locator('.turn .voice')).toContainText('06:00');
   await expect(button(page, 'Yes, you may')).toHaveCount(0);
 });

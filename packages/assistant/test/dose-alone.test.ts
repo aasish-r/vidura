@@ -23,7 +23,7 @@ test('any word that is on no list, and it stays unread: another day, once, not, 
 test('a no is never read as a yes, in any language: not by itself, and not when a task was asked for', () => {
   for (const said of ['no tomar la pastilla a las 8', 'na goli lena 8 baje', 'I have no tablet at 6', 'não tomar o remédio às 8', 'nahi leni goli 8 baje', 'goli mat lena raat 9 baje', 'ne pas prendre le comprimé à 8 heures', 'die Tablette nicht um 8 nehmen', 'keine Tablette um 8', 'non prendere la pastiglia alle 8', 'tablet at 8, no', 'sin pastilla a las 8', 'never the thyroid tablet at 6', 'no more thyroid tablet at 6', 'without the tablet at 6'])
     for (const asked of [false, true]) assert.equal(doseAlone(said, [], [], asked), undefined, `${said} (${asked})`);
-  assert.deepEqual(doseAlone('remédio no almoço às 13:00')?.hours ?? 'unread', 'unread', 'a meal is on no list yet, so it is left');
+  assert.deepEqual(doseAlone('remédio no almoço às 13:00')?.hours, [['13:00']], '"no almoço" is at lunch, and no no');
 });
 test('an hour that can be two is written down as none of them', () => { assert.equal(doseAlone('remind me about the tablet at 9')?.act.time, ''); assert.equal(doseAlone('thyroid tablet at 6 in the morning')?.act.time, '06:00'); });
 test('how much is not an hour, and a day in front of the word is a day', () => {
@@ -55,8 +55,9 @@ test('a meal chooses between the two hours that were said, and only where one of
 test('with several medicines too, what is not wholly understood is not read', () => {
   for (const said of ['thyroid tablet at 6 and BP tablet', 'thyroid tablet at 6 and call Asha at 9', 'thyroid tablet at 6 and not the BP tablet at 9', 'thyroid tablet at 6 and BP tablet at 9 tomorrow', 'thyroid tablet at 6 and buy BP tablet at 9', 'thyroid tablet at 6 after the gym', 'thyroid tablet at 6 without breakfast', 'thyroid tablet at 6 am and dinner at 9 pm', 'breakfast at 8 and BP tablet at 9 am', 'Lunch at 1 and BP tablet at 2 pm']) assert.equal(dosesAlone(said), undefined, said);
 });
-test('a word before "tablet" that no list knows is no name, so nothing is read', () => {
-  for (const said of ['Avoid tablet at 6', 'pause tablet at 6', 'quit tablet at 6', 'remind me to avoid the tablet at 6', 'hide BP tablet at 6']) assert.equal(doseAlone(said), undefined, said);
+test('a word before "tablet" that no list knows is no name by itself: at the start it is asked about, and elsewhere nothing is read', () => {
+  for (const said of ['Avoid tablet at 6', 'pause tablet at 6', 'quit tablet at 6']) assert.equal(doseAlone(said)?.odd, true, said);
+  for (const said of ['remind me to avoid the tablet at 6', 'hide BP tablet at 6']) assert.equal(doseAlone(said), undefined, said);
   for (const said of ['Losartan tablet at 6 am', 'white tablet at 6 am', 'remind me Shelcal tablet at 6 am', 'vitamin D tablet at 6 am', 'dil ki goli subah 6 baje']) assert.ok(doseAlone(said), said);
   assert.ok(doseAlone('my shelcal tablet at 6 am', [{ id: 'm', name: 'Shelcal' }]), 'on record');
 });

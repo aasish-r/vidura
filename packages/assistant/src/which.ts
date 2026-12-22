@@ -6,6 +6,7 @@ import { type DayPart, partOf } from './daywords.ts';
 import { DIGITS } from './digits.ts';
 import type { Medicine } from './hands.ts';
 import { later } from './later.ts';
+import { byMeal, mealed, plain } from './meals.ts';
 import { inEnglish } from './remedy.ts';
 import { leftOut, meant, namedIn, norm, saysMedicine, tookIt, unnamed } from './medicine.ts';
 
@@ -36,19 +37,15 @@ export function hourSaid(at: string, said: string): boolean {
 const EARLY = { test: (w: string) => partOf(w) === 'morning' }, LATE = { test: (w: string) => ['afternoon', 'evening', 'night'].includes(partOf(w) ?? '') };
 /** The part of the day that was said, when no hour was. It helps to read the answer to "At what time?", and gives no hour by itself. */
 export const partSaid = (said: string): DayPart | undefined => { const all = [...new Set((said.match(/[\p{L}\p{M}]+/gu) ?? []).map(partOf).filter((x): x is DayPart => !!x))]; return all.length === 1 ? all[0] : all.length === 2 && all.includes('night') && all.includes('evening') ? 'night' : undefined; };
-const MEALTIME = /^(?:before|after|with|breakfast|lunch|dinner|supper|food|meals?|na+sht\w*|kha+n[ae]|pehle|baad|antes|despues|depois|desayuno|almuerzo|almoco|cena|jantar|avant|apres|petit|dejeuner|diner|apos|vor|nach|dem|fruhstuck|mittagessen|abendessen|prima|dopo|colazione|pranzo)$/;
+/** With each meal as one word. Where there is none, nothing is changed. */
+const withMeals = (said: string): string => { const p = plain(said), m = mealed(p); return m === p ? norm(said) : m; };
 /** Is this an answer that says an hour and nothing else? */
-export const timeOnly = (said: string): boolean => content(said).every((w) => EARLY.test(w) || LATE.test(w) || MEALTIME.test(w.normalize('NFD').replace(/\p{M}/gu, '')) || /^(?:oclock|uhr|um|as|a|alle|heures?|horas?|ore|gante\w*|gantala\w*|mani\w*|vaje|vage|bje|ta|la|er|i|e|y|et|und|both|noon|midnight|sharp|around|about|roughly|nearly|exactly|tay|lo|ku|ki|ge|inu)$/.test(w));
+export const timeOnly = (said: string): boolean => content(withMeals(said)).every((w) => EARLY.test(w) || LATE.test(w) || /^meal(?:breakfast|lunch|dinner|any)$/.test(w) || /^(?:oclock|uhr|um|as|a|alle|heures?|horas?|ore|gante\w*|gantala\w*|mani\w*|vaje|vage|bje|ta|la|er|i|e|y|et|und|both|noon|midnight|sharp|around|about|roughly|nearly|exactly|tay|lo|ku|ki|ge|inu)$/.test(w));
 /** The words that belong to one hour: up to the next hour on either side. */
 const around = (w: string[], i: number): string[] => { const stop = (x: string) => /\d/.test(x) || HOURS().has(x); let a = i, b = i; while (a > 0 && !stop(w[a - 1]) && i - a < 4) a--; while (b < w.length - 1 && !stop(w[b + 1]) && b - i < 4) b++; const cut = w.slice(i + 1, b + 1).findIndex((x) => /^(?:and|aur|y|e|et|und)$/.test(x)); return [...w.slice(a, i).slice(w.slice(a, i).findLastIndex((x) => /^(?:and|aur|y|e|et|und)$/.test(x)) + 1), ...w.slice(i + 1, cut < 0 ? b + 1 : i + 1 + cut)]; };
-/** A meal says which half of the day is meant, and only where one of the two hours fits it: "at 6 before breakfast", "at 11 before lunch". After midnight nobody has dined at 12, so that is asked. */
-const MEALS = [['breakfast', 'morning', 4, 12, /\b(?:breakfast|na+sht\w*|desayun\w*|cafe da manha|pequeno.almoco|petit.dejeuner|fruhstuck\w*|colazione)\b/], ['lunch', 'afternoon', 10, 17, /\b(?:lunch|almuerzo|almoco|dejeuner|mittagessen|pranzo)\b/], ['dinner', 'evening', 17, 24, /\b(?:dinner|supper|cena|jantar|diner|souper|abendessen|abendbrot)\b/]] as const;
-const mealOf = (said: string) => { const s = said.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''), all = MEALS.filter((m) => m[4].test(s)), one = all.length === 2 && all[0][0] === 'breakfast' && /(?:petit|pequeno)/.test(s) ? all.slice(0, 1) : all; return one.length === 1 ? one[0] : undefined; };
-/** The part of the day a meal is in, to ask "At what time each morning?". It gives no hour by itself. */
-export const mealPart = (said: string): DayPart | undefined => mealOf(said)?.[1];
 /** Every hour in an answer to "At what time?": "8", "8 pm", "raat 9 baje", "8:30 and 20:30". Two for an hour that could be of the morning or of the evening: that is asked, and never guessed. `part`: a part of the day that was said before. */
 export function hoursIn(text: string, part = ''): string[][] {
-  const s = norm(text.replace(/\p{Nd}/gu, (d) => String(digit(d)))).replace(/(\d)\.(?=\d\d(?!\d))/g, '$1:').replace(/([ap])\.m\b\.?/g, '$1m'), out: string[][] = [], w = s.match(/(?<![a-z\d:])\d{1,2}:\d\d|(?<![a-z\d:])\d+(?!\d)|[\p{L}\p{M}]+/gu) ?? [], pad = (h: number, m: string) => `${String(h).padStart(2, '0')}:${m}`;
+  const s = withMeals(text.replace(/\p{Nd}/gu, (d) => String(digit(d)))).replace(/(\d)\.(?=\d\d(?!\d))/g, '$1:').replace(/([ap])\.m\b\.?/g, '$1m'), out: string[][] = [], w = s.match(/(?<![a-z\d:])\d{1,2}:\d\d|(?<![a-z\d:])\d+(?!\d)|[\p{L}\p{M}]+/gu) ?? [], pad = (h: number, m: string) => `${String(h).padStart(2, '0')}:${m}`;
   w.forEach((x, i) => {
     const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : HOURS().get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
     if (saysMedicine(w[i + 1] ?? '') || /^(?:mg|mcg|ml|iu|units?|times?|baar|days?|din|weeks?|months?|puffs?|drops?)$/.test(w[i + 1] ?? '')) return;   // "2 tablets", "500 mg", "for 5 days"
@@ -56,7 +53,8 @@ export function hoursIn(text: string, part = ''): string[][] {
     if (/^(?:noon|midday|mediodia|mezzogiorno|mittag|midi)$/.test(x)) { out.push(['12:00']); return; } if (/^(?:midnight|mitternacht|minuit)$/.test(x)) { out.push(['00:00']); return; }
     if (h > 12 || h === 0 || (t && t[1].length === 2 && t[1][0] === '0' && t[2])) { out.push([pad(h, m)]); return; }
     const early = near.some((y) => EARLY.test(y)) || (!near.some((y) => LATE.test(y)) && part === 'morning'), late = near.some((y) => LATE.test(y)) || (!near.some((y) => EARLY.test(y)) && /^(?:afternoon|evening|night)$/.test(part)), night = near.some((y) => y !== 'pm' && partOf(y) === 'night') || part === 'night';
-    if (early === late || !near.some((y) => EARLY.test(y) || LATE.test(y))) { const meal = mealOf(near.join(' ')), both = [h % 12, h % 12 + 12], fit = meal ? both.filter((x) => x >= meal[2] && x < meal[3]) : []; if (fit.length === 1) { out.push([pad(fit[0], m)]); return; } }
+    const meal = byMeal(near.join(' '), h); if (meal !== undefined) { out.push([pad(meal, m)]); return; }
+    if (late && h >= 10 && h < 12 && (near.some((y) => partOf(y) === 'afternoon') || part === 'afternoon')) { out.push([pad(h, m)]); return; }   // "11 baje dopahar" is before noon
     if (early === late) out.push([pad(h % 12, m), pad(h % 12 + 12, m)].sort()); else out.push([pad(early ? h % 12 : night && (h === 12 || h < 5) ? h % 12 : h % 12 + 12, m)]);
   });
   return out;

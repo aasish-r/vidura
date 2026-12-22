@@ -2,7 +2,7 @@
 import type { Engine } from '@vidura/engine';
 import records from '@vidura/engine/worker?worker&url';
 import { useDemoDrawer } from './keep.ts';
-import example from './stand-in/worker.ts?worker&url';
+import example from './demo/worker.ts?worker&url';
 import { ownScript } from './trusted.ts';
 
 /** This person's records. `?demo` opens Meera's life instead, kept in memory and gone when the window closes; `?demo=2026-12-18T07:10` opens it at that moment. */

@@ -48,7 +48,10 @@ export function dayRow(c: Ctx, h: Happening): Row {
   const x = span(h.when, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
   if (h.state === 'done') { const right = cameTo(c, h); return { ...row, tone: 'done', ...(right ? { right } : {}), ...(t?.role === 'task' ? { tick: 'done' as const } : {}) }; }
+  if (h.state === 'skipped') return { ...row, tone: 'done', right: 'left out' };
+  if (x && x[1] <= c.w.now && h.when.day < c.today && t?.role === 'rhythm' && c.s.find(t.serves)?.line?.unit !== 'dose') return { ...row, tick: 'open' };   // a routine on a day that is over: it can still be marked, and nothing is said about it
   if (x && x[1] <= c.w.now) return { ...row, tone: 'unknown', right: 'not marked', tick: 'open' };
+  const pays = spent(h); if (pays && t?.role !== 'task') row.right = c.f.money(pays.n, pays.unit);
   if (t?.role === 'task') { row.tick = 'open'; if (h.when.start && h.when.minutes && h.when.minutes >= 45) row.right = planned(c, h.when.minutes); }
   else if (!t && h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); }
   const was = h.moves?.at(-1);

@@ -85,14 +85,22 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
 export function goal(s: Store, id: Id) {
   const under = (t: Thing): boolean => t.parent === id || !!t.parent && !!s.get(t.parent) && under(s.thing(t.parent)), gave = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves'));
   const sum = (u: string) => gave.flatMap((h) => h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === u)).reduce((n, e) => ({ n: n.n + e.n!, times: n.times + 1 }), { n: 0, times: 0 });
-  const t = [...s.things()].filter((x) => under(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum('INR'), time: sum('min') };
+  const t = [...s.things()].filter((x) => under(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum(homeUnit(s) ?? ''), time: sum('min') };
 }
 /** Spending by kind. A refund is a negative amount on the same kind. A total is in one currency; what was paid in others is named beside it. */
-export function spending(s: Store, a: Day, b: Day): { by: { t: Thing; v: number }[]; total: number | null; other: Map<string, number> } {
-  const kinds = spendKinds(s), other = new Map<string, number>();
-  const by = kinds.map((t) => ({ t, v: history(s, t, 'day', a, b).reduce<number | null>((n, p) => p.v === null ? n : (n ?? 0) + p.v, null) })).filter((x): x is { t: Thing; v: number } => x.v !== null).sort((x, y) => y.v - x.v || (x.t.id < y.t.id ? -1 : 1));
-  for (const t of kinds) for (const h of s.touching(t.id)) if (h.state === 'done' && h.when.day >= a && h.when.day <= b) for (const e of h.effects) if (e.thing === t.id && e.kind === 'moves' && e.unit !== t.line!.unit) other.set(e.unit!, (other.get(e.unit!) ?? 0) + e.n!);
-  return { by, total: by.length ? by.reduce((n, x) => n + x.v, 0) : null, other };
+export function spending(s: Store, a: Day, b: Day): { by: { t: Thing; v: number }[]; total: number | null; unit: string; other: Map<string, number> } {
+  const unit = homeUnit(s) ?? '', other = new Map<string, number>(), add = (u: string, n: number) => other.set(u, (other.get(u) ?? 0) + n), all = spendKinds(s);
+  const sum = (t: Thing) => history(s, t, 'day', a, b).reduce<number | null>((n, p) => p.v === null ? n : (n ?? 0) + p.v, null);
+  const by = all.filter((t) => t.line!.unit === unit).map((t) => ({ t, v: sum(t) })).filter((x): x is { t: Thing; v: number } => x.v !== null).sort((x, y) => y.v - x.v || (x.t.id < y.t.id ? -1 : 1));
+  // Two currencies are never added. What was spent in another one stands beside the total, in its own.
+  for (const t of all) if (t.line!.unit !== unit) { const v = sum(t); if (v !== null) add(t.line!.unit, v); }
+  for (const t of all) for (const h of s.touching(t.id)) if (h.state === 'done' && h.when.day >= a && h.when.day <= b) for (const e of h.effects) if (e.thing === t.id && e.kind === 'moves' && e.unit !== t.line!.unit) add(e.unit!, e.n!);
+  return { by, total: by.length ? by.reduce((n, x) => n + x.v, 0) : null, unit, other };
+}
+/** The currency they live in: the one of the account they use, or of the first money they noted. The same on every device, whatever order the records came in. */
+export function homeUnit(s: Store): string | undefined {
+  const first = (kind: string) => [...s.things()].filter((t) => t.line?.kind === kind && !t.with).sort((x, y) => ((x.made ?? '9') + x.id < (y.made ?? '9') + y.id ? -1 : 1))[0]?.line?.unit;
+  const main = s.find('account'); return main?.line?.kind === 'account' ? main.line.unit : first('account') ?? first('spend');
 }
 /** The kinds money goes to, and the plain "spending" that nobody has given a kind yet. */
 export const spendKinds = (s: Store): Thing[] => [...s.things()].filter((t) => t.line?.kind === 'spend');

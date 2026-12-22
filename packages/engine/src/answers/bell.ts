@@ -1,6 +1,7 @@
-import { addDays, type Future, instant, noDay, sideOf, type Thing, wallAt, weigh } from '@vidura/core';
+import { addDays, type Future, instant, isThing, noDay, sideOf, type Thing, wallAt, weigh } from '@vidura/core';
 import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
+import { spoken } from '../format.ts';
 import { L } from '../lines.ts';
 import { futureCard } from './futures.ts';
 import { taskRow } from './rows.ts';
@@ -18,10 +19,12 @@ export function waysOf(c: Ctx, q: Thing): { key: string; f: Future }[] {
 }
 /** What Vidura thought beforehand. It is locked in the record and only read once the question is answered. */
 export const guessed = (q: Thing): string | undefined => { const g = q.question?.guess?.replace(/^sealed:/, ''); return g ? q.question!.ways.find((w) => w.label.toLowerCase().replace(/ /g, '-') === g)?.label ?? g : undefined; };
-const BLOCK = 20;
+const BLOCK = 20, ENOUGH = 10;                                                 // before ten answers a record says nothing
 /** The last answers to questions of this kind, oldest first: was the guess right? */
 export const record = (c: Ctx, kind: string): boolean[] => [...c.s.things()].filter((t) => t.role === 'question' && t.question?.kind === kind && t.question.right !== undefined).sort((a, b) => ((a.closed ?? '') + a.id < (b.closed ?? '') + b.id ? -1 : 1)).slice(-BLOCK).map((t) => t.question!.right!);
 
+/** "Hotstar renews tomorrow" is no longer true once it was let go. */
+function lapsed(c: Ctx, q: Thing): string | undefined { const h = c.s.get(q.question!.of ?? ''), t = h && !isThing(h) && h.state === 'skipped' ? c.s.find(h.thing) : undefined; return renewal(q) && t && h && !isThing(h) ? `${t.name} lapses ${spoken(c.f, h.when.day, c.today)}` : undefined; }
 const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
 export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
   bell(c) {
@@ -34,7 +37,7 @@ export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
           futures: waysOf(c, q).map(({ key, f }) => futureCard(c, f, key, { ...(renewal(q) ? { next: f.costs.some((x) => x.k === 'without') ? L.cancelYourself : L.renewsItself } : {}) })) })),
         ...decided.map((q) => {
           const change = [...c.s.log.values()].filter((x) => !x.old && x.ops.some((o) => o.id === q.id && o.f === 'state' && o.v === 'done')).at(-1)?.at, g = guessed(q), right = record(c, q.question!.kind), stop = `ask:${q.question!.kind}`;
-          return { id: q.id, title: q.name, futures: [], ...(change ? { decided: { change, ...(g ? { guess: { text: g, right, note: L.guessNote(right.filter(Boolean).length, right.length) } } : {}),
+          return { id: q.id, title: lapsed(c, q) ?? q.name, futures: [], ...(change ? { decided: { change, ...(g ? { guess: { text: g, ...(right.length >= ENOUGH ? { right, note: L.guessNote(right.filter(Boolean).length, right.length) } : {}) } } : {}),
             ...(right.length >= BLOCK && right.filter(Boolean).length >= BLOCK - 2 && !c.s.find(stop) ? { offer: { id: stop, line: L.stopAsking(c.address ? `, ${c.address}` : ''), options: [{ key: 'stop', label: 'Stop asking' }, { key: 'keep', label: 'Keep asking' }] } } : {}) } } : {}) };
         }),
       ],

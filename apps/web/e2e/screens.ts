@@ -16,7 +16,7 @@ export const PHONE: Shot[] = [
   { name: 'Said', moment: '2026-12-18T07:10', at: '#/words/2026-12-17' },
   { name: 'Say', act: (p) => p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click() },
   { name: 'Ask', act: (p) => say(p, 'Asha wants to see a film tonight. Should I say yes?') },
-  { name: 'Fit', act: (p) => say(p, 'I’m going. Re-plan my evening.') },
+  { name: 'Fit', act: async (p) => { await say(p, 'Asha wants to see a film tonight. Should I say yes?'); await p.getByRole('button', { name: /^Go/ }).click(); await expect(p.getByText('Moved off today')).toBeVisible(); } },
   { name: 'WhatNow', act: (p) => say(p, 'What now?') },
   { name: 'PlanWeek', act: (p) => say(p, 'Plan my week.') },
   { name: 'AskAgain', act: (p) => say(p, 'Team drinks tonight. Should I go?') },

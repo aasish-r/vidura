@@ -12,5 +12,5 @@ export interface TaskViews {
   bell: { in: Record<string, never>; out: { line: Line; tasks: Row[];
     /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */
     questions: { id: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text;
-      decided?: { change: string; guess?: { text: Text; right: boolean[]; note: Text }; offer?: { id: string; line: Line; options: { key: string; label: Text }[] } } }[] } };
+      decided?: { change: string; guess?: { text: Text; right?: boolean[]; note?: Text }; offer?: { id: string; line: Line; options: { key: string; label: Text }[] } } }[] } };
 }

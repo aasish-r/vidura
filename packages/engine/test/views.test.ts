@@ -19,13 +19,14 @@ test('the bell: two things, a sealed guess that opens after the answer, and a co
   const e = demoEngine(), b = await bell(e); assert.equal(b.line, 'Two things. Nothing else needs you today.'); assert.deepEqual(b.tasks.map((t) => [t.name, t.right]), [['Passport form', 'no day, due Mon']]);
   const q = b.questions[0]; assert.deepEqual([q.when, q.title, q.futures.map((f) => [f.label, f.fits])], ['Decide today', 'Hotstar renews tomorrow', [['Renew', true], ['Let it lapse', true]]]); assert.deepEqual(q.futures[1].costs, [{ kind: 'without', text: 'Hotstar' }]); assert.ok(!canon(b).includes('let-it-lapse'), 'the guess must not leave before the answer');
   let bells = -1; e.status((s) => { bells = s.bell; }); await new Promise((r) => setTimeout(r)); assert.equal(bells, 2);
-  await e.run({ do: 'answer', id: 'q-hotstar', key: 'way:1' }); const after = await bell(e); assert.equal(bells, 1); assert.equal(after.line, 'One thing left.'); assert.equal(after.questions[0].decided!.guess!.text, 'Let it lapse');
+  await e.run({ do: 'answer', id: 'q-hotstar', key: 'way:1' }); const after = await bell(e); assert.equal(bells, 1); assert.equal(after.line, 'One thing left.'); assert.deepEqual(after.questions[0].decided!.guess, { text: 'Let it lapse' }, 'one answer is no record to show'); assert.equal(after.questions[0].title, 'Hotstar lapses tomorrow');
   await e.run({ do: 'undo', change: after.questions[0].decided!.change }); assert.deepEqual(await bell(e), b);
 });
 test('the week: one short night named, work hours once, a night drawn once', async () => {
-  const w = await demoEngine().once('week', { day: TODAY }); assert.equal(w.title, 'Week of 14 December'); assert.equal(w.line, 'Tuesday night ran short.'); assert.equal(w.days[2].shortNight, '6h 40m'); assert.equal(w.now!.at, 16 * 60 + 42 - 360);
+  const w = await demoEngine().once('week', { day: TODAY }); assert.equal(w.title, 'Week of 14 December'); assert.equal(w.line, 'Tuesday night ran short.'); assert.equal(w.days[2].shortNight, '6h 40m'); assert.equal(w.now!.at, 16 * 60 + 42 - 300);
   for (const d of w.days) { for (const b of d.blocks) assert.ok(b.at >= 0 && b.minutes > 0 && b.at + b.minutes <= w.minutes); assert.ok(Math.abs(d.strip.parts.reduce((n, p) => n + p.share, 0) - 1) < 1e-9); const nights = d.blocks.filter((b) => b.kind.startsWith('sleep')); for (const a of nights) for (const b of nights) assert.ok(a === b || a.at + a.minutes <= b.at || b.at + b.minutes <= a.at, d.name); }
   assert.deepEqual(w.days[3].blocks.filter((b) => !b.kind.startsWith('sleep')).map((b) => b.name).slice(0, 3), ['Run', 'Work', 'Review: Q4 plan']);
+  assert.equal(w.from, '05:00'); assert.equal(w.days[2].blocks[0].name, '6h 40m'); for (const d of w.days.filter((x) => x.past)) assert.ok(!d.blocks.some((b) => b.kind === 'unmarked' && ['Dinner', 'Wind down'].includes(b.name)), `${d.name}: a routine nobody marked is not a failure`);
 });
 test('planning the week: seven tasks with no day and one with a day but no hour, each placed or given two hours to choose from; and planning again changes nothing', async () => {
   const e = demoEngine(), d = await e.run({ do: 'place', ids: 'all', from: '2026-12-21', to: '2026-12-27' }), p = await e.once('planned', { change: d.change! }); assert.equal(p.placed.length + p.out.length, 8); assert.match(p.title, /^Week of 21 December, new this afternoon$/);

@@ -15,13 +15,13 @@ const answer = async (id: string, key: string) => {
   if (d.line) announce(d.line);
 };
 
-/** One dot for each answer. A miss is hollow, so it is not told by colour alone. */
+/** One dot for each answer, once there are ten. A miss is hollow, so it is not told by colour alone. */
 const Guess = ({ g }: { g: NonNullable<NonNullable<Question['decided']>['guess']> }) => (
   <div class="guess">
     <p class="sealed-note"><EnvelopeIcon />{COPY.guessWas}</p>
     <p class="guessed">{g.text}</p>
-    {g.right.length > 0 && <div class="dots" aria-hidden="true">{g.right.map((right, i) => <i key={i} class={right ? '' : 'miss'} />)}</div>}
-    <p class="second">{g.note}</p>
+    {g.right && <div class="dots" aria-hidden="true">{g.right.map((right, i) => <i key={i} class={right ? '' : 'miss'} />)}</div>}
+    {g.note && <p class="second">{g.note}</p>}
   </div>
 );
 

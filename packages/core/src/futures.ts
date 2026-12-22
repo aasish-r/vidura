@@ -80,7 +80,7 @@ export function weigh(w0: World, p: Proposal): Future {
     else if (x?.allDay) put.push({ a: instant(wall(day, '07:00'), zone), b: instant(wall(day, '22:00'), zone), name });
     if (old) does.push({ ...old, when: { ...old.when, ...when! }, moves: [...(old.moves ?? []), { from: old.when, at: wallAt(now, zone), by: w.me }] });
     else if (x) {
-      const spend = x.spend ?? 0, acct = x.from ?? 'account', effects: Effect[] = spend ? [{ thing: acct, kind: 'moves', n: -spend, unit: 'INR' }, { thing: x.into ?? 'spending', kind: 'moves', n: spend, unit: 'INR' }] : [];
+      const spend = x.spend ?? 0, acct = x.from ?? 'account', unit = x.unit ?? 'INR', effects: Effect[] = spend ? [{ thing: acct, kind: 'moves', n: -spend, unit }, { thing: x.into ?? 'spending', kind: 'moves', n: spend, unit }] : [];
       does.push({ id: `new:${x.name}`, act: 'do', by: w.me, via: 'said', text: x.name, state: 'planned', effects, when: when ? { ...when, ...(x.minutes && !when.minutes ? { minutes: x.minutes } : {}) } : { day } });
     }
   }
@@ -142,7 +142,7 @@ export function weigh(w0: World, p: Proposal): Future {
   for (const id of p.drop ?? []) { const h = s.between(addDays(today, -1), addDays(today, 60)).find((x) => x.id === id); if (h) does.push({ ...h, state: 'skipped' }); }
 
   // 4. Money: a yes takes from the next deposit of the fund that takes what is spare, then from the one after.
-  const spend = (p.add ?? []).reduce((n, x) => n + (x.spend ?? 0), 0);
+  const spend = (p.add ?? []).reduce((n, x) => n + (x.spend ?? 0), 0), money = p.add?.find((x) => x.spend)?.unit ?? 'INR';
   const cut = (h: Happening, n: number, fund: Thing) => {
     // A deposit into a shared fund is two records: the one the others see, and my private twin that takes it out of my account. Both shrink.
     for (const x of [h, ...ahead().filter((q) => q.copyOf === h.id)]) does.push({ ...x, effects: x.effects.map((e) => e.kind === 'moves' ? { ...e, n: Math.sign(e.n!) * (Math.abs(e.n!) - n) } : e) });
@@ -151,12 +151,12 @@ export function weigh(w0: World, p: Proposal): Future {
   let soon: Happening[] | undefined; const ahead = () => { soon ??= s.between(today, addDays(today, 200)).filter((h) => h.state === 'planned'); return soon; };
   if (p.deposit) for (const d of p.deposit) { const h = ahead().find((x) => x.id === d.id)!, e = h.effects.find((x) => x.kind === 'moves' && x.n! > 0)!; cut(h, e.n! - d.n, s.thing(e.thing)); }
   else if (spend > 0) {
-    const fund = [...s.things()].filter((t) => t.takesSpare && t.line).sort((a, b) => (a.id < b.id ? -1 : 1))[0]; let left = spend;
+    const fund = [...s.things()].filter((t) => t.takesSpare && t.line?.unit === money).sort((a, b) => (a.id < b.id ? -1 : 1))[0]; let left = spend;
     if (fund) for (const h of ahead()) { const e = h.effects.find((x) => x.thing === fund.id && x.kind === 'moves' && x.n! > 0); if (!e || !left) continue; const n = Math.min(left, e.n!); cut(h, n, fund); left -= n; }
   }
   // 5. Does any account run dry before the next money comes in? Only commitments are counted, so this is arithmetic and not a guess.
   const accounts = [...s.things()].filter((t) => t.line?.kind === 'account'), plan = merge(s, ahead(), does);
-  for (const a of accounts) { let v = balance(s, a); if (v === null) continue; for (const h of plan) { for (const e of h.effects) if (e.thing === a.id && e.kind === 'moves') v += e.n!; if (v < 0) { costs.push({ k: 'below', account: a.id, day: h.when.day, n: -v }); fits = false; break; } } }
+  for (const a of accounts) { let v = balance(s, a); if (v === null) continue; for (const h of plan) { for (const e of h.effects) if (e.thing === a.id && e.kind === 'moves' && e.unit === a.line!.unit) v += e.n!; if (v < 0) { costs.push({ k: 'below', account: a.id, day: h.when.day, n: -v }); fits = false; break; } } }
 
   // 6. Every line with a path that this future bends.
   const lines: Future['lines'] = [];

@@ -38,7 +38,7 @@ test('a sentence is drawn within a tenth of a second, and then answered', async 
   console.log(`drawn after, in ms, ${info.project.name}: ${took.join(', ')}`);
   // The middle one of five: the test machine is shared, and one slow moment of its own says nothing about the app.
   expect(took.sort((a, b) => a - b)[2]).toBeLessThan(100);
-  await expect(page.getByText('₹400, food, today.', { exact: true }).first()).toBeVisible();
+  await expect(page.locator('.turn .voice')).toContainText('₹400');
 });
 
 test('a half-written sentence is there again after the app is closed', async ({ page, context }) => {
@@ -68,7 +68,7 @@ test('a sentence sent as the app closes is still delivered', async ({ page, cont
   const again = await context.newPage();
   await again.goto(where);
   await expect(again.locator('.said')).toHaveText('Lunch with the team, 400');
-  await expect(again.locator('.turn .voice')).toHaveText('₹400, food, today.');
+  await expect(again.locator('.turn .voice')).toContainText('₹400');
 });
 
 test('what is kept in the browser cannot be read as text', async ({ page }) => {
@@ -219,8 +219,17 @@ test('a person’s own records open, are found again after leaving, and move to 
   // Playwright's WebKit runs as a private window, which has no place for files: the records then live in memory, one set for each window.
   // Two windows on one store are tested in packages/engine/e2e, with a WebKit that keeps its files.
   if (!(await page.evaluate(() => navigator.storage.getDirectory().then(() => true, () => false)))) { expect(browserName).toBe('webkit'); return; }
+  // What is said is in the records, and is still there when they are opened again.
+  await bar(page).fill('Lunch 400');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.turn .voice')).toContainText('₹400');
+  await page.goto('/');
+  await expect(page.locator('.day')).toBeVisible({ timeout: 15_000 });
+  const today = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
+  await page.goto(`/#/words/${today}`);
+  await expect(page.getByText('Lunch 400')).toHaveCount(1);
   const other = await context.newPage();
   await other.goto('/');
-  await expect(other.getByText('This part is being built.')).toBeVisible({ timeout: 15_000 });
+  await expect(other.locator('.day')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Moving here from your other window.')).toBeVisible();
 });

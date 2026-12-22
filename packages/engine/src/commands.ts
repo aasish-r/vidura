@@ -28,6 +28,17 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   return [{ ...t, state: 'done', closed: c.now } as Thing, { ...base, state: 'done', ...(ahead ? { when: { day: c.today } } : {}), effects: base.effects.length ? base.effects : t.does ?? [] }];
 }
 
+/** Another day or hour for one thing. `null` takes its day away. */
+export function moved(c: Ctx, id: Id, day: Day | null, clock?: string): (Rec | { id: Id; gone: true })[] {
+  const h = happening(c, id), of = h ? undefined : c.s.find(id), from = h ?? (of && nextDay(c, of));
+  // A day taken from a repeating thing is left out for good. Taking the record away would only let the rule put it back.
+  if (day === null) return !from ? [] : [c.s.find(from.thing)?.role === 'rhythm' ? { ...from, state: 'skipped' } : { id: from.id, gone: true }];
+  const minutes = from?.when.minutes ?? of?.minutes, at = clock ?? from?.when.start?.slice(11), when = { day, ...(at ? { start: wall(day, at) } : {}), ...(minutes ? { minutes } : {}), ...(from?.when.zone ? { zone: from.when.zone } : {}) };
+  if (from) return [{ ...from, when, moves: [...(from.moves ?? []), { from: from.when, at: c.now, by: c.w.me }] }];
+  return of?.role === 'task' ? [{ id: `plan:${of.id}`, act: 'do', by: c.w.me, via: 'said', thing: of.id, state: 'planned', effects: [], when }] : [];
+}
+export const addressed = (c: Ctx, as: string): Thing => ({ ...(c.s.find('address') ?? { id: 'address', role: 'known' as const, by: c.w.me, via: 'said' as const, about: c.w.me, name: 'How I am addressed', made: c.now }), text: as.trim() });
+
 /** The same effects for another amount. Only when it is plain which amount is meant: money that left one place for one other. */
 export function withAmount(es: Effect[], n: number): Effect[] | undefined {
   const into = es.filter((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0), out = es.filter((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! < 0);
@@ -41,7 +52,7 @@ const FIELDS: Record<string, (v: unknown, c: Ctx) => boolean> = {
   parent: (v, c) => typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? ''), into: (v, c) => typeof v === 'string' && c.s.find(v)?.line?.kind === 'spend',
 };
 function isDay(v: unknown): boolean { return typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && addDays(v, 0) === v; }
-function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { id: Id; gone: true })[] | undefined {
+export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { id: Id; gone: true })[] | undefined {
   if (!Object.keys(set).length || !Object.entries(set).every(([k, v]) => Object.hasOwn(FIELDS, k) && FIELDS[k](v, c))) return undefined;
   const { amount, into, day, due, ...plain } = set as { amount?: number; into?: Id; day?: Day; due?: Thing['due'] | null }, t = c.s.find(id), h = t ? undefined : happening(c, id);
   if (t) {
@@ -57,26 +68,19 @@ function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { id: Id; 
   const at = h.when.start?.slice(11); return [{ ...h, ...words, effects, when: { ...h.when, ...(day ? { day, ...(at ? { start: wall(day, at) } : {}) } : {}), ...(minutes ? { minutes } : {}) } }];
 }
 /** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. Money that moved stays, or an account would no longer add up. */
-const goesWith = (c: Ctx, id: Id): Id[] => c.s.find(id) ? c.s.touching(id).filter((h) => !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id) : [];
+export const goesWith = (c: Ctx, id: Id): Id[] => c.s.find(id) ? c.s.touching(id).filter((h) => !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id) : [];
 
 const EVERY = 20;                                                              // lines that may go with every answer
 const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.log].filter(([k]) => k === change || k.startsWith(`${change}|`)); return !all.length || all.some(([, x]) => x.old || x.forget); };
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'export' | 'forgetEverything' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'export' | 'forgetEverything' | 'choose' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
     case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld }; const { change, kept } = c.s.undo(cmd.change, c.w.me), left = named(c, kept.map((o) => o.id)); return { ok: true, change: change.at, ...(left.length ? { line: L.leftAlone(left) } : {}) }; }
     case 'tick': return save(c, ticked(c, cmd.id, cmd.done));
-    case 'move': {
-      const h = happening(c, cmd.id), of = h ? undefined : t, from = h ?? (of && nextDay(c, of));
-      // A day taken from a repeating thing is left out for good. Taking the record away would only let the rule put it back.
-      if (cmd.day === null) return !from ? nothing : save(c, [c.s.find(from.thing)?.role === 'rhythm' ? { ...from, state: 'skipped' } : { id: from.id, gone: true }]);
-      const minutes = from?.when.minutes ?? of?.minutes, at = cmd.at ?? from?.when.start?.slice(11), when = { day: cmd.day, ...(at ? { start: wall(cmd.day, at) } : {}), ...(minutes ? { minutes } : {}), ...(from?.when.zone ? { zone: from.when.zone } : {}) };
-      if (from) return save(c, [{ ...from, when, moves: [...(from.moves ?? []), { from: from.when, at: c.now, by: c.w.me }] }]);
-      return of ? save(c, [{ id: `plan:${of.id}`, act: 'do', by: c.w.me, via: 'said', thing: of.id, state: 'planned', effects: [], when }]) : nothing;
-    }
+    case 'move': { const next = moved(c, cmd.id, cmd.day, cmd.at); return next.length ? save(c, next) : nothing; }
     case 'place': {
       const p = planWeek(c.w, cmd.from, cmd.to), only = cmd.ids === 'all' ? undefined : new Set(cmd.ids);
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
@@ -88,7 +92,6 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'expor
       const h = c.s.get(cmd.answer), ask = h && !('role' in h) ? h.reply?.ask as Thing['ask'] : undefined; if (!ask || !h || 'role' in h) return nothing;
       return save(c, [{ id: `card:${h.id}`, role: 'card', by: c.w.me, via: 'said', name: title(h.text ?? ''), page: cmd.page, ask, made: c.now, from: [{ id: h.id, as: 'said' }] }]);
     }
-    case 'choose': return nothing;
     case 'always': {
       if (t?.role !== 'known' || t.state === 'dropped') return nothing;
       if (cmd.on && !t.always && [...c.s.things()].filter((x) => x.always).length >= EVERY) return { ok: false, line: L.cardFull(EVERY) };
@@ -105,7 +108,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'expor
       const next = { ...(t ?? { id: cmd.id ?? c.id(), role: 'note' as const, by: c.w.me, via: 'said' as const, made: c.now }), name, text, ...goal } as Thing;
       return { ...save(c, [next]), go: { to: 'note', id: next.id } };
     }
-    case 'address': { const old = c.s.find('address'), as = cmd.as.trim(); return save(c, [{ ...(old ?? { id: 'address', role: 'known' as const, by: c.w.me, via: 'said' as const, about: c.w.me, name: 'How I am addressed', made: c.now }), text: as } as Thing]); }
+    case 'address': return save(c, [addressed(c, cmd.as)]);
     case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped' } as Thing]); }
   }
 }

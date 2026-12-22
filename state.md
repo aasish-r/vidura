@@ -1,6 +1,6 @@
 # The unblocker's page
 
-Round 3, 22 December, 10:05 to 11:47 UTC, by the session that keeps `trial/next`. Round 4 ran beside it from 11:05 to 11:35; what it found is in here, and its own page is e61e1be.
+Round 3, 22 December, 10:05 to 11:57 UTC, by the session that keeps `trial/next`. Round 4 ran beside it from 11:05 to 11:35; what it found is in here, and its own page is e61e1be.
 
 ## Measures
 
@@ -45,15 +45,16 @@ After that: #17, #9, everything on `main` from nothing, and real devices.
 | 8b6c647 | Android (51042807230) | green on both emulators |
 | 5f2c406 | check, here | 1,306 tests green |
 | 5f2c406 | pictures, world and its breaks, speed (51046056639) | green |
-| 5f2c406 | the other breaks of the pages | 2 not noticed: one mended in 42ea6b7, one with C2 |
+| 5f2c406 | the other breaks of the pages | 2 not noticed: one mended in 42ea6b7, one by C2 in b85dfd0 |
 | 5f2c406 | engine in three browsers and on the Mac (51046060621) | green |
 | 5f2c406 | engine breaks | 315 of 316 noticed, one with V1 |
-| 5f2c406 | Android (51046064307) | oldest green, newest still running at the end of this round |
+| 5f2c406 | Android (51046064307) | oldest green, newest red in one check: "A file of 40 MB is saved whole", with U3. Cause not found |
 | 42ea6b7 | V4's mend: assistant tests, saved answers, lines of the 318 engine breaks, here | green |
+| b85dfd0 | C2's 48e9b0e2 alone: check, here | 1,308 tests green |
 
 **Open:** `evals/heard` 11 of a limit of 10 (V1). "With a vault too" in `went.test.ts` failed once and passed 24 times, cause not found (W1).
 
-**Not run since the joins:** syncing the long way (begun here and stopped for a join), the passkey move, the sealed fact in twenty turns. No whole run on GitHub on 42ea6b7.
+**Not run since the joins:** syncing the long way (begun here and stopped for a join), the passkey move, the sealed fact in twenty turns. No whole run on GitHub since 5f2c406.
 
 ## What this machine may and may not do
 
@@ -67,7 +68,7 @@ Another hourly round ran beside this one from 11:15. The lead's rule since 11:26
 
 ## Next round, in this order
 
-1. The newest Android result on 5f2c406, and the four open things above.
+1. V4's next head, alone. **Not 2d608b2:** `long.test.ts` fails on it. Then what is open above.
 2. Syncing the long way on `trial/next`, before it becomes `build/first`.
 3. One whole run on the commit that is to become `build/first`.
 4. `build/voice-short` with the word `FORM`, in one commit (G1's post of 11:30). Then `build/voice-models` and `build/relay-warm`.

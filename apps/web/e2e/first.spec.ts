@@ -1,7 +1,7 @@
 // The promises of the first minute, tested in a real browser on records of its own: nothing is asked for first, nothing is guessed, nothing leaves.
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
-import { SITE } from './site.ts';
+import { SITE } from './port.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));

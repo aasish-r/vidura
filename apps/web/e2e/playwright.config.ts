@@ -1,5 +1,5 @@
 import { defineConfig, type Project } from '@playwright/test';
-import { PORT, SITE } from './site.ts';
+import { PORT, SITE } from './port.ts';
 
 /** Ways to look at every screen, in two browsers. `large` is text at 200% as a browser does it: the root size grows, and
  *  spacing in rem with it. `zoomed` is 200% as Android's web view does it: the words grow and nothing else.

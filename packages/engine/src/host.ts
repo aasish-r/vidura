@@ -15,14 +15,15 @@ import type { Agenda, Bytes, Fact } from './phone.ts';
 import { keep, kept, type Life, load, type Rows, save, type Statement } from './saved.ts';
 import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
-import { count, say, type Voice } from '@vidura/assistant';
-import { addressIn, noted } from './answers/first.ts';
+import { count, say, type Voice } from '@vidura/assistant/lines';
+import { noted } from './answers/first.ts';
 import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
 import { countryOf } from './place.ts';
 import { CONSENT, covered, isHeld, waits } from './reply.ts';
 import type { Sql } from './sql.ts';
-import { sealedAt, sealedValues } from './sealed.ts';
-import { sealedLine, turnsOf } from './turns.ts';
+import type * as Reading from './reading.ts';
+import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
+import type { Told, Turns } from './turns.ts';
 import type { Vault, VaultSetup } from './vault.ts';
 import { whoCame } from './told.ts';
 import type { Secrets } from '@vidura/money';
@@ -44,6 +45,10 @@ export interface Options {
   place?(): Place;
   /** Which version of the app this is. It stands beside each mistake that is noted, and in the file for another program. */
   made?: string;
+  /** The rules for reading a sentence, a file of its own. Left out: it is fetched here. A test hands over one that does not come. */
+  reading?(): Promise<typeof Reading>;
+  /** When the first day stands on the page. What waits to be read, and with it the rules, comes after that. A sentence, a choice and an answer fetch the rules at once. */
+  shown?: Promise<unknown>;
   /** After each write to disk. */
   saved?(): void;
   /** Remove everything on this device, in every window, and start again. `line`: what is said at the end. It answers when that is over. false: the records are still here. */
@@ -67,6 +72,8 @@ export interface Host extends Engine {
   ctx(): Ctx;
   /** One change to the records, written whole or not at all. `more` goes in the same transaction: what sync or the phone must remember with it. */
   change<T>(work: () => T, more?: (out: T) => Statement[]): T;
+  /** The first day stands there: fetch the rules, and let them read a few sentences that nobody said, bit by bit, so that the first real one does not pay for all of them. `breath`: lets everything else have its turn. */
+  ready(breath: () => Promise<void>): Promise<void>;
   /** The clock moved on: draw again what changed because of it. Called once a minute, and when the app comes back to the front. */
   tick(): void;
   /** Open this device's place in a vault. Sync begins when the account has one: it was begun with a code, or this device was let in. */
@@ -82,6 +89,8 @@ export interface Host extends Engine {
 const calm: Voice = { address: '', lang: 'en' };
 /** How many old changes are tidied in one go. On a slow phone that is about a twentieth of a second. */
 const TIDY = 250;
+/** The rules for reading a sentence could not be fetched. Nothing was read, written down or sent: whoever said it still has the words. The page knows it by its name (apps/web/src/say/say.ts). */
+export class NotRead extends Error { override name = 'NotRead'; }
 /** More than one change can carry. */
 class TooLong extends Error {}
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; failed?: () => void; last?: string }
@@ -202,7 +211,14 @@ export function createEngine(o: Options): Host {
   /** May words leave for a model? The person says so once, and nothing goes before that, whoever asks: every job passes here. */
   const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!way || (o.reach ?? reached)() === false) return 'alone'; const t = life.store.find(CONSENT); return !t ? 'ask' : t.state === 'open' ? 'yes' : 'no'; };
   const relay: Relay = async (job, input, leaves) => { const m = model(); return m === 'yes' ? way!(job, input, leaves) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
-  const turns = turnsOf({ ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none') }), said = new Set<Promise<unknown>>();
+  /**
+   * The rules come after the first day, in a file of their own. Whatever a person says, picks or answers goes through `read`, and `read` gives it to nobody
+   * before they are there. So a sentence that is said early waits, and one that cannot be read is not written down, not answered and not sent.
+   * What waited from before is taken up first, or the look for it would find the early sentence too and read it a second time.
+   */
+  let rules: Promise<{ turns: Turns; addressIn: typeof Reading.addressIn; practise: typeof Reading.practise }> | undefined, reads: Turns | undefined;
+  const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); if (!over) busy(reads.again().catch(() => {})); return { turns: reads, addressIn: m.addressIn, practise: m.practise }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
+  const told = { ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none') } satisfies Told, said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
     const fn = answers[view] as ((c: Ctx, input: In<K>) => Out<K>) | undefined; if (!fn) throw new Error(`no such view: ${view}`);
@@ -258,19 +274,19 @@ export function createEngine(o: Options): Host {
         const c = ctx(), text = (s: string) => new TextEncoder().encode(s); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, bytesOf, { ...(o.made ? { made: o.made } : {}), mistakes })) } };
         return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: text(book(c)) } };
       }
-      case 'choose': return turns.choose(cmd.turn, cmd.key);
+      case 'choose': return (await read()).turns.choose(cmd.turn, cmd.key);
       case 'forgetEverything': {
         // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.
         const line = L.allForgotten(o.place?.().kind ?? 'web', !!ctx().joined);
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
         files.clear(); papers?.clear(); taken = []; mistakes = []; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
-      case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { turns.answered(cmd.on); readWaiting(); } return done; }
+      case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { await read().then(({ turns }) => { turns.answered(cmd.on); }, () => { /* the yes or the no stands, and whatever waits is looked at with it before it is read */ }); readWaiting(); } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
-      case 'greet': { const as = addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
+      case 'greet': { const as = (await read()).addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
       case 'mistake': { const { at, made, what } = cmd, m = { at, made, what }; if (!isMistake(m)) return { ok: false }; note(m); return { ok: true }; }
       case 'offered': return change(() => { const c = ctx(), rs = noted(c, cmd.key, cmd.how); if (rs.length) c.s.commit(me, rs); return { ok: true }; });
-      case 'readOlder': turns.release(); readWaiting(); return { ok: true };
+      case 'readOlder': (await read()).turns.release(); readWaiting(); return { ok: true };
       default: return change(() => run(ctx(), cmd));
     }
   };
@@ -287,10 +303,14 @@ export function createEngine(o: Options): Host {
 
   /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */
   const busy = (p: Promise<unknown>) => { said.add(p); void p.finally(() => said.delete(p)); };
-  const readWaiting = (now?: true) => { busy(turns.again(now).catch(() => {})); };
+  const readWaiting = (now?: true) => {
+    const inAMinute = () => { /* it waits, and is tried again then */ }; if (reads) { busy(reads.again(now).catch(inAMinute)); return; }
+    // With the rules comes the first look at what waits. Nobody who asks whether all is done waits for a day that is not shown yet.
+    const fetch = () => { if (!over) busy(read().catch(inAMinute)); }; if (o.shown) void o.shown.then(fetch); else fetch();
+  };
   /** So is a paper that was shared and not filed. */
   const readShared = () => { for (const p of papers?.wake() ?? []) busy(p); };
-  ruled(); tidy(); later(() => { readWaiting(); }); later(readShared);
+  ruled(); tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared);
   const hasPlace = (): boolean => hasSlot('me');
   /** The keys are fetched after the first page is drawn, and nothing waits for them. */
   const wake = async (): Promise<void> => {
@@ -299,6 +319,7 @@ export function createEngine(o: Options): Host {
     if (vault || joining || hasPlace()) await joined().then((v) => v.go()).catch(() => { /* said in Status */ });
   };
   const host: Host = {
+    async ready(breath) { if (!over) await (await read()).practise(breath); },
     async wake() { await wake(); if (!over) readWaiting(true); }, stop() { over = true; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
@@ -317,11 +338,11 @@ export function createEngine(o: Options): Host {
       if (over) { opened.stop(); throw new Error('the records are elsewhere now'); } vault = opened;
       return vault;
     },
-    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { if (cmd.do === 'seal') vault?.account.shut(); } },        // one touch is for one thing, also when that came to nothing
+    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { if (cmd.do === 'seal') vault?.account.shut(); } },        // one touch is for one thing, also when that came to nothing
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
-      const p = turns.say(text, here, onStep, id); said.add(p); try { return await p; } finally { said.delete(p); }
+      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); try { return await p; } finally { said.delete(p); }
     },
     status: (draw, failed) => watching(status, draw as never, failed),
   };

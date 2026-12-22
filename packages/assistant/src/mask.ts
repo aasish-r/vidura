@@ -2,6 +2,7 @@
 // Order matters. A sealed shape stops everything. Then patterns, then the person's own people, then guesses. A last gate reads the finished request.
 // One Mask lives for one request, so a stand-in means nothing in the next one.
 import { fold, type Id } from '@vidura/core';
+import { setLater } from './later.ts';
 import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
 import { odd, strictly, typed as looksTyped } from './numbers.ts';
 import { type Row, pieces as spelledRows } from './pieces.ts';
@@ -79,7 +80,7 @@ const devanagari = (s: string) => [...s].map((c) => { const n = c.codePointAt(0)
 const INDIC = /[\u0900-\u0d7f]/;
 /** How a word sounds, whatever script it is in. Used only across scripts: in one script the spelling itself is compared. */
 const sound = (w: string) => fold(devanagari(w));
-const SOUNDS = new Set([...GIVEN].map(sound));
+const SOUNDS = setLater(() => [...GIVEN].map(sound));
 
 /** One letter apart, for names of five letters or more. */
 function near(a: string, b: string): boolean {

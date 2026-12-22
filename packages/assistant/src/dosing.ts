@@ -1,11 +1,12 @@
 // Is this a question about a dose? Told by its parts and not by a list of sentences: something that is taken as a medicine, and a word for how much, how often,
 // for whom, or for stopping, doubling and mixing it. In every language Vidura answers in, and in Hindi. Whatever a model makes of the sentence, the phone refuses it by itself.
 import { latinOf } from '@vidura/core';
+import { sought } from './later.ts';
 import { lettersOf } from './remedy.ts';
 
 /** Small Latin letters with no accents. */
 export const flat = (s: string): string => latinOf(lettersOf(s)).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
-const word = (s: string) => new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${s})(?![\p{L}\p{N}])`, 'u');
+const word = (s: string) => sought(() => String.raw`(?<![\p{L}\p{N}])(?:${s})(?![\p{L}\p{N}])`, 'u');
 
 /** What medicines are called by what they do, with no name on any box. */
 const KINDS = String.raw`(?:blood ?|sang )?thinners?|anti-?coagul\w+|blutverdunn\w+|fluidificant[ei]|khoon patla\w*(?: \w+){0,3}|water pills?|diuretic\w*|diuretique\w*|entwasserungs\w+|(?:beta|alpha|calcium channel)-?(?: ?blockers?|blocker\w*|bloque\w+|bloccant[ei]|bloquant\w*)|anti-?depres(?!sed)\w+|ssris?|steroids?|steroid[ei]s?|esteroides?|corti[sz]on\w*|kortison\w*|anti-?biotic\w*|antibiotique\w*|antibiotik\w*|antibi|anti-?histamin\w*|antistaminic[oi]|anti-?acid\w*|antacid\w*|pain ?(?:killers?|meds?|relief|relievers?|patch(?:es)?)|painkillers?|schmerzmittel\w*|analgesic\w*|analgesique\w*|antidolorific[oi]|anti-?inflammator\w+|antiinflamator\w+|anti-?inflammatoire\w*|entzundungshemm\w+|sleep(?:ing)? (?:pills?|tablets?|meds?|aids?)|schlafmittel|somnifer[eios]\w*|laxatives?|laxantes?|laxatifs?|abfuhrmittel|statin\w*|contracepti\w+|anticoncepti\w+|contraccettiv[oi]|birth control|(?:the|my|morning after) pill|inhal(?:er|ers|ateur|ator|atore|ador|adores)|puffers?|puffs?|nebuli[sz]ers?|asthmaspray|nasal spray|nasenspray|(?:nicotine|hrt|hormone) patch(?:es)?|hrt|insulin[ae]?|insuline|melatonin\w*|multivitamin\w*|cough (?:syrup|medicine|mixture)|hustensaft|antihypertensi\w+|blutdrucksenk\w+|betablocker\w*`;

@@ -1,0 +1,75 @@
+// The engine is two files. The first day needs one of them. The other one holds the rules for reading a sentence and comes after it (docs/decisions/134).
+// So two things must stay true: the first file does not pull in the second, and nothing a person says gets past the rules because they are not there yet.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { readsAlone } from '@vidura/assistant';
+import { createEngine, type Options } from '../src/host.ts';
+import { EXAMPLES, L } from '../src/lines.ts';
+import * as reading from '../src/reading.ts';
+import { replyOf } from '../src/reply.ts';
+
+const root = path.resolve(import.meta.dirname, '../../..'), of = (f: string) => path.relative(root, f);
+/** What a file brings along at once: every import and export from another file, and nothing that is only a type or is fetched later. */
+function brings(first: string): Map<string, string> {
+  const got = new Map<string, string>(), go = (file: string, by: string) => {
+    if (got.has(file)) return; got.set(file, by); if (!/\.ts$/.test(file)) return;
+    for (const m of readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+(?!type\b)(?:([^'"\n;]*?)\sfrom\s+)?'([^']+)'/gm)) {
+      const names = /^\{(.*)\}$/.exec((m[1] ?? '').trim())?.[1]; if (names && names.split(',').every((n) => !n.trim() || /^\s*type\s/.test(n))) continue;
+      const to = m[2]; if (to.startsWith('.')) { go(path.resolve(path.dirname(file), to), file); continue; } const own = /^@vidura\/([^/]+)(?:\/(.+))?$/.exec(to); if (!own) continue;
+      const at = `${root}/packages/${own[1]}`, e = (JSON.parse(readFileSync(`${at}/package.json`, 'utf8')) as { exports: Record<string, string> }).exports[own[2] ? `./${own[2]}` : '.']; go(path.resolve(at, e), file);
+    }
+  }; go(path.resolve(root, first), ''); return got;
+}
+const RULES = ['packages/assistant/src/guard.ts', 'packages/assistant/src/numbers.ts', 'packages/assistant/src/digits.ts', 'packages/assistant/src/sealed.ts', 'packages/assistant/src/turn.ts', 'packages/engine/src/turns.ts', 'packages/engine/src/reading.ts', 'packages/engine/src/deeds.ts'];
+test('what is loaded before the first day holds none of the rules for reading a sentence', () => {
+  for (const r of RULES) assert.ok(existsSync(`${root}/${r}`), r);
+  const first = brings('packages/engine/src/worker.ts'), names = new Map([...first].map(([f, by]) => [of(f), of(by)])); assert.ok(names.has('packages/engine/src/host.ts') && names.has('packages/engine/src/answers/first.ts') && names.has('packages/assistant/src/lines.ts'));
+  for (const r of RULES) assert.ok(!names.has(r), `${r} is brought along by ${names.get(r)}`);
+  const later = new Set([...brings('packages/engine/src/reading.ts').keys()].map(of)); for (const r of RULES) assert.ok(later.has(r), r);
+});
+test('the examples a device reads by itself are the ones its rules read, whoever it is and whatever the day', () => {
+  const flat = (x: unknown): string[] => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(flat) : []), all = new Set(flat({ ...EXAMPLES, can: EXAMPLES.can.map((x) => x.say) })); assert.ok(all.size > 25);
+  for (const x of all) for (const name of ['', 'Meera']) for (const address of ['', 'madam', 'Meera']) for (const today of ['2026-12-17', '2027-02-28'] as const) assert.equal(EXAMPLES.here.includes(x), readsAlone(x, { name, address, today }), x);
+});
+
+type Rules = typeof reading;
+/** An engine whose rules come when the test says so. `went`: what left for a model. */
+function person(rules?: Options['reading'], more: Partial<Options> = {}) {
+  const went: string[] = [], locked: string[] = []; let n = 0;
+  const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 7 + 13) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(rules ? { reading: rules } : {}),
+    seal: async (_k, v) => { locked.push(v); }, relay: async (_job, input, leaves) => { leaves?.(); went.push(JSON.stringify(input)); return { ok: true, out: { acts: [], unsure: 'none' } }; }, ...more });
+  const said = () => [...e.store.recs.values()].filter((r) => 'act' in r && r.act === 'said'); return { e, went, locked, said };
+}
+const tick = () => new Promise((r) => { setTimeout(r, 5); });
+test('a sentence said before the rules are there waits for them: until then nothing is written, sent, sealed or answered', async () => {
+  let come: (m: Rules) => void = () => {}; const p = person(() => new Promise<Rules>((yes) => { come = yes; })), steps: string[] = []; void p.e.run({ do: 'connect', source: 'model', on: true }); await tick();
+  const card = p.e.say('my card is 4111 1111 1111 1111', undefined, (t) => steps.push(t.said)), lunch = p.e.say('Lunch 400', undefined, (t) => steps.push(t.said)), plain = p.e.say('the thing with the landlord', undefined, (t) => steps.push(t.said));
+  let over = false; void Promise.all([card, lunch, plain]).then(() => { over = true; }); await tick(); await tick();
+  assert.deepEqual({ said: p.said().length, went: p.went, locked: p.locked, steps, over }, { said: 0, went: [], locked: [], steps: [], over: false });
+  come(reading); const [c, l] = await Promise.all([card, lunch, plain]); await p.e.idle();
+  assert.equal(c.state, 'stopped'); assert.equal(l.state, 'done'); assert.equal(p.said().length, 3); assert.ok(!JSON.stringify([...p.e.store.recs.values()]).includes('4111')); assert.ok(p.went.some((x) => x.includes('landlord'))); assert.ok(p.went.every((x) => !/4111|1111/.test(x)));
+});
+test('rules that do not come: the sentence is refused by name, nothing of it stands anywhere, and the next try works', async () => {
+  let there = false, asked = 0; const p = person(async () => { asked++; if (!there) throw new TypeError('Failed to fetch'); return reading; }); await p.e.run({ do: 'connect', source: 'model', on: true }); await p.e.idle();
+  const before = JSON.stringify([...p.e.store.recs.values()]);
+  await assert.rejects(p.e.say('my card is 4111 1111 1111 1111'), { name: 'NotRead' }); await assert.rejects(p.e.say('Lunch 400'), { name: 'NotRead' });
+  assert.deepEqual(await p.e.run({ do: 'greet', said: 'Meera' }), { ok: false, line: L.notReadYet }); assert.deepEqual(await p.e.run({ do: 'choose', turn: 'x', key: 'yes' }), { ok: false, line: L.notReadYet });
+  assert.equal(JSON.stringify([...p.e.store.recs.values()]), before); assert.deepEqual(p.went, []); assert.ok(asked >= 4, 'each of them asked once more');
+  there = true; assert.equal((await p.e.say('Lunch 400')).state, 'done'); assert.equal((await p.e.run({ do: 'greet', said: 'Meera' })).ok, true); p.e.stop();
+});
+test('the rules are fetched after the first day, and at once when somebody speaks', async () => {
+  const p1 = { asked: 0 }; let day: () => void = () => {}; const shown = new Promise<void>((yes) => { day = yes; }), p = person(async () => { p1.asked++; return reading; }, { shown });
+  await tick(); assert.equal(p1.asked, 0); day(); await tick(); await p.e.idle(); assert.equal(p1.asked, 1); await p.e.say('Lunch 400'); assert.equal(p1.asked, 1);
+  const q1 = { asked: 0 }, q = person(async () => { q1.asked++; return reading; }, { shown: new Promise(() => {}) }); await tick(); assert.equal(q1.asked, 0); assert.equal((await q.e.say('Lunch 400')).state, 'done'); assert.equal(q1.asked, 1); assert.equal(replyOf(q.said()[0] as never)?.state, 'done'); q.e.stop();
+});
+test('the practice after the first day writes nothing down and sends nothing, and a sentence said in the middle of it is answered', async () => {
+  const p = person(); await p.e.run({ do: 'connect', source: 'model', on: true }); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]); let said: Promise<{ state: string }> | undefined, n = 0;
+  await p.e.ready(async () => { n++; if (n === 40) { assert.equal(JSON.stringify([...p.e.store.recs.values()]), before); assert.deepEqual(p.went, []); said = p.e.say('Paid 600 for dinner'); } await tick(); });
+  assert.ok(n > 50); assert.equal((await said!).state, 'done'); assert.equal(p.said().length, 1); assert.ok(p.went.every((x) => !/landlord|milk/.test(x)));
+});
+test('an early sentence is read once: what waited from before is taken up first, and does not take it along', async () => {
+  let asked = 0; const relay: Options['relay'] = async (_j, _i, leaves) => { leaves?.(); asked++; return { ok: false, why: 'late' }; }; const p = person(undefined, { relay, shown: new Promise(() => {}) });
+  void p.e.run({ do: 'connect', source: 'model', on: true }); const t = await p.e.say('Paid 480 at Corner House'), once = asked; await tick(); await tick(); await p.e.idle(); assert.equal(asked, once); assert.equal(t.said, 'Paid 480 at Corner House');
+});

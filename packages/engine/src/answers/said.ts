@@ -1,6 +1,6 @@
 // What was said, word for word, and what each sentence became.
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec } from '@vidura/core';
-import { tongue } from '@vidura/assistant';
+import { tongue } from '@vidura/assistant/lines';
 import type { Go, Row, Turn } from '../api.ts';
 import { spoken, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';

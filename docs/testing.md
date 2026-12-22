@@ -33,5 +33,5 @@ A line `Tested-tree` for something that was not run is the one thing here that i
 
 - **Only `caches.yml` fills a cache, and only on `main`.** Every branch reads it: packages, each browser by itself, and what Gradle fetched. A cache that a branch saves is seen by that branch alone, so the same browsers lay there 29 times.
 - **On `main`, for a tag and beside a secret nothing is read from a cache.** What goes to people is built from what the lockfile names.
-- **A download that is refused** (`tools/again.sh`) is tried again after 20 and after 60 seconds. If it is refused a third time the job says "Download refused": start it again, there is nothing to look for.
+- **A download that is refused** (`tools/again.sh`) is tried again after 20 and after 60 seconds. One that hangs is stopped after three or four minutes and counts as refused. If it does not come a third time the job says "Not run, a download did not come": start it again, there is nothing to look for.
 - The key that test builds are signed with, `android-test-key-1`, is the one exception. Do not delete it: builds install over each other with it.

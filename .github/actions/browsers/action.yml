@@ -30,7 +30,8 @@ runs:
         key: "firefox-${{ steps.version.outputs.is }}"
     - shell: bash
       env: { NAMES: '${{ inputs.names }}' }
-      run: tools/again.sh npx playwright install $NAMES
+      run: tools/again.sh timeout -k 10 240 npx playwright install $NAMES
     - shell: bash
       env: { NAMES: '${{ inputs.names }}' }
-      run: tools/again.sh npx playwright install-deps $NAMES
+      # As root, because the installer is: a limit without that right could not stop it. It takes 48 seconds at most when nothing hangs.
+      run: tools/again.sh sudo -H env "PATH=$PATH" timeout -k 10 180 npx playwright install-deps $NAMES

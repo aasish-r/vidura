@@ -1,5 +1,5 @@
 import { addDays, type Future, instant, isThing, noDay, type Rec, sideOf, type Thing, tooNew, wallAt, weigh } from '@vidura/core';
-import { count } from '@vidura/assistant';
+import { count } from '@vidura/assistant/lines';
 import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { spoken, upper } from '../format.ts';

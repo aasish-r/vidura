@@ -60,16 +60,16 @@ function useSameField() {
 
 /** This ends by itself, so there is nothing to press. */
 const WAITS = new Set<string>(['elsewhere', 'forgetting', 'held']);
-/** The records are not to be had here, and may come back from the locked copy. */
-const AWAY = new Set<string>(['lost', 'unreadable']);
+/** The records are not to be had here, and may come back from the locked copy. Only while an engine is there to take them: without one it may be a mistake of ours, and the records are good. */
+const away = (why?: string) => !!status.value?.ready && (why === 'lost' || why === 'unreadable');
 
 /** In place of the screens when the records are not at hand. It never looks like a new beginning. */
 const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
   <main class="cannot">
     <h1 class="voice">{why === 'newer' && inShell ? COPY.newer.app : COPY.trouble[why]}</h1>
     {why === 'newer' ? <LoadAgain /> : !WAITS.has(why) && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
-    {AWAY.has(why) && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
-    {why === 'unreadable' && <Forget ask={COPY.forgetLocked} onYes={() => run({ do: 'forgetEverything', sure: true })} />}
+    {away(why) && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
+    {why === 'unreadable' && away(why) && <Forget ask={COPY.forgetLocked} onYes={() => run({ do: 'forgetEverything', sure: true })} />}
   </main>
 );
 
@@ -88,7 +88,7 @@ export function App() {
   useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
   // Records that a browser cleared, or that will not open, come back through the pages for coming in, so those open even now.
-  const coming = AWAY.has(trouble ?? '') && (at.to === 'enter' || at.to === 'link');
+  const coming = away(trouble) && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
   // `page` and `heard` stay side by side: whatever changes round them, it is then the bar that is moved and never the page.

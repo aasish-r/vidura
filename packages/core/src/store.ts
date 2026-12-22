@@ -113,7 +113,7 @@ export class Store {
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(WORDS.has(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
-    const c: Change = { at: this.stamp(), by, ...meta, ops }; if (ops.length) this.receive(c); return c;      // nothing differs: nothing is written, and nothing is sent
+    const c: Change = { at: this.stamp(), by, ...meta, ops }; this.receive(c); return c;
   }
 
   /** Settle two versions of a person's words: this text stands, and every other version is knowingly replaced. */
@@ -125,6 +125,9 @@ export class Store {
   /** The same door for my own changes and everyone else's. Any order, any number of times, same result. Returns the records it touched. */
   receive(c: Change): Set<Id> {
     const touched = new Set<Id>(), key = keyOf(c);
+    // A change that changes nothing is nobody's: were its stamp remembered here, and not by the device that made it, the next real change
+    // under that stamp would be taken for one already here, and its words lost.
+    if (!c.ops.length && !c.forget && !c.undoes) return touched;
     this.last = Math.max(this.last, timeOf(c.at));
     if (this.log.has(key) || c.at <= (this.floor.get(deviceOf(c.at)) ?? '') || this.echo(c)) return touched;
     if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }

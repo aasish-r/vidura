@@ -14,7 +14,8 @@ const m = (tests: Suite, file: string, rule: string, find: string, put: string):
 export const MUTANTS: Mutant[] = [
   // ---- the merge, in the core ----
   m('story', CORE, 'the newest write wins, not the last to arrive', "if (!WORDS.has(o.f)) { if (!cur || cur.at < at) {", 'if (!WORDS.has(o.f)) { if (at) {'),
-  m('story', CORE, 'the clock is later than anything seen', 'touched = new Set<Id>(), key = keyOf(c);\n    this.last = Math.max(this.last, timeOf(c.at));', 'touched = new Set<Id>(), key = keyOf(c);'),
+  m('story', CORE, 'the clock is later than anything seen', 'this.last = Math.max(this.last, timeOf(c.at));\n    if (this.log.has(key)', 'if (this.log.has(key)'),
+  m('story', CORE, 'a change that changes nothing leaves no stamp behind, on any device', 'if (!c.ops.length && !c.forget && !c.undoes) return touched;', 'if (!c.ops.length && !c.forget && !c.undoes && deviceOf(c.at) === this.device) return touched;'),
   m('story', CORE, 'two versions of words both stand', 'if (!dead.delete(at)) standing.push(mine);', 'if (!dead.delete(at)) { standing.length = 0; standing.push(mine); }'),
   m('story', CORE, 'words replaced before they arrived stay replaced', 'if (!standing.some((x) => x.at === s)) dead.add(s);', 'if (standing.length > 99) dead.add(s);'),
   m('story', CORE, 'what a snapshot already held is not taken in twice', "|| c.at <= (this.floor.get(deviceOf(c.at)) ?? '')", ''),

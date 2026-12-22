@@ -30,6 +30,12 @@ const step = fc.oneof(
 type Step = typeof step extends fc.Arbitrary<infer T> ? T : never;
 const history = fc.array(step, { minLength: 5, maxLength: 60, size: 'max' });    // long ones: a fold needs a good deal to go right first
 
+/** Two stories that random runs in CI came upon, kept as they were found.
+ *  A snapshot under a new key, with a box under the old one after it: an honest server was accused. */
+const OLD_BOX: Step[] = [{ t: 'set', d: 2, r: 'r1', v: 0 }, { t: 'fold', d: 2, first: true, cut: { at: 0, after: false } }, { t: 'set', d: 1, r: 'r1', v: 0 }, { t: 'push', d: 1, cut: null }, { t: 'rekey' }, { t: 'fold', d: 2, first: false, cut: null }, { t: 'fold', d: 2, first: false, cut: null }, { t: 'pull', d: 0, cut: null }, { t: 'words', d: 0, r: 'r1' }];
+/** A change that changed nothing was sent, and after a restart with a clock behind, its stamp was given to a real one: words were lost everywhere. */
+const SAME_STAMP: Step[] = [{ t: 'skew', d: 0, ms: 5001 }, { t: 'set', d: 0, r: 'r1', v: 2 }, { t: 'pull', d: 0, cut: null }, { t: 'set', d: 0, r: 'r1', v: 2 }, { t: 'reopen', d: 0 }, { t: 'words', d: 1, r: 'r2' }, { t: 'set', d: 0, r: 'r2', v: 0 }, { t: 'push', d: 0, cut: null }, { t: 'fold', d: 1, first: true, cut: null }, { t: 'hide', d: 0, r: 'r1' }];
+
 /** Runs a history and remembers every change, so that the end can be compared with what it should be. */
 class Story {
   w = new World(); all: Change[] = []; words = 0;
@@ -37,7 +43,9 @@ class Story {
   hid = new Map<Stamp, { id: string; saw: string[] }>();
   /** By the stamp of each change, and the note: which change had taken the note away, as far as its writer knew. */
   knew = new Map<string, Stamp | undefined>();
-  did(c: Change): Change { this.all.push(c); return c; }
+  /** No device may ever give one stamp to two changes: the second would be taken for the first, and be lost. */
+  private used = new Set<Stamp>();
+  did(c: Change): Change { if (c.ops.length || c.forget) { assert.ok(!this.used.has(c.at), 'a stamp was used twice'); this.used.add(c.at); } this.all.push(c); return c; }
   async run(s: Step): Promise<void> {
     const { w } = this; w.time += 1000;
     if (s.t === 'rekey') { w.rekey(); return; }
@@ -79,7 +87,7 @@ test('1 converge, 2 nothing acknowledged is lost, 3 folding changes nothing anyo
       assert.equal(all(D.core), want); assert.equal(D.merge.face(), s.w.devices[0].merge.face(), 'the checksum agrees');
       assert.equal(D.sync.differs, false); assert.equal(D.sync.fault, null);
     }
-  }), { numRuns: RUNS });
+  }), { numRuns: RUNS, examples: [[OLD_BOX], [SAME_STAMP]] });
   assert.ok(folded > RUNS / 6 && rekeyed > RUNS / 6, `only ${folded} histories folded and ${rekeyed} changed the key`);
 });
 
@@ -120,7 +128,7 @@ test('5 words vanish only if someone who had read them replaced or forgot them, 
     await s.w.settle(); flicker();
     const D = s.w.devices[0], written = s.written(), replaced = new Set(written.flatMap((x) => x.over.map((o) => o + x.id + x.f)));
     for (const x of written) if (!D.core.forgotten.has(x.id)) assert.equal(x.at in D.words(x.id, x.f), !replaced.has(x.at + x.id + x.f), `${String(x.v)} on ${x.id}`);
-  }), { numRuns: RUNS });
+  }), { numRuns: RUNS, examples: [[OLD_BOX], [SAME_STAMP]] });
 });
 
 test('5 taking a note away does not take words along that the person had not seen', async () => {

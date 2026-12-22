@@ -14,7 +14,7 @@
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
   type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
-  deviceId, digits, equal, hasSpare, holder, isBare, isBound, cameWith, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  deviceId, digits, equal, hasSpare, holder, isBare, isBound, cameWith, numberOf, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
@@ -58,6 +58,8 @@ export class Copied extends Error {}
 /** The vault has a new key, and what was locked with it for this device does not open, or does not lead back to the key before it. So this device keeps the old
  *  one, and writes nothing under the new. `by`: who signed that change. Sync stops on it, as on any ring that does not fit. */
 export class Strange extends RingError { readonly by: string; constructor(by: string) { super('ring: a new key that does not open here'); this.by = by; } }
+/** That is not the number of this device. `alike`: another one has the same, so it says nothing about either. */
+export class NotThat extends Error { readonly alike: boolean; constructor(alike: boolean) { super('not that device'); this.alike = alike; } }
 /** This key on paper is not confirmed yet, because `ids` came in with it and nobody has said whose they are. */
 export class CameIn extends Error { readonly ids: string[]; constructor(ids: string[]) { super('came in with that key'); this.ids = ids; } }
 /** This value was locked with a ring that is no longer there. Nobody can open it: it has to be told again. */
@@ -65,7 +67,7 @@ export class Unopenable extends Error {}
 
 /** One line of "Who can open this". Names are the app's: it keeps them as records, by `id`. `unsure`: a paper key nobody has said they wrote down, which
  *  does not count as a way in. `sealed`: it opens the sealed values too. */
-export interface HolderLine { id: string; kind: Kind; me: boolean; /** It came in with a key that nobody has confirmed, and nobody has vouched for it. */ guest?: true; unsure?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number; /** An unconfirmed key on paper ends then, if nobody confirms it. */ until?: number }
+export interface HolderLine { id: string; kind: Kind; me: boolean; /** Six digits that this device shows too. A name can be written by anybody who is in. */ number: string; /** It came in with a key that nobody has confirmed, and nobody has vouched for it. */ guest?: true; unsure?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number; /** An unconfirmed key on paper ends then, if nobody confirms it. */ until?: number }
 /** Somebody came or went, or asked for a key on paper. `at`: when, in milliseconds. `heard`: when this device learned of it. */
 export interface Heard extends Omit<Told, 'at'> { at: number; heard: number }
 /** A key on paper that was asked for on the device `by`. It can be made there from `from` until `until`. */
@@ -213,7 +215,7 @@ export class Account {
   others(): number[] { const { members, joined } = this.#lock.ring; return [...members.values()].filter((m) => m.kind === 'device' && m.id !== this.#me).map((m) => joined.get(m.id)!); }
   get holders(): HolderLine[] {
     const { members, unsure, since, guests } = this.#lock.ring, inside = new Set([...this.#sealed?.members.keys() ?? []].map(ownerId));
-    return [...members.values()].filter((m) => !this.#over(m.id)).map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, ...(guests.has(m.id) ? { guest: true as const } : {}), sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const, ...(hasSpare(this.#lock.ring) ? { until: (since.get(m.id)! + UNSURE) * QUARTER } : {}) } : {}) }));
+    return [...members.values()].filter((m) => !this.#over(m.id)).map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, number: numberOf(this.#lock.ring, m), ...(guests.has(m.id) ? { guest: true as const } : {}), sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const, ...(hasSpare(this.#lock.ring) ? { until: (since.get(m.id)! + UNSURE) * QUARTER } : {}) } : {}) }));
   }
   /** The hour, as the server has it. */
   now(): number { return (this.#s.now ?? Date.now)() + this.#ahead; }
@@ -228,6 +230,8 @@ export class Account {
   get strange(): string | undefined { const b = this.#s.store.slot('strange'); return b ? text(b) : undefined; }
   /** Who came in with a key on paper that is not confirmed yet. It is confirmed only when somebody has said whose they are. */
   get unanswered(): string[] { const { ring } = this.#lock; return ring.guests.has(this.#me) ? [] : cameWith(ring, ring.unsure.filter((id) => !this.#over(id))); }
+  /** This passkey or key on paper was used here, is the right one, and does not open the records any more. On a new device it would be of no use. */
+  get hollow(): string | undefined { const b = this.#s.store.slot('hollow'), id = b && text(b); return id && this.#lock.ring.members.has(id) ? id : undefined; }
   /** The word that a key is on paper waits here for the next round. */
   get remembered(): boolean { return !!this.#s.store.slot('wrote'); }
   get asked(): Asked | undefined {
@@ -430,6 +434,8 @@ export class Account {
     if (!known() && this.#vault) try { await this.refresh(); } catch (e) { if (!memberOf(this.#lock.ring, mine)) throw e; /* no connection, or this device was shut out: what it knew of this lock stands here */ }
     const lock = memberOf(this.#lock.ring, mine); if (!lock) return false;
     this.#proof = mine; this.#sealer = h;
+    // It is the right key, and does it find the records too? Whoever made the last new key could have written anything into its place, and only this key can tell.
+    if (isLock(this.#lock.ring, lock)) { const there = await Lock.open(this.#lock.ring, lock.id, mine).then((l) => equal(l.key, this.#lock.key), () => false), was = this.hollow; if (!there && was !== lock.id) this.#s.store.write({ slots: { hollow: utf8(lock.id) } }); else if (there && was === lock.id) this.#s.store.write({ slots: { hollow: null } }); }
     const m = this.#sealed && memberOf(this.#sealed, h);
     if (m) this.#opener = h;
     if (m && !this.opensSealed && !this.#s.seeds.drop) try { await this.#comeBack({ me: m.id, h }); } catch { /* no fingerprint, or no connection: the next time then. It is open for now all the same */ }
@@ -559,8 +565,11 @@ export class Account {
     await this.refresh(); await this.#change((v) => { v.stop(); }, null);
     return !this.#lock.ring.told.some((t) => t.waited && t.n > n);
   }
-  /** The person says that this guest is a device of their own. It passes the gate, because from then on it may do what this one may. */
-  async vouch(id: string): Promise<void> { const leave = await this.#gate(); await this.#change((v) => { if (v.ring.guests.has(id)) v.vouch(id); }, leave, null); }
+  /** The person says that this guest is a device of their own, and types the number that stands on it. Names are not enough: a guest may write them, also those of others. It passes the gate, because from then on it may do what this one may. */
+  async vouch(id: string, number: string): Promise<void> {
+    const said = number.replace(/\D/g, ''), alike = [...this.#lock.ring.members.values()].filter((m) => m.kind === 'device' && numberOf(this.#lock.ring, m) === said).map((m) => m.id);
+    if (!alike.includes(id) || alike.length > 1) throw new NotThat(alike.includes(id)); const leave = await this.#gate(); await this.#change((v) => { if (v.ring.guests.has(id)) v.vouch(id); }, leave, null);
+  }
   /** The person has the paper key on paper. Written here first, so that it is done with the next round if there is no connection now. */
   async wroteDown(id = this.#fresh?.id ?? this.#lock.ring.unsure[0]): Promise<void> {
     if (!id) return;
@@ -655,7 +664,7 @@ export class Account {
   /** From here on this device is `next`. One write says so. Before it the old key counts, after it the new one, and both are there. */
   async #become(vault: Bytes, next: { seed: Bytes; h: Holder; id: string }, rings: Rings, sealed?: { seed: Bytes; h: Holder }): Promise<void> {
     const lock = await Lock.open(rings.vault, next.id, next.h);
-    this.#s.store.write({ slots: { me: utf8(next.id), vault, token: null, coming: null, opens: null, wrote: null, began: null, heard: null, strange: null, signed: null, 'ring.vault': packRing(rings.vault), 'ring.sealed': rings.sealed ? packRing(rings.sealed) : null, 'new.vault': null, 'new.sealed': null } });
+    this.#s.store.write({ slots: { me: utf8(next.id), vault, token: null, coming: null, opens: null, wrote: null, began: null, heard: null, strange: null, hollow: null, signed: null, 'ring.vault': packRing(rings.vault), 'ring.sealed': rings.sealed ? packRing(rings.sealed) : null, 'new.vault': null, 'new.sealed': null } });
     this.#me = next.id; this.#holder = next.h; this.#seed = next.seed; this.#lock = lock; this.#vault = vault; this.#token = null; this.#sealed = rings.sealed; this.#lost = false; this.#fresh = null; this.#heard = new Map();
     // This device is in. If it is stopped here, the next start tidies the first, and a passkey or a paper key puts back the second.
     try { await this.#s.seeds.save('vault', next.seed); } catch { /* the next start does it */ }

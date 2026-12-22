@@ -146,19 +146,19 @@ export const youViews: Impl<YouViews> = {
 
   recovery(c) {
     const more = !!c.place.ways?.some((w) => w.name === L.keys.passkey) || (c.place.devices?.length ?? 0) > 1, to = c.address ? `, ${c.address}` : '';
-    return { ...(c.place.asked ? { asked: c.place.asked } : {}), ...(c.place.came ? { came: c.place.came } : {}), ...(c.place.devices?.some((d) => d.thisOne && d.guest) ? { without: L.keys.withoutGuest } : {}), about: L.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : more ? L.keyLast(to) : L.keyWarning(c.place.kind, to) };
+    return { ...(c.place.asked ? { asked: c.place.asked } : {}), ...(c.place.came ? { came: c.place.came } : {}), ...(c.place.devices?.some((d) => d.thisOne && d.guest) ? { without: L.keys.withoutGuest(c.place.devices.find((d) => d.thisOne)!.number ?? '') } : {}), about: L.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : more ? L.keyLast(to) : L.keyWarning(c.place.kind, to) };
   },
 
   devices(c) {
     const ds = c.place.devices ?? [], ways = c.place.ways ?? [];
     return {
-      ...(c.place.alone ? { line: L.keys.alone } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.some((w) => !w.unsure), passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey),
+      ...(c.place.alone ? { line: L.keys.alone } : ds.some((d) => d.thisOne && d.guest) ? { line: L.keys.myNumber(ds.find((d) => d.thisOne)!.number ?? '') } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.some((w) => !w.unsure), passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey),
       devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.map((w) => ({ id: w.id, name: w.name, note: w.note, go: w.name === L.keys.paper && !w.unsure ? { to: 'recovery' as const } : { to: 'device' as const, id: w.id } })),
     };
   },
   device(c, { id }) {
     const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
-    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [], ...(d?.guest && !d.thisOne && !c.place.devices!.some((x) => x.thisOne && x.guest) ? { guest: L.keys.yours } : {}), ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}) };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [], ...(d?.number ? { number: L.keys.number(d.number) } : {}), ...(d?.guest && !d.thisOne && !c.place.devices!.some((x) => x.thisOne && x.guest) ? { guest: L.keys.yours } : {}), ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}) };
   },
 };
 

@@ -107,6 +107,9 @@ const alone = (r: Ring, op: Exclude<Op, { kind: 'genesis' }>): boolean =>
   op.kind === 'ask' || op.kind === 'stop' || (op.kind === 'add' && !!op.waited) || (op.kind === 'sure' && op.ids.every((i) => r.makers.get(i) === op.by))
 /** Guests who came in with one of these keys, and nobody has said whose they are. */
 export const cameWith = (r: Ring, keys: string[]): string[] => [...r.guests].filter(([, key]) => keys.includes(key)).map(([device]) => device)
+/** Six digits for a device, from its own keys and not from a name that somebody wrote. Both screens show them where a person has to say which device they mean.
+ *  Somebody can try keys until theirs has the number of another, so two that are alike in one ring are both refused. */
+export const numberOf = (r: Ring, m: Member): string => { const h = hash(lp('vidura/1/number', unb64(r.ring), utf8(m.id), unb64(m.sign), unb64(m.kem))); return String(((h[0] * 0x1000000) + (h[1] << 16) + (h[2] << 8) + h[3]) % 1_000_000).padStart(6, '0') }
 /** Do these rules bind this holder, unless a lock stands behind what it does? */
 export const isBound = (r: Ring, id: string): boolean => (isBare(id) || r.guests.has(id)) && !isFirst(r, id)
 /** The sealed ring knows no guests, so the vault's says who they are. A guest, or a key that nobody has confirmed, may let a holder in there and nothing else: anything more would bring a new key. */

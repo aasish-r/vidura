@@ -15,6 +15,7 @@ import { Button, Card, FootNote, Pair, Title, Voice } from '../../parts/words.ts
 import { back, go } from '../../router.ts';
 import { saveAll } from '../../save.ts';
 import { useLock } from './gate.tsx';
+import { Mine } from './mine.tsx';
 
 const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
 
@@ -78,12 +79,12 @@ export function DevicesScreen() {
 export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
   const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal('');
   const out = () => lock.open(async () => { const d = await step({ step: 'remove', id: at.id }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
-  const mine = () => lock.open(async () => { const d = await step({ step: 'vouch', id: at.id }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
+  const mine = (number: string) => lock.open(async () => { const d = await step({ step: 'vouch', id: at.id, number }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   return (
     <Page ready={!!v}>
       <BackBar />
-      {v && <Title note={v.note}>{v.name}</Title>}
-      {v?.guest && !line.value && <Card><p>{v.guest}</p><Button look="main" small disabled={lock.busy} onClick={() => void mine()}>{ONE.mine}</Button></Card>}
+      {v && <Title note={[v.note, v.number].filter(Boolean).join('. ')}>{v.name}</Title>}
+      {v?.guest && !line.value && <Card><Mine ask={v.guest} busy={lock.busy} onYes={mine} /></Card>}
       {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && (v.thisOne ? <p class="gutter second">{ONE.thisOne}</p> : (
         <Card>
           <h2 class="strong">{v.is === 'device' ? ONE.lost : ONE.close}</h2>

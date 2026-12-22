@@ -185,6 +185,8 @@
   .shares { grid-template-columns: minmax(0, 1fr); }
   .lane-row { grid-auto-columns: minmax(84%, 1fr); }
   .lane-scale { width: 60px; }
+  /* Three names do not fit under the weeks, and one on a second row would stand under the wrong week. */
+  .weeks p span:not(:first-child, :last-child) { display: none; }
   .chart-notes { position: static; display: grid; gap: 10px; padding: 0 16px 16px; }
   .chart-notes li { position: static; }
   .leaders { display: none; }

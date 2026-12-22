@@ -32,5 +32,5 @@ export interface YouViews {
     /** A key on paper that waits its days. `here`: on this device, where it can be made once it is `ready`. */ asked?: { line: Line; here: boolean; ready: boolean } } };   // can: false before there is a vault to open
   /** Who can open these records. `link`: a second device can be let in now. */
   devices: { in: Record<string, never>; out: { line?: Line; copy: Text; devices: Row[]; ways: Row[]; link: boolean; passkey: boolean } };
-  device: { in: { id: string }; out: { name: Text; note: Text; thisOne: boolean; is: 'device' | 'passkey' | 'paper' | 'gone'; lost: Text[]; /** The number of this device, for a person who has two of one name. */ number?: Text; /** It is a guest here, and its number says that it is the person's own (`keys`, step `vouch`). */ guest?: Text; /** Why this device cannot shut anybody out yet. */ wait?: Text } };
+  device: { in: { id: string }; out: { name: Text; note: Text; thisOne: boolean; is: 'device' | 'passkey' | 'paper' | 'gone'; lost: Text[]; /** The number of this device, for a person who has two of one name. Never that of a guest: it is asked for, and has to be read on the other screen. */ number?: Text; /** It is a guest here, and its number says that it is the person's own (`keys`, step `vouch`). */ guest?: Text; /** Why this device cannot shut anybody out yet. */ wait?: Text } };
 }

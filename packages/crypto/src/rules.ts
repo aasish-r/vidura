@@ -41,6 +41,8 @@ export type Ring = {
   since: Map<string, number>
   /** devices that came in with a key on paper which nobody has confirmed, and that key. Their own lock proves nothing about whose they are */
   guests: Map<string, string>
+  /** devices that somebody vouched for, and the key they came in with, for as long as that is not confirmed: they know it */
+  vouched: Map<string, string>
   /** who made each key on paper that is not confirmed yet */
   makers: Map<string, string>
   /** a device that waits for a key on paper */
@@ -105,6 +107,8 @@ export const lockMsg = (op: Exclude<Op, { kind: 'genesis' }>): Bytes => {
  */
 const alone = (r: Ring, op: Exclude<Op, { kind: 'genesis' }>): boolean =>
   op.kind === 'ask' || op.kind === 'stop' || (op.kind === 'add' && !!op.waited) || (op.kind === 'sure' && op.ids.every((i) => r.makers.get(i) === op.by))
+/** The key on paper that this device came in with, as long as nobody has confirmed it. If the device goes, the key goes too. */
+export const knows = (r: Ring, id: string): string | undefined => { const key = r.guests.get(id) ?? r.vouched.get(id); return key !== undefined && r.unsure.includes(key) ? key : undefined }
 /** Guests who came in with one of these keys, and nobody has said whose they are. */
 export const cameWith = (r: Ring, keys: string[]): string[] => [...r.guests].filter(([, key]) => keys.includes(key)).map(([device]) => device)
 /** Six digits for a device, from its own keys and not from a name that somebody wrote. Both screens show them where a person has to say which device they mean.
@@ -205,7 +209,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       next: {
         ring, n: 0, head, heads: [b64(head)], epoch: 1, commit: unb64(op.commit), members: new Map([[m.id, m]]),
         wraps: op.wraps, prevKeys: {}, mustRotate: false, past: new Map([[m.id, [m]]]), joined: new Map([[m.id, 0]]),
-        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), guests: new Map(), makers: new Map(), asked: null, told: [],
+        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), guests: new Map(), vouched: new Map(), makers: new Map(), asked: null, told: [],
       },
     }
   }
@@ -227,7 +231,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
   const next: Ring = {
     ...prev, n: op.n, head, heads: [...prev.heads, b64(head)], members: new Map(prev.members), wraps: { ...prev.wraps },
     prevKeys: { ...prev.prevKeys }, past: new Map(prev.past), joined: new Map(prev.joined), unsure: [...prev.unsure],
-    since: new Map(prev.since), guests: new Map(prev.guests), makers: new Map(prev.makers), told: [...prev.told],
+    since: new Map(prev.since), guests: new Map(prev.guests), vouched: new Map(prev.vouched), makers: new Map(prev.makers), told: [...prev.told],
   }
   const tell = (did: Told['did'], who: Member[], more: Partial<Told> = {}) => {
     const short = ({ id, kind }: Member): Who => ({ id, kind })
@@ -267,7 +271,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
     case 'remove':
       if (author.role !== 'owner') no('only an owner can remove')
       if (!op.ids.length || op.ids.some((i) => !prev.members.has(i) || i === op.by)) no('bad removal')
-      if (which === 'vault' && op.ids.some((i) => { const key = prev.guests.get(i); return key !== undefined && prev.unsure.includes(key) && !op.ids.includes(key) })) no('the key it came with goes too')
+      if (which === 'vault' && op.ids.some((i) => { const key = knows(prev, i); return key !== undefined && !op.ids.includes(key) })) no('the key it came with goes too')
       for (const i of op.ids) next.members.delete(i)
       tell('remove', op.ids.map((i) => prev.members.get(i)!), op.ids.every((i) => lapsed(prev, i, op.at)) ? { lapsed: true } : {})
       takeKey(op)
@@ -300,7 +304,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       next.unsure = next.unsure.filter((i) => !op.ids.includes(i))
       // Whoever came in with this key may have seen it over a shoulder. Once it is confirmed it opens everything, so that has an answer first: that device is the person's own, or it goes, and the key with it.
       if (which === 'vault' && cameWith(prev, op.ids).some((device) => !op.ids.includes(device))) no('somebody came in with that key')
-      for (const i of op.ids) next.guests.delete(i)
+      for (const i of op.ids) if (prev.guests.has(i)) { next.vouched.set(i, prev.guests.get(i)!); next.guests.delete(i) }
       break
     case 'ask':
       if (author.kind !== 'device' || lone) no('there is nothing to wait for')
@@ -319,8 +323,9 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
     default: throw new TooNew('a kind of change that only a newer Vidura knows')
   }
   // A lock of this vault stood behind what this guest did, so it is the person's own.
-  if (lock) next.guests.delete(author.id)
+  if (lock && prev.guests.has(author.id)) { next.vouched.set(author.id, prev.guests.get(author.id)!); next.guests.delete(author.id) }
   next.unsure = next.unsure.filter((i) => next.members.has(i))
+  for (const [device, key] of next.vouched) if (!next.members.has(device) || !next.unsure.includes(key)) next.vouched.delete(device)
   for (const id of prev.makers.keys()) if (!next.unsure.includes(id)) next.makers.delete(id)
   if (next.asked && !next.members.has(next.asked.by)) next.asked = null
   for (const device of prev.guests.keys()) if (!next.members.has(device)) next.guests.delete(device)
@@ -333,11 +338,11 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
 
 /** A checked ring, to keep on a device or in the server's table, so that only the newest change is ever checked again. */
 export const packRing = (r: Ring): Bytes => utf8(JSON.stringify({
-  ...r, head: b64(r.head), commit: b64(r.commit), members: [...r.members], past: [...r.past], joined: [...r.joined], since: [...r.since], guests: [...r.guests], makers: [...r.makers],
+  ...r, head: b64(r.head), commit: b64(r.commit), members: [...r.members], past: [...r.past], joined: [...r.joined], since: [...r.since], guests: [...r.guests], makers: [...r.makers], vouched: [...r.vouched],
 }))
 export const unpackRing = (b: Bytes): Ring => {
   const r = JSON.parse(text(b))
-  return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined), since: new Map(r.since), guests: new Map(r.guests),
+  return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined), since: new Map(r.since), guests: new Map(r.guests), vouched: new Map(r.vouched ?? []),
     // Kept before there was such a list: the signed changes said it too.
     makers: new Map(r.makers ?? (r.told as Told[]).flatMap((t) => (t.did === 'add' ? t.who.filter((w) => r.unsure.includes(w.id)).map((w) => [w.id, t.by.id]) : [])) as [string, string][]) }
 }

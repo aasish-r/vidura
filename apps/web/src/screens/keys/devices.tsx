@@ -84,8 +84,8 @@ export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
     <Page ready={!!v}>
       <BackBar />
       {v && <Title note={[v.note, v.number].filter(Boolean).join('. ')}>{v.name}</Title>}
-      {v?.guest && !line.value && <Card><Mine ask={v.guest} busy={lock.busy} onYes={mine} /></Card>}
-      {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && (v.thisOne ? <p class="gutter second">{ONE.thisOne}</p> : (
+      {v?.guest && !line.value && <Card><Mine ask={v.guest} busy={lock.busy} onYes={mine} onNo={out} /></Card>}
+      {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && !v.guest && (v.thisOne ? <p class="gutter second">{ONE.thisOne}</p> : (
         <Card>
           <h2 class="strong">{v.is === 'device' ? ONE.lost : ONE.close}</h2>
           {v.wait && <p>{v.wait}</p>}

@@ -4,6 +4,7 @@ import { b64, Sealed, unb64 } from '@vidura/crypto';
 import { Account, type Clockwork, Shut, Loop, MemoryStore, Offline, type Open, type Seeds, type State, type Statement, type Store, Sync, sqlStore, tagOf, type Transport, Unopenable } from '@vidura/sync';
 import type { Status } from './api.ts';
 import { L } from './lines.ts';
+import { deviceName } from './told.ts';
 import { spoken } from './format.ts';
 import { keep, kept, type Life } from './saved.ts';
 import type { Sql } from './sql.ts';
@@ -92,7 +93,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const stopped = (): NonNullable<Status['stopped']> | undefined => { const s = loop?.status, kept = sync?.fault;
     // No answer is no all-clear: what stopped the copying stands until it has been looked at and fits.
     return !s || s.state === 'working' || SAID[s.state] ? kept ? kept === 'broken' ? 'broken' : 'fault' : undefined : s.what === 'broken' ? 'broken' : s.state as NonNullable<Status['stopped']>; };
-  const said = (why: NonNullable<Status['stopped']>): string => { const by = why === 'fault' ? account.strange : undefined; return by === undefined ? L.copy.stopped[why] : L.copy.strange(o.life().store.find(`holder:${by}`)?.name ?? L.keys.aDevice); };
+  const said = (why: NonNullable<Status['stopped']>): string => { const by = why === 'fault' ? account.strange : undefined; return by === undefined ? L.copy.stopped[why] : L.copy.strange(deviceName(o.life().store.find(`holder:${by}`)?.name)); };
   if (account.vault) begin();
   return {
     account,

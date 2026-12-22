@@ -142,6 +142,7 @@ export class MemoryServer {
     if ('no' in took) return refuse(took.no, took);
     if (vault.ring !== kept.vault || sealed.ring !== kept.sealed) return refuse('behind');        // someone was quicker while the signatures were checked
     if (took.counted.changes) { if (!ringsFit(s.bytes, s.ringBytes, took.counted.bytes)) refuse('full'); this.#spend(s, 'writes', took.counted.changes); }
+    if (took.strange && !spendOf(s.allow, Math.floor(this.now() / 86_400_000), 'holders', took.came.length + LIMITS.keptForHer)) refuse('full');
     if (took.came.length) this.#spend(s, 'holders', took.came.length);
     vault.ring = took.vault; vault.changes.push(...changes.vault); sealed.ring = took.sealed; if (took.anew) sealed.changes.length = 0; sealed.changes.push(...changes.sealed);
     for (const [k, x] of s.sessions) if (took.went.includes(x.member)) s.sessions.delete(k);

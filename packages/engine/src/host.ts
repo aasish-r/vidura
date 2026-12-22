@@ -28,7 +28,7 @@ import type { Telling } from './telling.ts';
 import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Told, Turns } from './turns.ts';
 import type { Vault, VaultSetup } from './vault.ts';
-import { type Saved, whoCame } from './told.ts';
+import { deviceName, type Saved, whoCame } from './told.ts';
 import type { Secrets } from '@vidura/money';
 import type { Open } from '@vidura/sync';
 import type { Ctx, Place } from './views/types.ts';
@@ -205,7 +205,7 @@ export function createEngine(o: Options): Host {
   };
   /** Who else holds the records, as the ring says it, with the names this person's own records give them. */
   const around = (s: Store): Partial<Place> => {
-    const every = vault?.account.holders ?? [], all = every.filter((h) => !h.unsure), named = (id: Id) => s.find(`holder:${id}`), day = (ms: number) => wallAt(Math.floor(ms / 60_000), o.zone).slice(0, 10), today = day(vault?.account.now() ?? o.clock()), told = whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins?.name ?? L.keys.aDevice : named(id)?.name ?? L.keys.aDevice), f, day, today, o.clock(), savedBefore(s));
+    const every = vault?.account.holders ?? [], all = every.filter((h) => !h.unsure), named = (id: Id) => { const t = s.find(`holder:${id}`); return t && { ...t, name: deviceName(t.name) }; }, day = (ms: number) => wallAt(Math.floor(ms / 60_000), o.zone).slice(0, 10), today = day(vault?.account.now() ?? o.clock()), told = whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins?.name ?? L.keys.aDevice : named(id)?.name ?? L.keys.aDevice), f, day, today, o.clock(), savedBefore(s));
     if (!o.joins) return told; const since = (h: { since: number }) => L.keys.since(f.day(day(h.since), { from: today }));
     const ds = all.filter((h) => h.kind === 'device'), ways = every.filter((h) => h.kind !== 'device');
     const v = vault?.status(bare());
@@ -220,7 +220,7 @@ export function createEngine(o: Options): Host {
     // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
     const { keysOf } = await import('./keys.ts');
     keys ??= keysOf({
-      vault: joined, base: o.joins!.base, app: o.place?.().kind === 'phone', nameOf: (id) => life.store.find(`holder:${id}`)?.name ?? L.keys.aDevice,
+      vault: joined, base: o.joins!.base, app: o.place?.().kind === 'phone', nameOf: (id) => deviceName(life.store.find(`holder:${id}`)?.name),
       eight: { get: () => o.sql && kept<Eight>(o.sql, 'eight'), set(e) { if (o.sql) o.sql.transaction([e ? keep('eight', e) : { sql: "DELETE FROM kept WHERE k = 'eight'" }]); } },
       invite: { get: () => inviteHeld, set(code) { inviteHeld = code; if (o.sql) o.sql.transaction([code ? keep('invite', code) : { sql: "DELETE FROM kept WHERE k = 'invite'" }]); } },
       changed(what) { try { nameThem(); } catch { /* a name is not worth a failure */ } refresh(); if (what === 'joined') readWaiting(true); },

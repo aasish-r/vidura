@@ -2,11 +2,12 @@
 import { signal } from '@preact/signals';
 import type { Command, Done, Engine, In, Out, Status, ViewName } from '@vidura/engine';
 import { useEffect, useState } from 'preact/hooks';
+import { COPY } from './copy.ts';
 import { demoAt, forgetDrawer } from './keep.ts';
 import { phone } from './phone.ts';
 
 export const status = signal<Status | undefined>(undefined);
-/** The engine's script could not be fetched. The records are untouched; the page says so and offers to try again. */
+/** The engine could not be started. The records are untouched; the page says so and offers to try again. */
 export const failed = signal(false);
 
 let started: (e: Engine) => void;
@@ -59,13 +60,18 @@ export function useView<K extends ViewName>(view: K, input: In<K>): Out<K> | und
 
 /** What was said when everything was forgotten. From then on the window shows that and nothing else. */
 export const emptied = signal<string | undefined>(undefined);
-/** The records are gone; what the page itself still holds goes too, before the person is told so. */
+/** What the browser or the phone did not let go of, said under it. */
+export const stillHere = signal<string | undefined>(undefined);
+/** true: it was done. A browser may refuse, or never answer because another window holds on. */
+const went = (part: () => Promise<unknown>) => Promise.race([(async () => part())().then((x) => x !== false, () => false), new Promise<boolean>((no) => { setTimeout(no, 4000, false); })]);
+/** The records are gone; what the page itself still holds goes too, before the person is told so. One part that will not go never keeps the others. */
 async function letGo(line: string) {
   last.clear();
-  await forgetDrawer();
-  sessionStorage.clear();
-  if (demoAt === null) await (await phone).forget();               // in the phone's shell the app ends here
+  const typed = await went(forgetDrawer);
+  await went(async () => { sessionStorage.clear(); });
+  const own = demoAt !== null || await went(async () => (await phone).forget());                               // in the phone's shell the app ends here
   history.replaceState(null, '', location.pathname + location.search);
+  stillHere.value = !typed ? COPY.left.typed : !own ? COPY.left.phone : undefined;
   emptied.value = line;
 }
 

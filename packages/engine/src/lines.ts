@@ -54,6 +54,9 @@ export const L = {
     joined ? `This ${kind === 'phone' ? 'phone' : 'device'} and the locked copy will both be empty, and so will your other devices when they next open. The server’s locked backups go within about 30 days.` : `This ${kind === 'phone' ? 'phone' : 'device'} will be empty. There is no other copy, so nobody can bring it back.`,
     sent ? 'The model’s provider deletes what it read within 30 days, unless its safety systems flagged it. Then it may keep it for up to two years.' : ''].filter(Boolean).join(' '),
   allForgotten: (kind: 'phone' | 'web', joined: boolean) => `Gone from this ${kind === 'phone' ? 'phone' : 'device'} now.${joined ? ' Locked copies in our host’s backups are gone within about 30 days.' : ''}`,
+  /** In the phone's app there is no page to load again. */
+  copyNeedsApp: 'A newer Vidura is needed before anything is copied. Update the app on this phone.',
+  notEmptied: 'This browser would not let go of the records, so they are still here. Clear this site’s data in its settings, and they are gone.',
   notUsedAgain: 'Noted. I will not use it again.', notForSuch: 'Noted. I will leave it out when you ask this again.',
   // a future, and what it costs
   cost: {
@@ -253,7 +256,7 @@ export const L = {
     sealedNone: 'Nothing is sealed yet.', sealedNotHere: 'Nothing sealed has reached this device yet.', letIn: 'It is in. Your records are on their way to it.',
     shutOut: 'Shut out. It can open nothing new.', wayGone: 'That way in is closed.', sealedLeft: 'It is shut out of your records. For the sealed facts I need your fingerprint or your paper key.',
     back: (upTo: string) => (upTo ? `Back. Everything is here up to ${upTo}.` : 'Back. Everything is here.'),
-    forgotten: 'Those records were forgotten, everywhere. Nothing is left to open.', removed: 'This device was shut out from another one.', update: 'A newer Vidura is needed for this. Load the page again.', fault: 'The server’s answer does not fit what is here, so I did not go on. Nothing was changed.',
+    forgotten: 'Those records were forgotten, everywhere. Nothing is left to open.', removed: 'This device was shut out from another one.', update: 'A newer Vidura is needed for this. Load the page again.', updateApp: 'A newer Vidura is needed for this. Update the app on this phone.', fault: 'The server’s answer does not fit what is here, so I did not go on. Nothing was changed.',
     yourDevices: 'Your devices', aDevice: 'A device', passkey: 'Passkey', paper: 'Key on paper', thisOne: 'This one', since: (when: string) => `Since ${when}`,
     lost: ['Once it is shut out, it can open nothing new. What is already on it may still be there, behind its own lock.', 'If your passkey was on it, sign it out of your Google or Apple account as well.'],
     alone: 'This is the only device that can open your records. Keep a key on paper, and it is not.', privateWindow: 'This window keeps nothing after you close it, so your records cannot be opened or locked here. Use a usual window. Your invite is not used up.', noVault: 'You need an invite before there is anything to lock.',

@@ -8,6 +8,7 @@ import { COPY } from './copy.ts';
 import { deviceName } from './device-name.ts';
 import { engine, status } from './engine.ts';
 import { demoAt } from './keep.ts';
+import { turnedAway } from './offline.ts';
 import { phone } from './phone.ts';
 
 declare const __HOST__: string;
@@ -17,7 +18,11 @@ const shell = 'Capacitor' in globalThis;
 export const joins = (): Start['joins'] => demoAt !== null ? undefined
   : shell ? { base: `https://${__HOST__}`, host: __HOST__, name: 'Vidura on Android', keeps: true } : { base: location.origin, host: location.hostname, name: deviceName(navigator.userAgent) };
 
-export const step = async (s: KeyStep): Promise<KeyBack> => (await engine).keys(s).catch(() => ({ ok: false, line: COPY.keys.moved }));
+export const step = async (s: KeyStep): Promise<KeyBack> => {
+  const back = await (await engine).keys(s).catch((): KeyBack => ({ ok: false, line: COPY.keys.moved }));
+  if (back.outdated) turnedAway.value = true;
+  return back;
+};
 
 /** Can a passkey made here open the records? undefined: not known yet. A browser that has passkeys and cannot make secrets with them counts as no. */
 export const passkeys = signal<boolean | undefined>(undefined);

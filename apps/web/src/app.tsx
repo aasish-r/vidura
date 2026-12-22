@@ -1,9 +1,11 @@
 import type { FunctionComponent } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY } from './copy.ts';
-import { emptied, failed, status } from './engine.ts';
+import { emptied, failed, status, stillHere } from './engine.ts';
+import { inShell } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
 import { Words, wide } from './parts/frame.tsx';
+import { LoadAgain } from './parts/load-again.tsx';
 import { Button } from './parts/words.tsx';
 import { go, over, place } from './router.ts';
 import type { Place, PlaceName } from './routes.ts';
@@ -59,8 +61,8 @@ function useSameField() {
 /** In place of the screens when the records are not at hand. It never looks like a new beginning. */
 const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
   <main class="cannot">
-    <h1 class="voice">{COPY.trouble[why]}</h1>
-    {why !== 'elsewhere' && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
+    <h1 class="voice">{why === 'newer' && inShell ? COPY.newer.app : COPY.trouble[why]}</h1>
+    {why === 'newer' ? <LoadAgain /> : why !== 'elsewhere' && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
     {why === 'lost' && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
   </main>
 );
@@ -68,7 +70,8 @@ const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
 /** Everything was forgotten. This is said on a page of its own, because the page it was asked on is gone too. */
 const Emptied = ({ line }: { line: string }) => (
   <main class="cannot">
-    <h1 class="voice" tabIndex={-1} ref={(h) => h?.focus()}>{line}</h1>
+    <h1 class="voice" tabIndex={-1} ref={(h) => h?.focus()} aria-describedby={stillHere.value && 'still-here'}>{line}</h1>
+    {stillHere.value && <p id="still-here">{stillHere.value}</p>}
     <Button onClick={() => location.reload()}>{COPY.beginAgain}</Button>
   </main>
 );

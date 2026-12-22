@@ -101,7 +101,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
       const stopped = s.state !== 'working' && !SAID[s.state] ? { stopped: s.state as NonNullable<Status['stopped']> } : {};
       const last = copied === undefined ? undefined : moment(c, copied);
-      const copy = stopped.stopped ? L.copy.stopped[stopped.stopped] : shown === 'synced' && last ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : ''].filter(Boolean).join(' ');
+      const copy = stopped.stopped === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : stopped.stopped ? L.copy.stopped[stopped.stopped] : shown === 'synced' && last ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : ''].filter(Boolean).join(' ');
       return { sync: shown, copy, ...base, ...stopped, ...(last === undefined ? {} : { lastSynced: last }) };
     },
   };

@@ -97,9 +97,13 @@ async function page<T>(script: string, seconds = 30, worker?: string): Promise<T
   if (a.error || wrong) throw new Error(a.error?.message ?? (wrong?.exception?.description || JSON.stringify(wrong?.exception?.value ?? wrong?.text)));
   return a.result?.result?.value as T;
 }
+/** The worker that holds the records. */
+async function engine(): Promise<string> { await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }); return until('the records can be reached', 15, () => workers[0]); }
+/** What comes of asking an address, in the page or in a worker. Whether our own rules stopped it is told by the browser: no connection looks the same from outside. */
+const reach = (address: string, worker?: string) => page<'reached' | 'stopped' | 'no answer'>(`new Promise((ok) => { addEventListener('securitypolicyviolation', () => ok('stopped'), { once: true }); fetch(${JSON.stringify(address)}, { mode: 'no-cors' }).then(() => ok('reached'), () => setTimeout(ok, 1500, 'no answer')); })`, 60, worker);
 /** Asks the person's own records for a view, in the worker that holds them, for what no page shows yet. */
 async function records(view: string, input: object = {}): Promise<string> {
-  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }); const worker = await until('the records can be reached', 15, () => workers[0]);
+  const worker = await engine();
   return page<string>(`new Promise((ok) => { const real = self.postMessage, n = 1e9 + Math.random(); self.postMessage = (m, ...more) => { if (m.n !== n) return real.call(self, m, ...more); self.postMessage = real; ok(JSON.stringify(m)); };
     self.dispatchEvent(new MessageEvent('message', { data: { k: 'once', n, view: ${JSON.stringify(view)}, input: ${JSON.stringify(input)} } })); })`, 30, worker);
 }
@@ -127,15 +131,31 @@ const sdk = Number(sh('getprop ro.build.version.sdk'));
 await check('The app starts, for the first time', async () => { const ms = await start(); await drawn(); await wait(1500); await picture('01-first'); return `${ms} ms to the first picture`; });
 await check('It runs from the phone and reaches nothing but Vidura', async () => {
   must(await page<string>('location.origin') === 'https://localhost', 'another origin');
-  const refused = await page<string>("fetch('https://example.com/').then(() => 'reached', () => 'refused')"); must(refused === 'refused', 'example.com could be reached');
+  const other = await reach('https://example.com/'); must(other === 'stopped', `example.com: ${other}`);
   must((await page<string>("document.querySelector('meta[http-equiv=Content-Security-Policy]').content")).includes("default-src 'none'"), 'the page has no rules'); return undefined;
 });
+await check('The worker that holds the records and reads papers has the same rules', async () => {
+  const worker = await engine(), host = await page<string>("document.querySelector('meta[http-equiv=Content-Security-Policy]').content.match(/https:\\/\\/([\\w.-]+)/)[1]");
+  const other = await reach('https://example.com/', worker); must(other === 'stopped', `example.com: ${other}`);
+  const ours = await reach(`https://${host}/`, worker); must(ours !== 'stopped', 'it may not ask our own server'); return `example.com: ${other}, our own server: ${ours}`;
+});
 await check('Words said are there after the app is stopped', async () => {
-  await page(`(() => { const t = document.querySelector('.say textarea'); t.focus(); t.value = 'Buy milk for the week'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`);
-  await wait(300); await page("document.querySelector('.say form').requestSubmit()"); await wait(2500); stop(); const ms = await start(); await drawn();
-  // Before five in the morning it is still yesterday.
-  const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 5 * 3600e3)"); await page(`location.hash = '#/words/${day}'`);
-  await until('the words', 20, () => page<boolean>("document.body.innerText.includes('Buy milk for the week')")); return `started again in ${ms} ms`;
+  // Many starts, one after another, when a lost sentence is looked for: SAYINGS=30.
+  const many = Number(process.env.SAYINGS ?? 1), took: number[] = [], seen: string[] = [];
+  for (let i = 1; i <= many; i++) {
+    const words = i === 1 ? 'Buy milk for the week' : `Buy milk for week number ${i}`;
+    await page(`(() => { const t = document.querySelector('.say textarea'); t.focus(); t.value = ${JSON.stringify(words)}; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`);
+    await wait(300); await page("document.querySelector('.say form').requestSubmit()"); await wait(2500);
+    // What there was before the stop, so that "never sent" is not taken for "sent and lost". A day begins at four, as in core/src/time.ts.
+    const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 4 * 3600e3)"), filed = (await records('words', { day })).includes(words);
+    const bar = await page<string>("document.querySelector('.say textarea').value"), kept = await page<string>("new Promise((ok) => { const o = indexedDB.open('vidura-page'); o.onsuccess = () => { const all = o.result.transaction('kept').objectStore('kept').getAllKeys(); all.onsuccess = () => { o.result.close(); ok(all.result.map((k) => String(k).split(':')[0]).join(', ')); }; }; })");
+    if (!filed) await picture(`02-before-stop-${i}`);
+    stop(); took.push(await start()); await drawn(); await page(`location.hash = '#/words/${day}'`);
+    const there = await until('the words', 20, () => page<boolean>(`document.body.innerText.includes(${JSON.stringify(words)})`)).catch(() => false);
+    if (!there || !filed) seen.push(`start ${i}: ${there ? 'there' : 'NOT there'} after it; before it ${filed ? 'in the records' : 'not in the records'}, the bar held "${bar}", the drawer [${kept}]`);
+    must(there, seen.join('; '));
+  }
+  return `${many} starts, ${took.length > 1 ? `${Math.min(...took)} to ${Math.max(...took)}` : took[0]} ms${seen.length ? `; ${seen.join('; ')}` : ''}`;
 });
 await check('Speed: the page, five cold starts', async () => {
   const all: number[] = [];
@@ -292,6 +312,16 @@ if (byHand) {
       const say = document.querySelector('.say form').getBoundingClientRect(); if (say.bottom > innerHeight - room[2] || say.left < room[3]) words.push('the say bar'); return { room, words }; })()`);
     await start(); await example(); await wait(2000); const upright = await inTheWay(); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await wait(4000); await picture('18-side'); const side = await inTheWay(); sh('settings put system user_rotation 0'); await wait(2000);
     must(upright.room[0] > 0 && side.room.some((n) => n > 0), 'the page was told of no bars'); must(!upright.words.length && !side.words.length, JSON.stringify([upright, side])); return `room above, right, below, left: ${upright.room.join(', ')} upright, ${side.room.join(', ')} on its side`;
+  });
+  await check('A new text size is there when the person comes back to the app, and the half-written sentence too', async () => {
+    const line = () => page<number>("document.querySelector('.probe').offsetHeight"), words = 'Ask Amma about the', bar = "document.querySelector('.say textarea')";
+    await start(); await example('#/tasks'); const before = await line(); await page(`(() => { const t = ${bar}; t.value = ${JSON.stringify(words)}; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`); await wait(500);
+    sh('input keyevent 3'); await wait(1000); sh('settings put system font_scale 1.5'); await wait(1500);      // away in the phone's settings, and back
+    try {
+      await start(); await drawn(); await wait(1500); const after = await line(); await picture('19-new-size');
+      must(after > before * 1.2, `a line is ${after} px high, and was ${before}`); const at = await page<string>('location.search + location.hash'); must(at === '?demo#/tasks', `it came back at ${at}`);
+      await until('the half-written sentence', 10, async () => await page<string>(`${bar}.value`) === words); return `a line was ${before} px high and is ${after}`;
+    } finally { sh('settings put system font_scale 1.0'); await wait(1500); stop(); await start(); await example(); await page(`(() => { const t = ${bar}; t.value = ''; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`); await wait(500); }
   });
   /** Three pictures as fast as the phone itself can take them. */
   const splash = async (name: string) => { stop(); await wait(1500); sh(`am start -n ${SCREEN} & for i in 1 2 3 4; do screencap -p /data/local/tmp/$i.png; done; wait`); for (const i of [1, 2, 3, 4]) adb('pull', `/data/local/tmp/${i}.png`, join(folder, `${name}-${i}.png`)); };

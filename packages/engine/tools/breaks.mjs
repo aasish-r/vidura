@@ -34,7 +34,7 @@ const BREAKS = [
   ['a kept sentence goes on asking for a yes it has', 'packages/engine/src/turns.ts', "line = r.state === 'kept' ? without(", "line = r.state === 'reading' ? without(", 'yes', 'a kept sentence says why'],
   ['a sentence too old to be read is still promised', 'packages/engine/src/reply.ts', 'h.when.day < addDays(today, -WAITS_DAYS)', 'h.when.day < addDays(today, -9999)', 'yes', 'a kept sentence says why'],
   // The first look, while a long life is read
-  ['the first look forgets what is still open', 'packages/engine/src/saved.ts', "WHERE day = ''", "WHERE day = 'x'", 'look-first', 'the first look shows the same day'],
+  ['the first look forgets what is still open', 'packages/engine/src/saved.ts', 'take("day = \'\'")', 'take("day = \'x\'")', 'look-first', 'the first look shows the same day'],
   ['the first look forgets what the days name', 'packages/engine/src/saved.ts', 'if (x) missing.add(x);', '', 'look-first', 'the first look shows the same day'],
   ['a day outside the first look is drawn from half the records', 'packages/engine/src/look-first.ts', '&& d <= addDays(today, 8)', '', 'look-first', 'the first look shows the same day'],
   ['a sentence said while the records are read is lost', 'packages/engine/src/wire.ts', 'if (shut(shown)) refuse(m); else waiting.push(m);', 'if (shut(shown)) refuse(m);', 'look-first', 'while the records are read'],

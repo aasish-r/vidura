@@ -197,3 +197,20 @@ test('You leads to the privacy page, and it leads back', async ({ page }) => {
   await page.getByRole('link', { name: 'Vidura', exact: true }).click();
   await expect(bar(page)).toBeVisible();
 });
+
+test('may this device answer: both answers stand beside each other, and a no ends the question', async ({ page }) => {
+  await page.goto('/?demo=ask'); const card = page.getByRole('region', { name: /^May this device answer/ }), yes = card.getByRole('button', { name: 'Yes, it may' }), no = card.getByRole('button', { name: 'No, it may not' });
+  const [a, b] = [await yes.boundingBox(), await no.boundingBox()]; expect(Math.abs(a!.width - b!.width)).toBeLessThan(2); expect(a!.height).toBe(b!.height); expect(await yes.getAttribute('class')).toBe(await no.getAttribute('class'));
+  await no.click(); await expect(page.locator('main').getByText('Then nothing goes.')).toBeVisible(); await expect(card).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#/leaves'; }); await expect(page.getByText('Nothing goes. You said no.')).toBeVisible(); await page.evaluate(() => { location.hash = '#/'; }); await expect(page.getByRole('heading', { name: 'Now, 13:00' })).toBeVisible(); await expect(card).toHaveCount(0);
+});
+test('the answer that goes next is seen, and can be held back', async ({ page }) => {
+  await page.goto('/?demo=counted#/leaves'); const next = page.locator('section').filter({ has: page.getByRole('heading', { name: 'What goes next' }) }); await expect(next.getByText(/^It goes on /)).toBeVisible();
+  await next.getByRole('button', { name: 'Hold it back' }).click(); await expect(next).toHaveCount(0); await page.getByText('Read the questions').click(); await expect(page.getByRole('heading', { name: 'About your life' })).toBeVisible();
+});
+test('a line to the makers: the words are shown with names and numbers out, can be changed, and only then go', async ({ page }) => {
+  await page.goto('/?demo=counted#/leaves'); const form = page.locator('.makers form'), box = form.getByRole('textbox');
+  await box.fill('Kiran and I want one list. Call 98450 12345'); await form.getByRole('button', { name: 'Show me what goes' }).click(); await expect(form.getByText(/^This is all that goes/)).toBeVisible(); await expect(box).not.toHaveValue(/Kiran|98450/);
+  await box.fill('One shopping list for two people'); await form.getByRole('button', { name: 'Send it' }).click(); await expect(form.getByText(/^Sent\./)).toBeVisible(); await expect(box).toHaveValue('');
+  await box.fill('My insulin should ring twice'); await form.getByRole('button', { name: 'Show me what goes' }).click(); await expect(form.getByText(/medicine/)).toBeVisible(); await expect(box).toHaveValue('My insulin should ring twice');
+});

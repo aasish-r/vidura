@@ -1,8 +1,8 @@
-# 090 · One answer a week, turned round one time in four
+# 090 · One answer a week, and about a life turned round one time in four
 
 2026-12-22 · O1
 
-**Choice.** A device that said yes sends at most one message in seven days: "still here after so many days", or the yes or no to one question from a public list. A yes or no is turned round one time in four before it leaves, and each question is answered once a year at most. The servers keep sums and no events, in the databases they have.
+**Choice.** A device that said yes sends at most one message in seven days: "still here after so many days", or the yes or no to one question from a public list. An answer that touches a life is turned round one time in four before it leaves, and is given once a year at most. One about the product is plain, and given once a quarter at most. The servers keep sums and no events, in the databases they have.
 
 **Weighed**
 

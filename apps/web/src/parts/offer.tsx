@@ -10,7 +10,7 @@ import { send } from '../say/say.ts';
 import { opens } from '../screens/left.ts';
 import { announce } from './announce.tsx';
 import { To } from './link.tsx';
-import { Button, Card, Pair, Voice } from './words.tsx';
+import { Button, Pair, Voice } from './words.tsx';
 
 /** What is offered on the open page. The say bar does not ask the same thing under it. */
 export const offering = signal<Offer['key'] | undefined>(undefined);
@@ -48,10 +48,10 @@ function Offered({ turn, device }: { turn?: string; device: Can }) {
   if (o.no) {
     const no = async () => { const d = await note({ do: 'connect', source: 'counts', on: false }); end(d.line ?? '', 'no'); };
     return (
-      <Card label={o.line}>
+      <section class="card may-count" aria-label={o.line}>
         <Voice>{o.line}</Voice>{o.about?.map((p) => <p key={p} class="second">{p}</p>)}{o.go && <p class="second"><To place={o.go} class="in-line">{COPY.makers.all}</To></p>}
         <Pair><Button small onClick={() => void take()}>{o.button}</Button><Button small onClick={() => void no()}>{o.no}</Button></Pair>
-      </Card>
+      </section>
     );
   }
   return <div class="card offer"><p>{o.line}</p><Button small onClick={() => void take()}>{o.button}</Button></div>;

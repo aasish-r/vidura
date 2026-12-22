@@ -16,8 +16,8 @@ export function Counted({ v }: { v: NonNullable<Leaves['counts']> }) {
   const hold = async () => { const d = await run({ do: 'holdBack' }); if (d.line) announce(d.line); };
   return (
     <>
-      {v.next && <section class="gutter group"><h2 class="label">{COPY.makers.next}</h2><Rows><ListRow row={v.next} /></Rows><Button small onClick={() => void hold()}>{v.hold}</Button></section>}
-      {v.went.length > 0 && <section class="gutter group"><h2 class="label">{COPY.makers.went}</h2><Rows>{v.went.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+      {v.next && <section class="gutter group counted"><h2 class="label">{COPY.makers.next}</h2><Rows><ListRow row={v.next} /></Rows><p class="second">{v.goes}</p><Button small onClick={() => void hold()}>{v.hold}</Button></section>}
+      {v.went.length > 0 && <section class="gutter group counted"><h2 class="label">{COPY.makers.went}</h2><Rows>{v.went.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       <details class="gutter questions"><summary>{COPY.makers.all}</summary>{v.list.map((l) => <section key={l.title}><h2>{l.title}</h2><p class="second">{l.note}</p><ul>{l.rows.map((q) => <li key={q}>{q}</li>)}</ul></section>)}</details>
     </>
   );

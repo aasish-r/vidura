@@ -153,12 +153,12 @@ export const youViews: Impl<YouViews> = {
 /** What goes next, what went, and the whole list. The list is the one the device draws from, so that nothing can be asked that does not stand here. */
 function countsOf(c: Ctx, k: NonNullable<Ctx['counts']>): NonNullable<YouViews['leaves']['out']['counts']> {
   const month = (m: string) => `${c.f.month(m, { long: true })} ${m.slice(0, 4)}`;
-  const row = (id: string, m: Message, truth: boolean | undefined, right: string): Row => 'stay' in m
-    ? { id, name: m.stay ? L.counts.here(m.stay, !!m.relies) : L.counts.saidYes, note: upper(L.counts.with(month(m.joined), m.on)), right }
-    : { id, name: QUESTIONS[m.ask].ask, note: [`${L.counts.answer(m.yes)}${truth !== undefined && truth !== m.yes ? `, ${L.counts.turned}` : ''}`, L.counts.with('', m.on)].join(', '), right };
+  const row = (id: string, m: Message, truth: boolean | undefined, right?: string): Row => ({ ...('stay' in m
+    ? { id, name: m.stay ? L.counts.here(m.stay, !!m.relies) : L.counts.saidYes, note: upper(L.counts.with(month(m.joined), m.on)) }
+    : { id, name: QUESTIONS[m.ask].ask, note: [`${L.counts.answer(m.yes)}${truth !== undefined && truth !== m.yes ? `, ${L.counts.turned}` : ''}`, L.counts.with('', m.on)].join(', ') }), ...(right ? { right } : {}) });
   const of = (about: 'product' | 'life') => Object.values(QUESTIONS).filter((q) => q.about === about).map((q) => q.ask);
   return {
-    ...(k.next ? { next: row('next', k.next.m, k.next.truth, L.counts.goes(c.f.day(k.next.day, { from: c.today }))) } : {}), hold: L.counts.hold, went: k.went.map((x, i) => row(`went:${i}`, x.m, x.truth, c.f.day(x.day, { from: c.today }))),
+    ...(k.next ? { next: row('next', k.next.m, k.next.truth) } : {}), goes: k.next ? L.counts.goes(c.f.day(k.next.day, { from: c.today })) : '', hold: L.counts.hold, went: k.went.map((x, i) => row(`went:${i}`, x.m, x.truth, c.f.day(x.day, { from: c.today }))),
     list: [{ title: L.counts.product, note: L.counts.productNote, rows: of('product') }, { title: L.counts.life, note: L.counts.lifeNote, rows: of('life') }, { title: L.counts.stay, note: L.counts.stayNote, rows: L.counts.stays }],
   };
 }

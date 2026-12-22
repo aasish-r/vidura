@@ -85,3 +85,6 @@ summary { display: flex; align-items: center; min-height: 48px; font: var(--type
 .makers textarea { min-height: 6lh; }
 .tick-line { display: flex; align-items: center; gap: 10px; min-height: 48px; font: var(--type-second); }
 .tick-line input { flex: none; width: 20px; height: 20px; }
+.counted .name { display: block; overflow: visible; -webkit-line-clamp: none; }
+.counted .second { padding: 8px 0 10px; }
+.may-count { margin-bottom: 12px; }

@@ -18,7 +18,7 @@ export type Stay = (typeof STAYS)[number];
  */
 export const QUESTIONS = {
   relied: { about: 'product', ask: 'Was something you gave Vidura earlier of use in three weeks of the four?' },
-  unprompted: { about: 'product', ask: 'The same, without what has an hour.' },
+  unprompted: { about: 'product', ask: 'Was it of use in three weeks of the four, leaving out what has an hour?' },
   tasks: { about: 'product', ask: 'Was a task ticked that was given on an earlier day?' },
   hours: { about: 'product', ask: 'Was something that has an hour marked as done?' },
   ring: { about: 'product', ask: 'Was something given an hour, on a device that cannot ring?' },

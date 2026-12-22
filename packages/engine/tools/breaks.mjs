@@ -128,6 +128,23 @@ const BREAKS = [
   ['a deposit slopes in from the day before', 'packages/engine/src/answers/drawing.ts', '...(steps && moved ? [{ ...p, v: all[i - 1].v }] : [])', '', 'track', 'one straight step'],
   ['a goal years away is cut at six months', 'packages/engine/src/answers/line.ts', 'return d ? { ...k, drawing: d } : k;', 'return k;', 'track', 'years away is drawn whole'],
   ['a payment to come is called paid', 'packages/engine/src/answers/line.ts', "h.state === 'planned' ? L.toPay(n) : L.paidOff(n)", 'L.paidOff(n)', 'track', 'still to come is not called paid'],
+  // How Vidura is used
+  ['an answer leaves before a yes', 'packages/engine/src/host.ts', "may: () => !over && mayCount() === 'yes'", "may: () => !over && mayCount() !== 'no'", 'counting', 'nothing leaves before a yes'],
+  ['an answer leaves after a no', 'packages/engine/src/host.ts', "may: () => !over && mayCount() === 'yes'", "may: () => !over && mayCount() !== 'ask'", 'counting', 'a yes counts on the device it was said on'],
+  ['a yes from another device counts here', 'packages/engine/src/host.ts', 'readCounting().yes === life.store.writes(COUNTS).at(-1) ?', 'true ?', 'counting', 'a yes counts on the device it was said on'],
+  ['an answer goes before it was seen for a day', 'packages/engine/src/counting.ts', 'Math.max(now + DAY,', 'Math.max(now,', 'counting', 'one message in seven days at most'],
+  ['more than one answer a week', 'packages/engine/src/counting.ts', '(k.last ?? 0) + 7 * DAY) + dice', '(k.last ?? 0)) + dice', 'counting', 'one message in seven days at most'],
+  ['something beside the list leaves', 'packages/assistant/src/counting.ts', '{ ask: m.ask, yes: m.yes, on: m.on }', '{ ask: m.ask, yes: m.yes, on: m.on, n: 1 }', 'counting', 'on the public list'],
+  ['the app hides a question', 'packages/engine/src/answers/you.ts', '.filter((q) => q.about === about).map((q) => q.ask);', '.filter((q) => q.about === about).map((q) => q.ask).slice(1);', 'counting', 'the list in the app is the list in the code'],
+  ['the coin is never thrown', 'packages/assistant/src/counting.ts', 'byte % TURNED === 0 ? !truth : truth', 'byte % TURNED === 9 ? !truth : truth', 'counting', 'one answer in four is turned round'],
+  ['the page keeps quiet about a turned answer', 'packages/engine/src/answers/you.ts', 'truth !== undefined && truth !== m.yes ?', 'false ?', 'counting', 'one answer in four is turned round'],
+  ['a question is asked again at once', 'packages/engine/src/counting.ts', '>= AGAIN[QUESTIONS[q].about]', '>= 0', 'counting', 'comes again only after its time'],
+  ['a no is asked again', 'packages/engine/src/host.ts', "return !t ? 'ask' : t.state !== 'open' ? 'no'", "return !t || t.state !== 'open' ? 'ask'", 'counting', 'a no is not asked again'],
+  ['somebody is asked in a bad time', 'packages/engine/src/answers/first.ts', '&& calm(c) ?', '?', 'counting', 'nobody is asked in a bad time'],
+  ['what was held back is drawn again', 'packages/engine/src/counting.ts', 'asked: { ...k.asked, [ask]: c.today }', 'asked: k.asked', 'counting', 'held back stays'],
+  ['words go before they were shown', 'packages/engine/src/host.ts', 'if (!cmd.sure) return { ok: true, shown', 'if (false) return { ok: true, shown', 'counting', 'nothing goes before the tap'],
+  ['a line about a medicine goes', 'packages/engine/src/counting.ts', "MEDICINE.test(text) || advice(text) ? 'medicine'", "false ? 'medicine'", 'counting', 'a medicine or a secret'],
+  ['one person fills the box', 'packages/engine/src/counting.ts', 'return n >= WORDS_A_MONTH ? undefined', 'return n >= 1e9 ? undefined', 'counting', 'five lines a month'],
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

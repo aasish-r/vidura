@@ -33,6 +33,7 @@ function file(req) {
 let heard = [], mode = 'reads', cut = new Set();
 async function model(req) {
   const asked = await req.json(); heard.push(JSON.stringify(asked));
+  if (mode === 'hangs') await new Promise((r) => { setTimeout(r, 20_000); });
   if (mode === 'busy') return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'later' } }, { status: 529 });
   const what = JSON.stringify(asked.messages), title = /[Zz]ephyr/.test(what) ? 'Oil the gate' : 'Something';
   const act = { do: 'task', what: title, gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' };

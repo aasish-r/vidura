@@ -58,6 +58,11 @@ export function body(name: JobName, input: Input) {
   };
 }
 
+/** Eight letters that change when the text does. Not a secret and no protection: it only tells two versions of our own instructions apart. */
+const print = (s: string): string => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(16).padStart(8, '0'); };
+/** Who answers a job today: the model, how hard it thinks, and a fingerprint of the instructions and of the shape that is asked for. It goes back beside the answer, so that a bad reading can be traced to what wrote it. */
+export const by = (name: JobName): string => `${jobs[name].model} ${jobs[name].effort} ${print(PROMPT[name] + JSON.stringify(SCHEMA[name]))}`;
+
 export interface Message { stop_reason: string | null; content: { type: string; text?: string }[] }
 /** An answer counts only when the model finished it and it is JSON. `garbled` is worth one more try, `refused` is not. */
 export function reply(message: Message): { out: unknown } | { no: 'refused' | 'garbled' } {

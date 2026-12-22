@@ -79,7 +79,7 @@ class Filing {
     if (!who) return undefined; if (who.id) return who.id;
     const said = who.name.toLowerCase(), people = [...this.d.things()].filter((t) => t.role === 'person' && t.id !== this.c.w.me), exact = people.find((t) => t.name.toLowerCase() === said), first = exact ? [exact] : people.filter((t) => t.name.toLowerCase().split(' ')[0] === said);
     if (first.length) return first.length === 1 ? first[0].id : undefined;         // two people are called Kiran: tied to neither, and never a third
-    if (!make && !/^\p{Lu}/u.test(who.name)) return undefined;
+    if (!make && (who.unsure || !/^\p{Lu}/u.test(who.name))) return undefined;       // a word that was heard wrongly must not stand among the people for good
     const p = this.thing('person', upper(who.name)); this.put(p); return p.id;
   }
   private side(id: 'work' | 'personal'): Id { if (!this.d.get(id)) this.d.set({ id, role: 'side', name: goesBy(id, 'work') ? 'Work' : 'Personal', ...this.mine }); return id; }

@@ -29,12 +29,12 @@ Asking the real reader is `ask.mjs --set heard` in the workflow "Paid answers", 
 
 ## What it said on 22 December 2026
 
-In the evening of the work, after V4 had mended what the first run found. Before that it was 244, 83, and 78.
+In the evening of the work, after V4 had mended what the first run found. Before that it was 244, 83, and 78. The sums in words came later that day.
 
 | | |
 | --- | --- |
 | **The phone alone**, 260 ways of writing | 8 filed right, 3 stopped for care, 249 kept word for word, **none filed wrong** |
-| **A perfect reader, our code behind it** | 248 of 257 right |
+| **A perfect reader, our code behind it** | 257 of 257 right |
 | **The same sentence in two scripts** | 83 of 95 give the same |
 | **Heard wrongly and looking right** | the page says the wrong word again in 82 of 92: hours 17 of 17, names 9 of 9, sums 36 of 36, days 12 of 15, other words 8 of 15 |
 
@@ -71,5 +71,9 @@ Heard wrongly: 87 of 92 were read as the words stood, which is all a reader can 
 - **A medicine at an hour, with no day said:** in 5 of 7 writings the reader puts "today", and then it rings today and never again. The line says "today", so it is not hidden, but nobody said it.
 - **Everyday words taken for names.** In an Indian script a few common words sound like a given name, and capitalised German nouns look like one. They are hidden from the reader. Five sentences in an Indian script and the one miss among the typed ones come from it. It errs on the safe side: too much is hidden, not too little.
 - **A misheard word can become a person.** One did, in English that was meant as Telugu.
+
+**The same answers, read by today's phone.** Nothing was asked again: no question changed, so no answer went stale. The phone works out sums in words now, in Telugu, Tamil, Spanish, Portuguese and French too. What does not add up, or means two things in two languages, is still asked. Of 260 spoken writings 255 are right (246 before), the typed ones stay at 101 of 102, and no sum was filed that nobody said. These sentences were known when the sums were mended, so this shows that the fault is gone and not how often a new sentence is right.
+
+A name that is not on record makes somebody new only when the sentence calls it a person: with, to, from, call, a birthday, a family word. Otherwise it stays in the text. In all used sets this kept two words from becoming people, "San José" (a feast) and "Oil", and lost no real one. It does not catch a misheard word that stands where a name stands: "call Chelsea" still makes a person of that name, and Undo takes it back.
 
 **What it is not.** The sentences are short and plain, and one hand wrote them, their keys and their twins. No voice, no recogniser and no native speaker was near. It says that missing full stops, a correction in the middle and a mixture of two languages do not trouble the reader. It does not say how well a phone hears.

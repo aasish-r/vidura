@@ -13,6 +13,7 @@ import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
+import { asPerson } from './who.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { aboutIt, hourSaid, hoursIn, partSaid, repairs, soonSaid, timeOnly, which } from './which.ts';
 import { doseIn, ended, leftOut, meant, namedIn, onlyNow, overdose, saysMedicine, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
@@ -210,6 +211,8 @@ const IT = /^(it|that|this|this one|that one|the last one|isko|ise|usko|use|woh|
 
 /** "I took it", "I skipped it", with nothing before it: about the medicine that is due, if one is, and about nothing else. */
 const ALONE = /^(?:yes,? )?(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take|haven['’]?t taken) (?:it|them)(?: (?:now|just now|already|today|yet))?[.!]*$/i;
+/** Where a name that is not on record would make somebody new, though nobody asked for that. Money lent or borrowed needs a name, and a fact is about somebody. */
+const NEW = new Set<string>(['task', 'event', 'spend', 'receive']);
 const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'remember']);
 async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
   const p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
@@ -219,8 +222,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     // A tablet at eight, with no day, is every day's. The line says so, and Undo takes it back.
     const drug = x.do === 'task' || x.do === 'event' ? doseIn(x, h.me.medicines, namesOf(h.me)) : undefined, a = drug && x.time && !x.day && !x.repeat && !onlyNow(said) ? { ...x, repeat: 'daily' } : x;
     const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount ? parseAmount(a.amount, h.me.currency) : null, among = money?.among;
-    const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}) } } : {};
-    const base = { what: a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when, ...(a.do === 'borrow' && partOfIt(r, said) ? { part: true as const } : {}) };
+    const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, doubted = !!a.who && !named.length && NEW.has(a.do) && !asPerson(said, a.who), who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}), ...(doubted ? { unsure: true as const } : {}) } } : {};
+    const base = { what: doubted && a.what && !a.what.toLowerCase().includes(a.who.toLowerCase()) ? `${a.what}, ${a.who}` : a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when, ...(a.do === 'borrow' && partOfIt(r, said) ? { part: true as const } : {}) };
     if (a.do === 'undo') { p.undo = true; continue; }
     if (a.do === 'plan_now') { p.now = true; continue; }
     if (a.do === 'help') { p.help = a; continue; }

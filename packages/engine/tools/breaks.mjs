@@ -18,6 +18,12 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a word heard wrongly becomes a person', 'packages/engine/src/deeds.ts', '(who.unsure || !', '(!', 'turns', 'a word that nothing calls a person'],
+  ['a word heard wrongly is gone from the text', 'packages/assistant/src/turn.ts', '`${a.what}, ${a.who}` : a.what', 'a.what : a.what', 'turns', 'a word that nothing calls a person'],
+  ['nobody is taken for a person', 'packages/assistant/src/who.ts', "BEFORE.has(k[i - 1] ?? '')", 'false', '../assistant/who', 'somebody the sentence calls a person'],
+  ['a mother is a word', 'packages/assistant/src/who.ts', 'own.some((x) => KIN.has(x))', 'false', '../assistant/who', 'somebody the sentence calls a person'],
+  ['any word is a person', 'packages/assistant/src/who.ts', '  return false;\n}', '  return true;\n}', '../assistant/who', 'nothing calls'],
+  ['a sum in words is not worked out', 'packages/assistant/src/amounts.ts', '?? worth(s)?.n ?? null', '?? null', '../assistant/sums', 'in a sentence'],
   ['a name in Telugu letters is another name', 'packages/core/src/search.ts', "latin(twin(s.normalize('NFC')))", 'latin(s)', '../core/scripts', 'a name is one name'],
   ['the spoken end of a name is lost', 'packages/core/src/search.ts', "s.replace(SPOKEN, '$1\\u0c3e')", 's', '../core/scripts', 'a name is one name'],
   ['the tile is offered again and again', 'packages/engine/src/answers/first.ts', "(key === 'tile' ? 1 : 2)", '2', 'first', 'the tile is offered on one day only'],

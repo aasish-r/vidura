@@ -34,7 +34,7 @@ export class Engine {
         return { change: id, placed: 3, left: 1 };
       },
       undo: async () => { const last = this.live.at(-1); if (last) last.gone = true; return Boolean(last); },
-      futures: async () => null, look: async () => ({ found: [], sums: [], missing: [] }), step: (a) => { this.steps.push(a); }, ...this.more,
+      futures: async () => null, givesWay: async () => '', look: async () => ({ found: [], sums: [], missing: [] }), step: (a) => { this.steps.push(a); }, ...this.more,
     };
   }
 }

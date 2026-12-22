@@ -266,12 +266,32 @@ class Filing {
     this.put(this.hap({ act: 'reading', text: one.name, state: 'done', when: { day, start: at }, effects: [{ thing: one.id, kind: 'reads', n: one.line!.kind === 'loan' ? -m.minor : m.minor, unit: one.line!.unit }] })); return true;
   }
   private goal(x: Deed): void {
-    const w = x.when, by = w.day ?? w.untilDay ?? (this.limits(w).due?.day), name = upper(x.what), things = [...this.d.things()];
+    const w = x.when, each = x.repeat && x.money, by = (each ? undefined : w.day) ?? w.untilDay ?? (this.limits({ ...w, ...(each ? { day: undefined } : {}) }).due?.day), name = upper(x.what), things = [...this.d.things()];
+    if (each) { this.deposit(x, name, by); return; }
+    // A monthly sum came first and made the goal and its fund. This is how much it is to hold, and by when.
+    const open = x.money && this.fundOf(name, x.money.currency), of = open && !open.target ? this.d.thing(open.parent ?? '') : undefined;
+    if (open && of) { this.put({ ...open, ...(by ? { target: { value: x.money!.minor, by, since: this.c.today } } : {}) }); if (by && !of.due) this.put({ ...of, due: { day: by } }); return; }
     // Named a moment ago without a figure: this is the figure, and not a second goal.
     const bare = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name && !things.some((l) => l.role === 'line' && l.parent === t.id)), g = bare ?? this.thing('goal', name, { parent: this.side('personal'), ...(by ? { due: { day: by } } : {}) }); if (!bare) this.put(g);
     const value = x.money?.minor ?? x.measure?.n; if (value === undefined) return;
     const m = x.money ? { line: { unit: x.money.currency, shape: 'level' as const, kind: 'fund' as const }, page: 'money' as const } : { line: this.measure(x).line, page: this.measure(x).page };
     this.put(this.thing('line', upper(x.what), { ...m, parent: g.id, ...(by ? { target: { value, by, since: this.c.today } } : {}) }));
+  }
+
+  /** Their own fund of that name, under a goal of that name or by itself: "Goa" and "the Goa fund" are one. */
+  private fundOf(name: string, unit: string): Thing | undefined {
+    const bare = (n: string) => fold(n).replace(/^(my|the|our) /, '').replace(/ (fund|savings?|pot)$/, '').trim(), all = [...this.d.things()].filter((t) => t.line?.kind === 'fund' && t.line.unit === unit && !t.with && t.state !== 'dropped' && (bare(t.name) === bare(name) || bare(this.d.thing(t.parent ?? '')?.name ?? '') === bare(name))); return all.length === 1 ? all[0] : undefined;
+  }
+  /** What goes into a fund each month: a payment to themselves that repeats. It is drawn ahead, and it is what gives way when money is spent. Said again, it is changed and not doubled. */
+  private deposit(x: Deed, name: string, by?: Day): void {
+    const { minor, currency } = x.money!, things = [...this.d.things()]; let fund = this.fundOf(name, currency);
+    if (!fund) {
+      const g = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name) ?? this.thing('goal', name, { parent: this.side('personal'), ...(by ? { due: { day: by } } : {}) });
+      fund = this.thing('line', name, { page: 'money', parent: g.id, line: { unit: currency, shape: 'level', kind: 'fund' } }); this.put(g); this.put(fund);
+    }
+    const fed = fund.id, old = things.find((t) => t.role === 'rhythm' && t.state !== 'dropped' && t.serves === fed && t.does?.some((e) => e.kind === 'moves' && e.thing === fed));
+    const rule = { ...this.rule(x), ...(by ? { until: by } : {}) }, does = moves(old?.does?.find((e) => e.kind === 'moves' && e.n! < 0)?.thing ?? this.account(currency), fed, minor, currency);
+    this.put(old ? { ...old, rule, does } : this.thing('rhythm', `${fund.name} deposit`, { serves: fed, give: 'fixed', rule, does }));
   }
 
   // ---- putting it right

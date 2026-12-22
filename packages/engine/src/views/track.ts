@@ -20,7 +20,9 @@ export interface Card { id: string; name: Text; value: Text; note?: Text; drawin
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
   track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; examples: Text[] } };
-  goal: { in: { id: string }; out: { title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[] } };
+  goal: { in: { id: string }; out: { title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[];
+    /** Does this goal's fund give way to other spending? `button`: put it in that place, with `edit` and `givesWay`. */
+    giving?: { id: string; text: Text; button?: Text } } };
   line: { in: { id: string }; out: { title: Text; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[];
     step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[] }; broke?: { title: Text; rows: Row[]; bars?: Bar[] }; kinds?: Bar[]; kindsTitle?: Text } };
   /** `asks` on a row: what kind it was is not known. The answer is `edit` with `into`, by the option's key. `uncovered`: days that no statement covers. */

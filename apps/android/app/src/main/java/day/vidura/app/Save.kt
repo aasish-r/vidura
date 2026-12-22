@@ -35,16 +35,19 @@ internal class Saving(files: ContentResolver, private val at: Uri) {
         file.close(); place.close()
     }
     /** Emptied first: that gives the room back, and the service needs some to note that the file is closed. */
-    fun drop(files: ContentResolver) { runCatching { Os.ftruncate(file.fileDescriptor, 0) }; runCatching { file.close() }; runCatching { place.close() }; remove(files, at) }
+    fun drop(files: ContentResolver): Boolean { runCatching { Os.ftruncate(file.fileDescriptor, 0) }; runCatching { file.close() }; runCatching { place.close() }; return remove(files, at) }
 }
 /**
  * Takes a file away again. First a moment for the service to note that it was closed: a file that is gone by then makes it fail. It may still fail, and start again, so it is
- * asked more than once. `DocumentsContract.deleteDocument` does the same call but holds the service tightly, and Vidura was closed with it; these are its own words for the call.
+ * asked more than once. false: it is still there. `DocumentsContract.deleteDocument` does the same call but holds the service tightly, and Vidura was closed with it; these are its own words for the call.
  */
-internal fun remove(files: ContentResolver, at: Uri) = repeat(8) {
-    Thread.sleep(500)
-    val gone = runCatching { files.acquireUnstableContentProviderClient(at)!!.use { it.call("android:deleteDocument", null, Bundle().apply { putParcelable("uri", at) }) } }
-    if (gone.isSuccess) return
+internal fun remove(files: ContentResolver, at: Uri): Boolean {
+    repeat(8) {
+        Thread.sleep(500)
+        val gone = runCatching { files.acquireUnstableContentProviderClient(at)!!.use { it.call("android:deleteDocument", null, Bundle().apply { putParcelable("uri", at) }) } }
+        if (gone.isSuccess) return true
+    }
+    return false
 }
 /** Android says "no room" as the number of an error, somewhere down the row of causes. */
 internal fun noRoom(e: Throwable) = generateSequence(e) { it.cause }.any { it is ErrnoException && (it.errno == OsConstants.ENOSPC || it.errno == OsConstants.EDQUOT) }
@@ -80,7 +83,7 @@ class SavePlugin : Plugin() {
     @PluginMethod
     fun close(call: PluginCall) = step(call) { now!!.close(); now = null }
     @PluginMethod
-    fun drop(call: PluginCall) = step(call) { now?.drop(context.contentResolver); now = null }
+    fun drop(call: PluginCall) = call.answer { val half = now; now = null; json("gone" to (half?.drop(context.contentResolver) ?: true)) }
 
     private fun step(call: PluginCall, work: () -> Unit) = try { work(); call.resolve() } catch (e: Exception) { if (noRoom(e)) call.reject("full", "full") else call.failed(e) }
 }

@@ -81,7 +81,8 @@ const end = (c: Ctx, h: Happening): string => wallAt(span(h.when, c.w.zone)![1],
 export function ruleText(c: Ctx, r: Rule): string {
   if (r.until && r.until === r.from) return c.f.day(r.from, { from: c.today });   // one evening's tablet
   const on = (r.on ?? []).map((d) => weekday(addDays('2026-12-20', d)).slice(0, 3)).join(', ');   // 20 December 2026 is a Sunday
-  if (r.freq === 'day') return (r.every ?? 1) === 1 ? 'every day' : `every ${r.every} days`;
+  if (r.freq === 'day') return (r.every ?? 1) === 1 ? 'every day' : r.every === 2 ? 'every other day' : `every ${r.every} days`;
+  if (r.freq === 'week' && r.on?.length === 6 && (r.every ?? 1) === 1) return `every day but ${weekday(addDays('2026-12-20', [0, 1, 2, 3, 4, 5, 6].find((d) => !r.on!.includes(d))!))}`;
   if (r.freq === 'week') return (r.every ?? 1) === 1 ? `${on || weekday(r.from).slice(0, 3)}, weekly` : `${on}, every ${r.every} weeks`;
   return r.every === 12 ? `${c.f.day(r.from, { from: c.today })}, yearly` : `day ${r.monthDay ?? +r.from.slice(8)}, monthly`;
 }

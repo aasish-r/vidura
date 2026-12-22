@@ -3,6 +3,7 @@ import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { isHeld, replyOf, waitedOut, waits } from '../reply.ts';
+import { openHours, rings } from '../open-hour.ts';
 import { folded, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
@@ -82,14 +83,19 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     const below = parts.below.filter((h) => !isNight(c.s, h) && (giveOf(c.s, h) !== 'hold' || d > c.today)), rows = (hs: Happening[]): Row[] => hs.map((h) => dayRow(c, h));
     // One thing at most stands out: the longest task still ahead of her today.
     const chief = isToday ? below.filter((h) => c.s.find(h.thing)?.role === 'task' && (h.when.minutes ?? 0) >= 45).sort((x, y) => y.when.minutes! - x.when.minutes!)[0] : undefined;
+    // While the hour of a medicine is open, nobody is told that nothing is fixed.
+    const asks = isToday ? openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: r.question!.text, options: r.question!.options.map(({ key, label }) => ({ key, label })), ...(rings(c) ? { mayRing: true as const } : {}) })) : [];
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
     const first = isToday ? firstPage(c, bare) : undefined, said = first ?? (isToday ? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
       title: c.f.day(d, { long: true }), isToday, ...(said && (!bare || first) ? { line: said } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now' } : {}),
+      ...(asks.length ? { asks } : {}),
       ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
-      ...(bare && !first ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : c.place.coming ? L.keys.coming : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
+      ...(bare && !first && !asks.length ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : c.place.coming ? L.keys.coming : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
+      // "One thing has no day", and right under it stands which one.
+      ...(isToday && bare && !first && !asks.length && !c.place.coming && !young && noDay(c.s, c.w.me, c.today).length ? { loose: noDay(c.s, c.w.me, c.today).slice(0, 3).map((t) => ({ id: t.id, name: t.name, tone: 'plain' as const, go: { to: 'task' as const, id: t.id } })) } : {}),
       ...(rest ? { rest } : {}),
       ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(waitedOut(h, c.today) ? 'held' : replyOf(h)!.waits!), ...(isHeld(h) ? { held: true as const } : {}) })) } : {}),
     };

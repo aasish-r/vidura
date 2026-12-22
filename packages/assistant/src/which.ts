@@ -2,9 +2,13 @@
 // A dose ticked by mistake hides a missed one, and that is worse than a question too many. So a reading never decides here: the person's own words do.
 import { fold } from '@vidura/core';
 import type { Deed } from './acts.ts';
+import { type DayPart, partOf } from './daywords.ts';
 import { DIGITS } from './digits.ts';
+import { figures, isAmount } from './amount.ts';
 import type { Medicine } from './hands.ts';
+import { likeness } from './alike.ts';
 import { later } from './later.ts';
+import { byMeal, mealed, plain } from './meals.ts';
 import { inEnglish } from './remedy.ts';
 import { leftOut, meant, namedIn, norm, saysMedicine, tookIt, unnamed } from './medicine.ts';
 
@@ -25,33 +29,46 @@ const HOURS = later(() => {
   for (const [n, ws] of [[2, 'do'], [10, 'ten das dus diez dez dix zehn dieci padi pathu hattu'], [11, 'eleven gyarah gyara once onze elf undici padakondu pathinonnu'], [12, 'twelve barah bara baarah doce doze douze zwolf dodici noon midnight midday dopahar mediodia mezzogiorno mittag mitternacht minuit midi']] as const) for (const w of ws.split(' ')) all.set(w, n); return all;
 });
 
+/** A figure or a word for one. */
+export const isNumber = (x: string): boolean => /^\d+(?::\d\d)?$/.test(x) || HOURS().has(x);
 const tokens = (said: string): string[] => norm(said).replace(/'/g, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 /** Was this hour said? An hour that only a reader wrote is never given to a dose. */
 export function hourSaid(at: string, said: string): boolean {
   const [h, m] = at.split(':').map(Number), fits = new Set([h, h % 12, h % 12 || 12, ...(m > 30 ? [(h + 1) % 24, (h + 1) % 12 || 12] : []), ...(/\p{Script=Ethiopic}|\bsaa\b/u.test(said) ? [(h + 6) % 12 || 12] : [])]);   // in Ethiopia and in Swahili the day is counted from six
   // A script with no spaces between words has its figures inside them: 夜8時に薬.
-  return tokens(said.replace(/\p{Nd}/gu, (d) => String(digit(d))).replace(/(?<=\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Thai}|\p{Script=Hangul})(?=\d)|(?<=\d)(?=\p{Script=Han})/gu, ' ')).some((w, i, all) => { const n = /^\d{1,4}/.exec(w)?.[0]; if (saysMedicine(all[i + 1] ?? '') || /^(?:mg|mcg|ml|iu|units?|times?|baar)$/.test(all[i + 1] ?? '')) return false; return n ? fits.has(+n) || (n.length > 2 && fits.has(+n.slice(0, -2))) : HOURS().has(w) && fits.has(HOURS().get(w)!); });
+  return tokens(said.replace(/\p{Nd}/gu, (d) => String(digit(d))).replace(/(?<=\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Thai}|\p{Script=Hangul})(?=\d)|(?<=\d)(?=\p{Script=Han})/gu, ' ')).some((w, i, all) => { const n = /^\d{1,4}/.exec(w)?.[0]; if (isAmount(all, i, isNumber)) return false; return n ? fits.has(+n) || (n.length > 2 && fits.has(+n.slice(0, -2))) : HOURS().has(w) && fits.has(HOURS().get(w)!); });
 }
-const EARLY = /^(?:am|morning|subah|subh|sakali|savare|savere|shokal|udayam|kaalai|kalai|manana|manha|matin|morgens|fruh|mattina|mattino|bhor)$/, LATE = /^(?:pm|afternoon|evening|night|tonight|raat|raatri|ratri|rat|shaam|sham|sanje|sayantram|saayangalam|iravu|dopahar|tarde|noche|noite|soir|nuit|abends|nachts|nachmittags|sera|notte|pomeriggio)$/;
+const EARLY = { test: (w: string) => partOf(w) === 'morning' }, LATE = { test: (w: string) => ['afternoon', 'evening', 'night'].includes(partOf(w) ?? '') };
 /** The part of the day that was said, when no hour was. It helps to read the answer to "At what time?", and gives no hour by itself. */
-export const partSaid = (said: string): 'morning' | 'afternoon' | 'evening' | 'night' | undefined => { const w = tokens(said), late = w.find((x) => LATE.test(x)); return w.some((x) => EARLY.test(x)) ? (late ? undefined : 'morning') : !late ? undefined : /^(?:afternoon|dopahar|nachmittags|pomeriggio)$/.test(late) ? 'afternoon' : /^(?:evening|shaam|sham|sanje|sayantram|saayangalam|tarde|soir|abends|sera)$/.test(late) ? 'evening' : 'night'; };
+export const partSaid = (said: string): DayPart | undefined => { const all = [...new Set((said.match(/[\p{L}\p{M}]+/gu) ?? []).map(partOf).filter((x): x is DayPart => !!x))]; return all.length === 1 ? all[0] : all.length === 2 && all.includes('night') && all.includes('evening') ? 'night' : undefined; };
+/** With each meal as one word. Where there is none, nothing is changed. */
+const withMeals = (said: string): string => { const p = plain(said), m = mealed(p); return m === p ? norm(said) : m; };
 /** Is this an answer that says an hour and nothing else? */
-export const timeOnly = (said: string): boolean => content(said).every((w) => EARLY.test(w) || LATE.test(w) || /^(?:oclock|uhr|um|as|a|alle|heures?|horas?|ore|gante\w*|gantala\w*|mani\w*|vaje|vage|bje|ta|la|er|i|e|y|et|und|both|noon|midnight|sharp|around|about|roughly|nearly|exactly|tay|lo|ku|ki|ge|inu)$/.test(w));
+export const timeOnly = (said: string): boolean => content(withMeals(said)).every((w) => EARLY.test(w) || LATE.test(w) || /^meal(?:breakfast|lunch|dinner|any)$/.test(w) || /^(?:oclock|uhr|um|as|a|alle|heures?|horas?|ore|gante\w*|gantala\w*|mani\w*|vaje|vage|bje|ta|la|er|i|e|y|et|und|both|noon|midnight|sharp|around|about|roughly|nearly|exactly|tay|lo|ku|ki|ge|inu)$/.test(w));
 /** The words that belong to one hour: up to the next hour on either side. */
 const around = (w: string[], i: number): string[] => { const stop = (x: string) => /\d/.test(x) || HOURS().has(x); let a = i, b = i; while (a > 0 && !stop(w[a - 1]) && i - a < 4) a--; while (b < w.length - 1 && !stop(w[b + 1]) && b - i < 4) b++; const cut = w.slice(i + 1, b + 1).findIndex((x) => /^(?:and|aur|y|e|et|und)$/.test(x)); return [...w.slice(a, i).slice(w.slice(a, i).findLastIndex((x) => /^(?:and|aur|y|e|et|und)$/.test(x)) + 1), ...w.slice(i + 1, cut < 0 ? b + 1 : i + 1 + cut)]; };
 /** Every hour in an answer to "At what time?": "8", "8 pm", "raat 9 baje", "8:30 and 20:30". Two for an hour that could be of the morning or of the evening: that is asked, and never guessed. `part`: a part of the day that was said before. */
 export function hoursIn(text: string, part = ''): string[][] {
-  const s = norm(text.replace(/\p{Nd}/gu, (d) => String(digit(d)))).replace(/(\d)\.(?=\d\d(?!\d))/g, '$1:').replace(/([ap])\.m\b\.?/g, '$1m'), out: string[][] = [], w = s.match(/\d{1,2}:\d\d|\d+|[\p{L}\p{M}]+/gu) ?? [], pad = (h: number, m: string) => `${String(h).padStart(2, '0')}:${m}`;
+  const s = figures(withMeals(text.replace(/\p{Nd}/gu, (d) => String(digit(d))))).replace(/(\d)\.(?=\d\d(?!\d))/g, '$1:').replace(/([ap])\.m\b\.?/g, '$1m'), out: string[][] = [], w = s.match(/(?<![a-z\d:])\d{1,2}:\d\d|(?<![a-z\d:])\d+(?!\d)|[\p{L}\p{M}]+/gu) ?? [], pad = (h: number, m: string) => `${String(h).padStart(2, '0')}:${m}`;
   w.forEach((x, i) => {
-    const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : HOURS().get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
-    const m = t?.[2] ?? '00', near = around(w, i);
+    const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : HOURS().get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|et|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
+    if (isAmount(w, i, isNumber)) return;   // "2 tablets", "500 mg", "for 5 days", "6 at 9 pm"
+    const m = t?.[2] ?? '00', near = /^[ap]m$/.test(w[i + 1] ?? '') ? [w[i + 1]] : around(w, i).filter((y) => !/^[ap]m$/.test(y));   // "8 am 8 pm": its own am or pm, and never its neighbour's
     if (/^(?:noon|midday|mediodia|mezzogiorno|mittag|midi)$/.test(x)) { out.push(['12:00']); return; } if (/^(?:midnight|mitternacht|minuit)$/.test(x)) { out.push(['00:00']); return; }
     if (h > 12 || h === 0 || (t && t[1].length === 2 && t[1][0] === '0' && t[2])) { out.push([pad(h, m)]); return; }
-    const early = near.some((y) => EARLY.test(y)) || (!near.some((y) => LATE.test(y)) && part === 'morning'), late = near.some((y) => LATE.test(y)) || (!near.some((y) => EARLY.test(y)) && /^(?:afternoon|evening|night)$/.test(part)), night = near.some((y) => /^(?:night|tonight|raat|raatri|iravu|noche|noite|nuit|nachts|notte)$/.test(y)) || part === 'night';
+    const early = near.some((y) => EARLY.test(y)) || (!near.some((y) => LATE.test(y)) && part === 'morning'), late = near.some((y) => LATE.test(y)) || (!near.some((y) => EARLY.test(y)) && /^(?:afternoon|evening|night)$/.test(part)), night = near.some((y) => y !== 'pm' && partOf(y) === 'night') || part === 'night';
+    const meal = byMeal(near.join(' '), h); if (meal !== undefined) {
+      // "In the evening at 6 before breakfast": the two contradict each other, and nobody can tell which is meant.
+      const clash = (early && !late && meal >= 12) || (late && !early && meal < 12 && !near.some((y) => partOf(y) === 'afternoon')); out.push(clash && near.some((y) => partOf(y)) ? [pad(h % 12, m), pad(h % 12 + 12, m)] : [pad(meal, m)]); return;
+    }
+    if (late && h >= 10 && h < 12 && (near.some((y) => partOf(y) === 'afternoon') || part === 'afternoon')) { out.push([pad(h, m)]); return; }   // "11 baje dopahar" is before noon
     if (early === late) out.push([pad(h % 12, m), pad(h % 12 + 12, m)].sort()); else out.push([pad(early ? h % 12 : night && (h === 12 || h < 5) ? h % 12 : h % 12 + 12, m)]);
   });
   return out;
 }
+/** Does the hour stand as one, with a word that says so? Without it "nu" (now) is nine to somebody and "two more" is two o'clock, and an hour that nobody said would ring. */
+export const hourMarked = (said: string): boolean => { const s = norm(said.replace(/\p{Nd}/gu, (d) => String(digit(d)))), n = (x: string) => /^\d{1,2}(?::\d\d)?$/.test(x) || HOURS().has(x), w = s.match(/\d{1,2}[:.]\d\d|\d+|[\p{L}\p{M}]+/gu) ?? [];
+  return /\d\s?[ap]\.?m\b|\d\s?(?:時|点|點|시)|\d{1,2}:\d\d/u.test(s) || w.some((x, i) => n(x) && !isAmount(w, i, isNumber) && (/^(?:at|by|around|um|gegen|alle|las|as|kl|klo|saat|jam|pukul|saa|alas)$/.test(w[i - 1] ?? '') || /^(?:baje|bje|baj|oclock|uhr|heures?|horas?|gante\w*|gantala\w*|gantege|manikku|mani|vage|vaje|vajta|vajata|hours?)$/.test(w[i + 1] ?? ''))); };
 /** "In an hour", "20 minute mein": the hour is worked out from what was said, so it was said. */
 export function soonSaid(at: string, said: string, now: string): boolean {
   const s = norm(said), m = /\b(\d+|an?|one|ek|half an|una?|une|eine[r]?|um|uma) (hours?|hrs?|ghant[ae]|minutes?|mins?|minuten?|stunden?|heures?|horas?|ore|ora|minut[oi]s?|gante|gantala?|mani neram|nimisham\w*|nimidam\w*)\b/.exec(s); if (!m) return false;
@@ -86,9 +103,11 @@ export function which(d: Pick<Deed, 'do' | 'what' | 'gloss' | 'measure' | 'money
     if (!marks) return named.length && !named.some((m) => m.id === o.near!.id) ? (distinct(named).length === 1 ? { m: named[0] } : asks(named)) : { m: o.near! };
     const fit = distinct(named.length ? named : due); return fit.length === 1 ? { m: fit[0] } : asks(fit);
   }
-  const loose = meant(d.what, all, `${d.what} ${said}`), some = loose.length > 0 || unnamed(d.what), beside = !!d.gloss && (meant(d.gloss, all, `${d.gloss} ${said}`).length > 0 || unnamed(d.gloss)); if (!some && !beside) return undefined;
+  const mine = all.filter((m) => likeness(d.what, m.name, true) !== 'other' && likeness(said, m.name) !== 'other'), loose = meant(d.what, mine, `${d.what} ${said}`), some = loose.length > 0 || unnamed(d.what), beside = !!d.gloss && (meant(d.gloss, all, `${d.gloss} ${said}`).length > 0 || unnamed(d.gloss)); if (!some && !beside) return undefined;
   const m0 = distinct(loose.length ? loose : beside ? meant(d.gloss!, all, `${d.gloss} ${said}`) : []), one = m0.length === 1 ? m0[0] : undefined;
   if (one && named.some((m) => m.id === one.id || fold(m.name) === fold(one.name))) return { m: one };
+  // A name with a slip in it may be another one's, so it is asked about and marks nothing.
+  const close = named.length ? [] : distinct(loose.filter((m) => likeness(said, m.name) === 'near')); if (close.length) return asks(close);
   if (!named.length && !noun) return !some || !marks ? undefined : one && (tookIt(said) || leftOut(said)) && tokens(said).some((w) => norm(one.name).split(' ').some((n) => fold(n) === fold(w))) ? asks([one]) : 'words';
   // "Took the blood pressure tablet", and there is none on record: it has a name of its own, so none of ours is meant and nothing is in doubt. It is written down as it was said.
   if (!one && !named.length && otherName(said)) return undefined;

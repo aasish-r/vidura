@@ -1,11 +1,23 @@
 // Looks through everything a server keeps on its disk for words that should not be there, in every form in which they could lie.
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { constants, inflateRawSync } from 'node:zlib';
 
 const files = (dir: string): string[] => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => path.join(f.parentPath, f.name));
+
+/** SQLite tidies up when it likes: what stood in a journal moves into the main file, which may have been read already, and the journal is gone.
+ *  So a look counts only when the disk was the same before and after it. Otherwise everything is read once more. */
+function still<T>(dir: string, read: () => T): T {
+  const state = () => files(dir).map((f) => { const { size, mtimeMs } = statSync(f); return `${f} ${size} ${mtimeMs}`; }).join('\n');
+  let last: unknown;
+  for (let i = 0; i < 20; i++) {
+    try { const before = state(), out = read(); if (state() === before) return out; last = undefined; } catch (e) { last = e; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+  }
+  throw new Error('The disk never held still long enough to be read as a whole', { cause: last });
+}
 
 /** The same words as they look written plainly or as base64, which looks different at each of three starting places. */
 export function forms(words: string): [string, Buffer][] {
@@ -39,12 +51,13 @@ function* opened(b: Buffer): Generator<Buffer> {
     if (out.length > 8) yield out;
   }
 }
-/** In which forms these words lie there. Empty: in none that we know. */
-export function search(dir: string, words: string): string[] {
+/** In which forms these words lie there. Empty: in none that we know. `read`: called after each file, for the test of a disk that changes meanwhile. */
+export function search(dir: string, words: string, read: () => void = () => {}): string[] {
   const all = forms(words), found = new Set<string>(), look = (b: Buffer, how = '') => { for (const [form, f] of all) if (b.includes(f)) found.add(how || form); };
-  for (const f of files(dir)) look(readFileSync(f));
-  for (const { value } of rows(dir)) { look(value); for (const o of opened(value)) look(o, 'squeezed'); }
+  const disk = still(dir, () => ({ whole: files(dir).map((f) => { const b = readFileSync(f); read(); return b; }), rows: rows(dir) }));
+  for (const b of disk.whole) look(b);
+  for (const { value } of disk.rows) { look(value); for (const o of opened(value)) look(o, 'squeezed'); }
   return [...found].sort();
 }
 /** Is there a row in this table whose value begins so? */
-export const lies = (dir: string, table: string, start: Buffer): boolean => rows(dir).some((r) => r.table === table && r.value.subarray(0, start.length).equals(start));
+export const lies = (dir: string, table: string, start: Buffer): boolean => still(dir, () => rows(dir)).some((r) => r.table === table && r.value.subarray(0, start.length).equals(start));

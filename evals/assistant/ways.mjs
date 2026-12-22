@@ -20,6 +20,8 @@ const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repea
 export const widened = (o) => (Array.isArray(o?.acts) ? { acts: o.acts.map((a) => ({ do: a.do, ...Object.fromEntries(FIELDS.map((f) => [f, a[f] ?? ''])) })), unsure: o.unsure ?? 'none' } : o);
 
 const claude = (model, effort, price, more = {}) => ({ maker: 'claude', model, effort, price, ...more });
+/** Google's, in the short form that would ship. `share`: held under the cap as this part of what today's reader weighs, rounded up. It is no price of theirs. */
+const google = (model, effort, share = 1) => ({ maker: 'google', model, effort, ships: 'short', room: effort === 'minimal' ? 1600 : 3200, price: SONNET.map((x) => x * share) });
 export const WAYS = {
   today: { maker: 'claude' },
   'sonnet-low': claude('claude-sonnet-5-6', 'low', SONNET), 'sonnet-low-short': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short' }),
@@ -30,6 +32,9 @@ export const WAYS = {
   'sonnet-medium': claude('claude-sonnet-5-6', 'medium', SONNET),
   'haiku-off': claude('claude-haiku-5-5', 'off', HAIKU), 'haiku-low': claude('claude-haiku-5-5', 'low', HAIKU), 'haiku-medium': claude('claude-haiku-5-5', 'medium', HAIKU), 'haiku-high': claude('claude-haiku-5-5', 'high', HAIKU),
   'haiku-low-short': claude('claude-haiku-5-5', 'low', HAIKU, { form: 'short' }), 'haiku-medium-short': claude('claude-haiku-5-5', 'medium', HAIKU, { form: 'short' }),
+  // The least thinking that each of them allows, and one step more.
+  'lite35-minimal': google('gemini-3.5-flash-lite', 'minimal', 0.3), 'lite35-low': google('gemini-3.5-flash-lite', 'low', 0.3), 'lite31-minimal': google('gemini-3.1-flash-lite', 'minimal', 0.3), 'lite31-low': google('gemini-3.1-flash-lite', 'low', 0.3),
+  'flash38-low': google('gemini-3.8-flash', 'low'), 'flash38-medium': google('gemini-3.8-flash', 'medium'), 'helium-minimal': google('gemini-helium', 'minimal'), 'helium-low': google('gemini-helium', 'low'), 'hydrogen-low': google('gemini-4-hydrogen', 'low'), 'hydrogen-medium': google('gemini-4-hydrogen', 'medium'),
   standin: { maker: 'standin', model: 'nobody', effort: 'off', price: HAIKU, think: {} },
   // Run by Cloudflare itself, and asked by hand: see cloudflare.mjs. ask.mjs does not know this maker.
   ...Object.fromEntries([['gemma-off', '@cf/google/gemma-4-26b-a4b-it', 'off'], ['gemma-on', '@cf/google/gemma-4-26b-a4b-it', 'on'], ['gptoss-20b', '@cf/openai/gpt-oss-20b', 'on'], ['qwen-27b', '@cf/qwen/qwen3.8-27b', 'off']].map(([k, model, effort]) => [k, { maker: 'cloudflare', model, effort }])),

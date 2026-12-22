@@ -3,6 +3,7 @@
 //   --as      the name of the file: recorded/ways-<name>.jsonl. The workflow keeps that folder.
 //   --take    of the sentences that are not strict ones, only so many, spread over the languages. The same ones every time.
 //   --new     leave out what a way was asked already and trials/ holds
+//   --sixty   the sixty used sentences of cloudflare.json, twenty strict ones among them
 //   --rounds  every question so many times to every way
 import fs from 'node:fs'; import { createHash } from 'node:crypto';
 import { reply } from '../../packages/assistant/src/relay.ts';
@@ -11,7 +12,7 @@ import { must, reading, sentences } from './cases.mjs';
 import { speak } from './judge.mjs';
 import { budget, mode } from './live.mjs';
 import { askMaker, MAKERS } from './makers.mjs';
-import { at, jsonl, kept } from './phone.mjs';
+import { at, json, jsonl, kept } from './phone.mjs';
 import { heaviest, priceOf, request, WAYS, weight, widened } from './ways.mjs';
 
 export const mark = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
@@ -41,9 +42,9 @@ if (process.argv[1]?.endsWith('ask.mjs')) {
   const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d); if (!mode(args)) { console.error('This one only asks. exam.mjs scores.'); process.exit(2); }
   const ways = opt('ways', 'today').split(','), names = opt('jobs', 'understand').split(','), rounds = +opt('rounds', '1'), as = opt('as', '');
   if (!/^[a-z0-9-]+$/.test(as) || ways.some((w) => !WAYS[w] || WAYS[w].maker === 'cloudflare') || names.some((j) => !jobs[j])) { console.error('--as needs a name in small letters, --ways and --jobs names that exist.'); process.exit(2); }
-  const want = await questions(names, { set: opt('set', 'all'), take: +opt('take', '0'), only: opt('only', '').split(',').filter(Boolean) }), rows = [], till = budget(+opt('max-dollars', '0.3'));
+  const want = await questions(names, { set: opt('set', 'all'), take: +opt('take', '0'), only: args.includes('--sixty') ? json('cloudflare.json').questions.map((x) => x.id) : opt('only', '').split(',').filter(Boolean) }), rows = [], till = budget(+opt('max-dollars', '0.3'));
   // Another maker has a small purse of its own inside the cap of the run.
-  const others = budget(Math.min(+opt('max-dollars', '0.3'), 0.4)); let stopped = 0, failed = 0, busy = 0;
+  const others = budget(Math.min(+opt('max-dollars', '0.3'), 1)); let stopped = 0, failed = 0, busy = 0;
   const client = new (await import('@anthropic-ai/sdk')).default({ maxRetries: 0, logLevel: 'off' });
   async function one({ way, job, id, input, q, round }) {
     const w = WAYS[way], b = request(way, job, input), price = priceOf(way, b), purse = [till, ...(w.maker === 'claude' ? [] : [others])], tokens = [0, 0, 0, 0, 0]; let ms = 0, r = null, tries = 0;

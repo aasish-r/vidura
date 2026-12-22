@@ -6,7 +6,7 @@ export const SECRETS: Record<string, string[]> = {
   'deploy.yml/live': ['OWNER_KEY'],
   'usage.yml/usage': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'android.yml/release': ['ANDROID_KEYSTORE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS'],
-  'paid.yml/ask': ['ANTHROPIC_API_KEY', 'DEEPSEEK_API_KEY'],
+  'paid.yml/ask': ['ANTHROPIC_API_KEY', 'DEEPSEEK_API_KEY', 'GEMINI_API_KEY'],
 };
 /** The jobs that ask for more than to read the code, and for what. The first runs nothing but git, the second hands in what a scan found. */
 export const RIGHTS: Record<string, string> = { 'shots.yml/keep': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };

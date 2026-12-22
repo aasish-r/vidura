@@ -1,5 +1,5 @@
 // The promises of the say bar and of "back", tested in a real browser.
-import { test as base, expect, type Page } from './errors.ts';
+import { test as base, expect, leaveApp, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -46,7 +46,7 @@ test('the first sentence is drawn within a tenth of a second, and then answered'
   const words = 'Lunch with the team, 400', took: { there: number; frame: number }[] = [];
   // Only the first one after opening can be slow, so the page is opened afresh each time.
   for (let i = 0; i < 5; i++) {
-    await page.goto('about:blank');
+    await leaveApp(page);
     await page.goto('/?demo');
     await expect(page.locator('.voice').first()).toBeVisible();
     await expect(page.locator('[aria-busy=true]')).toHaveCount(0);

@@ -46,7 +46,7 @@ jobs:
       - uses: ./.github/actions/browsers
         with: { names: chromium }
       - run: node packages/engine/tools/breaks.mjs
-  # A Mac is waited for, up to a quarter of an hour, and sometimes none comes. So this one runs only when what lies between the engine and the browser's files has changed:
+  # An Intel Mac: one comes within seconds or a few minutes, where the arm64 ones did not come at all in more than half of our tries (docs/testing.md). It works 8 to 18 minutes, so it runs only when what lies between the engine and the browser's files has changed:
   # after a push, since the push before. Started by hand on a team's branch, since it left trial/next. By hand anywhere else it always runs, so the joined code meets the Mac.
   changed:
     runs-on: ubuntu-latest
@@ -67,16 +67,21 @@ jobs:
   apple:
     needs: changed
     if: needs.changed.outputs.store == 'yes'
-    runs-on: macos-latest
-    timeout-minutes: 12
+    runs-on: macos-26-intel
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: 24 }
       - name: Boot a simulated iPhone
+        timeout-minutes: 9
         run: |
           id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(x=>/iPhone/.test(x.name))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).pop();console.error(k);console.log(d[k].find(x=>/iPhone/.test(x.name)).udid)')
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
-      - name: Leave, reload, come back, and a start that fails
-        run: node packages/engine/e2e/apple.mjs safari ios
+      - name: Leave, reload, come back, and a start that fails, on the Mac
+        timeout-minutes: 8
+        run: node packages/engine/e2e/apple.mjs safari
+      - name: The same on the iPhone
+        timeout-minutes: 8
+        run: node packages/engine/e2e/apple.mjs ios

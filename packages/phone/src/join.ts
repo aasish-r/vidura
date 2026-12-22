@@ -1,5 +1,5 @@
 // Ties a phone to the engine: facts in, agenda out. Either side may be a stand-in in a test.
-import type { Agenda, Bytes, Fact, Phone, SourceName } from './index.ts';
+import type { Agenda, Bytes, Fact, Phone, SourceName, SourceState } from './index.ts';
 
 /** What the engine offers to a phone. */
 export interface Desk {
@@ -42,18 +42,44 @@ export function join(phone: Phone, desk: Desk): () => void {
   return () => { over = true; quiet(); stop(); };
 }
 
-/** Keeps the phone reading what the person switched on, and nothing else. Call what it returns with the whole list, each time the list is drawn.
- *  The first list is what was on already: it is read, and nobody is asked. A source that is new after that was switched on just now, so then the phone may ask. */
-export function reader(phone: Phone, take: (facts: Fact[]) => Promise<unknown>): (names: SourceName[]) => Promise<void> {
-  let last: string[] | undefined, after: Promise<void> = Promise.resolve();
+/** Whether a fact holds anything. An empty one says that the source was read and nothing was there. */
+const holds = (f: Fact): boolean => {
+  switch (f.source) {
+    case 'calendar': return f.body.events.length > 0; case 'sleep': return f.body.nights.length > 0; case 'weight': return f.body.readings.length > 0;
+    case 'steps': case 'cycle': return f.body.days.length > 0; case 'exercise': return f.body.sessions.length > 0; default: return true;
+  }
+};
+export interface Reader {
+  /** The whole list of what is switched on, each time it is drawn. */
+  list(names: SourceName[]): Promise<void>;
+  /** Reads what is on once more: the person may have been in the phone's settings meanwhile. */
+  again(): Promise<void>;
+  /** Shows the phone's own question for these, and reads. */
+  ask(names: SourceName[]): Promise<void>;
+}
+/** Keeps the phone reading what the person switched on, and nothing else.
+ *  The first list is what was on already: it is read, and nobody is asked. A source that is new after that was switched on just now, so then the phone may ask.
+ *  `tell`: what came of each. That something is switched on says nothing about it. */
+export function reader(phone: Phone, take: (facts: Fact[]) => Promise<unknown>, tell: (states: Partial<Record<SourceName, SourceState>>) => void = () => {}): Reader {
+  let last: SourceName[] | undefined, after: Promise<void> = Promise.resolve();
+  const read = async (names: SourceName[]) => {
+    if (!names.length) { tell({}); return; }
+    try {
+      const { facts, refused } = await phone.sources.read(names), leave = await phone.sources.leave();
+      if (facts.length) await take(facts);
+      tell(Object.fromEntries(names.map((n): [SourceName, SourceState] => {
+        const got = facts.filter((f) => f.source === n), may = leave[n];
+        return [n, got.some(holds) ? 'had' : may !== 'yes' ? may : got.length ? 'empty' : refused.includes(n) ? 'refused' : 'failed'];
+      })));
+    } catch (e) { tell(Object.fromEntries(names.map((n) => [n, 'failed']))); throw e; }
+  };
   const now = async (names: SourceName[]) => {
     const before = last; last = names;
     if (before && names.join() === before.join()) return;
     const fresh = before ? names.filter((n) => !before.includes(n)) : [];
     if (fresh.length) await phone.sources.ask(fresh);
-    await phone.sources.follow(names);
-    const facts = names.length ? await phone.sources.read(names) : [];
-    if (facts.length) await take(facts);
+    await phone.sources.follow(names); await read(names);
   };
-  return (names) => (after = after.then(() => now(names)).catch(() => {}));      // what could not be read is not known, and is read again when the app opens
+  const next = (work: () => Promise<void>) => (after = after.then(work).catch(() => {}));      // what could not be read is not known, and is read again when the app opens
+  return { list: (names) => next(() => now(names)), again: () => next(() => read(last ?? [])), ask: (names) => next(async () => { await phone.sources.ask(names); await read(last ?? []); }) };
 }

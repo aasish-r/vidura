@@ -169,9 +169,23 @@ test('of many agendas drawn quickly, the last one is always written, and never a
 
 test('only what was switched on is read, and the phone is asked only for what was switched on just now', async () => {
   const done: string[] = [], base = webPhone('h'), steps: Fact = { id: 'steps@1', at: 1, source: 'steps', kind: 'days', body: { from: 0, to: 1, days: [] } }, given: Fact[][] = [];
-  const phone: Phone = { ...base, sources: { leave: base.sources.leave, ask: async (n) => { done.push(`ask ${n}`); return base.sources.leave(); }, follow: async (n) => { done.push(`follow ${n}`); }, read: async (n) => { done.push(`read ${n}`); return n.includes('steps') ? [steps] : []; } } };
-  const read = reader(phone, async (f) => { given.push(f); });
+  const phone: Phone = { ...base, sources: { leave: base.sources.leave, ask: async (n) => { done.push(`ask ${n}`); return base.sources.leave(); }, follow: async (n) => { done.push(`follow ${n}`); }, read: async (n) => { done.push(`read ${n}`); return { facts: n.includes('steps') ? [steps] : [], refused: [] }; } } };
+  const read = reader(phone, async (f) => { given.push(f); }).list;
   await read(['calendar']); await read(['calendar']); void read(['calendar', 'steps']); await read([]);
   assert.deepEqual(done, ['follow calendar', 'read calendar', 'ask steps', 'follow calendar,steps', 'read calendar,steps', 'follow ']);
   assert.deepEqual(given, [[steps]]);
+});
+
+test('only what was read counts as had: a leave that the phone does not keep, an empty source and a no are each told as what they are', async () => {
+  const base = webPhone('h'), stretch = { from: 0, to: 1 }, told: unknown[] = [];
+  let leave: Record<string, string> = { calendar: 'yes', sleep: 'yes', steps: 'yes', weight: 'no', cycle: 'ask', exercise: 'yes', screen: 'cannot' }, refused: string[] = ['sleep', 'weight', 'cycle'], broken = false, asked = 0;
+  const facts = [{ id: 'calendar@1', at: 1, source: 'calendar', kind: 'events', body: { ...stretch, events: [{ id: 'a', title: 'Review', calendar: 'Mine', from: 0, to: 1 }] } }, { id: 'steps@1', at: 1, source: 'steps', kind: 'days', body: { ...stretch, days: [] } }] as Fact[];
+  const phone = { ...base, sources: { ...base.sources, leave: async () => leave, ask: async () => { asked++; return leave; }, read: async () => { if (broken) throw new Error('gone'); return { facts, refused }; } } } as unknown as Phone;
+  const r = reader(phone, async () => {}, (s) => { told.push(s); }), all = ['calendar', 'sleep', 'steps', 'weight', 'cycle', 'exercise', 'screen'] as const;
+  await r.list([...all]); assert.deepEqual(told.at(-1), { calendar: 'had', sleep: 'refused', steps: 'empty', weight: 'no', cycle: 'ask', exercise: 'failed', screen: 'cannot' }); assert.equal(asked, 0, 'what was on already asks nobody');
+  leave = { ...leave, weight: 'yes' }; refused = []; facts.push({ id: 'weight@1', at: 1, source: 'weight', kind: 'readings', body: { ...stretch, readings: [{ at: 0, grams: 61_500 }] } } as Fact);
+  await r.again(); assert.equal((told.at(-1) as { weight: string }).weight, 'had'); assert.equal(asked, 0);
+  await r.ask(['cycle']); assert.equal(asked, 1);
+  broken = true; await r.again(); assert.deepEqual([...new Set(Object.values(told.at(-1) as object))], ['failed']);
+  await r.list([]); assert.deepEqual(told.at(-1), {});
 });

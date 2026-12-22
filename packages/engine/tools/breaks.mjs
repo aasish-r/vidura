@@ -60,7 +60,7 @@ const BREAKS = [
   // The rules come after the first day
   ['a sentence said early is written down before the rules are there', 'packages/engine/src/host.ts', 'const p = read().then(({ turns })', "change(() => life.store.commit(me, [{ id, act: 'said', by: me, via: 'said', text, state: 'done', effects: [], when: { day: ctx().today } }])); const p = read().then(({ turns })", 'halves', 'waits for them'],
   ['rules that did not come are never asked for again', 'packages/engine/src/host.ts', 'rules = undefined; throw new NotRead', 'throw new NotRead', 'halves', 'the next try works'],
-  ['the rules do not wait for the first day', 'packages/engine/src/host.ts', 'Promise.resolve(o.shown).then(', 'Promise.resolve().then(', 'halves', 'fetched after the first day'],
+  ['the rules do not wait for the first day', 'packages/engine/src/host.ts', 'if (o.shown) void o.shown.then(fetch); else fetch();', 'fetch();', 'halves', 'fetched after the first day'],
   ['a sentence said early is read a second time at once', 'packages/engine/src/host.ts', 'if (!over) busy(reads.again().catch(() => {})); return {', 'setTimeout(() => { void reads?.again(); }, 1); return {', 'halves', 'what waited from before'],
   // Which fund gives way
   ['one goal of their own does not give way', 'packages/core/src/futures.ts', '{ one: own[0] }', '{}', 'gives', 'one goal of their own'],

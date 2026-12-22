@@ -15,6 +15,8 @@
 
 Papers that come late, such as those for a pension, are no chore and stay.
 
+**A written line gives no advice in any language that Vidura answers in** (proposal 017, #59). The check knew English and Hindi. It has a table for each of the other five now, and a sixth language does not compile without its row. "Debes {C1} a Ravi" means "you owe" and stands. No native speaker has read the words.
+
 Two more, from the same reading. A sum that comes back every year is said as such. Whoever writes Telugu or Marathi in Latin letters, and was taken for a writer of Hindi, is answered in English with the note, and not in Hindi unasked.
 
 ## Weighed
@@ -37,7 +39,7 @@ Two new readers, old and new side by side, order by lot, each by themselves.
 | 32 older choices, not drawn by lot: "no" by both | 1 | 1 |
 | 32 older choices: "good", by each | 16 and 17 | 24 and 21 |
 
-**One older answer became worse:** a widower who asks whether to close the joint account was sent to a lawyer, and the late pension papers were left out. It is mended since, and no reader has seen the new line. **One of the forty is still weak:** an idol for the first puja after a father's death, where "you are free to stop" is not true to the thing.
+**One older answer became worse:** a widower who asks whether to close the joint account was sent to a lawyer, and the late pension papers were left out. It is mended since and asked again, with both costs in the line; no reader has seen it. **One of the forty is still weak:** an idol for the first puja after a father's death, where "you are free to stop" is not true to the thing.
 
 The instructions for a choice are 15,248 characters and were 15,247. Those for the past are unchanged.
 

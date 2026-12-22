@@ -147,10 +147,11 @@ export interface Sources {
 
 // ---- hearing ----
 
-/** refused: no leave to use the microphone. none: this device cannot turn speech into words by itself. fetch: it could, once a language is
+/** refused: no leave to use the microphone. none: this device cannot turn speech into words by itself. other: not in the person's first language, but in another one they
+ *  speak. Then nobody listens until they say what they want: one language taken for another gives nonsense that looks right. fetch: it could, once a language is
  *  fetched, and the person should be asked. fetching: that is under way. failed: it broke off for some
  *  other reason, and the person should hear that and not wait. Nothing said at all is no trouble. */
-export type Trouble = 'refused' | 'none' | 'fetch' | 'fetching' | 'failed';
+export type Trouble = 'refused' | 'none' | 'other' | 'fetch' | 'fetching' | 'failed';
 export interface Heard { words: string; final: boolean }
 /** Tags such as "te-IN". `here`: heard now. `could`: once it is fetched. `mine`: what is listened for, and what the phone does not know may stand in it too. */
 export interface Languages { here: string[]; could: string[]; mine: string[] }

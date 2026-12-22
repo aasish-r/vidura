@@ -10,6 +10,7 @@ import { MemoryServer } from '@vidura/sync/memory';
 import { createEngine, type Host } from '../src/host.ts';
 import * as relays from '../src/relay.ts';
 import { sentOf as allSent } from '../src/went.ts';
+import { meeting } from './meeting.ts';
 import { type NodeSql, nodeSql, onDisk, whole } from './node-sql.ts';
 
 const { relayOver } = relays;
@@ -114,10 +115,10 @@ test('whatever the answers are, and however often it is tried: what went is list
 // ---- two devices
 const wallet = (): Seeds => { const kept = new Map<string, Uint8Array>(); return { load: async (w) => (kept.get(w) ?? null) as never, save: async (w, s) => { kept.set(w, s); } }; };
 async function town() {
-  let time = Date.UTC(2026, 11, 17, 11, 12); const server = new MemoryServer(() => time), cut = new Set<string>(), clock = () => (time += 1000), sql = { a: nodeSql(), b: nodeSql() };
+  let time = Date.UTC(2026, 11, 17, 11, 12); const met = meeting(), server = new MemoryServer(() => time), cut = new Set<string>(), clock = () => (time += 1000), sql = { a: nodeSql(), b: nodeSql() };
   const device = async (name: string, on: NodeSql, answer: () => unknown) => {
-    const { e, went, way } = made(answer, { sql: on, clock }), transport = server.transport(() => { if (cut.has(name)) throw new Offline('cut'); });
-    const v = await e.vault({ seeds: wallet(), transport, host: 'app.example', clockwork: { now: () => time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async () => { await new Promise((d) => { setTimeout(d, 10); }); } }); return { e, went, way, v };
+    const { e, went, way } = made(answer, { sql: on, clock }), transport = server.transport((call, _, after) => { met.heard(call, after); if (cut.has(name)) throw new Offline('cut'); });
+    const v = await e.vault({ seeds: wallet(), transport, host: 'app.example', clockwork: { now: () => time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: met.waits() }); return { e, went, way, v };
   };
   const link = async (from: typeof a, to: typeof a) => { const secret = newLinkSecret(), [old, fresh] = await Promise.all([from.v.account.linkOther(secret), to.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]); };
   const a = await device('a', sql.a, () => task), b = await device('b', sql.b, () => task); await a.v.account.begin(server.invite()); await a.v.go(); await a.v.account.newPaper(); await a.v.account.wroteDown(); await link(a, b); await b.v.go(); await yes(a.e); await a.v.go(); await b.v.go();

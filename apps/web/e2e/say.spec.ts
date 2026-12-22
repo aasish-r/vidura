@@ -242,9 +242,9 @@ test('on its side, nothing shows beside the say bar', async ({ page, look }) => 
 });
 
 test('an address of a page that is not built opens the day', async ({ page }) => {
-  await page.goto('/?demo#/track/money');
+  await page.goto('/?demo#/sealed');
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
-  await page.evaluate(() => { location.hash = '#/you'; });
+  await page.evaluate(() => { location.hash = '#/recovery'; });
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
 });
 

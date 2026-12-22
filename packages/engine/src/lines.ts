@@ -153,7 +153,7 @@ export const L = {
     rest: 'It did not take, even at its smallest. I would leave it for four weeks.',
   },
   stepStops: 'Put down. The line goes on without it.', stepStays: 'It stays as it is.',
-  leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.',
+  leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.', goalEmpty: 'Nothing is on it yet. Say what you want to see move, or what has to be done.',
   moneySpent: 'Money spent', timeGiven: 'Time given',
   // entries, have and owe
   everyEntry: 'Every entry', payment: 'Payment', saved: 'Saved', lent: 'Lent', borrowed: 'Borrowed', paidBack: 'Paid back', moneyIn: 'Money in', refund: (kind: string) => `${kind}, back`,

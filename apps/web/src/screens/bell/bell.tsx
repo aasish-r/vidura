@@ -7,6 +7,7 @@ import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Futures } from '../../parts/futures.tsx';
 import { EnvelopeIcon } from '../../parts/icons.tsx';
+import { Paper } from '../../parts/paper.tsx';
 import { ListRow } from '../../parts/rows.tsx';
 import { Button, Pair, Title, Undo, Voice } from '../../parts/words.tsx';
 
@@ -41,14 +42,6 @@ const settle = async (title: string, { paper, key }: Asks, option: string) => {
   if (d.line) announce(d.line);
 };
 
-/** What a paper cannot say by itself, one question at a time. */
-const Paper = ({ title, asks }: { title: string; asks: Asks }) => (
-  <section class="card question">
-    <header><h2>{title}</h2><p>{asks.text}</p></header>
-    <div class="stack">{asks.options.map((o) => <Button key={o.key} look="firm" onClick={() => void settle(title, asks, o.key)}>{o.label}</Button>)}</div>
-  </section>
-);
-
 const Decided = ({ q, d }: { q: Question; d: NonNullable<Question['decided']> }) => (
   <section class="card question">
     <header class="with-undo"><div><p class="plan strong">{COPY.decided}</p><h2>{q.title}</h2></div><Undo change={d.change} /></header>
@@ -65,7 +58,7 @@ export function BellScreen() {
       <BackBar right={status.value?.moment} />
       {v && <Title note={v.line}>Waiting on you</Title>}
       <div class="bell-list">
-        {v?.questions.map((q) => (q.decided ? <Decided key={q.id} q={q} d={q.decided} /> : q.asks ? <Paper key={q.id} title={q.title} asks={q.asks} /> : <Asked key={q.id} q={q} />))}
+        {v?.questions.map((q) => (q.decided ? <Decided key={q.id} q={q} d={q.decided} /> : q.asks ? <Paper key={q.id} title={q.title} asks={q.asks} onAnswer={(option) => void settle(q.title, q.asks!, option)} /> : <Asked key={q.id} q={q} />))}
         {filed.value.map((f) => (
           <section key={f.change} class="card question">
             <header class="with-undo"><div><p class="plan strong">{COPY.decided}</p><h2>{f.title}</h2></div><Undo change={f.change} /></header>

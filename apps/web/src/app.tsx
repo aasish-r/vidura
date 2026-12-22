@@ -13,6 +13,8 @@ import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
 import type { Left } from './screens/left.ts';
 import { TurnScreen } from './screens/say/turn.tsx';
+import { GoalScreen, LineScreen, TrackScreen } from './screens/track/index.tsx';
+import { EntriesScreen, HaveOweScreen, HealthScreen } from './screens/track/records.tsx';
 import { TaskScreen, TasksScreen } from './screens/tasks/tasks.tsx';
 import { WeekScreen } from './screens/week/week.tsx';
 
@@ -22,6 +24,7 @@ type ScreenFor<K extends PlaceName> = FunctionComponent<{ at: Extract<Place, { t
 const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
   today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
   tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
+  track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen,
 };
 
 function Screen() {

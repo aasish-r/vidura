@@ -24,7 +24,7 @@ export interface TrackViews {
   line: { in: { id: string }; out: { title: Text; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[];
     step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[] }; broke?: { title: Text; rows: Row[]; bars?: Bar[] }; kinds?: Bar[]; kindsTitle?: Text } };
   /** `asks` on a row: what kind it was is not known. The answer is `edit` with `into`, by the option's key. `uncovered`: days that no statement covers. */
-  entries: { in: { line?: string; month?: string }; out: { title: Text; month?: Text; line?: Line; groups: { title: Text; rows: (Row & { asks?: { text: Text; options: { key: string; label: Text }[] } })[] }[]; months: { key: string; label: Text }[]; before?: Row; after?: Row; uncovered?: Text; foot?: Text } };
-  haveOwe: { in: Record<string, never>; out: { day?: Text; have: Row[]; owe: Row[]; free?: { text: Text; note: Text }; foot?: Text } };
-  health: { in: Record<string, never>; out: { name?: Text; about: Row[]; medicines: Row[]; papers: Row[]; coming: Row[]; line?: Line } };
+  entries: { in: { line?: string; month?: string }; out: { title: Text; month?: Text; line?: Line; groups: { title: Text; rows: (Row & { asks?: { text: Text; options: { key: string; label: Text }[] } })[] }[]; months: { key: string; label: Text }[]; before?: Row; after?: Row; uncovered?: Text; foot?: Text; examples?: Text[] } };
+  haveOwe: { in: Record<string, never>; out: { day?: Text; have: Row[]; owe: Row[]; free?: { text: Text; note: Text }; foot?: Text; examples?: Text[] } };
+  health: { in: Record<string, never>; out: { name?: Text; about: Row[]; medicines: Row[]; papers: Row[]; coming: Row[]; line?: Line; examples?: Text[] } };
 }

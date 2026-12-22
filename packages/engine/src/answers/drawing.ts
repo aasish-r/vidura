@@ -53,8 +53,8 @@ function lived(c: Ctx, t: Thing, over: Stretch, per: Per, steps: boolean): Lived
   return { strokes: out, gaps };
 }
 
-/** What a loan or a fund comes to by what is already decided. Not a forecast: only payments that have a day. */
-const decided = (c: Ctx, t: Thing, v: number, to: Day) => { let at = v; return [{ day: c.today, v }, ...committed(c.s, t.id, c.today, to).filter((x) => x.day < to).sort((a, b) => (a.day < b.day ? -1 : 1)).map((x) => ({ day: x.day, v: at += x.n }))]; };
+/** What a loan comes to by what is already decided. Not a forecast: only payments that have a day. A fund nobody has set a target for has no path, and its deposits are marks. */
+const decided = (c: Ctx, t: Thing, v: number, to: Day) => { let at = v; return [{ day: c.today, v }, ...committed(c.s, t.id, c.today, to).filter((x) => x.day < to).sort((a, b) => (a.day < b.day ? -1 : 1)).map((x) => { at += x.n; return { day: x.day, v: at }; })]; };
 
 export interface How {
   per?: Per; marks?: Dated[]; near?: number;
@@ -66,7 +66,7 @@ export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | un
   const unit = o.unit ?? t.line!.unit, x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), loan = t.line!.kind === 'loan', up = (v: number) => (loan ? -v : v);
   const was = o.points ? { strokes: strokes(o.points), gaps: [] as Lived['gaps'] } : lived(c, t, over, o.per ?? 'week', !!o.steps), ps = was.strokes.flat(); if (!ps.length) return undefined;
   if (o.points) was.gaps = was.strokes.slice(1).map((s, i) => { const a = was.strokes[i].at(-1)!.day, b = s[0].day; return { a, b, from: addDays(a, 1), to: addDays(b, -7) }; });      // each point stands for the seven days up to it
-  const own = path(c.s, t, c.today), more = !own && held(t) && !o.points ? decided(c, t, ps.at(-1)!.v!, over.to) : undefined, plan = own ? own.points.filter((p) => p.day <= over.to) : more && more.length > 1 ? more : undefined;
+  const own = path(c.s, t, c.today), more = !own && loan && !o.points ? decided(c, t, ps.at(-1)!.v!, over.to) : undefined, plan = own ? own.points.filter((p) => p.day <= over.to) : more && more.length > 1 ? more : undefined;
   // A deposit is a step: nothing until its day, and then all of it.
   const ahead = plan && (own?.shape === 'steps' ? [...plan.flatMap((p, i) => (i ? [{ day: p.day, v: plan[i - 1].v }, p] : [p])), ...(t.target && t.target.by <= over.to && plan.at(-1)!.day < t.target.by ? [{ day: t.target.by, v: plan.at(-1)!.v }] : [])] : plan);
   const vs = [...ps.map((p) => up(p.v!)), ...(ahead?.map((p) => up(p.v)) ?? []), ...(t.target ? [t.target.value] : [])], lo = Math.min(...vs), hi = Math.max(...vs), y = (v: number) => (hi === lo ? 0.5 : (up(v) - lo) / (hi - lo));

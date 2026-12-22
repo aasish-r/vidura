@@ -5,9 +5,11 @@ import { COPY } from '../copy.ts';
 import { useView } from '../engine.ts';
 import { announce } from '../parts/announce.tsx';
 import { wide } from '../parts/frame.tsx';
-import { MicIcon, SendIcon, StopIcon } from '../parts/icons.tsx';
+import { MicIcon, PaperIcon, SendIcon, StopIcon } from '../parts/icons.tsx';
 import { allowRinging, askedToSpeak, wantsToRing } from '../phone.ts';
 import { cover, over, place, uncover } from '../router.ts';
+import { hand, moveOn, takes } from './hand.ts';
+import { HandedList } from './handed.tsx';
 import { asGo, draft, send, write } from './say.ts';
 import { fetchSpeech, listen as hear, type Trouble } from './speech.ts';
 
@@ -25,11 +27,12 @@ export function offer(words: string) {
 const hour = (at: number) => new Intl.DateTimeFormat(navigator.language, { hour: 'numeric', minute: '2-digit' }).format(at);
 const TROUBLE: Record<Trouble | 'ready' | 'silent', string> = { silent: COPY.noRing, ready: COPY.canHear, refused: COPY.noMicrophone, none: COPY.noSpeech, fetch: COPY.couldHear, fetching: COPY.getSpeech };
 
-function CouldSay({ could }: { could: string[] }) {
+function CouldSay({ could, choose }: { could: string[]; choose: () => void }) {
   return (
     <div class="sheet">
       <h2 id="could">{COPY.youCouldSay}</h2>
       <ul aria-labelledby="could">{could.map((c) => <li key={c}><button type="button" onClick={() => offer(c)}>{c}</button></li>)}</ul>
+      <button type="button" class="hand-over" onClick={choose}><PaperIcon />{COPY.handOver}</button>
     </div>
   );
 }
@@ -38,7 +41,7 @@ export function SayBar() {
   const here = asGo(place.value);
   const offers = useView('couldSay', { here });
   const hearing = useSignal<(() => void) | undefined>(undefined), trouble = useSignal<Trouble | 'ready' | 'silent' | undefined>(undefined);
-  const area = useRef<HTMLTextAreaElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null), files = useRef<HTMLInputElement>(null);
   const text = draft.value, hint = offers?.hint ?? COPY.ask, open = over.value && !text;
 
   useEffect(() => { box.current = area.current; return () => { box.current = null; }; }, []);
@@ -57,6 +60,7 @@ export function SayBar() {
     void document.fonts.ready.then(() => { if (area.current) fit(); });
     return () => seen.disconnect();
   }, []);
+  useEffect(moveOn, [place.value]);
   useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);
 
   const say = () => { hearing.value?.(); trouble.value = undefined; send(draft.value); if (!wide.value) area.current?.blur(); };
@@ -79,7 +83,9 @@ export function SayBar() {
     <>
       {open && <button type="button" class="scrim" tabIndex={-1} aria-hidden="true" onClick={uncover} />}
       <search class={`say${open ? ' open' : ''}`}>
-        {open && offers && <CouldSay could={offers.could} />}
+        {open && offers && <CouldSay could={offers.could} choose={() => files.current?.click()} />}
+        <HandedList />
+        <input ref={files} type="file" hidden multiple accept={takes} aria-label={COPY.handOver} onChange={(e) => { const f = e.currentTarget; if (f.files?.length) hand([...f.files]); f.value = ''; if (over.value) uncover(); }} />
         {!trouble.value && wantsToRing.value && <p class="trouble">{COPY.toRing(hour(wantsToRing.value))} <button type="button" onClick={ring}>{COPY.allow}</button></p>}
         {trouble.value && <p class="trouble">{TROUBLE[trouble.value]}{trouble.value === 'fetch' && <> <button type="button" onClick={get}>{COPY.fetchIt}</button></>}</p>}
         <form onSubmit={(e) => { e.preventDefault(); say(); }}>

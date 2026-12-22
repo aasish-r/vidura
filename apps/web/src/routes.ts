@@ -59,6 +59,8 @@ export function wordOf(place: Place): Word | undefined {
 /** Where "back" leads when there is nothing behind, as after opening a link. */
 export function parentOf(place: Place): Place {
   const word = wordOf(place);
+  if (place.to === 'entries' || place.to === 'haveOwe') return { to: 'track', page: 'money' };
+  if (place.to === 'health') return { to: 'track', page: 'body' };
   if (word === 'tasks' || word === 'track' || word === 'notes') return place.to === word ? { to: 'today' } : { to: word };
   if (['known', 'card', 'sealed', 'reads', 'leaves', 'recovery'].includes(place.to)) return { to: 'you' };
   if (place.to === 'fact') return { to: 'known' };

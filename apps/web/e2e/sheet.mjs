@@ -4,10 +4,11 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
+import { TRACK, TRACK_LAPTOP } from './track.ts';
 
 const here = path.resolve(import.meta.dirname, '..'), pictures = path.join(here, 'pictures'), drawn = path.resolve(here, '../../docs/design/shots');
-const PHONE = ['Main', 'DayWeek', 'Week', 'Night', 'Said', 'Say', 'Ask', 'Fit', 'WhatNow', 'PlanWeek', 'AskAgain', 'SealCatch', 'Tasks', 'TasksWork', 'Task', 'Bell', 'Guess', 'Care', 'New', 'NewWeek', 'NewTasks', 'NewBell'];
-const LAPTOP = ['WebWeek', 'WebTasks', 'WebAsk', 'WebTask', 'WebBell', 'WebNew'];
+const PHONE = ['Main', 'DayWeek', 'Week', 'Night', 'Said', 'Say', 'Ask', 'Fit', 'WhatNow', 'PlanWeek', 'AskAgain', 'SealCatch', 'Tasks', 'TasksWork', 'Task', 'Bell', 'Guess', 'Care', 'New', 'NewWeek', 'NewTasks', 'NewBell', ...TRACK.map((s) => s.name)];
+const LAPTOP = ['WebWeek', 'WebTasks', 'WebAsk', 'WebTask', 'WebBell', 'WebNew', ...TRACK_LAPTOP.map((s) => s.name)];
 const url = async (file) => `data:image/png;base64,${(await readFile(file)).toString('base64')}`;
 const out = path.join(pictures, 'sheets');
 mkdirSync(out, { recursive: true });

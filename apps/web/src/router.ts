@@ -1,14 +1,14 @@
 // Where the person is. Back always works, and a page is found again where it was left.
 import { batch, signal } from '@preact/signals';
-import { address, type Place, type PlaceName, parentOf, placeAt, same } from './routes.ts';
+import { address, type Place, parentOf, placeAt, same } from './routes.ts';
 import { opens } from './screens/left.ts';
 
 /** Kept with each step in the browser's history. */
-interface Step { key: string; depth: number; from?: PlaceName; over?: true }
+interface Step { key: string; depth: number; from?: Place; over?: true }
 
 export const place = signal<Place>({ to: 'today' });
 /** The page this one was opened from, for the name beside the arrow. */
-export const cameFrom = signal<PlaceName | undefined>(undefined);
+export const cameFrom = signal<Place | undefined>(undefined);
 /** Something lies over the page, such as the open say bar. The phone's back button closes it first. */
 export const over = signal(false);
 
@@ -34,7 +34,7 @@ export function go(where: Place, how: { replace?: boolean } = {}) {
   if (!over.value) scrolls.set(step.key, window.scrollY);
   wanted = 0;
   const depth = step.depth - (over.value ? 1 : 0);                 // what lies over the page is not a step of its own
-  const next: Step = how.replace ? { key: newKey(), depth, from: step.from } : { key: newKey(), depth: depth + 1, from: place.value.to };
+  const next: Step = how.replace ? { key: newKey(), depth, from: step.from } : { key: newKey(), depth: depth + 1, from: place.value };
   if (how.replace && over.value) {
     // Two steps become one: leave the upper one, then write over the lower. The page changes now; the history follows.
     onReturn = () => history.replaceState(next, '', address(to));
@@ -82,7 +82,7 @@ export function startRouter() {
 
   window.addEventListener('popstate', (e) => {
     if (onReturn) { onReturn(); onReturn = undefined; return; }
-    const next: Step = isStep(e.state) ? e.state : { key: newKey(), depth: step.depth + 1, from: place.value.to };   // no state: an address typed by hand
+    const next: Step = isStep(e.state) ? e.state : { key: newKey(), depth: step.depth + 1, from: place.value };   // no state: an address typed by hand
     if (!isStep(e.state)) history.replaceState(next, '');
     const samePage = next.key === step.key;                        // only the thing over the page went away
     if (!samePage) { scrolls.set(step.key, window.scrollY); wanted = scrolls.get(next.key) ?? 0; }

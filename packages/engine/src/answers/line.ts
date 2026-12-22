@@ -2,7 +2,7 @@
 import { addDays, committed, dayNo, type Day, goal, type Happening, haveOwe, history, type Id, isMoney, judge, nextBucket, path, spending, standing, type StepDay, type Thing } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
-import { L, to } from '../lines.ts';
+import { EXAMPLES, L, to } from '../lines.ts';
 import { UNSORTED } from '@vidura/money';
 import type { Drawing, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -100,7 +100,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const g = c.s.find(id); if (g?.role !== 'goal' && g?.role !== 'project') return { title: '', cards: [], todo: [], given: [], notes: [] }; const kind = g.role === 'goal' ? L.goalKind : L.projectKind;
     const all = goal(c.s, id), order = (t: Thing) => `${t.state === 'done' ? 1 : 0}${nextDay(c, t)?.when.day ?? t.due?.day ?? '9'}${t.id}`, todo = all.tasks.filter((t) => t.state !== 'dropped').sort((a, b) => (order(a) < order(b) ? -1 : 1)), left = todo.filter((t) => t.state !== 'done').length;
     const cards = all.lines.map((t) => lineCard(c, t)).filter((x) => !!x), course = courseLine(c, all.lines, true), evening = c.s.touching(id).filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves' && e.unit === 'min')).every((h) => (h.when.start?.slice(11) ?? '') >= '17:00');
-    const line = [course, left ? L.leftToArrange(left) : todo.length ? L.allArranged : undefined].filter(Boolean).join(' '), unit = spending(c.s, c.today, c.today).unit;
+    const line = [course, left ? L.leftToArrange(left) : todo.length ? L.allArranged : undefined, !cards.length && !todo.length && !all.notes.length && !all.money.times && !all.time.times ? L.goalEmpty : undefined].filter(Boolean).join(' '), unit = spending(c.s, c.today, c.today).unit;
     return {
       title: g.name, kind, ...(line ? { line } : {}), cards, todo: todo.map((t) => taskRow(c, t)), notes: all.notes.map((n) => ({ id: n.id, name: n.name, right: L.noteKind, go: goTo(c, n)! })),
       given: [...(all.money.times ? [{ id: 'money', name: L.moneySpent, right: `${c.f.money(all.money.n, unit)}, ${c.f.count(all.money.times, 'entry', 'entries')}`, go: { to: 'entries' as const, line: id } }] : []), ...(all.time.times ? [{ id: 'time', name: L.timeGiven, right: `${c.f.minutes(all.time.n)}, ${evening ? c.f.count(all.time.times, 'evening', 'evenings') : c.f.count(all.time.times, 'time', 'times')}`, go: { to: 'track' as const, page: 'time' as const } }] : [])],
@@ -142,7 +142,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     return {
       title: t ? t.name : L.everyEntry, ...(goalId ? {} : { month: label(now) }), ...(said ? { line: said } : {}), groups: days.map((d) => ({ title: goalId || d.slice(0, 7) !== now ? c.f.day(d, { long: true, from: c.today }) : `${weekday(d)} ${+d.slice(8)}`, rows: hs.filter((h) => h.when.day === d).map(row) })),
       months: all.slice(0, 24).map((m) => ({ key: m, label: label(m) })), ...(before ? { before } : {}), ...(after ? { after } : {}), ...(open ? { uncovered: open } : {}),
-      foot: [n ? '' : goalId ? L.nothingServes : L.noEntries, s.other.size && !own && !goalId ? L.otherMoney([...s.other].map(([u, v]) => c.f.money(v, u))) : '', L.counted].filter(Boolean).join(' '),
+      ...(all.length < 2 && !n && !goalId ? { examples: EXAMPLES.money } : {}), foot: [n ? '' : goalId ? L.nothingServes : L.noEntries, s.other.size && !own && !goalId ? L.otherMoney([...s.other].map(([u, v]) => c.f.money(v, u))) : '', L.counted].filter(Boolean).join(' '),
     };
   },
 
@@ -151,7 +151,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const row = (note: (t: Thing, v: number) => string | undefined) => ({ t, v }: { t: Thing; v: number }): Row => { const n = note(t, v), who = t.about && c.s.find(t.about)?.name; return { id: t.id, name: who ? (v > 0 ? L.owesMe(who) : L.iOwe(who)) : t.name, right: c.f.money(Math.abs(v), t.line!.unit), go: { to: 'line', id: t.id }, ...(n ? { note: n } : {}) }; };
     const free = notPromised(c), fund = c.s.things().find((t) => t.takesSpare && !t.with);
     return {
-      day: c.f.day(c.today, { long: true }), have: sort(all.have).map(row(old)), owe: sort(all.owe).map(row((t, v) => oweNote(c, t, v) ?? old(t))), foot: all.have.length || all.owe.length ? L.figuresFrom : L.noBalances,
+      day: c.f.day(c.today, { long: true }), have: sort(all.have).map(row(old)), owe: sort(all.owe).map(row((t, v) => oweNote(c, t, v) ?? old(t))), foot: all.have.length || all.owe.length ? L.figuresFrom : L.noBalances, ...(all.have.length || all.owe.length ? {} : { examples: EXAMPLES.money }),
       ...(free ? { free: { text: L.notPromised(c.f.money(free.n, free.unit)), note: [L.beforeSpending(long(c, free.day)), fund ? L.shrinks(fund.name) : ''].filter(Boolean).join(' ') } } : {}),
     };
   },
@@ -164,7 +164,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
       ...(name ? { name } : {}), about: kept.filter((t) => t.role === 'known').map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
       medicines: kept.filter((t) => t.line?.unit === 'dose').map((t) => { const r = rule(t), n = r ? `${ruleText(c, r)}${r.at ? `, ${c.f.clock(r.at)}` : ''}` : t.text; return { id: t.id, name: t.name, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
       papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [t.made && long(c, t.made.slice(0, 10)), kind(t)].filter(Boolean).join(', ') })),
-      coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: L.noHealth }),
+      coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: L.noHealth, examples: EXAMPLES.body }),
     };
   },
 };

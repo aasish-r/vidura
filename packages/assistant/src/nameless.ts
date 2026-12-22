@@ -67,6 +67,8 @@ const COUNT = /^(?:\d{1,2}(?:[.,]5)?|\d\/\d|[½¼¾⅓⅔]|\d{1,2}-\d{1,2}|\d{1,
 const split = (s: string) => latin(s).normalize('NFC').replace(/[’‘]/g, "'").match(/[\p{L}\p{M}\p{N}½¼¾⅓⅔][\p{L}\p{M}\p{N}'½¼¾⅓⅔]*(?:[/.,-]\d+)*/gu) ?? [];
 /** Is every word of this one that names nothing, in one of these languages? The text comes with its names hidden. */
 export const empty = (text: string): boolean => { const w = split(text); return Object.values(EMPTY).some((set) => w.every((x) => COUNT.test(x) || set.has(x.toLowerCase()) || set.has(x.toLowerCase().replace(/'\w*$/, '')))); };
+/** "Make i do am abi make i leave am", in a language nobody here has words for: the same few small words said twice, with a different one between them. To do or to leave, and no word of what. */
+export const leavesOpen = (text: string): boolean => { const w = split(text).map((x) => x.toLowerCase()), twice = new Set(w.filter((x, i) => w.indexOf(x) !== i)), once = w.filter((x) => !twice.has(x)); return w.length > 5 && twice.size > 1 && w.length - once.length >= 2 * once.length - 1 && once.length < 5 && w.every((x) => x.length < 6 && !/^[pn]\d/.test(x)); };
 const MONEY = /[₹$€£]|\b(?:rs|rupees?|dollars?|euros?|pounds?|quid|bucks|shillings?|bob)\b/i, WORD = /\p{L}/u;
 
 /** A choice that does not say what it is about. `what` and `gloss` are the reader's, `before` is the sentence before, and all come with names hidden. */

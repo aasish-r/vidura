@@ -110,6 +110,7 @@ Lines need weeks. Until a line has three readings it is a row with a count, not 
 | 3 or 4 | Put a question in the say bar's list, once six things are in the week | "Can I take Friday off?" |
 | 4 | The recovery key. **The same day as the fingerprint** if this is the only device and the passkey cannot open the vault (R2) | As drawn |
 | 5 | Offer to read bank mail, if three payments were typed | "You have typed four payments. Your bank's mail could do that." |
+| Any, once | Offer the "Say it" tile on the phone, after the third sentence that was spoken. Shown on one day only, and never again after a no | "“Say it” can stand among your phone's quick settings. One press there, and I listen." |
 | 6 | Nothing | |
 | 7, Sunday, after 17:00 | Offer to place what has no day | *Three things have no day. Shall I place them?* |
 

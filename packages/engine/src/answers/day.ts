@@ -2,7 +2,7 @@ import { addDays, day as dayOf, dayNo, dow, giveOf, type Day, type Happening, is
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { replyOf, waits } from '../reply.ts';
+import { replyOf, waitedOut, waits } from '../reply.ts';
 import { folded, saidOn } from './said.ts';
 import { inWords, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
@@ -91,7 +91,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
       ...(bare && !first ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
       ...(rest ? { rest } : {}),
-      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(replyOf(h)!.waits!) })) } : {}),
+      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(waitedOut(h, c.today) ? 'held' : replyOf(h)!.waits!) })) } : {}),
     };
   },
 };

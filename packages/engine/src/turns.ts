@@ -1,7 +1,7 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Three writes at most, each whole: the words at once, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
 import { addDays, currencyOf as unitIn, type Day, facts, type Future, type Happening, type Id, instant, isTask, isThing, mins, type Proposal, type Rec, wall, type World, ways, weighty } from '@vidura/core';
-import { again, type Answer, blank, type Hands, type Input, type JobName, type Me, type Named, type Option, type Query, say, sealed, settle, tongue, turn, type Voice, type Weighed, type Why } from '@vidura/assistant';
+import { again, type Answer, blank, type Hands, type Input, type JobName, type Me, type Named, type Option, type Query, say, sealed, settle, tongue, turn, type Voice, type Weighed, type Why, without } from '@vidura/assistant';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
 import { causes, turnOf } from './answers/said.ts';
@@ -12,7 +12,7 @@ import { L, SEALS } from './lines.ts';
 import { earlier, look, named, notFor } from './look.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
-import { CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, type Weighing } from './reply.ts';
+import { CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface Told {
@@ -141,11 +141,14 @@ export function turnsOf(o: Told): Turns {
   async function readAgain(h: Happening): Promise<boolean> {
     const r = replyOf(h)!, at = { day: h.when.day, now: h.when.start ?? wall(h.when.day, '12:00') }, { hands, kept, why } = handsFor(h.id, undefined, at, () => {});
     const a = await again(h.text ?? '', { ...(r.change ? { change: r.change } : {}), deeds: r.deeds ?? [] }, hands);
-    if (!a && why.last && why.last !== 'refused') { if (why.last !== r.waits) write(h.id, { ...r, waits: waitsFor(why.last === 'broken' ? 'late' : why.last) }); return false; }
+    if (!a && why.last && why.last !== 'refused') {                       // its line says why it waits now, and not why it waited before
+      const w = waitsFor(why.last === 'broken' ? 'late' : why.last), line = r.state === 'kept' ? without(why.last === 'broken' ? 'late' : why.last, hands, voice(o.ctx(), h.text ?? '')) : r.line;
+      if (w !== r.waits || line !== r.line) write(h.id, { ...r, waits: w, ...(line ? { line } : {}) }); return false;
+    }
     if (!a || a.again) { const { waits: _, provisional: __, ...rest } = r; write(h.id, { ...rest, ...(a || !r.change ? { line: a?.line ?? say('couldNotFile', {}, voice(o.ctx(), h.text ?? '')) } : {}) }); return true; }   // read the same way, or not to be read at all
     write(h.id, replyFor(h.id, a, kept, undefined)); return true;
   }
-  const recent = (c: Ctx) => c.s.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said' && !working.has(h.id));
+  const recent = (c: Ctx) => c.s.between(addDays(c.today, -WAITS_DAYS), c.today).filter((h) => h.act === 'said' && !working.has(h.id));
   /** What a no came after waits for the person, here and on every other device, and says so where it stands. */
   const hold = () => { const c = o.ctx(), hs = recent(c).filter((h) => waits(h) && !isHeld(h) && !covered(c.s, h)); if (hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'held', ...(h.reply?.state === 'kept' ? { line: say('saidNo', {}, voice(x, h.text ?? '')) } : {}) } }))); }); };
   const run = (id: Id, work: () => Promise<Turn>): Promise<Turn> => { const had = working.get(id); if (had) return had; const p = work().finally(() => working.delete(id)); working.set(id, p); return p; };

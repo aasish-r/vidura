@@ -120,7 +120,8 @@ function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input) =>
 }
 const forWords = (h: Hands, sent: Answer['sent']): Send => async (job, input) => { const r = await sender(h, sent)(job, input); return r.ok ? r : { ok: false, why: r.why === 'leak' ? 'broken' : r.why }; };
 
-function without(why: Why, h: Hands, v: Voice): string {
+/** Why a sentence that is kept is not read yet, in one line. */
+export function without(why: Why, h: Hands, v: Voice): string {
   const quiet = plainVoice(v);
   switch (why) {
     case 'offline': return say('offline', {}, quiet);

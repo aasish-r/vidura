@@ -9,6 +9,6 @@ export * from './hands.ts';
 export { addressAsked, read, readsAlone, type Opens } from './reader.ts';
 export { inSentence } from './confirm.ts';
 export { medicineIn } from './shapes.ts';
-export { again, settle, turn } from './turn.ts';
+export { again, settle, turn, without } from './turn.ts';
 export * from './guess.ts';
 export * from './background.ts';

@@ -1,6 +1,6 @@
 // Words that are being rewritten, a note or a line Vidura knows: kept in the drawer from the first letter until they are saved or left.
 // They go with what they are a rewrite of, wherever that is forgotten: here, by saying so, or on another device. And they never save themselves.
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import { engine, status } from './engine.ts';
 import { keep, readAll } from './keep.ts';
 import { DAY } from './say/draft.ts';
@@ -11,16 +11,20 @@ export type Of = `${'note' | 'fact'}:${string}`;
 export interface Rewrite { of: Of; text: string; was: string; at: number }
 export const rewrites = signal<ReadonlyMap<Of, Rewrite>>(new Map());
 
+/** The browser had cleared the records in this visit. They may come back from the locked copy, one box after the other, so what is not there yet is not forgotten. */
+let cleared = false;
+effect(() => { if (status.value?.trouble === 'lost') cleared = true; });
+
 /** One watch for each rewrite, while there is one: does the thing still exist? */
 const watched = new Map<Of, () => void>();
 async function watch(of: Of) {
   if (watched.has(of)) return;
-  let stop = () => {}, over = false;
+  let stop = () => {}, over = false, seen = false;
   watched.set(of, () => { over = true; stop(); });
   const e = await engine, id = of.slice(5);
   if (over) return;
   const look = (there: string, words = '') => {
-    if (!there && !status.value?.trouble) leave(of);               // records that a browser has cleared are not forgotten: they may come back from the locked copy
+    if (there) seen = true; else if (seen || !cleared) leave(of);
     if (words.trim() === rewrites.value.get(of)?.text.trim()) leave(of);   // it is what stands there now
   };
   stop = of.startsWith('note:') ? e.watch('note', { id }, (v) => look(v.title, v.words)) : e.watch('fact', { id }, (v) => look(v.text, v.words));

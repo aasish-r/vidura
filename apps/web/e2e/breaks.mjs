@@ -67,7 +67,7 @@ const BREAKS = [
   ['a rewrite is lost with its page', 'src/rewrites.ts', 'put(r); void keep(of, r);', 'void r;', 'being rewritten is there'],
   ['a rewrite is not in the drawer', 'src/rewrites.ts', 'put(r); void keep(of, r);', 'put(r);', 'being rewritten is there'],
   ['a newer note is not shown', 'src/parts/rewrite.tsx', 'newer = words !== from.was && words !== from.text', 'newer = false', 'never saves over a newer note'],
-  ['a rewrite outlives its note', 'src/rewrites.ts', "if (!there && !status.value?.trouble) leave(of);", '', 'never saves over a newer note'],
+  ['a rewrite outlives its note', 'src/rewrites.ts', 'if (there) seen = true; else if (seen || !cleared) leave(of);', '', 'never saves over a newer note'],
   ['an unchanged note is sent to be saved', 'src/parts/rewrite.tsx', 'if (text.trim() === words.trim()) { end(); return; }', '', 'without a change closes'],
   ['a refusal is only spoken', 'src/parts/words.tsx', '{why}</p> : null', '{why && null}</p> : null', 'said where it was pressed'],
   ['a refused Undo says nothing', 'src/parts/words.tsx', 'if (!d.ok) { refused.told(d); return; }', 'if (!d.ok) return;', 'an Undo that is refused'],

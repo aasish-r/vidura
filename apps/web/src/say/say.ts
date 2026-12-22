@@ -6,7 +6,7 @@ import { keep, read, readAll } from '../keep.ts';
 import { go, place } from '../router.ts';
 import type { Place } from '../routes.ts';
 import { opens } from '../screens/left.ts';
-import { DRAFT, draft, type Half, hearing, heardOut, putBack, sent, write } from './draft.ts';
+import { DRAFT, draft, type Half, hearing, heardOut, putBack, sent, settle, write } from './draft.ts';
 import { beginning, greeted } from './first.ts';
 
 /** On its way to the engine. `id` is also the turn's id, so sending again after a crash files it once. */
@@ -56,6 +56,7 @@ export function send(text: string, here = asGo(place.value), stay = false) {
 
 /** Enter, or the arrow: sends what stands in the bar. While Vidura listens the last words are still on their way, so they are waited for. */
 export function sendDraft() {
+  settle();
   const here = asGo(place.value);                                  // a page may be left meanwhile, and what was said on a note belongs to that note
   if (hearing.value) void heardOut().then((all) => { if (all) sendNow(here, bar.held()); }); else sendNow(here);
 }

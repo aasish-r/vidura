@@ -1,0 +1,84 @@
+// The whole service on one machine: the app as it is built, our own function in front, the real vault and relay in Cloudflare's local
+// runtime, and a stand-in for the model. Every key here was made up for tests. `node e2e/world/world.mjs`, after `vite build`.
+//   4180: for the test itself: invites, what the model was sent, taking the connection away, putting the server back
+//   4181, 4182, 4183: the same service through three doors. A browser keeps the records of each apart, so each is a device of its own, and
+//   a passkey made at one works at the others, because a passkey belongs to a name and not to a port.
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import http from 'node:http';
+import net from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { build } from 'esbuild';
+import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
+import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
+import { HEADERS } from '../../../front/policy.ts';
+
+const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(root, 'apps/web/dist'), INSIDE = 4170, DOORS = [4181, 4182, 4183];
+const OWNER = 'an owner key that only the tests use', settings = (f) => JSON.parse(readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+const bundle = async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
+
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', json: 'application/json', webmanifest: 'application/manifest+json' };
+/** What Pages does with the files, with the rules that apps/front/build.ts writes for it. */
+function file(req) {
+  let name = decodeURIComponent(new URL(req.url).pathname);
+  if (name === '/' || name === '/i' || name === '/link') name = '/index.html';
+  const at = path.join(dist, name);
+  if (!at.startsWith(dist + path.sep) || !existsSync(at) || !statSync(at).isFile()) return new Response('nothing here', { status: 404, headers: HEADERS });
+  return new Response(readFileSync(at), { headers: { ...HEADERS, 'content-type': TYPES[at.split('.').pop()] ?? 'application/octet-stream' } });
+}
+
+/** The stand-in for the model. It writes down everything it is sent, and answers one job in one way. */
+let heard = [], mode = 'reads', cut = new Set();
+async function model(req) {
+  const asked = await req.json(); heard.push(JSON.stringify(asked));
+  if (mode === 'busy') return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'later' } }, { status: 529 });
+  const what = JSON.stringify(asked.messages), title = /[Zz]ephyr/.test(what) ? 'Oil the gate' : 'Something';
+  const act = { do: 'task', what: title, gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' };
+  return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify({ acts: [act], unsure: 'none' }) }] });
+}
+
+const disk = mkdtempSync(path.join(tmpdir(), 'vidura-world-')), kept = path.join(disk, 'now'), early = path.join(disk, 'early');
+const vault = settings('workers/vault/wrangler.jsonc'), relay = settings('workers/relay/wrangler.jsonc'), front = settings('apps/front/wrangler.jsonc');
+const objects = (c) => Object.fromEntries(c.durable_objects.bindings.map((b) => [b.name, { className: b.class_name, useSQLite: true }]));
+const scripts = {
+  front: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { fetch: (request, env) => (new URL(request.url).pathname.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request)) };" } }),
+  vault: await bundle(`workers/vault/${vault.main}`), relay: await bundle(`workers/relay/${relay.main}`),
+};
+const limits = { ...vault.vars, APP_HOST: 'localhost' };
+const options = () => ({ ...convertV4MiniflareOptions({
+  port: INSIDE, host: '127.0.0.1', workers: [
+    { name: 'front', modules: true, script: scripts.front, compatibilityDate: front.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
+    { name: 'vault', modules: true, script: scripts.vault, compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), bindings: { ...limits, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
+      ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
+    { name: 'relay', modules: true, script: scripts.relay, compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', MODEL_KEY: 'a model key that only the tests use' }, outboundService: model },
+  ],
+}), resourcePersistencePath: kept });
+let mf = new Miniflare(options()); await mf.ready;
+
+// The doors. A door that is cut hangs up on whoever is connected and takes nobody new, which is what a tunnel does to a phone.
+const held = new Map(DOORS.map((d) => [d, new Set()]));
+for (const door of DOORS) net.createServer((c) => {
+  if (cut.has(door)) { c.destroy(); return; }
+  const on = net.connect(INSIDE, '127.0.0.1'), all = held.get(door), end = () => { c.destroy(); on.destroy(); all.delete(end); };
+  all.add(end); for (const s of [c, on]) { s.on('error', end); s.on('close', end); } c.pipe(on); on.pipe(c);
+}).listen(door, '127.0.0.1');
+
+const controls = {
+  async invite() {
+    const r = await fetch(`http://127.0.0.1:${INSIDE}/v1/invites`, { method: 'POST', headers: { 'x-owner': OWNER }, body: encode({ count: 1, days: 1 }) });
+    return decode(new Uint8Array(await r.arrayBuffer())).codes[0];
+  },
+  heard: () => heard, forgetHeard: () => { heard = []; }, mode: (m) => { mode = m; },
+  cut: (door) => { cut.add(Number(door)); for (const end of [...held.get(Number(door))]) end(); }, mend: (door) => { cut.delete(Number(door)); },
+  /** Does anything the server keeps hold these words, as text? Every file of its databases, their journals too. */
+  holds: (words) => readdirSync(kept, { recursive: true, withFileTypes: true }).some((f) => f.isFile() && readFileSync(path.join(f.parentPath, f.name)).includes(words)),
+  limits: async (json) => { Object.assign(limits, JSON.parse(json)); await mf.setOptions(options()); },
+  /** Remember the server as it is now, and later put it back to that. Nothing else changes: the same address, the same keys. */
+  async remember() { await mf.dispose(); rmSync(early, { recursive: true, force: true }); cpSync(kept, early, { recursive: true }); mf = new Miniflare(options()); await mf.ready; },
+  async putBack() { await mf.dispose(); rmSync(kept, { recursive: true, force: true }); cpSync(early, kept, { recursive: true }); mf = new Miniflare(options()); await mf.ready; },
+};
+http.createServer(async (req, res) => {
+  const [, name, more = ''] = req.url.split('/');
+  try { const out = Object.hasOwn(controls, name) ? await controls[name](decodeURIComponent(more)) : 'ready'; res.end(JSON.stringify(out ?? null)); } catch (e) { res.statusCode = 500; res.end(String(e)); }
+}).listen(4180, '127.0.0.1', () => { console.log('the world is up'); });
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { void mf.dispose().finally(() => { rmSync(disk, { recursive: true, force: true }); process.exit(0); }); });

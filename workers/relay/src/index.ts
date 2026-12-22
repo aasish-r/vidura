@@ -3,7 +3,7 @@
 import Anthropic, { APIConnectionError, APIConnectionTimeoutError, InternalServerError, RateLimitError } from '@anthropic-ai/sdk';
 import { type Input, type JobName, jobs } from '@vidura/assistant/jobs';
 import { type Usage, body, check, nanos, reply, units } from '@vidura/assistant/relay';
-import { message as listed, words as toldBy } from '@vidura/assistant/counting';
+import { message as listed, picked, words as toldBy } from '@vidura/assistant/counting';
 import { log, mac, monthOf, readTicket, same, today, where } from '@vidura/server';
 import type { Tally } from './tally.ts';
 import type { How, Till } from './till.ts';
@@ -63,13 +63,13 @@ const others: Record<string, (req: Request, env: Env) => Promise<Response>> = {
     const m = listed(await parsed(req, 200), monthOf(Date.now()));
     return json(m ? { ok: await env.TALLY.getByName('tally').add(m) } : { no: 'input' });
   },
-  /** What somebody chose to tell us. It costs one of the day's reading tickets, so a stranger cannot fill the box. */
+  /** What somebody chose to tell us, in their words or by a tap on one of a few answers. It costs one of the day's reading tickets, so a stranger cannot fill the box or vote a price up. */
   async '/v1/words'(req, env) {
     const v = await parsed(req, 4000) as { ticket?: unknown } | null; if (typeof v !== 'object' || v === null || typeof v.ticket !== 'string') return json({ no: 'input' });
-    const { ticket: shown, ...rest } = v, m = toldBy(rest); if (!m) return json({ no: 'input' });
+    const { ticket: shown, ...rest } = v, tapped = picked(rest), m = tapped ? null : toldBy(rest); if (!m && !tapped) return json({ no: 'input' });
     const ticket = await readTicket(env.TICKET_KEY, shown); if (ticket?.kind !== 'read') return json({ no: 'ticket' }); if (ticket.day !== today(Date.now())) return json({ no: 'stale' });
     if (await env.TILL.getByName('till').take(ticket.id, 0, Infinity) !== 'ok') return json({ no: 'spent' });
-    return json(await env.TALLY.getByName('tally').tell(m) ? { ok: true } : { no: 'full' });
+    const tally = env.TALLY.getByName('tally'); return json((tapped ? await tally.pick(tapped) : await tally.tell(m!)) ? { ok: true } : { no: 'full' });
   },
   /** For the owner's page: the sums, or with `words` what people told us. Without the key, or with a wrong one, there is no such address. */
   async '/v1/sums'(req, env) {

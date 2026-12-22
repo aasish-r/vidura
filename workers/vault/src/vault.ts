@@ -59,15 +59,16 @@ export class Vault extends DurableObject<Env> {
   /** A check of ours, and no person: it is left out of every sum. */
   uncounted(): void { this.sql.exec('DELETE FROM month'); }
   /**
-   * Somebody was here this month, and `more` was given out to them. The door is told when that moves them to another step of cost: which step, and not who.
+   * Somebody was here this month, and `more` was given out to them. The door is told when that moves them to another step of cost, and when it was the last of a day's tickets: which step or kind, and not who.
    * Nobody waits for this, and nothing fails because of it.
    */
-  private counted(more = 0): void {
+  private counted(more = 0, last?: TicketKind): void {
     try {
-      const month = monthOf(Date.now()), row = this.rows<{ month: string; weight: number; step: number | null }>('SELECT month, weight, step FROM month')[0]; if (!row) return;
+      const month = monthOf(Date.now()), door = doorOf(this.env), row = this.rows<{ month: string; weight: number; step: number | null }>('SELECT month, weight, step FROM month')[0]; if (!row) return;
       const here = row.month === month, weight = (here ? row.weight : 0) + more, step = stepOf(weight); if (here && !more) return;
       this.sql.exec('UPDATE month SET month = ?, weight = ?, step = ?', month, weight, step);
-      if (!here || step !== row.step) this.ctx.waitUntil(doorOf(this.env).step(month, here ? row.step : null, step).catch((e: unknown) => { log({ event: 'error', route: 'counted', code: where(e), ms: 0, version: 1 }); }));
+      const tell = (p: Promise<void>) => this.ctx.waitUntil(p.catch((e: unknown) => { log({ event: 'error', route: 'counted', code: where(e), ms: 0, version: 1 }); }));
+      if (!here || step !== row.step) tell(door.step(month, here ? row.step : null, step)); if (last) tell(door.last(last));
     } catch (e) { log({ event: 'error', route: 'counted', code: where(e), ms: 0, version: 1 }); }
   }
 
@@ -164,7 +165,7 @@ export class Vault extends DurableObject<Env> {
     tickets: async ({ kind }) => {
       const most = Number({ read: this.env.LIMIT_READ, words: this.env.LIMIT_WORDS, paper: this.env.LIMIT_PAPER }[kind]);
       const got = this.spend(kind, { read: 50, words: 5, paper: 20 }[kind], most), day = today(Date.now());
-      this.counted(got * WEIGHT[kind]);
+      this.counted(got * WEIGHT[kind], this.rows<Record<string, number>>('SELECT read, words, paper FROM allow')[0][kind] >= most ? kind : undefined);
       return { day, tickets: await Promise.all(Array.from({ length: got }, () => makeTicket(this.env.TICKET_KEY, day, kind))) };
     },
     endpoint: async ({ url }, who) => {

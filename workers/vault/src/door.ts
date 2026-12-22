@@ -78,13 +78,15 @@ export class Door extends DurableObject<Env> {
 
   // --- Sums of people. Nothing here has an id, and nothing says when, beyond the month ---
 
-  private count(what: 'invited' | 'came' | 'left', how: string, n = 1): void { this.sql.exec('INSERT INTO moved VALUES(?, ?, ?, ?) ON CONFLICT DO UPDATE SET n = n + excluded.n', monthOf(Date.now()), what, how, n); }
+  private count(what: 'invited' | 'came' | 'left' | 'last', how: string, n = 1): void { this.sql.exec('INSERT INTO moved VALUES(?, ?, ?, ?) ON CONFLICT DO UPDATE SET n = n + excluded.n', monthOf(Date.now()), what, how, n); }
   /** Which way did the invite come that this code was? Its vault asks once, when it is made. False: a check of ours, and no person. */
   came(code: Uint8Array): boolean {
     const how = this.sql.exec<{ how: string }>('SELECT how FROM way WHERE code = ?', buf(code)).toArray()[0]?.how ?? '';
     if (how === CHECK) return false; this.count('came', how); return true;
   }
   left(): void { this.count('left', ''); }
+  /** Somebody was given the last of a day's tickets of this kind. If that is ordinary use, the limit is wrong. */
+  last(kind: string): void { this.count('last', kind); }
   /** Somebody stands on another step of cost than before, or is here for the first time this month. */
   step(month: string, from: number | null, to: number): void {
     this.ctx.storage.transactionSync(() => {
@@ -93,13 +95,14 @@ export class Door extends DurableObject<Env> {
     });
   }
   /** For the owner's page: months that are over. The number of people is a total and stands as it is; how they are spread is shown in groups of twenty and more. */
-  sums(): { months: { month: string; people: number; steps: (number | 'few')[]; invited: Record<string, number>; came: Record<string, number>; left: number }[] } {
+  sums(): { months: { month: string; people: number; steps: (number | 'few')[]; invited: Record<string, number>; came: Record<string, number>; left: number; last: Record<string, number>; cameInAll: number; leftInAll: number }[] } {
     const now = monthOf(Date.now()), [y, m] = now.split('-').map(Number), old = new Date(Date.UTC(y, m - 1 - 36, 1)).toISOString().slice(0, 7);
-    this.sql.exec('DELETE FROM people WHERE month < ?', old); this.sql.exec('DELETE FROM moved WHERE month < ?', old);
+    this.sql.exec('DELETE FROM people WHERE month < ?', old); // Who came and who left is kept, or nobody could say how many there ever were.
+
     const people = this.sql.exec<{ month: string; step: number; n: number }>('SELECT * FROM people WHERE month < ?', now).toArray(), moved = this.sql.exec<{ month: string; what: string; how: string; n: number }>('SELECT * FROM moved WHERE month < ?', now).toArray();
     return { months: [...new Set([...people, ...moved].map((r) => r.month))].sort().map((month) => {
-      const mine = people.filter((r) => r.month === month), of = (what: string) => Object.fromEntries(moved.filter((r) => r.month === month && r.what === what).map((r) => [r.how || 'no word', r.n]));
-      return { month, people: mine.reduce((n, r) => n + r.n, 0), steps: Array.from({ length: COST_STEPS.length + 1 }, (_, i) => group(mine.find((r) => r.step === i)?.n ?? 0)), invited: of('invited'), came: of('came'), left: moved.find((r) => r.month === month && r.what === 'left')?.n ?? 0 };
+      const mine = people.filter((r) => r.month === month), of = (what: string) => Object.fromEntries(moved.filter((r) => r.month === month && r.what === what).map((r) => [r.how || 'no word', r.n])), upTo = (what: string) => moved.filter((r) => r.month <= month && r.what === what).reduce((n, r) => n + r.n, 0);
+      return { month, people: mine.reduce((n, r) => n + r.n, 0), steps: Array.from({ length: COST_STEPS.length + 1 }, (_, i) => group(mine.find((r) => r.step === i)?.n ?? 0)), invited: of('invited'), came: of('came'), left: moved.find((r) => r.month === month && r.what === 'left')?.n ?? 0, last: of('last'), cameInAll: upTo('came'), leftInAll: upTo('left') };
     }) };
   }
 

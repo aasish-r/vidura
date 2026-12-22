@@ -10,7 +10,7 @@ const JUNE = Date.UTC(2037, 5, 10, 12), DAY = 86_400_000, KEY = { 'x-count': 'a 
 beforeEach(async () => { vi.useFakeTimers({ toFake: ['Date'], now: JUNE }); await runInDurableObject(door() as never, (_: unknown, s: DurableObjectState) => { s.storage.sql.exec('DELETE FROM people'); s.storage.sql.exec('DELETE FROM moved'); }); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-interface Month { month: string; people: number; steps: (number | 'few')[]; invited: Record<string, number>; came: Record<string, number>; left: number }
+interface Month { month: string; people: number; steps: (number | 'few')[]; invited: Record<string, number>; came: Record<string, number>; left: number; last: Record<string, number>; cameInAll: number; leftInAll: number }
 const sums = async (): Promise<Month[]> => { const now = Date.now(); vi.setSystemTime(Date.UTC(2037, 11, 1)); const r = await raw('people', '', { headers: KEY }); vi.setSystemTime(now); return (await r.json() as { months: Month[] }).months; };
 /** What the door has written down, all of it. */
 const steps = () => runInDurableObject(door() as never, (_: unknown, s: DurableObjectState) => s.storage.sql.exec<{ month: string; step: number; n: number }>('SELECT * FROM people WHERE n > 0 ORDER BY month, step').toArray().map((r) => [r.month, r.step, r.n])) as Promise<unknown[]>;
@@ -29,19 +29,22 @@ describe('people in a month', () => {
   test('move to another step when their tickets pass it, and the number of people stays', async () => {
     const l = await newLife(); await newLife(); let given = 0;
     for (let d = 0; d < 6; d++) { vi.setSystemTime(JUNE + d * DAY); const token = (await session(l.vault, l.phone.h)).token!; for (let i = 0; i < 5; i++) given += WEIGHT.words * (await call('tickets', { kind: 'words' }, token)).tickets!.length; given += WEIGHT.read * (await call('tickets', { kind: 'read' }, token)).tickets!.length; l.phone.token = token; }
-    expect(given).toBeGreaterThan(COST_STEPS[1]); expect(await steps()).toEqual([['2037-06', 0, 1], ['2037-06', stepOf(given), 1]]);
+    expect(given).toBeGreaterThan(COST_STEPS[2]); expect(await steps()).toEqual([['2037-06', 0, 1], ['2037-06', stepOf(given), 1]]);
     expect(await own(l)).toEqual([{ month: '2037-06', weight: given, step: stepOf(given) }]);
     // Of the month before, a vault remembers nothing.
     vi.setSystemTime(JUNE + 25 * DAY); l.phone.token = (await session(l.vault, l.phone.h)).token!; expect(await own(l)).toEqual([{ month: '2037-07', weight: 0, step: 0 }]);
   });
   test('are shown spread out only in groups of twenty and more, in tens', async () => {
     await runInDurableObject(door() as never, (_: unknown, s: DurableObjectState) => { for (const [step, n] of [[0, 47], [1, 20], [2, 19], [6, 1]]) s.storage.sql.exec("INSERT INTO people VALUES('2037-06', ?, ?)", step, n); });
-    expect((await sums())[0]).toMatchObject({ people: 87, steps: [40, 20, 'few', 'few', 'few', 'few', 'few'] });
+    expect((await sums())[0]).toMatchObject({ people: 87, steps: [40, 20, 'few', 'few', 'few', 'few', 'few', 'few'] });
   });
   test('are not shown before the month is over', async () => { await newLife(); expect((await (await raw('people', '', { headers: KEY })).json() as { months: Month[] }).months).toEqual([]); });
   test('nothing that the door keeps says who, or when beyond the month', async () => {
     const l = await newLife(); const all = await runInDurableObject(door() as never, (_: unknown, s: DurableObjectState) => ['people', 'moved'].map((t) => [t, s.storage.sql.exec(`SELECT * FROM ${t}`).columnNames])) as [string, string[]][];
     expect(all).toEqual([['people', ['month', 'step', 'n']], ['moved', ['month', 'what', 'how', 'n']]]); expect((await own(l)).length).toBe(1);
+  });
+  test('who was given the last of a day\'s tickets is counted by kind, once for the day', async () => {
+    const l = await newLife(); for (let i = 0; i < 7; i++) await call('tickets', { kind: 'words' }, l.phone.token); for (let i = 0; i < 2; i++) await call('tickets', { kind: 'read' }, l.phone.token); expect((await sums())[0].last).toEqual({ words: 1 });
   });
   test('counting that fails keeps nobody out', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {}); const l = await newLife(); await inside(l.phone.token, (_, s) => { s.storage.sql.exec('DROP TABLE month'); });
@@ -54,6 +57,7 @@ describe('coming and going', () => {
     const a = await come('friends'); await a.again(); await come('forum'); await come('');
     const [m] = await sums(); expect([m.invited, m.came, m.left]).toEqual([{ friends: 1, forum: 1, 'no word': 1 }, { friends: 1, forum: 1, 'no word': 1 }, 0]);
     expect(await call('erase', { sure: true }, a.token)).toEqual({}); expect((await sums())[0].left).toBe(1);
+    vi.setSystemTime(JUNE + 40 * DAY); await come('forum'); expect((await sums()).map((m) => [m.month, m.cameInAll, m.leftInAll])).toEqual([['2037-06', 3, 1], ['2037-07', 4, 1]]);
   });
   test('leaves our own checks out of everything', async () => {
     const c = await come('check'); await call('tickets', { kind: 'words' }, c.token); await call('erase', { sure: true }, c.token); expect(await steps()).toEqual([]); expect(await sums()).toEqual([]);

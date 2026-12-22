@@ -4,11 +4,12 @@ import type { Go, Line, Text } from '../api.ts';
 export interface Device {
   ring?: 'ask' | 'cannot';   // ask: the phone was never asked for leave. cannot: a page in a browser, which cannot ring when it is closed
   tile?: true;               // three sentences were spoken here, and "Say it" is not among the phone's quick settings yet
+  finger?: true;             // a passkey can be made here, and it can open the records
   home?: true;               // Safari on an iPhone, not opened from an icon: it can be put on the Home Screen
 }
 /** One thing worth doing, said once under an answer or on the day. A screen draws one at most. */
 export interface Offer {
-  key: 'ring' | 'home' | 'keep' | 'calendar' | 'health' | 'statement' | 'place' | 'tile' | 'counts' | 'wish';
+  key: 'ring' | 'home' | 'lock' | 'keep' | 'calendar' | 'health' | 'statement' | 'place' | 'tile' | 'counts' | 'wish';
   line: Line; button: Text;
   no?: Text;                 // a second button beside the first, and as near: for a question where a no is an answer
   words?: Text;              // for `wish`: what would go to the people who make Vidura. It can be changed, and goes only with `tell`

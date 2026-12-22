@@ -112,6 +112,7 @@ export type Command =
   | { do: 'tell'; kind: 'wish' | 'word'; words: string; sure?: true }
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
+  | { do: 'leaveHere' }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
   | { do: 'forgetEverything'; sure: true };
 
 export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;

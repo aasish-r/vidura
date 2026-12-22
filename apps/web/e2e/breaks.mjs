@@ -65,6 +65,18 @@ const BREAKS = [
   ['the list of the week is wider than a small phone', 'src/look/screens.css', "[data-text='large'] .week-list .time { white-space: normal; }", '', 'text at 200% on a small phone'],
   ['a name in the week is cut through the middle of a line', 'src/look/screens.css', 'max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }', '-webkit-line-clamp: none; display: block; }', 'names in the week are whole lines'],
   ['what was left for now has no Undo', 'src/screens/say/turn.tsx', '{chosen.value && <Card', '{chosen.value && !chosen.value && <Card', 'leaving what did not fit'],
+  ['the name of a target is cut by its lane', 'src/parts/drawing.tsx', 'setTight(own.left < box.left + 2 || own.right > box.right - 2)', 'setTight(false)', 'every lane stands under its own goal, inside the page: 3 and 2 and 1', 'chromium-laptop'],
+  ['a daily thing has a cut name on a phone', 'src/parts/timetable.tsx', 'p.block.daily && !wide.value', 'false', 'what is there every day steps back'],
+  ['the short night does not say how short', 'src/parts/blocks.ts', 'NIGHT_LINE = 35', 'NIGHT_LINE = 60', 'says how long it was'],
+  ['what is there every day stands out in the week', 'src/parts/timetable.tsx', "${b.daily ? ' daily' : ''}", '', 'what is there every day steps back'],
+  ['on a laptop the morning after stands on the page twice', 'src/screens/day/day.tsx', 'const shown = wide.value && night.next', 'const shown = !wide.value && night.next', 'how a day closed is told once', 'chromium-laptop'],
+  ['a small line on a laptop stands apart from the words above it', 'src/look/wide.css', '.laptop .foot { padding-left: 4px; }', '.laptop .foot { padding-left: 16px; }', 'small lines begin where', 'chromium-laptop'],
+  ["Vidura's line touches the card under it", 'src/look/wide.css', '.laptop .back-bar ~ .line { padding-bottom: 10px; }', '', 'small lines begin where', 'chromium-laptop'],
+  ['an empty day flashes by before Hello', 'src/engine.ts', 'computed(() => been.value || failed.value', 'computed(() => true || failed.value', 'nothing of the app is shown before it is known'],
+  ["the store's program is asked for once", '../../packages/engine/src/browser.ts', 'pauses = [500, 2000]', 'pauses: number[] = []', 'does not come twice'],
+  ["nobody says that the store's program did not come", '../../packages/engine/src/worker.ts', "page.say(nothingYet(start, { trouble: 'broken' })); throw e;", 'throw e;', 'does not come at all'],
+  ['whoever has been here waits for the records before anything is drawn', 'src/engine.ts', 'if (yes) been.value = true;', 'void yes;', 'the page is there at once for somebody who has begun'],
+  ['the bar is called something else than it shows', 'src/say/say-bar.tsx', 'aria-label={hint === COPY.ask ? hint : `${hint}. ${COPY.ask}`}', 'aria-label={COPY.ask}', 'whatever shows words is called by them'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy
   ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],
@@ -82,6 +94,9 @@ const BREAKS = [
   ['"Try again" brings the broken version again', 'src/offline.ts', 'if (await loadNewest().catch(() => false)) return;', '', 'says so when the engine fails while it opens'],
   ['a mistake that keeps the records shut leaves no trace', '../../packages/engine/src/client.ts', "if (m.k === 'mistake') mistake(m.what);", '', 'says so when the engine fails while it opens'],
   ['another window keeps the words that were forgotten', 'src/start.ts', 'at === null ? forgetting : undefined', 'undefined', 'every other one lets go'],
+  ['the engine waits until the page has been read', 'src/early.ts', "try { first = make(); first.addEventListener('error', lost); } catch", 'try { void lost; } catch', 'on its way while the page'],
+  ['a thread that did not load is handed over in silence', 'src/early.ts', "first.addEventListener('error', lost);", '', 'asked for once more'],
+  ['the engine waits for ever for an SQLite that the page could not make ready', 'src/early.ts', "() => { w.postMessage({ k: 'sqlite' }); }", '() => {}', 'the thread fetches it itself'],
   ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { pdfThread } from '@vidura/money';", "import { pdfThread } from '@vidura/money'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
   ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'and not before'],
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
@@ -177,8 +192,9 @@ const BREAKS = [
   ['an offer is not remembered', 'src/parts/offer.tsx', "void note({ do: 'offered', key: o.key, how, ...(turn ? { turn } : {}) }); };", 'void how; };', 'on an iPhone in Safari'],
   ['the answer to an offer is read aloud twice', 'src/parts/offer.tsx', '<p>{answered.value}</p>', '<p role="status">{answered.value}</p>', 'on an iPhone in Safari'],
   // These need the server too. They run in the workflow's job "world".
-  ['words leave beside the locked box, as text', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = b.changes[0] ?? new Uint8Array(), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
-  ['words leave beside the locked box, as base64', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = new TextEncoder().encode(btoa(String.fromCharCode(...(b.changes[0] ?? [])))), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
+  // Every change of the box leaks, not only the first: that one may be from before the sentence, and then no word has left.
+  ['words leave beside the locked box, as text', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = new Uint8Array(b.changes.flatMap((c) => [...c])), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
+  ['words leave beside the locked box, as base64', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = new TextEncoder().encode(btoa(String.fromCharCode(...b.changes.flatMap((c) => [...c])))), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
   ['words leave squeezed and not locked', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = plain, all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
   ['the browser is never asked to keep the records', 'src/engine.ts', 'void (ASKS_ALOUD ?', 'void (true ?', 'asked to keep the records', 'world'],
   ['what came of locking is gone before it is read', 'src/screens/keys/devices.tsx', 'if (done.value) return', 'if (done.value && when) return', 'two browsers, one life', 'world'],
@@ -201,10 +217,14 @@ const BREAKS = [
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 
-// --lines: only whether each line to break is still there, in a second and without a browser. Run it whenever you move a line, and after each merge.
+// --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.
 if (process.argv[2] === '--lines') {
+  /** What Playwright's -g looks at: the project, the file and the test's name, in one line. */
+  const names = (config) => execFileSync('npx', ['playwright', 'test', '-c', config, '--list'], { cwd: path.join(root, 'apps/web'), encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').map((l) => /^\s+\[(.+?)\] › (.+?):\d+:\d+ › (.*)$/.exec(l)).filter(Boolean).map((m) => ({ project: m[1], all: `${m[1]} ${m[2]} ${m.slice(3).join(' ').replaceAll(' › ', ' ')}` }));
+  const tests = { usual: names('e2e/playwright.config.ts'), world: names('e2e/world/world.config.ts') }; if (!tests.usual.length || !tests.world.length) { console.log('Playwright lists no tests, so nothing is known'); process.exit(1); }
   const gone = BREAKS.filter(([, file, from]) => { const at = path.join(root, 'apps/web', file); return !existsSync(at) || !readFileSync(at, 'utf8').includes(from); }); for (const [what, file] of gone) console.log(`STALE   ${what}: the line to break is not there any more, in ${file}`);
-  console.log(gone.length ? `${gone.length} of ${BREAKS.length} point at nothing` : `All ${BREAKS.length} lines are there`); process.exit(gone.length ? 1 : 0);
+  const alone = BREAKS.filter(([, , , , guard, project = 'chromium-light']) => { const r = new RegExp(guard, 'i'); return !(project === 'world' ? tests.world : tests.usual.filter((t) => t.project === project)).some((t) => r.test(t.all)); }); for (const [what, , , , guard] of alone) console.log(`ALONE   ${what}: no test is called "${guard}"`);
+  const bad = new Set([...gone, ...alone]).size; console.log(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} lines are there, and the tests that must notice them`); process.exit(bad ? 1 : 0);
 }
 const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }

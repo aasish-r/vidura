@@ -109,8 +109,8 @@ test('closing the sheet twice in a row leaves the page where it is', async ({ pa
 test('the next sentence that is begun while the last one still leaves keeps its bar', async ({ page }) => {
   const went = await onPhone(page);
   await shell(page, (s) => s.tile()); await expect.poll(() => shell(page, (s) => s.hear('Ring Amma'))).toBe(true);
-  // Enter while it listens: the sentence goes once the last words are there, and its page comes then. The bar is pressed before that.
-  await bar(page).press('Enter'); await bar(page).focus(); await expect(page).toHaveURL(/turn\//); await page.waitForTimeout(100);
+  // Enter while it listens: the sentence goes once the last words are there, and its page comes then. The bar is pressed before that: both in one go, or on a quick machine it has left already.
+  await bar(page).evaluate((t: HTMLTextAreaElement) => { t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); t.focus(); }); await expect(page).toHaveURL(/turn\//); await page.waitForTimeout(100);
   await page.keyboard.type('milk'); await expect(bar(page)).toHaveValue('milk'); expect([...went.said.values()]).toEqual(['Lunch 400', 'Ring Amma']);
   await bar(page).fill(''); await expect(page.locator('.say.open')).toBeVisible();
   await page.goBack(); await expect(page.locator('.say.open')).toHaveCount(0); await expect(page).toHaveURL(/turn\//);

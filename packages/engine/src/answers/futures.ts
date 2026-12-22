@@ -36,6 +36,15 @@ export const stretch = (c: Ctx, h: Happening | undefined): string | undefined =>
 const notKnown = (c: Ctx, x: NonNullable<Future['unknown']>): string => (x.read ? L.balanceOld(long(c, x.read)) : L.balanceNone);
 /** `costs`: in the order that matters most for this choice. */
 export interface CardOptions { costs?: Price[]; label?: string; button?: string; next?: string; other?: Future }
+/** One line at the usual size of text, on the narrowest phone we draw for. */
+const ON_ONE_LINE = 32;
+/** "Go, and move the review". A name that would be too long, or that is itself something to do ("calling Amma"), is one thing. */
+function doing(c: Ctx, yes: string, f: Future): string {
+  const names = f.costs.flatMap((x) => (x.k === 'moved' ? [x.name] : [])); if (!names.length || /^Move/.test(yes)) return yes;
+  if (names.length > 1) return L.andMove(yes, names);
+  const n = names[0], s = inSentence(n), own = c.s.things().some((t) => (t.role === 'person' || t.role === 'place') && t.name && n.startsWith(t.name)), said = s === n && !own && /^\p{Lu}\p{Ll}/u.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : s, whole = L.andMove(yes, [said]);
+  return whole.length > ON_ONE_LINE || /^\p{L}+ing\b/u.test(said) ? L.andMoveOne(yes) : whole;
+}
 /** `other`: for the way that changes nothing, the way it stands against. Its rows are what would stay. */
 export function futureCard(c: Ctx, f: Future, key: string, o: CardOptions = {}): FutureCard {
   const isNew = (h: Happening) => !c.s.get(h.id) && !h.slot, fresh = f.does.filter((h) => isNew(h) && h.when.start), anchor = fresh[0] ?? o.other?.does.find((h) => isNew(h) && h.when.start);
@@ -45,7 +54,7 @@ export function futureCard(c: Ctx, f: Future, key: string, o: CardOptions = {}):
   return {
     key, label, fits: f.fits, ...(when ? { when } : {}), day, costs: (o.costs ?? weighty(f.costs)).map((x) => price(c, x)),
     lines: f.lines.flatMap((l) => { const t = c.s.find(l.id); return t?.line ? [{ id: l.id, name: l.name, before: ends(c, t, l.before.ends), after: ends(c, t, l.after.ends) }] : []; }),
-    ...(o.next ?? f.unknown ? { next: o.next ?? notKnown(c, f.unknown!) } : {}), button: o.button ?? label,
+    ...(o.next ?? f.unknown ? { next: o.next ?? notKnown(c, f.unknown!) } : {}), button: key === 'yes' && o.button ? doing(c, o.button, f) : o.button ?? label,
   };
 }
 /** Where a line would stand on its date. */

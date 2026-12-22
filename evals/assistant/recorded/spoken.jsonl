@@ -273,3 +273,51 @@
 {"key":"a831dd5eec7a8744","job":"recall","out":{"tongue":"French","line":"{C1} pour le spectacle en novembre, {address}.","show":["C1"],"enough":"yes"}}
 {"key":"74c4dcd909d2639a","job":"recall","out":{"tongue":"Hungarian","line":"On {R1}, when you gave the stopwatch to P1.","show":["R1"],"enough":"yes"}}
 {"key":"6efe7caf4156e6e0","job":"recall","out":{"tongue":"English","line":"I can't tell. Nothing you have told me mentions his name for the old upright. Someone who heard him say it may remember.","show":[],"enough":"no"}}
+{"key":"2ae81fbca0205699","job":"weigh","out":{"tongue":"Marathi","kind":"cost","line":"Satara ki shaadi mein jaane se strawberry ke dabbon ka kaam {F1} ko hoga.","quote":""}}
+{"key":"fa3acadc7dd61732","job":"weigh","out":{"tongue":"English","kind":"which","line":"","quote":""}}
+{"key":"1eae6744ba8258a6","job":"weigh","out":{"tongue":"Gujarati","kind":"cost","line":"Buying now leaves {F1} less for the winding machine. If it waits, Mansi gets her tablet after the exams.","quote":""}}
+{"key":"4711be760e33f1e8","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Paying P1 all of it before the fair would leave the account {F1} short, with {F2} gone from the loom money.","quote":""}}
+{"key":"97438fb2c2bf8d41","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Con ese mes tan lleno, tendrías {F1} menos de tardes con P1. Sin el encargo, habrá {F2} menos para el taller nuevo.","quote":""}}
+{"key":"3b0addcd110bb1dc","job":"weigh","out":{"tongue":"German","kind":"cost","line":"Der Samstag für N1 verschiebt den ausgemachten Zeltkauf mit P1 auf den {F1}. Kaufst du das Zelt, kommen für Griechenland {F2} weniger rein.","quote":""}}
+{"key":"bdae0740990aec0b","job":"weigh","out":{"tongue":"Chinese","kind":"which","line":"","quote":""}}
+{"key":"618a19d23f36d3c4","job":"weigh","out":{"tongue":"Dutch","kind":"cost","line":"If you take the zoo with P1 on Saturday, sticking on the labels would wait until {F1}.","quote":""}}
+{"key":"30077980a7a86920","job":"weigh","out":{"tongue":"English","kind":"cost","line":"For that first invitation from P1 in ages, your label proofs would wait until {F1}.","quote":""}}
+{"key":"0dc7adb49aaf0498","job":"weigh","out":{"tongue":"English","kind":"light","line":"Blue or grey behind your passport photos, either will do, so go with the one you like seeing behind your face.","quote":""}}
+{"key":"e1dc3d62e981a01f","job":"weigh","out":{"tongue":"Bengali","kind":"cost","line":"For Babai's art exhibition, the mangoes would wait until {F1} to go to market. Sunday at the market means missing Babai's pictures on show.","quote":""}}
+{"key":"1d08c23f66239878","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Buying P1's half takes {F2} from the smoker money and leaves the account {F1} short. Shutting the doors gives up your own half too.","quote":""}}
+{"key":"a9b2edd7dabf819a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A new pump for NUMBER1 comes to {F1} of the smoker money. Nursing the old one keeps that for the smoker, with no new pump this winter.","quote":""}}
+{"key":"5f8cf21a105d1e4e","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Without the trek, there would be {F2} less for N1.","quote":""}}
+{"key":"d0905412566edd68","job":"weigh","out":{"tongue":"English","kind":"cost","line":"If she stops this close to her exam, your cello practice together ends too.","quote":""}}
+{"key":"6e4a4e84706bb1ec","job":"weigh","out":{"tongue":"Kannada","kind":"cost","line":"A new mixer would mean {F1} less in the money for the bike.","quote":""}}
+{"key":"6409d52deadd4a5c","job":"weigh","out":{"tongue":"English","kind":"cost","line":"With the cookout on Sunday, the lane 7 repair waits until {F1}. Fix the lane instead, and P1's sister has her cookout without you.","quote":""}}
+{"key":"a6f35454bb55020e","job":"weigh","out":{"tongue":"Urdu","kind":"which","line":"","quote":""}}
+{"key":"7300801cfda13b84","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Guest house khula rakhne par is baar P2 ke ghar wali Diwali chhoot jayegi. P1 bhai ke yahan jaane par solar heater ke liye {F2} kam aayenge.","quote":""}}
+{"key":"08f563abb3d469a5","job":"weigh","out":{"tongue":"English","kind":"theirs","line":"How to reach P1 about his grades, with a talk first or the phone gone for a week, is yours to decide.","quote":""}}
+{"key":"31da539533006e1d","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Your share of the drone with P1 would come out of the money for P2's school, {F1} of it.","quote":""}}
+{"key":"39e6e4d4f12fad50","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Could someone else take the inspection for you, so you can be at P1's play?","quote":""}}
+{"key":"5a970fc86902f83b","job":"weigh","out":{"tongue":"English","kind":"theirs","line":"Whether Abba's tools stay together or are shared out is for you and P1, and wanting them in one place can be said.","quote":""}}
+{"key":"f161a5cb26e79c0a","job":"weigh","out":{"tongue":"Dutch","kind":"cost","line":"Having P1's dog on Sunday runs into P2's allergy, and your Sunday walk would be left out this once.","quote":""}}
+{"key":"041b4b32330451c8","job":"weigh","out":{"tongue":"Tamil","kind":"cost","line":"You would miss the Sunday cricket this once for the visit to P1's place with Valli.","quote":""}}
+{"key":"a3ade87d8861b6db","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Buying now rather than in a year, as P1 suggests, takes {F1} from the money for the boat.","quote":""}}
+{"key":"ba36b7e2be8d08fe","job":"weigh","out":{"tongue":"Malayalam","kind":"cost","line":"The shift means no beach with P1 this once. Without it, there is {F2} less for N1.","quote":""}}
+{"key":"094bc462f0e86f97","job":"weigh","out":{"tongue":"English","kind":"cost","line":"You have not had a Saturday off since March, and working for Abbey this weekend means this one goes too.","quote":""}}
+{"key":"220322bb98843244","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Si vas al río, el barniz puede esperar hasta el {F1}. Si abres el taller, pasarás sus setenta lejos de donde él pescaba.","quote":""}}
+{"key":"3ef634d49a8be4a0","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Leeds takes {F1} of your sleep, with that arch to cut in the morning. The early one means no gig tonight.","quote":""}}
+{"key":"fb347a3b8537fa28","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Changing buses there and back with the baby is the hard part, and the washing would go undone this Sunday.","quote":""}}
+{"key":"7e679a45b5db3bc5","job":"weigh","out":{"tongue":"Punjabi","kind":"cost","line":"Do hafte ghar se door rehne ke upar, P2 ke saath mela bhi is baar chhoot jayega. Kataai ke bina N1 ke liye {F2} kam aayenge.","quote":""}}
+{"key":"c3c037b00ccc5a8a","job":"recall","out":{"tongue":"English","line":"Only the old quarry will do, and nothing from the new one. The abbey said so on {R1}.","show":["R1"],"enough":"yes"}}
+{"key":"5346e23d0dc952cd","job":"recall","out":{"tongue":"Dutch","line":"On {R1}, you said P1 wants the kitchen green, and definitely not blue.","show":["R1"],"enough":"yes"}}
+{"key":"652a9bd4e30fd674","job":"recall","out":{"tongue":"English","line":"P1's cousin. It was lent on {R1}, till the festival is over.","show":["R1"],"enough":"yes"}}
+{"key":"8f93a7a5a7764749","job":"recall","out":{"tongue":"English","line":"I can't tell. On {R1}, P1 said lane 7 needs a part from Wichita, and I know nothing later. P1 would know.","show":["R1"],"enough":"no"}}
+{"key":"89fffc9e571e5078","job":"recall","out":{"tongue":"English","line":"{C1} for copper wire in February.","show":["C1"],"enough":"yes"}}
+{"key":"4034e3fcdd4448a4","job":"recall","out":{"tongue":"English","line":"{C1} wheels in June.","show":["C1"],"enough":"yes"}}
+{"key":"6ca35441e816a1d8","job":"recall","out":{"tongue":"Spanish","line":"La empezaste el {R1y}, y el cedro olía de maravilla.","show":["R1"],"enough":"yes"}}
+{"key":"73a745317632ca47","job":"recall","out":{"tongue":"English","line":"{R1a}, in {R1}.","show":["R1"],"enough":"yes"}}
+{"key":"0426c1b90124f093","job":"recall","out":{"tongue":"Hindi","line":"Pichhle hafte {C1} mehmaan. {M1} ka pata nahi, to zyada bhi ho sakte hain.","show":["C1"],"enough":"partly"}}
+{"key":"31409003cd677e66","job":"recall","out":{"tongue":"Hindi","line":"P1 ne ab tak {C1} lautaye hain, {C2} baar mein. Aakhri baar {R2} ko {R2a} diye.","show":["R1","R2","C1","C2"],"enough":"yes"}}
+{"key":"327211e70a2317ee","job":"recall","out":{"tongue":"Malayalam","line":"I can't tell. Nothing you have told me mentions school fees for മാളവിക. The school can tell you.","show":[],"enough":"no"}}
+{"key":"544aeb6fb524b089","job":"recall","out":{"tongue":"German","line":"{C1} sind im Mai durch die N1 gefallen.","show":["C1"],"enough":"yes"}}
+{"key":"8c58c4773a0ef0fa","job":"recall","out":{"tongue":"Swahili","line":"P1 still owes you. There is {C1} still to come back, as things stand today.","show":["C1"],"enough":"yes"}}
+{"key":"cfa1e07b21fea9fa","job":"recall","out":{"tongue":"English","line":"On {C1}.","show":["R1","C1"],"enough":"yes"}}
+{"key":"2f04b7b02a720daa","job":"recall","out":{"tongue":"Marathi","line":"I can't tell. The drip pipe comes up on {R1}, but nothing says it was changed then.","show":["R1"],"enough":"no"}}
+{"key":"5add3e74e48bebfe","job":"recall","out":{"tongue":"Tamil","line":"In {R1}. P1 cried as far as the gate, and not after that.","show":["R1"],"enough":"yes"}}

@@ -257,6 +257,13 @@ describe('folding', () => {
     for (const i of [0, 1]) expect((await call('part', { snap: snap!, i }, t)).box).toEqual(parts[i]);
     expect((await call('pull', { after: 4, max: 1e6 }, t)).rows).toEqual([{ seq: 5, dev: 0, ...items[4] }]);
   });
+  test('after a key change, a snapshot that would leave an older box behind it is refused', async () => {
+    const l = await newLife(), t = l.phone.token, paper = await letIn(l, 'paper'), tablet = await letIn(l, 'device');
+    await call('push', { items: [box(l, l.phone), box(l, l.phone)] }, t); expect([paper.got, tablet.got]).toEqual([{}, {}]);
+    expect(await takeOut(l, [tablet.me])).toEqual({});
+    expect(await call('foldStart', { upto: 1, parts: 1 }, t)).toMatchObject({ no: 'old-key', epoch: l.ring.epoch });
+    expect((await call('foldStart', { upto: 2, parts: 1 }, t)).snap).toBeGreaterThanOrEqual(0);
+  });
   test('numbers go on after everything was folded away', async () => {
     const l = await newLife(), t = l.phone.token;
     await call('push', { items: [box(l, l.phone), box(l, l.phone)] }, t);

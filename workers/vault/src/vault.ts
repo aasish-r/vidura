@@ -282,8 +282,9 @@ export class Vault extends DurableObject<Env> {
   // --- Folding: the only step that deletes boxes ----------------------------------------------------------------------
 
   private foldStart(upto: number, parts: number): Out<'foldStart'> {
-    const no = takeFold(this.head(), this.rows<{ upto: number }>('SELECT upto FROM snap WHERE live = 1')[0]?.upto ?? 0, upto, parts);
-    if (no) throw new Refused(no.no);
+    const no = takeFold(this.head(), this.rows<{ upto: number }>('SELECT upto FROM snap WHERE live = 1')[0]?.upto ?? 0, upto, parts,
+      this.ring(0)!.epoch, this.rows<{ box: ArrayBuffer }>('SELECT box FROM log WHERE seq > ? ORDER BY seq LIMIT 1', upto).map((r) => new Uint8Array(r.box))[0]);
+    if (no) throw new Refused(no.no, no);
     // A random number and not the next one. If numbers came round again, a late part of an abandoned fold could land in a new one.
     const snap = crypto.getRandomValues(new Uint32Array(1))[0];
     this.ctx.storage.transactionSync(() => {

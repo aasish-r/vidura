@@ -36,7 +36,7 @@ export type Why =
   | 'unknown'     // there is no such vault, note or mailbox. session: this holder is not in the ring
   | 'proof'       // session: the signature or the challenge is not good. erase, paperPut, ringAdd: sign in again first, see TIMES.fresh
   | 'lone'        // linkOpen, ringAdd of a device: not before a passkey or a paper key can open the vault too
-  | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend
+  | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend. foldStart: read on first, boxes under the old key are left
   | 'gap'         // push: a box before these never arrived
   | 'copy'        // push: another device is using this device's number
   | 'behind'      // ringAdd: someone changed the ring first. fold: a newer snapshot exists

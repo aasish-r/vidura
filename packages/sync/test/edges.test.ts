@@ -118,5 +118,5 @@ test('the server: which boxes to store', async () => {
   assert.equal((takePush(at2, 1, [one]) as { no: string }).no, 'copy'); assert.equal((takePush(at2, 1, [other]) as { no: string }).no, 'copy');
   assert.deepEqual(takePush(undefined, 1, [two]), { no: 'gap', lastN: 0 }); assert.deepEqual(takePush(at2, 1, [old]), { no: 'old-key', lastN: 2, epoch: 1 });
   assert.deepEqual(takePush(undefined, 1, [one, three]), { no: 'bad' }); assert.deepEqual(takePush(at2, 1, [{ ...three, box: new Uint8Array(302) }]), { no: 'bad' });
-  assert.equal(takeFold(5, 2, 4, 1), null); assert.deepEqual(takeFold(5, 4, 4, 1), { no: 'behind' }); assert.deepEqual(takeFold(5, 0, 6, 1), { no: 'bad' }); assert.deepEqual(takeFold(5, 0, 5, 0), { no: 'bad' });
+  assert.equal(takeFold(5, 2, 4, 1, 0), null); assert.deepEqual(takeFold(5, 4, 4, 1, 0), { no: 'behind' }); assert.deepEqual(takeFold(5, 0, 6, 1, 0), { no: 'bad' }); assert.deepEqual(takeFold(5, 0, 5, 0, 0), { no: 'bad' });
 });

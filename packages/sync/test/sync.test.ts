@@ -221,6 +221,13 @@ test('9 a box under an old key, slipped in after the key changed, is refused', a
   w.space.log.push({ ...stolen, seq: 2 }); w.space.head = 2;
   await assert.rejects(b.sync.pull(), (e) => e instanceof Fault && e.what === 'withheld');
 });
+test('9 a fold after the key changed leaves no older box behind it, so an honest server is never accused', async () => {
+  const w = new World(), [a, b, c] = w.devices;
+  c.put('r', { minutes: 1 }); await c.sync.push(); await c.sync.pull(); w.time += 1000; b.put('r', { minutes: 2 }); await b.sync.push(); w.rekey();
+  assert.equal(await c.sync.fold(), false, 'under the old key'); assert.equal(await c.sync.fold(), false, 'and under the new one, with a box unread');
+  await a.sync.pull(); await w.fresh().sync.pull(); assert.equal(a.core.thing('r').minutes, 2);
+  await c.sync.pull(); assert.equal(await c.sync.fold(), true, 'read on, it may'); const n = w.fresh(); await n.sync.pull(); assert.equal(all(n.core), all(c.core));
+});
 test('9 a snapshot with a part swapped, changed or left out is noticed', async () => {
   const w = new World(), a = w.devices[0];
   for (const x of 'abcdefgh') a.put(x, { minutes: 1 });

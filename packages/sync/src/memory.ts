@@ -160,7 +160,7 @@ export class MemoryServer {
       }
       case 'part': { const { snap, i } = body as In<'part'>, x = s.live; return x?.id === snap && x.boxes.has(i) ? { box: x.boxes.get(i)! } : { no: 'gone' }; }
       case 'foldStart': {
-        const { upto, parts } = body as In<'foldStart'>, no = takeFold(s.head, s.live?.upto ?? 0, upto, parts);
+        const { upto, parts } = body as In<'foldStart'>, no = takeFold(s.head, s.live?.upto ?? 0, upto, parts, ring().epoch, s.log.find((r) => r.seq > upto)?.box);
         if (no) return no;
         const snap = s.nextSnap++; s.snaps.push({ id: snap, upto, parts, boxes: new Map(), live: false });
         return { snap };
@@ -177,8 +177,7 @@ export class MemoryServer {
         if (!x) return { no: 'gone' };
         if (x.live) return {};
         if (x.boxes.size !== x.parts) return { no: 'bad' };
-        const no = takeFold(s.head, s.live?.upto ?? 0, x.upto, x.parts);
-        if (no) return no;
+        if (s.live && x.upto <= s.live.upto) return { no: 'behind' };
         x.live = true; s.snaps = [x]; s.log = s.log.filter((r) => r.seq > x.upto);
         return {};
       }

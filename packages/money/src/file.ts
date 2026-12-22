@@ -169,7 +169,7 @@ function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
     default: return make(sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED));
   }
 }
-const balanceOf = (d: Draft, t: Thing) => (balance(d.k.s, t) ?? 0) + d.records().reduce((n, r) => ('role' in r ? n : n + leg(r, t.id, t.line!.unit) - (d.k.s.get(r.id) ? leg(d.k.s.get(r.id) as Happening, t.id, t.line!.unit) : 0)), 0);
+const balanceOf = (d: Draft, t: Thing) => (balance(d.k.s, t, d.k.today) ?? 0) + d.records().reduce((n, r) => ('role' in r ? n : n + leg(r, t.id, t.line!.unit) - (d.k.s.get(r.id) ? leg(d.k.s.get(r.id) as Happening, t.id, t.line!.unit) : 0)), 0);
 /** One of her own accounts, named by its number at the other end. Her name there is not enough, and neither is an equal amount. */
 function ownAccount(d: Draft, l: Line, account: Id, unit: string): Id | undefined {
   if (!['spend', 'receive'].includes(l.kind)) return undefined;

@@ -65,7 +65,7 @@ test('proof: a corrected amount always balances, however it was split', async ()
   await fc.assert(fc.property(fc.array(fc.integer({ min: 1, max: 1e6 }), { minLength: 1, maxLength: 6 }), fc.integer({ min: 100, max: 1e8 }), (shares, total) => { const sum = shares.reduce((a, b) => a + b, 0), e = rescale([{ thing: 'account', kind: 'moves', n: -sum, unit: 'INR' }, ...shares.map((n, i) => ({ thing: 'c' + i, kind: 'moves' as const, n, unit: 'INR' }))], total, 'INR'); assert.equal(e.reduce((a, x) => a + x.n!, 0), 0); assert.equal(-e[0].n!, total); }), { numRuns: 2000 });
 });
 test('a balance is a reading and its date: a statement ends the argument', () => {
-  const s = meera(); s.commit('meera', [H({ day: TODAY, start: `${TODAY}T23:59` }, { state: 'done', via: 'read', text: 'Statement', effects: [{ thing: 'account', kind: 'reads', n: rs(47_950), unit: 'INR' }] }), H(at('2026-12-18', '09:00'), { state: 'done', effects: pay('account', 'food', 50) })]); assert.equal(balance(s, s.get('account') as Thing), rs(47_900));
+  const s = meera(); s.commit('meera', [H({ day: TODAY, start: `${TODAY}T23:59` }, { state: 'done', via: 'read', text: 'Statement', effects: [{ thing: 'account', kind: 'reads', n: rs(47_950), unit: 'INR' }] }), H(at('2026-12-18', '09:00'), { state: 'done', effects: pay('account', 'food', 50) })]); assert.equal(balance(s, s.get('account') as Thing, TODAY), rs(47_950), 'tomorrow is not counted yet'); assert.equal(balance(s, s.get('account') as Thing, '2026-12-18'), rs(47_900));
 });
 test('forget leaves nothing behind: not in the record, not in the undo history, not when an old phone comes back', () => {
   const s = meera(), old = new Store('old-phone', () => 5); for (const c of s.log.values()) old.receive(structuredClone(c)); const late = old.commit('meera', [{ ...old.thing('garden'), name: 'She gardens in big pots.' }]);
@@ -75,5 +75,5 @@ test('forget leaves nothing behind: not in the record, not in the undo history, 
 test('money: a balance printed on a statement replaces the sum, for a line drawn over time as for a balance now', () => {
   const s = new Store('a', () => 1), read = (day: string, n: number) => H({ day, start: `${day}T23:59` }, { act: 'reading', state: 'done', effects: [{ thing: 'account', kind: 'reads', n: rs(n), unit: 'INR' }] });
   s.commit('m', [T('account', 'line', 'Account', { line: { unit: 'INR', shape: 'level', kind: 'account' } }), T('food', 'line', 'Food', { line: { unit: 'INR', shape: 'sum', kind: 'spend' } }), read('2026-12-01', 1000), H({ day: '2026-12-02' }, { state: 'done', effects: pay('account', 'food', 300) }), read('2026-12-03', 650), H({ day: '2026-12-04' }, { state: 'done', effects: pay('account', 'food', 50) })]);
-  assert.equal(balance(s, s.thing('account')), rs(600)); assert.deepEqual(history(s, s.thing('account'), 'day', '2026-12-01', '2026-12-04').map((p) => p.v), [1000, 700, 650, 600].map(rs));
+  assert.equal(balance(s, s.thing('account'), TODAY), rs(600)); assert.deepEqual(history(s, s.thing('account'), 'day', '2026-12-01', '2026-12-04').map((p) => p.v), [1000, 700, 650, 600].map(rs));
 });

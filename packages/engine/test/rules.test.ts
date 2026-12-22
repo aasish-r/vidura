@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { canon, type Rec, type Store, Store as Records, wrong } from '@vidura/core';
+import { canon, type Happening, type Rec, type Store, Store as Records, wrong } from '@vidura/core';
 import type { Command } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 import { ALL } from './every-view.ts';
 
-const sound = (s: Store) => { const bad = [...s.recs.values()].filter((r) => !r.gone).flatMap((r) => wrong(r, s.get).map((w) => `${r.id}: ${w}`)); assert.deepEqual(bad, []); };
+const sound = (s: Store) => { const bad = [...s.recs.values()].filter((r) => !r.gone).flatMap((r) => wrong(r, s.get, '2026-12-17').map((w) => `${r.id}: ${w}`)); assert.deepEqual(bad, []); };
 const rupees = (t: string | undefined): number => Math.round(Number((t ?? '').replace(/[^\d.]/g, '')) * 100);
 /** Everything that two pages both show, compared. */
 async function agree(e: Host): Promise<void> {
@@ -21,10 +21,30 @@ async function agree(e: Host): Promise<void> {
   }
   const goals = await e.once('track', { page: 'goals' }), fund = goals.groups.flatMap((g) => g.cards).find((x) => x.id === 'fund'), own = await e.once('line', { id: 'fund' }), have = (await e.once('haveOwe', {})).have.find((r) => r.id === 'fund');
   if (fund) { assert.ok(own.text.startsWith(fund.value), `${own.text} ${fund.value}`); if (have) assert.equal(have.right, fund.value); assert.equal((await e.once('goal', { id: 'goa' })).cards.find((x) => x.id === 'fund')!.value, fund.value); if (own.kinds && card) assert.deepEqual(own.kinds, card.bars); }
+  for (const r of (await e.once('haveOwe', {})).have) assert.ok((await e.once('line', { id: r.id })).text.startsWith(r.right!), `${r.name}: ${r.right} in the list, and on its own page ${(await e.once('line', { id: r.id })).text}`);
   let bell = -1; e.status((s) => { bell = s.bell; })(); const b = await e.once('bell', {}); if (bell >= 0) assert.equal(bell, b.tasks.length + b.questions.filter((q) => !q.decided).length, 'the bell and its page');
   const day = await e.once('day', { day: e.ctx().today }), week = await e.once('week', { day: e.ctx().today }), loose = Number(/(\d+) without/.exec(day.rest?.next?.text ?? '')?.[1] ?? 0); assert.equal(week.noDay.count, loose, 'the week and the day count the same things without a day');
   const w = await e.once('tasks', { side: 'work' }), p = await e.once('tasks', { side: 'personal' }); assert.deepEqual(w.counts, p.counts); const known = await e.once('known', {}); assert.equal((await e.once('you', {})).rows[0].right, known.groups.length ? known.note.split('.')[0] : '0 things');
 }
+test('a deposit ticked before its day is done today, on all five places, and is not asked for again; a tick taken off puts its day back', async () => {
+  for (const id of ['dep1', 'dep3']) {
+    const e = demoEngine(), planned = e.store.get(id) as Happening; await e.run({ do: 'tick', id, done: true }); sound(e.store); await agree(e);
+    const goals = (await e.once('track', { page: 'goals' })).groups.flatMap((g) => g.cards).find((x) => x.id === 'fund')!.value, have = (await e.once('haveOwe', {})).have, n = planned.effects.find((x) => x.thing === 'fund')!.n! / 100; assert.equal(rupees(goals) / 100, 74_000 + n); assert.equal(rupees(have.find((r) => r.id === 'account')!.right) / 100, 48_200 - n);
+    assert.deepEqual([(e.store.get(id) as Happening).when, (e.store.get(id) as Happening).slot], [{ day: '2026-12-17', start: '2026-12-17T16:42' }, planned.when.day]);
+    await e.run({ do: 'tick', id, done: false }); assert.deepEqual([(e.store.get(id) as Happening).when, (e.store.get(id) as Happening).slot, (e.store.get(id) as Happening).state], [planned.when, undefined, 'planned']); 
+  }
+});
+test('a run and a tablet ticked before their day are done now, the rule does not ask again, and one undo puts the day back', async () => {
+  for (const id of ['vitaminday@2026-12-20', 'guitar@2026-12-18']) {
+    const e = demoEngine(), day = id.slice(-10), on = () => e.store.between(day, day).filter((h) => h.id === id), was = on()[0]; assert.ok(was); const d = await e.run({ do: 'tick', id, done: true }); assert.ok(d.ok); assert.deepEqual(on(), []); assert.equal((e.store.get(id) as Happening).when.day, '2026-12-17'); assert.equal((e.store.get(id) as Happening).slot, day);
+    await e.run({ do: 'undo', change: d.change! }); assert.deepEqual(on().map((h) => [h.when, h.state]), [[was.when, 'planned']]); await e.run({ do: 'tick', id, done: true }); await e.run({ do: 'tick', id, done: false }); assert.deepEqual(on().map((h) => [h.when, h.slot, h.state]), [[was.when, was.slot, 'planned']]);
+  }
+});
+test('nothing is written as done on a day that has not come, whoever proposes it; what another device wrote so can still be changed', async () => {
+  const e = demoEngine(), at = (day: string): Happening => ({ id: 'odd', act: 'do', by: 'meera', via: 'read', state: 'done', text: 'Paid', when: { day }, effects: [] }), before = e.store.face();
+  assert.throws(() => e.change(() => e.store.commit('meera', [at('2026-12-19')]))); assert.equal(e.store.face(), before); e.change(() => e.store.commit('meera', [at('2026-12-18')]));                  // a day of slack, for time zones
+  const other = new Records('laptop', () => Date.UTC(2026, 11, 17, 12)); e.store.receive(other.commit('meera', [{ ...at('2026-12-25'), id: 'theirs' }])); assert.ok((await e.run({ do: 'edit', id: 'theirs', set: { day: '2026-12-16' } })).ok);
+});
 /** Any command on anything, sensible or not. */
 const command = (s: Store) => {
   const ids = [...s.recs.keys()].filter((k) => !/^h\d/.test(k)).concat(['h24', 'h25', 'h27', 'h32', 'vitaminday@2026-12-20', 'guitar@2026-12-18', 'nobody']), id = fc.constantFrom(...ids), day = fc.constantFrom('2026-12-16', '2026-12-17', '2026-12-18', '2026-12-22', '2027-01-04');
@@ -45,7 +65,7 @@ test('whatever is done, in any order: money balances, pages agree, every page ca
       else if (!d.change && c.do !== 'forget') assert.equal(e.store.face(), before, `${canon(c)} wrote something and did not say so`);
     }
     await agree(e); for (const [v, ins] of ALL) if (v !== 'planned') for (const i of ins) { const out = canon(await e.once(v, i as never)); assert.ok(!/undefined|NaN|Infinity/.test(out), v); }
-  }), { numRuns: Number(process.env.RUNS ?? 20) });
+  }), { numRuns: Number(process.env.RUNS ?? 200) });
 });
 test('nothing that was not seen is a zero: with readings taken away at random, no page says 0 for them', async () => {
   const start = demoEngine().store.snapshot(); await fc.assert(fc.asyncProperty(fc.integer({ min: 0, max: 100 }), fc.integer(), async (keep, seed) => {

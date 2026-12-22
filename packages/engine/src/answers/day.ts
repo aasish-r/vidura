@@ -24,6 +24,7 @@ function sleptBefore(c: Ctx, d: Day): DayViews['day']['out']['sleptBefore'] {
   const h = nightBefore(c, d), go = { to: 'night' as const, day: addDays(d, -1) };
   if (h) return { text: `Slept ${c.f.minutes(asleepFor(h))}`, known: true, ...(h.when.start ? { up: `Up ${c.f.clock(wallAt(minutesPast(c, h), c.w.zone))}`, out: `Lights out ${c.f.clock(h.when.start)}` } : {}), ...(isShort(c, h) ? { short: true as const } : {}), go };
   const ahead = d > c.today ? nightAhead(c, addDays(d, -1)) : undefined;
+  if (!ahead && !hereBefore(c, d)) return undefined;
   return ahead ? { text: `Sleep until ${c.f.clock(wallAt(minutesPast(c, ahead), c.w.zone))}`, known: true } : { text: L.sleepNotSeen, known: false, go };
 }
 const nightAhead = (c: Ctx, d: Day) => c.s.between(d, d).find((h) => isNight(c.s, h) && h.state === 'planned' && !!h.when.start);
@@ -59,12 +60,13 @@ export const placedTasks = (c: Ctx, from: Day, until: Day): Happening[] => c.s.b
 /** Monday to Sunday around a day. */
 export const weekOf = (d: Day): [Day, Day] => { const mon = addDays(d, -((dow(d) + 6) % 7)); return [mon, addDays(mon, 6)]; };
 
-function restOfWeek(c: Ctx): NonNullable<DayViews['day']['out']['rest']> {
+function restOfWeek(c: Ctx): DayViews['day']['out']['rest'] {
   const [, sunday] = weekOf(c.today), rows: NonNullable<DayViews['day']['out']['rest']>['rows'] = [];
   for (let d = addDays(c.today, 1); d <= sunday; d = addDays(d, 1)) {
     const hs = notable(c, d), more = hs.length - 2, right = hs.slice(0, 2).map((h) => `${nameOf(c.s, h)} ${c.f.clock(h.when.start!)}`).join(' · ') + (more > 0 ? ` · ${more} more` : '');
     rows.push({ id: d, name: c.f.day(d, { from: d === c.today ? c.today : `${d.slice(0, 7)}-00` }), ...(right ? { note: right } : {}), go: { to: 'day', day: d }, tone: 'plan', strip: strip(c, d) });
   }
+  if (!noDay(c.s, c.w.me, c.today).length && !c.s.between(addDays(c.today, 1), addDays(sunday, 7)).some((h) => h.act === 'do')) return undefined;
   const placed = placedTasks(c, addDays(sunday, 1), addDays(sunday, 7)).length, loose = noDay(c.s, c.w.me, c.today).length;
   return { text: c.f.count(rows.length, 'day', 'days'), rows, next: { name: 'Next week', text: [`${placed} placed`, ...(loose ? [`${loose} without a day`] : [])].join(', '), ...(loose ? { button: 'Place them', say: 'Plan my week' } : {}) } };
 }
@@ -77,18 +79,20 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     // One thing at most stands out: the longest task still ahead of her today.
     const chief = isToday ? below.filter((h) => c.s.find(h.thing)?.role === 'task' && (h.when.minutes ?? 0) >= 45).sort((x, y) => y.when.minutes! - x.when.minutes!)[0] : undefined;
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && dayNo(c.today) - dayNo(firstDay(c) ?? c.today) < 7;
-    const said = isToday ? line(c, parts, night) : undefined;
+    const said = isToday ? line(c, parts, night) : undefined, slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
       title: c.f.day(d, { long: true }), isToday, ...(said && !bare ? { line: said } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now' } : {}),
-      sleptBefore: sleptBefore(c, d), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
+      ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
       ...(bare ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
-      ...(isToday ? { rest: restOfWeek(c) } : {}),
+      ...(rest ? { rest } : {}),
       ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(replyOf(h)!.waits!) })) } : {}),
     };
   },
 };
+/** Was anything written down here before this day? */
+const hereBefore = (c: Ctx, d: Day): boolean => c.s.things().some((t) => !!t.made && t.made.slice(0, 10) < d) || [...c.s.haps()].some((h) => h.act === 'said' && h.when.day < d);
 /** The first day anything was written down, so that a first week can be told from an empty one. */
 const firstDay = (c: Ctx): Day | undefined => { let first: Day | undefined; for (const t of c.s.things()) { const d = t.made?.slice(0, 10); if (d && (!first || d < first)) first = d; } return first; };
 /** Sentences that were kept and not read yet, because there was no connection or the day's readings were used up. */

@@ -16,7 +16,7 @@ const stored = (e: Host) => e.ctx().sql!.all<{ id: string }>('SELECT id FROM fil
 
 test('her own statement agrees with every figure, and is one change that one undo takes back', async () => {
   const e = engine(), m = month(true), spent = () => spending(e.store, '2026-12-01', '2026-12-17').total, was = spent(), before = face(e), d = await hand(e, accountPdf(m.account));
-  assert.ok(d.ok && d.change); assert.equal(d.line, `${m.account.txs.length} entries. Every one was here already.`); assert.equal(spent(), was); assert.equal(balance(e.store, e.store.find('account')!), 4_820_000); assert.equal(stored(e).length, 1);
+  assert.ok(d.ok && d.change); assert.equal(d.line, `${m.account.txs.length} entries. Every one was here already.`); assert.equal(spent(), was); assert.equal(balance(e.store, e.store.find('account')!, '2026-12-17'), 4_820_000); assert.equal(stored(e).length, 1);
   const kept = e.store.find(stored(e)[0])!; assert.equal(kept.role, 'file'); assert.equal(kept.file?.type, 'application/pdf'); assert.equal((await hand(e, accountPdf(m.account))).line, 'I have this paper already.');
   await e.run({ do: 'undo', change: d.change! }); assert.equal(face(e), before); assert.equal(onDisk(e.ctx().sql!), whole(e.store)); assert.ok((await hand(e, accountPdf(m.account))).change, 'and it can be filed again');
 });
@@ -39,7 +39,7 @@ test('two papers with a different balance for one day: she says which is right, 
   const one = accountPdf(small([{ day: '2026-12-03', n: -100, words: 'X' }])), two = accountPdf(small([{ day: '2026-12-05', n: -5100, words: 'Y' }], { from: '2026-12-04' }));
   for (const [key, want] of [['earlier', 9_999_900], ['this', 9_994_900]] as const) {
     const e = engine(); assert.ok((await hand(e, one)).change); const before = whole(e.store), d = await hand(e, two); assert.match(d.asks!.text, /Two papers give Salary account a different balance for today\. Which one is right\?/); assert.equal(whole(e.store), before);
-    assert.deepEqual(d.asks!.options.map((o) => o.label), ['₹99,949, on this paper', '₹99,999, on the earlier one']); assert.ok((await pick(e, d, key)).change); const r = e.store.get('read:account:2026-12-17') as { effects: { n: number }[]; from: unknown[] }; assert.equal(r.effects[0].n, want); assert.equal(r.from.length, 2); assert.equal(balance(e.store, e.store.find('account')!), want);
+    assert.deepEqual(d.asks!.options.map((o) => o.label), ['₹99,949, on this paper', '₹99,999, on the earlier one']); assert.ok((await pick(e, d, key)).change); const r = e.store.get('read:account:2026-12-17') as { effects: { n: number }[]; from: unknown[] }; assert.equal(r.effects[0].n, want); assert.equal(r.from.length, 2); assert.equal(balance(e.store, e.store.find('account')!, '2026-12-17'), want);
   }
 });
 test('a locked paper opens with sealed facts, and the shape that worked is remembered but never the password', async () => {

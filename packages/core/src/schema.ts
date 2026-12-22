@@ -132,7 +132,8 @@ export interface Proposal {
 }
 
 /** The rules a single record must keep. Returns what is wrong, in words. */
-export function wrong(r: Rec, get: (id: Id) => Rec | undefined): string[] {
+/** `latest`: the last day on which something can have happened: today, and one more for time zones. */
+export function wrong(r: Rec, get: (id: Id) => Rec | undefined, latest?: Day): string[] {
   const out: string[] = [];
   // A shared record may point only at what its readers can also see: people, and records with the same audience.
   if (r.with) for (const id of [...(isThing(r) ? [] : [r.thing, r.instead, ...r.effects.map((e) => e.thing)]), r.copyOf]) { const t = id && get(id); if (t && !(isThing(t) && ['person', 'group', 'helper'].includes(t.role)) && t.with !== r.with) out.push(`shared, but points at ${id}, which the others cannot see`); }
@@ -151,6 +152,7 @@ export function wrong(r: Rec, get: (id: Id) => Rec | undefined): string[] {
     }
     return out;
   }
+  if (latest && r.state === 'done' && r.when.day > latest) out.push('it is done on a day that has not come');
   const sums = new Map<Unit, { net: number; into: number; serves: Map<Id, number> }>();
   for (const e of r.effects) {
     if (e.n !== undefined && !Number.isInteger(e.n)) out.push(`effect on ${e.thing} is not a whole number`);

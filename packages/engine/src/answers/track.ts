@@ -148,7 +148,7 @@ function trackPage(c: Ctx, page: Page): Track {
     return { ...empty, groups, ...(line ? { line } : {}), examples: groups.length ? [] : EXAMPLES.goals };
   }
   if (page === 'money') {
-    const text = spendingText(c), bars = whereItWent(c, monthStart(c.today), c.today), have = haveOwe(c.s), line = monthLine(c);
+    const text = spendingText(c), bars = whereItWent(c, monthStart(c.today), c.today), have = haveOwe(c.s, c.today), line = monthLine(c);
     const lines = cards(linesOn(c, 'money').filter((t) => t.id !== 'spending' && !goalsWithLines(c).some((g) => g.lines.includes(t)))), all: Card[] = [...(text ? [{ id: 'spending', name: 'Spending', value: text, bars, go: { to: 'entries' as const } }] : []), ...lines];
     const rows: Row[] = [...(text ? [{ id: 'entries', name: 'Every entry', go: { to: 'entries' as const } }] : []), ...(have.have.length || have.owe.length ? [{ id: 'have', name: 'Have and owe', go: { to: 'haveOwe' as const } }] : [])];
     return { ...empty, ...(line ? { line } : {}), groups: all.length ? [{ cards: all }] : [], rows, coming: comingMoney(c), examples: all.length ? [] : EXAMPLES.money };

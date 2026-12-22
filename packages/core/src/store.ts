@@ -64,6 +64,8 @@ export class Store {
   private stale(): void { this.asked.clear(); this.lists.clear(); }
 
   /** device: this device's tag. now: the wall clock in milliseconds. */
+  /** What must be true of a record written here. Set by whoever knows the day. What another device wrote comes in all the same, or the devices would differ. */
+  rule?: (r: Rec, get: (id: Id) => Rec | undefined) => string[];
   constructor(device = 'phone', now: () => number = Date.now) { this.device = device; this.now = now; }
 
   // ---------- reading
@@ -106,7 +108,7 @@ export class Store {
 
   /** Write records as they should now be. Only the fields that differ become ops. */
   commit(by: Id, next: (Rec | { id: Id; gone: true })[], meta: { from?: Id; say?: string } = {}): Change {
-    const ops: Op[] = [];
+    this.hold(next); const ops: Op[] = [];
     // A record named twice counts once, as it was named last. Two writes of one field under one stamp would end differently on different devices.
     for (const r of new Map(next.map((x) => [x.id, x])).values()) {
       const old = (this.recs.get(r.id) ?? {}) as Record<string, unknown>, neu = r as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
@@ -114,6 +116,12 @@ export class Store {
       for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(WORDS.has(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
     const c: Change = { at: this.stamp(), by, ...meta, ops }; this.receive(c); return c;
+  }
+
+  /** Nothing is written if one of the records would break a rule that it kept until now. What was broken before, by another device, can still be changed. */
+  private hold(next: (Rec | { id: Id; gone: true })[]): void {
+    if (!this.rule) return; const { rule } = this, by = new Map(next.map((r) => [r.id, r])), had = (id: Id) => this.get(id), will = (id: Id) => { const r = by.get(id); return !r ? had(id) : r.gone ? undefined : r as Rec; };
+    for (const id of by.keys()) { const r = will(id), old = had(id); if (!r) continue; const before = new Set(old && rule(old, had)), bad = rule(r, will).filter((w) => !before.has(w)); if (bad.length) throw new Error(`not written: ${bad.length} rules would be broken`); }
   }
 
   /** Settle two versions of a person's words: this text stands, and every other version is knowingly replaced. */

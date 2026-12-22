@@ -34,8 +34,9 @@
 .lane-in { position: absolute; inset: 0 24% 0 26%; }
 .lane-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--plan); }
 .lane:not(:last-child) .lane-now { right: -4px; }
-.goal-text { position: absolute; transform: translate(10px, -50%); font: var(--type-chart); font-weight: 600; color: var(--plan); white-space: nowrap; }
-.goal-text.left { transform: translate(calc(-100% - 12px), -50%); }
+.goal-text, .goal-measure { position: absolute; transform: translate(10px, -50%); font: var(--type-chart); font-weight: 600; color: var(--plan); white-space: nowrap; }
+.goal-text.left, .goal-measure { transform: translate(calc(-100% - 12px), -50%); }
+.goal-measure { visibility: hidden; }
 .goal-text.under { left: 0; right: 0; display: grid; justify-items: center; font-weight: 400; transform: translateY(11px); }
 .goal-text.over { transform: translateY(calc(-100% - 9px)); }
 .no-data { position: absolute; left: 50%; transform: translate(-50%, -50%); padding: 0 2px; font: var(--type-chart); color: var(--ink-2); background: var(--surface); white-space: nowrap; }
@@ -164,7 +165,7 @@
 .laptop .lane-group, .laptop .lane figcaption { font-size: 0.8125rem; padding-left: 7px; }
 .laptop .lane figcaption strong { font: var(--type-body-strong); font-size: 0.875rem; }
 .laptop .lane-in { inset: 0 28%; }
-.laptop .goal-text, .laptop .below .due > span, .laptop .ends { font-size: 0.8125rem; line-height: 1.125rem; }
+.laptop .goal-text, .laptop .goal-measure, .laptop .below .due > span, .laptop .ends { font-size: 0.8125rem; line-height: 1.125rem; }
 .laptop .track > .rows, .laptop .track > section > .rows, .laptop .track > section > .label, .laptop .track .examples { margin-inline: 4px; }
 .laptop .track-time .cards, .laptop .track-body .cards { max-width: 640px; }
 .laptop .far-head { padding-inline: 4px; }

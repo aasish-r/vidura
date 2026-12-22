@@ -1,10 +1,10 @@
 // The one way from a screen to the engine. Screens watch views, run commands and say sentences.
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import type { Command, Done, Engine, In, Out, Status, ViewName } from '@vidura/engine';
-import type { Forgetting } from '@vidura/engine/client';
+import { type Forgetting, heldBefore } from '@vidura/engine/client';
 import { useEffect, useState } from 'preact/hooks';
 import { COPY } from './copy.ts';
-import { demoAt, drawerAgain, forgetDrawer } from './keep.ts';
+import { demoAt, drawerAgain, forgetDrawer, here, wasHere } from './keep.ts';
 import { breaks, heals } from './mistakes.ts';
 import { phone } from './phone.ts';
 import { draft } from './say/draft.ts';
@@ -12,6 +12,11 @@ import { draft } from './say/draft.ts';
 export const status = signal<Status | undefined>(undefined);
 /** The engine could not be started. The records are untouched; the page says so and offers to try again. */
 export const failed = signal(false);
+const been = signal(wasHere);
+/** Is it known who is there: somebody who has been here, or the first minute? Until then nothing of the app is shown. A day that comes before the rest is read is somebody's too. */
+export const known = computed(() => been.value || failed.value || !!status.value?.ready || !!status.value?.dayAt || !!status.value?.trouble);
+// Records from before there was such a word.
+if (!wasHere && demoAt === null) void heldBefore().then((yes) => { if (yes) been.value = true; });
 
 let started: (e: Engine) => void;
 /** Screens may ask before the engine is there. Their questions wait here, and the page is drawn meanwhile. */
@@ -32,7 +37,7 @@ function keepThem(s: Status) {
 export async function connect(start: () => Promise<Engine>) {
   try {
     const e = await start();
-    e.status((s) => { failed.value = false; status.value = s; keepThem(s); }, () => { failed.value = true; });
+    e.status((s) => { failed.value = false; status.value = s; keepThem(s); if (s.ready && emptied.value === undefined && !clearing) here(!s.start); }, () => { failed.value = true; });
     started(e);
   } catch {
     failed.value = true;
@@ -73,7 +78,7 @@ let typed = false, clearing: Promise<void> | undefined;
 const letGo = () => (clearing ??= (async () => {
   last.clear(); draft.value = ''; tookBack.value = undefined;
   await went(() => forgetDrawer().then((x) => { typed = x; return x; }));                                    // also when it goes later than anyone waits
-  await went(async () => { sessionStorage.clear(); });
+  await went(async () => { sessionStorage.clear(); }); here(false);
 })());
 async function gone(line: string) {
   if (emptied.value !== undefined) return;

@@ -3,7 +3,7 @@ import { wallAt } from '@vidura/core';
 import { pdfThread } from '@vidura/money';
 import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
-import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
+import { type Beside, beside, hasStorage, type Opened, program, Unreadable, Vault } from './browser.ts';
 import { faultOf } from './fault.ts';
 import { createEngine, type Host, type Joins } from './host.ts';
 import { posted } from './post.ts';
@@ -32,11 +32,9 @@ async function run(start: Start): Promise<void> {
   setInterval(() => host?.tick(), 60_000);
   // The other ways of storing files start threads of their own and need headers that this page does not send.
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
-  const locateFile = () => new URL('../vendor/sqlite3.wasm', import.meta.url).href;
-  // Made ready by the page while this thread read its own code. The library only ever hears of a success here, so a failure is said beside it, or it would wait for ever.
-  let lost = (_: unknown) => {}; const failed = new Promise<never>((_, no) => { lost = no; }); failed.catch(() => { /* it is said where the library is waited for */ });
-  const instantiateWasm = (imports: WebAssembly.Imports, done: (i: WebAssembly.Instance, m: WebAssembly.Module) => void) => { void made.then(async (given) => { const m = given ?? await WebAssembly.compileStreaming(fetch(locateFile())); done(await WebAssembly.instantiate(m, imports), m); }).catch(lost); };
-  const sqlite = Promise.race([init({ print() {}, printErr() {}, locateFile, ...(start.sqlite ? { instantiateWasm } : {}) }), failed]); sqlite.catch(() => { /* it is waited for below, and fails there */ });
+  // Made ready by the page while this thread read its own code (`Start.sqlite`), or fetched here.
+  const from = new URL('../vendor/sqlite3.wasm', import.meta.url).href, store = start.sqlite ? made.then((m) => m ?? program(from)) : program(from), sqlite = Promise.all([init({ print() {}, printErr() {}, instantiateWasm(imports, done) { void store.then(async (m) => { done(await WebAssembly.instantiate(m, imports), m); }).catch(() => { /* said by `sqlite` */ }); } }), store]).then(([lib]) => lib);
+  sqlite.catch(() => { /* it is waited for below, and fails there */ });
   const keeps = hasStorage(); let vault: Vault | undefined, knew = start.life, way: Joins | undefined;
 
   // On the phone the shell keeps the seeds, in the hardware. In a browser they stay here, where no script of the page can read them.
@@ -74,7 +72,7 @@ async function run(start: Start): Promise<void> {
   };
   const held = async (kept: Beside): Promise<'next'> => {
     let db: Opened; knew = kept.life; tell({ k: 'life', life: knew }); way = roads && { ...roads, seeds: seedsOf(kept) };
-    if (!vault) { vault = new Vault(await sqlite); at('sqlite'); }
+    if (!vault) { vault = new Vault(await sqlite.catch((e: unknown) => { page.say(nothingYet(start, { trouble: 'broken' })); throw e; })); at('sqlite'); }
     try { db = await vault.open(kept.key); } catch (e) {
       if (e instanceof Unreadable) { page.say(nothingYet(start, { trouble: 'unreadable' })); throw e; }
       page.say(nothingYet(start, { trouble: 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return 'next';      // never an empty store instead: try again

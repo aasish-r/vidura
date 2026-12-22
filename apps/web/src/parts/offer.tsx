@@ -33,7 +33,7 @@ function Offered({ turn, device }: { turn?: string; device: Can }) {
     void note({ do: 'offered', key, how: 'seen' });
     return () => { offering.value = undefined; };
   }, [key]);
-  if (answered.value !== undefined) return answered.value ? <div class="card offer"><p role="status">{answered.value}</p></div> : null;
+  if (answered.value !== undefined) return answered.value ? <div class="card offer"><p>{answered.value}</p></div> : null;
   if (!o) return null;
   const end = (words: string, how: 'taken' | 'no' = 'taken') => { answered.value = words; if (words) announce(words); void note({ do: 'offered', key: o.key, how }); };
   const take = async () => {

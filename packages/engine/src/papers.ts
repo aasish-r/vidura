@@ -1,6 +1,6 @@
 // A paper that was handed over: read it, ask what it cannot say by itself, and write what it proves as one change. The reading is @vidura/money's.
-import { isThing, type Happening, type Id, type Rec } from '@vidura/core';
-import { type Answers, type Filing, type Need, type Paper, propose, readPaper, type ReadWith, type Secrets } from '@vidura/money';
+import { isThing, type Happening, type Id, type Rec, Store } from '@vidura/core';
+import { type Answers, empty, type Filing, type Need, type Paper, propose, readPaper, type ReadWith, type Secrets } from '@vidura/money';
 import type { Asks, Done } from './api.ts';
 import { stretch } from './answers/covered.ts';
 import { spoken } from './format.ts';
@@ -11,8 +11,9 @@ import type { Ctx } from './views/types.ts';
 
 /** `from`: the files it came from, if they are kept already. The paper takes their place. The same paper may have been shared twice. */
 interface Handed { bytes: Uint8Array; type: string; name: string; from?: Id[] }
-/** `open`: it has asked something before. From then on it is never filed without an answer. `shut`: sealed facts might open it, and the finger was missing. */
-interface Waiting extends Handed { paper: Paper; answers: Answers; open?: boolean; shut?: boolean }
+/** `counted`: it fits into one change, and may ask. `found`: its question, and the records it was worked out from.
+ *  `open`: it has asked something before. From then on it is never filed without an answer. `shut`: sealed facts might open it, and the finger was missing. */
+interface Waiting extends Handed { paper: Paper; answers: Answers; open?: boolean; shut?: boolean; counted?: true; found?: { of: Ctx['s']; at: string; asks?: Question } }
 /** A shared file that is not filed yet: still to be read, or read and `asked`. After it is filed or put away an asked one stays here, so that it asks again when that is undone. */
 /** `begun`: its reading was begun. It is taken away when the reading ends. If it stands there at a start, the reading ended the app, and it is never read by itself again. */
 export interface Shared { id: Id; asked?: true; begun?: true }
@@ -32,6 +33,8 @@ export interface Reader {
   bytes(id: Id): Uint8Array | undefined;
   /** The records are about to go to another window: nothing more is begun. */
   over?(): boolean;
+  /** Would this be more than one change can hold? */
+  tooLong(records: Rec[]): boolean;
   /** The shared files as they were left. */
   shared(): Shared[];
 }
@@ -41,6 +44,9 @@ const SHALL = 'shall', FINGER = 'finger', UNREAD = 'unread';
 /** Something about the paper itself was answered, and not only whether to unlock it. */
 const settled = (a: Answers): boolean => Object.keys(a).some((k) => k !== FINGER);
 export const isPdf = (b: Uint8Array): boolean => String.fromCharCode(...b.subarray(0, 5)) === '%PDF-';
+
+/** More than one change can hold. */
+export class TooLong extends Error {}
 
 type Question = Omit<Asks, 'paper'>;
 /** Two papers that print different balances for one day. The newer one must not win in silence, so she is asked. */
@@ -94,9 +100,10 @@ export function papersOf(o: Reader) {
     if (!w.from) return { ok: true, line };
     return o.change(() => { const c = o.ctx(), ch = c.s.commit(c.w.me, gone(w)); return { ok: true, ...(ch.ops.length ? { change: ch.at } : {}), line }; }, () => (w.open ? [] : [mark(w.from)]));
   };
-  /** What the paper would write as life is now, or what it has to ask first. */
-  const weighed = (c: Ctx, { paper, answers, open, shut }: Waiting): { f: Filing; records: Rec[]; asks?: Question } => {
-    const f = propose(paper, { s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today }, answers);
+  const life = (c: Ctx) => ({ s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today });
+  /** What the paper would write as life is now, or what it has to ask first. `only`: the question alone, which costs next to nothing. */
+  const weighed = (c: Ctx, { paper, answers, open, shut }: Waiting, only?: 'questions'): { f: Filing; records: Rec[]; asks?: Question } => {
+    const f = propose(paper, life(c), answers, only);
     if (shut && answers[FINGER] !== 'keep') return { f, records: [], asks: { key: FINGER, text: L.finger, options: [{ key: 'open', label: L.openIt }, { key: 'keep', label: L.leaveIt }], finger: true } };
     if (f.needs.length) return { f, records: [], asks: asked(c, f.needs[0]) };
     const { records, asks } = clash(c, paper.id ?? '', f.records, answers);
@@ -104,10 +111,23 @@ export function papersOf(o: Reader) {
     const still = open && !f.already && !Object.keys(answers).length ? { key: SHALL, text: L.paper.shall, options: ['file', 'leave'].map((key) => ({ key, label: L.paper.option[key] })) } : undefined;
     return { f, records, ...(asks ?? still ? { asks: asks ?? still } : {}) };
   };
-  const go = (w: Waiting): Done => {
-    const c = o.ctx(), { paper } = w, id = paper.id ?? '', { f, records, asks } = weighed(c, w), old = waiting.get(id); waiting.delete(id);
+  /** Its question, kept until its answers or the records change. The bell and the count on it ask at every change and every minute. */
+  const question = (c: Ctx, w: Waiting): Question | undefined => {
+    const at = `${c.today} ${[...c.s.seen].join()}`; if (w.found?.of !== c.s || w.found.at !== at) { const { asks } = weighed(c, w, 'questions'); w.found = { of: c.s, at, ...(asks ? { asks } : {}) }; } return w.found.asks;
+  };
+  /** Counted before anything is asked: with what is here, or, while it is not known whose account it is, as if every line were new. An answer that leads to "that is too much" would only bring the question back. */
+  const count = (c: Ctx, w: Waiting): void => {
+    const { paper } = w, id = paper.id ?? '', all: Answers = { [`damaged:${id}`]: 'file', ...(paper.ok && paper.either ? { [`days:${id}`]: paper.either[0].order } : {}) };
+    if (!paper.ok) return; const { f, records } = weighed(c, w);
+    if (o.tooLong(f.records.length ? records : propose(paper, { ...life(c), s: new Store('count', () => 0), names: [] }, all).records)) throw new TooLong();
+  };
+  /** It waits until its answer is written: taken away before, it would be read anew in the middle of a change that is turned away. */
+  const go = (w: Waiting): Done => { const done = goes(w); if (!done.asks) waiting.delete(w.paper.id ?? ''); return done; };
+  const goes = (w: Waiting): Done => {
+    const c = o.ctx(), { paper } = w, id = paper.id ?? '', asks = weighed(c, w, 'questions').asks; if (asks && !w.counted) count(c, w);
+    const { f, records } = asks ? { f: empty(), records: [] } : weighed(c, w), old = waiting.get(id);
     if (asks) {
-      const from = [...new Set([...old?.from ?? [], ...w.from ?? []])]; waiting.set(id, { ...w, ...(from.length ? { from, open: true } : {}) });
+      const from = [...new Set([...old?.from ?? [], ...w.from ?? []])]; waiting.set(id, { ...w, counted: true, ...(from.length ? { from, open: true } : {}) });
       if (from.length) o.change(() => {}, () => [mark(from, true)]); return { ok: true, asks: { paper: id, ...asks } };
     }
     if (f.already) { putAway(w, ''); return { ok: true, line: L.paper.already }; }
@@ -126,7 +146,7 @@ export function papersOf(o: Reader) {
     if (mine !== era) return { ok: false };   // everything was forgotten while it was read
     // Read, and it cannot be filed: more than one change can hold, for example. It would fail again at every start, so it is marked as one that could not be read.
     // The mark is taken away only when it is filed too: comparing it with what is here is done in this thread.
-    let done: Done; try { done = go({ ...h, paper, answers, ...(open ? { open } : {}), ...(!paper.ok && paper.why === 'locked' && o.shut?.() ? { shut: true } : {}) }); } catch (e) { for (const id of h.from ?? []) if (shared.some((x) => x.id === id)) stuck.add(id); throw e; }
+    let done: Done; try { done = go({ ...h, paper, answers, ...(open ? { open } : {}), ...(!paper.ok && paper.why === 'locked' && o.shut?.() ? { shut: true } : {}) }); } catch (e) { if (e instanceof TooLong) waiting.delete(paper.id ?? ''); for (const id of h.from ?? []) if (shared.some((x) => x.id === id)) stuck.add(id); throw e; }
     for (const id of h.from ?? []) if (shared.some((x) => x.id === id && x.begun)) begin(id);
     return done;
   };
@@ -155,14 +175,18 @@ export function papersOf(o: Reader) {
     /** What the bell shows: a line for each shared paper that asks something. */
     open(c: Ctx): { id: Id; title: string; asks: Asks }[] {
       return [...unreadable(c).map(({ id }) => ({ id: `unread:${id}`, title: c.s.find(id)!.name, asks: { paper: id, key: UNREAD, text: L.paper.unreadable, options: [{ key: 'leave', label: L.paper.option.leave }] } })), ...[...waiting].flatMap(([id, w]) => {
-        const asks = w.from?.some((x) => there(c, x)) ? weighed(c, w).asks : undefined; if (!asks) return [];
+        const asks = w.from?.some((x) => there(c, x)) ? question(c, w) : undefined; if (!asks) return [];
         const s = w.paper.ok && !w.paper.either && !w.paper.damaged ? w.paper.statements[0] : undefined; return [{ id, title: L.paper.here(s && c.f.month(s.to, { long: true })), asks: { paper: id, ...asks } }];
       })];
     },
     answer(paper: Id, key: string, option: string): Done | Promise<Done> {
       if (key === UNREAD) { if (!shared.some((x) => x.id === paper && x.begun)) return { ok: false }; o.change(() => {}, () => [mark([paper])]); return { ok: true }; }
       const w = waiting.get(paper); if (w && key === FINGER && option === 'open') return hand({ bytes: w.bytes, type: w.type, name: w.name, ...(w.from ? { from: w.from } : {}) }, w.open, { [FINGER]: 'open' });
-      return w ? go({ ...w, answers: { ...w.answers, [key]: option } }) : { ok: false, line: L.paper.again };
+      if (!w) return { ok: false, line: L.paper.again };
+      const { found: _, ...asked } = w; try { return go({ ...asked, answers: { ...w.answers, [key]: option } }); } catch (e) {
+        // It can never be filed: the question ends here, and the bell says that it could not be read. A disk that refused may take it the next time, so there the question stays.
+        if (e instanceof TooLong) { waiting.delete(paper); for (const id of w.from ?? []) begin(id, true); } throw e;
+      }
     },
     clear() { waiting.clear(); failed.clear(); shared = []; era++; },
   };

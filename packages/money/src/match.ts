@@ -26,31 +26,32 @@ export function fit(d: Draft, h: Happening, l: Line, account: Id, unit: string, 
   if (l.ref && known.includes(l.ref)) return here === l.n || (total(h, unit) === n && days <= 5) || foreign(h, l, unit) ? 'yes' : 'no';
   if (l.ref && known.some((r) => clash(r, l.ref!))) return 'no';
   if (l.n < 0 && (h.effects.some((e) => e.thing === d.find('cash', unit) && e.n! < 0) || (onlySaid(h) && /\bcash\b/i.test(nameOf(d, h))))) return 'no';                      // cash she mentions is never a line on a bank's paper
-  const same = alike(nameOf(d, h), l.payee, noise(d)) || (h.from ?? []).some((s) => s.words && (s.words === l.words || alike(s.words, l.payee, noise(d))));
+  // Asked last: most payments have another figure, and comparing names is what takes the time.
+  let told: boolean | undefined; const same = () => told ??= alike(nameOf(d, h), l.payee, noise(d)) || (h.from ?? []).some((s) => s.words && (s.words === l.words || alike(s.words, l.payee, noise(d))));
   if (h.state === 'planned') return planned(d, h, l, account, unit, same);
   if (here === l.n && here !== 0) {
-    if ((h.from ?? []).some((s) => s.as === as)) return days === 0 && same ? 'yes' : 'no';                    // two statements that overlap print the same day
-    return days <= 5 && (same || !nameOf(d, h)) ? 'yes' : days <= 1 ? 'maybe' : 'no';
+    if ((h.from ?? []).some((s) => s.as === as)) return days === 0 && same() ? 'yes' : 'no';                    // two statements that overlap print the same day
+    return days <= 5 && (!nameOf(d, h) || same()) ? 'yes' : days <= 1 ? 'maybe' : 'no';
   }
-  if (foreign(h, l, unit)) return days <= 7 && same ? 'yes' : 'no';
+  if (foreign(h, l, unit)) return days <= 7 && same() ? 'yes' : 'no';
   if (!onlySaid(h) || days > 1) return 'no';
   const t = total(h, unit), out = h.effects.some((e) => e.kind === 'moves' && e.n! < 0 && d.isHeld(e.thing));
   if (!t || out !== l.n < 0 || !saidFits(t, n, unit)) return 'no';
-  return same || t === n ? 'yes' : 'maybe';
+  return t === n || same() ? 'yes' : 'maybe';
 }
 /** The bank mailed dollars, and now the paper prints the figure in rupees: beside the dollars, or alone and close to our estimate. */
 const foreign = (h: Happening, l: Line, unit: string) => (h.from ?? []).some((s) => s.unit && s.unit !== unit && s.n && (l.foreign ? s.unit === l.foreign.unit && s.n === Math.abs(l.foreign.n) : total(h, unit) > 0 && Math.abs(total(h, unit) - Math.abs(l.n)) <= total(h, unit) * 0.08));
 
 /** Something decided and not yet seen: rent, a renewal, a card bill, a monthly deposit. */
-function planned(d: Draft, h: Happening, l: Line, account: Id, unit: string, same: boolean): Fit {
+function planned(d: Draft, h: Happening, l: Line, account: Id, unit: string, same: () => boolean): Fit {
   const t = total(h, unit), n = Math.abs(l.n), way = Math.sign(l.n), legs = h.effects.filter((e) => e.kind === 'moves' && e.unit === unit), days = (Date.parse(l.day) - Date.parse(h.when.day)) / 864e5;
   // Money out may leave from another account than the plan said. Money in has to arrive at this one.
   if (!t || !legs.some((e) => Math.sign(e.n!) === way && (way < 0 ? d.isHeld(e.thing) : e.thing === account))) return 'no';
   const other = d.thing(legs.find((e) => Math.sign(e.n!) !== way)!.thing), kind = other?.line?.kind, bill = l.kind === 'card-payment' && kind === 'loan';
   if (bill && l.ends && other?.ends && !other.ends.includes(l.ends)) return 'no';
-  const about = same || bill || (l.kind === 'save' && kind === 'fund') || (l.kind === 'salary' && kind === 'income') || (!!other && alike(other.name, l.words, noise(d)));
   const near = days >= (bill ? -35 : -4) && days <= 7;                                                       // a card bill may be paid the day it comes
-  return about && near && (t === n || (!!h.slot && Math.abs(t - n) <= n / 4)) ? 'yes' : 'no';                // what repeats may cost a little more this time
+  if (!near || (t !== n && !(h.slot && Math.abs(t - n) <= n / 4))) return 'no';                              // what repeats may cost a little more this time
+  return bill || (l.kind === 'save' && kind === 'fund') || (l.kind === 'salary' && kind === 'income') || same() || (!!other && alike(other.name, l.words, noise(d))) ? 'yes' : 'no';
 }
 
 const noises = new WeakMap<object, ReadonlySet<string>>();

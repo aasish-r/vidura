@@ -7,6 +7,7 @@ import { accountPdf, month, SECRETS, type Account, type Tx } from '@vidura/money
 import { CHANGE_MAX } from '@vidura/sync';
 import type { Done } from '../src/api.ts';
 import { createEngine, type Host, type Options } from '../src/host.ts';
+import { TooLong } from '../src/papers.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 const NOW = Date.UTC(2026, 11, 17, 11, 12);
@@ -127,4 +128,38 @@ test('a paper that was read and can never be filed is tried once, and not at eve
   const sql = nodeSql(), pdf = accountPdf(month(true).account), e = engine(meera(), { sql });
   const refuse = e.store.rule; e.store.rule = (r, get) => ('role' in r && r.role === 'file' && r.id.startsWith('file:') ? ['never'] : refuse?.(r, get) ?? []); await give(e, 'long', pdf); await e.idle(); await e.idle(); e.stop();
   let calls = 0; const two = createEngine({ sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => { calls++; return 'here'; } } }); await Promise.resolve(); await two.idle(); assert.equal(calls, 0); assert.deepEqual((await opens(two)).map((q) => q.id), ['unread:in:long']);
+});
+const LONG = 'AT THE CORNER OF THE LONG STREET NEAR THE OLD TOWN';
+// Issue 9, the second way: a question that is open is asked for by the bell and its count at every change and every minute.
+const many = (n: number, more: Partial<Account> = {}, words = ''): Account => small(Array.from({ length: n }, (_, i) => ({ day: `2026-12-${String(1 + Math.floor((i * 16) / n)).padStart(2, '0')}`, n: -100 - i, words: `SHOP ${i} ${words}` })), more), clashing = accountPdf(small([{ day: '2026-12-03', n: -100, words: 'X' }]));
+test('with any paper waiting, a tick stays under a tenth of a second, whatever the paper: also when something was just written down', async () => {
+  const torn = accountPdf(many(2000)); torn[Buffer.from(torn).lastIndexOf('\nendstream') - 1] ^= 1; const nameless = () => { const s = meera(); s.commit('meera', [{ ...(s.thing('account') as Thing), ends: undefined } as Rec, ...Array.from({ length: 8 }, (_, i) => ({ id: `other${i}`, role: 'line' as const, name: `Other ${i}`, by: 'meera', via: 'said' as const, line: { unit: 'INR', shape: 'level' as const, kind: 'account' as const } }))]); return s; };
+  for (const [name, papers, records] of [['another balance', [clashing, accountPdf(many(2000))], meera()], ['which account', [accountPdf(many(2000))], nameless()], ['whose', [accountPdf(many(2000, { holder: 'ARJUN SAMPLE', ends: '9999' }))], meera()], ['damaged', [torn], meera()]] as const) {
+    let now = NOW; const e = engine(records, { clock: () => now }); for (const [i, b] of papers.entries()) { await give(e, `p${i}`, b); await e.idle(); } assert.equal((await opens(e)).length, 1, name);
+    const drawn: unknown[] = [], stop = e.status((x) => { drawn.push(x); }), took: number[] = []; for (let i = 0; i < 6; i++) { now += 60_000; if (i % 2) await e.run({ do: 'write', text: `Line ${i}` }); const t = performance.now(); await opens(e); await e.once('bell', {}); took.push(performance.now() - t); } stop();
+    assert.ok(Math.min(took[1], took[3], took[5]) < 100 && Math.min(took[0], took[2], took[4]) < 100, `${name}: ${took.map(Math.round).join(', ')} ms`); assert.equal((await opens(e)).length, 1, name);
+  }
+});
+test('a paper that is more than one change can hold asks nothing: it is said at once, and never brought back', async () => {
+  const long = accountPdf(many(3000, {}, LONG)), whose = accountPdf(many(3000, { holder: 'ARJUN SAMPLE', ends: '9999' }, LONG));
+  for (const b of [long, whose]) {
+    const sql = nodeSql(), e = engine(meera(), { sql }); await give(e, 'one', clashing); await e.idle(); await give(e, 'two', b); await e.idle(); const before = whole(e.store); assert.deepEqual((await opens(e)).map((q) => q.asks!.text), ['I could not read this paper. It is kept as a file.']);
+    const d = await e.run({ do: 'read', id: 'in:two' }); assert.deepEqual([d.ok, d.asks], [false, undefined]); assert.match(d.line!, /more than I can take in at once/); assert.equal(whole(e.store), before); assert.deepEqual((await opens(e)).map((q) => q.id), ['unread:in:two']); e.stop();
+  }
+});
+test('an answer that cannot be filed ends the question; one that only the disk refused keeps it', async () => {
+  const two = accountPdf(small([{ day: '2026-12-05', n: -5100, words: 'Y' }], { from: '2026-12-04' }));
+  for (const [why, left] of [['long', 'unread:in:two'], ['disk', undefined]] as const) {
+    const sql = nodeSql(), e = engine(meera(), { sql }); await give(e, 'one', clashing); await e.idle(); await give(e, 'two', two); await e.idle(); const [q] = await opens(e);
+    // It grew meanwhile, or the disk is full: whatever is written now is turned away once.
+    const was = sql.transaction.bind(sql); let once = true; sql.transaction = (a) => { if (once) { once = false; throw why === 'long' ? new TooLong() : new Error('disk full'); } was(a); };
+    const d = await e.run({ do: 'paper', paper: q.asks!.paper, key: q.asks!.key, option: 'this' }); assert.equal(d.ok, false, why); await e.idle(); assert.deepEqual((await opens(e)).map((x) => x.id), [left ?? q.id], why);
+    if (!left) assert.ok((await e.run({ do: 'paper', paper: q.asks!.paper, key: q.asks!.key, option: 'this' })).change); e.stop();
+  }
+});
+test('an open question is worked out once, and again only when the records or its answers changed', async () => {
+  let now = NOW; const e = engine(meera(), { clock: () => now }); await give(e, 'one', clashing); await e.idle(); await give(e, 'two', accountPdf(small([{ day: '2026-12-05', n: -5100, words: 'Y' }], { from: '2026-12-04' }))); await e.idle(); await opens(e);
+  // Only the working out asks which balance stood there before.
+  const seen = { n: 0 }, get = e.store.get.bind(e.store); e.store.get = ((id: string) => { if (id.startsWith('read:account:')) seen.n++; return get(id); }) as typeof get;
+  await opens(e); now += 60_000; await opens(e); assert.equal(seen.n, 0, 'nothing changed'); await e.run({ do: 'write', text: 'A line' }); await opens(e); assert.ok(seen.n > 0, 'the records changed');
 });

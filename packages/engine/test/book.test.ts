@@ -19,3 +19,7 @@ async function page(records: ReturnType<typeof meera>): Promise<string> {
 test('one record with a unit that is none does not keep everything else from being written', async () => {
   const records = meera(); records.restore({ ...records.snapshot(), recs: [...records.recs.values()].map((r) => (r.id === 'food' && 'line' in r ? { ...r, line: { ...r.line!, unit: '!' } } : r)) }); assert.match(await page(records), /Day by day/);
 });
+test('a weekday that is none, or a day that is none, stands there by its name, and everything else is written', async () => {
+  const records = meera(), run = [...records.things('rhythm')].find((t) => t.rule)!; const recs = [...records.recs.values()].map((r) => (r.id === run.id ? { ...run, name: 'Run by <b>night</b>', rule: { ...run.rule!, freq: 'week' as const, on: [1e308] } } : r)); records.restore({ ...records.snapshot(), recs });
+  const html = await page(records); assert.match(html, /<li>Run by &lt;b&gt;night&lt;\/b&gt; · could not be written here/); assert.match(html, /Day by day/); assert.ok(html.split('<li>').length > 300); assert.equal(html.split('could not be written').length, 2, 'and only that one');
+});

@@ -3,15 +3,16 @@
 import { instant, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Query, type Reading } from './acts.ts';
 import { decimals, parseAmount, parseMeasure } from './amounts.ts';
-import { careScreen, danger, joking, whoWasTold } from './care.ts';
-import { heard, owed, settle as settleAmount, toReading } from './check.ts';
+import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
+import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
 import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import type { Answer, Hands, Looked, Named, Option, Pending, Reply, Why } from './hands.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
-import { count, say, tongue, type Voice } from './lines.ts';
-import { blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
+import { count, say, type Voice, voiceFor } from './lines.ts';
+import { begins, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
+import { gap } from './moments.ts';
 import { read as readHere } from './reader.ts';
 import { lines, recall, type Send, tender, weigh } from './speak.ts';
 
@@ -24,7 +25,7 @@ const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
 const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: [], sent: [], uses: [] });
 
 export async function turn(said: string, h: Hands): Promise<Answer> {
-  const text = said.trim(), v: Voice = { address: h.me.address, lang: tongue(text) }, keep = blank(text), quiet = plainVoice(v);
+  const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), quiet = plainVoice(v);
   if (!text) return nothing('');
   if (danger(text)) return care(keep, h, v);
   if (h.me.inCare) return { ...care(keep, h, v), line: joking(text) ? say('careJoke', {}, quiet) : whoWasTold(text) ? say('careNobodyTold', {}, quiet) : say('careKept', {}, quiet), ...(joking(text) ? { state: 'kept' as const, care: undefined } : {}) };
@@ -41,10 +42,12 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
     if (here.address !== undefined) return { ...await commit([{ do: 'address', what: here.address, when: {} }], h, { ...v, address: here.address }, keep, []), address: here.address };
     return { ...await carryOut(here, text, h, new Mask(h.me), v, keep, []), ...(here.opens ? { opens: here.opens } : {}) };
   }
-  if (text.length > LONGEST) return commit([{ do: 'words', what: text.slice(0, 200), when: {} }], h, quiet, keep, []);   // a page of a journal, not a request
+  if (text.length > LONGEST) return doubtful(text) ? care(keep, h, v) : commit([{ do: 'words', what: text.slice(0, 200), when: {} }], h, quiet, keep, []);   // a page of a journal, not a request
 
   const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent);
   if ('reading' in got) return carryOut(got.reading, text, h, mask, v, keep, sent);
+  // Nobody has read it, so nobody can say that a heavy word meant nothing. The page is shown, and the sentence is read when there is a connection.
+  if (doubtful(text)) return { ...care(keep, h, v), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
   if (got.why === 'leak') return { ...nothing(keep), line: say('notSentSafe', {}, quiet), sent };
   if (got.why === 'doubt') return { ...nothing(keep), sent, ...taskOrMoney(text, h, v) };
 
@@ -58,7 +61,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
 
 /** Read again a sentence that was kept or filed without a model. The clock in `h.me` is the one from when it was said. */
 export async function again(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
-  const text = said.trim(), v: Voice = { address: h.me.address, lang: tongue(text) }, keep = blank(text); if (danger(text)) return care(keep, h, v);
+  const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (danger(text)) return care(keep, h, v);
   const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if (!('reading' in got)) return null;
   const { reading } = got;
   if (!before.change) return carryOut(reading, text, h, mask, v, keep, sent);
@@ -73,7 +76,7 @@ const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify
 
 /** An option of a question was tapped. */
 export async function settle(o: Option, said: string, h: Hands): Promise<Answer> {
-  const v: Voice = { address: h.me.address, lang: tongue(said) }, keep = blank(said);
+  const v = voiceFor(h.me.address, said), keep = blank(said);
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });
   return o.deeds?.length ? commit(o.deeds, h, v, keep, []) : { ...nothing(keep), line: say('kept', {}, plainVoice(v)) };
 }
@@ -88,11 +91,12 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   if (!r.ok) return { why: r.why };
   const raw = toReading(r.out); if (!raw) return { why: 'doubt' };
   const bad: string[] = [], acts: Act[] = [], shown = { ...raw, acts: raw.acts.map((a) => { const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(o[f]); if (s.bad.length) bad.push('a stand-in nobody made'); o[f] = s.text; } return o; }) };
-  const reading = owed(settleAmount(shown, text, h.me.currency), text);
+  const reading = ticked(unasked(pushed(sold(owed(settleAmount(shown, text, h.me.currency), text), text, h.me.currency), text), text, h.me.currency), text, h.me.open.map((o) => o.name), h.me.currency);
   for (const a of reading.acts) {
     // An amount that was not said now is taken out: copied from the last sentence, or worked out in a model's head. A row that needs one then asks for it.
     const o = heard(a, text, h.me.currency) ? a : { ...a, amount: '' };
     // One appointment read twice, once for each half of a name, is one appointment.
+    if (o.amount && reading.unsure === 'amount') reading.unsure = 'none';                                    // it was said, and code could read it
     if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
   }
   return bad.length ? { why: 'doubt' } : { reading: limit({ acts: acts.length ? acts : [act('words', { what: text })], unsure: acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text) };
@@ -119,16 +123,18 @@ const fresh = (h: Hands) => h.f.clock(wallAt((Math.floor(instant(h.me.now, h.me.
 
 // ---- From acts to deeds
 
+const thisOne = (v: Voice) => (v.lang === 'hi' ? 'yeh' : 'this');
 interface Plan { deeds: Deed[]; queries: Query[]; cannot: Act[]; question?: NonNullable<Answer['question']>; line?: string; undo?: true; now?: true; help?: Act }
 const IT = /^(it|that|this|this one|that one|the last one|isko|ise|usko|use|woh|wo|yeh|ye|isse|eso|isso)?$/i;
 
+const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'remember']);
 async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
   const p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
   // One question at a time. A second thing that cannot be filed waits in the words, which are kept.
   const wonder = (text: string, options: Option[], pending?: Pending) => { p.question ??= { text, options, ...(pending ? { pending } : {}) }; };
   for (const a of r.acts) {
     const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount ? parseAmount(a.amount, h.me.currency) : null;
-    const person = a.who && h.me.people.find((x) => [x.name, ...(x.also ?? [])].some((n) => n.toLowerCase() === a.who.toLowerCase())), who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}) } } : {};
+    const same = a.who && h.me.people.find((x) => [x.name, ...(x.also ?? [])].some((n) => n.toLowerCase() === a.who.toLowerCase())), named = same ? [same] : a.who ? begins(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}) } } : {};
     const base = { what: a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money } : {}), when };
     if (a.do === 'undo') { p.undo = true; continue; }
     if (a.do === 'plan_now') { p.now = true; continue; }
@@ -159,7 +165,9 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
         if (d.do === 'forget') { wonder(say('forgetForGood', { thing: cap(d.what) }, plainVoice(v)), [{ key: 'forget', label: say('forgetIt', {}, v), deeds: [d] }, { key: 'keep', label: say('keepIt', {}, v) }]); continue; }
       }
     }
-    if (bad) { wonder(say('whichDay', { thing: d.what || 'this' }, v), [], { deed: d, need: 'day' }); continue; }
+    if (bad) { wonder(say('whichDay', { thing: d.what || thisOne(v) }, v), [], { deed: d, need: 'day' }); continue; }
+    // Two people it could be, and it matters who: money, or a fact about somebody. For the rest the words are enough, and nobody is tied to them.
+    if (named.length > 1 && WHOSE.has(d.do)) { wonder(named.length === 2 ? say('whoOfTwo', { a: named[0].name, b: named[1].name }, plainVoice(v)) : say('whoWasIt', {}, v), named.slice(0, 5).map((x, i) => ({ key: `o${i + 1}`, label: x.name, deeds: [{ ...d, who: { name: x.name, id: x.id } }] }))); continue; }
     if (!d.what && ['task', 'event', 'log', 'track', 'goal', 'remember', 'note', 'words'].includes(d.do)) d.what = said;
     p.deeds.push(d);
   }
@@ -191,7 +199,7 @@ function taskOrMoney(said: string, h: Hands, v: Voice): { state: 'asking'; quest
     { key: 'task', label: say('aTask', {}, v), deeds: [{ do: 'task', what, when: {} }] }, { key: 'money', label: say('someMoney', {}, v), pending: { deed: spend, need: 'amount' } }, { key: 'words', label: say('onlyWords', {}, v) }] } };
 }
 function ask(p: Pending, v: Voice, base: Answer): Answer {
-  const text = p.need === 'amount' ? say('howMuch', {}, v) : p.need === 'who' ? say('whoWasIt', {}, v) : say('whichDay', { thing: p.deed.what || 'this' }, v);
+  const text = p.need === 'amount' ? say('howMuch', {}, v) : p.need === 'who' ? say('whoWasIt', {}, v) : say('whichDay', { thing: p.deed.what || thisOne(v) }, v);
   return { ...base, state: 'asking', question: { text, options: [], pending: p } };
 }
 /** The last turn asked for one thing, and this is it: "450", "Saturday", "Kiran". Anything longer is a new sentence. */
@@ -266,7 +274,7 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
     const r = await send('widen_search', { question: mask.hide(said.replace(/\s+/g, ' ')).slice(0, 400) }), other = r.ok ? (r.out as { words?: unknown })?.words : [];
     const more = Array.isArray(other) ? other.filter((x): x is string => typeof x === 'string' && /^[\p{L}\p{M}'-]{2,30}$/u.test(x)).slice(0, 6) : []; if (more.length) await look({ ...q[0], what: more.join(' ') });
   }
-  if (!any()) return { ...a, state: 'done', line: seen.missing.length ? say('gap', { days: seen.missing.join(', ') }, quiet) : say('foundNothing', { words }, quiet) };
+  if (!any()) return { ...a, state: 'done', line: seen.missing.length ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.lang, country: h.me.country }).text))].join(', ') }, quiet) : say('foundNothing', { words }, quiet) };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;
   return { ...a, state: 'done', line: reason(o.why) ?? (told ? say('foundNothing', { words }, quiet) : o.line), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };

@@ -12,6 +12,7 @@ export type Cost =
   | { k: 'unplaced'; id: Id; name: string; from: When }             // goes back to "no day"
   | { k: 'shorter'; id: Id; name: string; from: number; to: number }
   | { k: 'fund'; id: Id; name: string; n: number; deposit?: Id; due?: Day }
+  | { k: 'less'; id: Id; name: string; n: number }                  // money that would never come in: an extra shift not taken. Nothing is taken from the fund
   | { k: 'sleep'; minutes: number; lightsOut: number }
   | { k: 'below'; account: Id; day: Day; n: number }                // an account would run dry
   | { k: 'clash'; id: Id; name: string; with?: Id }                 // two fixed things; one must give, and that is the person's to say
@@ -81,6 +82,7 @@ export function weigh(w0: World, p: Proposal): Future {
     if (old) does.push({ ...old, when: { ...old.when, ...when! }, moves: [...(old.moves ?? []), { from: old.when, at: wallAt(now, zone), by: w.me }] });
     else if (x) {
       const spend = x.spend ?? 0, acct = x.from ?? 'account', unit = x.unit ?? 'INR', effects: Effect[] = spend ? [{ thing: acct, kind: 'moves', n: -spend, unit }, { thing: x.into ?? 'spending', kind: 'moves', n: spend, unit }] : [];
+      if (x.earn) effects.push({ thing: x.earn.from ?? 'salary', kind: 'moves', n: -x.earn.n, unit }, { thing: x.earn.fund, kind: 'moves', n: x.earn.n, unit });
       does.push({ id: `new:${x.name}`, act: 'do', by: w.me, via: 'said', text: x.name, state: 'planned', effects, when: when ? { ...when, ...(x.minutes && !when.minutes ? { minutes: x.minutes } : {}) } : { day } });
     }
   }
@@ -156,7 +158,7 @@ export function weigh(w0: World, p: Proposal): Future {
   }
   // 5. Does any account run dry before the next money comes in? Only commitments are counted, so this is arithmetic and not a guess.
   const accounts = s.things().filter((t) => t.line?.kind === 'account'), plan = merge(s, ahead(), does);
-  for (const a of accounts) { let v = balance(s, a); if (v === null) continue; for (const h of plan) { for (const e of h.effects) if (e.thing === a.id && e.kind === 'moves' && e.unit === a.line!.unit) v += e.n!; if (v < 0) { costs.push({ k: 'below', account: a.id, day: h.when.day, n: -v }); fits = false; break; } } }
+  for (const a of accounts) { let v = balance(s, a, today); if (v === null) continue; for (const h of plan) { for (const e of h.effects) if (e.thing === a.id && e.kind === 'moves' && e.unit === a.line!.unit) v += e.n!; if (v < 0) { costs.push({ k: 'below', account: a.id, day: h.when.day, n: -v }); fits = false; break; } } }
 
   // 6. Every line with a path that this future bends.
   const lines: Future['lines'] = [];
@@ -172,16 +174,16 @@ export const merge = (_: Store, base: Happening[], does: Happening[]): Happening
   return [...m.values()].filter((h) => h.state === 'planned').sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day));
 };
 
-/** The day as it stands: what "Stay in" is. Its cost is the thing not done, unless declining has a cost of its own. */
-export function stay(p: Proposal, label = 'Stay in'): Future {
-  return { label, does: [], costs: (p.add ?? []).map((x) => ({ k: 'without', name: x.name })), lines: [], fits: true, ask: [], tell: [], proven: true };
+/** The day as it stands: what "Stay in" is. Its cost is the thing not done, unless declining has a cost of its own: money that would not come in. */
+export function stay(p: Proposal, label = 'Stay in', s?: Store): Future {
+  return { label, does: [], costs: (p.add ?? []).map((x) => (x.earn && s ? { k: 'less', id: x.earn.fund, name: s.thing(x.earn.fund).name, n: x.earn.n } : { k: 'without', name: x.name })), lines: [], fits: true, ask: [], tell: [], proven: true };
 }
 /**
  * Never only a no. If the thing as asked does not fit cleanly, look for the nearest version of it that does:
  * the same thing at another hour (when its hour is not fixed), or on the first day the money is there.
  */
 export function ways(w: World, p: Proposal, o: { flexible?: boolean; tries?: number } = {}): Future[] {
-  const first = weigh(w, p), out = [first]; if (first.fits) return [...out, stay(p)];
+  const first = weigh(w, p), out = [first]; if (first.fits) return [...out, stay(p, undefined, w.s)];
   const x = p.add?.[0], day = x?.when?.day;
   if (o.flexible && x?.when?.start && day) {
     let tries = o.tries ?? 60;
@@ -202,7 +204,7 @@ export function ways(w: World, p: Proposal, o: { flexible?: boolean; tries?: num
       if (!f.costs.some((c) => c.k === 'below') && !f.ask.length) { out.push(f); break; }
     }
   }
-  return [...out, stay(p)];
+  return [...out, stay(p, undefined, w.s)];
 }
 /** Choosing writes one change. */
 export const choose = (s: Store, by: Id, f: Future, from?: Id) => s.commit(by, f.does, { ...(from ? { from } : {}), say: f.label });

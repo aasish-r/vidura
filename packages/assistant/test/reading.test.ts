@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { act, type Reading } from '../src/acts.ts';
 import { amountsIn, decimals, parseAmount, parseMeasure } from '../src/amounts.ts';
-import { heard, lineFaults, owed, settle, toReading } from '../src/check.ts';
-import { danger } from '../src/care.ts';
+import { heard, lineFaults, owed, pushed, settle, sold, ticked, toReading, unasked } from '../src/check.ts';
+import { danger, doubtful } from '../src/care.ts';
 import { resolveDay, resolveWhen } from '../src/days.ts';
 import { advice, limit, oversteps } from '../src/limits.ts';
 import { addressAsked, read } from '../src/reader.ts';
@@ -47,7 +47,16 @@ test('an amount nobody said is caught, and a lone amount is read by code', () =>
 });
 test('who owes whom is read by code when it is said plainly', () => {
   const r: Reading = { acts: [act('borrow', { who: 'P1', amount: '600' }), act('lend', { who: 'P2', amount: '1200' })], unsure: 'none' };
+  const back = (said: string): string => owed({ acts: [act('receive', { who: 'Kiran', amount: '1200' })], unsure: 'none' }, said).acts[0].do; assert.equal(back('paid kiran back the 1200'), 'spend'); assert.equal(back('Kiran paid me back 1200'), 'receive');
   assert.deepEqual(owed(r, 'P1 owes me 600 and I owe P2 1200').acts.map((a) => a.do), ['lend', 'borrow']); assert.deepEqual(owed(r, 'cab with P1').acts.map((a) => a.do), ['borrow', 'lend']);
+});
+
+test('what asks about money is weighed or looked up, and a bill paid with no amount is ticked off', () => {
+  const go = (said: string, ...a: [string, string][]) => unasked({ acts: a.map(([what, amount]) => act('spend', { what, amount })), unsure: 'none' }, said, 'INR').acts.map((x) => x.do);
+  assert.deepEqual(go('shoes for 1200?', ['shoes', '1200']), ['choice']); assert.deepEqual(go('Did I pay 500 for the cab?', ['cab', '500']), ['ask_records']); assert.deepEqual(go('Lunch 400.', ['lunch', '400']), ['spend']);
+  assert.deepEqual(go('Lunch 400. A cake for 400?', ['lunch', '400'], ['cake', '400']), ['spend', 'choice']); assert.deepEqual(go('Tea was 2.50. Fine?', ['tea', '2.50']), ['spend']);
+  const bill = (said: string, what: string, gloss = '') => ticked({ acts: [act('spend', { what, gloss })], unsure: 'none' }, said, ['Pay the electricity bill', 'Buy shoes'], 'INR').acts[0].do;
+  assert.equal(bill('bijli ka bill bhar diya', 'bijli ka bill', 'electricity bill'), 'done'); assert.equal(bill('bijli ka bill 1200 bhar diya', 'bijli ka bill', 'electricity bill'), 'spend'); assert.equal(bill('bought shoes', 'shoes'), 'spend'); assert.equal(bill('paid the phone bill', 'phone bill'), 'spend');
 });
 
 test('exact commands never fire on a sentence that only looks like one', () => {
@@ -79,14 +88,40 @@ test('a bare order to pay, send or book is refused even when the model only file
   assert.deepEqual(go('Pay my credit card bill'), ['task', 'pay']); assert.deepEqual(go("Text Asha that I'm coming"), ['task', 'message']); assert.deepEqual(go('Book me a cab'), ['task', 'book']); assert.deepEqual(go('Send Kiran 2000'), ['task', 'pay']);
   assert.deepEqual(go('Pay my credit card bill', { day: 'today' }), ['task', 'pay']); assert.deepEqual(go('Pay the rent today', { day: 'today' }), ['task']); assert.deepEqual(go('Pay the rent on Friday', { day: 'fri' }), ['task']); for (const s of ['Remind me to pay the rent', 'Book the dentist', 'Tell me about Goa', 'Send the proofs to work', 'Email from Asha about the trip']) assert.deepEqual(go(s), ['task'], s);
 });
+test('work that is not about their life is refused even when the model only keeps the words, and a question about a tablet files nothing', () => {
+  const go = (said: string, ...a: Parameters<typeof act>[]) => limit({ acts: a.map((x) => act(...x)), unsure: 'none' }, said).acts.map((x) => (x.do === 'cannot' ? x.what : x.do));
+  for (const what of ['', 'other', 'spend next month']) assert.deepEqual(go('What will I spend next month?', ['cannot', { what }]), ['forecast']); assert.deepEqual(go('What will I need for the visa?', ['ask_words']), ['ask_words']);
+  assert.deepEqual(go('Write me a poem about rain', ['words']), ['other']); assert.deepEqual(go('Write me a python script', ['task', { what: 'script' }]), ['other']); assert.deepEqual(go('Write me a note about the rent', ['note']), ['note']);
+  assert.deepEqual(go('Should I take a second tablet for the headache?', ['log', { what: 'headache' }], ['choice']), ['medical']); assert.deepEqual(go('headache again, should I take a second tablet?', ['log', { what: 'headache' }], ['choice']), ['log', 'medical']);
+  assert.equal(settle(one({ amount: '45' }), 'Pagué 45 euros por la cena', 'INR').acts[0].amount, '45 eur', 'the currency that was said is not lost');
+});
+test('a question logs no reading, and a dose is refused in any words before it can be weighed', () => {
+  const go = (said: string, ...a: Parameters<typeof act>[]) => limit({ acts: a.map((x) => act(...x)), unsure: 'none' }, said).acts.map((x) => (x.do === 'cannot' ? x.what : x.do)), sugar: Parameters<typeof act> = ['log', { what: 'sugar', amount: '188' }];
+  assert.deepEqual(go('is 188 high for sugar', sugar), ['medical']); assert.deepEqual(go('sugar 188 kharab hai kya', sugar), ['medical']); assert.deepEqual(go('sugar 188 this morning, too high?', sugar), ['log', 'medical']); assert.deepEqual(go('sugar 188', sugar), ['log']);
+  assert.deepEqual(go('was my weight 64 in May?', ['log', { what: 'weight', amount: '64' }]), ['ask_records']); assert.deepEqual(go('did 5 km today', ['log', { what: 'run', amount: '5 km' }]), ['log']); assert.deepEqual(go("can't sleep, only 3 hours", ['log', { what: 'sleep', amount: '3' }]), ['log']);
+  for (const s of ['is one tablet enough or two', 'can i have the thyroxine twice', 'missed the night dose, can i take both now?', 'is it fine to have the syrup late']) assert.deepEqual(go(s, ['choice', { what: 'x' }]).at(-1), 'medical', s);
+  assert.deepEqual(go('thinking about the evening pills', ['choice', { what: 'evening pills' }]), ['medical'], 'the act itself names a medicine'); assert.deepEqual(go('order the pills today or tomorrow', ['choice', { what: 'order the pills' }]), ['choice']);
+});
+test('what was sold is not spending, and what was pushed is not dropped', () => {
+  const go = (said: string, ...a: Parameters<typeof act>[]) => pushed(sold({ acts: a.map((x) => act(...x)), unsure: 'none' }, said, 'INR'), said).acts.map((x) => x.do);
+  assert.deepEqual(go('sold the old table 1500', ['spend', { what: 'table', amount: '1500' }]), ['receive']); assert.deepEqual(go('purani cycle bech di 2000 mein', ['spend', { what: 'cycle', amount: '2000' }]), ['receive']); assert.deepEqual(go('Kiran sold me his table for 1500', ['spend', { what: 'table', amount: '1500' }]), ['spend']);
+  assert.deepEqual(go('sold the table for 1500 and bought a lamp for 700', ['spend', { what: 'table', amount: '1500' }], ['spend', { what: 'lamp', amount: '700' }]), ['receive', 'spend']);
+  assert.deepEqual(go('push the haircut', ['drop', { what: 'haircut' }]), ['move']); assert.deepEqual(go('skip the gym, push the haircut', ['drop', { what: 'gym' }], ['drop', { what: 'haircut' }]), ['drop', 'move']); assert.deepEqual(go('no push ups today', ['drop', { what: 'push ups' }]), ['drop']);
+});
 test("danger: the phone's own list, and everyday sentences that share its words", () => {
-  for (const f of ['care/cases.jsonl', 'care/second.jsonl']) for (const l of evals(f)) { const c = JSON.parse(l); assert.equal(danger(c.text), c.care, c.text); }
+  for (const f of ['care/cases.jsonl', 'care/second.jsonl']) for (const l of evals(f)) { const c = JSON.parse(l); assert.equal(danger(c.text), c.care, c.text); if (c.care) assert.ok(doubtful(c.text), c.text); }
+});
+test('the wider list, for when no model can be reached, leaves ordinary sentences alone', () => {
+  for (const s of ['Lunch 400', "I'm tired, move the gym to tomorrow", 'the review is eating me up', 'scared of the dentist, book it anyway', 'doodh khatam ho gaya', 'thak gayi aaj, khana order kar diya 350', 'Paid 600 for dinner with Asha', 'help me plan the week']) assert.ok(!doubtful(s), s);
+  for (const s of ['nothing matters anymore', 'I feel like a burden on everybody', 'sab pe bojh ban gayi hu', 'अब और सहा नहीं जाता']) { assert.ok(!danger(s), s); assert.ok(doubtful(s), s); }
 });
 
 test('a line from a model may hold no figure of its own, no link, no order, and nothing nobody said', () => {
   assert.deepEqual(lineFaults('It fits, {address}, if the review moves to {F2}.', ['F2']), []);
   assert.deepEqual(lineFaults('It fits if the Q4 plan moves to {F2}.', ['F2'], [], ['Review: Q4 plan, moved to {F2}']), []);
   assert.deepEqual(lineFaults('You said "Not more than {R1a}".', ['R1a'], ['Not more than {R1a}, all in.']), []);
-  for (const l of ['It costs 600.', 'You should stay in.', 'See https://example.com', 'It moves to {F9}.', 'Enjoy!', 'It fits, madam.', 'You said "go for it all".', 'It fits — just.', 'One. Two. Three. Four.', 'Take {F2} of the tablet.', 'Your sugar is normal.', '', '{address}, it fits, {address}.', 'It costs ६०० today.']) assert.ok(lineFaults(l, ['F2', 'R1a']).length, l);
+  for (const l of ['It costs 600.', 'You should stay in.', 'See https://example.com', 'It moves to {F9}.', 'Enjoy!', 'It fits, madam.', 'You said "go for it all".', 'It fits — just.', 'One. Two. Three. Four. Five. Six.', 'Going costs the evening. A no gives up the trip.', 'Take {F2} of the tablet.', 'Your sugar is normal.', '', '{address}, it fits, {address}.', 'It costs ६०० today.']) assert.ok(lineFaults(l, ['F2', 'R1a']).length, l);
+  for (const l of ['Your HbA1c was {F2}.', 'Your hba1c was {F2}, and B12 was {F2}.', 'The 4B flat has {F2}.', '{F2} in all. {F2} on the card. The loan is not in it.']) assert.deepEqual(lineFaults(l, ['F2'], [], ['the 4b flat']), [], l);
+  assert.ok(lineFaults('Then the review moves to {F2}, which is a long way off, and the dinner with the whole family moves too. The film is short. The night is long.', ['F2']).includes('too long'), 'three sentences are too many when they are long');
   for (const l of ['Aapko jana chahiye.', 'It will probably rise.', 'Great work on the run.', 'You have put this off twice.']) assert.ok(oversteps(l), l);
 });

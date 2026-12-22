@@ -7,13 +7,13 @@ import { fold, terms } from './search.ts';
 export interface Fact { id: string; side: 'yes' | 'no'; kind: Cost['k']; about?: Id; value?: { n: number; unit: string } | { at: string }; text: string }
 /** Text here is plain and unstyled; names are masked by the caller before anything leaves the phone. */
 /** What cannot be undone comes first, then what a person set for themselves, then what only moves. Smallest things first would bury the point. */
-const ORDER: Cost['k'][] = ['below', 'sleep', 'clash', 'late', 'fund', 'unplaced', 'moved', 'skipped', 'shorter', 'without'];
+const ORDER: Cost['k'][] = ['below', 'sleep', 'clash', 'late', 'fund', 'less', 'unplaced', 'moved', 'skipped', 'shorter', 'without'];
 export const weighty = (costs: Cost[]): Cost[] => [...costs].sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k));
 /** The facts of a side stand in the order of `weighty`, so the third fact is the third cost. `unitOf`: the currency of a line. */
 export function facts(go: Future, no: Future, unitOf: (id: Id) => string = () => 'INR'): { facts: Fact[]; ways: { id: string; moves: string[] }[] } {
   const out: Fact[] = []; let n = 0; const add = (side: 'yes' | 'no', c: Cost) => {
-    const id = `F${++n}`, about = 'id' in c ? { about: c.id } : {}, val: Pick<Fact, 'value'> = c.k === 'moved' ? { value: { at: c.to.start ?? c.to.day } } : c.k === 'fund' ? { value: { n: c.n, unit: unitOf(c.id) } } : c.k === 'sleep' ? { value: { n: c.minutes, unit: 'min' } } : c.k === 'below' ? { value: { n: c.n, unit: unitOf(c.account) } } : {};
-    const text = c.k === 'moved' ? `${c.name}, moved to {${id}}` : c.k === 'fund' ? `{${id}} from ${c.name}` : c.k === 'sleep' ? `{${id}} of sleep` : c.k === 'shorter' ? `${c.name} is shorter` : c.k === 'skipped' ? `${c.name}, this time` : c.k === 'unplaced' ? `${c.name} has no day again` : c.k === 'late' ? `${c.name} would be late` : c.k === 'clash' ? `${c.name} is at the same hour` : c.k === 'below' ? `the account would be short by {${id}}` : c.name;
+    const id = `F${++n}`, about = 'id' in c ? { about: c.id } : {}, val: Pick<Fact, 'value'> = c.k === 'moved' ? { value: { at: c.to.start ?? c.to.day } } : c.k === 'fund' || c.k === 'less' ? { value: { n: c.n, unit: unitOf(c.id) } } : c.k === 'sleep' ? { value: { n: c.minutes, unit: 'min' } } : c.k === 'below' ? { value: { n: c.n, unit: unitOf(c.account) } } : c.k === 'shorter' ? { value: { n: c.from - c.to, unit: 'min' } } : {};
+    const text = c.k === 'moved' ? `${c.name}, moved to {${id}}` : c.k === 'fund' ? `{${id}} from ${c.name}` : c.k === 'less' ? `{${id}} less for ${c.name}` : c.k === 'sleep' ? `{${id}} of sleep` : c.k === 'shorter' ? `${c.name} is shorter by {${id}}` : c.k === 'skipped' ? `${c.name}, this time` : c.k === 'unplaced' ? `${c.name} has no day again` : c.k === 'late' ? `${c.name} would be late` : c.k === 'clash' ? `${c.name} is at the same hour` : c.k === 'below' ? `the account would be short by {${id}}` : c.name;
     out.push({ id, side, kind: c.k, ...about, ...val, text }); };
   for (const [side, f] of [['yes', go], ['no', no]] as const) for (const c of weighty(f.costs)) add(side, c);
   return { facts: out, ways: go.fits ? [{ id: 'W1', moves: out.filter((f) => f.side === 'yes' && ['moved', 'skipped'].includes(f.kind)).map((f) => f.id) }] : [] };

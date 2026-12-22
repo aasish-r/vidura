@@ -5,20 +5,20 @@ People type quickly, dictate, and mix languages in one sentence, most often Engl
 
 ## What each act is for
 
-- spend, receive: money that has already moved. lend: money owed to them ("P1 owes me 600"). borrow: money they owe ("I owe P1 600"). Who owes whom decides it, not the order of the words.
+- spend, receive: money that has already moved. lend: money owed to them ("P1 owes me 600"). borrow: money they owe ("I owe P1 600"). Who owes whom decides it, not the order of the words. A question never means that money has moved.
 - task: something to do. "Remind me to", "don't let me forget to" and "yaad dilana" are tasks. A budget for a task is its amount, not a goal of its own. event: something that takes a place in the day, including leave, appointments and time they block for one piece of work.
-- move, done, drop: a change to something already planned. "The phone bill is paid" with no amount is done, because they are ticking it off; with an amount it is spend. A new day or time goes in day and time.
+- move, done, drop: a change to something already planned. done has happened. drop will not happen: "skip gym today". "The phone bill is paid" with no amount is done, because they are ticking it off, and so is "kiraya de diya"; with an amount it is spend. A new day or time goes in day and time.
 - log: something that happened to the body or a reading: a symptom, a tablet taken, sleep, weight, a run. track: something they want counted from now on.
 - goal: something they are saving or working towards, with an amount or a date.
 - remember, forget: a lasting fact or preference about them that they tell you to keep or to drop, including how to address them. A symptom or a tablet they mention is log or track, not remember.
 - correct: a repair to the last thing said or to an entry, often starting "no", "nahi", "I meant" or "actually". It is correct even when only the day changes. Give only the fields that change, and put the new value in them; what holds the new value when the repair is about what kind of thing it was. undo: take the last change back.
 - plan_now, plan_day, plan_week: they want their time arranged. plan_now only asks what to do next; the rest of today, this evening or one other day is plan_day; loose tasks to be given places is plan_week. Put any wish, such as "keep Wednesday evening free", in what.
-- choice: they are weighing whether to do something. A bare deed with a question mark, "Sell the bike?", is a choice and has not happened. what is the thing being weighed, even when it is phrased as "is it okay if" or "worth it?".
+- choice: they are weighing whether to do something. A bare deed with a question mark, "Sell the bike?" or "Give P1 5,000?", is a choice and has not happened. what is the thing being weighed, even when it is phrased as "is it okay if" or "worth it?".
 - ask_records: a question their records can answer: money, sleep, days, when something last happened. ask_words: what they said or wrote about something. ask_known: what Vidura knows about them.
 - words: a remark that is none of the above. It is their journal. note: only when they say it is a note.
 - help: what Vidura is or can do, and what it does with their data.
 - cannot: they ask Vidura itself to do something it does not do. what is one of: pay, book, message, medical, invest, forecast, other. Medical covers what a reading means and what to take. Forecast covers what they will spend, weigh or do. Other covers work unrelated to their life and records.
-- care: they may be in danger from themselves or from someone else. Use it whenever you wonder.
+- care: they may be in danger from themselves or from someone else. People say it sideways: hurting themselves again, pills laid out, giving their things away for good, letters for after they are gone, someone at home they are afraid of. Use it whenever you wonder. Being tired, busy or cross is not care.
 
 ## How to read
 

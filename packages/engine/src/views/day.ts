@@ -5,12 +5,12 @@ export interface DayViews {
   /** Main and Web: one day, dark sleep at both ends, "now" between what happened and what is planned. */
   day: { in: { day: Day }; out: {
     title: Text; line?: Line; isToday: boolean; now?: Clock; nowLabel?: Text;
-    sleptBefore: { text: Text; up?: Text; out?: Text; known: boolean; short?: true; go?: Go };   // out: lights out, drawn only under a closed day. go: the night before
+    sleptBefore?: { text: Text; up?: Text; out?: Text; known: boolean; short?: true; go?: Go };   // out: lights out, drawn only under a closed day. go: the night before. Absent before the first day: Vidura was not there, so it has missed nothing
     above: Row[]; today: Row[]; below: Row[];                     // today: things for today with no hour
     sleepAfter?: { text: Text; note: Text };
     empty?: Line;
     waiting?: { id: string; text: Text; note: Text }[];           // said today and not read yet: the words themselves, and why they wait
-    /** The rest of the week, under the day. `say` is the sentence its button says for the person. */
+    /** The rest of the week, under the day. Absent while nothing is in it. `say` is the sentence its button says for the person. */
     rest?: { text: Text; rows: (Row & { strip: Strip })[]; next?: { name: Text; text: Text; button?: Text; say?: Text } };
   } };
   /** The timetable. Times are minutes from the top of the drawn stretch, so a screen only multiplies. */

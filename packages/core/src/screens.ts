@@ -109,7 +109,7 @@ export const spendKinds = (s: Store): Thing[] => s.things().filter((t) => t.line
 /** Below now on the money page: only what is already committed. */
 export const committed = (s: Store, line: Id, a: Day, b: Day) => s.between(a, b).filter((h) => h.state === 'planned').flatMap((h) => h.effects.filter((e) => e.thing === line && e.kind === 'moves').map((e) => ({ day: h.when.day, n: e.n!, name: name(s, h) })));
 /** HaveOwe. */
-export const haveOwe = (s: Store) => { const v = s.things().filter((t) => ['account', 'fund', 'loan'].includes(t.line?.kind ?? '') && !t.with).map((t) => ({ t, v: balance(s, t) })).filter((x): x is { t: Thing; v: number } => x.v !== null); return { have: v.filter((x) => x.v > 0), owe: v.filter((x) => x.v < 0) }; };
+export const haveOwe = (s: Store, now: Day) => { const v = s.things().filter((t) => ['account', 'fund', 'loan'].includes(t.line?.kind ?? '') && !t.with).map((t) => ({ t, v: balance(s, t, now) })).filter((x): x is { t: Thing; v: number } => x.v !== null); return { have: v.filter((x) => x.v > 0), owe: v.filter((x) => x.v < 0) }; };
 
 /** Time: every minute of the stretch goes to exactly one kind; what is left was not seen. A minute claimed twice goes to the earlier kind in `order`. */
 export function ledger(s: Store, a: Day, b: Day, zone: string, kindOf: (h: Happening) => string | undefined, order: string[]) {

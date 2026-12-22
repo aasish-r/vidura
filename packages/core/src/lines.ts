@@ -50,11 +50,7 @@ export function standing(s: Store, line: Thing, now: Day): Standing | undefined 
  * An amount held is a reading and its date, plus what moved since. A statement's figure always wins over a sum across a gap.
  * An account nobody has given a figure for has no balance: null, never zero.
  */
-export function balance(s: Store, a: Thing, until: Day = '9999-12-31'): number | null {
-  const hs = s.touching(a.id).filter((h) => h.state === 'done' && h.when.day <= until).sort((x, y) => (x.when.start ?? x.when.day).localeCompare(y.when.start ?? y.when.day)); let v = a.line!.start ?? null;
-  for (const h of hs) for (const e of h.effects) if (e.thing === a.id) { if (e.unit !== a.line!.unit) continue; else if (e.kind === 'reads') v = e.n!; else if (e.kind === 'moves' && v !== null) v += e.n!; }
-  return v;
-}
+export const balance = (s: Store, a: Thing, until: Day): number | null => history(s, a, 'day', until, until)[0].v;
 /** Unbroken stretches to draw. A gap ends one path and starts another; nothing is joined across it. */
 export const strokes = (ps: Point[]): Point[][] => ps.reduce<Point[][]>((o, p) => { if (p.v === null) o.push([]); else (o.at(-1) ?? o[o.push([]) - 1]).push(p); return o; }, [[]]).filter((x) => x.length);
 

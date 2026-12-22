@@ -19,6 +19,7 @@ export function price(c: Ctx, x: Price): Cost {
     case 'skipped': return { kind: 'skipped', text: L.cost.skipped(x.name) };
     case 'unplaced': return { kind: 'unplaced', text: L.cost.unplaced(x.name) };
     case 'shorter': return { kind: 'shorter', text: x.to ? L.cost.shorter(x.name, c.f.minutes(x.to)) : L.cost.skipped(x.name) };
+    case 'less': return { kind: 'money', text: L.cost.less(c.f.money(x.n, unitOf(c, x.id)), x.name) };
     case 'fund': return { kind: 'money', text: L.cost.fund(c.f.money(x.n, unitOf(c, x.id)), x.due ? c.f.month(x.due, { long: true }) : undefined, x.name) };
     case 'sleep': return { kind: 'sleep', text: L.cost.sleep(c.f.minutes(x.minutes)) };
     case 'below': return { kind: 'money', text: L.cost.below(c.s.find(x.account)?.name ?? '', c.f.money(x.n, unitOf(c, x.account)), moment(c, { day: x.day })) };

@@ -72,7 +72,7 @@ const isEntry = (c: Ctx, h: Happening, line: Id | undefined): boolean => h.act =
 
 /** What stays in the account they use after everything already decided, at its lowest point in the next weeks. Nothing is forecast, so it is "before everyday spending". */
 export function notPromised(c: Ctx, days = 45): { n: number; unit: string; day: Day } | undefined {
-  const a = c.s.find('account') ?? haveOwe(c.s).have.find((x) => x.t.line!.kind === 'account')?.t, at = a && standing(c.s, a, c.today); if (!a || !at || dayNo(c.today) - dayNo(at.day) > 7) return undefined;    // an old balance says nothing about today
+  const a = c.s.find('account') ?? haveOwe(c.s, c.today).have.find((x) => x.t.line!.kind === 'account')?.t, at = a && standing(c.s, a, c.today); if (!a || !at || dayNo(c.today) - dayNo(at.day) > 7) return undefined;    // an old balance says nothing about today
   let v = at.v, low = v; const all = committed(c.s, a.id, c.today, addDays(c.today, days)).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.n - y.n));                                             // on one day, what leaves goes first
   for (const x of all) { v += x.n; low = Math.min(low, v); }
   return low > 0 ? { n: low, unit: a.line!.unit, day: at.day } : undefined;
@@ -120,7 +120,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
   },
 
   haveOwe(c) {
-    const all = haveOwe(c.s), sort = (xs: typeof all.have) => [...xs].sort((a, b) => Math.abs(b.v) - Math.abs(a.v) || (a.t.id < b.t.id ? -1 : 1)), old = (t: Thing) => { const at = standing(c.s, t, c.today); return at && dayNo(c.today) - dayNo(at.day) > 31 ? L.asOf(long(c, at.day)) : undefined; };
+    const all = haveOwe(c.s, c.today), sort = (xs: typeof all.have) => [...xs].sort((a, b) => Math.abs(b.v) - Math.abs(a.v) || (a.t.id < b.t.id ? -1 : 1)), old = (t: Thing) => { const at = standing(c.s, t, c.today); return at && dayNo(c.today) - dayNo(at.day) > 31 ? L.asOf(long(c, at.day)) : undefined; };
     const row = (note: (t: Thing, v: number) => string | undefined) => ({ t, v }: { t: Thing; v: number }): Row => { const n = note(t, v), who = t.about && c.s.find(t.about)?.name; return { id: t.id, name: who ? (v > 0 ? L.owesMe(who) : L.iOwe(who)) : t.name, right: c.f.money(Math.abs(v), t.line!.unit), go: { to: 'line', id: t.id }, ...(n ? { note: n } : {}) }; };
     const free = notPromised(c), fund = c.s.things().find((t) => t.takesSpare && !t.with);
     return {

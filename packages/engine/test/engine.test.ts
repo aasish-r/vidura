@@ -15,7 +15,7 @@ test('format: digits, decimals and dates follow the person, and nothing is round
 });
 test('the day, as drawn, with the lead\'s corrections', async () => {
   const d = await demoEngine().once('day', { day: TODAY });
-  assert.equal(d.line, 'One review stands between you and a free evening, madam.'); assert.deepEqual([d.sleptBefore.text, d.sleptBefore.up, d.sleptBefore.known], ['Slept 7h 20m', 'Up 06:30', true]);
+  assert.equal(d.line, 'One review stands between you and a free evening, madam.'); assert.deepEqual([d.sleptBefore!.text, d.sleptBefore!.up, d.sleptBefore!.known], ['Slept 7h 20m', 'Up 06:30', true]);
   assert.deepEqual(d.above.map((r) => [r.time?.from, r.name, r.right]), [['07:00', 'Run', '5.2 km'], ['09:30', 'Deep work', '2h 50m'], ['14:00', 'Meetings', '2h 30m']]);
   assert.deepEqual(d.today.map((r) => [r.name, r.right, r.tone]), [['Pay the electricity bill', 'last day', 'attention']]);
   assert.deepEqual(d.below.map((r) => [r.time?.from, r.name]), [['18:00', 'Review: Q4 plan'], ['19:30', 'Dinner'], ['21:00', 'Call Amma'], ['22:30', 'Wind down']]);

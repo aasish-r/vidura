@@ -52,7 +52,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
     <>
       {head && <DayHead v={v} />}
       <div class="day">
-        {head && !status.value?.first && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
+        {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
         <ol class="rows plain">
           {v.above.map((r) => <DayRow key={r.id} row={r} />)}
           {v.now && <NowRow at={v.now} />}

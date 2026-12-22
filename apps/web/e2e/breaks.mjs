@@ -152,7 +152,7 @@ const BREAKS = [
   ['a tick swallows Ctrl+Z', 'src/keys.ts', 'input:not([type=checkbox], [type=radio])', 'input', 'what it took back, until'],
   ['what was taken back is only spoken', 'src/app.tsx', '{tookBack.value && !first &&', '{false &&', 'what it took back, until'],
   // the first minute
-  ['a new person meets an empty day', 'src/app.tsx', '{first ? <FirstMinute />', '{first && !first ? <FirstMinute />', 'from nothing to a first thing'],
+  ['a new person meets an empty day', 'src/app.tsx', '{first ? <Safe key="first">', '{first && !first ? <Safe key="first">', 'from nothing to a first thing'],
   ['Hello does not say what it is', 'src/screens/first/first.tsx', '{v.about} <a', '<a', 'from nothing to a first thing'],
   ['an example files itself in the first minute', 'src/screens/first/first.tsx', 'onClick={() => void offer(c)}', "onClick={() => void import('../../say/say.ts').then((m) => m.send(c))}", 'from nothing to a first thing'],
   ['a name is taken for a sentence', 'src/say/say.ts', "if (!said || beginning.value !== 'hello')", "if (said || beginning.value !== 'hello')", 'a name is typed'],

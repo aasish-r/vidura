@@ -128,6 +128,8 @@ const BREAKS = [
   ['a deposit slopes in from the day before', 'packages/engine/src/answers/drawing.ts', '...(steps && moved ? [{ ...p, v: all[i - 1].v }] : [])', '', 'track', 'one straight step'],
   ['a goal years away is cut at six months', 'packages/engine/src/answers/line.ts', 'return d ? { ...k, drawing: d } : k;', 'return k;', 'track', 'years away is drawn whole'],
   // The voice: what may leave, and what may be said
+  ['a PIN is offered a place under Sealed', 'packages/engine/src/turns.ts', "['pan', 'card', 'lock'].includes(hit.kind)", "['pan', 'card', 'lock', 'code'].includes(hit.kind === 'code' ? 'code' : hit.kind)", 'turns', 'the code of a locker is locked'],
+  ['paying the balance is taken for what is left', 'packages/assistant/src/told.ts', 'if (JUST_LEFT.test(low))', 'if (/balance|remaining|left/.test(low))', '../assistant/told', 'paying what was left'],
   ['a number nobody can name goes to a model', 'packages/assistant/src/mask.ts', 'out = this.unknown(out, hold, strictly(text));', '', '../assistant/numbers', 'a number that could be anything'],
   ['a year with nothing beside it is believed', 'packages/assistant/src/numbers.ts', 'if (YEAR.test(s)) return near(i - 1, YEARLY)', 'if (YEAR.test(s)) return true || near(i - 1, YEARLY)', '../assistant/numbers', 'a number that could be anything'],
   ['a number beside a card or a code goes on', 'packages/assistant/src/sealed.ts', 'for (const o of beside(own(line)))', 'for (const o of beside(own(line)).slice(9))', '../assistant/numbers', 'beside a code, a card'],

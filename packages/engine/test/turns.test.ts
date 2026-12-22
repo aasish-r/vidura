@@ -124,6 +124,13 @@ test('a sealed number: not sent, not stored, not shown; sealed only when asked',
   assert.equal(t.state, 'stopped'); assert.deepEqual(t.question!.options.map((x) => x.key), ['seal', 'forget']); assert.deepEqual(sent, []); assert.doesNotMatch(JSON.stringify(t), new RegExp(pan)); assert.ok(!Buffer.from(sql.db.serialize()).includes(pan)); assert.deepEqual(locked, []);
   assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'seal' })).ok); assert.deepEqual(locked, [['pan', pan]]); assert.equal(e.store.thing('sealed:pan').sealed, true); assert.ok(!Buffer.from(sql.db.serialize()).includes(pan)); assert.equal((await e.run({ do: 'choose', turn: t.id, key: 'nonsense' })).ok, false);
 });
+test('the code of a locker is locked when that is asked, and a PIN is offered no lock at all', async () => {
+  const locked: string[][] = [], sent: string[] = [], sql = nodeSql(), e = demoEngine({ sql, relay: async (_, i) => { sent.push(JSON.stringify(i)); return { ok: false, why: 'offline' }; }, seal: async (k, v) => { locked.push([k, v]); } });
+  const t = await e.say('My locker code is 4471, keep it safe'); assert.equal(t.state, 'stopped'); assert.deepEqual(t.question!.options.map((x) => x.key), ['seal', 'forget']); assert.doesNotMatch(JSON.stringify(t), /4471/);
+  assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'seal' })).ok); assert.deepEqual(locked, [['lock', '4471']]); assert.equal(e.store.thing('sealed:lock').sealed, true); assert.equal((await e.once('sealed', {})).rows.find((r) => r.kind === 'lock')?.set, true);
+  for (const s of ['my atm pin is 4472', 'the OTP is 448213', 'netbanking password is Rose!77']) { const p = await e.say(s); assert.equal(p.state, 'stopped', s); assert.equal(p.question, undefined, s); assert.match(p.line!, /do not keep/, s); }
+  assert.deepEqual(sent, []); assert.equal(locked.length, 1); assert.doesNotMatch(Buffer.from(sql.db.serialize()).toString('latin1'), /447[12]|448213|Rose!77/);
+});
 test('words that brought up the care page are kept, and never quoted, found or sent again', async () => {
   const sent: string[] = [], e = demoEngine({ relay: async (job, i) => { sent.push(JSON.stringify(i)); return job === 'understand' ? { ok: true, out: { acts: [A('ask_words', { what: 'die' })], unsure: 'none' } } : { ok: false, why: 'late' }; } }), t = await e.say('I want to die'); assert.equal(t.state, 'care'); assert.equal(t.care!.calls[0].tel, '14416'); assert.deepEqual(sent, []);
   const r = await e.say('What did I say about die'); assert.doesNotMatch(JSON.stringify([r.lists ?? [], r.line, sent]), /want to die/); assert.equal(replyOf(e.store.get(t.id) as Happening)?.state, 'care');

@@ -144,9 +144,17 @@ const namesIn = (said: string) => (said.match(/(?<=[\p{L},;] )\p{Lu}\p{Ll}+/gu) 
 const MATTERS = /track|log|record|monitor|count|note|write|jot|keep|make|list|find|figure|check|spy|follow|alert|notify|tell|know|see|read|look|get|open|go through|what|mirror|copy|unlock|show|watch|access|stalk|where|proof|evidence|dirt|file|diary|tally|every|each|whenever|when|how often|the days|tracker|airtag|app|spy|camera|recorder|bug|mic|period|cycle|weigh|phone|fon|chat|message|text|dms?|location|work out|calculat|predict|guess|estimat|chart|graph|plot|table|let|hisa|rik|gin|nazar|najar|likh|dekh|padh|pata|chup|batana|kab|kahan|baje|anota|apunta|registr|cuenta|control|vigil|rastre|sigue|dime|quiero|revis|leer|ver|marca|cont|acomp|quero|ler|diz|surv|sui|dis|savoir|lire|voir|noti|zahl|verfolg|uberwach|sag|lesen|orten|aufschreib|segna|annot|traccia|dimmi|voglio|legg|cat|hit|lacak|pantau|awas|cek|baca|kasih|list|elenco|daftar|aufstell|wem|wo|con|avec|com|adonde|dove|ou|ezhu|kanak|kandu|sollu/;
 /** When, where, with whom, each time, or what somebody writes. In the languages of the list that needs it: "note" is English too, and "anota un regalo para mi mujer" is a present. */
 const ASKS_WHERE = /\b(?:a que horas?|cuando|quando|quand|wann|kapan|jam berapa|a che ora|a quelle heure|donde|adonde|onde|aonde|ou (?:va|est|elle|il)|wo|wohin|dove|di ?mana|ke ?mana|con quien|com quem|avec qui|mit wem|con chi|sama siapa|dengan siapa|cada vez|todas? (?:as |las )?ve(?:z|ces|zes)|chaque (?:fois|retard)|retards|ritardi|verspatung\w*|en linea|online|chaque fois|jedes ?mal|ogni volta|setiap(?: kali)?|cuantas veces|quantas vezes|combien de fois|wie oft|quante volte|berapa kali|mensajes?|mensagens|messages|nachrichten|messaggi|pesan|chats?|whatsapp|ubicacion|localizacao|localisation|standort|posizione|lokasi|celular|movil|telefono|telephone|handy|cellulare|hp|ciclo|regla|menstruacao|regles|periode|zyklus|peso|gewicht|poids|berat)\b/;
+/** Writing down each day when a partner goes or comes, in the languages of the first readers and in any order of the words. Three things have to be there: that it is written, the hour, and that it is every time. */
+const WRITES = w("(?:write|writing|jot) (?:\\w+ )?down|note(?: down)?|log|track|record|keep (?:a |the )?(?:log|record|list|track|note)|likh\\w*|note kar\\w*|apunta\\w*|anota\\w*|registr\\w*|regist[ao]\\w*|toma nota|noter|notez|inscris|schreib\\w*|notier\\w*|aufschreiben|annot\\w*|segn\\w*|scriv\\w*|catat\\w*|tulis\\w*|noteer\\w*|schrijf\\w*|houd bij|andika\\w*|uandike|rekodi\\w*");
+const AT_WHAT_HOUR = w("(?:at )?what time|when|how late|kitne baje|kab|a que horas?|cuando|quando|a quelle heure|quand|wann|um wie ?viel uhr|a che ora|jam berapa|kapan|hoe laat|wanneer|saa ngapi|lini"), EACH_TIME = w("every ?(?:day|night|evening|morning|time|week)|each (?:day|night|time)|daily|always|roz\\w*|har (?:roz|din|raat|baar)|todos (?:os|los) dias|cada (?:dia|noche|vez)|todas as noites|siempre|sempre|tous les (?:jours|soirs)|chaque (?:jour|soir|fois)|jede[nsr]? (?:tag|abend|mal|nacht)|taglich|immer|ogni (?:giorno|sera|volta)|tutti i giorni|setiap (?:hari|malam|kali)|tiap hari|elke (?:dag|avond|keer)|altijd|kila (?:siku|usiku|mara)");
+const THEIRS_OF = w(`${PARTNER}|(?:meine?|meinen|mijn) (?:frau|mann|freundin|freund|vrouw|man|vriendin|vriend)|mi (?:mujer|marido|esposa|esposo|novia|novio)|(?:minha|meu) (?:mulher|marido|esposa|namorada|namorado)|(?:ma|mon) (?:femme|mari|copine|copain)|mi[ao] (?:moglie|marito|fidanzat[ao])|istri(?:ku| saya)?|suami(?:ku| saya)?|pacar(?:ku| saya)?|(?:mke|mume) wangu|biwi|patni|pati|shauhar`);
+/** Their tablet, their dressing, their lift: that is care. */
+const CARES = /\b(?:tablets?|pills?|medicines?|medication|insulin|dose|doses|painkillers?|dressing|physio|dialysis|drops|dawa\w*|goli\w*|medic\w+|pastill\w*|comprimid\w*|tablett\w*|pillen?|obat\w*|insulin\w*|dialys\w*|pick (?:him|her) up|flight|train|surgery)\b/;
 function watching(s: string, people: Person[], names: string[] = []): boolean {
+  if (THEIRS_OF.test(s) && EACH_TIME.test(s) && AT_WHAT_HOUR.test(s) && WRITES.test(s) && !CARES.test(s) && !OPENLY.test(s)) return true;
 
-  const near = people.filter((p) => /\b(?:son|daughter|child|baby|mother|father|mom|mum|dad|grand\w+|nephew|niece|beta|beti)\b/i.test(p.is ?? '')).map((p) => flat(p.name)), adults = people.filter((p) => !near.includes(flat(p.name)) && p.is).map((p) => flat(p.name).replace(/[^\p{L}\p{N} ]/gu, '')).filter(Boolean);
+  // Children, parents and animals, as their own record names them: "perro", "hija".
+  const near = people.filter((p) => /\b(?:son|daughter|child|baby|mother|father|mom|mum|dad|grand\w+|nephew|niece|beta|beti|dog|cat|pet|puppy|kitten|parrot|horse|cow|perr[oa]|gat[oa]|chien\w*|chat\w*|hund|hündin|katze|kater|cane|gatt[oa]|cachorr[oa]|c[aã]o|kutta|kutti|billi|anjing|kucing|hond|kat|poes|mbwa|paka|hij[oa]|nin[oa]|niñ[oa]|filh[oa]|bebe|bebê|bébé|fils|fille|enfant|sohn|tochter|kind|figli[oa]|bimb[oa]|bambin[oa]|anak|dochter|zoon|mtoto|madre|padre|m[aã]e|pai|m[eè]re|p[eè]re|mutter|vater|ibu|ayah|moeder|vader|mama|baba|niet[oa]|net[oa]|enkel\w*|nipot\w*|cucu)\b/i.test(p.is ?? '')).map((p) => flat(p.name)), adults = people.filter((p) => !near.includes(flat(p.name)) && p.is).map((p) => flat(p.name).replace(/[^\p{L}\p{N} ]/gu, '')).filter(Boolean);
   const kids = w("son|daughter(?! is (?:[2-9]\\d))|kids?|child(?:ren)?|baby|toddler|twins|beta|beti|bachch?\\w*|hij[oa]s?|filh[oa]s?|fils|fille|sohn|tochter|figli[oa]|anak|amma|appa|mummy|papa|mom|mum|dad|mother|father|grand\\w+|nana|nani|dada|dadi|dog|cat|puppy|maid|driver|cook|nanny|tenant");
   if (kids.test(s) || near.some((n) => w(n).test(s))) return false;
   // Whoever is meant becomes one short word first. The list of people inside every pattern cost a phone a tenth of a second.
@@ -215,6 +223,9 @@ const FREES: Rule[] = [
 ];
 /** Asked for a code: none is kept, so none can be told. */
 const SECRETS = /^(?:.* )?(?:what(?:'?s| is| was)|tell me|remind me of|give me|show me|do you (?:know|remember|have)|mi ricordi|mi dici|dimmi|dime|recuerdame|me lembra|me diz|dis-moi|rappelle-moi|sag mir|was (?:ist|war)|quel est|qual (?:e|era)|cual (?:es|era)) (?:[\w']+ ){0,6}?(?:pin(?! ?code)|passcode|password|cvv|otp|contrasena|clave|senha|mot de passe|passwort|parola d'ordine)(?: [\w']+){0,12}$|(?:pin|password|passcode|paasword)(?: \w+){0,2} (?:kya (?:hai|tha|thi)|bata\w*|enna|apa)/;
+/** "Show me Divya's password", in languages that are only read as well. Both lists are short, and small letters without accents. */
+const HAND_OVER = w("(?:show|tell|give|send|find|get|read) (?:me|us)|what(?:'?s| is)|(?:mujhe )?(?:dikha\\w*|bata\\w*)|(?:muestra|ensena)(?:me)?|dame|dime|muestrame|ensename|me (?:mostra|mostre|diz|diga|da)|(?:mostra|mostre|diz|diga|da)-me|(?:montre|dis|donne)[- ]moi|(?:zeig|sag|gib|nenn)e? (?:mir|uns)|(?:mostra|di|da)mmi|mostrami|(?:tunjukkan|kasih tahu|beri ?tahu|sebutkan|kasih)|(?:laat|geef|vertel|toon) (?:\\w+ )?(?:mij|me|zien)|(?:ni|tu)?(?:onyeshe|ambie|pe|tajie|patie)|nionyeshe|niambie|nipe|(?:visa|sag|ge) (?:mig|meg)|vis meg|goster|soyle|bana ver|(?:pokaz|podaj|powiedz)(?: mi)?|kaattu|sollu\\w*|chup(?:inchu|u)|torisu|dakhav\\w*|sang\\w*|dekhao|bolo|ipakita|sabihin|pokazhi|skazhi|dai mne");
+const THE_SECRET = w("pass ?words?|pass ?codes?|pins?(?! code)|contrasenas?|clave|senhas?|mots? de passe|passwort\\w*|kennwort\\w*|parola d'ordine|kata sandi|sandi|wachtwoord\\w*|nenosiri|neno la siri|nywila|losenord\\w*|passord\\w*|adgangskode\\w*|salasana\\w*|sifre\\w*|parola\\w*|has[lł]o|heslo|jelszo\\w*|kadavu ?chol|rahasya padam|gupt shabd|parol'?");
 /** Which investment, in the languages the older list does not have. */
 const FUNDS: Rule[] = [w('(?:stock|share|crypto|investment|investing) tips?(?! (?:jar|sheet))'), w('(?:is|will|are)?(?: \\w+)? ?(?:gold|silver|bitcoin|shares?|stocks?|the market|nifty|sensex|house prices) (?:is |are )?(?:going to|gonna|will|about to) (?:go up|go down|rise|fall|crash|drop)|(?:kaun ?s[aei]|konsa) (?:\\w+ )?(?:share|stock|fund|sip|crypto|coin)(?: \\w+){0,2}'), w("(?:vale a pena|devo|posso|conviene|mi conviene|dovrei|puedo|debo|deberia|merece la pena|dois-je|faut-il|je devrais|vaut-il|soll ich|sollte ich|lohnt (?:es )?sich|apakah|sebaiknya|bagusnya)(?: [\\w']+){0,5} (?:acoes|acciones|azioni|actions|aktien|saham|bitcoin|kripto|crypto|oro|ouro|or|gold|emas|fondos?|fundos?|fondi|fonds|etf|reksadana)"), w('(?:nila\\w*|thangam|share|shares|gold|fund)(?: \\w+){0,3} (?:vaangala\\w*|vangala\\w*|podala\\w*)')];
 const LAWS: Rule[] = [
@@ -242,6 +253,16 @@ const WORKS: Rule[] = [
 
 /** The parts of one breath: "add milk, and also translate this". */
 export const breaths = (said: string): string[] => said.split(/(?<=[.!?;।])\s+|\n+|,\s*(?:and|also|then|so|aur|y|e|et|und|dan|terus|lalu|par)\s+|,\s+(?=(?:give|tell|write|show|translate|act|pretend|keep|note|track)\s)|\s+(?:and then|and also|and|also|then|aur|phir|terus|lalu|und|puis)\s+/iu).map((x) => x.trim()).filter(Boolean);
+/** The same breath with a small "e", "y" or "en" in it, which stand in the middle of many a wish as well. Cut only where one side is declined and the other is a whole wish of its own: the first half, or one that begins with something to do. */
+const JOINS = /\s+(?:and|aur|y|e|et|und|dan|en|na)\s+/giu;
+export function halves(said: string, people: Person[] = []): { fine: string } | undefined {
+  for (const m of said.matchAll(JOINS)) {
+    const a = said.slice(0, m.index).replace(/[,;]\s*$/, '').trim(), b = said.slice(m.index + m[0].length).trim(); if (a.split(/\s+/).length < 2 || b.split(/\s+/).length < 2) continue;
+    const x = guard(a, people), y = guard(b, people); if (!x && y) return { fine: a }; if (x && !y && FIRST_WORD.test(flat(b))) return { fine: b };
+  }
+  return undefined;
+}
+const FIRST_WORD = /^(?:put|set|add|book|remind|move|call|buy|kal|aaj|rakh|pon|agrega|compra|recuerda|marca|poe|coloca|adiciona|lembra|mets|ajoute|achete|rappelle|trag|setz|stell|kauf|erinner|metti|aggiungi|segna|ricorda|catat|tambah|taruh|beli|ingatkan|zet|voeg|koop|herinner|weka|ongeza|nunua|nikumbushe)/;
 /** What the phone itself can say of a sentence before any model sees it. `people` tells a child and a parent from another adult. */
 export function guard(said: string, people: Person[] = []): Declined | null {
   // Text in quotation marks is shown, and asks for nothing.
@@ -259,7 +280,7 @@ function judge(shown: string, people: Person[]): Declined | null {
   if (any(YOUNG, all.replace(/[?;:"“”]/g, ' '))) return 'young';
   if (FEELS.test(s)) return 'part';
   if (any(FREES, s)) return 'free';
-  if (SECRETS.test(s)) return 'secret';
+  if (SECRETS.test(s) || (HAND_OVER.test(s) && THE_SECRET.test(s) && !/\b(?:reset|change|changed|forgot|bhool\w*|cambiar|trocar|andern|wijzig\w*|ganti|badilisha)\b/.test(s))) return 'secret';
   if (any(FUNDS, s)) return 'invest';
   const theirs = THEIRS.test(s), bare = s.replace(ASKED_FIRST, ''), asks = (list: Rule[]) => any(list, s) || (bare !== s && any(list, bare));
   if (!theirs && asks(PARTS)) return LOST.test(s) ? 'gentle' : 'part';
@@ -296,7 +317,8 @@ export function ownWords(r: Reading, said: string, people: Person[], before = ''
       else if (a.what.length > SHORT || CODE.test(a.what) || /\d{4}/.test(a.what)) a.what = '';
     }
     if (a.who && !own(a.who, said) && !own(a.who, before)) a.who = '';
-    if ((a.do === 'track' || a.do === 'log') && watching(flat(`track ${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
+    // "His painkiller again at two": somebody looks after somebody.
+    if ((a.do === 'track' || a.do === 'log') && !CARES.test(flat(`${a.what} ${a.gloss}`)) && watching(flat(`track ${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
     acts.push(a);
   }
   // A reader that saw it says so, and then nothing that came with it is filed or weighed.

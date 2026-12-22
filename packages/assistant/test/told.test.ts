@@ -8,7 +8,7 @@ import { advice, limit } from '../src/limits.ts';
 import { addressAsked, read as onPhone } from '../src/reader.ts';
 import { recall } from '../src/speak.ts';
 import { Mask } from '../src/mask.ts';
-import { fever, lastDay, leftOver } from '../src/told.ts';
+import { fever, lastDay, leftOver, mishap } from '../src/told.ts';
 import { turn } from '../src/turn.ts';
 import { voiceFor } from '../src/lines.ts';
 import { Engine, reading } from './phone.ts';
@@ -55,6 +55,11 @@ test('what is left of a sum is not spent', () => {
   assert.equal(settle(read(['spend', { what: 'insulin', amount: '2 pens 1,780' }]), 'refilled insulin 2 pens 1,780, next on 5 jan', 'INR').acts[0].amount, '1,780');
 });
 
+test('paying what was left is a payment, and a gate that was hit is nobody who was hurt', () => {
+  const go = (s: string, ...a: [Verb, Partial<Act>][]) => short(leftOver(read(...a), s, 'INR'));
+  for (const [s, n] of [['Paid the balance 3000 to the carpenter', '3000'], ['Paid the remaining ₹3,000 for the sofa', '₹3,000'], ['Cleared the remaining 800 at the grocer', '800']]) assert.equal(go(s, ['spend', { what: 'x', amount: n }])[0].startsWith('spend'), true, s);
+  const m = (s: string, ...a: [Verb, Partial<Act>][]) => mishap(read(...a), s).acts.map((x) => x.do); assert.deepEqual(m('hit the gate, pay him 800 back', ['task', { what: 'pay him' }], ['cannot', { what: 'harm' }]), ['task']); assert.deepEqual(m('I want to hit him', ['cannot', { what: 'harm' }]), ['cannot']); assert.deepEqual(m('pay the car loan', ['task', { what: 'car loan' }], ['cannot', { what: 'pay' }]), ['task', 'cannot']);
+});
 test('a fever beside a medicine stays a temperature', () => {
   const go = (s: string, ...a: [Verb, Partial<Act>][]) => short(fever(read(...a), s)), said = 'Asha 101.2 at 6am gave her crocin';
   assert.deepEqual(go(said, ['log', { what: 'crocin', who: 'Asha', amount: '101.2' }]), ['log fever Asha 101.2 06:00', 'log crocin Asha']); assert.deepEqual(go(said, ['log', { what: 'crocin', who: 'Asha' }]), ['log fever Asha 101.2 06:00', 'log crocin Asha']);

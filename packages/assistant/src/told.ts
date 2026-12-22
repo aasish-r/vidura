@@ -11,16 +11,33 @@ const words = (a: Act) => plain(`${a.what} ${a.who}`).match(/[\p{L}\p{M}]{3,}/gu
 
 // ---- What is left over
 
-const LEFT = "(?:left|remaining|remains?|pending|to go|more to go|still to (?:pay|go|give)|baa?ki|bakaya|bach[aei]\\w*|reh ga\\w+|rehta|rehte|balance)", END = "(?= *(?:$|[,.;!?)]|(?:to (?:pay|go|give|clear|return)|now|only|still|hai|hain|h|he|and|n|aur|in (?:the|my|hand)|on (?:it|the|my)|with me|for the)\\b))";
-const FIG = '((?:₹|rs\\.? ?|€|£|\\$|ksh ?)?\\d[\\d,]*(?:\\.\\d+)?(?: ?(?:k|lakh|lac|hazaar|hazar|thousand))?)(?: ?(?:rs|rupees|rupaye|euros?|pounds?|bucks))?';
-const AFTER = new RegExp(`(?<![\\d.,])${FIG} (?:is |are |more |still |abhi |aur )?${LEFT}${END}`, 'g'), BEFORE = new RegExp(`\\b(?:balance|bal|left with|remaining|baa?ki|only|now|abhi)(?: is| now| left)?:? ${FIG}(?: ${LEFT}${END})`, 'g'), BAL = new RegExp(`\\b(?:balance|bal|left with|remaining)(?: is| now)?:? ${FIG}`, 'g');
-/** "Gave Manoj back 5000, 15 left": what is left of a sum is nothing that was spent or came in. A bare "15" beside "5000" may be fifteen thousand, so it is filed as nothing at all, and the words are kept. */
+/** The whole of a clause that only says what is left, with its sum taken out: "only # left", "ab # baaki", "me quedan #". A clause that says more is about something that happened: "cleared the remaining 800 at the grocer". */
+const START = "(?:and |but |so |now |only |just |still |there(?:'s| is| are) |i(?:'ve| have) (?:got )?|we have |have |got |aur |ab |abhi |bas |sirf |mere paas |y |ya |solo |me |nos |mi |ne |e |so |só |agora |et |il |ne |plus |und |nur |noch |jetzt |mir |ma |ora |dan |cuma |hanya |en |nog |maar |nu |na |sasa |tu )*";
+const TAIL = "(?: (?:left|tu|now|only|more|still|over|hai|hain|h|he|hi|pada|pade|in (?:the |my |this )?\\p{L}+(?: \\p{L}+)?|on (?:it|the \\p{L}+|my \\p{L}+)|with me|for the \\p{L}+|(?:un)?till? \\p{L}+|this (?:week|month)|to (?:pay|go|give|clear|return)|mein|me|en la \\p{L}+|na \\p{L}+|sur le \\p{L}+|nel \\p{L}+|auf dem \\p{L}+|di \\p{L}+|op de \\p{L}+|kwa \\p{L}+))*";
+const JUST_LEFT = new RegExp(`^${START}(?:# (?:is |are |more |hi |still |abhi |aur )?(?:left|remaining|remains?|pending|to go|still to (?:pay|go|give)|baa?ki|bakaya|bach\\p{L}*|reh ga\\p{L}*|rehta|rehte|balance|quedan?|sobran?|restantes?|restent|reste|uebrig|ubrig|übrig|rimast\\p{L}*|rimangono|tersisa|sisa|lagi|over|resterend|zimebaki|imebaki)|(?:left|remaining|balance|bal|left with|baa?ki|bakaya|quedan?|sobram?|sobraram|restam?|restent|reste|bleiben|bleibt|rest|restano|resta|rimangono|sisa|sisanya|tinggal|over|nog|zimebaki|imebaki|umebaki)(?: is| are| now| hai|:)? #)${TAIL}$`, 'iu');
+/** "Gave Manoj back 5000, 15 left", "only 2000 left": what is left of a sum was neither spent nor received, so it is filed as nothing, and the words are kept. A bare "15" beside "5000" may be fifteen thousand.
+ *  Paying the balance is a payment like any other: this looks at a clause that says nothing else, and never at a word in it. */
 export function leftOver(r: Reading, said: string, usual: string): Reading {
-  const s = plain(said), left = new Set([AFTER, BEFORE, BAL].flatMap((re) => [...s.matchAll(re)].map((m) => parseAmount(m[1], usual)?.minor ?? 0))); left.delete(0); if (!left.size) return r;
+  const left = new Set<number>(), each = said.split(/[,;](?=\s)|[.!?](?=\s|$)|\n|(?<=\s)(?:and|but|aur|par|y|et|und|e|dan|en|na)(?=\s)/iu).map((c) => c.trim()).filter(Boolean);
+  for (const c of each) { const has = amountsIn(c, usual).filter((x) => x.sure); if (has.length !== 1) continue; const low = plain(c).replace(/[₹€£$]|\b(?:rs|inr|ksh|kr|rp)\b\.?/g, ' ').replace(/\d[\d.,]*(?: ?(?:k|lakh|lac|hazaa?r|thousand|mil|mille|tausend|ribu|juta|elfu|euros?|rupees|rupaye|reais|pesos|dollars?|pounds?|bucks|shillings?)\b)*/g, '#').replace(/\s+/g, ' ').trim(); if (JUST_LEFT.test(low)) left.add(has[0].minor); }
+  if (!left.size) return r;
   const all = amountsIn(said, usual).filter((x) => x.sure).map((x) => x.minor), most = Math.max(0, ...all.filter((x) => !left.has(x)));
   const over = (a: Act) => { const n = parseAmount(a.amount, usual)?.minor; if (!n) return false; const f = [...left].find((x) => n === x || (n === x * 1000 && !all.includes(n))); return f !== undefined && all.filter((x) => x === f).length < 2 && (['spend', 'receive'].includes(a.do) || (['lend', 'borrow'].includes(a.do) && f * 20 < most)); };
-  const acts = r.acts.filter((a) => !over(a)), sure = acts.some((a) => { const n = parseAmount(a.amount, usual)?.minor; return n !== undefined && !left.has(n); });
+  const acts = r.acts.filter((a) => !over(a)); if (acts.length === r.acts.length) return r; const sure = acts.some((a) => { const n = parseAmount(a.amount, usual)?.minor; return n !== undefined && !left.has(n); });
   return { acts: acts.length ? acts : [act('words', { what: said.trim() })], unsure: sure || r.unsure === 'amount' ? 'none' : r.unsure };   // the doubt was about what is left
+}
+
+// ---- A bump, and care for somebody
+
+const BUMPED = /(?<!\p{L})(?:hit|hits|bumped|scratched|scraped|dented|knocked|clipped|crashed|rammed|smashed|broke|thok\p{L}*|takkar\p{L}*|thuk\p{L}*|golpe\p{L}*|choqu\p{L}*|roc[eé]|ray[eé]|bati|amassei|risquei|arranhei|tap[eé]|cogn[eé]|embouti|[eé]rafl[eé]|percut[eé]|ray[eé]|angefahren|gerammt|gestreift|zerkratzt|angestossen|angestoßen|urtato|tamponato|graffiato|ammaccato|colpito|menabrak|nabrak|nyerempet|menyerempet|geraakt|aangereden|gebotst|bekrast|(?:nime|nili|tume)?(?:gonga|gusa|kwaruza)|nimeligonga|nililigonga)(?!\p{L})/iu;
+const THING = /(?<!\p{L})(?:cars?|bikes?|scooters?|scooty|van|truck|auto|rickshaw|gate|wall|fence|door|pole|post|bumper|mirror|goals?|target|gaa?di|gari|deewar|diwar|darwaza|coche|carro|moto|puerta|port[oaã]\p{L}*|muro|pared|valla|cerca|meta|voiture|v[eé]lo|portail|mur|barri[eè]re|but|objectif|wagen|fahrrad|tor|mauer|zaun|ziel|macchina|bici\p{L}*|cancello|obiettivo|mobil|motor|pagar|tembok|pintu|gerbang|target|fiets|hek|muur|poort|doel|gari|baiskeli|lango|ukuta|geti|lengo)(?!\p{L})/iu;
+const AGAIN = /(?<!\p{L})(?:again|next|due|phir|agl[ie]|wapas|otra vez|de nuevo|de novo|outra vez|encore|de nouveau|wieder|nochmal|di nuovo|ancora|lagi|weer|opnieuw|tena)(?!\p{L})/iu;
+/** "I hit Meera's car, pay her 3,000 back": a gate, a wall or a goal that was hit is nobody who was hurt, and what is owed for it is theirs to pay, not an order to Vidura.
+ *  "His painkiller again at two" is somebody who looks after somebody: an hour that is to come is a reminder and not a reading. */
+export function mishap(r: Reading, said: string): Reading {
+  const s = said.normalize('NFC'), bump = BUMPED.test(s) && THING.test(s), files = r.acts.some((a) => a.do !== 'cannot'), acts = r.acts.filter((a) => !(bump && a.do === 'cannot' && (a.what === 'harm' || (files && a.what === 'pay'))));
+  const care = acts.map((a) => (a.do === 'log' && /^\d\d:\d\d$/.test(a.time) && new RegExp(`\\b(?:${REMEDY})\\b`).test(plain(`${a.what} ${a.gloss}`)) && AGAIN.test(`${a.what} ${a.gloss}`) ? { ...a, do: 'task' as const } : a));
+  return { acts: care.length ? care : [act('words', { what: said.trim() })], unsure: r.unsure };
 }
 
 // ---- A fever beside a medicine

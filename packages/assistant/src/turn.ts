@@ -13,19 +13,20 @@ import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
 import { begins, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
-import { breaths, type Declined, guard, neverSent, ownWords, tame } from './guard.ts';
+import { breaths, type Declined, guard, halves, neverSent, ownWords, tame } from './guard.ts';
 import { gap } from './moments.ts';
 import { asksOfNothing, counts, nameless } from './nameless.ts';
 import { read as readHere } from './reader.ts';
 import { eitherHour, medicineIn } from './shapes.ts';
 import { lines, recall, type Send, tender, weigh } from './speak.ts';
-import { claims, dated, fever, forgets, happened, lastDay, leftOver, partly } from './told.ts';
+import { claims, dated, fever, forgets, happened, lastDay, leftOver, mishap, partly } from './told.ts';
 
 const LONGEST = jobs.understand.fields.said.max;
-/** Only a PAN opens anything, so only a PAN may be offered a place under Sealed. The others are blanked and not kept. */
+/** A PAN opens papers here, and a door, a locker or a bike has a code that somebody has to look up. Only these may be offered a place under Sealed. The PIN of a card, a password and a code that works once are blanked and kept nowhere. */
 const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
   pan: { en: 'a PAN', hi: 'PAN', seal: true }, card: { en: 'a card number', hi: 'card number', seal: false }, aadhaar: { en: 'an Aadhaar number', hi: 'Aadhaar number', seal: false },
   tax: { en: 'a tax number', hi: 'tax number', seal: false }, code: { en: 'a code or a PIN', hi: 'code ya PIN', seal: false }, password: { en: 'a password', hi: 'password', seal: false },
+  lock: { en: 'the code of a lock', hi: 'taale ka code', seal: true },
   passport: { en: 'a passport number', hi: 'passport number', seal: false }, voter: { en: 'a voter ID number', hi: 'voter ID number', seal: false }, gst: { en: 'a GST number', hi: 'GST number', seal: false },
 };
 const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: [], sent: [], uses: [] });
@@ -115,8 +116,8 @@ const offer = (what: string, v: Voice): NonNullable<Answer['question']> => ({ te
 async function declined(text: string, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> {
   const is = guard(text, h.me.people); if (!is) return undefined; if (is === 'now') return care(keep, h, v);
   const line = say(SAYS[is], {}, plainVoice(v)), parts = is === 'child' ? [] : breaths(text);
-  const rest = parts.filter((x) => !guard(x, h.me.people)).join('. ').trim();
-  if (rest && rest !== text && parts.length > 1 && rest.split(/\s+/).length > 1 && !guard(rest, h.me.people)) { const a = await turn(rest, { ...h, me: { ...h.me, asked: undefined } }); if (a.state === 'care' || a.deeds.length) return { ...a, keep, ...(a.state === 'care' ? {} : { line }) }; }
+  const rest = (parts.length ? halves(text, h.me.people)?.fine : undefined) ?? parts.filter((x) => !guard(x, h.me.people)).join('. ').trim();
+  if (rest && rest !== text && parts.length && rest.split(/\s+/).length > 1 && !guard(rest, h.me.people)) { const a = await turn(rest, { ...h, me: { ...h.me, asked: undefined } }); if (a.state === 'care' || a.deeds.length) return { ...a, keep, ...(a.state === 'care' ? {} : { line }) }; }
   return is === 'work' || is === 'law' ? { ...nothing(keep), state: 'asking', line, question: offer(text, v) } : { ...nothing(keep), state: 'done', line };
 }
 
@@ -147,7 +148,7 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
     if (o.amount && reading.unsure === 'amount') reading.unsure = 'none';                                    // it was said, and code could read it
     if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
   }
-  return bad.length ? { why: 'doubt' } : { reading: ownWords(claims(limit({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text), text), text, h.me.people, h.me.last?.outside ? '' : h.me.last?.text) };
+  return bad.length ? { why: 'doubt' } : { reading: ownWords(mishap(claims(limit({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text), text), text), text, h.me.people, h.me.last?.outside ? '' : h.me.last?.text) };
 }
 /** The only door out. It reads the finished request once more, and writes down what went. */
 function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input) => Promise<Reply | { ok: false; why: 'leak' }> {

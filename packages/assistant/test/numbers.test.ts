@@ -22,6 +22,10 @@ test('beside a code, a card, a login or a paper the sentence stops, in the words
     assert.ok(sealed(s).length, s); assert.doesNotMatch(blank(s), /Wattle|Karpuz|blåbär|purple|sandia|regensch|48|\d{3}|40 72|sju|saat/, s);
   }
 });
+test('the code of a door, a locker or a bike has a place under Sealed. A PIN, a password and a code that works once have none', async () => {
+  for (const s of ['My locker code is 4471, keep it safe', 'Le code de mon vélo est 2903, garde-le bien', 'the gate opens with 48 then 21', 'el candado es 4 7 1 9', 'Das Fahrradschloss hat den Code 4719', 'taale ka code 4719 hai', 'larmet är sju noll två ett']) { const a = await turn(s, new Engine().hands('turn-1')); assert.equal(a.state, 'stopped', s); assert.equal(a.sealed?.seal, true, `${s}: ${a.line}`); assert.deepEqual(a.deeds, []); }
+  for (const s of ['my atm pin is 4471', 'the bank locker otp is 448213', 'card pin 4471 for the locker', 'wifi password is Sunflower9', 'le code de ma carte est 4471', 'my phone unlocks with 4471', 'the gate app login is meerahome, pass Rose!77']) { const a = await turn(s, new Engine().hands('turn-1')); assert.equal(a.state, 'stopped', s); assert.equal(a.sealed?.seal, false, s); }
+});
 test('an ordinary sentence with a card or a code in it goes on', () => {
   for (const s of ['paid 4500 on the credit card', 'atm se 5000 nikale', 'passport appointment 14 jan 10:30', 'passport office tomorrow 10 30', 'promo code 500 off', 'Postleitzahl 10115', 'change my pin at 6', 'tried the pin 3 times', 'the wifi is slow', 'alarm is 6:30', 'reset the gmail password before friday', 'card bill due 19 dec', 'código de vestimenta é branco', 'recharge the metro card, 300']) { assert.deepEqual(sealed(s), [], s); assert.deepEqual(leaks(out(s), me), [], s); }
 });

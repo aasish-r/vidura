@@ -2,7 +2,7 @@
 // A shape is looked for in the text as it was typed, and once more in runs that somebody spelled out: "4 8 2 1", "A B C P E", "nine eight four".
 import { latin } from '@vidura/core';
 import { everyday } from './tongues.ts';
-import { barren, beside, known, NAMES, typed as looksTyped } from './numbers.ts';
+import { barren, beside, known, NAMES, opensALock, typed as looksTyped } from './numbers.ts';
 
 /** What the mask puts in the place of a word. */
 export const STAND_INS = 'P N PLACE LINK EMAIL UPI IFSC VEHICLE PHONE REF ACCOUNT AMOUNT BIRTH ADDRESS NUMBER'.split(' ');
@@ -10,7 +10,7 @@ const OURS = new RegExp(`(?:${STAND_INS.join('|')})\\d{1,2}(?!\\d)·?|\\uE000\\d
 /** The text with every stand-in blanked out, place for place: the digit in "P1" is ours. */
 export const own = (s: string): string => s.replace(OURS, (m) => '\uE002'.repeat(m.length));
 
-export type SealedKind = 'pan' | 'card' | 'aadhaar' | 'tax' | 'code' | 'password' | 'passport' | 'voter' | 'gst';
+export type SealedKind = 'pan' | 'card' | 'aadhaar' | 'tax' | 'code' | 'lock' | 'password' | 'passport' | 'voter' | 'gst';
 export interface SealedHit { kind: SealedKind; text: string }
 
 export const luhn = (s: string) => [...s].reverse().reduce((t, c, i) => { const d = +c * (i % 2 ? 2 : 1); return t + (d > 9 ? d - 9 : d); }, 0) % 10 === 0;
@@ -133,6 +133,8 @@ export function sealed(typed: string): SealedHit[] {
   }
   // The rule that needs no shape: a number that is not known to be ordinary, beside a code, a card, a login or a paper. Each line by itself.
   let at = 0; for (const line of text.split('\n')) { for (const o of beside(own(line))) put(/a+dh?aa?r|आधार/i.test(line) ? 'aadhaar' : /pass(?:port|aport)|पासपोर्ट/i.test(line) ? 'passport' : 'code', at + o.at, at + o.to); at += line.length + 1; }
+  // "My locker code is 4471": a thing with a lock, and nothing of a bank, a phone or a login beside it. That one has a place under Sealed.
+  if (hit.length && hit.every((h) => h.kind === 'code') && opensALock(text)) return hit.sort((a, b) => typed.indexOf(a.text) - typed.indexOf(b.text)).map((h) => ({ ...h, kind: 'lock' }));
   return hit;
 }
 /** The sentence as it may be kept: the number is gone, the rest is hers. */

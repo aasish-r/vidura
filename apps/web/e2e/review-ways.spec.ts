@@ -46,12 +46,12 @@ test('by keyboard alone everything that can be pressed is reached, seen, marked,
         e.dataset.n ??= String(Math.random()); const own = getComputedStyle(e), near = [e, e.parentElement!, e.closest('label')!, e.nextElementSibling!, e.closest('form')!, e.closest('li')!, e.closest('figure')!].filter(Boolean) as Element[];
         const mark = near.some((x) => ['', '::after', '::before'].some((p) => { const s = getComputedStyle(x, p || undefined); return s.outlineStyle !== 'none' && Number.parseFloat(s.outlineWidth) > 0; }));
         const box = (e.matches('.ring input') ? e.closest('label')! : e).getBoundingClientRect(), hides = [...document.querySelectorAll('.say, .top-bar, .back-bar, main .date')].filter((b) => !b.contains(e)).map((b) => b.getBoundingClientRect()).some((b) => b.width > 0 && box.top >= b.top - 1 && box.bottom <= b.bottom + 1 && box.left < b.right && box.right > b.left);
-        return { n: e.dataset.n, name: (e.ariaLabel ?? e.textContent ?? '').trim().slice(0, 40) || e.outerHTML.slice(0, 80), mark, hides, off: box.bottom < 0 || box.top > innerHeight, o: own.outlineStyle };
+        return { n: e.dataset.n, edge: e.matches('.say textarea, .find-box input'), name: (e.ariaLabel ?? e.textContent ?? '').trim().slice(0, 40) || e.outerHTML.slice(0, 80), mark, hides, off: box.bottom < 0 || box.top > innerHeight, o: own.outlineStyle };
       });
       if (!f || seen.has(f.n)) continue;
       seen.add(f.n);
       // These two show the focus by a darker edge, which was looked at and can be seen.
-      if (!f.mark && !/^(Tell Vidura, or ask|Search what Vidura knows)$/.test(f.name)) wrong.push(`${at} no ring: ${f.name}`); if (f.hides) wrong.push(`${at} under a bar: ${f.name}`); if (f.off) wrong.push(`${at} out of sight: ${f.name}`);
+      if (!f.mark && !f.edge) wrong.push(`${at} no ring: ${f.name}`); if (f.hides) wrong.push(`${at} under a bar: ${f.name}`); if (f.off) wrong.push(`${at} out of sight: ${f.name}`);
       if (await page.locator('.say.open').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(60); }
     }
     if (seen.size < want) wrong.push(`${at} reached ${seen.size} of ${want}`);

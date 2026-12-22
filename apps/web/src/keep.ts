@@ -2,12 +2,18 @@
 // and the ones on their way to the engine. The key is made in this browser and cannot be read out of it, not even by us.
 // It is not the vault. It exists so that a closed app never costs anyone a sentence.
 
+import { demoAt } from './asked.ts';
+
 interface Box { iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer }
 const STORE = 'kept';
-/** `?demo`: Meera's life instead of this person's, and at which moment. null: these are the person's own records. */
-export const demoAt = new URLSearchParams(location.search).get('demo');
+export { demoAt };
 /** The demo has a drawer of its own, so that trying it never touches a person's words. */
 const drawerName = demoAt === null ? 'vidura-page' : 'vidura-demo';
+
+const HERE = 'vidura-here';
+/** Has somebody begun in this browser before? One word beside the records, and nothing of theirs: it lets the page be drawn at once for them, and keeps an empty day from a stranger. */
+export const wasHere = demoAt !== null ? demoAt !== 'new' : (() => { try { return localStorage.getItem(HERE) !== null; } catch { return false; } })();
+export function here(yes: boolean) { if (demoAt !== null) return; try { if (yes) localStorage.setItem(HERE, '1'); else localStorage.removeItem(HERE); } catch { /* a browser that keeps nothing: the page waits for the records each time */ } }
 
 const done = <T>(r: IDBRequest<T>) => new Promise<T>((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
 

@@ -205,8 +205,8 @@ usual('records that no key opens are left alone: the page says so, and offers th
 
 usual('records that a mistake of ours keeps shut are never offered to be forgotten', async ({ page }) => {
   await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
-  // The line stands in the engine's thread or in a part that the thread fetches: wherever it is, it is broken there, and it has to have been met.
-  let broken = 0; await page.route(/assets\/[\w-]+\.js$/, async (r) => { const got = await r.fetch(), was = await got.text(), now = was.replaceAll('SELECT v FROM kept', 'SELECT nothing FROM kept'); if (now !== was) broken++; await r.fulfill({ response: got, headers: { ...got.headers(), 'cache-control': 'no-store' }, body: now }); });
+  // The line may stand in the engine's own file or in one it shares: it is broken wherever it is.
+  let broken = 0; await page.route(/assets\/[\w-]+\.js$/, async (r) => { const got = await r.fetch(), was = await got.text(), now = was.replace('SELECT v FROM kept', 'SELECT nothing FROM kept'); if (now !== was) broken++; await r.fulfill({ response: got, headers: { ...got.headers(), 'cache-control': 'no-store' }, body: now }); });
   await page.reload(); await expect(page.getByRole('heading', { name: 'Your records are here, and I cannot open them. I have changed nothing.' })).toBeVisible(); expect(broken).toBeGreaterThan(0);
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible(); await expect(page.getByRole('button')).toHaveCount(1);
   await page.unrouteAll(); await page.getByRole('button', { name: 'Try again' }).click(); await expect(page.getByText('ladder', { exact: false }).first()).toBeVisible();

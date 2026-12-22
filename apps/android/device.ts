@@ -24,7 +24,6 @@ const line = (s: string) => { process.stdout.write(`${s}\n`); };
 async function othersBox() { const box = trySh('dumpsys window windows').match(/Application Not Responding: (\S+)/)?.[1]; if (box && !box.startsWith('day.vidura')) { line(`note  Android's box about ${box} was in the way`); await press('Wait').catch(() => {}); } }
 /** One check, one line. What `work` returns is the detail; what it throws is the reason. */
 async function check(name: string, work: () => Promise<string | undefined>) {
-  if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
   if (!byHand) await othersBox();
   try { line(`pass  ${name}${((d) => (d ? `: ${d}` : ''))(await work())}`); } catch (e) { failed++; line(`fail  ${name}: ${(e as Error).message.split('\n')[0]}`); await picture(`failed-${name.replaceAll(/\W+/g, '-')}`); }
 }
@@ -292,7 +291,6 @@ const there = (name: string) => trySh(`ls /sdcard/Download`).split('\n').some((f
 const sheetUp = () => /documentsui/i.test(sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0] ?? '');
 /** Presses "Save" in Android's sheet until the sheet is gone. While it is still being drawn a press can be lost, and then it waits for a person for ever. */
 async function saveIt() {
-  if (process.env.HASTY) { await press('Save'); return; }             // for one comparison: as it was when it failed
   await until('the sheet', 15, sheetUp);
   for (let n = 1; n <= 5; n++) { await press('Save'); const end = now() + 6000; while (sheetUp()) { if (now() > end) break; await wait(300); } if (!sheetUp()) return; line(`note  the sheet did not take press ${n} on "Save"`); }
   throw new Error('the sheet stays open, whatever is pressed');
@@ -300,7 +298,7 @@ async function saveIt() {
 /** A life as large as `size`, through the same plugin, in the same parts as the app. Answers with the kind of the failure, if there was one. Where it stands is known at any time. */
 const large = async (name: string, size: number, seconds: number) => {
   await page(`(() => { globalThis.stands = 'at the sheet'; globalThis.went = (async () => { const at = (m, o = {}) => Capacitor.nativePromise('Save', m, o), part = btoa('m'.repeat(1 << 19)).replace(/=+$/, ''); try { await at('open', { name: ${JSON.stringify(name)}, type: 'text/html' }); for (let n = 0; n < ${size}; n += 1 << 19) { stands = 'writing, at ' + n + ' bytes'; await at('write', { data: part }); } stands = 'closing'; await at('close'); return 'saved'; } catch (e) { stands = 'taking it away'; await at('drop'); return e.code || e.message; } })(); })()`);
-  await saveIt(); return page<string>('globalThis.went', process.env.HASTY ? 20 : seconds).catch(async (e: Error) => { const up = sheetUp(), stands = await page<string>('globalThis.stands', 5).catch(() => 'nowhere: the page itself is silent'); if (up) { sh('input keyevent 4'); await wait(2000); } throw new Error(`${e.message}. It stands ${stands}${up ? ', and the sheet is open' : ''}`); });
+  await saveIt(); return page<string>('globalThis.went', seconds).catch(async (e: Error) => { throw new Error(`${e.message}. It stands ${await page<string>('globalThis.stands', 5).catch(() => 'nowhere: the page itself is silent')}`); });
 };
 const LARGE = 40 << 20;
 if (byHand) {

@@ -9,11 +9,9 @@ on:
       ten: { description: 'The emulator, ten times over', type: boolean, default: false }
       full: { description: 'How often a large file and a phone without room are tried', type: string, default: '' }
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install', type: string, default: '' }
-      app: { description: 'Try the app of this commit (all forty letters) under the checks of today, to find out which change broke something', type: string, default: '' }
-      only: { description: 'Only the checks on the emulator with these words in their name', type: string, default: '' }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: 'android-${{ github.ref }}${{ inputs.again }}${{ inputs.app }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
+concurrency: { group: 'android-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,11 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - if: inputs.app != ''
-        env: { APP: '${{ inputs.app }}' }
-        run: |
-          [[ "$APP" =~ ^[0-9a-f]{40}$ ]] || exit 1
-          git fetch --depth 1 origin "$APP" && git checkout "$APP" -- package.json package-lock.json apps packages workers docs/design && git log -1 --format=%h "$APP"
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/gradle
       - run: npm run build -w @vidura/web && node apps/android/build.ts
@@ -72,7 +65,7 @@ jobs:
 
   # The app that people install. The real key is in the environment `signing`, which lets in `main` only, and beside it runs Android's own signing tool and nothing else.
   release:
-    if: github.ref == 'refs/heads/main' && inputs.app == ''
+    if: github.ref == 'refs/heads/main'
     needs: emulator
     runs-on: ubuntu-latest
     environment: signing
@@ -95,7 +88,6 @@ jobs:
 
   # Breaks one rule at a time and expects a Kotlin test to fail.
   breaks:
-    if: inputs.app == ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -125,7 +117,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        env: { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}', ONLY: '${{ inputs.only }}', HASTY: '1' }
+        env: { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}' }
         with:
           api-level: '37.0'
           target: google_apis_playstore   # built as phones are sold, so what a release may not do can be checked too

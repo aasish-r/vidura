@@ -17,8 +17,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: ./.github/actions/gradle
       - run: npm ci --ignore-scripts
       - run: npm run build -w @vidura/web && node apps/android/build.ts
 
@@ -49,7 +48,7 @@ jobs:
       - name: Test, look over, and build
         working-directory: apps/android
         env: { BUILD_NUMBER: '${{ github.run_number }}' }
-        run: ./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
+        run: ../../tools/again.sh ./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
       - name: What came out
         if: always()
         working-directory: apps/android/app/build
@@ -78,9 +77,10 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: ./.github/actions/gradle
       - run: npm ci --ignore-scripts
+      - run: ../../tools/again.sh ./gradlew compileDebugUnitTestKotlin --console=plain
+        working-directory: apps/android
       - run: node apps/android/breaks.mjs
 
   # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.

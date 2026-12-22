@@ -22,7 +22,7 @@ const test = base.extend<{ quiet: undefined }>({
     context.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection/.test(m.text())) wrong.push(m.text()); });
     await use(undefined);
     for (const door of [ONE, TWO, THREE]) await world('mend', `${door}`);
-    await world('mode', 'reads'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"150"}');
+    await world('mode', 'reads'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"150"}'); await world('leak'); await world('forgetSent');
     expect(wrong, 'no error in any page').toEqual([]);
   }, { auto: true }],
 });
@@ -56,12 +56,23 @@ async function lockIt(page: Page) { await goes(page, '#/devices'); await button(
 async function comeIn(page: Page, door: number) { await page.goto(at(door, '#/enter')); await button(page, 'Use my passkey').click(); await expect(says(page, /^Back\. Everything is here up to/)).toBeVisible(SLOW); }
 async function paperKey(page: Page): Promise<string> { await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await expect(page.locator('[data-paper]')).toBeVisible(); return (await page.locator('[data-paper]').textContent())!; }
 
+const arrived = () => expect.poll(async () => { const all = await world<string[]>('sent'); return all.length > 0 && await world<boolean>('lies', all.at(-1)!); }, { message: 'the newest box is in its row on the disk', timeout: 60_000 }).toBe(true);
+/** The box that arrived last lies in the server's log, and none of these words lies anywhere on its disk, in any form we know. */
+async function onlyLocked(...words: string[]) {
+  await arrived(); for (const w of words) expect(await world('holds', w), `${w}, on the server`).toEqual([]);
+}
+test('the server keeps what is said only locked', async ({ context }) => {
+  const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants'); await onlyLocked('Water the plants', 'water the plants');
+});
+for (const form of ['text', 'base64']) test(`if words did leave a device unlocked, as ${form}, the search would find them on the server`, async ({ context }) => {
+  const words = ['Water the plants', 'ABCPE1234F']; await world('leak', JSON.stringify({ words, form })); const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants');
+  await arrived(); for (const w of words) expect(await world('holds', w), w).toEqual([form]);
+});
 test('two browsers, one life: what is said in one is in the other, and the server can read neither', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); await hasTask(page, 'Water the plants');
   const one = await context.newPage(); await one.goto(at(ONE)); await say(one, 'Remind me to call the bank'); await hasTask(page, 'Call the bank'); await say(page, 'Remind me to oil the door'); await hasTask(one, 'Oil the door');
   await goes(one, '#/devices'); await expect(one.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible(); await expect(one.locator('.list-row')).toHaveCount(3);
-  for (const words of ['Water the plants', 'Call the bank', 'Oil the door']) expect(await world('holds', words), words).toBe(false);
-  expect(await world('holds', 'CREATE TABLE'), 'the search does find what is there').toBe(true);
+  await onlyLocked('Water the plants', 'Call the bank', 'Oil the door');
 });
 test('one is offline: its words are kept there and said to be waiting, and arrive when it is back', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const one = await context.newPage(); await one.goto(at(ONE));
@@ -112,7 +123,7 @@ test('sealed: typed into the lock, dots until the passkey opens it, never on the
   await button(page, 'Show PAN').click(); await expect(button(page, 'Hide PAN')).toHaveText('ABCPE1234F'); await button(page, 'Hide PAN').click(); expect(await page.locator('body').innerText()).not.toContain('ABCPE1234F');
   await goes(page, '#/devices'); await copied(page); await comeIn(page, TWO); await goes(page, '#/sealed'); await button(page, 'Show PAN').click(); await expect(button(page, 'Hide PAN')).toHaveText('ABCPE1234F');
   await say(page, 'My PAN is ABCPE9876K'); await expect(page.getByText('PAN: one is sealed already', { exact: false }).first()).toBeVisible(); await button(page, 'Put it in its place').click(); await expect(page.getByText('Keep it sealed?')).toHaveCount(0); await goes(page, '#/sealed'); await button(page, 'Show PAN').click(); await expect(button(page, 'Hide PAN')).toHaveText('ABCPE9876K');
-  for (const x of ['ABCPE1234F', 'ABCPE9876K']) expect(await world('holds', x)).toBe(false); expect(JSON.stringify(await world('heard'))).not.toMatch(/ABCPE/);
+  await onlyLocked('ABCPE1234F', 'ABCPE9876K'); expect(JSON.stringify(await world('heard'))).not.toMatch(/ABCPE/);
 });
 test('a server put back to an earlier day: the app still opens, keeps new words, and gives everything', async ({ context }) => {
   const page = await context.newPage(); await begun(page); await world('remember'); await say(page, 'Remind me to sweep the yard'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Waiting|^Last/); await copied(page); await page.waitForTimeout(1500); await copied(page);
@@ -128,7 +139,7 @@ const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await butto
 const HARD = 'zephyr quilt marmalade ponder', heard = () => world<string[]>('heard');
 test('a sentence that the device cannot read goes to the model only after a yes, and nothing with it says who asks', async ({ context }) => {
   const page = await context.newPage(); await begun(page); await say(page, HARD); await expect(says(page, 'Kept. To read that, I need your yes.')).toBeVisible(); await page.waitForTimeout(1500); expect(await heard()).toEqual([]);
-  await sayYes(page); await hasTask(page, 'Oil the gate'); const all = await heard(); expect(all.length).toBeGreaterThan(0); expect(all[0]).toContain('zephyr'); expect(all[0]).not.toMatch(/Bearer|"user_id"|metadata/); expect(await world('holds', 'zephyr')).toBe(false);
+  await sayYes(page); await hasTask(page, 'Oil the gate'); const all = await heard(); expect(all.length).toBeGreaterThan(0); expect(all[0]).toContain('zephyr'); expect(all[0]).not.toMatch(/Bearer|"user_id"|metadata/); await onlyLocked('zephyr');
 });
 test('no connection, a busy model and a used-up day are each said in their own words, and what was kept is read later', async ({ context }) => {
   const page = await context.newPage(); await begun(page); await sayYes(page); await world('cut', `${ONE}`); await say(page, HARD); await expect(says(page, 'Kept on this device. I will read it when there is a connection.')).toBeVisible(SLOW); expect(await heard()).toEqual([]);

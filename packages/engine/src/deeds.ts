@@ -94,9 +94,11 @@ class Filing {
   // ---- when
   private rule(x: Deed): Rule {
     // An hour that has passed today begins tomorrow: nobody missed what they had not asked for yet.
-    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, from = w.day ?? (late ? addDays(this.c.today, 1) : this.c.today), minutes = this.minutes(w) ?? (w.at ? 60 : undefined), at = { ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };
+    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, next = addDays(this.c.today, 1), from = w.day ?? (late ? wall(next, w.at!) <= this.c.now ? addDays(next, 1) : next : this.c.today), minutes = this.minutes(w) ?? (w.at ? 60 : undefined), at = { ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };
     return x.repeat === 'daily' ? { freq: 'day', from, ...at } : x.repeat === 'weekdays' ? { freq: 'week', on: [1, 2, 3, 4, 5], from, ...at } : x.repeat === 'monthly' ? { freq: 'month', monthDay: +from.slice(8), from, ...at } : { freq: 'week', on: [dow(from)], from, ...at };
   }
+  /** When it was, on a day as lived: "at ten past midnight", said at 00:18, is ten minutes ago and not a day. */
+  private at(day: Day, clock: Clock): string { const next = wall(addDays(day, 1), clock); return day === this.c.today && clock < '04:00' && next <= this.c.now ? next : wall(day, clock); }
   private minutes(w: When): number | undefined { if (!w.at || !w.untilAt) return undefined; const n = mins(w.untilAt) - mins(w.at); return n > 0 ? n : n + 1440; }
   /** What was said about time without naming a day. "This week" is a week to do it in, and the last day of it is the last day. */
   private limits(w: When): Partial<Thing> {
@@ -130,10 +132,14 @@ class Filing {
   }
   /** Everything that repeats for a medicine of that name, on whichever device it was written down. With no name: for all of them. */
   private hours(name: string): Thing[] { return [...this.d.things()].filter((t) => t.role === 'rhythm' && t.rule && t.state !== 'dropped' && isDose(this.c.s, t) && (!name || sameDose(doseName(this.c.s, t), name) || sameDose(t.name, name))); }
-  private waiting(name: string, day: Day): Happening[] { const of = new Set(this.hours(name).map((t) => t.id)); return this.c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && of.has(h.thing!)); }
+  private waiting(name: string, day: Day): Happening[] {
+    // The dose of half past midnight is on the calendar's next day, and at 00:40 it is the one that was taken.
+    const of = new Set(this.hours(name).map((t) => t.id)), { c } = this, next = addDays(day, 1), night = day === c.today && c.now.slice(0, 10) === next ? c.s.between(next, next).filter((h) => !!h.when.start && h.when.start <= c.now) : [];
+    return [...night, ...c.s.between(day, day)].filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && of.has(h.thing!));
+  }
   /** Of several that day, the one that is meant: nearest to the hour that was said, else the last one that was due, else the next. */
   private nearest(hs: Happening[], at?: string): Happening | undefined {
-    const m = (h: Happening) => mins(h.when.start?.slice(11) ?? '00:00'), due = hs.filter((h) => (h.when.start ?? h.when.day) <= this.c.now);
+    const m = (h: Happening) => mins(h.when.start?.slice(11) ?? '00:00'), due = hs.filter((h) => (h.when.start ?? h.when.day) <= this.c.now).sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day));
     return at ? [...hs].sort((a, b) => Math.abs(m(a) - mins(at as Clock)) - Math.abs(m(b) - mins(at as Clock)))[0] : due.at(-1) ?? hs[0];
   }
   /** Taken, or left out: a plain record of what the person says happened. True when it was one of the doses, or a medicine for when it is needed. */
@@ -141,9 +147,9 @@ class Filing {
     const { c } = this, w = x.when, day = this.lived(x), all = this.waiting(x.dose!, day);
     // Which one it is was decided before it came here. With no name nothing is marked, which is the safe side.
     if (!x.dose) return false; const h = this.nearest(all, w.at);
-    if (h) { this.change(x.left ? [{ ...h, state: 'skipped' }] : ticked(c, h.id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: wall(day, w.at) } } : r)); return true; }
+    if (h) { this.change(x.left ? [{ ...h, state: 'skipped' }] : ticked(c, h.id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: this.at(day, w.at) } } : r)); return true; }
     const line = [...this.d.things()].find((t) => t.role === 'line' && isDose(c.s, t) && t.state !== 'dropped' && sameDose(t.name, x.dose!)); if (x.left || !line || this.hours(x.dose!).some((t) => !t.rule!.until || t.rule!.until >= day)) return false;
-    this.put(this.hap({ text: line.name, state: 'done', effects: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }], when: { day, ...(w.at ? { start: wall(day, w.at) } : day === c.today ? { start: c.now } : {}) } })); return true;
+    this.put(this.hap({ text: line.name, state: 'done', effects: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }], when: { day, ...(w.at ? { start: this.at(day, w.at) } : day === c.today ? { start: c.now } : {}) } })); return true;
   }
   private event(x: Deed): void {
     const w = x.when, who = this.person(x.who), about = who ? { about: who } : {}, name = upper(x.what), day = w.day ?? this.c.today, minutes = this.minutes(w) ?? 60;
@@ -224,7 +230,7 @@ class Filing {
     const text = upper(x.what || (x.do === 'lend' ? `Lent to ${name ?? 'someone'}` : x.do === 'borrow' ? `Borrowed from ${name ?? 'someone'}` : name ? (x.do === 'spend' ? `Paid ${name}` : `From ${name}`) : ''));
     if ((x.do === 'lend' || x.do === 'borrow') && !who) { this.put(this.hap({ text: `${text}, ${this.c.f.money(minor, currency)}`, when: { day } })); return; }   // nobody to owe it: words and a figure, and no line that would count it
     const effects = this.legs(x, minor, currency); if (x.repeat) { this.put(this.thing('rhythm', text || 'Payment', { rule: this.rule(x), does: effects, ...(who ? { about: who } : {}) })); return; }
-    this.put(this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: wall(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] }));
+    this.put(this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: this.at(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] }));
   }
 
   // ---- what is measured and counted
@@ -254,7 +260,7 @@ class Filing {
     if (x.dose !== undefined && this.dose(x)) return;
     // Something planned for that day that was done: it is that one, with its reading, and not a second one beside it.
     const plan = c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && !!c.s.find(h.thing) && !isDose(c.s, h)), near = pick(c.s, x.what, plan.map((h) => ({ ...c.s.find(h.thing)!, id: h.id })));
-    const was = 'one' in near ? plan.find((h) => h.id === near.one.id) : undefined, start = w.at ? { start: wall(day, w.at) } : {};
+    const was = 'one' in near ? plan.find((h) => h.id === near.one.id) : undefined, start = w.at ? { start: this.at(day, w.at) } : {};
     if (was) { this.change([{ ...was, state: 'done', effects: [...was.effects, ...effects], when: { ...was.when, ...start, ...(long ? { minutes: long } : {}), ...(!w.at && was.when.start && was.when.start > c.now ? { start: undefined } : {}) } }]); return; }
     this.put(this.hap({ text: x.left ? `${upper(x.dose || x.what)}, left out` : upper(x.dose || x.what) + (x.measure && !effects.length ? `, ${x.measure.text}` : ''), state: 'done', effects, when: { day, ...start, ...(long ? { minutes: long } : {}) } }));
   }
@@ -263,7 +269,7 @@ class Filing {
     const said = x.what.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/^(my|the|our|mera|mere|meri|in|of|for|bank|fund|savings?|account|khaa?t[ae]|balance|pot)$/.test(w)), all = [...this.d.things()].filter((t) => t.role === 'line' && ['account', 'fund', 'loan'].includes(t.line!.kind ?? '') && !t.with && !t.about && t.state !== 'dropped');
     const named = said.length ? all.filter((t) => said.every((w) => t.name.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(w))) : /\b(account|bank|balance|khaa?t[ae])\b/i.test(x.what) ? all.filter((t) => t.line!.kind === 'account') : [], one = named.length === 1 ? named[0] : undefined;
     const m = one && (x.money ?? (x.measure && parseAmount(x.measure.text, one.line!.unit))); if (!one || !m || m.currency !== one.line!.unit) return false;
-    const day = this.lived(x), at = x.when.at ? wall(day, x.when.at) : day === this.c.today ? this.c.now : wall(day, '23:59');
+    const day = this.lived(x), at = x.when.at ? this.at(day, x.when.at) : day === this.c.today ? this.c.now : wall(day, '23:59');
     this.put(this.hap({ act: 'reading', text: one.name, state: 'done', when: { day, start: at }, effects: [{ thing: one.id, kind: 'reads', n: one.line!.kind === 'loan' ? -m.minor : m.minor, unit: one.line!.unit }] })); return true;
   }
   private goal(x: Deed): void {
@@ -310,7 +316,7 @@ class Filing {
     if (x.money) effects = (r.effects[0]?.unit === x.money.currency ? withAmount(r.effects, x.money.minor) : undefined) ?? this.legs({ ...x, do: 'spend', what: x.what || r.text || '' }, x.money.minor, x.money.currency);
     else if (x.measure?.n !== undefined) effects = r.effects.map((e) => e.kind === 'reads' && e.unit === x.measure!.unit ? { ...e, n: x.measure!.n } : e);
     if (x.what && paid) { const to = this.kind(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!); effects = effects.map((e) => e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: to } : e); }
-    const day = w.day ?? r.when.day, at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(at ? { start: wall(day, at) } : {}) };
+    const day = w.day ?? r.when.day, at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(at ? { start: !w.at && !w.day ? r.when.start! : r.state === 'done' ? this.at(day, at) : wall(day, at) } : {}) };
     this.put({ ...r, effects, when, ...(x.what ? { text: upper(x.what) } : {}), ...(x.who ? { about: this.person(x.who) } : {}), from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', ...(x.money ? { n: x.money.minor, unit: x.money.currency } : {}) }] });
   }
 }

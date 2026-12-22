@@ -18,6 +18,16 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a moment gone by is of its calendar day', 'packages/core/src/screens.ts', 'nightOf(at) === at.slice(0, 10) ? at.slice(0, 10) : today({ ...w, now: instant(at, w.zone) })', 'at.slice(0, 10)', 'midnight', 'on every page'],
+  ['the last copy is of its calendar day', 'packages/engine/src/vault.ts', 'day = livedOn(c.w, w); return', 'day = w.slice(0, 10); return', 'keys', 'the hour of the night'],
+  ['who sealed it is told by the calendar', 'packages/engine/src/host.ts', 'when: `${spoken(f, livedOn(c.w, w), c.today)}', 'when: `${spoken(f, w.slice(0, 10), c.today)}', 'keys', 'the hour of the night'],
+  ['a finished task is of its calendar day', 'packages/engine/src/answers/tasks.ts', "label: 'Done', value: upper(spoken(c.f, livedOn(c.w, t.closed)", "label: 'Done', value: upper(spoken(c.f, t.closed.slice(0, 10)", 'midnight', 'on every page'],
+  ['tonight after midnight is called by its date', 'packages/engine/src/format.ts', 'start.slice(0, 10) > today && nightOf(start) === today', 'false', 'midnight', 'is tonight'],
+  ['the answer calls tonight by its date', 'packages/assistant/src/confirm.ts', 'nightOf(at) === h.me.today', 'false', 'midnight', 'is tonight'],
+  ['an hour said for tonight is put on a day that is over', 'packages/assistant/src/days.ts', "when.day === o.today && gone && (over", "when.day === o.today && !gone && (over", 'midnight', 'long over'],
+  ['ten past midnight was a day ago', 'packages/engine/src/deeds.ts', "clock < '04:00' && next <= this.c.now ? next", "clock < '04:00' && next < '0' ? next", 'midnight', 'long over'],
+  ['a call moved to a later hour of the night goes to the night before', 'packages/engine/src/commands.ts', "(clock < '04:00' || c.now.slice(0, 10) > to) ? addDays(to, 1)", "(clock < '04:00' || c.now.slice(0, 10) > to) ? to", 'midnight', 'long over'],
+  ['the tablet of the night before is taken again', 'packages/engine/src/deeds.ts', 'night = day === c.today && c.now.slice(0, 10) === next', 'night = day !== c.today && c.now.slice(0, 10) === next', 'midnight', 'the tablet of half past'],
   ['a source is called on because it was switched on', 'packages/engine/src/answers/you.ts', 'has = came(c, k)', 'has = on', 'phone', 'only once something has come'],
   ['a name in Telugu letters is another name', 'packages/core/src/search.ts', "latin(twin(s.normalize('NFC')))", 'latin(s)', '../core/scripts', 'a name is one name'],
   ['the spoken end of a name is lost', 'packages/core/src/search.ts', "s.replace(SPOKEN, '$1\\u0c3e')", 's', '../core/scripts', 'a name is one name'],

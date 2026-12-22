@@ -226,7 +226,7 @@ export const MUTANTS: Mutant[] = [
   m('going', SYNC, 'nobody is told that two devices differ while one reads again', '!m.joining && m.cursor >= m.ahead &&', '!m.joining &&'),
   m('going', CORE, 'words that never came are not taken for words that were replaced', '&& !gaps.get(seen)!.some((g) => inGap(g, at)));', ');'),
   m('going', CORE, 'nor do they come back once someone has replaced them', 'gaps.get(seen)!.some((g) => g.over?.includes(word)) || (at', '(at'),
-  m('going', SYNC, 'a snapshot that breaks a rule is said', "if (why === 'bad') throw new Fault('refused');", ''),
+  m('going', SYNC, 'a snapshot that breaks a rule is said', "if (why === 'bad') throw new Refused(why);", ''),
   m('going', SYNC, 'a full day is not asked again at once', "if (why === 'full') this.#foldAfter = this.#o.now() + 3_600_000;", ''),
   m('going', SYNC, 'a file goes under the new key', "if (r.no !== 'old-key' || tries > 3) throw new Refused(r.no);", "if (r) throw new Refused(r.no);"),
   m('going', SYNC, 'two large changes do not share a box', '(!size || size + all[changes.length].length <= CHANGE_MAX)', 'all'),

@@ -1,5 +1,6 @@
 // A device, as small as it can be: it makes a vault, signs in and sends messages. The real client is packages/sync.
 import { env, exports } from 'cloudflare:workers';
+import { vi } from 'vitest';
 import { runInDurableObject } from 'cloudflare:test';
 import { type Holder, type Kind, type Ring, add, apply, confirm, create, holder, memberEntry, prove, remove, Lock, signIn, unb64 } from '@vidura/crypto';
 import { sessionOf } from '@vidura/crypto/server';
@@ -18,6 +19,8 @@ export const newAddress = (): string => `2001:db8:${((++n >> 16) & 0xffff).toStr
 const holders = new Map<string, Holder>();
 export const proofOf = (call: string, body: Uint8Array, token: string, h = holders.get(token)): string | undefined => (h ? prove(h, token, call, body as Uint8Array<ArrayBuffer>) : undefined);
 
+/** The runtime counts requests by the real minute, whatever a test says the time is. A new one that begins half-way through a count would start it again, so wait for it. */
+export async function roomInMinute(): Promise<void> { const left = 60_000 - vi.getRealSystemTime() % 60_000; if (left < 15_000) await new Promise((r) => { setTimeout(r, left + 50); }); }
 export async function raw(call: string, body: Uint8Array | string, o: { token?: string; proof?: string; address?: string; method?: string; headers?: Record<string, string> } = {}): Promise<Response> {
   const method = o.method ?? 'POST';
   return main.fetch(new Request(`https://${HOST}/v1/${call}`, { method, ...(method === 'GET' ? {} : { body: body as BodyInit }),

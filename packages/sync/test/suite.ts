@@ -15,8 +15,8 @@ export interface World {
   later(ms: number): void;
   /** `got` is exactly `want`. */
   is(got: unknown, want: unknown, note?: string): void;
-  /** A test at the start of a minute, counted as the real limits count. */
-  minute(): void;
+  /** From here on requests are counted as the real limits count them, and no new minute begins before the next few hundred are done. */
+  minute(): void | Promise<void>;
 }
 interface Seat { h: Holder; me: string; as: Pass; dev: number; n: number }
 
@@ -182,6 +182,15 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     const most = Math.floor((LIMITS.writesADay - 1) / 200); for (let k = 0; k < most; k++) w.is(await ask(k), {}, String(k)); for (let i = 0; i < 20; i++) w.is(await ask(most - 1), {}, 'the same again'); w.is(await ask(most), { no: 'full' });
     w.is((await l.call('push', { items: [l.box()] })).head, 1, 'boxes are counted by themselves'); w.is((await l.call('pull', { after: 0, max: 0 })).head, 1); w.later(86_400_000); w.is(await ask(most), {});
   }],
+  ['a day whose rows are used up: no call writes more, and a device can still be taken out and reminders switched off', async (w) => {
+    const l = await begun(w), at = 2_200_000_200 - 2_200_000_200 % 300, file = rand(16), box = l.box(l.phone, 50, 1).box, key = await l.letIn('passkey'), tablet = await l.letIn('device'); let used = 2;
+    w.is((await l.call('push', { items: [{ n: 1, box }] })).head, 1); l.phone.n = 1; w.is(await l.call('filePut', { file, i: 0, parts: 1, box }), {}); w.is(await l.call('endpoint', { url: push }), {}); used += 2;
+    for (let k = 0; used < LIMITS.writesADay; k++) { const n = Math.min(200, LIMITS.writesADay - used); w.is(await l.call('remind', { set: Array.from({ length: n }, (_, id) => ({ id, at: at + 300 * k, body: new Uint8Array([7]) as Bytes })), drop: [] }), {}); used += n; }
+    const paper = memberEntry(l.ring.ring, await holder(), 'paper'), no: { [K in Call]?: In<K> } = { foldStart: { upto: 1, parts: 1 }, filePut: { file: rand(16), i: 0, parts: 1, box }, fileDrop: { files: [file] }, paperPut: { id: paper.id, name: rand(16), note: rand(72) }, endpoint: { url: `${push}y` }, remind: { set: [], drop: [1] },
+      ringAdd: { vault: [await add(l.ring, l.phone.h, l.phone.me, l.key, paper)], sealed: [] } };
+    for (const [name, body] of Object.entries(no) as [Call, In<Call>][]) w.is(await l.call(name, body as never), { no: 'full' }, name);
+    w.is(await l.call('endpoint', { url: null }), {}); w.is(await l.takeOut([tablet.me]), {}); w.is(await l.call('pull', { after: 0, max: 0 }, tablet.as), { status: 401 }); w.is(await l.takeOut([key.me]), {}); w.is((await l.call('push', { items: [l.box()] })).head, 2);
+  }],
   ['a mailbox: open for ten minutes, and whoever writes a slot first has it', async (w) => {
     const l = await begun(w), name = rand(16), note = rand(500); await l.letIn('passkey'); w.is(await w.call('linkGet', { name, slot: 'old1' }), { no: 'unknown' }); w.is(await w.call('linkPut', { name, slot: 'old1', body: note }), { no: 'unknown' }); w.is(await l.call('linkOpen', { name }), {});
     w.is(await w.call('linkGet', { name, slot: 'new1' }), { no: 'wait' }); for (let i = 0; i < 2; i++) w.is(await w.call('linkPut', { name, slot: 'new1', body: note }), {}); w.is(await w.call('linkPut', { name, slot: 'new1', body: rand(500) }), { no: 'taken' }); w.is(await w.call('linkGet', { name, slot: 'new1' }), { body: note });
@@ -198,12 +207,12 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.is(await l.call('pull', { after: 0, max: 0 }), { status: 401 }); w.is(await l.call('erase', { sure: true }), { status: 401 }); w.is((await l.signIn(l.phone.h)).got, { no: 'gone' }); w.is(await w.call('find', { name }), { no: 'unknown' }); w.is(await w.call('begin', { code: l.code, ring: [l.first], sealed: [] }), { no: 'code' });
   }],
   ['nobody uses up another\'s minute, and whoever asks too often waits', async (w) => {
-    const l = await begun(w), tablet = (await l.letIn('passkey'), await l.letIn('device')), pull = (as: Pass | string, address: string) => w.call('pull', { after: 0, max: 0 }, as, address); w.minute();
+    const l = await begun(w), tablet = (await l.letIn('passkey'), await l.letIn('device')), pull = (as: Pass | string, address: string) => w.call('pull', { after: 0, max: 0 }, as, address); await w.minute();
     const made = `${l.phone.as.token.split('.')[0]}.${'A'.repeat(64)}`; const refused = async (as: Pass | string, address: string) => { const got: Record<number, number> = {}; for (let i = 0; i < PER_MINUTE.address + 20; i++) { const { status = 200 } = await pull(as, address); got[status] = (got[status] ?? 0) + 1; } return got; };
     // Who sends tokens that are refused uses up the minute of the place they come from. Whoever has a good one is not held back by that, not even from there.
-    w.is(await refused(made, '198.51.100.7'), { 401: PER_MINUTE.address, 429: 20 }); w.is((await pull(l.phone.as, '198.51.100.7')).head, 0); let slow = 0; for (let i = 0; i < PER_MINUTE.session + 20; i++) if ((await pull(tablet.as, '198.51.100.8')).status === 429) slow++; w.is(slow, 20); w.is((await pull(l.phone.as, '198.51.100.8')).head, 0);
-    slow = 0; for (let i = 0; i < PER_MINUTE.address + 5; i++) if ((await w.call('find', { name: rand(16) }, undefined, '198.51.100.9')).status === 429) slow++; w.is(slow, 5);
+    w.is(await refused(made, '198.51.100.7'), { 401: PER_MINUTE.address, 429: 20 }); w.is((await pull(l.phone.as, '198.51.100.7')).head, 0); await w.minute(); let slow = 0; for (let i = 0; i < PER_MINUTE.session + 20; i++) if ((await pull(tablet.as, '198.51.100.8')).status === 429) slow++; w.is(slow, 20); w.is((await pull(l.phone.as, '198.51.100.8')).head, 0);
+    await w.minute(); slow = 0; for (let i = 0; i < PER_MINUTE.address + 5; i++) if ((await w.call('find', { name: rand(16) }, undefined, '198.51.100.9')).status === 429) slow++; w.is(slow, 5);
     slow = 0; for (let i = 0; i < PER_MINUTE.link + 5; i++) if ((await w.call('linkGet', { name: rand(16), slot: 'old1' }, undefined, '198.51.100.9')).status === 429) slow++; w.is(slow, 5); w.is(await w.call('find', { name: rand(16) }, undefined, '198.51.100.10'), { no: 'unknown' });
-    const { as } = await l.signIn(tablet.h); w.is(await l.takeOut([tablet.me]), {}); w.is(await refused(as, '198.51.100.11'), { 401: PER_MINUTE.address, 429: 20 }, 'a token that was good once is no better'); w.is((await pull(l.phone.as, '198.51.100.11')).head, 0);
+    const { as } = await l.signIn(tablet.h); await w.minute(); w.is(await l.takeOut([tablet.me]), {}); w.is(await refused(as, '198.51.100.11'), { 401: PER_MINUTE.address, 429: 20 }, 'a token that was good once is no better'); w.is((await pull(l.phone.as, '198.51.100.11')).head, 0);
   }],
 ];

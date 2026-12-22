@@ -139,7 +139,7 @@ export class MemoryServer {
     const took = await takeRings(kept, changes, by);
     if ('no' in took) return refuse(took.no);
     if (vault.ring !== kept.vault || sealed.ring !== kept.sealed) return refuse('behind');        // someone was quicker while the signatures were checked
-    this.#spend(s, 'writes', changes.vault.length + changes.sealed.length);
+    if (!took.went.length) this.#spend(s, 'writes', changes.vault.length + changes.sealed.length);
     if (took.came.length) this.#spend(s, 'holders', took.came.length);
     vault.ring = took.vault; vault.changes.push(...changes.vault); sealed.ring = took.sealed; if (took.anew) sealed.changes.length = 0; sealed.changes.push(...changes.sealed);
     for (const [k, x] of s.sessions) if (took.went.includes(x.member)) s.sessions.delete(k);
@@ -236,7 +236,7 @@ export class MemoryServer {
       case 'fileDrop': { const mine = (body as In<'fileDrop'>).files.map(b64).filter((f) => s.files.has(f)); if (mine.length) this.#spend(s, 'writes', mine.length); for (const f of mine) s.files.delete(f); return {}; }
       case 'endpoint': {
         const { url } = body as In<'endpoint'>; if (url !== null && !goodEndpoint(url)) return { no: 'bad' };
-        if ((s.push.get(dev) ?? null) !== url) { this.#spend(s, 'writes', 1); s.push.set(dev, url); }
+        if ((s.push.get(dev) ?? null) !== url) { if (url !== null) this.#spend(s, 'writes', 1); s.push.set(dev, url); }
         if (url === null) s.reminders.delete(dev);
         return {};
       }

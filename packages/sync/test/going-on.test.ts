@@ -53,6 +53,11 @@ test('each of two devices has what the other lacks: both have everything in the 
   spoil(w, 0); await willing(a); p.box = gp; spoil(w, 1); await willing(b); q.box = gq; assert.deepEqual([a.texts('p'), a.texts('q'), b.texts('p'), b.texts('q')], [[], ['q'], ['p'], []]);
   for (let i = 0; i < 4; i++) { w.time += FOLD.mine + 1; await rounds(a, b); } for (const d of [a, b]) assert.deepEqual([d.texts('p'), d.texts('q'), d.sync.lacks, d.sync.differs], [['p'], ['q'], false, false]);
 });
+test('words that were replaced do not come back, though the one who folds never had them, nor anything else of their writer', async () => {
+  // Found by the random test below, seed 926820538. Only a later change told b that c's first words were gone.
+  const w = new World(), [a, b, c] = w.devices; c.put('p', { text: 'first' }); await rounds(c); await rounds(a); spoil(w, 0); w.time += 1000; a.put('p', { text: 'second' }); await rounds(a); w.time += 1000; b.put('p', { text: 'third' }); await willing(b); assert.equal(b.sync.lacks, true);
+  for (let i = 0; i < 4; i++) { w.time += FOLD.others + FOLD.mine; await willing(a, b, c); } for (const d of [a, b, c]) assert.deepEqual([d.texts('p'), d.sync.differs, d.sync.lacks], [['third', 'second'], false, false]); assert.equal(all(a.core), all(c.core)); assert.equal(all(b.core), all(c.core));
+});
 test('what a newer Vidura wrote is never offered to be left out', async () => {
   const w = new World(), [a, b] = w.devices; a.put('one', { text: 'one' }); await a.sync.push(); const row = w.space.log[0]; row.box = b.seat.lock.seal({ at: 'box', dev: a.seat.dev, n: 1 }, new Uint8Array([2, 0]));
   await assert.rejects(b.sync.round(), TooNew); assert.deepEqual([b.sync.fault, b.sync.goOn(), b.sync.lacks], [null, false, false]);

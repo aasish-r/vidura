@@ -10,10 +10,12 @@ const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? 
 const BREAKS = [
   ['a stolen token writes and deletes', VAULT, 'if (!READS.has(name) && !await requestOk(', 'if (!READS.has(name) && !name && !await requestOk(', 'a token alone reads'],
   ['whoever was taken out keeps the session', VAULT, "this.sql.exec('DELETE FROM session WHERE member = ?', id);", '', 'a removed device is out'],
-  ['a change checked against an older ring is stored', VAULT, "throw new Refused('behind');\n      this.spend('writes', m.vault", "this.made = true;\n      this.spend('writes', m.vault", 'two devices change a ring at the same moment'],
+  ['a change checked against an older ring is stored', VAULT, "throw new Refused('behind');\n      // Taking a holder", "this.made = true;\n      // Taking a holder", 'two devices change a ring at the same moment'],
   ['the note of a paper key stays when the key goes', VAULT, 'await this.tidy((p) => took.went.includes(p.id));', '', 'whoever is taken out'],
   ['a note that was on its way outlives the vault', VAULT, 'if (!this.made) { await door.drop([name]); throw new Status(401); }', '', 'on its way when everything was forgotten'],
   ['the same reminders are written again', VAULT, 'return !old || old.at !== r.at ||', 'return true || !old || old.at !== r.at ||', 'sent again cost nothing'],
+  ['a lost device stays in until tomorrow when the day is used up', VAULT, "if (!took.went.length) this.spend('writes'", "this.spend('writes'", 'rows are used up'],
+  ['folding costs nothing', VAULT, "this.spend('writes', 1);\n      for (const s of", 'for (const s of', 'rows are used up'],
   ['a forgotten vault leaves its invite', DOOR, "this.drop(names); this.sql.exec('DELETE FROM invite WHERE ring = ?', buf(ring));", 'this.drop(names); void ring;', 'forgetting takes everything'],
   ['a made-up token uses up the minute of the owner', GATE, "if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw new Status(401); }\n  await notTooFast(env.BY_SESSION, b64(s.keep));", "await notTooFast(env.BY_SESSION, token?.split('.')[0] ?? '');\n  if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw new Status(401); }", "nobody uses up another"],
   ['made-up tokens may be tried without end', GATE, "if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw", 'if (!s) { throw', 'nobody uses up another'],

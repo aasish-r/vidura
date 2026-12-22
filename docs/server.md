@@ -17,8 +17,8 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 **About one person** (in their own database, named by a random-looking id):
 
 - How many boxes were sent, by which of their devices, how large each is, and in which order. Not when each one came.
-- How many boxes each device sent today, and the date.
-- Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in. The id of a browser says that it is one.
+- How many boxes each device sent today, how many other rows were written, how many holders were let in, how many mailboxes were opened, and the date.
+- Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in. The id of a browser says that it is one. Of a paper key also whether it has been written down, and there is a second list of those that open sealed values.
 - When each device last signed in.
 - How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough.
 - For a browser that wants reminders: the address of its push service, and the hour of each waiting reminder to the nearest five minutes. The words are locked.
@@ -34,6 +34,36 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 
 "Forget everything" empties a vault at once. Cloudflare keeps a recovery copy of a database for 30 days, and we cannot switch that off.
 
+## What a request has to show
+
+| Request | Needs |
+| --- | --- |
+| Make a vault, sign in, find a vault with a paper key, use a mailbox | Nothing but what is in it. Counted by address |
+| Read boxes, parts, files and the lists of who may open the vault | A token |
+| Everything else: send, fold, forget, let in, take out, leave a note, get tickets | A token, and a signature over this very request by the key of the holder whose token it is |
+
+So whoever steals a token and no key can fetch locked boxes, and can change, delete and use up nothing. Taking that holder out ends the token at once. ([083](decisions/083-a-token-reads-a-key-writes.md))
+
+The signature names the call, the session and the bytes sent. It does not name a time. Somebody who could also record a whole signed request on its way could send that same one again while the session lasts. Nearly all of them do nothing the second time; an old reminder could come back.
+
+## Limits for one person
+
+They are in `LIMITS` in [`protocol.ts`](../packages/sync/src/protocol.ts). A day is a UTC day.
+
+| | Most |
+| --- | --- |
+| Boxes a day, all devices together | 2,000 |
+| Other rows a day: parts of a file or a snapshot, files dropped, reminders, notes, changes to a ring | 3,000 |
+| New holders a day · mailboxes a day | 5 · 20 |
+| The whole vault · while one device alone can open it | 100 MB · 5 MB |
+| Reminders waiting for one browser | 200 |
+| Parts in one snapshot · holders in one ring | 200 · 32 |
+| Lines open at once, and as many that have not shown a token yet | 20 |
+
+Three things never wait for tomorrow: taking a holder out, switching reminders off, and forgetting everything. What is on the server already is not written again and costs nothing. Forgetting a vault ends its invite, so the same one opens no second vault with a new day's allowance.
+
+A paper key counts as a way in once the person has said that it is written down. Until then no second device is let in and the vault stays small.
+
 ## Settings
 
 | Where | Name | Now | Meaning |
@@ -42,7 +72,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 | | `ALSO_HOSTS` | empty | Other addresses that still answer, with spaces between. Used during [a move](moving.md) |
 | | `FILES` | `object` | Where locked files sit. `r2` is cheaper on the paid plan, and needs a bucket bound as `BUCKET`. Old files stay readable after the switch |
 | | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
-| | `ratelimits` | 60 and 600 a minute | For one address before signing in, and for one vault |
+| | `ratelimits` | 60, 120 and 600 a minute | `BY_ADDRESS`: from one address before signing in, and refused tokens. `BY_LINK`: from one address, looking into a mailbox. `BY_SESSION`: one signed-in device. On IPv6 the first 64 bits are the address. The same numbers stand in `PER_MINUTE` in `protocol.ts`, and [a test](../packages/sync/test/suite.ts) counts them |
 | `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC) |
 | `packages/sync/src/protocol.ts` | `LIMITS`, `TIMES` | | Sizes and times that both sides must agree on |
 | `apps/front/android.json` | `certs` | empty | SHA-256 of the phone app's signing certificate |
@@ -104,7 +134,7 @@ Rows written, counted in Cloudflare's runtime and checked by [a test](../workers
 | Pull | 0 |
 | Fold 102 boxes into 6 parts | 110 |
 | Sign in | 1 |
-| Let in or remove a holder | 3 or more |
+| Let in or take out a holder | 3 or more |
 | 50 tickets | 1 |
 | One model call | 2 |
 | A reminder · the next one due | 1 · 2 |

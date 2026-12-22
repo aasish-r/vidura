@@ -123,6 +123,7 @@ export const MUTANTS: Mutant[] = [
   m('asked', MEMORY, 'the note of a paper key goes with the key', 'this.#tidy(s, (id) => took.went.includes(id));', ''),
   m('asked', MEMORY, 'the invite of a vault that was forgotten opens nothing', 'if (x.ring === s.rings.vault.ring!.ring) this.codes.delete(code);', ''),
   m('asked', TAKE, "a day's allowance ends", 'got <= 0 || got > left', 'got <= 0'),
+  m('asked', MEMORY, 'a lost device can be taken out on a day whose rows are used up', "if (!took.went.length) this.#spend(s, 'writes'", "this.#spend(s, 'writes'"),
   // ---- a device that is stopped between two writes ----
   m('stops', ACCOUNT, 'the key in use is kept until the next one counts', "save('vault', concat(this.#seed, seed))", "save('vault', seed)"),
   m('stops', ACCOUNT, 'after a stop it is the same new device, and is let in once', "kept?.length === 64 ? kept.slice(32) : null", 'null'),
@@ -156,8 +157,8 @@ export const MUTANTS: Mutant[] = [
   m('going', SYNC, 'each of two devices gets what the other has', 'among(missing.kept, x) ||', ''),
   m('going', SYNC, 'nobody can open it: the log goes on without it', 'others.every((d) => among(missing.said?.[d], x))', '!others'),
   m('going', SYNC, 'nobody is told that two devices differ while one reads again', '!m.joining && m.cursor >= m.ahead &&', '!m.joining &&'),
-  m('going', CORE, 'words that never came are not taken for words that were replaced', "!gaps.get(seen)!.some((g) => inGap(g, at) && !g.over?.includes(word))", 'true'),
-  m('going', CORE, 'nor do they come back once someone has replaced them', 'inGap(g, at) && !g.over?.includes(word)', 'inGap(g, at)'),
+  m('going', CORE, 'words that never came are not taken for words that were replaced', '&& !gaps.get(seen)!.some((g) => inGap(g, at)));', ');'),
+  m('going', CORE, 'nor do they come back once someone has replaced them', 'gaps.get(seen)!.some((g) => g.over?.includes(word)) || (at', '(at'),
   m('going', SYNC, 'a snapshot that breaks a rule is said', "if (why === 'bad') throw new Fault('refused');", ''),
   m('going', SYNC, 'a full day is not asked again at once', "if (why === 'full') this.#foldAfter = this.#o.now() + 3_600_000;", ''),
   m('going', SYNC, 'a file goes under the new key', "if (r.no !== 'old-key' || tries > 3) throw new Fault('refused');", "if (r) throw new Fault('refused');"),

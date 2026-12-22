@@ -6,7 +6,7 @@ import { encode } from '@vidura/sync/cbor';
 import { LIMITS, TIMES } from '@vidura/sync/protocol';
 import { Door } from '../src/door.ts';
 import { placeOf } from '../src/index.ts';
-import { E, HOST, box, call, inside, invite, letIn, main, newLife, raw, session, takeOut } from './client.ts';
+import { E, HOST, box, call, inside, invite, letIn, main, newLife, raw, roomInMinute, session, takeOut } from './client.ts';
 
 // Far ahead of the real clock, which the runtime uses for alarms: here an alarm runs when a test says so.
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2036, 11, 17, 11, 12) }); });
@@ -79,8 +79,8 @@ describe('a stranger', () => {
     const slow = await raw('find', encode({ name: rand(16) }), { address });
     expect([slow.status, slow.headers.get('retry-after')]).toEqual([429, '60']);
   });
-  test('has one allowance for a whole home network, however many addresses it has', async () => {
-    const codes: number[] = []; for (let i = 0; i < 65; i++) codes.push((await raw('find', encode({ name: rand(16) }), { address: `2001:db8:fffe:1::${(i + 1).toString(16)}` })).status);
+  test('has one allowance for a whole home network, however many addresses it has', { timeout: 40_000 }, async () => {
+    await roomInMinute(); const codes: number[] = []; for (let i = 0; i < 65; i++) codes.push((await raw('find', encode({ name: rand(16) }), { address: `2001:db8:fffe:1::${(i + 1).toString(16)}` })).status);
     expect(codes.filter((c) => c === 429)).toHaveLength(5); expect((await raw('find', encode({ name: rand(16) }), { address: '2001:db8:fffe:2::1' })).status).toBe(200);
     for (const [ip, place] of [['198.51.100.7', '198.51.100.7'], ['2001:db8:0:1:2:3:4:5', '2001:db8:0:1'], ['2001:0db8::9', '2001:db8:0:0'], ['::1', '0:0:0:0'], ['::ffff:198.51.100.7', '198.51.100.7'], ['none', 'none']]) expect(placeOf(ip)).toBe(place);
   });

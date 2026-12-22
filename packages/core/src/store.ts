@@ -321,7 +321,8 @@ export class Store {
    */
   join(s: Snapshot, before?: Map<string, Stamp>): Set<Id> {
     const touched = new Set<Id>(), theirs = new Map(s.seen), mine = before ?? this.seen, gaps = new Map([[theirs, s.gaps ?? []], [mine, this.gaps]]);
-    const had = (seen: Map<string, Stamp>, at: Stamp, word: string) => at <= (seen.get(deviceOf(at)) ?? '') && !gaps.get(seen)!.some((g) => inGap(g, at) && !g.over?.includes(word));
+    // Words in a gap that a later change replaced are known to be gone, also by one who has read nothing else from that device.
+    const had = (seen: Map<string, Stamp>, at: Stamp, word: string) => gaps.get(seen)!.some((g) => g.over?.includes(word)) || (at <= (seen.get(deviceOf(at)) ?? '') && !gaps.get(seen)!.some((g) => inGap(g, at)));
     for (const id of s.forgotten) if (!this.forgotten.has(id)) { this.erase(id); touched.add(id); }
     const recs = new Map(s.recs.map((r) => [r.id, r as unknown as Record<string, unknown>]));
     for (const [id, regs] of s.regs) {

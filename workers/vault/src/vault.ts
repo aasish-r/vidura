@@ -166,7 +166,8 @@ export class Vault extends DurableObject<Env> {
     endpoint: async ({ url }, who) => {
       if (url !== null && !goodEndpoint(url)) throw new Refused('bad');
       if ((this.rows<{ push: string | null }>('SELECT push FROM device WHERE dev = ?', who.dev)[0]?.push ?? null) !== url) {
-        this.spend('writes', 1); this.sql.exec('INSERT INTO device VALUES(?, 0, NULL, 0, 0, ?) ON CONFLICT(dev) DO UPDATE SET push = excluded.push', who.dev, url);
+        if (url !== null) this.spend('writes', 1);                          // switching off always works
+        this.sql.exec('INSERT INTO device VALUES(?, 0, NULL, 0, 0, ?) ON CONFLICT(dev) DO UPDATE SET push = excluded.push', who.dev, url);
       }
       if (url === null) { this.silence(who.dev); await this.wake(); }
       return {};
@@ -236,7 +237,8 @@ export class Vault extends DurableObject<Env> {
       // The check waited for the runtime, so look again: another device may have changed a ring meanwhile, or taken this one out.
       const now = this.ring(0), sealed = this.ring(1);
       if (now?.n !== kept.vault.n || sealed?.ring !== kept.sealed?.ring || sealed?.n !== kept.sealed?.n) throw new Refused('behind');
-      this.spend('writes', m.vault.length + m.sealed.length);
+      // Taking a holder out is never put off to tomorrow. It needs no count: nobody can be taken out who was not let in, and that is counted.
+      if (!took.went.length) this.spend('writes', m.vault.length + m.sealed.length);
       if (took.came.length) this.spend('holders', took.came.length);
       if (took.anew) this.sql.exec('DELETE FROM ring WHERE id >= ? AND id < ?', RING, 2 * RING);
       for (const [w, changes, ring] of [[0, m.vault, took.vault], [1, m.sealed, took.sealed]] as const) if (ring && changes.length) {

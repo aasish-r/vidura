@@ -1,0 +1,18 @@
+# 083 · A token reads, a key writes
+
+22 December 2026 · team V3 · changes point 2 of [081](081-sign-in-with-the-ring.md) · the code is in `packages/crypto/src/session.ts`, `packages/sync/src/server.ts` and `workers/vault/src/vault.ts`
+
+**Choice.**
+1. A session's token alone fetches locked boxes and nothing else. Every other signed-in request carries a signature by the holder's own key, the one the ring lists, over the call, the session and the bytes sent. The server checks it.
+2. The vault's ring names the one ring that locks sealed values. The server takes no other in its place, and lets in only holders of the vault. What changes both rings is one request.
+3. A paper key counts as a way in from the moment the person says it is written down. A signed change to the ring says so, and only then does the one before it end.
+4. A refused token counts against the address it comes from, never against the vault. A device's minute belongs to its session.
+
+**Options weighed.**
+- *A fresh sign-in before what cannot be undone.* That was the rule. It left pushing and folding to anyone with a token, and folding deletes.
+- *A signature on every request, reading too.* Reading is by far the most frequent, and what it gives is locked. It would cost each device a signature for each look, and protect only sizes and counts.
+- *Short tokens, renewed often.* A stolen one would still work for a while, and each renewal writes a row.
+
+**What it costs.** One signature to make and one to check, for a request that writes. The server cannot check what is inside a box: a device that holds a key and has gone wrong can still send one that nobody opens. [084](084-going-on-without-a-box.md) is for that.
+
+**What would change our mind.** A second kind of holder that may write and has no key of its own in the ring.

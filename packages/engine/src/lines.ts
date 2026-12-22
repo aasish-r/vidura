@@ -33,6 +33,7 @@ export const L = {
     corrected: (was: string, now: string) => `You said ${was}. The statement says ${now}, and I count ${now}.`, correctedMany: (n: number) => `I count ${inWords(n)} of them as the statement has them, and not as you said.`,
     gap: (days: string) => `No paper covers ${days}, so a payment may be missing.`, to: 'to', and: 'and',
     unread: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'line' : 'lines'} I could not prove, so I left ${n === 1 ? 'it' : 'them'} out.`,
+    here: (month?: string) => month ? `Your statement for ${month} is here.` : 'A statement is here.', shall: 'Shall I file it?',
     already: 'I have this paper already.', nothingKept: 'Then I have kept nothing from it.', noSum: 'This statement does not add up on my reading, so I have kept only the total and the due date.',
     notRead: 'I have kept the file, but I could not read it.', again: 'I no longer have that paper open. Hand it over once more.', noReader: 'I cannot read papers here.',
     locked: (missing: string[]) => { const names = missing.map((m) => SEALS[m]).filter(Boolean); return `This file is locked, so I have only kept it.${names.length ? ` Banks make the password of facts like these: ${names.join(', ')}. They belong under Sealed.` : ''}`; },

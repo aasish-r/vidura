@@ -21,9 +21,9 @@ export function page(html: string, rules: string): string {
   return out;
 }
 
-/** Shown instead of the app when the phone's web view is too old to hold the records. It uses nothing new and nothing from outside. */
+/** Shown instead of the app when the phone's web view is too old to hold the records. It uses nothing new and nothing from outside. Capacitor hands the `market:` address to Android. */
 const OLD = `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="color-scheme" content="light dark" />
-<title>Vidura</title></head><body><h1>One update first</h1><p>Vidura needs a newer <b>Android System WebView</b>, version 144 or later. It is in the Play Store, and free.</p><p>Your records are untouched.</p></body></html>
+<title>Vidura</title><style>body { margin: 4rem 24px; font: 1.0625rem/1.5 sans-serif } h1 { font-size: 1.5rem } a { display: inline-block; padding: 14px 22px; border-radius: 26px; background: CanvasText; color: Canvas; text-decoration: none }</style></head><body><h1>One update first</h1><p>Vidura needs a newer <b>Android System WebView</b>, version 144 or later. It is free.</p><p><a href="market://details?id=com.google.android.webview">Open the Play Store</a></p><p>Your records are untouched.</p></body></html>
 `;
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

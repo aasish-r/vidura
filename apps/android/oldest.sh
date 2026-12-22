@@ -14,4 +14,8 @@ adb shell pidof $app >/dev/null && say pass "It runs" || say fail "It runs"
 # Looked at twice: the web view tells its words only to someone who has asked before.
 adb shell uiautomator dump /data/local/tmp/window.xml >/dev/null; sleep 5; adb shell uiautomator dump /data/local/tmp/window.xml >/dev/null; adb shell cat /data/local/tmp/window.xml > "$pictures/window.xml"
 grep -q "WebView" "$pictures/window.xml" && grep -q "One update first" "$pictures/window.xml" && say pass "It says that the web view is too old" || say fail "It says that the web view is too old"
+at=$(grep -oE 'text="Open the Play Store"[^>]*bounds="[^"]*"' "$pictures/window.xml" | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); read -r x1 y1 x2 y2 <<< "$at"
+# This emulator has no Play Store. That Android is asked for that page is as far as it goes here.
+adb logcat -c; [ -n "${y2:-}" ] && adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 3
+adb logcat -d | grep 'START u0' | grep -q 'dat=market://details' && say pass "Its button asks for the web view's page in the Play Store" || say fail "Its button asks for the web view's page in the Play Store"
 exit $bad

@@ -106,7 +106,7 @@ const BREAKS = [
   ['a medicine in another script is a task: it rings once', 'packages/assistant/src/medicine.ts', '((theirs || beside ||', '((beside ||', 'medicine', 'a medicine said in any script'],
   ['the English beside a word is not looked at: a medicine rings once', 'packages/assistant/src/medicine.ts', '((theirs || beside ||', '((theirs ||', '../assistant/remedy', 'where the word is not on any list'],
   ['a word nobody can place rings once and nobody asks', 'packages/assistant/src/medicine.ts', 'if (notLatin(x.what) && !gloss && x.time', 'if (false && !gloss && x.time', '../assistant/remedy', 'another script, a word nobody can place'],
-  ['a loan word in Tamil letters is unknown', 'packages/assistant/src/remedy.ts', 'TAMIL.test(w) ? LOAN_TA.get(hard(b)) :', '', '../assistant/remedy', 'a medicine is one in every language'],
+  ['a loan word in Tamil letters is unknown', 'packages/assistant/src/remedy.ts', 'const all = (tamil ? LOAN_TA : LOAN)()', 'const all = LOAN()', '../assistant/remedy', 'a medicine is one in every language'],
   ['a dose not taken is taken, in Telugu', 'packages/assistant/src/remedy.ts', '(NOT_AT_END.test(w) ||', '(', 'medicine', 'taken and not taken, in letters of India'],
   ['a reading marks a dose', 'packages/engine/src/deeds.ts', '&& !!c.s.find(h.thing) && !isDose(c.s, h))', '&& !!c.s.find(h.thing))', 'medicine', 'a reading, a test or an illness'],
   ['a loose search marks a dose', 'packages/assistant/src/turn.ts', 'near.filter((n) => !meds.some((m) => m.id === n.id))', 'near', 'medicine', 'a reading, a test or an illness'],
@@ -123,8 +123,15 @@ const BREAKS = [
   ['a dose said twice is two', 'packages/engine/src/deeds.ts', 'facts(t.rule!) === facts(rule) &&', 'false &&', 'medicine', 'said twice'],
   ['a new name leaves the old one on the dose', 'packages/engine/src/commands.ts', 'next.name !== t.name ? renamed(c, next, t) : [next]', 'false ? [] : [next]', 'medicine', 'a medicine renamed'],
   ['a forgotten medicine goes on ringing: a dose of nothing', 'packages/engine/src/commands.ts', '[...hours, ...[id, ...hours]', '[...[id]', 'medicine', 'a medicine renamed'],
-  ['a dose without an hour', 'packages/assistant/src/turn.ts', 'when: { ...when, at: t } });', 'when });', 'medicine', 'always gets an hour'],
-  ['a second dose beside the one of that day', 'packages/engine/src/deeds.ts', 'const due = x.repeat ? undefined :', 'const due = true ? undefined :', 'medicine', 'always gets an hour'],
+  ['an hour is added to a dose', 'packages/assistant/src/turn.ts', "      if (!when.at) { if (p.question) p.deeds.push(", "      if (!when.at) when.at = '08:00'; if (!when.at) { if (p.question) p.deeds.push(", 'dose-question', 'no hour is added to a medicine'],
+  ['an hour that only the reader wrote is kept for a dose', 'packages/assistant/src/turn.ts', "if (when.at && !hourSaid(when.at, said) && !soonSaid(", "if (false && !soonSaid(", 'dose-question', 'eight is of the morning'],
+  ['a question about a dose rests on the model in most languages', 'packages/assistant/src/limits.ts', "if (!hit.length || !(asked ||", "if (true || !(asked ||", 'dose-question', 'a question about a dose is answered by nobody'],
+  ['a question that was read as a change changes a dose', 'packages/assistant/src/limits.ts', "'choice', 'task', 'event', 'move', 'drop', 'done', 'log', 'track', 'correct', 'goal'", "'choice', 'task', 'event'", 'dose-question', 'a question about a dose is answered by nobody'],
+  ['to be reminded of a tablet is refused', 'packages/assistant/src/limits.ts', "  if (reminds(said)) return { ...r,", "  if (false) return { ...r,", 'dose-question', 'to be reminded of a tablet'],
+  ['"two more tablets" is two o\'clock', 'packages/assistant/src/turn.ts', '|| saysMedicine(text) || !timeOnly(text)) return undefined;', ') return undefined;', 'dose-question', 'a question about two more tablets'],
+  ['eight is taken for the morning', 'packages/assistant/src/which.ts', "if (early === late) out.push([pad(h % 12, m), pad(h % 12 + 12, m)].sort());", "if (early === late) out.push([pad(h % 12, m)]);", 'dose-question', 'eight is of the morning'],
+  ['a question mark of another script is none', 'packages/assistant/src/remedy.ts', "[?？؟⸮՞፧]", "[?]", 'dose-question', 'a question about a dose is answered by nobody'],
+  ['a second dose beside the one of that day', 'packages/engine/src/deeds.ts', 'const due = x.repeat ? undefined :', 'const due = true ? undefined :', 'medicine', 'one evening'],
   ['a course that is over is "my tablet": a dose of last week', 'packages/assistant/src/which.ts', 'all.filter((m) => !m.over)', 'all', 'medicine', 'a course that ended'],
   ['a dose after the last day is lost', 'packages/engine/src/deeds.ts', '.some((t) => !t.rule!.until || t.rule!.until >= day)', '.length', 'medicine', 'a course that is over'],
   ['a dose is offered when nobody named one', 'packages/assistant/src/turn.ts', "open = h.me.open.filter((o) => !own.has(o.id)).slice(0, 5); if (d.do !== 'correct'", "open = h.me.open.slice(0, 5); if (d.do !== 'correct'", 'medicine', 'a course that is over'],
@@ -256,7 +263,7 @@ const BREAKS = [
   ['what the reader left out is missing on the phone', 'packages/assistant/src/relay.ts', "if (form === 'short') out = filled(out);", '', '../assistant/short', 'what was left out is empty again'],
   ['a field that is missing in the whole form is filled in', 'packages/assistant/src/relay.ts', "if (form === 'short') out = filled(out);", 'out = filled(out);', '../assistant/short', 'in the whole form a field that is missing'],
   ['a reader that says nothing of a doubt had none', 'packages/assistant/src/check.ts', "if (typeof o.unsure !== 'string') return null;", '', '../assistant/short', 'in the whole form a field that is missing'],
-  ['asked this or that, the line says do it', 'packages/assistant/src/costs.ts', "p.form === 'either' && about ?", "p.form === 'one' && !about ?", '../assistant/weighing', 'asked "this or that"'],
+  ['asked this or that, the line says do it', 'packages/assistant/src/costs.ts', "(p.form === 'either' || either(o.said ?? '', code ?? v.reads)) && about ?", "p.form === 'one' && !about ?", '../assistant/weighing', 'asked "this or that"'],
   ['somebody else is sent to court', 'packages/assistant/src/speak.ts', '!lost && noWayOut(said, w.facts)', 'lost && noWayOut(said, w.facts)', '../assistant/weighing', 'what only this person can do'],
   ['a pudding is mourned', 'packages/assistant/src/speak.ts', 'grie[fv]', 'grie', '../assistant/weighing', 'a pudding for grandmother'],
   ['three hundred a month is three hundred', 'packages/assistant/src/speak.ts', "often(said, f.value, lang, h.me.currency)]", "'']", '../assistant/weighing', 'what comes every month'],
@@ -372,6 +379,12 @@ const BREAKS = [
   ["records: a shared text is called a note of theirs", 'packages/engine/src/answers/rows.ts', "(r.via === 'read' && !(isThing(r) && r.role === 'known'))", "false", 'outside', "a text that was shared"],
   ["records: the model is not told who wrote it", 'packages/assistant/src/speak.ts', "`, not their words, ${mask.hide(one(r.by, 60))}`", "''", 'outside', "the model is told whose words"],
   ["records: a line says they said it", 'packages/assistant/src/speak.ts', "if (!YOU_SAID.test(line)) return false;", "return false;", 'outside', "a line that calls them"],
+  ["choices: a day has room beside a matter of the heart", "packages/assistant/src/speak.ts", "if (bareForm && !w.ways.length && OF_ROOM.test(written))", "if (false)", "../assistant/kinds", "with nothing on record there is no day"],
+  ["choices: a price stands beside grief", "packages/assistant/src/speak.ts", "(LEFT.test(said) && h.me.people.some((x) => gone(x.is))) || notReady(said)", "(LEFT.test(said) && h.me.people.some((x) => gone(x.is)))", "../assistant/kinds", "beside grief stands no price"],
+  ["choices: what is sold later counts as lost", "packages/assistant/src/speak.ts", "soldLater(f, said) ? s.replace", "false ? s.replace", "../assistant/kinds", "what is sold later is not lost"],
+  ["choices: long awake at a wheel is not told to the model", "packages/assistant/src/speak.ts", "longAwake(said) ? ' They have been awake", "false ? ' They have been awake", "../assistant/kinds", "what is sold later is not lost"],
+  ["choices: a name stands otherwise than on record", "packages/assistant/src/speak.ts", "said = bareNames(asked, known, v.reads), w: Weighed", "said = asked, w: Weighed", "../assistant/kinds", "name"],
+  ["choices: a day is counted from a leaving that nobody dated", "packages/assistant/src/moments.ts", "|| FROM_THEN.test(text.slice(m.index! + m[0].length))", "", "../assistant/voice4", "days that somebody promised"],
   ["records: a paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "  if (lost.length) return { because: 'sums', rows: lost };", "  void lost;", '../money/unread', "an account: one unread row"],
   ["records: a card's paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "if (none.length) return { because: 'sums', rows: none };", "void none;", '../money/unread', "a card: unread rows"],
   ["records: a paper that shows no line it could read is a quiet month", 'packages/money/src/table.ts', "return rest.some((c) => /\\p{L}{3}/u.test(c.s))", "return false && rest.some((c) => /\\p{L}{3}/u.test(c.s))", '../money/unread', "a card: unread rows"],
@@ -410,13 +423,17 @@ const BREAKS = [
 const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
 /** Where a test's name stands. The questions to the server stand in a file of their own, because the real one is asked them too. */
 const words = (file) => [testOf(file), ...(file === '../sync/server' ? ['packages/sync/test/suite.ts'] : [])].map((f) => path.join(root, f)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
+/** A broken rule can make a test run for ever, and ending the process that started it leaves that test running, up to 10 GB of it. So each has a group of its own, and the whole group is ended: when its time is up, and when this script is stopped. */
+const groups = new Set(), endAll = () => { for (const pid of groups) try { process.kill(-pid, 'SIGKILL'); } catch { /* it has ended */ } };
+const ending = (p) => { const kill = () => { try { process.kill(-p.pid, 'SIGKILL'); } catch { /* it has ended */ } }, late = setTimeout(kill, 180_000); groups.add(p.pid); return () => { clearTimeout(late); groups.delete(p.pid); kill(); }; };
+process.on('exit', endAll); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { process.exit(1); });
 /** Runs one test, with one line broken or none. `failed` only when the test itself ran and failed: a fault that does not parse, or a test that never ran, proves nothing. */
 const run = (file, guard, broken) => new Promise((done) => {
   const seen = path.join(home, `${count++}`), { NODE_TEST_CONTEXT: _, ...env } = process.env;
   if (broken) env.BREAK_ONE = JSON.stringify({ ...broken, seen });
-  const p = spawn('node', [...(broken ? ['--import', import.meta.url] : []), '--test', '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, timeout: 180_000 });
+  const p = spawn('node', [...(broken ? ['--import', import.meta.url] : []), '--test', '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p);
   let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
-  p.on('close', (code, signal) => {
+  p.on('close', (code, signal) => { end();
     const mine = out.split('\n').filter((l) => /^\s*(not )?ok \d+ - /.test(l) && new RegExp(guard).test(l) && !/# SKIP/.test(l));
     done(!mine.length ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : mine.some((l) => /^\s*not ok/.test(l)) ? 'failed' : 'did not finish');
   });
@@ -425,8 +442,8 @@ const run = (file, guard, broken) => new Promise((done) => {
 let turn = Promise.resolve();
 const windows = (guard, broken) => { const mine = turn.then(() => new Promise((done) => {
   const seen = path.join(home, `${count++}`), env = { ...process.env, ...(broken ? { BREAK_SERVED: JSON.stringify({ ...broken, seen }) } : {}) };
-  const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, timeout: 180_000 }); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
-  p.on('close', (code, signal) => done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'));
+  const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
+  p.on('close', (code, signal) => { end(); done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'); });
 })); turn = mine; return mine; };
 const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only)), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };

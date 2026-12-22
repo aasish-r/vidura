@@ -32,7 +32,8 @@ export interface Named { id: Id; name: string; note?: string; outside?: true }  
 /** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
 export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. */
-export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { need: 'what'; said: string };
+/** `time`: at what time a medicine is taken. No hour is ever added to one by the phone. `times`: how many were said, as in "twice a day". */
+export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number } | { need: 'what'; said: string };
 
 /** `fast`: more in one minute than anybody says. `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
 export type Why = 'offline' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';

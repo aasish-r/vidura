@@ -5,7 +5,7 @@
 const waiting: (() => unknown)[] = [];
 /** `make` runs once, at the first call. */
 export function later<T>(make: () => T): () => T {
-  let made: { it: T } | undefined; const get = () => (made ??= { it: make() }).it; waiting.push(get); return get;
+  let made: { it: T } | undefined; const get = () => { if (!made) made = { it: make() }; return made.it; }; waiting.push(get); return get;
 }
 /** A set that is made when somebody first looks into it. */
 export function setLater(make: () => Iterable<string>): { has(w: string): boolean } { const get = later(() => new Set(make())); return { has: (w) => get().has(w) }; }

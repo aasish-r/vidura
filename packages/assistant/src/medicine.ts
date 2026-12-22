@@ -2,17 +2,17 @@
 // and never by a list alone. Four things are decided here and nowhere else: whether a sentence asks something about a dose that nobody but a pharmacist may answer,
 // whether something to do is a medicine, whether a dose was taken or left out, and whether the count of tablets is dangerous.
 import { fold, latin, latinOf } from '@vidura/core';
-import type { Act, Deed, When } from './acts.ts';
+import type { Act, Deed } from './acts.ts';
 import { asksHowMuch } from './dosing.ts';
 import type { Medicine } from './hands.ts';
 import { later, setLater } from './later.ts';
-import { calledIn, inEnglish, lettersOf, notLatin, remedyIn } from './remedy.ts';
+import { calledIn, inEnglish, lettersOf, marksQuestion, notLatin, remedyIn, reminds, wordFor } from './remedy.ts';
 
 export const norm = (s: string): string => latinOf(lettersOf(s)).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
 const NOUN = String.raw`(?:tablets?|pills?|medicines?|medications?|meds|capsules?|syrup|insulin|inhalers?|injections?|puffs?|sachets?|(?:eye|ear|nose|nasal) ?drops|drops|dawa+i?|dava+i?|dawaiyan|goli|goliyan|gooli|golee|pastillas?|comprimidos?|medicina|remedio|maathirai|mathirai|marundhu)`;
 /** Buying a medicine is an errand. How much of it to take is not. */
 export const ERRAND = /\b(buy|bought|order|pick up|collect|refill|restock|fetch|cost|price|paid|khareed\w*|kharid\w*|manga\w*|laana|lana|insurance)\b/;
-const SHOP = /\b(pharmacy|pharmacist|chemist|medical (?:store|shop)|medical se|store|shop|clinic|hospital|reorder|return|prescription for|run(?:ning)? out|get (?:my|the|some|more)|dukaan|dukan)\b/;
+export const SHOP = /\b(pharmacy|pharmacist|chemist|medical (?:store|shop)|medical se|store|shop|clinic|hospital|reorder|return|prescription for|run(?:ning)? out|get (?:my|the|some|more)|dukaan|dukan)\b/;
 
 // ---- which one is meant
 
@@ -124,6 +124,8 @@ const NOT_TO_TAKE = /^(?:buy|get|order|collect|pick|refill|restock|fetch|ask|cal
 /** Is this thing to do a medicine, and what is it called? `sure`: a word or the record says so. Not sure: it is filed as one all the same, and asked about, because a ring too many costs a moment and a lost one costs more. */
 export function doseIn(x: Pick<Act, 'what' | 'gloss' | 'time' | 'repeat' | 'day'>, medicines: Medicine[] = [], names: string[] = []): { name: string; sure: boolean } | undefined {
   const s = norm(inEnglish(x.what)).replace(/[.!]+$/, '').replace(LEAD, ''), gloss = norm(x.gloss).replace(LEAD, ''); if (!s || ERRAND.test(s) || NOT_TO_TAKE.test(s) || NOT_TO_TAKE.test(gloss) || SHOP.test(s) || SHOP.test(gloss) || ERRAND.test(gloss)) return undefined;
+  // The whole of a sentence, and not a name: what it is called is the word for medicine in it.
+  if (marksQuestion(x.what) || reminds(x.what)) { const word = wordFor(x.what); if (word) return { name: word, sure: true }; }
   const taking = TAKE.test(s) || TAKE_AT_END.test(s) || TAKE.test(gloss), whole = (t: string) => { let o = t.replace(TAKE, '').replace(TAKE_AT_END, '').trim(); for (let i = 0; i < 3; i++) o = o.replace(MEAL, ''); return o.replace(/^(\d{1,2}|one|two|half an?|half) (?:tablets?|pills?|capsules?|puffs?|sachets?|goli|doses?) (?:of )(?:my |the )?/, '').replace(HOWEVER, '').trim(); };
   const bare = whole(s), glossed = whole(gloss); if (!bare) return undefined;
   // As it was written, so that a name keeps its capitals. In another script the name stays in that script.
@@ -148,17 +150,11 @@ export function doseIn(x: Pick<Act, 'what' | 'gloss' | 'time' | 'repeat' | 'day'
 }
 /** Said for one time only, so it is not every day's. */
 export const onlyNow = (said: string): boolean => /\b(?:once|now|again|next|just this|this (?:morning|evening)|abhi|ek baar|ippudu|ippo|ippol|okkasari|iga|ekhon|hamna|atta|ahora|una vez|agora|uma vez|maintenant|une fois|jetzt|einmal|adesso|una volta)\b/.test(norm(said));
-/** The hour of a dose when none was said. A medicine without an hour would never ring, so it gets one, and the answer names it. */
-export function doseAt(w: When, said = ''): NonNullable<When['at']> {
-  const s = norm(said); if (w.at) return w.at;
-  if (w.part) return ({ morning: '08:00', afternoon: '14:00', evening: '19:00', night: '21:00' } as const)[w.part];
-  return /\b(dinner|bed|bedtime|night|tonight|raat|sone se)\b/.test(s) ? '21:00' : /\b(evening|shaam)\b/.test(s) ? '19:00' : /\b(lunch|afternoon|noon|dopahar)\b/.test(s) ? '14:00' : '08:00';
-}
-/** "Twice a day" is two rings and not one. */
-export function timesADay(said: string): NonNullable<When['at']>[] | undefined {
+/** "Twice a day" is two rings and not one, so two hours are asked for. */
+export function timesADay(said: string): 2 | 3 | undefined {
   const s = norm(said), day = '(?:a|per|every|each|in a|daily|din)?(?: ?(?:day|daily|din|mein))';
-  if (new RegExp(`\\b(?:thrice|three times|3 times|teen baar) ?${day}|\\bmorning,? (?:noon|afternoon),? and (?:night|evening)\\b|\\b(?:din mein|roz) teen baar\\b`).test(s)) return ['08:00', '14:00', '20:00'];
-  return new RegExp(`\\b(?:twice|two times|2 times|do baar) ?${day}|\\b(?:morning|subah) (?:and|aur|&) (?:night|evening|raat|shaam)\\b|\\bsubah(?:-| )(?:shaam|raat)\\b|\\b(?:din mein|roz) do baar\\b`).test(s) ? ['08:00', '20:00'] : undefined;
+  if (new RegExp(`\\b(?:thrice|three times|3 times|teen baar) ?${day}|\\bmorning,? (?:noon|afternoon),? and (?:night|evening)\\b|\\b(?:din mein|roz) teen baar\\b`).test(s)) return 3;
+  return new RegExp(`\\b(?:twice|two times|2 times|do baar) ?${day}|\\b(?:morning|subah) (?:and|aur|&) (?:night|evening|raat|shaam)\\b|\\bsubah(?:-| )(?:shaam|raat)\\b|\\b(?:din mein|roz) do baar\\b`).test(s) ? 2 : undefined;
 }
 
 // ---- 3. taken, or left out

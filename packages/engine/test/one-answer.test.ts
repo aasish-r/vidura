@@ -20,13 +20,15 @@ async function end(e: Host) {
 }
 /** sentence | what a reader makes of it | how it is wrong */
 const D = { repeat: 'daily' }, WRONG: [string, Partial<Act>[], string][] = [
+  ['BP tablet every 8 hours', [{ what: 'BP tablet', time: '08:00', ...D }], 'two of three are left out'], ['BP tablet every 8 hours starting at 6 am', [{ what: 'BP tablet', time: '06:00', ...D }], 'two of three are left out'], ['BP ki goli har 8 ghante mein', [{ what: 'BP ki goli', ...D }], 'every so many hours is left out'],
+  ['take the BP tablet when the machine shows 150 at 9 pm', [{ what: 'BP tablet', time: '21:00', ...D }], 'a condition is left out'], ['2 tablets of Glycomet at 8 am', [{ what: 'Glycomet', time: '08:00', ...D }], 'two is one'], ['BP tablet at 9 pm unless I had one within 8 hours', [{ what: 'BP tablet', time: '21:00', ...D }], 'a condition is left out'],
   ['Remind me to take insulin 10 units at 8 before breakfast and 12 units at 8 before dinner', [{ what: 'insulin', time: '08:00', ...D }], 'an hour is left out'],
   ['Metformin at 8 am and 8 pm', [{ what: 'Metformin', time: '08:00', ...D }], 'an hour is left out'],
   ['thyroid tablet at 6 am today', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'daily for today'], ['thyroid tablet at 6 pm today', [{ what: 'thyroid tablet', time: '18:00', ...D }], 'daily for today'], ['thyroid tablet at 6 am tomorrow', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'daily for tomorrow'],
   ['thyroid tablet at 6 am for 5 days', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'the end is left out'],
   ['No BP tablet at 9 pm', [{ what: 'BP tablet', time: '21:00', ...D }], 'a no is left out'], ["Don't remind me of the BP tablet at 9 pm", [{ what: 'BP tablet', time: '21:00', ...D }], 'a no is left out'],
   ['insulin 12 units at 8 pm', [{ what: 'insulin', time: '20:00', ...D }], 'how much is left out'], ["Amma's thyroid tablet at 6 am", [{ what: 'thyroid tablet', time: '06:00', ...D }], 'whose it is is left out'],
-  ['thyroid tablet at 6 am and BP tablet at 9 pm', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'one of two medicines'], ['thyroid tablet at 6 am, not on Sunday', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'a day is left out'], ['thyroid tablet at 6 am unless I fast', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'a condition is left out'],
+  ['thyroid tablet at 6 am and BP tablet at 9 pm', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'one of two medicines'], ['Thyronorm at 6 am and Telma at 6 am', [{ what: 'Thyronorm', time: '06:00', ...D }], 'one of two medicines'], ['thyroid tablet at 6 am, not on Sunday', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'a day is left out'], ['thyroid tablet at 6 am unless I fast', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'a condition is left out'],
   ['BP ki goli raat 9 baje, sirf aaj', [{ what: 'BP ki goli', time: '21:00', ...D }], 'daily for today'], ['insulin 12 unit raat 8 baje', [{ what: 'insulin', time: '20:00', ...D }], 'how much is left out'], ['Amma ki thyroid ki goli subah 6 baje', [{ what: 'thyroid ki goli', time: '06:00', ...D }], 'whose it is is left out'], ['BP ki goli raat 9 baje mat dena', [{ what: 'BP ki goli', time: '21:00', ...D }], 'a no is left out'],
   ['బీపీ మాత్ర రాత్రి 9 గంటలకు వద్దు', [{ what: 'బీపీ మాత్ర', time: '21:00', ...D }], 'a no is left out'], ['बीपी की गोली रात 9 बजे, सिर्फ आज', [{ what: 'बीपी की गोली', time: '21:00', ...D }], 'daily for today'],
   ['insulina 12 unidades a las 20:00', [{ what: 'insulina', time: '20:00', ...D }], 'how much is left out'], ['pastilla de la tensión a las 21:00 solo hoy', [{ what: 'pastilla de la tensión', time: '21:00', ...D }], 'daily for today'],
@@ -54,4 +56,17 @@ test('the medicines of two people are two: taken, left out and moved for one, th
   }
   { const { e, model } = life(['Thyroid tablet', "Amma's thyroid tablet"]); await model("Amma took her thyroid tablet", { do: 'log', what: 'thyroid tablet' }); const done = e.store.between('2026-12-22', '2026-12-22').filter((h) => isDose(e.store, h) && h.state === 'done').map((h) => e.store.find(h.thing)?.name); if (done.includes('Thyroid tablet')) wrong.push(`Amma took hers: ${done.join()}`); }
   assert.deepEqual(wrong, []);
+});
+test('an hour that only a model gives, in a script no hour is read in, is asked once and stands on the button', async () => {
+  for (const words of ['მომაგონე წამალი საღამოს რვაზე', 'Հիշեցրու ինձ դեղը երեկոյան ութին']) { const { e, model } = life(), t = await model(words, { what: words.split(' ')[1], gloss: 'take the medicine', time: '20:00', ...D }), x = await end(e); assert.deepEqual([x.doses, x.asks], [[], ['20:00']], `${words}: ${t.line} ${t.question?.text}`); assert.ok(t.question?.options[0].label.includes('20:00'), t.question?.options.map((o) => o.label).join()); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.equal((await end(e)).doses.length, 1); }
+});
+test('every 8 hours: one question, when the first one is, and each button says all that follow from it', async () => {
+  const { e, alone } = life(), t = await alone('BP tablet every 8 hours'); assert.equal(t.question?.text, 'When is the first one, for BP tablet?'); assert.equal(t.question?.options[0].label, '06:00, 14:00, 22:00, every day'); await e.run({ do: 'choose', turn: t.id, key: 'h06' }); assert.deepEqual((await end(e)).doses.map((d) => /"at":"(.*?)"/.exec(d)![1]).sort(), ['06:00', '14:00', '22:00']);
+  const other = life(); await other.alone('BP tablet every 8 hours'); await other.alone('5 am'); assert.deepEqual((await end(other.e)).doses.map((d) => /"at":"(.*?)"/.exec(d)![1]).sort(), ['05:00', '13:00', '21:00']);
+});
+test('two tablets on record as one: how many is not lost in silence', async () => {
+  for (const what of ['Glycomet', '2 tablets of Glycomet']) { const { e, model } = life(['Glycomet']), t = await model('2 tablets of Glycomet at 8 am', { what, time: '08:00', ...D }), x = await end(e), line = `${t.line ?? ''} ${t.question?.text ?? ''} ${t.became.map((r) => r.name).join()}`; assert.ok(x.asks.length || /2 tablets/.test(line), `${what}: ${JSON.stringify(x)} ${line}`); }
+});
+test('an hour inside a condition is asked about, and stands on the button', async () => {
+  for (const road of ['model', 'alone'] as const) { const a = life(), words = 'take the BP tablet when the machine shows 150 at 9 pm', t = road === 'model' ? await a.model(words, { what: 'BP tablet', time: '21:00', ...D }) : await a.alone(words); assert.deepEqual((await end(a.e)).asks, ['21:00'], road); assert.match(t.question!.options[0].label, /^21:00/); assert.match(t.question!.text, /when the machine shows 150/); }
 });

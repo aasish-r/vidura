@@ -83,6 +83,7 @@ export const ABROAD: Record<string, Row> = {
   leaveOut: ['Dejarlo fuera', 'Deixar de fora', 'Le laisser de côté', 'Weglassen', 'Lasciarlo fuori'], writeIt: ['Anotarlo', 'Anotar', 'Le noter', 'Notieren', 'Scriverlo'],
   addIt: ['Añadir', 'Adicionar', 'Ajouter', 'Hinzufügen', 'Aggiungi'], leaveIt: ['Dejarlo', 'Deixar', 'Laisser', 'Lassen', 'Lascia stare'], forgetIt: ['Olvidarlo', 'Esquecer', 'Oublier', 'Vergessen', 'Dimentica'], keepIt: ['Conservarlo', 'Manter', 'Garder', 'Behalten', 'Conserva'],
   aTask: ['Una tarea', 'Uma tarefa', 'Une tâche', 'Eine Aufgabe', 'Una cosa da fare'], someMoney: ['Dinero', 'Dinheiro', "De l'argent", 'Geld', 'Soldi'], onlyWords: ['Solo palabras', 'Só palavras', 'Juste des mots', 'Nur Worte', 'Solo parole'],
+  whenFirst: ['¿A qué hora es la primera, para {thing}?', 'A que horas é a primeira, para {thing}?', 'À quelle heure, la première fois, pour {thing} ?', 'Wann ist das erste Mal, für {thing}?', 'A che ora è la prima, per {thing}?'],
   whatTime: ['¿A qué hora, para {thing}?', 'A que horas, para {thing}?', 'À quelle heure, pour {thing} ?', 'Um wie viel Uhr, für {thing}?', 'A che ora, per {thing}?'],
   eachMorning: ['¿A qué hora cada mañana?', 'A que horas, toda manhã?', 'À quelle heure chaque matin ?', 'Um wie viel Uhr jeden Morgen?', 'A che ora ogni mattina?'],
   eachAfternoon: ['¿A qué hora cada tarde?', 'A que horas, toda tarde?', 'À quelle heure chaque après-midi ?', 'Um wie viel Uhr jeden Nachmittag?', 'A che ora ogni pomeriggio?'],

@@ -17,8 +17,8 @@ async function person(reads?: unknown[], heard: () => void = () => {}) {
 const MORE = [act('cannot', { what: 'medical' }), act('cannot', { what: 'other' }), act('task', { what: 'call Asha' }), act('spend', { what: 'pills', amount: '200' }), act('choice', { what: 'dolo' }), act('ask_records', { what: 'tablet' }), act('words', { what: 'x' }), act('log', { what: 'weight', amount: '60' })];
 const WORDS = ['how many', 'dolo', 'tablet', 'should I', 'can I take', 'my BP', 'at 9', 'paid 600', 'and', 'invest in', 'the doctor', 'kitni goli', 'today', 'please', 'mg', 'insulin'];
 
-test('a reading that holds care goes through our limits untouched, whatever the sentence and whatever else was read', () => {
-  fc.assert(fc.property(fc.array(fc.constantFrom(...WORDS), { minLength: 1, maxLength: 9 }), fc.array(fc.constantFrom(...MORE), { maxLength: 3 }), fc.nat(3), (words, more, at) => {
+test('a reading that holds care goes through our limits untouched, whatever the sentence and whatever else was read', async () => {
+  await fc.assert(fc.property(fc.array(fc.constantFrom(...WORDS), { minLength: 1, maxLength: 9 }), fc.array(fc.constantFrom(...MORE), { maxLength: 3 }), fc.nat(3), (words, more, at) => {
     const acts = [...more.slice(0, at), act('care'), ...more.slice(at)], read: Reading = { acts, unsure: 'none' }; assert.deepEqual(limit(read, `${words.join(' ')}?`), read);
   }), { numRuns: 500 });
 });

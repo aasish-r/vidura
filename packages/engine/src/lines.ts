@@ -117,7 +117,7 @@ export const L = {
   whatIFound: 'What I found', theFigures: 'The figures',
   // a choice, and a number that was caught
   alreadyChosen: 'You have chosen already. Ask again to see both ways.',
-  nothingChanges: 'Nothing changes.',
+  nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
   lastLikeThis: 'After the last one like this, you said',
@@ -249,13 +249,14 @@ export const L = {
   wentToModel: (n: number, card: number) => `Tap a line to say it is wrong, or not for this. ${upper(inWords(n + card))} ${n + card === 1 ? 'line' : 'lines'} went to the model with your words${card && n ? `: ${n === 1 ? 'this one' : `these ${inWords(n)}`}, and your card of ${inWords(card)}` : ''}. Names I recognise are swapped for stand-ins. Nothing from Sealed goes.`,
   // keys, devices and the copy on the server
   copy: {
-    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`,
+    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.',
+    refused: (copied: boolean) => `For an hour the server has not taken what is here, so ${copied ? 'the locked copy is an older one' : 'there is no locked copy yet'}. Your records are safe on this device. I try again every quarter of an hour.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
     stopped: {
       copy: 'This is a copy of another device of yours, so I have stopped copying. Open your lock here, and it goes on as a device of its own.',
       full: 'The locked copy is full. New words are kept on this device only.', lone: 'This is a copy of your only device. Make a key on paper, and it can join.', update: 'A newer Vidura is needed before anything is copied. Load the page again.',
       removed: 'This device was shut out from another one. What is here stays here, and nothing new is copied.', forgotten: 'Everything was forgotten from another device. The locked copy is gone, and these are the only records left.',
-      fault: 'The server’s copy does not fit what is here, so I have stopped copying. Your records are safe on this device, and new words are kept here. You can still take everything with you.',
+      fault: 'The server’s copy does not fit what is here, so I have stopped copying. Your records are safe on this device, and new words are kept here. I look again every quarter of an hour. You can still take everything with you.',
       broken: 'One piece of the locked copy does not open here, so I have stopped copying. Your records are safe on this device. I can go on without that piece, if you say so.',
     } as Record<string, string>,
     differs: 'Two of your devices do not hold quite the same. Nothing was deleted for it, and whoever gave you your invite would like to know.',

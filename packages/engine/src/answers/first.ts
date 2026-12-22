@@ -106,7 +106,7 @@ function onDay(c: Ctx): Offer | undefined {
 /** After something Vidura cannot do yet: shall it tell the people who make it? One offer for a kind of wish in a week, and none to somebody who said that nothing about their use may go. */
 function wishOffer(c: Ctx, h: Happening): Offer | undefined {
   const kind = replyOf(h)?.wish, text = h.text ?? '', last = kind && c.s.find(`offer:wish:${kind}`), [day, turn] = last?.text?.split(' ') ?? [];
-  if (!kind || !c.counts || c.counts.state === 'no' || !c.telling || c.telling.never(text) || (last?.state === 'done' && turn === h.id) || (day && turn !== h.id && day > addDays(c.today, -7))) return undefined;
+  if (!kind || !c.counts || c.counts.state === 'no' || !c.telling || c.telling.wants(c, text) || c.telling.never(text) || (last?.state === 'done' && turn === h.id) || (day && turn !== h.id && day > addDays(c.today, -7))) return undefined;
   const reads = kind === 'language' ? c.telling.language(text) : '';
   return { key: 'wish', line: say('askWish', {}, plain), button: L.offer.showWords, no: L.offer.noThanks, words: reads ? L.offer.answerIn(reads) : c.telling.shown(c, text), max: WORDS_MAX };
 }

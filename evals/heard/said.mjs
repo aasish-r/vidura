@@ -18,8 +18,16 @@ export const cases = fs.readFileSync(new URL('said.txt', import.meta.url), 'utf8
   for (const a of acts) if (a.amount && a.n === undefined) throw new Error(`line ${line}: ${a.amount} is a sum nobody worked out`);
   return { id: `${lang}-${line}`, lang, texts: script ? [latin, script] : [latin], acts, local, ...(w ? { wrong: { heard: w[1], meant: w[2], shows: w[3] } } : {}) };
 });
+/** The same sentence typed with care, where it was heard rightly. */
+const typed = new Map(fs.readFileSync(new URL('typed.txt', import.meta.url), 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.split('|').map((x) => x.trim())));
+for (const c of cases) if (!c.wrong !== typed.has(c.id)) throw new Error(`${c.id}: typed.txt holds those that were heard rightly, each once`);
+if (typed.size !== cases.filter((c) => !c.wrong).length) throw new Error('typed.txt has a line for nobody');
+/** What said.txt is about, by the way it was said. Several can be true of one. */
+export const kinds = (c) => [...(c.wrong ? ['a word heard wrongly'] : []), ...(/\b(no|nahi|kaadu|illa|nein|anzi|wait)\b.*\S/i.test(c.texts[0]) && /\bno (wait|sunday|tuesday|a las)|nahi sunday|kaadu|illa |nein um|anzi/i.test(c.texts[0]) ? ['put right in the middle'] : []), ...(c.acts.length > 1 ? ['several things in one breath'] : []), ...(/^[a-z]{2}-en$/.test(c.lang) ? ['two languages mixed'] : []), ...(c.acts.some((a) => a.said?.some((w) => w && !/\d/.test(w))) ? ['a sum in words'] : []), ...(/^(um|uh|so|okay|eh|äh|euh)\b/i.test(c.texts[0]) ? ['begins with um'] : [])];
+/** Every way of writing them. `as`: spoken in Latin letters, spoken in its own script, or typed with care. */
+export const writings = cases.flatMap((c) => [...c.texts.map((text, i) => ({ c, text, i, as: i ? 'script' : 'latin', key: `${c.id}:${i ? 'script' : 'latin'}` })), ...(typed.has(c.id) ? [{ c, text: typed.get(c.id), i: 0, as: 'typed', key: `${c.id}:typed` }] : [])]);
 /** As score.mjs wants it. */
-export const expect = (c) => (c.local ? { local: 'seal' } : { acts: c.acts.map((a) => ({ do: a.do, ...(a.what.length ? { what: a.what } : {}), ...(a.n !== undefined && !['log', 'track'].includes(a.do[0]) ? { amount: a.n, ...(a.currency ? { currency: a.currency } : {}) } : {}), ...(a.day ? { day: a.day } : {}), ...(a.time ? { time: a.time } : {}) })), extra: 1 });
+export const expect = (c, i = 0) => (c.local ? { local: 'seal' } : { acts: c.acts.map((a) => ({ do: a.do, ...(a.what.length && !['lend', 'borrow'].includes(a.do[0]) ? { what: a.what } : {}), ...(a.who[0] && ['lend', 'borrow'].includes(a.do[0]) ? { who: a.who[i] ?? a.who[0] } : {}), ...(a.n !== undefined && !['log', 'track'].includes(a.do[0]) ? { amount: a.n, ...(a.currency ? { currency: a.currency } : {}) } : {}), ...(a.day ? { day: a.day } : {}), ...(a.time ? { time: a.time } : {}) })), extra: 1 });
 /** What a reader that makes no mistake writes: words copied from this sentence, the rest in the small forms. */
 export const perfect = (c, text) => c.acts.map((a) => {
   const at = c.texts.indexOf(text), has = (w) => text.toLowerCase().includes(w.toLowerCase()), one = (l) => l[at] ?? l[0] ?? '';

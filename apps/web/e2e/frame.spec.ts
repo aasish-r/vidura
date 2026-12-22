@@ -102,6 +102,26 @@ test('a note that is being changed does not hand its words to the next note', as
   await expect(page.getByRole('textbox', { name: 'The note' })).toHaveCount(0);
 });
 
+test('whether to forget one note is not asked about the next note', async ({ page }) => {
+  await open(page, '#/note/rasam');
+  await goes(page, '#/note/places');                                         // both were seen before, so nothing is asked for again
+  await inside(page, 'button').filter({ hasText: 'Forget it' }).click();
+  await expect(inside(page, '.forget')).toBeVisible();
+  await goes(page, '#/note/rasam');
+  await expect(page.getByRole('heading', { name: 'Amma\'s rasam' })).toBeVisible();
+  await expect(inside(page, '.forget')).toHaveCount(0);
+});
+
+test('the list of what a note can hang on closes with its note', async ({ page }) => {
+  await open(page, '#/note/rasam');
+  await goes(page, '#/note/places');
+  await inside(page, '.tags .add').click();
+  await expect(inside(page, '.tags .add')).toHaveCount(0);                  // the whole list is open
+  await goes(page, '#/note/rasam');
+  await expect(page.getByRole('heading', { name: 'Amma\'s rasam' })).toBeVisible();
+  await expect(inside(page, '.tags .add')).toHaveCount(1);
+});
+
 // ---- Turning the phone, and unfolding it
 
 const UPRIGHT = { width: 390, height: 844 }, SIDE = { width: 915, height: 412 };

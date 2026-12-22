@@ -33,7 +33,7 @@ const Code = ({ link }: { link: string }) => {
 };
 
 export function LinkScreen() {
-  const at = useSignal<KeyBack | undefined>(undefined), line = useSignal(''), copied = useSignal<boolean | undefined>(undefined), busy = useSignal(false), here = useSignal(true), lock = useLock();
+  const at = useSignal<KeyBack | undefined>(undefined), line = useSignal(''), copied = useSignal<boolean | undefined>(undefined), busy = useSignal(false), here = useSignal(true), lock = useLock(true);
   /** The other device's code, or one of our own, which has a `link` to show. Its secret stays in this page's memory and is used once. */
   const code = useSignal<{ secret: string; link?: string } | undefined>(undefined);
   /** Both devices wait for each other here, for ten minutes. Answers at once when the lock has to be opened before anyone is let in. */

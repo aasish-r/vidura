@@ -4,9 +4,9 @@
 
 **Choice.**
 1. A device, a passkey and a paper key all sign in the same way: they sign a one-use challenge with the key the ring already lists. The server checks that one signature, and no passkey reply is ever sent to it.
-2. A session is a random token in the `Authorization` header, kept in the encrypted store. No cookie. What cannot be undone (forgetting everything, taking a holder out, replacing the paper key) needs a sign-in from the last five minutes, which the app makes by itself.
+2. A session is a random token in the `Authorization` header, kept in the encrypted store. No cookie. The token alone only reads. Everything that writes, deletes or costs carries a signature by the holder as well ([083](083-a-token-reads-a-key-writes.md)). At first a sign-in from the last five minutes was enough for that; it is not asked for any more.
 3. When two devices are linked, the new one first sends a fingerprint of its keys, and shows the keys only after the other has answered. Then both show six digits.
-4. No second device before a passkey or a paper key exists. Until then a vault is small, and lives and dies with its one device.
+4. No second device before there is a passkey, or a paper key that the person says is written down. Until then a vault is small, and lives and dies with its one device.
 
 **Options weighed**
 - *A second kind of key for signing in.* Two lists of who is in would have to agree, and a lost phone would have to be taken out of both.

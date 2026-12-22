@@ -16,6 +16,7 @@ import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
 import { FirstMinute } from './screens/first/first.tsx';
+import { AskedCard } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
 import { RecoveryScreen } from './screens/keys/recovery.tsx';
@@ -92,7 +93,7 @@ export function App() {
       <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></section>}
-        <main key="main">{first ? <FirstMinute /> : <Screen />}</main>
+        <main key="main">{first ? <FirstMinute /> : <><AskedCard /><Screen /></>}</main>
       </div>
       <Announcer key="heard" />
       {!wide.value && <SayBar key="bar" />}

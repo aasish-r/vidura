@@ -1,12 +1,15 @@
 // Where the locked bytes of attachments sit. FILES = "object" keeps them in the person's own object, which is all the free
 // plan offers. FILES = "r2" is eleven times cheaper per GB on the paid plan. The list of parts stays in the object either
 // way, so the two can be mixed: a part written before the switch is still found where it was put.
+import { Status } from './answer.ts';
 import type { Env } from './env.ts';
 
 type Part = { parts: number; box: ArrayBuffer | null };
 export class Files {
   private env: Env; private sql: () => SqlStorage; private vault: string;
-  constructor(env: Env, sql: () => SqlStorage, vault: string) { this.env = env; this.sql = sql; this.vault = vault; }
+  private open: () => boolean;
+  /** `open`: is the vault still there? A part may arrive while everything is being forgotten. */
+  constructor(env: Env, sql: () => SqlStorage, vault: string, open: () => boolean) { this.env = env; this.sql = sql; this.vault = vault; this.open = open; }
 
   private bucket(): R2Bucket { if (!this.env.BUCKET) throw new Error('no BUCKET'); return this.env.BUCKET; }
   private at(file: ArrayBuffer, i: number): string { return `${this.vault}/${[...new Uint8Array(file)].map((x) => x.toString(16).padStart(2, '0')).join('')}/${i}`; }
@@ -17,7 +20,7 @@ export class Files {
   async put(file: ArrayBuffer, i: number, parts: number, box: ArrayBuffer): Promise<void> {
     const away = this.env.FILES === 'r2';
     if (away) await this.bucket().put(this.at(file, i), box);
-    try { this.sql().exec('INSERT OR IGNORE INTO file VALUES(?, ?, ?, ?, ?)', file, i, parts, box.byteLength, away ? null : box); } catch (e) {
+    try { if (!this.open()) throw new Status(401); this.sql().exec('INSERT OR IGNORE INTO file VALUES(?, ?, ?, ?, ?)', file, i, parts, box.byteLength, away ? null : box); } catch (e) {
       if (away) await this.bucket().delete(this.at(file, i));     // the vault was erased while the part was on its way
       throw e;
     }

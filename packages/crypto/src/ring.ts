@@ -5,10 +5,13 @@
 import { type Bytes, b64, concat, derive, equal, lp, rand, u32, unb64, utf8 } from './bytes.ts'
 import { type Holder, sign, unwrap, verify, wrapTo } from './identity.ts'
 import { type Place, boxKey, epochOf, openWith, sealWith } from './envelope.ts'
-import { type Kind, type Member, type Op, type Rekey, type Ring, type Role, type Signed, type Wrap, acceptMsg, accepted, commitTo, no, opMsg, ringIdOf, step } from './rules.ts'
+import { type Kind, type Member, type Op, type Rekey, type Ring, type Role, type Signed, type Wrap, acceptMsg, accepted, commitTo, lockMsg, no, opMsg, quarter, ringIdOf, step } from './rules.ts'
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js'
 
-export const signed = (op: Op, h: Holder): Signed => {
+/** What goes with a change. `at`: when, in milliseconds. `lock`: the passkey that was just touched, or the key on paper that was typed, stands behind it. */
+export type With = { at?: number; lock?: { id: string; h: Holder } | null; waited?: true }
+export const signed = (op: Op, h: Holder, lock?: With['lock']): Signed => {
+  if (lock && op.kind !== 'genesis') op = { ...op, lock: { id: lock.id, sig: b64(sign(lock.h, lockMsg(op))) } }
   const body = utf8(JSON.stringify(op))
   return { body, sig: sign(h, opMsg(body)) }
 }
@@ -35,28 +38,36 @@ export async function rekey(ring: string, epoch: number, prev: Bytes | null, mem
   }
   return { key, part: { epoch, commit: b64(commitTo(ring, epoch, key)), prevKey, wraps } }
 }
-export const follows = (s: Ring, by: string) => ({ v: 1 as const, n: s.n + 1, ring: s.ring, prev: b64(s.head), by })
+export const follows = (s: Ring, by: string, at = Date.now()) => ({ v: 1 as const, n: s.n + 1, ring: s.ring, prev: b64(s.head), by, at: quarter(at) })
 
 /** A new ring with one holder. One device and no passkey is a whole vault: the rest can come later. */
-export async function create(h: Holder, kind: Kind = 'device', id = newMemberId()): Promise<{ op: Signed; state: Ring; me: string; key: Bytes }> {
+export async function create(h: Holder, kind: Kind = 'device', id = newMemberId(), at = Date.now()): Promise<{ op: Signed; state: Ring; me: string; key: Bytes }> {
   const salt = b64(rand(16)), ring = ringIdOf(salt, { id, sign: b64(h.signPub), kem: b64(h.kemPub) })
   const add = memberEntry(ring, h, kind, id)
   const { key, part } = await rekey(ring, 1, null, [add])
-  const op = signed({ v: 1, n: 0, kind: 'genesis', salt, add, ...part }, h)
+  const op = signed({ v: 1, n: 0, kind: 'genesis', at: quarter(at), salt, add, ...part }, h)
   return { op, state: apply(null, op), me: id, key }
 }
-export async function add(s: Ring, h: Holder, me: string, key: Bytes, m: Member): Promise<Signed> {
-  return signed({ ...follows(s, me), kind: 'add', add: m, wrap: await wrapFor(s.ring, s.epoch, m, key) }, h)
+export async function add(s: Ring, h: Holder, me: string, key: Bytes, m: Member, o: With = {}): Promise<Signed> {
+  return signed({ ...follows(s, me, o.at), kind: 'add', add: m, wrap: await wrapFor(s.ring, s.epoch, m, key), ...(o.waited ? { waited: true } : {}) }, h, o.lock)
 }
 /** Take holders out and change the key in the same step, so that nothing written from now on opens for them. */
-export async function remove(s: Ring, h: Holder, me: string, key: Bytes, ids: string[]): Promise<{ key: Bytes; op: Signed }> {
+export async function remove(s: Ring, h: Holder, me: string, key: Bytes, ids: string[], o: With = {}): Promise<{ key: Bytes; op: Signed }> {
   const r = await rekey(s.ring, s.epoch + 1, key, [...s.members.values()].filter((m) => !ids.includes(m.id)))
-  return { key: r.key, op: signed({ ...follows(s, me), kind: 'remove', ids, ...r.part }, h) }
+  return { key: r.key, op: signed({ ...follows(s, me, o.at), kind: 'remove', ids, ...r.part }, h, o.lock) }
 }
 
+/** The vault's ring says which ring locks the sealed values. Without this a stranger's ring could be put there. */
+export const nameSealed = (s: Ring, h: Holder, me: string, to: string, o: With = {}): Signed => signed({ ...follows(s, me, o.at), kind: 'sealed', to }, h, o.lock)
+/** These keys on paper have been written down. */
+export const confirm = (s: Ring, h: Holder, me: string, ids: string[], o: With = {}): Signed => signed({ ...follows(s, me, o.at), kind: 'sure', ids }, h, o.lock)
+/** No lock is at hand: this device asks for a key on paper, and waits. Any holder can stop it. */
+export const askPaper = (s: Ring, h: Holder, me: string, o: With = {}): Signed => signed({ ...follows(s, me, o.at), kind: 'ask' }, h)
+export const stopPaper = (s: Ring, h: Holder, me: string, o: With = {}): Signed => signed({ ...follows(s, me, o.at), kind: 'stop' }, h)
+
 /** Check one change and return the next state. Every device runs this on every change the server hands it. */
-export function apply(prev: Ring | null, s: Signed): Ring {
-  const { next, proofs } = step(prev, s)
+export function apply(prev: Ring | null, s: Signed, which?: 'vault' | 'sealed'): Ring {
+  const { next, proofs } = step(prev, s, which)
   for (const p of proofs) if (!verify(p.pub, p.msg, p.sig)) no(p.why)
   return next
 }

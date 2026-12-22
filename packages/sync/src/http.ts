@@ -1,16 +1,16 @@
 // The way to the real server. See protocol.ts for the rules it follows.
 import { b64, readToken } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
-import { LIVE, type Live, Offline, Outdated, Resting, SignedOut, type Transport } from './protocol.ts';
+import { LIVE, type Live, Offline, Outdated, Resting, SignedOut, type Transport, papersFor } from './protocol.ts';
 
 export interface Net { fetch: typeof fetch; WebSocket?: typeof WebSocket }
 /** `base` is the app's own address, such as https://app.example. Answers later than `patience` count as offline. */
 export function httpTransport(base: string, net: Net = globalThis, patience = 30_000): Transport {
   return {
-    async call(call, body, token) {
-      const ask = {
-        method: 'POST', body: encode(body) as Uint8Array<ArrayBuffer>, signal: AbortSignal.timeout(patience), cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
-        headers: { 'content-type': 'application/cbor', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    async call(call, body, as) {
+      const out = encode(body) as Uint8Array<ArrayBuffer>, { token, proof } = papersFor(call, out, as), ask = {
+        method: 'POST', body: out, signal: AbortSignal.timeout(patience), cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+        headers: { 'content-type': 'application/cbor', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(proof ? { 'x-proof': proof } : {}) },
       } as const;
       let r: Response, bytes: Uint8Array;
       try {

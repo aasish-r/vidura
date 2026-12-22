@@ -1,6 +1,6 @@
 {
   "appId": "day.vidura.app",
-  "loggingBehavior": "debug",
+  "loggingBehavior": "none",
   "server": { "errorPath": "old.html" },
   "android": { "minWebViewVersion": 144 },
   "plugins": { "SystemBars": { "insetsHandling": "disable" } }

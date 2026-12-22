@@ -15,11 +15,15 @@ export interface Merge {
   /** A checksum of the state: the same on every device that has the same changes. */
   face(): string;
   trim(before: number): void;
+  /** The next changes of these devices never arrive: a box that does not open, `id`. Words in it are not taken for words that were read and replaced. */
+  lack(id: string, tags: string[]): void;
+  /** Only these are still lacking. */
+  lacking(ids: string[]): void;
   /** This device goes on under another tag. Takes its changes that were never sent, and gives them back as they must be sent now. */
   renumber(tag: string, unsent: Bytes[]): Bytes[];
 }
 /** Parts that have not all arrived. Kept with the records, so that a stop half-way loses nothing. */
-export interface Joining { id: string; have: number[]; of: number; before: [string, Stamp][]; seen: [string, Stamp][]; over: Stamp[] }
+export interface Joining { id: string; have: number[]; of: number; before: [string, Stamp][]; seen: [string, Stamp][]; over: string[] }
 interface Part extends Snapshot { v: 1; id: string; i: number; of: number }
 
 const text = new TextEncoder(), read = new TextDecoder();
@@ -39,7 +43,8 @@ export function packChange(c: Change): Bytes {
 export function openChange(b: Bytes): Change {
   const c = JSON.parse(read.decode(b)) as Packed; return { ...c, ops: c.ops.flatMap(([id, writes]) => writes.map((w): Op => (Array.isArray(w) ? { id, f: w[0], v: w[1] } : { id, ...w }))) };
 }
-const SIZE = 400_000;                                                           // characters in a part, well under the largest box
+/** Characters in a part, well under the largest box. A long life gets larger parts and not more of them: the server keeps 200 at most. */
+const SIZE = 400_000, MOST = 190;
 
 /** Two 32-bit sums over the text, in the manner of FNV. It finds a difference; it does not resist an attacker, and the boxes are signed for that. */
 export function digest(s: string): string {
@@ -60,16 +65,19 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
       const soon = (r: Rec | undefined) => !!r && (isThing(r) ? r.state !== 'done' && r.state !== 'dropped' : (r.when?.day ?? '9') >= from);
       const ids = [...regs.keys()].sort((a, b) => Number(soon(recs.get(b))) - Number(soon(recs.get(a))) || (a < b ? -1 : 1));
       const packs: { recs: Rec[]; regs: [Id, Record<string, Reg>][] }[] = [{ recs: [], regs: [] }]; let size = 0;
-      for (const id of ids) { const r = recs.get(id), g = regs.get(id)!, n = JSON.stringify([r, g]).length; if (size && size + n > (held.size ?? SIZE)) { packs.push({ recs: [], regs: [] }); size = 0; } const p = packs.at(-1)!; if (r) p.recs.push(r); p.regs.push([id, g]); size += n; }
+      const long = new Map(ids.map((id) => [id, JSON.stringify([recs.get(id), regs.get(id)]).length])), all = [...long.values()].reduce((n, x) => n + x, 0);
+      // Two parts side by side hold more than one part's size between them, so this many characters never give more than MOST parts.
+      const most = held.size ?? Math.max(SIZE, Math.ceil((2 * all) / MOST));
+      for (const id of ids) { const r = recs.get(id), g = regs.get(id)!, n = long.get(id)!; if (size && size + n > most) { packs.push({ recs: [], regs: [] }); size = 0; } const p = packs.at(-1)!; if (r) p.recs.push(r); p.regs.push([id, g]); size += n; }
       const id = digest(canon(snap.seen)) + packs.length;
-      return packs.map((p, i) => text.encode(JSON.stringify({ v: 1, id, i, of: packs.length, ...p, forgotten: i ? [] : snap.forgotten, seen: snap.seen } satisfies Part)));
+      return packs.map((p, i) => text.encode(JSON.stringify({ v: 1, id, i, of: packs.length, ...p, forgotten: i ? [] : snap.forgotten, seen: snap.seen, ...(snap.gaps ? { gaps: snap.gaps } : {}) } satisfies Part)));
     },
     join(part) {
       const p = JSON.parse(read.decode(part)) as Part;
       if (joining?.id !== p.id) joining = { id: p.id, have: [], of: p.of, before: [...s.seen], seen: p.seen, over: [] };
       s.halfway ??= new Set();
       s.join(p, new Map(joining.before)); if (!joining.have.includes(p.i)) joining = { ...joining, have: [...joining.have, p.i] };
-      if (joining.have.length === joining.of) { s.saw(joining.seen); joining = undefined; s.halfway = undefined; }
+      if (joining.have.length === joining.of) { s.saw(joining.seen, p.gaps); joining = undefined; s.halfway = undefined; }
     },
     /** Everything two devices must agree on: each field, who wrote it, every version of a person's words, and what is forgotten. */
     face() {
@@ -78,6 +86,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
       return digest(canon([recs, [...s.forgotten].sort()]));
     },
     trim(before) { s.trim(before); },
+    lack(id, tags) { s.lack(id, tags); }, lacking(ids) { s.lacking(ids); },
     renumber(tag, unsent) {
       const old = s.device, out = s.renumber(tag, unsent.map(openChange)), had = s.seen.get(old) ?? '';
       if (joining) joining = { ...joining, before: joining.before.map(([d, at]) => [d, d === old && at > had ? had : at]) };

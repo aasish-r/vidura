@@ -1,0 +1,41 @@
+// Tests of the tests of the Worker: breaks one promise of the server at a time and expects a test to fail. `node workers/breaks.mjs [words]`
+// It changes files and puts them back, so it runs in CI and not beside someone's work. What the Worker shares with the vault in memory
+// (packages/sync/src/server.ts and @vidura/crypto) is broken by packages/sync/tools/mutate.ts.
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', VAULT = 'workers/vault/src/vault.ts', GATE = 'workers/vault/src/index.ts', DOOR = 'workers/vault/src/door.ts';
+/** What is broken, in which file, what is replaced by what, and a part of the name of the test that must notice. */
+const BREAKS = [
+  ['a stolen token writes and deletes', VAULT, 'if (!READS.has(name) && !await requestOk(', 'if (!READS.has(name) && !name && !await requestOk(', 'a token alone reads'],
+  ['whoever was taken out keeps the session', VAULT, "this.sql.exec('DELETE FROM session WHERE member = ?', id);", '', 'a removed device is out'],
+  ['a change checked against an older ring is stored', VAULT, "throw new Refused('behind');\n      // Taking a holder", "this.made = true;\n      // Taking a holder", 'two devices change a ring at the same moment'],
+  ['a key that nobody confirmed keeps the session it had', VAULT, '|| over(ring, member.id, Date.now())) throw', ') throw', 'ends after a day'],
+  ['the note of a paper key stays when the key goes', VAULT, 'await this.tidy((p) => took.went.includes(p.id));', '', 'whoever is taken out'],
+  ['a note that was on its way outlives the vault', VAULT, 'if (!this.made) { await door.drop([name]); throw new Status(401); }', '', 'on its way when everything was forgotten'],
+  ['the same reminders are written again', VAULT, 'return !old || old.at !== r.at ||', 'return true || !old || old.at !== r.at ||', 'sent again cost nothing'],
+  ['a lost device stays in until tomorrow when the day is used up', VAULT, "if (took.counted.changes) {", "this.spend('writes', 1); if (took.counted.changes) {", 'rows are used up'],
+  ['changes to a ring cost nothing of the day', VAULT, "this.spend('writes', took.counted.changes);", '', 'rows are used up'],
+  ['the changes to the rings have no end', VAULT, "if (!ringsFit(this.sql.databaseSize + this.files.away(), rings, took.counted.bytes)) throw new Refused('full');", 'void ringsFit; void rings;', 'changes to the rings have a limit'],
+  ['a full vault takes more changes to a ring', VAULT, 'ringsFit(this.sql.databaseSize + this.files.away(), rings', 'ringsFit(0, rings', 'a vault that is full takes no change'],
+  ['who has left is kept with keys and all', VAULT, 'past: new Map([...r.past.keys()].map((id) => [id, []])),', '', 'what is kept of a ring'],
+  ['an id is free again when its holder has left', VAULT, 'past: new Map([...r.past.keys()].map((id) => [id, []])),', 'past: new Map(),', 'not even of one who has left'],
+  ['folding costs nothing', VAULT, "this.spend('writes', 1);\n      for (const s of", 'for (const s of', 'rows are used up'],
+  ['a forgotten vault leaves its invite', DOOR, "this.drop(names); this.sql.exec('DELETE FROM invite WHERE ring = ?', buf(ring));", 'this.drop(names); void ring;', 'forgetting takes everything'],
+  ['a made-up token uses up the minute of the owner', GATE, "if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw new Status(401); }\n  await notTooFast(env.BY_SESSION, b64(s.keep));", "await notTooFast(env.BY_SESSION, token?.split('.')[0] ?? '');\n  if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw new Status(401); }", "nobody uses up another"],
+  ['made-up tokens may be tried without end', GATE, "if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw", 'if (!s) { throw', 'nobody uses up another'],
+  ['and so may those that were good once', GATE, 'if (out.status === 401) await notTooFast(env.BY_ADDRESS, place);', 'void place;', 'nobody uses up another'],
+  ['lines that say nothing keep a device from its own', VAULT, "for (const [ws] of silent.slice(0, Math.max(0, silent.length - LINES + 1))) this.shut(ws, 'no token');", 'if (silent.length >= LINES) throw new Status(429, 60);', 'strangers who open lines'],
+  ['each address of a home has an allowance of its own', GATE, 'placeOf(req.headers', '(req.headers', 'a whole home network'],
+];
+const run = (name) => spawnSync('npx', ['vitest', 'run', '--root', 'workers', '--project', 'vault', '-t', name], { cwd: root, encoding: 'utf8', timeout: 240_000, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '' } });        // in Actions its answer is coloured, and could not be read
+const say = (s) => process.stdout.write(`${s}\n`), missed = []; let n = 0;
+for (const [what, file, from, to, test] of BREAKS) {
+  if (!what.includes(only)) continue;
+  const at = path.join(root, file), whole = readFileSync(at, 'utf8');
+  if (whole.split(from).length !== 2) { missed.push(`"${what}": its line does not stand once in ${file}`); continue; }
+  let r; try { const before = run(test); if (before.status || !/Tests\s+\d+ passed/.test(before.stdout)) { missed.push(`"${what}": its test is missing, or fails before anything is broken`); continue; } writeFileSync(at, whole.replace(from, () => to)); r = run(test); } finally { writeFileSync(at, whole); }
+  const noticed = r.status !== 0 && /Tests\s+\d+ failed/.test(r.stdout); n++; say(`${noticed ? 'noticed' : 'MISSED '}  ${what}`); if (!noticed) missed.push(`"${what}": no test failed`);
+}
+say(`\n${n} promises broken, ${missed.length} not noticed`); if (missed.length) { say(missed.join('\n')); process.exitCode = 1; }

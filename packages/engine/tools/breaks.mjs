@@ -79,7 +79,7 @@ const BREAKS = [
   ['what goes and what stays is not said first', 'packages/engine/src/answers/said.ts', "line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) :", 'line:', 'you', '"Forget everything"'],
   ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (await o.wipe() === false)', 'if ((void o.wipe(), true) === false)', 'you', 'is said when it is gone'],
   // Keys, devices and what is sealed
-  ['everything is said to be here before it came', 'packages/engine/src/keys.ts', 'line: v.copied() === undefined ? L.keys.coming : L.keys.back(', 'line: L.keys.back(', 'keys', 'the records have not come'],
+  ['everything is said to be here before it came', 'packages/engine/src/keys.ts', 'return v.copied() !== undefined ? all :', 'return all ? all :', 'keys', 'the records have not come'],
   ['what has not come is called nothing', 'packages/engine/src/answers/you.ts', 'c.place.coming || c.place.behind ? L.keys.sealedNotHere', 'false ? L.keys.sealedNotHere', 'keys', 'the records have not come'],
   ['while the server is asked, the old answer stands', 'packages/engine/src/vault.ts', "heard: () => loop?.status.state === 'synced' ||", "heard: () => loop?.status.state === 'working' || loop?.status.state === 'synced' ||", 'keys', 'the records have not come'],
   ['a device whose records are on their way is greeted as new', 'packages/engine/src/host.ts', 'c.place.coming || !store.haps()', '!store.haps()', 'keys', 'the records have not come'],
@@ -88,14 +88,14 @@ const BREAKS = [
   ['what was said a moment ago counts as copied', 'packages/engine/src/vault.ts', 'sync?.waiting ?? s.waiting', 's.waiting', 'keys', 'said a moment ago'],
   ['what was just said waits until the app is opened again', 'packages/engine/src/client.ts', "? 'front' : 'away'", "? 'front' : 'front'", 'wire', 'covered'],
   ["an invite without a connection is lost", 'packages/engine/src/keys.ts', "    o.invite.set(code);\n", "    void code;\n", 'keys', "an invite makes a place"],
-  ["one touch opens the lock for a minute", 'packages/sync/src/account.ts', "  shut(): void { this.#opener = null; }", "  shut(): void {}", 'keys', "a sealed fact"],
+  ["one touch opens the lock for a minute", 'packages/sync/src/account.ts', "  shut(): void { this.#opener = null; this.#proof = null; }", "  shut(): void {}", 'keys', "a sealed fact"],
   ["the file for programs holds the locked box", 'packages/engine/src/book.ts', "{ ...r, locked: undefined }", "r", 'keys', "a sealed fact"],
   ['what is sealed again after it was forgotten is lost', 'packages/engine/src/sealed.ts', '!s.recs.has(id) && !s.forgotten.has(id)', 'true', 'keys', 'the same kind sealed again'],
   ['a second one takes the place of the first', 'packages/engine/src/host.ts', '?.sealed && !cmd.over)', '?.sealed && false)', 'keys', 'a second one of a kind'],
   ['a second one from the say bar takes its place unasked', 'packages/engine/src/turns.ts', '!held.over && sealedAt(', 'false && sealedAt(', 'keys', 'a second one of a kind'],
   ["a card is kept whole", 'packages/engine/src/host.ts', "digits.slice(-4)", "digits", 'keys', "a card keeps its last four"],
   ["a device that was shut out cannot be emptied", 'packages/engine/src/host.ts', "!OUTSIDE.has((e as Error).message)", "true", 'keys', "a lost device is shut out"],
-  ["a lie does not stop the copying", 'packages/engine/src/vault.ts', "      const last = copied === undefined", "      delete (stopped as { stopped?: string }).stopped; const last = copied === undefined", 'keys', "a server that hides"],
+  ["a lie does not stop the copying", 'packages/engine/src/vault.ts', '...(why ? { stopped: why } : {})', '...{}', 'keys', "a server that hides"],
   ["days without a copy are not said", 'packages/engine/src/host.ts', "o.clock() - last > 3 * 864e5", "false", 'keys', "three days without a copy"],
   ["a yes is asked for before there is anyone to ask", 'packages/engine/src/host.ts', "!!o.relay || hasVault()", "true", 'keys', "before there is a vault"],
   ["a mistyped key is called a wrong one", 'packages/engine/src/keys.ts', "if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: L.keys.mistyped };\n        const inside", "const inside", 'keys', "a paper key comes back once"],
@@ -104,7 +104,7 @@ const BREAKS = [
   ["a shared paper that is left locked is thrown away", 'packages/engine/src/papers.ts', '.some((k) => k !== FINGER)', '.length > 0', 'keys', 'a locked statement that was shared'],
   ["the vault outlives forgetting", 'packages/engine/src/host.ts', "await (vault ?? await joined()).account.erase();", "await joined();", 'keys', "forget everything: the vault"],
   ["a private window asks for an invite", 'packages/engine/src/host.ts', "o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault", "L.keys.noVault", 'keys', "before anything opens"],
-  ["the phone's failing lock is called no key", 'packages/engine/src/wire.ts', "if (m.failed) w?.no(new Error('the phone could not open its lock')); else w?.yes(m.seed);", "w?.yes(m.seed);", 'wire', "on the phone the page fetches"],
+  ["the phone's failing lock is called no key", 'packages/engine/src/wire.ts', "if (m.failed) w?.no(new Error(m.failed === 'cancelled' ? 'cancelled' : 'the phone could not open its lock')); else w?.yes(m.seed);", "w?.yes(m.seed);", 'wire', "on the phone the page fetches"],
   ["the time of the last copy is forgotten", 'packages/engine/src/vault.ts', "copied = at; if", "if", 'keys', "an invite makes a place"],
   // Track
   ['a gap is told by the calendar and not by the line', 'packages/engine/src/answers/drawing.ts', 'usual * 3)', '0)', 'track', 'a gap is told by the line'],
@@ -128,18 +128,53 @@ const BREAKS = [
   ['a deposit slopes in from the day before', 'packages/engine/src/answers/drawing.ts', '...(steps && moved ? [{ ...p, v: all[i - 1].v }] : [])', '', 'track', 'one straight step'],
   ['a goal years away is cut at six months', 'packages/engine/src/answers/line.ts', 'return d ? { ...k, drawing: d } : k;', 'return k;', 'track', 'years away is drawn whole'],
   ['a payment to come is called paid', 'packages/engine/src/answers/line.ts', "h.state === 'planned' ? L.toPay(n) : L.paidOff(n)", 'L.paidOff(n)', 'track', 'still to come is not called paid'],
+  ['a paper key counts before anyone has it on paper', 'packages/crypto/src/rules.ts', "if (m.kind === 'paper') next.unsure.push(m.id)", ';', 'keys', 'a key on paper counts from the moment'],
+  ['two devices that differ are not told of', 'packages/engine/src/vault.ts', "sync?.differs ? L.copy.differs : ''", "''", 'keys', 'copying that stopped is tried again'],
+  ['a device that stopped on its way in is told that it needs a connection', 'packages/engine/src/keys.ts', 'why ? `${L.keys.inside} ${why}` : L.keys.coming', 'L.keys.coming', 'keys', 'one piece of the copy does not open'],
+  ['a stop is forgotten when nobody answers', 'packages/engine/src/vault.ts', "kept ? kept === 'broken' ? 'broken' : 'fault' : undefined", 'undefined', 'keys', 'copying that stopped is tried again'],
+  ['trying again changes nothing', 'packages/engine/src/vault.ts', 'sync.retry(); await loop.now();', 'await loop.now();', 'keys', 'copying that stopped is tried again'],
+  ['a piece that does not open is passed over in silence', 'packages/engine/src/vault.ts', "s.what === 'broken' ? 'broken' :", "s.what === 'broken' ? 'fault' :", 'keys', 'one piece of the copy does not open'],
+  ['what was sealed is given up without a yes', 'packages/engine/src/vault.ts', "if (!anew) return 'lost';", '', 'keys', 'a phone that alone could open'],
+  // Who can open the records.
+  ["a phone that was refused goes on", "packages/sync/src/account.ts", "if (said === 'yes') return new Leave(); none = said === 'none';", "return new Leave();", "../sync/gate", "the finger is refused, and then the code"],
+  ["a refusal passes for a phone without a lock", "packages/sync/src/account.ts", "none = said === 'none';", "none = said !== 'yes';", "../sync/gate", "the first way in needs no lock"],
+  ["a closed prompt passes for a key that has gone", "packages/sync/src/account.ts", "    try { seed = await this.#s.seeds.load('sealed'); } catch (e) { if (declined(e)) throw new Shut(); this.#lost", "    try { seed = await this.#s.seeds.load('sealed'); } catch (e) { this.#lost", "../sync/gate", "the lock is good for one opening"],
+  ["a change goes out that the gate never saw", "packages/sync/src/account.ts", "await this.#gate(), mine =", "new Leave(), mine =", "../sync/gate", "the finger is refused, and then the code"],
+  ["the lock stays open after what it was opened for", "packages/sync/src/account.ts", "shut(): void { this.#opener = null; this.#proof = null; }", "shut(): void { this.#opener = null; }", "../sync/gate", "the lock was open for something else"],
+  ["a browser needs no lock", "packages/crypto/src/rules.ts", "which === 'vault' && (isBare(author.id) || prev.guests.has(author.id)) && !lone && !alone(prev, op)", "false", "../sync/server", "a browser changes who can open the vault"],
+  ["anybody’s signature is a lock", "packages/crypto/src/rules.ts", "proofs.push({ pub: unb64(lock.sign), msg: lockMsg(op), sig: unb64(op.lock!.sig), why: 'bad lock' })", ";", "../sync/server", "a browser changes who can open the vault"],
+  ["the lock’s signature is good for any change", "packages/crypto/src/rules.ts", "...about.map((x) => utf8(x)))", ")", "../sync/server", "a browser changes who can open the vault"],
+  ["a key that was asked for does not wait", "packages/crypto/src/rules.ts", "op.at < prev.asked.at + WAIT ||", "", "../sync/server", "three days by the clock of the server"],
+  ["a key that was asked for can be made weeks later", "packages/crypto/src/rules.ts", " || op.at >= prev.asked.at + LAPSE) no(", " ) no(", "../sync/server", "three days by the clock of the server"],
+  ["a stop stops nothing", "packages/crypto/src/rules.ts", "tell('stop', [prev.members.get(prev.asked!.by) ?? author]); next.asked = null", "tell('stop', [prev.members.get(prev.asked!.by) ?? author])", "../sync/server", "three days by the clock of the server"],
+  ["a change says any hour it likes", "packages/sync/src/server.ts", "!onTime(c, now)) return", "false) return", "../sync/server", "says when it was made"],
+  ["a new key ends the old one before it is confirmed", "packages/crypto/src/rules.ts", "!isLock(prev, author) &&", "false &&", "../sync/server", "lets a device in and does nothing else"],
+  ["a new key is confirmed by whoever came in with it", "packages/crypto/src/rules.ts", "if (which === 'vault' && op.kind === 'sure' && !lone", "if (false && !lone", "../sync/server", "lets a device in and does nothing else"],
+  ["a key that nobody confirmed goes on opening", "packages/sync/src/server.ts", "=> lapsed(ring, id, quarter(now));", "=> lapsed(ring, id, -quarter(now));", "../sync/gate", "a new key that nobody confirms"],
+  ["the only key on paper ends by itself", "packages/crypto/src/rules.ts", "r.unsure.includes(id) && hasSpare(r) && at", "r.unsure.includes(id) && at", "../sync/gate", "the only key on paper does not end"],
+  ["a clock that is wrong is never put right", "packages/sync/src/account.ts", "{ this.#hour(r.now); continue; } if (r.no !== 'behind')", "{ throw new Refused(r.no); } if (r.no !== 'behind')", "../sync/gate", "a clock that was turned forward"],
+  ["a key that is not confirmed is on no list", "packages/engine/src/host.ts", "ways = every.filter((h) => h.kind !== 'device');", "ways = all.filter((h) => h.kind !== 'device');", "keys", "a key on paper that nobody has confirmed"],
+  ["nobody is told who came", "packages/engine/src/answers/bell.ts", "...(c.place.told ? {", "...(false ? {", "keys", "a key on paper that nobody has confirmed"],
+  ["the bell does not count who came", "packages/engine/src/answers/bell.ts", "(c.place.told?.filter((t) => t.fresh).length ?? 0)", "0", "keys", "a key on paper that nobody has confirmed"],
+  ["nobody is told that a key was asked for", "packages/engine/src/host.ts", "...(c.place.asked ? { asked: c.place.asked.line } : {}),", "", "keys", "no lock is at hand"],
+  ["the days of who came are those of a wrong clock", "packages/engine/src/host.ts", "today = day(vault?.account.now() ?? o.clock())", "today = day(o.clock())", "keys", "whose clock is a day wrong"],
+  ["whoever came in with an unconfirmed key decides who else does", "packages/crypto/src/rules.ts", "(isBare(author.id) || prev.guests.has(author.id))", "isBare(author.id)", "../sync/server", "lets a device in and does nothing else"],
+  ["the finger of a guest opens the gate", "packages/sync/src/account.ts", "return !!this.#s.seeds.drop || this.#lock.ring.guests.has(this.#me);", "return !!this.#s.seeds.drop;", "../sync/gate", "coming in with a new key confirms nothing"],
+  ["a copy lets itself in", "packages/sync/src/account.ts", "if (o.quiet) throw new Copied('a copy');", "if (o.quiet) return new Leave();", "../sync/gate", "the key behind the finger has gone"],
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
+/** The questions to the server stand in a file of their own, because the real one is asked them too. */
+const words = (file) => readFileSync(path.join(root, testOf(file)), 'utf8') + (file === '../sync/server' ? readFileSync(path.join(root, 'packages/sync/test/suite.ts'), 'utf8') : '');
 const passes = (file, guard) => { try { execFileSync('node', ['--test', '--test-name-pattern', guard, testOf(file)], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 180_000 }); return true; } catch { return false; } };
 let missed = 0;
 const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only));          // --lines: only whether each line to break and its test are still there
 for (const [what, name, from, to, file, guard] of all) {
   const at = path.join(root, name), was = readFileSync(at, 'utf8');
   if (was.split(from).length !== 2) { console.log(`STALE   ${what}: the line to break is there ${was.split(from).length - 1} times`); missed++; continue; }
-  if (quick) { if (!readFileSync(path.join(root, testOf(file)), 'utf8').includes(guard)) { console.log(`STALE   ${what}: its test is not there`); missed++; } continue; }
+  if (quick) { if (!words(file).includes(guard)) { console.log(`STALE   ${what}: its test is not there`); missed++; } continue; }
   // A test that fails by itself would seem to notice everything.
-  if (!readFileSync(path.join(root, testOf(file)), 'utf8').includes(guard) || !passes(file, guard)) { console.log(`STALE   ${what}: its test is not there, or fails with nothing broken`); missed++; continue; }
+  if (!words(file).includes(guard) || !passes(file, guard)) { console.log(`STALE   ${what}: its test is not there, or fails with nothing broken`); missed++; continue; }
   writeFileSync(at, was.replace(from, () => to));
   try { const noticed = !passes(file, guard); console.log(`${noticed ? 'caught ' : 'MISSED '} ${what}`); if (!noticed) missed++; } finally { writeFileSync(at, was); }
 }

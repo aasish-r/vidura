@@ -75,6 +75,8 @@ export interface Host extends Engine {
 }
 
 const calm: Voice = { address: '', lang: 'en' };
+/** How many old changes are tidied in one go. On a slow phone that is about a twentieth of a second. */
+const TIDY = 250;
 /** More than one change can carry. */
 class TooLong extends Error {}
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; last?: string }
@@ -86,7 +88,7 @@ export function createEngine(o: Options): Host {
   let vault: Vault | undefined;
   /** The device's clock, put right by the server once it has been heard. A clock that is a day out would otherwise win over everybody. */
   const clock = () => vault?.now() ?? o.clock();
-  let life: Life = o.sql ? load(o.sql, clock, tag, o.rows?.()) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '';
+  let life: Life = o.sql ? load(o.sql, clock, tag, o.rows?.()) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '', over = false;
   if (o.sql && o.records && !life.store.recs.size) { life.store.join(o.records.snapshot()); save(o.sql, life); }
   /** Every record written here is held to the core's rules, whoever proposes it: a tick, a sentence, a paper or the phone. */
   const ruled = () => { life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
@@ -99,8 +101,18 @@ export function createEngine(o: Options): Host {
     const had = life.store.seen.get(life.store.device) ?? '';
     try { const out = work(), mine = o.sql ? life.store.written(had) : []; if (mine.some((c) => packChange(c).length > LARGEST)) throw new TooLong(); const parcels = vault?.send(o.sql ? mine : life.store.written(had)) ?? []; land([...more?.(out) ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); }
   };
-  /** Once a day, values older than thirty days leave the undo history. */
-  const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; life.store.trim(o.clock() - 30 * 86_400_000); if (o.sql) save(o.sql, life); } };
+  /**
+   * Once a day, values older than thirty days leave the undo history: some dozens on an ordinary day. After a long absence, or in records that come from
+   * elsewhere, there may be fifty thousand, and writing those at once held up the first day for seconds; a stop meanwhile threw all of it away, so the next
+   * opening began again. So they go in pieces, each written by itself, and between two of them everything else has its turn.
+   */
+  const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; if (!tidying) tidyPiece(); } };
+  let tidying = false;
+  const tidyPiece = () => {
+    tidying = false; if (over) return; const out = life.store.trim(o.clock() - 30 * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length < TIDY) return;
+    // If the disk refuses, what it holds is still whole, and the next start tries again.
+    tidying = true; setTimeout(() => { try { tidyPiece(); } catch { reload(); } }, 50);
+  };
   const files = new Map<Id, Uint8Array>();                                      // only when there is no database
   const watches = new Set<Watch>();
   /** Facts from the phone that are filed already, the newest last. The phone may hand one over again after a crash, and a second "Taken" would mark a tablet that was unmarked since. */
@@ -118,7 +130,7 @@ export function createEngine(o: Options): Host {
     if (papers) c.papers = () => papers.open(c); return c;
   };
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
-  let joining: Promise<Vault> | undefined, keys: ReturnType<typeof KeysOf> | undefined, keyless = false, wantsFinger = false, inviteHeld: string | undefined, over = false;
+  let joining: Promise<Vault> | undefined, keys: ReturnType<typeof KeysOf> | undefined, keyless = false, wantsFinger = false, inviteHeld: string | undefined;
   const hasSlot = (name: string): boolean => !!o.sql && !!o.joins && o.sql.all<{ n: number }>("SELECT count(*) AS n FROM sqlite_master WHERE name = 'sync_slot'")[0].n > 0 && o.sql.all<{ n: number }>('SELECT count(*) AS n FROM sync_slot WHERE name = ?', [name])[0].n > 0;
   const joined = (): Promise<Vault> => { if (!o.joins) throw new Error('no way to a vault'); joining ??= host.vault(o.joins).catch((e: unknown) => { joining = undefined; keyless = (e as Error).message === 'no key'; refresh(); throw e; }); return joining; };
   const lockHere = (): NonNullable<Status['lock']> => vault?.status(bare()).lock ?? (o.joins && !o.joins.seeds.drop ? 'here' : 'none');

@@ -1,7 +1,7 @@
 // What Track promises, and handing over a file, in a real browser.
 import { Buffer } from 'node:buffer';
 import { demoEngine } from '@vidura/engine/demo';
-import { test as base, expect, type Locator, type Page } from './errors.ts';
+import { test as base, expect, leaveApp, type Locator, type Page } from './errors.ts';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
 import { grow, isBig, say } from './screens.ts';
@@ -110,7 +110,7 @@ for (const day of ['2026-12-17', '2027-01-14']) {
     test.setTimeout(90_000);
     if (isBig(look)) await grow(page, look);
     for (const at of ['#/track', '#/track/money', '#/track/body', '#/line/cycle', '#/line/steps', '#/goal/home']) {
-      await page.goto('about:blank');
+      await leaveApp(page);
       await page.goto(`/?demo=${day}T16:42${at}`);
       await expect(page.locator('.lane-scale .is-now, .chart .now-text').first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);

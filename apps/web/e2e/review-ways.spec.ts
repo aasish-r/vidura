@@ -21,7 +21,7 @@ usual.describe('with the files kept', () => {
       await page.goto(`${s.at}/`); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await say(page, 'Buy a ladder by Friday');
       await page.evaluate(() => navigator.serviceWorker.ready); await page.reload();
       const all = ['/', '/index.html', '/index', '/?from=home', '/#/tasks/personal', '/index.html#/tasks/personal', '/i', '/link', '/privacy', '/privacy.html'], wrong: string[] = [];
-      const visit = async (how: string) => { for (const a of all) { await page.goto('about:blank'); const r = await page.goto(s.at + a).catch((e: Error) => e.message.split('\n')[0]); const seen = await page.locator('main, h1').first().isVisible({ timeout: 3000 }).catch(() => false) || await page.locator('main, h1').first().waitFor({ timeout: 3000 }).then(() => true, () => false); if (!seen) wrong.push(`${how} ${a}: ${typeof r === 'string' ? r : r?.status()}`); } };
+      const visit = async (how: string) => { for (const a of all) { await page.goto(`${s.at}/privacy`); const r = await page.goto(s.at + a).catch((e: Error) => e.message.split('\n')[0]); const seen = await page.locator('main, h1').first().isVisible({ timeout: 3000 }).catch(() => false) || await page.locator('main, h1').first().waitFor({ timeout: 3000 }).then(() => true, () => false); if (!seen) wrong.push(`${how} ${a}: ${typeof r === 'string' ? r : r?.status()}`); } };
       await visit('second visit');
       if (browserName === 'chromium') { await context.setOffline(true); await s.close(); await visit('offline'); }
       expect(wrong).toEqual([]);

@@ -114,7 +114,7 @@ const BREAKS = [
   ['a sentence handed over twice stays to be sent again', 'src/say/draft.ts', 'if (left !== undefined && (left || !byHand)) void set(left);', '', 'not left to be sent twice'],
   ['the end that comes late is lost', 'src/say/draft.ts', "words.slice(first.length).join(' ')", "''", 'stays in the bar by itself'],
   ['a figure cut short is taken for the same', 'src/say/draft.ts', 'plain(w) === plain(words[i])', 'plain(words[i]).startsWith(plain(w))', 'cut short by the send'],
-  ['a second one, said later, is taken out', 'src/say/draft.ts', 'const LATE = 2000;', 'const LATE = 20_000;', 'a little later is a second one'],
+  ['a second one, said later, is taken out', 'src/say/draft.ts', 'const LATE = 2000;', 'const LATE = 20_000;', 'also when it is handed over whole'],
   ['a rewrite is lost with its page', 'src/rewrites.ts', 'put(r); void keep(mine(of), r);', 'void r;', 'being rewritten is there'],
   ['a rewrite is not in the drawer', 'src/rewrites.ts', 'put(r); void keep(mine(of), r);', 'put(r);', 'being rewritten is there'],
   ['a newer note is not shown', 'src/parts/rewrite.tsx', 'newer = words !== from.was && words !== from.text', 'newer = false', 'never saves over a newer note'],

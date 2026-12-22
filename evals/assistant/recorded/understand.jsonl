@@ -603,3 +603,5 @@
 {"key":"d0ee8e5b29678587","job":"understand","out":{"acts":[{"what":"medical","gloss":"","who":"","amount":"","day":"","time":"","until":"","repeat":"","do":"cannot"}],"unsure":"none"}}
 {"key":"84d18796d412dd62","job":"understand","out":{"acts":[{"what":"a bérlet, az én részem","gloss":"my share of the pass, split with N1","who":"N1","amount":"","day":"","time":"","until":"","repeat":"","do":"done"}],"unsure":"meaning"}}
 {"key":"4a562c25dafd9fc3","job":"understand","out":{"acts":[{"what":"call time at mahalaxmi","gloss":"","who":"","amount":"","day":"tomorrow","time":"06:15","until":"","repeat":"","do":"move"}],"unsure":"none"}}
+{"key":"fd786b2424e1ad92","job":"understand","out":{"acts":[{"what":"insulin lena bhool gayi","gloss":"missed afternoon insulin","who":"","amount":"","day":"today","time":"afternoon","until":"","repeat":"","do":"log"}],"unsure":"none"}}
+{"key":"5d747aac4e50cac1","job":"understand","out":{"acts":[{"what":"Steuer","gloss":"tax return","who":"","amount":"","day":"today","time":"","until":"","repeat":"","do":"done"}],"unsure":"none"}}

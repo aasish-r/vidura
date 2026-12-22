@@ -1,4 +1,12 @@
-# The seventh set, used
+# The seventh release set, now used
+
+**Why it is here:** it was run once on the seventh round, on 22 December 2026: sentences 85 of 90, the choices' automatic check 22 of 32, the past 14 of 16. So the next count has to come from sentences that nobody has tuned on. Free to read and to tune on. `run.mjs` and `spoken.mjs` take `--set used7`, and it stands outside `all`, as `used5` and `used6` do.
+
+**The keys that were noted before anybody was asked are mended here** (`before-asking.md`): two debts that are really there (t08, t68), and words that a good answer in English may use. The counts of the round stand as they were.
+
+What follows is what its author wrote, unchanged. Where a command says `--set release`, write `--set used7`.
+
+---
 
 The seventh set, written after the first six were used up (`../used/` to `../used6/`). No model has been run on it.
 
@@ -6,7 +14,7 @@ The author, a model, also wrote the fifth and the sixth set, and had read the ol
 
 A program compared each new sentence with every older one and showed how close they are. The closest were replaced. No name of a person or a place comes back.
 
-**Used since 22 December 2026:** two readers marked its answers and the causes were mended on `build/weigh2`. It proves nothing about new questions any more.
+**They are worth something only while nobody tunes on them.** Do not read them to improve a prompt, a word list or a check. If a miss here leads to a change, write that down: from then on the case is used, and a new one takes its place.
 
 | File | What is in it |
 | --- | --- |
@@ -33,10 +41,10 @@ A sum that is shared or that belongs to somebody else was thought through twice:
 Amounts are only in currencies that the phone's own reader knows and that have hundredths.
 
 ```
-node evals/assistant/run.mjs gold --set used7        # no key, no cost
-node evals/assistant/spoken.mjs gold --set used7     # no key, no cost
-node evals/assistant/run.mjs live --yes-spend --set used7 --times 3 --max-dollars 0.10
-node evals/assistant/spoken.mjs live --yes-spend --set used7 --max-dollars 0.30
+node evals/assistant/run.mjs gold --set release        # no key, no cost
+node evals/assistant/spoken.mjs gold --set release     # no key, no cost
+node evals/assistant/run.mjs live --yes-spend --set release --times 3 --max-dollars 0.10
+node evals/assistant/spoken.mjs live --yes-spend --set release --max-dollars 0.30
 ```
 
 Live answers to these are never saved. Leave out `--show` unless you mean to read the misses. The first run is the clean one: write its number down before anything changes.

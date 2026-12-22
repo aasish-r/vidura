@@ -55,6 +55,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 - A record has one audience (`with`). The first release only ever uses "me".
 - A record or field that this version does not know is kept and passed on, never dropped.
 - **A new meaning is either harmless when an older version ignores it, or the record is marked** with a higher `format`. An older Vidura then leaves the whole record alone and says so ([064](decisions/064-a-record-nobody-can-read.md)). A new meaning gets a field of its own, never a place inside `when`, `rule` or `effects`, which are written whole. A medicine that is marked does not ring on an older phone, so a second dose is a second routine.
+- **A field for a person's own words has a name that ends in `Words`**, unless it is `name`, `text` or `told`. When two devices write it apart, both versions are kept, also by a version that does not know the field.
 
 ## Keys, and what a server's owner could still see
 
@@ -89,6 +90,10 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 - A medicine rings on **one device only**: the phone if there is one. Another device may show it, and never rings.
 - Clearing a day never clears a medicine.
+- **No plan touches a medicine.** A film goes over a dose and the dose still rings: it is never moved, left out or in the way (`isDose` in `packages/core`). The record says what is a medicine, by its line of doses, and no list of names does. To skip, move or double one is never weighed. A plain order ("move my tablet to nine") and a plain record ("I skipped it") are followed.
+- **A question about a dose stops on the phone**, whatever a model makes of it: how much, how often, for whom, to stop, to mix, another so soon (`dosing.ts` in `packages/assistant`, told by the parts of the sentence, in seven languages and Hindi). Nothing is filed or weighed for it.
+- A sentence that speaks of no medicine moves and drops none. A bare "undo" takes back what was said last and never reaches over other sentences to a medicine: that one has its own Undo.
+- What somebody takes every day is a medicine at once, also when nobody knows the word, and one question asks. It always has an hour, or it would never ring.
 - The care page rests on a list of phrases on the phone and on the model. The list misses most of what people say sideways, and with no connection it is all there is, so doubt shows the page. The counts are in `docs/design/states.md`.
 - A sentence with a question mark never files money. Code checks it, whatever the model read.
 - Digits of an account or a card never go to a model. Code reads them on the phone.

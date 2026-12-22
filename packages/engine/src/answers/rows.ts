@@ -1,5 +1,5 @@
 // How a record looks as a row, wherever it is listed.
-import { addDays, dayNo, type Happening, instant, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy } from '@vidura/core';
+import { addDays, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy } from '@vidura/core';
 import { readsAlone } from '@vidura/assistant';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday } from '../format.ts';
@@ -53,7 +53,7 @@ export const planned = (c: Ctx, n: number): string => n < 120 ? `${n} min` : c.f
 
 /** "Not marked" is never "not taken". Marked, it says when it was due and when it was taken, the same on every page. */
 export function medicineRow(c: Ctx, h: Happening): Row {
-  const name = c.s.find(c.s.find(h.thing)?.serves)?.name ?? nameOf(c.s, h), at = c.s.find(h.thing)?.rule?.at, from = h.state === 'done' && at && !h.moves?.length ? at : h.when.start?.slice(11) ?? at, base = { id: h.id, name, ...(from ? { time: { from } } : {}) };
+  const name = doseName(c.s, h), at = c.s.find(h.thing)?.rule?.at, from = h.state === 'done' && at && !h.moves?.length ? at : h.when.start?.slice(11) ?? at, base = { id: h.id, name, ...(from ? { time: { from } } : {}) };
   if (h.state === 'done') return { ...base, tone: 'done', tick: 'done', right: h.when.start ? `taken ${c.f.clock(h.when.start)}` : 'taken' };
   if (h.state === 'skipped') return { ...base, tone: 'done', right: 'left out' };
   const due = !h.when.start || h.when.start <= c.now;
@@ -61,7 +61,7 @@ export function medicineRow(c: Ctx, h: Happening): Row {
 }
 /** A row of the day. */
 export function dayRow(c: Ctx, h: Happening): Row {
-  if (c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose') return medicineRow(c, h);
+  if (isDose(c.s, h)) return medicineRow(c, h);
   const t = c.s.find(h.thing), row: Row = { id: h.id, name: nameOf(c.s, h), tone: 'plain', ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) };
   const x = span(h.when, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
@@ -80,6 +80,7 @@ export function dayRow(c: Ctx, h: Happening): Row {
 const end = (c: Ctx, h: Happening): string => wallAt(span(h.when, c.w.zone)![1], c.w.zone);
 
 export function ruleText(c: Ctx, r: Rule): string {
+  if (r.until && r.until === r.from) return c.f.day(r.from, { from: c.today });   // one evening's tablet
   const on = (r.on ?? []).map((d) => weekday(addDays('2026-12-20', d)).slice(0, 3)).join(', ');   // 20 December 2026 is a Sunday
   if (r.freq === 'day') return (r.every ?? 1) === 1 ? 'every day' : `every ${r.every} days`;
   if (r.freq === 'week') return (r.every ?? 1) === 1 ? `${on || weekday(r.from).slice(0, 3)}, weekly` : `${on}, every ${r.every} weeks`;

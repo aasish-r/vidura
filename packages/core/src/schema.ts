@@ -3,6 +3,7 @@
 // That is why `when`, `effects`, `target`, `rule` and `due` are objects and not loose columns:
 // two phones moving one task at once must not end with the day of one and the hour of the other.
 //
+// A new field for a person's own words has a name that ends in `Words` (see `isWords`).
 // What a later version adds here is read by an older one, which may be the phone that rings. So a new meaning is either harmless
 // when it is ignored, or the record is marked with a higher `format`. Two things follow. A new meaning gets a field of its own and not
 // a place inside `when`, `rule` or `effects`: an older version writes those whole, and what it does not know in them is lost. And a
@@ -126,6 +127,8 @@ export const MINE = new Set(['parent', 'page', 'always', 'takesSpare']);
 
 /** Fields that hold a person's own words. When two devices wrote different ones, both are kept (R1); every other field is last writer wins. */
 export const WORDS = new Set(['name', 'text', 'told']);
+/** A field that a later version adds for a person's own words has a name that ends in `Words`. So the first release merges it the same way, and two devices never differ over it. */
+export const isWords = (f: string): boolean => WORDS.has(f) || f.endsWith('Words');
 
 /** What the language model may hand the core. It names things; it never does arithmetic or picks a slot. */
 export interface Proposal {

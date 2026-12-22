@@ -115,3 +115,12 @@ test('a record whose kind changes stands in one list, here and after it was read
   const lists = (x: Store) => [x.things().filter((r) => r.id === 'turns').length, [...x.haps()].filter((r) => r.id === 'turns').length];
   for (const [r, is] of [[thing, [1, 0]], [hap, [0, 1]], [thing, [1, 0]]] as const) { s.commit('meera', [r]); assert.deepEqual(lists(s), is); const again = new Store('again', () => 0); again.restore(structuredClone(s.snapshot())); assert.deepEqual(lists(again), is); }
 });
+test('a field for own words that only a later version knows is merged here as it is merged there', () => {
+  // `whyWords` stands for a field that no version knows yet. Both devices are of today: what they do with it is what the first release will do for good.
+  const by = 'meera', of = (s: Store) => s.recs.get('n') as unknown as { whyWords?: string; gone?: true }, apart = (a: (s: Store) => Change, b: (s: Store) => Change): [Store, Store] => {
+    let t = 1000; const one = new Store('aaaa', () => t++), two = new Store('bbbb', () => t++), first = one.commit(by, [{ id: 'n', role: 'note', name: 'Tea', by, via: 'said', whyWords: 'first' } as Rec]); two.receive(first);
+    const x = a(one), y = b(two); one.receive(y); two.receive(x); return [one, two];
+  }, says = (w: string) => (s: Store) => s.commit(by, [{ ...s.recs.get('n')!, whyWords: w } as unknown as Rec]);
+  for (const s of apart(says('mine'), says('yours'))) { assert.equal(of(s).whyWords, 'yours'); assert.deepEqual(s.versions('n', 'whyWords').map((x) => x.v), ['mine'], 'both are kept'); }
+  for (const s of apart(says('still wanted'), (x) => x.commit(by, [{ id: 'n', gone: true }]))) { assert.ok(!of(s).gone, 'words written meanwhile keep the record'); assert.equal(of(s).whyWords, 'still wanted'); }
+});

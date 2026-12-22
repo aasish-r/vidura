@@ -1,7 +1,7 @@
 // One way to write: a change. One way to go back: another change.
 // A change is a list of whole-field writes under one stamp, so it lands everywhere or loses field by field, never torn.
 // The merge rules are R1's (docs/research/r1.md): a clock that a wrong wall clock cannot fool, words that are never dropped, a final forget.
-import { isThing, MINE, sound, tooNew, WORDS, type Day, type Happening, type Id, type Rec, type Role, type Thing, type Wall } from './schema.ts';
+import { isThing, MINE, sound, tooNew, isWords, type Day, type Happening, type Id, type Rec, type Role, type Thing, type Wall } from './schema.ts';
 import { addDays, dayNo, days, wall } from './time.ts';
 
 /** 11 base-36 characters of (milliseconds x 1000 plus a counter), then the device's tag. Sorts as text, and is good until the year 2255. */
@@ -199,7 +199,7 @@ export class Store {
     for (const r of new Map(next.map((x) => [x.id, x])).values()) {
       const old = (this.recs.get(r.id) ?? {}) as Record<string, unknown>, neu = r as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
-      for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(WORDS.has(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
+      for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(isWords(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
     const c: Change = { at: ops.length ? this.stamp() : '', by, ...meta, ops }; this.receive(c); return c;
   }
@@ -269,7 +269,7 @@ export class Store {
     const regs = this.regs.get(o.id) ?? {}, cur = regs[o.f], mine: Version = { at, src: o.src ?? at, v: o.v, ...(o.under ? { under: o.under } : {}) };
     this.regs.set(o.id, regs);
     if (o.f === 'gone') { if (!cur || cur.at < at) { regs.gone = { at, src: mine.src, ...(o.v ? { hides: o.over ?? [] } : {}) }; this.hide(o.id); } return; }
-    if (!WORDS.has(o.f)) { if (!cur || cur.at < at) { regs[o.f] = { at, src: mine.src }; this.write(o.id, o.f, o.v); } return; }
+    if (!isWords(o.f)) { if (!cur || cur.at < at) { regs[o.f] = { at, src: mine.src }; this.write(o.id, o.f, o.v); } return; }
     // Words: every version stands until someone who had it in front of them replaces it. The newest one is shown.
     const now = (this.recs.get(o.id) as unknown as Record<string, unknown> | undefined)?.[o.f], over = new Set(o.over ?? []), dead = new Set(cur?.dead ?? []);
     const standing: Version[] = cur?.at ? [versionOf(cur, now), ...(cur.more ?? [])] : [];
@@ -281,7 +281,7 @@ export class Store {
     this.write(o.id, o.f, top?.v); this.hide(o.id);
   }
   /** Every version of a person's words that stands on this record. */
-  private standing(id: Id): { at: Stamp; src: Stamp; under?: Stamp }[] { return Object.entries(this.regs.get(id) ?? {}).flatMap(([f, r]) => WORDS.has(f) && r.at ? [r, ...(r.more ?? [])] : []); }
+  private standing(id: Id): { at: Stamp; src: Stamp; under?: Stamp }[] { return Object.entries(this.regs.get(id) ?? {}).flatMap(([f, r]) => isWords(f) && r.at ? [r, ...(r.more ?? [])] : []); }
   private under(id: Id): { under?: Stamp } { return this.recs.get(id)?.gone ? { under: this.regs.get(id)!.gone.at } : {}; }
   /** `gone` is worked out from the registers and never merged as a value, so it comes out the same in whatever order the changes arrive. */
   private hide(id: Id): void {
@@ -303,7 +303,7 @@ export class Store {
     if (!parts.length || parts.some((p) => p.old || p.forget)) throw new Error('nothing to undo');
     const every = parts.flatMap((x) => x.ops), all = every.filter((o) => !this.newer(o.id)), ops: Op[] = [], kept: Op[] = every.filter((o) => this.newer(o.id)), src = (id: Id, f: string) => this.regs.get(id)?.[f]?.src;
     const made = new Set(all.filter((o) => (o.f === 'role' || o.f === 'act') && o.was === undefined && o.wasSrc === undefined).map((o) => o.id));
-    const back = (id: Id, f: string, v: unknown, was: unknown, more: Partial<Op>) => ops.push({ id, f, v, was, ...(WORDS.has(f) ? { over: [this.regs.get(id)![f].at], ...this.under(id) } : f === 'gone' && v ? { over: this.standing(id).map((x) => x.at) } : {}), ...more });
+    const back = (id: Id, f: string, v: unknown, was: unknown, more: Partial<Op>) => ops.push({ id, f, v, was, ...(isWords(f) ? { over: [this.regs.get(id)![f].at], ...this.under(id) } : f === 'gone' && v ? { over: this.standing(id).map((x) => x.at) } : {}), ...more });
     for (const id of made) {
       const touched = all.filter((o) => o.id === id && src(id, o.f) !== at);
       if (touched.length) kept.push(...touched); else back(id, 'gone', true, undefined, { wasSrc: src(id, 'gone'), over: this.standing(id).filter((x) => x.src === at).map((x) => x.at) });
@@ -357,7 +357,7 @@ export class Store {
       const my = this.regs.get(id) ?? {}; this.regs.set(id, my);
       for (const [f, r] of Object.entries(regs)) {
         const v = recs.get(id)?.[f], cur = my[f];
-        if (!WORDS.has(f)) { if (!cur || cur.at < r.at) { my[f] = r; if (f !== 'gone') this.write(id, f, v); touched.add(id); } continue; }
+        if (!isWords(f)) { if (!cur || cur.at < r.at) { my[f] = r; if (f !== 'gone') this.write(id, f, v); touched.add(id); } continue; }
         // A version missing on one side was replaced there if that side had seen it, and is new otherwise.
         const mineNow = (this.recs.get(id) as unknown as Record<string, unknown> | undefined)?.[f];
         const a: Version[] = cur?.at ? [versionOf(cur, mineNow), ...(cur.more ?? [])] : [], b: Version[] = r.at ? [versionOf(r, v), ...(r.more ?? [])] : [];

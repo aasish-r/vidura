@@ -1,6 +1,7 @@
 // What stands behind the screens: each is a question over the same three records. Nothing here writes.
 import { isThing, type Day, type Happening, type Id, type Thing } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
+import { isDose } from './dose.ts';
 import { giveOf, opens, sideOf, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
@@ -61,7 +62,7 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
   const { s } = w, end = instant(wall(b, '23:59'), w.zone), from = Math.max(w.now, instant(wall(a, '00:00'), w.zone)), z = offset(w.zone, w.now);
   const has = new Map(s.between(a, b).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing && !h.when.start).map((h) => [h.thing!, h]));
   const want = [...noDay(s, w.me, today(w)), ...[...has.keys()].map((id) => s.find(id)).filter((t): t is Thing => t?.role === 'task')].filter((t) => t.minutes);
-  const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned').flatMap((h) => { const x = span(h.when, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
+  const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h)).flatMap((h) => { const x = span(h.when, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
   const holds = timed.filter((t) => giveOf(s, t.h) === 'hold'), busy: Block[] = timed.filter((t) => !holds.includes(t)).map((t) => ({ id: t.h.id, name: name(s, t.h), from: t.a, to: t.b }));
   const items: Item[] = want.map((t) => { const h = has.get(t.id), o = opens(w, t, from, h ? Math.min(end, instant(wall(h.when.day, '23:59'), w.zone)) : end);
     // Ten minutes at the desk is allowed; anything longer that is not work stays out of work hours.

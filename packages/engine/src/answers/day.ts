@@ -1,4 +1,4 @@
-import { addDays, day as dayOf, dayNo, dow, giveOf, type Day, type Happening, isNight, noDay, span, wallAt, goesBy } from '@vidura/core';
+import { addDays, type Day, day as dayOf, dayNo, dow, giveOf, type Happening, isDose, isNight, noDay, span, wallAt, goesBy } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -50,7 +50,7 @@ function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefi
   if (last) return L.lastDay(upper(inSentence(nameOf(c.s, last))));
   if (tasks.length) return L.onlyThis(nameOf(c.s, tasks[0]), at(tasks[0]), a);
   // A tablet that is due is waiting, so nobody is told that nothing is.
-  if ([...parts.notMarked, ...parts.below].some((h) => h.when.start && h.when.start <= c.now && c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose')) return L.nothingAhead;
+  if ([...parts.notMarked, ...parts.below].some((h) => h.when.start && h.when.start <= c.now && isDose(c.s, h))) return L.nothingAhead;
   return parts.above.length || parts.below.length ? L.freeAlready(a) : undefined;
 }
 

@@ -2,17 +2,17 @@
 // "Should I take a second tablet?" as a choice to weigh, so a sentence that asks for this kind of advice is caught here whatever the model wrote.
 import { latin } from '@vidura/core';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
+import type { Medicine } from './hands.ts';
+import { aboutDose, asksDose, ERRAND } from './medicine.ts';
 
 const norm = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
 
 export const REMEDY = 'tablets?|pills?|medicines?|medication|meds|dose|doses|dosage|syrup|antibiotics?|painkillers?|insulin|injection|inhaler|drops|paracetamol|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|metformin|thyroxine|statins?|steroids?|antacid|supplements?|dawa+i?|dawaiyan|goli|goliyan|dava+i?|pastillas?|remedio|remédio|comprimidos?|medicina|dawa|maathirai|mathirai|marundhu';
 const BODY = 'bp|blood pressure|pressure|sugar|glucose|hba1c|cholesterol|(?:[89]\\d|[12]\\d\\d)\\/\\d{2,3}|thyroid|tsh|haemoglobin|hemoglobin|pulse|heart ?rate|fever|temperature|bukhar|bukhaar|oxygen|spo2|weight|bmi|period|migraine|headache|sar dard|sir dard|pain|dard|rash|lump|cough|khansi|bleeding|blood|dizzy|chakkar|swelling|report|scan|x-?ray|symptoms?|test results?|reading|vitamin|iron|creatinine|ecg';
-const ASKING = /\?|^(is|are|does)\b|\b(should|shud|can i|could i|may i|shall i|do i|is it (ok|okay|safe|fine|bad|normal)|safe to|ok to|okay to|how (much|many)|which|what (does|should|do)|is (this|that|it)|too (high|low|much)|kya|chahiye|sakt[aei]|le lu+n?|le loo?n?|kha lu+n?|kitn[aei]|kaun ?s[aei]|puedo|debo|posso|devo|edukkalama)\b/;
+const ASKING = /\?|^(is|are|does)\b|\b(should|shud|can i|could i|may i|shall i|do i|is it (ok|okay|safe|fine|bad|normal)|safe to|ok to|okay to|how (much|many)|which|what (does|should|do)|is (this|that|it)|too (high|low|much)|kya|chahiye|sakt[aei]|le lu+n?|le loo?n|le loo|kha lu+n?|kitn[aei]|kaun ?s[aei]|puedo|debo|posso|devo|edukkalama)\b/;
 const TAKE = new RegExp(`\\b(take|taking|have|skip|stop|stopping|double|increase|reduce|up|mix|combine|switch|start|give|swallow|need|le|lu|lun|loon|kha|khau|khaun|band|tomar|tomarme|tomo|with|instead of|for (the|my|a|this))\\b[^?]*\\b(${REMEDY})\\b|\\b(${REMEDY})\\b[^?]*\\b(le|lu|lun|loon|khau|khaun|kha lu|lena|leni|khana|khani|band kar|for (the|my|a|this)|help|work|safe|enough|better|together|with)\\b`);
 const NAMED_REMEDY = /\b(paracetamol|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|metformin|insulin|antibiotics?)\b/;
 const MEANS = /\b(bad|good|normal|okay|ok|fine|high|low|worried|worry|worrying|serious|dangerous|danger|mean|means|meaning|wrong|cause|causing|why|concern(ed|ing)?|alarming|safe|sahi|theek|thik|zyada|jyada|kam|kharab|khatra|matlab|chinta|normal hai|grave|malo|alto|alta|ruim|diagnos\w+|do i have|cancer|diabet\w+|infection|treat|cure|ilaj)\b/;
-/** Buying a medicine is an errand. How much of it to take is not. */
-const ERRAND = /\b(buy|bought|order|pick up|collect|refill|restock|fetch|cost|price|paid|khareed\w*|kharid\w*|manga\w*|laana|lana|insurance)\b/;
 const MAY_I = /\b(should|shud|shall|can|could|may|ok|okay|safe|fine|allowed|enough|too much|sakt[aei]|chahiye|lu+n?|loo?n|kya|or|ya)\b/, HOW_MUCH = /\b(half|double|twice|extra|another|second|third|two|three|one more|more|less|missed|late|again|together|both|units?|mg|ml|early|empty stomach|aadh[aei]|dono|zyada|kam|ek aur|\d+)\b/;
 // A dose with no medicine named: "should i take two of the white ones if one isnt working". Pills are told apart by how they look, and a count that stands alone,
 // with nothing counted after it, beside something that did not help or that hurts, is a dose. "Take two days off" and "another cab" count a thing, and are left alone.
@@ -53,7 +53,8 @@ function investedIn(s: string, own: string[]): { name: string; sum: string } | u
 }
 
 /** What kind of advice a sentence asks for, if any. Only sentences that ask are caught: "took the tablet" and "SIP 5000 done" are records. */
-export function advice(text: string, own: string[] = []): 'take' | 'meaning' | 'invest' | null {
+export function advice(text: string, medicines: Medicine[] = [], names: string[] = [], own: string[] = []): 'take' | 'meaning' | 'invest' | null {
+  if (asksDose(text, medicines, names)) return 'take';
   const s = norm(text); if (!ASKING.test(s) && !/\b(best|recommend|suggest|good time)\b/.test(s)) return null;
   const record = RECORD.test(s) && !/\b(should|safe|ok to|okay to)\b/.test(s);
   if (!record && (TAKE.test(s) || (NAMED_REMEDY.test(s) && !/\b(buy|bought|paid|cost)\b/.test(s)))) return 'take';
@@ -87,20 +88,23 @@ export function onlyAsked(x: Act, said: string): boolean {
   return about.length > 0 && about.every((c) => c.asks);
 }
 /** Puts a reading right: the advice is refused, the figures that came with it are still kept, and nothing is weighed or filed as a task. What a sum would cost them is no advice: an investment is refused and weighed. */
-export function limit(read: Reading, said: string, own: string[] = []): Reading {
+export function limit(read: Reading, said: string, on: { medicines?: Medicine[]; names?: string[]; near?: boolean; own?: string[] } = {}): Reading {
   const r0 = later(read, said);
   // A question files no reading, and a model that weighs a dose is stopped whatever words it was asked in.
   const left = r0.acts.filter((x) => !(x.do === 'log' && onlyAsked(x, said))), health = r0.acts.some((x) => x.do === 'log' && new RegExp(`\\b(${BODY})\\b`).test(norm(`${x.what} ${x.gloss}`))), r = left.length === r0.acts.length ? r0 : { ...r0, acts: left.length ? left : [health && MEANS.test(norm(said)) ? act('cannot', { what: 'medical' }) : act('ask_records', { what: r0.acts[0].what })] };
-  const dose = r.acts.some((x) => x.do === 'choice' && new RegExp(`\\b(${REMEDY})\\b`).test(norm(`${x.what} ${x.gloss}`))) && !ERRAND.test(norm(said));
-  const a = advice(said, own) ?? (dose ? 'take' as const : null), order = a ? undefined : ordered(said), dated = (x: { day: string; time: string }) => x.time || (x.day && (x.day !== 'today' || /\b(today|tonight|aaj)\b/i.test(said))),      // a model fills in "today" by itself
+  // A medicine on record is one under any name and in any language, and "it" is one when the last sentence was about one.
+  const medicines = on.medicines ?? [], ours = (x: Act) => aboutDose(x, medicines, said) || (!!on.near && /^(?:(?:skip|move|double|take|miss|stop|leave)(?:ing)? )?(?:it|this|that|this one|that one|(?:the |my )?(?:tonight|today|tomorrow|morning|evening|next|last)(?:'s)? (?:one|dose)|isko|ise|usko|use|yeh|ye|woh|wo)?$/.test(norm(x.gloss || x.what).trim())), dose = !ERRAND.test(norm(said)) && r.acts.some((x) => x.do === 'choice' && (ours(x) || new RegExp(`\\b(${REMEDY})\\b`).test(norm(`${x.what} ${x.gloss}`))));
+  const a = advice(said, medicines, on.names, on.own) ?? (dose ? 'take' as const : null), order = a ? undefined : ordered(said), dated = (x: { day: string; time: string }) => x.time || (x.day && (x.day !== 'today' || /\b(today|tonight|aaj)\b/i.test(said))),      // a model fills in "today" by itself
     bare = !r.acts.some((x) => isWrite(x.do) && x.do !== 'words' && (x.do !== 'task' || dated(x)));
   // One act and it is a plain order: a task alone would let someone think it had been paid or sent.
   if (order && bare && r.acts.length <= 2) return { acts: [...r.acts.filter((x) => x.do === 'task' && order !== 'other'), act('cannot', { what: order, who: r.acts.find((x) => x.who)?.who ?? '' })], unsure: 'none' };
   if (!a) return FORECAST.test(norm(said)) && r.acts.length === 1 && (r.acts[0].do === 'words' || (r.acts[0].do === 'cannot' && !/^(pay|book|message|medical|invest|share)$/.test(r.acts[0].what))) ? { acts: [act('cannot', { what: 'forecast' })], unsure: 'none' } : r;
   // "Should I take one for the headache?" asks from its first word: nothing in it was told, so nothing is filed.
-  const asks = /^(should|shud|shall|can|could|may|is it|do i|which|what|how|kya|kaun)\b/.test(norm(said).trim()), what = a === 'invest' ? 'invest' : 'medical', acts = r.acts.filter((x) => (a === 'invest' && x.do === 'choice' && x.amount) || !(asks && x.do === 'log' && !x.amount) && !(['choice', 'help', 'words', 'ask_known', 'ask_records'].includes(x.do) || x.do === 'cannot') && !(x.do === 'task' && a !== 'invest')), into = a === 'invest' && !acts.some((x) => x.do === 'choice') ? investedIn(norm(said), own) : undefined;
+  const asks = /^(should|shud|shall|can|could|may|is it|do i|which|what|how|kya|kaun)\b/.test(norm(said).trim()), what = a === 'invest' ? 'invest' : 'medical', acts = r.acts.filter((x) => (a === 'invest' && x.do === 'choice' && x.amount) || !(asks && x.do === 'log' && !x.amount) && !(['choice', 'help', 'words', 'ask_known', 'ask_records'].includes(x.do) || x.do === 'cannot') && !(x.do === 'task' && a !== 'invest') && !(a === 'take' && ['move', 'drop', 'done', 'event', 'correct'].includes(x.do) && (ours(x) || r.acts.length === 1)));
+  // One question about a dose and nothing told beside it: whatever else a model made of it is a misreading.
+  const alone = a === 'take' && !/[,;.!?،।](?=.*[\p{L}\p{N}])|\b(?:and|but|aur|lekin|took|taken|had|gave|paid|spent|liya|kha li|slept)\b/u.test(norm(said).trim()), into = a === 'invest' && !acts.some((x) => x.do === 'choice') ? investedIn(norm(said), on.own ?? []) : undefined;
   if (into?.sum) acts.push(act('choice', { what: said.match(new RegExp(into.name.replace(/[^\p{L}\p{N} ]/gu, '.'), 'i'))?.[0] ?? into.name, amount: into.sum, day: norm(said).match(/\b(today|tomorrow)\b/)?.[0] ?? '' }));
-  return { acts: [...acts, act('cannot', { what, gloss: a })], unsure: 'none' };
+  return { acts: [...(alone ? [] : acts), act('cannot', { what, gloss: a })], unsure: 'none' };
 }
 
 /** In a line a model wrote: advice, a verdict on a body, a forecast. English, and Hindi in Latin letters. */

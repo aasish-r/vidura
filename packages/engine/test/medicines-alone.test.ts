@@ -10,6 +10,6 @@ for (const [is, name] of [['filed', 'what is understood rings at its hour, and a
 });
 test('what nobody understood is on the button: "every day" is said before it is pressed', async () => {
   const { createEngine } = await import('../src/host.ts'), e = createEngine({ clock: () => Date.parse('2026-12-22T09:40:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
-  const label = async (said: string) => (await e.say(said)).question!.options[0].label; assert.equal(await label('thyroid tablet at 6 am every other day'), '06:00, every day'); assert.equal(await label("Amma's thyroid tablet at 6 am and my BP tablet at 9 pm"), '06:00, 21:00, every day');
-  const t = await e.say('iron tablet at 7 am for 5 days'); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.equal(e.store.things('rhythm').find((r) => /iron/i.test(r.name))?.rule?.until, '2026-12-27', 'five days are five doses: seven has passed today, so the first is tomorrow');
+  const label = async (said: string) => (await e.say(said)).question!.options[0].label; assert.equal(await label('thyroid tablet at 6 am three times a week'), '06:00, every day'); assert.equal(await label("Amma's thyroid tablet at 6 am and my BP tablet at 9 pm"), '06:00, 21:00, every day');
+  await e.say('iron tablet at 7 am for 5 days'); assert.equal(e.store.things('rhythm').find((r) => /iron/i.test(r.name))?.rule?.until, '2026-12-27', 'five days are five doses: seven has passed today, so the first is tomorrow');
 });

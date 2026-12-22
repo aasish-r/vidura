@@ -55,7 +55,8 @@ if (process.argv[1]?.endsWith('ask.mjs')) {
         if (w.maker === 'claude') { const m = await client.messages.create(b, { timeout: 60_000 }), u = m.usage; r = { ...reply(m, w.ships ?? (w.form ? 'short' : 'whole')), tokens: [u.input_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0, u.output_tokens, u.output_tokens_details?.thinking_tokens ?? 0] }; }
         else r = await askMaker(w, b, AbortSignal.timeout(60_000));
         for (const p of purse) p.add(weight(price, r.tokens) - hold); r.tokens.forEach((n, i) => { tokens[i] += n; });
-      } catch (e) { r = { no: 'busy' }; failed++; if (failed < 4) console.log(`  ${way}: ${e.constructor.name} ${e.status ?? ''} ${String(e.error?.error?.message ?? (w.maker === 'claude' ? '' : e.message)).slice(0, 160)}`); }
+      } catch (e) { r = { no: 'busy' }; failed++; if (/answered 4\d\d/.test(e.message)) for (const p of purse) p.add(-hold);      // turned away at the door: nothing was read
+        if (failed < 4) console.log(`  ${way}: ${e.constructor.name} ${e.status ?? ''} ${String(e.error?.error?.message ?? (w.maker === 'claude' ? '' : e.message)).slice(0, 160)}`); }
       busy--; ms += performance.now() - t;
     }
     rows.push({ way, job, id, q, form: formOf(way, { job, input }), round, ...('out' in r ? { out: w.form ? widened(r.out) : r.out } : { no: r.no }), tokens, ms: Math.round(ms), tries });

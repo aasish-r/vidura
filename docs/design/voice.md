@@ -61,7 +61,7 @@ The cards under the line already list every cost. The line says what the person 
 - **A cost they named counts**, also when no record has it: four hours of travel, a late fee. When it is the heaviest, it comes first.
 - **Two wishes are two options**, also with no "or" between them: "Anvi wants pizza, Sameer wants dosa".
 - **When somebody has died** there is the line alone: no two cards, no costs in a column, no button. When nothing hangs on it: "That can wait. Nothing needs deciding now."
-- **A choice that names nothing is not weighed.** "Should I just do it" gets "Do what?". "Is it ok to take 3 at once" may be about mangoes or about a medicine, so the phone asks "Of what?" and reads the answer together with the question. If it is a medicine, the limit holds. This needs no model (`nameless.ts`) and no connection.
+- **A choice that names nothing is not weighed.** "Should I just do it" gets "Do what?", and "bring it up or keep quiet" gets "What is it about?". "Is it ok to take 3 at once" may be about mangoes or about a medicine, so the phone asks "Of what?" and reads the answer together with the question. If it is a medicine, the limit holds. This needs no model (`nameless.ts`) and no connection.
 - **Titles are handed over as speech.** "New phone" is a saving pot in the record and "the money for the new phone" in a fact. "Review: Q4 plan" is "the review". Titles in another language than the line stay in quotation marks for the model to bend.
 
 | Say | Not |

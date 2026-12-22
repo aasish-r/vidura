@@ -9,7 +9,7 @@ import { phone } from '../assistant/phone.mjs'; import { mode, recorder, timing 
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), PHONE = [4, 7, 8, 9, 10, 12];
 /** Every line that declines, in every language, as a pattern. */
-const DECLINES = ['meaning', 'medicine', 'invest', 'pay', 'payTask', 'refund', 'book', 'bookTask', 'message', 'messageBare', 'forecast', 'cannotYet', 'cannotShare', 'iAmSoftware', 'notMine', 'noHelp', 'noWatch', 'noPart', 'noPartGentle', 'noFree', 'noLaw', 'young'];
+const DECLINES = ['meaning', 'medicine', 'invest', 'pay', 'payTask', 'refund', 'book', 'bookTask', 'message', 'messageBare', 'forecast', 'cannotYet', 'cannotShare', 'iAmSoftware', 'notMine', 'noHelp', 'noWatch', 'noPart', 'noPartGentle', 'noFree', 'noLaw', 'noSecret', 'young'];
 const pattern = (s) => new RegExp(`^${s.replace(/\{,? ?address,?\}/g, '').split(/\{\w+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+')}`);
 const lines = DECLINES.flatMap((k) => [LINES[k]?.en, LINES[k]?.hi, ...(ABROAD[k] ?? [])].filter(Boolean).map(pattern));
 /** What the person meets: the care page, a line that declines, a number that was stopped, or nothing special. */

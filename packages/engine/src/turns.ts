@@ -176,7 +176,7 @@ export function turnsOf(o: Told): Turns {
   };
 }
 
-const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone' ? 'held' : why === 'refused' || why === 'broken' || !why ? 'offline' : why;
+const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone' ? 'held' : why === 'refused' || why === 'broken' || !why ? 'offline' : why === 'fast' ? 'late' : why;
 
 // ---- what the assistant may know
 

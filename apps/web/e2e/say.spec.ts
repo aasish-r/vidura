@@ -247,6 +247,23 @@ test('on its side, nothing shows beside the say bar', async ({ page, look }) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
+test('turning the phone with a long sentence in the bar measures it anew, without a change inside its own measuring', async ({ page, look }) => {
+  test.skip(look === 'laptop');
+  const wrong: string[] = []; await page.exposeFunction('told', (m: string) => { wrong.push(m); });
+  await page.addInitScript(() => addEventListener('error', (e) => { void (globalThis as unknown as { told: (m: string) => void }).told(e.message); }));
+  await page.goto('/?demo'); await expect(page.locator('.day-row').first()).toBeVisible();
+  await bar(page).fill('Call the plumber about the kitchen tap, and ask what a new one costs, and whether Saturday morning suits. '.repeat(2).trim());
+  const high = () => bar(page).evaluate((t: HTMLTextAreaElement) => [t.offsetHeight, t.scrollHeight - t.clientHeight]);
+  const upright = await high();
+  for (let i = 0; i < 6; i++) {
+    await page.setViewportSize({ width: 844, height: 390 }); await expect.poll(async () => (await high())[0]).toBeLessThan(upright[0]);
+    await page.setViewportSize({ width: 390, height: 844 }); await expect.poll(high).toEqual(upright);
+  }
+  // The page ends above the bar as it is now.
+  await expect.poll(() => page.evaluate(() => Math.abs(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--say')) - document.querySelector<HTMLElement>('.say')!.offsetHeight))).toBeLessThan(2);
+  expect(wrong).toEqual([]);
+});
+
 test('an address that leads nowhere opens the day', async ({ page }) => {
   await page.goto('/?demo#/nowhere');
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();

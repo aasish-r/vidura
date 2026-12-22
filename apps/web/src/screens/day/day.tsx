@@ -44,13 +44,15 @@ function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string
 /** Folded or not is remembered while the app is open, so coming back finds the page as it was. */
 const kept = { open: false };
 
+/** On the very first day there is no band for the night before: Vidura was not there, so it has nothing to have missed. And a week
+ *  with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
   const slept = v.sleptBefore;
   return (
     <>
       {head && <DayHead v={v} />}
       <div class="day">
-        {head && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
+        {head && !status.value?.first && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
         <ol class="rows plain">
           {v.above.map((r) => <DayRow key={r.id} row={r} />)}
           {v.now && <NowRow at={v.now} />}
@@ -58,9 +60,9 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
           {v.today.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}
           {v.below.map((r) => <DayRow key={r.id} row={r} />)}
         </ol>
-        {v.empty && <Voice>{v.empty}</Voice>}
+        {!head && v.empty && <Voice>{v.empty}</Voice>}
         {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
-        {v.rest && !wide.value && <RestOfWeek rest={v.rest} day={day} />}
+        {v.rest?.rows.some((r) => r.note) && !wide.value && <RestOfWeek rest={v.rest} day={day} />}
       </div>
     </>
   );
@@ -71,7 +73,7 @@ export const DayHead = ({ v }: { v: Day }) => (
   <>
     <h1 class="date" tabIndex={-1} data-lead>{v.title}</h1>
     {status.value?.forgets && v.isToday && <p class="foot">{COPY.forgets}</p>}
-    {v.line && <div class="day-line"><Voice>{v.line}</Voice></div>}
+    {(v.line ?? v.empty) && <div class="day-line"><Voice>{v.line ?? v.empty}</Voice></div>}
   </>
 );
 

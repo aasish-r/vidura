@@ -31,6 +31,17 @@ test('a sentence is on the page at once, before anyone has read it', async ({ pa
   await expect(bar(page)).toHaveValue('');
 });
 
+test('a sentence sent before the records are open is answered in its place when they are', async ({ page }) => {
+  await page.route(/assets\/worker/, async (r) => { await new Promise((yes) => setTimeout(yes, 2000)); await r.continue(); });
+  await page.goto('/?demo', { waitUntil: 'commit' });
+  await bar(page).fill('Lunch with the team, 400');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.turn .said')).toHaveText('Lunch with the team, 400');
+  await expect(page.locator('.turn .voice')).toHaveCount(0);         // nobody has read it yet
+  await expect(page.locator('.turn .voice')).toContainText('₹400');
+  await expect(page.locator('.turn .said')).toHaveText('Lunch with the team, 400');
+});
+
 test('the first sentence is drawn within a tenth of a second, and then answered', async ({ page }, info) => {
   const words = 'Lunch with the team, 400', took: { there: number; frame: number }[] = [];
   // Only the first one after opening can be slow, so the page is opened afresh each time.

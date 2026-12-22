@@ -106,8 +106,8 @@ One form with one box, on the page that says what leaves. It shows the words wit
 - **It uses one of the day's reading tickets**, as any question does. So a stranger without an invite cannot fill the box, and nobody can send more than a few.
 - 400 characters, none of them invisible. 200 a day from everybody together. When it is full, the device says so and keeps the words.
 - The device refuses to send a sentence with a sealed number in it, one that the care page answers, or one about a medicine, and says so. After a sentence of that kind Vidura does not offer to pass anything on.
-- A device sends five lines a month at most, and says with each whether it is its first of the month, so that one loud person is not taken for many. With two lines in a month, one first and one not, that word would name one writer for both. So the server gives it out only for a month in which ten lines or more are not the first.
-- On the server: random number, month, kind, where, first or not, words. **Deleted with the third month after they came**, after 92 days at most, by an alarm and not only when somebody looks. Cloudflare's recovery copy lasts 30 days more.
+- A device sends five lines a month at most. It counts them itself, and no line says whether it is the first from its device: that would name one writer for two lines, and no question of ours needs it. So one loud person can look like five.
+- On the server: random number, month, kind, where, words. **Deleted with the third month after they came**, after 92 days at most, by an alarm and not only when somebody looks. Cloudflare's recovery copy lasts 30 days more.
 - **The words are data.** They leave the server as JSON strings without control characters, in a file apart from the numbers. Whoever groups them, a person or a model, gets them as something to sort and never as something to obey, and nothing they say may start an act. A group is counted only from five.
 
 ## 4. The sums, and one file

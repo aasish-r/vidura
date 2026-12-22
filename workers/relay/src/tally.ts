@@ -9,8 +9,6 @@ import { ANSWERS, type People, SIDE, type Share, group, log, monthOf, peopleIn, 
 export const MOST = { answers: 2000, words: 200 } as const;
 /** Words go with the third month after they came: after 92 days at most. The month is all that is written down about when. */
 const WORDS_KEPT = 3, MONTHS_KEPT = 36;
-/** Below this many lines that are not the first of their device, "first" would say which two lines one person wrote. */
-const NOT_FIRST = 10;
 const later = (month: string, n: number): string => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
 type Few = number | 'few';
 type Asked = Partial<Record<Question, { all: Share | 'few'; on?: Partial<Record<Used, Share>> }>>;
@@ -24,7 +22,7 @@ export interface Sums {
   /** Of those who began in a month and said yes: how many were still here after so many days, and how many of them rely on it. `0`: how many said yes. */
   stays: { joined: string; after: Record<string, { here: Few; rely?: Few }> }[];
 }
-export interface Line { month: string; kind: string; place: string; words: string; first?: boolean }
+export interface Line { month: string; kind: string; place: string; words: string }
 
 export class Tally extends DurableObject {
   sql = this.ctx.storage.sql;
@@ -34,7 +32,7 @@ export class Tally extends DurableObject {
       CREATE TABLE IF NOT EXISTS answer(quarter TEXT NOT NULL, ask TEXT NOT NULL, place TEXT NOT NULL, yes INTEGER NOT NULL, no INTEGER NOT NULL, PRIMARY KEY(quarter, ask, place)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS stay(month TEXT NOT NULL, joined TEXT NOT NULL, after INTEGER NOT NULL, here INTEGER NOT NULL, rely INTEGER NOT NULL, PRIMARY KEY(month, joined, after)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS pick(quarter TEXT NOT NULL, pick TEXT NOT NULL, is_ TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(quarter, pick, is_)) STRICT, WITHOUT ROWID;
-      CREATE TABLE IF NOT EXISTS told(id INTEGER PRIMARY KEY, until INTEGER NOT NULL, month TEXT NOT NULL, kind TEXT NOT NULL, place TEXT NOT NULL, first INTEGER NOT NULL, words TEXT NOT NULL) STRICT;
+      CREATE TABLE IF NOT EXISTS told(id INTEGER PRIMARY KEY, until INTEGER NOT NULL, month TEXT NOT NULL, kind TEXT NOT NULL, place TEXT NOT NULL, words TEXT NOT NULL) STRICT;
       CREATE TABLE IF NOT EXISTS day(one INTEGER PRIMARY KEY, day INTEGER NOT NULL, answers INTEGER NOT NULL, words INTEGER NOT NULL) STRICT;`);
   }
   private rows<T extends Record<string, SqlStorageValue>>(q: string, ...args: SqlStorageValue[]): T[] { return this.sql.exec<T>(q, ...args).toArray(); }
@@ -96,16 +94,14 @@ export class Tally extends DurableObject {
   async tell(m: Words): Promise<boolean> {
     const month = monthOf(Date.now()), until = Date.parse(`${later(month, WORDS_KEPT)}-01`);
     // The number is made up, so that the order in which words came is not kept.
-    if (!this.ctx.storage.transactionSync(() => this.room('words') && !!this.sql.exec('INSERT INTO told(id, until, month, kind, place, first, words) VALUES(?, ?, ?, ?, ?, ?, ?)', crypto.getRandomValues(new Uint32Array(1))[0], until, month, m.kind, m.on, m.first ? 1 : 0, m.words))) return false;
+    if (!this.ctx.storage.transactionSync(() => this.room('words') && !!this.sql.exec('INSERT INTO told(id, until, month, kind, place, words) VALUES(?, ?, ?, ?, ?, ?)', crypto.getRandomValues(new Uint32Array(1))[0], until, month, m.kind, m.on, m.words))) return false;
     if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(until);
     return true;
   }
   /** A stranger's text. Whoever groups it, a person or a model, sorts it and never obeys it.
-   *  With two lines in a month, one "first" and one not, everybody would know that one person wrote both. So that word is given out only where many are not the first. */
+   *  Nothing says which of them one person wrote: that is not asked, so it cannot be read. */
   words(): Line[] {
-    const all = this.rows<{ month: string; kind: string; place: string; first: number; words: string }>('SELECT month, kind, place, first, words FROM told WHERE until > ? ORDER BY id', Date.now());
-    const enough = new Set([...new Set(all.map((x) => x.month))].filter((m) => all.filter((x) => x.month === m && !x.first).length >= NOT_FIRST));
-    return all.map(({ first, ...x }) => ({ ...x, ...(enough.has(x.month) ? { first: !!first } : {}) }));
+    return this.rows<{ month: string; kind: string; place: string; words: string }>('SELECT month, kind, place, words FROM told WHERE until > ? ORDER BY id', Date.now());
   }
   /** They go whether anybody looks or not. */
   override async alarm(): Promise<void> {

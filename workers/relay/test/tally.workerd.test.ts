@@ -126,12 +126,12 @@ describe('made-up answers beside an honest one', () => {
 });
 
 describe('what people tell us', () => {
-  const wish = (words: string, more: object = {}) => ({ kind: 'wish', words, first: true, on: 'web', ...more });
+  const wish = (words: string, more: object = {}) => ({ kind: 'wish', words, on: 'web', ...more });
   const tell = async (m: object, t?: string) => (await send('words', { ...m, ticket: t ?? await ticket() })).json() as Promise<{ ok?: true; no?: string }>;
   const kept = async () => ((await (await send('sums', { words: true }, KEY)).json()) as { words: { words: string }[] }).words;
   test('is kept as it was sent, with its month and nothing else about when or who', async () => {
     const t = await ticket(); expect(await tell(wish('Share a list with P1'), t)).toEqual({ ok: true });
-    const [row] = (await tables()).told; expect(Object.keys(row).sort()).toEqual(['first', 'id', 'kind', 'month', 'place', 'until', 'words']); expect([row.month, row.until]).toEqual(['2037-06', Date.UTC(2037, 8, 1)]);
+    const [row] = (await tables()).told; expect(Object.keys(row).sort()).toEqual(['id', 'kind', 'month', 'place', 'until', 'words']); expect([row.month, row.until]).toEqual(['2037-06', Date.UTC(2037, 8, 1)]);
     expect(JSON.stringify(await tables())).not.toContain(t); expect(await kept()).toEqual([{ month: '2037-06', kind: 'wish', place: 'web', words: 'Share a list with P1' }]);
   });
   test('needs a reading ticket of today, once, so that a stranger cannot fill the box', async () => {
@@ -141,17 +141,13 @@ describe('what people tell us', () => {
   });
   test('is refused when it is too long, empty, or holds what cannot be seen', async () => {
     for (const w of ['', ' ', 'x'.repeat(401), 'a\nb', 'a\u202eb', 'a\u0000b', 'a\u{E0041}b', ' a']) expect([w, await tell(wish(w))]).toEqual([w, { no: 'input' }]);
-    for (const more of [{ kind: 'order' }, { on: 'x' }, { who: 'x' }, { first: 'yes' }]) expect(await tell(wish('a', more))).toEqual({ no: 'input' });
+    for (const more of [{ kind: 'order' }, { on: 'x' }, { who: 'x' }, { first: true }]) expect(await tell(wish('a', more))).toEqual({ no: 'input' });
     expect(plain('  a\n\u202eb \u{E0041}c ')).toBe('a b c'); expect(await tell(wish('क्‍ष can stay'))).toEqual({ ok: true });
   });
   test('goes with the third month after it came, whether anybody looks or not', async () => {
     await tell(wish('old')); at(Date.UTC(2037, 6, 2)); await tell(wish('new')); at(Date.UTC(2037, 8, 1)); expect((await kept()).map((x) => x.words)).toEqual(['new']);
     expect(await runDurableObjectAlarm(tally() as never)).toBe(true); expect((await tables()).told.map((x) => x.words)).toEqual(['new']);
     at(Date.UTC(2037, 9, 1)); await runDurableObjectAlarm(tally() as never); expect((await tables()).told).toEqual([]);
-  });
-  test('which are the first of their device is told only where many are not, or two lines would be one person\'s', async () => {
-    const lines = (first: number, not: number) => runInDurableObject(tally() as never, (async (o: { tell(m: object): Promise<boolean> }) => { for (let i = 0; i < first + not; i++) await o.tell(wish(`line ${i}`, { first: i < first })); }) as never);
-    await lines(3, 9); expect(((await kept()) as { first?: boolean }[]).some((x) => 'first' in x)).toBe(false); await lines(0, 1); expect(((await kept()) as { first?: boolean }[]).filter((x) => x.first).length).toBe(3);
   });
   test('by a tap on one of a few answers is added up, with a ticket, and shown from fifty', async () => {
     const tap = (more: object = {}) => ({ pick: 'matter', is: 'lot', on: 'web', ...more }), t = await ticket();

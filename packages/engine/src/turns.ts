@@ -196,7 +196,7 @@ function proposal(c: Ctx, q: Query): Weighing | undefined {
   const p = (start: string): Proposal => ({ label: yes, add: [{ name, minutes, ...spend, when: { day, start, minutes } }] }), tried = hours.map((h) => ({ h, f: ways(c.w, p(h))[0] })).sort((a, b) => +b.f.fits - +a.f.fits || a.f.costs.length - b.f.costs.length)[0];
   return { ...base, p: p(tried.h), flexible: true };
 }
-const fromAccount = (c: Ctx, unit: string): { from?: Id } => { const a = [...c.s.things()].find((t) => t.line?.kind === 'account' && t.line.unit === unit && !t.with); return a ? { from: a.id } : {}; };
+const fromAccount = (c: Ctx, unit: string): { from?: Id } => { const a = c.s.things().find((t) => t.line?.kind === 'account' && t.line.unit === unit && !t.with); return a ? { from: a.id } : {}; };
 /** Every way there is, cheapest question first, and staying as the last one. */
 function futures(c: Ctx, w: Weighing): Future[] {
   const world: World = c.w, all = ways(world, w.p, { flexible: w.flexible }), last = all.at(-1)!, name = w.p.drop ? [{ k: 'without' as const, name: w.what }] : last.costs;

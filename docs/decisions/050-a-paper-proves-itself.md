@@ -9,6 +9,7 @@
 
 **What comes with it**
 - pdf.js (`pdfjs-dist`, Apache-2.0) is a large dependency, about 515 KB compressed. It is loaded when a file is opened and never before. It runs on a thread that can be ended, because a small file can unpack into a huge one.
+- Sums prove amounts and not days. So the days are checked on their own: none after today, all inside the printed period, in one direction, thirteen months at most. Whether 03/04 is April or March is settled by the whole paper, or asked. The packed parts of a PDF carry a checksum. If it is wrong, the paper is read but nothing is filed without asking, because some programs write a wrong one on a good file.
 - A paper printed without an opening balance cannot prove its first line. That line is counted as unread and said so.
 - A payment app's paper without totals proves nothing, so it may only explain payments that share a reference with the bank.
 - Pictures of statements are refused. There is no text in them to check.

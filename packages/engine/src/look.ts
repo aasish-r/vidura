@@ -13,6 +13,7 @@ const dayOf = (c: Ctx, r: Rec): Day => isThing(r) ? r.made?.slice(0, 10) ?? c.to
 function kindOf(r: Rec): Hit['from'] | undefined {
   if (r.gone || r.sealed) return undefined;
   if (!isThing(r)) return r.act === 'said' ? (r.reply?.state === 'care' || r.text?.trim().endsWith('?') ? undefined : 'said') : r.act === 'reading' || r.act === 'answer' ? undefined : r.text ? 'record' : undefined;
+  if (r.role === 'known' && r.state === 'dropped') return undefined;            // replaced or taken back: history, and never used
   return r.role === 'note' ? 'note' : r.role === 'known' ? 'known' : ['question', 'service', 'side', 'card'].includes(r.role) ? undefined : 'record';
 }
 const hit = (c: Ctx, r: Rec): Hit | undefined => { const from = kindOf(r), text = from && searchable(r); if (!text) return undefined; const day = dayOf(c, r); return { r, at: day, day, from, text, fold: fold(text), score: 0 }; };
@@ -53,7 +54,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   if (q.do === 'ask_words') { words(['said', 'note']); if (!found.length) words(['known', 'record']); }
   else if (q.do === 'ask_known') words(['known', 'note']);
   else {
-    const lines = [...c.s.things()].filter((t) => t.role === 'line' && !t.with && t.state !== 'dropped' && t.name), dose = medicine(c, q, lines); if (dose) return { found, sums, missing, dose };
+    const lines = c.s.things('line').filter((t) => !t.with && t.state !== 'dropped' && t.name), dose = medicine(c, q, lines); if (dose) return { found, sums, missing, dose };
     const m = pick(c.s, q.what, lines.filter((t) => t.line!.unit === 'dose')); if ('one' in m) { doseDays(c, m.one, sums); return { found, sums, missing }; }
     const p = pick(c.s, q.what || q.said, lines.filter((t) => t.line!.unit !== 'dose')), line = 'one' in p ? p.one : undefined, money = SPEND.test(all);
     if (line) ask = { of: line.line!.shape === 'sum' ? (line.line!.unit === 'count' ? 'count' : 'sum') : 'level', thing: line.id, per: line.line!.shape === 'sum' ? 'month' : 'week' };
@@ -125,11 +126,11 @@ export function named(c: Ctx, words: string, among: 'open' | 'entry' | 'known'):
     const p = pick(s, words, all); if (!('many' in p)) return 'one' in p ? [p.one] : [];
     const head = p.many.filter((t) => fold(t.name.split(':')[0]) === terms(words).map(fold).join(' ')); return head.length === 1 ? head : p.many;   // "the review" is "Review: Q4 plan", and not every thing with a review in it
   };
-  if (among === 'known') return choose([...s.things()].filter((t) => (t.role === 'known' || t.role === 'note') && t.state !== 'dropped' && !t.sealed)).map((t) => ({ id: t.id, name: t.name }));
+  if (among === 'known') return choose(s.things().filter((t) => (t.role === 'known' || t.role === 'note') && t.state !== 'dropped' && !t.sealed)).map((t) => ({ id: t.id, name: t.name }));
   if (among === 'entry') {
     const hs = s.between(addDays(c.today, -60), c.today).filter((h) => h.act === 'do' && h.state === 'done' && nameOf(s, h)).reverse(); return choose(hs.map((h) => asThing(h.id, nameOf(s, h)))).slice(0, 5).map((t) => ({ id: t.id, name: t.name, ...note((s.get(t.id) as Happening | undefined)?.when.day) }));
   }
-  const things = [...s.things()].filter((t) => (isTask(t) || t.role === 'rhythm' || t.role === 'goal' || t.role === 'project') && t.state !== 'done' && t.state !== 'dropped' && t.serves !== 'sleep');
+  const things = s.things().filter((t) => (isTask(t) || t.role === 'rhythm' || t.role === 'goal' || t.role === 'project') && t.state !== 'done' && t.state !== 'dropped' && t.serves !== 'sleep');
   // A plan with words of its own, or a meeting from a calendar, is meant by name as well.
   const loose = s.between(c.today, addDays(c.today, 30)).filter((h) => h.act === 'do' && h.state === 'planned' && !h.thing && h.text), day = (id: Id) => { const t = s.find(id), h = t ? nextDay(c, t) : loose.find((x) => x.id === id); return h?.when.day; };
   return choose([...things, ...loose.map((h) => asThing(h.id, h.text!))]).map((t) => ({ id: t.id, name: t.name, ...note(day(t.id)) }));

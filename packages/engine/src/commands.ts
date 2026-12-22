@@ -1,8 +1,9 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, type Day, digitsOf, type Effect, type Future, type Happening, type Id, isMoney, planWeek, type Rec, type Thing, wall } from '@vidura/core';
+import { addDays, type Day, digitsOf, type Effect, type Future, type Happening, type Id, isMoney, isNight, planWeek, type Rec, span, type Thing, wall } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent } from './answers/rows.ts';
+import { cardLines, ON_CARD } from './answers/you.ts';
 import { L } from './lines.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -34,6 +35,7 @@ export function moved(c: Ctx, id: Id, day: Day | null, clock?: string): (Rec | {
   // A day taken from a repeating thing is left out for good. Taking the record away would only let the rule put it back.
   if (day === null) return !from ? [] : [c.s.find(from.thing)?.role === 'rhythm' ? { ...from, state: 'skipped' } : { id: from.id, gone: true }];
   const minutes = from?.when.minutes ?? of?.minutes, at = clock ?? from?.when.start?.slice(11), when = { day, ...(at ? { start: wall(day, at) } : {}), ...(minutes ? { minutes } : {}), ...(from?.when.zone ? { zone: from.when.zone } : {}) };
+  if (from?.state === 'done' && day > c.today) return [];                       // what has happened did not happen tomorrow
   if (from) return [{ ...from, when, moves: [...(from.moves ?? []), { from: from.when, at: c.now, by: c.w.me }] }];
   return of?.role === 'task' ? [{ id: `plan:${of.id}`, act: 'do', by: c.w.me, via: 'said', thing: of.id, state: 'planned', effects: [], when }] : [];
 }
@@ -62,25 +64,30 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
     const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; return [next];
   }
-  if (!h || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
+  if (!h || (day && day > c.today && h.state === 'done') || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
   const { minutes, ...words } = plain as { minutes?: number; text?: string }; let effects = amount === undefined ? h.effects : withAmount(h.effects, amount); if (!effects) return undefined;
   if (into) { const from = spent(h)?.into; if (!from) return undefined; effects = effects.map((e) => e.thing === from ? { ...e, thing: into } : e); }
   const at = h.when.start?.slice(11); return [{ ...h, ...words, effects, when: { ...h.when, ...(day ? { day, ...(at ? { start: wall(day, at) } : {}) } : {}), ...(minutes ? { minutes } : {}) } }];
 }
+/** What a day can lose. A medicine never goes with the rest, money that is due is still due, and what is over or belongs to somebody else is left alone. */
+function clearable(c: Ctx, h: Happening): boolean {
+  const t = c.s.find(h.thing), x = span(h.when, c.w.zone);
+  return h.act === 'do' && h.state === 'planned' && !(x && x[1] <= c.w.now) && !h.effects.some((e) => e.kind === 'moves') && !isNight(c.s, h) && c.s.find(t?.serves)?.line?.unit !== 'dose' && (t?.holder === undefined || t.holder === c.w.me);
+}
 /** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. Money that moved stays, or an account would no longer add up. */
 export const goesWith = (c: Ctx, id: Id): Id[] => c.s.find(id) ? c.s.touching(id).filter((h) => !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id) : [];
 
-const EVERY = 20;                                                              // lines that may go with every answer
 const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.log].filter(([k]) => k === change || k.startsWith(`${change}|`)); return !all.length || all.some(([, x]) => x.old || x.forget); };
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'export' | 'forgetEverything' | 'choose' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'choose' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
     case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld }; const { change, kept } = c.s.undo(cmd.change, c.w.me), left = named(c, kept.map((o) => o.id)); return { ok: true, change: change.at, ...(left.length ? { line: L.leftAlone(left) } : {}) }; }
     case 'tick': return save(c, ticked(c, cmd.id, cmd.done));
     case 'move': { const next = moved(c, cmd.id, cmd.day, cmd.at); return next.length ? save(c, next) : nothing; }
+    case 'clear': return save(c, c.s.between(cmd.day, cmd.day).filter((h) => clearable(c, h)).map((h) => c.s.find(h.thing)?.role === 'task' ? { id: h.id, gone: true } : { ...h, state: 'skipped' }));
     case 'place': {
       const p = planWeek(c.w, cmd.from, cmd.to), only = cmd.ids === 'all' ? undefined : new Set(cmd.ids);
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
@@ -94,7 +101,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'expor
     }
     case 'always': {
       if (t?.role !== 'known' || t.state === 'dropped') return nothing;
-      if (cmd.on && !t.always && [...c.s.things()].filter((x) => x.always).length >= EVERY) return { ok: false, line: L.cardFull(EVERY) };
+      if (cmd.on && !t.always && cardLines(c).length >= ON_CARD) return { ok: false, line: L.cardFull(ON_CARD) };
       const { always: _, ...rest } = t; return save(c, [cmd.on ? { ...t, always: true } : rest]);
     }
     case 'wrong': {
@@ -134,9 +141,13 @@ function answered(c: Ctx, id: Id, key: string): Done {
     const way = q.state === 'open' ? waysOf(c, q).find((w) => w.key === key) : undefined; if (!way) return nothing;
     const g = guessed(q); return save(c, [...toSave(c, way.f), { ...q, state: 'done', closed: c.now, question: { ...q.question!, answer: way.f.label, ...(g ? { right: g === way.f.label } : {}) } }]);
   }
+  // Two devices wrote different words for one note. One of them stands, or both do, and either way the other is knowingly replaced.
+  const other = q?.role === 'note' ? c.s.versions(id, 'text')[0]?.v : undefined;
+  if (typeof other === 'string') { if (key !== 'this' && key !== 'both') return nothing; return { ok: true, change: c.s.settle(c.w.me, id, 'text', key === 'this' ? other : `${q!.text ?? ''}\n\n${other}`).at }; }
+  if (q?.role === 'rhythm' && q.by === 'vidura') return key === 'stop' ? { ...save(c, [{ ...q, state: 'dropped', closed: c.now, rule: { ...q.rule!, until: c.today } }]), line: L.stepStops } : key === 'keep' ? { ok: true, line: L.stepStays } : nothing;
   const way = q && waysToPlace(c, q, key); return way ? save(c, toSave(c, way, { task: q })) : nothing;
 }
 /** renewal<2000: the kind of a question, said in words. */
-const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = [...c.s.things()].find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
+const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = c.s.things().find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
 /** A note is called by its first line, cut at a word. */
 export const title = (text: string): string => { const line = text.split('\n')[0].trim(); if (line.length <= 60) return line; const cut = line.slice(0, 60); return `${cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60)}…`; };

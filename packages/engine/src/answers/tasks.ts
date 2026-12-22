@@ -9,7 +9,7 @@ import { goTo, inSentence, nextDay, planned, ruleText, taskRow } from './rows.ts
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
 function pileOn(c: Ctx, side: string, day: Day): number | undefined {
-  const all = [...c.s.things()].filter((t) => (t.role === 'task' || (t.role === 'rhythm' && t.holder !== undefined)) && sideOf(c.s, t) === side && own(c, t));
+  const all = c.s.things().filter((t) => (t.role === 'task' || (t.role === 'rhythm' && t.holder !== undefined)) && sideOf(c.s, t) === side && own(c, t));
   if (all.some((t) => !t.made || (!isTask(t) && !t.closed))) return undefined;
   return all.filter((t) => t.made!.slice(0, 10) <= day && (!t.closed || t.closed.slice(0, 10) > day)).length;
 }
@@ -19,7 +19,7 @@ export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing
 
 export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   tasks(c, { side }) {
-    const all = sides(c.s, c.w.me), mine = all[side], shown = [...c.s.things()].filter((t) => isTask(t) && sideOf(c.s, t) === side), a = to(c.address);
+    const all = sides(c.s, c.w.me), mine = all[side], shown = c.s.things().filter((t) => isTask(t) && sideOf(c.s, t) === side), a = to(c.address);
     const groups = new Map<string, Thing[]>();
     for (const t of shown) { const p = c.s.find(t.parent), key = p && (p.role === 'goal' || p.role === 'project') ? p.id : ''; groups.set(key, [...groups.get(key) ?? [], t]); }
     const loose = groups.get(''); groups.delete('');
@@ -35,7 +35,8 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   },
 
   task(c, { id }) {
-    const t = c.s.thing(id), done = t.state === 'done', h = nextDay(c, t), due = t.due?.day, parent = c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
+    const t = c.s.find(id); if (!t) return { title: '', done: false, notes: [], facts: [], thread: [], buttons: [] };   // forgotten, perhaps on another device while the page was open
+    const done = t.state === 'done', h = nextDay(c, t), due = t.due?.day, parent = c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
     const notes: { text: string; tone?: 'attention' }[] = [];
     if (!done && due === c.today) notes.push({ text: L.lastDayToday, tone: 'attention' });
     if (!done && !h && !t.rule && due !== c.today) notes.push({ text: L.noDayYet });
@@ -52,7 +53,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       ...(done && t.closed ? [{ label: 'Done', value: upper(spoken(c.f, t.closed.slice(0, 10), c.today)) }] : []),
     ];
     const buttons: TaskViews['task']['out']['buttons'] = done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [
-      { key: 'done', label: pays ? 'I have paid it' : 'Done' }, ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];
+      { key: 'done', label: pays ? L.paid : 'Done' }, ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];
     return {
       title: t.name, done, notes, facts, buttons,
       ...(waited >= 3 ? { line: L.waited(waited) } : {}), ...(source(c, t.from) ? { source: source(c, t.from)! } : {}),

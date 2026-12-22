@@ -7,9 +7,9 @@ import { best, fit, nameOf, noise, onlySaid } from './match.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
 
-/** A question without which the paper cannot be filed. `whose`: is this account hers? `which`: which of her accounts is it? */
-export interface Need { key: string; about: 'whose' | 'which'; kind: 'account' | 'card'; unit: string; ends?: string; issuer?: string; holder?: string; options: { key: string; name?: string }[] }
-/** By a need's key: an account's id, 'new', 'mine' or 'not mine'. */
+/** A question without which the paper cannot be filed. `whose`: is this account hers? `which`: which of her accounts is it? `days`: is the first line from 3 April or 4 March? Each option has its `day`. `damaged`: the file does not match its own checksum, so its dates may be wrong: file it all the same? */
+export interface Need { key: string; about: 'whose' | 'which' | 'days' | 'damaged'; kind: 'account' | 'card'; unit: string; ends?: string; issuer?: string; holder?: string; options: { key: string; name?: string; day?: Day }[] }
+/** By a need's key: the key of the option chosen: an account's id, 'new', 'mine', 'not mine', an order of days, 'file' or 'leave'. */
 export type Answers = Record<string, string>;
 export interface Filing {
   records: Rec[];                                                                      // commit these as one change. Empty while something is needed
@@ -18,15 +18,24 @@ export interface Filing {
   corrected: { id: Id; was: number; now: number; unit: string }[];                      // figures the paper changed, to be said once
   unsorted: { id: Id; payee: string; person?: true }[];                                 // no line known. A person's name is never sent to a model
   accounts: { id: Id; isNew: boolean }[];
+  gaps: { account: Id; from: Day; to: Day }[];                                          // days that no paper covers, between this one and its neighbours. To be said, since a payment may be missing
   already?: true;                                                                       // this very file has been filed before
 }
-export const empty = (): Filing => ({ records: [], needs: [], counts: { lines: 0, added: 0, agreed: 0, corrected: 0, paid: 0, unread: 0 }, corrected: [], unsorted: [], accounts: [] });
+export const empty = (): Filing => ({ records: [], needs: [], counts: { lines: 0, added: 0, agreed: 0, corrected: 0, paid: 0, unread: 0 }, corrected: [], unsorted: [], accounts: [], gaps: [] });
 
 /** What a paper would change. Pure: the same paper, records and answers give the same list, on every device. */
-export function propose(paper: Paper, k: Known, answers: Answers = {}): Filing {
+export function propose(given: Paper, k: Known, answers: Answers = {}): Filing {
+  let paper = given;
   const out = empty(), d = new Draft(k); if (!paper.id) return out;
   const before = k.s.recs.get(paper.id); if (before && !before.gone) return { ...out, already: true };
   if (!paper.ok) { if (paper.due) onlyDue(d, paper.id, paper.due, paper.ends, paper.issuer, answers, out); return finish(d, out, paper.id); }
+  const s = paper.statements[0], ask = (about: 'days' | 'damaged', options: Need['options']): Filing => ({ ...out, needs: [{ key: `${about}:${paper.id}`, about, kind: s.kind === 'card' ? 'card' : 'account', unit: s.unit, ...(s.ends ? { ends: s.ends } : {}), options }] });
+  if (paper.damaged && answers[`damaged:${paper.id}`] !== 'file') return answers[`damaged:${paper.id}`] ? out : ask('damaged', [{ key: 'file' }, { key: 'leave' }]);
+  if (paper.either) {
+    const one = paper.either.find((e) => e.order === answers[`days:${paper.id}`]);
+    if (!one) return ask('days', paper.either.map((e) => ({ key: e.order, day: e.statements[0].lines[0]?.day ?? e.statements[0].from })));
+    paper = { ...paper, statements: one.statements };
+  }
   out.counts.unread = paper.skipped + paper.statements.reduce((n, s) => n + s.left, 0);
   const homes = paper.statements.map((s) => (s.kind === 'app' ? undefined : home(d, s, answers, out))); if (out.needs.length) return { ...empty(), needs: out.needs };
   const seen = past(d); let filed = false;
@@ -35,6 +44,7 @@ export function propose(paper: Paper, k: Known, answers: Answers = {}): Filing {
     const account = homes[i]; if (!account) return; filed = true;                       // not hers: nothing is kept
     fileLines(d, account, s.lines, { id: paper.id, as: 'statement', unit: s.unit, add: true }, seen, out);
     if (s.proof === 'balance' || s.kind === 'card') {
+      out.gaps.push(...gapsAround(d, account, s));
       if (!s.left && s.opening !== undefined) d.set(reading(d, account, addDays(s.from, -1), s.opening, s.unit, paper.id));
       if (s.closing !== undefined) d.set(reading(d, account, s.to, s.closing, s.unit, paper.id));
     }
@@ -46,6 +56,13 @@ function finish(d: Draft, out: Filing, id: Id): Filing {
   if (out.needs.length) return { ...empty(), needs: out.needs };
   if (d.records().length) d.set({ id, role: 'file', name: 'Statement', state: 'done', ...d.base() });
   return { ...out, records: d.records() };
+}
+
+/** The days between this paper and the ones filed before and after it. Each paper left the balance it opened with and the one it closed with. */
+function gapsAround(d: Draft, account: Id, s: Statement): Filing['gaps'] {
+  const known = new Map<Id, Day[]>(); for (const h of d.k.s.haps()) if (h.act === 'reading' && h.effects.some((e) => e.thing === account)) for (const f of h.from ?? []) if (f.as === 'statement') known.set(f.id, [...(known.get(f.id) ?? []), h.when.day]);
+  const papers = [...known.values()].map((days) => days.sort()).map((days) => ({ from: addDays(days[0], 1), to: days.at(-1)! })), before = papers.filter((p) => p.from <= s.from).map((p) => p.to).sort().at(-1), after = papers.filter((p) => p.to > s.to && p.from <= p.to).map((p) => p.from).sort()[0];
+  return [...(before && addDays(before, 1) < s.from ? [{ account, from: addDays(before, 1), to: addDays(s.from, -1) }] : []), ...(after && after > addDays(s.to, 1) ? [{ account, from: addDays(s.to, 1), to: addDays(after, -1) }] : [])];
 }
 
 // ---- which account
@@ -68,7 +85,7 @@ export function home(d: Draft, s: Statement, answers: Answers, out: Filing, ask 
     if (asked.length) return need('which', [...asked.map((t) => ({ key: t.id, name: t.name })), { key: 'new' }, { key: 'not mine' }]);
   }
   const issuer = d.k.pack.issuers.find((i) => i.id === s.issuer)?.name ?? 'Bank', name = `${issuer} ${s.kind === 'card' ? 'card' : 'account'}`, taken = new Set([...d.things()].map((t) => t.name)); let free = name; for (let i = 2; taken.has(free); i++) free = `${name} ${i}`;
-  d.set({ id: key, role: 'line', name: free, ...d.base(), ...(s.ends ? { ends: [s.ends] } : {}), line: { unit: s.unit, shape: 'level', kind } }); out.accounts.push({ id: key, isNew: true }); return key;
+  const id = d.free(key); d.set({ id, role: 'line', name: free, ...d.base(), ...(s.ends ? { ends: [s.ends] } : {}), line: { unit: s.unit, shape: 'level', kind } }); out.accounts.push({ id, isNew: true }); return id;
 }
 
 // ---- lines
@@ -139,7 +156,7 @@ function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
     case 'cash': return make(at('cash'));                                                                                                                    // how much of it is left is not known, and is never shown
     case 'save': { const funds = [...d.things()].filter((t) => t.line?.kind === 'fund' && t.line.unit === w.unit && !t.with && alike(t.name, l.words, noise(d))); return make(funds.length === 1 ? funds[0].id : at('put-away')); }
     // Part of an instalment is interest, so it is not taken off what is owed. The loan's own statement says what is left.
-    case 'loan': { const loans = d.lines('loan', w.unit).filter((t) => !t.ends?.length && alike(t.name, l.words, new Set([...noise(d), 'loan', 'emi']))); if (loans.length !== 1) return make(at('loan-payments')); const id = `paid:${loans[0].id}`; if (!d.get(id)) d.set({ id, role: 'line', name: `Paid on ${loans[0].name}`, serves: loans[0].id, ...d.base(), line: { unit: w.unit, shape: 'sum' } }); return make(id); }
+    case 'loan': { const loans = d.lines('loan', w.unit).filter((t) => !t.ends?.length && alike(t.name, l.words, new Set([...noise(d), 'loan', 'emi']))); if (loans.length !== 1) return make(at('loan-payments')); const id = d.free(`paid:${loans[0].id}`); if (!d.get(id)) d.set({ id, role: 'line', name: `Paid on ${loans[0].name}`, serves: loans[0].id, ...d.base(), line: { unit: w.unit, shape: 'sum' } }); return make(id); }
     case 'emi-made': return make(at('instalments'));                                                                                                         // the purchase counted on its own day
     case 'emi-paid': { const plan = d.thing(at('instalments'))!, owed = -balanceOf(d, plan); return make(owed >= n ? plan.id : at('outside')); }
     case 'salary': return make(at('salary')); case 'interest': return make(out ? at('charges') : at('interest'));

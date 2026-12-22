@@ -10,7 +10,9 @@ export type { Start } from './wire.ts';
  *   left by a link in its hold, and the next page could not open them, however long it tried (docs/research/r1.md).
  * - The tab a person looks at is the one that holds the records, so the worker is told when the page comes to the front.
  */
-export function openEngine(make: () => Worker, start: Start): Engine {
+export function openEngine(make: () => Worker, given: Start): Engine {
+  // The bundler's address counts from the page, and the worker lives elsewhere.
+  const start: Start = given.papers ? { ...given, papers: new URL(given.papers, location.href).href } : given;
   const begin = () => { const w = make(); w.addEventListener('error', () => { if (w === worker) engine.broken(nothingYet(start, { trouble: 'broken' })); }); w.postMessage({ k: 'open', with: start } satisfies Ask); return w; };
   let worker: Worker | undefined; worker = begin(); const engine = connect(worker as unknown as Port);
   addEventListener('pagehide', () => { worker?.terminate(); worker = undefined; engine.move(undefined); });

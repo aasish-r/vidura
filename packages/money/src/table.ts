@@ -10,7 +10,7 @@ import { fold } from './text.ts';
 export interface Head { col: Column; x: number; r: number }
 export interface Table { unit?: string; heads: Head[]; from: number; to: number; at: number }     // rows [from, to) hold its lines; `at` is where its heading stands
 export interface Figure { n: number; way?: 'out' | 'in' }                                         // n is never negative; `way` when a mark says it
-export interface Printed { date?: Day; words: string; ref?: string; out?: number; in?: number; plain?: Figure; balance?: number }
+export interface Printed { date?: Day; words: string; ref?: string; out?: number; in?: number; plain?: Figure; balance?: number; odd?: true }                     // odd: something here is written like a day and cannot be right
 
 // ---- words the pack knows
 type Folded = { columns: [Column, string[]][]; labels: Record<Label, string[]>; out: Set<string>; in: Set<string> };
@@ -105,7 +105,7 @@ function dated(s: string, p: Pack, near?: Day): { day: Day; rest?: string } | un
   const m = DATED.exec(s), day = m && dayOfText(m[1], p.dates, near);
   return day ? { day, ...(m[2] ? { rest: m[2] } : {}) } : undefined;
 }
-interface Part extends Printed { page: number; y: number; h: number; own: boolean }               // own: its words stand on its own row
+interface Part extends Printed { page: number; y: number; h: number; own: boolean; leans?: true }               // own: its words stand on its own row. leans: it prints no day and takes the one above
 /** Which column a cell is in. By what it looks like first, by where it stands second: figures line up on the right, words on the left, and headings do either. */
 function columnFor(c: Cell, heads: Head[], unit: string, p: Pack, near?: Day): Column | undefined {
   const far = (h: Head) => Math.min(Math.abs(h.x - c.x), Math.abs(h.r - c.r), Math.abs((h.x + h.r - c.x - c.r) / 2)), best = (cols: Column[]) => heads.filter((h) => cols.includes(h.col)).map((h) => ({ h, d: far(h) })).sort((a, b) => a.d - b.d)[0];
@@ -121,11 +121,16 @@ function columnFor(c: Cell, heads: Head[], unit: string, p: Pack, near?: Day): C
   return 'text';
 }
 
+/** A day that does not exist, or two days on one line (paid and booked) that are more than six weeks apart. */
+function odd(row: Row, p: Pack, near?: Day): boolean {
+  const like = row.cells.filter((c) => /^\d{1,4}([-/.])\d{1,2}\1\d{2,4}$/.test(c.s)), days = like.flatMap((c) => dated(c.s, p, near)?.day ?? []).sort();
+  return days.length < like.length || (days.length > 1 && Date.parse(days.at(-1)!) - Date.parse(days[0]) > 45 * 864e5);
+}
 /** "14/12/26 UPI-SWIGGY" is two cells that a bank printed as one. */
 const apart = (c: Cell, p: Pack, near?: Day): Cell[] => { const d = dated(c.s, p, near); if (!d?.rest) return [c]; const cut = c.x + (c.r - c.x) * (1 - d.rest.length / c.s.length); return [{ x: c.x, r: cut, s: c.s.slice(0, c.s.length - d.rest.length).trim() }, { x: cut, r: c.r, s: d.rest }]; };
 
-/** The printed lines of one table, wrapped words joined and rows cut by a page put back together. */
-export function linesOf(rows: Row[], parts: Table[], unit: string, p: Pack, near?: Day): Printed[] {
+/** The printed lines of one table, wrapped words joined and rows cut by a page put back together. `lost`: rows with a day and no figure. */
+export function linesOf(rows: Row[], parts: Table[], unit: string, p: Pack, near?: Day): { lines: Printed[]; lost: number } {
   const out: Part[] = [], loose: { page: number; y: number; h: number; x: number; words: string; ref: string; first: boolean }[] = []; let left = Infinity;
   for (const t of parts) {
     for (let i = t.from; i < t.to; i++) {
@@ -139,6 +144,7 @@ export function linesOf(rows: Row[], parts: Table[], unit: string, p: Pack, near
           const f = figure(c.s, unit, p)!; if (col === 'balance') part.balance = f.way === 'out' ? -f.n : f.n; else if (col === 'debit') part.out = f.n; else if (col === 'credit') part.in = f.n; else part.plain = f;
         }
       }
+      if (odd(row, p, near)) part.odd = true;
       part.words = (got.text ?? []).join(' '); part.own = !!part.words; if (got.ref) part.ref = got.ref.join('');
       if (got.mark && part.plain) { const m = fold(got.mark[0]); part.plain.way ??= known(p).out.has(m) ? 'out' : known(p).in.has(m) ? 'in' : undefined; }
       const money = part.out !== undefined || part.in !== undefined || part.plain !== undefined, say = part.words || all;
@@ -149,13 +155,15 @@ export function linesOf(rows: Row[], parts: Table[], unit: string, p: Pack, near
       if (part.date) { out.push(part); left = Math.min(left, x); }
       else if (money) {
         // Cut by a page: the day and the words on one side, the figures on the other.
-        if (last && !hasMoney(last) && last.balance === undefined) { const { date, words, ref } = last; Object.assign(last, part, { date, words: [words, part.words].filter(Boolean).join(' '), ref: ref ?? part.ref, own: last.own || part.own }); }
+        if (last && !hasMoney(last) && last.balance === undefined) { const { date, words, ref } = last; Object.assign(last, part, { ...(last.odd || part.odd ? { odd: true } : {}), date, words: [words, part.words].filter(Boolean).join(' '), ref: ref ?? part.ref, own: last.own || part.own }); }
         // The day is printed once for several lines. Only a table with a balance may lean on that, because the balance proves it.
-        else if (last && part.balance !== undefined && part.words) out.push({ ...part, date: last.date });
+        else if (last && part.balance !== undefined && part.words) out.push({ ...part, date: last.date, leans: true });
       } else if (part.words || part.ref) loose.push({ page: row.page, y: row.y, h: row.h, x, words: part.words, ref: part.ref ?? '', first: i <= t.from + 2 || rows[i - 1]?.page !== row.page });
     }
   }
   const lines = out.filter(hasMoney);
+  // A bank that prints one day twice running prints it on every line. Then a line without a day has lost it.
+  if (out.some((l, i) => i > 0 && !l.leans && !out[i - 1].leans && l.date === out[i - 1].date)) for (const l of out) if (l.leans) l.odd = true;
   // Some banks print the day and the figures level with the middle of the words. Then words belong to the nearest line, and not always to the one above.
   const middle = lines.some((l) => !l.own && loose.some((w) => w.page === l.page && w.y < l.y && l.y - w.y < 1.6 * l.h));
   const before = new Map<Part, string[]>();
@@ -170,7 +178,7 @@ export function linesOf(rows: Row[], parts: Table[], unit: string, p: Pack, near
     if (w.ref) to.ref = `${to.ref ?? ''}${w.ref}`;
   }
   for (const [l, w] of before) l.words = [...w, l.words].filter(Boolean).join(' ');
-  return lines.map(({ page: _p, y: _y, h: _h, own: _o, ...l }) => l);
+  return { lines: lines.map(({ page: _p, y: _y, h: _h, own: _o, leans: _l, ...l }) => l), lost: out.length - lines.length };
 }
 const hasMoney = (l: Printed) => l.out !== undefined || l.in !== undefined || l.plain !== undefined;
 

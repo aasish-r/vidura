@@ -151,11 +151,11 @@ export function weigh(w0: World, p: Proposal): Future {
   let soon: Happening[] | undefined; const ahead = () => { soon ??= s.between(today, addDays(today, 200)).filter((h) => h.state === 'planned'); return soon; };
   if (p.deposit) for (const d of p.deposit) { const h = ahead().find((x) => x.id === d.id)!, e = h.effects.find((x) => x.kind === 'moves' && x.n! > 0)!; cut(h, e.n! - d.n, s.thing(e.thing)); }
   else if (spend > 0) {
-    const fund = [...s.things()].filter((t) => t.takesSpare && t.line?.unit === money).sort((a, b) => (a.id < b.id ? -1 : 1))[0]; let left = spend;
+    const fund = s.things().filter((t) => t.takesSpare && t.line?.unit === money).sort((a, b) => (a.id < b.id ? -1 : 1))[0]; let left = spend;
     if (fund) for (const h of ahead()) { const e = h.effects.find((x) => x.thing === fund.id && x.kind === 'moves' && x.n! > 0); if (!e || !left) continue; const n = Math.min(left, e.n!); cut(h, n, fund); left -= n; }
   }
   // 5. Does any account run dry before the next money comes in? Only commitments are counted, so this is arithmetic and not a guess.
-  const accounts = [...s.things()].filter((t) => t.line?.kind === 'account'), plan = merge(s, ahead(), does);
+  const accounts = s.things().filter((t) => t.line?.kind === 'account'), plan = merge(s, ahead(), does);
   for (const a of accounts) { let v = balance(s, a); if (v === null) continue; for (const h of plan) { for (const e of h.effects) if (e.thing === a.id && e.kind === 'moves' && e.unit === a.line!.unit) v += e.n!; if (v < 0) { costs.push({ k: 'below', account: a.id, day: h.when.day, n: -v }); fits = false; break; } } }
 
   // 6. Every line with a path that this future bends.

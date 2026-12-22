@@ -1,5 +1,6 @@
 // The whole contract between a screen and the engine. A screen watches views, sends commands and says sentences.
 // It never computes a total, a date, a sentence or a cost: if it needs one, the view gives it.
+import type { Desk } from './phone.ts';
 import type { Clock, Day, Id } from '@vidura/core';
 import type { Views } from './views/index.ts';
 import type { Drawing } from './views/track.ts';
@@ -77,6 +78,7 @@ export type Command =
   | { do: 'tick'; id: Id; done: boolean }
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these
   | { do: 'move'; id: Id; day: Day | null; at?: Clock }          // null: no day
+  | { do: 'clear'; day: Day }                                    // take everything off a day. Medicines stay, and so do sleep and payments
   | { do: 'edit'; id: Id; set: Record<string, unknown> }         // only fields the view marked as editable
   | { do: 'forget'; id: Id }                                     // for good, on every device
   | { do: 'answer'; id: Id; key: string }                        // a question in the bell
@@ -86,23 +88,29 @@ export type Command =
   | { do: 'pin'; answer: Id; page: 'goals' | 'money' | 'body' | 'time' }
   | { do: 'seal'; kind: string; value: string }
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
-  | { do: 'file'; name: string; type: string; bytes: Uint8Array }  // a statement, a photo, a paper
+  | { do: 'file'; name: string; type: string; bytes: Uint8Array }  // a statement, a photo, a paper. A statement is read, and may come back with `asks`
+  | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
+  | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen'; on: boolean }
   | { do: 'export' }
   | { do: 'forgetEverything'; sure: true };
 
-export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array } }
+export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks }
+/** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
+export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[] }
 
 export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
+  stopped?: 'full' | 'lone' | 'update' | 'removed' | 'forgotten' | 'fault';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up
   forgets?: true;                                                // this window keeps nothing after it closes
   trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere';   // broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it
   moment: Text;                                                  // now, ready to draw: Thursday, 16:40
   bell: number; address: string; initial: string; locale: string; dayAt: Day;
 }
 
-export interface Engine {
+/** `take` and `agenda` are for the phone: facts in, reminders out. See phone.ts. */
+export interface Engine extends Desk {
   /** Draw now, and again whenever the answer changes. Returns the way to stop. */
   watch<K extends ViewName>(view: K, input: In<K>, draw: (out: Out<K>) => void): () => void;
   once<K extends ViewName>(view: K, input: In<K>): Promise<Out<K>>;

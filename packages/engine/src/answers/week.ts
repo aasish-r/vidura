@@ -4,7 +4,7 @@ import { inWords, spoken, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { isShort, nightBefore, sleepAfter, weekOf } from './day.ts';
+import { asleepFor, isShort, nightBefore, sleepAfter, weekOf } from './day.ts';
 import { futureCard, moment } from './futures.ts';
 import { cameTo, dayRow, goTo, inSentence, nameOf, nextDay, planned as length, strip } from './rows.ts';
 import { onlyWords, saidOn } from './said.ts';
@@ -22,7 +22,7 @@ function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
   const quiet = (h: Happening) => h.state === 'planned' && h.when.day < c.today && c.s.find(h.thing)?.role === 'rhythm' && !asleep(h) && giveOf(c.s, h) !== 'hold';
   return all.filter((x) => !quiet(x.h) && (asleep(x.h) ? x.h.state === 'done' || (span(x.h.when, c.w.zone)![1] > c.w.now && !seen.some((y) => y.at < x.end && x.at < y.end))
       : x.hold || !(holds.some((y) => y.at <= x.at && y.end >= x.end && (sideOf(c.s, c.s.find(x.h.thing)) !== 'personal')) || x.h.effects.some((e) => e.thing === 'screen' || c.s.find(e.thing)?.serves))))
-    .map(({ h, at, end, hold }) => ({ id: h.id, name: asleep(h) ? h.state === 'done' && end <= 1440 && h.when.minutes ? c.f.minutes(h.when.minutes) : 'Sleep' : nameOf(c.s, h), at: Math.max(0, at), minutes: Math.min(1440, end) - Math.max(0, at), end: Math.min(1440, end),
+    .map(({ h, at, end, hold }) => ({ id: h.id, name: asleep(h) ? h.state === 'done' && end <= 1440 && h.when.minutes ? c.f.minutes(asleepFor(h)) : 'Sleep' : nameOf(c.s, h), at: Math.max(0, at), minutes: Math.min(1440, end) - Math.max(0, at), end: Math.min(1440, end),
       kind: asleep(h) ? h.state === 'done' ? 'sleep' as const : 'sleepAhead' as const : h.state === 'done' ? 'done' as const : hold || giveOf(c.s, h) === 'fixed' ? 'fixed' as const : span(h.when, c.w.zone)![1] <= c.w.now ? 'unmarked' as const : 'planned' as const,
       time: `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(span(h.when, c.w.zone)![1], c.w.zone))}`, ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 }
@@ -33,7 +33,7 @@ const isNew = (x: Change, h: Happening) => x.ops.some((o) => o.id === h.id && o.
 
 /** The figure a day moved most: one with a target, best first when it is the best of the month. */
 function movedLine(c: Ctx, d: Day): string | undefined {
-  const all = [...c.s.things()].filter((t) => t.role === 'line' && t.target && t.line!.kind !== 'fund').flatMap((t) => {
+  const all = c.s.things('line').filter((t) => t.target && t.line!.kind !== 'fund').flatMap((t) => {
     const read = (x: Day) => { const hs = c.s.touching(t.id).filter((h) => h.state === 'done' && h.when.day === x), n = hs.flatMap((h) => h.effects).filter((e) => e.thing === t.id && e.kind === 'reads').map((e) => e.n!); return n.length ? t.line!.shape === 'max' ? Math.max(...n) : n.reduce((a, b) => a + b, 0) : undefined; };
     const v = read(d); if (v === undefined) return []; let best = true; for (let x = `${d.slice(0, 8)}01`; x < d; x = addDays(x, 1)) if ((read(x) ?? 0) >= v) best = false;
     return [{ t, v, best: best && +d.slice(8) > 7 }];
@@ -54,7 +54,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
       from: clock(top), to: clock(bottom), minutes: bottom - top, hours, ...(days.includes(c.today) && now >= 0 && now <= bottom - top ? { now: { day: c.today, at: now } } : {}),
       days: cols.map(({ d, blocks }) => { const h = nightBefore(c, d); return {
         day: d, label: `${weekday(d).charAt(0)} ${+d.slice(8)}`, name: c.f.day(d, { long: true }), isToday: d === c.today, past: d < c.today, go: { to: 'day' as const, day: d }, strip: strip(c, d),
-        ...(h && shorts.includes(d) ? { shortNight: c.f.minutes(h.when.minutes ?? 0) } : {}),
+        ...(h && shorts.includes(d) ? { shortNight: c.f.minutes(asleepFor(h)) } : {}),
         blocks: blocks.flatMap(({ end, ...b }) => { const at = Math.max(0, b.at - top); return end - top > at ? [{ ...b, at, minutes: end - top - at }] : []; }) }; }),
       noDay: { count: loose.length, text: loose.length ? L.notPlaced(loose.map((t) => t.name)) : '' },
     };

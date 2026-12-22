@@ -145,6 +145,16 @@ test('an example goes under half a sentence, and a sentence of a button’s own 
   await expect(page.locator('.turn .said')).toHaveText('Give me everything'); await expect(bar(page)).toHaveValue('Ring Amma about');
 });
 
+test('the caret stands after an example at once, and is not moved again under the hand', async ({ page }) => {
+  await page.goto('/?demo'); await tell(page, 'What can you do?'); const tries = page.locator('.could button'); await expect(tries.first()).toBeVisible();
+  const words = (await tries.first().innerText()).trim();
+  await tries.first().click(); await page.keyboard.type(' too'); await expect(bar(page)).toHaveValue(`${words} too`);
+  await bar(page).fill('');
+  // Tapped, and all of it selected sooner than the next frame: what is typed then takes its place.
+  await tries.first().evaluate((b: HTMLElement) => new Promise<void>((yes) => { b.click(); queueMicrotask(() => { document.querySelector<HTMLTextAreaElement>('.say textarea')!.select(); requestAnimationFrame(() => setTimeout(yes, 50)); }); }));
+  await page.keyboard.type('milk'); await expect(bar(page)).toHaveValue('milk');
+});
+
 test('the Enter that accepts a word sends nothing', async ({ page }) => {
   await page.goto('/?demo'); await bar(page).fill('kal');
   // Safari's own order: the word is accepted first, and then Enter comes with the number 229. No test browser composes, so the key is played.

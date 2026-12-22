@@ -21,8 +21,8 @@ export const focusSay = () => box.current?.focus();
 /** Puts words in the bar, ready to be changed, under what the person has there already. Nothing is ever sent by itself. Answers once they are kept. */
 export function offer(words: string, by: 'example' | 'shared' = 'example'): Promise<void> {
   const kept = add(words, by === 'example'), b = box.current;
-  b?.focus();
-  requestAnimationFrame(() => b?.setSelectionRange(b.value.length, b.value.length));
+  // The caret goes to the end now and not a frame later, when somebody may have put it elsewhere.
+  if (b) { b.value = draft.value; b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
   return kept;
 }
 

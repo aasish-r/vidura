@@ -72,6 +72,7 @@ const BREAKS = [
   ['a second tap beside the sheet leaves the page', 'src/router.ts', 'if (over.value && !closing) {', 'if (over.value) {', 'closing the sheet twice'],
   ['a sentence that leaves late takes the bar from the next one', 'src/say/say.ts', 'if (all) sendNow(here, bar.held());', 'if (all) sendNow(here);', 'next sentence that is begun'],
   ['an answer takes the bar from whoever writes', 'src/say/say.ts', '{ replace: true, stay: bar.held() }', '{ replace: true }', 'answer that opens a page'],
+  ['the caret is moved a frame later', 'src/say/say-bar.tsx', 'b.setSelectionRange(b.value.length, b.value.length); }', 'requestAnimationFrame(() => b.setSelectionRange(b.value.length, b.value.length)); }', 'not moved again under the hand'],
   ['examples stack', 'src/say/draft.ts', 'const before = example ?? draft.value;', 'const before = draft.value;', 'an example goes under'],
   ['a button of its own empties the bar', 'src/say/say.ts', 'if (draft.value.trim() === said) sent(away);', 'sent(away);', 'an example goes under'],
   ['the Enter that accepts a word sends', 'src/say/say-bar.tsx', '!e.isComposing && e.keyCode !== 229', '!e.isComposing', 'the Enter that accepts'],

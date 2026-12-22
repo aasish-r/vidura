@@ -1,6 +1,6 @@
 # 044: What goes is written down before it goes, and what came back is kept with it
 
-**W1, 22 December 2026.** Issues 21 and 18, proposals 007 and 009 of the architect, and the lead's three answers on the board (7948590150). `packages/engine/src/turns.ts`, `relay.ts`, `went.ts`, `post.ts`.
+**W1, 22 December 2026.** Issues 21 and 18, proposals 007 and 009 of the architect, and the lead's three answers on the board (7948590150). `packages/engine/src/turns.ts`, `relay.ts`, `went.ts`, `clean.ts`, `post.ts`.
 
 **Choice**
 

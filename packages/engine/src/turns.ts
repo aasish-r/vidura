@@ -13,10 +13,11 @@ import { earlier, look, named, notFor } from './look.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
 import { CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
-import { sealedAt, sealedValues } from './sealed.ts';
+import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
+import { kept as keeps } from './clean.ts';
 import { faultOf } from './fault.ts';
-import { anySent, entryOf, kept as keeps, namesOf, sentOf, together, whole, without as less } from './went.ts';
+import { anySent, entryOf, namesOf, sentOf, together, whole, without as less } from './went.ts';
 
 export interface Told {
   ctx(at?: { day: Day; now: string }): Ctx;
@@ -271,7 +272,6 @@ function overMedicine(c: Ctx, at: string, own: Id): boolean {
   const x = c.s.log.get(at)!; if (!x.ops.some((q) => isDoseId(c.s, q.id))) return false;
   for (const r of c.s.recs.values()) if (!isThing(r) && r.act === 'said' && r.id !== own && r.id !== x.from && (c.s.wrote(r.id, 'act') ?? '') > at) return true; return false;
 }
-export function sealedLine(c: Ctx, kind: string, locked?: string): Rec { const at = sealedAt(c.s, kind); return { ...(at.thing ?? { id: at.id, role: 'known', name: SEALS[kind], about: c.w.me, by: c.w.me, via: 'said', made: c.now }), sealed: true, ...(locked ? { locked } : {}) }; }
 
 // ---- a choice
 

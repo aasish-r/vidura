@@ -5,7 +5,8 @@ import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading
 import { decimals, goalIn, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
-import { cap, confirm, described, inSentence, plainVoice, whenText } from './confirm.ts';
+import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
+import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
 import type { Answer, Hands, Looked, Me, Named, Option, Pending, Reply, Took, Why } from './hands.ts';

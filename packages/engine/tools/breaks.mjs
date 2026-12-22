@@ -26,7 +26,7 @@ const BREAKS = [
   ['what does not fit comes with one way only', 'packages/engine/src/answers/week.ts', 'ways.length === 1 ? [...ways, leave] : ways', 'ways', 'views', 'what does not fit into the week comes with two ways'],
   ['what was left for now is taken up in the same week', 'packages/engine/src/commands.ts', "needs: { ...q.needs, notBefore: wall(later, '00:00') }", 'needs: { ...q.needs, minutes: 1 } as never', 'views', 'what does not fit into the week comes with two ways'],
   ['older words go with a later yes', 'packages/engine/src/turns.ts', 'filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue;', 'filter((x) => waits(x))) { const h = get(id); if (!h || !waits(h)) continue;', 'yes', 'with no way to a model'],
-  ['what waited for the yes is not read', 'packages/engine/src/host.ts', 'turns.answered(cmd.on); readWaiting(); }', 'turns.answered(cmd.on); }', 'yes', 'is read at once after it'],
+  ['what waited for the yes is not read', 'packages/engine/src/host.ts', 'readWaiting(); } return done; }', '} return done; }', 'yes', 'is read at once after it'],
   ['a missing way is called a question', 'packages/engine/src/host.ts', "...(m === 'alone' ? {} : { model: m })", "model: m === 'alone' ? 'ask' as const : m", 'yes', 'with no way to a model'],
   ['what was read alone is called a guess', 'packages/assistant/src/turn.ts', "(got.why === 'unasked' || got.why === 'no' || got.why === 'alone')", 'false', 'yes', 'what the device can read alone'],
   ['a new person is not asked how to be addressed', 'packages/engine/src/host.ts', "'say' as const : 'hello' as const", "'say' as const : undefined", 'yes', 'the first minute'],
@@ -34,7 +34,7 @@ const BREAKS = [
   ['a yes that was taken back does not count', 'packages/engine/src/reply.ts', 'open && after === 1 && all.length === 1', 'open && after <= 3 && all.length === 3', 'yes', 'a no ends what waited before it'],
   ['a no that came from another device does not count', 'packages/engine/src/reply.ts', 'after === 1 && all.length === 1', 'after === 1', 'yes', 'a sentence said on one device after a no on another'],
   ['words said before a yes slip through in some order', 'packages/engine/src/reply.ts', 'return !after ||', 'return true || !after ||', 'yes', 'whatever the order'],
-  ['a sentence is taken for a name', 'packages/engine/src/answers/first.ts', "return name && name.length <= 30 && !", "return name && name.length <= 30 || !", 'first', 'the answer may be typed'],
+  ['a sentence is taken for a name', 'packages/engine/src/greet.ts', "return name && name.length <= 30 && !", "return name && name.length <= 30 || !", 'first', 'the answer may be typed'],
   ['the ways are in one order everywhere', 'packages/engine/src/answers/first.ts', 'SOUTH_ASIA.has(c.country) ? [...titles, name]', 'true ? [...titles, name]', 'first', 'Hello greets'],
   ['Hello does not say who it is for', 'packages/engine/src/lines.ts', ', and I am for adults, 18 and over', '', 'first', 'Hello greets'],
   ['an example needs a model', 'packages/engine/src/lines.ts', "'Count my headaches', 'What can you do?'],", "'Where did my money go this month?', 'What can you do?'],", 'first', 'every example works'],
@@ -52,10 +52,16 @@ const BREAKS = [
   ['a sum that was half said is filed', 'packages/assistant/src/shares.ts', "(open(a) ? { ...a, amount: '' } : a)", '(open(a) ? { ...a } : a)', '../assistant/shares', 'a bare number that carries on'],
   ['a page is read as a request', 'packages/assistant/src/door.ts', 'text.length <= LONGEST', 'text.length > 0', '../assistant/long', 'a page is kept'],
   ['a title of an invitation has no end', 'packages/engine/src/inbox.ts', 's.length > 200', 's.length < 0', 'phone', 'somebody else wrote'],
-  ['a title is read aloud on the first day', 'packages/assistant/src/confirm.ts', "if (kind) return `", "if (!kind) return `", 'first', 'the first answer says what will happen now with each thing'],
+  ['a title is read aloud on the first day', 'packages/assistant/src/phrase.ts', "if (kind) return `", "if (!kind) return `", 'first', 'the first answer says what will happen now with each thing'],
   ['a title is read aloud', 'packages/assistant/src/costs.ts', 'if (label && !doing) return', 'if (label && doing) return', '../assistant/turn', 'a choice with no connection still shows both futures'],
   ['a kept sentence goes on asking for a yes it has', 'packages/engine/src/turns.ts', "line = r.state === 'kept' ? without(", "line = r.state === 'reading' ? without(", 'yes', 'a kept sentence says why'],
   ['a sentence too old to be read is still promised', 'packages/engine/src/reply.ts', 'h.when.day < addDays(today, -WAITS_DAYS)', 'h.when.day < addDays(today, -9999)', 'yes', 'a kept sentence says why'],
+  ['a sentence said early slips past a rule that is not made yet', 'packages/assistant/src/later.ts', 'test: (s) => get().test(s)', 'test: (s) => !waiting.length && get().test(s)', 'early', 'the very first sentence'],
+  // The rules come after the first day
+  ['a sentence said early is written down before the rules are there', 'packages/engine/src/host.ts', 'const p = read().then(({ turns })', "change(() => life.store.commit(me, [{ id, act: 'said', by: me, via: 'said', text, state: 'done', effects: [], when: { day: ctx().today } }])); const p = read().then(({ turns })", 'halves', 'waits for them'],
+  ['rules that did not come are never asked for again', 'packages/engine/src/host.ts', 'rules = undefined; throw new NotRead', 'throw new NotRead', 'halves', 'the next try works'],
+  ['the rules do not wait for the first day', 'packages/engine/src/host.ts', 'if (o.shown) void o.shown.then(fetch); else fetch();', 'fetch();', 'halves', 'fetched after the first day'],
+  ['a sentence said early is read a second time at once', 'packages/engine/src/host.ts', 'if (!over) busy(reads.again().catch(() => {})); return {', 'setTimeout(() => { void reads?.again(); }, 1); return {', 'halves', 'what waited from before'],
   // Which fund gives way
   ['one goal of their own does not give way', 'packages/core/src/futures.ts', '{ one: own[0] }', '{}', 'gives', 'one goal of their own'],
   ['of several one is taken without a word', 'packages/core/src/futures.ts', 'return own.length > 1 ? { among:', 'return own.length > 9 ? { among:', 'gives', 'of several the choice asks once'],
@@ -101,7 +107,7 @@ const BREAKS = [
   ['a medicine in another script is a task: it rings once', 'packages/assistant/src/medicine.ts', '((theirs || beside ||', '((beside ||', 'medicine', 'a medicine said in any script'],
   ['the English beside a word is not looked at: a medicine rings once', 'packages/assistant/src/medicine.ts', '((theirs || beside ||', '((theirs ||', '../assistant/remedy', 'where the word is not on any list'],
   ['a word nobody can place rings once and nobody asks', 'packages/assistant/src/medicine.ts', 'if (notLatin(x.what) && !gloss && x.time', 'if (false && !gloss && x.time', '../assistant/remedy', 'another script, a word nobody can place'],
-  ['a loan word in Tamil letters is unknown', 'packages/assistant/src/remedy.ts', 'const all = tamil ? LOAN_TA : LOAN', 'const all = LOAN', '../assistant/remedy', 'a medicine is one in every language'],
+  ['a loan word in Tamil letters is unknown', 'packages/assistant/src/remedy.ts', 'const all = (tamil ? LOAN_TA : LOAN)()', 'const all = LOAN()', '../assistant/remedy', 'a medicine is one in every language'],
   ['a dose not taken is taken, in Telugu', 'packages/assistant/src/remedy.ts', '(NOT_AT_END.test(w) ||', '(', 'medicine', 'taken and not taken, in letters of India'],
   ['a reading marks a dose', 'packages/engine/src/deeds.ts', '&& !!c.s.find(h.thing) && !isDose(c.s, h))', '&& !!c.s.find(h.thing))', 'medicine', 'a reading, a test or an illness'],
   ['a loose search marks a dose', 'packages/assistant/src/turn.ts', 'near.filter((n) => !meds.some((m) => m.id === n.id))', 'near', 'medicine', 'a reading, a test or an illness'],
@@ -349,9 +355,9 @@ const BREAKS = [
   ["what came back is thrown away", "packages/engine/src/turns.ts", "...(r.ok ? { got: keeps(r.out, whole(one, () => '')) } : {}), ", "", "went", "what came back stands beside it"],
   ["nobody knows what wrote an answer", "packages/engine/src/turns.ts", "...(r.by ? { by: r.by } : {}) }]", "}]", "went", "what came back stands beside it"],
   ["a mark of any kind is believed", "packages/engine/src/relay.ts", "&& /^[\\w.:/ -]{1,80}$/.test(got.by)", "", "went", "a mark that is no mark"],
-  ["a secret in an answer is kept", "packages/engine/src/went.ts", "const b = blank(s); return bad(b) ? HIDDEN : b;", "return s;", "went", "no PIN, password, code"],
-  ["a secret in two pieces is kept", "packages/engine/src/went.ts", "sealed(all.join(' ')).length ?", "false ?", "went", "no PIN, password, code"],
-  ["an answer without end is kept", "packages/engine/src/went.ts", "if (raw.length > LONGEST_ANSWER) return HIDDEN;", "", "went", "an answer without end"],
+  ["a secret in an answer is kept", "packages/engine/src/clean.ts", "const b = blank(s); return bad(b) ? HIDDEN : b;", "return s;", "went", "no PIN, password, code"],
+  ["a secret in two pieces is kept", "packages/engine/src/clean.ts", "sealed(all.join(' ')).length ?", "false ?", "went", "no PIN, password, code"],
+  ["an answer without end is kept", "packages/engine/src/clean.ts", "if (raw.length > LONGEST_ANSWER) return HIDDEN;", "", "went", "an answer without end"],
   ["a mistake of ours leaves no trace", "packages/engine/src/turns.ts", "catch (e) { failedAt(id, e);", "catch {", "went", "nonsense is kept as it came"],
   ["a mistake of ours is paid for every minute", "packages/engine/src/turns.ts", ".catch((e: unknown) => { failedAt(h.id, e); why.last = 'broken'; return null; })", "", "went", "a mistake of ours in a sentence that is read later"],
   ["another device forgets, and nobody knows that something went", "packages/engine/src/turns.ts", "marked = !!c.joined && !c.s.find(WENT);", "marked = false;", "went", "forgotten on one device while the other was offline"],
@@ -441,13 +447,17 @@ const BREAKS = [
 const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
 /** Where a test's name stands. The questions to the server stand in a file of their own, because the real one is asked them too. */
 const words = (file) => [testOf(file), ...(file === '../sync/server' ? ['packages/sync/test/suite.ts'] : [])].map((f) => path.join(root, f)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
+/** A broken rule can make a test run for ever, and ending the process that started it leaves that test running, up to 10 GB of it. So each has a group of its own, and the whole group is ended: when its time is up, and when this script is stopped. */
+const groups = new Set(), endAll = () => { for (const pid of groups) try { process.kill(-pid, 'SIGKILL'); } catch { /* it has ended */ } };
+const ending = (p) => { const kill = () => { try { process.kill(-p.pid, 'SIGKILL'); } catch { /* it has ended */ } }, late = setTimeout(kill, 180_000); groups.add(p.pid); return () => { clearTimeout(late); groups.delete(p.pid); kill(); }; };
+process.on('exit', endAll); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { process.exit(1); });
 /** Runs one test, with one line broken or none. `failed` only when the test itself ran and failed: a fault that does not parse, or a test that never ran, proves nothing. */
 const run = (file, guard, broken) => new Promise((done) => {
   const seen = path.join(home, `${count++}`), { NODE_TEST_CONTEXT: _, ...env } = process.env;
   if (broken) env.BREAK_ONE = JSON.stringify({ ...broken, seen });
-  const p = spawn('node', [...(broken ? ['--import', import.meta.url] : []), '--test', '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, timeout: 180_000 });
+  const p = spawn('node', [...(broken ? ['--import', import.meta.url] : []), '--test', '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p);
   let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
-  p.on('close', (code, signal) => {
+  p.on('close', (code, signal) => { end();
     const mine = out.split('\n').filter((l) => /^\s*(not )?ok \d+ - /.test(l) && new RegExp(guard).test(l) && !/# SKIP/.test(l));
     done(!mine.length ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : mine.some((l) => /^\s*not ok/.test(l)) ? 'failed' : 'did not finish');
   });
@@ -456,8 +466,8 @@ const run = (file, guard, broken) => new Promise((done) => {
 let turn = Promise.resolve();
 const windows = (guard, broken) => { const mine = turn.then(() => new Promise((done) => {
   const seen = path.join(home, `${count++}`), env = { ...process.env, ...(broken ? { BREAK_SERVED: JSON.stringify({ ...broken, seen }) } : {}) };
-  const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, timeout: 180_000 }); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
-  p.on('close', (code, signal) => done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'));
+  const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
+  p.on('close', (code, signal) => { end(); done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'); });
 })); turn = mine; return mine; };
 const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only)), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };

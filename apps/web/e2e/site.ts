@@ -12,11 +12,12 @@ export const assets = (folder: string) => readdirSync(path.join(folder, 'assets'
 
 /** `put`: from now on this folder is what the site holds, and the old one's files are gone, as after a deployment.
  *  `/fresh` is the page as somebody gets it who goes round the service worker, for example by a forced reload.
- *  `refuseOld`: the vault behind it takes no words from an app of today. `hold`: files that are not sent before the test says so. `asked`: every address it was asked for. */
+ *  `refuseOld`: the vault behind it takes no words from an app of today. `hold`: files that are not sent before the test says so. `breaks`: files that the site cannot give, until `mend`. `asked`: every address it was asked for. */
 export async function site(folder: string) {
-  let now = folder, tooOld = false, held: { which: RegExp; until: Promise<void> } | undefined; const asked: string[] = [];
+  let now = folder, tooOld = false, broken: RegExp | undefined, held: { which: RegExp; until: Promise<void> } | undefined; const asked: string[] = [];
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost'); asked.push(url.pathname); if (held?.which.test(url.pathname)) await held.until;
+    if (broken?.test(url.pathname)) { res.writeHead(500, HEADERS).end(); return; }
     if (url.pathname.startsWith('/v1/')) { res.writeHead(tooOld ? 410 : 503).end(); return; }
     const { file, to } = pages(url.pathname === '/fresh' ? '/' : url.pathname, filesIn(now));
     if (to) { res.writeHead(308, { location: to + url.search }).end(); return; }
@@ -24,7 +25,7 @@ export async function site(folder: string) {
     res.writeHead(200, { ...HEADERS, 'content-type': TYPES[file.split('.').pop()!] ?? 'application/octet-stream', 'cache-control': file.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate' }).end(readFileSync(path.join(now, file)));
   });
   await new Promise<void>((yes) => { server.listen(0, 'localhost', yes); });
-  return { at: `http://localhost:${(server.address() as AddressInfo).port}`, put(next: string) { now = next; }, refuseOld() { tooOld = true; }, asked,
+  return { at: `http://localhost:${(server.address() as AddressInfo).port}`, put(next: string) { now = next; }, refuseOld() { tooOld = true; }, asked, breaks(which: RegExp) { broken = which; }, mend() { broken = undefined; },
     hold(which: RegExp) { let go = () => {}; held = { which, until: new Promise((yes) => { go = yes; }) }; return go; },
     async close() { server.closeAllConnections(); await new Promise((yes) => { server.close(yes); }); } };
 }

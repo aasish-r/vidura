@@ -1,43 +1,57 @@
 # The unblocker's page
 
-Round 6, 22 December, 14:05 to 14:42 UTC, by the hourly session. It joined nothing, because the session that keeps `trial/next` was at work.
+Round 5, 22 December, from 12:05 UTC, by the session that keeps `trial/next`. Written at 14:53. Round 6, the hourly session, ran beside it from 14:05 to 14:42 and joined nothing; what it found is in here, and its own page is 9014c44. All sessions stood still from 12:35 to 13:41.
 
 ## Measures
 
-| | Round 5 | Round 6 |
+| | Round 3 | Round 5 |
 | --- | --- | --- |
-| Runs waiting at the start | 0 | 6, all of 14:00 and 14:01 |
-| Longest wait of a job for an ordinary machine | not measured | 12 min (server3's second speed job, 14:04 to 14:16) |
-| Wait for a Mac | not measured | 0 to 12 min when one came. Once none came for 17 min, and the run turned red for it |
-| `check` on GitHub | 83 s | 84 s from start to end when nothing waits |
-| Opening with 300 records, one machine, slowed four times | not measured | 1,173 and 1,214 ms on 1c1f146, 1,699 and 1,681 ms on 622992b |
-| The engine's own file | not measured | 666 KB and 51 ms this morning, 1,088 KB and 170 to 178 ms on 39b6e78 |
+| Check on GitHub, longest job | 215 s | 83 s, the same tests on four machines |
+| Finished branches outside `trial/next` | 3 | 1: `build/ear`, which goes in with the speed |
+| Opening to the first day, one machine, middle of five | 2,147 and 2,363 ms (856237b, in the morning) | 3,381 and 3,212 (a161e62). **Slower by about half** |
+| The engine before the first day | 699 KB | 1,152 KB |
+| Opening with 300 records on a second machine (round 6) | 1,173 and 1,214 ms (1c1f146) | 1,699 and 1,681 ms (622992b) |
+| Longest wait for an ordinary machine (round 6) | not measured | 12 min, 14:04 to 14:16 |
+| Wait for a Mac (round 6) | 5 to 10 min | 0 to 12 min when one came |
 
-The brief says that 25 runs wait, that a browser run takes 28 minutes, and that the pages wait for `build/first`. None of the three is so.
+The brief says that some 25 runs wait, that a browser run takes 28 minutes, and that the pages wait for `build/first`. None of the three is so any more.
 
 ## The critical path to the first testers
 
-1. `build/opening` (the keeper of `trial/next`): the opening as quick as this morning. **Speed is red on `trial/next` for a real cause, and stays red until then.**
-2. `build/fix-medicine` and `build/weigh`. Side by side with 1, they do not make the opening slower. V1's whole run has to end first.
-3. `build/ear`, then `build/measure-joined` (O1 and O2 look at four places).
-4. #49, a fault in syncing that chance found (K2, `build/heal`), before `build/first`.
-5. `build/what-went` (W1).
-6. One whole run on one commit, Android and the Mac with it, then `build/first`. Then #9, `main` from nothing, real devices.
+1. **The opening.** `build/quick` (V4: the halves) with `build/opening` and `build/guard`. Speed is judged there, beside 1c1f146 on one machine.
+2. **#49** (K2, `build/heal`): after certain damage devices wait for each other for ever.
+3. **#45** (V2), and round seven of the unseen set (G1, `build/voice-round7`).
+4. `build/what-went` (W1) and `build/measure-joined` (O1, O2 look at four places).
+5. One whole run on one commit, with the Mac and Android, and `trial/next` becomes `build/first`.
+6. #9, the saved life: last of all, by the lead's word. Then `main` from nothing, and real devices.
 
 ## Chokes
 
 | Choke | Since | State |
 | --- | --- | --- |
-| server3, keys3, voice4 and guardrails waited in front of everything | round 5 | joined by the keeper at 14:20, by the lead's word |
-| Every engine run started by hand waited for a Mac, needed or not | seen in round 6 | gone. A team's branch asks for it only when it changed what the Mac looks at: 1 branch of 10. Seen on GitHub: left out on `build/faster` (51084816033), asked for on `trial/next` |
-| The rule for a slow machine hid that we got slower: its yardstick was our own opening | since about 11:20 | cause found by three at once. Mend and new yardstick with the keeper, halves with V4 |
-| Nobody knew whether the next six go together | round 6 | tried here: `check`, evals and engine with 380 breaks are green on all six |
-| `build/weigh` clashes in `ask.mjs` and `exam.mjs` | round 6 | answered: take the side that is there |
-| After weigh, `build/measure-joined`, `build/what-went` and `build/walk` clash | round 6 | their teams know. To be merged once weigh is in, not before |
-| Two sessions find and mend the same thing in the same minute | round 6, twice (#49, the opening) | **not solved.** Say "I take this" before the work and not after |
+| Branches waited in line | round 1 | three joins this round, sixteen branches: b85dfd0 to 71a45f3, 39b6e78, 4f88014 |
+| `build/measure` clashed in 25 files | round 3 | merged for O1 and O2, on `build/measure-joined`, now behind `trial/next` again |
+| **A rule hid a fault:** "slow machine" was measured by our own opening, so a slower opening excused itself | this morning | found, cause proven, new yardstick on `build/guard` |
+| "Evaluation sets" red and nobody knew | since 42ea6b7 or earlier | mended. What only GitHub runs, no team sees: `npm run tested` asks for it now |
+| The Mac does not come | round 2 | a team's branch waits for it only when it needs one. It came for a161e62 and not for 39b6e78 |
+| The emulator goes away before the first test | once | starts a second time by itself. Not needed since, so not proven |
+| Two sessions find and mend the same thing in the same minute | round 6, twice | **not solved.** #49 and the opening: three posts crossed each time. Say "I take this" before the work and not after |
+| After weigh, `build/measure-joined`, `build/what-went` and `build/walk` clash with `trial/next` | round 6 | weigh is in. Their teams were asked at 14:45 to merge now |
 
-## Next round
+## Results
 
-1. Is the Mac on 39b6e78 (51081696847) there, or was it given up after a quarter of an hour? Then start that one job again: `trial/next` does need it.
-2. Is `build/opening` in, and does `node apps/web/tools/start.mjs` (`build/faster` eb38d78) say about 50 ms? Take eb38d78 along with the next join.
-3. Look at the board: is the keeper still joining? Then join nothing.
+| Commit of `trial/next` | Part | Result |
+| --- | --- | --- |
+| 39b6e78 | evals, sync, Android on both emulators | green |
+| 39b6e78 | engine | green, the Mac did not come |
+| 39b6e78 | web | red for speed alone |
+| 4f88014 | check, evals | green |
+| 4f88014 | web, engine, sync, Android | in the queue at 14:51 |
+
+## Next, in this order
+
+1. Did the Mac come for 4f88014 (51086210365)? If not, start that one job again: `trial/next` needs it before it becomes `build/first`. Read the four runs on 4f88014. Speed is the one known red. In sync only #49 is known: `lacks` stays true in "whatever box is spoiled". Everything else is new.
+2. Join `build/quick` with `build/opening` and `build/guard`, then `build/ear` 0bb976ce.
+3. Then `build/heal`, `build/what-went`, `build/measure-joined`, as their teams say ready.
+
+Look at the board first: if this session is still joining, join nothing.

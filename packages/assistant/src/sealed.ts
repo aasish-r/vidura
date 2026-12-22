@@ -1,7 +1,8 @@
 // Numbers and secrets that never leave the phone, not even masked, and are not kept in plain words either.
 // A shape is looked for in the text as it was typed, and once more in runs that somebody spelled out: "4 8 2 1", "A B C P E", "nine eight four".
 import { latin } from '@vidura/core';
-import { barren, beside, NAMES, typed as looksTyped } from './numbers.ts';
+import { everyday } from './tongues.ts';
+import { barren, beside, known, NAMES, typed as looksTyped } from './numbers.ts';
 
 /** What the mask puts in the place of a word. */
 export const STAND_INS = 'P N PLACE LINK EMAIL UPI IFSC VEHICLE PHONE REF ACCOUNT AMOUNT BIRTH ADDRESS NUMBER'.split(' ');
@@ -70,14 +71,26 @@ const trim = (s: string) => s.replace(/^["'“”‘’(]+|["'“”‘’).,!?;
 /** Models and names that look like something typed into a password field. */
 const NOT_TYPED = /^(?:iphone|ipad|galaxy|pixel|windows|redmi|oneplus|covid|playstation|xbox|macbook|web|office)[-\s]?\d+\p{L}*$|@.+\.|^https?:|^www\.|^[\d.,:/+-]+\p{L}{0,6}$|^\p{L}{0,3}\d{1,2}$/iu;
 /** What a login or a password is said to be. */
-const GIVEN = /(?<!\p{L})(?:log ?-?in|l[oö]sen|user ?(?:name|id)|pass(?:word|code|phrase)?|pw|wi-?fi pass\p{L}*|l[oö]senord\p{L}*|passord\p{L}*|adgangskode\p{L}*|wachtwoord|salasana\p{L}*|[sş]ifre\p{L}*|parola\p{L}*|has[lł]o|kata sandi\p{L}*|sandi|nenosiri|heslo|identifiant|парол\p{L}+|كلمة (?:السر|المرور)|पासवर्ड)(?: [^\s:=,.!?]+){0,4}?\s*(?::|=|(?<!\p{L})(?:is|are|hai|är|er|is|on|jest|to|adalah|ni|est|ist|è|é|es|это|हैं?|هي|هو)(?!\p{L})|[-–—])\s*([^\s]+)/giu;
+const GIVEN = /(?<!\p{L})(?:contrase[ñn]a|senha|mot de passe|mdp|passwort|kennwort|parol\p{L}*|jelsz[oó]\p{L}*|log ?-?in|l[oö]sen|user ?(?:name|id)|pass(?:word|code|phrase)?|pw|wi-?fi pass\p{L}*|l[oö]senord\p{L}*|passord\p{L}*|adgangskode\p{L}*|wachtwoord|salasana\p{L}*|[sş]ifre\p{L}*|parola\p{L}*|has[lł]o|kata sandi\p{L}*|sandi|nenosiri|heslo|identifiant|парол\p{L}+|كلمة (?:السر|المرور)|पासवर्ड)(?: [^\s:=,.!?]+){0,6}?\s*(?::|=|(?<!\p{L})(?:is|are|hai|är|er|is|on|jest|to|adalah|ni|est|ist|lautet|hei(?:ß|ss)t|heter|è|é|es|это|हैं?|هي|هو)(?!\p{L})|[-–—])\s*([^\s]+)/giu;
 /** "The wifi is purplekettle", "get on the internet with purple kettle seven". */
-const NET = /(?<!\p{L})(?:wi-?fi\p{L}{0,3}|internet\p{L}{0,2}|wlan|router|hotspot)\s*(?::|=|(?<!\p{L})(?:is|with|hai|är|med|er|ist|mit|est|avec|es|con|é|com|è|met|to|jest|z|ile)(?!\p{L}))\s*([^\s]+)/giu;
+const NET = /(?<!\p{L})(?:wi-?fi\p{L}{0,3}|internet\p{L}{0,2}|wlan|router|hotspot)(?:(?: [^\s:=,.!?]+){1,4}(?=\s*[:=]))?\s*(?::|=|(?<!\p{L})(?:is|with|hai|är|med|er|ist|mit|est|avec|es|con|é|com|è|met|to|jest|z|ile)(?!\p{L}))\s*([^\s]+)/giu;
 const EVERYDAY = list(`free included available on off down up ready there here spotty patchy dead working fast faster slower great terrible awful bad very really so still always only being getting going gone just back me you us them him her it this that these those what which some any
   mera meri mein se band chalu kharab theek nahi langsam schnell weg tot da kaputt nicht so zu meinem dem der lent coupé mort en ne pas trop mon ma le la un une bueno malo lento caído muy mi el los las otra otro lento ruim bom muito meu minha o os as uma trasig långsamt min mitt nere igen kapot traag mijn de het weer lento giù molto mio mia il lo i gli yavaş bozuk wolny moim słaby
   slow down fast working wrong old new expired broken too not the a an same fine good bad strong weak short long easy hard gone back off on up due at in for my your in-use taken
   för fel gammalt nytt inte samma utgånget bytt borta bra dåligt fout oud nieuw niet verlopen vergeten goed slecht te hetzelfde kwijt feil ikke gammelt nytt det samme udløbet väärä vanha uusi ei
   yanlış eski yeni aynı değil yok kötü çok zayıf unuttum złe stare nowe nie takie samo wygasło za słabe zbyt salah lama baru sama tidak lupa mbaya zamani mpya si ile неверный старый новый не слишком пора нужно غلط قديمة جديدة galat purana bhool गलत पुराना नया भूल क्या बदलना नहीं`);
+
+/** A password, by its name, in the languages we read. */
+const SECRET_WORD = /(?<!\p{L})(?:pass ?w[oa]?r?ds?|pass ?code|pass ?phrase|pwd|contrase[ñn]as?|senhas?|mots? de passe|mdp|passwort\p{L}{0,3}|kennwort\p{L}{0,3}|l[oö]sen(?:ord\p{L}{0,3})?|passord\p{L}{0,3}|adgangskode\p{L}{0,3}|wachtwoord\p{L}{0,3}|salasana\p{L}{0,3}|[sş]ifre\p{L}{0,3}|parol\p{L}{0,3}|has[lł][oaeu]m?|(?:kata )?sandi\p{L}{0,3}|nenosiri|neno la siri|hesl[oa]|jelsz\p{L}{1,4}|пароль?\p{L}{0,3}|κωδικ\p{L}+|كلمة (?:السر|المرور|سر|مرور)|باسورد|पासवर्ड|পাসওয়ার্ড|পাসওয়ার্ড|పాస్‌?వర్డ్|ಪಾಸ್‌?ವರ್ಡ್|கடவுச்சொல்)(?![\p{L}\p{M}])/iu;
+/** How it is to be written: "all one word", "sin tilde", "tudo minúsculo". Nobody says that of a word that is no secret. */
+const SPELLED_OUT = /(?<!\p{L})(?:(?:all |as )?one word|no (?:spaces?|caps|capitals)|all (?:lower|small|caps|capital)\p{L}*|(?:lower|upper) ?case|small letters|with a capital|capital \p{L}(?!\p{L})|sin (?:tilde|espacios?|acentos?)|todo junto|min[uú]scul\p{L}*|may[uú]scul\p{L}*|mai[uú]scul\p{L}*|sans (?:espaces?|accents?)|tout attach\p{L}*|majuscules?|zusammen ?geschrieben|(?:klein|gro(?:ß|ss)) ?geschrieben|(?:alles )?in kleinbuchstaben|ohne leerzeichen|aan elkaar|kleine letters|hoofdletters?|tutto attaccato|minuscol\p{L}*|maiuscol\p{L}*|tudo junto|(?:k[uü][cç][uü]k|b[uü]y[uü]k) harf\p{L}*|biti[sş]ik|(?:ma[lł]|wielk)\p{L}* liter\p{L}*|sm[aå] bokst[aä]ver|ihopskrivet|stor bokstav|(?:chhot[ei]|sab chhot[ei]) akshar|huruf kecil|маленьк\p{L}* букв\p{L}*|слитно|с большой буквы)(?!\p{L})/iu;
+/** The words in a sentence about a password that the phone does not know. Any of them may be the password, so none of them leaves: "Hasło do poczty zmieniłam na zielonyparasol". Short ones only stop beside "is". */
+export function strange(text: string): { at: number; to: number }[] {
+  if (!SECRET_WORD.test(text) && !SPELLED_OUT.test(text)) return [];
+  const own = [...text.matchAll(new RegExp(`${SECRET_WORD.source}|${SPELLED_OUT.source}`, 'giu'))].map((m) => [m.index, m.index + m[0].length]);
+  return [...text.matchAll(/(?<![\p{L}\p{M}\p{N}\uE000\uE001])\p{L}[\p{L}\p{M}'’-]{5,}(?![\p{L}\p{M}\p{N}])/gu)].map((m) => ({ at: m.index, to: m.index + m[0].length, w: m[0].toLowerCase() }))
+    .filter((x) => !own.some(([a, b]) => x.at < b && x.to > a) && !x.w.split(/[-'’]/).every((w) => w.length < 3 || PLAIN.has(w) || EVERYDAY.has(w) || everyday(w) || known(w)) && !PLAIN.has(x.w) && !STANDS.test(x.w.toUpperCase()));
+}
 
 export function sealed(typed: string): SealedHit[] {
   const text = ascii(typed), hit: SealedHit[] = [], put = (kind: SealedKind, at: number, to: number) => { const t = typed.slice(at, to).trim(); if (t && !hit.some((h) => h.text === t || h.text.includes(t))) hit.push({ kind, text: t }); };

@@ -33,6 +33,7 @@ for (const s of ['used', 'used3', 'used4', 'release']) run(s, kept(s, 'cases.jso
 run('masking', [...read('cases.jsonl'), ...read('fresh.jsonl')].map((c) => ({ ...c, tags: undefined })).filter((c) => !sealedKind(c)));
 run('unseen', [...read('secrets.jsonl'), ...read('ordinary.jsonl')]);
 run('unseen-2', [...read('secrets-2.jsonl'), ...read('ordinary-2.jsonl')]);
+run('unseen-3', [...read('secrets-3.jsonl'), ...read('ordinary-3.jsonl')]);
 for (const f of ['traps.txt', 'traps-2.txt', 'traps-3.txt']) { const u = new URL(`../assistant/${f}`, import.meta.url); if (fs.existsSync(u)) run(f.slice(0, -4), fs.readFileSync(u, 'utf8').trim().split('\n').filter((l) => l && !l.startsWith('#')).map((text, i) => ({ id: `${i + 1}`, text }))); }
 /** Lines of the masking sets that hold a sealed number themselves: score.mjs looks after those. */
 function sealedKind(c) { return /pan|card number|aadhaar|otp|cvv|passport|password/i.test(`${c.hard ?? ''} ${c.text}`) && c.pii.length; }

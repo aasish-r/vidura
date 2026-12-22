@@ -23,6 +23,8 @@ const ENGLISH = words("the i i'm i've my is are was were did do does how much ma
 const HINDI = words('aadha aadhi aadhe bachche bachcha dena lena leni deni lun loon jau jaun chahiye raha rahi rahe wala wali saath agar toh phir abhi hai hain tha thi ka ki ke ko mein se kya kab kitna kitne kitni aaj kal nahi aur par pe hua hui gaya gayi liya diya karna karu kar mera meri mere maine raat subah shaam');
 const SCRIPTS: [string, RegExp][] = [['ta', /[\u0b80-\u0bff]/], ['te', /[\u0c00-\u0c7f]/], ['kn', /[\u0c80-\u0cff]/], ['ml', /[\u0d00-\u0d7f]/], ['bn', /[\u0980-\u09ff]/], ['gu', /[\u0a80-\u0aff]/], ['pa', /[\u0a00-\u0a7f]/], ['ur', /[ٹڈڑےں]/], ['ar', /[\u0600-\u06ff]/], ['uk', /[іїєґ]/i], ['ru', /[\u0400-\u04ff]/], ['el', /[\u0370-\u03ff]/], ['he', /[\u0590-\u05ff]/], ['th', /[\u0e00-\u0e7f]/], ['ko', /[\uac00-\ud7af]/], ['ja', /[\u3040-\u30ff]/], ['zh', /[\u4e00-\u9fff]/], ['am', /[\u1200-\u137f]/]];
 
+/** A small everyday word of any language here. */
+export const everyday = (w: string): boolean => ENGLISH.has(w) || HINDI.has(w) || MARKS.some(([, set]) => set.has(w));
 /** The code of the language, `xx` for one that code cannot write, or nothing for English and Hindi. When in doubt, nothing. */
 export function foreign(text: string): string | undefined {
   if (/[\u0900-\u097f]/.test(text)) return undefined; for (const [code, re] of SCRIPTS) if (re.test(text)) return code;

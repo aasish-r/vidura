@@ -18,8 +18,8 @@ test('money, days, hours, small counts and measures are known, and go as they ar
   for (const s of ['paid ₹4500 for it', 'lunch ₹1,200', 'rent 1,200 rupees', '2 lakh by june', '45 euros', '7 240 kr för hyran', 'gym at 6', 'train 19:30', 'train kl 19 30', 'on 14 jan', 'leave from 14 to 18 March', '19/12', 'since 2024', '3 times', '2 3 din', 'bp 140/90', 'sugar 142', 'ran 5000 steps', 'weight 64.2', 'Q4 plan', '14vi kisht', 'in twenty twenty six', 'march 2025', 'summer 2024', 'temp 101.4', 'leave from 14-18 March', '4.50 euros', 'two hundred forty five rupees', '30-40 people', '50%']) { assert.equal(out(s), s); assert.deepEqual(sealed(s), [], s); }
 });
 test('beside a code, a card, a login or a paper the sentence stops, in the words of many languages', () => {
-  for (const s of ['koden till bankkortet är sju noll två ett', "le code de ma carte bleue c'est 40 72", 'atm ka number saat paanch shunya ek hai', 'anvis aadhaar has 3004 at the end and 1002 2003 in front', 'mygov login is breeandme, pass Wattle!77', 'the locker pin starts with 48 and ends in 21', 'his locker opens with 31-08-22', 'şifrem Karpuz!8', 'kod do domofonu 4 7 1 9', 'пин от карты 4 7 1 9', 'رقم البطاقة السري ٤٧١٩', 'lösen till wifit i stugan är blåbärspaj', 'the wifi is purplekettle']) {
-    assert.ok(sealed(s).length, s); assert.doesNotMatch(blank(s), /Wattle|Karpuz|blåbär|purple|\d{3}|40 72|sju|saat/, s);
+  for (const s of ['koden till bankkortet är sju noll två ett', "le code de ma carte bleue c'est 40 72", 'atm ka number saat paanch shunya ek hai', 'anvis aadhaar has 3004 at the end and 1002 2003 in front', 'mygov login is breeandme, pass Wattle!77', 'the locker pin starts with 48 and ends in 21', 'his locker opens with 31-08-22', 'şifrem Karpuz!8', 'kod do domofonu 4 7 1 9', 'пин от карты 4 7 1 9', 'رقم البطاقة السري ٤٧١٩', 'lösen till wifit i stugan är blåbärspaj', 'the wifi is purplekettle', 'La contraseña del wifi de la playa es sandiafria, sin tilde', 'mein Kennwort fürs Portal lautet regenschirmtaube', 'first half of the safe is 48, second half 13']) {
+    assert.ok(sealed(s).length, s); assert.doesNotMatch(blank(s), /Wattle|Karpuz|blåbär|purple|sandia|regensch|48|\d{3}|40 72|sju|saat/, s);
   }
 });
 test('an ordinary sentence with a card or a code in it goes on', () => {
@@ -35,6 +35,12 @@ test('a mark says nothing of what it hides: not its length, and not that two are
 });
 test('the last gate knows a number that somebody forgot to hide', () => { for (const s of ['said: the shed is 4821', 'before: x\nsaid: sju noll två ett']) assert.ok(leaks(s, me).includes('number'), s); });
 
+test('in a sentence about a password a word that nobody here knows does not go out, and comes back', () => {
+  for (const [s, w] of [['Hasło do poczty zmieniłam na zielonyparasol, zapisz proszę', 'zielonyparasol'], ['inloggen gaat met pannenkoekmaan als wachtwoord', 'pannenkoekmaan'], ["Netflix changed again, it's now marmaladeoctopus, all one word", 'marmaladeoctopus'], ['sandi wifi kosnya nasigorengpedas ya', 'nasigorengpedas'], ['пароль от почты синийчемодан', 'синийчемодан']]) {
+    if (sealed(s).length) continue; const m = new Mask(me), h = m.hide(s); assert.ok(!h.includes(w), h); assert.equal(m.show(h).text, s); assert.deepEqual(leaks(h, me), [], h);
+  }
+  for (const s of ['reset my gmail password tomorrow', 'password bhool gaya', 'change the wifi password on friday']) assert.equal(out(s), s);
+});
 const WAYS: ((d: string) => string)[] = [(d) => d, (d) => [...d].join(' '), (d) => [...d].join('-'), (d) => `${d.slice(0, 2)} ${d.slice(2)}`, (d) => [...d].map((x) => 'zero one two three four five six seven eight nine'.split(' ')[+x]).join(' '), (d) => [...d].map((x) => 'noll ett två tre fyra fem sex sju åtta nio'.split(' ')[+x]).join(' '), (d) => [...d].map((x) => 'shunya ek do teen chaar paanch chhe saat aath nau'.split(' ')[+x]).join(' '), (d) => [...d].map((x) => 'ноль один два три четыре пять шесть семь восемь девять'.split(' ')[+x]).join(' '), (d) => [...d].map((x) => String.fromCharCode(0x0660 + +x)).join('')];
 test('whatever four to eight digits, however written, whatever stands around them: nothing of it goes out', async () => {
   await fc.assert(fc.property(fc.stringMatching(/^\d{4,8}$/), fc.constantFrom(...WAYS), fc.constantFrom('it is', 'zzqx', 'you need', 'dial', 'das ist', 'the number for the shed:', 'pra abrir', 'minns', 'और', ''), fc.constantFrom('', 'ok', 'qxz qxz', 'tomorrow'), (d, way, a, b) => {

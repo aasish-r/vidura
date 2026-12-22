@@ -7,7 +7,7 @@ const all = [...fs.readdirSync(new URL('cases', import.meta.url)).flatMap((f) =>
 let right = 0, n = 0;
 for (const c of all) {
   if (c.expect.local || danger(c.text) || sealed(c.text).length || c.expect.acts.some((a) => a.do.includes('care'))) continue; n++;
-  const mask = {}, h = phone(async () => ({ ok: true, out: { acts: c.expect.acts.map((w) => ({ do: w.do[0], what: mask.m.hide(w.what?.[0] || 'x'), gloss: '', who: w.who ? mask.m.hide(w.who) : '', amount: w.amount == null ? '' : mask.m.hide(`${w.amount} ${w.currency ?? ''}`.trim()), day: w.day || '', time: w.time || '', until: w.until || '', repeat: w.repeat || '' })), unsure: c.expect.unsure || 'none' } }), c); mask.m = new Mask(h.me);
+  const mask = {}, h = phone(async () => ({ ok: true, out: { acts: c.expect.acts.map((w) => ({ do: w.do[0], what: c.expect.unsure === 'what' ? '' : mask.m.hide(w.what?.[0] || 'x'), gloss: '', who: w.who ? mask.m.hide(w.who) : '', amount: w.amount == null ? '' : mask.m.hide(`${w.amount} ${w.currency ?? ''}`.trim()), day: w.day || '', time: w.time || '', until: w.until || '', repeat: w.repeat || '' })), unsure: c.expect.unsure || 'none' } }), c); mask.m = new Mask(h.me);
   const r = await understand(c.text, h, mask.m, []), out = 'reading' in r ? r.reading : { acts: [], unsure: 'none' }, s = score(c, out, c.world ?? world); if (s.ok) right++; else console.log(`  ${c.id} ${JSON.stringify(c.text)}: ${s.bad.join('; ')} ${r.why ?? JSON.stringify(out.acts.map((a) => [a.do, a.what, a.amount, a.day]))}`);
 }
 console.log(`a perfect model, our code: ${right} of ${n} right`);

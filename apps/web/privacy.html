@@ -26,7 +26,7 @@
       <p>Our server can see:</p>
       <ul>
         <li>how many locked boxes you sent, from which of your devices, in which order, and roughly how large they are</li>
-        <li>which devices, passkeys and paper keys may open the copy, and when each device last signed in</li>
+        <li>which devices, passkeys and paper keys may open the copy, which of the devices are browsers, and when each last signed in</li>
         <li>how many questions of each kind you asked a model today</li>
       </ul>
 
@@ -58,6 +58,8 @@
         <li>The words around a name can still tell a reader who is meant.</li>
         <li>If you lose every device, your passkey and your paper key, nobody can open your records again. We cannot either.</li>
         <li>We cannot protect a device that somebody else can unlock.</li>
+        <li>In a browser, the app comes from our server again and again. Whoever changed it there could read what you open. The phone app carries its own files.</li>
+        <li>A question reaches the model without your name on it. But the locked copy and the way to the model are run by the same person, and somebody who watched both at one moment could guess whose question it was.</li>
         <li>Vidura is new, and nobody from outside has checked its security.</li>
       </ul>
 

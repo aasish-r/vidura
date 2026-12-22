@@ -43,7 +43,7 @@ export function SayBar() {
   const here = asGo(place.value);
   const offers = useView('couldSay', { here });
   const hearing = useSignal<(() => void) | undefined>(undefined), trouble = useSignal<Trouble | 'ready' | 'silent' | undefined>(undefined);
-  const area = useRef<HTMLTextAreaElement>(null), files = useRef<HTMLInputElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null), row = useRef<HTMLFormElement>(null), files = useRef<HTMLInputElement>(null);
   const text = draft.value, first = beginning.value;
   // In the first minute the page itself says what one could say, and stays in sight.
   const hint = first === 'hello' ? askingName.value ? COPY.first.yourName : COPY.ask : offers?.hint ?? COPY.ask, open = over.value && !text && !first;
@@ -64,6 +64,12 @@ export function SayBar() {
     seen.observe(area.current!);
     void document.fonts.ready.then(() => { if (area.current) fit(); });
     return () => seen.disconnect();
+  }, []);
+  // With large words the bar is higher than usual. The page ends above it, so that its last button can always be reached.
+  useEffect(() => {
+    const seen = new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${row.current!.offsetHeight}px`));
+    seen.observe(row.current!);
+    return () => { seen.disconnect(); document.documentElement.style.removeProperty('--bar'); };
   }, []);
   useEffect(moveOn, [place.value]);
   useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);
@@ -99,7 +105,7 @@ export function SayBar() {
         <input ref={files} type="file" hidden multiple accept={takes} aria-label={COPY.handOver} onChange={(e) => { const f = e.currentTarget; if (f.files?.length) hand([...f.files]); f.value = ''; if (over.value) uncover(); }} />
         {!trouble.value && wantsToRing.value && offering.value !== 'ring' && <p class="trouble">{COPY.toRing(hour(wantsToRing.value))} <button type="button" onClick={ring}>{COPY.allow}</button></p>}
         {trouble.value && <p class="trouble">{TROUBLE[trouble.value]}{trouble.value === 'fetch' && <> <button type="button" onClick={get}>{COPY.fetchIt}</button></>}</p>}
-        <form onSubmit={(e) => { e.preventDefault(); say(); }}>
+        <form ref={row} onSubmit={(e) => { e.preventDefault(); say(); }}>
           {(here?.to === 'notes' || here?.to === 'note') && <button type="button" class="clip" aria-label={COPY.handOver} onClick={() => files.current?.click()}><ClipIcon /></button>}
           <textarea ref={area} rows={1} value={text} placeholder={hint} aria-label={COPY.ask} enterkeyhint="send" autoComplete="off" dir="auto"
             onInput={(e) => write(e.currentTarget.value)} onFocus={cover} onClick={cover} onKeyDown={keys} />

@@ -12,8 +12,8 @@ import { L, SEALS } from './lines.ts';
 import { earlier, look, named, notFor } from './look.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
-import { sealedAt } from './sealed.ts';
 import { CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing } from './reply.ts';
+import { sealedAt } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface Told {

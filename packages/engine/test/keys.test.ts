@@ -100,6 +100,10 @@ test('one touch makes the first lock and lets the device in that waits for it, a
   for (const [what, other] of Object.entries({ 'a key on paper': { step: 'paper' }, 'another link': { step: 'link', secret: b64(rand(32)) }, 'whoever leaves the page': { step: 'no' } } satisfies Record<string, KeyStep>)) {
     const c = await begun(), code = await secret(c.a); await first(c.a, c.f, code); const got = await step(c.a, other); if (other.step !== 'no') assert.equal(got.need, 'finger', what); assert.equal((await step(c.a, { step: 'link', secret: code })).need, 'finger', `${what} ends it`);
   }
+  // A phone asks for its own lock by itself, so there the gate alone would not tell a first lock from a second one.
+  const p = await begun({ web: false }), load = p.a.seeds.load, seeds = p.a.seeds as { prove?: () => Promise<'yes'> }; let asked = 0; seeds.prove = async () => { asked++; return 'yes'; }; p.a.seeds.load = async (w) => { if (w === 'sealed') asked++; return load(w); };
+  const guest = p.t.device('Laptop'), letIn = async (y: Finger) => { const code = await secret(p.a); await first(p.a, y, code); asked = 0; await Promise.all([ok(p.a, { step: 'link', secret: code }), ok(guest, { step: 'link', secret: code })]); await ok(p.a, { step: 'no' }); await ok(guest, { step: 'no' }); return asked; };
+  assert.equal(await letIn(p.f), 0, 'the first lock'); assert.ok(await letIn(new Finger()) > 0, 'the second one: the phone asks');
   // Nobody comes: it is shut again, and not left open for what is asked next.
   const d = await begun(), code = await secret(d.a); await first(d.a, d.f, code); d.a.d.cut = true; assert.equal((await step(d.a, { step: 'link', secret: code })).ok, false); d.a.d.cut = false; assert.equal((await step(d.a, { step: 'paper' })).need, 'finger');
 });

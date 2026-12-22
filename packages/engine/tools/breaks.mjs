@@ -103,6 +103,7 @@ const BREAKS = [
   ['a word saved meanwhile is there twice', 'packages/engine/src/saved.ts', "DELETE FROM words WHERE rowid IN (SELECT", "DELETE FROM words WHERE 0 AND rowid IN (SELECT", 'remade', 'a stop loses one of them'],
   ['whoever locks in order to let a device in has to touch it twice', 'packages/engine/src/keys.ts', 'if (made && s.goOn && none)', 'if (false)', 'keys', 'one touch makes the first lock'],
   ['the touch that makes the first lock opens it for whatever comes next', 'packages/engine/src/keys.ts', 'if (made && s.goOn && none) {', 'if (made && s.goOn && none) await account.unlock(s.made); if (made && s.goOn && none) {', 'keys', 'one touch makes the first lock'],
+  ['on a phone a second lock counts as the first', 'packages/engine/src/keys.ts', "const none = !account.holders.some((h) => !h.unsure && h.kind !== 'device')", 'const none = !account.guarded', 'keys', 'one touch makes the first lock'],
   ['it stays open when nobody comes', 'packages/engine/src/keys.ts', 'finally { if (touched) shut(v); }', 'finally { void 0; }', 'keys', 'one touch makes the first lock'],
   ['the touch waits for that link whatever is asked for meanwhile', 'packages/engine/src/keys.ts', "if (s.step !== 'ask') waiting = undefined;", "if (s.step === 'link') waiting = undefined;", 'keys', 'one touch makes the first lock'],
   ['a second lock opens it with the touch that made it', 'packages/engine/src/keys.ts', 'if (made && s.goOn && none)', 'if (made && s.goOn)', 'keys', 'one touch makes the first lock'],

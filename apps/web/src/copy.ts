@@ -36,7 +36,7 @@ export const COPY = {
   mayGo: {
     name: 'May your words go to an AI model?',
     what: 'May your words go to an AI model? It is Claude, by Anthropic. It gets what you say and the few records an answer needs. Names, addresses and numbers that I recognise are swapped out first.', more: 'What leaves, and when',
-    without: 'Without it I read only simple sentences, on this device. Everything you say is kept either way.', yes: 'Yes, they may', no: 'No, keep them here', older: 'Read them',
+    without: 'Without it I read only simple sentences, on this device. Everything you say is kept either way.', yes: 'Yes, they may', no: 'No, keep them here', older: 'Read them', task: 'Make it a task',
   },
   allNotes: 'Notes', tags: 'Tags', addTag: 'Hang it on something else', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
   noWords: 'There are no words to save.', changedSince: 'This was changed after you began. Both are here, and Save puts this one in its place.',

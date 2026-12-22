@@ -30,7 +30,7 @@ export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });
 export const aboutWhat = (what: string): string => what.trim().replace(new RegExp(`^${TODO} (?=\\S)`, 'i'), '');
 const MANY = /(?:[^s]s|\band\b.*)$/i;
 const DOING = /^(call|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick|print|submit|repair|replace|prepare|pack|reply|apply|get|pay|book|text|send|order|finish|write|read|visit|meet|plan|move|take|order|book|check|file|post|make|cook|sort|learn|update) (?=\S)/i;
-const NOUNS = /^(dentist|doctor|physio|haircut|gym|meeting|interview|exam|class|lesson|appointment|flight|train|review|passport|laundry|rent)\b/i;
+const NOUNS = /^(dentist|doctor|physio|haircut|gym|meeting|interview|exam|class|lesson|appointment|flight|train|review|passport|laundry|rent|run|walk|jog|swim|workout|standup)\b/i;
 /** A thing's name inside a sentence. A title is a label, not a word: "Review: Q4 plan" is "the review", "Call Amma" is "calling Amma", "Dentist" is "the dentist". */
 export function inSentence(name: string, article: 'the' | 'one' = 'the'): string {
   const n = name.trim(), kind = /^(\p{L}+): /u.exec(n); if (kind) return `${article} ${kind[1].toLowerCase()}`;

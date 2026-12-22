@@ -2,12 +2,14 @@
 // docs/design/first-week.md has the words and the order.
 import { addDays, type Day, dow, type Happening, type Id, isThing, noDay, type Rec, type Thing } from '@vidura/core';
 import { addressAsked, count, danger, say, type Voice } from '@vidura/assistant';
+import { UNSORTED } from '@vidura/money';
 import type { Row } from '../api.ts';
-import { inWords, upper } from '../format.ts';
+import { inWords, upper, weekday } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
 import type { Device, FirstViews, Offer } from '../views/first.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { dayRow, goTo, ruleText, spent } from './rows.ts';
+import { moment } from './futures.ts';
+import { dayRow, goTo, inSentence, nameOf, ruleText, spent } from './rows.ts';
 
 const voice = (c: Ctx): Voice => ({ address: c.address, lang: 'en' }), plain: Voice = { address: '', lang: 'en' };
 const SOUTH_ASIA = new Set(['IN', 'PK', 'BD', 'LK', 'NP']);
@@ -41,6 +43,26 @@ export function placeRow(c: Ctx, r: Rec): Row {
   if (r.role === 'line') return base(r.name, r.line?.unit === 'count' && r.line.shape === 'sum' ? L.countedWhenSaid : undefined, L.where.track);
   if (r.role === 'note') return base(r.name, undefined, L.where.notes);
   return base(r.name, undefined, r.role === 'known' ? L.where.known : '');
+}
+
+/** What will happen now with each thing the first sentence made, from the records: the first time a person sees that they were understood. Undefined: something in it has no sentence of its own yet, and the usual answer stands.
+ *  `hour`: the hour was said. One that was not is a proposal. */
+export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefined {
+  const own = new Set(made.filter(isThing).map((t) => t.id)), near = (d: Day) => d === addDays(c.today, 1) ? 'tomorrow' : d < addDays(c.today, 7) ? moment(c, { day: d }) : c.f.day(d, { from: c.today, long: true }), when = (w: { day: Day; start?: string }) => `${near(w.day)}${w.start ? ` ${L.at} ${c.f.clock(w.start)}` : ''}`, small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s, W = L.first.will;
+  const clause = (r: Rec): string | undefined => {
+    if (!isThing(r)) { const paid = spent(r); if (paid) return W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
+    if (r.rule) {
+      const { at, freq, every, on, from } = r.rule, days = on?.length ? on : [dow(from)], part = (every ?? 1) > 1 || freq === 'month' ? ruleText(c, r.rule) : freq === 'week' ? days.length === 5 && !days.includes(0) && !days.includes(6) ? 'every weekday' : days.length === 1 ? `every ${weekday(addDays('2026-12-20', days[0]))}` : ruleText(c, r.rule) : !at ? 'every day' : at < '12:00' ? 'each morning' : at < '17:00' ? 'each afternoon' : at < '21:00' ? 'each evening' : 'each night';   // 20 December 2026 is a Sunday
+      const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour ? L.first.unless : ''; return c.s.find(r.serves)?.line?.unit === 'dose' ? `${W.ask(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))}${unless}`;
+    }
+    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); return h ? W.hold(when(h.when), inSentence(r.name)) : r.due ? W.until(inSentence(r.name), near(r.due.day)) : W.noDay(inSentence(r.name)); }
+    if (r.role === 'goal') return W.goal(inSentence(r.name, 'the'));
+    if (r.role === 'line') return r.line?.unit === 'count' && r.line.shape === 'sum' ? W.tally(small(r.name)) : r.page === 'body' || r.page === 'time' ? W.line(small(r.name)) : undefined;
+    return r.role === 'note' ? W.note : undefined;
+  };
+  // A plan is told with its task, a line with what it serves, and nobody is told that a person was written down.
+  const told = made.filter((r) => isThing(r) ? !(r.role === 'person' || r.role === 'service' || (r.role === 'line' && ((!!r.parent && own.has(r.parent)) || made.some((x) => (isThing(x) ? x.serves === r.id : x.effects.some((e) => e.thing === r.id)))))) : !(r.thing && own.has(r.thing))), all = told.map(clause);
+  if (!all.length || all.length > 3 || all.some((x) => !x)) return undefined; const last = all.pop()!; return W.say(c.address ? `, ${c.address}` : '', all.length ? `${all.join(', ')}, and ${last}` : last);
 }
 
 // ---- one offer a day

@@ -8,6 +8,7 @@ import { getReady, makePasskey, passkeys, step } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
+import { LoadAgain } from '../../parts/load-again.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
@@ -53,6 +54,7 @@ export function DevicesScreen() {
       {/* From the status, which is always of now. A view is first drawn as it was seen last, and this sentence may not be old. */}
       {v && <Title note={s?.copy ?? v.copy}>{NAMES.devices}</Title>}
       {v?.line && <div class="gutter"><Voice>{v.line}</Voice></div>}
+      {s?.stopped === 'update' && <div class="gutter"><LoadAgain /></div>}
       {s?.stopped && <div class="gutter"><Button onClick={() => void giveAll()}>{D.all}</Button></div>}
       <LockOffer when={!!v?.passkey && !s?.stopped} />
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
@@ -69,7 +71,7 @@ export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
   const v = useView('device', { id: at.id }), lock = useLock(), line = useSignal('');
   const out = () => lock.open(async () => { const d = await step({ step: 'remove', id: at.id }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   return (
-    <Page ready={!!v} title={v?.name}>
+    <Page ready={!!v}>
       <BackBar />
       {v && <Title note={v.note}>{v.name}</Title>}
       {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && (v.thisOne ? <p class="gutter second">{ONE.thisOne}</p> : (

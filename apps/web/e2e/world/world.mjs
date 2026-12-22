@@ -3,7 +3,7 @@
 //   4180: for the test itself: invites, what the model was sent, taking the connection away, putting the server back
 //   4181, 4182, 4183: the same service through three doors. A browser keeps the records of each apart, so each is a device of its own, and
 //   a passkey made at one works at the others, because a passkey belongs to a name and not to a port.
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
@@ -11,6 +11,7 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
+import { filesIn, pages } from '../../../front/pages.ts';
 import { HEADERS } from '../../../front/policy.ts';
 import { lies, search } from './search.ts';
 
@@ -18,14 +19,13 @@ const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(
 const OWNER = 'an owner key that only the tests use', settings = (f) => JSON.parse(readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
 const bundle = async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
 
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', json: 'application/json', webmanifest: 'application/manifest+json' };
+const TYPES = { html: 'text/html; charset=utf-8', png: 'image/png', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', json: 'application/json', webmanifest: 'application/manifest+json' };
 /** What Pages does with the files, with the rules that apps/front/build.ts writes for it. */
 function file(req) {
-  let name = decodeURIComponent(new URL(req.url).pathname);
-  if (name === '/' || name === '/i' || name === '/link') name = '/index.html';
-  const at = path.join(dist, name);
-  if (!at.startsWith(dist + path.sep) || !existsSync(at) || !statSync(at).isFile()) return new Response('nothing here', { status: 404, headers: HEADERS });
-  return new Response(readFileSync(at), { headers: { ...HEADERS, 'content-type': TYPES[at.split('.').pop()] ?? 'application/octet-stream' } });
+  const url = new URL(req.url), { file: name, to } = pages(decodeURIComponent(url.pathname), filesIn(dist));
+  if (to) return new Response(null, { status: 308, headers: { location: to + url.search } });
+  if (!name) return new Response('nothing here', { status: 404, headers: HEADERS });
+  return new Response(readFileSync(path.join(dist, name)), { headers: { ...HEADERS, 'content-type': TYPES[name.split('.').pop()] ?? 'application/octet-stream' } });
 }
 
 /** The stand-in for the model. It writes down everything it is sent, and answers one job in one way. */

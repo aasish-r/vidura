@@ -42,7 +42,7 @@ function Changed({ change }: { change: string }) {
   return (
     <>
       <div class="day">
-        <ol class="rows plain">{v.now && <NowRow at={v.now} />}{v.rows.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}</ol>
+        <ol role="list" class="rows plain">{v.now && <NowRow at={v.now} />}{v.rows.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}</ol>
         {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
       </div>
       {v.moved && <section class="gutter moved"><h2 class="label">{v.moved.title}</h2><Rows>{v.moved.rows.map(({ time: _, ...r }) => <ListRow key={r.id} row={r} />)}</Rows></section>}
@@ -81,7 +81,7 @@ function WhatNow() {
   const lead = (words: string, look: string) => <span class={look}>{words}</span>;
   return (
     <>
-      <Card><ul class="rows ruled in-card what-now">
+      <Card><ul role="list" class="rows ruled in-card what-now">
         {v.can.map((r, i) => <ListRow key={r.id} row={r} lead={lead(i ? COPY.thenThis : COPY.nowThis, 'is-plan')} />)}
         {v.shut.map((r) => <ListRow key={r.id} row={{ ...r, tone: 'done' }} lead={lead(COPY.notToday, 'is-quiet')} />)}
       </ul></Card>
@@ -123,7 +123,7 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
 const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
   <div class="gutter-card care">
-    <ul>{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
+    <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
     <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>
     {care.foot && <p class="second">{care.foot}</p>}
     <Button look="text" onClick={focusSay}>{care.stay}</Button>
@@ -141,9 +141,10 @@ function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
   const act = async (c: Command, after = '') => {
     if (busy.value) return;
     busy.value = true;
-    const d = await run(c), saved = !d.file || await saveFile(d.file);
-    busy.value = false;
-    said.value = d.line ?? (saved ? after : COPY.cannotSave);
+    try {
+      const d = await run(c), saved = !d.file || await saveFile(d.file);
+      said.value = d.line ?? (saved ? after : COPY.cannotSave);
+    } catch { said.value = COPY.notFinished; } finally { busy.value = false; }
     if (said.value) announce(said.value);
   };
   return (
@@ -160,7 +161,7 @@ function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
 const NowInVidura = ({ t, title }: { t: Turn; title: string }) => (
   <Card label={title}>
     <h2 class="label">{title}</h2>
-    <ul class="rows ruled now-in arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul>
+    <ul role="list" class="rows ruled now-in arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul>
     {t.change && <Undo key={t.change} change={t.change} />}
   </Card>
 );
@@ -186,7 +187,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.shows && <Shown shows={t.shows} />}
       {t.first && <NowInVidura t={t} title={t.first.title} />}
-      {rows && <Card><ul class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
+      {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
       {t.leaving && <Leaving how={t.leaving} />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}

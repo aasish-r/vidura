@@ -3,7 +3,10 @@ package day.vidura.app
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.View
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 
@@ -27,10 +30,20 @@ class MainActivity : BridgeActivity() {
         // Paper from the first moment, and not a white flash until the page has drawn itself.
         web.webView.setBackgroundColor(getColor(R.color.canvas))
 
+        // What is typed here may be a number that belongs sealed. No password manager is offered it, nor anything else.
+        web.webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+
         // The page keeps its steps in the browser's history, and an open sheet is one of them. With none left, back is Android's own, with its own animation.
         val back = object : OnBackPressedCallback(false) { override fun handleOnBackPressed() = web.webView.goBack() }
         onBackPressedDispatcher.addCallback(this, back)
+        val rules = assets.open("rules.txt").bufferedReader().use { it.readText() }
         web.webViewClient = object : BridgeWebViewClient(web) {
+            /** A page's rules stand in the page. A worker has none from there: it goes by what came with its own script. */
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val answer = super.shouldInterceptRequest(view, request)
+                if (request.url.path?.endsWith(".js") == true) answer?.responseHeaders = answer.responseHeaders.orEmpty() + ("Content-Security-Policy" to rules)
+                return answer
+            }
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                 super.doUpdateVisitedHistory(view, url, isReload)
                 place = url.removePrefix(web.localUrl); back.isEnabled = view.canGoBack()

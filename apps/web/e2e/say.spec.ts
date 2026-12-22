@@ -7,14 +7,14 @@ test.beforeEach(({ look }) => test.skip(look !== 'light' && look !== 'laptop', '
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 
 test('the frame is drawn while the engine is still on its way', async ({ page }) => {
-  await page.route(/assets\/(worker|engine)/, () => {});                 // never answers
+  await page.route(/assets\/(worker|example|engine)/, () => {});                 // never answers
   await page.goto('/?demo', { waitUntil: 'commit' });                   // the page never finishes loading, and must not need to
   await expect(bar(page)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tasks' })).toBeVisible();
 });
 
 test('records that cannot be opened are said, with a way to try again', async ({ page }) => {
-  await page.route(/assets\/worker/, (r) => r.abort());
+  await page.route(/assets\/(worker|example)/, (r) => r.abort());
   await page.goto('/?demo');
   await expect(page.getByRole('heading', { name: 'I could not open your records just now.', exact: false })).toBeVisible();
   await page.unrouteAll();
@@ -23,7 +23,7 @@ test('records that cannot be opened are said, with a way to try again', async ({
 });
 
 test('a sentence is on the page at once, before anyone has read it', async ({ page }) => {
-  await page.route(/assets\/(worker|engine)/, () => {});                 // nobody ever reads it, so a sentence that waits for anything never comes
+  await page.route(/assets\/(worker|example|engine)/, () => {});                 // nobody ever reads it, so a sentence that waits for anything never comes
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');
@@ -32,7 +32,7 @@ test('a sentence is on the page at once, before anyone has read it', async ({ pa
 });
 
 test('a sentence sent before the records are open is answered in its place when they are', async ({ page }) => {
-  await page.route(/assets\/worker/, async (r) => { await new Promise((yes) => setTimeout(yes, 2000)); await r.continue(); });
+  await page.route(/assets\/(worker|example)/, async (r) => { await new Promise((yes) => setTimeout(yes, 2000)); await r.continue(); });
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');
@@ -83,7 +83,7 @@ test('a half-written sentence is there again after the app is closed', async ({ 
 });
 
 test('a sentence sent as the app closes is still delivered', async ({ page, context }) => {
-  await page.route(/assets\/(worker|engine)/, () => {});
+  await page.route(/assets\/(worker|example|engine)/, () => {});
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');

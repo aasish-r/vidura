@@ -34,7 +34,7 @@ const BREAKS = [
   ['a kept sentence goes on asking for a yes it has', 'packages/engine/src/turns.ts', "line = r.state === 'kept' ? without(", "line = r.state === 'reading' ? without(", 'yes', 'a kept sentence says why'],
   ['a sentence too old to be read is still promised', 'packages/engine/src/reply.ts', 'h.when.day < addDays(today, -WAITS_DAYS)', 'h.when.day < addDays(today, -9999)', 'yes', 'a kept sentence says why'],
   // The first look, while a long life is read
-  ['the first look forgets what is still open', 'packages/engine/src/saved.ts', "WHERE day = ''", "WHERE day = 'x'", 'look-first', 'the first look shows the same day'],
+  ['the first look forgets what is still open', 'packages/engine/src/saved.ts', 'take("day = \'\'")', 'take("day = \'x\'")', 'look-first', 'the first look shows the same day'],
   ['the first look forgets what the days name', 'packages/engine/src/saved.ts', 'if (x) missing.add(x);', '', 'look-first', 'the first look shows the same day'],
   ['a day outside the first look is drawn from half the records', 'packages/engine/src/look-first.ts', '&& d <= addDays(today, 8)', '', 'look-first', 'the first look shows the same day'],
   ['a sentence said while the records are read is lost', 'packages/engine/src/wire.ts', 'if (shut(shown)) refuse(m); else waiting.push(m);', 'if (shut(shown)) refuse(m);', 'look-first', 'while the records are read'],
@@ -77,7 +77,7 @@ const BREAKS = [
   ['the files of a forgotten note stay', 'packages/engine/src/commands.ts', "(c.s.find(id)!.role === 'note' ? ", '(false ? ', 'you', 'a file handed over on a note'],
   ['what was forgotten is taken for never sent', 'packages/engine/src/commands.ts', "if (went && !c.s.find('reads:went'))", 'if (false)', 'you', 'words that went to a model and were forgotten'],
   ['what goes and what stays is not said first', 'packages/engine/src/answers/said.ts', "line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) :", 'line:', 'you', '"Forget everything"'],
-  ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (o.wipe) await o.wipe();', 'if (o.wipe) void o.wipe();', 'you', 'is said when it is gone'],
+  ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (await o.wipe() === false)', 'if ((void o.wipe(), true) === false)', 'you', 'is said when it is gone'],
   // Keys, devices and what is sealed
   ['everything is said to be here before it came', 'packages/engine/src/keys.ts', 'line: v.copied() === undefined ? L.keys.coming : L.keys.back(', 'line: L.keys.back(', 'keys', 'the records have not come'],
   ['what has not come is called nothing', 'packages/engine/src/answers/you.ts', 'c.place.coming || c.place.behind ? L.keys.sealedNotHere', 'false ? L.keys.sealedNotHere', 'keys', 'the records have not come'],

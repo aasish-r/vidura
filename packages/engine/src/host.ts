@@ -41,8 +41,8 @@ export interface Options {
   place?(): Place;
   /** After each write to disk. */
   saved?(): void;
-  /** Remove everything on this device and start again. */
-  wipe?(): Promise<void>;
+  /** Remove everything on this device and start again. It answers when that is over. false: the records are still here. */
+  wipe?(): Promise<boolean | void>;
   /** The way to the model. Left out: everything is read on this device alone, and the rest waits. */
   relay?: Relay;
   /** Whether there is a way to a model at this moment, such as an account that may ask. Left out: there is one if there is a relay. */
@@ -148,7 +148,7 @@ export function createEngine(o: Options): Host {
     // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
     const { keysOf } = await import('./keys.ts');
     keys ??= keysOf({
-      vault: joined, base: o.joins!.base, nameOf: (id) => life.store.find(`holder:${id}`)?.name ?? L.keys.aDevice,
+      vault: joined, base: o.joins!.base, app: o.place?.().kind === 'phone', nameOf: (id) => life.store.find(`holder:${id}`)?.name ?? L.keys.aDevice,
       invite: { get: () => inviteHeld, set(code) { inviteHeld = code; if (o.sql) o.sql.transaction([code ? keep('invite', code) : { sql: "DELETE FROM kept WHERE k = 'invite'" }]); } },
       changed(what) { try { nameThem(); } catch { /* a name is not worth a failure */ } refresh(); if (what === 'joined') readWaiting(true); },
       async reveal(kind) { const t = sealedAt(life.store, kind).thing; if (!t?.locked) return undefined; const got = await (await joined()).reveal([{ id: t.id, locked: t.locked }]); if (got === 'finger') throw new (await import('@vidura/sync')).Shut('sealed'); return got[0]; },
@@ -228,7 +228,7 @@ export function createEngine(o: Options): Host {
         const line = L.allForgotten(o.place?.().kind ?? 'web', !!ctx().joined);
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
-        files.clear(); papers?.clear(); taken = []; if (o.wipe) await o.wipe(); else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
+        files.clear(); papers?.clear(); taken = []; if (o.wipe) { if (await o.wipe() === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
       case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { turns.answered(cmd.on); readWaiting(); } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       case 'greet': { const as = addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }

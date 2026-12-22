@@ -7,6 +7,7 @@ import './look/first.css';
 import './look/you.css';
 import './look/track.css';
 import './look/wide.css';
+import './look/contrast.css';
 import { render } from 'preact';
 import { App } from './app.tsx';
 import { useInvite } from './screens/keys/link.tsx';

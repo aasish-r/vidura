@@ -16,6 +16,9 @@ export function site(vaultSettings: string, android: string): Site {
   return s;
 }
 
+/** Addresses of their own that open the app. An invite is /i#CODE and a new device is /link#SECRET. */
+export const PLACES = ['/i', '/link'];
+
 export function files(s: Site): Record<string, string> {
   const rule = (path: string, headers: Record<string, string>) => `${path}\n${Object.entries(headers).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n`;
   return {
@@ -27,9 +30,8 @@ export function files(s: Site): Record<string, string> {
       target: { namespace: 'android_app', package_name: s.android.package, sha256_cert_fingerprints: s.android.certs },
     }] : []),
     _headers: [rule('/*', HEADERS), rule('/.well-known/*', { 'Content-Type': 'application/json' }), rule('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' })].join('\n'),
-    // An invite is /i#CODE and a new device is /link#SECRET. They have paths of their own so that the phone app can answer to them.
-    // What follows the # never reaches a server.
-    _redirects: '/i / 200\n/link / 200\n',
+    // They have paths of their own so that the phone app can answer to them. What follows the # never reaches a server.
+    _redirects: PLACES.map((p) => `${p} / 200\n`).join(''),
     // Only these addresses run code and count as requests. Files are free.
     '_routes.json': JSON.stringify({ version: 1, include: ['/v1/*'], exclude: [] }),
   };

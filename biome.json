@@ -49,6 +49,18 @@
     },
     {
       "includes": [
+        "apps/web/src/**"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noRedundantRoles": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
         "**/*.css"
       ],
       "linter": {

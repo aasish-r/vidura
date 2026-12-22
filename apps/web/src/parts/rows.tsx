@@ -69,7 +69,7 @@ export const ListRow = ({ row, lead }: { row: Row; lead?: ComponentChildren }) =
     </>)}
   </li>
 );
-export const Rows = ({ children, label, look }: { children: ComponentChildren; label?: string; look?: 'ruled' | 'card' }) => <ul class={`rows ${look ?? 'ruled'}`} aria-label={label}>{children}</ul>;
+export const Rows = ({ children, label, look }: { children: ComponentChildren; label?: string; look?: 'ruled' | 'card' }) => <ul role="list" class={`rows ${look ?? 'ruled'}`} aria-label={label}>{children}</ul>;
 
 /** A task: a real checkbox, then its name, then its day. The ring follows the finger at once. If the engine says no, it goes back to what the records say. */
 export function TaskRow({ row, onTick }: { row: Row; onTick?: (id: string) => void }) {

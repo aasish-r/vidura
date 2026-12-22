@@ -5,8 +5,10 @@ import { useEffect, useMemo } from 'preact/hooks';
 import { arrived } from '../../arrival.ts';
 import { COPY, NAMES } from '../../copy.ts';
 import { getReady, passkeys, step, touch } from '../../lock.ts';
+import { turnedAway } from '../../offline.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
+import { LoadAgain } from '../../parts/load-again.tsx';
 import { Button, Card, Field, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
 import { qr } from '../../qr.ts';
 import { go } from '../../router.ts';
@@ -58,11 +60,11 @@ export function LinkScreen() {
   const copy = async () => { copied.value = await copyText(code.value?.link ?? ''); announce(copied.value ? COPY.keys.recovery.copied : K.notCopied); };
   const old = at.value?.side === 'old';
   return (
-    <Page ready title={NAMES.link}>
+    <Page ready>
       <BackBar />
       <Title>{NAMES.link}</Title>
       {line.value ? (
-        <div class="gutter keys-form"><Voice>{line.value}</Voice><Pair><Button small onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button><Button small onClick={() => void start()}>{K.again}</Button></Pair></div>
+        <div class="gutter keys-form"><Voice>{line.value}</Voice>{turnedAway.value && <LoadAgain />}<Pair><Button small onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button><Button small onClick={() => void start()}>{K.again}</Button></Pair></div>
       ) : at.value?.digits ? (
         <Card>
           <p>{old ? K.oldAsks : K.newAsks}</p>
@@ -99,10 +101,10 @@ export function EnterScreen() {
     } finally { busy.value = false; }
   };
   return (
-    <Page ready={passkeys.value !== undefined} title={NAMES.enter}>
+    <Page ready={passkeys.value !== undefined}>
       <BackBar />
       <Title note={E.line}>{NAMES.enter}</Title>
-      {(line.value || inviteSaid.value) && <div class="gutter"><Voice>{line.value || inviteSaid.value}</Voice></div>}
+      {(line.value || inviteSaid.value) && <div class="gutter keys-form"><Voice>{line.value || inviteSaid.value}</Voice>{turnedAway.value && <LoadAgain />}</div>}
       {inside.value ? <div class="gutter"><Button look="main" onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button></div> : passkeys.value !== undefined && (   // not before it is known what stands here: a line that comes late would push the button away from under the finger
         <>
           <Card>

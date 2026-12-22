@@ -16,7 +16,8 @@ const BREAKS = [
 ];
 const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });
 const say = (s) => process.stdout.write(`${s}\n`);
-if (run().status) { say('The tests fail before anything is broken.'); process.exit(1); }
+const first = run();
+if (first.status) { say(`The tests fail before anything is broken.\n${(first.stdout + first.stderr).slice(-3000)}`); process.exit(1); }
 let missed = 0;
 for (const [what, file, from, to] of BREAKS) {
   const path = join(code, file), whole = readFileSync(path, 'utf8');

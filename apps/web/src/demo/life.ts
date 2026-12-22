@@ -10,6 +10,7 @@ const act = (does: Act['do'], more: Partial<Act>): Act => ({ do: does, what: '',
 const READ: [RegExp, Act[]][] = [
   [/see a film/i, [act('choice', { what: 'a film', who: 'P1', amount: '600', day: 'today', time: '19:30' })]],
   [/drinks/i, [act('choice', { what: 'team drinks', amount: '1200', day: 'today', time: '19:30', until: '22:30' })]],
+  [/buy.*shoes/i, [act('choice', { what: 'buy shoes', amount: '5000' })]],
   [/landlord.*about/i, [act('task', { what: 'Write to the landlord about the heating' })]],
   [/good film/i, [act('words', { what: 'Good film. Tired, but glad I went.' })]],
 ];

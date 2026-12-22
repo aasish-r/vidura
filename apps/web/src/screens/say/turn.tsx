@@ -187,6 +187,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.unread === 'held' && t.state === 'kept' && <div class="gutter"><MakeTask turn={t.id} /></div>}
       {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && <FootNote>{COPY.first.alone} <To place={{ to: 'enter' }}>{COPY.first.invite}</To></FootNote>}
       {t.care && <Care care={t.care} />}
+      {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.shows && <Shown shows={t.shows} />}

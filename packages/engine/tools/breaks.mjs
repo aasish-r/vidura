@@ -57,6 +57,10 @@ const BREAKS = [
   ['a kept sentence goes on asking for a yes it has', 'packages/engine/src/turns.ts', "line = r.state === 'kept' ? without(", "line = r.state === 'reading' ? without(", 'yes', 'a kept sentence says why'],
   ['a sentence too old to be read is still promised', 'packages/engine/src/reply.ts', 'h.when.day < addDays(today, -WAITS_DAYS)', 'h.when.day < addDays(today, -9999)', 'yes', 'a kept sentence says why'],
   ['a sentence said early slips past a rule that is not made yet', 'packages/assistant/src/later.ts', 'test: (s) => get().test(s)', 'test: (s) => !waiting.length && get().test(s)', 'early', 'the very first sentence'],
+  // The rules come after the first day
+  ['a sentence said early is written down before the rules are there', 'packages/engine/src/host.ts', 'const p = read().then(({ turns })', "change(() => life.store.commit(me, [{ id, act: 'said', by: me, via: 'said', text, state: 'done', effects: [], when: { day: ctx().today } }])); const p = read().then(({ turns })", 'halves', 'waits for them'],
+  ['rules that did not come are never asked for again', 'packages/engine/src/host.ts', 'rules = undefined; throw new NotRead', 'throw new NotRead', 'halves', 'the next try works'],
+  ['the rules do not wait for the first day', 'packages/engine/src/host.ts', 'Promise.resolve(o.shown).then(', 'Promise.resolve().then(', 'halves', 'fetched after the first day'],
   // Which fund gives way
   ['one goal of their own does not give way', 'packages/core/src/futures.ts', '{ one: own[0] }', '{}', 'gives', 'one goal of their own'],
   ['of several one is taken without a word', 'packages/core/src/futures.ts', 'return own.length > 1 ? { among:', 'return own.length > 9 ? { among:', 'gives', 'of several the choice asks once'],

@@ -8,7 +8,7 @@ export { count, fillAddress, type LineKey, LINES, say, tongue, type Voice, voice
 export { blank, type Known, leaks, Mask, type Person, sealed } from './mask.ts';
 export * from './hands.ts';
 export { addressAsked, read, readsAlone, type Opens } from './reader.ts';
-export { inSentence } from './confirm.ts';
+export { inSentence } from './phrase.ts';
 export { medicineIn } from './shapes.ts';
 export { doseAt, meant, overdose } from './medicine.ts';
 export { again, settle, turn, without } from './turn.ts';

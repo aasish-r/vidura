@@ -237,6 +237,9 @@ test('a medicine said in any script rings every day, twice each time, and shows 
     for (const day of [TODAY, '2026-12-18', '2026-12-24']) assert.deepEqual(await tonight(e, day), ['20:00', '20:30'], `${words}, on ${day}: ${t.line}`);
     for (const x of await rings(e)) assert.ok(!`${x.title} ${x.locked} ${x.body ?? ''}`.includes(what), words);
   }
+  // This was "కోర్వానిల్ 8 కి", which rang at 20:00 because the reader wrote it. It says no half of the day, so it is asked now, and the question rings at 20:00 and at 08:00: that sentence stands
+  // below, and with nobody answering for two days in open-hour.test.ts. The sentences above say a part of the day for the same reason.
+  { const { e, say } = life(), t = await say('కోర్వానిల్ 8 కి', A('task', { what: 'కోర్వానిల్', time: '20:00' })); assert.equal(t.state, 'asking'); assert.deepEqual((await agenda(e)).entries.filter((x) => x.about?.startsWith('hour@') && !x.after).map((x) => new Date(x.at + 5.5 * 3_600_000).toISOString().slice(11, 16)), ['20:00', '08:00']); }
   const { e, say } = life(), t = await say('రాత్రి 8 కి కోర్వానిల్', A('task', { what: 'కోర్వానిల్', time: '20:00' })); assert.equal(t.state, 'asking'); assert.deepEqual(await tonight(e, '2026-12-18'), ['20:00', '20:30'], 'asked, and it rings until the answer is no');
 });
 test('taken and not taken, in letters of India', async () => {

@@ -2,8 +2,9 @@
 import { useSignal } from '@preact/signals';
 import { COPY } from '../copy.ts';
 import { run, status } from '../engine.ts';
+import { letItRing, silent } from '../phone.ts';
 import { To } from './link.tsx';
-import { Button, Card, Pair, useRefused } from './words.tsx';
+import { Button, Card, FootNote, Pair, useRefused } from './words.tsx';
 
 export function MayGo({ onYes }: { onYes: () => void }) {
   const busy = useSignal(false), refused = useRefused();
@@ -32,3 +33,6 @@ export function Older() {
   const line = status.value?.older;
   return line ? <div class="card offer"><p>{line}</p><Button small onClick={() => void run({ do: 'readOlder' })}>{COPY.mayGo.older}</Button></div> : null;
 }
+
+/** Under a medicine that is to ring, where nothing can. Said at once, because silence would look like "nothing to take". */
+export const NoRing = () => { const why = silent.value; return why ? <FootNote>{COPY.cannotRing[why]} {why === 'no' && <Button look="text" class="in-line" onClick={() => void letItRing()}>{COPY.cannotRing.open}</Button>}</FootNote> : null; };

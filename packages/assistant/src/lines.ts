@@ -95,6 +95,7 @@ export const LINES = table({
   eachEvening: { en: 'At what time each evening?', hi: 'Roz shaam kitne baje?' }, eachNight: { en: 'At what time each night?', hi: 'Roz raat kitne baje?' },
   anotherTime: { en: 'Another time', hi: 'Koi aur waqt' },
   onlyToday: { en: 'Only today', hi: 'Sirf aaj' },
+  noReminder: { en: 'No reminder', hi: 'Yaad mat dilao' },
   whichTimes: { en: 'At what times, for {thing}?', hi: '{thing} kis kis waqt?' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
   howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },

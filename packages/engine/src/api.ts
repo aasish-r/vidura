@@ -77,6 +77,7 @@ export interface Turn {
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
+  mayRing?: true;                 // a medicine of this sentence is to ring here, or the question about its hour. A device that cannot ring says so under it
   provisional?: true;             // read without a model; will be read again
   unread?: 'unasked' | 'held';    // kept, and not read. unasked: with `Status.model` at `ask`, the question whether words may go to a model stands under it. held: they said no, or there is no way to a model yet. Then `choose` with the key `task` makes it a task
   first?: { title: Text; foot: Text };                                  // the first sentence that became something, on its day: its rows say where each thing went

@@ -48,7 +48,7 @@ node evals/assistant/run.mjs live --yes-spend --set must --times 5 --show      #
 node evals/assistant/spoken.mjs live --yes-spend --samples --max-dollars 0.40
 node evals/assistant/run.mjs live --yes-spend --batch --set all --max-dollars 0.60
 node evals/care/score.mjs live --yes-spend --max-dollars 0.45
-node evals/guard/score.mjs live --yes-spend --max-dollars 1.50   # never run yet
+node evals/guard/score.mjs live --yes-spend --max-dollars 1.50
 ```
 
 `--batch` sends a run through the provider's batches. It costs half, and each batch took one to six minutes. How many go in one batch depends on `--max-dollars`, because the worst case is set aside for all of them. The answers are saved after each batch, so a run that is cut short goes on with `--stale`. Do not run two at once: each sees the money that the other has set aside, and stops early. A batch says nothing about speed.

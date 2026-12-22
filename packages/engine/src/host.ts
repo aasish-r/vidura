@@ -49,6 +49,8 @@ export interface Options {
   reading?(): Promise<typeof Reading>;
   /** When the first day stands on the page. What waits to be read, and with it the rules, comes after that. A sentence, a choice and an answer fetch the rules at once. */
   shown?: Promise<unknown>;
+  /** How long this has been running, in milliseconds, by something that nobody can set. Left out: the clock. */
+  open?(): number;
   /** After each write to disk. */
   saved?(): void;
   /** Remove everything on this device, in every window, and start again. `line`: what is said at the end. It answers when that is over. false: the records are still here. */
@@ -105,9 +107,12 @@ export function createEngine(o: Options): Host {
   let life: Life = o.sql ? load(o.sql, clock, tag, o.rows?.()) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '', over = false;
   if (o.sql && o.records && !life.store.recs.size) { life.store.join(o.records.snapshot()); save(o.sql, life); }
   /** Every record written here is held to the core's rules, whoever proposes it: a tick, a sentence, a paper or the phone. */
-  /** How old a value is goes by the earlier of the two clocks, this device's and the server's: when one of them is wrong by months, a value of yesterday must not be taken for an old one. */
-  const aged = () => Math.min(o.clock(), clock());
-  const ruled = () => { life.store.log.now = aged; life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
+  /**
+   * What leaves the disk never comes back, so whose clock says that it is old matters. With a vault it is the server's: what it says now, or what it said when this device was last in step.
+   * A device alone has only its own. What is shown goes by the best clock there is at the moment, and shows again when that one is put right.
+   */
+  const sure = (): number => !hasVault() ? o.clock() : vault?.heard() ? clock() : Math.min(vault?.copied() ?? (o.sql ? kept<number>(o.sql, 'copied') : undefined) ?? 0, o.clock());
+  const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
   const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) { life = load(o.sql, clock, tag); ruled(); vault?.reopened(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
@@ -122,13 +127,13 @@ export function createEngine(o: Options): Host {
    * elsewhere, there may be fifty thousand, and writing those at once held up the first day for seconds; a stop meanwhile threw all of it away, so the next
    * opening began again. So they go in pieces, each written by itself, and between two of them everything else has its turn. The first one goes
    * in the first quiet moment after the first day, and a minute after the opening at the latest, whoever is speaking. Until then nobody gets at those values either: the history gives
-   * none that is older than thirty days, wherever it is asked (`Log` in the core). What this does is take them off the disk.
+   * none that is older than thirty days, wherever a person asks (`History` in the core). What this does is take them off the disk.
    */
-  const LATEST = 60_000, tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; if (!tidying) tidyPiece(); } };
+  const LATEST = 60_000, tidy = () => { const day = new Date(sure()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; if (!tidying) tidyPiece(); } };
   let tidying = false, talking = 0, late = false; const lateAt = setTimeout(() => { late = true; if (!over) tidy(); }, LATEST); (lateAt as { unref?(): void }).unref?.();
   const tidyPiece = () => {
     tidying = false; if (over) return; if (talking && !late) { again(); return; }
-    const out = life.store.trim(aged() - UNDO_DAYS * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length === TIDY) again();
+    const out = life.store.trim(sure() - UNDO_DAYS * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length === TIDY) again();
   };
   // If the disk refuses, what it holds is still whole, and the next start tries again.
   const again = () => { tidying = true; setTimeout(() => { try { tidyPiece(); } catch { reload(); } }, 50); };

@@ -66,8 +66,11 @@ const BREAKS = [
   ['old values go while a sentence is read', 'packages/engine/src/host.ts', 'if (talking && !late) {', 'if (false) {', 'halves', 'old values leave the history after'],
   ['old values are never taken off the disk', 'packages/engine/src/host.ts', 'if (!tidying) tidyPiece(); } };', '} };', 'host', 'old values are taken off the disk after'],
   ['who speaks all the time keeps the old values on the disk', 'packages/engine/src/host.ts', 'late = true; if (!over) tidy();', '', 'host', 'a minute after the opening'],
-  ['an old value can be had until the disk is tidied', 'packages/core/src/store.ts', 'return c && !c.old && c.at < this.limit ? slim(c) : c;', 'return c;', 'host', 'nobody gets at an old value'],
-  ['a list of the changes still gives old values', 'packages/core/src/store.ts', 'yield [k, !c.old && c.at < limit ? slim(c) : c];', 'yield [k, c];', 'host', 'nobody gets at an old value'],
+  ['an old value can be had until the disk is tidied', 'packages/core/src/store.ts', 'return c && !c.old && this.isOld(c) ? slim(c) : c;', 'return c;', 'host', 'nobody gets at an old value'],
+  ['a list of the changes still gives old values', 'packages/core/src/store.ts', 'yield [k, !c.old && this.isOld(c, limit) ? slim(c) : c];', 'yield [k, c];', 'host', 'nobody gets at an old value'],
+  ['a wrong clock takes away the undo of a minute ago', 'packages/core/src/store.ts', 'return n === undefined || this.open() - n >=', 'return n !== -1 || this.open() - n >=', 'host', 'a clock that is wrong by a month'],
+  ['a wrong clock takes away what was written a minute ago', 'packages/core/src/store.ts', 'c.at < limit && this.history.isOld(c, limit)', 'c.at < limit', 'host', 'a clock that is wrong by a month'],
+  ['a device with a vault tidies by its own clock', 'packages/engine/src/host.ts', '!hasVault() ? o.clock() :', '!hasVault() || o.clock ? o.clock() :', 'host', 'the server says what is old'],
   ['a letter is not the same in capitals', 'packages/assistant/src/even.ts', '(x) => x.toLowerCase()', '(x) => x', '../assistant/even', 'every letter keeps its place'],
   ['words of another script are looked for with the light expression', 'packages/assistant/src/even.ts', 'plain: PLAIN.test(is)', 'plain: true', '../assistant/even', 'an expression of this kind'],
   // Which fund gives way

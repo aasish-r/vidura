@@ -494,7 +494,7 @@ const BREAKS = [
   ['a tablet made a task is no medicine', 'packages/assistant/src/turn.ts', 'if (drug?.sure) return aboutDose(text, h, drug.name);', '', 'first-no', 'keeps what was said'],
   ['a medicine and an hour are only "kept"', 'packages/assistant/src/turn.ts', 'if (!here && asksDose(text, h.me) &&', 'if (false && asksDose(text, h.me) &&', 'medicines-alone', 'a medicine and an hour are the request'],
   ['a no is asked about as if it were a medicine to take', 'packages/assistant/src/turn.ts', 'return !saysNo(s) && !OVER.test(s)', 'return !OVER.test(s)', 'medicines-alone', 'a no, a stop, an errand'],
-  ['a medicine known by its name is an errand', 'packages/assistant/src/reader.ts', 'if (drug?.doses?.some((d) => d.hours.length)) return drug;', '', 'medicines-alone', 'what is understood rings'],
+  ['a medicine known by its name is an errand', 'packages/assistant/src/turn.ts', "doses ? { ...x, repeat: 'daily' } : x", 'x', 'medicines-alone', 'what is understood rings'],
   ['how much insulin is gone from its name', 'packages/assistant/src/dose-alone.ts', "b++; if (/^(?:units?", "b += 0; if (/^(?:units?", 'medicines-alone', 'what is understood rings'],
   ['meals are read in Latin letters only', 'packages/assistant/src/meals.ts', '=> norm(s).normalize', '=> s.toLowerCase().normalize', 'medicines-alone', 'what is understood rings'],
   ['a day that nobody understood becomes every day in silence', 'packages/assistant/src/turn.ts', '(every && o.deeds ?', '(false && o.deeds ?', 'medicines-alone', 'what nobody understood is on the button'],

@@ -32,6 +32,8 @@ import { loosened, unwritten } from './loose.ts';
 import { doseAlone, dosesAlone, hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import { type Apart, takenApart, withoutAsking } from './gate.ts';
 import { type Read, read as readHere } from './reader.ts';
+import { ownerOf } from './alike.ts';
+import { isMeasure } from './amount.ts';
 import { eitherHour, ending, JOINED } from './shapes.ts';
 import { shares } from './shares.ts';
 import { grief, lines, recall, type Send, tender, weigh } from './speak.ts';
@@ -210,12 +212,31 @@ async function aboutDose(whole: string, h: Hands, g: Apart, named?: string): Pro
 const does = (time: string, d: Deed, h: Hands, v: Voice): string => d.days || (d.repeat === 'daily' && d.when.day) ? `${time}, ${daysText(d, h, v)}` : (d.when.untilDay ? say('eachDayUntil', { time, day: whenText({ day: d.when.untilDay }, h, v) }, v) : d.repeat === 'weekly' && d.when.day ? say('eachWeekFrom', { time, day: whenText({ day: d.when.day }, h, v) }, v) : d.repeat === 'daily' ? say('eachDayAt', { time }, v) : d.when.day ? cap(whenText(d.when, h, v)) : time);
 /** "In an hour", "after 30 minutes", "ek ghante mein": it is the hour, and it was read as one. */
 const SOON = /(?<!\p{L})(?:(?:in|after|within|en|dentro de|em|dans|tra|fra|nach) (?:\d+|an?|one|two|three|half an?|half|una?|media|uma|une|deux|eine[rn]?|zwei|un['’]|due|dos|dois) ?(?:hours?|hrs?|minutes?|mins?|horas?|minutos?|heures?|stunden?|minuten?|or[ae]|minuti)|(?:\d+|ek|do|teen|aadhe|adhe) (?:ghant[ea]|minute?) (?:mein|me|baad|ke baad))(?!\p{L})/giu;
-/** The words about a medicine that a reader put into none of its fields and into nothing else that it read: "three times a week", "unless I fast". */
-function unheard(said: string, acts: Act[], own: Act, me: Me): string {
-  const meds = me.medicines ?? [], small = (t: string) => plainWords(t).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], drug = (t: string) => saysMedicine(t) || namesOne(t) || namedIn(t, meds).length > 0, others = new Set(acts.filter((a) => a !== own).flatMap((a) => [a.what, a.gloss, a.who, a.amount]).flatMap(small).filter((w) => w.length > 1)), mine = new Set([own.what, own.gloss].flatMap(small));
+/** What a model made of a medicine is held against the gate (gate.ts), which takes the person's own words apart: a no, one date, an end, every hour, how much, whose it is, how many medicines, and what nobody understood.
+ *  Where the two do not say the same, the phone's own road answers for the medicines of this sentence. So one sentence has one answer, whoever read it, and a model can only make it more careful.
+ *  undefined: they agree, and what was read stands. */
+async function secondLook(said: string, acts: Act[], own: Act[], h: Hands): Promise<{ deeds: Deed[]; a: Answer } | undefined> {
+  const me = h.me, meds = me.medicines ?? [], names = namesOf(me), today = me.today, small = (t: string) => plainWords(t).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], drug = (t: string) => saysMedicine(t) || namesOne(t) || namedIn(t, meds).length > 0;
+  const others = new Set(acts.filter((a) => !own.includes(a)).flatMap((a) => [a.what, a.gloss, a.who, a.amount]).flatMap(small).filter((w) => w.length > 1)), mine = new Set(own.flatMap((a) => [a.what, a.gloss]).flatMap(small));
   // A piece of the sentence about something else that was read has its own place: "and paid 600 for dinner".
-  const kept = others.size ? said.split(JOINED).filter((x) => drug(x) || !small(x).some((w) => others.has(w))).join(', ') : said, over = takenApart(kept.replace(SOON, ' '), me.today, meds, namesOf(me)).over;
-  return over.split(/,\s*/).filter((piece) => small(piece).some((w) => w.length > 1 && !mine.has(w))).join(', ');
+  const part = others.size ? said.split(JOINED).filter((x) => drug(x) || !small(x).some((w) => others.has(w))).join(', ') : said, soon = part.replace(SOON, ' ') !== part || onlyNow(said), g = takenApart(part.replace(SOON, ' '), today, meds, names);
+  const over = g.over.split(/,\s*/).filter((piece) => small(piece).some((w) => w.length > 1 && !mine.has(w) && !(soon && /^(?:again|now|once|next|abhi|phir)$/.test(w)))).join(', ');
+  const alone = dosesAlone(g.rest, meds, names) ?? dosesAlone(`remind me ${g.rest}`, meds, names), loose = alone?.length === 1 ? alone[0] : alone ? undefined : doseAlone(g.rest, meds, names, true), hours = [...new Map(hoursSaid(g.rest).map((x) => [x.join(), x])).values()], at = own.map((a) => a.time).filter(Boolean);
+  const all = plainWords(g.rest).match(/\d+(?:\.\d+)?|[\p{L}\p{M}]+/gu) ?? [], much = all.filter((w, i) => /^\d/.test(w) && isMeasure(all[i + 1] ?? '')).join(' ');
+  const drugs = own.map((a) => doseIn({ ...a, repeat: 'daily' }, meds, names)?.name ?? a.what), named = new Set(drugs.map((x) => x.toLowerCase())), days = own.map((a) => (a.repeat ? undefined : resolveDay(a.day, today)?.day));
+  const same = g.refused === 'none' && !over && !g.last && (soon || !g.once || days.every((d) => d === g.once)) && (!alone || alone.length <= named.size)
+    // Every hour that was said is there. One that may be of the morning or of the evening is asked about further on.
+    && (soon || hours.length < 2 || (at.length >= hours.length && hours.every((x) => at.some((t) => x.includes(t))))) && (hours.length > 0 || own.length === 1 || !alone)
+    && (alone && alone.length > 1 ? true : drugs.every((x) => wholeName(`${loose?.act.what ?? ''} ${much}`, x, meds))) && (loose || !ownerOf(g.rest) || drugs.some((x) => ownerOf(x)));
+  if (same) return undefined;
+  const deeds: Deed[] = [], dry: Hands = { ...h, async commit(all) { deeds.push(...all); return { change: '' }; } };
+  if (g.refused === 'all') return { deeds, a: { ...nothing(''), line: say('nothingRings', {}, plainVoice(voiceFor(me.address, said))) } };
+  return { deeds, a: await aboutDose(part, dry, { ...g, over }, alone || loose || drug(g.rest) ? undefined : drugs[0]) };
+}
+/** Is what was said about how much, and whose it is, still in the name? "Insulin 12 units", "Amma's thyroid tablet". One that is on record goes by the name it has there. */
+function wholeName(said: string, name: string, meds: { name: string }[]): boolean {
+  const own = plainWords(name), all = plainWords(said).match(/\d+(?:\.\d+)?|[\p{L}\p{M}]+/gu) ?? []; if (meds.some((m) => m.name.toLowerCase() === name.toLowerCase())) return !ownerOf(said) || ownerOf(said) === ownerOf(name);
+  return all.every((w) => !/^\d/.test(w) || new RegExp(`(?<!\\d)${w.replace('.', '\\.')}(?!\\d)`).test(own)) && (!ownerOf(said) || ownerOf(said) === ownerOf(name));
 }
 /** Nobody can tell how far the no reaches, so it is asked with every name. Until then none of them rings. */
 function whichDose(parts: string[], whole: string, h: Hands): Answer {
@@ -329,7 +350,11 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
   /** With another question open, neither may be lost: the ones about a medicine come first, and each of them rings. */
   const behind = (q: NonNullable<Plan['question']>) => { if (p.question?.rings) p.question.next = [...p.question.next ?? [], q]; else p.question = { ...q, ...(p.question ? { next: [p.question] } : {}) }; };
   const wonder = (text: string, options: Option[], pending?: Pending, rings?: string[]) => { p.question ??= { text, options, ...(pending ? { pending } : {}), ...(rings ? { rings } : {}) }; };
+  // A reader has no field for "I left something out", so what it made of a medicine is looked at once more.
+  const pills = 'tier' in r || kind === 'device' || kind === 'unclear' ? [] : r.acts.filter((x) => (x.do === 'task' || x.do === 'event') && !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me)) && !(h.me.medicines?.some((m) => endsIt(said, m.name)))), second = pills.length ? await secondLook(said, r.acts, pills, h) : undefined;
+  if (second) { const { deeds, a } = second; p.deeds.push(...deeds); if (a.question && !(deeds.length === 1 && a.question.options.some((o) => o.key === 'once'))) { if (deeds.length && !a.question.rings) p.asksMedicine = true; behind(a.question); } else if (deeds.length === 1 && a.question) p.everyDay = deeds[0]; else if (!deeds.length && a.line) p.line = a.line; }
   const whole = said, doses = 'tier' in r ? (r as Read).doses : undefined; for (const [i, x0] of r.acts.entries()) {
+    if (second && pills.includes(x0)) continue;
     const said = doses?.[i]?.said ?? whole;   // of several medicines each has its own hour and its own meal
     // The days of a medicine are the person's own words, whatever a reader made of them: one act has room for one day, and "every day" for "not on Sunday" is a dose too many.
     const may = kind !== 'device' && (x0.do === 'task' || x0.do === 'event') && !!doseIn({ ...x0, repeat: 'daily' }, h.me.medicines, namesOf(h.me)), days = may ? rhythmIn(said, h.me.today) : undefined, x: typeof x0 = days ? { ...x0, day: '', until: '', repeat: 'daily' } : x0;
@@ -361,8 +386,6 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       // Read on the phone alone: "8 am and 8 pm", or one hour with no word beside it that says it is one.
       const each = doses?.[i]?.hours, may = open.length ? open : each?.length === 1 && each[0].length > 1 ? each[0].filter(ahead) : [];
       if (each && each.length > 1 && !p.question) { const { at: _, ...rest } = when, got = atHours({ deed: { ...dose, when: rest }, need: 'time', ...(times ? { times } : {}), ...(unsaid ? { every: true } : {}) }, each, h, v); if ('deeds' in got) p.deeds.push(...got.deeds); else p.question = got.question; continue; }
-      // A reader has no field for "I left something out". What was said about this medicine and is in none of its fields is named, and nothing is filed before that (gate.ts).
-      const over = 'tier' in r ? '' : unheard(said, r.acts, x0, h.me); if (over) { const a = await aboutDose(said, h, { ...takenApart(said, h.me.today, h.me.medicines ?? [], namesOf(h.me)), over, ...(days ? { days } : {}), rest: [drug.name, ...(when.at ? [`at ${when.at}`] : may.length ? [`at ${+may[0].slice(0, 2) % 12 || 12}${may[0].slice(2)}`] : when.part ? [when.part] : [])].join(' ') }, drug.name); if (a.question) { behind(a.question); continue; } }
       if (!when.at) {
         const q = askTime({ deed: dose, need: 'time', ...(times ? { times } : {}), ...(unsaid ? { every: true } : {}), ...(drug.sure ? {} : { unsure: true }), ...(drug.like ? { like: drug.like } : {}) }, h, v, may);
         behind(q); continue;

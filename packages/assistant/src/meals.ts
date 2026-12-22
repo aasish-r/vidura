@@ -6,7 +6,7 @@ import type { DayPart } from './daywords.ts';
 import { norm } from './medicine.ts';
 
 /** Small letters, no accents. */
-export const plain = (s: string): string => norm(s).normalize('NFD').replace(/\p{M}/gu, '');
+export const plain = (s: string): string => norm(s).normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
 const NEAR = '(?:just |right |juste |kurz )?(?:before|after|with|during|at|antes d(?:a|o|el?)|despues del?|depois d(?:a|e|o)|con|com|avant|apres|pendant|avec|au|apos|vor|nach|zum|beim|mit|prima d(?:i|el)|dopo) (?:my |the |having |eating |el |la |o |a |le |mon |il |dem |das |meinem )*';
 const FOOD = '(?:kha+n[ae]|bhojan\\p{L}*|khabar\\p{L}*|jevan\\p{L}*|uta\\p{L}*|utakke|unav\\p{L}*|chappattu\\p{L}*|sappattu\\p{L}*)';
 /** The Hindi of it, and the seven others. "Jevananantar" is one word. */

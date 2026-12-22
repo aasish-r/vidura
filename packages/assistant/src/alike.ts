@@ -12,6 +12,11 @@ const FORM = /^(?:tab|tabs|tablets?|pills?|medicines?|medication|meds|capsules?|
 const LETTER: Record<string, string> = { e: 'a', ei: 'a', ay: 'a', bi: 'b', bii: 'b', si: 'c', ci: 'c', di: 'd', ti: 'd', dii: 'd', i: 'e', ii: 'e', ke: 'k' };
 const VITAMIN = /^(?:vit|vitamins?|vitami|vitamina|vitamine|multivitamins?)$/;
 
+const KIN = 'amma|ammi|mummy|mom|mum|mother|maa|papa|appa|abba|dad|daddy|father|nanna|naanna|dadi|dada|nani|nana|thatha|ammamma|paati|husband|wife|son|daughter|beta|beti|baby|bhai|didi|sister|brother|grandma|grandpa|mama|madre|padre|mae|pai|mere|pere|mutter|vater|oma|opa|nonna|nonno|abuela|abuelo';
+const OWNER = [/(?<!\p{L})(\p{L}[\p{L}\p{M}]+)['’]s(?!\p{L})/u, new RegExp(`(?<!\\p{L})(?:de |da |do |del |della |di |von |für |for )?(?:my |mi |ma |minha |meu |meine[rn]? |meri |mera |mia |mio )?(${KIN})(?!\\p{L})`, 'u')];
+/** Whose medicine it is, when somebody else is named: "Amma's thyroid tablet", "Kiran's insulin", "Amma ki goli". What is for a time of day is nobody's: "today's". */
+export function ownerOf(said: string): string | undefined { const s = lettersOf(said).toLowerCase().normalize('NFC'); for (const re of OWNER) { const w = re.exec(s)?.[1]; if (w && !/^(?:today|tonight|yesterday|tomorrow|doctor|let|it|that|what|day|night|morning|evening|sunday|monday|tuesday|wednesday|thursday|friday|saturday|here|there|he|she|who)$/.test(w)) return fold(w); } return undefined; }
+
 interface Token { w: string; raw: string; far: boolean }
 function tokens(s: string): Token[] {
   const all: Token[] = []; for (const raw of lettersOf(s).normalize('NFC').toLowerCase().replace(/\p{Nd}/gu, (d) => String(digit(d))).match(/\d{1,2}:\d\d|\d+(?:\.\d+)?|[\p{L}\p{M}]+/gu) ?? []) {
@@ -36,6 +41,11 @@ const word = (t: Token, n: Token): 'same' | 'near' | undefined => (t.w === n.w &
 
 /** `whole`: `said` is a name and nothing else, so a word more in it is a word of the name. */
 export function likeness(said: string, name: string, whole = false): Likeness {
+  const is = alike(said, name, whole), a = ownerOf(said), b = ownerOf(name); if (a === b || is === 'none') return is;
+  // Two people with the same medicine have two medicines.
+  return a && b ? 'other' : is === 'other' ? is : 'near';
+}
+function alike(said: string, name: string, whole: boolean): Likeness {
   const s = tokens(said), all = tokens(name), n = all.filter((t) => !FORM.test(t.raw) && !UNIT.test(t.raw)), words = n.filter((t, i) => !isKind(t, n[i - 1]) && !/^\d/.test(t.w)), kinds = n.filter((t, i) => isKind(t, n[i - 1])).map((t) => t.w), strong = all.map((_, i) => strength(all, i)).find((x) => x !== undefined) ?? n.filter((t) => /^\d+$/.test(t.w)).map((t) => +t.w)[0];
   if (!words.length) return kinds.length && kinds.every((k) => s.some((t) => t.w === k)) ? 'same' : n.length && n.every((t) => s.some((x) => x.w === t.w)) ? 'same' : 'none';
   // "B12" is said for Vitamin B12 as often as not.

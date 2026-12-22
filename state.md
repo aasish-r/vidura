@@ -42,17 +42,16 @@ The table was made before the peak of 17:22 had ended, so jobs that still waited
 
 ## The critical path to the first testers
 
-1. **The finding of weight high** of the third security round, on `trial/next`. It is with a team, privately. No `build/first` before it is mended.
-2. In since 16:50: `build/heal` (#49), `build/quick2` with `build/records-joined` (#45), `build/ui-words` ab7db49. Close #45 and #49 when the runs of 27535e9 are green.
-3. `build/walk2` (U2, not `build/walk`), when its line says green. Tried: no clash; it lies merged on the keeper's `join-h`.
-4. `build/hours` with `build/first-no` (V1, C2; #50). `hours` meets `walk2` in `turns.ts` and `first.test.ts`; its team takes `trial/next` in after 3.
-5. `build/voice-guard` with `build/guardrails2` in one step (G1), then `build/weigh2` (M1 closed it, saved answers are put together by `key`, M1's for `spoken.jsonl` and `paid.txt`).
-6. `build/heal2` (K2, #53). Its break for "a key is used again" replaces the one in `build/faster`.
-7. `build/what-went` (W1), `build/measure-joined` (O1), `build/heard2` (E1, two points of V4 first), `build/online2` (V3).
-8. One whole run on one commit, green with the plain limits of speed on a fair machine. Then `build/first`.
-9. #9, the saved life, last. Then `main` from nothing, real devices, ten openings on the owner's phone.
+1. **The finding of weight high** of the third security round. It is with a team, privately. No `build/first` before it is mended.
+2. In: everything up to `build/online2`, `build/measure-next`, `build/what-went` (`trial/next` 86a7857, 18:44). #45 and #49 are closed.
+3. Ready on the keeper's `join-j`: `build/walk2` 93fca99 (U2's word is missing; its one red was `went.test.ts`, mended since) and `build/heal2` c57fb1c (#53; K2 has to say whether anything forgotten could have come back).
+4. `build/first-no` with `build/hours` (C2, V1; #50): V1's word is missing, exceptions like "not on Sunday" first. Meets `trial/next` in seven files.
+5. `build/heard2` (E1): V4's three rules and the lead's fourth, and the numbers of India as a file of their own with a third figure in the guard. Three files meet.
+6. `build/quick3` (V4): the first opening in a new browser, 800 ms on a fair machine. Holds up `main`, no join.
+7. One whole run on one commit, with every speed for a fair machine. Then `build/first`.
+8. #9, the saved life, last. Then `main` from nothing, real devices, ten openings on the owner's phone.
 
-Each joins when its closing post is on the board.
+Each joins when its closing post is on the board, **by the commit that was named there and not by the name of the branch**: `build/personas` was one push further when I merged it.
 
 ## Chokes
 
@@ -76,14 +75,15 @@ Each joins when its closing post is on the board.
 | 4ef57b7 | check, evals, sync, Android, the Mac, speed within plain limits | green |
 | 4ef57b7 | engine; web | red once by #53; red by one break that pointed at an old line, mended in b60f5d0 |
 | 27535e9 | check (second time, a test crossed the minute, V3 has it), evals | green |
-| 27535e9 | web, engine, sync, Android | under way at 16:56 |
-| 509c588 | only tests, tools and text: the guard's two figures | check started |
+| 27535e9 | web, engine with the Mac, sync, Android | green |
+| 2ef2b04 | all six | green; speed on the second measurement (1,099, then 906 on a fair machine) |
+| 86a7857 | all six | started 18:44 |
 
 ## Next, in this order
 
-1. Read the four runs on 27535e9. Known: "a key is used again" goes unnoticed in some four of ten engine runs before 509c588, and #53.
-2. The web run of the next join is the first on GitHub with "the reader of PDFs is fetched when a PDF is handed over". Green here in both browsers.
-3. Join in the order above. The opening has 124 KB left of 1,480.
-4. The 140 MB, if the slow server comes back.
+1. Read the six runs on 86a7857. New in web: the middle and the slowest of five openings after years away.
+2. Push `join-j` with U2's and K2's word, then six runs once.
+3. `LinkCode` in WebKit, "Load failed": twice on GitHub, 45 of 45 green at U2's. The lead gave it to U2.
+4. The opening has some 77 KB left of 1,480, and 40 of 700 before the first day.
 
 Look at the board first: if this session is still joining, join nothing.

@@ -21,7 +21,7 @@ const BREAKS = [
   ['a paper is answered with the wrong option', 'src/parts/paper.tsx', 'void pick(o.key)', 'void pick(asks.options[0].key)', 'waits in the bell'],
   ['the ground stops at the bar', 'src/look/parts.css', 'inset: 0 -100vw;', 'inset: 0;', 'on its side'],
   ['a page never gets its records', 'src/engine.ts', 'remember(key, out); draw({ key, out });', 'void out;', ' Said$'],
-  ['the page waits for the first answer', 'src/main.tsx', "render(<App />, document.getElementById('app')!);", "void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
+  ['the page waits for the first answer', 'src/main.tsx', `render(<Safe instead={() => <main class="cannot"><CannotShow /></main>}><App /></Safe>, document.getElementById('app')!);`, "void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
   ['an example is sent by itself', 'src/say/say-bar.tsx', 'onClick={() => void offer(c)}', 'onClick={() => void offer(c).then(sendDraft)}', 'fills the bar'],
   ['the bar ignores the keyboard', 'src/say/keyboard.ts', "seen.addEventListener('resize', place);", '', 'exactly on the keyboard'],
   ['back opens a page at its top', 'src/router.ts', 'came.y ?? opening', 'opening', 'where it was left'],

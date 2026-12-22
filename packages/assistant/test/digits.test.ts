@@ -31,11 +31,12 @@ test('a number said in words goes out in no language of the table, and comes bac
   }), { numRuns: 3000 });
 });
 test('a number said in words is not filed either, whatever a reader makes of it, and the person is asked once', async () => {
+  let reached = 0;                                                                                                      // a sentence that is stopped before never comes to this gate
   await fc.assert(fc.asyncProperty(said, fc.constantFrom('remember', 'task', 'note', 'words', 'event'), async (x, verb) => {
-    const s = `the blue shed ${x.text}`; if (sealed(s).length) return;
+    const s = `the blue sofa ${x.text}`; if (sealed(s).length) return; reached++;
     const e = new Engine(); e.more.send = async (_, i) => ({ ok: true, out: { acts: [act(verb as 'task', { what: (i as { said: string }).said })], unsure: 'none' } });
     const a = await turn(s, e.hands('turn-1')); assert.ok(!JSON.stringify(a.deeds).includes(x.text), `${x.lang}: ${JSON.stringify(a.deeds)}`); assert.ok(!a.keep.includes(x.text), a.keep); assert.deepEqual(a.question?.options.map((o) => o.key), ['leave', 'write'], `${x.lang}: ${s}`);
-  }), { numRuns: 600 });
+  }), { numRuns: 600 }); assert.ok(reached > 500, `${reached} of 600`);
 });
 test('words that only look like digits are left alone, and so are quantities, years and counts', () => {
   for (const s of ['no no no, not today', 'do be do be do', 'one or two of them', 'two hundred and fifty rupees', 'in twenty twenty six', 'teen ek saath le lun', 'uno para ti', 'ein paar tage', 'three kids', '二〇二六年', '三人で', '朝9時に3人']) assert.equal(new Mask(me).hide(s), s, s);

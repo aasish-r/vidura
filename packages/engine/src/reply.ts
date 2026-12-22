@@ -35,6 +35,11 @@ export const WAITS_DAYS = 30;
 export const waitedOut = (h: Happening, today: Day): boolean => waits(h) && replyOf(h)!.state === 'kept' && h.when.day < addDays(today, -WAITS_DAYS);
 export const isHeld = (h: Happening): boolean => waits(h) && replyOf(h)!.waits === 'held';
 export const CONSENT = 'reads:model';
+/** That words once went to a model, and nothing about them. It outlives the sentences: "Forget everything" must say that a provider may still have something. */
+export const WENT = 'reads:went';
+export const wentMark = (): Thing => ({ id: WENT, role: 'service', name: 'model', by: 'vidura', via: 'said', state: 'dropped' });
+/** Does any record still say that something went? */
+export const anySent = (s: Store): boolean => { for (const h of s.haps()) if (replyOf(h)?.sent?.length) return true; return false; };
 /**
  * Does the yes that stands now cover this sentence? Only if nothing but that yes came after it: a no, or a yes that was taken back, ends what was said before it,
  * on whatever device it was said. Worked out from the records each time a sentence is about to go, so that no road leads round it.

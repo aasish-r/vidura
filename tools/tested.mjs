@@ -13,14 +13,24 @@ const times = (n, one) => Array.from({ length: n }, (_, i) => one(i));
 const LANES = [
   { pictures: [{ in: web, run: ['npx', ['vite', 'build', '--mode', 'pictures']] }, { in: web, run: playwright('-c', 'e2e/playwright.config.ts') }],
     breaks: [{ in: web, run: node('e2e/breaks.mjs') }] },
-  { world: [{ in: web, run: ['npx', ['vite', 'build']] }, { in: web, run: playwright('-c', 'e2e/world/world.config.ts') }, { in: web, run: node('e2e/breaks.mjs', 'world') }],
-    engine: [...['chromium', 'webkit'].flatMap((b) => [{ run: node('packages/engine/e2e/tabs.mjs', b) }, { run: node('packages/engine/e2e/papers/run.mjs', b) }]), { run: node('packages/engine/tools/breaks.mjs') }] },
-  { check: [{ run: npm('check') }],
+  { world: [{ in: web, run: ['npx', ['vite', 'build']] }, { in: web, run: playwright('-c', 'e2e/world/world.config.ts') }, { in: web, run: node('e2e/breaks.mjs', 'world') },
+    // Nothing from outside runs or is reached, on the page as Pages serves it.
+    { run: npm('build', '-w', '@vidura/web') }, { run: npm('build', '-w', '@vidura/front') }, { run: node('apps/front/test/outside.mjs', 'chromium', 'webkit') }],
+    engine: [...['chromium', 'webkit'].flatMap((b) => [{ run: node('packages/engine/e2e/tabs.mjs', b) }, { run: node('packages/engine/e2e/left.mjs', b) }, { run: node('packages/engine/e2e/papers/run.mjs', b) }]), { run: node('packages/engine/tools/breaks.mjs') }] },
+  { check: [{ run: npm('check') }, { run: node('tools/safe/breaks.mjs') }],
     evals: [['run.mjs', 'gold', '--by'], ['run.mjs', 'reader', '--show', '--min', '1'], ['run.mjs', 'recorded', '--set', 'all', '--show', '--by', '--min', '0.92'], ['spoken.mjs', 'recorded', '--show', '--min', '0.9'], ['small.mjs', 'recorded']]
-      .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([{ run: node('evals/care/score.mjs', '--show') }, { run: node('evals/masking/score.mjs', '--show') }, { run: node('evals/heard/run.mjs', '--show', '--check') }]), },
+      .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([
+        // One to a line, so that two teams can each add their own.
+        { run: node('evals/care/score.mjs', '--show') },
+        { run: node('evals/masking/score.mjs', '--show') },
+        { run: node('evals/masking/caught.mjs', '--show') },
+        { run: node('evals/assistant/perfect.mjs', '--min', '0.99', '--lost', '0') },
+        { run: node('evals/heard/run.mjs', '--show', '--check') },
+        { run: node('evals/guard/score.mjs', '--floor') },
+      ]), },
 ];
-/** Alone on the machine, after the lanes, because it takes every processor: as on GitHub, five times 4,000 histories, each with dice of its own, every rule broken once, and a life of 50,000 records. A list in the list runs together. */
-const LAST = { sync: [times(5, () => ({ run: node('--test', 'packages/sync/test/sync.test.ts'), env: { RUNS: '4000' } })), times(4, (i) => ({ run: node('packages/sync/tools/mutate.ts'), env: { SHARE: `${i}/4` } })), { run: node('packages/sync/tools/bench.ts', '50000') }] };
+/** Alone on the machine, after the lanes, because it takes every processor: as on GitHub, five times 4,000 histories, each with dice of its own, every rule broken once, boxes that do not open, the server's promises, and a life of 50,000 records. A list in the list runs together. */
+const LAST = { sync: [times(5, () => ({ run: node('--test', 'packages/sync/test/sync.test.ts'), env: { RUNS: '4000' } })), times(4, (i) => ({ run: node('packages/sync/tools/mutate.ts'), env: { SHARE: `${i}/4` } })), [{ run: node('--test', '--test-name-pattern', 'whatever box', 'packages/sync/test/going-on.test.ts'), env: { RUNS: '1500' } }, { run: node('workers/breaks.mjs') }], { run: node('packages/sync/tools/bench.ts', '50000') }] };
 const ALL = [...LANES, LAST].flatMap((l) => Object.keys(l)), wanted = process.argv.slice(2), unknown = wanted.filter((w) => !ALL.includes(w));
 if (unknown.length) { console.log(`There is no ${unknown.join(', ')}. There are: ${ALL.join(' ')}`); process.exit(1); }
 const clean = () => git('status', '--porcelain') === '';

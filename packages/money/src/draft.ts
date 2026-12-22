@@ -19,7 +19,7 @@ export class Draft {
   thing(id: Id): Thing | undefined { const r = this.get(id); return r && isThing(r) ? r : undefined; }
   set(r: Rec): void { if (isThing(r)) this.spots.clear(); this.put.set(r.id, r); }
   /** An id to make something with. A forgotten one can never be used again, so a line she had forgotten and needs once more gets the next. */
-  free(id: Id): Id { let x = id; for (let i = 2; this.k.s.forgotten.has(x); i++) x = `${id}~${i}`; return x; }
+  free(id: Id): Id { return this.k.s.next(id); }
   records(): Rec[] { return [...this.put.values()]; }
   *things(role?: Thing['role']): Generator<Thing> { for (const t of this.k.s.things(role)) if (!this.put.has(t.id)) yield t; for (const r of this.put.values()) if (isThing(r) && (!role || r.role === role)) yield r; }
   /** Everything done or planned on these days, with what this draft has changed. */

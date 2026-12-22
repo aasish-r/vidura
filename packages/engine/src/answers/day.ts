@@ -1,4 +1,4 @@
-import { addDays, day as dayOf, dayNo, dow, giveOf, type Day, type Happening, isNight, noDay, span, wallAt } from '@vidura/core';
+import { addDays, type Day, day as dayOf, dayNo, dow, giveOf, type Happening, isDose, isNight, noDay, span, wallAt, goesBy } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -9,12 +9,12 @@ import { L, to } from '../lines.ts';
 import { dayRow, inSentence, nameOf, strip } from './rows.ts';
 
 /** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
-const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => e.thing === 'screen' || c.s.find(e.thing)?.serves);
-const isSleep = (h: Happening) => h.effects.some((e) => e.thing === 'sleep');
+const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
+const isSleep = (h: Happening) => h.effects.some((e) => goesBy(e.thing, 'sleep'));
 const minutesPast = (c: Ctx, h: Happening) => span(h.when, c.w.zone)![1];
 
 /** Time asleep. From lights out to getting up is longer, when a watch has seen the times awake. */
-export const asleepFor = (h: Happening): number => h.effects.find((e) => e.thing === 'sleep')?.n ?? h.when.minutes ?? 0;
+export const asleepFor = (h: Happening): number => h.effects.find((e) => goesBy(e.thing, 'sleep'))?.n ?? h.when.minutes ?? 0;
 /** The night that ended on this day, as it was measured. */
 export const nightBefore = (c: Ctx, d: Day): Happening | undefined => c.s.between(d, d).filter((h) => h.state === 'done' && isSleep(h)).sort((a, b) => asleepFor(b) - asleepFor(a))[0];
 /** Short beside this person's own nights, and not beside anyone's idea of a good one. */
@@ -50,7 +50,7 @@ function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefi
   if (last) return L.lastDay(upper(inSentence(nameOf(c.s, last))));
   if (tasks.length) return L.onlyThis(nameOf(c.s, tasks[0]), at(tasks[0]), a);
   // A tablet that is due is waiting, so nobody is told that nothing is.
-  if ([...parts.notMarked, ...parts.below].some((h) => h.when.start && h.when.start <= c.now && c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose')) return L.nothingAhead;
+  if ([...parts.notMarked, ...parts.below].some((h) => h.when.start && h.when.start <= c.now && isDose(c.s, h))) return L.nothingAhead;
   return parts.above.length || parts.below.length ? L.freeAlready(a) : undefined;
 }
 
@@ -108,7 +108,7 @@ const keptToday = (c: Ctx): number => folded(saidOn(c, c.today).flatMap((h) => c
 const hereBefore = (c: Ctx, d: Day): boolean => c.s.things().some((t) => !!t.made && t.made.slice(0, 10) < d) || [...c.s.haps()].some((h) => h.act === 'said' && h.when.day < d);
 /** The first day anything was said or written down, so that a first week can be told from an empty one. A day more than a week ago is as good as the first one, so no long life is walked through. */
 function firstDay(c: Ctx): Day | undefined {
-  const long = addDays(c.today, -8); let first: Day | undefined; const days = function* () { for (const t of c.s.things()) if (t.role !== 'service' && t.id !== 'address' && t.made) yield t.made.slice(0, 10); for (const h of c.s.haps()) if (h.act === 'said') yield h.when.day; };
+  const long = addDays(c.today, -8); let first: Day | undefined; const days = function* () { for (const t of c.s.things()) if (t.role !== 'service' && !goesBy(t.id, 'address') && t.made) yield t.made.slice(0, 10); for (const h of c.s.haps()) if (h.act === 'said') yield h.when.day; };
   for (const d of days()) { if (!first || d < first) first = d; if (first <= long) return first; } return first;
 }
 /** Sentences that were kept and not read yet, because there was no connection or the day's readings were used up. One that was filed as heard has been understood: its rows stand in the day, and it is not listed as waiting. */

@@ -56,7 +56,12 @@ test('on the phone the page fetches and keeps the seeds, and a phone that cannot
   const { port1, port2 } = new MessageChannel(), kept = new Map<string, Bytes>(); let broken = false; t.after(() => { port1.close(); port2.close(); });
   const s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port, { load: async (w) => { if (broken) throw new Error('changed'); return kept.get(w) ?? null; }, save: async (w, x) => { kept.set(w, x); } });
   assert.equal(await s.shell.load('vault'), null); await s.shell.save('vault', new Uint8Array(32).fill(7)); assert.deepEqual(await s.shell.load('vault'), new Uint8Array(32).fill(7)); assert.equal(await s.shell.load('sealed'), null);
-  broken = true; await assert.rejects(s.shell.load('vault'), /could not open its lock/); void client;
+  broken = true; await assert.rejects(s.shell.load('vault'), /could not open its lock/); assert.equal(await s.shell.prove!(), 'no', 'a page that cannot ask has no yes'); void client;
+});
+test('a prompt that was closed is told apart from a key that has gone, and what the phone says of its lock comes through as it is', async () => {
+  const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port); let says = async (): Promise<'yes' | 'no' | 'none'> => 'yes'; const no = async () => { throw new Error('cancelled'); };
+  connect(port1 as unknown as Port, { load: no, save: no, prove: () => says() }); await assert.rejects(s.shell.load('sealed'), /^Error: cancelled$/); await assert.rejects(s.shell.save('sealed', new Uint8Array(32)), /^Error: cancelled$/);
+  assert.equal(await s.shell.prove!(), 'yes'); says = async () => 'none'; assert.equal(await s.shell.prove!(), 'none'); says = async () => { throw new Error('gone'); }; assert.equal(await s.shell.prove!(), 'no'); port1.close(); port2.close();
 });
 test('a page without a shell never says that there is no seed: it says that it cannot', async () => {
   const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port); connect(port1 as unknown as Port); await assert.rejects(s.shell.load('vault')); port1.close(); port2.close();

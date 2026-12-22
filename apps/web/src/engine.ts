@@ -75,11 +75,16 @@ async function letGo(line: string) {
   emptied.value = line;
 }
 
-/** For Ctrl+Z: the newest change this window made. */
+/** What Ctrl+Z took back, or why it could not. It stands on the page until somebody goes on: to another page, or to another change. */
+export const tookBack = signal<string | undefined>(undefined);
+/** For Ctrl+Z: the change that came of what the person did last in this window. */
 export const lastChange = signal<string | undefined>(undefined);
+let acts = 0, newest = 0;
+/** Called at the press or at Enter, and what it gives once the change is there. An answer that took its time never stands before something done since. */
+export function act(): (change: string | undefined) => void { const mine = ++acts; return (change) => { if (mine < newest) return; newest = mine; lastChange.value = change; }; }
 export async function run(c: Command): Promise<Done> {
-  const d = await (await engine).run(c);
+  const made = act(), d = await (await engine).run(c);
   if (d.ok && c.do === 'forgetEverything') await letGo(d.line ?? '');
-  if (d.ok) lastChange.value = c.do === 'undo' ? undefined : d.change;
+  if (d.ok) { made(c.do === 'undo' ? undefined : d.change); tookBack.value = undefined; }
   return d;
 }

@@ -4,23 +4,40 @@ on:
   push:
     branches: [main, build/first, build/ui]
     paths: ['evals/**', 'packages/assistant/**', 'packages/core/**', 'package-lock.json', '.github/workflows/evals.yml']
-permissions:
-  contents: read
+permissions: { contents: read }
 jobs:
   score:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
       # Saved answers only. No key is stored here and no model is called. A changed prompt makes its answers stale, and a stale answer is wrong.
       - run: node evals/assistant/run.mjs gold --by
+      - run: node evals/assistant/run.mjs gold --set release
+      - run: node evals/assistant/spoken.mjs gold --show
+      - run: node evals/assistant/run.mjs gold --set used
+      - run: node evals/assistant/spoken.mjs gold --set used --show
+      - run: node evals/assistant/run.mjs gold --set used3
+      - run: node evals/assistant/spoken.mjs gold --set used3 --show
+      - run: node evals/assistant/run.mjs gold --set used4
+      - run: node evals/assistant/spoken.mjs gold --set used4 --show
       - run: node evals/assistant/run.mjs reader --show --min 1
       - run: node evals/assistant/run.mjs recorded --set all --show --by --min 0.92
       - run: node evals/assistant/spoken.mjs recorded --show --min 0.9
       - run: node evals/assistant/small.mjs recorded
       - run: node evals/care/score.mjs --show
       - run: node evals/masking/score.mjs --show
+      - run: node evals/masking/caught.mjs --show
+      - run: node evals/assistant/perfect.mjs --min 0.99 --lost 0
       - run: node evals/heard/run.mjs --show --check
+  # On its own, so that a stale answer elsewhere does not hide it. No model is asked.
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: node evals/guard/score.mjs --show --by --floor

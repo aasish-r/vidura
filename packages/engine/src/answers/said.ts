@@ -4,15 +4,15 @@ import { tongue } from '@vidura/assistant';
 import type { Go, Row, Turn } from '../api.ts';
 import { spoken, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
-import { type Reply, replyOf, waitedOut } from '../reply.ts';
+import { anySent, type Reply, replyOf, waitedOut, WENT } from '../reply.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { isFirst, placeRow, understood } from './first.ts';
 import { shortDate } from './drawing.ts';
-import { dayRow, goTo, spent, suggest, taskRow } from './rows.ts';
-import { usedIn } from './you.ts';
+import { dayRow, fromWhom, goTo, outsider, spent, suggest, taskRow } from './rows.ts';
+import { usedIn, whence } from './you.ts';
 
-export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'said');
+export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'said' && !outsider(c, h));
 /** The records a sentence made, and the changes it caused. */
 export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: c.s.witnessedBy(id).filter((r) => r.id !== id), changed: c.s.causedBy(id) });
 const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causes(c, id).changed.flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'state').map((o) => o.id)))].filter((x) => x !== id);
@@ -25,7 +25,7 @@ function becameText(c: Ctx, h: Happening): string {
   const { made } = causes(c, h.id), moved = changedIds(c, h.id).filter((id) => !made.some((r) => r.id === id)), r = made.find((x) => !isThing(x) || x.role !== 'known') ?? made[0];
   if (moved.length) return L.became.moved(moved.length);
   if (made.length > 1 && !made.every((x) => !isThing(x))) return L.became.some(made.length);
-  if (r && !isThing(r)) { const s = spent(r); return s ? L.became.entry(c.f.money(s.n, s.unit), c.s.thing(s.into).name.toLowerCase()) : L.became.planned; }
+  if (r && !isThing(r)) { const s = spent(r); return s ? L.became.entry(c.f.money(s.n, s.unit), c.s.find(s.into)?.name.toLowerCase()) : L.became.planned; }
   if (r && isThing(r)) return L.became.thing(r.role);
   return hasAnswer(h) ? L.became.answered : L.became.words;
 }
@@ -49,7 +49,7 @@ const rings = (r: Rec): boolean => isThing(r) ? !!r.rule?.at : r.state === 'plan
 export function turnOf(c: Ctx, h: Happening): Turn {
   const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = isFirst(c, h, (id) => madeBy(c, id));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
-  const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = r.sent?.some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find('reads:went') || [...c.s.haps()].some((x) => !!replyOf(x)?.sent?.length));
+  const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = r.sent?.some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
   const will = first && r.state === 'done' && tongue(h.text ?? '') === 'en' ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? '')) : undefined;
   return {
     id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && madeBy(c, h.id).some(rings) ? L.first.noRing : '', L.first.allSetup].filter(Boolean).join(' ') } } : {}), ...(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: will } : r.line ? { line: r.line } : {}), ...(r.change && !back ? { change: r.change } : {}),
@@ -60,13 +60,13 @@ export function turnOf(c: Ctx, h: Happening): Turn {
 }
 /** What was found, by what it is: the person's own words, notes, what is known, and the rest of the records. The oldest first, so that a change of mind reads in its order. */
 function foundIn(c: Ctx, rs: Rec[]): { title: string; rows: Row[] }[] {
-  const kind = (r: Rec) => !isThing(r) ? r.act === 'said' ? 'said' : 'record' : r.role === 'note' ? 'note' : r.role === 'known' ? 'known' : 'record', of = (k: string) => rs.filter((r) => kind(r) === k), others = rs.some((r) => kind(r) !== 'record');
-  return ([['said', L.youSaid], ['note', of('note').length === 1 ? L.aNoteGroup : L.notesGroup], ['known', L.iKnow], ['record', others ? L.inRecords : L.whatIFound]] as const).map(([k, title]) => ({ title, rows: of(k).map((r) => foundRow(c, r)) })).filter((g) => g.rows.length);
+  const kind = (r: Rec) => outsider(c, r) ? 'shared' : !isThing(r) ? r.act === 'said' ? 'said' : 'record' : r.role === 'note' ? 'note' : r.role === 'known' ? 'known' : 'record', of = (k: string) => rs.filter((r) => kind(r) === k), others = rs.some((r) => kind(r) !== 'record');
+  return ([['said', L.youSaid], ['note', of('note').length === 1 ? L.aNoteGroup : L.notesGroup], ['shared', L.sharedWithYou], ['known', L.iKnow], ['record', others ? L.inRecords : L.whatIFound]] as const).map(([k, title]) => ({ title, rows: of(k).map((r) => foundRow(c, r)) })).filter((g) => g.rows.length);
 }
 /** A record that was found, in a list of what was found: its words, and its day. */
 export function foundRow(c: Ctx, r: Rec): Row {
-  const go = goTo(c, r); if (isThing(r) && r.role === 'known') { const was = c.s.find(r.replaces), note = [r.made ? L.saidOn(spoken(c.f, r.made.slice(0, 10), c.today)) : '', was ? L.beforeThat(was.name) : ''].filter(Boolean).join(' '); return { id: r.id, name: r.name, ...(note ? { note } : {}), ...(go ? { go } : {}) }; }
-  if (!isThing(r) ? r.act === 'said' : r.role === 'note') { const at = isThing(r) ? r.made?.slice(0, 10) : r.when.day; return { id: r.id, name: isThing(r) ? r.name : L.quote(r.text ?? ''), ...(at ? { lead: at === c.today ? 'today' : shortDate(c, at) } : {}), ...(go ? { go } : {}) }; }
+  const go = goTo(c, r); if (isThing(r) && r.role === 'known') { const was = c.s.find(r.replaces), note = [whence(c, r), was ? L.beforeThat(was.name) : ''].filter(Boolean).join(' '); return { id: r.id, name: r.name, ...(note ? { note } : {}), ...(go ? { go } : {}) }; }
+  if (!isThing(r) ? r.act === 'said' : r.role === 'note') { const at = isThing(r) ? r.made?.slice(0, 10) : r.when.day; return { id: r.id, name: isThing(r) ? r.name : L.quote(r.text ?? ''), ...(at ? { lead: at === c.today ? 'today' : shortDate(c, at) } : {}), ...fromWhom(c, r), ...(go ? { go } : {}) }; }
   const day = isThing(r) ? r.made?.slice(0, 10) : r.when.day, right = day ? { right: c.f.day(day, { from: c.today }) } : {};
   return { id: r.id, name: isThing(r) ? r.name : r.text ?? dayRow(c, r).name, ...(isThing(r) ? { note: L.kinds[r.role] ?? r.role } : {}), ...right, ...(go ? { go } : {}) };
 }

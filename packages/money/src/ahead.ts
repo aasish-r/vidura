@@ -1,6 +1,6 @@
 // What may be drawn below now is what someone has committed to: a bank's notice, a bill, a stated renewal date, or her own word. A pattern alone is not that.
 // So a payment that keeps coming back is only ever a question, asked once. Her yes makes it a commitment.
-import type { Happening, Id, Rec, Thing } from '@vidura/core';
+import { goesBy, type Happening, type Id, type Rec, type Thing } from '@vidura/core';
 import { shopKey } from './categories.ts';
 import { addDays, Draft, gap, moves, total, type Known } from './draft.ts';
 import { nameOf, noise } from './match.ts';
@@ -10,7 +10,7 @@ import { alike, tag } from './text.ts';
 export interface Repeat { id: Id; payee: string; n: number; unit: string; every: 'month' | 'year'; seen: Id[]; account: Id; line: Id; day: string }
 
 export function repeats(k: Known): Repeat[] {
-  const d = new Draft(k), unit = k.pack.unit, paid = d.between(addDays(k.today, -800), k.today).filter((h) => h.act === 'do' && h.state === 'done' && !h.slot && h.text && h.effects.some((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)) && !h.effects.some((e) => e.thing === 'cash'));
+  const d = new Draft(k), unit = k.pack.unit, paid = d.between(addDays(k.today, -800), k.today).filter((h) => h.act === 'do' && h.state === 'done' && !h.slot && h.text && h.effects.some((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)) && !h.effects.some((e) => goesBy(e.thing, 'cash')));
   const committed = [...d.things()].filter((t) => t.role === 'rhythm' && t.state !== 'dropped').map((t) => t.name).concat(d.between(k.today, addDays(k.today, 400)).filter((h) => h.state === 'planned' && total(h, unit)).map((h) => nameOf(d, h)));
   const out: Repeat[] = [];
   for (const [key, all] of Map.groupBy(paid, (h) => shopKey(d, h.text!))) {

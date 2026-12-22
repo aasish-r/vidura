@@ -13,7 +13,7 @@
 
 **On Android 12 to 14 the open key does not ask for an unlocked phone.** Google's page for [`setUnlockedDeviceRequired`](https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec.Builder) says that there such a key is deleted when the person removes the screen lock. Someone without a passkey would lose their records. Until the first unlock after a restart, Android's own file encryption still guards them.
 
-**A new fingerprint on the phone ends the seal key.** That is Android's default, and it is right: a stranger who adds a finger must not open what is sealed. The seed comes back through the passkey or the paper key, and is saved again.
+**A new fingerprint on the phone ends the seal key.** That is Android's default, and it is right: a stranger who adds a finger must not open what is sealed. The seed comes back through the passkey or the paper key, and is saved again. Until then, and on a phone that knows no fingerprint, new ways in can still be made: they open the records and not what is sealed, and the page says which do.
 
 **A lock that no longer opens is said.** The phone never makes a new key over an old store. "Nothing here" and "I cannot open it" are two different answers.
 

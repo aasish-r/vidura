@@ -7,6 +7,7 @@ import { HEADERS } from '../front/policy.ts';
 import { LEFT } from './src/screens/left.ts';
 import { icon, iconPng } from './tools/icon.ts';
 import { type Bundle, kept } from './tools/kept.ts';
+import { shipped } from './tools/shipped.ts';
 import { css, themeColours, webManifest } from './tools/tokens.ts';
 
 /** `import 'virtual:tokens.css'` gives the design's values. They are never copied into a source file. */
@@ -88,11 +89,13 @@ function likePages(): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const packages = shipped(mode === 'production');
+  return {
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
   define: { __HOST__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts[0]) },   // for the phone's shell, whose own address is localhost
-  plugins: [tokens(), fonts(), files(), left(), likePages()], worker: { format: 'es' },
+  plugins: [tokens(), fonts(), files(), left(), likePages(), packages.page], worker: { format: 'es', plugins: () => [packages.worker()] },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first
   build: {
@@ -101,4 +104,5 @@ export default defineConfig(({ mode }) => ({
     // The page of parts and the long life to measure with are for us, not for a release.
     rollupOptions: { input: ['index.html', 'privacy.html', 'src/sw.ts', ...(mode === 'pictures' ? ['parts.html', 'long.html'] : [])], output: { entryFileNames: (c) => (c.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') } },
   },
-}));
+  };
+});

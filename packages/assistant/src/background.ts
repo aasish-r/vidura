@@ -4,11 +4,12 @@ import type { Money } from './acts.ts';
 import type { Hands } from './hands.ts';
 import { type Input, type JobName, written } from './jobs.ts';
 import { leaks, Mask, sealed } from './mask.ts';
+import { neverSent } from './guard.ts';
 import { lines } from './speak.ts';
 
 /** Through the last gate, then to the relay. */
 export async function ask<J extends JobName>(h: Hands, job: J, input: Input<J>): Promise<unknown> {
-  if (leaks(written(job, input), h.me).length) return null;
+  if (leaks(written(job, input), h.me).length || neverSent(written(job, input))) return null;
   const r = await h.send(job, input); return r.ok ? r.out : null;
 }
 const str = (x: unknown, max: number): string => (typeof x === 'string' ? x.replace(/\p{Cc}/gu, ' ').trim().slice(0, max) : '');

@@ -1,7 +1,7 @@
 // Everything the server can see about one person. A column added here is a column added to docs/server.md.
 //
-// Numbered steps, run in one transaction the first time an object wakes under new code. Only ever add a step at the end:
-// code that was rolled back must still run on newer tables. No table has a second index, because every index entry is a
+// Numbered steps, run in one transaction the first time an object wakes under new code. From the first person who uses the
+// service on, only ever add a step at the end: code that was rolled back must still run on newer tables. No table has a second index, because every index entry is a
 // paid row.
 export const STEPS = [`
   CREATE TABLE log    (seq INTEGER PRIMARY KEY, dev INTEGER NOT NULL, n INTEGER NOT NULL, box BLOB NOT NULL) STRICT;
@@ -12,12 +12,15 @@ export const STEPS = [`
   CREATE TABLE ring   (id INTEGER PRIMARY KEY, body BLOB NOT NULL, sig BLOB NOT NULL) STRICT;   -- id = which * 1000000 + n
   CREATE TABLE holders(which INTEGER PRIMARY KEY, state BLOB NOT NULL) STRICT;             -- each ring as checked so far
   CREATE TABLE session(keep BLOB PRIMARY KEY, used BLOB NOT NULL, member TEXT NOT NULL, since INTEGER NOT NULL) STRICT, WITHOUT ROWID;   -- keep: a hash of the token. used: the challenge
-  CREATE TABLE paper  (one INTEGER PRIMARY KEY, name BLOB NOT NULL) STRICT;                -- the note left at the door, to take back when it is replaced or erased
+  CREATE TABLE paper  (id TEXT PRIMARY KEY, name BLOB NOT NULL) STRICT, WITHOUT ROWID;     -- the notes left at the door, by holder, to take back when the holder goes
   CREATE TABLE file   (file BLOB NOT NULL, i INTEGER NOT NULL, parts INTEGER NOT NULL, bytes INTEGER NOT NULL, box BLOB,
                        PRIMARY KEY(file, i)) STRICT, WITHOUT ROWID;                        -- box: NULL when the bytes are in R2
   CREATE TABLE remind (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, body BLOB NOT NULL) STRICT;   -- id = dev * 2^32 + the device's own number
   -- What today's allowance has given out.
   CREATE TABLE allow  (one INTEGER PRIMARY KEY, day INTEGER NOT NULL, read INTEGER NOT NULL, words INTEGER NOT NULL, paper INTEGER NOT NULL,
-                       holders INTEGER NOT NULL, links INTEGER NOT NULL) STRICT;
+                       holders INTEGER NOT NULL, links INTEGER NOT NULL, writes INTEGER NOT NULL) STRICT;
+`, `
+  -- A file that is not whole yet. until: the date it goes, if no more of it comes.
+  CREATE TABLE half   (file BLOB PRIMARY KEY, parts INTEGER NOT NULL, until INTEGER NOT NULL) STRICT, WITHOUT ROWID;
 `];
 export const PART = 1000, RING = 1_000_000, REMIND = 2 ** 32;

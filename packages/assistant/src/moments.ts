@@ -2,11 +2,11 @@
 // "2026-12-19T10:00" is "Saturday morning" on the Thursday before, and "Saturday subah" in Hindi. The exact date and hour stand on the card below the line.
 import { addDays, type Day, dayNo, dow, type Wall } from '@vidura/core';
 import { count } from './lines.ts';
-import { aroundNow, dayAs, lengthAs, spanAs } from './tongues.ts';
+import { aroundNow, dayAs, foreign, lengthAs, spanAs, weekdays } from './tongues.ts';
 
 /** `en`, `hi` for Hindi in Latin letters, or the code of another language, which gets the platform's own formats. */
 type Lang = string | undefined;
-export interface How { lang?: Lang; exact?: boolean; country?: string; part?: boolean }
+export interface How { lang?: Lang; exact?: boolean; country?: string; part?: boolean; said?: string; months?: boolean }
 /** `name` needs no "on": today, last Friday. `day` takes one: on Saturday morning. `month` takes "in", `start` takes "at", and `span` takes "from".
  *  `ranged`: it stands for several days. `of`: an English word that the model puts into the language of the answer, because code cannot: "2", of "nights". */
 export interface Said { text: string; as: 'name' | 'day' | 'month' | 'start' | 'span' | 'plain'; ranged?: true; of?: string }
@@ -18,10 +18,17 @@ const th = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 's
 const PART = { en: ['morning', 'afternoon', 'evening', 'night'], hi: ['subah', 'dopahar', 'shaam', 'raat'] };
 const part = (clock: string, hi: boolean) => { const h = +clock.slice(0, 2); return PART[hi ? 'hi' : 'en'][h < 4 ? 3 : h < 12 ? 0 : h < 17 ? 1 : h < 21 ? 2 : 3]; };
 
-/** `exact`: they asked when, so a day months ago keeps its number. `country`: where a month comes before its day. `part`: they asked about that evening, so a day gone by keeps it. */
+/** Days that have a name as well as a number. When a person used the name, the answer does too: "New Year's Day", not "last Friday". Diwali, Eid and Easter move about, and code has no calendar for them. */
+const CALLED: Record<string, [RegExp, string]> = {
+  '01-01': [/\bnew year['’]?s?\b(?!['’]?s? eve)/i, "New Year's Day"], '12-31': [/\bnew year['’]?s? eve\b/i, "New Year's Eve"], '12-25': [/\b(christmas|xmas)\b(?! eve)/i, 'Christmas Day'], '12-24': [/\b(christmas|xmas) eve\b/i, 'Christmas Eve'], '12-26': [/\bboxing day\b/i, 'Boxing Day'],
+  '02-14': [/\bvalentine['’]?s?\b/i, "Valentine's Day"], '01-26': [/\brepublic day\b/i, 'Republic Day'], '08-15': [/\bindependence day\b/i, 'Independence Day'], '10-02': [/\bgandhi jayanti\b/i, 'Gandhi Jayanti'], '05-01': [/\b(may|labou?r) day\b/i, 'May Day'], '10-31': [/\bhallowe'?en\b/i, 'Halloween'],
+};
+/** `said`: their question, for the name they gave a day. `months`: other months stand in the same answer, so a day of this month names its month too: "6 April", and not "6 tareekh".
+ *  `exact`: they asked when, so a day months ago keeps its number. `country`: where a month comes before its day. `part`: they asked about that evening, so a day gone by keeps it. */
 export function moment(at: Day | Wall, today: Day, o: How = {}): Said {
   const code = other(o.lang); if (code) return { text: dayAs(code, at, today, o.country), as: 'day' };
   const day = at.slice(0, 10), hi = o.lang === 'hi', p = at.length > 10 ? part(at.slice(11), hi) : '', away = dayNo(day) - dayNo(today), n = +day.slice(8), month = MONTHS[+day.slice(5, 7) - 1], week = DAYS[dow(day)], far = Math.abs(away) > 300 ? ` ${day.slice(0, 4)}` : '';
+  const called = o.said && CALLED[day.slice(5)]; if (called && called[0].test(o.said!) && Math.abs(away) < 300) return { text: p && o.part ? `${called[1]} ${p}` : called[1], as: 'day' };
   const near = (en: string, h: string): Said => ({ text: hi ? [h, p].filter(Boolean).join(' ') : en, as: 'name' });
   if (!away) return near(p === 'night' ? 'tonight' : p ? `this ${p}` : 'today', 'aaj');
   if (away === 1) return near(p ? `tomorrow ${p}` : 'tomorrow', 'kal');
@@ -29,7 +36,7 @@ export function moment(at: Day | Wall, today: Day, o: How = {}): Said {
   if (away > 1 && away < 7) return { text: [week, p].filter(Boolean).join(' '), as: 'day' };
   if (away < 0 && away > -7) return { text: [hi ? 'pichhle' : 'last', week, o.part ? p : ''].filter(Boolean).join(' '), as: 'name' };
   if (o.part && p) { const d = moment(day, today, { ...o, exact: true }); return { text: hi ? `${d.text} ki ${p}` : `the ${p} of ${d.text}`, as: 'day' }; }
-  const same = day.slice(0, 7) === today.slice(0, 7), dated = /^(US|PH)$/.test(o.country ?? '') ? `${month} ${n}` : `${n} ${month}`;
+  const same = day.slice(0, 7) === today.slice(0, 7) && !o.months, dated = /^(US|PH)$/.test(o.country ?? '') ? `${month} ${n}` : `${n} ${month}`;
   if (Math.abs(away) < 14) return { text: same && !hi ? `${week} the ${th(n)}` : same ? `${week}, ${n} tareekh` : `${week} ${dated}`, as: 'day' };
   if (same) return { text: hi ? `${n} tareekh` : `the ${th(n)}`, as: 'day' };
   if (far && !o.exact) return { text: `${month}${far}`, as: 'month' };
@@ -136,4 +143,29 @@ export function putIn(line: string, values: Record<string, Said>, lang?: Lang): 
     return `${before ? LEAD[v.as] : ''}${kept}${v.text}${after ? TAIL[v.as] : ''}${rest}`;
   }).replace(TWICE, '$1');
   return filledIn.replace(/(^|[.?] +)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
+}
+
+const NEXT = /(?<!\p{L})(?:tomorrow|mañana|amanhã|demain|morgen|domani)(?!\p{L})/giu, TODAY = /(?<!\p{L})(?:today|tonight|hoy|hoje|aujourd'hui|heute|oggi)(?!\p{L})/giu;
+/** "le 8", "el 8", "the 8th": a day of the month with no month beside it. */
+const NTH = new RegExp(`(?<!\\p{L})(?:(?:on |by |before |until |till )?the \\d{1,2}(?:st|nd|rd|th)|(?:le|el|il|am|den|al|dia|día) \\d{1,2}\\.?)(?! ?(?:€|%|\\d|[:.,/]\\d|of |de |du |${MONTH}|jan|feb|mar|apr|mai|may|jun|jul|ago|sep|oct|okt|nov|dic|dez|déc|giu|lug|set|ott|gen|floor|time|one|h(?!\\p{L})|uhr|heures))(?![\\p{L}\\d])`, 'giu');
+/** Days that somebody named with no date, and which days they were, counted from the day it was said. Always the next one, because what is noted that way is still to come. After "last" it has a date of its own, and is left alone. */
+export function bareDays(text: string, said: Day, lang?: Lang): { words: string; day: Day }[] {
+  const out: { words: string; day: Day }[] = [], add = (words: string, day: Day) => { if (!out.some((x) => x.words === words)) out.push({ words, day }); }, code = other(lang), own = [DAYS, ...(code ? [weekdays(code)] : [])];
+  for (const names of own) names.forEach((n, i) => { const short = n.replace(/-feira$/, ''), dayOf = names === DAYS ? i : (i + 1) % 7; for (const m of text.matchAll(new RegExp(`(?<!\\p{L})(?<!(?:last|every|pasado|passado|dernier|letzten|scorso|jeden|cada|chaque|ogni) )${short}(?!\\p{L}|\\s*,?\\s*\\d|s\\b| (?:pasado|passad[ao]|dernier|scorso|was|night))`, 'giu'))) for (let k = 1; k <= 7; k++) if (dow(addDays(said, k)) === dayOf) add(m[0], addDays(said, k)); });
+  for (const m of text.matchAll(NEXT)) if (!/(?:la|por la|de|di|am|guten|every|jeden|heute|in the) $/i.test(text.slice(0, m.index))) add(m[0], addDays(said, 1)); for (const m of text.matchAll(TODAY)) add(m[0], said);
+  for (const m of text.matchAll(NTH)) { const n = +m[0].match(/\d+/)![0]; if (n < 1 || n > 31) continue; for (let k = 0; k < 62; k++) if (+addDays(said, k).slice(8) === n) { add(m[0], addDays(said, k)); break; } }
+  return out;
+}
+
+/** The days somebody named, by their English names, when they typed them in a hurry or in another language: "tmrw", "på söndag". The answer may say what they said. */
+export function daysNamed(said: string, code?: string): string {
+  const own = weekdays(code ?? foreign(said) ?? 'xx'), low = said.toLowerCase(), out = own.flatMap((n, i) => (low.includes(n.toLowerCase().replace(/-feira$/, '')) ? [DAYS[(i + 1) % 7]] : []));
+  if (/(?<!\p{L})(?:tmrw|tmrow|tmr|tmw|tomo|tomoz|2moro|2mrw|mañana|amanhã|demain|morgen|domani|imorgon|i ?morgen|jutro|yarın|besok|kesho|завтра|kal)(?!\p{L})/iu.test(low)) out.push('tomorrow'); if (/(?<!\p{L})(?:tonite|2nite|2night|esta noche|ce soir|heute abend|stasera|vanavond|ikväll|bu akşam)(?!\p{L})/iu.test(low)) out.push('tonight');
+  if (/(?<!\p{L})(?:hoy|hoje|aujourd'hui|heute|oggi|vandaag|idag|bugün|dziś|aaj)(?!\p{L})/iu.test(low)) out.push('today'); return out.join(' ').toLowerCase();
+}
+
+const WITHIN = /(?<!\p{L})(?:in|within|after|en|dentro de|em|dans|tra|fra|entro) (?:the next )?(\d{1,3}|two|three|four|five|six|seven|ten|a) (day|week|d[ií]a|semana|dia|jour|semaine|tag|woche|giorn|settiman)\p{L}*(?!\p{L})(?! ago)|(?<!\p{L})(\d{1,3}) (din|hafte|hafton|dino|dinon) (?:mein|me|baad|ke andar)(?!\p{L})/iu;
+/** The day on which "in 15 days" ends, counted from the day it was said. */
+export function ends(text: string, said: Day): Day | undefined {
+  const m = text.match(WITHIN); if (!m) return undefined; const w = (m[1] ?? m[3]).toLowerCase(), n = w === 'a' ? 1 : /^\d/.test(w) ? +w : NUMBER.indexOf(w); return n > 0 ? addDays(said, /^(?:week|sem|woch|sett|haft)/i.test(m[2] ?? m[4]) ? n * 7 : n) : undefined;
 }

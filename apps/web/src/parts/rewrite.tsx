@@ -2,19 +2,22 @@
 import { useSignal } from '@preact/signals';
 import type { Done } from '@vidura/engine';
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../copy.ts';
-import { leave, type Of, rewrite, rewrites } from '../rewrites.ts';
+import { leave, type Of, rewrite, rewrites, waiting } from '../rewrites.ts';
 import { Button, Pair, useInPlace, useRefused } from './words.tsx';
 
 /** Open because its button was pressed, or because a rewrite was left here. */
 export function useRewrite(of: Of) {
-  const pressed = useSignal<Of | undefined>(undefined), place = useInPlace(), left = rewrites.value.has(of);
+  const pressed = useSignal<Of | undefined>(undefined), [, draw] = useState(0), place = useInPlace(), left = rewrites.value.has(of), turn = waiting(of);
   useLayoutEffect(() => { if (left) pressed.value = of; }, [left, of]);   // it stays open while the last letter is taken back
   return {
     open: pressed.value === of || left, button: place.button, box: place.box,
     begin() { pressed.value = of; place.opened(); },
-    end() { leave(of); pressed.value = undefined; place.closed(); },
+    /** One for each rewrite that waits: when the next one comes, the form is drawn anew with it. */
+    turn: `${of} ${turn}`,
+    /** The page may have heard already that the words stand there, and gone on to the one behind. That one is not to be let go of as well. */
+    end() { if (waiting(of) === turn) leave(of); const more = rewrites.value.has(of); pressed.value = more ? of : undefined; if (more) { place.opened(); draw((n) => n + 1); } else place.closed(); },   // drawn once more, because the next form may stand there already and only wants the focus
   };
 }
 
@@ -24,17 +27,21 @@ export function Rewrite({ of, words, label, long, box, now, save, end, class: lo
   const refused = useRefused(), field = { name: 'words', dir: 'auto', required: true, defaultValue: from.text, onInput: (e: { currentTarget: { value: string } }) => { refused.clear(); rewrite(of, e.currentTarget.value, from.was); } } as const;
   const submit = async (e: SubmitEvent) => {
     e.preventDefault();
-    const text = String(new FormData(e.currentTarget as HTMLFormElement).get('words'));
+    const form = e.currentTarget as HTMLFormElement, typed = () => String(new FormData(form).get('words')), text = typed(), turn = waiting(of);
     if (text.trim() === words.trim()) { end(); return; }            // nothing was changed, so there is nothing to ask the engine
     if (!text.trim()) { refused.say(COPY.noWords); return; }
-    if (refused.told(await save(text)).ok) end();
+    if (!refused.told(await save(text)).ok) return;
+    // Saving took a moment, and somebody has typed on: that is not saved, so the form stays open with it, begun from what stands there now.
+    const since = form.isConnected ? typed() : rewrites.value.get(of)?.text ?? text;
+    if (since.trim() === text.trim() || waiting(of) !== turn) { end(); return; }
+    from.was = text; rewrite(of, since, text);
   };
   return (
     <>
       <form class={look} onSubmit={(e) => void submit(e)}>
         {newer && <p class="second">{COPY.changedSince}</p>}
-        {long ? <label><span class="hidden">{label}</span><textarea {...field} ref={(t) => { box.current = t; }} rows={10} /></label>
-          : <label class="field"><span>{label}</span><input {...field} ref={(t) => { box.current = t; }} /></label>}
+        {long ? <label><span class="hidden">{label}</span><textarea {...field} ref={(t) => { if (t) box.current = t; }} rows={10} /></label>
+          : <label class="field"><span>{label}</span><input {...field} ref={(t) => { if (t) box.current = t; }} /></label>}
         {refused.line}
         <Pair><Button type="submit" look="main">{COPY.saveIt}</Button><Button onClick={end}>{COPY.leaveIt}</Button></Pair>
       </form>

@@ -52,7 +52,7 @@ export interface FutureCard {
   costs: Cost[];                  // drawn after "It costs". Empty means it costs nothing we can see
   lines: { id: Id; name: Text; before: Text; after: Text; drawing?: Drawing }[];   // drawing: a short stretch of the line, bent or whole
   strip?: Strip;                  // the day it changes most, when that says more than words
-  next?: Text;                    // what happens next if it is chosen: "Nothing to do. It renews itself."
+  next?: Text;                    // what happens next if it is chosen: "Nothing to do. It renews itself." Or what is not known about it: whether the money is there
   button: Text;
 }
 
@@ -110,6 +110,7 @@ export type Command =
   | { do: 'forgetEverything'; sure: true };
 
 export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
+  what?: Text;                                                   // what an undo took back: its name, and how many more there were
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
@@ -119,9 +120,10 @@ export interface Asks { paper: Id; key: string; text: Line; options: { key: stri
 export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
-  stopped?: 'full' | 'lone' | 'update' | 'removed' | 'forgotten' | 'fault';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up
+  stopped?: 'full' | 'lone' | 'copy' | 'update' | 'removed' | 'forgotten' | 'fault' | 'broken';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. copy: a copy of another device, and `keys` lets it go on as one of its own (step `renew`). update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up, and `keys` can look once more (step `again`). broken: one piece of the copy does not open, and `keys` can go on without it (step `goOn`)
   copy?: Text;                                                   // one ready sentence about the locked copy on the server. Absent in a window that can have none
   lock?: 'here' | 'passkey' | 'paper' | 'none';                  // what opens sealed facts on this device. here: the device asks for the finger by itself. The next two: the page asks, and hands it over with `keys`
+  asked?: Line;                                                  // a new key on paper was asked for somewhere without a lock. Said at each opening until it is made or stopped (`keys`, step `stop`)
   alone?: true;                                                  // nothing but this one device opens the records: no passkey, no key on paper, no second device
   model?: 'ask' | 'yes' | 'no';                                  // may words go to a model? ask: nobody has been asked. Absent while there is no way to one, because then there is nothing to ask
   older?: Line;                                                  // after a yes: sentences from before it wait, and are read only with `readOlder`

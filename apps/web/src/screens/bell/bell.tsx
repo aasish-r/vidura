@@ -9,7 +9,7 @@ import { Futures } from '../../parts/futures.tsx';
 import { EnvelopeIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Paper } from '../../parts/paper.tsx';
-import { ListRow } from '../../parts/rows.tsx';
+import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 
 type Question = Out<'bell'>['questions'][number];
@@ -65,6 +65,7 @@ export function BellScreen() {
       <BackBar right={status.value?.moment} />
       {v && <Title note={v.line}>Waiting on you</Title>}
       {v?.notice && <p class="gutter second notice"><To place={v.notice.go}>{v.notice.text}</To></p>}
+      {v?.told && <section class="gutter"><h2 class="label">{COPY.keys.told}</h2><Rows>{v.told.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows><p class="second">{v.told.foot}</p></section>}
       <div class="bell-list">
         {v?.questions.map((q) => (q.decided ? <Decided key={q.id} q={q} d={q.decided} /> : q.asks ? <Paper key={q.id} title={q.title} asks={q.asks} onAnswer={(option) => settle(q.title, q.asks!, option)} /> : <Asked key={q.id} q={q} />))}
         {filed.value.map((f) => (

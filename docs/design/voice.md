@@ -28,7 +28,8 @@ It is a program and says so when asked. It says "I". Nobody writes "he" or "she"
 | Say | Not |
 | --- | --- |
 | It costs | Warning, impact, trade-off |
-| It fits if | Unfortunately, you can't |
+| X takes Z from Y | X fits, with Y shorter by Z. Unfortunately, you can't |
+| nothing at all, when nothing moves | moves nothing else, no day has to change |
 | moved | rescheduled, postponed |
 | no day yet | overdue, unscheduled, backlog |
 | last day | urgent, critical |
@@ -42,25 +43,57 @@ It is a program and says so when asked. It says "I". Nobody writes "he" or "she"
 
 ## A choice, in one line
 
-The cards under the line already list every cost. The line says the one thing that matters: the heaviest cost of a yes and the heaviest cost of a no, and whose each one is.
+The cards under the line already list every cost. The line says what the person did not have in mind yet.
+
+**Code decides the form, the model only the words** (`plan()` in `costs.ts`). Three rounds of better wording left the same faults, so the form is no longer left to it.
+
+| Form | When | What the line does |
+| --- | --- | --- |
+| one | Leaving it loses nothing that the first sentence does not say | One sentence: the cost |
+| two | Leaving it loses something else: money, sleep, a person, a last chance | The cost, then that loss |
+| either | "This or that?" | Speaks of both, or says that nothing lies between them |
+| told | They told the clash themselves | Does not tell it back. Says what they did not know, or asks about one way out |
+| free | Nothing gives way for it | One short sentence about the thing itself. Never that nothing stands against it: that is an office phrase, and after a death it hurts |
+
+- "Without the boots you go without the boots" cannot be made: code finds that there is no second loss, does not ask for a second sentence, and takes one out that comes all the same (`quiet()`).
+- **What they have just said is not told back as news.** It is woven into the cost in a few words: "with that early start", "after the wedding". Their words after an *earlier* choice may open the line, because they may have forgotten them.
+- **When they are in trouble**, two brides at one hour, the line begins with what they do not know or with a way on.
+- **A cost they named counts**, also when no record has it: four hours of travel, a late fee. When it is the heaviest, it comes first.
+- **Two wishes are two options**, also with no "or" between them: "Anvi wants pizza, Sameer wants dosa".
+- **When somebody has died** there is the line alone: no two cards, no costs in a column, no button. When nothing hangs on it: "That can wait. Nothing needs deciding now."
+- **A choice that names nothing is not weighed.** "Should I just do it" gets "Do what?". "Is it ok to take 3 at once" may be about mangoes or about a medicine, so the phone asks "Of what?" and reads the answer together with the question. If it is a medicine, the limit holds. This needs no model (`nameless.ts`) and no connection.
+- **Titles are handed over as speech.** "New phone" is a saving pot in the record and "the money for the new phone" in a fact. "Review: Q4 plan" is "the review". Titles in another language than the line stay in quotation marks for the model to bend.
 
 | Say | Not |
 | --- | --- |
-| The film fits, madam, if the review moves to Saturday morning. Otherwise it comes out of tonight's sleep. | It fits, madam, if the Q4 plan review moves to Saturday 19 December at 10:00 and guitar practice is skipped this time. |
-| The wedding is at the same hour as the dentist. Otherwise Divya, who has asked twice, goes without you. | Saying no means going without Divya. |
+| The film moves the review to Saturday morning. Otherwise it comes out of tonight's sleep. | It fits, madam, if the Q4 plan review moves to Saturday 19 December at 10:00 and guitar practice is skipped this time. |
+| The six nights take four hours of sleep. Without them there is ₹9,000 less to pay the hospital with. | The hospital balance gets ₹9,000 less. |
+| Going to parents' evening means missing the asthma review. Going to the review means missing the new teacher. | The asthma review is at the same hour. Otherwise you miss parents' evening. |
+| The class 8 papers | Mark the class 8 papers |
+| The ₹35,000 would go to Ahona's school fee. | Letting the bike go moves nothing else. |
 | ₹41,320 since April. July is missing, so it may be more. | ₹41,320 since April. Nothing for July. |
 | Not yet. It is due on Monday. The last one was paid on 18 November. | The latest bill on record is still open. |
 
 - Start from the thing itself, never from "It fits". A frame heard every day is not heard at all.
 - The second sentence says what is lost otherwise, and it may say "Otherwise" or "If not". It has to be a loss somebody would feel. A remark that costs nothing, or that repeats what the person just said, is worse than one sentence. Nobody says "a no gives up".
 - What is lost for good, such as sleep or health, opens the line. What only moves comes after.
-- Money that would not come in is not money taken: "₹4,000 less for the laptop fund".
+- **Two things at one hour:** say what is missed by going to each. If the person told of the clash, do not tell it back.
+- **When nothing moves, that is not said.** Code takes such a sentence out (`costs.ts`).
+- **A title is a note to oneself.** In a sentence it is said as speech, or quoted. A cost that touches a person is always named, never "one more thing".
+- **Their own rule is used** when it bears on the choice: "you put sleep after a shift first". So is the detail that carries the feeling: "the first since Monday", "waited since January".
+- Retell what somebody said. Quote only when the words are the answer or the wish.
+- Money that would not come in is not money taken: "₹4,000 less for the laptop fund". For a debt or a bill it is money to pay with: "₹9,000 less to pay the hospital with". A debt that "gets less" sounds as if it went down.
 - "It" is used when one thing has been named. After two, name the thing again.
 - After a death, do not tell a mourner what they know: who died, what the day means, who will be there. One sentence is enough, the one that makes room for the day, and nothing is ever "otherwise". Money comes last and records never. Their own words about the day come before any detail of ours. When nothing is lost by waiting, say only that nothing needs it now.
-- A gap is said once, in everyday words: "July is missing, so it may be more." Never "Nothing for July", which says zero. A bill or a loan is not "missing", which sounds like theft: "I have not seen the loan, so it may be more." When it cannot be told: "I can't tell."
+- A gap is said once, in everyday words: "July is missing, so it may be more." Never "Nothing for July", which says zero. A bill or a loan is not "missing", which sounds like theft: "I have not seen the loan, so it may be more." When it cannot be told: "I can't tell", and then who or what can, when there is such a thing: the counter on the inhaler, the pharmacist, Nadia.
 - An entry answers only for what it says. Bought is not sold, and planned is not done.
-- A line that fails a check is replaced by the first figure and what it covers. "This is what I have" is left for when there is no figure.
-- One person is one name, spelled as their record spells it, however it was typed.
+- A fresh record is said plainly, with its date. Doubt is for a record that is old, partial or second-hand. The person is never corrected.
+- **A bare day in an old note** is counted from the day of the note. "She brings it back on Monday", said in July, was a Monday in July (`bareDays()` in `moments.ts`). A line that repeats the bare day is not shown.
+- **A title of one word** may be a person, a brand or a van. The model gets it in quotation marks and says it as speech: "the money for the ute". A title in a language that is only read stays in quotation marks.
+- Days that somebody promised are counted by code: "the 15 days end today" (`ends()` in `moments.ts`).
+- A line that fails a check is replaced by the first figure and what it covers, or by the record itself with its date. A line that says nothing, such as "This is what I have", is gone.
+- One person is one name, spelled as their record spells it, however it was typed: "ellies room" is Ellie's room.
+- **The answer is in the language of the question.** Code checks it before it is shown. A line in another language is replaced by the fixed one. Which languages that can be is the next section.
 - An answer about the past starts with the answer: a figure, a day, "Not yet". Not with where it was found.
 
 **Days, lengths of time and counts are put in by code** (`moments.ts`), as people say them. The exact date and hour stand on the card.
@@ -77,7 +110,16 @@ The cards under the line already list every cost. The line says the one thing th
 | Several days | 1 to 9 November, this month so far, November | 1 se 9 November tak, is mahine ab tak, November |
 | Part of a day | yesterday evening, last night | kal shaam |
 
-A run of days is one value and is never cut in two. In any other language code uses the platform's own form ("ayer", "sábado, 10:00", "2 horas"), and plain digits where it does not know the language ("2 h", "19/12"). It never puts in an English word (`tongues.ts`).
+A day the person called by its name keeps the name: "New Year's Day", not "last Friday". When other months stand in the same answer, a day of this month says its month too: "6 April", not "6 tareekh". A run of days is one value and is never cut in two. In any other language code uses the platform's own form ("ayer", "sábado, 10:00", "2 horas"), and plain digits where it does not know the language ("2 h", "19/12"). It never puts in an English word (`tongues.ts`).
+
+## Which languages it speaks
+
+| | Languages | What the person gets |
+| --- | --- | --- |
+| Spoken | English, Hindi in Latin letters, Spanish, Portuguese, French, German, Italian | The answer and every fixed line, in the language of the question |
+| Read only | Every other one. Polish, Indonesian, Turkish and more have been tried | The sentence is read and filed. The answer is in English and says so: "I read Polish, but I can only answer in English so far." |
+
+The lines are in `lines.ts` (English and Hindi) and `abroad.ts` (the other five). A test fails when one is missing. **No native speaker has read any of the lines that are not English.** Until somebody has, "spoken" means that nothing is left out, and not that it sounds right. Hindi in its own letters is read, and answered in Latin letters. A language moves up from "read only" when all its lines exist and one native speaker has read them.
 
 ## Sir, madam, or by name
 
@@ -116,7 +158,7 @@ In code the address is a slot, `{address}`, with its comma: "Two things{, addres
 | 4 | Several things said at once | Three things, all kept. The dentist still needs a day. |
 | 5 | Money entry | ₹340, food, today. |
 | 6 | Money entry it cannot place | ₹3,499 at Zara. For you, or a gift? |
-| 7 | A choice that fits | It fits, sir, if the gym moves to Sunday. |
+| 7 | A choice that fits | If you do, the gym moves to Sunday. |
 | 8 | A choice that does not fit this week | Not this week without losing the review. Next Thursday is clear from six. |
 | 9 | A large want | March, if January and February each put in ₹15,000. Sooner, and it comes out of the Goa fund. |
 | 10 | They chose the costly way | Done. The review is on Saturday at nine. |
@@ -172,7 +214,9 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Moved | {thing} is now {day} at {time}. | {thing} ab {day} ko {time} par. |
 | Undone | Back as it was. | Pehle jaisa kar diya. |
 | Two match | Two things fit that. {a}, or {b}? | Do cheezein milti hain. {a}, ya {b}? |
-| Futures without a model's line | It fits if {thing} moves to {day}. | Ho jayega, agar {thing} {day} ko chala jaye. |
+| Futures without a model's line | If you do, {thing} moves to {day}. | Haan ho to {thing} ka din {day} ho jayega. |
+| Something to take every day that nobody can place. It is a medicine until they say no | Is {thing} a medicine? | Kya {thing} dawai hai? |
+| A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |
 | Could not file | I kept your words but could not file them. | Aapki baat rakh li, par samajh nahi paya. |
 | Model refused or failed | That one did not work. Your words are kept. | Yeh nahi hua. Aapki baat rakh li hai. |
 | Offline, simple | {amount}, {kind}. As heard, and I will check it later. | {amount}, {kind}. Jaisa suna, baad mein dekh lunga. |

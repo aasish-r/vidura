@@ -11,7 +11,7 @@ export function Paper({ title, asks, onAnswer }: { title: string; asks: Asks; on
     <>
       <section class="card question">
         <header><h2>{title}</h2><p>{asks.text}</p></header>
-        <div class="stack">{asks.options.map((o) => <Button key={o.key} look="firm" onClick={() => void pick(o.key)}>{o.label}</Button>)}</div>
+        {asks.options.length > 0 && <div class="stack">{asks.options.map((o) => <Button key={o.key} look="firm" onClick={() => void pick(o.key)}>{o.label}</Button>)}</div>}
       </section>
       {lock.gate}
     </>

@@ -59,7 +59,7 @@ It changes two things for a moment and puts them back: it tells Android that the
 
 ## Known before you begin
 
-- **The passkey check fails until Vidura's address names this build.** Android asks `/.well-known/assetlinks.json` on the address whether the app may use its passkeys. The run's summary shows the certificate under `app-debug.apk`. The file is made from `apps/front/android.json`, and the front has to be deployed after that. While the test key is in use, do this only on a test address, never on the one people use: anybody can build an app with the test key.
+- **The passkey check fails until Vidura's address names this build.** Android asks `/.well-known/assetlinks.json` on the address whether the app may use its passkeys. The summary of the run's job "sign" shows the certificate under `app-debug.apk`. The file is made from `apps/front/android.json`, and the front has to be deployed after that. While the test key is in use, do this only on a test address, never on the one people use: anybody can build an app with the test key.
 - **Screen time may be greyed out** in the settings for an app that did not come from a store: App info, three dots, "Allow restricted settings". Installing with `adb` may avoid it. Please note which it was.
 - **Health Connect shows five more rights in the debug build**, to write. They are for the tests on the emulator. The release build does not have them, and this script does not ask for them.
 

@@ -24,7 +24,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   if (phone) {
     out.headers.set('access-control-allow-origin', PHONE);
     out.headers.set('access-control-expose-headers', 'retry-after');
-    if (request.method === 'OPTIONS') { out.headers.set('access-control-allow-headers', 'authorization, content-type'); out.headers.set('access-control-allow-methods', 'POST'); out.headers.set('access-control-max-age', '86400'); }
+    if (request.method === 'OPTIONS') { out.headers.set('access-control-allow-headers', 'authorization, content-type, x-proof'); out.headers.set('access-control-allow-methods', 'POST'); out.headers.set('access-control-max-age', '86400'); }
   }
   return out;
 };

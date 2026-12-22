@@ -1,6 +1,7 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
 import { addDays, canon, type Day, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, wallAt, type World, wrong } from '@vidura/core';
-import { waiting } from './answers/bell.ts';
+import { ASIDE, waiting } from './answers/bell.ts';
+import { calmly } from './calm.ts';
 import { answers } from './answers/index.ts';
 import type { Command, Done, Engine, Go, In, Out, Status, Turn, ViewName } from './api.ts';
 import { book, data } from './book.ts';
@@ -22,6 +23,7 @@ import type { Sql } from './sql.ts';
 import { sealedAt } from './sealed.ts';
 import { sealedLine, turnsOf } from './turns.ts';
 import type { Vault, VaultSetup } from './vault.ts';
+import { whoCame } from './told.ts';
 import type { Secrets } from '@vidura/money';
 import type { Ctx, Place } from './views/types.ts';
 
@@ -55,7 +57,7 @@ export interface Options {
   papers?: Pick<Reader, 'thread' | 'secrets'>;
 }
 /** `base`: the app's own address. `name`: what to call this device in the list of devices. `post`: one question to the relay, with nothing that says who asks. */
-export interface Joins extends VaultSetup { base: string; name: string; post: Way['post'] }
+export interface Joins extends VaultSetup { base: string; name: string; post: Way['post']; reaches?: Way['reaches'] }
 /** What the worker and the tests may do beyond the contract. */
 export interface Host extends Engine {
   readonly store: Store;
@@ -82,7 +84,7 @@ class TooLong extends Error {}
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; last?: string }
 
 export function createEngine(o: Options): Host {
-  const me = o.me ?? 'me', f: Format = createFormat(o.locale);
+  const me = o.me ?? 'me', country = countryOf(o.locale, o.zone), f: Format = createFormat(country ? `en-${country}` : o.locale);      // the country they are in, not the English their phone was sold with
   /** Six characters that no other device of this person is likely to have. Sync renumbers a device that turns out to be a copy. */
   const tag = () => Array.from(o.random(6), (x) => (x % 36).toString(36)).join('');
   let vault: Vault | undefined;
@@ -124,7 +126,9 @@ export function createEngine(o: Options): Host {
   const newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   /** `at`: as it was when a sentence was said, for one that is read later. */
   const bare = (): Ctx => { const store = life.store, w: World = { s: store, now: Math.floor(o.clock() / 60_000), zone: o.zone, me }; return { s: store, w, f, place: { kind: 'web' }, address: '', country: countryOf(o.locale, o.zone), today: dayToday(w), now: wallAt(w.now, w.zone), id: newId }; };
-  const ctx = (at?: { day: Day; now: string }): Ctx => {
+  const steady = calmly(() => life.store);
+  const ctx = (at?: { day: Day; now: string }): Ctx => steady(() => ctxNow(at));
+  const ctxNow = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
     const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
     if (papers) c.papers = () => papers.open(c); return c;
@@ -136,11 +140,11 @@ export function createEngine(o: Options): Host {
   const lockHere = (): NonNullable<Status['lock']> => vault?.status(bare()).lock ?? (o.joins && !o.joins.seeds.drop ? 'here' : 'none');
   /** Who else holds the records, as the ring says it, with the names this person's own records give them. */
   const around = (s: Store): Partial<Place> => {
-    if (!o.joins) return {}; const all = vault?.account.holders ?? [], named = (id: Id) => s.find(`holder:${id}`), since = (id: Id) => { const m = named(id)?.made; return m ? L.keys.since(f.day(m.slice(0, 10), { from: dayToday({ s, now: Math.floor(o.clock() / 60_000), zone: o.zone, me }) })) : ''; };
-    const ds = all.filter((h) => h.kind === 'device'), ways = all.filter((h) => h.kind !== 'device');
+    if (!o.joins) return {}; const every = vault?.account.holders ?? [], all = every.filter((h) => !h.unsure), named = (id: Id) => s.find(`holder:${id}`), day = (ms: number) => wallAt(Math.floor(ms / 60_000), o.zone).slice(0, 10), today = day(vault?.account.now() ?? o.clock()), since = (h: { since: number }) => L.keys.since(f.day(day(h.since), { from: today }));
+    const ds = all.filter((h) => h.kind === 'device'), ways = every.filter((h) => h.kind !== 'device');
     const v = vault?.status(bare());
     const last = vault?.copied(), old = v && (v.stopped ? v.copy : v.sync !== 'synced' && last !== undefined && o.clock() - last > 3 * 864e5 ? L.noCopySince(v.lastSynced ?? '') : undefined);
-    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, paper: ways.some((h) => h.kind === 'paper'), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h.id), thisOne: h.me })) } : {}), ways: ways.map((h) => ({ id: h.id, name: h.kind === 'paper' ? L.keys.paper : L.keys.passkey, note: since(h.id) })) };
+    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h), thisOne: h.me })) } : {}), ways: ways.map((h) => ({ id: h.id, name: h.kind === 'paper' ? L.keys.paper : L.keys.passkey, note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today)} at ${f.clock(wallAt(Math.floor(h.until / 60_000), o.zone))}`) : since(h), ...(h.unsure ? { unsure: true as const } : {}) })), ...whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins!.name : named(id)?.name ?? L.keys.aDevice), f, day, today) };
   };
   /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. */
   const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || h.kind !== 'device') && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : h.kind === 'paper' ? L.keys.paper : L.keys.passkey, by: me, via: 'said' as const, made: ctx().now })))); };
@@ -151,27 +155,27 @@ export function createEngine(o: Options): Host {
       vault: joined, base: o.joins!.base, app: o.place?.().kind === 'phone', nameOf: (id) => life.store.find(`holder:${id}`)?.name ?? L.keys.aDevice,
       invite: { get: () => inviteHeld, set(code) { inviteHeld = code; if (o.sql) o.sql.transaction([code ? keep('invite', code) : { sql: "DELETE FROM kept WHERE k = 'invite'" }]); } },
       changed(what) { try { nameThem(); } catch { /* a name is not worth a failure */ } refresh(); if (what === 'joined') readWaiting(true); },
-      async reveal(kind) { const t = sealedAt(life.store, kind).thing; if (!t?.locked) return undefined; const got = await (await joined()).reveal([{ id: t.id, locked: t.locked }]); if (got === 'finger') throw new (await import('@vidura/sync')).Shut('sealed'); return got[0]; },
+      async reveal(kind) { const t = sealedAt(life.store, kind).thing; if (!t?.locked) return undefined; const got = await (await joined()).reveal([{ id: t.id, locked: t.locked }]); if (got === 'finger') { refresh(); throw new (await import('@vidura/sync')).Shut(); } return got[0]; },
       upTo() { const at = Math.max(0, ...[...life.store.seen].filter(([d]) => d !== life.store.device).map(([, s]) => timeOf(s))); if (!at) return ''; const w = wallAt(Math.floor(at / 60_000_000), o.zone), c = bare(); return `${spoken(f, w.slice(0, 10), c.today)} at ${f.clock(w)}`; },
     });
     return keys;
   };
-  const lockIt = async (kind: string, value: string): Promise<{ locked?: string } | 'finger' | 'none'> => {
-    if (o.seal) { await o.seal(kind, value); return {}; } if (!o.joins || lockHere() === 'none') return 'none'; return (await joined()).conceal(sealedAt(life.store, kind).id, value);
+  const lockIt = async (kind: string, value: string, anew?: boolean): Promise<{ locked?: string } | 'finger' | 'lost' | 'none'> => {
+    if (o.seal) { await o.seal(kind, value); return {}; } if (!o.joins || lockHere() === 'none') return 'none'; return (await joined()).conceal(sealedAt(life.store, kind).id, value, anew);
   };
   /** Everything sealed, for one file. Used and dropped. */
   const secrets = async (): Promise<Secrets | undefined> => {
     wantsFinger = false; const all = Object.keys(SEALS).map((k) => ({ k, t: sealedAt(life.store, k).thing })).filter((x) => x.t?.locked); if (!o.joins || !all.length) return undefined;
-    const got = await (await joined()).reveal(all.map(({ t }) => ({ id: t!.id, locked: t!.locked! }))); if (got === 'finger') { wantsFinger = true; return undefined; } return Object.fromEntries(all.map(({ k }, i) => [k, [got[i]]])) as Secrets;
+    const got = await (await joined()).reveal(all.map(({ t }) => ({ id: t!.id, locked: t!.locked! })), true); if (got === 'finger') { wantsFinger = true; return undefined; } return Object.fromEntries(all.map(({ k }, i) => [k, [got[i]]])) as Secrets;
   };
-  const way: Relay | undefined = o.relay ?? (o.joins && relayOver({ post: o.joins.post, async tickets(kind) { const { account } = await joined(); if (!account.vault) throw new Error('no vault'); const r = await account.call('tickets', { kind }); return 'no' in r ? 'full' : r.tickets; } }));
+  const way: Relay | undefined = o.relay ?? (o.joins && relayOver({ post: o.joins.post, ...(o.joins.reaches ? { reaches: o.joins.reaches } : {}), async tickets(kind) { const { account } = await joined(); if (!account.vault) throw new Error('no vault'); const r = await account.call('tickets', { kind }); return 'no' in r ? 'full' : r.tickets; } }));
   /** An account may ask. Before the vault is open, whether this device has one is read from the disk. */
   const reached = (): boolean => !!o.relay || hasVault();
   /** Is there a locked copy on the server? An invite that still waits for a connection has made none. */
   const hasVault = (): boolean => (vault ? !!vault.account.vault : hasSlot('vault'));
   /** May words leave for a model? The person says so once, and nothing goes before that, whoever asks: every job passes here. */
   const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!way || (o.reach ?? reached)() === false) return 'alone'; const t = life.store.find(CONSENT); return !t ? 'ask' : t.state === 'open' ? 'yes' : 'no'; };
-  const relay: Relay = async (job, input) => { const m = model(); return m === 'yes' ? way!(job, input) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
+  const relay: Relay = async (job, input, leaves) => { const m = model(); return m === 'yes' ? way!(job, input, leaves) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
   const turns = turnsOf({ ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none') }), said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -180,16 +184,17 @@ export function createEngine(o: Options): Host {
   };
   /** Draw again only what really changed. Views are pure, so the same records and clock give the same text. */
   const refresh = () => {
-    const c = ctx();
+    const before = life.store.aside().length;
     // A page that cannot be drawn is a mistake of ours. It must not stop the other pages, or make a change look as if it had failed: it is thrown on its own, where it is seen.
-    for (const w of watches) try { const out = w.make(c), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { queueMicrotask(() => { throw e; }); }
+    const all = () => { for (const w of watches) try { const out = steady(() => w.make(ctx())), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { queueMicrotask(() => { throw e; }); } };
+    all(); if (life.store.aside().length > before) all();                         // what was drawn before one was left out knows it now
     readShared();
   };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.
     const start = c.place.coming || !store.haps().next().done ? undefined : store.find('address') ? 'say' as const : 'hello' as const;
-    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(vault?.status(c) ?? { sync: 'none' as const, ...(o.joins ? { copy: L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).count, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
+    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(vault?.status(c) ?? { sync: 'none' as const, ...(o.joins ? { copy: L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).count, ...(c.place.asked ? { asked: c.place.asked.line } : {}), address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
   /** These need more than the records: a lock, a file's bytes, everything at once. */
   const perform = async (cmd: Command): Promise<Done> => {
@@ -197,7 +202,7 @@ export function createEngine(o: Options): Host {
       case 'seal': {
         const name = SEALS[cmd.kind]; if (!name || !cmd.value.trim()) return { ok: false }; const value = tidied(cmd.kind, cmd.value); if (!value) return { ok: false, line: L.keys.notThisKind[cmd.kind] ?? L.notWritten };
         if (sealedAt(life.store, cmd.kind).thing?.sealed && !cmd.over) return { ok: false, taken: true, line: L.sealedAlready(name) };
-        const got = await lockIt(cmd.kind, value); if (got === 'finger') return { ok: false, need: 'finger' }; if (got === 'none') return { ok: false, line: L.noLock };
+        const got = await lockIt(cmd.kind, value, cmd.over); if (got === 'finger') { refresh(); return { ok: false, need: 'finger' }; } if (got === 'lost') return { ok: false, taken: true, line: L.keys.sealAnew }; if (got === 'none') return { ok: false, line: L.noLock };
         return change(() => { const c = ctx(), ch = c.s.commit(me, [sealedLine(c, cmd.kind, got.locked)]); return { ok: true, ...(ch.ops.length ? { change: ch.at } : {}) }; });
       }
       case 'file': {
@@ -217,7 +222,9 @@ export function createEngine(o: Options): Host {
         const t = life.store.find(cmd.id), bytes = t?.role === 'file' && t.file ? bytesOf(cmd.id) : undefined; if (!papers || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
         return papers.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
-      case 'paper': return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
+      case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
+        if (cmd.key === ASIDE) return cmd.option === 'forget' && life.store.aside().some((r) => r.id === cmd.paper) ? change(() => { life.store.forget(cmd.paper, me); return { ok: true }; }) : { ok: false };
+        return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       case 'export': {
         const c = ctx(), text = (s: string) => new TextEncoder().encode(s); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, bytesOf)) } };
         return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: text(book(c)) } };
@@ -240,7 +247,7 @@ export function createEngine(o: Options): Host {
   /** The first drawing is never made during the call, here or through a worker, so a screen meets one order of events. */
   const later = (x: () => void) => { queueMicrotask(x); };
 
-  const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void) => { const w: Watch = { make, draw }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) { const out = make(ctx()); w.last = canon(out); draw(out as never); } }); return () => { watches.delete(w); }; };
+  const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void) => { const w: Watch = { make, draw }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); if (life.store.aside().length > n) refresh(); } }); return () => { watches.delete(w); }; };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
@@ -273,7 +280,7 @@ export function createEngine(o: Options): Host {
     async take(facts, bytes) {
       const done: string[] = []; for (const f of facts) try { await file(f, bytes); done.push(f.id); } catch { /* it stays in the phone's inbox and is handed over again; the others go on */ } return done;
     },
-    async once(view, input) { return answer(ctx(), view, input); },
+    async once(view, input) { const n = life.store.aside().length, out = steady(() => answer(ctx(), view, input)); if (life.store.aside().length > n) later(refresh); return out; },
     async vault(setup) {
       const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh, up: () => { readWaiting(true); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
       // The records went to another window while this opened: the copy here must not go on.

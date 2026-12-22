@@ -1,0 +1,27 @@
+# Updates come once a week, gathered, and a week after their release, so that a bad one has been noticed by then.
+# Security updates wait for none of that: GitHub sends them at once when they are switched on (Settings, Advanced Security).
+# Each is a pull request like any other: `npm run check` and the lists of what ships (apps/web/shipped.txt, apps/android/shipped.txt) decide with us.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    versioning-strategy: increase
+    groups:
+      npm: { patterns: ['*'] }
+      npm-security: { applies-to: security-updates, patterns: ['*'] }
+  - package-ecosystem: gradle
+    directory: /apps/android
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    groups:
+      gradle: { patterns: ['*'] }
+      gradle-security: { applies-to: security-updates, patterns: ['*'] }
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/*]
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    groups:
+      actions: { patterns: ['*'] }
+      actions-security: { applies-to: security-updates, patterns: ['*'] }

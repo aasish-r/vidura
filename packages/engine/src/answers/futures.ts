@@ -4,6 +4,7 @@ import type { Cost, FutureCard, Row } from '../api.ts';
 import { upper, weekday } from '../format.ts';
 import { L } from '../lines.ts';
 import type { Ctx } from '../views/types.ts';
+import { long } from './drawing.ts';
 import { dayRow, nameOf } from './rows.ts';
 
 /** Friday 21:00, today 18:00, Mon 4 Jan. Within a week the name of the day is enough. */
@@ -31,6 +32,8 @@ export function price(c: Ctx, x: Price): Cost {
 /** "Tonight" for what begins in the evening of this day; else the day itself. */
 export const stretch = (c: Ctx, h: Happening | undefined): string | undefined => !h ? undefined : h.when.day !== c.today ? upper(moment(c, { day: h.when.day })) : (h.when.start?.slice(11) ?? '') >= '17:00' ? 'Tonight' : 'Today';
 
+/** Whether the money is there is said only from a balance that was read of late. Otherwise what is not known is said, and from which day the last one is. */
+const notKnown = (c: Ctx, x: NonNullable<Future['unknown']>): string => (x.read ? L.balanceOld(long(c, x.read)) : L.balanceNone);
 /** `costs`: in the order that matters most for this choice. */
 export interface CardOptions { costs?: Price[]; label?: string; button?: string; next?: string; other?: Future }
 /** `other`: for the way that changes nothing, the way it stands against. Its rows are what would stay. */
@@ -41,8 +44,8 @@ export function futureCard(c: Ctx, f: Future, key: string, o: CardOptions = {}):
   const label = o.label ?? f.label, when = stretch(c, anchor);
   return {
     key, label, fits: f.fits, ...(when ? { when } : {}), day, costs: (o.costs ?? weighty(f.costs)).map((x) => price(c, x)),
-    lines: f.lines.map((l) => ({ id: l.id, name: l.name, before: ends(c, c.s.thing(l.id), l.before.ends), after: ends(c, c.s.thing(l.id), l.after.ends) })),
-    ...(o.next ? { next: o.next } : {}), button: o.button ?? label,
+    lines: f.lines.flatMap((l) => { const t = c.s.find(l.id); return t?.line ? [{ id: l.id, name: l.name, before: ends(c, t, l.before.ends), after: ends(c, t, l.after.ends) }] : []; }),
+    ...(o.next ?? f.unknown ? { next: o.next ?? notKnown(c, f.unknown!) } : {}), button: o.button ?? label,
   };
 }
 /** Where a line would stand on its date. */

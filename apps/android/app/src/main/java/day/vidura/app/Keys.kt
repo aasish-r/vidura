@@ -1,7 +1,9 @@
 package day.vidura.app
 
+import android.app.KeyguardManager
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import android.hardware.biometrics.BiometricPrompt
 import android.os.CancellationSignal
 import android.security.keystore.KeyPermanentlyInvalidatedException
@@ -21,7 +23,7 @@ class KeysPlugin : Plugin() {
         if (name != Secrets.SEALED) return call.answer { json("seed" to Secrets.load(context, name)!!.base64()) }
         // After a new fingerprint this key is gone for good. The page is told that, and not "none here".
         val open = try { Locks.decryptor(Locks.Name.SEAL, Secrets.sealedNonce(context)) } catch (_: KeyPermanentlyInvalidatedException) { return call.failed(Unreadable()) } catch (e: Exception) { return call.failed(e) }
-        touch(open, no = { call.resolve(json()) }) { call.answer { json("seed" to Secrets.loadSealed(context, it).base64()) } }
+        touch(open, no = { call.reject("cancelled", "cancelled") }) { call.answer { json("seed" to Secrets.loadSealed(context, it).base64()) } }
     }
 
     @PluginMethod
@@ -40,6 +42,22 @@ class KeysPlugin : Plugin() {
         BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "ask"
         else -> "cannot"
     }))
+
+    /**
+     * The phone's own lock, asked now: a finger, a face or its code. For whatever changes who can open the records. "none" is said only when the phone itself knows no
+     * lock at all. Closed, refused, timed out or broken is "no", because none of those says that there is no lock.
+     */
+    @PluginMethod
+    fun prove(call: PluginCall) {
+        if (!context.getSystemService(KeyguardManager::class.java).isDeviceSecure) return call.resolve(json("lock" to "none"))
+        activity.runOnUiThread {
+            BiometricPrompt.Builder(context).setTitle(context.getString(R.string.prove)).setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL).build()
+                .authenticate(CancellationSignal(), context.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = call.resolve(json("lock" to "yes"))
+                    override fun onAuthenticationError(code: Int, text: CharSequence) = call.resolve(json("lock" to "no"))
+                })
+        }
+    }
 
     private fun touch(key: Cipher, no: () -> Unit, yes: (Cipher) -> Unit) = activity.runOnUiThread {
         val screen = context.mainExecutor

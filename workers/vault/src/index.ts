@@ -1,8 +1,9 @@
 // The gate. It checks what costs nothing to check (the address, the server's own signature on an id) before anything is
 // opened, so that a stranger with a loop reaches no vault and writes no row. Everything about one person is in vault.ts.
-import { type Ring, type Signed, RingError, b64, inviteCodeHash, isVaultId, makeVaultId, newInviteCode, newSession, nextRing, packRing, sessionOf, unb64 } from '@vidura/crypto/server';
+import { b64, inviteCodeHash, isVaultId, makeVaultId, newInviteCode, newSession, packRing, sessionOf, unb64 } from '@vidura/crypto/server';
 import { decode } from '@vidura/sync/cbor';
 import { type In, LIVE, OPEN, type Out, TIMES, isCall } from '@vidura/sync/protocol';
+import { takeRings } from '@vidura/sync/server';
 import { log, mac, same, where } from '@vidura/server';
 import { Refused, Status, WHY, answer, body, read, told } from './answer.ts';
 import { goodChallenge, nameOf, newChallenge } from './challenge.ts';
@@ -40,29 +41,39 @@ async function answerTo(name: string, req: Request, env: Env): Promise<Response>
     // it opens nothing. The token follows as the first message.
     const said = (req.headers.get('sec-websocket-protocol') ?? '').split(',').map((s) => s.trim()), id = said[0] === LIVE ? unb64Safe(said[1]) : null;
     if (!id || !isVaultId(idKey(env), id)) throw new Status(401);
-    await notTooFast(env.BY_VAULT, b64(id));
+    await notTooFast(env.BY_ADDRESS, addressOf(req));
     return vaultOf(env, id).fetch(req);
   }
   if (req.method !== 'POST') throw new Status(404);
   if (name === 'invites') { await notTooFast(env.BY_ADDRESS, addressOf(req)); return invites(req, env); }
   if (!isCall(name)) throw new Status(404);
-  if (OPEN.has(name)) { await notTooFast(env.BY_ADDRESS, addressOf(req)); return answer(await open[name as Open](await read(req, name) as never, env)); }
-  // Signed in: the token names the vault. Its body is passed on unread.
+  if (OPEN.has(name)) { await notTooFast(name === 'linkGet' ? env.BY_LINK : env.BY_ADDRESS, addressOf(req)); return answer(await open[name as Open](await read(req, name) as never, env)); }
+  // Signed in: the token names the vault, and carries our mark, so one that was made up ends here. Its body is passed on unread.
   const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')?.[1], s = token ? sessionOf(idKey(env), token) : null;
-  if (!s) throw new Status(401);
-  await notTooFast(env.BY_VAULT, b64(s.vault));
-  return vaultOf(env, s.vault).fetch(req);
+  // A refused token counts where it comes from, and never at the vault: whoever knows a vault's id cannot use up the minute of its devices.
+  if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw new Status(401); }
+  await notTooFast(env.BY_SESSION, b64(s.keep));
+  const place = addressOf(req), out = await vaultOf(env, s.vault).fetch(req);
+  if (out.status === 401) await notTooFast(env.BY_ADDRESS, place);
+  return out;
 }
 const unb64Safe = (s = ''): Uint8Array | null => { try { return unb64(s); } catch { return null; } };
-const addressOf = (req: Request): string => req.headers.get('cf-connecting-ip') ?? 'none';
+/** Where a request comes from. A home or a phone has a whole network of IPv6 addresses, 2^64 of them, so there the network counts and not the address. */
+export function placeOf(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const v4 = /^(?:::ffff:)(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1]; if (v4) return v4;
+  const [left, right] = ip.toLowerCase().split('::'), a = left ? left.split(':') : [], b = right ? right.split(':') : [];
+  const all = right === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
+  return all.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
+}
+const addressOf = (req: Request): string => placeOf(req.headers.get('cf-connecting-ip') ?? 'none');
 async function notTooFast(limit: RateLimit, key: string): Promise<void> { if (!(await limit.limit({ key })).success) throw new Status(429, 60); }
 
 const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
   async begin(m, env) {
-    const vault = await checked(m.ring), sealed = m.sealed.length ? await checked(m.sealed) : null;
-    // A second device needs something else that opens the vault, here as anywhere.
-    const kinds = [...vault.members.values()].map((x) => x.kind);
-    if (kinds.filter((k) => k === 'device').length > 1 && !kinds.some((k) => k !== 'device')) throw new Refused('lone');
+    const took = await takeRings({ vault: null, sealed: null }, { vault: m.ring, sealed: m.sealed }, Date.now());
+    if ('no' in took) throw new Refused(took.no === 'behind' ? 'bad' : took.no);
+    const { vault, sealed } = took;
     // The invite is spent only once everything else is known to be right.
     if (!await doorOf(env).redeem(inviteCodeHash(m.code), unb64(vault.ring))) throw new Refused('code');
     const id = makeVaultId(idKey(env), vault.ring);
@@ -76,7 +87,7 @@ const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
   async session(m, env) {
     if (!isVaultId(idKey(env), m.vault)) throw new Refused('unknown');
     if (!await goodChallenge(env, m.vault, m.challenge, Date.now())) throw new Refused('proof');
-    const s = newSession(m.vault), how = await vaultOf(env, m.vault).signIn(m.vault, m.key, m.challenge, m.sig, nameOf(m.challenge), s.keep);
+    const s = newSession(idKey(env), m.vault), how = await vaultOf(env, m.vault).signIn(m.vault, m.key, m.challenge, m.sig, nameOf(m.challenge), s.keep);
     if (how !== 'ok') throw new Refused(how);
     const now = Date.now();
     return { token: s.token, until: now + TIMES.session, now };
@@ -98,11 +109,6 @@ const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
   },
   pushKey: async (_, env) => ({ key: pushKey(env) }),
 };
-async function checked(changes: Signed[]): Promise<Ring> {
-  let ring: Ring | null = null;
-  try { for (const c of changes) ring = (await nextRing(ring, c)).ring; } catch (e) { if (e instanceof RingError) throw new Refused('bad'); throw e; }
-  return ring!;
-}
 
 /** Only the owner of the service makes invites, with a key that is nowhere in the app. Not part of the protocol. */
 async function invites(req: Request, env: Env): Promise<Response> {

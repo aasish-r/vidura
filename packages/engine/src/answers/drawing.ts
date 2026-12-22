@@ -1,6 +1,6 @@
 // The arithmetic of a line on a page. Time is 0 to 1 from the past edge to the future edge; the value is 0 to 1 across the lane.
 // Nothing is joined across a gap, and nothing is drawn after "now" but the plan's own path.
-import { addDays, bucketOf, committed, dayNo, history, nextBucket, path, type Day, type Per, type Point, standing, strokes, type Thing } from '@vidura/core';
+import { addDays, bucketOf, committed, dayNo, FRESH, history, nextBucket, path, type Day, type Per, type Point, type Standing, standing, strokes, type Thing } from '@vidura/core';
 import type { Drawing, Mark } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
 import { L } from '../lines.ts';
@@ -12,6 +12,10 @@ const monthOf = (d: Day, n: number): Day => { let m = d.slice(0, 8) + '01'; for 
 /** Six months with now in the middle, as Track draws them. */
 export const sixMonths = (today: Day): Stretch => ({ from: monthOf(today, -2), to: monthOf(today, 4) });
 export const held = (t: Thing): boolean => ['account', 'loan', 'fund'].includes(t.line?.kind ?? '');
+/** Which day a balance is of. One that was counted on from an earlier reading says so, because an entry of today does not make it a balance of today. */
+export const ofDay = (c: Ctx, at: Standing): string => at.read && at.day > at.read ? L.countedFrom(long(c, at.read)) : L.asOf(long(c, at.read ?? at.day));
+/** The same, only where the reading behind it is too old to stand for today. */
+export function oldBalance(c: Ctx, t: Thing): string | undefined { const at = held(t) ? standing(c.s, t, c.today) : undefined; return at && dayNo(c.today) - dayNo(at.read ?? at.day) > (at.read ? FRESH : 31) ? ofDay(c, at) : undefined; }
 /** 14 pixels of a lane as a part of its height: two marks closer than that are one, with its count. */
 const NEAR = 0.034;
 
@@ -77,11 +81,11 @@ export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | un
   const line = was.strokes.map((s) => s.map((p) => ({ x: x(p.day), y: y(p.v!), at: at(p.day), value: text(p.v!) }))), route = ahead?.map((p) => ({ x: x(p.day), y: y(p.v) }));
   const target = t.target && t.target.by <= over.to ? { x: x(t.target.by), y: y(t.target.value), text: targetText(c, t), ...targetParts(c, t) } : undefined;
   const gaps = was.gaps.map((g) => ({ from: x(g.a), to: x(g.b), text: L.noData, said: L.noDataFor(g.from === g.to ? at(g.from) : `${at(g.from)} ${L.paper.to} ${at(g.to)}`, g.from === g.to) }));
-  const first = line[0][0], end = line.at(-1)!.at(-1)!, same = ps.length === 1 || first.at === end.at;
+  const first = line[0][0], end = line.at(-1)!.at(-1)!, same = ps.length === 1 || first.at === end.at, now = held(t) && !o.points ? standing(c.s, t, c.today) : undefined, of = now?.read && now.read < c.today ? `${end.value}, ${ofDay(c, now)}` : undefined;
   return {
     lived: line, ...(route ? { path: route } : {}), now: x(c.today), months: months.filter((m, i) => m.text !== months[i - 1]?.text), ...(target ? { target } : {}), ...(/^\d{4}$/.test(months[0]?.text ?? '') ? { years: true as const } : {}),
     marks: placed(c, (o.marks ?? []).filter((m) => m.day >= over.from && m.day < over.to), x, [...line.flat()], route, o.near ?? NEAR), ...(gaps.length ? { gaps } : {}), ...(o.ends ? { ends: o.ends } : {}),
-    said: [same ? L.standsAt(end.value, end.at) : L.wentFrom(first.value, first.at, end.value, end.at), ...gaps.map((g) => g.said), t.target ? L.aiming(c.f.amount(t.target.value, unit), long(c, t.target.by)) : ''].filter(Boolean).join(' '),
+    said: [of ? same ? `${of}.` : L.wentTo(first.value, first.at, of) : same ? L.standsAt(end.value, end.at) : L.wentFrom(first.value, first.at, end.value, end.at), ...gaps.map((g) => g.said), t.target ? L.aiming(c.f.amount(t.target.value, unit), long(c, t.target.by)) : ''].filter(Boolean).join(' '),
   };
 }
 /** Where the line stands at a moment, between two of its points. */

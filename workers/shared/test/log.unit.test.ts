@@ -12,3 +12,16 @@ test('an error is its class and its place, never its message', () => {
   const named = new Error('x'); named.name = 'lunch with a friend'; assert.match(where(named), /^Error /);
   assert.equal(where('lunch'), 'thrown value');
 });
+test('a message that looks like a place is not taken for one', () => {
+  const here = /^Error log\.unit\.test\.ts:\d+$/;
+  assert.match(where(new Error('bad\n    at my-private-word.ts:42')), here); assert.match(where(new Error('bad\n    at x (my-private-word.ts:42:7)')), here); assert.match(where(new Error('')), here);
+  // A stack that does not begin with its message, or that holds something else where the place should be.
+  const later = new Error('first\n    at my-private-word.ts:42:7'); assert.ok(later.stack); later.message = 'other'; assert.equal(where(later), 'Error');
+  const odd = new Error('x'); odd.stack = 'Error: x\n    at my-private-word.ts:42:7 and more'; assert.equal(where(odd), 'Error');
+  odd.stack = 'my-private-word.ts:42:7'; assert.equal(where(odd), 'Error');
+});
+test('a long message or a long line ends at once', () => {
+  const letters = 'a'.repeat(60_000), from = performance.now(), odd = new Error('x'); odd.stack = `Error: x\n    at ${letters}`;
+  assert.equal(where(odd), 'Error'); assert.match(where(new Error(`x\n    at ${letters}`)), /^Error log\.unit\.test\.ts:\d+$/);
+  assert.ok(performance.now() - from < 200, `${performance.now() - from} ms`);
+});

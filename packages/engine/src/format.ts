@@ -18,10 +18,13 @@ export interface Format {
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+/** How a country writes its own figures: "en-BR" would group as Americans do, and "pt-BR" writes R$ 2.400.000. Where the script is not Latin, English as it is written there: ₹24,00,000. */
+const figuresOf = (locale: string): string => { const l = new Intl.Locale(locale); if (!l.region) return locale; const m = new Intl.Locale(`und-${l.region}`).maximize(); return m.script === 'Latn' ? `${m.language}-${l.region}` : `en-${l.region}`; };
 /** Words are English because Vidura's sentences are. Digits, their grouping and the order of day and month follow the locale. */
 export function createFormat(locale: string): Format {
-  const made = new Map<string, Intl.NumberFormat>();
-  const intl = (key: string, o: Intl.NumberFormatOptions) => made.get(key) ?? made.set(key, new Intl.NumberFormat(locale, o)).get(key)!;
+  const made = new Map<string, Intl.NumberFormat>(), own = figuresOf(locale);
+  // "2.4M" is a short word, and stays in English. "2.400.000" is only digits, and those are written as at home.
+  const intl = (key: string, o: Intl.NumberFormatOptions) => made.get(key) ?? made.set(key, new Intl.NumberFormat(o.notation === 'compact' ? locale : own, o)).get(key)!;
   const monthFirst = /-(US|PH)\b/.test(locale);
   const dated = (n: number, month: string) => monthFirst ? `${month} ${n}` : `${n} ${month}`;
   const monthOf = (d: Day) => MONTHS[+d.slice(5, 7) - 1];

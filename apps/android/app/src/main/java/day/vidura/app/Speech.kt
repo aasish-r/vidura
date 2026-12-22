@@ -3,6 +3,7 @@ package day.vidura.app
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -30,6 +31,12 @@ internal fun whyEnded(error: Int, asked: Boolean) = when (error) {
     SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "fetch"
     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> ""
     else -> if (asked) "" else "failed"
+}
+
+/** The languages somebody chose, or none. On the disk before it answers, because the app may be stopped a moment later. false: they could not be kept. */
+internal fun keepSpoken(kept: SharedPreferences.Editor, all: List<String>): Boolean {
+    if (all.isEmpty()) kept.remove("speaks") else { kept.putString("speaks", all.joinToString(",")); kept.putString("languages", all.joinToString(",")) }
+    return kept.commit()
 }
 
 /** What the person speaks, as the recogniser writes it: the same tag, or else the same language from another country. A language they did not name is never among them. */
@@ -160,8 +167,7 @@ object Ear {
 
     /** What the person said they speak. Empty: they said nothing, and the phone's own settings hold. */
     fun mine(ctx: Context) = Kept.of(ctx).getString("speaks", null)?.split(',').orEmpty()
-    /** On the disk before it answers: an app that is stopped a moment later has kept it. */
-    fun speaks(ctx: Context, all: List<String>) = Kept.of(ctx).edit().apply { if (all.isEmpty()) remove("speaks") else { putString("speaks", all.joinToString(",")); putString("languages", all.joinToString(",")) } }.commit()
+    fun speaks(ctx: Context, all: List<String>) = keepSpoken(Kept.of(ctx).edit(), all)
 
     fun onMain(work: () -> Unit) { main.post(work) }
 }

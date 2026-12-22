@@ -3,13 +3,15 @@
 //   a browser   locked by a WebCrypto key that cannot be exported (below)
 //   a passkey   not kept at all: the authenticator gives the same secret each time (PRF)
 //   paper       not kept at all: typed in
-import { type Bytes, derive, rand, utf8 } from './bytes.ts'
+import { type Bytes, b64, derive, rand, utf8 } from './bytes.ts'
 import { type Holder, holder } from './identity.ts'
 
 /** The vault and the sealed values have separate rings, so each holder has two seeds that do not reveal each other. */
 export type Which = 'vault' | 'sealed'
 
 export const newDeviceSeed = (): Bytes => rand(32)
+/** What a device is called in the ring. Worked out from its seed, so that a device stopped halfway through coming in is the same one when it goes on. */
+export const deviceId = (seed: Bytes): string => b64(derive(seed, 'vidura/1/device-id').slice(0, 16))
 /** The key for the encrypted database on this device. Lost with the seed, on purpose: the records come back from the vault. */
 export const databaseKey = (seed: Bytes): Bytes => derive(seed, 'vidura/1/local-db')
 export const paperHolder = (secret: Bytes, which: Which): Promise<Holder> => holder(derive(secret, `vidura/1/paper-${which}`))

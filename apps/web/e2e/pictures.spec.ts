@@ -28,6 +28,14 @@ const tooWide = (page: Page) => page.evaluate(() => {
   }
   // The name of a target that leaves the card its line is drawn on.
   for (const e of document.querySelectorAll('.chart .goal-text')) { const own = e.getBoundingClientRect(), card = e.closest('.chart')!.getBoundingClientRect(); if (own.right > card.right || own.left < card.left) out.push(`out of its card: ${e.textContent} ${Math.round(own.right)} of ${Math.round(card.right)}`); }
+  // A name in the timetable shows whole lines only: a line is all there, or it is not there. A word that goes on past the edge ends in dots.
+  for (const name of document.querySelectorAll<HTMLElement>('.timetable .name')) {
+    const block = name.closest('.block')!.getBoundingClientRect(), box = name.getBoundingClientRect(), all = document.createRange(); if (!box.width || name.closest('.hidden')) continue;
+    all.selectNodeContents(name);
+    const end = Math.min(box.bottom, block.bottom), lines = [...all.getClientRects()];
+    if (lines.some((l) => l.top < end - 2 && l.bottom > end + 1) || !lines.some((l) => l.bottom <= end + 1)) out.push(`half a line: ${name.textContent}`);
+    if (name.scrollWidth > name.clientWidth + 1 && getComputedStyle(name).textOverflow !== 'ellipsis') out.push(`cut at the side: ${name.textContent}`);
+  }
   // Words that run out of their own box, over what stands beside them.
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {

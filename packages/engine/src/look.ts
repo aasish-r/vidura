@@ -1,9 +1,11 @@
 // Looking things up: by word, by date and by line. The page that finds things and the answer to a question both look here, so they find the same.
-import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, spending, terms, type Thing } from '@vidura/core';
+import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, spending, standing, terms, type Thing, goesBy } from '@vidura/core';
 import type { Found, Looked, Query, Sum } from '@vidura/assistant';
-import { cameTo, nameOf, nextDay, strip } from './answers/rows.ts';
+import { ofDay } from './answers/drawing.ts';
+import { cameTo, nameOf, nextDay, outsider, strip } from './answers/rows.ts';
 import { standingText } from './answers/track.ts';
 import { spoken, upper } from './format.ts';
+import { L } from './lines.ts';
 import { searchable } from './saved.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -24,8 +26,8 @@ export function search(c: Ctx, words: string, o: { from?: Hit['from'][]; not?: I
   const ids = (q: string) => c.sql!.all<{ id: Id }>('SELECT rec.id FROM words JOIN rec ON rec.n = words.rowid WHERE words MATCH ?', [q]).map((x) => c.s.get(x.id));
   const take = (rs: Iterable<Rec | undefined>, fits: (h: Hit) => boolean): Hit[] => { const out: Hit[] = []; for (const r of rs) { const h = r && r.id !== o.not ? hit(c, r) : undefined; if (h && (!o.from || o.from.includes(h.from)) && fits(h)) out.push(h); } return out; };
   const holds = (h: Hit) => { const t = h.text.toLowerCase(); return long.length ? long.some(([w, f]) => ([...w].length >= 3 && t.includes(w)) || (f.length >= 3 && h.fold.includes(f))) : ws.some(([w]) => (t.match(/[\p{L}\p{M}\p{N}]+/gu) as string[] | null ?? []).includes(w)); };
-  let found = take(c.sql && m.fts ? ids(m.fts) : c.s.recs.values(), holds);
-  if (!found.length) { const q = near(words); if (q) found = take(c.sql ? ids(q) : c.s.recs.values(), (h) => ws.some(([, f]) => f.length >= 5 && share(f, h.fold) >= 0.6)); }
+  let found = take(c.sql && m.fts ? ids(m.fts) : [...c.s.things(), ...c.s.haps()], holds);
+  if (!found.length) { const q = near(words); if (q) found = take(c.sql ? ids(q) : [...c.s.things(), ...c.s.haps()], (h) => ws.some(([, f]) => f.length >= 5 && share(f, h.fold) >= 0.6)); }
   // The same words from the same day in the same order on every device.
   return rank(words, found.sort((a, b) => (a.r.id < b.r.id ? -1 : 1)));
 }
@@ -49,12 +51,13 @@ const SPEND = /\b(spen[dt]|spending|kharch\w*|paid|cost|expenses?)\b/i, WHEN = /
 /** `not`: the sentence that asks. */
 export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] } {
   let ask: Thing['ask']; const out = notFor(c, q.said), found: Found[] = [], sums: Sum[] = [], missing: string[] = [], { a, b, said, given } = stretch(c, q), what = [q.what, q.who?.name].filter(Boolean).join(' '), all = `${q.said} ${q.what}`, until = b < c.today ? b : c.today;
-  const words = (from: Found['from'][], fits: (r: Rec) => boolean = () => true) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !out.has(x.r.id) && fits(x.r)).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); };
+  const words = (from: Found['from'][], fits: (r: Rec) => boolean = () => true) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !out.has(x.r.id) && fits(x.r)).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / '), ...by(h.r) }); };
+  const by = (r: Rec): Pick<Found, 'by'> => { const o = outsider(c, r); return o ? { by: o.who ? `from ${o.who}` : 'shared with them' } : {}; };
   const row = (h: Happening): Found => ({ id: h.id, at: h.when.day, from: 'record', text: [h.when.start && c.f.clock(h.when.start), nameOf(c.s, h), h.state === 'done' && cameTo(c, h)].filter(Boolean).join(', ') });
   if (q.do === 'ask_words') {
     words(['said', 'note']); words(['known'], (r) => !isThing(r) || !r.always); if (!found.length) words(['record']);
     // A line came from a sentence that may name nothing: "Make it 1.2 lakh." It is part of what was said.
-    for (const f of found.filter((x) => x.from === 'known').slice(0, 5)) for (const x of (c.s.find(f.id)?.from ?? [])) { const r = c.s.get(x.id), h = r && !out.has(x.id) && x.id !== not && !found.some((y) => y.id === x.id) ? hit(c, r) : undefined; if (h?.from === 'said' && (!given || (h.at >= a && h.at <= b))) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); }
+    for (const f of found.filter((x) => x.from === 'known').slice(0, 5)) for (const x of (c.s.find(f.id)?.from ?? [])) { const r = c.s.get(x.id), h = r && !out.has(x.id) && x.id !== not && !found.some((y) => y.id === x.id) ? hit(c, r) : undefined; if (h?.from === 'said' && (!given || (h.at >= a && h.at <= b))) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / '), ...by(h.r) }); }
   }
   else if (q.do === 'ask_known') words(['known', 'note']);
   else {
@@ -63,13 +66,13 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
     const p = pick(c.s, q.what || q.said, lines.filter((t) => t.line!.unit !== 'dose')), line = 'one' in p ? p.one : undefined, money = SPEND.test(all);
     if (line) ask = { of: line.line!.shape === 'sum' ? (line.line!.unit === 'count' ? 'count' : 'sum') : 'level', thing: line.id, per: line.line!.shape === 'sum' ? 'month' : 'week' };
     if (line && line.line!.kind !== 'spend') lineSums(c, line, { a, b: until, said, given }, sums, missing);
-    else if (money || line) spendSums(c, line?.id === 'spending' ? undefined : line, q, { a, b: until, said }, sums, found, row);
+    else if (money || line) spendSums(c, goesBy(line?.id, 'spending') ? undefined : line, q, { a, b: until, said }, sums, found, row);
     else if (FREE.test(all) && given) { for (let d = a < c.today ? c.today : a; d <= b && sums.length < 7; d = addDays(d, 1)) sums.push({ value: strip(c, d).spoken.replace(/ free$/, ''), kind: 'a length of time', covers: `free on ${c.f.day(d, { long: true })}, outside sleep, work and what is planned` }); }
     else if (WAITED.test(all)) for (const t of noDay(c.s, c.w.me, c.today).filter((t) => t.made).sort((x, y) => (x.made! < y.made! ? -1 : 1)).slice(0, 3)) found.push({ id: t.id, at: t.made!.slice(0, 10), from: 'record', text: `${t.name}. No day yet` });
     else {
       const h = q.what ? last(c, q.what) : undefined;
       if (h && WHEN.test(all)) { sums.push({ value: spoken(c.f, h.when.day, c.today), kind: 'a day', covers: `the last time: ${nameOf(c.s, h)}` }); found.push(row(h)); }
-      else if (given && (OPEN.test(all) || !q.what)) for (const x of c.s.between(a, b).filter((x) => x.act === 'do' && x.state !== 'skipped' && nameOf(c.s, x) && c.s.find(x.thing)?.serves !== 'sleep').slice(0, 30)) found.push(row(x));
+      else if (given && (OPEN.test(all) || !q.what)) for (const x of c.s.between(a, b).filter((x) => x.act === 'do' && x.state !== 'skipped' && nameOf(c.s, x) && !goesBy(c.s.find(x.thing)?.serves, 'sleep')).slice(0, 30)) found.push(row(x));
       else { words(['record', 'said', 'note', 'known']); for (const f of found.slice(0, 5)) { const t = c.s.find(f.id), d = t && isTask(t) ? nextDay(c, t)?.when.day ?? t.due?.day : undefined; if (d) f.text += `, ${spoken(c.f, d, c.today)}`; } }
     }
   }
@@ -89,11 +92,21 @@ function doseDays(c: Ctx, t: Thing, sums: Sum[]): void {
   const had = c.s.touching(t.id).filter((h) => h.state === 'done').map((h) => h.when.day).sort().at(-1), next = c.s.between(c.today, addDays(c.today, 40)).find((h) => h.state === 'planned' && c.s.find(h.thing)?.serves === t.id)?.when.day;
   if (had) sums.push({ value: spoken(c.f, had, c.today), kind: 'a day', covers: `the last time ${t.name} was marked as taken` }); if (next) sums.push({ value: spoken(c.f, next, c.today), kind: 'a day', covers: `when ${t.name} is next due` });
 }
+/** What a line's own figure is a figure of. A balance has the day it was read, a last reading its day, and the rest their stretch: none of them is simply "today". */
+function asItStands(c: Ctx, t: Thing): string {
+  const at = standing(c.s, t, c.today)!; switch (at.is) {
+    case 'balance': return ofDay(c, at);
+    case 'last': return L.readOn(spoken(c.f, at.day, c.today));
+    case 'mean': return L.latelyIs;
+    case 'best': return L.bestIs;
+    case 'total': return L.monthIs;
+  }
+}
 interface Over { a: Day; b: Day; said: string; given?: boolean }
 /** A line over a stretch, by the line's own way of adding up. Days without data are named and never counted as nothing. */
 function lineSums(c: Ctx, t: Thing, o: Over, sums: Sum[], missing: string[]): void {
   const u = t.line!.unit, held = ['account', 'loan', 'fund'].includes(t.line!.kind ?? ''), kind = isMoney(u) ? 'an amount' as const : u === 'min' ? 'a length of time' as const : u === 'count' ? 'a count' as const : 'a reading' as const;
-  const now = standingText(c, t); if (now && (!o.given || held)) sums.push({ value: now, kind, covers: `${t.name}, as it stands today` });
+  const now = standingText(c, t); if (now && (!o.given || held)) sums.push({ value: now, kind, covers: `${t.name}, ${asItStands(c, t)}` });
   if (t.target) sums.push({ value: `${c.f.amount(t.target.value, u)} by ${spoken(c.f, t.target.by, c.today)}`, kind: 'a reading', covers: `the target of ${t.name}` });
   if (held || !o.given) return;
   const ps = history(c.s, t, 'day', o.a, o.b), vs = ps.filter((p) => p.v !== null).map((p) => p.v!); if (o.b > c.today || o.a > c.today) return;
@@ -127,7 +140,7 @@ export function notFor(c: Ctx, said: string): Set<Id> {
 }
 /** Their own words after an earlier choice like this one: what they said about it later, not what they asked. */
 export function earlier(c: Ctx, words: string, not: Id, out: Set<Id> = new Set()): { id: Id; text: string } | undefined {
-  const h = best(words, search(c, words, { from: ['said'], not })).filter((x) => !isThing(x.r) && !out.has(x.r.id) && !x.text.includes('?') && x.text.length <= 280 && !(x.r as Happening).reply?.line && x.at <= c.today && dayNo(c.today) - dayNo(x.at) <= 400)[0]; return h && { id: h.r.id, text: h.text };
+  const h = best(words, search(c, words, { from: ['said'], not })).filter((x) => !isThing(x.r) && !outsider(c, x.r) && !out.has(x.r.id) && !x.text.includes('?') && x.text.length <= 280 && !(x.r as Happening).reply?.line && x.at <= c.today && dayNo(c.today) - dayNo(x.at) <= 400)[0]; return h && { id: h.r.id, text: h.text };
 }
 /** Things a sentence may mean by a name. `note` tells two of the same name apart by their day. */
 export function named(c: Ctx, words: string, among: 'open' | 'entry' | 'known'): { id: Id; name: string; note?: string }[] {
@@ -140,7 +153,7 @@ export function named(c: Ctx, words: string, among: 'open' | 'entry' | 'known'):
   if (among === 'entry') {
     const hs = s.between(addDays(c.today, -60), c.today).filter((h) => h.act === 'do' && h.state === 'done' && nameOf(s, h)).reverse(); return choose(hs.map((h) => asThing(h.id, nameOf(s, h)))).slice(0, 5).map((t) => ({ id: t.id, name: t.name, ...note((s.get(t.id) as Happening | undefined)?.when.day) }));
   }
-  const things = s.things().filter((t) => (isTask(t) || t.role === 'rhythm' || t.role === 'goal' || t.role === 'project') && t.state !== 'done' && t.state !== 'dropped' && t.serves !== 'sleep');
+  const things = s.things().filter((t) => (isTask(t) || t.role === 'rhythm' || t.role === 'goal' || t.role === 'project') && t.state !== 'done' && t.state !== 'dropped' && !goesBy(t.serves, 'sleep'));
   // A plan with words of its own, or a meeting from a calendar, is meant by name as well.
   const loose = s.between(c.today, addDays(c.today, 30)).filter((h) => h.act === 'do' && h.state === 'planned' && !h.thing && h.text), day = (id: Id) => { const t = s.find(id), h = t ? nextDay(c, t) : loose.find((x) => x.id === id); return h?.when.day; };
   return choose([...things, ...loose.map((h) => asThing(h.id, h.text!))]).map((t) => ({ id: t.id, name: t.name, ...note(day(t.id)) }));

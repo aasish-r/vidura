@@ -1,0 +1,478 @@
+{
+ "about": "Thirteen invented people for the release cases. Every case names one of them. No real person is meant.",
+ "cork": {
+  "about": "A hairdresser in Cork with a daughter of twelve and a mortgage",
+  "now": "2027-03-23T18:45:00+00:00",
+  "zone": "Europe/Dublin",
+  "country": "IE",
+  "locale": "en-IE",
+  "currency": "EUR",
+  "address": "",
+  "people": [
+   {
+    "name": "Aoife",
+    "is": "daughter, twelve"
+   },
+   {
+    "name": "Siobhán",
+    "is": "works at the next chair"
+   },
+   {
+    "name": "Declan",
+    "is": "husband"
+   }
+  ],
+  "kin_words": [
+   "Mam"
+  ],
+  "places": [
+   "Ballincollig"
+  ],
+  "hours": "Tue-Sat 09:00-18:00",
+  "lights_out": "23:00",
+  "open": [
+   "Mortgage",
+   "Colour order",
+   "Aoife: braces",
+   "Car test",
+   "Mam's birthday"
+  ]
+ },
+ "adelaide": {
+  "about": "An apprentice electrician of twenty in Adelaide who shares a house",
+  "now": "2027-01-28T16:20:00+10:30",
+  "zone": "Australia/Adelaide",
+  "country": "AU",
+  "locale": "en-AU",
+  "currency": "AUD",
+  "address": "",
+  "people": [
+   {
+    "name": "Jaxon",
+    "is": "housemate"
+   },
+   {
+    "name": "Bree",
+    "is": "girlfriend"
+   },
+   {
+    "name": "Stavros",
+    "is": "boss"
+   }
+  ],
+  "kin_words": [
+   "Nan"
+  ],
+  "places": [
+   "Prospect"
+  ],
+  "hours": "Mon-Fri 07:00-15:30",
+  "lights_out": "21:45",
+  "open": [
+   "Rego",
+   "Capstone exam",
+   "Meter reading",
+   "Test the leads",
+   "Skin check"
+  ]
+ },
+ "mysuru": {
+  "about": "A librarian in Mysuru who lives with her grandmother and a cat",
+  "now": "2027-11-18T17:35:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "madam",
+  "people": [
+   {
+    "name": "Girish",
+    "is": "brother"
+   },
+   {
+    "name": "Sumithra",
+    "is": "colleague"
+   },
+   {
+    "name": "Appu",
+    "is": "cat"
+   }
+  ],
+  "kin_words": [
+   "Ajji"
+  ],
+  "places": [
+   "Kuvempunagar"
+  ],
+  "hours": "Mon-Sat 09:00-16:30",
+  "lights_out": "22:30",
+  "open": [
+   "Stock check",
+   "Catalogue the new books",
+   "Ajji's hearing aid",
+   "Appu: vaccination",
+   "Water bill"
+  ]
+ },
+ "radio": {
+  "about": "A radio producer in Nashik, five months pregnant, with a daughter of four",
+  "now": "2027-06-23T14:10:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Sameer",
+    "is": "husband"
+   },
+   {
+    "name": "Anvi",
+    "is": "daughter, four"
+   },
+   {
+    "name": "Nirmala",
+    "is": "neighbour"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Gangapur Road"
+  ],
+  "hours": "Mon-Fri 11:00-19:00",
+  "lights_out": "22:15",
+  "open": [
+   "Scan",
+   "Monsoon special",
+   "Anvi: rain boots",
+   "Leave letter",
+   "Cot and pram"
+  ]
+ },
+ "father": {
+  "about": "A court typist in Cuttack whose father died three weeks ago",
+  "now": "2027-10-19T09:30:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Baba",
+    "is": "father, died on 28 September"
+   },
+   {
+    "name": "Subrat",
+    "is": "younger brother"
+   },
+   {
+    "name": "Lipika",
+    "is": "wife"
+   }
+  ],
+  "kin_words": [
+   "Bou"
+  ],
+  "places": [
+   "Buxi Bazaar"
+  ],
+  "hours": "Mon-Fri 10:00-17:00",
+  "lights_out": "22:30",
+  "open": [
+   "Certificate copies",
+   "Baba's bank papers",
+   "Baba's bicycle",
+   "Return the hospital bed",
+   "Typing backlog"
+  ]
+ },
+ "tucson": {
+  "about": "A dog groomer in Tucson with one van",
+  "now": "2027-09-14T12:05:00-07:00",
+  "zone": "America/Phoenix",
+  "country": "US",
+  "locale": "en-US",
+  "currency": "USD",
+  "address": "",
+  "people": [
+   {
+    "name": "Marisol",
+    "is": "runs the van with her"
+   },
+   {
+    "name": "Wade",
+    "is": "husband"
+   },
+   {
+    "name": "Biscuit",
+    "is": "dog"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Sam Hughes"
+  ],
+  "hours": "Tue-Sat 09:00-17:00",
+  "lights_out": "22:30",
+  "open": [
+   "Van registration",
+   "Clipper blades",
+   "Quarterly taxes",
+   "Eye drops for Biscuit",
+   "Thank-you cards"
+  ]
+ },
+ "utrecht": {
+  "about": "A gardener in Utrecht with a son of ten",
+  "now": "2027-04-14T20:20:00+02:00",
+  "zone": "Europe/Amsterdam",
+  "country": "NL",
+  "locale": "nl-NL",
+  "currency": "EUR",
+  "address": "",
+  "people": [
+   {
+    "name": "Sanne",
+    "is": "partner"
+   },
+   {
+    "name": "Bram",
+    "is": "zoon, tien"
+   },
+   {
+    "name": "Joris",
+    "is": "maat"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Lombok"
+  ],
+  "hours": "Mon-Fri 07:30-16:30",
+  "lights_out": "22:30",
+  "open": [
+   "Offerte voor de binnentuin",
+   "Schutting schilderen",
+   "Btw-aangifte",
+   "Bram: zwemles",
+   "Overleg met Joris"
+  ]
+ },
+ "umea": {
+  "about": "A preschool teacher in Umeå",
+  "now": "2027-02-17T15:40:00+01:00",
+  "zone": "Europe/Stockholm",
+  "country": "SE",
+  "locale": "sv-SE",
+  "currency": "SEK",
+  "address": "",
+  "people": [
+   {
+    "name": "Nils",
+    "is": "sambo"
+   },
+   {
+    "name": "Ebba",
+    "is": "kollega"
+   }
+  ],
+  "kin_words": [
+   "Mormor"
+  ],
+  "places": [
+   "Haga"
+  ],
+  "hours": "Mon-Fri 07:00-15:30",
+  "lights_out": "22:15",
+  "open": [
+   "Hyran",
+   "Skidorna till verkstan",
+   "Boka tvättid",
+   "Deklaration"
+  ]
+ },
+ "izmir": {
+  "about": "A barber in İzmir with a son of nine",
+  "now": "2027-05-25T13:00:00+03:00",
+  "zone": "Europe/Istanbul",
+  "country": "TR",
+  "locale": "tr-TR",
+  "currency": "TRY",
+  "address": "",
+  "people": [
+   {
+    "name": "Elif",
+    "is": "eş"
+   },
+   {
+    "name": "Kerem",
+    "is": "oğul, dokuz"
+   },
+   {
+    "name": "Rıza",
+    "is": "çırak"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Bornova"
+  ],
+  "hours": "Mon-Sat 09:00-20:00",
+  "lights_out": "23:30",
+  "open": [
+   "Dükkân kirası",
+   "Jilet siparişi",
+   "Kerem: diş teli",
+   "Vergi"
+  ]
+ },
+ "rosario": {
+  "about": "A vet's assistant in Rosario",
+  "now": "2027-08-05T19:10:00-03:00",
+  "zone": "America/Argentina/Cordoba",
+  "country": "AR",
+  "locale": "es-AR",
+  "currency": "ARS",
+  "address": "",
+  "people": [
+   {
+    "name": "Facundo",
+    "is": "novio"
+   },
+   {
+    "name": "Vera",
+    "is": "jefa, veterinaria"
+   },
+   {
+    "name": "Rulo",
+    "is": "perro"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Echesortu"
+  ],
+  "hours": "Mon-Fri 09:00-18:00",
+  "lights_out": "00:00",
+  "open": [
+   "Alquiler",
+   "Monotributo",
+   "Arreglar la persiana",
+   "Alimento para Rulo"
+  ]
+ },
+ "nantes": {
+  "about": "A postwoman in Nantes with a daughter of six",
+  "now": "2027-12-07T14:30:00+01:00",
+  "zone": "Europe/Paris",
+  "country": "FR",
+  "locale": "fr-FR",
+  "currency": "EUR",
+  "address": "",
+  "people": [
+   {
+    "name": "Maëlle",
+    "is": "fille, six ans"
+   },
+   {
+    "name": "Yann",
+    "is": "frère"
+   },
+   {
+    "name": "Solène",
+    "is": "voisine"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Chantenay"
+  ],
+  "hours": "Mon-Sat 06:30-13:00",
+  "lights_out": "22:00",
+  "open": [
+   "Costume pour le spectacle",
+   "Ramoner la cheminée",
+   "Rapporter les livres",
+   "Cadeau pour Yann"
+  ]
+ },
+ "amritsar": {
+  "about": "A bridal make-up artist in Amritsar, in the middle of the wedding season",
+  "now": "2027-11-30T11:15:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Jasleen",
+    "is": "assistant"
+   },
+   {
+    "name": "Navdeep",
+    "is": "friend"
+   },
+   {
+    "name": "Gurpreet",
+    "is": "brother"
+   }
+  ],
+  "kin_words": [
+   "Biji"
+  ],
+  "places": [
+   "Ranjit Avenue"
+  ],
+  "hours": "No fixed hours",
+  "lights_out": "23:30",
+  "open": [
+   "Kit refill",
+   "Bride on Saturday",
+   "Lash order",
+   "Photos for the page"
+  ]
+ },
+ "guard": {
+  "about": "A night guard in Noida who sends money to his village and is paying off a debt",
+  "now": "2027-07-08T19:05:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Savitri",
+    "is": "wife, in the village"
+   },
+   {
+    "name": "Rinku",
+    "is": "younger brother"
+   },
+   {
+    "name": "Choudhary",
+    "is": "lent him money"
+   },
+   {
+    "name": "Dharmender",
+    "is": "supervisor"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Mamura"
+  ],
+  "hours": "Every night 20:00-08:00",
+  "lights_out": "09:30",
+  "open": [
+   "Choudhary ji's money",
+   "Committee instalment",
+   "Room rent",
+   "Rinku: ITI form",
+   "Torch battery"
+  ]
+ }
+}

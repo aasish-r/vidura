@@ -24,3 +24,10 @@ The lead compares: when the tree that would be joined is the tree that was teste
 **Before `main`, before anything is deployed and before a release, everything runs on GitHub from nothing, whatever stood in a commit.**
 
 A line `Tested-tree` for something that was not run is the one thing here that is not forgiven. What was not run is left out of the line and said in the closing post.
+
+## Downloads and caches
+
+- **Only `caches.yml` fills a cache, and only on `main`.** Every branch reads it: packages, each browser by itself, and what Gradle fetched. A cache that a branch saves is seen by that branch alone, so the same browsers lay there 29 times.
+- **On `main`, for a tag and beside a secret nothing is read from a cache.** What goes to people is built from what the lockfile names.
+- **A download that is refused** (`tools/again.sh`) is tried again after 20 and after 60 seconds. If it is refused a third time the job says "Download refused": start it again, there is nothing to look for.
+- The key that test builds are signed with, `android-test-key-1`, is the one exception. Do not delete it: builds install over each other with it.

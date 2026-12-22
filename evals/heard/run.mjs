@@ -18,7 +18,7 @@ import { cases, expect, perfect } from './said.mjs';
 
 const args = process.argv.slice(2), what = args.find((a) => /^(phone|perfect|live)$/.test(a)), show = args.includes('--show');
 /** Today's figures. They may get better, and then they are written down anew. They may not get worse. */
-const EXPECTED = { filedWrong: 0, apart: 17, unseen: 14, right: 244 };
+const EXPECTED = { filedWrong: 0, apart: 13, unseen: 10, right: 248 };
 const say = (...s) => { if (show) console.log('  ', ...s); }, every = cases.flatMap((c) => c.texts.map((text, i) => ({ c, text, i })));
 const check = (c, text, out) => score({ text, expect: expect(c) }, out, world);
 let bad = false;

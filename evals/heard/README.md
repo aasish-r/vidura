@@ -27,12 +27,14 @@ node evals/heard/run.mjs live --show ...   # the model. The lead starts it
 
 ## What it said on 22 December 2026
 
+In the evening of the work, after V4 had mended what the first run found. Before that it was 244, 83, and 78.
+
 | | |
 | --- | --- |
 | **The phone alone**, 260 ways of writing | 8 filed right, 3 stopped for care, 249 kept word for word, **none filed wrong** |
-| **A perfect reader, our code behind it** | 244 of 257 right |
-| **The same sentence in two scripts** | 78 of 95 give the same |
-| **Heard wrongly and looking right** | the page says the wrong word again in 78 of 92: hours 17 of 17, names 9 of 9, sums 32 of 36, days 12 of 15, other words 8 of 15 |
+| **A perfect reader, our code behind it** | 248 of 257 right |
+| **The same sentence in two scripts** | 82 of 95 give the same |
+| **Heard wrongly and looking right** | the page says the wrong word again in 82 of 92: hours 17 of 17, names 9 of 9, sums 36 of 36, days 12 of 15, other words 8 of 15 |
 
 So with no connection a spoken sentence is safe and hardly ever understood. A person who speaks needs the model, or types.
 

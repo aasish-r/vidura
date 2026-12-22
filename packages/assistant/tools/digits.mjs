@@ -36,6 +36,10 @@ for (const file of fs.readdirSync(from).filter((f) => f.endsWith('-SpelloutRules
   }
 }
 for (const [k, row] of Object.entries(SAID)) row.split('|').forEach((w, i) => { put(k.replace(/\d$/, ''), i, w.split(' ').map((x) => x.normalize('NFC'))); });
+/** Hindi has a word of its own for every number to ninety-nine, and sums are said in them. */
+const hindi = [], also = { 5: 'पाँच', 6: 'छः छे छ', 7: 'सात', 9: 'नौं', 19: 'उन्नीस', 25: 'पच्चीस', 50: 'पचास' };
+for (const line of fs.readFileSync(path.join(from, 'hi-SpelloutRules.txt'), 'utf8').split('\n')) { const m = /^(\d\d?): ([\p{Script=Devanagari}]+);$/u.exec(line.trim()); if (m) hindi[+m[1]] ??= m[2]; }
+if (hindi.filter(Boolean).length !== 100) { console.error('Hindi is not whole.'); process.exit(1); }
 const rows = Object.entries(table).filter(([, t]) => t.slice(0, 10).filter((s) => s.size).length > 6).sort(([a], [b]) => (a < b ? -1 : 1)).map(([l, t]) => `  ${l}: '${t.map((s) => [...s].join(' ')).join('|').replace(/'/g, "\\'")}',`);
 const out = `// Made by packages/assistant/tools/digits.mjs. Do not edit: change what is said by hand there, and run it again.
 // Words from Unicode CLDR 49, rule-based number formats (https://github.com/unicode-org/cldr, licence Unicode-3.0, © Unicode, Inc.), and what people say besides.
@@ -43,6 +47,8 @@ const out = `// Made by packages/assistant/tools/digits.mjs. Do not edit: change
 export const DIGITS: Record<string, string> = {
 ${rows.join('\n')}
 };
+/** Hindi from 0 to 99, one word each. "/" parts two spellings. */
+export const HINDI = '${hindi.map((w, i) => [...new Set([w, ...(also[i] ?? '').split(' ')])].filter(Boolean).join('/')).join(' ')}';
 `;
 if (Buffer.byteLength(out) > ENOUGH) { console.error(`${Buffer.byteLength(out)} bytes: every phone loads this, and ${ENOUGH} is the limit.`); process.exit(1); }
 fs.writeFileSync(new URL('../src/digits.ts', import.meta.url), out); console.log(`${rows.length} languages, ${Buffer.byteLength(out)} bytes`);

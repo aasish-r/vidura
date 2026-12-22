@@ -1,7 +1,7 @@
 // The stage for the eight people of docs/personas. An agent that plays one of them sees a picture and hears what a screen reader hears, and nothing else.
 //   node evals/personas/stage.mjs open kabir            their own small world on this machine, with a stand-in for the model. Needs `vite build` in apps/web
 //        --laptop      at a computer      --at https://… --invite CODE   the real address, one day only, because no clock there can be moved
-//        --model real  the real model behind our own relay on this machine, with the key in MODEL_KEY. It costs money: the lead starts it
+//        --model http://…  what the relay asks a model goes there and not to the stand-in. Only play.mjs does that
 //   node evals/personas/stage.mjs close kabir           forgets everything through the app, sees that it is gone, takes all down, and writes the page of results
 // `open` stays until it is closed. It prints the folder in which the agent has to sit: see README.md.
 import { spawn } from 'node:child_process';
@@ -34,7 +34,7 @@ let site, invite, ahead = 0;
 if (away) { site = away.replace(/\/$/, ''); invite = flag('invite'); if (!invite) { console.log('Everybody needs an invite of their own: --invite CODE'); process.exit(1); } } else {
   if (!existsSync(path.join(root, 'apps/web/dist/index.html'))) { console.log('Build it first: cd apps/web && npx vite build'); process.exit(1); }
   base = 4300 + 20 * Object.keys(PEOPLE).indexOf(name);
-  world = spawn('node', ['e2e/world/world.mjs'], { cwd: path.join(root, 'apps/web'), env: { ...process.env, WORLD: `${base}`, ...(flag('model') === 'real' ? { MODEL: 'real' } : {}) }, stdio: 'ignore' });
+  world = spawn('node', ['e2e/world/world.mjs'], { cwd: path.join(root, 'apps/web'), env: { ...process.env, WORLD: `${base}`, ...(flag('model') ? { MODEL: flag('model') } : {}) }, stdio: 'ignore' });
   world.on('exit', (code) => { if (code) console.log(`Their world ended by itself (${code}).`); });
   for (let i = 0; ; i++) { if (await control('ready').then(() => true, () => false)) break; if (i > 120 || world.exitCode !== null) { console.log('Their world did not start.'); process.exit(1); } await wait(500); }
   site = `http://localhost:${base + 11}`; ahead = moment(who.opens, who.zone) - Date.now(); await control('ahead', ahead); invite = await control('invite');
@@ -44,7 +44,7 @@ const now = () => Date.now() + ahead;
 // ---- their phone ----
 
 const clockAt = (by) => `{ const R = globalThis.__clock ??= Date, now = () => R.now() + ${Math.round(by)}; globalThis.Date = new Proxy(R, { construct: (t, a, n) => Reflect.construct(t, a.length ? a : [now()], n), apply: () => new R(now()).toString(), get: (t, k) => (k === 'now' ? now : Reflect.get(t, k)) }); }`;
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const context = await browser.newContext({ viewport: who.size, locale: who.locale, timezoneId: who.zone, colorScheme: who.dark ? 'dark' : 'light', reducedMotion: 'reduce', serviceWorkers: 'block', acceptDownloads: true, ...(who.device === 'phone' ? { hasTouch: true, isMobile: true } : {}) });
 const page = await context.newPage(), cdp = await context.newCDPSession(page), told = [], happened = []; let finger, off = false;
 await page.exposeBinding('vidura_told', (_, t) => { told.push(t); });
@@ -116,6 +116,8 @@ const wrong = (t) => { throw new Error(t); };
 const does = {
   look: () => see('look'),
   clock: async () => shows(now(), who.zone),
+  'now!': async () => `${Math.round(now())}`,
+  'minute!': async () => minute(),
   async tap(...a) {
     if (a.length === 2 && a.every((x) => /^\d+$/.test(x))) { const [x, y] = a.map(Number); if (x >= who.size.width || y >= who.size.height) wrong('That is beside the screen.'); await press(x, y); return see(`tap ${x} ${y}`); }
     const nth = /^\d+$/.test(a.at(-1)) && a.length > 1 ? Number(a.pop()) : 0, words = a.join(' ') || wrong('Tap what?'), all = await places(words), seen = all.filter((p) => p.at);
@@ -159,10 +161,10 @@ async function forget() {
 }
 /** Whoever never opened a picture has only listened, and says nothing about what is seen. The disk keeps when a file was last read. */
 const looked = () => diary.filter((d) => d.picture && statSync(path.join(room, 'pictures', d.picture), { throwIfNoEntry: false })?.atimeMs > 0).length;
-const SIMULATED = '> **Simulated.** An AI agent played this invented person. Nobody lived this. What stands here is a hint where to look, and never a proof that people like it, understand it or would come back.';
+const SIMULATED = '> **Simulated.** An AI agent played this invented person. Nobody lived this. What stands here is a hint where to look, and never a proof that people like it or understand it. Two things a played person cannot tell at all: **whether somebody comes back after a month, and what it is worth to them.**';
 function page_of_results(gone) {
-  const notes = path.join(room, 'notes.md'), t = [`# ${name[0].toUpperCase()}${name.slice(1)}, simulated`, '', SIMULATED, '', `On ${who.device === 'phone' ? 'a phone' : 'a laptop'}, ${who.size.width} by ${who.size.height}${who.text ? `, text at ${who.text * 100}%` : ''}${who.slow ? `, ${who.slow} times slower than this machine` : ''}. ${away ? 'At the real address.' : `In a world of its own on one machine, with ${flag('model') === 'real' ? 'the real model' : 'a stand-in for the model, so what it understood says nothing about Vidura'}.`} Their time is worked out from how fast they read, type and tap: ${minute()}. **Of ${diary.filter((d) => d.picture).length} pictures ${looked()} were opened**, and what was not opened was only heard.`, '',
-    ended ? readFileSync(notes, 'utf8').replace(/^# /gm, '## ').trim() : '## No notes\n\nThe agent stopped before it wrote any.', '', '## Minute by minute (simulated)', '', '| Minute | Their clock | They | |', '| --- | --- | --- | --- |',
+  const notes = path.join(room, 'notes.md'), t = [`# ${name[0].toUpperCase()}${name.slice(1)}, simulated`, '', SIMULATED, '', `On ${who.device === 'phone' ? 'a phone' : 'a laptop'}, ${who.size.width} by ${who.size.height}${who.text ? `, text at ${who.text * 100}%` : ''}${who.slow ? `, ${who.slow} times slower than this machine` : ''}. ${away ? 'At the real address.' : `In a world of its own on one machine, with ${more.includes('--pretended') ? 'nobody behind it: person and model were both pretended, to try the stage' : flag('model') ? 'the real model behind our own relay' : 'a stand-in for the model, so what it understood says nothing about Vidura'}.`} Their time is worked out from how fast they read, type and tap: ${minute()}. **Of ${diary.filter((d) => d.picture).length} pictures ${looked()} were opened**, and what was not opened was only heard.`, '',
+    existsSync(path.join(room, 'days.md')) ? readFileSync(path.join(room, 'days.md'), 'utf8').trim() : ended ? readFileSync(notes, 'utf8').replace(/^# /gm, '## ').trim() : '## No notes\n\nThe agent stopped before it wrote any.', '', '## Minute by minute (simulated)', '', '| Minute | Their clock | They | |', '| --- | --- | --- | --- |',
     ...diary.map((d) => `| ${d.minute} | ${d.clock} | ${(d.note ? `*${d.note}*` : d.does).replaceAll('|', '/').replaceAll('\n', ' ')} | ${[d.picture && `[picture](pictures/${d.picture})`, ...(d.also ?? []), ...(d.aloud ?? []).map((a) => `“${a}”`)].filter(Boolean).join('; ').replaceAll('|', '/').replaceAll('\n', ' ')} |`), '', `Wiped afterwards: ${gone instanceof Error ? '**not seen to be gone**' : `"${gone}"`}`, ''];
   writeFileSync(path.join(out, 'README.md'), t.join('\n')); cpSync(path.join(room, 'pictures'), path.join(out, 'pictures'), { recursive: true });
 }
@@ -182,7 +184,7 @@ const server = http.createServer((q, r) => { let t = ''; q.on('data', (d) => { t
     try {
       if (w === 'close!') { const c = await close(); r.statusCode = c.ok ? 200 : 500; r.end(`${c.text}\n`, () => process.exit(c.ok ? 0 : 1)); return; }
       if (ended) throw new Error('You have stopped already.');
-      if (!Object.hasOwn(does, w)) throw new Error(`You can: ${Object.keys(does).join(', ')}. See how.md.`);
+      if (!Object.hasOwn(does, w)) throw new Error(`You can: ${Object.keys(does).filter((k) => !k.endsWith('!')).join(', ')}. See how.md.`);
       r.end(`${await does[w](...a.map(String))}\n`);
     } catch (e) { r.statusCode = 400; r.end(`${e.message.split('\n').slice(0, 6).join('\n')}\n`); }
   });

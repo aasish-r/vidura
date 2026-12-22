@@ -17,8 +17,8 @@ import { HEADERS } from '../../../front/policy.ts';
 import { lies, search } from './search.ts';
 
 const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(root, 'apps/web/dist'), BASE = Number(process.env.WORLD ?? 4170), INSIDE = BASE, DOORS = [BASE + 11, BASE + 12, BASE + 13];
-/** MODEL=real, with a key in MODEL_KEY: the relay asks the real model, and stops at its own day's limit. No test does this. For the personas (evals/personas), and the lead starts it. */
-const REAL = process.env.MODEL === 'real'; if (REAL && !process.env.MODEL_KEY) { console.log('MODEL=real needs a key in MODEL_KEY'); process.exit(1); }
+/** MODEL=http://…: what the relay asks a model goes there and not to the stand-in. For the personas (evals/personas/play.mjs), which holds the key and counts the tokens. No key ever comes in here. */
+const REAL = process.env.MODEL;
 const OWNER = 'an owner key that only the tests use', settings = (f) => JSON.parse(readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
 const bundle = async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
 
@@ -72,7 +72,7 @@ const options = () => ({ ...convertV4MiniflareOptions({
     { name: 'front', modules: true, script: moved(scripts.front), compatibilityDate: front.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
     { name: 'vault', modules: true, script: moved(scripts.vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), serviceBindings: { TAP: tap }, bindings: { ...limits, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
       ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
-    { name: 'relay', modules: true, script: moved(scripts.relay), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', MODEL_KEY: REAL ? process.env.MODEL_KEY : 'a model key that only the tests use' }, outboundService: REAL ? (req) => fetch(req.url, { method: req.method, headers: req.headers, body: req.body, duplex: 'half' }) : model },
+    { name: 'relay', modules: true, script: moved(scripts.relay), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', MODEL_KEY: 'a model key that only the tests use' }, outboundService: REAL ? async (req) => { const r = await fetch(REAL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await req.text() }); return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } }); } : model },
   ],
 }), resourcePersistencePath: kept });
 let mf = new Miniflare(options()); await mf.ready;

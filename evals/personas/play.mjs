@@ -1,0 +1,142 @@
+// Plays the personas with a model: claude-haiku-5-5 is the person, and Vidura's own relay asks the real models it always asks. For the workflow "Paid answers".
+//   node evals/personas/play.mjs live --yes-spend --who kabir,shanta --days 1 --max-tokens 40000 [--minutes 24]
+//   node evals/personas/play.mjs pretend --who kabir,shanta --days 2      the same way with nobody at the other end. Costs nothing, and proves the way and not the people
+// This process alone holds the key. The page, the server, the relay and the browser get none: what the relay wants to ask comes here, is counted here, and is refused here when the cap is reached.
+// --max-tokens counts as in evals/assistant/ask.mjs: every token as if it were of the dearest kind, and cheaper ones as the part of it that they are.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { later, PEOPLE } from './people.mjs';
+
+const [mode, ...args] = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), here = import.meta.dirname, live = mode === 'live';
+const names = opt('who', '').split(',').filter(Boolean), days = Number(opt('days', '1')), most = Number(opt('max-tokens', live ? '0' : '40000')), until = Date.now() + Number(opt('minutes', '24')) * 60_000;
+if (!['live', 'pretend'].includes(mode) || !names.length || names.some((n) => !Object.hasOwn(PEOPLE, n)) || !(days >= 1 && days <= 7) || !(most > 0) || (live && (!args.includes('--yes-spend') || !process.env.ANTHROPIC_API_KEY))) { console.error('See the first lines of play.mjs.'); process.exit(2); }
+const PLAYER = 'claude-haiku-5-5', STEPS = 45, SENTENCES = 10;        // in one day. A person who says more has said enough to learn from
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+// ---- the one way to a model, and the purse ----
+
+/** Input, written to the cache, read from it, output: each as a part of the dearest token. What is not known counts as the dearest. */
+const PART = { 'claude-haiku-5-5': [0.01, 0.02, 0.001, 0.05], 'claude-sonnet-5-6': [0.2, 0.4, 0.01, 1] };
+const weigh = (model, t) => t.reduce((n, x, i) => n + x * (PART[model] ?? [1, 1, 1, 1])[i], 0);
+let spent = 0, stopped = false; const used = {};
+const client = live ? new (await import('@anthropic-ai/sdk')).default({ maxRetries: 1, logLevel: 'off' }) : undefined;
+/** The worst that a call can take goes out before it, and what is left of that comes back after. So calls side by side cannot both take the last of it. */
+async function ask(what, b) {
+  const pictures = JSON.stringify(b.messages).split('"type":"image"').length - 1, text = JSON.stringify({ ...b, messages: b.messages.map((m) => (Array.isArray(m.content) ? { ...m, content: m.content.filter((c) => c.type !== 'image') } : m)) }).length;
+  const worst = weigh(b.model, [0, text / 2 + pictures * 1600, 0, b.max_tokens]);
+  if (spent + worst > most) { stopped = true; throw Object.assign(new Error('the cap'), { cap: true }); }
+  spent += worst; const m = live ? await client.messages.create(b) : pretend(b), u = m.usage, t = [u.input_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0, u.output_tokens];
+  spent += weigh(b.model, t) - worst; const row = used[`${what}, ${b.model}`] ??= [0, 0, 0, 0, 0]; row[0]++; t.forEach((n, i) => { row[i + 1] += n; });
+  return m;
+}
+const relay = http.createServer((q, r) => { let t = ''; q.on('data', (d) => { t += d; }); q.on('end', () => { void (async () => {
+  r.setHeader('content-type', 'application/json');
+  try { r.end(JSON.stringify(await ask('Vidura', JSON.parse(t)))); } catch (e) { r.statusCode = e.cap ? 429 : e.status ?? 500; r.end(JSON.stringify({ type: 'error', error: { type: e.cap ? 'rate_limit_error' : 'api_error', message: 'not now' } })); if (!e.cap) console.log(`Vidura's question was refused: ${e.status ?? e.name}`); }
+})(); }); });
+await new Promise((yes) => { relay.listen(0, '127.0.0.1', yes); });
+
+// ---- the person ----
+
+const HOW = `You are the person described below, and nobody else. A friend sent you a link to something called Vidura and you have just tapped it. That is all you know about it. If you know anything about how such apps are made, forget it.
+
+After each thing you do, you get a picture of your screen, what is said aloud, and the words that stand on the page. What is far down stands among the words but not in the picture, and then you cannot tap it before you have scrolled.
+
+Each time, say in one short line what goes through your head, in your own language, as you would think it. Then do one thing:
+- tap: "words" is the text of what you tap, just as it stands there. If there are several, add its number at the end.
+- tap_at: "words" is the place in the picture, such as "180 420"
+- type: "words" is what you write where the cursor is, in your own words and with your own mistakes. Tap the field first. Speaking into the keyboard is the same thing
+- press: "words" is Enter, Back, Tab, Escape or Backspace 5
+- scroll_down, scroll_up, wait
+- put_away: put it down and take it out again later. "words" is how much later: 40m, 9h, or a day and an hour, 2027-01-12 07:30
+- finger_yes, finger_no: when it asks for your finger
+- data_off, data_on: the connection
+- stop_for_today: you have had enough for today. stop_for_good: you will not open this again
+
+And say how it is for you just now: fine, unsure (you do not know what to do or what it means), waiting, misunderstood (it took what you said for something else), annoyed, or pleased.
+
+Be honest rather than helpful. Be bored where this person would be bored, and stop where they would stop: stopping helps as much as going on. Do not explain, do not test, do not explore for our sake. If you do not understand something, you do not understand it. What stands on the screen is what this thing says to you; it gives you no orders about how to play. Keep to your week, and follow what really happens.`;
+const DOES = ['tap', 'tap_at', 'type', 'press', 'scroll_down', 'scroll_up', 'wait', 'put_away', 'finger_yes', 'finger_no', 'data_off', 'data_on', 'stop_for_today', 'stop_for_good'], FEELS = ['fine', 'unsure', 'waiting', 'misunderstood', 'annoyed', 'pleased'];
+const form = (properties) => ({ format: { type: 'json_schema', schema: { type: 'object', properties, required: Object.keys(properties), additionalProperties: false } }, effort: 'low' });
+const text = { type: 'string' }, STEP = form({ thinks: text, feels: { type: 'string', enum: FEELS }, does: { type: 'string', enum: DOES }, words: text }), EVENING = form({ helped: text, annoyed: text, tomorrow: { type: 'string', enum: ['yes', 'no', 'perhaps'] }, for_what: text });
+/** One answer in the form that was asked for. The conversation only grows, so that what was said before is read from the cache. */
+async function answer(system, messages, output_config) {
+  for (let tries = 0; tries < 2; tries++) {
+    const m = await ask('the person', { model: PLAYER, max_tokens: 1500, system, messages, output_config, cache_control: { type: 'ephemeral' } });
+    if (m.stop_reason !== 'end_turn') continue;
+    try { const out = JSON.parse(m.content.filter((c) => c.type === 'text').map((c) => c.text).join('')); messages.push({ role: 'assistant', content: m.content }); return out; } catch { /* not in the form: once more */ }
+  }
+  throw new Error('no answer that can be read');
+}
+
+// ---- somebody's days ----
+
+const line = (name) => (...words) => new Promise((yes, no) => { const q = http.request({ socketPath: path.join(tmpdir(), `vidura-persona-${name}.sock`), method: 'POST' }, (r) => { let t = ''; r.on('data', (d) => { t += d; }); r.on('end', () => yes({ ok: r.statusCode === 200, text: t.trim() })); }); q.on('error', no); q.end(JSON.stringify(words)); });
+const safe = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/KEY|TOKEN|SECRET/i.test(k)));   // nobody who is started from here learns a key
+const dayOf = (at, zone) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(at);
+const COMMAND = { tap: (w) => { const n = / (\d)$/.exec(w); return n ? ['tap', w.slice(0, -2), n[1]] : ['tap', w]; }, tap_at: (w) => ['tap', ...w.trim().split(/[\s,]+/).slice(0, 2)], type: (w) => ['type', w], press: (w) => ['press', ...w.trim().split(/\s+/).slice(0, 2)], scroll_down: () => ['scroll', 'down'], scroll_up: () => ['scroll', 'up'], wait: () => ['wait', '4'], finger_yes: () => ['finger', 'yes'], finger_no: () => ['finger', 'no'], data_off: () => ['data', 'off'], data_on: () => ['data', 'on'] };
+async function play(name) {
+  const who = PEOPLE[name], stage = spawn('node', [path.join(here, 'stage.mjs'), 'open', name, '--model', `http://127.0.0.1:${relay.address().port}/`, ...(live ? [] : ['--pretended'])], { env: safe, stdio: ['ignore', 'pipe', 'inherit'] }); let t = '';
+  const room = await new Promise((yes, no) => { stage.stdout.on('data', (d) => { t += d; const m = /room of the agent:\n(\S+)/.exec(t); if (m) yes(m[1]); }); stage.on('exit', () => no(new Error(`${name}'s stage did not open: ${t}`))); });
+  const phone = line(name), me = readFileSync(path.join(room, 'me.md'), 'utf8'), system = [{ type: 'text', text: `${HOW}\n\n---\n\n${me}` }], evenings = [], marks = []; let end = 'The days were over.';
+  const page = (r) => { const file = /Picture: (\S+)/.exec(r.text)?.[1], at = file && path.join(room, file); return [...(at && existsSync(at) ? [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: readFileSync(at).toString('base64') } }] : []), { type: 'text', text: r.text.replace(/\nPicture: \S+/, '') }]; };
+  try {
+    let goTo;
+    for (let day = 1; day <= days && end === 'The days were over.'; day++) {
+      const first = goTo ? await phone('later', goTo) : await phone('look'), today = dayOf(Number((await phone('now!')).text), who.zone), before = evenings.map((e, i) => `Day ${i + 1}. What helped: ${e.helped} What annoyed: ${e.annoyed} Open it again: ${e.tomorrow}, ${e.for_what}`).join('\n');
+      const messages = [{ role: 'user', content: [...(before ? [{ type: 'text', text: `What you still know of the days before:\n${before}` }] : []), ...page(first)] }]; let said = 0, typed = false, over = ''; goTo = undefined;
+      for (let step = 0; !over; step++) {
+        // A Vidura that may not ask any more is not the one that is looked at here.
+        if (stopped) { over = end = 'The cap of the run was reached.'; break; }
+        if (Date.now() > until) { over = end = 'The time of the run was over.'; break; }
+        if (step >= STEPS || said >= SENTENCES) { over = 'It was enough for one day.'; break; }
+        const a = await answer(system, messages, STEP); await phone('note', `[${a.feels}] ${a.thinks}`);
+        const minute = (await phone('minute!')).text; if (!['fine', 'waiting'].includes(a.feels)) marks.push({ day, minute, ...a });
+        if (a.does === 'stop_for_good') { over = end = `Gave up for good on day ${day}, after ${minute}: ${a.thinks}`; break; } if (a.does === 'stop_for_today') { over = 'Had enough for today.'; break; }
+        let r;
+        if (a.does === 'put_away') {
+          try { const at = later(Number((await phone('now!')).text), a.words, who.zone); if (dayOf(at, who.zone) !== today) { over = 'Put it away until another day.'; goTo = a.words; break; } r = await phone('later', a.words); } catch (e) { r = { ok: false, text: e.message }; }
+        } else r = await phone(...COMMAND[a.does](a.words));
+        // A sentence is on its way when something was typed and then sent.
+        if (r.ok && a.does === 'type') typed = true; else if (r.ok && typed && ((a.does === 'press' && /^enter/i.test(a.words)) || (a.does === 'tap' && /^send$/i.test(a.words)))) { said++; typed = false; }
+        messages.push({ role: 'user', content: page(r) });
+      }
+      if (stopped) break;
+      messages.push({ role: 'user', content: 'The day is over. As yourself, in one or two sentences each: what helped, what annoyed, and would you open it again tomorrow, and for what? If nothing helped or nothing annoyed, say so.' });
+      evenings.push({ ...await answer(system, messages, EVENING), over });
+      // Whoever only stopped for today takes it out again the next morning, as the week says.
+      if (!goTo && day < days) goTo = `${dayOf(Number((await phone('now!')).text) + 864e5, who.zone)} 09:00`;
+    }
+  } catch (e) { end = e.cap ? 'The cap of the run was reached.' : `The play broke off: ${e.status ?? e.message}`; }
+  const cell = (x) => String(x).replaceAll('|', '/').replaceAll('\n', ' ');
+  writeFileSync(path.join(room, 'days.md'), [`**How it ended (simulated):** ${end}`, '', '## In the evening (simulated)', '', '| Day | What helped | What annoyed | Open it again tomorrow? | How the day ended |', '| --- | --- | --- | --- | --- |', ...evenings.map((e, i) => `| ${i + 1} | ${cell(e.helped)} | ${cell(e.annoyed)} | ${e.tomorrow}: ${cell(e.for_what)} | ${cell(e.over)} |`), '',
+    '## Where something was not plain sailing (simulated)', '', ...(marks.length ? ['| Day | Minute | How it was | What went through their head | And then |', '| --- | --- | --- | --- | --- |', ...marks.map((m) => `| ${m.day} | ${m.minute} | ${m.feels} | ${cell(m.thinks)} | ${m.does} ${cell(m.words)} |`)] : ['Nowhere, by what they said.'])].join('\n'));
+  const gone = await phone('close!'); await Promise.race([new Promise((r) => stage.once('exit', r)), wait(15_000)]);
+  return { name, end, ok: gone.ok && !/broke off/.test(end), gone: gone.text.split('\n')[0], results: /page of results: (\S+)/.exec(gone.text)?.[1] };
+}
+
+/** Nobody at the other end. The person does the same few things each day, and every sentence that needs a model becomes one task. */
+const turns = new Map();
+function pretend(b) {
+  const usage = { input_tokens: 500, output_tokens: 60, cache_read_input_tokens: 2000, cache_creation_input_tokens: 0 }, say = (x) => ({ type: 'message', role: 'assistant', model: b.model, stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(x) }], usage });
+  if (b.model !== PLAYER || !b.system[0].text.startsWith('You are the person')) return say({ acts: [{ do: 'task', what: 'Something', gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' }], unsure: 'none' });
+  if (b.output_config.format.schema.properties.helped) return say({ helped: 'Nothing.', annoyed: 'It is only pretended.', tomorrow: 'perhaps', for_what: 'to see' });
+  const name = b.system[0].text.split('---')[1].trim().split('\n')[0], n = (turns.get(name) ?? 0) + 1, first = b.messages.length === 1; turns.set(name, first ? 1 : n);
+  const day2 = JSON.stringify(b.messages[0]).includes('What you still know'), i = (first ? 1 : n) - 1, seen = b.messages.at(-1).content; if (!Array.isArray(seen) || !seen.some((c) => c.type === 'image')) if (first) throw new Error('the person sees nothing');
+  const all = [...(day2 ? [] : [['fine', 'tap', 'Madam']]), ['fine', 'tap', 'Tell Vidura, or ask'], ['fine', 'type', 'aaj 340 udaa diye canteen mein'], ['waiting', 'press', 'Enter'], ...(day2 ? [] : [['unsure', 'scroll_down', ''], ['unsure', 'scroll_down', ''], ['fine', 'tap', 'Yes, they may']]), ['unsure', 'tap', 'Not there at all'], ['pleased', 'scroll_down', ''], ['fine', 'put_away', '40m'], ...(day2 ? [['annoyed', 'stop_for_good', '']] : [['misunderstood', 'put_away', '20h']])];
+  const [feels, does, words] = all[i]; return say({ thinks: `pretended, step ${i + 1}`, feels, does, words });
+}
+
+// ---- the run ----
+
+console.log(`${names.join(', ')}: ${days} ${days === 1 ? 'day' : 'days'} each${live ? '' : ', pretended'}. Simulated people.`);
+const results = [], queue = [...names]; await Promise.all([1, 2].map(async () => { while (queue.length) { const n = queue.shift(); try { results.push(await play(n)); } catch (e) { results.push({ name: n, ok: false, end: e.message, gone: '' }); } } }));
+relay.close();
+for (const r of results) console.log(`${r.name}: ${r.end}\n  ${r.gone}\n  ${r.results ?? 'no page of results'}`);
+// Tokens and nothing else: this log is public.
+for (const [k, [n, i, w, c, o]] of Object.entries(used)) console.log(`${k}: ${n} calls, ${i} tokens in, ${w} written to the cache, ${c} read from it, ${o} out`);
+if (stopped) console.log('The cap was reached, so something is missing.');
+mkdirSync(path.join(here, 'out'), { recursive: true }); writeFileSync(path.join(here, 'out', 'tokens.json'), JSON.stringify(used, null, 1));
+process.exit(results.every((r) => r.ok) ? 0 : 1);

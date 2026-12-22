@@ -29,8 +29,22 @@ The minutes in the results are **not** measured. They are worked out: how many n
 | | What it is good for |
 | --- | --- |
 | nothing said | A stand-in answers every hard sentence with the same task, "Something". Good for trying out the stage and what the device reads by itself. **What it understood says nothing about Vidura** |
-| `--model real` | The real relay on this machine and the real model behind it, with the key in `MODEL_KEY`. The whole week can be played. It costs money, so the lead starts it |
+| `play.mjs`, in the workflow "Paid answers" | **The whole week with the real model,** behind our own relay. Haiku plays the person as well. See below |
 | `--at https://… --invite CODE` | The version that is online. One day only: no clock can be moved there. `close` forgets the vault through the app, and says loudly if it did not see that it is gone. Then somebody takes it away by hand |
+
+## With the real model
+
+One line in `evals/assistant/paid.txt` on a `build/voice…` branch, and the workflow does the rest:
+
+```
+../personas/play.mjs --who kabir,shanta --days 1 --max-tokens N
+```
+
+- **The key stays in one process,** `play.mjs`. The page, the server, the relay and the browser never see it. What the relay wants to ask comes to that process and goes on from there. The app is built in a job of its own, without a key.
+- **One purse for both sides.** Every token counts as if it were of the dearest kind, cheaper ones as the part of it that they are. The worst a call can take goes out before the call. When the purse is empty the play ends: a Vidura that may not ask any more is not the one we want to see.
+- The person sees the picture, what is said aloud and the words of the page. It says in one line what it thinks and how it is for it, and does one thing. In the evening it says what helped, what annoyed, and whether it would open Vidura tomorrow. It may give up, and then the reason is the result.
+- The results lie in the run as `personas-simulated`. The log shows tokens only.
+- `node evals/personas/play.mjs pretend --who kabir,shanta --days 2` goes the same way with nobody at the other end, for nothing.
 
 ## What this stage cannot show
 

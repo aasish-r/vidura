@@ -8,8 +8,8 @@ import { chromium, webkit } from '@playwright/test';
 
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
-/** What is promised, for the slowest of five. */
-const MOST = { opening: 1000, tick: 100, sentence: 250, answer: 1000, early: 3000, memory: 250 };
+/** What is promised, for the slowest of five. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
+const MOST = { opening: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = [];
 const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); if (most && slowest > most) wrong.push(what); };
 
@@ -69,6 +69,7 @@ try {
   const write = async (d, how) => {
     const c = await chromium.launchPersistentContext(d, LOOK), p = await c.newPage(); await p.goto(`${AT}/long.html?records=${RECORDS}${how}`); await p.waitForFunction(() => /^(written|failed)/.test(document.title), undefined, { timeout: 300_000 });
     const title = await p.title(); console.log(title); if (title.startsWith('failed')) throw new Error(title); await c.close();
+    execFileSync('sync');                                                       // tens of megabytes of our own are still on their way to the disk, and the next opening would wait behind them
   };
   await write(dir, '');
   const alone = [];                                                             // how much of the opening is not about how much there is
@@ -100,9 +101,9 @@ try {
   say(`Chromium, ${SLOWER} times slower: one said as the day appears`, early, 'ms', MOST.early);
   say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
   say('Chromium: the most its whole process ever took', process_, 'MB');
-  // WebKit draws here without a graphics card. Its drawing library makes a small program the first time it draws a new kind of picture, which takes up to a
-  // quarter of a second, and keeps it on the disk for every later browser. So the first visits on a new machine wait for that, and no phone does. They are
-  // reported by themselves; what is ours, the words standing on the page and laid out, is held to the promise on every visit, the first included.
+  // WebKit draws here without a graphics card. With an empty cache of its drawing library the first visits take up to half a second, with a filled one a few
+  // milliseconds, also in a new browser. That explains this machine and proves nothing for a phone: nobody has measured it on an iPhone yet. So both are
+  // measured and both have a limit, and what is ours, the words standing on the page and laid out, is held to the promise on every visit, the first included.
   const visits = async (n) => {
     const w = await webkit.launch(), painted = [], ours = [];
     for (let i = 0; i < n; i++) { const c = await w.newContext(LOOK), page = await c.newPage(); await page.goto(`${AT}/?demo`); await page.locator('.day .row').first().waitFor(); const f = await first(page, 'Lunch with the team, 400'); painted.push(f.drawn); ours.push(f.laid); await c.close(); }
@@ -110,7 +111,7 @@ try {
   };
   const cold = await visits(TIMES), warm = await visits(TIMES);
   say('WebKit, at its own speed: the first sentence stands there', [...cold.ours, ...warm.ours], 'ms', MOST.sentence);
-  say('WebKit, on a machine that never drew with it: painted', cold.painted, 'ms');
+  say('WebKit, on a machine that never drew with it: painted', cold.painted, 'ms', MOST.cold);
   say('WebKit, at its own speed: the first sentence', warm.painted, 'ms', MOST.sentence);
 } finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
 if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });

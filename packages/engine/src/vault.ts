@@ -115,9 +115,11 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     send: (changes) => (sync && changes.length ? send(changes) : []),
     reopened() { merge = mergeOf(o.life().store, o.life()); sync?.reread(); },
     status(c) {
-      const s = loop?.status, ways = new Set(account.holders.filter((h) => h.sealed).map((h) => h.kind));
+      const s = loop?.status, web = !!o.seeds.drop, gone = account.sealedGone,
+        // In a browser that begins afresh, what opens the records is what the new lock begins with.
+        ways = new Set(account.holders.filter((h) => h.sealed || (web && gone && !h.unsure)).map((h) => h.kind));
       // A phone that lost its own key to the sealed values asks like a browser, until a passkey or a paper key lets it back in. Where nothing opens them, it may start again.
-      const lock = account.opensSealed || account.sealedGone ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}) };
+      const lock = account.opensSealed || (gone && !web) ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}) };
       if (!s) return { sync: 'none', copy: L.copy.none, ...base }; shown = SAID[s.state] ?? (s.state === 'working' ? shown === 'none' ? 'waiting' : shown : 'waiting');
       // Counted now. The loop's own word is from before the newest change was on the disk, or from before it at all.
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';

@@ -104,10 +104,10 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
  * The worker's end. It listens at once and keeps what it hears until an engine is attached, so nothing said while the database opens is lost.
  * An engine can be taken away and another attached (the database moved to another tab and came back): every watch goes on by itself.
  */
-export function serve(port: Port): { attach(e: Engine): void; detach(): void; say(s: Status): void; look(s: Status, day: (d: string) => Promise<unknown> | undefined): void; drop(): void; readonly shell: Shell } {
+export function serve(port: Port): { attach(e: Engine): void; detach(): void; say(s: Status): void; look(s: Status, day: (d: string) => Promise<unknown> | undefined): void; drop(last?: boolean): void; readonly shell: Shell } {
   interface Held { ask: Extract<Ask, { k: 'watch' | 'status' | 'agenda' }>; last?: string; stop?: () => void }
   let engine: Engine | undefined, glimpsed: ((d: string) => Promise<unknown> | undefined) | undefined; const held = new Map<number, Held>(), waiting: Ask[] = [];
-  const seeds = new Map<number, { yes(s: Uint8Array | null): void; no(e: Error): void }>(); let asked = 0;
+  const seeds = new Map<number, { yes(s: Uint8Array | null): void; no(e: Error): void }>(); let asked = 0, closed = false;
   const locks = new Map<number, (s: 'yes' | 'no' | 'none') => void>();
   const seed = (which: 'vault' | 'sealed', keep?: Uint8Array) => new Promise<Uint8Array | null>((yes, no) => { const n = ++asked; seeds.set(n, { yes, no }); tell({ k: 'seed', n, which, ...(keep ? { keep } : {}) }); });
   const tell = (m: Tell) => port.postMessage(m); let shown: Status | undefined;
@@ -126,7 +126,7 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
     if (m.k === 'open' || m.k === 'front' || m.k === 'away') return;                               // for the worker itself
     if (m.k === 'watch' || m.k === 'status' || m.k === 'agenda') { const h: Held = { ask: m }; held.set(m.n, h); if (engine) begin(h); else if (shown && m.k === 'status') tell({ k: 'draw', n: m.n, out: shown }); else glance(h); return; }
     if (m.k === 'stop') { held.get(m.n)?.stop?.(); held.delete(m.n); return; }
-    if (!engine) { if (shut(shown)) refuse(m); else waiting.push(m); return; }
+    if (!engine) { if (closed || shut(shown)) refuse(m); else waiting.push(m); return; }
     if (m.k === 'once') answer(m.n, engine.once(m.view, m.input as never));
     else if (m.k === 'run') answer(m.n, engine.run(m.c));
     else if (m.k === 'keys') answer(m.n, engine.keys(m.s));
@@ -141,8 +141,8 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
     say(s) { shown = s; if (shut(s)) for (const m of waiting.splice(0)) refuse(m); for (const h of held.values()) if (h.ask.k === 'status') { h.last = canon(s); tell({ k: 'draw', n: h.ask.n, out: s }); } },
     /** While the records are read: the state as far as it is known, and the days around today. Whatever is asked or said meanwhile waits for the engine. */
     look(s, day) { this.say(s); glimpsed = day; for (const h of held.values()) glance(h); },
-    /** What was asked before everything was forgotten is not answered from what comes after. */
-    drop() { for (const m of waiting.splice(0)) refuse(m); },
+    /** What was asked before everything was forgotten is not answered from what comes after. `last`: nothing comes after, so what is asked from now on is refused as well. */
+    drop(last = false) { closed ||= last; for (const m of waiting.splice(0)) refuse(m); },
     detach() { for (const h of held.values()) { h.stop?.(); delete h.stop; } engine = undefined; },
   };
 }

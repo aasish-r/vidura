@@ -54,6 +54,17 @@ await one('a window is opened while the wiping runs', async ({ open }) => {
   await forget(a); const c = await open(false); await answered(a); await ended(a); await ended(b);
   await until(c, () => window.ended || window.now?.ready, 'the new window neither ends nor begins'); assert.notEqual(await c.evaluate(() => window.now?.trouble), 'unreadable');
 });
+await one('a window that waits its turn while the wiping runs begins afresh, and the one that asked for it takes nothing back', async ({ open, ctx }) => {
+  // The wiping is held open until the new window stands in the queue for the records. By itself that takes some forty milliseconds, and was met once in hundreds of runs.
+  const b = await open(); await written(b); const c = await bare(ctx); await c.evaluate(() => new Promise((ok) => { void navigator.locks.request('vidura-windows', { mode: 'shared' }, () => { ok(); return new Promise(() => {}); }); }));
+  const a = await open(); await forget(a); await until(b, () => window.wiping, 'the wiping never began'); await c.evaluate((name) => { window.asks = 0; new BroadcastChannel(name).onmessage = (e) => { if (e.data === 'please') window.asks++; }; }, 'vidura-db'); const n = await open(false);
+  for (let left = 100; !await c.evaluate(async () => window.asks > 0 && (await navigator.locks.query()).pending.some((l) => l.name === 'vidura-db')); left--) { assert.ok(left, 'the new window does not wait for the records'); await c.waitForTimeout(50); } await c.close();
+  await answered(a); await ended(a); await ended(b); await until(n, () => window.now?.ready, 'the new window never begins');
+  await n.waitForTimeout(1500); assert.deepEqual(await n.evaluate(() => [window.now.ready, window.now.trouble]), [true, undefined], 'the records were taken from it again'); assert.equal(await rows(n), 0);
+  // Somebody looks at the window that has ended. It holds nothing and wants nothing.
+  await a.bringToFront(); await a.evaluate(() => window.dispatchEvent(new Event('focus'))); await n.waitForTimeout(500); assert.deepEqual(await n.evaluate(async () => (await navigator.locks.query()).pending.map((l) => l.name)), [], 'it waits for another turn'); assert.equal(await n.evaluate(() => window.now.ready), true, 'a window that has ended took the records');
+  assert.equal(await a.evaluate(() => Promise.race([window.rows().then(() => 'answered', () => 'refused'), new Promise((r) => { setTimeout(r, 3000, 'left waiting'); })])), 'refused');
+});
 for (const ms of [0, 5, 20, 60, 150]) await one(`the window that asked is closed ${ms} ms later`, async ({ open }) => {
   const b = await open(); await written(b); const a = await open();
   await forget(a); await a.waitForTimeout(ms); await a.close();
@@ -70,6 +81,12 @@ await one('a window that cannot let go is waited for, and that is said', async (
   const a = await open(); await forget(a); for (const p of [a, b]) await until(p, () => window.now?.trouble === 'held', 'it is not said that one window holds on');
   assert.equal(await a.evaluate(() => window.answer ?? window.ended), undefined, '"gone" was said too early'); assert.equal(await b.evaluate(() => window.ended), undefined);
   await c.close(); await answered(a); await ended(a); await ended(b);
+});
+await one('a window reads the key anew at each of its turns', async ({ open, ctx }) => {
+  // b has had a turn, and waits for the next one while a has the records. Nobody tells it that everything beside them went meanwhile: only reading shows it.
+  const b = await open(); await written(b); const p = await bare(ctx), a = await open(); await until(b, () => window.now?.trouble === 'elsewhere', 'it did not let go of the records'); assert.equal(await rows(a), 3);
+  assert.ok(await beside(p, 'asked')); assert.equal(await b.evaluate(() => window.ended), undefined); await a.close();
+  await until(b, () => window.ended || window.now?.ready, 'it never had its turn'); assert.match(await b.evaluate(() => window.ended ?? 'it goes on with the key it had'), /^Gone/);
 });
 await one('a window that slept finds out when it wakes', async ({ open }) => {
   // A page that sleeps hears nothing of what the others say.

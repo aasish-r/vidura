@@ -13,6 +13,7 @@ import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
 import { FirstMinute } from './screens/first/first.tsx';
+import { AskedCard } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
 import { RecoveryScreen } from './screens/keys/recovery.tsx';
@@ -70,7 +71,7 @@ export function App() {
   const coming = trouble === 'lost' && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
   if (first) return <><main class="phone beginning"><FirstMinute /></main><SayBar /><Announcer /></>;
-  if (!wide.value) return <><main class={faded ? 'phone faded' : 'phone'} inert={faded}><Screen /></main><SayBar /><Announcer /></>;
+  if (!wide.value) return <><main class={faded ? 'phone faded' : 'phone'} inert={faded}><AskedCard /><Screen /></main><SayBar /><Announcer /></>;
   const day: Place = at.to === 'day' ? at : { to: 'today' };
   return (
     <>
@@ -78,7 +79,7 @@ export function App() {
       <div class={faded ? 'laptop faded' : 'laptop'} inert={faded}>
         <header><span class="wordmark">Vidura</span><Words /></header>
         <section class="day-side" aria-label="The day"><DayScreen at={day} /></section>
-        <main><Screen /></main>
+        <main><AskedCard /><Screen /></main>
       </div>
       <Announcer />
     </>

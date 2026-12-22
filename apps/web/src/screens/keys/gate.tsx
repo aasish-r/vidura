@@ -4,15 +4,16 @@ import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { status } from '../../engine.ts';
-import { getReady, passkeys, step, touch } from '../../lock.ts';
+import { getReady, passkeys, shell, step, touch } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
 import { Button, Card, Field } from '../../parts/words.tsx';
 
 type Back = { ok: boolean; line?: string; need?: 'finger' };
 const G = COPY.keys.gate;
 
+/** `ways`: the work changes who can open the records. A phone asks for its own lock then, whatever became of its key to sealed facts. */
 /** `open` does the work behind the lock. `gate` is what to draw where the work was asked for: nothing, until the lock did not open by itself. */
-export function useLock() {
+export function useLock(ways = false) {
   const waits = useSignal<(() => Promise<Back>) | undefined>(undefined), line = useSignal(''), busy = useSignal(false), typed = useSignal('');
   useEffect(() => { void getReady(); }, []);
   const say = (words: string | undefined) => { line.value = words ?? ''; if (words) announce(words); };
@@ -28,7 +29,7 @@ export function useLock() {
     if (d.ok) return work(what);
     waits.value = what; say(d.line);
   };
-  const open = (what: () => Promise<Back>) => once(() => (status.value?.lock === 'passkey' && passkeys.value ? finger(what) : work(what)));
+  const open = (what: () => Promise<Back>) => once(() => (!(ways && shell) && status.value?.lock === 'passkey' && passkeys.value ? finger(what) : work(what)));
   /** The work was tried, not from a tap, and needs the lock. */
   const ask = (what: () => Promise<Back>) => { waits.value = what; say(G.finger); };
   const paper = () => once(async () => {

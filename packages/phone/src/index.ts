@@ -44,10 +44,11 @@ export type Nudge = { is: 'opened'; opened: Opened } | { is: 'facts' };
 
 /** `Seeds` in @vidura/sync, for a phone. `save` of the sealed seed asks for a fingerprint and throws when the person says no. */
 export interface Keys {
-  /** 'sealed' asks for a fingerprint, every time. null: there is none here, or the person said no.
-   *  Throws when a seed is here and its lock no longer opens. That is never the same as "none here". */
+  /** 'sealed' asks for a fingerprint, every time. null: there is none here. Throws `cancelled` when the person said no, and anything else when a seed is here and its lock no longer opens. Neither is ever the same as "none here". */
   load(which: 'vault' | 'sealed'): Promise<Bytes | null>;
   save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>;
+  /** The phone's own lock, asked now: a finger, a face or its code. none: the phone itself says that no lock is set up on it. Whatever is unclear is a no. */
+  prove(): Promise<'yes' | 'no' | 'none'>;
   /** Can this device keep something behind a fingerprint? ask: it could, once a fingerprint is added in its settings. */
   canSeal(): Promise<Leave>;
 }

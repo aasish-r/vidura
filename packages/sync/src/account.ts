@@ -22,8 +22,9 @@ import { tagOf } from './merge.ts';
 import { type Call, type In, type No, Offline, type Out, type Pass, Resting, SignedOut, TIMES, type Transport, type Why, isNo } from './protocol.ts';
 import type { Store } from './store.ts';
 
-/** Thrown by a phone's `load`, `save` and nothing else: the person closed the prompt, or the finger did not fit. It says nothing about whether the key is still there. */
+/** What a phone's `load` and `save` throw, known by its message, because it comes from another thread: the person closed the prompt, or the finger did not fit. It says nothing about whether the key is still there. */
 export class Declined extends Error { constructor() { super('cancelled'); } }
+const declined = (e: unknown): boolean => (e as Error | undefined)?.message === 'cancelled';
 
 /** Where this device's two seeds live: the Android Keystore, or IndexedDB (lockSeed in @vidura/crypto). */
 export interface Seeds {
@@ -409,7 +410,7 @@ export class Account {
   /** A new sealed ring, not told to anyone yet. Its seed is kept first. */
   async #bear(over: string | null): Promise<Opener> {
     const seed = newDeviceSeed(), h = await holder(seed);
-    try { await this.#s.seeds.save('sealed', seed); } catch (e) { if (e instanceof Declined) throw new Shut(); this.#lost = true; throw new Shut(true); }        // no fingerprint is known to this phone
+    try { await this.#s.seeds.save('sealed', seed); } catch (e) { if (declined(e)) throw new Shut(); this.#lost = true; throw new Shut(true); }        // no fingerprint is known to this phone
     this.#lost = false;
     const g = await create(h, 'device', over ? sealedId(this.#me) : this.#me);
     return { me: g.me, h, born: { op: g.op, ring: g.state, key: g.key, over } };
@@ -423,7 +424,7 @@ export class Account {
     if (this.#lost) throw new Shut(true);
     if (![...this.#sealed.members.keys()].some((id) => ownerId(id) === this.#me)) throw new Shut(!this.#s.seeds.drop);
     let seed: Bytes | null;
-    try { seed = await this.#s.seeds.load('sealed'); } catch (e) { if (e instanceof Declined) throw new Shut(); this.#lost = true; throw new Shut(true); }
+    try { seed = await this.#s.seeds.load('sealed'); } catch (e) { if (declined(e)) throw new Shut(); this.#lost = true; throw new Shut(true); }
     // Stopped just after it came in, this device never kept one. Otherwise the person said no.
     if (!seed) { this.#lost = !this.#s.store.slot('opens'); throw new Shut(this.#lost); }
     const h = await holder(seed), mine = memberOf(this.#sealed, h);

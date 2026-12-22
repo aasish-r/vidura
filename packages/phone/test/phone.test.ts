@@ -96,6 +96,11 @@ test('an empty seed is none here, and a failure is not', async () => {
   assert.equal(await androidPhone('h', bridge({ 'Keys.load': () => ({}) })).keys!.load('vault'), null);
   await assert.rejects(androidPhone('h', bridge({ 'Keys.load': () => { throw new Error('unreadable'); } })).keys!.load('vault'));
 });
+test('the phone’s lock: only its own yes is a yes, only its own word means that there is none, and a closed prompt is no lost key', async () => {
+  for (const [says, is] of [[{ lock: 'yes' }, 'yes'], [{ lock: 'none' }, 'none'], [{ lock: 'no' }, 'no'], [{}, 'no'], [{ lock: 'perhaps' }, 'no']] as const) assert.equal(await androidPhone('h', bridge({ 'Keys.prove': () => says })).keys!.prove(), is);
+  assert.equal(await androidPhone('h', bridge({ 'Keys.prove': () => { throw new Error('none'); } })).keys!.prove(), 'no');
+  for (const how of ['load', 'save'] as const) { const { keys } = androidPhone('h', bridge({ [`Keys.${how}`]: () => { throw Object.assign(new Error('x'), { code: 'cancelled' }); } })); await assert.rejects(how === 'load' ? keys!.load('sealed') : keys!.save('sealed', of(1)), /^Error: cancelled$/); }
+});
 
 /** A phone whose inbox lives in this test. */
 function pretend(facts: Fact[]) {

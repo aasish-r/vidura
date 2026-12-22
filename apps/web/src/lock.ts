@@ -11,7 +11,7 @@ import { demoAt } from './keep.ts';
 import { phone } from './phone.ts';
 
 declare const __HOST__: string;
-const shell = 'Capacitor' in globalThis;
+export const shell = 'Capacitor' in globalThis;
 
 /** The way to a vault. Someone else's life has none. */
 export const joins = (): Start['joins'] => demoAt !== null ? undefined
@@ -46,9 +46,11 @@ export async function touch(to: (a: Answer) => KeyStep): Promise<KeyBack> {
   const { input } = ask;
   return hand(await (await phone).passkeys.get(input as PrfInput).catch(() => null) as Answer | null, to);
 }
-export async function makePasskey(): Promise<KeyBack> {
+export async function makePasskey(opened?: true): Promise<KeyBack> {
   if (!ask?.user) await getReady();
   if (!ask?.user) return { ok: false, line: COPY.keys.moved };
+  // The lock first, and then the passkey: one that is made and not let in would lie about in the person's list for nothing.
+  if (ask.first && !opened) return { ok: false, need: 'finger' };
   const { user, input } = ask;
   return hand(await (await phone).passkeys.create(user as PrfInput['vault'], input as PrfInput).catch(() => null) as Answer | null, (made) => ({ step: 'passkey', made }));
 }

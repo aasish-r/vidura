@@ -178,6 +178,12 @@ if (byHand) await check('Keys: the sealed seed opens with a fingerprint', async 
   must(Buffer.from((await kotlin<{ seed?: string }>('Keys', 'load', { which: 'sealed' }, 60)).seed ?? '', 'base64').equals(Buffer.alloc(32, 5)), 'it did not open'); return undefined;
 });
 else await check('Keys: without a fingerprint on the phone, sealing says what is missing', async () => { const { leave } = await kotlin<{ leave: string }>('Keys', 'canSeal'); must(leave === 'ask' || leave === 'cannot', leave); return leave; });
+await check('Keys: the phone’s own lock says yes to its code, and no when the prompt is closed', async () => {
+  const ask = () => kotlin<{ lock: string }>('Keys', 'prove', {}, 60), there = () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join());
+  if (byHand) { line('  >>  Close the prompt, and then open it.'); must((await ask()).lock === 'no', 'closed, and not a no'); must((await ask()).lock === 'yes', 'opened, and not a yes'); return undefined; }
+  const closed = ask(); closed.catch(() => {}); await until('the prompt', 20, there); await wait(1000); sh('input keyevent 4'); await wait(700); if (there()) sh('input keyevent 4'); must((await closed).lock === 'no', 'closed, and not a no');
+  const open = ask(); open.catch(() => {}); await until('the prompt', 20, there); await wait(1000); sh(`input text ${PIN}`); sh('input keyevent 66'); must((await open).lock === 'yes', 'the code was right, and it was no yes'); return undefined;
+});
 
 await check('Leave: nothing was asked for by itself', async () => {
   const s = await kotlin<Record<string, string>>('Sources', 'leave'), r = await kotlin<{ ring: string; exact: boolean }>('Reminders', 'leave');

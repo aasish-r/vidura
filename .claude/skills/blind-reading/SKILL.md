@@ -25,3 +25,6 @@ Count both mistakes side by side: what got through, and what was stopped for not
 - Something the screen adds to an answer was missing in the readers' file. Nine of 48 cases got unfair marks for it and had to be set aside.
 - A rule for secrets that did well on known cases let 61 of 80 through on a fresh set. A list of examples is not a rule.
 - Two models failed on the same cases. The causes were in our code and prompt.
+- Cases picked because one writer had failed on them, and then given to the other: the other looks better by chance alone. Ask both writers all cases, or say that it is no comparison.
+- Saved answers flatter today's setting once code was mended with them in view. Ask it anew beside the new one.
+- Before paying for answers, put a perfect one, written by hand, where the model's would go, and run your own code on it. What still fails is yours, and it costs nothing (here `evals/assistant/perfect.mjs`, two seconds).

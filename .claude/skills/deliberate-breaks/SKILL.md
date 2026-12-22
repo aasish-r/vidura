@@ -15,11 +15,20 @@ description: Prove that tests notice when a promise is broken, by putting small 
    ];
    ```
 
-2. From the root of the repository: `node "${CLAUDE_SKILL_DIR}/breaks.mjs" <list> [words]`. For CI, copy the script into the repository. `--lines` only checks, in a second, that every line and test is still there.
+2. From the root of the repository: `node "${CLAUDE_SKILL_DIR}/breaks.mjs" <list> [words]`. For CI, copy the script into the repository. `--lines` only checks, in a second, that every line and test is still there: run it before each push that moves code.
 3. Only `caught` counts, everything else ends with exit code 1:
    - **caught, "by an error it ran into, not by a check"**: the test ran and tripped over what the fault left out, often a value that is not there. The fault was noticed, so it counts. Read the error once: it has to come from the promise that is gone. A check that names the promise would say more.
-   - **MISSED**: the test is weak, or a second place keeps the promise, or something covers it up (a cache, a retry), or the product is wrong. Find out which before you change anything. Never drop the break or bend it until something fails.
-   - **CRASHED**: the named test never ran, or never ended. Usually the fault does not parse: a `SyntaxError` stands below. Write a smaller one. The runner tells it from the line above by the output of Node: a test that ran is reported as `not ok` under its own name, a file that did not parse only under the name of the file.
+   - **MISSED**: find out which it is before you change anything. Never drop the break or bend it until something fails.
+     - *A second place keeps the promise too.* Break both by hand once. If that fails, give each place a test that reaches it alone, or take the second one out.
+     - *The test never comes to the place.* Count in the test how often it did.
+     - *Something covers it up:* a cache, a retry, two people in the test with one name.
+     - *The product is wrong.*
+   - **CHANCE**, with `--times 10`: caught in some runs only. It proves nothing until its test makes the thing happen instead of waiting for it. Use `--times` on every break whose test rolls dice, waits, or has two things at once, and before you believe a list that others will rely on.
+   - **CRASHED**: the named test never ran, or ran out of time (`--seconds`). When it did not run, usually the fault does not parse: a `SyntaxError` stands below. Write a smaller one. The runner tells it from the line above by the output of Node: a test that ran is reported as `not ok` under its own name, a file that did not parse only under the name of the file.
    - **STALE**: the line moved, or the test does not pass with nothing broken. Check that the new line still breaks the same promise.
 
+4. **A test that tries to break in** first shows that it gets in when the lock is broken. Otherwise it may knock at a door that was never there.
+
 **The trap:** a runner that calls every failure "noticed". One of our 124 breaks took out the only statement of a loop. The file no longer parsed, no test ran, and the break counted as noticed.
+
+**A runner of your own** has to end the whole process group (`detached: true`, then `process.kill(-pid)`), at its time limit and when it is stopped itself. A fault can make a loop endless: one was left behind, grew to 10 GB, and other tests on that machine turned red for no reason of their own. `kill -9` on this runner still leaves such a process.

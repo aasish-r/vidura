@@ -8,8 +8,8 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 
 | What | For | How it was proven | Last used |
 | --- | --- | --- | --- |
-| `blind-reading` | Judging what a model writes, or comparing two models | Round 1: without it the known mistake was made again | 22 Dec 2026, by L1 |
-| `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found | 22 Dec 2026, by L1 |
+| `blind-reading` | Judging what a model writes, or comparing two models | Round 1: without it the known mistake was made again. Three traps added in round 2, not tried on agents | 22 Dec 2026, by L1 |
+| `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped | 22 Dec 2026, by L1 |
 
 ## Thrown out
 
@@ -19,7 +19,13 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | `test-the-tests`: how to think about deliberate breaks, with a runner that changed files | Round 1: no difference, and the agent without it wrote a better runner. That runner's idea is in `deliberate-breaks` |
 | `cloud-teams`: running teams in cloud sessions, with a handover page to fill in | Round 1: no difference but one line. What it knew stands below |
 
+| `slow-on-long-text`: finding code that gets far slower as its text gets longer, with a script | Round 2: no difference, and the agent without it wrote the steadier test |
+
 ## Known, and too small for a skill
+
+**A test against slowness**
+- Seconds judge the machine. Compare a text with one four times as long: straight code takes about four times the work, quadratic code sixteen. Repeat each call until it has used 60 ms of the process's own time, because that clock ticks coarsely and a short call reads 0. Counting the steps of the patterns instead of time is steadier still, and more work to write.
+- Two agents each found triggers that the other did not. A list of short repeated pieces is never the whole list.
 
 **Teams in the cloud**
 - **Say in the brief how long the last answer may be, and put long results on a branch.** Ours were cut off at about 2,000 characters. This is the one thing an agent did not find by itself.
@@ -48,3 +54,17 @@ One agent for each side, so these are single tries and not statistics. The agent
 **A red run.** The case: runs 51007465095, 50994959618 and 51000748938. Both agents found the same four failures and the same causes, in 13 and 12 calls. The one with the skill wrote "not known yet" for one cause where the other gave a reason. Thrown out.
 
 **Teams in the cloud.** The case: V4's work has to go on in a scheduled session on a new machine, and another session "succeeded" with nothing to show. Both agents wrote a usable handover, brief and rescue plan: push every 30 minutes, connected accounts taken away, one writer for a branch, wait inside a command, wake the old session and save first. They took it from the official pages and this repository (27 and 29 calls). Only the one with the skill limited the length of the last answer. The rescue plan of the one without was the better page. Thrown out as a skill. No session was started or woken in this trial. The waking is what the lead reported, and this session was itself stopped by a limit and went on with its files.
+
+## Round 2, 22 December 2026
+
+Read: the board since 09:00, the lead's notes, the ideas. Again one agent for each side, on copies without history.
+
+**Deliberate breaks, the runner.** O1 had reported a runner that left an endless test behind, which grew to 10 GB. Ours did it too, in another way: when the runner itself was stopped (Ctrl-C, a time limit around it), the test went on with a whole processor. Now the whole group is ended. Tried with a loop that never ends: at the time limit, after SIGTERM and after SIGINT nothing is left. After `kill -9` it still is. A test that ran out of time was called "did not run"; it now says what happened.
+
+**`--times N`**, for breaks that chance decides. The case: W1's "a number nobody can name", on abfb18c. A single run called it caught; ten runs gave 9 of 10, and 6 of 10 on another try.
+- With the new skill: found by `--times 10`, cause found (the test's own sentence was stopped earlier, so its check was hardly ever reached), mended, 10 of 10. 19 calls.
+- With the skill of round 1: the same finding, cause and proof, 12 of 12. 12 calls. The break was missed in its very first run, which was luck, and it wrote the line twelve times into the list to repeat it. **No difference in the result.** The option stays because it is small and saves that detour.
+- All 339 engine breaks of `trial/next` 622992b that need no browser, five times each: every one caught five of five.
+- The four kinds of `MISSED` now named in the skill all happened here today. No agent was tried on them.
+
+**Slow on long text.** The case: 0ab7e97, the commit before V4 made long texts quick again. Both agents named the same five slow functions, with causes by line, and wrote a test that is red there and does not go by the clock on the wall. With: 26 calls. Without: 22, and it counted steps where the other measured time. Thrown out. The script found the same functions in a minute, and stays out as well: nobody needed it.

@@ -123,7 +123,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', real = heardAs(v, tongue); if (real !== v) return { ...await weigh(asked, given, h, mask, async () => r, real), voice: real };
   // Nothing was named, in words that nobody here has on a list. The phone asks, with its own question.
   if (bareForm && !lost && o?.kind === 'which') return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true, tongue };
-  const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = lighter(softly(quiet(typeof o?.line === 'string' ? o.line.trim() : '', !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier');
+  const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier');
   const put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) }, faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed([said, ...(v.reads ? w.facts.map((f) => f.text) : [])].join(' '), daysIn(quoted, tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(v.other ? shown.text : theirs(written, asked), lang ?? 'en') ? ['another language'] : [])];
   faults.push(...wayOut(fill(shown.text, values, speaker, lang)), ...readsOut(shown.text, w.facts.map((f) => f.text)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
@@ -137,6 +137,8 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
 /** "That is yours to decide", and not a word more, sends somebody away. With it goes one thing that leaves both ways open. */
 const YOURS = /(?<!\p{L})(?:yours (?:to|alone)|(?:is|are) (?:for you|up to you|your (?:decision|choice|call))|aapka (?:hai|faisla)|aap(?:ko|ke)? (?:tay|upar)|lo decides|decisi[oó]n es tuya|quem decide|sua decis[aã]o|vous (?:d['’]en d[eé]cider|appartient)|entscheidest du|deine entscheidung|lo decidi|tua decisione|tocca a te)/iu;
 const alone = (line: string, theirs: boolean, v: Voice) => (theirs && YOURS.test(line) && line.split(/(?<=[.?])\s+/).length < 2 ? `${line} ${say('noteBoth', {}, plainVoice(v))}` : line);
+/** A semicolon is a full stop that did not dare. */
+const stops = (line: string) => line.replace(/\s*;\s+(\p{L})/gu, (_, c: string) => `. ${c.toUpperCase()}`);
 /** Beside a child, a wound or a signature a chore is silent. */
 const lighter = (line: string, facts: Fact[], heavy: boolean) => (heavy ? withoutChores(line, facts) : line);
 /** In grief the line ends with the first sentence that says something of the day. What comes after it is what staying away would mean. */

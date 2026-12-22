@@ -163,3 +163,6 @@ test('whoever writes neither Hindi nor English is answered in English, also when
   const hindi = await ask(s, facts, { tongue: 'Hindi', line: 'Talab ke {F1} school ke paison se jayenge.' }); assert.match(hindi.line, /^Talab/); assert.equal(hindi.voice, undefined); assert.doesNotMatch((await ask(s, facts, { tongue: 'Telugu', line: 'Talab ke {F1} school ke paison se jayenge.' })).line, /Talab/);
   assert.match((await ask('lease it? year ki 5,000 antunnaru', facts)).line, /5,000 a year/); assert.equal(new Mask({ people: [], places: [] }).hide('mulga la ekta zop yet nahi'), 'mulga la ekta zop yet nahi'); assert.match(new Mask({ people: [], places: [] }).hide('ekta ko 500 diye'), /P1/);
 });
+test('a semicolon is no reason to lose a good line', async () => {
+  assert.equal((await ask('stall or mum today?', [f('F1', 'yes', 'skipped', 'Day with mum, this time')], { line: 'The stall leaves out the day with mum; with her, the stall stays shut.' })).line, 'The stall leaves out the day with mum. With her, the stall stays shut.');
+});

@@ -67,6 +67,19 @@ jobs:
       - if: always()
         run: rm -f "$RUNNER_TEMP/real.keystore"
 
+  # Breaks one rule at a time and expects a Kotlin test to fail.
+  breaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci --ignore-scripts
+      - run: node apps/android/breaks.mjs
+
   emulator:
     needs: build
     runs-on: ubuntu-latest

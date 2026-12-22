@@ -180,7 +180,7 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .unseen { border: 1px dashed var(--edge-button); border-radius: 3px; }
 
 /* ---- The say bar ---- */
-.say { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; background: var(--canvas); transform: translateY(calc(-1 * var(--keyboard))); padding: 12px 16px calc(20px + var(--safe)); }
+.say { position: fixed; z-index: 4; left: var(--left); right: var(--right); bottom: 0; max-width: 560px; margin: 0 auto; background: var(--canvas); transform: translateY(calc(-1 * var(--keyboard))); padding: 12px 16px calc(20px + var(--safe)); }
 [data-keyboard] .say { padding-bottom: 12px; }
 .say form { display: flex; align-items: flex-end; gap: 8px; }
 .say textarea { flex: 1; min-width: 0; min-height: 48px; max-height: calc(5lh + 28px); resize: none; border: 1px solid var(--field); border-radius: 24px; padding: 13px 18px 12px; background: var(--surface); display: block; }

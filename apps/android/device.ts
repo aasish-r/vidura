@@ -113,7 +113,7 @@ const setAgenda = (entries: object[], over: string[] = []) => kotlin('Reminders'
 line(`${sh('getprop ro.product.model')}, Android ${sh('getprop ro.build.version.release')} (${sh('getprop ro.build.version.sdk')}), WebView ${sh('dumpsys webviewupdate').match(/Current WebView package.*?, ([\d.]+)/)?.[1] ?? 'unknown'}`);
 if (byHand) await please('Connect the charger, unlock the phone and keep it in your hand.');
 else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_animation_scale 0'); sh('settings put global transition_animation_scale 0'); sh('settings put system screen_off_timeout 1800000'); }
-trySh(`pm clear ${APP}`);
+trySh(`pm clear --user 0 ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
 await check('The app starts, for the first time', async () => { const ms = await start(); await drawn(); await picture('01-first'); return `${ms} ms to the first picture`; });
@@ -238,9 +238,10 @@ if (byHand) {
   });
   await check('A PDF shared from another app arrives whole', async () => {
     const file = join(folder, 'bill.pdf'), bytes = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); writeFileSync(file, bytes); adb('push', file, '/sdcard/Download/bill.pdf');
+    // `-d` as well: `am` gives leave to read the address there, where another app gives it for the file it shares.
     const said = trySh('content call --uri content://media --method scan_file --arg /sdcard/Download/bill.pdf'), id = trySh("content query --uri content://media/external/file --projection _id:_display_name").match(/_id=(\d+), _display_name=bill\.pdf/)?.[1];
     must(id, `the emulator has no address for the file: ${said}`); const uri = `content://media/external/file/${id}`; await start(); await example();
-    sh(`am start -W -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
+    sh(`am start -W -a android.intent.action.SEND -d ${uri} -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
     const f = await until('the paper in the inbox', 15, async () => (await inbox()).find((x) => x.kind === 'file')); must(f.body.size === bytes.length && f.body.name === 'bill.pdf', JSON.stringify(f.body));
     const parts = await Promise.all([0, 1].map((part) => kotlin<{ data: string; more: boolean }>('Inbox', 'bytes', { id: f.id, part }))); must(Buffer.concat(parts.map((p) => Buffer.from(p.data, 'base64'))).equals(bytes) && parts[0].more && !parts[1].more, 'it is not the same file'); await kotlin('Inbox', 'done', { ids: [f.id] }); return undefined;
   });
@@ -253,6 +254,15 @@ if (byHand) {
     await tap('.say textarea'); await until('the keyboard', 10, () => /mInputShown=true/.test(sh('dumpsys input_method'))); await wait(1500); await picture('12-keyboard');
     const m = await page<{ bar: number; seen: number; page: number; shift: string }>("({ bar: Math.round(document.querySelector('.say').getBoundingClientRect().bottom), seen: Math.round(visualViewport.height + visualViewport.offsetTop), page: innerHeight, shift: document.documentElement.style.getPropertyValue('--keyboard') })");
     must(Math.abs(m.bar - m.seen) <= 2, JSON.stringify(m)); return JSON.stringify(m);
+  });
+  await check('No words of ours under the bars or the camera, upright and on its side', async () => {
+    // Every line of words on the page, measured against the room that Android itself says it takes.
+    const inTheWay = () => page<{ room: number[]; words: string[] }>(`(() => { scrollTo(0, 0); const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(p);
+      const s = getComputedStyle(p), room = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat), words = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); p.remove();
+      while (w.nextNode()) { const r = document.createRange(); r.selectNodeContents(w.currentNode); for (const b of r.getClientRects()) if (b.width && b.height > 4 && b.top < innerHeight && (b.top < room[0] || b.left < room[3] || b.right > innerWidth - room[1])) words.push(w.currentNode.data.trim()); }
+      const say = document.querySelector('.say form').getBoundingClientRect(); if (say.bottom > innerHeight - room[2] || say.left < room[3]) words.push('the say bar'); return { room, words: words.filter(Boolean) }; })()`);
+    await start(); await example(); await wait(2000); const upright = await inTheWay(); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await wait(4000); await picture('18-side'); const side = await inTheWay(); sh('settings put system user_rotation 0'); await wait(2000);
+    must(upright.room[0] > 0 && side.room.some((n) => n > 0), 'the page was told of no bars'); must(!upright.words.length && !side.words.length, JSON.stringify([upright, side])); return `room above, right, below, left: ${upright.room.join(', ')} upright, ${side.room.join(', ')} on its side`;
   });
   /** Three pictures as fast as the phone itself can take them. */
   const splash = async (name: string) => { stop(); await wait(1500); sh(`am start -n ${SCREEN} & for i in 1 2 3 4; do screencap -p /data/local/tmp/$i.png; done; wait`); for (const i of [1, 2, 3, 4]) adb('pull', `/data/local/tmp/${i}.png`, join(folder, `${name}-${i}.png`)); };
@@ -271,6 +281,6 @@ await check('Forget everything leaves nothing behind', async () => {
   must((await kotlin<{ database: string }>('Shell', 'start')).database !== before, 'the old key is still there'); must(!(await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed, 'the seed is still there'); return undefined;
 });
 
-input?.close(); socket?.close(); trySh(`pm clear ${APP}`);
+input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);
 line(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -3,12 +3,12 @@
 @font-face { font-family: Newsreader; font-style: italic; src: url('../fonts/newsreader-italic-basic.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: Newsreader; font-style: italic; src: url('../fonts/newsreader-italic-wide.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0100-024F, U+0300-036F, U+1E00-1EFF, U+20A0-20A8, U+20AA-20AB, U+20AD-20B8, U+20BA-20C0; }
 
-:root { --keyboard: 0px; --roof: env(safe-area-inset-top, 0px); --top: calc(50px + var(--roof)); --say: 80px; --pressed: color-mix(in srgb, var(--ink) 6%, transparent); --safe: env(safe-area-inset-bottom, 0px); }
+:root { --keyboard: 0px; --roof: env(safe-area-inset-top, 0px); --top: calc(50px + var(--roof)); --say: 80px; --pressed: color-mix(in srgb, var(--ink) 6%, transparent); --safe: env(safe-area-inset-bottom, 0px); --left: env(safe-area-inset-left, 0px); --right: env(safe-area-inset-right, 0px); }
 @media (prefers-color-scheme: dark) { :root { --pressed: color-mix(in srgb, var(--ink) 10%, transparent); } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--canvas); scroll-padding: var(--top) 0 calc(var(--say) + 8px); }
-body { margin: 0; background: var(--canvas); color: var(--ink); font: var(--type-body); overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; padding: 0 var(--right) 0 var(--left); background: var(--canvas); color: var(--ink); font: var(--type-body); overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset, q { margin: 0; padding: 0; border: 0; font: inherit; }
 ul, ol { list-style: none; }
 a { color: inherit; text-decoration: none; }

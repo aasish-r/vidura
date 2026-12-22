@@ -1,0 +1,27 @@
+// Tests of the Kotlin tests: breaks one rule at a time and expects them to fail. In CI. `node apps/android/breaks.mjs`
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const here = import.meta.dirname, code = join(here, 'app/src/main/java/day/vidura/app');
+const BREAKS = [
+  ['an answer does not end the second ring', 'Rings.kt', 'it.id !in shown && it.key !in done', 'it.id !in shown'],
+  ['a ring is shown again', 'Rings.kt', 'it.id !in shown && it.key !in done', 'it.key !in done'],
+  ['a new agenda forgets an answer nobody has filed', 'Rings.kt', 'answers.filterValues { !it.filed }', 'emptyMap()'],
+  ['a ring that is too late still comes', 'Rings.kt', 'it.at <= now && now < it.until', 'it.at <= now'],
+  ['a missing word becomes "null"', 'Rings.kt', 'if (isNull(name)) null else getString(name)', 'opt(name).toString()'],
+  ['a locked fact opens under another name', 'Envelope.kt', '; updateAAD(name.toByteArray())', ''],
+];
+const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });
+const say = (s) => process.stdout.write(`${s}\n`);
+if (run().status) { say('The tests fail before anything is broken.'); process.exit(1); }
+let missed = 0;
+for (const [what, file, from, to] of BREAKS) {
+  const path = join(code, file), whole = readFileSync(path, 'utf8');
+  if (!whole.includes(from)) throw new Error(`${file} no longer holds what "${what}" breaks`);
+  writeFileSync(path, whole.replaceAll(from, to)); const r = run(); writeFileSync(path, whole);
+  const caught = r.status !== 0 && /tests? completed, \d+ failed/.test(r.stdout + r.stderr);   // it must be a test that fails, and not the build
+  if (!caught) { missed++; say((r.stdout + r.stderr).slice(0, 800)); }
+  say(`${caught ? 'noticed' : 'MISSED '}  ${what}`);
+}
+process.exit(missed ? 1 : 0);

@@ -343,12 +343,12 @@ test('a copy that did not happen is said, on the page and aloud', async ({ page 
 test('the six digits are said one by one', async ({ page }) => {
   await wire(page, { keys: { code: { ok: true, secret: 's', link: 'http://localhost:4173/link#s' }, link: { ok: true, side: 'old', digits: '482 913' }, no: { ok: true } } });
   await page.goto('/?demo#/link'); await expect(page.locator('[data-digits]')).toHaveText('482 913');
-  await expect(told(page)).toContainText('A new device wants to open your records. 4 8 2 9 1 3');
+  await expect(told(page)).toContainText('Is your new device here, showing this number? 4 8 2 9 1 3');
 });
 
 test('a key that is refused is told at its field, until it is mended', async ({ page }) => {
   await wire(page, { keys: { enter: { ok: false, line: 'A letter or two are not right in that key.' } } });
-  await page.goto('/?demo#/enter'); const field = page.getByLabel(/key on paper/); await field.fill('AAAA'); await button(page, 'Open').click();
+  await page.goto('/?demo#/enter'); await button(page, 'Use my key on paper').click(); const field = page.getByLabel(/key on paper/); await expect(field).toBeFocused(); await field.fill('AAAA'); await button(page, 'Open').click();
   await expect(field).toBeFocused(); await expect(field).toHaveAttribute('aria-invalid', 'true'); await expect(field).toHaveAccessibleDescription('A letter or two are not right in that key.'); await picture(page, 'KeyRefused');
   await field.press('B'); await expect(field).not.toHaveAttribute('aria-invalid', 'true'); await expect(page.getByText('A letter or two are not right in that key.')).toHaveCount(0);
 });

@@ -10,7 +10,7 @@ const world = async (name, more = '') => { const r = await fetch(`http://localho
 const KEEPERS = { synced: { hasPrf: true, defaultBackupEligibility: true, defaultBackupState: true }, stays: { hasPrf: true, defaultBackupEligibility: false, defaultBackupState: false }, mute: { hasPrf: false, defaultBackupEligibility: true, defaultBackupState: true } };
 
 export class Walk {
-  constructor(name) { this.name = name; this.taps = 0; this.touches = 0; this.typed = 0; this.words = 0; this.ms = 0; this.screens = 0; this.seen = new Set(); this.notes = []; }
+  constructor(name) { this.name = name; this.taps = 0; this.touches = 0; this.typed = 0; this.words = 0; this.ms = 0; this.screens = 0; this.seen = new Set(); this.every = 0; this.whole = new Set(); this.notes = []; }
   async open(browser, { keeper, creds, ...more } = {}) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block', ...more }), page = await context.newPage();
     if (keeper) {
@@ -22,17 +22,17 @@ export class Walk {
     }
     page.setDefaultTimeout(8000); return page;
   }
-  /** What stands there now and was not there before. Every word is counted once. `upTo`: only what stands before this, and it itself, for somebody who comes back and looks for one thing. */
+  /** What stands there now and was not there before. Every word is counted once, also what nobody has to read. `words` stops at `upTo`, for somebody who comes back and looks for one thing; `every` does not. */
   async read(page, upTo) {
-    const all = await page.evaluate(() => [...document.querySelectorAll('main, dialog, [role=dialog]')].map((x) => x.innerText).join('\n')), text = upTo ? all.slice(0, all.indexOf(upTo) + upTo.length) : all; let fresh = 0;
-    for (const line of text.split('\n').map((x) => x.trim()).filter(Boolean)) if (!this.seen.has(line)) { this.seen.add(line); fresh += line.split(/\s+/).length; }
+    const all = await page.evaluate(() => [...document.querySelectorAll('main, dialog, [role=dialog]')].map((x) => x.innerText).join('\n')), text = upTo ? all.slice(0, all.indexOf(upTo) + upTo.length) : all, count = (t, seen) => { let n = 0; for (const line of t.split('\n').map((x) => x.trim()).filter(Boolean)) if (!seen.has(line)) { seen.add(line); n += line.split(/\s+/).length; if (process.env.LINES && seen === this.whole) console.log(`${this.name.slice(0, 2)} | ${line}`); } return n; };
+    const fresh = count(text, this.seen); this.every += count(all, this.whole);
     if (fresh) this.screens++; this.words += fresh;
   }
   /** Our side's time: from the tap to what it leads to. */
   async tap(page, target, then, upTo) { await this.read(page, upTo); await target.waitFor(); const t = performance.now(); await target.click(); this.taps++; await then?.(); this.ms += performance.now() - t; await this.read(page); }
   async type(page, target, words) { await target.waitFor(); await this.read(page); await target.fill(words); this.typed += words.length; }
   async go(page, url, then, upTo) { const t = performance.now(); await page.goto(url); await then(); this.ms += performance.now() - t; await this.read(page, upTo); }
-  end(works, more = '') { return { way: this.name, works, taps: this.taps, touches: this.touches, typed: this.typed, words: this.words, screens: this.screens, ours: Math.round(this.ms) / 1000, ...(more ? { note: more } : {}) }; }
+  end(works, more = '') { return { way: this.name, works, taps: this.taps, touches: this.touches, typed: this.typed, words: this.words, every: this.every, screens: this.screens, ours: Math.round(this.ms) / 1000, ...(more ? { note: more } : {}) }; }
 }
 /** The button for one's own lock, whatever it is called on this device, and what it was called before. */
 const BEFORE = 'I have used Vidura before', FINGER = /^Use (my passkey|my fingerprint|my face or fingerprint|this computer’s lock)$/;
@@ -74,7 +74,8 @@ async function comeByFinger(w, p, door, start = '') {
 }
 
 async function byPaper(w, p, key) {
-  await w.go(p, at(1), () => b(p, 'Madam').waitFor(), BEFORE); await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.getByLabel(/key on paper/).waitFor(), BEFORE);
+  await w.go(p, at(1), () => b(p, 'Madam').waitFor(), BEFORE); await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => b(p, 'Use my key on paper').or(p.getByLabel(/key on paper/)).first().waitFor(), BEFORE);
+  if (!await p.getByLabel(/key on paper/).isVisible().catch(() => false)) await w.tap(p, b(p, 'Use my key on paper'), () => p.getByLabel(/key on paper/).waitFor());
   await w.type(p, p.getByLabel(/key on paper/), key.replaceAll('-', '').toLowerCase()); await w.tap(p, b(p, 'Open'), () => cameIn(p)); await inside(w, p);
 }
 
@@ -106,7 +107,7 @@ async function link(w, br, keeper, other, locked = true) {
   const s = new Walk(''), old = await s.open(br, { keeper }); await first(s, old); if (locked) await lock(s, old); await ready(old); for (const e of ['Asserted', 'Added']) old.keeper.cdp.on(`WebAuthn.credential${e}`, () => { w.touches++; });
   const p = await w.open(br, other ? { keeper: other } : {}); await w.go(p, at(1), () => b(p, 'Madam').waitFor(), BEFORE);
   await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.waitForTimeout(500), BEFORE);
-  if (!await p.locator('svg.code').isVisible().catch(() => false)) { const way = b(p, /^Use a device that is in already$/); await w.tap(p, way, () => p.locator('svg.code').waitFor()); }
+  if (!await p.locator('svg.code').isVisible().catch(() => false)) { const way = b(p, /^Use (a device that is in already|my other device)$/); await w.tap(p, way, () => p.locator('svg.code').waitFor()); }
   // What the camera would read, taken from the page's own link.
   await p.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.code = t; }; }); await b(p, 'Copy the link instead').click(); const code = await p.evaluate(() => window.code);
   // The camera is pointed at the code, and what the camera shows is tapped. That tap is counted; the pointing is time of the person's.
@@ -127,6 +128,6 @@ if (process.argv[1]?.endsWith('ways.mjs')) {
   const br = await chromium.launch(), only = process.env.ONLY, all = Object.entries(WAYS).filter(([n]) => !only || only.split(',').some((x) => n.startsWith(x))), out = [], next = all.values();
   await Promise.all(Array.from({ length: 3 }, async () => { for (const [name, walk] of next) { const w = new Walk(name); out.push(await walk(w, br).catch((e) => ({ ...w.end(false), stopped: String(e.message).split('\n').slice(0, 3).join(' | ') }))); } }));
   await br.close(); out.sort((x, y) => (x.way < y.way ? -1 : 1));
-  for (const r of out) { r.people = Object.fromEntries(Object.entries(PEOPLE).map(([n, how]) => [n, reckon(r, how)])); console.log(r.works ? 'yes' : 'NO ', r.way, `· ${r.taps} taps, ${r.touches} touches, ${r.typed} typed, ${r.words} words, ${r.ours} s`, r.note ?? '', r.stopped ?? ''); }
+  for (const r of out) { r.people = Object.fromEntries(Object.entries(PEOPLE).map(([n, how]) => [n, reckon(r, how)])); console.log(r.works ? 'yes' : 'NO ', r.way, `· ${r.taps} taps, ${r.touches} touches, ${r.typed} typed, ${r.words} words of ${r.every}, ${r.ours} s`, r.note ?? '', r.stopped ?? ''); }
   if (process.argv[2]) writeFileSync(process.argv[2], `${JSON.stringify(out, null, 1)}\n`);
 }

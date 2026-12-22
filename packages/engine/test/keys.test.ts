@@ -49,7 +49,7 @@ async function begun(o: { web?: boolean; own?: 'finger' | 'face' | 'computer'; w
 
 test('an invite makes a place for what was said before it; without a connection it is kept, also over a restart, and used later', async () => {
   const t = new Town(), a = t.device('Chrome'), code = t.server.invite(); assert.deepEqual([(await status(a)).sync, (await status(a)).copy], ['none', 'These records are on this device only.']);
-  assert.match((await step(a, { step: 'invite', code: 'NOTACODE00' })).line!, /opens nothing/); a.d.cut = true; await write(a, 'In the lift');
+  assert.match((await step(a, { step: 'invite', code: 'NOTACODE00' })).line!, /used already/); a.d.cut = true; await write(a, 'In the lift');
   assert.match((await ok(a, { step: 'invite', code })).line!, /kept/); assert.equal((await status(a)).sync, 'none'); a.e.stop();
   const b = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); await new Promise((r) => { setTimeout(r, 30); }); await round(b); const s = await status(b);
   assert.equal(s.sync, 'synced'); assert.match(s.copy!, /^Last locked copy: \d/); assert.equal(s.alone, true); assert.equal(t.server.spaces.size, 1); assert.deepEqual(b.sql.all("SELECT v FROM kept WHERE k = 'invite'"), []);
@@ -91,6 +91,15 @@ test('in, but the records have not come: nothing here says that there is nothing
   held = false; await ok(b, { step: 'hear' }); assert.equal(await none(), 'Nothing is sealed yet.');
   let answer = () => {}; const slow = new Promise<void>((yes) => { answer = yes; }), quick = b.joins.transport.call; b.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { await slow; return quick(name, body, token); }) as never;
   const asked = b.e.keys({ step: 'hear' }); await new Promise((r) => { setTimeout(r, 5); }); assert.equal(await none(), 'Nothing sealed has reached this device yet.'); answer(); await asked; assert.equal(await none(), 'Nothing is sealed yet.');
+});
+test('one touch makes the first lock and lets the device in that waits for it, and it opens nothing else: not a second time, not where a lock was before, and not unasked', async () => {
+  const { t, a, f } = await begun(), b = t.device('Laptop'), secret = async () => (await ok(a, { step: 'code' })).secret!; const waits = await secret(); assert.equal((await step(a, { step: 'link', secret: waits })).lone, true);
+  const made = await ok(a, { step: 'passkey', made: f.touch((await ok(a, { step: 'ask' })).ask!), goOn: true }); assert.match(made.line!, /^Locked/);
+  await Promise.all([ok(a, { step: 'link', secret: waits }), ok(b, { step: 'link', secret: waits })]); const [x] = await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]); assert.equal(typeof x.me, 'string'); await round(a, b); assert.deepEqual(await notes(b), await notes(a));
+  assert.equal((await step(a, { step: 'link', secret: await secret() })).need, 'finger', 'once');
+  await touch(a, f); await ok(a, { step: 'passkey', made: new Finger().touch((await ok(a, { step: 'ask' })).ask!), goOn: true }); assert.equal((await step(a, { step: 'link', secret: await secret() })).need, 'finger', 'a lock beside another one');
+  const c = await begun(); await lockIt(c.a, c.f); assert.equal((await step(c.a, { step: 'link', secret: (await ok(c.a, { step: 'code' })).secret! })).need, 'finger', 'nothing waited');
+  const d = await begun(); await ok(d.a, { step: 'passkey', made: d.f.touch((await ok(d.a, { step: 'ask' })).ask!), goOn: true }); await new Promise((r) => { setTimeout(r, 0); }); assert.equal((await step(d.a, { step: 'no' })).ok, true); assert.equal((await step(d.a, { step: 'link', secret: (await ok(d.a, { step: 'code' })).secret! })).need, 'finger', 'whoever leaves the page shuts it');
 });
 test('six digits: the same on both, nothing before both said yes, and a no opens nothing', async () => {
   const { t, a } = await begun(), b = t.device('Laptop'); assert.match((await step(a, { step: 'link', secret: (await ok(a, { step: 'code' })).secret! })).line!, /First make a key on paper/);

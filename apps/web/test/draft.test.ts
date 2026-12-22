@@ -19,6 +19,14 @@ const store = {
   get: (k: string) => answer(drawer.get(k)), put: (v: unknown, k: string) => { drawer.set(k, v); return answer(k); }, delete: (k: string) => { drawer.delete(k); return answer(undefined); },
   getAllKeys: (r: { from: string }) => answer([...drawer.keys()].filter((k) => k.startsWith(r.from)).sort()),
 };
+/** A transaction is all or nothing: what is asked of it is done at its end, together. After each one the drawer is as a page would find it that was closed just then. */
+const found: Map<string, unknown>[] = [];
+function transaction(_: string, how?: string) {
+  if (how !== 'readwrite') return { objectStore: () => store };
+  const asked: (() => void)[] = [], t = { oncomplete: null as (() => void) | null, objectStore: () => ({ ...store, put: (v: unknown, k: string) => { asked.push(() => drawer.set(k, v)); return answer(k); }, delete: (k: string) => { asked.push(() => drawer.delete(k)); return answer(undefined); } }) };
+  busy++; begun++; setImmediate(() => setImmediate(() => { busy--; for (const f of asked) f(); found.push(new Map(drawer)); t.oncomplete?.(); }));
+  return t;
+}
 /** Hears what the test says, and ends when the test lets it. */
 class Played {
   static last?: Played;
@@ -31,7 +39,7 @@ class Played {
 }
 Object.assign(globalThis, {
   location: { search: '', hostname: 'localhost', hash: '' }, SpeechRecognition: Played, window: { scrollY: 0, scrollTo() {} }, history: { pushState() {}, replaceState() {}, back() {} },
-  IDBKeyRange: { bound: (from: string) => ({ from }) }, indexedDB: { open: () => answer({ createObjectStore: () => store, transaction: () => ({ objectStore: () => store }) }) },
+  IDBKeyRange: { bound: (from: string) => ({ from }) }, indexedDB: { open: () => answer({ createObjectStore: () => store, transaction }) },
 });
 const { HERE, draft, hearing, listen, stop, write, add } = await import('../src/say/draft.ts');
 const { resume, sendDraft, send } = await import('../src/say/say.ts');
@@ -52,9 +60,11 @@ await connect(async () => ({
 /** The locking is real, and on a busy machine it takes longer than any time one could guess. So this waits until the drawer has begun nothing new for a moment. */
 const settled = async () => { for (let was = -1; was !== begun || busy; ) { was = begun; await new Promise((r) => setTimeout(r, 15)); } };
 const kept = async () => (await read<{ text: string }>(HERE))?.text ?? '';
+/** The drawer's own key. Each test empties the drawer, and the page holds on to it. */
+let theKey: CryptoKey | undefined;
 const sentences = () => [...reached.values()].map((s) => s.text);
 /** Each test begins with an empty bar, nothing sent and nobody listening. */
-const afresh = async () => { write(''); Played.last?.end(); await settled(); drawer.clear(); reached.clear(); };
+const afresh = async () => { write(''); Played.last?.end(); await settled(); theKey ??= drawer.get('key') as CryptoKey; drawer.clear(); reached.clear(); };
 
 test('speaking keeps what stands in the bar, and the drawer holds both', async () => {
   await afresh();
@@ -138,6 +148,31 @@ test('what was left half-written comes back however long ago, and that of severa
   await resume(); await settled();
   assert.equal(draft.value, 'Ring the plumber\nAsk Amma'); assert.equal(await kept(), draft.value);
   assert.deepEqual([...drawer.keys()].filter((k) => k.startsWith('draft')), [HERE], 'and each has left its old place');
+});
+
+test('half a sentence on its way from a closed window stands in one place after every single write, also when somebody types meanwhile', async () => {
+  for (const typed of [undefined, 'and Asha']) for (const steps of [0, 1, 2, 3, 5, 8]) {
+    await afresh(); await keep('draft@one', { text: 'Ring Amma', at: 1 }); found.length = 0;
+    if (typed) write(typed);
+    const back = resume(); for (let i = 0; i < steps; i++) await new Promise((r) => setImmediate(r)); if (typed) write(`${draft.value}!`);
+    await back; await settled(); assert.ok(found.length > 0);
+    for (const now of found) {
+      const texts = await Promise.all([...now.keys()].filter((k) => k.startsWith('draft')).map(async (k) => { const b = now.get(k) as { iv: BufferSource; data: BufferSource }; return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.iv }, theKey!, b.data))).text as string; }));
+      assert.equal(texts.join('\n').split('Ring Amma').length - 1, 1, `${typed ?? 'nobody typed'}, ${steps}: ${JSON.stringify(texts)}`);
+    }
+  }
+});
+
+test('an older value that is just being locked does not empty the place of words that came after it', async () => {
+  for (let turns = 0; turns < 12; turns++) {
+    await afresh(); await keep('from', 'the half'); found.length = 0;
+    const first = keep('to', 'older'); for (let i = 0; i < turns; i++) await Promise.resolve();
+    await Promise.all([first, keep('to', 'older and the half', 'from')]); await settled();
+    assert.equal(await read('to'), 'older and the half'); assert.ok(!drawer.has('from'));
+    // The first write that no longer has the old place has to hold the words.
+    const now = found.find((f) => !f.has('from'))!, b = now.get('to') as { iv: BufferSource; data: BufferSource };
+    assert.match(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.iv }, theKey!, b.data)), /the half/, `${turns}`);
+  }
 });
 
 test('what is typed while several come back stays whole, also where it begins like one of them', async () => {

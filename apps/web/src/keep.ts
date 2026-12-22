@@ -61,8 +61,9 @@ void locks?.request(lockOf(me), () => new Promise<void>(() => {})).catch(() => {
 /** Who this tab was before it was loaded again. Its end may be a moment away, so it is waited for longer than for a window that may well be open. */
 const before = (() => { try { const id = sessionStorage.getItem('window'); sessionStorage.setItem('window', me); return id; } catch { return null; } })();
 
-/** What windows that are gone have left under names that begin so, the oldest first. `take` puts each where it belongs now, and only then it leaves its old place. A window that is open keeps its own. */
-export async function leftBehind<T extends { at: number }>(start: string, take: (left: T) => Promise<void> | void): Promise<void> {
+/** What windows that are gone have left under names that begin so, the oldest first. A window that is open keeps its own.
+ *  `take` puts each where it belongs now and hands `from` to `keep`, so that it leaves its old place in the same write: a page may be closed at any moment, and then the words stand in one place, never in none and never in two. false: they are not wanted any more. */
+export async function leftBehind<T extends { at: number }>(start: string, take: (left: T, from: string) => Promise<void> | false): Promise<void> {
   const names = (await namesOf(start)).filter((n) => !n.endsWith(me)), windows = Map.groupBy(names, (n) => n.split(OWN)[1] ?? '');
   const free: { name: string; value: T }[] = [], held: (() => void)[] = [];
   await Promise.all([...windows].map(([id, theirs]) => new Promise<void>((looked) => {
@@ -72,29 +73,35 @@ export async function leftBehind<T extends { at: number }>(start: string, take: 
     locks.request(lockOf(id), { signal: AbortSignal.timeout(id === before ? 1000 : 300) }, async () => { await look(); looked(); await new Promise<void>((yes) => { held.push(yes); }); }).catch(() => looked());
   })));
   try {
-    for (const { name, value } of free.sort((a, b) => a.value.at - b.value.at)) { await take(value); await keep(name, undefined); }
+    for (const { name, value } of free.sort((a, b) => a.value.at - b.value.at)) await (take(value, name) || keep(name, undefined));
   } finally { for (const go of held) go(); }
 }
 
 const next = new Map<string, unknown>();
 const writing = new Map<string, Promise<void>>();
+/** The old places of what the next write of a name holds. */
+const leaves = new Map<string, Set<string>>();
 
-/** Writes the newest value. Values that arrive while one is being written are skipped, except the last. `undefined` empties the place. */
-export function keep(name: string, value: unknown): Promise<void> {
+/** Writes the newest value. Values that arrive while one is being written are skipped, except the last. `undefined` empties the place. `from`: where this stood until now. That place is emptied in the same transaction, whichever value is written in the end. */
+export function keep(name: string, value: unknown, from?: string): Promise<void> {
   next.set(name, value);
+  if (from) leaves.set(name, (leaves.get(name) ?? new Set()).add(from));
   const busy = writing.get(name);
   if (busy) return busy;
   const work = (async () => {
     while (next.has(name)) {
-      const now = next.get(name);
-      next.delete(name);
+      // Taken together: a value that was given before the words came does not hold them, and must not empty the place where they still stand.
+      const now = next.get(name), old = leaves.get(name) ?? [];
+      next.delete(name); leaves.delete(name);
       try {
         const { db, key } = await drawer();
-        if (now === undefined) { await done(db.transaction(STORE, 'readwrite').objectStore(STORE).delete(name)); continue; }
-        const iv = crypto.getRandomValues(new Uint8Array(12));
-        const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));
-        await done(db.transaction(STORE, 'readwrite', { durability: 'strict' }).objectStore(STORE).put({ iv, data } satisfies Box, name));
-      } catch { /* kept in memory only */ }
+        // Locked before the transaction begins: a transaction that has to wait for anything else ends by itself.
+        const iv = crypto.getRandomValues(new Uint8Array(12)), data = now === undefined ? undefined : await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));
+        const write = db.transaction(STORE, 'readwrite', { durability: 'strict' }), store = write.objectStore(STORE);
+        if (data) store.put({ iv, data } satisfies Box, name); else store.delete(name);
+        for (const from of old) store.delete(from);
+        await new Promise<void>((yes, no) => { write.oncomplete = () => yes(); write.onabort = () => no(write.error); });
+      } catch { for (const from of old) leaves.set(name, (leaves.get(name) ?? new Set()).add(from)); }   // kept in memory only, and what it came from stays
     }
     writing.delete(name);
   })();

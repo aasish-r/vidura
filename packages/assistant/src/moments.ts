@@ -159,8 +159,11 @@ export function bareDays(text: string, said: Day, lang?: Lang): { words: string;
 
 /** The days somebody named, by their English names, when they typed them in a hurry or in another language: "tmrw", "på söndag". The answer may say what they said. */
 export function daysNamed(said: string, code?: string): string {
-  const own = weekdays(code ?? foreign(said) ?? 'xx'), low = said.toLowerCase(), out = own.flatMap((n, i) => (low.includes(n.toLowerCase().replace(/-feira$/, '')) ? [DAYS[(i + 1) % 7]] : []));
-  if (/(?<!\p{L})(?:tmrw|tmrow|tmr|tmw|tomo|tomoz|2moro|2mrw|mañana|amanhã|demain|morgen|domani|imorgon|i ?morgen|jutro|yarın|besok|kesho|завтра|kal)(?!\p{L})/iu.test(low)) out.push('tomorrow'); if (/(?<!\p{L})(?:tonite|2nite|2night|esta noche|ce soir|heute abend|stasera|vanavond|ikväll|bu akşam)(?!\p{L})/iu.test(low)) out.push('tonight');
+  // Joiners inside a word are typed or left out as anybody likes. "रविवार" is Hindi, which has no code of its own here.
+  const flat = (s: string) => s.replace(/[\u200c\u200d]/g, '').toLowerCase(), low = flat(said), codes = [code ?? foreign(said) ?? 'xx', ...(/[\u0900-\u097f]/.test(said) ? ['hi'] : [])];
+  const out = codes.flatMap((c) => weekdays(c).flatMap((n, i) => (low.includes(flat(n).replace(/-feira$/, '')) ? [DAYS[(i + 1) % 7]] : [])));
+  if (/(?<!\p{L})(?:tmrw|tmrow|tmr|tmw|tomo|tomoz|2moro|2mrw|mañana|amanhã|demain|morgen|domani|imorgon|i ?morgen|jutro|yarın|besok|kesho|завтра|holnap|kal|udya|naalai|naalaiku|repu|naale)(?!\p{L})/iu.test(low) || /(?<![\p{L}\p{M}])(?:कल|उद्या|কাল|কালকে|আগামীকাল|કાલે|ਕੱਲ੍ਹ|ਭਲਕੇ|کل|நாளை|நாளைக்கு|రేపు|ನಾಳೆ|നാളെ|କାଲି)(?![\p{L}\p{M}])/u.test(low)) out.push('tomorrow');
+  if (/(?<!\p{L})(?:tonite|2nite|2night|esta noche|ce soir|heute abend|stasera|vanavond|ikväll|bu akşam)(?!\p{L})/iu.test(low)) out.push('tonight');
   if (/(?<!\p{L})(?:hoy|hoje|aujourd'hui|heute|oggi|vandaag|idag|bugün|dziś|aaj)(?!\p{L})/iu.test(low)) out.push('today'); return out.join(' ').toLowerCase();
 }
 

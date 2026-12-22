@@ -6,6 +6,7 @@ import { LINES, onlyEnglish, voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { askBack, empty } from '../src/nameless.ts';
 import { atTheWheel, either, forGood, inPerson, noWayOut, plan, soldLater } from '../src/costs.ts';
+import { daysNamed } from '../src/moments.ts';
 import { recall, weigh } from '../src/speak.ts';
 import { bareNames, codeOf, foreign, readable } from '../src/tongues.ts';
 import { Engine } from './phone.ts';
@@ -66,4 +67,10 @@ test('flowers or a cake for a wedding are work that somebody else can see to; th
   for (const s of ['Wedding flowers for Divya', 'Birthday cake order', 'Fotos']) { assert.ok(!inPerson('take the extra shift?', at(s)), s); assert.ok(!noWayOut('take the extra shift?', at(s)), s); }
   for (const s of ['Wedding of Divya', 'Court hearing']) { assert.ok(inPerson('take the extra shift?', at(s)), s); assert.ok(noWayOut('take the extra shift?', at(s)), s); }
   assert.ok(noWayOut('the wedding flowers or not', at('Court hearing')));
+});
+test('a day they named in their own script or language may stand in the answer, and no other', async () => {
+  for (const [s, c, want] of [['रविवार को चलूँ?', undefined, 'sunday'], ['ശനിയാഴ്ച പോകണോ', 'ml', 'saturday'], ['କାଲି ଯିବି କି', 'or', 'tomorrow'], ['কালকে যাব?', 'bn', 'tomorrow'], ['zaterdag naar zee?', 'nl', 'saturday']] as const) assert.equal(daysNamed(s, c), want, s);
+  assert.equal(daysNamed('कलम खरीदूँ?'), '');
+  const move = [f('F1', 'yes', 'skipped', 'Painting the fence, this time')], line = 'A Saturday at the sea leaves out painting the fence this once.';
+  assert.equal((await ask('zaterdag een dagje naar zee?', move, { line, tongue: 'Dutch' })).line, line); assert.notEqual((await ask('zondag een dagje naar zee?', move, { line, tongue: 'Dutch' })).line, line);
 });

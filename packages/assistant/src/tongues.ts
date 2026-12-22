@@ -127,8 +127,8 @@ export function bareNames(text: string, names: string[], code: string | undefine
   const ends = code && ENDINGS[code]; if (!ends) return text; const known = new Set(names.map((n) => n.toLowerCase()));
   return names.filter((n) => n.length > 2 && !/\s/.test(n)).reduce((s, n) => s.replace(new RegExp(`(?<![\\p{L}\\p{M}])(${plainly(n)})-?(?:${ends})(?![\\p{L}\\p{M}])`, 'giu'), (m, own: string) => (known.has(m.toLowerCase()) ? m : own)), text);
 }
-/** Words in a script of India, outside quotation marks, in Latin letters: for whoever is answered in English, a name has to be readable there. */
-export const readable = (line: string): string => line.split(/(["“][^"”]*["”])/).map((part, i) => (i % 2 ? part : part.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { const s = latinOf(w); return s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()); }))).join('');
+/** Words in a script of India, outside quotation marks, in Latin letters: for whoever is answered in English, a name has to be readable there. `all`: a title in quotation marks as well, in a line that code wrote. */
+export const readable = (line: string, all = false): string => line.split(/(["“][^"”]*["”])/).map((part, i) => (i % 2 && !all ? part : part.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { const s = latinOf(w); return s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()); }))).join('');
 
 /** The code of a language by its English name, as a model gives it: "Kannada". Nothing for a name nobody knows. */
 const CODES = 'en hi es pt fr de it pl nl sv id sw fil tr hu ro cs fi vi ta te kn ml bn or mr ne gu pa ur ar uk ru el he th ko ja zh am si no da is et lv lt sk sl hr sr bs bg mk sq ca eu gl cy ga mt af zu xh yo ig ha so rw mg ms jv su ceb my km lo ka hy az kk uz mn fa ps ku pcm as sd ks'.split(' ');

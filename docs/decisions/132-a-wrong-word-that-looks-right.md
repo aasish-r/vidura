@@ -19,6 +19,7 @@ E1, 22 December 2026. The set is `evals/heard/`, the figures are from its run wi
 | "Insulin fifteen units" is answered "Noted. Insulin, today." The fifteen is not said again | V4, `confirm.ts` | A measure that was said is always said back. With a dose it matters most |
 | "Electricity bill 1814" becomes a task, and the sum is on no line | V4 | The sum goes into the row |
 | "Paid sixteen for tea" is asked "How much was it?" | V4, `amounts.ts` | Safe, and tiresome. Numbers from thirteen to nineteen in words are missing |
+| **"शाम की दवाई 8 बजे याद दिलाना" rings once, today.** In Latin letters it is every day's, as it should be. The same in Telugu letters: the words for medicine and tablet are known in Latin letters only | V1, `medicine.ts` | The words in every script that the set holds. This comes before everything else here |
 | Sums in Telugu, Tamil, Spanish, Portuguese and French words are asked for | V4 | Safe. The first three by frequency, once testers show that phones write words and not digits |
 | "किरण" or "కిరణ్" makes a second person beside Kiran | V4 and the engine | Compare names as search does since this branch, by how they sound, and ask when two fit |
 | "रिव्यू" is not found as "Review", and Vidura asks whether to add it | nobody yet | Safe. Leave it |

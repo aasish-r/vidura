@@ -26,7 +26,7 @@ Flight mode off. Tap in the bar, then the microphone **on the keyboard**.
 
 | # | Do | Look for |
 | --- | --- | --- |
-| 8 | Sentence 2, then the keyboard's own Send, while the last word is still underlined | It is sent. If nothing happens, say so: that is the fault we expect |
+| 8 | Sentence 2, then the keyboard's own Send, while the last word is still underlined | It is sent. It was mended against a played keyboard only, so this is the first real one |
 | 9 | Sentence 1, and press our arrow while it still listens | Sent once. Nothing stays in the bar, or only what is new |
 | 10 | Say "Call Asha tomorrow", tap "Asha" and choose another word the keyboard offers | One word changed, nothing doubled |
 
@@ -34,7 +34,7 @@ Flight mode off. Tap in the bar, then the microphone **on the keyboard**.
 
 | # | Do | Look for |
 | --- | --- | --- |
-| 11 | Press our microphone | What it says, and whether the keyboard comes up |
+| 11 | Press our microphone | "I cannot hear you here. Your keyboard may", and the keyboard comes up by itself |
 | 12 | Sentence 2 with the keyboard's microphone in English, then our arrow while it still listens | As in 9 |
 | 13 | Sentence 4 with the keyboard set to Hindi | Does it hear the English word "dentist"? |
 | 14 | Sentence 5 with the keyboard set to English | What it makes of it, word for word. This is what people will really send us |

@@ -1,6 +1,6 @@
 # 130 · Which languages are listened for, and what is shown when none can be
 
-E1, 22 December 2026. The first half is built on `build/ear`. The second half is a proposal for the lead and U1, because the say bar's files are U1's.
+E1, 22 December 2026. Both halves are built: the languages on `build/ear` by E1, the say bar by U1 from this page.
 
 ## The person says which languages they speak
 
@@ -19,7 +19,8 @@ Until today everybody in India was listened to in English and Hindi, whatever th
 
 | | Hindi | Telugu | Tamil | Kannada, Malayalam, Marathi, Bengali, Gujarati | Punjabi | English of India |
 | --- | --- | --- | --- | --- | --- | --- |
-| Android's own recogniser on the phone | not known | not known | not known | not known | not known | not known |
+| Android's own recogniser: a Pixel 7 in your hand | not known | not known | not known | not known | not known | not known |
+| The same, on GitHub's emulator with Android 17 and Google's services, asked by us | can be fetched | **no** | **no** | **no** | **no** | can be fetched |
 | Google's keyboard | listed only for a few new phones | listed in 2017 | listed in 2017 | listed in 2017 | not known | not known |
 | Google's keyboard, the kind that stays on a Pixel | no | no | no | no | no | "English" |
 | Samsung's keyboard | not known | not known | not known | not known | not known | not known |
@@ -27,7 +28,7 @@ Until today everybody in India was listened to in English and Hindi, whatever th
 | Microsoft SwiftKey, its own voice typing | no | no | no | no | no | "English" |
 | Chromium 161 on a computer, asked by us | can be fetched | no | not offered | not asked | not asked | can be fetched |
 
-Android has [no published list](https://developer.android.com/reference/android/speech/RecognitionSupport); an app asks the phone. `apps/android/device.ts` prints it now. The others are from [Google's help](https://support.google.com/gboard/answer/11197787), [Google in 2017](https://blog.google/products-and-platforms/products/search/type-less-talk-more/), [Apple](https://www.apple.com/ios/feature-availability/), [Samsung](https://www.samsung.com/us/support/answer/ANS10001592/) and [Microsoft](https://support.microsoft.com/en-us/swiftkey-keyboard/how-do-i-use-voice-to-text-with-microsoft-swiftkey-keyboard).
+Android has [no published list](https://developer.android.com/reference/android/speech/RecognitionSupport); an app asks the phone. `apps/android/device.ts` prints it now: the emulator names 31 languages, and of India's only these two. A real phone may have more, and has not been asked yet. The others are from [Google's help](https://support.google.com/gboard/answer/11197787), [Google in 2017](https://blog.google/products-and-platforms/products/search/type-less-talk-more/), [Apple](https://www.apple.com/ios/feature-availability/), [Samsung](https://www.samsung.com/us/support/answer/ANS10001592/) and [Microsoft](https://support.microsoft.com/en-us/swiftkey-keyboard/how-do-i-use-voice-to-text-with-microsoft-swiftkey-keyboard).
 
 **Two languages in one sentence.** Android 14 has a [switch for it](https://developer.android.com/reference/android/speech/RecognizerIntent) and we set it, with the person's own languages. No maker's page names Telugu with English, or any other pair, for it. Google claims the change within a sentence for a [newer keyboard on a few phones](https://support.google.com/gboard/answer/17468539), "Hindi and other supported Indian languages", and that one sends the voice to Google. For Apple's dictation I found no claim. So: not known, until a phone has been tried.
 
@@ -35,14 +36,14 @@ Android has [no published list](https://developer.android.com/reference/android/
 
 ## When our own microphone cannot hear here
 
-Left: now. Middle and right: the proposal.
+Left: before. Right: now.
 
-![Now, and the proposal in light and dark](130/cannot-hear.png)
+![Before and now](130/cannot-hear.png)
 
-**Proposal.** On a device with a touch keyboard, the tap on our microphone puts the caret in the bar, so that the keyboard comes up, and says:
+**Choice.** On a device with a touch keyboard, the tap on our microphone puts the caret in the bar, so that the keyboard comes up, and says:
 
-> I cannot hear you here. Your keyboard can, if it has a microphone.
-> Then its maker decides where your voice goes, not Vidura.
+> I cannot hear you here. Your keyboard may, if it has a microphone.
+> Its maker then decides where your voice goes, not Vidura.
 
 - The second line is said the first time only. It is the one place where it belongs: before the voice goes.
 - On a computer it stays as it is: "I cannot hear on this device yet. Typing works the same."

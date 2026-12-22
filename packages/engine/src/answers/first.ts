@@ -3,6 +3,7 @@
 import { addDays, type Day, dow, type Happening, type Id, isThing, noDay, type Rec, type Thing } from '@vidura/core';
 import { addressAsked, count, danger, say, type Voice } from '@vidura/assistant';
 import { UNSORTED } from '@vidura/money';
+import { calm } from '../counting.ts';
 import type { Row } from '../api.ts';
 import { inWords, upper, weekday } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
@@ -70,7 +71,7 @@ export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefin
 /** An offer is remembered as the days it was seen. Two are enough: it does not come back. */
 const offered = (c: Ctx, key: Offer['key']): Thing | undefined => c.s.find(`offer:${key}`);
 const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boolean) ?? [];
-export const KEYS = ['ring', 'home', 'keep', 'calendar', 'health', 'statement', 'place'] as const satisfies readonly Offer['key'][];
+export const KEYS = ['ring', 'home', 'keep', 'calendar', 'health', 'statement', 'place', 'counts'] as const satisfies readonly Offer['key'][];
 /** `seen`: it was drawn today. `taken` and `no` end it. */
 export function noted(c: Ctx, key: Offer['key'], how: 'seen' | 'taken' | 'no'): Thing[] {
   const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || was?.state === 'done')) return [];
@@ -105,8 +106,13 @@ function typed(c: Ctx, made: Rec[]): Offer | undefined {
 }
 /** Sunday evening: what has no day may be placed. */
 function onDay(c: Ctx): Offer | undefined {
-  const n = noDay(c.s, c.w.me, c.today).length; if (dow(c.today) !== 0 || c.now.slice(11) < '17:00' || !n || !open(c, 'place')) return undefined;
+  const n = noDay(c.s, c.w.me, c.today).length; if (dow(c.today) !== 0 || c.now.slice(11) < '17:00' || !n || !open(c, 'place')) return mayCount(c);
   return { key: 'place', line: say(n === 1 ? 'sundayPlaceOne' : 'sundayPlace', { n: upper(inWords(n)) }, voice(c)), button: L.offer.place };
+}
+
+/** In the second week and on a calm day: may this device answer? Both answers are as near, and neither is asked for again. */
+function mayCount(c: Ctx): Offer | undefined {
+  return c.counts?.state === 'ask' && since(c, 7) && open(c, 'counts') && calm(c) ? { key: 'counts', line: say('askCounts', {}, plain), about: L.counts.about, button: L.counts.yes, no: L.counts.no, go: { to: 'leaves' } } : undefined;
 }
 
 export const firstViews: Impl<FirstViews> = {

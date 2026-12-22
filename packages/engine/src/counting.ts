@@ -1,8 +1,8 @@
 // How this device answers for its person, after a yes: one message in seven days at most, drawn from the public list, seen a day before it goes.
 // There is no diary of what was tapped. Every answer is worked out from the records in the moment it is drawn (docs/measuring/how.md).
-import { addDays, type Day, dayNo, type Happening, isMoney, isThing, type Stamp, timeOf } from '@vidura/core';
-import { danger, grief, medicineIn, tender } from '@vidura/assistant';
-import { AGAIN, type Message, message, QUESTIONS, type Question, spoken as turned, STAYS, type Stay, type Used, WORDS_A_MONTH, written } from '@vidura/assistant/counting';
+import { addDays, type Day, dayNo, type Happening, isMoney, type Stamp, timeOf } from '@vidura/core';
+import { advice, danger, grief, Mask, REMEDY, sealed, tender } from '@vidura/assistant';
+import { AGAIN, type Message, message, plain, QUESTIONS, type Question, spoken as turned, STAYS, type Stay, type Used, WORDS_A_MONTH, WORDS_MAX, written } from '@vidura/assistant/counting';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -57,20 +57,24 @@ export function truths(c: Ctx, on: Used): Partial<Record<Question, boolean>> {
 
 // ---- When to ask for the yes
 
+const MEDICINE = new RegExp(`\\b(?:${REMEDY})\\b`, 'i');
+
 /** Nobody is asked in a bad time. Where these records cannot tell, nothing is asked. */
 export function calm(c: Ctx): boolean {
-  const from = addDays(c.today, -14), hs = c.s.between(from, c.today), left = new Map<Day, number>();
-  for (const h of hs) if (h.state === 'skipped') left.set(h.when.day, (left.get(h.when.day) ?? 0) + 1);
-  return c.now.slice(11) >= '12:00' && c.now.slice(11) < '21:00' && ![...left.values()].some((n) => n >= 3)
-    && !hs.some((h) => h.act === 'said' && (replyOf(h)?.state === 'care' || (!!h.text && (danger(h.text) || grief(h.text) || tender(h.text)))))
-    && ![...c.s.things()].some((t) => (t.role === 'task' && t.state !== 'done' && t.state !== 'dropped' && t.due?.day === c.today) || ((t.made ?? '') >= from && (c.s.find(t.serves)?.line?.unit === 'dose' || !!medicineIn(t.name))));
+  if (c.now.slice(11) < '12:00' || c.now.slice(11) >= '21:00') return false;
+  return c.s.once(`calm ${c.today}`, () => {
+    const from = addDays(c.today, -14), hs = c.s.between(from, c.today), left = new Map<Day, number>(); for (const h of hs) if (h.state === 'skipped') left.set(h.when.day, (left.get(h.when.day) ?? 0) + 1);
+    if ([...left.values()].some((n) => n >= 3)) return false;                                                              // a day that was cleared
+    if (c.s.things().some((t) => (t.role === 'task' && t.state !== 'done' && t.state !== 'dropped' && t.due?.day === c.today) || ((t.made ?? '') >= from && (c.s.find(t.serves)?.line?.unit === 'dose' || MEDICINE.test(t.name))))) return false;
+    return !hs.some((h) => h.act === 'said' && (replyOf(h)?.state === 'care' || (!!h.text && (danger(h.text) || grief(h.text) || tender(h.text)))));
+  });
 }
 
 // ---- One message in seven days
 
 const DAY = 86_400_000, HOUR = 3_600_000;
 export interface CountsFrom {
-  ctx(): Ctx; clock(): number; random(n: number): Uint8Array; on: Used;
+  ctx(): Ctx; clock(): number; random(n: number): Uint8Array; on(): Used;
   read(): Counting; write(k: Counting): void;
   /** Is the yes that was said on this device still the last word, and is there a way out? Asked again right before each message leaves. */
   may(): boolean;
@@ -84,13 +88,13 @@ export function countsFrom(o: CountsFrom) {
   const draw = (k: Counting): Counting => {
     const c = o.ctx(), first = began(c), now = o.clock(), due = Math.max(now + DAY, (k.last ?? 0) + 7 * DAY) + dice(24) * HOUR; if (!first) return k;
     const joined = first.slice(0, 7) > month() ? month() : first.slice(0, 7), age = dayNo(c.today) - dayNo(first);
-    if (!k.stays.includes(0)) return { ...k, stays: [0], next: { m: { stay: 0, joined, on: o.on }, due } };
+    if (!k.stays.includes(0)) return { ...k, stays: [0], next: { m: { stay: 0, joined, on: o.on() }, due } };
     // The newest one that is reached. An older one that was never sent would say "after 28 days" about today.
     const stay = [...STAYS].reverse().find((s) => s > 0 && age >= s);
-    if (stay && !k.stays.some((s) => s >= stay)) return { ...k, stays: [...k.stays, stay], next: { m: { stay, joined, relies: relies(c), on: o.on }, due } };
+    if (stay && !k.stays.some((s) => s >= stay)) return { ...k, stays: [...k.stays, stay], next: { m: { stay, joined, relies: relies(c), on: o.on() }, due } };
     if (age < SPAN) return k;
-    const all = truths(c, o.on), may = (Object.keys(QUESTIONS) as Question[]).filter((q) => all[q] !== undefined && dayNo(c.today) - dayNo(k.asked[q] ?? '1970-01-01') >= AGAIN[QUESTIONS[q].about]); if (!may.length) return k;
-    const ask = may[dice(may.length)], truth = all[ask]!; return { ...k, asked: { ...k.asked, [ask]: c.today }, next: { m: { ask, yes: turned(ask, truth, o.random(1)[0]), on: o.on }, truth, due } };
+    const all = truths(c, o.on()), may = (Object.keys(QUESTIONS) as Question[]).filter((q) => all[q] !== undefined && dayNo(c.today) - dayNo(k.asked[q] ?? '1970-01-01') >= AGAIN[QUESTIONS[q].about]); if (!may.length) return k;
+    const ask = may[dice(may.length)], truth = all[ask]!; return { ...k, asked: { ...k.asked, [ask]: c.today }, next: { m: { ask, yes: turned(ask, truth, o.random(1)[0]), on: o.on() }, truth, due } };
   };
   return {
     /** Looked at when the app comes to the front and once a minute. */
@@ -112,11 +116,18 @@ export function countsFrom(o: CountsFrom) {
   };
 }
 
-// ---- Words, by the person's own tap
+// ---- What people tell us, by their own tap
 
-/** How many of this month's five are gone. */
-export const wordsGone = (k: Counting, month: string): number => (k.words?.month === month ? k.words.n : 0);
-export const wordsLeft = (k: Counting, month: string): boolean => wordsGone(k, month) < WORDS_A_MONTH;
-/** Is there anything in it that never goes to the makers? */
-export function kept(c: Ctx, text: string): 'care' | 'medicine' | undefined { void c; return danger(text) ? 'care' : medicineIn(text) ? 'medicine' : undefined; }
-export { isThing };
+/** What never goes to the people who make Vidura, also when somebody writes it into the box. */
+export const never = (text: string): 'care' | 'sealed' | 'medicine' | undefined => danger(text) ? 'care' : sealed(text).length ? 'sealed' : MEDICINE.test(text) || advice(text) ? 'medicine' : undefined;
+/** The words as they would go: names, addresses and numbers swapped out, and nothing in them that cannot be seen. */
+export function shown(c: Ctx, text: string): string {
+  const things = [...c.s.things()], people = things.filter((t) => t.role === 'person' && t.id !== c.w.me && t.name).map((t) => ({ id: t.id, name: t.name })), name = c.s.find(c.w.me)?.name;
+  return cut(plain(new Mask({ people, places: things.filter((t) => t.role === 'place').map((t) => t.name), ...(name ? { name } : {}) }).hide(text)));
+}
+/** At the length the box takes, and never through the middle of a letter that is two units long. */
+const cut = (s: string): string => s.length <= WORDS_MAX ? s : plain(s.slice(0, WORDS_MAX).replace(/[\uD800-\uDBFF]$/, ''));
+/** The next line of this month, and whether it is the first. Undefined: five have gone. */
+export function nextWords(k: Counting, month: string): { first: boolean; after: Counting } | undefined {
+  const n = k.words?.month === month ? k.words.n : 0; return n >= WORDS_A_MONTH ? undefined : { first: n === 0, after: { ...k, words: { month, n: n + 1 } } };
+}

@@ -33,6 +33,7 @@ async function run(start: Start): Promise<void> {
   const { joins } = start, way: Joins | undefined = joins && {
     base: joins.base, host: joins.host, name: joins.name, transport: async () => (await import('@vidura/sync')).httpTransport(joins.base), seeds: (joins.keeps ? page.shell : kept.seeds) as Joins['seeds'],
     async post(body, signal) { const r = await fetch(`${joins.base}/v1/ask`, { method: 'POST', body: JSON.stringify(body), signal, headers: { 'content-type': 'application/json' }, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('no answer'); return r.json(); },
+    async send(to, body) { const r = await fetch(`${joins.base}/v1/${to}`, { method: 'POST', body, headers: { 'content-type': 'application/json' }, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('no answer'); return r.json(); },
   };
   /** Hold the records for as long as nobody else asks for them. Then wait for our next turn. */
   const hold = async (): Promise<void> => {

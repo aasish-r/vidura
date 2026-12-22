@@ -1,7 +1,8 @@
 export * from './acts.ts';
 export { amountsIn, decimals, parseAmount, parseMeasure } from './amounts.ts';
 export { type Call, type CareScreen, careScreen, danger, LINES as CARE_LINES } from './care.ts';
-export { advice, limit, oversteps } from './limits.ts';
+export { advice, limit, oversteps, REMEDY } from './limits.ts';
+export { grief, tender } from './speak.ts';
 export { type Input, type Job, type JobName, jobs, LIMITS, written } from './jobs.ts';
 export { count, fillAddress, type LineKey, LINES, say, tongue, type Voice, voiceFor } from './lines.ts';
 export { blank, type Known, leaks, Mask, type Person, sealed } from './mask.ts';

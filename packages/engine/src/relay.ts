@@ -12,9 +12,10 @@ export interface Way {
 }
 const WHY: Record<string, Why> = { job: 'old', version: 'old', input: 'broken', resting: 'resting', busy: 'late', late: 'late', refused: 'refused', garbled: 'broken' };
 
-export function relayOver(way: Way): Relay {
+/** The relay, and one ticket by itself, for a line to the people who make Vidura. */
+export function relayOver(way: Way): Relay & { ticket(kind: Kind, afresh?: boolean): Promise<string | undefined> } {
   const held: Record<Kind, string[]> = { read: [], words: [], paper: [] };
-  return async (job, input) => {
+  const relay: Relay = async (job, input) => {
     const { kind, version, timeoutMs } = jobs[job], signal = AbortSignal.timeout(timeoutMs);
     // A ticket can be stale (it was yesterday's) or spent, and an answer can come back broken once. Three tries cover one of each and no loop.
     for (let tries = 0, garbled = false; tries < 3; tries++) {
@@ -30,4 +31,5 @@ export function relayOver(way: Way): Relay {
     }
     return { ok: false, why: 'limit' };
   };
+  return Object.assign(relay, { async ticket(kind: Kind, afresh = false) { if (afresh) held[kind].length = 0; if (!held[kind].length) { const more = await way.tickets(kind); if (more !== 'full') held[kind].push(...more); } return held[kind].shift(); } });
 }

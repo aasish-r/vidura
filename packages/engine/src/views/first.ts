@@ -7,8 +7,10 @@ export interface Device {
 }
 /** One thing worth doing, said once under an answer or on the day. A screen draws one at most. */
 export interface Offer {
-  key: 'ring' | 'home' | 'keep' | 'calendar' | 'health' | 'statement' | 'place';
+  key: 'ring' | 'home' | 'keep' | 'calendar' | 'health' | 'statement' | 'place' | 'counts';
   line: Line; button: Text;
+  no?: Text;                 // a second button beside the first, and as near: for a question where a no is an answer
+  about?: Text[];            // what a person must know before they say yes
   more?: Text;               // what the button uncovers, when the person has to do it themselves
   go?: Go;                   // where the button leads
 }

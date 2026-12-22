@@ -159,6 +159,12 @@ test('nobody begins with less while one device may have more, and not before a d
   const { w, a, b, c } = await parted(1), { live } = w.space; await willing(b, c); w.time += 30 * FOLD.others; for (let i = 0; i < 3; i++) await willing(b, c); assert.equal(await b.sync.fold(), false); assert.equal(w.space.live, live, 'the one who has it may only be asleep');
   const early = await parted(1), [x, y] = early.some; early.w.inside.delete(0); await willing(x, y); const met = early.w.time; early.w.time = met + FOLD.others - 1; assert.equal(await x.sync.fold(), false, 'the others may still find one that has it'); early.w.time = met + FOLD.others; assert.equal(await x.sync.fold(), true); void a;
 });
+test('what one said about an earlier hole is no yes: it has everything again, and only sleeps', async () => {
+  // b hears that c lacks a part, and sleeps. c gets it back, q is written anew, and all of that is in the next snapshot, where b meets a hole.
+  const w = new World(), [a, b, c] = w.devices; for (const x of ['p', 'q', 'r']) a.put(x, { text: x }); await a.sync.round(); await b.sync.round(); assert.ok(await a.sync.fold()); hole(w, 1); await a.sync.push(); await willing(c, b); assert.deepEqual([c.sync.lacks, b.sync.lacks], [true, false]);
+  await rounds(a); a.put('q', { text: 'new' }); await rounds(a); w.time += FOLD.mine + 1; await rounds(a); await willing(c); assert.deepEqual([c.sync.lacks, c.texts('q')], [false, ['new']]); hole(w, 1); await willing(b); assert.deepEqual([b.sync.lacks, b.texts('q')], [true, ['q']]); w.inside.delete(0);
+  const { live } = w.space; w.time += 30 * FOLD.others; await willing(b); assert.equal(await b.sync.fold(), false); assert.equal(w.space.live, live, 'it waits'); for (let i = 0; i < 3; i++) { w.time += FOLD.others + FOLD.mine; await willing(c, b); } assert.deepEqual([b.texts('q'), b.sync.lacks], [['new'], false]); assert.equal(all(b.core), all(c.core));
+});
 test('one who sleeps while the records are put together adds its own when it wakes, and if it is taken out the others go on', async () => {
   for (const out of [false, true]) {
     const { w, some } = await parted(1, true), [b, c, d] = some; w.inside.delete(0); await willing(...some); for (let i = 0; i < 4; i++) { w.time += FOLD.others + FOLD.mine; await willing(b, c); } assert.deepEqual([b.sync.lacks, c.sync.lacks], [true, true], 'its records are not in yet'); assert.deepEqual([b.texts('own1'), c.texts('own0')], [['own1'], ['own0']]); assert.equal(all(b.core), all(c.core));

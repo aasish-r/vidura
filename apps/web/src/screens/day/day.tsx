@@ -4,16 +4,19 @@ import { useSignal } from '@preact/signals';
 import type { Go, Out } from '@vidura/engine';
 import { useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
-import { status, useView } from '../../engine.ts';
+import { run, status, useView } from '../../engine.ts';
 import { Page, TopBar, wide } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
-import { MakeTask } from '../../parts/leave.tsx';
+import { MakeTask, NoRing } from '../../parts/leave.tsx';
+import { announce } from '../../parts/announce.tsx';
 import { OfferCard } from '../../parts/offer.tsx';
 import { DayRow, NowRow, SleepBand, StripRow } from '../../parts/rows.tsx';
-import { Button, Said, Voice } from '../../parts/words.tsx';
+import { Button, Pair, Said, Voice } from '../../parts/words.tsx';
+import { go } from '../../router.ts';
 import type { Place } from '../../routes.ts';
 import { send } from '../../say/say.ts';
+import { focusSay } from '../../say/say-bar.tsx';
 
 type Day = Out<'day'>;
 
@@ -46,12 +49,23 @@ function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string
 /** Folded or not is remembered while the app is open, so coming back finds the page as it was. */
 const kept = { open: false };
 
+/** At what time is this medicine? It stands on top of today until it is answered, and nothing counts as taken or missed before that. */
+const Asks = ({ asks }: { asks: NonNullable<Day['asks']> }) => (
+  <section class="gutter-card asks" aria-label={COPY.asksYou}>
+    {asks.map((q) => <div key={q.id}><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small onClick={() => void answerHour(q.id, o.key)}>{o.label}</Button>)}</Pair></div>)}
+    {asks.some((q) => q.mayRing) && <NoRing />}
+  </section>
+);
+/** The answer has its page, with what was done and its Undo: a dose that begins tomorrow is nowhere on today. "Another time" is said in the bar, and the question stands until then. */
+const answerHour = async (turn: string, key: string) => { const d = await run({ do: 'choose', turn, key }); if (d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go({ to: 'turn', id: turn }); };
+
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
   const slept = v.sleptBefore;
   return (
     <>
       {head && <DayHead v={v} />}
+      {v.asks && <Asks asks={v.asks} />}
       {head && v.isToday && <OfferCard />}
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}

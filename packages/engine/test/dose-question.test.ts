@@ -68,10 +68,11 @@ test('a question about a dose is answered by nobody but a pharmacist, in every l
   }
   assert.deepEqual(wrong, []); assert.ok(n > 700); assert.deepEqual(await rings(e), was); assert.equal([...e.store.things()].length, face);
 });
+// Until the question itself rang, this asked for no button at all. Now it asks for no button with an hour; what rings for the question, and "No reminder", are in open-hour.test.ts.
 test('to be reminded of a tablet is no question about a dose: it asks at what time, and nothing rings until there is an answer', async () => {
   const wrong: string[] = [];
   for (const [lang, , , words] of ASKED) if (words) for (const act of [A('task', { what: words }), A('task', { what: words, day: 'today', time: '17:00' }), A('choice', { what: words })]) {
-    const { e, say } = life(), was = await rings(e), t = await say(words, act); if (t.state !== 'asking' || t.question!.options.length || JSON.stringify(await rings(e)) !== JSON.stringify(was)) wrong.push(`${lang} ${words}, read as ${act.do} ${act.time}: ${t.line} ${t.question?.text ?? ''}`);
+    const { e, say } = life(), was = await rings(e), t = await say(words, act); if (t.state !== 'asking' || t.question!.options.some((o) => o.key !== 'none') || JSON.stringify(await rings(e)) !== JSON.stringify(was)) wrong.push(`${lang} ${words}, read as ${act.do} ${act.time}: ${t.line} ${t.question?.text ?? ''}`);
   }
   assert.deepEqual(wrong, []);
 });
@@ -88,7 +89,7 @@ test('no hour is added to a medicine: it is asked, in the words of an ordinary a
   }
 });
 test('eight is of the morning or of the evening: that is asked too, and a part of the day that was said settles it', async () => {
-  const r = await added(BP, 'Take my BP tablet every day', 'eight', { tap: '20:00' }); assert.equal(r.out[1], '08:00|20:00|Another time'); assert.ok(r.at.length >= 7 && r.at.every((x) => x.endsWith('20:00')), r.at.join());
+  const r = await added(BP, 'Take my BP tablet every day', 'eight', { tap: '20:00' }); assert.equal(r.out[1], '08:00|20:00|Another time|No reminder'); assert.ok(r.at.length >= 7 && r.at.every((x) => x.endsWith('20:00')), r.at.join());
   const night = await added(A('task', { what: 'take my BP tablet', repeat: 'daily', time: 'night' }), 'Take my BP tablet every night', 'at nine'); assert.ok(night.at.length >= 7 && night.at.every((x) => x.endsWith('21:00')), night.at.join());
   const own = await added(A('task', { what: 'take my BP tablet', repeat: 'daily', time: '21:00' }), 'Take my BP tablet every night'); assert.deepEqual([own.out[0], own.at], ['At what time each night?', []], 'an hour that only the reader wrote is none');
   const two = await added(A('task', { what: 'take metformin', repeat: 'daily' }), 'Take metformin twice a day', '8 am', '8 am and 8 pm'); assert.match(two.out[0], /^At what times/); assert.deepEqual([...new Set(two.at.map((x) => x.slice(11)))].sort(), ['08:00', '20:00']);
@@ -97,11 +98,11 @@ test('eight is of the morning or of the evening: that is asked too, and a part o
 });
 test('the usual hours of a part of the day are buttons, none is chosen, and there is always another', async () => {
   const labels = async (words: string, m: Partial<Act>, clock?: string) => { const { e, say } = life(clock), was = await rings(e), t = await say(words, A('task', { what: 'take my BP tablet', ...m })); assert.deepEqual(await rings(e), was, 'nothing rings yet'); return [t.question!.text, ...t.question!.options.map((o) => o.label)]; };
-  assert.deepEqual(await labels('Take my BP tablet every morning', { repeat: 'daily', time: 'morning' }), ['At what time each morning?', '07:00', '08:00', '09:00', 'Another time']);
-  assert.deepEqual(await labels('Take my BP tablet every night', { repeat: 'daily', time: '21:00' }), ['At what time each night?', '20:00', '21:00', '22:00', 'Another time']);
-  assert.deepEqual(await labels('roz raat BP ki goli', { what: 'BP ki goli', repeat: 'daily' }), ['Roz raat kitne baje?', '20:00', '21:00', '22:00', 'Koi aur waqt']);
-  assert.deepEqual(await labels('Take my BP tablet tonight', { day: 'today', time: 'night' }, '20:30'), ['At what time, for BP tablet?', '21:00', '22:00', 'Another time'], 'an hour that has passed is not offered');
-  assert.deepEqual(await labels('Take my BP tablet every day', { repeat: 'daily' }), ['At what time, for BP tablet?']);
+  assert.deepEqual(await labels('Take my BP tablet every morning', { repeat: 'daily', time: 'morning' }), ['At what time each morning?', '07:00', '08:00', '09:00', 'Another time', 'No reminder']);
+  assert.deepEqual(await labels('Take my BP tablet every night', { repeat: 'daily', time: '21:00' }), ['At what time each night?', '20:00', '21:00', '22:00', 'Another time', 'No reminder']);
+  assert.deepEqual(await labels('roz raat BP ki goli', { what: 'BP ki goli', repeat: 'daily' }), ['Roz raat kitne baje?', '20:00', '21:00', '22:00', 'Koi aur waqt', 'Yaad mat dilao']);
+  assert.deepEqual(await labels('Take my BP tablet tonight', { day: 'today', time: 'night' }, '20:30'), ['At what time, for BP tablet?', '21:00', '22:00', 'Another time', 'No reminder'], 'an hour that has passed is not offered');
+  assert.deepEqual(await labels('Take my BP tablet every day', { repeat: 'daily' }), ['At what time, for BP tablet?', 'No reminder']);
   const r = await added(A('task', { what: 'take my BP tablet', repeat: 'daily', time: 'morning' }), 'Take my BP tablet every morning', { tap: 'Another time' }, '6:30'); assert.ok(r.at.length >= 7 && r.at.every((x) => x.endsWith('06:30')), r.at.join());
 });
 test('moved to the evening: at what time is asked, and the dose stays where it is until then', async () => {
@@ -124,8 +125,8 @@ test('said aloud, with no question mark: a choice is held all the same, and some
 test('an hour of a medicine that can be read two ways is asked, whoever read it, with these two and no other', async () => {
   const run = async (words: string, m: Partial<Act>, clock = '10:00') => { const { e, say } = life(clock), was = new Set((await rings(e)).map((x) => x.id)), t = await say(words, A('task', m)), at = [...new Set((await rings(e)).filter((x) => !was.has(x.id) && x.id.endsWith('/0')).map((x) => ist(x.at).slice(11)))]; return [t.question?.options.map((o) => o.label).join() ?? '', at.join()]; };
   // Said at ten in the morning, six was the evening's to a phone that guessed.
-  assert.deepEqual(await run('Remind me to take my thyroid tablet at 6', { what: 'take my thyroid tablet', time: '18:00' }), ['06:00,18:00,Another time', '']); assert.deepEqual(await run('Remind me thyroid tablet at 6', { what: 'thyroid tablet' }), ['06:00,18:00,Another time', '']);
-  assert.deepEqual(await run('goli 8 baje', { what: 'goli', time: '20:00' }), ['08:00,20:00,Another time', '']); assert.deepEqual(await run('గోలీ టాబ్లెట్ 8 గంటలకు', { what: 'టాబ్లెట్', time: '20:00' }), ['08:00,20:00,Another time', '']);
+  assert.deepEqual(await run('Remind me to take my thyroid tablet at 6', { what: 'take my thyroid tablet', time: '18:00' }), ['06:00,18:00,Another time,No reminder', '']); assert.deepEqual(await run('Remind me thyroid tablet at 6', { what: 'thyroid tablet' }), ['06:00,18:00,Another time,No reminder', '']);
+  assert.deepEqual(await run('goli 8 baje', { what: 'goli', time: '20:00' }), ['08:00,20:00,Another time,No reminder', '']); assert.deepEqual(await run('గోలీ టాబ్లెట్ 8 గంటలకు', { what: 'టాబ్లెట్', time: '20:00' }), ['08:00,20:00,Another time,No reminder', '']);
   for (const [words, m, at] of [['thyroid tablet every day at 6 in the morning', { what: 'thyroid tablet', repeat: 'daily', time: '06:00' }, '06:00'], ['take my tablet at 9 at night', { what: 'take my tablet', time: '21:00' }, '21:00'], ['subah 6 baje goli', { what: 'goli' }, '06:00'], ['take my tablet at 18:00', { what: 'take my tablet', time: '18:00' }, '18:00'], ['Take a Crocin at 6 today', { what: 'take a Crocin', day: 'today', time: '18:00' }, '18:00']] as [string, Partial<Act>, string][]) { const r = await run(words, m); assert.deepEqual([r[0].replace('Only today', ''), r[1]], ['', at], words); }
   const { e, say } = life('10:00'), t = await say('Remind me to take my thyroid tablet at 6', A('task', { what: 'take my thyroid tablet', time: '18:00' })); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.ok((await rings(e)).some((x) => ist(x.at) === '2026-12-18T06:00')); assert.ok(!(await rings(e)).some((x) => ist(x.at).endsWith('T18:00')));
 });

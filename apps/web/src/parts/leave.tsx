@@ -3,8 +3,9 @@ import { useSignal } from '@preact/signals';
 import type { Turn } from '@vidura/engine';
 import { COPY } from '../copy.ts';
 import { run, status } from '../engine.ts';
+import { letItRing, silent } from '../phone.ts';
 import { To } from './link.tsx';
-import { Button, Card, Pair, useRefused } from './words.tsx';
+import { Button, Card, FootNote, Pair, useRefused } from './words.tsx';
 
 /** The question stands with its two answers at the lower edge, while what explains it scrolls above. So neither answer is ever out of sight, however large the text is, and nobody says yes to a question they cannot see. */
 export function MayGo({ words: w, onYes }: { words: NonNullable<Turn['mayGo']>; onYes: () => void }) {
@@ -39,3 +40,6 @@ export function Older() {
   const line = status.value?.older;
   return line ? <div class="card offer"><p>{line}</p><Button small onClick={() => void run({ do: 'readOlder' })}>{COPY.mayGo.older}</Button></div> : null;
 }
+
+/** Under a medicine that is to ring, where nothing can. Said at once, because silence would look like "nothing to take". */
+export const NoRing = () => { const why = silent.value; return why ? <FootNote>{COPY.cannotRing[why]} {why === 'no' && <Button look="text" class="in-line" onClick={() => void letItRing()}>{COPY.cannotRing.open}</Button>}</FootNote> : null; };

@@ -83,6 +83,7 @@ export const ABROAD: Record<string, Row> = {
   eachEvening: ['¿A qué hora cada tarde?', 'A que horas, todo fim de tarde?', 'À quelle heure chaque soir ?', 'Um wie viel Uhr jeden Abend?', 'A che ora ogni sera?'],
   eachNight: ['¿A qué hora cada noche?', 'A que horas, toda noite?', 'À quelle heure chaque nuit ?', 'Um wie viel Uhr jede Nacht?', 'A che ora ogni notte?'],
   anotherTime: ['Otra hora', 'Outra hora', 'Une autre heure', 'Eine andere Zeit', "Un'altra ora"],
+  noReminder: ['Sin recordatorio', 'Sem lembrete', 'Pas de rappel', 'Keine Erinnerung', 'Nessun promemoria'],
   onlyToday: ['Solo hoy', 'Só hoje', "Seulement aujourd'hui", 'Nur heute', 'Solo oggi'],
   whichTimes: ['¿A qué horas, para {thing}?', 'Em que horários, para {thing}?', 'À quelles heures, pour {thing} ?', 'Zu welchen Uhrzeiten, für {thing}?', 'A che ore, per {thing}?'],
   whichDay: ['¿Qué día, para {thing}?', 'Que dia, para {thing}?', 'Quel jour, pour {thing} ?', 'An welchem Tag, für {thing}?', 'Che giorno, per {thing}?'],

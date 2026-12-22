@@ -37,6 +37,15 @@ test('"Make it a task" keeps what was said: the day, the hour, and a medicine is
   // What cannot be read is said.
   for (const [said, line] of [['The tablet thing at 6 or so', 'It is on your list. I could not read its hour, so it has none yet.'], ['kal 6 baje bank jaana hai', 'List mein hai. Iska waqt padha nahi gaya, isliye abhi koi waqt nahi hai.']]) { const { t } = await make(said); assert.deepEqual([t.state, t.line], ['done', line]); assert.equal(t.became.length, 1); }
 });
+test('a question that nobody answers is no silence: the phone rings with it at each hour it could be, also for a task made after a no', async () => {
+  const rings = async (e: Host) => { let all: { at: number; title?: string; locked?: string }[] = []; const stop = e.agenda((a) => { all = a.entries as never; }); await new Promise((r) => { setTimeout(r, 10); }); stop(); return all; };
+  const hours = async (e: Host) => new Set((await rings(e)).map((x) => new Date(x.at + 5.5 * 3_600_000).toISOString().slice(11, 16)));
+  for (const [said, made] of [['Remind me thyroid tablet at 6.', false], ['My thyroid tablet, at 6, the small one', true]] as const) {
+    const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say(said); if (made) await task(e, t.id); assert.equal((await again(e, t.id)).state, 'asking', said); assert.deepEqual(doses(e), [], 'nothing is filed');
+    const at = await hours(e); assert.ok(at.has('06:00') && at.has('18:00'), `${said}: ${[...at].join()}`); for (const x of await rings(e)) assert.doesNotMatch(JSON.stringify(x), /thyroid/i, 'without its name');
+    await e.run({ do: 'choose', turn: t.id, key: (await again(e, t.id)).question!.options[0].key }); const after = await hours(e); assert.ok(after.has('06:00') && !after.has('18:00'), `answered: ${[...after].join()}`);
+  }
+});
 test('a no about a medicine is no dose, said alone or made a task', async () => {
   for (const said of ['no tomar la pastilla a las 8', 'na goli lena 8 baje', 'I have no tablet at 6', 'Doctor said stop the thyroid tablet at 6']) {
     const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say(said); assert.deepEqual([t.unread, doses(e)], ['held', []], said); await task(e, t.id); assert.deepEqual(doses(e), [], said); assert.equal(e.store.things('task').length, 1, said); assert.equal(e.store.things('line').filter((l) => l.line?.unit === 'dose').length, 0, said);
@@ -44,6 +53,7 @@ test('a no about a medicine is no dose, said alone or made a task', async () => 
 });
 test('an answer belongs to the question before it, also when five things were said in the same minute', async () => {
   for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); for (const x of ['Lunch 400', 'Weight 64.1', 'Call the bank tomorrow', 'Buy milk']) await e.say(x); await e.say('Remind me thyroid tablet at 6'); await e.say('in the morning at 6'); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']); }
+  for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); for (const x of ['Lunch 400', 'Weight 64.1', 'Call the bank tomorrow', 'Buy milk']) await e.say(x); await e.say('I want to save for a trip by March'); await e.say('60000'); assert.equal(e.store.things('line').find((l) => l.target)?.target?.value, 6_000_000); }
 });
 test('an hour with nothing to it is asked what for, and the two are read as one', async () => {
   const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('Every day at 6 in the morning, please.'); assert.equal(t.question?.text, 'What shall I remind you of then?'); await e.say('thyroid tablet'); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']);

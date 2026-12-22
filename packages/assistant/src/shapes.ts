@@ -101,6 +101,9 @@ export function shape(raw: string, today?: Day): Act | null {
     if (NOT.test(m[2]) || (m[1] && !parseAmount(m[1])) || (m[3] && !today)) return null; const by = m[3] && MONTHS.indexOf(m[3].toLowerCase()) + 1, now = today ?? '', year = m[4] ?? (by && by < +now.slice(5, 7) ? +now.slice(0, 4) + 1 : now.slice(0, 4));
     return act('goal', { what: m[2], amount: (m[1] ?? '').trim(), day: by ? `${year}-${String(by).padStart(2, '0')}` : '' });
   }
+  // "Save 10,000 a month for Goa": what goes in each time. The day is the first of the next month, unless they say another later.
+  m = t.match(new RegExp(String.raw`^(?:i )?(?:(?:want|need|have|would like) to )?(?:save|put (?:aside|away|by)|set aside)(?: up)? ([₹€£$]?\d[\d,. ]*(?:k|lakh|lac|thousand)?) (?:a|per|each|every) (month|week) (?:for|towards) (?:an? |the |my |our )?([\p{L} ]{3,40}?)$`, 'iu'));
+  if (m) return NOT.test(m[3]) || !parseAmount(m[1]) ? null : act('goal', { what: m[3], amount: m[1].trim(), repeat: m[2].toLowerCase() === 'month' ? 'monthly' : 'weekly' });
   m = t.match(/^(?:make a |take a )?note:\s*(\S.{1,300})$/iu);
   if (m) return act('note', { what: raw.trim().slice(raw.trim().indexOf(':') + 1).trim() });
   const e = ending(ordered(t), today); if (!e) return null; const { what, ...when } = e; if (DUE.test(what)) return act('task', { what, ...when });

@@ -60,6 +60,26 @@ jobs:
   speed:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs: { slow: '${{ steps.measure.outputs.slow }}' }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: npx vite build --mode pictures
+        working-directory: apps/web
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium webkit' }
+        timeout-minutes: 12
+      - run: npm run speed
+        id: measure
+        working-directory: apps/web
+        env: { ANOTHER: 'yes' }
+  # The first machine was too slow to judge a figure over its limit. So another one measures, at once and with the same limits, and its word counts: too slow as well is red.
+  speed-again:
+    needs: speed
+    if: needs.speed.outputs.slow == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }

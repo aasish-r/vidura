@@ -1,6 +1,7 @@
 // A device that is in has a broken app, or a changed one, and sends whatever it likes. The others go on, stay the same as each other, and say once whose it was.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { randomBytes } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import * as fc from 'fast-check';
 import { type Change, mergeOf, packChange, stampOf, Store as Core } from '@vidura/core';
@@ -107,6 +108,18 @@ test('a device that folds again and again, and says each time that it lacks the 
   }
   assert.ok(parts <= 2 * (60 * 60_000 / HELP.read + 2), `${parts} times`); for (let i = 0; i < 4; i++) { w.time += HELP.fold; await rounds(a, b); } assert.equal(all(a.core), all(b.core)); assert.ok(b.core.find('g59'));
 });
+test('a record that is made too large stops nobody: it goes into a snapshot in pieces, and what is made up to swell it has an end', { timeout: 60_000 }, async () => {
+  const w = new World(), [a, b, third] = w.devices, c = new Changed(third); a.put('one', { text: 'hers' }); a.put('x', { text: 'x' }); a.forget('x'); await rounds(a, b); let k = 0;
+  const noise = (n: number) => Buffer.from(randomBytes(n)).toString('base64'), made = () => Array.from({ length: 1000 }, () => stampOf(9_000_000_000_000 + ++k, tagOf(third.seat.dev))), send = async (...writes: unknown[]) => c.send(pack({ changes: [c.change([['one', writes]])] }));
+  for (const f of ['aWords', 'bWords', 'cWords', 'note1', 'note2', 'note3']) await send([f, noise(500_000)]); for (let i = 0; i < 5; i++) await send({ f: 'text', v: noise(400_000), over: made() }); for (let i = 0; i < 20; i++) await send({ f: 'name', v: `n${i}`, over: made() }); for (let i = 0; i < 300; i++) await send({ f: 'smallWords', v: `${i}` });
+  await c.send(pack({ changes: [c.change([], { forget: Array.from({ length: 60_000 }, (_, i) => `made up ${i}`) })] })); await rounds(a, b); w.time += FOLD.mine + 1; await rounds(a, b); assert.deepEqual([a.sync.fault, a.sync.refused, b.sync.fault, !!w.space.live], [null, false, null, true]); assert.ok(w.space.live!.parts < 40);
+  const n = w.fresh(); await rounds(n, a, b); for (const d of [b, n, n.reopened()]) assert.equal(all(d.core), all(a.core)); assert.ok(a.core.regs.get('one')!.name.dead!.length <= 1000 && a.core.versions('one', 'smallWords').length <= 200); b.put('two', { text: 'goes on' }); await rounds(b, a, n); assert.deepEqual(n.texts('two'), ['goes on']); assert.equal(w.differed, 0);
+});
+test('a change larger than any of ours, and one under the stamp of another device, are no changes', async () => {
+  const w = new World(), [a, b, third] = w.devices, c = new Changed(third); a.put('one', { text: 'hers' }); await rounds(a, b);
+  for (const bad of [c.change([['one', [['text', 'x'.repeat(1_000_001)]]]]), json({ at: stampOf(w.time * 1000 + 9e9, tagOf(a.seat.dev)), by: 'me', ops: [['one', [['text', 'not hers']]]] })]) { await c.send(pack({ changes: [bad] })); await rounds(a, b); }
+  a.put('one', { text: 'hers again' }); await rounds(a, b); for (const d of [a, b]) { assert.deepEqual(d.texts('one'), ['hers again']); assert.deepEqual([...d.sync.odd.keys()], [third.seat.dev]); }
+});
 test('words that are nothing are no words, whichever came first', () => {
   const first = { at: stampOf(1000, 'aaaa'), by: 'me', ops: [{ id: 'n', f: 'text', v: null }] } as Change, then = { at: stampOf(2000, 'bbbb'), by: 'me', ops: [{ id: 'n', f: 'text', v: 'x' }] } as Change, of = (...cs: Change[]) => { const s = new Core('cccc', () => 3); for (const c of cs) s.receive(c); return s; };
   assert.equal(all(of(first, then)), all(of(then, first))); assert.equal(mergeOf(of(first, then)).face(), mergeOf(of(then, first)).face()); const late = of(); mergeOf(late).join(mergeOf(of(then, first)).parts()[0]); assert.equal(all(late), all(of(first, then)));
@@ -118,8 +131,8 @@ const damage = (v: unknown, at: number, put: unknown): unknown => {
 };
 test('a thousand boxes with random damage: two devices take in the same, neither stops, and a third that comes later has it too', { timeout: 280_000 }, async () => {
   const odd = fc.oneof(fc.constantFrom<unknown>(null, 5, -1, 1.5, '', 'id', 'a,b', '__proto__', [], {}, [null], [[1]], true, 'gone', 'role', 'effects', 'zzzzzzzzzzzzzzz'), fc.jsonValue({ maxDepth: 3 }));
-  await fc.assert(fc.asyncProperty(fc.array(fc.record({ way: fc.constantFrom('json', 'json', 'box', 'bytes', 'text'), at: fc.nat(60), put: odd, id: fc.constantFrom('p', 'q', 'r', 'r@2026-12-22') }), { minLength: 20, maxLength: 20 }), async (all20) => {
-    const w = new World(), [a, b, third] = w.devices, c = new Changed(third); a.put('p', { text: 'one' }); a.put('gone', { text: 'x' }); a.forget('gone'); await rounds(a, b);
+  await fc.assert(fc.asyncProperty(fc.constantFrom(0, 1), fc.array(fc.record({ way: fc.constantFrom('json', 'json', 'box', 'bytes', 'text'), at: fc.nat(60), put: odd, id: fc.constantFrom('p', 'q', 'r', 'r@2026-12-22') }), { minLength: 20, maxLength: 20 }), async (size, all20) => {
+    const w = new World(size), [a, b, third] = w.devices, c = new Changed(third); a.put('p', { text: 'one' }); a.put('gone', { text: 'x' }); a.forget('gone'); await rounds(a, b);
     for (const [i, x] of all20.entries()) {
       const good = { at: c.at(), by: 'me', from: 's', ops: [[x.id, [['role', 'task'], ['name', 'n'], ['by', 'me'], ['via', 'said'], ['minutes', 5], { f: 'text', v: 'words', over: [], src: '0' }, ['from', [{ id: 's', as: 'said' }]]]], [`h${x.id}`, [['act', 'do'], ['when', { day: '2026-12-22' }], ['effects', [{ thing: x.id, kind: 'reads', n: 1, unit: 'min' }]], ['reply', { of: ['p'], line: 'x' }]]]] };
       const change = json(x.way === 'json' ? damage(good, x.at, x.put) : good), box: Record<string, unknown> = { changes: [change], wants: [[a.seat.dev, 1]], has: [[a.seat.dev, 1]], fold: { upto: 1, face: 'f', lost: [], pool: [1] } };

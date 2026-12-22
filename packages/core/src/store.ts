@@ -42,6 +42,12 @@ export const canon = (v: unknown): string => JSON.stringify(v, (_, x) =>
 const same = (a: unknown, b: unknown) => a === b || canon(a) === canon(b);
 /** Every key of a change, a write or a register that holds stamps. */
 const STAMPS = new Set(['at', 'undoes', 'src', 'wasSrc', 'over', 'under', 'dead', 'hides']);
+/** What one field may hold, so that it always fits into one piece of a snapshot: the text that is shown, and beside it older versions while all of them together have this many bytes, and no more than so
+ *  many. No person comes near it. `dead`: stamps that were replaced before they came, the newest of them. A device that makes them up would else fill a record without end. */
+const KEPT = { bytes: 1_000_000, versions: 200, dead: 1000 } as const;
+const inBytes = (v: unknown): number => new TextEncoder().encode(JSON.stringify(v) ?? '').length;
+/** The newest first. */
+const within = (all: Version[]): Version[] => { if (all.length < 2) return all; let sum = 0; const n = all.findIndex((x, i) => i > 0 && (i >= KEPT.versions || (sum += inBytes(x.v)) + inBytes(all[0].v) > KEPT.bytes)); return n < 0 ? all : all.slice(0, n); };
 const versionOf = (r: Reg, v: unknown): Version => ({ at: r.at, src: r.src, v, ...(r.under ? { under: r.under } : {}) });
 /** Fields the index looks at. */
 const INDEXED = new Set(['role', 'from', 'when', 'thing', 'effects']);
@@ -276,7 +282,7 @@ export class Store {
     this.last = Math.max(this.last, timeOf(c.at));
     if (this.log.has(key) || c.at <= (this.floor.get(deviceOf(c.at)) ?? '') || this.echo(c)) return touched;
     if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { for (const g of this.gaps) if (g.d === deviceOf(c.at) && !g.to) g.to = c.at; this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
-    if (c.forget) { for (const id of c.forget) { this.erase(id); touched.add(id); } for (const id of this.untake(deviceOf(c.at) !== this.device)) touched.add(id); }
+    if (c.forget) { this.erase(c.forget); for (const id of c.forget) touched.add(id); for (const id of this.untake(deviceOf(c.at) !== this.device)) touched.add(id); }
     let same = true; const ops: Op[] = [];
     for (const o of c.ops) { const x = this.forgotten.has(o.id) ? undefined : this.cleanOp(o, deviceOf(c.at) !== this.device); if (x) ops.push(x); if (x !== o) same = false; }
     this.log.set(key, same ? c : { ...c, ops }); this.dirty.log.add(key); this.note(key, c); this.stale(false);                 // also when every write in it lost: it is in the log all the same
@@ -320,8 +326,8 @@ export class Store {
     for (const g of this.gaps) for (const s of over) { const word = wordAt(s, o.id, o.f); if (inGap(g, s) && !g.over?.includes(word)) { g.over = [...g.over ?? [], word]; this.dirty.seen = true; } }
     for (const s of over) if (!standing.some((x) => x.at === s)) dead.add(s);
     if (!dead.delete(at)) standing.push(mine);
-    const left = standing.filter((x) => !over.has(x.at)).sort((a, b) => (a.at < b.at ? 1 : -1)), [top, ...more] = left;
-    regs[o.f] = { at: top?.at ?? '', src: top?.src ?? '', ...(top?.under ? { under: top.under } : {}), ...(more.length ? { more } : {}), ...(dead.size ? { dead: [...dead].sort() } : {}) };
+    const left = within(standing.filter((x) => !over.has(x.at)).sort((a, b) => (a.at < b.at ? 1 : -1))), [top, ...more] = left;
+    regs[o.f] = { at: top?.at ?? '', src: top?.src ?? '', ...(top?.under ? { under: top.under } : {}), ...(more.length ? { more } : {}), ...(dead.size ? { dead: [...dead].sort().slice(-KEPT.dead) } : {}) };
     this.write(o.id, o.f, top?.v); this.hide(o.id);
   }
   /** Every version of a person's words that stands on this record. */
@@ -365,9 +371,11 @@ export class Store {
    * anything that arrives later. Only the id stays, so nothing brings it back. A known line whose id is made from its source is not learned again.
    */
   forget(ids: Id | Id[], by: Id): Change { const c: Change = { at: this.stamp(), by, forget: [ids].flat(), ops: [] }; this.receive(c); return c; }
-  private erase(id: Id): void {
-    this.stale(); this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.regs.delete(id); this.thingIds.delete(id); this.odd.delete(id); this.left.delete(id);
-    for (const [k, x] of this.log) if (x.ops.some((o) => o.id === id)) { this.log.set(k, { ...x, ops: x.ops.filter((o) => o.id !== id) }); this.dirty.log.add(k); }
+  /** All of a list at once: the history is gone through one time, however long the list is. */
+  private erase(ids: Id[]): void {
+    this.stale(); const gone = new Set(ids);
+    for (const id of gone) { this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.regs.delete(id); this.thingIds.delete(id); this.odd.delete(id); this.left.delete(id); }
+    for (const [k, x] of this.log) if (x.ops.some((o) => gone.has(o.id))) { this.log.set(k, { ...x, ops: x.ops.filter((o) => !gone.has(o.id)) }); this.dirty.log.add(k); }
   }
 
   /** Records whose words turned up here after they had been forgotten, or in something of mine that others may have by now. Who keeps the locked copy small and clean has to hear of the forget once more. */
@@ -414,7 +422,7 @@ export class Store {
     const touched = new Set<Id>(), theirs = new Map(s.seen), mine = before ?? this.seen, gaps = new Map([[theirs, s.gaps ?? []], [mine, this.gaps]]);
     // Words in a gap that a later change replaced are known to be gone, also by one who has read nothing else from that device.
     const had = (seen: Map<string, Stamp>, at: Stamp, word: string) => gaps.get(seen)!.some((g) => g.over?.includes(word)) || (at <= (seen.get(deviceOf(at)) ?? '') && !gaps.get(seen)!.some((g) => inGap(g, at)));
-    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); for (const id of news) { this.erase(id); touched.add(id); }
+    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); if (news.length) this.erase(news); for (const id of news) touched.add(id);
     if (news.length) for (const id of this.untake(true)) touched.add(id);
     const recs = new Map(s.recs.map((r) => [r.id, r as unknown as Record<string, unknown>]));
     for (const [id, regs] of s.regs) {
@@ -427,7 +435,7 @@ export class Store {
         const mineNow = (this.recs.get(id) as unknown as Record<string, unknown> | undefined)?.[f];
         const a: Version[] = cur?.at ? [versionOf(cur, mineNow), ...(cur.more ?? [])] : [], b: Version[] = r.at ? [versionOf(r, v), ...(r.more ?? [])].map(wordsOf) : [];
         const left = [...a.filter((x) => b.some((y) => y.at === x.at) || !had(theirs, x.at, wordAt(x.at, id, f))), ...b.filter((y) => !a.some((x) => x.at === y.at) && !had(mine, y.at, wordAt(y.at, id, f)) && !this.halfway?.has(wordAt(y.at, id, f)))].sort((x, y) => (x.at < y.at ? 1 : -1));
-        const [top, ...more] = left; if (!top) continue;
+        const [top, ...more] = within(left); if (!top) continue;
         my[f] = { at: top.at, src: top.src, ...(top.under ? { under: top.under } : {}), ...(more.length ? { more } : {}) }; this.write(id, f, top.v); touched.add(id);
       }
       if (my.gone) this.hide(id);

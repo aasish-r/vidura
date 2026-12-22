@@ -1,14 +1,15 @@
 // The store as `sync` sees it: sealed parcels in, sealed parcels out (the lead's ruling: one merge, and it lives here).
 // `sync` never learns what a change or a part holds. Their insides are plain JSON, and can grow: an unknown field is kept and passed on.
-import { canon, type Change, type Op, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
+import { canon, deviceOf, type Change, type Op, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
 import { isThing, type Id, type Rec } from './schema.ts';
 import { fitsChange, fitsPart } from './shape.ts';
 import { addDays } from './time.ts';
 
 type Bytes = Uint8Array;
 export interface Merge {
-  /** Any order, any number of times. Gives back which of them were no changes, by their place in the list: those count as empty, here and on every other device. */
-  receive(changes: Bytes[]): number[];
+  /** Any order, any number of times. Gives back which of them were no changes, by their place in the list: those count as empty, here and on every other device.
+   *  `from`: the tag of the device whose box each came in. It writes under its own stamps only: under another's it could make that one's next words look as if everybody had read them. */
+  receive(changes: Bytes[], from?: string[]): number[];
   /** The whole state. Part 0 is enough to draw today. */
   parts(today?: string): Bytes[];
   /** Each part can be joined alone, in any order, and again. false: it is no part, and nothing was taken from it. */
@@ -43,7 +44,7 @@ export function packChange(c: Change): Bytes {
 }
 const parsed = (b: Bytes): unknown => { try { return JSON.parse(read.decode(b)); } catch { return undefined; } };
 /** What another device sent, or undefined when it is no change. */
-export function readChange(b: Bytes): Change | undefined { const c = parsed(b); return fitsChange(c) ? opened(c as Packed) : undefined; }
+export function readChange(b: Bytes): Change | undefined { if (b.length > LARGEST) return undefined; const c = parsed(b); return fitsChange(c) ? opened(c as Packed) : undefined; }
 /** What I wrote myself. */
 export const openChange = (b: Bytes): Change => opened(JSON.parse(read.decode(b)) as Packed);
 function opened(c: Packed): Change {
@@ -59,12 +60,15 @@ export function digest(s: string): string {
   return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
 }
 
-export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {}): Merge & { joining(): Joining | undefined } {
+/** What was replaced before it came is nobody's business but this device's: whoever joins takes no part of it. */
+const bare = (g: Record<string, Reg>): Record<string, Reg> => (Object.values(g).some((r) => r.dead) ? Object.fromEntries(Object.entries(g).map(([f, { dead: _, ...r }]) => [f, r])) : g);
+
+export function mergeOf(s: Store, held: { joining?: Joining; /** For tests. 1: each record in a part of its own. 0: each field. */ size?: number } = {}): Merge & { joining(): Joining | undefined } {
   let joining = held.joining;
   if (joining) s.halfway = new Set(joining.over);
   return {
     joining: () => joining && { ...joining, over: [...s.halfway ?? []] },
-    receive(changes) { const odd: number[] = []; for (const [i, b] of changes.entries()) { const c = readChange(b); if (c) s.receive(c); else odd.push(i); } return odd; },
+    receive(changes, from) { const odd: number[] = []; for (const [i, b] of changes.entries()) { const c = readChange(b); if (c && (!from || deviceOf(c.at) === from[i])) s.receive(c); else odd.push(i); } return odd; },
     parts(today = new Date(0).toISOString().slice(0, 10)) {
       const snap = s.snapshot(), regs = new Map(snap.regs), recs = new Map(snap.recs.map((r) => [r.id, r])), from = addDays(today, -14);
       // What today's screen needs goes first: everything that lasts, except finished tasks, and the last fourteen days.
@@ -74,9 +78,19 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
       const long = new Map(ids.map((id) => [id, JSON.stringify([recs.get(id), regs.get(id)]).length])), all = [...long.values()].reduce((n, x) => n + x, 0);
       // Two parts side by side hold more than one part's size between them, so this many characters never give more than MOST parts.
       const most = held.size ?? Math.max(SIZE, Math.ceil((2 * all) / MOST));
-      for (const id of ids) { const r = recs.get(id), g = regs.get(id)!, n = long.get(id)!; if (size && size + n > most) { packs.push({ recs: [], regs: [] }); size = 0; } const p = packs.at(-1)!; if (r) p.recs.push(r); p.regs.push([id, g]); size += n; }
+      const one = held.size === 0 ? 0 : Math.max(most, SIZE);
+      const put = (id: Id, r: Rec | undefined, g: Record<string, Reg>, n: number) => { if (size && size + n > most) { packs.push({ recs: [], regs: [] }); size = 0; } const p = packs.at(-1)!; if (r) p.recs.push(r); p.regs.push([id, g]); size += n; };
+      for (const id of ids) {
+        const r = recs.get(id), all = Object.entries(regs.get(id)!), n = long.get(id)!; if (n <= one || all.length < 2) { put(id, r, bare(regs.get(id)!), n); continue; }
+        // A record that is larger than a part goes in pieces, some of its fields in each. One field always fits: see KEPT in store.ts.
+        const rec = r as unknown as Record<string, unknown> | undefined; let some: typeof all = [], sum = 0;
+        const done = () => { const got = some.filter(([f]) => rec && f in rec); if (packs.at(-1)!.regs.length) packs.push({ recs: [], regs: [] }); const p = packs.at(-1)!; if (got.length) p.recs.push({ id, ...Object.fromEntries(got.map(([f]) => [f, rec![f]])) } as unknown as Rec); p.regs.push([id, bare(Object.fromEntries(some))]); some = []; sum = 0; };
+        for (const [f, g] of all) { const m = JSON.stringify([f, rec?.[f], g]).length; if (sum && sum + m > one) done(); some.push([f, g]); sum += m; } done(); size = Math.max(most, 1);
+      }
+      // The names of what was forgotten are few, unless a device sends lists of them. Then they are spread as well.
+      const gone = snap.forgotten, more: Id[][] = []; { let i = 0, sum = 0; for (const x of gone) { if (sum && sum + x.length > SIZE) { i++; sum = 0; } (more[i] ??= []).push(x); sum += x.length + 3; } } while (packs.length < more.length) packs.push({ recs: [], regs: [] });
       const id = digest(canon(snap.seen)) + packs.length;
-      return packs.map((p, i) => text.encode(JSON.stringify({ v: 1, id, i, of: packs.length, ...p, forgotten: i ? [] : snap.forgotten, seen: snap.seen, ...(snap.gaps ? { gaps: snap.gaps } : {}) } satisfies Part)));
+      return packs.map((p, i) => text.encode(JSON.stringify({ v: 1, id, i, of: packs.length, ...p, forgotten: more[i] ?? [], seen: snap.seen, ...(snap.gaps ? { gaps: snap.gaps } : {}) } satisfies Part)));
     },
     join(part) {
       const p = parsed(part); if (!fitsPart(p)) return false;

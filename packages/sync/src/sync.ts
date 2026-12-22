@@ -322,7 +322,7 @@ export class Sync {
       cursor = seq; read[dev] = n; epoch = e;
     }
     let taken = 0, done = 0, waiting = this.#store.waiting(), again = false;
-    const receive = (upTo: number) => { const all = opened.slice(taken, upTo).flatMap((b, i) => b.changes.map((c) => [c, rows[taken + i].dev] as const)); for (const i of this.#merge.receive(all.map(([c]) => c))) odd.add(all[i][1]); taken = upTo; };
+    const receive = (upTo: number) => { const all = opened.slice(taken, upTo).flatMap((b, i) => b.changes.map((c) => [c, rows[taken + i].dev] as const)); for (const i of this.#merge.receive(all.map(([c]) => c), all.map(([, d]) => tagOf(d)))) odd.add(all[i][1]); taken = upTo; };
     // A device that folded said what its records looked like after one row. Right after that row we look at ours.
     const compare = (at: number) => {
       const faces = told.get(m.cursor);

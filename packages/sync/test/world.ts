@@ -77,8 +77,8 @@ export class World {
     if (this.cut && this.cut.after === after && this.cut.at-- <= 0) throw new Offline('cut');
   });
   devices: Device[]; readonly partSize: number; readonly inside = new Set<number>();
-  /** partSize 1: every record in a part of its own. */
-  constructor(partSize = 1) {
+  /** partSize 1: every record in a part of its own. 0: every field, as with a record that is larger than a part. */
+  constructor(partSize = Number(process.env.PART ?? 1)) {
     this.partSize = partSize;
     this.setKey(0); this.vault = makeVaultId(this.server.secret, history.locks[0].ring.ring);
     this.server.spaces.set(b64(this.vault), this.space);

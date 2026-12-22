@@ -4,8 +4,8 @@ import type { Bytes } from '@vidura/crypto';
 
 /** `mergeOf(store)` in @vidura/core is one of these. */
 export interface Merge {
-  /** Take in changes: any order, any number of times. Gives back which of them were no changes, by their place in the list. Those count as empty, on every device alike. */
-  receive(changes: Bytes[]): number[];
+  /** Take in changes: any order, any number of times. Gives back which of them were no changes, by their place in the list. Those count as empty, on every device alike. `from`: whose box each came in, by its tag. */
+  receive(changes: Bytes[], from?: string[]): number[];
   /** The whole state, in pieces. Part 0 is enough to draw today. */
   parts(): Bytes[];
   /** Take in one piece of another device's state. Any order, and again. What is here and not in it stays. false: it is no such piece, and nothing was taken from it. */

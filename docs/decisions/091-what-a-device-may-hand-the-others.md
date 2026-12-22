@@ -13,10 +13,15 @@ Decided by V3 with the lead, 22 December 2026.
 
 **The shape** is in `packages/core/src/shape.ts` for changes and pieces of a snapshot, and in `packages/sync/src/format.ts` for what is around them.
 
-- **The bytes alone decide,** never a clock, a setting or what is here already. Otherwise two devices would hold different records for good. For the same reason **the shape is never made stricter or looser after the first release.** Whoever has to change it raises `FORMAT`.
+- **The bytes and whose box it is decide,** never a clock, a setting or what is here already. Otherwise two devices would hold different records for good. For the same reason **the shape is never made stricter or looser after the first release.** Whoever has to change it raises `FORMAT`.
 - **It looks at the outline and not at the sense.** `effects: 5` is taken in and kept, because a later version may know better. `sound` (064) leaves such a record out of every page. The index and the search do not fall over it.
 - **Names of fields** are letters, figures, `_` and `-`, begin with a letter, and are none of those that a record or any object has already. A good name that this version does not know is kept and handed on.
 - **What a box unpacks to** is counted while it unpacks: 4 MB for a box, 32 MB for a part of a snapshot.
+
+- **Its own stamps.** A change counts only under the number of the device whose box it came in. Under another's it could make that one's next words look as if everybody had read them.
+- **No change is larger than 1 MB,** as ours never are.
+
+**Nothing grows until it stops the fold.** A record larger than a part of a snapshot goes in pieces, some of its fields in each. One field always fits: beside the text that is shown stand older versions while all of them have 1 MB together, 200 at most, and at most 1,000 stamps of what was replaced before it came. The names of what was forgotten are spread over the parts as well.
 
 **A newer Vidura.** It still stops the copying, because leaving out is not ours to decide. Now the person may go on without it, as without a box that does not open (084). One tap holds for all that this device has written up to then, and so it does for boxes that do not open.
 
@@ -33,6 +38,6 @@ Decided by V3 with the lead, 22 December 2026.
 
 - A device that is in can take out every record, or fold and write down something else. It is the person's own device. Shutting it out and "Undo" are the answers.
 - After a real fold with a false checksum the others take themselves for different and stop folding, until one of them agrees with a snapshot again. Copying goes on.
-- A change may name a time far ahead, and then stands above every later one of that field. The bytes alone can not say what is far ahead.
+- A change may name a time far ahead, and then stands above every later one of that field. The bytes can not say what is far ahead.
 
 **What would change our mind.** Records that are shared with other people: then "believed about the life" is no longer right.

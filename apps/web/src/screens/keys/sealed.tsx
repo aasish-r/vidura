@@ -2,11 +2,12 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { COPY, NAMES } from '../../copy.ts';
-import { run, useView } from '../../engine.ts';
+import { run, status, useView } from '../../engine.ts';
 import { step } from '../../lock.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { LockIcon } from '../../parts/icons.tsx';
 import { Button, Card, FootNote, Title } from '../../parts/words.tsx';
+import { LockOffer } from './devices.tsx';
 import { useLock } from './gate.tsx';
 
 const S = COPY.keys.sealed;
@@ -33,7 +34,7 @@ export function SealedScreen() {
           {kept.map((r) => {
             const seen = shown.value?.kind === r.kind ? shown.value.value : undefined;
             return (
-              <li key={r.kind}>
+              <li key={r.kind} class="row">
                 <div class="row-in">
                   <span class="name"><strong>{r.name}</strong><span class="note">{r.use}</span></span>
                   <button type="button" class="sealed-value" aria-label={seen === undefined ? `${S.show} ${r.name}` : `${S.hide} ${r.name}`} onClick={() => { if (seen === undefined) void show(r.kind); else shown.value = undefined; }}>{seen ?? S.dots}</button>
@@ -45,8 +46,9 @@ export function SealedScreen() {
         </ul></Card>
       ) : <p class="gutter second">{S.none}</p>)}
       {lock.gate}
-      {v && <FootNote>{S.works}</FootNote>}
-      {v && (
+      {v && status.value?.lock !== 'none' && <FootNote>{S.works}</FootNote>}
+      {v && status.value?.lock === 'none' && status.value.sync !== 'none' && <LockOffer />}
+      {v && status.value?.lock !== 'none' && (
         <form class="to-lock" onSubmit={(e) => { e.preventDefault(); seal(); }}>
           <p>{S.typed}</p>
           <label><span class="hidden">{S.what}</span><select value={now} onChange={(e) => { kind.value = e.currentTarget.value; value.value = ''; }}>{v.rows.map((r) => <option key={r.kind} value={r.kind}>{r.name}</option>)}</select></label>

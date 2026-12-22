@@ -97,7 +97,8 @@ const LINK = new Set('pe par ke ka ki ko se ne me mein aur bhi hi to ya yaar the
  *  `sure` is false for a lone number word, because "do" is also "give" and "one" is also "that one". */
 export function amountsIn(text: string, usual = 'INR'): (Parsed & { sure: boolean; text: string })[] {
   // A sentence that ends parts two numbers: "2,000. chhe aur bachi hain" is not 2,006.
-  const w = plain(closed(text)).replace(/(?<=\d)[.,;](?=\s)/g, ' ; ').replace(/[?!:"“”()|]|[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), out: ReturnType<typeof amountsIn> = [];
+  // So does a comma before a figure: "3 mil, 7 más" is not 3,007. "One thousand, two hundred", all in words, stays one.
+  const w = plain(closed(text)).replace(/(?<=\d)[.,;](?=\s)|[,;](?=\s+\d)/g, ' ; ').replace(/[?!:"“”()|]|[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), out: ReturnType<typeof amountsIn> = [];
   for (let i = 0; i < w.length; i++) for (let n = Math.min(6, w.length - i); n > 0; n--) {
     const phrase = w.slice(i, i + n).join(' '), a = parseAmount(phrase, usual);
     if (a) {

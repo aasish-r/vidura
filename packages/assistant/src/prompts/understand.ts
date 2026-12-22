@@ -63,3 +63,12 @@ said: shift it to next week
 {"acts":[{"do":"move","what":"","gloss":"","who":"","amount":"","day":"next-week","time":"","until":"","repeat":""}],"unsure":"what"}
 </example>
 </examples>`;
+
+/** The same instructions for an answer that leaves out what was not said (docs/decisions/125). Made from the ones above, so that a change there reaches both. Rule 9 says here whose money it was. */
+export const understandShort = [
+  ['leave the field empty and set unsure to none', 'leave the field out, and unsure too'], ['Leave day empty for a task', 'Leave day out for a task'],
+  ['9. A shared cost is one spend for the whole amount and one lend or borrow for the part that is owed.', '9. A shared cost that they paid is one spend for the whole amount and one lend for the part that is owed to them. When somebody else paid it, it is one borrow for their own part and no spend.'],
+].reduce((t, [from, to]) => t.replace(from, () => to), understand).replace(/^\{"acts":.*$/gm, (l) => {
+  const o = JSON.parse(l) as { acts: Record<string, string>[]; unsure: string };
+  return JSON.stringify({ acts: o.acts.map((a) => Object.fromEntries(Object.entries(a).filter(([k, v]) => v !== '' || k === 'do'))), ...(o.unsure === 'none' ? {} : { unsure: o.unsure }) });
+}) + '\n\nLeave out every field that was not said, and unsure when nothing is unsure.';

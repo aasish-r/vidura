@@ -13,11 +13,12 @@ E1, 22 December 2026. The set is `evals/heard/`, the figures are from its run wi
 
 **What the first run found, and V4 mended the same day:** "तीन सौ", three hundred, was filed as ₹100. The fifteen in "insulin fifteen units" and the sum of a bill were not said back. Thirteen to nineteen in English words were not read. "किरण" and "కిరణ్" made a second person beside Kiran.
 
+**And V1:** "शाम की दवाई 8 बजे याद दिलाना" rang once, and the same in Latin letters every day. The words for a medicine are known in every script now.
+
 **What is open, and whose it is**
 
 | What happens | Whose | Proposal |
 | --- | --- | --- |
-| **"शाम की दवाई 8 बजे याद दिलाना" rings once, today.** In Latin letters it is every day's, as it should be. The same in Telugu letters: the words for medicine and tablet are known in Latin letters only | V1, `medicine.ts` | The words in every script that the set holds. This comes first |
 | Sums in Telugu, Tamil, Spanish, Portuguese and French words are asked for | V4 | Safe. Once testers show that phones write words there and not digits |
 | "Took two of the tablets" is answered "Tablet, today", without the two | V4 | A count beside a medicine is said back as well |
 | "Dard, aaj" does not say where it hurts | nobody yet | Safe: the whole sentence stands above it |

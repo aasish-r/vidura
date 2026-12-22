@@ -1,6 +1,6 @@
 // The ways that are compared: a maker, a model, an effort, and the form of the request. `today` is what ships, taken from jobs.ts and not written here twice.
 // Prices only hold a run under its cap. They are the makers' own public ones, read on 22 December 2026: input, cache write (for an hour), cache read, output, for a million tokens.
-import { body } from '../../packages/assistant/src/relay.ts';
+import { body, FORM } from '../../packages/assistant/src/relay.ts';
 
 const HAIKU = [0.1, 0.2, 0.01, 0.5], SONNET = [2, 4, 0.1, 10], FLASH = [0.3, 0.3, 0.006, 1.2], PRO = [1.32, 1.32, 0.044, 3.96];   // the last two at the dear hours
 const ROOM = { off: 0, low: 1600, medium: 3200, high: 6400, max: 12800 };
@@ -21,7 +21,7 @@ export const widened = (o) => (Array.isArray(o?.acts) ? { acts: o.acts.map((a) =
 
 const claude = (model, effort, price, more = {}) => ({ maker: 'claude', model, effort, price, ...more });
 export const WAYS = {
-  today: { maker: 'claude' },
+  today: { maker: 'claude', ships: FORM },
   'sonnet-low': claude('claude-sonnet-5-6', 'low', SONNET), 'sonnet-low-short': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short' }),
   // The short form as it stands in relay.ts, with the sentence of rule 9 in it: this is the one that would ship.
   next: { maker: 'claude', ships: 'short' },
@@ -38,9 +38,9 @@ export const WAYS = {
   'flash-high': { maker: 'deepseek', model: 'deepseek-flash', effort: 'high', price: FLASH, think: { thinking: { type: 'enabled' }, reasoning_effort: 'high' } },
   'pro-low': { maker: 'deepseek', model: 'deepseek-v4-pro', effort: 'low', price: PRO, think: { thinking: { type: 'enabled' }, reasoning_effort: 'low' } },
 };
-/** The whole request of a way for a job. Every way starts from the body that ships, so a change to a prompt reaches all of them. */
+/** The whole request of a way for a job. Every way starts from the whole form, and `today` is the one that ships, so a change to a prompt reaches all of them. */
 export function request(name, job, input) {
-  const w = WAYS[name], b = body(job, input); if (name === 'today') return b; if (w.ships) return body(job, input, w.ships);
+  const w = WAYS[name], b = body(job, input, 'whole'); if (w.ships) return body(job, input, w.ships);
   const { thinking: _, ...rest } = b, off = w.effort === 'off';
   const out = { ...rest, model: w.model, max_tokens: Math.max(b.max_tokens, ROOM[w.effort]), ...(off ? { thinking: { type: 'disabled' } } : {}), output_config: { format: b.output_config.format, ...(off ? {} : { effort: w.effort }) } };
   const f = w.form ? short(out, w.form === 'lean' ? ['do', 'what', 'who', 'amount'] : undefined) : out; return w.brief ? brief(f) : f;

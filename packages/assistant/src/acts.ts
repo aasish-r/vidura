@@ -55,6 +55,7 @@ export interface Deed {
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
+  part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
   left?: true;                   // log of a dose: it was left out, and not taken
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }

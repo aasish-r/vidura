@@ -14,7 +14,7 @@ Four rules for all of them:
 | State | What shows | Vidura says | To do |
 | --- | --- | --- | --- |
 | **An empty day** | Date, line, the two sleep bands, the now line. Between them, nothing | *Nothing is fixed today.* If tasks have no day: *Nothing is fixed today. Three things have no day.* | "Place them", only in the second case |
-| **An empty day in the first week** | The same | *Nothing yet. Tell me one thing that has to happen this week.* | The say bar's hint: "Dentist on Tuesday at four" |
+| **An empty day in the first week** | The same. On the very first day only the date, the line and the now line: Vidura was not there last night, so it does not say "not seen", and the rest of the week waits until something is in it | *Nothing yet. Tell me one thing that has to happen this week.* | The say bar's hint: "Dentist on Tuesday at four" |
 | **Sleep not known** | The band stays, because the day still has two ends. Text in `onSleep` | Band: "Last night · not seen" | Tapping the band puts "Slept 11 to 6" in the say bar |
 | **No goals** | Track opens on the first page that has cards. If none has: the line, then three quiet example rows | *A line is one thing you want to see move. Name one, or only count something.* | Examples fill the say bar: "Save for a trip by March", "Count my headaches", "Weight 64.1" |
 | **A line with fewer than three readings** | A list row with the count and dates. No drawing | "2 so far. A line needs a few more." | Nothing |

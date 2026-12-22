@@ -124,6 +124,18 @@ for (const [name, make] of [['Android', android], ['Apple', apple]] as const) {
       await expect(bar(page)).toHaveValue('Chai 20');
     });
 
+    test('the same thing said again a little later is a second one, also when it is handed over whole', async ({ page }) => {
+      // In pieces, as above, the first piece alone says that something new is being said. Whole, only the time that has passed does.
+      await open(page); const k = await make(page);
+      await k.hears('Chai 20');
+      await send(page).click();
+      await page.waitForTimeout(2500);
+      await bar(page).click();
+      await k.hears('Chai 20'); await k.pause();
+      await page.waitForTimeout(1200);
+      await expect(bar(page)).toHaveValue('Chai 20');
+    });
+
     test('words in Devanagari and in Telugu letters, mixed with English, arrive as they are', async ({ page }) => {
       await open(page); const k = await make(page);
       const words = 'कल dentist 4 बजे, రేపు అమ్మకు call చేయాలి';

@@ -21,6 +21,19 @@ Invented people only. Every line here was written by hand for this repository, e
 | `guard/` | What Vidura is not for, and ordinary life that only looks like it: 370 and 510 sentences in four sets, written by a model that had not seen the code, and `plain` with 315 ordinary ones by the one who had. Both kinds of mistake are printed side by side |
 | `masking/` | Lines with the exact words that must not leave the phone |
 
+## Comparing ways: ask once, score as often as you like
+
+`ask.mjs` puts the same questions to several settings in the same minutes and saves each answer with its tokens and its wait. `exam.mjs` runs the phone's own code over what is saved, needs no key, and says whether the bar of [decision 120](../docs/decisions/120-the-exam-for-a-cheaper-answer.md) is met. The settings are in `ways.mjs`, other makers in `makers.mjs`, the checks for a chain of two readers in `doubts.mjs`. The answers of 22 December are in `assistant/trials/`. A trial that is worth keeping moves there from `recorded/`.
+
+```
+node evals/assistant/exam.mjs --job understand --ways sonnet-low-short,haiku-low --show        # against today's setting, asked fresh
+node evals/assistant/exam.mjs --job recall --than saved --ways sonnet-low                       # against the saved answers, which flatter today a little
+node evals/assistant/exam.mjs --job understand --ways 'haiku-low~twice~unsure>sonnet-low-short' # one first, the other in doubt
+node evals/assistant/warmth.mjs                                                                 # how often a day's questions find the instructions warm
+```
+
+Two warnings, both learned the dear way. Ninety sentences showed the small model three errors behind, and all 453 showed one error in ten. And a chain is only scored on sentences that every reader in it was asked.
+
 ## Running
 
 These need `npm ci` and no key:

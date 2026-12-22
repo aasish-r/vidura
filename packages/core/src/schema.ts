@@ -139,11 +139,19 @@ export interface Proposal {
 }
 
 type Check = (v: unknown) => boolean;
-const str: Check = (v) => typeof v === 'string', num: Check = (v) => Number.isFinite(v), day: Check = (v) => { if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(v)) return false; const t = Date.parse(v); return !Number.isNaN(t) && (+v.slice(8) < 29 || new Date(t).toISOString().slice(0, 10) === v); };
+const str: Check = (v) => typeof v === 'string', num: Check = (v) => Number.isFinite(v), day: Check = (v) => { if (typeof v !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) return false; if (v[8] < '3' && (v[8] !== '2' || v[9] !== '9')) return true; const t = Date.parse(v); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v; };
 const clock: Check = (v) => typeof v === 'string' && /^([01]\d|2[0-4]):[0-5]\d$/.test(v), wall: Check = (v) => typeof v === 'string' && v[10] === 'T' && day(v.slice(0, 10)) && clock(v.slice(11, 16));
 const list = (of: Check): Check => (v) => Array.isArray(v) && v.every(of);
-/** `must` are there, `may` can be left out. A field this version does not know says nothing against a record. */
-const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Check => { const m = Object.entries(must), n = Object.entries(may); return (v) => { if (!v || typeof v !== 'object') return false; const o = v as Record<string, unknown>; return m.every(([k, f]) => f(o[k])) && n.every(([k, f]) => o[k] === undefined || f(o[k])); }; };
+/** `must` are there, `may` can be left out. A field this version does not know says nothing against a record. Every record is looked at each time the app starts, so these are plain loops. */
+const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Check => {
+  const m = Object.keys(must), mf = Object.values(must), n = Object.keys(may), nf = Object.values(may);
+  return (v) => {
+    if (!v || typeof v !== 'object') return false; const o = v as Record<string, unknown>;
+    for (let i = 0; i < m.length; i++) if (!mf[i](o[m[i]])) return false;
+    for (let i = 0; i < n.length; i++) { const x = o[n[i]]; if (x !== undefined && !nf[i](x)) return false; }
+    return true;
+  };
+};
 const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = list(like({ thing: str, kind: str }, { n: num, unit: str })), base = { format: num, from: list(like({ id: str })), made: wall, with: str, about: str };
 const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, guessed: list(str), leastMinutes: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
   needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),

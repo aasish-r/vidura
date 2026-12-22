@@ -73,7 +73,7 @@
 .one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .day { padding: 0 16px; display: flex; flex-direction: column; gap: 4px; }
-.day > .rows { padding: 0 4px; }
+.day > .rows, .day > .voice { padding: 0 4px; }
 .date { font: var(--type-meta); font-weight: 500; color: var(--ink-2); padding: 8px 20px 4px; }
 .phone .page-in > .date { position: sticky; top: var(--top); z-index: 1; background: var(--canvas); }
 .day-line { padding: 4px 20px 16px; }
@@ -102,7 +102,7 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .part-work { background: var(--strip-work); }
 @media (prefers-color-scheme: dark) { .strip { box-shadow: 0 0 0 1px var(--edge); } }
 .strip-in { flex: 1; min-width: 0; display: grid; gap: 6px; }
-.strip-row .time { white-space: nowrap; }
+.strip-row .time { width: 50px; white-space: nowrap; }                /* "Wed 23" is the widest */
 .strip-row { min-height: 56px; color: var(--ink-2); }
 .strip-row .icon, .list-row .icon { color: var(--ink-2); }
 

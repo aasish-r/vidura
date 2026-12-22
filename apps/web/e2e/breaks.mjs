@@ -13,7 +13,7 @@ const BREAKS = [
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
   ['an older state covers the answer', 'src/screens/say/turn.tsx', "v?.said && v.state !== 'reading'", 'v?.said', ' Ask$'],
   ['a store that will not open is not said', 'src/app.tsx', 'failed.value || trouble)', 'failed.value)', 'cannot be opened are said'],
-  ['a page that is not built can be reached', 'src/screens/left.ts', '!!place && !(LEFT as readonly PlaceName[]).includes(place.to)', '!!place', ' Main$'],
+  ['a page that is not built can be reached', 'src/parts/link.tsx', 'if (!opens(place)) return', 'if (!place) return', ' Main$'],
   ['a page never gets its records', 'src/engine.ts', 'remember(key, out); draw({ key, out });', 'void out;', ' Said$'],
   ['the page waits for the first answer', 'src/main.tsx', "render(<App />, document.getElementById('app')!);", "void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
   ['an example is sent by itself', 'src/say/say-bar.tsx', 'onClick={() => offer(c)}', 'onClick={() => send(c)}', 'fills the bar'],

@@ -34,6 +34,7 @@ test('a sentence is on the page at once, before anyone has read it', async ({ pa
 test('a sentence is drawn within a tenth of a second, and then answered', async ({ page }, info) => {
   await page.goto('/?demo');
   await expect(page.locator('.voice').first()).toBeVisible();
+  await expect(page.locator('[aria-busy=true]')).toHaveCount(0);       // the week at the right is drawn too, as it is long before anyone has typed
   const took: number[] = [];
   for (const words of ['Lunch with the team, 400', 'What now?', 'Lunch with the team, 400.', 'What now', 'Lunch with the team, 400']) {
     await bar(page).fill(words);

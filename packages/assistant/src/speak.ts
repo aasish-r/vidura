@@ -71,7 +71,7 @@ const fill = (line: string, values: Record<string, Said>, v: Voice, lang?: strin
 // ---- A question about the past
 
 /** Every figure in a line of theirs goes behind an id, so that no figure can come back changed: "{R2a}". */
-const FIGURE = /(?<![\p{L}\p{N}])(?:₹|rs\.? ?|€|£|\$|ksh ?|r\$ ?)?\d(?:[\d,]*\d)?(?:[.:/]\d+)*(?: ?(?:k|lakh|lac|crore|hazaar|hazar|thousand|million|%|am|pm|kg|km|rupees|euros?|pounds?)\b)?/giu;
+const FIGURE = /(?<![\p{L}\p{N}])(?:₹|rs\.?[ \u00a0]?|€[ \u00a0]?|£|\$|[kt]sh[ \u00a0]?|r\$[ \u00a0]?|rp[ \u00a0]?|₱|₦)?\d(?:(?:[\d,]|[\u00a0\u202f](?=\d{3}(?!\d)))*\d)?(?:[.:/]\d+)*(?: ?(?:k|lakh|lac|crore|hazaar|hazar|thousand|million|%|am|pm|kg|km|rupees|euros?|pounds?)\b)?/giu;
 /** They asked when, so the day itself is the answer. In any language but English and Hindi a day always keeps its number, so those need no words here. */
 const WHEN = /\b(when|what (date|day)|which (date|day)|how long (ago|since|has it been)|last time|kab|kis (din|tareekh|date)|kitne din|pichhli baar)\b|(?<!\p{L}\p{M}*)(कब|किस दिन)/iu;
 /** "Nothing for July" says zero, and about money it is false. A gap is something not known. */

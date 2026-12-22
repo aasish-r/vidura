@@ -10,6 +10,8 @@ test('format: digits, decimals and dates follow the person, and nothing is round
   const india = createFormat('en-IN'), us = createFormat('en-US'), plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
   assert.equal(india.money(12_000_000, 'INR'), '₹1,20,000'); assert.equal(us.money(12_000_000, 'INR'), '₹120,000'); assert.equal(plain(createFormat('de-DE').money(12_000_000, 'EUR')), '120.000 €');
   assert.equal(india.money(61_240, 'INR'), '₹612.40'); assert.equal(us.money(1840, 'JPY'), '¥1,840'); assert.equal(plain(us.money(1840, 'KWD')), 'KWD 1.840'); assert.equal(plain(us.money(150_000, 'HUF')), 'HUF 1,500'); assert.equal(india.money(12_000_000, 'INR', { short: true }), '₹1.2L');
+  // As the country writes it, whatever English the phone speaks.
+  for (const [l, c, out, short] of [['en-ID', 'IDR', 'Rp 2.400.000', 'Rp 2,4M'], ['en-BR', 'BRL', 'R$ 2.400.000', 'R$2.4M'], ['en-IT', 'EUR', '2.400.000 €', '€2.4M'], ['en-FR', 'EUR', '2 400 000 €', '€2.4M'], ['en-KE', 'KES', 'Ksh 2,400,000', 'Ksh 2.4M'], ['en-MX', 'MXN', '$2,400,000', 'MX$2.4M'], ['en-IN', 'INR', '₹24,00,000', '₹24L']]) { assert.equal(plain(createFormat(l).money(240_000_000, c)), out); assert.equal(plain(createFormat(l).money(240_000_000, c, { short: true })), short); }
   assert.deepEqual([440, 60, 45, 0].map(india.minutes), ['7h 20m', '1h', '45m', '0m']); assert.equal(india.amount(64_100, 'g'), '64.1 kg'); assert.equal(india.amount(5200, 'm'), '5.2 km');
   assert.equal(india.day(TODAY, { long: true }), 'Thursday 17 December'); assert.equal(us.day(TODAY, { long: true }), 'Thursday, December 17'); assert.equal(india.day('2026-12-21', { from: TODAY }), 'Mon 21'); assert.equal(india.day('2027-01-02', { from: TODAY }), 'Sat 2 Jan'); assert.equal(india.day(TODAY, { from: TODAY }), 'today');
 });
@@ -41,4 +43,8 @@ test('watch draws again only when the answer changed, and undo brings the first 
 test('a line that keeps the best is never drawn falling, and ends at the figure on its card', async () => {
   const goals = await demoEngine().once('track', { page: 'goals' }), run = goals.groups.flatMap((g) => g.cards).find((c) => c.id === '10k')!, ps = run.drawing!.lived.flat();
   assert.ok(ps.every((p, i) => !i || p.y >= ps[i - 1].y)); assert.equal(`${ps.at(-1)!.value} so far`, run.value); assert.equal(run.drawing!.path![0].y, ps.at(-1)!.y);
+});
+test('money is written as the country they are in writes it, though the phone was sold with another English', async () => {
+  const rows = async (zone: string, locale: string) => (await demoEngine({ zone, locale }).once('task', { id: 'electricity' })).facts[0].value;
+  assert.equal(await rows('Asia/Kolkata', 'en-US'), '₹1,840'); assert.equal((await rows('Asia/Jakarta', 'en-US')).replace(/\u00a0/g, ' '), 'Rs 1.840');
 });

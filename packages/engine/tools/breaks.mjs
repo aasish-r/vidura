@@ -608,6 +608,7 @@ const BREAKS = [
   ["records: a page that fails on one record stays shut", 'packages/engine/src/calm.ts', "if (id === undefined) throw e;", "throw e;", 'odd', "a zone that is none"],
   ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c)]", "]", 'odd', "a task with a bad date"],
   ["records: which row of a paper could not be read is not said", 'packages/money/src/statement.ts', "if (lost.length) return { because: 'sums', rows: lost };", "if (lost.length) return 'sums';", 'papers', "shown as it is printed"],
+  ['a first start that was cut off can never be opened again', 'packages/engine/src/browser.ts', 'await this.pool.reserveMinimumCapacity(POOL.initialCapacity!);', '', 'browser', 'has all its places'],
   // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
   ['the window that forgot everything begins again and takes the records from a new one', 'packages/engine/src/worker.ts', "gone(yes); if (yes) return 'over';", 'gone(yes);', 'windows', 'waits its turn'],
   ['a new key and a new store are made behind the word "gone"', 'packages/engine/src/worker.ts', "gone(yes); if (yes) return 'over';", 'if (yes) knew = undefined; gone(yes);', 'windows', 'after the end nothing lies'],

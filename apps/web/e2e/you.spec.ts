@@ -122,6 +122,23 @@ test('"Forget everything" does nothing until its own button is pressed, and then
   await expect(page.getByText('ladder')).toHaveCount(0);
 });
 
+for (const how of ['refuses to open or to delete', 'holds on to'] as const) test(`"Forget everything" goes on to its end when the browser ${how} what was being typed, and says so`, async ({ page }) => {
+  if (how === 'holds on to') await page.addInitScript(() => { indexedDB.open('vidura-page', 1).onupgradeneeded = function () { this.result.createObjectStore('kept'); }; });      // a window that does not let go
+  else await page.addInitScript(() => { for (const what of ['open', 'deleteDatabase'] as const) { const real = IDBFactory.prototype[what]; IDBFactory.prototype[what] = function (this: IDBFactory, name: string, ...more: []) { if (name === 'vidura-page') throw new DOMException('no', 'UnknownError'); return real.call(this, name, ...more); }; } });
+  await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
+  await page.evaluate(() => { sessionStorage.setItem('scrolls', '[]'); });
+  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click();
+  await expect(page.getByRole('button', { name: 'Begin again' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Some words you were typing may still be in this browser.', { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+});
+test('a way out that breaks off says so, and can be pressed again', async ({ page }) => {
+  await page.goto('/?demo'); await tell(page, 'Give me everything');
+  await page.getByRole('button', { name: 'Save the page to read' }).evaluate((b: HTMLElement) => { b.click(); setTimeout(() => { dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow')); }); });
+  await expect(page.getByText('That did not finish. Try again.').first()).toBeVisible();
+  const saved = page.waitForEvent('download'); await page.getByRole('button', { name: 'Save the page to read' }).click(); await saved;
+});
+
 test('Night shows her words when something was said, and leads to them', async ({ page }) => {
   await page.goto('/?demo=2026-12-18T07:10#/night/2026-12-17');
   await page.getByRole('link', { name: 'Your words', exact: false }).click();

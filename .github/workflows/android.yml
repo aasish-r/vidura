@@ -2,7 +2,7 @@ name: Android
 # The phone app: built, tested, and tried on an emulator. Pictures and both APKs are kept with each run.
 on:
   push:
-    branches: [main, build/android]
+    branches: [main, build/android, build/ui-load]
     paths: ['apps/android/**', 'apps/web/**', 'packages/**', 'package-lock.json', '.github/workflows/android.yml']
 permissions: { contents: read }
 concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
@@ -87,7 +87,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
-        with: { node-version: 24 }
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v5
         with: { name: apks, path: out }
       - name: Allow KVM

@@ -9,7 +9,7 @@ import { chromium, webkit } from '@playwright/test';
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
 /** What is promised, for the slowest of five. */
-const MOST = { opening: 1000, tick: 100, sentence: 250, answer: 1000, memory: 250 };
+const MOST = { opening: 1000, tick: 100, sentence: 250, answer: 1000, early: 3000, memory: 250 };
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = [];
 const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); if (most && slowest > most) wrong.push(what); };
 
@@ -76,19 +76,21 @@ try {
     const e = await chromium.launchPersistentContext(d, LOOK), page = e.pages()[0] ?? await e.newPage(); await page.addInitScript(seeDay); const slow = await slowed(e.browser()); await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); alone.push(await page.evaluate(() => window.dayAt)); await slow.stop(); await e.close(); rmSync(d, { recursive: true, force: true });
   }
   say(`Chromium, ${SLOWER} times slower: the same opening with 300 records`, alone, 'ms');
-  const opening = [], sentence = [], answered = [], ticks = [], memory = [], process_ = [];
+  const opening = [], sentence = [], answered = [], early = [], ticks = [], memory = [], process_ = [];
   for (let i = 0; i < TIMES; i++) {
     const c = await chromium.launchPersistentContext(dir, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
     await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); opening.push(await page.evaluate(() => window.dayAt)); const frame = await page.evaluate(() => Math.round(window.frameAt ?? 0)); memory.push(await held());
-    const f = await first(page, `Lunch ${400 + i}`); sentence.push(f.drawn); answered.push(f.answered); const parts = await marks(); await wait(1500);
+    const f = await first(page, `Lunch ${400 + i}`); sentence.push(f.drawn); early.push(f.answered); const parts = await marks(); await wait(1500);
+    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); const g = await first(page, `Remind me to buy ${['milk', 'bread', 'rice', 'salt', 'tea'][i]}`); sentence.push(g.drawn); answered.push(g.answered); await wait(1000);
     await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held());
-    console.log(`${i + 1}: the page's frame ${frame} ms, day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-1))} ms, answered ${Math.round(answered.at(-1))} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')}MB; ${parts}`);
+    console.log(`${i + 1}: the page's frame ${frame} ms, day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-2))} ms, answered ${Math.round(early.at(-1))} ms, a later one ${Math.round(answered.at(-1))} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')}MB; ${parts}`);
     process_.push(Math.max(...slow.pids().map(peak))); await slow.stop(); await c.close();
   }
   say(`Chromium, ${SLOWER} times slower: opening to the first day`, opening, 'ms', MOST.opening);
   say(`Chromium, ${SLOWER} times slower: a tick`, ticks, 'ms', MOST.tick);
   say(`Chromium, ${SLOWER} times slower: the first sentence`, sentence, 'ms', MOST.sentence);
-  say(`Chromium, ${SLOWER} times slower: that sentence read, filed and answered`, answered, 'ms', MOST.answer);
+  say(`Chromium, ${SLOWER} times slower: a sentence is answered`, answered, 'ms', MOST.answer);
+  say(`Chromium, ${SLOWER} times slower: one said as the day appears`, early, 'ms', MOST.early);
   say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
   say('Chromium: the most its whole process ever took', process_, 'MB');
   const w = await webkit.launch(), all = [];

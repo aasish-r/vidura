@@ -37,7 +37,7 @@ export const MUTANTS: Mutant[] = [
   m('story', CORE, 'a copied device has not seen what the other wrote since', "if (had) this.seen.set(old, had); else this.seen.delete(old);", ''),
   m('story', MERGE, 'nothing counts as seen while parts are missing', 's.join(p, new Map(joining.before));', 's.join(p);'),
   // ---- the client ----
-  m('story', SYNC, 'a row counts as read only when what it held is on the disk', '    receive(opened.length);\n    // A device', '    if (opened.length) this.#save(m, done ? { done } : {});\n    receive(opened.length);\n    // A device'),
+  m('story', SYNC, 'a row counts as read only when what it held is on the disk', "    receive(opened.length);\n    // A device that has everything has written it down. Read from the start of that: merging what is here already changes nothing.\n    if (again) { m.ahead = Math.max(m.ahead, m.cursor); m.missing = { ...m.missing!, had: m.missing!.had ?? m.read }; m.epoch = m.missing.epoch; m.cursor = 0; m.read = {}; }\n    if (opened.length) this.#save(m, done ? { done } : {});\n", "    if (opened.length) this.#save(m, done ? { done } : {});\n    receive(opened.length);\n    // A device that has everything has written it down. Read from the start of that: merging what is here already changes nothing.\n    if (again) { m.ahead = Math.max(m.ahead, m.cursor); m.missing = { ...m.missing!, had: m.missing!.had ?? m.read }; m.epoch = m.missing.epoch; m.cursor = 0; m.read = {}; }\n"),
   m('story', SYNC, 'only the log, and nothing of mine still waiting, may be folded', 'if (m.differs || !this.#clean(m, this.waiting) || m.cursor', 'if (m.differs || m.cursor'),
   m('story', SYNC, 'a device that differs does not fold', 'if (m.differs || !this.#clean', 'if (!this.#clean'),
   m('story', SYNC, 'devices compare what they hold after a fold', 'm.differs = this.#merge.face() !== face;', ''),
@@ -121,7 +121,7 @@ export const MUTANTS: Mutant[] = [
   m('asked', RULES, 'a paper key that nobody wrote down is no way in', '!r.unsure.includes(m.id)', 'm.id'),
   m('asked', TAKE, "a stranger's ring never takes the place of the sealed one", "if ((sealed?.ring ?? null) !== vault.sealed) return { no: 'bad' };", ''),
   m('asked', TAKE, 'who is not in the vault is not let into its sealed ring', "|| s.in.some((m) => !vault!.members.has(ownerId(m.id)))", ''),
-  m('asked', MEMORY, 'whoever is taken out is signed out in the same step', 'if (took.went.includes(x.member)) s.sessions.delete(k);', ''),
+  m('account', MEMORY, 'whoever is taken out is signed out in the same step', 'if (took.went.includes(x.member)) s.sessions.delete(k);', ''),
   m('account', MEMORY, 'also on an open line', 'if (took.went.includes(l.member)) { s.lines.delete(l); l.ended(); }', ';'),
   m('asked', MEMORY, 'a mailbox opens only when a second device may come', "if (!hasSpare(ring())) return { no: 'lone' };", ''),
   m('asked', MEMORY, 'the note of a paper key goes with the key', 'this.#tidy(s, (id) => took.went.includes(id));', ''),

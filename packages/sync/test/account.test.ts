@@ -107,7 +107,9 @@ test('linking: the new device joins the two rings it was shown, and no others', 
   const { t, phone } = await ready(), other = await ready(), laptop = await t.device(), secret = newLinkSecret(), { rings } = t.space;
   const [old, fresh] = await Promise.all([phone.account.linkOther(secret), laptop.account.linkHere(secret)]); await old.letIn();
   const real = rings.sealed; rings.sealed = other.t.space.rings.sealed; await assert.rejects(fresh.come(), /another vault/); assert.equal(laptop.account.vault, null);
-  rings.sealed = real; await fresh.come(); assert.ok(await laptop.account.sealed());
+  rings.sealed = real; const theirs = other.t.space.rings, mine = [rings.vault.changes, rings.sealed.changes]; [rings.vault.changes, rings.sealed.changes] = [theirs.vault.changes, theirs.sealed.changes];
+  await assert.rejects(fresh.come(), (e) => e instanceof LinkFailed && /another vault/.test(e.message), 'a whole vault that is not the one on the other screen'); assert.equal(laptop.account.vault, null); [rings.vault.changes, rings.sealed.changes] = mine;
+  await fresh.come(); assert.ok(await laptop.account.sealed());
 });
 test('a passkey opens the vault on a new device; one without a secret is not added; cancelling harms nothing', async () => {
   const { t, phone } = await started(), key = new Passkey(); phone.say('hello'); await phone.sync.round();
@@ -125,7 +127,7 @@ test('4 a lost phone: the paper key brings a new one in, the old is taken out, a
   const fresh = await t.device(); assert.equal(await fresh.account.enterWithPaper(paper.replace(/.$/, (c) => (c === '0' ? '2' : '0'))), false);
   assert.equal(await fresh.account.enterWithPaper(paper.toLowerCase()), true); await fresh.sync.round(); assert.deepEqual(fresh.hears(), ['before']);
   const lost = fresh.account.holders[0].id, stolen = phone.account.lock; await phone.sync.round();
-  assert.equal(await fresh.account.remove([lost]), true); fresh.say('after'); await fresh.sync.round();
+  const signedIn = () => [...t.space.sessions.values()].some((s) => s.member === lost); assert.equal(signedIn(), true); assert.equal(await fresh.account.remove([lost]), true); assert.equal(signedIn(), false, 'nor is it kept when it last signed in'); fresh.say('after'); await fresh.sync.round();
   await assert.rejects(phone.sync.round(), Removed);
   // The thief has every key the phone had, and everything the server holds.
   const row = t.space.log.at(-1)!; assert.throws(() => stolen.open({ at: 'box', dev: row.dev, n: row.n }, row.box));

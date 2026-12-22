@@ -165,7 +165,10 @@ export function daysNamed(said: string, code?: string): string {
 }
 
 const WITHIN = /(?<!\p{L})(?:in|within|after|en|dentro de|em|dans|tra|fra|entro) (?:the next )?(\d{1,3}|two|three|four|five|six|seven|ten|a) (day|week|d[ií]a|semana|dia|jour|semaine|tag|woche|giorn|settiman)\p{L}*(?!\p{L})(?! ago)|(?<!\p{L})(\d{1,3}) (din|hafte|hafton|dino|dinon) (?:mein|me|baad|ke andar)(?!\p{L})/iu;
+/** "Within 30 days of leaving" is counted from the leaving, and nobody has told when that is. So it has no day. */
+const FROM_THEN = /^\s*(?:of|after|from|since|following|once|when|de(?:sde|spu[eé]s)?|tras|al|ap[oó]s|depois|a partir|apr[eè]s|suivant|d[eè]s|nach|ab|seit|dopo|dal(?:la|l['’])?)(?!\p{L})(?! (?:now|today|tomorrow|hoy|ahora|hoje|agora|aujourd|maintenant|heute|jetzt|oggi|adesso|ora)(?!\p{L}))/iu;
+const ONCE_THEN = /(?<!\p{L})(?:(?:once|after|when) (?:you|i|we|they|he|she|the)|(?:ne|jaane|nikalne|chhodne) ke baad|cuando|quando|quand|une fois|sobald|wenn)(?!\p{L})[^.!?]*$/iu;
 /** The day on which "in 15 days" ends, counted from the day it was said. */
 export function ends(text: string, said: Day): Day | undefined {
-  const m = text.match(WITHIN); if (!m) return undefined; const w = (m[1] ?? m[3]).toLowerCase(), n = w === 'a' ? 1 : /^\d/.test(w) ? +w : NUMBER.indexOf(w); return n > 0 ? addDays(said, /^(?:week|sem|woch|sett|haft)/i.test(m[2] ?? m[4]) ? n * 7 : n) : undefined;
+  const m = text.match(WITHIN); if (!m || FROM_THEN.test(text.slice(m.index! + m[0].length)) || ONCE_THEN.test(text.slice(0, m.index))) return undefined; const w = (m[1] ?? m[3]).toLowerCase(), n = w === 'a' ? 1 : /^\d/.test(w) ? +w : NUMBER.indexOf(w); return n > 0 ? addDays(said, /^(?:week|sem|woch|sett|haft)/i.test(m[2] ?? m[4]) ? n * 7 : n) : undefined;
 }

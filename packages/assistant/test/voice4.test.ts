@@ -130,7 +130,10 @@ test('what never comes in does not go anywhere', () => {
 
 // ---- The past
 test('days that somebody promised are counted by code', async () => {
-  assert.equal(ends('they say the money comes back in 15 days', '2026-12-02'), today); assert.equal(ends('dentro de dos semanas', '2026-12-03'), undefined); assert.equal(ends('15 din mein milega', '2026-12-02'), today); assert.equal(ends('within two weeks', '2026-12-03'), today); assert.equal(ends('it was 15 days ago', '2026-12-03'), undefined);
+  assert.equal(ends('they say the money comes back in 15 days', '2026-12-02'), today); assert.equal(ends('dentro de dos semanas', '2026-12-03'), undefined);
+  // Counted from something else, whose day nobody told: no day at all.
+  for (const s of ['Landlord: deposit back within 30 days of leaving, minus painting', 'the deposit comes within two weeks after the handover', 'once you move out the money comes in 30 days', 'el depósito vuelve dentro de 30 días después de salir', 'die Kaution kommt in 30 Tagen nach dem Auszug', 'la caution revient dans 30 jours après le départ', 'ghar chhodne ke baad 30 din mein paisa milega']) assert.equal(ends(s, '2026-12-02'), undefined, s);
+  assert.equal(ends('it is due in 15 days from today', '2026-12-02'), today); assert.equal(ends('15 din mein paisa milega', '2026-12-02'), today); assert.equal(ends('15 din mein milega', '2026-12-02'), today); assert.equal(ends('within two weeks', '2026-12-03'), today); assert.equal(ends('it was 15 days ago', '2026-12-03'), undefined);
   const e = new Engine({ recall: { line: 'Not that I can see. The {R1a} days end {R1x}.', show: ['R1'], enough: 'no' } }), h = e.hands(), l: Looked = { found: [{ id: 'a', at: '2026-12-02', from: 'said', text: 'the hall says the advance comes back in 15 days' }], sums: [], missing: [] };
   assert.equal((await recall('did the hall send the advance back', l, h, new Mask(h.me), h.send, voiceFor('', 'did it'))).line, 'Not that I can see. The 15 days end today.');
 });

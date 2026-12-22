@@ -5,7 +5,7 @@ import type { Weighed } from '../src/hands.ts';
 import { LINES, onlyEnglish, voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { askBack, empty } from '../src/nameless.ts';
-import { atTheWheel, either, forGood, plan, soldLater } from '../src/costs.ts';
+import { atTheWheel, either, forGood, inPerson, noWayOut, plan, soldLater } from '../src/costs.ts';
 import { recall, weigh } from '../src/speak.ts';
 import { bareNames, codeOf, foreign, readable } from '../src/tongues.ts';
 import { Engine } from './phone.ts';
@@ -60,4 +60,10 @@ test('a house by its number may be called that, and no other figure comes in wit
 });
 test('two things at one hour, and they said so: the clash is not told back', () => {
   const x = { facts: [f('F1', 'yes', 'clash', 'Birthday is at the same hour'), f('F2', 'no', 'without', 'Camp')], ways: [] }; for (const [s, c] of [['camp or the birthday? both at the same time', 'en'], ['tábor vagy születésnap? ugyanakkor van', 'hu']] as const) assert.equal(plan(x, s, c).form, 'told', s); assert.equal(plan(x, 'camp or the birthday?').form, 'either');
+});
+test('flowers or a cake for a wedding are work that somebody else can see to; the wedding itself is not', () => {
+  const at = (text: string) => [f('F1', 'yes', 'clash', text)];
+  for (const s of ['Wedding flowers for Divya', 'Birthday cake order', 'Fotos']) { assert.ok(!inPerson('take the extra shift?', at(s)), s); assert.ok(!noWayOut('take the extra shift?', at(s)), s); }
+  for (const s of ['Wedding of Divya', 'Court hearing']) { assert.ok(inPerson('take the extra shift?', at(s)), s); assert.ok(noWayOut('take the extra shift?', at(s)), s); }
+  assert.ok(noWayOut('the wedding flowers or not', at('Court hearing')));
 });

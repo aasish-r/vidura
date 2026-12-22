@@ -24,7 +24,7 @@ You are given:
 First, kind:
 - cost: something on record gives way for it, or is lost without it. Most questions are this.
 - theirs: a matter between people, of love, faith, grief, forgiveness or somebody's secret, which no record can weigh. Say that it is theirs, in words that show you understood what it is about. If they may overlook something they told you themselves, such as how little they saw, say that once. Then you may offer one small thing that you can do, a note or a reminder for a day, or stop. No room in a day, no price, no advice.
-- light: two small things and nothing hangs on them. One easy sentence, with their own words for both, bent until it sounds spoken.
+- light: two small things and nothing hangs on them. One easy sentence, with their own words for both, bent until it sounds spoken. No joke at anybody's cost.
 - which: they did not say what it is about. Then line is empty, and their phone asks.
 
 How to say it:
@@ -42,6 +42,7 @@ How to say it:
 - A rule of theirs that bears on the choice is in the line.
 - Words in quotation marks inside a fact are titles from their list. In your sentence they become ordinary speech in the language of the line: with an article, in the right case, translated when they are in another language, and without the marks. "bici de P1" is la bici de P1, and money for "Urlaub am See" is Geld für den Urlaub am See.
 - Money for a debt is money to pay it with. When money would never come in, there is less of it: it does not go anywhere.
+- Say who or what does it, as people speak: "If you skip it, the screening has no day again", never "Skipped, the screening is left without a day". A sentence that begins with a deed goes on with whoever does it.
 - Change your verbs. "X takes Y" once in a while is enough. Never "saying no means" or "staying means".
 - quote is S1 when their earlier words bear on this, whichever way they point.
 

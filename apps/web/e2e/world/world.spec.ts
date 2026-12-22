@@ -23,7 +23,7 @@ const test = base.extend<{ quiet: undefined }>({
     context.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection/.test(m.text())) wrong.push(m.text()); });
     await use(undefined);
     for (const door of [ONE, TWO, THREE]) await world('mend', `${door}`);
-    await world('mode', 'reads'); await world('key', 'yes'); await world('ends', '0'); await world('apart', '0'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"150"}'); await world('leak'); await world('forgetSent');
+    await world('mode', 'reads'); await world('key', 'yes'); await world('ends', '0'); await world('apart', '0'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"150"}'); await world('leak'); await world('forgetSent'); await world('google');
     expect(wrong, 'no error in any page').toEqual([]);
   }, { auto: true }],
 });
@@ -265,4 +265,52 @@ test('about use: a yes sends nothing on that day, and a line to the makers goes 
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
   await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use my fingerprint').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
+});
+
+// ---- a Google account. Its two addresses are played here: the page where somebody picks an account, and the hidden folder. The policy of our own page is the real one, so what it refuses never gets this far.
+const APP = '1234-tests.apps.googleusercontent.com';
+interface Folder { files: Map<string, { name: string; words: string }>; asked: URL[]; tokens: string[]; sub: string; more: Record<string, string>; how: 'yes' | 'no' | 'unticked' }
+async function atGoogle(context: BrowserContext, sub: string): Promise<Folder> {
+  const f: Folder = { files: new Map(), asked: [], tokens: [], sub, more: {}, how: 'yes' }; await world('google', APP);
+  await context.route('https://accounts.google.com/**', async (route) => {
+    const q = new URL(route.request().url()); f.asked.push(q); const p = q.searchParams, now = Math.floor(Date.now() / 1000), leave = `leave-${f.asked.length}-${crypto.randomUUID()}`; f.tokens.push(leave);
+    const word = await world<string>('word', JSON.stringify({ iss: 'https://accounts.google.com', aud: p.get('client_id'), azp: p.get('client_id'), sub: f.sub, at_hash: 'x', nonce: p.get('nonce'), iat: now, exp: now + 3600 }));
+    const back: Record<string, string> = f.how === 'no' ? { error: 'access_denied', state: p.get('state')! } : { state: p.get('state')!, access_token: leave, token_type: 'Bearer', expires_in: '3599', scope: f.how === 'unticked' ? 'openid' : p.get('scope')!, id_token: word, ...f.more };
+    await route.fulfill({ contentType: 'text/html', body: `<button onclick="location.href='${p.get('redirect_uri')}#${new URLSearchParams(back)}'">Meera</button>` });
+  });
+  await context.route('https://www.googleapis.com/**', async (route) => {
+    const r = route.request(), at = new URL(r.url()), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': '*' }; if (r.method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: cors }); return; }
+    if (!f.tokens.includes((r.headers().authorization ?? '').replace('Bearer ', ''))) { await route.fulfill({ status: 401, headers: cors, body: '' }); return; }
+    if (r.method() === 'POST') { const body = r.postData()!, id = `id${f.files.size}`; f.files.set(id, { name: /"name":"([^"]+)"/.exec(body)![1], words: /text\/plain\r\n\r\n([\w-]+)/.exec(body)![1] }); expect(body).toContain('"parents":["appDataFolder"]'); await route.fulfill({ headers: cors, json: { id } }); return; }
+    const one = /\/files\/(.+)$/.exec(at.pathname)?.[1]; if (one) { await route.fulfill({ headers: cors, contentType: 'text/plain', body: f.files.get(one)!.words }); return; }
+    expect(at.searchParams.get('spaces')).toBe('appDataFolder'); await route.fulfill({ headers: cors, json: { files: [...f.files].filter(([, x]) => at.searchParams.get('q') === `name = '${x.name}'`).map(([id]) => ({ id })) } });
+  });
+  return f;
+}
+const addGoogle = async (page: Page) => { await goes(page, '#/devices'); await button(page, 'Add my Google account').click(); await expect(says(page, /Whoever can open your Google account can then read your records too/)).toBeVisible(); await button(page, 'Go to Google').click(); await button(page, 'Meera').click(); };
+const speaks = (page: Page) => page.evaluate(() => fetch('https://www.googleapis.com/drive/v3/files').then(() => true, () => false));
+test('a Google account, from the first yes to a new laptop with nothing typed: two taps there, the token never comes to us, and afterwards the page can no longer speak to Google', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: { width: 390, height: 844 } }), f = await atGoogle(context, '9001'), sent: string[] = [], refused: string[] = [];
+  context.on('request', (r) => { if (r.url().includes('/v1/')) sent.push(r.url() + (r.postDataBuffer()?.toString('latin1') ?? '') + JSON.stringify(r.headers())); });
+  const page = await context.newPage(); await begun(page); await addGoogle(page); await expect(says(page, 'Your Google account opens your records too now, and not what is sealed.')).toBeVisible(SLOW); expect(page.url()).toBe(at(ONE, '#/devices')); { const left = await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }, history.state, location.href])); for (const x of ['after-google', '"google"', ...f.tokens, [...f.files.values()][0].words]) expect(left, 'nothing of it stays in the window').not.toContain(x); }
+  await expect(page.locator('.list-row').filter({ hasText: 'Google account' })).toBeVisible(); await expect(button(page, 'Add my Google account')).toHaveCount(0); await expect(button(page, 'Lock it')).toBeVisible();
+  page.on('console', (m) => { if (/content security policy/i.test(m.text())) refused.push(m.text()); }); expect(await speaks(page)).toBe(false); expect(refused.length).toBeGreaterThan(0);
+  const q = f.asked[0].searchParams; expect(Object.fromEntries(['scope', 'response_type', 'redirect_uri'].map((k) => [k, q.get(k)]))).toEqual({ scope: 'openid https://www.googleapis.com/auth/drive.appdata', response_type: 'id_token token', redirect_uri: at(ONE, 'g') });
+  const laptop = await context.newPage(); await laptop.goto(at(TWO, '#/enter')); const t = Date.now(); await button(laptop, 'Use my Google account').click(); await button(laptop, 'Meera').click(); await expect(says(laptop, /^Back\. Everything is here up to/)).toBeVisible(SLOW); expect(Date.now() - t, 'our part and the pages between').toBeLessThan(15_000); expect(laptop.url()).toBe(at(TWO)); await hasTask(laptop, 'Water the plants');
+  expect(f.files.size).toBe(1); const [{ name, words }] = [...f.files.values()], half = Buffer.from(words, 'base64url'); expect(half.length).toBe(32); expect(f.tokens).toHaveLength(2); expect(sent.length).toBeGreaterThan(5);
+  for (const x of sent) for (const secret of [...f.tokens, words, half.toString('latin1'), name]) expect(x.includes(secret), 'neither the leave for the folder nor what lies in it').toBe(false);
+  for (const x of [...f.tokens, words, half.toString('hex')]) expect(await world('holds', x)).toEqual([]); expect(await world('holds', '9001'), 'nor does Google’s number for her lie on our disk').toEqual([]);
+  await goes(page, '#/bell'); await expect(page.getByText('With your Google account').first()).toBeVisible(SLOW); await context.close(); await world('google');
+});
+test('a Google account: a no, a box that is not ticked, an answer nobody asked for, somebody else’s account and an empty folder are each said, and nothing opens', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: { width: 390, height: 844 } }), f = await atGoogle(context, '9002'), page = await context.newPage(); await begun(page);
+  f.how = 'no'; await addGoogle(page); await expect(says(page, 'Google was not used. Nothing was changed.')).toBeVisible(SLOW); f.how = 'unticked'; await addGoogle(page); await expect(says(page, /^Google gave no leave for the hidden folder/)).toBeVisible(SLOW); expect(f.files.size).toBe(0);
+  f.how = 'yes'; f.more = { state: 'another' }; await addGoogle(page); await expect(says(page, /^That answer did not belong/)).toBeVisible(SLOW); expect(f.files.size).toBe(0); f.more = {}; await expect(page.locator('.list-row').filter({ hasText: 'Google account' })).toHaveCount(0);
+  await addGoogle(page); await expect(says(page, /^Your Google account opens your records too/)).toBeVisible(SLOW); const other = await context.newPage(), come = async () => { await goes(other, '#/enter'); await button(other, 'Use my Google account').click(); await button(other, 'Meera').click(); };
+  // Somebody is led here with an answer of a stranger's, who wants her to write into the stranger's records.
+  await other.goto(at(TWO, 'g#state=x&access_token=y&id_token=z&scope=openid')); await expect(says(other, /^That answer did not belong/)).toBeVisible(SLOW); f.sub = '9003'; await come(); await expect(says(other, 'No records here open with that Google account.')).toBeVisible(SLOW);
+  f.sub = '9002'; f.files.clear(); await come(); await expect(says(other, /^Half of the key is missing in your Google account/)).toBeVisible(SLOW); await expect(other.getByText('Water the plants')).toHaveCount(0); await context.close(); await world('google');
+});
+test('switched off there is no button, no word about Google and no address for it', async ({ context }) => {
+  const page = await withFinger(context); await begun(page); await goes(page, '#/devices'); await expect(button(page, 'Lock it')).toBeVisible(); await expect(page.getByText(/google/i)).toHaveCount(0); const other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await expect(button(other, 'Open')).toBeVisible(); await expect(other.getByText(/google/i)).toHaveCount(0); expect((await fetch(at(TWO, 'g'))).status).toBe(404);
 });

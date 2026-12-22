@@ -72,6 +72,8 @@ export interface Calls {
   session: { in: { vault: Bytes; key: Bytes; challenge: Bytes; sig: Bytes }; out: { token: string; until: number; now: number } };
   /** Which vault does this paper key open? The answer is locked with the paper key. */
   find: { in: { name: Bytes }; out: { note: Bytes } };
+  /** Our half of the key of an account, and a note that only both halves open. `token`: Google's word on who signs in, some minutes old at most. `seed`: what the page put into it, as a hash. */
+  halfGet: { in: { token: string; seed: Bytes }; out: { half: Bytes; note: Bytes } };
   /** Leave or fetch one note while linking. A slot is written once. The mailbox itself is opened by a signed-in device (linkOpen). */
   linkPut: { in: { name: Bytes; slot: string; body: Bytes }; out: Ok };
   linkGet: { in: { name: Bytes; slot: string }; out: { body: Bytes } };
@@ -101,6 +103,8 @@ export interface Calls {
    *  always be used. The note goes when the holder leaves the ring, and one whose holder never came goes with the next that the same holder leaves. 'taken': it is
    *  for a key that came with another one, or that somebody else is bringing. */
   paperPut: { in: { id: string; name: Bytes; note: Bytes }; out: Ok };
+  /** The same as paperPut, for an account. 'taken': this account opens somebody's records already. */
+  halfPut: { in: { id: string; token: string; seed: Bytes; half: Bytes; note: Bytes }; out: Ok };
   filePut: { in: { file: Bytes; i: number; parts: number; box: Bytes }; out: Ok };
   fileGet: { in: { file: Bytes; i: number }; out: { box: Bytes; parts: number } };
   fileDrop: { in: { files: Bytes[] }; out: Ok };
@@ -130,7 +134,7 @@ export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEn
 /** What a token alone may do: read what is locked. */
 export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet']);
 /** Calls that work without a session. Everything else needs one. */
-export const OPEN = new Set<Call>(['begin', 'challenge', 'session', 'find', 'linkPut', 'linkGet', 'pushKey']);
+export const OPEN = new Set<Call>(['begin', 'challenge', 'session', 'find', 'halfGet', 'linkPut', 'linkGet', 'pushKey']);
 
 /** Pushed to an open screen when another device wrote something, or changed who can open the records. It carries only the number of the newest box, and of the ring's newest change. The first word on a line carries both.
  *  Open it with `new WebSocket('wss://<host>/v1/live', [LIVE, b64(vault)])`, then send the token as the first message: a token
@@ -159,11 +163,11 @@ const note = bytes(1, LIMITS.note), changes = list(change, 8), ringed = one('vau
 const SHAPES: Record<Call, Check> = {
   begin: obj({ code: str(40), ring: list(change, 8, 1), sealed: changes }),
   challenge: obj({ vault }), session: obj({ vault, key: bytes(32), challenge: bytes(32), sig: bytes(64) }),
-  find: obj({ name: id16 }), linkPut: obj({ name: id16, slot, body: note }), linkGet: obj({ name: id16, slot }),
+  find: obj({ name: id16 }), halfGet: obj({ token: str(2048), seed: bytes(32) }), linkPut: obj({ name: id16, slot, body: note }), linkGet: obj({ name: id16, slot }),
   push: obj({ items: list(obj({ n: num, box }), LIMITS.push, 1) }), pull: obj({ after: num, max: num }), part: obj({ snap: num, i: num }),
   foldStart: obj({ upto: num, parts: num }), foldPart: obj({ snap: num, i: num, box }), foldEnd: obj({ snap: num }),
   ring: obj({ which: ringed, after: (v) => v === -1 || num(v) }), ringAdd: obj({ vault: changes, sealed: changes }),
-  linkOpen: obj({ name: id16 }), paperPut: obj({ id: str(40), name: id16, note }),
+  linkOpen: obj({ name: id16 }), paperPut: obj({ id: str(40), name: id16, note }), halfPut: obj({ id: str(40), token: str(2048), seed: bytes(32), half: bytes(32), note: bytes(72) }),
   filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
   erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
   endpoint: obj({ url: (v) => v === null || str(1024)(v) }),

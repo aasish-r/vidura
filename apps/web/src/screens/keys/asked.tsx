@@ -12,9 +12,9 @@ import { place } from '../../router.ts';
 const seen = signal(false);
 document.addEventListener('visibilitychange', () => { if (document.hidden) seen.value = false; });
 
-/** What is said to somebody who has just come in, on the day and nowhere else. */
-effect(() => { if (place.value.to !== 'today') cameBack.value = ''; });
-export const CameBack = () => (cameBack.value ? <div class="gutter came-back"><Voice>{cameBack.value}</Voice></div> : null);
+/** What is said to somebody who has just come in, on the one page it belongs to. It goes with the first step away from there. */
+effect(() => { const { to } = place.value; if (cameBack.peek() && cameBack.peek()!.to !== to) cameBack.value = undefined; });
+export const CameBack = () => (cameBack.value ? <div class="gutter came-back"><Voice>{cameBack.value.line}</Voice></div> : null);
 
 export function AskedCard() {
   const said = useSignal(''), line = status.value?.asked;

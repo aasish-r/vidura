@@ -9,6 +9,8 @@ import type { Vault } from './vault.ts';
 
 /** What the browser or the phone gave back after a finger, a face or a code. The same shape as in packages/phone. `prf` opens the vault: it is passed on at once and kept nowhere. */
 export interface Touched { credential: Bytes; host: string; vault: Bytes; stays?: boolean; prf?: { vault: Bytes; sealed: Bytes } }
+/** Google's word on who signed in, and the bytes whose hash the page had put into the question. */
+export interface Signed { token: string; seed: Bytes }
 export type KeyStep =
   | { step: 'invite'; code: string }                              // from the address of an invite. Without a connection it is kept and used later
   | { step: 'ask' }                                               // what a passkey has to be asked. Ask for it before the tap, because a browser opens its sheet only right after one
@@ -22,6 +24,11 @@ export type KeyStep =
   | { step: 'renew' }                                             // this is a copy of another device (`stopped: 'copy'`): go on as one of its own
   | { step: 'again' }                                             // copying has stopped (`stopped: 'fault'`): look once more
   | { step: 'enter'; with?: Touched; paper?: string }             // "I have used Vidura before"
+  // A Google account, in two rounds each, because the file with half the key is written and read by the page. `sign`: what Google sent back, and what had been put into it.
+  | { step: 'account' }                                           // two halves for a new one. Theirs comes back in `half`, to be put into the file `file`
+  | { step: 'accountIn'; sign: Signed }                           // it lies there now: let it in
+  | { step: 'accountFind'; sign: Signed }                         // "I have used Vidura before": which file?
+  | { step: 'accountEnter'; half: Bytes }                         // what lay in it
   | { step: 'code' }                                              // a new code for a second device, to show
   | { step: 'link'; secret: string }                              // the same code on both devices. Answers with the six digits
   | { step: 'yes' } | { step: 'no' }                              // the digits are the same, or not. On the new device `yes` waits for the other one's yes
@@ -32,8 +39,8 @@ export type KeyStep =
   | { step: 'show'; kind: string };                               // one sealed fact, for the eyes
 /** Every step, and whether it could change who can open the records. test/gate.test.ts tries each that does at a shut lock, so a new one has to be put here. */
 export const STEPS = {
-  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, enter: false, wait: false, stop: false, keep: false,
-  passkey: true, paper: true, wrote: true, link: true, yes: true, remove: true, renew: true, afresh: true,
+  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, account: false, accountFind: false, accountEnter: false, no: false, enter: false, wait: false, stop: false, keep: false,
+  passkey: true, accountIn: true, paper: true, wrote: true, link: true, yes: true, remove: true, renew: true, afresh: true,
 } as const satisfies Record<KeyStep['step'], boolean>;
 export interface KeyBack {
   ok: boolean; line?: string;
@@ -49,6 +56,8 @@ export interface KeyBack {
   outdated?: true;
   /** `first`: open the lock with `finger` before a passkey is made, or it would be made for nothing. */
   ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true };
+  /** Half a key that goes into the person's own folder, and the name of its file there. */
+  half?: Bytes; file?: string;
   paper?: string; link?: string; secret?: string; digits?: string; side?: 'old' | 'new'; value?: string;
   /** Two or more were sealed apart. `value` is missing where nothing opens one any more. */
   values?: { key: string; value?: string }[];
@@ -93,7 +102,9 @@ function why(e: unknown): string | undefined {
 
 export function keysOf(o: KeysOf) {
   let linking: { stop: AbortController; yes?: () => Promise<void>; side: 'old' | 'new' } | undefined, timer: ReturnType<typeof setTimeout> | undefined;
-  const end = () => { linking?.stop.abort(); linking = undefined; };
+  /** One half or both of an account, between two steps of the page. */
+  let made: { theirs: Bytes; ours: Bytes } | undefined, found: { ours: Bytes; note: Bytes } | undefined;
+  const end = () => { linking?.stop.abort(); linking = undefined; made = undefined; found = undefined; };
   /** The lock is shut again after the step it was opened for. */
   const shut = (v: Vault) => { clearTimeout(timer); v.account.shut(); };
 
@@ -155,6 +166,20 @@ export function keysOf(o: KeysOf) {
         if (!inside) return { ok: false, line: s.with ? L.keys.noSecret : L.keys.notOurs };
         o.invite.set(undefined); o.changed('joined'); await v.go();
         return { ok: true, line: came(v, L.keys.back(o.upTo())), ...whole(v) };
+      }
+      case 'account': { const { file, ...both } = account.newAccount(); made = both; return { ok: true, file, half: both.theirs.slice() }; }
+      case 'accountIn': {
+        if (!made) return { ok: false, line: L.keys.failed };
+        try { await account.addAccount(made, s.sign); } catch (e) { if (e instanceof Refused && e.why === 'taken') return { ok: false, line: L.keys.accountTaken }; if (e instanceof Refused && e.why === 'proof') return { ok: false, line: L.keys.accountOld }; throw e; } finally { shut(v); }
+        made = undefined; o.changed('ring'); void v.go(); return { ok: true, line: L.keys.accountIn };
+      }
+      case 'accountFind': {
+        if (account.vault) return { ok: false, line: L.keys.already };
+        try { const { file, ...rest } = await account.findAccount(s.sign); found = rest; return { ok: true, file }; } catch (e) { if (e instanceof Refused && (e.why === 'unknown' || e.why === 'proof')) return { ok: false, line: e.why === 'proof' ? L.keys.accountOld : L.keys.accountNone }; throw e; }
+      }
+      case 'accountEnter': {
+        const mine = found; found = undefined; if (!mine || s.half.length !== 32 || !await account.enterWithAccount({ theirs: s.half, ...mine })) return { ok: false, line: L.keys.accountHalf };
+        o.invite.set(undefined); o.changed('joined'); await v.go(); return { ok: true, line: came(v, L.keys.back(o.upTo())), ...whole(v) };
       }
       case 'code': { const secret = b64(newLinkSecret()); return { ok: true, secret, link: `${o.base}/link#${secret}` }; }
       case 'link': {

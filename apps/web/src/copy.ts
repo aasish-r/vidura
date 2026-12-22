@@ -103,6 +103,12 @@ export const COPY = {
     told: 'Who can open your records',
     asked: { stop: 'Stop it', leave: 'It was me' },
     enter: { line: 'Your records open with a key that only you have.', passkey: 'Use my fingerprint', cannot: 'This browser cannot open your records with a fingerprint. The other two ways work.', paper: 'Your key on paper', open: 'Open', other: 'Use a device that is in already', note: 'Vidura keeps no copy of any key. Without one of these, nobody can open your records.' },
+    google: {
+      add: 'Add my Google account', enter: 'Use my Google account', title: 'Your Google account as a second way in', yes: 'Go to Google', wait: 'One moment. Google has answered.',
+      about: ['Then a new device of yours opens your records with a Google sign-in, and you type nothing.', 'Whoever can open your Google account can then read your records too, change them and forget them. What is sealed stays shut for them, and every device of yours says who came in.', 'Half of the key goes into a hidden folder in your Google Drive, and half stays with me. Google learns that you use Vidura. I ask it for no name and no address.'],
+      no: 'Google was not used. Nothing was changed.', notAsked: 'That answer did not belong to a question of this page. Nothing was changed. Begin again.', failed: 'Google did not answer as it should. Nothing was changed.', noFolder: 'Google gave no leave for the hidden folder, so there is no place for half of the key. Begin again and leave its box ticked.',
+      noPut: 'I could not put half of the key into your Google Drive. Nothing was changed.', noTake: 'I could not reach your Google Drive just now. Nothing was changed. Try again.',
+    },
     lostHere: 'Open them from your locked copy',
   },
   forgets: 'This window keeps nothing after you close it.',

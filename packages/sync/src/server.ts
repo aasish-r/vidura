@@ -1,7 +1,9 @@
 // The decisions the server makes, as functions without storage. The Worker calls these, and so does the vault in memory that the
 // tests use, so what is tested is what runs. test/suite.ts asks both the same questions.
-import { type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasSpare, lapsed, nextRing, ownerId, quarter } from '@vidura/crypto/server';
+import { type Bytes, type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasSpare, lapsed, nextRing, ownerId, quarter } from '@vidura/crypto/server';
 import { LIMITS, type No, type TicketKind } from './protocol.ts';
+
+export { GOOGLE_KEYS, type GoogleKey, signedIn } from './google.ts';
 
 /** What the server remembers of one device: its last number, and the first 16 bytes of the SHA-256 of that box. */
 export interface Seat { lastN: number; lastSum: Uint8Array | null }
@@ -104,6 +106,10 @@ export function mayLeave(ring: Ring, kept: Note[], n: Note): boolean {
 }
 /** Is this a note whose key never came? Whoever left it takes it along with the next, and so does anyone once that holder is out. */
 export const isLeft = (ring: Ring, p: Note, by: string): boolean => !ring.members.has(p.id) && (p.who === by || !ring.members.has(p.who ?? ''));
+
+/** Our half and the note of an account lie at the door in one row. */
+export const packHalf = (half: Uint8Array, note: Uint8Array): Uint8Array => { const b = new Uint8Array(half.length + note.length); b.set(half); b.set(note, half.length); return b; };
+export const openHalf = (b: Uint8Array) => ({ half: b.slice(0, 32) as Bytes, note: b.slice(32) as Bytes });
 
 // ---- what a vault may hold, and what a day gives ----
 

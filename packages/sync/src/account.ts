@@ -13,7 +13,7 @@
 // And one gate: whatever changes who can open the records passes `#gate`, which asks for the lock afresh, and `#change` sends no such change without
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
-  type Bytes, type Holder, type Kind, LAPSE, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, type Sealed, type Signed, type Told, UNSURE, WAIT, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
+  type Bytes, type Holder, type Kind, LAPSE, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, accountFile, accountHolder, accountNote, newHalf, readAccountNote, type Sealed, type Signed, type Told, UNSURE, WAIT, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
   deviceId, digits, hasSpare, holder, isBare, isFirst, isLock, kept, lapsed, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
@@ -458,6 +458,14 @@ export class Account {
     await this.#change(async (v, sealed) => { await v.letIn(memberEntry(v.ring.ring, h, 'passkey', id)); await sealed?.letIn(memberEntry(sealed.ring.ring, s, 'passkey', id)); }, leave);
     return { credential: made.credential, host: made.host, id };
   }
+  /** The two halves of a new way in by an account. `file` and `theirs` go into the person's own folder there, before anything here is changed: a file that nothing asks for harms nobody. */
+  newAccount(): { file: string; theirs: Bytes; ours: Bytes } { const ours = newHalf(); return { file: accountFile(ours), theirs: newHalf(), ours }; }
+  /** Let it in. It opens the records and never what is sealed. `sign`: that company's word on who this is, and what the page put into it. */
+  async addAccount(k: { theirs: Bytes; ours: Bytes }, sign: { token: string; seed: Bytes }): Promise<void> {
+    const vault = this.#needVault(), leave = await this.#gate(), id = newMemberId(), h = await accountHolder(k.theirs, k.ours), r = await this.call('halfPut', { id, ...sign, half: k.ours, note: accountNote(k.theirs, k.ours, vault) });
+    if (isNo(r)) throw new Refused(r.no);
+    await this.#change((v) => v.letIn(memberEntry(v.ring.ring, h, 'account', id)), leave, null);
+  }
   /**
    * A new paper key. Show the text once, and call `wroteDown` when the person says so: until then it opens the vault, counts for nothing, and the one
    * before it goes on working. One that nobody wrote down goes when the next is made.
@@ -589,6 +597,15 @@ export class Account {
     if (isNo(r)) return false;
     await this.#enter(readPaperNote(secret, r.note), await paperHolder(secret, 'vault'), await paperHolder(secret, 'sealed'));
     return true;
+  }
+  /** Our server's half, and what the file with the other one is called. */
+  async findAccount(sign: { token: string; seed: Bytes }): Promise<{ file: string; ours: Bytes; note: Bytes }> {
+    this.#mustBeNew(); const r = await this.#s.transport.call('halfGet', sign); if (isNo(r)) throw new Refused(r.no); return { file: accountFile(r.half), ours: r.half, note: r.note };
+  }
+  /** false: the two halves do not belong together. This device is a guest until a lock of this vault is used on it. */
+  async enterWithAccount(k: { theirs: Bytes; ours: Bytes; note: Bytes }): Promise<boolean> {
+    let vault: Bytes; try { vault = readAccountNote(k.theirs, k.ours, k.note); } catch { return false; }
+    const h = await accountHolder(k.theirs, k.ours); await this.#enter(vault, h, h); return true;
   }
   /** Come in as a holder that already belongs, and let this device in beside it. Work already done here is kept: Sync gives it the new number. */
   async #enter(vault: Bytes, h: Holder, s: Holder): Promise<void> {

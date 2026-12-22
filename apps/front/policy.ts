@@ -5,6 +5,9 @@ export const POLICY = [
   "worker-src 'self'", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "require-trusted-types-for 'script'", 'trusted-types vidura',
 ].join('; ');
 
+/** At /g alone, where the page comes back from Google: it may also speak to the person's own Google Drive (docs/decisions/140). */
+export const AT_GOOGLE = POLICY.replace("connect-src 'self'", "connect-src 'self' https://www.googleapis.com");
+
 /** On every file. */
 export const HEADERS: Record<string, string> = {
   'Content-Security-Policy': POLICY,

@@ -3,8 +3,9 @@
 import { b64, inviteCodeHash, isVaultId, makeVaultId, newInviteCode, newSession, packRing, sessionOf, unb64 } from '@vidura/crypto/server';
 import { decode } from '@vidura/sync/cbor';
 import { type In, LIVE, OPEN, type Out, TIMES, isCall } from '@vidura/sync/protocol';
-import { takeRings } from '@vidura/sync/server';
+import { openHalf, takeRings } from '@vidura/sync/server';
 import { log, mac, marked, same, where } from '@vidura/server';
+import { accountOf } from './account.ts';
 import { Refused, Status, WHY, answer, body, read, told } from './answer.ts';
 import { goodChallenge, nameOf, newChallenge } from './challenge.ts';
 import { type Env, doorOf, idKey, vaultOf } from './env.ts';
@@ -14,7 +15,7 @@ import { pushKey } from './webpush.ts';
 export { Door } from './door.ts';
 export { Vault } from './vault.ts';
 
-type Open = 'begin' | 'challenge' | 'session' | 'find' | 'linkPut' | 'linkGet' | 'pushKey';
+type Open = 'begin' | 'challenge' | 'session' | 'find' | 'halfGet' | 'linkPut' | 'linkGet' | 'pushKey';
 
 export default {
   async fetch(req, env): Promise<Response> {
@@ -99,6 +100,11 @@ const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
     const note = await doorOf(env).find(name);
     if (!note) throw new Refused('unknown');
     return { note };
+  },
+  async halfGet({ token, seed }, env) {
+    const name = await accountOf(env, token, seed, Date.now()); if (!name) throw new Refused('proof');
+    const kept = await doorOf(env).find(name); if (!kept) throw new Refused('unknown');
+    return openHalf(kept);
   },
   async linkPut(m, env) {
     const how = await doorOf(env).put(m.name, m.slot, m.body);

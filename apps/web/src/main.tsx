@@ -1,4 +1,6 @@
 import { arrived } from './arrival.ts';
+import { after, fromGoogle } from './google.ts';
+import { cameBack } from './lock.ts';
 import 'virtual:tokens.css';
 import './look/base.css';
 import './look/parts.css';
@@ -37,6 +39,7 @@ startKeys();
 takeDrops();
 void connect(() => opening);
 if (arrived.invite) void useInvite(arrived.invite);
+fromGoogle(); cameBack.value = after();
 // Words shared from another app come after a half-written sentence is back in the bar. `offer` puts them under it.
 void resume().then(() => joinPhone(engine, (words) => offer(words, 'shared')));
 void putBackRewrites();

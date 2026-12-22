@@ -1,5 +1,6 @@
 // What a device uses. The server's half is '@vidura/crypto/server'. Sharing between people is not in this release: see shared.ts.
 export { type Bytes, b64, concat, derive, equal, hash, hex, lp, rand, text, u32, unb64, unhex, utf8 } from './bytes.ts'
+export { accountFile, accountHolder, accountNote, newHalf, readAccountNote } from './account.ts'
 export { LOCK_BYTES, type Place, epochOf, paddedLength } from './envelope.ts'
 export { type LockedSeed, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, databaseKey, deviceId, lockSeed, newDeviceSeed, openSeed, paperHolder, passkeyHolder } from './holders.ts'
 export { type Holder, holder } from './identity.ts'

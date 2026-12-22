@@ -20,9 +20,9 @@ const bodies = (l: Life): Record<Call, Record<string, unknown>> => {
   const change = { body: rand(20), sig: rand(64) }, name = rand(16), b = box(l, l.phone, 50, 1).box;
   return {
     begin: { code: 'ABCDEFGHJK', ring: [change], sealed: [] }, challenge: { vault: l.vault }, session: { vault: l.vault, key: rand(32), challenge: rand(32), sig: rand(64) },
-    find: { name }, linkPut: { name, slot: 'old1', body: rand(5) }, linkGet: { name, slot: 'old1' }, pushKey: {},
+    find: { name }, halfGet: { token: 'x', seed: rand(32) }, linkPut: { name, slot: 'old1', body: rand(5) }, linkGet: { name, slot: 'old1' }, pushKey: {},
     push: { items: [{ n: 1, box: b }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: b }, foldEnd: { snap: 1 },
-    ring: { which: 'vault', after: -1 }, ringAdd: { vault: [change], sealed: [] }, linkOpen: { name }, paperPut: { id: 'x', name, note: rand(72) },
+    ring: { which: 'vault', after: -1 }, ringAdd: { vault: [change], sealed: [] }, linkOpen: { name }, paperPut: { id: 'x', name, note: rand(72) }, halfPut: { id: 'x', token: 'x', seed: rand(32), half: rand(32), note: rand(72) },
     filePut: { file: name, i: 0, parts: 1, box: b }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
     tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, erase: { sure: true },
   };

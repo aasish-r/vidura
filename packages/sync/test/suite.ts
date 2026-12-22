@@ -2,7 +2,7 @@
 // the real Worker in its own runtime (workers/vault/test/suite.workerd.test.ts). If the one in memory were kinder, every test that uses it would
 // prove less than it says.
 import {
-  type Bytes, type Holder, type Kind, type Member, type Ring, type Signed, Lock, WAIT, add, apply, askPaper, b64, confirm, create, holder, memberEntry, nameSealed, paperName, paperNote, prove, rand, remove, signIn, stopPaper,
+  type Bytes, hash, text, utf8, type Holder, type Kind, type Member, type Ring, type Signed, Lock, WAIT, add, apply, askPaper, b64, confirm, create, holder, memberEntry, nameSealed, paperName, paperNote, prove, rand, remove, signIn, stopPaper,
 } from '@vidura/crypto';
 import { sign } from '../../crypto/src/identity.ts';
 import { opMsg } from '../../crypto/src/rules.ts';
@@ -15,6 +15,8 @@ export interface World {
   /** What came back, or `{ status }` where the server answered with nothing but a number. */
   call<K extends Call>(name: K, body: In<K>, as?: Pass | string, address?: string): Promise<Got<K>>;
   invite(days?: number): Promise<string>;
+  /** Signs as Google does. The server knows the other half of this key as Google's. */
+  google(head: object, body: object): Promise<string>;
   later(ms: number): void;
   /** `got` is exactly `want`. */
   is(got: unknown, want: unknown, note?: string): void;
@@ -59,16 +61,61 @@ const turn = (r: Ring, by: { h: Holder; me: string }): Signed => signed({ ...fol
   wraps: Object.fromEntries([...r.members.keys()].map((id) => [id, { enc: b64(rand(1120)), ct: b64(rand(48)) }])) }, by.h);
 const begun = (w: World) => new Life(w).begin();
 const inBrowser = (w: World) => new Life(w).begin(`~${b64(rand(16))}`);
+/** What the page brings back from Google: its word on who signed in, and what was put into it. `more` changes what it says. */
+async function word(w: World, sub: string, more: Record<string, unknown> = {}, head: object = {}): Promise<{ token: string; seed: Bytes }> {
+  const seed = rand(32), now = Math.floor(Date.now() / 1000);
+  return { seed, token: await w.google(head, { iss: 'https://accounts.google.com', aud: GOOGLE_CLIENT, azp: GOOGLE_CLIENT, sub, at_hash: 'x', nonce: b64(hash(seed)), iat: now, exp: now + 3600, ...more }) };
+}
+export const GOOGLE_CLIENT = 'a-client-that-only-the-tests-use.apps.googleusercontent.com';
+/** RS256, as Google signs. `key`: the private half. */
+export async function asGoogle(key: JsonWebKey, head: object, body: object): Promise<string> {
+  const part = (o: object) => b64(utf8(JSON.stringify(o))), text = `${part({ alg: 'RS256', kid: 'test', typ: 'JWT', ...head })}.${part(body)}`;
+  return `${text}.${b64(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', await crypto.subtle.importKey('jwk', key, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']), new Uint8Array(utf8(text)))))}`;
+}
+/** Google's part for one test in memory: its keys go to the server, and what comes back signs for whoever is named. */
+export async function playGoogle(server: { google?: { client: string; keys: (kid: string) => Promise<{ kid: string; kty: string; n: string; e: string } | undefined> } }): Promise<(sub: string, ms: number) => Promise<{ token: string; seed: Bytes }>> {
+  const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['sign', 'verify']), secret = await crypto.subtle.exportKey('jwk', pair.privateKey), { n, e } = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  server.google = { client: GOOGLE_CLIENT, keys: async (kid) => (kid === 'test' ? { kid, kty: 'RSA', n: n!, e: e! } : undefined) };
+  return async (sub, ms) => { const seed = rand(32), now = Math.floor(ms / 1000); return { seed, token: await asGoogle(secret, {}, { iss: 'https://accounts.google.com', aud: GOOGLE_CLIENT, sub, nonce: b64(hash(seed)), iat: now, exp: now + 3600 }) }; };
+}
 const push = 'https://fcm.googleapis.com/fcm/send/x';
 
 /** One good body for each call that needs a session. */
 const bodies = (l: Life): { [K in Call]?: In<K> } => { const name = rand(16), box = l.box(l.phone, 50, 1).box; return {
   push: { items: [{ n: 1, box }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box }, foldEnd: { snap: 1 }, ring: { which: 'vault', after: -1 },
-  ringAdd: { vault: [], sealed: [] }, linkOpen: { name }, paperPut: { id: l.phone.me, name, note: rand(72) }, filePut: { file: name, i: 0, parts: 1, box }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
+  ringAdd: { vault: [], sealed: [] }, linkOpen: { name }, paperPut: { id: l.phone.me, name, note: rand(72) }, halfPut: { id: l.phone.me, token: 'x', seed: rand(32), half: rand(32), note: rand(72) }, filePut: { file: name, i: 0, parts: 1, box }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
   tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, erase: { sure: true },
 }; };
 
 export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
+  ['half a key goes only to whoever Google says it is, just now, to this app, for this very page', async (w) => {
+    const l = await begun(w), half = rand(32), note = rand(72), mine = await l.letIn('passkey'); w.is(mine.got, {}); w.is(await l.call('halfPut', { id: 'coming', half, note, ...await word(w, '1001') }), {});
+    w.is(await w.call('halfGet', await word(w, '1001')), { half, note }); w.is(await w.call('halfGet', await word(w, '1002')), { no: 'unknown' });
+    const now = Math.floor(Date.now() / 1000), bad: [string, Record<string, unknown>, object?][] = [['another app', { aud: 'another' }], ['handed on by another app', { azp: 'another' }], ['two apps', { aud: [GOOGLE_CLIENT, 'another'] }], ['somebody else signs', { iss: 'https://accounts.example' }], ['over', { exp: now }], ['no end', { exp: undefined }],
+      ['of eleven minutes ago', { iat: now - 660 }], ['from tomorrow', { iat: now + 86_400 }], ['another page', { nonce: b64(hash(rand(32))) }], ['no page', { nonce: undefined }], ['no number', { sub: 'x' }], ['nobody', { sub: undefined }], ['with an address', { email: 'meera@example.com' }], ['with a name', { name: 'Meera' }], ['not signed', {}, { alg: 'none' }], ['another way to sign', {}, { alg: 'HS256' }], ['a key that is not theirs', {}, { kid: 'other' }]];
+    for (const [why, more, head] of bad) w.is(await w.call('halfGet', await word(w, '1001', more, head)), { no: 'proof' }, why);
+    const good = await word(w, '1001'), [h, b, s] = good.token.split('.'), other = (await word(w, '1002')).token.split('.');
+    for (const [why, token] of [['a word without a signature', `${h}.${b}.`], ['the signature of another', `${h}.${b}.${other[2]}`], ['the words of another', `${h}.${other[1]}.${s}`], ['one part too many', `${good.token}.x`], ['no word at all', 'x']]) w.is(await w.call('halfGet', { token, seed: good.seed }), { no: 'proof' }, why);
+    w.is(await w.call('halfGet', { token: good.token, seed: rand(32) }), { no: 'proof' }, 'whoever has seen the word and not what was put into it');
+  }],
+  ['one account opens one person’s records, its half goes when it goes, and a key on paper never finds it', async (w) => {
+    const l = await begun(w), other = await begun(w), id = b64(rand(16)), half = rand(32), note = rand(72); w.is(await l.call('halfPut', { id, half, note, ...await word(w, '2001') }), {});
+    w.is(await other.call('halfPut', { id: b64(rand(16)), half: rand(32), note, ...await word(w, '2001') }), { no: 'taken' }); w.is((await w.call('halfGet', await word(w, '2001'))).half, half);
+    const h = await holder(), m = memberEntry(l.ring.ring, h, 'account', id); w.is(await l.add([await add(l.ring, l.phone.h, l.phone.me, l.key, m)]), {}); w.is(await l.call('halfPut', { id: b64(rand(16)), half, note, ...await word(w, '2001') }), { no: 'taken' }, 'a key that is in keeps the half it came with');
+    w.is(await l.takeOut([id]), {}); w.is(await w.call('halfGet', await word(w, '2001')), { no: 'unknown' }); w.is(await other.call('halfPut', { id: b64(rand(16)), half, note, ...await word(w, '2001') }), {}, 'and is free again');
+    w.is(await other.call('erase', { sure: true }), {}); w.is(await w.call('halfGet', await word(w, '2001')), { no: 'unknown' });
+  }],
+  ['an account lets a device in, as a guest: it takes nobody out, lets nobody else in and ends nothing', async (w) => {
+    const l = await begun(w), h = await holder(), m = memberEntry(l.ring.ring, h, 'account'); w.is(await l.add([await add(l.ring, l.phone.h, l.phone.me, l.key, m)]), {}); const as = (await l.signIn(h)).as, finger = memberEntry(l.ring.ring, await holder(), 'passkey');
+    w.is((await l.call('pull', { after: 0, max: 0 }, as)).head, 0); w.is(await l.call('erase', { sure: true }, as), { no: 'bad' });
+    const raw = async (op: Promise<Signed>, by: Pass) => w.call('ringAdd', { vault: [await op], sealed: [] }, by), forced = (kind: string, more: object, by: { h: Holder; me: string }) => Promise.resolve(signed({ ...follows(l.ring, by.me, Date.now()), kind, ...more } as never, by.h));
+    const { wrap } = JSON.parse(text((await add(l.ring, l.phone.h, l.phone.me, l.key, finger)).body)) as { wrap: object }; w.is(await raw(forced('add', { add: finger, wrap }, { h, me: m.id }), as), { no: 'bad' }, 'no lock');
+    const d = await holder(), dm = memberEntry(l.ring.ring, d, 'device'), op = await add(l.ring, h, m.id, l.key, dm); w.is(await l.add([op], [], as), {}); w.is(l.ring.guests.get(dm.id), 'account'); const guest = (await l.signIn(d)).as, me = { h: d, me: dm.id };
+    w.is(await l.call('push', { items: [{ n: 1, box: new Lock(l.ring, l.key).seal({ at: 'box', dev: l.ring.joined.get(dm.id)!, n: 1 }, new Uint8Array(20)) }] }, guest).then((x) => x.head), 1, 'it writes');
+    w.is(await l.call('erase', { sure: true }, guest), { no: 'bad' }); const w2 = JSON.parse(text((await add(l.ring, l.phone.h, l.phone.me, l.key, finger)).body)) as { wrap: object }; w.is(await raw(forced('add', { add: finger, wrap: w2.wrap }, me), guest), { no: 'bad' });
+    const out = await remove(l.ring, l.phone.h, l.phone.me, l.key, [l.phone.me === dm.id ? m.id : m.id]), body = JSON.parse(text(out.op.body)) as Record<string, unknown>; w.is(await raw(forced('remove', { ids: [m.id], epoch: body.epoch, commit: body.commit, prevKey: body.prevKey, wraps: body.wraps }, me), guest), { no: 'bad' });
+    w.is(await l.takeOut([m.id]), {}); w.is(l.ring.guests.get(dm.id), 'account', 'a guest stays one when the account has gone'); w.is(await l.call('erase', { sure: true }, guest), { no: 'bad' }); w.is(await l.call('erase', { sure: true }), {});
+  }],
   ['an invite makes one vault, for one day more, and a lost answer costs nothing', async (w) => {
     const code = await w.invite(), g = await create(await holder()), other = await create(await holder()), first = await w.call('begin', { code, ring: [g.op], sealed: [] });
     w.is(first.vault?.length, 32); w.later(3_600_000);
@@ -106,7 +153,7 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
       await by('for another session', (c, b) => again.prove(c, b)); await by('with rubbish', () => 'x');
     }
     w.is([(await l.call('pull', { after: 0, max: 0 }, token)).rows?.length, (await l.call('fileGet', { file, i: 0 }, token)).parts, (await l.call('ring', { which: 'vault', after: -1 }, token)).changes?.length], [1, 1, 2]);
-    w.is([...READS].sort(), ['fileGet', 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature'); w.is(all.length + OPEN.size, 25, 'every call was asked');
+    w.is([...READS].sort(), ['fileGet', 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature'); w.is(all.length + OPEN.size, 27, 'every call was asked');
   }],
   ['a passkey and a paper key read, change the ring and forget, and do not write or spend', async (w) => {
     const l = await begun(w), key = await l.letIn('passkey');

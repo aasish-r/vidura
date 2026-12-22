@@ -42,8 +42,8 @@ async function hand(a: Answer | null, to: (a: Answer) => KeyStep): Promise<KeyBa
 }
 /** Somebody tapped "I have used Vidura before". The page for coming in asks for the finger by itself then, once. */
 export const comingIn = signal(false);
-/** What is said on the day after somebody has come in. It goes with the first step away from there. */
-export const cameBack = signal('');
+/** What is said on one page after somebody has come in, or has been at Google. It goes with the first step away from there. */
+export const cameBack = signal<{ to: string; line: string } | undefined>(undefined);
 /** Only straight from a tap. */
 export async function touch(to: (a: Answer) => KeyStep): Promise<KeyBack> {
   if (!ask) { await getReady(); if (!ask) return { ok: false, line: COPY.keys.moved }; }

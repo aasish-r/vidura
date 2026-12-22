@@ -13,7 +13,8 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
-import { HEADERS } from '../../../front/policy.ts';
+import { page } from '../../../front/build.ts';
+import { AT_GOOGLE, HEADERS } from '../../../front/policy.ts';
 import { lies, search } from './search.ts';
 
 const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(root, 'apps/web/dist'), BASE = Number(process.env.WORLD ?? 4170), INSIDE = BASE, DOORS = [BASE + 11, BASE + 12, BASE + 13];
@@ -23,12 +24,17 @@ const OWNER = 'an owner key that only the tests use', settings = (f) => JSON.par
 const bundle = async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', json: 'application/json', webmanifest: 'application/manifest+json' };
+/** Google's part is played here and in the test: a key made for this run signs, and its open half is what the vault finds when it asks for Google's. `client`: the switch. Off, as on the real address today. */
+const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['sign', 'verify']);
+let client = '';
+const outside = async (req) => { if (req.url !== 'https://www.googleapis.com/oauth2/v3/certs') return new Response(null, { status: 404 }); const { n, e } = await crypto.subtle.exportKey('jwk', pair.publicKey); return Response.json({ keys: [{ kid: 'test', kty: 'RSA', n, e }] }, { headers: { 'cache-control': 'max-age=20000' } }); };
 /** What Pages does with the files, with the rules that apps/front/build.ts writes for it. */
 function file(req) {
-  let name = decodeURIComponent(new URL(req.url).pathname);
-  if (name === '/' || name === '/i' || name === '/link') name = '/index.html';
+  let name = decodeURIComponent(new URL(req.url).pathname); const back = client && name === '/g';
+  if (name === '/' || name === '/i' || name === '/link' || back) name = '/index.html';
   const at = path.join(dist, name);
   if (!at.startsWith(dist + path.sep) || !existsSync(at) || !statSync(at).isFile()) return new Response('nothing here', { status: 404, headers: HEADERS });
+  if (name === '/index.html') return new Response(page(readFileSync(at, 'utf8'), client), { headers: { ...HEADERS, ...(back ? { 'Content-Security-Policy': AT_GOOGLE } : {}), 'content-type': TYPES.html } });
   return new Response(readFileSync(at), { headers: { ...HEADERS, 'content-type': TYPES[at.split('.').pop()] ?? 'application/octet-stream' } });
 }
 
@@ -73,7 +79,7 @@ const moved = (script) => (ahead ? `{ const R = Date, now = () => R.now() + ${ah
 const options = () => ({ ...convertV4MiniflareOptions({
   port: INSIDE, host: '127.0.0.1', workers: [
     { name: 'front', modules: true, script: moved(scripts.front), compatibilityDate: front.compatibility_date, bindings: { APART: apart }, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
-    { name: 'vault', modules: true, script: moved(scripts.vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), serviceBindings: { TAP: tap }, bindings: { ...limits, ENDS: ends, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
+    { name: 'vault', modules: true, script: moved(scripts.vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), serviceBindings: { TAP: tap }, outboundService: outside, bindings: { ...limits, GOOGLE_CLIENT: client, ENDS: ends, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
       ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
     { name: 'relay', modules: true, script: moved(scripts.relay), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', ...(key ? { MODEL_KEY: 'a model key that only the tests use' } : {}) }, outboundService: REAL ? async (req) => { const r = await fetch(REAL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await req.text() }); return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } }); } : model },
   ],
@@ -111,6 +117,10 @@ const controls = {
   sent: () => sent.map((b) => b.slice(0, 64)), forgetSent: () => { sent = []; }, leak: (json) => { leak = json ? JSON.parse(json) : undefined; },
   /** Is that box in the log, in the row where its words would lie? */
   lies: (start) => lies(kept, 'log', Buffer.from(start, 'hex')),
+  /** Switches the way in by a Google account on or off. */
+  google: async (id) => { if (client === id) return; client = id; await mf.setOptions(options()); },
+  /** Signs what it is given, as Google signs its word. */
+  async word(json) { const part = (s) => Buffer.from(s).toString('base64url'), text = `${part('{"alg":"RS256","kid":"test"}')}.${part(json)}`; return `${text}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, Buffer.from(text))).toString('base64url')}`; },
   /** Takes the key for the model away, or sets it. Nothing else is touched, as with `wrangler secret put`. */
   key: async (has) => { if (key === (has === 'yes')) return; key = has === 'yes'; await mf.setOptions(options()); },
   /** So many of the next requests that make an account are ended half-way, as the runtime does it. */

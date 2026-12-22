@@ -2,11 +2,12 @@
 // It uses the same decisions as the Worker (server.ts here, and @vidura/crypto/server), stores exactly what the Worker may store, and refuses
 // what the Worker refuses: test/suite.ts asks both the same questions, so that no test passes against a softer server.
 import {
+  accountName, byAccount,
   type Bytes, type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, isVaultId, makeVaultId, newChallenge, newInviteCode, newSession, requestOk, sessionOf, signInOk,
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayLeave, openHalf, over, packHalf, ringsFit, roomFor, signedIn, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -38,6 +39,8 @@ export class MemoryServer {
   boxes = new Map<string, { until: number; notes: Map<string, Bytes> }>(); papers = new Map<string, Bytes>();
   now: () => number;
   tickets?: () => string[];
+  /** Set by a test that signs in with an account. Without it nobody does, as with the switch off. */
+  google?: Pick<Parameters<typeof signedIn>[2], 'client' | 'keys'>;
   /** Requests in a minute, as the real server counts them (PER_MINUTE). Off unless a test sets it, because in most tests no time passes at all. */
   perMinute: Partial<Record<keyof typeof PER_MINUTE, number>> = {};
   #minutes = new Map<string, { at: number; n: number }>(); #addresses = 0;
@@ -123,6 +126,7 @@ export class MemoryServer {
       }
       case 'pushKey': return { key: this.secret };                          // reminders are the Worker's: here they are taken and never ring
       case 'find': { const note = this.papers.get(b64((body as In<'find'>).name)); return note ? { note } : { no: 'unknown' }; }
+      case 'halfGet': { const { token, seed } = body as In<'halfGet'>, who = await this.#account(token, seed), kept = who && this.papers.get(b64(who)); return kept ? openHalf(kept) : { no: who ? 'unknown' : 'proof' }; }
       case 'linkPut': {
         const { name, slot, body: note } = body as In<'linkPut'>, box = this.#mailbox(name);
         if (!box) return { no: 'unknown' };
@@ -133,6 +137,8 @@ export class MemoryServer {
       default: { const { name, slot } = body as In<'linkGet'>, box = this.#mailbox(name), note = box?.notes.get(slot); return !box ? { no: 'unknown' } : note ? { body: note } : { no: 'wait' }; }
     }
   }
+  /** Where the half of whoever signed in lies. */
+  async #account(token: string, seed: Bytes): Promise<Bytes | null> { const who = this.google && await signedIn(token, seed, { ...this.google, now: this.now() }); return who ? accountName(this.secret, who) : null; }
   #mailbox(name: Bytes) { const b = this.boxes.get(b64(name)); return b && b.until > this.now() ? b : undefined; }
 
   async #ringAdd(s: Space, changes: Changes, by: string): Promise<void> {
@@ -222,8 +228,9 @@ export class MemoryServer {
         if (!this.#mailbox(name)) this.boxes.set(b64(name), { until: now + TIMES.mailbox, notes: new Map() });
         return {};
       }
-      case 'paperPut': {
-        const { id: holder, name, note } = body as In<'paperPut'>, k = b64(name), there = this.papers.get(k);
+      case 'paperPut': case 'halfPut': {
+        const m = body as In<'halfPut'>, whole = call === 'halfPut', name = whole ? await this.#account(m.token, m.seed) : (body as In<'paperPut'>).name; if (!name) return { no: 'proof' };
+        const holder = m.id, note = (whole ? packHalf(m.half, m.note) : m.note) as Bytes, k = b64(name), there = this.papers.get(k);
         const mine: Note = { id: holder, name, who: member.id }; if (!mayLeave(ring(), [...s.papers.values()], mine)) return { no: 'taken' };
         if (there && !s.papers.has(k) && !equal(there, note)) return { no: 'taken' };
         this.#spend(s, 'writes', 1); this.#tidy(s, (p) => !equal(p.name, name) && isLeft(ring(), p, member.id));
@@ -260,6 +267,7 @@ export class MemoryServer {
         this.#spend(s, (body as In<'tickets'>).kind, 0, 400); return { day, tickets: this.tickets() };
       }
       case 'erase':
+        if (byAccount(ring(), member.id)) return { no: 'bad' };
         for (const l of s.lines) l.ended();
         this.#tidy(s, () => true); this.spaces.delete(b64(id));
         for (const [code, x] of this.codes) if (x.ring === s.rings.vault.ring!.ring) this.codes.delete(code);

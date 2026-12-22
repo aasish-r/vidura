@@ -4,6 +4,7 @@ import type { KeyBack } from '@vidura/engine';
 import { useEffect, useMemo } from 'preact/hooks';
 import { arrived } from '../../arrival.ts';
 import { COPY, NAMES } from '../../copy.ts';
+import { afresh, client, enterBy, google, toGoogle } from '../../google.ts';
 import { cameBack, comingIn, getReady, passkeys, step, touch } from '../../lock.ts';
 import { status } from '../../engine.ts';
 import { turnedAway } from '../../offline.ts';
@@ -20,7 +21,7 @@ import { useLock } from './gate.tsx';
 const K = COPY.keys.link, E = COPY.keys.enter;
 
 /** In, and everything is here: straight to the day, which says so. Whatever is not as it should be is said on the page itself. */
-const toDay = (d: KeyBack): boolean => { if (!d.ok || !d.whole) return false; cameBack.value = d.line ?? ''; go({ to: 'today' }, { replace: true }); return true; };
+const toDay = (d: KeyBack): boolean => { if (!d.ok || !d.whole) return false; go({ to: 'today' }, { replace: true }); cameBack.value = { to: 'today', line: d.line ?? '' }; return true; };
 
 /** An invite was opened. What went wrong with it is said on the page for coming in, because that is what is left to do. */
 const inviteSaid = signal('');
@@ -111,6 +112,8 @@ export function EnterScreen() {
   const finger = () => come(() => touch((a) => ({ step: 'enter', with: a })));
   useEffect(() => {
     const tapped = comingIn.value; comingIn.value = false;
+    const said = google.back; delete google.back;
+    if (said) { busy.value = true; void getReady().then(() => enterBy(step, said)).then((d) => { afresh(d.ok && d.whole ? 'today' : 'enter', d.line ?? COPY.keys.failed); }); return; }
     // Straight from the tap that led here: the finger, or, where there is none, the code for a device that is in already.
     void getReady().then(() => { if (!tapped) return; if (passkeys.value) void finger(); else go({ to: 'link' }, { replace: true }); });
     return () => { typed.value = ''; inviteSaid.value = ''; };
@@ -119,12 +122,14 @@ export function EnterScreen() {
     <Page ready={passkeys.value !== undefined}>
       <BackBar />
       <Title note={E.line}>{NAMES.enter}</Title>
+      {busy.value && client && <p class="gutter second" role="status">{COPY.keys.google.wait}</p>}
       {(line.value || inviteSaid.value) && <div class="gutter keys-form"><Voice>{line.value || inviteSaid.value}</Voice>{turnedAway.value && <LoadAgain />}</div>}
       {inside.value ? <div class="gutter"><Button look="main" onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button></div> : passkeys.value !== undefined && (   // not before it is known what stands here: a line that comes late would push the button away from under the finger
         <>
           <Card>
             <div class="keys-form">
               {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void finger()}>{E.passkey}</Button> : <p class="second">{E.cannot}</p>}
+              {client && <Button disabled={busy.value} onClick={() => void toGoogle('enter')}>{COPY.keys.google.enter}</Button>}
               <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void come(() => step({ step: 'enter', paper: typed.value }), true); }}>
                 <Field label={E.paper} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} />
                 <Button type="submit" disabled={busy.value || !typed.value.trim()}>{E.open}</Button>

@@ -6,9 +6,9 @@ import { type Bytes, b64, concat, equal, hash, lp, rand, unb64, utf8 } from './b
 import { type Member, type Ring, type Signed, RingError, TooNew, no, step } from './rules.ts'
 import { makeToken, readToken, requestMsg, signInMsg } from './session.ts'
 
-export { type Bytes, b64, equal, unb64 } from './bytes.ts'
+export { type Bytes, b64, equal, hash, unb64 } from './bytes.ts'
 export { epochOf } from './envelope.ts'
-export { type Kind, type Member, type Ring, type Signed, RingError, TooNew, counted, hasSpare, lapsed, ownerId, packRing, quarter, unpackRing } from './rules.ts'
+export { type Kind, type Member, type Ring, type Signed, RingError, TooNew, byAccount, counted, hasSpare, lapsed, ownerId, packRing, quarter, unpackRing } from './rules.ts'
 export { readToken } from './session.ts'
 
 async function verifyNative(pub: Bytes, msg: Bytes, sig: Bytes): Promise<boolean> {
@@ -47,6 +47,9 @@ export const makeVaultId = (secret: Bytes, ring: string): Bytes => {
 }
 /** Before any storage object is opened. A made-up id costs us nothing. */
 export const isVaultId = (secret: Bytes, id: Bytes): boolean => id.length === 32 && equal(id.slice(16), mac(secret, 'vidura/1/vault-id', id.slice(0, 16)))
+
+/** Where our half for this account lies. 17 bytes: a key on paper asks for a name of 16, so nobody finds a half by asking for a note. `who`: that company's number for the person, which is kept nowhere. */
+export const accountName = (secret: Bytes, who: string): Bytes => concat(new Uint8Array([1]), mac(secret, 'vidura/1/account-name', utf8(who)))
 
 export const newChallenge = (): Bytes => rand(32)
 /** Who is signing in, or null. The challenge must be one we gave, unused and under two minutes old. That part is the caller's. */

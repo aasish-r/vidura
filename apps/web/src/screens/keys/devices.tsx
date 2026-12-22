@@ -4,6 +4,7 @@ import type { Go, KeyBack } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY, NAMES } from '../../copy.ts';
 import { askToKeep, promised, run, status, useView } from '../../engine.ts';
+import { addWay, afresh, client, google, toGoogle } from '../../google.ts';
 import { getReady, makePasskey, passkeys, step } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
@@ -41,6 +42,28 @@ export function LockOffer({ when, onDone }: { when: boolean; onDone?: (how: 'tak
   );
 }
 
+/** A Google account as a second way in. What it means stands there before anybody goes. */
+function GoogleOffer({ lock }: { lock: ReturnType<typeof useLock> }) {
+  const open = useSignal(false), waits = useSignal(false), G = COPY.keys.google;
+  useEffect(() => {
+    const said = google.back; delete google.back; if (!said) return;
+    waits.value = true;
+    void (async () => {
+      const { back: d, again } = await addWay(step, said); waits.value = false; const end = (x: KeyBack) => { afresh('devices', x.line ?? COPY.keys.failed); return x; };
+      if (d.need && again) lock.ask(async () => { const e = await again(); if (!e.need) end(e); return e; }); else end(d);
+    })();
+  }, []);
+  if (waits.value) return <p class="gutter second" role="status">{G.wait}</p>;
+  if (!open.value) return <div class="gutter"><Button look="text" onClick={() => { open.value = true; }}>{G.add}</Button></div>;
+  return (
+    <Card label={G.title}>
+      <h2 class="strong">{G.title}</h2>
+      {G.about.map((p) => <p key={p} class="second">{p}</p>)}
+      <Pair><Button look="main" small onClick={() => void toGoogle('add')}>{G.yes}</Button><Button small onClick={() => { open.value = false; }}>{COPY.keys.notNow}</Button></Pair>
+    </Card>
+  );
+}
+
 /** Everything in one file, for someone whose copy has stopped. Nobody is ever locked out of their own records. */
 async function giveAll() {
   const said = await saveAll({ do: 'export' }); if (said) announce(said);
@@ -67,6 +90,7 @@ export function DevicesScreen() {
       <LockOffer when={!!v?.passkey && !s?.stopped} />
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+      {client && (v?.account || google.back) && !s?.stopped && <GoogleOffer lock={lock} />}
       {v?.link && <div class="gutter"><Button onClick={() => go({ to: 'link' })}>{D.add}</Button></div>}
       {promised.value === false && <div class="gutter"><p class="second">{D.mayClear}</p><Button look="text" onClick={() => void askToKeep()}>{D.askIt}</Button></div>}
       {v && v.devices.length > 0 && !v.link && <FootNote>{D.lone}</FootNote>}

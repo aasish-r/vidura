@@ -3,8 +3,9 @@
 import { type Bytes, b64, equal, hash, lp, text, u32, unb64, utf8 } from './bytes.ts'
 
 export type Role = 'owner' | 'member' | 'keeper'
-/** What the holder is. A vault holds devices, passkeys and paper keys. A shared thing holds people. */
-export type Kind = 'device' | 'passkey' | 'paper' | 'person'
+/** What the holder is. A vault holds devices, passkeys, paper keys and accounts. A shared thing holds people.
+ *  `account`: a sign-in with somebody else, whose word is not the person's own. It lets a device in, as a guest, and is no lock (docs/decisions/140). */
+export type Kind = 'device' | 'passkey' | 'paper' | 'person' | 'account'
 export type Member = { id: string; role: Role; kind: Kind; sign: string; kem: string; accept: string; invite?: true }
 export type Wrap = { enc: string; ct: string }
 export type Rekey = { epoch: number; commit: string; prevKey: string; wraps: Record<string, Wrap> }
@@ -39,7 +40,7 @@ export type Ring = {
   unsure: string[]
   /** when each member came, in quarter hours */
   since: Map<string, number>
-  /** devices that came in with a key on paper which nobody has confirmed, and that key. Their own lock proves nothing about whose they are */
+  /** devices that came in with a key on paper which nobody has confirmed, and that key; or with an account, and the word `account`. Their own lock proves nothing about whose they are */
   guests: Map<string, string>
   /** a device that waits for a key on paper */
   asked: { by: string; at: number } | null
@@ -77,8 +78,8 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
 export const MAX_MEMBERS = 32
 /** Who holds a key and can be counted on. A key on paper that may never have been seen is not among them. */
 export const counted = (r: Ring): Member[] => [...r.members.values()].filter((m) => !r.unsure.includes(m.id))
-/** Besides the devices, something opens this ring: a passkey, or a key on paper that has been written down. */
-export const hasSpare = (r: Ring): boolean => counted(r).some((m) => m.kind === 'passkey' || m.kind === 'paper')
+/** Besides the devices, something opens this ring: a passkey, an account, or a key on paper that has been written down. */
+export const hasSpare = (r: Ring): boolean => counted(r).some((m) => m.kind === 'passkey' || m.kind === 'paper' || m.kind === 'account')
 /** In the sealed ring a device that lost its key there comes back as `id+1`, because an id is never used twice. This is whose it is. */
 export const ownerId = (id: string): string => id.split('+')[0]
 /** A browser cannot keep a key behind a finger. Its id says so, and everyone who holds the ring can see it. */
@@ -107,12 +108,14 @@ const alone = (r: Ring, op: Exclude<Op, { kind: 'genesis' }>): boolean => {
 /** Is this holder a lock, which may stand behind a change? A key on paper that nobody has confirmed never is. It lets a device in, as a guest, and does nothing
  *  more, also where no other lock is there yet: so whoever has only that key can neither confirm it nor take anybody out. */
 export const isLock = (r: Ring, m: Member): boolean => (m.kind === 'passkey' || m.kind === 'paper') && !r.unsure.includes(m.id)
-/** Nothing opens this ring yet but this one device, and those who came in with a key that nobody has confirmed. Then there is no lock to ask it for. A guest is never the one. */
-export const isFirst = (r: Ring, id: string): boolean => !r.guests.has(id) && counted(r).filter((m) => !r.guests.has(m.id)).length <= 1
+/** Nothing opens this ring yet but this one device, and those who came in with a key that nobody has confirmed. Then there is no lock to ask it for. An account is no lock, so beside one it is as if it were alone. A guest is never the one. */
+export const isFirst = (r: Ring, id: string): boolean => !r.guests.has(id) && r.members.get(id)?.kind !== 'account' && counted(r).filter((m) => !r.guests.has(m.id) && m.kind !== 'account').length <= 1
+/** Did this holder come by an account, or is it one? Then nothing here ends the records for everybody. */
+export const byAccount = (r: Ring, id: string): boolean => r.members.get(id)?.kind === 'account' || r.guests.get(id) === 'account'
 /** A key on paper that nobody confirms ends after a day, as long as a confirmed lock is there: then it is on nobody's paper, or on a stranger's. Where nothing
  *  else opens the vault it stays, because it may be all that somebody has when the one device is lost. */
 export const lapsed = (r: Ring, id: string, at: number): boolean => r.unsure.includes(id) && hasSpare(r) && at >= r.since.get(id)! + UNSURE
-const ROLES: Role[] = ['owner', 'member', 'keeper'], KINDS: Kind[] = ['device', 'passkey', 'paper', 'person']
+const ROLES: Role[] = ['owner', 'member', 'keeper'], KINDS: Kind[] = ['device', 'passkey', 'paper', 'person', 'account']
 
 // ---- the exact shape and size of a change ----
 // Every field of every kind stands here, and one that does not is refused. So the largest change there can be is known, and LIMITS.ringChange in
@@ -184,6 +187,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
   if (op.kind === 'genesis') {
     if (prev) no('second genesis')
     const m = op.add, ring = ringIdOf(op.salt, m)
+    if (m.kind === 'account') no('a ring does not begin with an account')
     if (!when(op.at) || op.n !== 0 || op.epoch !== 1 || op.prevKey !== '' || m.role !== 'owner' || m.invite || !KINDS.includes(m.kind)) no('bad genesis')
     if (!sameSet(Object.keys(op.wraps), [m.id])) no('wraps do not match members')
     return {
@@ -207,6 +211,8 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
     proofs.push({ pub: unb64(lock.sign), msg: lockMsg(op), sig: unb64(op.lock!.sig), why: 'bad lock' })
   } else if (which === 'vault' && (isBare(author.id) || prev.guests.has(author.id)) && !lone && !alone(prev, op)) no('a browser needs the lock for this')
   if (which === 'vault' && author.kind === 'paper' && !isLock(prev, author) && !(op.kind === 'add' && op.add.kind === 'device')) no('a key that is not confirmed lets a device in, and no more')
+  if (author.kind === 'account' && !(op.kind === 'add' && op.add.kind === 'device')) no('an account lets a device in, and no more')
+  if (which === 'sealed' && op.kind === 'add' && op.add.kind === 'account') no('an account does not open what is sealed')
   if (which === 'vault' && (lapsed(prev, author.id, op.at) || (op.kind === 'sure' && op.ids.some((i) => lapsed(prev, i, op.at))))) no('that key was not confirmed in time')
   // The word that a key is on paper comes from a device that was in before the key was made, and not from one that came in with it.
   if (which === 'vault' && op.kind === 'sure' && !lone && !lock && op.ids.some((i) => prev.joined.get(author.id)! > (prev.joined.get(i) ?? -1))) no('confirmed by a device that came later')
@@ -243,6 +249,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       }
       letIn(op.add); next.wraps[op.add.id] = op.wrap
       if (author.kind === 'paper' && !isLock(prev, author)) next.guests.set(op.add.id, author.id)
+      if (author.kind === 'account') next.guests.set(op.add.id, 'account')
       tell('add', [op.add], { ...(lone && isBare(author.id) ? { first: true as const } : {}), ...(op.waited ? { waited: true as const } : {}) })
       break
     case 'claim':

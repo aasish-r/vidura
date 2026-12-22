@@ -5,12 +5,16 @@ import { type Ring, type Signed, add, apply, create, holder, memberEntry, prove,
 import { MemoryServer } from '../src/memory.ts';
 import { encode, decode } from '../src/cbor.ts';
 import { LIMITS, PER_MINUTE, Resting, SignedOut, papersFor } from '../src/protocol.ts';
-import { type Got, QUESTIONS } from './suite.ts';
+import { asGoogle, type Got, GOOGLE_CLIENT, QUESTIONS } from './suite.ts';
+
+const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['sign', 'verify']), [secret, open] = await Promise.all([pair.privateKey, pair.publicKey].map((k) => crypto.subtle.exportKey('jwk', k)));
+const google = { client: GOOGLE_CLIENT, keys: async (kid: string) => (kid === 'test' ? { kid, kty: 'RSA', n: open.n!, e: open.e! } : undefined) };
 
 for (const [name, ask] of QUESTIONS) test(`in memory: ${name}`, async (t) => {
   // One clock for the server and for whoever asks: a change to a ring says when it was made.
-  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2036, 11, 17, 12) }); let from = 0; const server = new MemoryServer();
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2036, 11, 17, 12) }); let from = 0; const server = new MemoryServer(); server.google = google;
   await ask({
+    google: (head, body) => asGoogle(secret, head, body),
     host: server.host, invite: async (days) => server.invite(days), later: (ms) => { t.mock.timers.setTime(Date.now() + ms); }, is: (got, want, note) => { assert.deepEqual(got, want, note); }, minute: () => { server.perMinute = PER_MINUTE; },
     call: async (call, body, as, address = `one of its own, ${from++}`) => {
       const bytes = encode(body);

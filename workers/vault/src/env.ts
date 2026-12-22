@@ -15,6 +15,7 @@ export interface Env {
   ALSO_HOSTS: string;           // other hosts that answer during a move, with spaces between
   FILES: 'object' | 'r2';
   LIMIT_READ: string; LIMIT_WORDS: string; LIMIT_PAPER: string;   // model calls of each kind, per person per day
+  GOOGLE_CLIENT: string;        // the app's client id at Google. Empty: nobody comes in with a Google account (docs/decisions/140)
   VERSION?: string;             // which commit runs, set by the script that puts it online
 
   ID_KEY: string;               // secret, 32 bytes as base64url: signs vault ids and challenges

@@ -1,19 +1,20 @@
 // One person's vault: numbered boxes that only their devices can open. This object orders them, counts them and hands them
 // back. It never holds a key, and it never learns how many records there are or which one changed.
 import { DurableObject } from 'cloudflare:workers';
-import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
+import { type Member, type Ring, type Signed, b64, byAccount, epochOf, equal, hasSpare, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
-import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
+import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Ok, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
+import { accountOf } from './account.ts';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, type Note, isLeft, mayLeave } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, packHalf, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, type Note, isLeft, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
 import { sendPush } from './webpush.ts';
 
 type Bytes = Uint8Array;
-type Signedin = Exclude<Call, 'begin' | 'challenge' | 'session' | 'find' | 'linkPut' | 'linkGet' | 'pushKey'>;
+type Signedin = Exclude<Call, 'begin' | 'challenge' | 'session' | 'find' | 'halfGet' | 'linkPut' | 'linkGet' | 'pushKey'>;
 /** Who is asking. `dev` is the number of the ring change that let them in: devices write their boxes under it. */
 interface Who { member: Member; dev: number }
 /** An open socket: whose it is, once it has shown its token. */
@@ -145,17 +146,8 @@ export class Vault extends DurableObject<Env> {
       .map((c) => ({ body: new Uint8Array(c.body), sig: new Uint8Array(c.sig) })) }),
     ringAdd: (m, who) => this.ringAdd(m, who),
     linkOpen: async ({ name }) => { if (!hasSpare(this.ring(0)!)) throw new Refused('lone'); this.spend('links', 1); await doorOf(this.env).open(name); return {}; },
-    paperPut: async ({ id, name, note }, who) => {
-      const door = doorOf(this.env), me = who.member.id, was = this.papers(), mine = was.some((p) => equal(p.name, name));
-      if (!mayLeave(this.ring(0)!, was, { id, name, who: me })) throw new Refused('taken');
-      // The row is written before the note is left. Stopped between the two, there is a row without a note, which harms nothing.
-      this.spend('writes', 1); this.sql.exec('INSERT OR IGNORE INTO paper(id, name, who) VALUES(?, ?, ?)', id, buf(name), me);
-      if (!await door.keep(name, note, mine)) { if (this.made && !mine) this.sql.exec('DELETE FROM paper WHERE id = ? AND name = ?', id, buf(name)); throw new Refused('taken'); }
-      if (!this.made) { await door.drop([name]); throw new Status(401); }                 // everything was forgotten while the note was on its way
-      const now = this.ring(0)!; await this.tidy((p) => !equal(p.name, name) && isLeft(now, p, me));       // the ring as it is by now
-      this.sql.exec('INSERT OR REPLACE INTO paper(id, name, who) VALUES(?, ?, ?)', id, buf(name), me);
-      return {};
-    },
+    paperPut: (m, who) => this.leave(m.id, m.name, m.note, who.member.id),
+    halfPut: async (m, who) => { const name = await accountOf(this.env, m.token, m.seed, Date.now()); if (!name) throw new Refused('proof'); return this.leave(m.id, name, packHalf(m.half, m.note), who.member.id); },
     filePut: async (m) => {
       const file = buf(m.file), parts = this.files.parts(file);
       if (m.parts < 1 || m.parts > LIMITS.fileParts || m.i >= m.parts || (parts !== undefined && parts !== m.parts)) throw new Refused('bad');
@@ -209,7 +201,8 @@ export class Vault extends DurableObject<Env> {
       return {};
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
-    erase: () => this.erase(),
+    // Somebody who took over an account ends nobody's records with it.
+    erase: (_, who) => { if (byAccount(this.ring(0)!, who.member.id)) throw new Refused('bad'); return this.erase(); },
   };
 
   // --- Rules that several calls share --------------------------------------------------------------------------------
@@ -429,6 +422,18 @@ export class Vault extends DurableObject<Env> {
   }
   override webSocketClose(ws: WebSocket): void { ws.close(); }
 
+  /** A locked note at the door, for a key that comes in after it. */
+  private async leave(id: string, name: Uint8Array, note: Uint8Array, me: string): Promise<Ok> {
+    const door = doorOf(this.env), was = this.papers(), mine = was.some((p) => equal(p.name, name));
+    if (!mayLeave(this.ring(0)!, was, { id, name, who: me })) throw new Refused('taken');
+    // The row is written before the note is left. Stopped between the two, there is a row without a note, which harms nothing.
+    this.spend('writes', 1); this.sql.exec('INSERT OR IGNORE INTO paper(id, name, who) VALUES(?, ?, ?)', id, buf(name), me);
+    if (!await door.keep(name, note, mine)) { if (this.made && !mine) this.sql.exec('DELETE FROM paper WHERE id = ? AND name = ?', id, buf(name)); throw new Refused('taken'); }
+    if (!this.made) { await door.drop([name]); throw new Status(401); }                 // everything was forgotten while the note was on its way
+    const now = this.ring(0)!; await this.tidy((p) => !equal(p.name, name) && isLeft(now, p, me));       // the ring as it is by now
+    this.sql.exec('INSERT OR REPLACE INTO paper(id, name, who) VALUES(?, ?, ?)', id, buf(name), me);
+    return {};
+  }
   // --- Leaving -------------------------------------------------------------------------------------------------------
 
   /** Everything, at once. Cloudflare keeps a recovery copy of an object for 30 days, and the app says so. */

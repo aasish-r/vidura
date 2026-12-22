@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { files, site } from '../build.ts';
+import { files, site, page } from '../build.ts';
 import { pages } from '../pages.ts';
 import { onRequest } from '../functions/v1/[[path]].ts';
 
@@ -65,6 +65,13 @@ test('the files the address needs come from the settings', () => {
   assert.deepEqual(on, ['microphone=(self)', 'publickey-credentials-get=(self)', 'publickey-credentials-create=(self)']);
   for (const bad of ['unsafe-inline', "'unsafe-eval'", 'http:', '*.']) assert.ok(!now._headers.includes(bad), bad);
   assert.ok(now._headers.split('\n').every((l) => l.length < 2000), 'Pages takes 2,000 characters a line');
+});
+test('switched off, nothing of ours may speak to Google; switched on, one address may, to one address of Google’s, and every other rule stands there too', () => {
+  const off = files(site(settings, android)), ID = '1234-abc.apps.googleusercontent.com', on = files(site(settings.replace(/"GOOGLE_CLIENT": "[^"]*"/, `"GOOGLE_CLIENT": "${ID}"`), android));
+  assert.match(settings, /"GOOGLE_CLIENT": ""/, 'off until the owner has a client id'); assert.ok(!/google/i.test(off._headers + off._redirects)); assert.ok(on._redirects.includes('/g / 200\n'));
+  const rules = on._headers.split('\n\n').filter((r) => /google/i.test(r)); assert.equal(rules.length, 1); assert.match(rules[0], /^\/g\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: /);
+  const parts = (h: string) => /^ {2}Content-Security-Policy: (.*)$/m.exec(h)![1].split('; '), plain = parts(on._headers), there = parts(rules[0]); assert.deepEqual(there.filter((p) => !plain.includes(p)), ["connect-src 'self' https://www.googleapis.com"]); assert.equal(there.length, plain.length);
+  assert.throws(() => site(settings.replace(/"GOOGLE_CLIENT": ""/, '"GOOGLE_CLIENT": "x\\" onload"'), android)); assert.match(page('<meta name="google-client" content="" />', ID), /content="1234-abc/); assert.throws(() => page('<p>', ID));
 });
 test('the servers of our tests answer for a file as Pages does', () => {
   const there = ['/index.html', '/privacy.html', '/404.html', '/sw.js', '/assets/a.js'], ask = (path: string) => pages(path, (f) => there.includes(f));

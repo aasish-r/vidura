@@ -381,6 +381,11 @@ if (byHand) {
     trySh(`appops set --uid ${APP} READ_WRITE_HEALTH_DATA allow`); trySh(`appops set ${APP} READ_WRITE_HEALTH_DATA default`); await afresh(); const end = await look(); stop(); for (const r of rights) trySh(`pm revoke ${APP} ${r}`); must(end === YES, `it did not come back: ${end}`);
     return `lost by ${way}. After a new start: ${again === NO ? 'still refused' : again}. After off and on: ${offOn === YES ? 'read again' : offOn}. ${seen.join('; ')}`;
   });
+  await check('Telugu first and English second: nobody listens in English before the person says so', async () => {
+    const { can, here, could } = await hears(), all = [...here, ...could]; if (!can || all.some((x) => x.startsWith('te')) || !all.some((x) => x.startsWith('en'))) return 'this phone is no case for it';
+    const ended = (languages: string[]) => page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ${JSON.stringify(languages)}, hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60);
+    const both = await ended(['te-IN', 'en-IN']), alone = await ended(['te-IN']); must(both === 'other' && alone === 'none', `both: ${both}, alone: ${alone}`); return undefined;
+  });
   await check('The records still open after the screen lock is taken away, and after a new one is set', async () => {
     const key = async () => { await start(); await example(); return (await kotlin<{ database: string }>('Shell', 'start')).database; }, one = await key();
     stop(); sh(`locksettings clear --old ${PIN}`); must(await key() === one, 'not without a screen lock'); stop(); sh(`locksettings set-pin ${PIN}`); must(await key() === one, 'not with a new one'); return undefined;

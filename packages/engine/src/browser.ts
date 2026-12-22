@@ -47,6 +47,8 @@ export class Vault {
   }
   private async files(): Promise<Pool> {
     if (!this.pool) { const pool = await this.lib.installOpfsSAHPoolVfs(POOL); this.lib.capi.sqlite3mc_vfs_create(POOL.name, 0); this.pool = pool; } else if (this.pool.isPaused()) await this.pool.unpauseVfs();
+    // The library lays out its places only where there is none. A first start that ended after one of them would leave the records without room for their journal, for good.
+    await this.pool.reserveMinimumCapacity(POOL.initialCapacity!);
     return this.pool;
   }
   private async once(key: Uint8Array): Promise<Opened> {

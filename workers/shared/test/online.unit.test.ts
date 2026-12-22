@@ -9,7 +9,7 @@ import { askRelay, askVault, carries, go, type Hands, look, type Plan, Stop, ste
 import { BEFORE, folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
 
 after(tidy);
-const hands = (s: Service): Hands => ({ root: HERE, fetch: (at, init) => fetch(at.replace(/^https:\/\/[^/]+/, s.url), init), wrangler: () => '', api: async () => ({}), then: () => undefined, say: () => {}, wait: async () => {} });
+const hands = (s: Service): Hands => ({ root: HERE, fetch: (at, init) => fetch(at.replace(/^https:\/\/[^/]+/, s.url), init), wrangler: () => '', api: async () => ({}), old: () => undefined, say: () => {}, wait: async () => {} });
 test('the questions after each part: only the new version answers them rightly', { timeout: 120_000 }, async () => {
   const p = { version: 'abcdef1', commit: 'abcdef1' }, was = tree(BEFORE), asked = async (from: Record<string, string>, version?: string) => { const s = await service(was, { disk: folder('disk'), from, version }); try { return [await askVault(hands(s), p), await askRelay(hands(s), p)]; } finally { await s.stop(); } };
   const older = 'an older version answers, and not abcdef1';
@@ -47,7 +47,7 @@ class Cloud implements Hands {
   }
   async api(at: string): ReturnType<Hands['api']> { if (!this.counts) return { success: false }; return { success: true, result: at.includes('/objects') ? Array.from({ length: 3 }, (_, i) => ({ id: `${i}`, hasStoredData: i < this.filled })) : [{ id: 'n', script: 'vidura-vault', class: 'Vault' }, { id: 'd', script: 'vidura-vault', class: 'Door' }] }; }
   async fetch(at: string, init?: RequestInit): Promise<Response> { await this.#next; const { url } = await this.up(); return fetch(at.replace(/^https:\/\/[^/]+/, url), init); }
-  then(commit: string, file: string): string | undefined { try { return execFileSync('git', ['show', `${commit}:${file}`], { cwd: HERE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return undefined; } }
+  old(commit: string, file: string): string | undefined { try { return execFileSync('git', ['show', `${commit}:${file}`], { cwd: HERE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return undefined; } }
   say(line: string): void { this.said.push(line); }
   async wait(): Promise<void> { await new Promise((r) => { setImmediate(r); }); }
 }
@@ -86,7 +86,7 @@ test('starting anew: only with the number that was counted, and never again once
   // The next deployment. The vault says itself which version it is, whatever Pages thinks.
   c.did = []; c.filled = 2; assert.match(await run(c), /not known which version|people's, and they go on/); assert.deepEqual(c.did, []);
   // A later version, over one that the script put there and that knows its own name.
-  const at = path.join(c.root, 'workers/vault/src/tables.ts'), text = readFileSync(at, 'utf8'); c.then = () => text; c.plan.anew = 2; assert.match(await run(c), /people's, and they go on/); c.plan.anew = undefined; assert.equal(await run(c), 'all is online');
+  const at = path.join(c.root, 'workers/vault/src/tables.ts'), text = readFileSync(at, 'utf8'); c.old = () => text; c.plan.anew = 2; assert.match(await run(c), /people's, and they go on/); c.plan.anew = undefined; assert.equal(await run(c), 'all is online');
   c.did = []; writeFileSync(at, text.replace('CREATE TABLE remind (id INTEGER', 'CREATE TABLE remind (nr INTEGER')); assert.match(await run(c), /was changed, so this version shuts everybody out/); assert.deepEqual(c.did, []);
 });
 test('a comment in the tables may be mended, a step may be added, and nothing else', () => {

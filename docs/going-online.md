@@ -1,0 +1,95 @@
+# Going online
+
+One page for the owner, for the first opening and for every version after it. The order is a script, [`workers/online.ts`](../workers/online.ts), and the workflow **Deploy** starts it. It stops at the first thing that is not right, says what it is, and says what to do.
+
+## The first time
+
+1. **Secrets, by name** ([server.md](server.md), "Secrets"). Vault: `ID_KEY`, `TICKET_KEY`, `OWNER_KEY`, `VAPID`. Relay: `TICKET_KEY`, the same one. GitHub environment `production`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `OWNER_KEY`. The repository itself: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_READ_TOKEN`. `MODEL_KEY` may come later.
+2. **Actions, Deploy, `look`.** Nothing is changed. Do this a day before, so that a token that may do too little shows itself in time.
+3. **Actions, Deploy, `go`.**
+4. **Your own account,** in a browser and on the phone: an invite, a sentence, a key on paper, a second device.
+5. **Go back once** ("A bad version is out" in [when-it-goes-wrong.md](when-it-goes-wrong.md)), as long as the only account is yours, and then `go` again.
+6. **`MODEL_KEY`,** after a spending limit at the provider: `npx wrangler secret put MODEL_KEY --config workers/relay/wrangler.jsonc`. Nothing is deployed for it. Words that waited are read within an hour.
+
+## What the script does
+
+| | It looks at | It stops when |
+| --- | --- | --- |
+| Before | today's use of the free plan, over all projects of the account | half of a limit is gone |
+| | the built page | a file is missing, it was built from another commit, its rules are gone, or a file is too large for Pages |
+| | the names of the secrets in both Workers | one is not set |
+| | the bucket for files, if one is used | it is not bound, not there, or open to the outside |
+| | the size of both Workers, and the clocks | they do not fit the free plan |
+| | preview deployments | there is one |
+| | the vaults that are there | this version could not read them |
+| The vault | its version, the key for reminders, a name nobody has, a made-up vault | an answer is not right three times running within two minutes |
+| The relay | its version, and a made-up ticket through the front | the same |
+| The page | the very page that was built, its rules, its script, the two well-known files, and both Workers once more | the same |
+| After | the walk of [`live.ts`](../workers/live.ts) as a made-up person, who is forgotten at the end | any step fails |
+
+The Workers come first, because the page may need a call that only the new vault knows. When it stops in the middle, what is new works with what is older. Mend it and start `go` again: what is there already is put there once more, and nothing is lost by that.
+
+Every answer names the commit that gave it, in the header `x-vidura-version`. To see what runs now: `curl -si -X POST https://vidura-app.pages.dev/v1/ask | grep -i x-vidura`.
+
+## From what is online now
+
+What stands there since 21 December 2026 was put there by hand before anybody could come in. **No vault made by it can be carried over:** the first tables and the form of a change to a ring were still being worked on. So the script counts the vaults that hold anything.
+
+- **None:** it goes on. A vault that was forgotten has no tables, so nothing half-old stays.
+- **Some:** it stops and names the number. If they are only left over from a check, start `go` once more and put that number into `anew`. That deletes them for good, and the vault begins anew. Invites and secrets stay. If one may be somebody's, speak to them first.
+- **`anew` is over with the first opening.** From then on the vault names its own version, and the script refuses to delete anything, whatever is typed.
+
+**There is no way back to that version once somebody has an account in the new one.** Tried: their devices keep all their records, but nothing is copied and nobody new comes in, until the newer version is there again. Then everything goes on, also what was said meanwhile. The page can go back to "Not open yet" at any time, and then nobody new begins.
+
+From this version on:
+
+- a step of the tables that has run for a person is never changed. A new one is added at the end, and the script stops when that was not kept
+- an older version runs over tables with more columns, because whoever writes a row names its columns. Whether going back is safe is said by the step "Is there a way back" of each deployment
+- three people with everything a person can have are carried from an older version to this one, forward to a later one and back again, at every check: [`going-online.unit.test.ts`](../workers/shared/test/going-online.unit.test.ts)
+
+## Without a key for the model
+
+Everything works but the answers that a model gives: writing down, plans, money, reminders, copies, other devices. What the device cannot read by itself is kept, and there stands "Kept. I am working from this device alone for now." It asks again after a minute, then after two, and so on up to an hour, and reads the words once the key is there.
+
+## One look a day
+
+**Actions, Usage**, the last run. It looks three times a day, and a red one is a mail to whoever watches the repository. This is what its lines mean.
+
+| Figure | Something is wrong when | What then |
+| --- | --- | --- |
+| requests, object requests, rows written | half of the day's limit is gone | [server.md](server.md), "Limits of the free plan" |
+| bytes stored, R2 | half is gone | time for a bucket, or for the $5 plan |
+| vault, processor time | one in a hundred comes near 10 ms | see below |
+| "Ended by the runtime", `exceededResources` | it is there at all | requests took more than 10 ms. A device asks again by itself, so nobody loses anything. When it happens each day, move to the $5 plan |
+| "Ended by the runtime", anything else | it is there at all | a Worker is broken: "A bad version is out" |
+| the relay's clock | it is there at all | [decision 121](decisions/121-the-instructions-stay-warm.md) |
+| a preview deployment | it is there at all | delete it at once |
+
+**Once a day in the first weeks, two more places:**
+
+- **Cloudflare, Workers & Pages, `vidura-vault`, Logs,** and the same for `vidura-relay`. Look for `"event":"error"`: there should be none. The line has the call and the place in the code, and never whose it was. Many of `no-proof`, `no-behind` or `no-gap` at once after a new version mean that app and server do not agree. `turned-away` with 429 in great number is somebody in a loop.
+- **The model provider's page,** for what was spent. The relay stops for the day at `DAY_DOLLARS`, and people then read the same words as without a key.
+
+Not a sign of anything: `no-wait` (a device waits for the other one while they are joined), `no-resting` (no key, or the day's money is gone), `no-code` (a wrong invite).
+
+## How long an account takes
+
+The Worker's own part of making an account, in the runtime on one machine of ours, measured with [`cpu.ts`](../workers/shared/tools/cpu.ts), 16 new Workers for each:
+
+| | The version of 21 December | This one |
+| --- | --- | --- |
+| The first request a new Worker gets, middle | 9.2 ms | 7.2 ms |
+| most | 11.5 ms | 11.6 ms |
+| A later one, middle | 1.0 ms | 0.7 ms |
+
+Cloudflare measured at most 8 ms for the older one. So this one should lie a little below that, and the limit is 10. The signatures did not make it dearer: a device signs what it sends after the account is there, and the vault checks that in its own object, which has 30 seconds. It is the first request of a cold Worker that is dear, and not the account. One that is ended is safe to send again: the same invite gives the same vault.
+
+## Only the real thing can tell
+
+- [ ] Whether the token may count the vaults: `look` says it. It needs to read Workers Scripts.
+- [ ] Whether `anew` deletes as Cloudflare describes it. Its settings were checked by wrangler and never sent.
+- [ ] Whether the names in Cloudflare's figures are right that Usage asks for: how our Workers ended, their processor time, and R2. The first run says so in words when one is not.
+- [ ] The processor time of the first accounts, in the Usage run of that day.
+- [ ] A bucket: whether wrangler's words about its public address are still the ones we look for. When they are not, the script stops and does not go on.
+- [ ] A reminder on a real browser, a real fingerprint, and the open line from a phone that changes networks.
+- [ ] Going back, once.

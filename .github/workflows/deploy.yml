@@ -1,7 +1,11 @@
-# Puts main on vidura-app.pages.dev. Started by hand, and only main can be deployed.
-# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, OWNER_KEY. docs/server.md lists what the token may do.
+# Puts main on vidura-app.pages.dev. Started by hand, and only main can be deployed. docs/going-online.md goes through it step by step.
+# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, OWNER_KEY. docs/server.md lists what the token may do. The job "room" takes CLOUDFLARE_READ_TOKEN, a secret of the repository.
 name: Deploy
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      what: { description: 'look: only what is looked at before, nothing is changed', type: choice, options: [look, go], default: look }
+      anew: { description: 'Only when the script asks for it: how many vaults from before the opening may be deleted', type: string, default: '' }
 permissions: { contents: read }
 concurrency: { group: deploy, cancel-in-progress: false }
 env: { WRANGLER_SEND_METRICS: 'false' }
@@ -22,12 +26,24 @@ jobs:
       - run: npm run build --workspace apps/front
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with: { name: site, path: apps/front/dist, include-hidden-files: true, if-no-files-found: error, retention-days: 7 }
-  # Beside the token run only wrangler and what it brings.
+  # Less than half of today's free limits is used, over every project of the account. No package is installed here.
+  room:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: 24 }
+      - run: node workers/usage.ts --before
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_READ_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
+  # Beside the token run only wrangler and what it brings, and our own script, which starts it.
   deploy:
-    needs: build
+    needs: [build, room]
     runs-on: ubuntu-latest
     environment: production
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, persist-credentials: false }
@@ -36,24 +52,21 @@ jobs:
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with: { name: site, path: apps/front/dist }
-      - name: The site is whole, with its rules
-        run: cd apps/front/dist && test -s index.html && test -s .well-known/webauthn && test -s .well-known/assetlinks.json && grep -q "require-trusted-types-for 'script'" _headers
       # Before anything is changed: compares how records are stored with the version that is online. It stops nothing, and the first release has nothing to go back to.
       - name: Is there a way back
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
         run: |
           online=$(npx wrangler pages deployment list --project-name vidura-app --environment production --json | jq -r '.[0].Source // ""') || online=
           node tools/safe/back.ts "$online"
-      # The Workers first: the page may need a call that only the new vault knows. An old page still works with a new vault.
-      - name: Deploy
-        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
+      # Looks at everything first, then the vault, the relay and the page, with a question to the real address after each. It stops at the first thing that is not right.
+      - name: Vault, relay, page
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', WHAT: '${{ inputs.what }}', ANEW: '${{ inputs.anew }}' }
         run: |
-          npx wrangler deploy --config workers/vault/wrangler.jsonc
-          npx wrangler deploy --config workers/relay/wrangler.jsonc
-          cd apps/front && npx wrangler pages deploy --branch main --commit-hash "$GITHUB_SHA"
+          if [ "$WHAT" = go ]; then node workers/online.ts ${ANEW:+--anew "$ANEW"}; else node workers/online.ts --look ${ANEW:+--anew "$ANEW"}; fi
       # Every deployment keeps an address of its own below the real one, so an old version with a fault we have mended could still
       # ask for a real person's passkey. Two are kept: this one, and the last one to go back to.
       - name: Take old versions down
+        if: inputs.what == 'go'
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
         run: |
           npx wrangler pages deployment list --project-name vidura-app --environment production --json > list.json
@@ -65,6 +78,7 @@ jobs:
   # Beside the owner's key run our own files and what they use for keys and signatures.
   live:
     needs: deploy
+    if: inputs.what == 'go'
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 10

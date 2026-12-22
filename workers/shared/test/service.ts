@@ -71,16 +71,15 @@ export interface Wish {
 export async function service(root: string, o: Wish): Promise<Service> {
   const at = { vault: root, relay: root, front: root, ...o.from }, vault = settings(at.vault, 'workers/vault/wrangler.jsonc'), relay = settings(at.relay, 'workers/relay/wrangler.jsonc'), named = o.version ? { VERSION: o.version } : {};
   const first = (dir: string, name: string, main: string) => bundle(dir, `export { default } from './workers/${name}/${main}'; export * from './workers/${name}/${main}';`);
-  const mf = new Miniflare({ ...convertV4MiniflareOptions({
-    port: 0, host: '127.0.0.1', workers: [
-      { name: 'front', modules: true, compatibilityDate: vault.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: await pages(at.front, o.dist) },
-        script: await bundle(at.front, "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { return new URL(request.url).pathname.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };") },
-      { name: 'vault', modules: true, script: await first(at.vault, 'vault', vault.main), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), bindings: { ...vault.vars, ...KEYS, ...named, ...o.vars },
-        ratelimits: Object.fromEntries((vault.ratelimits ?? []).map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },     // every device here comes from one address
-      { name: 'relay', modules: true, script: await first(at.relay, 'relay', relay.main), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: KEYS.TICKET_KEY, ...named, ...(o.relayVersion === undefined ? {} : { VERSION: o.relayVersion }), ...(o.model ? { MODEL_KEY: 'a model key that only the tests use' } : {}) },
-        outboundService: async (r) => (o.model ? Response.json(o.model(await r.json() as { model: string })) : new Response(null, { status: 599 })) },
-    ],
-  }), resourcePersistencePath: o.disk });
+  const workers = [
+    { name: 'front', modules: true, compatibilityDate: vault.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: await pages(at.front, o.dist) },
+      script: await bundle(at.front, "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { return new URL(request.url).pathname.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };") },
+    { name: 'vault', modules: true, script: await first(at.vault, 'vault', vault.main), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), bindings: { ...vault.vars, ...KEYS, ...named, ...o.vars },
+      ratelimits: Object.fromEntries((vault.ratelimits ?? []).map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },     // every device here comes from one address
+    { name: 'relay', modules: true, script: await first(at.relay, 'relay', relay.main), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: KEYS.TICKET_KEY, ...named, ...(o.relayVersion === undefined ? {} : { VERSION: o.relayVersion }), ...(o.model ? { MODEL_KEY: 'a model key that only the tests use' } : {}) },
+      outboundService: async (r: { json(): Promise<unknown> }) => (o.model ? Response.json(o.model(await r.json() as { model: string })) : new Response(null, { status: 599 })) },
+  ];
+  const mf = new Miniflare({ ...convertV4MiniflareOptions({ port: 0, host: '127.0.0.1', workers } as unknown as Parameters<typeof convertV4MiniflareOptions>[0]), resourcePersistencePath: o.disk });
   try { return { url: (await mf.ready).origin, stop: () => mf.dispose() }; } catch (e) { await mf.dispose().catch(() => {}); throw e; }
 }
 

@@ -24,7 +24,7 @@ export interface Hands {
   /** Asks the real address. */
   fetch(at: string, init?: RequestInit): Promise<Response>;
   /** A file of an older commit, or undefined. */
-  then(commit: string, file: string): string | undefined;
+  old(commit: string, file: string): string | undefined;
   say(line: string): void;
   wait(ms: number): Promise<void>;
 }
@@ -122,7 +122,7 @@ export async function running(h: Hands): Promise<{ commit: string; named: boolea
 }
 /** True: the old vaults are to be deleted before the new version comes. Only for a version from before the first opening, only with the number that was counted, and never on a guess. */
 export async function theVaults(h: Hands, p: Plan): Promise<boolean> {
-  const file = 'workers/vault/src/tables.ts', { commit, named } = await running(h), was = steps(commit ? h.then(commit, file) : undefined), goOn = carries(was, steps(read(h, file)));
+  const file = 'workers/vault/src/tables.ts', { commit, named } = await running(h), was = steps(commit ? h.old(commit, file) : undefined), goOn = carries(was, steps(read(h, file)));
   if (p.anew !== undefined && (goOn || named || !was)) throw new Stop('Nothing is started anew here.', named || goOn ? `The vaults made by ${commit} are people's, and they go on. Start again without --anew.` : 'It is not known which version is online, so nothing is deleted.');
   if (goOn) { h.say(`  the vaults made by ${commit} go on in this version`); return false; }
   if (named) throw new Stop(`A step of the tables that ran in ${commit} was changed, so this version shuts everybody out.`, 'Put it back as it was, and add a new step at the end of STEPS in workers/vault/src/tables.ts.');
@@ -235,7 +235,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       wrangler: (args, cwd = '.') => execFileSync(wrangler, args, { cwd: path.join(root, cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' } }),
       api: async (at) => (await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/${at}`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) })).json() as ReturnType<Hands['api']>,
       fetch: (at, init) => fetch(at, { ...init, signal: AbortSignal.timeout(15_000), cache: 'no-store' }),
-      then: (c, file) => { try { return git('show', `${c}:${file}`); } catch { return undefined; } },
+      old: (c, file) => { try { return git('show', `${c}:${file}`); } catch { return undefined; } },
     };
     await (values.look ? look : go)(h, { version: commit.slice(0, 7), commit, ...(values.anew ? { anew: Number(values.anew) } : {}) });
   } catch (e) {

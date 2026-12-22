@@ -15,6 +15,7 @@ export const MARKS: Mark[] = [
   { what: 'what is sent between devices (FORMAT)', file: 'packages/sync/src/format.ts', read: first(/^export const FORMAT = (\d+);/m) },
   { what: 'a record (FORMAT)', file: 'packages/core/src/schema.ts', read: first(/^export const FORMAT = (\d+);/m) },
   { what: 'a change of who can open the vault (v)', file: 'packages/crypto/src/rules.ts', read: first(/^const EVERY = \{ v: one\(([\d, ]+)\)/m) },
+  { what: 'the tables of a vault on the server (STEPS)', file: 'workers/vault/src/tables.ts', read: (t) => { const all = /^export const STEPS = \[`$([\s\S]*?)^`\];$/m.exec(t)?.[1]; return all === undefined ? undefined : all.split(/^`, `$/m).length; } },
 ];
 export type Numbers = (number | undefined)[];
 export const numbers = (read: (file: string) => string | undefined): Numbers => MARKS.map((m) => { const text = read(m.file); return text === undefined ? undefined : m.read(text); });

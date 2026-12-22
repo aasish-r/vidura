@@ -109,6 +109,8 @@ export const LINES = table({
   ringsNotFor: { en: 'This does not ring yet. Shall I ring for “{thing}”?', hi: 'Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai?' },
   ringsWhich: { en: 'This does not ring yet. Which one shall I ring for?', hi: 'Yeh abhi nahi bajega. Kiske liye bajana hai?' },
   eachDayAt: { en: '{time}, every day', hi: 'Roz {time}' },
+  nothingRings: { en: 'Kept. Nothing rings for this.', hi: 'Rakh liya. Iske liye kuch nahi bajega.' },
+  hourGone: { en: '{time} has passed today.', hi: 'Aaj {time} nikal gaya.' },
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
   remindWhat: { en: 'What shall I remind you of then?', hi: 'Us waqt kya yaad dilana hai?' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },

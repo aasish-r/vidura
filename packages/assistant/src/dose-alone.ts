@@ -14,7 +14,7 @@ const ROUND = new Set(('remind reminder me to of about for take taking have need
   + 'recuerdame recordar tomar tomo cada dia dias todos todas los las la el mi a de por del y favor '
   + 'lembra lembre me lembrar todo todos os as minha meu o os da as e '
   + 'rappelle rappelez moi rappelle-moi rappelez-moi prendre prends je tous toutes les jours chaque jour le ma mon du au matin heures heure h et '
-  + 'erinner erinnere mich an meine mein die das den nehmen nehme ich jeden jede tag taglich um uhr am und bitte '
+  + 'erinner erinnere mich an meine mein die das den nehmen nehme nimm ich jeden jede tag taglich um uhr am und bitte '
   + 'ricordami prendere prendo ogni giorno tutti i giorni il mia mio alle ore di per favore mealbreakfast meallunch mealdinner mealany '
   + 'gantalaku gantalaki gantala gantaku gantege gante manikku maniku manikk mani vajata vajta vaje vagye vage tay ta roju rojoo pratiroju dinamum tinamum tinamu pratidin protidin roj dararoj daroj pratidina dinavu divasavum ennum').split(' '));
 const DAILY = /\b(?:(?:every|each) ?(?:day|morning|afternoon|evening|night)|har (?:subah|dopahar|shaam|sham|raat|rat)|cada (?:manana|tarde|noche|manha|noite)|todas (?:las|as) (?:mananas|tardes|noches|manhas|noites)|(?:tous|toutes) les (?:matins|soirs|nuits)|chaque (?:matin|soir|nuit)|jeden (?:morgen|abend)|jede nacht|ogni (?:mattina|sera|notte)|daily|roz|rozana|har din|cada dia|todos (?:los|os) dias|tous les jours|chaque jour|jeden tag|taglich|ogni giorno|tutti i giorni)\b/;

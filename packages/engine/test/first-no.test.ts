@@ -46,9 +46,9 @@ test('a question that nobody answers is no silence: the phone rings with it at e
     await e.run({ do: 'choose', turn: t.id, key: (await again(e, t.id)).question!.options[0].key }); const after = await hours(e); assert.ok(after.has('06:00') && !after.has('18:00'), `answered: ${[...after].join()}`);
   }
 });
-test('a no about a medicine is no dose, said alone or made a task', async () => {
-  for (const said of ['no tomar la pastilla a las 8', 'na goli lena 8 baje', 'I have no tablet at 6', 'Doctor said stop the thyroid tablet at 6']) {
-    const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say(said); assert.deepEqual([t.unread, doses(e)], ['held', []], said); await task(e, t.id); assert.deepEqual(doses(e), [], said); assert.equal(e.store.things('task').length, 1, said); assert.equal(e.store.things('line').filter((l) => l.line?.unit === 'dose').length, 0, said);
+test('a no about a medicine is no dose and no question: nothing is filed, nothing is offered, and that nothing rings is said', async () => {
+  for (const [said, line] of [['no tomar la pastilla a las 8', /Nothing rings/], ['na goli lena 8 baje', /kuch nahi bajega/], ['I have no tablet at 6', /Nothing rings/], ['Doctor said stop the thyroid tablet at 6', /Nothing rings/], ['Remind me not to take my BP tablet at 9 pm', /Nothing rings/]] as const) {
+    const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say(said); assert.match(t.line ?? '', line, said); assert.deepEqual([t.question, t.unread, doses(e), e.store.things('task').length], [undefined, undefined, [], 0], said); assert.deepEqual(await ringing(e), [], said);
   }
 });
 test('an answer belongs to the question before it, also when five things were said in the same minute', async () => {

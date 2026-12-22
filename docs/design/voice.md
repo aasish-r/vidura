@@ -230,6 +230,8 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Somebody asked to be reminded, and no hour was said or could be read. It stands on the list, with hours to tap | This does not ring yet. When shall I remind you? | Yeh abhi nahi bajega. Kab yaad dilana hai? |
 | A button for an hour of a medicine, when no day was understood | {time}, every day | Roz {time} |
 | What a medicine was said with and nobody understood, before the question | I did not understand “{words}”. | “{words}” samajh nahi aaya. |
+| A medicine that is not to be taken | Kept. Nothing rings for this. | Rakh liya. Iske liye kuch nahi bajega. |
+| An hour of today that has passed, before the question | {time} has passed today. | Aaj {time} nikal gaya. |
 | Of two medicines one is refused, and the other is asked about | This does not ring yet. Shall I ring for “{thing}”? | Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai? |
 | Nobody can tell which one is refused | This does not ring yet. Which one shall I ring for? | Yeh abhi nahi bajega. Kiske liye bajana hai? |
 | Buttons for a medicine with an end or a weekday | {time}, every day until {day} · {time}, every week from {day} | Roz {time}, {day} tak · Har hafte {time}, {day} se |

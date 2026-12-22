@@ -135,6 +135,12 @@ for (const [name, make] of [['Android', android], ['Apple', apple]] as const) {
   });
 }
 
+test('whoever sends the same sentence again means it, however quickly', async ({ page }) => {
+  await open(page); await bar(page).fill('Chai 20'); await page.keyboard.press('Enter'); await expect(said(page)).toHaveText('Chai 20'); const first = page.url();
+  await bar(page).fill('Chai 20'); await bar(page).press('Enter');
+  await expect(page).not.toHaveURL(first); await expect(said(page)).toHaveText('Chai 20'); await expect(bar(page)).toHaveValue('');
+});
+
 test('what is typed again at once, letter by letter, is kept', async ({ page }) => {
   await open(page);
   await bar(page).pressSequentially('ok'); await page.keyboard.press('Enter');
@@ -150,4 +156,52 @@ test('the Enter that accepts a word in a list of words does not send', async ({ 
   await bar(page).evaluate((e) => e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, isComposing: true, bubbles: true, cancelable: true })));
   await expect(bar(page)).toHaveValue('kal');
   await expect(said(page)).toHaveCount(0);
+});
+
+// ---- our own microphone cannot hear here ----
+
+/** A device with its keyboard on the glass, or a computer. `sound`: what the browser says when it is asked for hearing on the device; undefined: it has no such call, as on every iPhone. */
+const device = (page: Page, glass: boolean, more: { sound?: string; userAgent?: string; language?: string } = {}) => page.addInitScript(({ glass, sound, userAgent, language }) => {
+  const real = matchMedia.bind(globalThis); globalThis.matchMedia = (q) => (q === '(pointer: coarse)' ? { matches: glass, addEventListener() {} } as unknown as MediaQueryList : real(q));
+  Object.defineProperty(globalThis, 'SpeechRecognition', { configurable: true, value: sound ? class { static available = async () => sound; } : undefined });
+  if (userAgent) Object.defineProperty(navigator, 'userAgent', { get: () => userAgent }); if (language) Object.defineProperty(navigator, 'language', { get: () => language });
+}, { glass, ...more });
+const MAY = 'I cannot hear you here. Your keyboard may, if it has a microphone.', MAKER = 'Its maker then decides where your voice goes, not Vidura.', LEFT = 'I cannot hear on this device yet. Typing works the same.';
+/** Taps the microphone and says where the caret is before the tap is over. An iPhone opens its keyboard for nothing later. */
+const tapped = (page: Page) => page.getByRole('button', { name: 'Speak', exact: true }).evaluate((b: HTMLElement) => { b.click(); return document.activeElement?.tagName; });
+const day = async (page: Page) => { await page.goto('/?demo'); await expect(page.locator('.day-row').first()).toBeVisible(); };
+
+test('where our microphone cannot hear, the tap itself puts the caret in the bar, and whose the other microphone is, is said once', async ({ page }) => {
+  await device(page, true); await day(page);
+  expect(await tapped(page)).toBe('TEXTAREA');
+  await expect(page.locator('.say .trouble')).toContainText(MAY); await expect(page.locator('.say .trouble')).toContainText(MAKER);
+  await expect(page.locator('[aria-live]').first()).toHaveText(`${MAY} ${MAKER}`); await expect(bar(page)).toBeFocused();
+  await expect(page.locator('.say.open'), 'nothing lies over what was just said').toHaveCount(0);
+  await page.screenshot({ path: `pictures/${test.info().project.name}/CannotHear.png` });
+  await page.keyboard.type('Lunch 400'); await expect(bar(page)).toHaveValue('Lunch 400'); await expect(page.locator('.say .trouble')).toHaveCount(0);
+  await page.keyboard.press('Enter'); await expect(said(page)).toHaveText('Lunch 400'); await expect(page.locator('.turn .voice')).toBeVisible();
+  await tapped(page); await expect(page.locator('.say .trouble')).toHaveText(MAY); await expect(page.locator('.say .trouble')).not.toContainText(MAKER);
+});
+
+test('whose the other microphone is, is not said again after the app was closed', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'this WebKit is a private window and keeps nothing');
+  await device(page, true); await day(page); await tapped(page); await expect(page.locator('.say .trouble')).toContainText(MAKER); await page.waitForTimeout(200);
+  await day(page); await page.reload(); await expect(page.locator('.day-row').first()).toBeVisible(); await page.waitForTimeout(200); await tapped(page); await expect(page.locator('.say .trouble')).toHaveText(MAY);
+});
+
+test('a browser that finds out only when it is asked puts the caret there then, and in the tap itself from the next time on', async ({ page }) => {
+  await device(page, true, { sound: 'unavailable' }); await day(page);
+  await tapped(page); await expect(bar(page)).toBeFocused(); await expect(page.locator('.say .trouble')).toContainText(MAY);
+  await bar(page).evaluate((b: HTMLElement) => b.blur()); expect(await tapped(page)).toBe('TEXTAREA');
+});
+
+test('on a computer nothing changes, and a language that no keyboard of an iPhone is known to hear is sent to none', async ({ page, context }) => {
+  await device(page, false); await day(page); await tapped(page); await expect(page.locator('.say .trouble')).toHaveText(LEFT); await expect(bar(page)).not.toBeFocused();
+  const phone = await context.newPage(); await device(phone, true, { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/18.7 Mobile/15E148 Safari/604.1', language: 'te-IN' });
+  await day(phone); expect(await tapped(phone)).toBe('TEXTAREA'); await expect(phone.locator('.say .trouble')).toHaveText('I cannot hear you here. Typing works in either script.');
+});
+
+test('somebody who said no to our microphone is not shown another', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(globalThis, 'SpeechRecognition', { configurable: true, value: class { static available = async () => 'available'; onerror?: (e: object) => void; onend?: () => void; start() { setTimeout(() => { this.onerror?.({ error: 'not-allowed' }); this.onend?.(); }, 20); } stop() {} } }); });
+  await day(page); await tapped(page); await expect(page.locator('.say .trouble')).toHaveText('I cannot hear you without the microphone. Typing works the same.'); await expect(bar(page)).not.toBeFocused();
 });

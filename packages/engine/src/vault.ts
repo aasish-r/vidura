@@ -30,8 +30,12 @@ export interface Vault {
   reveal(facts: { id: Id; locked: string }[], some?: boolean): Promise<string[] | 'finger'>;
   /** One piece of the copy does not open, and the person said to go on without it. */
   goOn(): Promise<boolean>;
+  /** Copying has stopped, and the person asks to look once more. false: it stops at the same place. */
+  again(): Promise<boolean>;
   /** When this device last had everything and had sent everything, in milliseconds. */
   copied(): number | undefined;
+  /** Copying has stopped, and this is why. */
+  stopped(): string | undefined;
 }
 interface Around { /** The connection is back, or this device has just come in. */ up?(): void; sql?: Sql; clock(): number; life(): Life; refresh(): void; /** Write what the records took in, and these, in one transaction. */ land(more: Statement[]): void }
 
@@ -78,6 +82,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     if (state === 'synced' && was !== 'synced') o.up?.();
     if (state !== 'working') was = state;
   };
+  const stopped = (): NonNullable<Status['stopped']> | undefined => { const s = loop?.status; return !s || s.state === 'working' || SAID[s.state] ? undefined : s.what === 'broken' ? 'broken' : s.state as NonNullable<Status['stopped']>; };
   if (account.vault) begin();
   return {
     account,
@@ -93,6 +98,8 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       catch (e) { if (e instanceof Shut) return 'finger'; throw e; } finally { account.shut(); }
     },
     async goOn() { if (!sync?.goOn()) return false; await loop!.now(); return true; },
+    async again() { if (!sync || !loop) return false; sync.retry(); await loop.now(); return !sync.fault; },
+    stopped() { const why = stopped(); return why && L.copy.stopped[why]; },
     copied: () => copied, now: () => sync?.now() ?? o.clock(),
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); },
@@ -105,10 +112,10 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       if (!s) return { sync: 'none', copy: L.copy.none, ...base }; shown = SAID[s.state] ?? (s.state === 'working' ? shown === 'none' ? 'waiting' : shown : 'waiting');
       // Counted now. The loop's own word is from before the newest change was on the disk, or from before it at all.
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
-      const stopped = s.state !== 'working' && !SAID[s.state] ? { stopped: s.what === 'broken' ? 'broken' as const : s.state as NonNullable<Status['stopped']> } : {};
+      const why = stopped();
       const last = copied === undefined ? undefined : moment(c, copied);
-      const copy = stopped.stopped ? L.copy.stopped[stopped.stopped] : shown === 'synced' && last ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : ''].filter(Boolean).join(' ');
-      return { sync: shown, copy, ...base, ...stopped, ...(last === undefined ? {} : { lastSynced: last }) };
+      const copy = why ? L.copy.stopped[why] : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
+      return { sync: shown, copy, ...base, ...(why ? { stopped: why } : {}), ...(last === undefined ? {} : { lastSynced: last }) };
     },
   };
 }

@@ -187,6 +187,15 @@ test('a server put back to an earlier day: the device stops copying and says so,
   assert.ok((await write(a, 'After the fault')).ok); assert.deepEqual(await notes(a), ['After the fault', 'Said before the invite', 'The next day']); const { file } = await a.e.run({ do: 'export' }); assert.match(new TextDecoder().decode(file!.bytes), /After the fault/);
   const again = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); await round(again); assert.equal((await status(again)).stopped, 'fault'); assert.equal((await notes(again)).length, 3);
 });
+test('copying that stopped is tried again when she asks, and a difference between two devices is told calmly', async () => {
+  const { t, a } = await begun(), space = [...t.server.spaces.values()][0] as Space, head = space.head, log = [...space.log]; await write(a, 'The next day'); await round(a); const now = { head: space.head, log: [...space.log] }; space.head = head; space.log.splice(0, space.log.length, ...log); await round(a); assert.equal((await status(a)).stopped, 'fault');
+  const no = await step(a, { step: 'again' }); assert.equal(no.ok, false); assert.match(no.line!, /still does not fit/); assert.equal((await status(a)).stopped, 'fault'); space.head = now.head; space.log.splice(0, space.log.length, ...now.log); await round(a); assert.equal((await status(a)).stopped, 'fault', 'not by itself');
+  assert.match((await ok(a, { step: 'again' })).line!, /goes on/); const s = await status(a); assert.deepEqual([s.stopped, s.sync], [undefined, 'synced']); assert.doesNotMatch(s.copy!, /not hold quite the same/);
+  // A mistake of ours: the same boxes, and other words on the second device. The first folds, and says what its records look like.
+  const b = t.device('Firefox'); await ok(b, { step: 'enter', paper: await paperKey(a) }); await round(b, a); b.e.stop(); b.sql.run("UPDATE rec SET body = replace(body, 'The next day', 'The next year')"); const c = t.device('Firefox', { sql: b.sql, seeds: b.seeds }); await round(c); assert.doesNotMatch((await status(c)).copy!, /quite the same/);
+  const gone = (await a.e.once('notes', {})).items.find((n) => n.title === 'Said before the invite')!; assert.ok((await a.e.run({ do: 'forget', id: gone.id } as never)).ok); await round(a); t.time += 15 * 60_000; await round(a, c);
+  const d = await status(c); assert.deepEqual([d.stopped, d.sync], [undefined, 'synced']); assert.match(d.copy!, /^Last locked copy: .*\. Two of your devices do not hold quite the same\./); assert.doesNotMatch((await status(a)).copy!, /quite the same/);
+});
 test('a server that hides a box, swaps two, or sends one twice is found out: the copying stops, and nobody is told that all is copied', async () => {
   const lies: [string, (rows: Row[]) => Row[]][] = [['hides', (r) => r.filter((_, i) => i !== 1)], ['swaps', (r) => r], ['repeats', (r) => [...r.slice(0, 2), ...r.slice(1)]]];
   for (const [how, lie] of lies) {
@@ -204,7 +213,7 @@ test('a key on paper counts from the moment she says that she has it, and not be
 });
 test('one piece of the copy does not open: the copying stops and that is said, she says go on, and everything else is there', async () => {
   const { t, a } = await begun(), paper = await paperKey(a); for (const x of ['One', 'Two', 'Three']) { await write(a, x); await round(a); }
-  const space = [...t.server.spaces.values()][0], b = t.device('Firefox'), row = space.log.at(-2)!, good = row.box; row.box = good.slice(); row.box[40] ^= 1; await ok(b, { step: 'enter', paper }); await round(b);
+  const space = [...t.server.spaces.values()][0], b = t.device('Firefox'), row = space.log.at(-2)!, good = row.box; row.box = good.slice(); row.box[40] ^= 1; assert.match((await ok(b, { step: 'enter', paper })).line!, /^You are in\. One piece .* does not open/, 'and not that a connection is all it needs'); await round(b);
   const s = await status(b); assert.equal(s.stopped, 'broken'); assert.match(s.copy!, /One piece .* does not open/); assert.ok((await write(b, 'Meanwhile')).ok); await round(b); assert.equal((await status(b)).stopped, 'broken', 'nothing goes on by itself');
   assert.match((await ok(b, { step: 'goOn' })).line!, /went on without/); await round(b, a); assert.equal((await status(b)).stopped, undefined); assert.equal((await status(b)).sync, 'synced');
   assert.deepEqual(await notes(b), ['Meanwhile', 'One', 'Said before the invite', 'Three']); assert.deepEqual(await notes(a), ['Meanwhile', 'One', 'Said before the invite', 'Three', 'Two']); assert.equal((await step(b, { step: 'goOn' })).ok, false, 'there is nothing to go on from');

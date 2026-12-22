@@ -1,7 +1,9 @@
 // Who may open the vault, end to end, with real keys: starting, linking, passkey, paper, a lost phone, and what travels meanwhile.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, create, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, ownerId, parseRecovery, paperName, prove, rand, signIn, unb64, utf8 } from '@vidura/crypto';
+import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, create, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, ownerId, parseRecovery, paperName, prove, rand, signIn, unb64, utf8, TooNew } from '@vidura/crypto';
+import { sign } from '../../crypto/src/identity.ts';
+import { opMsg } from '../../crypto/src/rules.ts';
 import { type Change, type Thing, packChange } from '@vidura/core';
 import { Account, Forgotten, KeyLost, LinkFailed, Refused, Removed, type Seeds, Shut, Unopenable } from '../src/account.ts';
 import { decode, encode } from '../src/cbor.ts';
@@ -155,6 +157,11 @@ test('13 a device that has seen a later ring refuses an older or another one', a
   vault.ring = { ...vault.ring!, n: 9 };
   await assert.rejects(phone.sync.round(), (e) => e instanceof Fault && e.what === 'ring'); assert.equal(phone.sync.fault, 'ring');
   Object.assign(vault, real); phone.sync.retry(); await phone.sync.round();
+});
+test('a ring that a newer Vidura has changed asks for an update, is not called false, and nothing stays stopped after it', async () => {
+  const { t, phone, paper } = await ready(), { vault } = t.space.rings, real = [...vault.changes], { lock } = phone.account, me = phone.account.holders.find((h) => h.me)!.id, h = await holder(phone.wallet.seeds.vault!);
+  const body = utf8(JSON.stringify({ v: 2, n: lock.ring.n + 1, ring: lock.ring.ring, prev: b64(lock.ring.head), by: me, kind: 'later' })); vault.changes.push({ body, sig: sign(h, opMsg(body)) }); const kept = vault.ring!; vault.ring = { ...kept, n: kept.n + 1 };
+  await assert.rejects(phone.sync.round(), TooNew); assert.equal(phone.sync.fault, null); await assert.rejects((await t.device()).account.enterWithPaper(paper), TooNew); vault.ring = kept; vault.changes.splice(0, vault.changes.length, ...real); phone.say('after the update'); await phone.sync.round(); assert.equal(phone.sync.waiting, 0);
 });
 test('6 a new device is not taken in by a vault the server made up', async () => {
   const { phone } = await started(), paper = await onPaper(phone), t = new Town(), fake = await t.device(); await fake.account.begin(t.server.invite()); await onPaper(fake);

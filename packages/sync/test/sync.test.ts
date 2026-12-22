@@ -352,6 +352,15 @@ test('two devices that would merge differently find out, and the odd one never m
     b.put('r3', { minutes: 2 }); await b.sync.round(); await a.sync.pull(); assert.equal(a.core.thing('r3').minutes, 2, 'and it goes on working'); assert.equal(a.sync.differs, false);
   }
 });
+test('a stop is looked at once more after every start, and one that was real is found again', async () => {
+  const w = new World(), [a, b] = w.devices; for (const x of ['one', 'two', 'three']) { a.put(x, { text: x }); await a.sync.push(); } const row = w.space.log[1]; row.seq = 9; await assert.rejects(b.sync.round(), Fault); await assert.rejects(b.sync.round(), Fault);
+  const still = b.reopened(); await assert.rejects(still.sync.round(), (e) => e instanceof Fault && e.what === 'withheld'); row.seq = 2; await assert.rejects(still.sync.round(), Fault, 'not in the same start, unless she asks');
+  const mended = still.reopened(); await mended.sync.round(); assert.deepEqual([mended.sync.fault, mended.texts('two')], [null, ['two']]);
+});
+test('a difference between two devices is over when they hold the same again, and trying again does not hide it', async () => { for (const how of ['row by row', 'by a snapshot']) {
+  const w = new World(), [a, b] = w.devices; a.put('r', { text: 'x' }); await a.sync.round(); await b.sync.round(); const real = b.merge.face; b.merge.face = () => 'something else'; assert.ok(await a.sync.fold()); await a.sync.push(); await b.sync.round(); assert.equal(b.sync.differs, true);
+  b.sync.retry(); assert.equal(b.sync.differs, true); assert.equal(await b.sync.fold(), false, 'its version never becomes the only one'); b.merge.face = real; a.put('r', { text: 'y' }); await a.sync.round(); if (how === 'row by row') { await b.sync.round(); assert.equal(b.sync.differs, true, 'nobody has said yet'); } assert.ok(await a.sync.fold()); await a.sync.push(); await b.sync.round(); assert.equal(b.sync.differs, false, how);
+} });
 test('a new phone compares what it was given, at once', async () => {
   const w = new World(), a = w.devices[0]; a.put('r', { minutes: 1 }); await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());
   const n = w.fresh(), { join } = n.merge; n.merge.join = (p) => { join(p); (n.core.recs.get('r') as { minutes: number }).minutes = 2; };   // its app reads it wrong

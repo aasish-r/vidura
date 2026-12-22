@@ -17,6 +17,7 @@ export type KeyStep =
   | { step: 'paper'; without?: true }                             // make a key on paper. It comes back once, in `paper`. without: nothing at hand opens the sealed facts, and the person knows that the new key will not either
   | { step: 'wrote' }                                             // the key on paper is on paper. Until this is said it does not count, and the one before it goes on working
   | { step: 'goOn' }                                              // one piece of the copy does not open (`stopped: 'broken'`): go on without it
+  | { step: 'again' }                                             // copying has stopped (`stopped: 'fault'`): look once more
   | { step: 'enter'; with?: Touched; paper?: string }             // "I have used Vidura before"
   | { step: 'code' }                                              // a new code for a second device, to show
   | { step: 'link'; secret: string }                              // the same code on both devices. Answers with the six digits
@@ -71,6 +72,9 @@ export function keysOf(o: KeysOf) {
   /** Does this new way in open the sealed facts too? Not when this device has lost its own key to them. */
   const opens = (v: Vault, id: Id | undefined): boolean => v.account.holders.some((h) => h.id === id && h.sealed);
 
+  /** This device is in. Are the records? If copying stopped on the way, that is what is said, and not that they need a connection. */
+  const came = (v: Vault, all: string): string => { const why = v.stopped(); return v.copied() !== undefined ? all : why ? `${L.keys.inside} ${why}` : L.keys.coming; };
+
   async function begin(code: string): Promise<KeyBack> {
     const v = await o.vault(); if (v.account.vault) { o.invite.set(undefined); return { ok: true }; }
     o.invite.set(code);
@@ -106,13 +110,14 @@ export function keysOf(o: KeysOf) {
         o.changed('ring'); void v.go(); return { ok: true };
       }
       case 'goOn': return await v.goOn() ? { ok: true, line: L.keys.wentOn } : { ok: false, line: L.keys.failed };
+      case 'again': return await v.again() ? { ok: true, line: L.keys.again } : { ok: false, line: L.keys.still };
       case 'enter': {
         if (account.vault) return { ok: false, line: L.keys.already };
         if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: L.keys.mistyped };
         const inside = s.with ? await account.enterWithPasskey({ create: async () => s.with!, get: async () => s.with! }) : await account.enterWithPaper(s.paper ?? '');
         if (!inside) return { ok: false, line: s.with ? L.keys.noSecret : L.keys.notOurs };
         o.invite.set(undefined); o.changed('joined'); await v.go();
-        return { ok: true, line: v.copied() === undefined ? L.keys.coming : L.keys.back(o.upTo()) };
+        return { ok: true, line: came(v, L.keys.back(o.upTo())) };
       }
       case 'code': { const secret = b64(newLinkSecret()); return { ok: true, secret, link: `${o.base}/link#${secret}` }; }
       case 'link': {
@@ -123,7 +128,7 @@ export function keysOf(o: KeysOf) {
       }
       case 'yes': {
         const mine = linking; if (!mine?.yes) return { ok: false, line: L.keys.notFound }; await mine.yes(); if (linking === mine) linking = undefined;
-        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : v.copied() === undefined ? L.keys.coming : L.keys.joined };
+        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined) };
       }
       case 'no': end(); shut(v); return { ok: true, line: L.keys.nothingOpened };
       case 'remove': {

@@ -46,8 +46,9 @@ async function giveAll() {
 }
 
 export function DevicesScreen() {
-  const v = useView('devices', {}), s = status.value, said = useSignal('');
-  const goOn = async () => { const d = await step({ step: 'goOn' }); said.value = d.line ?? ''; if (said.value) announce(said.value); };
+  const v = useView('devices', {}), s = status.value, said = useSignal(''), asking = useSignal(false);
+  // While it looks again nothing is stopped. The button stays, or whoever uses a keyboard would lose their place.
+  const ask = async (what: 'goOn' | 'again') => { asking.value = what === 'again'; const d = await step({ step: what }); asking.value = false; said.value = d.line ?? ''; if (said.value) announce(said.value); };
   return (
     <Page ready={!!v}>
       <BackBar />
@@ -55,7 +56,8 @@ export function DevicesScreen() {
       {v && <Title note={s?.copy ?? v.copy}>{NAMES.devices}</Title>}
       {v?.line && <div class="gutter"><Voice>{v.line}</Voice></div>}
       {said.value && <p class="gutter second" role="status">{said.value}</p>}
-      {s?.stopped === 'broken' && <div class="gutter"><Button look="main" onClick={() => void goOn()}>{D.goOn}</Button></div>}
+      {s?.stopped === 'broken' && <div class="gutter"><Button look="main" onClick={() => void ask('goOn')}>{D.goOn}</Button></div>}
+      {(s?.stopped === 'fault' || asking.value) && <div class="gutter"><Button look="main" onClick={() => void ask('again')}>{D.again}</Button></div>}
       {s?.stopped && <div class="gutter"><Button onClick={() => void giveAll()}>{D.all}</Button></div>}
       <LockOffer when={!!v?.passkey && !s?.stopped} />
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}

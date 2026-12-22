@@ -103,7 +103,7 @@ test('one is lost: it is shut out from the other, gets nothing new, and says so'
 test('a piece of the copy that does not open: the device says so, goes on without it after a tap, and shows the rest', async ({ context }) => {
   const page = await context.newPage(); await begun(page); const key = await paperKey(page), sent = async () => (await world<string[]>('sent')).length, before = await sent();
   await world('leak', JSON.stringify({ words: ['spoiled'], form: 'text' })); await say(page, 'Remind me to wind the clock'); await expect.poll(sent, SLOW).toBeGreaterThan(before); await world('leak'); await say(page, 'Remind me to feed the birds'); await goes(page, '#/devices'); await copied(page);
-  const other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await other.getByLabel('Your key on paper').fill(key); await button(other, 'Open').click(); await expect(says(other, /^Back\./)).toBeVisible(SLOW);
+  const other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await other.getByLabel('Your key on paper').fill(key); await button(other, 'Open').click(); await expect(says(other, /^You are in\. One piece .* does not open/)).toBeVisible(SLOW);
   await goes(other, '#/devices'); await expect(other.locator('.title p')).toHaveText(/does not open/, SLOW); await button(other, 'Go on without it').click(); await expect(button(other, 'Go on without it')).toHaveCount(0, SLOW);
   await hasTask(other, 'Feed the birds'); await expect(other.getByText('Water the plants')).toBeVisible();
 });
@@ -150,6 +150,7 @@ test('a server put back to an earlier day: the app still opens, keeps new words,
   const page = await context.newPage(); await begun(page); await world('remember'); await say(page, 'Remind me to sweep the yard'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Waiting|^Last/); await copied(page); await page.waitForTimeout(1500); await copied(page);
   await world('putBack'); await say(page, 'Remind me to fix the tap'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/does not fit what is here/, SLOW);
   await page.reload(); await expect(page.locator('.title p')).toHaveText(/does not fit what is here/, SLOW); await say(page, 'Remind me to count the chairs'); await hasTask(page, 'Count the chairs'); await expect(page.getByText('Sweep the yard')).toBeVisible();
+  await goes(page, '#/devices'); await button(page, 'Try again').click(); await expect(says(page, /^I looked again\./)).toBeVisible(SLOW); await expect(button(page, 'Try again')).toBeFocused();
   await goes(page, '#/bell'); await expect(page.locator('.notice')).toHaveText(/does not fit what is here/); await goes(page, '#/devices'); const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Give me everything').click()]); const all = readFileSync(await file.path(), 'utf8'); for (const x of ['Water the plants', 'Sweep the yard', 'Fix the tap', 'Count the chairs']) expect(all).toContain(x);
 });
 test('two tabs of one browser: the vault goes with the records to the tab in front, and nothing is lost or sent twice', async ({ context }) => {

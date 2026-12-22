@@ -3,12 +3,12 @@
 import { hmac } from '@noble/hashes/hmac.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { type Bytes, b64, concat, equal, hash, lp, rand, unb64, utf8 } from './bytes.ts'
-import { type Member, type Ring, type Signed, RingError, no, step } from './rules.ts'
+import { type Member, type Ring, type Signed, RingError, TooNew, no, step } from './rules.ts'
 import { makeToken, readToken, requestMsg, signInMsg } from './session.ts'
 
 export { type Bytes, b64, equal, unb64 } from './bytes.ts'
-export { TooNew, epochOf } from './envelope.ts'
-export { type Kind, type Member, type Ring, type Signed, RingError, counted, hasSpare, ownerId, packRing, unpackRing } from './rules.ts'
+export { epochOf } from './envelope.ts'
+export { type Kind, type Member, type Ring, type Signed, RingError, TooNew, counted, hasSpare, ownerId, packRing, unpackRing } from './rules.ts'
 export { readToken } from './session.ts'
 
 async function verifyNative(pub: Bytes, msg: Bytes, sig: Bytes): Promise<boolean> {
@@ -21,12 +21,12 @@ async function verifyNative(pub: Bytes, msg: Bytes, sig: Bytes): Promise<boolean
 /** What a change to a vault's ring did, and who signed it. `out` lists the holders whose sessions end now. */
 export interface RingStep { ring: Ring; by: string; in: Member[]; out: string[] }
 /**
- * Check only the newest change, against the ring kept from last time. Throws RingError if it may not be stored.
+ * Check only the newest change, against the ring kept from last time. Throws RingError if it may not be stored, and TooNew if it is a later version's.
  * A vault holds one person's devices, passkeys and paper keys. Anything about other people is refused until sharing ships.
  */
 export async function nextRing(kept: Ring | null, change: Signed): Promise<RingStep> {
   let made: ReturnType<typeof step>
-  try { made = step(kept, change) } catch (e) { throw e instanceof RingError ? e : new RingError('ring: not a change') }
+  try { made = step(kept, change) } catch (e) { throw e instanceof RingError || e instanceof TooNew ? e : new RingError('ring: not a change') }
   const { next, proofs } = made
   const old = kept?.members ?? new Map<string, Member>()
   const added = [...next.members.values()].filter((m) => !old.has(m.id))

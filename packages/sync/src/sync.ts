@@ -8,7 +8,7 @@ import { type Merge, tagOf } from './merge.ts';
 import { LIMITS, type Row, type Snap, type Why, isNo } from './protocol.ts';
 import type { Sent, Store, Write } from './store.ts';
 
-/** Something does not add up. Sync stops, nothing is deleted, and the app can say so. Kept until `retry`. */
+/** Something does not add up. Sync stops, nothing is deleted, and the app can say so. It stays so until `retry`, or until the app is started again. */
 export class Fault extends Error {
   readonly what: What; readonly at: Place | null;
   constructor(what: What, at: Place | null = null) { super(what); this.what = what; this.at = at; }
@@ -42,7 +42,7 @@ interface Meta {
   mark: Fold | null;                    // I folded, and have not told the others yet
   joining: { id: number; next: number; head: Head | null } | null;      // half-way through a snapshot
   /** After the same boxes, this device and another hold different records: a mistake of ours. Sync goes on, because stopping would
-   *  only lose more, but this device no longer folds, so it can never make its version the only one. */
+   *  only lose more, but this device no longer folds, so it can never make its version the only one. It is over when both hold the same again. */
   differs: boolean;
   trimmed: number;                      // when old values last left the undo history
   fault: What | null; bad: Place | null;
@@ -91,7 +91,7 @@ export class Sync {
   #kept(): Meta { 
     const slot = this.#o.store.slot('sync'); if (!slot) return { ...structuredClone(NEW), dev: this.#o.account.dev };
     const kept = { ...structuredClone(NEW), ...decode(slot) as Meta };
-    return kept.fault === 'broken' ? { ...kept, fault: null } : kept;                 // looked at once more after every start: an update may read it
+    return { ...kept, fault: null };                 // looked at once more after every start: an update may have mended it, or the server. What was real is found again
   }
   /** A write that sync's part was in has failed, and the records were read from the disk again. So is what sync remembers. */
   reread(): void { this.#meta = this.#kept(); }
@@ -148,8 +148,8 @@ export class Sync {
       throw e instanceof Fault ? e : new Fault(what);
     }
   }
-  /** The person asked to try again, or an update is supposed to have fixed it. */
-  retry(): void { this.#save({ fault: null, bad: null, differs: false }); }
+  /** The person asked to try again. That two devices differ is not over by this: see `differs`. */
+  retry(): void { this.#save({ fault: null, bad: null }); }
   /** A box does not open, and the person said to go on without it. Nothing on this device is lost. The other devices are asked to write everything
    *  down afresh, and what was in that box comes with it if one of them has it. false: this is not that kind of fault. */
   goOn(): boolean {
@@ -277,7 +277,7 @@ export class Sync {
     const compare = (at: number) => {
       const face = told.get(m.cursor);
       if (face === undefined || m.missing || !this.#clean(m, waiting)) return;
-      receive(at); if (this.#merge.face() !== face) m.differs = true;
+      receive(at); m.differs = this.#merge.face() !== face;
     };
     compare(0);
     for (const [i, b] of opened.entries()) {
@@ -366,7 +366,7 @@ export class Sync {
     this.#merge.lacking([...lost.map(nameOf), ...(bad ? [PART] : [])]);
     m.cursor = snap.upto; m.joining = null; Object.assign(m, this.#folded(m, snap.upto));
     if (help) m.forget = { at: this.#o.now(), mine: true, seq: snap.upto + 1, help: true };
-    if (head && !theirs.length && !m.missing && this.#clean(m, this.waiting)) { m.forget = null; if (this.#merge.face() !== head.face) m.differs = true; }
+    if (head && !theirs.length && !m.missing && this.#clean(m, this.waiting)) { m.forget = null; m.differs = this.#merge.face() !== head.face; }
     this.#save(m);
   }
   async #openPart(snap: Snap, i: number, box: Uint8Array): Promise<Part> { return partIn(this.#account.lock.open({ at: 'part', upto: snap.upto, i, parts: snap.parts }, box)); }

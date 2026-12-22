@@ -38,6 +38,8 @@ export type Ring = {
 export type Proof = { pub: Bytes; msg: Bytes; sig: Bytes; why: string }
 
 export class RingError extends Error {}
+/** Written by a newer Vidura: a box, or a change to a ring. Keep the bytes, change nothing, ask for an update. */
+export class TooNew extends Error {}
 export const no = (why: string): never => { throw new RingError('ring: ' + why) }
 
 export const opMsg = (body: Bytes): Bytes => lp('vidura/1/op', body)
@@ -64,6 +66,7 @@ const ROLES: Role[] = ['owner', 'member', 'keeper'], KINDS: Kind[] = ['device', 
 /** Check one change against the state. The next state holds only if every proof does too. */
 export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[] } {
   const op = JSON.parse(text(s.body)) as Op, head = opHash(s)
+  if (Number.isInteger(op.v) && (op.v as number) > 1) throw new TooNew('a change to the ring by a newer Vidura')
   if (op.v !== 1) no('unknown version')
   const by = (pub: string): Proof => ({ pub: unb64(pub), msg: opMsg(s.body), sig: s.sig, why: 'bad signature' })
   if (op.kind === 'genesis') {
@@ -146,7 +149,7 @@ export function step(prev: Ring | null, s: Signed): { next: Ring; proofs: Proof[
       if (!op.ids.length || op.ids.some((i) => !prev.unsure.includes(i))) no('nothing to confirm')
       next.unsure = next.unsure.filter((i) => !op.ids.includes(i))
       break
-    default: no('unknown change')
+    default: throw new TooNew('a kind of change that only a newer Vidura knows')
   }
   next.unsure = next.unsure.filter((i) => next.members.has(i))
   for (const [id, m] of next.members) {

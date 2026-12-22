@@ -125,7 +125,9 @@ const BREAKS = [
   ['a goal years away is cut at six months', 'packages/engine/src/answers/line.ts', 'return d ? { ...k, drawing: d } : k;', 'return k;', 'track', 'years away is drawn whole'],
   ['a payment to come is called paid', 'packages/engine/src/answers/line.ts', "h.state === 'planned' ? L.toPay(n) : L.paidOff(n)", 'L.paidOff(n)', 'track', 'still to come is not called paid'],
   ['a paper key counts before anyone has it on paper', 'packages/crypto/src/rules.ts', "if (m.kind === 'paper') next.unsure.push(m.id)", ';', 'keys', 'a key on paper counts from the moment'],
-  ['a piece that does not open is passed over in silence', 'packages/engine/src/vault.ts', "s.what === 'broken' ? 'broken' as const :", "s.what === 'broken' ? 'fault' as const :", 'keys', 'one piece of the copy does not open'],
+  ['two devices that differ are not told of', 'packages/engine/src/vault.ts', "sync?.differs ? L.copy.differs : ''", "''", 'keys', 'copying that stopped is tried again'],
+  ['trying again changes nothing', 'packages/engine/src/vault.ts', 'sync.retry(); await loop.now();', 'await loop.now();', 'keys', 'copying that stopped is tried again'],
+  ['a piece that does not open is passed over in silence', 'packages/engine/src/vault.ts', "s.what === 'broken' ? 'broken' :", "s.what === 'broken' ? 'fault' :", 'keys', 'one piece of the copy does not open'],
   ['what was sealed is given up without a yes', 'packages/engine/src/vault.ts', "if (!anew) return 'lost';", '', 'keys', 'a phone that alone could open'],
 ];
 

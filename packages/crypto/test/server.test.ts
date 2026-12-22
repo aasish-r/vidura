@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { hash, rand, unb64 } from '../src/bytes.ts'
+import { b64, hash, rand, unb64, utf8 } from '../src/bytes.ts'
 import { holder, sign } from '../src/identity.ts'
 import * as R from '../src/ring.ts'
 import { opMsg } from '../src/rules.ts'
@@ -82,6 +82,12 @@ test('the vault\'s ring names its sealed ring, and a paper key counts once it ha
   const gone = await R.remove(two, a, g.me, g.key, [paper.id]); assert.deepEqual(R.apply(two, gone.op).unsure, [], 'and one that was taken out is not waited for')
   await assert.rejects(async () => S.nextRing(two, R.confirm(two, await holder(), g.me, [paper.id])), /bad signature/)
 })
+test('a change that a later version made is not called false: it says that an update is needed, and the server only refuses it', async () => {
+  const h = await holder(), g = await R.create(h), later = (o: object) => { const body = utf8(JSON.stringify({ v: 1, n: 1, ring: g.state.ring, prev: b64(g.state.head), by: g.me, kind: 'sure', ids: [], ...o })); return { body, sig: sign(h, opMsg(body)) }; };
+  for (const o of [{ v: 2 }, { v: 2, n: 0, kind: 'genesis' }, { kind: 'something new' }]) { assert.throws(() => R.apply(g.state, later(o)), S.TooNew, JSON.stringify(o)); await assert.rejects(S.nextRing(g.state, later(o)), S.TooNew); }
+  for (const o of [{ v: 0 }, { v: 'x' }, { v: 1.5 }, { kind: 'something new', prev: b64(new Uint8Array(32)) }, { kind: 'something new', by: 'a stranger' }]) assert.throws(() => R.apply(g.state, later(o)), S.RingError, JSON.stringify(o));
+});
+
 test('invite codes: ten characters, forgiving to type', () => {
   const c = S.newInviteCode(); assert.match(c, /^[0-9A-HJKMNP-TV-Z]{10}$/)
   assert.deepEqual(S.inviteCodeHash(` ${c.toLowerCase().slice(0, 5)}-${c.slice(5)}`), S.inviteCodeHash(c)); assert.notDeepEqual(S.inviteCodeHash(S.newInviteCode()), S.inviteCodeHash(c))

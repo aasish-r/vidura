@@ -259,6 +259,26 @@ usual('two rewrites of one note in two windows are both there after the app was 
   await third.waitForTimeout(PUT_AWAY); await third.reload(); await expect(button(third, 'Change it')).toBeVisible(); await third.waitForTimeout(800); await expect(note(third)).toHaveCount(0);
 });
 
+/** The page dies after so many writes to its drawer, as if it had been loaded again just then: what was written before that stands, and nothing after it. `dies` says after how many, for the next time this tab is loaded; `writes` counts them. */
+const mayDie = (page: Page) => page.addInitScript(() => {
+  const g = globalThis as unknown as { writes: number }, real = IDBDatabase.prototype.transaction, most = Number(sessionStorage.getItem('dies') ?? 1e6); g.writes = 0;
+  IDBDatabase.prototype.transaction = function (this: IDBDatabase, ...a: Parameters<typeof real>) { if (a[1] === 'readwrite') { if (g.writes >= most) throw new Error('the page is gone'); g.writes++; } return real.apply(this, a); };
+});
+for (const [what, at, field] of [['half a sentence', '/?demo', bar], ['a rewrite', RASAM, note]] as const) usual(`${what} that is taken over from a closed window is there once, wherever the page dies on the way`, async ({ page }) => {
+  // One tab, loaded again and again: a new one would begin at about:blank, and see leaveApp for that.
+  const again = async (dies?: number) => { await page.evaluate((n) => { if (n === undefined) sessionStorage.removeItem('dies'); else sessionStorage.setItem('dies', `${n}`); }, dies); await page.reload(); await expect(dies === undefined ? field(page) : bar(page)).toBeVisible(); };
+  await mayDie(page); await page.goto(at); if (field === note) await button(page, 'Change it').click(); else await bar(page).focus();
+  await page.keyboard.type(' Ask Amma'); const want = await field(page).inputValue(); await page.waitForTimeout(PUT_AWAY);
+  let most = 0;
+  for (let dies = 0; dies <= 4; dies++) {
+    await again(dies); await page.waitForTimeout(PUT_AWAY); most = Math.max(most, await page.evaluate(() => (globalThis as unknown as { writes: number }).writes));
+    await again(); await expect(field(page), `it died after ${dies} writes`).toHaveValue(want); await page.waitForTimeout(PUT_AWAY);
+  }
+  expect(most, 'and the move was really cut').toBeGreaterThan(0);
+  // Nor does a second one wait behind the first.
+  if (field === note) { await button(page, 'Leave it').click(); await expect(note(page)).toHaveCount(0); }
+});
+
 // ---- answers that can be seen ----
 
 test('what is refused is said where it was pressed, and a note that was not written keeps its form', async ({ page }) => {

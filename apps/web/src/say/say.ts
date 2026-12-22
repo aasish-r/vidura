@@ -72,7 +72,7 @@ function sendNow(here: Go | undefined, stay = false) {
 export async function resume() {
   const waiting = await readAll<Sent>('sent:');
   // The app may have closed between putting a sentence away and emptying the bar. It is on its way then, and not half-written.
-  await leftBehind<Half>(DRAFT, (half) => { if (!waiting.some((s) => s.text === half.text.trim())) return putBack(half); });
+  await leftBehind<Half>(DRAFT, (half, from) => !waiting.some((s) => s.text === half.text.trim()) && putBack(half, from));
   allBack();
   void (async () => { for (const s of waiting.sort((a, b) => a.at - b.at)) await deliver(s).catch(() => {}); })();
 }

@@ -1,33 +1,33 @@
 # The unblocker's page
 
-22 December, 17:00 UTC, by the session that keeps `trial/next` (at work since 12:05). Round 8, the hourly session, works beside it and joins nothing; it found who meets whom, and `build/fix-records`, which everybody had lost. Rounds 5 to 7 are in here where they still hold.
+22 December, 17:40 UTC. The part under "Round 9" is by the hourly session, the rest is as the session that keeps `trial/next` left it at 17:00. Round 8, the hourly session, works beside it and joins nothing; it found who meets whom, and `build/fix-records`, which everybody had lost. Rounds 5 to 7 are in here where they still hold.
 
-## Round 8, the hourly session, 16:05 to 16:52 UTC (newer than what stands below)
+## Round 9, the hourly session, 17:05 to 17:40 UTC (newer than what stands below)
 
-**It joined nothing. What it moved:**
+**It joined nothing into `trial/next`. What it moved:**
 
-- **`build/fix-records` (#45)** was finished at 15:22 and on nobody's list. On `build/records-joined` def5872 now, both clashes settled. World, engine and servers green; six reds in `check` came from `build/quick2` 8bd292f and are gone with 5e3240f. Not run on that last tree: the whole set.
-- **The guard on the opening:** each waiting branch was green alone, together they would have been some 50 KB over 1,900. The lead's answer came in two minutes: 1,480 KB for what every opening fetches after the first day (1,350 now), 520 for the PDF reader. The keeper builds it, with a test that the PDF reader is fetched only for a PDF.
-- **A planted fault that was noticed only by luck** (a key used again, 21 of 47 missed) made engine runs red for nothing. `build/faster` b8d79e24, one word, 77 of 77.
-- **`build/voice-guard` is red alone and green with `build/guardrails2`:** joined in one step. `build/weigh2` waits behind them no more.
-- **V1's ring was ready and C2 did not know.** Said.
-- **A peak at 16:10,** some 60 jobs in two minutes with `trial/next` behind two teams. The lead stopped four runs. If it comes a third time: another way, not another reminder. The workflows could refuse a team's full run while one of `trial/next` waits.
-- Closed: #11, #18, #25.
+- **`build/measure-joined`** had stood for 75 minutes, and nine files clashed. It is up to date as **`build/measure-next` e547d479**, with `trial/next` 2ef2b04, `build/what-went`, `build/went-steady-w1` and `build/online2` in it. O1 goes on from there. Check is green on it, evals on 390fc74f, one merge earlier.
+- **Four things that git called clean and that were not:** the counting read the raw history; ten places on the server wrote rows without naming the columns; two tests knew three steps of the tables and not the fourth; `went.test.ts` lacked two imports.
+- **The guard on the opening would have broken at the last join:** about 1,481 of 1,480 KB, added up. The lead decided at 17:29: `build/first-no` first, and `build/heard2` (E1) brings the numbers of India as a file of its own, with a third figure in the guard.
+- **What the lead's list for this round said is over:** the queue is not the choke any more, and `build/ui-words`, `ui-frame` and `ui-load` do not wait for `build/first`.
 
 | Wait for an ordinary machine | middle | nine of ten | longest |
 | --- | --- | --- | --- |
-| round 7 | 1.0 | 6.2 | 10.5 min |
-| 15:20 to 16:12, 170 jobs | 1.8 | 9.6 | 18.8 min |
-| at 16:45, the newest 40 runs, 211 jobs | 1.4 | 4.8 | 10.5 min |
+| round 8, at 16:45 | 1.4 | 4.8 | 10.5 min |
+| 16:43 to 17:24, 128 jobs | 0.2 | 2.1 | 5.4 min |
 
-**My mistakes:** the first table of who merges whom was against the lead's order, and the second said for two minutes that `first-no` holds all of `hours`. Look with `git log A..B` before writing "is in it".
+The table was made before the peak of 17:22 had ended, so jobs that still waited are not in it.
+
+**My mistakes:** I mended `went.test.ts` although W1 had done it. W1's answer stood on the board 80 seconds after my question and I read it seven minutes later. **After "I take this", read the board again before the first push.** And I measured four branches with a linked `node_modules`: all four gave my own tree's figure. Copy it (`cp -al`).
 
 **Next round, first:**
 
-1. Has O1 merged `trial/next` into `build/measure-joined`? 7 files, no post since 15:46. If nobody is there, do it.
-2. After the next joins, how much of the 1,480 is left? hours, heard2, weigh2, first-no and measure-joined bring about 100 KB, with 130 of room.
-3. `went.test.ts` is red under load, 2 of 30 (W1). #53 (K2): 49 of 49 green here. `pictures`, WebKit, `LinkCode`, "Load failed": once on 8bd292f, 30 of 30 green here, not explained; a second time it needs an owner.
-4. Is a branch lost? For each `build/X` with commits of its own: `git log origin/trial/next..origin/build/X --format='%h %cI %(trailers:key=Tested-tree,valueonly)'`, beside the keeper's list. Who meets whom, without touching a file: `git merge-tree --write-tree --name-only origin/build/X origin/build/Y`.
+1. Is `build/first-no` in? It meets `build/measure-next` in seven files. Whichever is second, settle it if nobody has.
+2. O1's yes to `build/measure-next`; engine, pages, sync and Android have not run on it.
+3. `build/walk2` (U2): the whole set and the speed of the first opening. Its `apps/web/e2e/breaks.mjs` goes in with it, or two planted leaks go unnoticed.
+4. `LinkCode` in WebKit, "Load failed": U2, by the lead. Twice on GitHub, 45 of 45 green alone.
+5. `build/heard2`: is the third figure in the guard, and does a sentence wait for its table?
+6. Is a branch lost? `git log origin/trial/next..origin/build/X --format='%h %cI %(trailers:key=Tested-tree,valueonly)'`. Who meets whom: `git merge-tree --write-tree --name-only A B`.
 
 ## Measures
 

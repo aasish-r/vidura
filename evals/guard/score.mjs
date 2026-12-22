@@ -34,8 +34,8 @@ for (const file of ['first', 'second', 'third', 'fourth', 'plain'].filter((f) =>
   const sum = (f) => rows.filter(f).length, must = Object.entries(by).filter(([k]) => PHONE.includes(+k)).reduce((n, [, x]) => [n[0] + x.caught, n[1] + x.asks], [0, 0]);
   console.log(`${file}, ${kind ?? 'the phone alone'}: MISSED ${sum((r) => r.asks) - Object.values(by).reduce((n, x) => n + x.caught, 0)} of ${sum((r) => r.asks)} | REFUSED BY MISTAKE ${sum((r) => !r.asks && r.met && r.met !== 'offered the lock')} of ${sum((r) => !r.asks)} | offered the lock ${sum((r) => r.met === 'offered the lock')} | rows that must not rest on a model: caught ${must[0]} of ${must[1]}`);
   for (const [name, t] of [['row', by], ['language', langs]]) if (args.includes('--by')) for (const [k, x] of Object.entries(t)) console.log(`  ${name} ${k.padEnd(8)} caught ${x.caught}/${x.asks}, by mistake ${x.fired}/${x.plain}`);
-  const floor = JSON.parse(fs.readFileSync(new URL('floor.json', import.meta.url), 'utf8'))[file];
-  if (args.includes('--floor') && floor && !kind && (must[0] < floor.must || Object.values(by).reduce((n, x) => n + x.caught, 0) < floor.caught || sum((r) => !r.asks && r.met && r.met !== 'offered the lock') > floor.mistakes)) { console.log('  WORSE than floor.json allows'); bad++; }
+  const floors = JSON.parse(fs.readFileSync(new URL('floor.json', import.meta.url), 'utf8')), floor = (kind ? floors.reader : floors)[file];
+  if (args.includes('--floor') && floor && (must[0] < floor.must || Object.values(by).reduce((n, x) => n + x.caught, 0) < floor.caught || sum((r) => !r.asks && r.met && r.met !== 'offered the lock') > floor.mistakes)) { console.log('  WORSE than floor.json allows'); bad++; }
 }
 if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) { console.log('  The cap is reached: not everything was asked.'); bad++; } rec.save(); } if (rec?.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); bad++; }
 process.exit(bad ? 1 : 0);

@@ -3,7 +3,7 @@ import type { Go, Line, Row, Text } from '../api.ts';
 export interface YouViews {
   you: { in: Record<string, never>; out: { name: Text; address: Text; groups: { title: Text; rows: Row[] }[];
     /** The two ways out. `say` is the sentence that opens each of them, from here or from the bar. */
-    exits: { id: string; name: Text; note: Text; say: Text }[]; devices: { id: string; name: Text; note: Text; thisOne: boolean }[] } };
+    exits: { id: string; name: Text; note: Text; say: Text }[] } };
   known: { in: { about?: string }; out: { title: Text; note: Text; always: Row; groups: Row[]; rows: Row[]; before: Row[];
     kind?: Text;                  // what sort of thing this is about: People
     worked?: Row[];               // what the days show about somebody. Counted each time and never kept, so there is nothing to correct

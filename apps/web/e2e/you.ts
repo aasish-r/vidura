@@ -4,7 +4,7 @@ import { say, type Shot } from './screens.ts';
 
 const FILM = 'Asha wants to see a film tonight. Should I say yes?';
 const FRIDAY = '2026-12-18T07:10';
-const used: Shot['act'] = async (p) => { await say(p, FILM); await p.locator('a.used').click(); await expect(p.getByRole('heading', { name: 'What I used' })).toBeVisible(); };
+const used: Shot['act'] = async (p) => { await say(p, FILM); await p.getByRole('link', { name: 'What I used' }).click(); await expect(p.getByRole('heading', { name: 'What I used' })).toBeVisible(); };
 
 export const YOU: Shot[] = [
   { name: 'Notes', moment: FRIDAY, at: '#/notes' },

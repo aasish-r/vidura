@@ -18,6 +18,8 @@ import { SealedScreen } from './screens/keys/sealed.tsx';
 import type { Left } from './screens/left.ts';
 import { NoteScreen, NotesScreen } from './screens/notes/notes.tsx';
 import { TurnScreen } from './screens/say/turn.tsx';
+import { GoalScreen, LineScreen, TrackScreen } from './screens/track/index.tsx';
+import { EntriesScreen, HaveOweScreen, HealthScreen } from './screens/track/records.tsx';
 import { TaskScreen, TasksScreen } from './screens/tasks/tasks.tsx';
 import { WeekScreen } from './screens/week/week.tsx';
 import { CardScreen, FactScreen, KnownScreen } from './screens/you/known.tsx';
@@ -29,8 +31,9 @@ type ScreenFor<K extends PlaceName> = FunctionComponent<{ at: Extract<Place, { t
 const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
   today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
   tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
-  sealed: SealedScreen, recovery: RecoveryScreen, devices: DevicesScreen, device: DeviceScreen, link: LinkScreen, enter: EnterScreen,
   notes: NotesScreen, note: NoteScreen, you: YouScreen, known: KnownScreen, card: CardScreen, fact: FactScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,
+  sealed: SealedScreen, recovery: RecoveryScreen, devices: DevicesScreen, device: DeviceScreen, link: LinkScreen, enter: EnterScreen,
+  track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen,
 };
 
 function Screen() {

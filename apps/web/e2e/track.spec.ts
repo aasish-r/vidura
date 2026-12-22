@@ -1,0 +1,153 @@
+// What Track promises, and handing over a file, in a real browser.
+import { Buffer } from 'node:buffer';
+import { test as base, expect, type Locator, type Page } from './errors.ts';
+import { accountPdf, month } from '@vidura/money/fixtures';
+import type { Look } from './playwright.config.ts';
+import { say } from './screens.ts';
+
+const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
+const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
+const small = (look: Look) => test.skip(look !== 'light' && look !== 'laptop', 'behaviour does not change with the look');
+const pdf = (more: Partial<ReturnType<typeof month>['account']> = {}) => Buffer.from(accountPdf({ ...month().account, ...more }));
+/** The files a person would pick in the window that the button opens. */
+const choose = async (page: Page, ...files: { name: string; mimeType: string; buffer: Buffer }[]) => {
+  await bar(page).click();
+  const window = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Hand over a statement or a picture' }).click();
+  await (await window).setFiles(files);
+};
+const drop = (page: Page, name: string, type: string) => page.evaluate(({ name, type }) => {
+  const dataTransfer = new DataTransfer();
+  dataTransfer.items.add(new File([new Uint8Array([1, 2, 3])], name, { type }));
+  const at = document.querySelector('main')!, over = new DragEvent('dragover', { dataTransfer, bubbles: true, cancelable: true }), let_go = new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true });
+  at.dispatchEvent(over);
+  at.dispatchEvent(let_go);
+  return [over.defaultPrevented, let_go.defaultPrevented];                   // not prevented: a browser would leave the page and open the file
+}, { name, type });
+
+test('Track’s words lead from page to page, and a figure is the same where it is opened', async ({ page, look }) => {
+  small(look);
+  await page.goto('/?demo#/track');
+  const words = page.locator('.sub-words');
+  await words.getByRole('link', { name: 'Body' }).click();
+  await expect(page).toHaveURL(/#\/track\/body$/);
+  const steps = page.locator('.lane', { hasText: 'Steps' }), shown = await steps.locator('figcaption span').first().innerText();
+  await steps.getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'Steps' })).toBeVisible();
+  await expect(page.locator('.title')).toContainText(shown);
+});
+
+test('the arrow names the page of Track it leads to', async ({ page, look }) => {
+  small(look);
+  await page.goto('/?demo#/track/money');
+  await page.getByRole('main').getByRole('link', { name: 'Have and owe' }).click();
+  await expect(page.locator('.back-bar button')).toHaveText('Money');
+  await page.locator('.back-bar button').click();
+  await expect(page).toHaveURL(/#\/track\/money$/);
+  await page.goto('/?demo&again#/health');                                  // opened from nowhere
+  await expect(page.locator('.back-bar button')).toHaveText('Body');
+});
+
+test('days that were not measured are named, seen and heard', async ({ page, look }) => {
+  small(look);
+  await page.goto('/?demo#/track/body');
+  const steps = page.locator('.lane', { hasText: 'Steps' });
+  await expect(steps.locator('.no-data')).toHaveText('no data');
+  await expect(steps.locator('.lived')).toHaveCount(2);
+  await expect(steps.locator('figcaption')).toContainText('No data from Mon 9 Nov to Fri 13 Nov.');
+});
+
+/** Words that lie on each other. */
+const touching = (words: Locator) => words.evaluateAll((all) => {
+  const boxes = all.flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter((b) => b.width > 1).map((b) => ({ b, e })); }), out: string[] = [];
+  for (const [i, x] of boxes.entries()) for (const y of boxes.slice(i + 1)) if (x.e !== y.e && x.b.left < y.b.right - 1 && y.b.left < x.b.right - 1 && x.b.top < y.b.bottom - 3 && y.b.top < x.b.bottom - 3) out.push(`${x.e.textContent} / ${y.e.textContent}`);
+  return out;
+});
+for (const [name, at] of [['a fund', '#/line/fund'], ['a habit with steps', '#/line/deep'], ['a loan', '#/line/loan'], ['the cycle', '#/line/cycle'], ['Money', '#/track/money'], ['Lines', '#/track'], ['Body', '#/track/body']]) {
+  test(`no word in a drawing lies on another: ${name}`, async ({ page, look }) => {
+    test.skip(look === 'dark' || look === 'large' || look === 'zoomed');
+    await page.goto(`/?demo${at}`);
+    await expect(page.locator('.chart, .lanes').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(100);
+    expect(await touching(page.locator('.chart-notes li, .chart .goal-text, .chart .now-text, .chart-scale span, .chart .guide-text, .chart .no-data, .chart .usual-text'))).toEqual([]);
+    for (const lane of await page.locator('.lane').all()) expect(await touching(lane.locator('.lane-box .goal-text, .lane-box .due > span, .lane-box .ends, .lane-box .no-data, .lane-box .usual-text'))).toEqual([]);
+    expect(await touching(page.locator('.lane-scale span'))).toEqual([]);
+  });
+}
+
+test('a payment nobody sorted asks once, and the answer sorts it', async ({ page, look }, info) => {
+  small(look);
+  await page.goto('/?demo');
+  await say(page, 'Paid 480 at Corner House');
+  await page.evaluate(() => { location.hash = '#/entries'; });
+  const row = page.locator('.entry', { hasText: 'Corner house' });
+  await expect(row).toContainText('Vidura is not sure');
+  await page.screenshot({ path: `pictures/${info.project.name}/EntriesAsk.png` });
+  await row.getByRole('button', { name: 'Corner house: Travel' }).click();
+  await expect(row.locator('.kind')).toHaveText('Travel');
+  await expect(row.getByRole('button')).toHaveCount(0);
+});
+
+test('the answer to a step stands where the question was, and can be undone', async ({ page, look }) => {
+  small(look);
+  await page.goto('/?demo#/line/deep');
+  const step = page.locator('.step');
+  await expect(step.getByText('The one step in play')).toBeVisible();
+  await step.getByRole('button').first().click();
+  await expect(step.getByRole('button', { name: 'Undo' })).toBeVisible();
+  await expect(step.getByText('The one step in play')).toHaveCount(0);
+});
+
+test('where there is nothing yet, no figure is shown, and an example only fills the say bar', async ({ page, look }) => {
+  small(look);
+  await page.goto('/#/track');
+  const examples = page.locator('.examples button');
+  await expect(examples).toHaveCount(3);
+  expect(await page.getByRole('main').innerText()).not.toMatch(/[₹$€]\s?0|\b0\b/);
+  const words = await examples.first().innerText();
+  await examples.first().click();
+  await expect(bar(page)).toHaveValue(words);
+  await expect(page).toHaveURL(/#\/track$/);
+});
+
+test('a statement that is chosen is read here, said, and undone', async ({ page, look }, info) => {
+  small(look);
+  await page.goto('/');
+  await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() });
+  const one = page.locator('.handed-one');
+  await expect(one).toContainText('All are new.', { timeout: 20_000 });
+  await expect(one).toContainText(`${month().account.txs.length} entries.`);
+  await page.screenshot({ path: `pictures/${info.project.name}/Handed.png` });
+  await one.getByRole('button', { name: 'Undo' }).click();
+  await expect(one.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+  await one.getByRole('button', { name: 'Close' }).click();
+  await expect(one).toHaveCount(0);
+});
+
+test('a paper that leaves a question open asks, and nothing is kept from "Leave it"', async ({ page, look }, info) => {
+  small(look);
+  await page.goto('/');
+  // One byte is wrong, so its own checksum does not hold.
+  await choose(page, { name: 'damaged.pdf', mimeType: 'application/pdf', buffer: ((b) => { b[b.lastIndexOf('\nendstream') - 1] ^= 1; return b; })(pdf()) });
+  const card = page.locator('.handed .question');
+  await expect(card).toContainText('This file is damaged', { timeout: 20_000 });
+  await page.screenshot({ path: `pictures/${info.project.name}/HandedAsk.png` });
+  await page.evaluate(() => { location.hash = '#/tasks'; });               // a question stays while the person looks elsewhere
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Leave it' }).click();
+  await expect(page.locator('.handed-one')).toContainText('Then I have kept nothing from it.');
+  await expect(page.locator('.handed-one').getByRole('button', { name: 'Undo' })).toHaveCount(0);
+});
+
+test('a picture that is dropped is kept, and another kind of file is refused, and the page stays', async ({ page, look }) => {
+  small(look);
+  await page.goto('/?demo');
+  await expect(page.locator('[aria-busy=true]')).toHaveCount(0);
+  expect(await drop(page, 'bill.png', 'image/png')).toEqual([true, true]);
+  await expect(page.locator('.handed-one')).toContainText('I have kept bill.png.');
+  await expect(page.locator('.handed-one').getByRole('button', { name: 'Undo' })).toBeVisible();
+  await drop(page, 'song.mp3', 'audio/mpeg');
+  await expect(page.locator('.handed-one')).toContainText('I can take a PDF or a picture.');
+  await expect(page.locator('.handed-one').getByRole('button', { name: 'Undo' })).toHaveCount(0);
+});

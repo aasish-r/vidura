@@ -9,6 +9,8 @@ export const BellIcon = () => <Icon size={22}><path d="M6 9a6 6 0 0 1 12 0c0 6 2
 export const MicIcon = () => <Icon size={20}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /></Icon>;
 export const SendIcon = () => <Icon size={20}><path d="M12 19V5" /><path d="M6 11l6-6 6 6" /></Icon>;
 export const StopIcon = () => <Icon size={20}><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" /></Icon>;
+export const ClipIcon = () => <Icon size={20}><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7" /></Icon>;
+export const PaperIcon = () => <Icon size={20}><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h4" /></Icon>;
 export const LockIcon = () => <Icon size={20}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Icon>;
 export const EnvelopeIcon = () => <Icon size={18}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 8l9 6 9-6" /></Icon>;
 export const SearchIcon = () => <Icon size={18}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></Icon>;

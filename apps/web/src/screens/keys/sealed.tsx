@@ -47,7 +47,7 @@ export function SealedScreen() {
       ) : <p class="gutter second">{S.none}</p>)}
       {lock.gate}
       {v && status.value?.lock !== 'none' && <FootNote>{S.works}</FootNote>}
-      {v && status.value?.lock === 'none' && status.value.sync !== 'none' && <LockOffer />}
+      <LockOffer when={!!v && status.value?.lock === 'none' && status.value.sync !== 'none'} />
       {v && status.value?.lock !== 'none' && (
         <form class="to-lock" onSubmit={(e) => { e.preventDefault(); seal(); }}>
           <p>{S.typed}</p>

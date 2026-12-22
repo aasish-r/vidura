@@ -3,7 +3,6 @@
 import type { Place, PlaceName } from '../routes.ts';
 
 export const LEFT = [
-  'track', 'goal', 'line', 'entries', 'haveOwe', 'health',
 ] as const satisfies readonly PlaceName[];
 export type Left = (typeof LEFT)[number];
 

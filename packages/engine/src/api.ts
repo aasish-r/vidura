@@ -99,7 +99,7 @@ export type Command =
   | { do: 'pin'; answer: Id; page: 'goals' | 'money' | 'body' | 'time' }
   | { do: 'seal'; kind: string; value: string }
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
-  | { do: 'file'; name: string; type: string; bytes: Uint8Array }  // a statement, a photo, a paper. A statement is read, and may come back with `asks`
+  | { do: 'file'; name: string; type: string; bytes: Uint8Array; here?: Go }  // `here`: on a note it is put with that note, and a picture handed over on Notes becomes one. Elsewhere: a statement, a photo, a paper. A statement is read, and may come back with `asks`
   | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
   | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model'; on: boolean }   // model: whether words may go to one. Nothing goes before a yes

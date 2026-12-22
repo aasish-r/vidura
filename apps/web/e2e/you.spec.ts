@@ -13,7 +13,7 @@ test('what is written on Notes is a note, and it can be changed and forgotten', 
   await expect(page.getByRole('link', { name: 'Goa: places Asha mentioned', exact: false })).toBeVisible();
   await tell(page, 'Paint the balcony door green');
   await expect(page.locator('.turn .voice')).toHaveText('Kept as a note.');
-  await page.getByRole('link', { name: 'Notes', exact: true }).click();
+  await page.goBack();
   await expect(page.getByRole('link', { name: 'Paint the balcony door green', exact: false })).toBeVisible();
   await page.getByRole('link', { name: 'Amma\'s rasam', exact: false }).click();
   await expect(page.getByRole('heading', { name: 'Amma\'s rasam' })).toBeVisible();
@@ -41,6 +41,15 @@ test('a note is hung on something else by its tag', async ({ page }) => {
   await expect(page.locator('.link-card')).toContainText('Goa trip');
 });
 
+test('a file handed over on a note stands on that note', async ({ page }) => {
+  await page.goto('/?demo#/note/rasam');
+  await expect(page.getByRole('heading', { name: 'Amma\'s rasam' })).toBeVisible();
+  const [choose] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Hand over a statement or a picture' }).click()]);
+  await choose.setFiles({ name: 'the pot.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+  await expect(page.locator('.file-chip')).toHaveText('the pot.png');
+  await expect(page.getByText('Kept with this note.').first()).toBeVisible();
+});
+
 test('a wrong line is corrected on its page, and the old one stays as what was before', async ({ page }) => {
   await page.goto('/?demo#/fact/garden');
   await page.getByRole('button', { name: 'Correct it' }).click();
@@ -53,7 +62,7 @@ test('a wrong line is corrected on its page, and the old one stays as what was b
 test('a line that was used can be left out of the next answer', async ({ page }) => {
   await page.goto('/?demo');
   await tell(page, 'Asha wants to see a film tonight. Should I say yes?');
-  await page.locator('a.used').click();
+  await page.getByRole('link', { name: 'What I used' }).click();
   const row = page.locator('.used-row').filter({ hasText: 'I never regret an evening with Asha.' });
   await row.getByRole('button').first().click();
   await row.getByRole('button', { name: 'Right, but not for this' }).click();
@@ -74,7 +83,7 @@ test('"Give me everything" saves a page a person can read and a file for program
   await page.goto('/?demo#/you');
   const asked: string[] = [];
   await page.getByRole('button', { name: 'Give me everything', exact: false }).click();
-  page.on('request', (r) => { if (!r.url().startsWith('blob:')) asked.push(r.url()); });
+  page.on('request', (r) => { if (r.method() !== 'GET' || !/^(blob:|http:\/\/localhost:4173\/assets\/)/.test(r.url())) asked.push(r.url()); });
   const save = async (name: string) => { const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]); return { name: d.suggestedFilename(), text: await readFile(await d.path(), 'utf8') }; };
   const read = await save('Save the page to read'), data = await save('Save the file for programs');
   expect(read.name).toMatch(/^vidura-.*\.html$/);
@@ -85,19 +94,12 @@ test('"Give me everything" saves a page a person can read and a file for program
   expect(asked, 'nothing was sent anywhere').toEqual([]);
 });
 
-/** Where these words can be read by somebody who picks up the device: every file and every store of this address. */
-const holding = (page: Page, words: string) => page.evaluate(async (words) => {
-  const out: string[] = [];
-  const walk = async (dir: FileSystemDirectoryHandle) => {
-    for await (const h of (dir as unknown as { values(): AsyncIterable<FileSystemHandle> }).values()) {
-      if (h.kind === 'directory') await walk(h as FileSystemDirectoryHandle);
-      else if ((await (await (h as FileSystemFileHandle).getFile()).text()).includes(words)) out.push(h.name);
-    }
-  };
-  await walk(await navigator.storage.getDirectory());
-  for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) if (s.getItem(s.key(i)!)!.includes(words)) out.push(s.key(i)!);
-  return out;
-}, words);
+/** The locked key of the records in this browser, which lies beside the file they are in. Without it the file is noise, whoever finds what is left of it. */
+const lockedKey = (page: Page) => page.evaluate(() => new Promise<string>((yes, no) => {
+  const o = indexedDB.open('vidura');
+  o.onerror = () => no(o.error);
+  o.onsuccess = () => { const r = o.result.transaction('beside').objectStore('beside').get('key'); r.onsuccess = () => { o.result.close(); yes([...new Uint8Array((r.result as { box?: ArrayBuffer } | undefined)?.box ?? new ArrayBuffer(0))].join()); }; };
+}));
 
 test('"Forget everything" does nothing until its own button is pressed, and then nothing is left on the device', async ({ page }) => {
   await page.goto('/#/tasks');
@@ -107,12 +109,14 @@ test('"Forget everything" does nothing until its own button is pressed, and then
   await page.getByRole('button', { name: 'Forget everything', exact: false }).click();
   await expect(page.getByRole('button', { name: 'Keep it all' })).toBeVisible();
   await page.getByRole('button', { name: 'Keep it all' }).click();
-  expect(await holding(page, 'ladder'), 'or finding nothing afterwards would prove nothing').not.toEqual([]);
+  const key = await lockedKey(page);
+  expect(key).not.toBe('');
   await tell(page, 'Forget everything');
   await page.getByRole('button', { name: 'Forget everything' }).click();
   await expect(page.getByRole('button', { name: 'Begin again' })).toBeVisible();
   await expect(bar(page)).toHaveCount(0);
-  expect(await holding(page, 'ladder')).toEqual([]);
+  expect(await lockedKey(page), 'the key is gone, so nobody can open what the disk still holds').not.toBe(key);
+  expect(await page.evaluate(() => sessionStorage.length + localStorage.length)).toBe(0);
   await page.getByRole('button', { name: 'Begin again' }).click();
   await expect(page.getByText('Nothing yet.', { exact: false })).toBeVisible();
   await expect(page.getByText('ladder')).toHaveCount(0);

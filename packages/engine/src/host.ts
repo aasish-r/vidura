@@ -111,7 +111,7 @@ export function createEngine(o: Options): Host {
   const bare = (): Ctx => { const store = life.store, w: World = { s: store, now: Math.floor(o.clock() / 60_000), zone: o.zone, me }; return { s: store, w, f, place: { kind: 'web' }, address: '', country: countryOf(o.locale, o.zone), today: dayToday(w), now: wallAt(w.now, w.zone), id: newId }; };
   const ctx = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    return { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(vault?.account.vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    return { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
   };
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
   let joining: Promise<Vault> | undefined, keys: ReturnType<typeof keysOf> | undefined, keyless = false, wantsFinger = false, inviteHeld: string | undefined, over = false;
@@ -148,7 +148,9 @@ export function createEngine(o: Options): Host {
   };
   const way: Relay | undefined = o.relay ?? (o.joins && relayOver({ post: o.joins.post, async tickets(kind) { const { account } = await joined(); if (!account.vault) throw new Error('no vault'); const r = await account.call('tickets', { kind }); return 'no' in r ? 'full' : r.tickets; } }));
   /** An account may ask. Before the vault is open, whether this device has one is read from the disk. */
-  const reached = (): boolean => !!o.relay || (vault ? !!vault.account.vault : hasSlot('vault'));
+  const reached = (): boolean => !!o.relay || hasVault();
+  /** Is there a locked copy on the server? An invite that still waits for a connection has made none. */
+  const hasVault = (): boolean => (vault ? !!vault.account.vault : hasSlot('vault'));
   /** May words leave for a model? The person says so once, and nothing goes before that, whoever asks: every job passes here. */
   const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!way || (o.reach ?? reached)() === false) return 'alone'; const t = life.store.find(CONSENT); return !t ? 'ask' : t.state === 'open' ? 'yes' : 'no'; };
   const relay: Relay = async (job, input) => { const m = model(); return m === 'yes' ? way!(job, input) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
@@ -179,7 +181,16 @@ export function createEngine(o: Options): Host {
         return change(() => { const c = ctx(), ch = c.s.commit(me, [sealedLine(c, cmd.kind, got.locked)]); return { ok: true, ...(ch.ops.length ? { change: ch.at } : {}) }; });
       }
       case 'file': {
-        if (!cmd.bytes.length || cmd.bytes.length > 25_000_000) return { ok: false, line: L.fileSize }; if (papers) return papers.hand({ bytes: cmd.bytes, type: cmd.type, name: cmd.name }); const id = newId();
+        if (!cmd.bytes.length || cmd.bytes.length > 25_000_000) return { ok: false, line: L.fileSize };
+        const at = cmd.here?.to === 'note' && life.store.find(cmd.here.id)?.role === 'note' ? cmd.here.id : undefined;
+        if (at || (cmd.here?.to === 'notes' && cmd.type.startsWith('image/'))) {
+          const id = newId(), note = at ?? newId();
+          return change(() => {
+            const c = ctx(), base = { by: me, via: 'said' as const, made: c.now }, ch = c.s.commit(me, [...(at ? [] : [{ ...base, id: note, role: 'note' as const, name: cmd.name.replace(/\.[^.]+$/, '') || L.aPicture }]), { ...base, id, role: 'file', name: cmd.name, parent: note, file: { type: cmd.type, size: cmd.bytes.length } }]);
+            return { ok: true, change: ch.at, line: at ? L.keptWithNote : L.keptAsNote, go: { to: 'note', id: note } };
+          }, () => stored(id, cmd.bytes));
+        }
+        if (papers) return papers.hand({ bytes: cmd.bytes, type: cmd.type, name: cmd.name }); const id = newId();
         return change(() => { const c = ctx(), ch = c.s.commit(me, [{ id, role: 'file', name: cmd.name, by: me, via: 'said', made: c.now, file: { type: cmd.type, size: cmd.bytes.length } }]); return { ok: true, change: ch.at }; }, () => stored(id, cmd.bytes));
       }
       case 'read': {
@@ -194,7 +205,7 @@ export function createEngine(o: Options): Host {
       case 'choose': return turns.choose(cmd.turn, cmd.key);
       case 'forgetEverything': {
         // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.
-        const line = L.allForgotten(o.place?.().kind ?? 'web', !!vault?.account.vault || hasPlace());
+        const line = L.allForgotten(o.place?.().kind ?? 'web', hasVault());
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.stop(); vault = undefined; joining = undefined; inviteHeld = undefined; }
         files.clear(); papers?.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }

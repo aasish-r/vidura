@@ -21,10 +21,28 @@ async function agree(e: Host): Promise<void> {
   }
   const goals = await e.once('track', { page: 'goals' }), fund = goals.groups.flatMap((g) => g.cards).find((x) => x.id === 'fund'), own = await e.once('line', { id: 'fund' }), have = (await e.once('haveOwe', {})).have.find((r) => r.id === 'fund');
   if (fund) { assert.ok(own.text.startsWith(fund.value), `${own.text} ${fund.value}`); if (have) assert.equal(have.right, fund.value); assert.equal((await e.once('goal', { id: 'goa' })).cards.find((x) => x.id === 'fund')!.value, fund.value); if (own.kinds && card) assert.deepEqual(own.kinds, card.bars); }
+  await sameEverywhere(e);
   for (const r of (await e.once('haveOwe', {})).have) assert.ok((await e.once('line', { id: r.id })).text.startsWith(r.right!), `${r.name}: ${r.right} in the list, and on its own page ${(await e.once('line', { id: r.id })).text}`);
   let bell = -1; e.status((s) => { bell = s.bell; })(); const b = await e.once('bell', {}); if (bell >= 0) assert.equal(bell, b.tasks.length + b.questions.filter((q) => !q.decided).length, 'the bell and its page');
   const day = await e.once('day', { day: e.ctx().today }), week = await e.once('week', { day: e.ctx().today }), loose = Number(/(\d+) without/.exec(day.rest?.next?.text ?? '')?.[1] ?? 0); assert.equal(week.noDay.count, loose, 'the week and the day count the same things without a day');
   const w = await e.once('tasks', { side: 'work' }), p = await e.once('tasks', { side: 'personal' }); assert.deepEqual(w.counts, p.counts); const known = await e.once('known', {}); assert.equal((await e.once('you', {})).groups[0].rows[0].right, known.groups.length ? known.note.split('.')[0] : '0 things');
+}
+/** Track and every page under it. A line's figure is one figure: on Track, on its goal, in what is had and owed, on its own page and at the end of its drawing. */
+async function sameEverywhere(e: Host): Promise<void> {
+  const pages = await Promise.all((['goals', 'money', 'body', 'time'] as const).map((page) => e.once('track', { page }))), own = await e.once('haveOwe', {}), held = new Map([...own.have, ...own.owe].map((r) => [r.id, r.right!])), first = await e.once('track', {});
+  assert.equal(first.page, first.pages![0] ?? 'goals'); for (const t of pages) assert.equal(t.pages!.includes(t.page!), !!(t.groups.length || t.rows.length || t.coming.length || t.medicines!.length), 'a word is there when its page has something');
+  const onTrack = new Map<string, string>(), cards = pages.flatMap((t) => t.groups.flatMap((g) => g.cards)).filter((k) => k.go.to === 'line' && k.go.id === k.id);
+  for (const k of cards) {
+    const line = await e.once('line', { id: k.id }), figure = k.name === 'Put away' ? k.note! : k.value; assert.equal(onTrack.get(k.id) ?? figure, figure, `${k.name} on two pages`); onTrack.set(k.id, figure);
+    if (!k.tooFew && !/none noted/.test(figure)) assert.ok(line.text.toLowerCase().includes(figure.toLowerCase()), `${k.name}: ${figure} on Track, and on its own page ${line.text}`); else if (k.tooFew) assert.equal(line.text, k.tooFew);
+    if (held.has(k.id) && k.drawing) { const end = k.drawing.lived.flat().at(-1)!; assert.equal(end.value.replace(/ left$/, ''), held.get(k.id), `${k.name}: the end of its drawing`); assert.equal(line.drawing!.lived.flat().at(-1)!.value, end.value); assert.equal(line.list[0]?.value ?? end.value, end.value); }
+  }
+  for (const g of pages[0].groups) {
+    const own = await e.once('goal', { id: (g.go as { id: string }).id }); assert.deepEqual(own.cards.map((k) => [k.id, k.value, k.aim]), g.cards.map((k) => [k.id, k.value, k.aim]), `${g.name} on Track and on its own page`);
+    const spent = own.given.find((r) => r.id === 'money'), all = await e.once('entries', { line: (g.go as { id: string }).id }), rows = all.groups.flatMap((x) => x.rows);
+    if (spent) { assert.equal(rupees(spent.right!.split(', ')[0].replaceAll(',', '')), rows.reduce((n, r) => n + rupees(r.right), 0), `${g.name}: what was spent on it`); assert.equal(Number(/(\d+) entr/.exec(spent.right!)![1]), rows.length); assert.equal(rupees(/^(\S+) is/.exec(all.line!)![1]), rows.reduce((n, r) => n + rupees(r.right), 0)); } else assert.equal(rows.length, 0);
+  }
+  const body = pages[2], health = await e.once('health', {}); for (const r of body.coming) assert.deepEqual(health.coming.find((x) => x.id === r.id), r); const papers = body.rows.find((r) => r.name === 'Papers'); if (papers) assert.equal(papers.right, String(health.papers.length));
 }
 test('a deposit ticked before its day is done today, on all five places, and is not asked for again; a tick taken off puts its day back', async () => {
   for (const id of ['dep1', 'dep3']) {

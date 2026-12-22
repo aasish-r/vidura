@@ -4,7 +4,7 @@ import { Store } from './store.ts';
 import { addDays, instant, wall } from './time.ts';
 import type { World } from './futures.ts';
 import { at, H, pay, restart, rs, T } from './make.ts';
-import { autumn, OPENING } from './meera-autumn.ts';
+import { autumn, EMI, OPENING } from './meera-autumn.ts';
 export { at, H, pay, reads, rs, T } from './make.ts';
 
 export const IST = 'Asia/Kolkata', TODAY = '2026-12-17';
@@ -25,7 +25,7 @@ export function meera(o: Opts = {}): Store {
     T('homefund', 'line', 'Home together', { parent: 'home', with: 'arjun', line: { unit: 'INR', shape: 'level', kind: 'fund', start: rs(970_000) }, target: { value: rs(2_500_000), by: '2028-06-30', since: '2026-01-01', start: rs(800_000) } }),
     // only watched: no target, so no path
     T('sleep', 'line', 'Sleep', { page: 'body', line: { unit: 'min', shape: 'mean', kind: 'body' } }), T('weight', 'line', 'Weight', { page: 'body', line: { unit: 'g', shape: 'level', kind: 'body' } }), T('steps', 'line', 'Steps', { page: 'body', line: { unit: 'count', shape: 'mean', kind: 'body' } }),
-    T('account', 'line', 'Salary account', { ends: ['1234'], line: { unit: 'INR', shape: 'level', kind: 'account', start: 0 } }), T('card', 'line', 'Credit card', { ends: ['4321'], line: { unit: 'INR', shape: 'level', kind: 'loan', start: 0 } }), T('loan', 'line', 'Car loan', { page: 'money', line: { unit: 'INR', shape: 'level', kind: 'loan', start: -rs(210_000) } }), T('mf', 'line', 'Mutual funds', { line: { unit: 'INR', shape: 'level', kind: 'fund', start: rs(337_000) } }),
+    T('account', 'line', 'Salary account', { ends: ['1234'], line: { unit: 'INR', shape: 'level', kind: 'account', start: 0 } }), T('card', 'line', 'Credit card', { ends: ['4321'], line: { unit: 'INR', shape: 'level', kind: 'loan', start: 0 } }), T('loan', 'line', 'Car loan', { page: 'money', line: { unit: 'INR', shape: 'level', kind: 'loan', start: -rs(210_000 + 3 * EMI) } }), T('mf', 'line', 'Mutual funds', { line: { unit: 'INR', shape: 'level', kind: 'fund', start: rs(337_000) } }),
     ...['Food', 'Travel', 'Bills', 'Shopping', 'Rent', 'Outings', 'Insurance'].map((x) => T(x.toLowerCase(), 'line', x, { parent: 'spending', line: { unit: 'INR', shape: 'sum', kind: 'spend' } })), T('spending', 'line', 'Spending', { page: 'money', line: { unit: 'INR', shape: 'sum', kind: 'spend' } }),
     T('outside', 'line', 'Before Vidura', { line: { unit: 'INR', shape: 'level' } }), T('salary', 'line', 'Salary', { line: { unit: 'INR', shape: 'sum', kind: 'income' } }),
     // the frame of a day and its rhythms
@@ -52,7 +52,7 @@ export function meera(o: Opts = {}): Store {
     T('call', 'task', 'Call Amma', { about: 'amma', needs: { windows: [{ from: '19:00', to: '22:00' }] }, minutes: 25 }),
     // what repeats in money
     T('rentday', 'rhythm', 'Rent', { serves: 'rent', rule: { freq: 'month', monthDay: 1, from: '2027-01-01' }, does: pay('account', 'rent', 22_000) }),                                       // amount ASSUMED
-    T('pay', 'rhythm', 'Salary', { rule: { freq: 'month', monthDay: 31, from: '2026-12-31' }, does: pay('salary', 'account', 85_000) }), T('sip', 'rhythm', 'Mutual fund, monthly', { rule: { freq: 'month', monthDay: 15, from: '2026-12-15' }, does: pay('account', 'mf', 5_000) }),  // salary ASSUMED
+    T('emi', 'rhythm', 'Car loan', { rule: { freq: 'month', monthDay: 5, from: '2027-01-05' }, does: pay('account', 'loan', EMI) }), T('pay', 'rhythm', 'Salary', { rule: { freq: 'month', monthDay: 31, from: '2026-12-31' }, does: pay('salary', 'account', 85_000) }), T('sip', 'rhythm', 'Mutual fund, monthly', { rule: { freq: 'month', monthDay: 15, from: '2026-12-15' }, does: pay('account', 'mf', 5_000) }),  // salary ASSUMED
     // known lines, the card, a kept card, a note, a question
     T('address', 'known', 'I call you madam.', { about: 'meera', always: true, text: 'madam' }),
     ...['You live in Bengaluru, on India time.', 'You work Monday to Friday, 09:30 to 18:00.', 'Arjun is your husband. Amma is your mother. Asha is a close friend.', 'Your goals now: deep work, the 10K, the Goa fund, a home with Arjun.', 'Sleep comes first. I plan nothing past 23:15 unasked.', 'I do not ask about renewals under ₹2,000. I check one in twenty.', 'I ask before any spending that cuts a shared goal.', 'An evening out is usually worth it to you.', 'You write in English and mix in Hindi.'].map((x, i) => T(`k${i + 1}`, 'known', x, { about: 'meera', always: true })),

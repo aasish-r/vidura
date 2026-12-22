@@ -6,8 +6,8 @@ export const say = async (page: Page, words: string) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('.turn .voice')).toBeVisible();
 };
-/** `own`: a new person's records, which are empty, in place of the demo. */
-export interface Shot { name: string; own?: true; at?: string; moment?: string; act?: (page: Page) => Promise<unknown> }
+/** `own`: a new person's records, which are empty, in place of the demo. `before`: done before the page is opened. */
+export interface Shot { name: string; own?: true; at?: string; moment?: string; act?: (page: Page) => Promise<unknown>; before?: (page: Page) => Promise<unknown> }
 
 export const PHONE: Shot[] = [
   { name: 'Main' },
@@ -53,6 +53,7 @@ export const LAPTOP: Shot[] = [
 ];
 
 export async function open(page: Page, s: Shot) {
+  await s.before?.(page);
   await page.goto(`/${s.own ? '' : `?demo${s.moment ? `=${s.moment}` : ''}`}${s.at ?? ''}`);
   // A page whose records have not come is a picture of nothing.
   const filled = () => expect(page.locator('[aria-busy=true]')).toHaveCount(0, { timeout: 15_000 });

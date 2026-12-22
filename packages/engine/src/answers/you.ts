@@ -58,10 +58,10 @@ export const youViews: Impl<YouViews> = {
   you(c) {
     const here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => reads(c, k)).length + (handed(c).length ? 1 : 0);
     return {
-      name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress, devices: c.place.devices ?? [{ id: 'this', name: here === 'phone' ? L.thisPhone : L.thisDevice, note: '', thisOne: true }],
-      groups: [{ title: L.aboutYouHead, rows: [{ id: 'known', name: L.aboutYou, right: c.f.count(n, 'thing', 'things'), go: { to: 'known' } }, { id: 'sealed', name: L.sealed, note: L.sealedNote, right: c.f.count(shut, 'thing', 'things'), go: { to: 'sealed' } }] },
+      name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress,
+      groups: [{ title: L.aboutYouHead, rows: [{ id: 'known', name: L.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : L.none, go: { to: 'known' } }, { id: 'sealed', name: L.sealed, note: L.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : L.none, go: { to: 'sealed' } }] },
         { title: L.connected, rows: [{ id: 'reads', name: L.whatIRead, right: L.someOn(on, can.length + 1), go: { to: 'reads' } }] },
-        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'recovery', name: L.recoveryKey, right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }, { id: 'devices', name: L.keys.yourDevices, ...(c.place.copy ? { note: c.place.copy } : {}), go: { to: 'devices' } }] }],
+        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: c.place.copy ?? L.copy.none, go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }] }],
       exits: [{ id: 'export', name: L.exits.all, note: L.exits.allNote, say: L.exits.all }, { id: 'forget', name: L.exits.none, note: L.exits.noneNote, say: L.exits.none }],
     };
   },
@@ -86,7 +86,7 @@ export const youViews: Impl<YouViews> = {
     };
   },
 
-  card(c) { const all = cardLines(c); return { rows: all.map((t) => factRow(c, t)), free: Math.max(0, ON_CARD - all.length), line: L.cardLine(all.length), foot: L.cardFoot(ON_CARD) }; },
+  card(c) { const all = cardLines(c); return { rows: all.map((t) => factRow(c, t)), free: Math.max(0, ON_CARD - all.length), line: L.cardLine(all.length), foot: L.cardFoot(ON_CARD, all.length) }; },
 
   fact(c, { id }) {
     const t = c.s.find(id); if (t?.role !== 'known' || t.sealed) return { text: '', about: '', from: { text: '' }, since: '', replaces: [], usedIn: [], always: false, source: '', words: '', ask: '', foot: '' };

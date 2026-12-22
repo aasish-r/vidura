@@ -9,7 +9,7 @@ concurrency: { group: 'web-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   pictures:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -63,7 +63,7 @@ jobs:
         timeout-minutes: 6
       - run: npx vite build && npm run world
         working-directory: apps/web
-      - name: Break five promises of these, one at a time
+      - name: Break these promises, one at a time
         run: node e2e/breaks.mjs world
         working-directory: apps/web
       - uses: actions/upload-artifact@v4

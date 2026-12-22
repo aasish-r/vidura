@@ -26,7 +26,11 @@ async function openDrawer(): Promise<{ db: IDBDatabase; key: CryptoKey }> {
 
 let opened: ReturnType<typeof openDrawer> | undefined, over = false;
 /** A browser that refused once is asked again the next time. */
-const drawer = () => over ? Promise.reject(new Error('forgotten')) : (opened ??= openDrawer().catch((e: unknown) => { opened = undefined; throw e; }));
+function drawer() {
+  if (over) return Promise.reject(new Error('forgotten'));
+  opened ??= openDrawer().catch((e: unknown) => { opened = undefined; throw e; });
+  return opened;
+}
 
 export async function read<T>(name: string): Promise<T | undefined> {
   try {

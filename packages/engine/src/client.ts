@@ -42,7 +42,7 @@ export function openEngine(make: () => Worker, given: Start, shell?: Shell, app?
   const letGo = (line: string, mine: boolean) => {
     if (going) { going.mine ||= mine; return done!; }
     going = { line, mine }; if (!mine) { end(); engine.end(nothingYet(start, { trouble: 'forgetting' })); }
-    return (done = Promise.resolve(app?.letGo()).catch(() => {}).then(() => { leave(); }));
+    done = Promise.resolve(app?.letGo()).catch(() => {}).then(() => { leave(); }); return done;
   };
   const gone = (line: string) => { if (over) return; over = true; if (!going?.mine) end(); app?.gone(going?.line ?? line); };
   /** The window that asked may be closed before it is done. When its lock is free and nobody has said the end, a worker of ours looks how it ended, and finishes it. */

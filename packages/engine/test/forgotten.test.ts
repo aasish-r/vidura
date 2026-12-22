@@ -60,6 +60,11 @@ test('every field of every job is known: whoever adds one says here whose words 
   const theirs = ['now', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums'], background = ['read_paper', 'file_entry', 'guess'];      // those hang on no sentence, and no engine asks them yet
   for (const [job, { fields }] of Object.entries(jobs)) if (!background.includes(job)) for (const f of Object.keys(fields)) assert.ok(theirs.includes(f) || taken.includes(f), `${job}.${f}`);
 });
+test('a fund that was offered to give way leaves the question with its name', async () => {
+  const fund = (id: string, name: string) => T(id, 'line', name, { line: { kind: 'fund', unit: 'INR', shape: 'level' }, target: { value: 900_000, by: '2027-06-30', since: '2026-09-01', start: 0 } }), sql = nodeSql(), { e } = made(parrot({ ...film, amount: '600' }), { sql }); await yes(e);
+  e.change(() => e.store.commit('me', [account, fund('x', `${WORD} trip`), fund('y', 'Roof'), ...['x', 'y'].map((id) => H(`m${id}`, { state: 'planned', when: { day: '2027-01-05' }, effects: [{ thing: 'acct', kind: 'moves', n: -50_000, unit: 'INR' }, { thing: id, kind: 'moves', n: 50_000, unit: 'INR' }] }))]));
+  const t = await e.say('Should I go to the film tonight at 7:30? 600'); assert.match(JSON.stringify(t.question ?? t), HOLDS); await e.run({ do: 'forget', id: 'x' }); assert.doesNotMatch(JSON.stringify([e.store.get(t.id), await e.once('turn', { id: t.id })]), HOLDS);
+});
 /** A clock that goes on, so that the sentence before is the one before. */
 const going = () => { let at = Date.UTC(2026, 11, 17, 6, 30); return () => (at += 20_000); };
 test('the next sentence took the last answer along: words that came into that from a note are gone from there too', async () => {
@@ -91,7 +96,7 @@ async function town(act: Act = A('ask_words', { what: 'boat' })) {
   let time = Date.UTC(2026, 11, 17, 11, 12); const server = new MemoryServer(() => time), cut = new Set<string>(), clock = () => (time += 1000);
   const device = async (name: string) => {
     const sql = nodeSql(), { e, went, way } = made(parrot(act), { sql, clock }), transport = server.transport(() => { if (cut.has(name)) throw new Offline('cut'); });
-    const v = await e.vault({ seeds: wallet(), transport, host: 'app.example', clockwork: { now: () => time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async () => { await new Promise((d) => { setImmediate(d); }); } }); return { e, went, way, v, sql };
+    const v = await e.vault({ seeds: wallet(), transport, host: 'app.example', clockwork: { now: () => time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async () => { await new Promise((d) => { setTimeout(d, 10); }); } }); return { e, went, way, v, sql };
   };
   type Dev = Awaited<ReturnType<typeof device>>;
   const link = async (from: Dev, to: Dev) => { const secret = newLinkSecret(), [old, fresh] = await Promise.all([from.v.account.linkOther(secret), to.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]); };

@@ -117,7 +117,7 @@ async function town() {
   let time = Date.UTC(2026, 11, 17, 11, 12); const server = new MemoryServer(() => time), cut = new Set<string>(), clock = () => (time += 1000), sql = { a: nodeSql(), b: nodeSql() };
   const device = async (name: string, on: NodeSql, answer: () => unknown) => {
     const { e, went, way } = made(answer, { sql: on, clock }), transport = server.transport(() => { if (cut.has(name)) throw new Offline('cut'); });
-    const v = await e.vault({ seeds: wallet(), transport, host: 'app.example', clockwork: { now: () => time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async () => { await new Promise((d) => { setImmediate(d); }); } }); return { e, went, way, v };
+    const v = await e.vault({ seeds: wallet(), transport, host: 'app.example', clockwork: { now: () => time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async () => { await new Promise((d) => { setTimeout(d, 10); }); } }); return { e, went, way, v };
   };
   const link = async (from: typeof a, to: typeof a) => { const secret = newLinkSecret(), [old, fresh] = await Promise.all([from.v.account.linkOther(secret), to.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]); };
   const a = await device('a', sql.a, () => task), b = await device('b', sql.b, () => task); await a.v.account.begin(server.invite()); await a.v.go(); await a.v.account.newPaper(); await a.v.account.wroteDown(); await link(a, b); await b.v.go(); await yes(a.e); await a.v.go(); await b.v.go();

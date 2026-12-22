@@ -57,6 +57,17 @@ test('the question before anything goes to a model stands under the first senten
   await tell(page, HARD); await expect(page.locator('.turn .voice')).toContainText('Kept, and not read'); await expect(button(page, 'Yes, they may')).toHaveCount(0);
   await button(page, 'Make it a task').click(); await expect(button(page, 'Make it a task')).toHaveCount(0); await expect(filed(page)).toHaveText(new RegExp(HARD)); await expect(button(page, 'Undo')).toBeVisible();
 });
+test('a new person saves for something each month, asks about a purchase, and the cost names that goal; its page says so', async ({ page }) => {
+  await page.goto('/?demo=new'); await button(page, 'Madam').click();
+  await tell(page, 'Save 10,000 a month for Goa'); await expect(page.locator('.turn .voice')).toContainText('₹10,000 monthly, from Fri 1 Jan');
+  await tell(page, 'Should I buy shoes for 5,000?'); await button(page, 'Yes, they may').click();
+  await expect(page.getByText("₹5,000 out of January's Goa deposit")).toBeVisible();
+  // A second goal: now it cannot be known, so it is asked, once.
+  await tell(page, 'Save 5,000 every month for a laptop'); await tell(page, 'Should I buy shoes for 5,000?'); await expect(page.getByText('Which one gives way?')).toBeVisible();
+  await button(page, 'Laptop').click(); await expect(page.getByText("₹5,000 out of January's Laptop deposit")).toBeVisible(); await expect(page.getByText('Laptop gives way from now on.')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/track/goals'; }); await page.getByRole('link', { name: /^Goa / }).click(); await page.getByRole('link', { name: 'Goa', exact: true }).click(); await expect(page.getByText('comes out of the next deposit for Laptop')).toBeVisible();
+  await button(page, 'Let this one give way').click(); await expect(page.locator('p.hidden[role="status"]'), 'what is true now is read aloud').toHaveText('Goa gives way from now on.'); await expect(page.getByText('comes out of the next deposit here')).toBeVisible(); await button(page, 'Undo').click(); await expect(page.getByText('comes out of the next deposit for Laptop')).toBeVisible();
+});
 test('after a yes the sentence is read where it stands', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD);
   await button(page, 'Yes, they may').click(); await expect(page.getByText('Now in your Vidura')).toBeVisible(); await expect(page.locator('.turn .said')).toHaveText(HARD); await expect(filed(page)).toContainText('landlord about the heating');

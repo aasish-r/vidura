@@ -128,7 +128,8 @@ export interface Ask { of: 'count' | 'sum' | 'level'; thing: Id; per: 'day' | 'w
 export const MINE = new Set(['parent', 'page', 'always', 'takesSpare']);
 
 /** Fields that hold a person's own words. When two devices wrote different ones, both are kept (R1); every other field is last writer wins. */
-export const WORDS = new Set(['name', 'text', 'told']);
+/** `locked` is what a person sealed: nobody can compare two of them without the lock, so two that were sealed apart both stand until the person has chosen. */
+export const WORDS = new Set(['name', 'text', 'told', 'locked']);
 /** A field that a later version adds for a person's own words has a name that ends in `Words`. So the first release merges it the same way, and two devices never differ over it. */
 export const isWords = (f: string): boolean => WORDS.has(f) || f.endsWith('Words');
 

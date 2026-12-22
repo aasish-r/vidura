@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, type Day, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, wallAt, type World, wrong } from '@vidura/core';
+import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, wallAt, type World, wrong } from '@vidura/core';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { calmly } from './calm.ts';
 import { answers } from './answers/index.ts';
@@ -21,7 +21,7 @@ import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
 import { countryOf } from './place.ts';
 import { CONSENT, covered, isHeld, waits } from './reply.ts';
 import type { Sql } from './sql.ts';
-import { sealedAt } from './sealed.ts';
+import { sealedAt, sealedValues } from './sealed.ts';
 import { sealedLine, turnsOf } from './turns.ts';
 import type { Vault, VaultSetup } from './vault.ts';
 import { whoCame } from './told.ts';
@@ -140,6 +140,10 @@ export function createEngine(o: Options): Host {
   const ctxNow = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
     const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    c.wrote = (at) => {
+      const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
+      return { where: where ?? L.keys.aDevice, when: `${spoken(f, w.slice(0, 10), c.today)} at ${f.clock(w)}` };
+    };
     if (papers) c.papers = () => papers.open(c); return c;
   };
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
@@ -153,7 +157,7 @@ export function createEngine(o: Options): Host {
     const ds = all.filter((h) => h.kind === 'device'), ways = every.filter((h) => h.kind !== 'device');
     const v = vault?.status(bare());
     const last = vault?.copied(), old = v && (v.stopped ? v.copy : v.sync !== 'synced' && last !== undefined && o.clock() - last > 3 * 864e5 ? L.noCopySince(v.lastSynced ?? '') : undefined);
-    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h), thisOne: h.me })) } : {}), ways: ways.map((h) => ({ id: h.id, name: h.kind === 'paper' ? L.keys.paper : L.keys.passkey, note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today)} at ${f.clock(wallAt(Math.floor(h.until / 60_000), o.zone))}`) : since(h), ...(h.unsure ? { unsure: true as const } : {}) })), ...whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins!.name : named(id)?.name ?? L.keys.aDevice), f, day, today) };
+    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, ...(vault?.account.sealedGone ? { sealedGone: true as const } : {}), paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h), thisOne: h.me })) } : {}), ways: ways.map((h) => ({ id: h.id, name: h.kind === 'paper' ? L.keys.paper : L.keys.passkey, note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today)} at ${f.clock(wallAt(Math.floor(h.until / 60_000), o.zone))}`) : since(h), ...(h.unsure ? { unsure: true as const } : {}) })), ...whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins!.name : named(id)?.name ?? L.keys.aDevice), f, day, today) };
   };
   /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. */
   const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || h.kind !== 'device') && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : h.kind === 'paper' ? L.keys.paper : L.keys.passkey, by: me, via: 'said' as const, made: ctx().now })))); };
@@ -164,18 +168,31 @@ export function createEngine(o: Options): Host {
       vault: joined, base: o.joins!.base, app: o.place?.().kind === 'phone', nameOf: (id) => life.store.find(`holder:${id}`)?.name ?? L.keys.aDevice,
       invite: { get: () => inviteHeld, set(code) { inviteHeld = code; if (o.sql) o.sql.transaction([code ? keep('invite', code) : { sql: "DELETE FROM kept WHERE k = 'invite'" }]); } },
       changed(what) { try { nameThem(); } catch { /* a name is not worth a failure */ } refresh(); if (what === 'joined') readWaiting(true); },
-      async reveal(kind) { const t = sealedAt(life.store, kind).thing; if (!t?.locked) return undefined; const got = await (await joined()).reveal([{ id: t.id, locked: t.locked }]); if (got === 'finger') { refresh(); throw new (await import('@vidura/sync')).Shut(); } return got[0]; },
+      async reveal(kind) {
+        const all = sealedValues(life.store, kind); if (!all.length) return undefined; const got = await opened(all, all.length > 1); if (all.length === 1) return { value: got[0] };
+        // The lock is open, so this is the moment to see that nobody has to choose: twice the same number.
+        if (got[0] && got.every((v) => v === got[0])) { settle(kind, all[0].at); return { value: got[0], line: L.keys.same }; }
+        return { values: all.map(({ at }, i) => ({ key: at, ...(got[i] ? { value: got[i] } : {}) })) };
+      },
+      async settle(kind, key) { 
+        const all = sealedValues(life.store, kind), i = all.findIndex((x) => x.at === key); if (i < 0) return false; const got = await opened(all, true);
+        // One that nothing opens is not chosen over one that opens. Where none does, either may stay, so that there is room again for a new one.
+        if (!got[i] && got.some(Boolean)) return false; settle(kind, key); return true;
+      },
       upTo() { const at = Math.max(0, ...[...life.store.seen].filter(([d]) => d !== life.store.device).map(([, s]) => timeOf(s))); if (!at) return ''; const w = wallAt(Math.floor(at / 60_000_000), o.zone), c = bare(); return `${spoken(f, w.slice(0, 10), c.today)} at ${f.clock(w)}`; },
     });
     return keys;
   };
-  const lockIt = async (kind: string, value: string, anew?: boolean): Promise<{ locked?: string } | 'finger' | 'lost' | 'none'> => {
+  const opened = async (some: { id: Id; locked: string }[], all: boolean): Promise<string[]> => { const got = await (await joined()).reveal(some, all); if (got === 'finger') { refresh(); throw new (await import('@vidura/sync')).Shut(); } return got; };
+  /** One of those that were sealed apart stands, and the others are knowingly replaced. Nothing, if it was settled elsewhere meanwhile. */
+  const settle = (kind: string, at: string): void => { change(() => { const one = sealedValues(life.store, kind).find((x) => x.at === at); if (one) life.store.settle(me, one.id, 'locked', one.locked); }); };
+  const lockIt = async (kind: string, value: string, anew?: boolean): Promise<{ locked?: string } | 'finger' | 'lost' | 'none' | 'offline'> => {
     if (o.seal) { await o.seal(kind, value); return {}; } if (!o.joins || lockHere() === 'none') return 'none'; return (await joined()).conceal(sealedAt(life.store, kind).id, value, anew);
   };
   /** Everything sealed, for one file. Used and dropped. */
   const secrets = async (): Promise<Secrets | undefined> => {
-    wantsFinger = false; const all = Object.keys(SEALS).map((k) => ({ k, t: sealedAt(life.store, k).thing })).filter((x) => x.t?.locked); if (!o.joins || !all.length) return undefined;
-    const got = await (await joined()).reveal(all.map(({ t }) => ({ id: t!.id, locked: t!.locked! })), true); if (got === 'finger') { wantsFinger = true; return undefined; } return Object.fromEntries(all.map(({ k }, i) => [k, [got[i]]])) as Secrets;
+    wantsFinger = false; const all = Object.keys(SEALS).flatMap((k) => sealedValues(life.store, k).map((t) => ({ k, t }))); if (!o.joins || !all.length) return undefined;
+    const got = await (await joined()).reveal(all.map(({ t }) => t), true); if (got === 'finger') { wantsFinger = true; return undefined; } return Object.fromEntries(Object.keys(SEALS).flatMap((k) => { const mine = got.filter((v, i) => all[i].k === k && v); return mine.length ? [[k, mine]] : []; })) as Secrets;
   };
   const way: Relay | undefined = o.relay ?? (o.joins && relayOver({ post: o.joins.post, ...(o.joins.reaches ? { reaches: o.joins.reaches } : {}), async tickets(kind) { const { account } = await joined(); if (!account.vault) throw new Error('no vault'); const r = await account.call('tickets', { kind }); return 'no' in r ? 'full' : r.tickets; } }));
   /** An account may ask. Before the vault is open, whether this device has one is read from the disk. */
@@ -212,8 +229,11 @@ export function createEngine(o: Options): Host {
     switch (cmd.do) {
       case 'seal': {
         const name = SEALS[cmd.kind]; if (!name || !cmd.value.trim()) return { ok: false }; const value = tidied(cmd.kind, cmd.value); if (!value) return { ok: false, line: L.keys.notThisKind[cmd.kind] ?? L.notWritten };
+        const there = () => sealedValues(life.store, cmd.kind).map((x) => x.at).join(), was = there(); if (was.includes(',')) return { ok: false, line: L.keys.twoFirst(name) };
         if (sealedAt(life.store, cmd.kind).thing?.sealed && !cmd.over) return { ok: false, taken: true, line: L.sealedAlready(name) };
-        const got = await lockIt(cmd.kind, value, cmd.over); if (got === 'finger') { refresh(); return { ok: false, need: 'finger' }; } if (got === 'lost') return { ok: false, taken: true, line: L.keys.sealAnew }; if (got === 'none') return { ok: false, line: L.noLock };
+        const got = await lockIt(cmd.kind, value, cmd.over); if (got === 'finger') { refresh(); return { ok: false, need: 'finger' }; } if (got === 'lost') return { ok: false, taken: true, line: L.keys.sealAnew }; if (got === 'none') return { ok: false, line: L.noLock }; if (got === 'offline') return { ok: false, line: L.keys.offline };
+        // Another device's came in while the lock was being opened. The yes was not for that one.
+        if (there() !== was) return { ok: false, taken: true, line: L.sealedAlready(name) };
         return change(() => { const c = ctx(), ch = c.s.commit(me, [sealedLine(c, cmd.kind, got.locked)]); return { ok: true, ...(ch.ops.length ? { change: ch.at } : {}) }; });
       }
       case 'file': {
@@ -299,7 +319,7 @@ export function createEngine(o: Options): Host {
       if (over) { opened.stop(); throw new Error('the records are elsewhere now'); } vault = opened;
       return vault;
     },
-    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } },
+    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { if (cmd.do === 'seal') vault?.account.shut(); } },        // one touch is for one thing, also when that came to nothing
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };

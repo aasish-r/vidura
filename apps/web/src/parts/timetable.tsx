@@ -2,6 +2,7 @@
 // With large text the grid cannot hold its words, so the same week is a list of days, each with its bar.
 import type { Out } from '@vidura/engine';
 import { clockAt, layOut, NIGHT_LINE } from './blocks.ts';
+import { wide } from './frame.tsx';
 import { lift } from './lift.ts';
 import { To } from './link.tsx';
 import { StripRow } from './rows.tsx';
@@ -18,7 +19,7 @@ const movable = (b: Block) => (b.kind === 'planned' || b.kind === 'new') && b.go
 const minutes = (n: number) => `calc(${n} * var(--minute))`;
 
 function Column({ day, now, week, onMove }: { day: Day; now?: number; week: Week; onMove?: OnMove }) {
-  const sleeps = day.blocks.filter(isSleep), rest = layOut(day.blocks.filter((b) => !isSleep(b)));
+  const sleeps = day.blocks.filter(isSleep), rest = layOut(day.blocks.filter((b) => !isSleep(b))).map((p) => (p.block.daily && !wide.value ? { ...p, named: false } : p));   // on a phone a name that is the same every evening would only be cut: the outline is enough, and the day has the name
   const pick = (b: Block) => (onMove && movable(b) ? (e: PointerEvent) => lift(e, b, week.minutes, (days, at) => {
     onMove(b.id, week.days[week.days.indexOf(day) + days].day, clockAt(week.from, at));
   }) : undefined);

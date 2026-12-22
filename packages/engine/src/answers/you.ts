@@ -45,6 +45,8 @@ const CAME: Record<(typeof READS)[number], (h: Happening) => boolean> = {
   screen: (h) => h.via === 'measured' && (h.id.startsWith('screen:') || h.effects.some((e) => e.thing === 'screen')),
 };
 const came = (c: Ctx, k: (typeof READS)[number]): boolean => { if (reads(c, k)) for (const r of c.s.recs.values()) if (!r.gone && !isThing(r) && CAME[k](r)) return true; return false; };
+/** When the phone last brought something new from it, for a device that cannot read it itself. */
+const lastNew = (c: Ctx, k: (typeof READS)[number]): string | undefined => { let last = ''; for (const r of c.s.recs.values()) if (!r.gone && !isThing(r) && CAME[k](r)) { const at = c.s.wrote(r.id, 'act') ?? ''; if (at > last) last = at; } return last ? c.wrote?.(last).when : undefined; };
 /** What can be read at all. Mail waits for its switch, so nobody is offered it; one that is on is shown, so that it can be turned off. */
 const readable = (c: Ctx) => READS.filter((k) => k !== 'mail' || reads(c, k));
 const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.with && !t.parent);
@@ -128,7 +130,7 @@ export const youViews: Impl<YouViews> = {
 
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
-    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), has = came(c, k), able = phone || k === 'mail'; return { source: k, name: L.reads[k].name, note: able ? L.reads[k].note : L.onlyOnPhone, on, came: has, can: able, ...(on ? { right: has ? L.on : L.notYet } : {}) }; };
+    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), has = came(c, k), able = phone || k === 'mail'; return { source: k, name: L.reads[k].name, note: able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
     return {
       line: L.readsLine(kind, can.length + 1, at), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
       rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, came: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],

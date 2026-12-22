@@ -73,6 +73,8 @@ export const L = {
     clash: (name: string) => `${name} is at the same hour`,
     late: (name: string, due: string) => `${name} would miss its last day, ${due}`,
   },
+  /** What the button of a choice does beside the thing itself. The card above it names every one of them. */
+  andMove: (yes: string, names: string[]) => names.length === 1 ? `${yes}, and move ${names[0]}` : `${yes}, and move ${inWords(names.length)} things`, andMoveOne: (yes: string) => `${yes}, and move one thing`,
   renewsItself: 'Nothing to do. It renews itself.',
   cancelYourself: 'You cancel it yourself before then.',
   // the bell
@@ -290,7 +292,7 @@ export const L = {
   },
   sealUse: { born: 'Part of some statement passwords', name: 'Part of some banks’ passwords', pan: 'Opens your tax papers', card: 'Opens that card’s statement', customer: 'Opens one bank’s statement', mobile: 'Part of some banks’ passwords', account: 'Opens that account’s statement', code: 'Opens the statements it was sent with', lock: 'A door, a locker or a bike' } as Record<string, string>,
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' }, files: { name: 'Statements', note: 'Files you hand over' } },
-  onlyOnPhone: 'Only the phone app can read this', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
+  onlyOnPhone: 'Only the phone app can read this', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
   readsLine: (kind: 'phone' | 'web', n: number, a: string) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
   whatLeavesTitle: (kind: 'phone' | 'web') => `What leaves this ${kind === 'phone' ? 'phone' : 'device'}`,
   /** Settled in docs/design/voice.md, "The wording of What leaves this phone". */

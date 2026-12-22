@@ -501,12 +501,13 @@ test('every night of the week that was measured says how long it was, the short 
 test('in the week what is there every day steps back, and what belongs to one day has its fill', async ({ page, look }) => {
   test.skip(look !== 'light' && look !== 'dark' && look !== 'laptop');
   await open(page, look === 'laptop' ? '' : '#/week/2026-12-17'); await expect(page.locator('.block.daily').first()).toBeVisible();
-  const seen = await page.locator('.day-column').evaluateAll((days) => days.flatMap((d) => [...d.querySelectorAll<HTMLElement>('.block:not(.sleep, .sleepAhead)')].map((b) => ({ day: d.querySelector('h2 .hidden')!.textContent!.slice(0, 3), name: b.querySelector('.name, a, span:not(.hidden)')!.textContent!, filled: getComputedStyle(b).backgroundColor !== getComputedStyle(b.parentElement!).backgroundColor || getComputedStyle(b).color !== getComputedStyle(document.querySelector('.block.daily')!).color, edge: getComputedStyle(b).borderTopColor !== 'rgba(0, 0, 0, 0)' }))));
+  const seen = await page.locator('.day-column').evaluateAll((days) => days.flatMap((d) => [...d.querySelectorAll<HTMLElement>('.block:not(.sleep, .sleepAhead)')].map((b) => ({ day: d.querySelector('h2 .hidden')!.textContent!.slice(0, 3), name: (b.querySelector('.name, a') ?? [...b.children].find((x) => !/^\d|^, /.test(x.textContent!)))!.textContent!, written: !!b.querySelector('.block-name'), filled: getComputedStyle(b).backgroundColor !== getComputedStyle(b.parentElement!).backgroundColor || getComputedStyle(b).color !== getComputedStyle(document.querySelector('.block.daily')!).color, edge: getComputedStyle(b).borderTopColor !== 'rgba(0, 0, 0, 0)' }))));
   // Today's own ground is as light as a block, so there it is the words that are grey or dark.
   expect(seen.filter((b) => b.name === 'Wind down').map((b) => b.filled)).not.toContain(true);
   expect(seen.filter((b) => b.name === 'Dinner').map((b) => [b.day, b.filled])).toEqual([['Thu', false], ['Fri', true], ['Sat', false], ['Sun', false]]);   // on Fridays it is later, after guitar
   expect(seen.filter((b) => !['Wind down', 'Dinner'].includes(b.name)).filter((b) => !b.filled)).toEqual([]);
   expect(seen.filter((b) => !b.filled && !b.edge)).toEqual([]);
+  expect([...new Set(seen.filter((b) => !b.filled).map((b) => b.written))]).toEqual([look === 'laptop']);   // on a phone the outline alone, and never "Win…"
 });
 
 // ---- What the walk beside the drawings found

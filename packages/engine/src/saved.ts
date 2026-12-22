@@ -56,7 +56,7 @@ type Short = Omit<Change, 'ops' | 'old'> & { wrote: [Id, string][] };
 const short = (c: Change): Change | Short => { if (!c.old || c.ops.some((o) => Object.keys(o).length !== 2)) return c; const { ops, old: _, ...rest } = c, wrote: [Id, string][] = []; for (const o of ops) { const last = wrote.at(-1); if (last?.[0] === o.id) last[1] += ` ${o.f}`; else wrote.push([o.id, o.f]); } return { ...rest, wrote }; };
 const readChange = (c: Change | Short, known: Map<string, string[]>): Change => {
   if (!('wrote' in c)) return c; const { wrote, ...rest } = c, ops: Op[] = [];
-  for (const [id, fs] of wrote) { let names = known.get(fs); if (!names) known.set(fs, names = fs.split(' ')); for (const f of names) ops.push({ id, f }); }
+  for (const [id, fs] of wrote) { let names = known.get(fs); if (!names) { names = fs.split(' '); known.set(fs, names); } for (const f of names) ops.push({ id, f }); }
   return { ...rest, old: true, ops };
 };
 /** What is on disk, read but not yet a store. */

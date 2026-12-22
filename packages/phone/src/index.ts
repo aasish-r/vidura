@@ -28,14 +28,20 @@ export interface Phone {
   readonly speech: Speech;
   /** Puts a secret on the clipboard. On the phone no preview shows it, and it is taken off again after a minute, once Vidura is looked at. A browser can do neither. */
   copy(secret: string): Promise<void>;
-  /** Offer the "Say it" tile among the phone's quick settings. Once, and not on the first day. */
+  /** The "Say it" tile among the phone's quick settings. ask: it could be there and is not. */
+  tile(): Promise<Exclude<Leave, 'no'>>;
+  /** Shows the phone's own question about it. Once, and only after a yes to ours. */
   offerTile(): Promise<'added' | 'no' | 'cannot'>;
+  /** Puts a file where the person says, through the device's own sheet. closed: they closed the sheet. full: no room for all of it. After anything but 'saved' nothing of it is left there. */
+  save(file: { name: string; type: string; bytes: Bytes }): Promise<Saved>;
   /** The page of the device's settings where a no can be turned round. */
   settings(of: 'app' | 'reminders' | 'health' | 'screen'): Promise<void>;
   /** The last step of "Forget everything", after the engine's own. On the phone Android empties the app and closes it, so this never answers there. */
   forget(): Promise<void>;
 }
 
+/** cannot: this device has no such sheet, and a browser keeps a download by itself. */
+export type Saved = 'saved' | 'closed' | 'full' | 'failed' | 'cannot';
 /** database: the key of the encrypted database. Left out where the engine keeps its own, as in a browser. */
 export interface Start { opened: Opened; facts: number; database?: Bytes }
 /** How the app came to be open. listen: from the tile, and the microphone is already on. `go` is the agenda's own word, handed back. */

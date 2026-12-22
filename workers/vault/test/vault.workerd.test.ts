@@ -328,7 +328,7 @@ describe('meeting without being signed in', () => {
     expect(await inDoor((s) => s.exec('SELECT count(*) AS c FROM box').one().c)).toBe(0);
   });
   test('a paper key finds its vault, until another replaces it', async () => {
-    const l = await newLife(), { me: id } = await letIn(l, 'paper'), t = l.phone.token, secret = rand(16), name = paperName(secret), next = rand(16), note = paperNote(secret, l.vault), other = await newLife();
+    const l = await newLife(), t = l.phone.token, secret = rand(16), name = paperName(secret), next = rand(16), note = paperNote(secret, l.vault), other = await newLife(), { me: id } = await letIn(l, 'paper', true, (paper) => call('paperPut', { id: paper, name, note }, t));
     for (let i = 0; i < 2; i++) expect(await call('paperPut', { id, name, note }, t)).toEqual({});
     expect(await call('paperPut', { id, name, note: rand(72) }, other.phone.token)).toEqual({ no: 'taken' });
     expect(readPaperNote(secret, (await call('find', { name })).note!)).toEqual(l.vault);
@@ -344,7 +344,7 @@ describe('leaving', () => {
   test('everything goes at once, and nothing grows back', async () => {
     const l = await newLife(), t = l.phone.token, name = rand(16), line = await listen(l.vault, t);
     await call('push', { items: [box(l, l.phone)] }, t);
-    await call('paperPut', { id: l.phone.me, name, note: rand(72) }, t);
+    await call('paperPut', { id: 'coming', name, note: rand(72) }, t);
     await call('filePut', { file: rand(16), i: 0, parts: 1, box: box(l, l.phone, 100, 1).box }, t);
     expect(await call('erase', { sure: true }, t, true)).toEqual({ no: 'proof' });                  // a stolen token
     const now = t;

@@ -1,7 +1,7 @@
 // Who may open the vault, end to end, with real keys: starting, linking, passkey, paper, a lost phone, and what travels meanwhile.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, create, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, ownerId, parseRecovery, paperName, prove, rand, signIn, unb64, utf8, TooNew } from '@vidura/crypto';
+import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, create, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, ownerId, paperHolder, parseRecovery, paperName, prove, rand, signIn, unb64, utf8, TooNew } from '@vidura/crypto';
 import { sign } from '../../crypto/src/identity.ts';
 import { opMsg } from '../../crypto/src/rules.ts';
 import { type Change, type Thing, packChange } from '@vidura/core';
@@ -240,6 +240,12 @@ test('files: sent in parts, opened whole, gone when dropped, even if the network
   t.dead = () => true; phone.sync.dropFile(id); await assert.rejects(phone.sync.round(), Offline); t.dead = null; await phone.sync.round(); assert.equal(t.space.files.size, 0);
 });
 
+test('a key on paper opens a new device, whatever notes others leave at the door', async () => {
+  const { t, phone, paper } = await ready(), web = await t.device(new Disk(), new Bare()); await web.account.enterWithPaper(paper); await web.sync.round(); const good = phone.account.holders.find((h) => h.kind === 'paper')!.id, put = (as: Pass, id: string) => t.transport.call('paperPut', { id, name: rand(16), note: rand(72) }, as);
+  await phone.account.refresh(); const maybe = await phone.account.newPaper(), h = await paperHolder(parseRecovery(maybe)!, 'vault'), { challenge } = await t.transport.call('challenge', { vault: phone.account.vault! }) as { challenge: Bytes };
+  const { token } = await t.transport.call('session', { vault: phone.account.vault!, key: h.signPub, challenge, sig: signIn(h, 'app.example', phone.account.vault!, challenge) }) as { token: string }, as: Pass = { token, prove: (c, b) => prove(h, token, c, b) };
+  for (const by of [await passOf(web), as]) { assert.deepEqual(await put(by, good), { no: 'taken' }); assert.deepEqual(await put(by, `x${by.token.slice(-6)}`), {}); }
+  for (const key of [paper, maybe]) assert.equal(await (await t.device()).account.enterWithPaper(key), true); });
 test('10 no request ever carries a seed, a PRF value, a paper key, a sealed value or plain text', async () => {
   const { t, phone } = await started(), key = new Passkey(), secret = 'ABCDE1234F', words = 'lunch with Asha at the usual place'; const text = [secret, words, 'said-', 'Meera'];
   phone.say(words); phone.put('r', { name: 'Meera' });

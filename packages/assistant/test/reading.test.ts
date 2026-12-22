@@ -51,7 +51,9 @@ test('an amount nobody said is caught, and a lone amount is read by code', () =>
   const said = 'Paid 600 for dinner', a = (amount: string) => act('spend', { amount });
   assert.ok(heard(a('600'), said, 'INR')); assert.ok(!heard(a('900'), said, 'INR')); assert.ok(heard(a('840/2'), 'half of 840', 'INR')); assert.ok(heard(a('18000'), 'gym 18k', 'INR')); assert.ok(!heard(a('8'), 'gym 18k', 'INR'));
   assert.ok(heard(act('log', { amount: '140/90' }), 'bp 140/90', 'INR')); assert.ok(!heard(act('log', { amount: '120/80' }), 'bp 140/90', 'INR'));
-  assert.equal(settle(one({ amount: '200' }), 'paune do sau ka recharge', 'INR').acts[0].amount, '175 inr'); assert.equal(settle(one({ amount: '5' }), 'milk 60, bread 40', 'INR').acts[0].amount, '5');
+  // A sum in words does not overrule a reader who gives another one: it is asked, with both to tap. Figures do.
+  const two = settle(one({ amount: '200' }), 'paune do sau ka recharge', 'INR').acts[0]; assert.equal(two.amount, ''); assert.deepEqual(two.offers?.map((m) => m.minor), [20_000, 17_500]); assert.equal(settle(one({ amount: '200' }), '175 ka recharge', 'INR').acts[0].amount, '175 inr'); assert.equal(settle(one({ amount: 'paune do sau' }), 'paune do sau ka recharge', 'INR').acts[0].amount, 'paune do sau');
+  assert.equal(settle(one({ amount: '5' }), 'milk 60, bread 40', 'INR').acts[0].amount, '5');
 });
 test('who owes whom is read by code when it is said plainly', () => {
   const r: Reading = { acts: [act('borrow', { who: 'P1', amount: '600' }), act('lend', { who: 'P2', amount: '1200' })], unsure: 'none' };

@@ -19,6 +19,7 @@ import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant/lines';
 import { noted, wished } from './answers/first.ts';
+import { NotRead } from './not-read.ts';
 import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
 import { countryOf } from './place.ts';
 import { CONSENT, covered, isHeld, waits } from './reply.ts';
@@ -50,6 +51,8 @@ export interface Options {
   made?: string;
   /** The rules for reading a sentence, a file of its own. Left out: it is fetched here. A test hands over one that does not come. */
   reading?(): Promise<typeof Reading>;
+  /** How the table of number words is fetched. For the tests. */
+  fetches?(): Promise<void>;
   /** When the first day stands on the page. What waits to be read, and with it the rules, comes after that. A sentence, a choice and an answer fetch the rules at once. */
   shown?: Promise<unknown>;
   /** How long this has been running, in milliseconds, by something that nobody can set. Left out: the clock. */
@@ -98,8 +101,7 @@ export interface Host extends Engine {
 const calm: Voice = { address: '', lang: 'en' };
 /** How many old changes are tidied in one go. On a slow phone that is about a twentieth of a second. */
 const TIDY = 250;
-/** The rules for reading a sentence could not be fetched. Nothing was read, written down or sent: whoever said it still has the words. The page knows it by its name (apps/web/src/say/say.ts). */
-export class NotRead extends Error { override name = 'NotRead'; }
+export { NotRead };
 /** More than one change can carry. */
 class TooLong extends Error {}
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; failed?: () => void; last?: string }
@@ -254,7 +256,7 @@ export function createEngine(o: Options): Host {
    */
   let rules: Promise<{ turns: Turns; addressIn: typeof Reading.addressIn; practise: typeof Reading.practise; telling: Telling }> | undefined, reads: Turns | undefined, telling: Telling | undefined;
   const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); if (!over) busy(reads.again().catch(() => {})); telling = m.telling; if (mayCount()) refresh(); return { turns: reads, addressIn: m.addressIn, practise: m.practise, telling: m.telling }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
-  const told = { ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none') } satisfies Told, said = new Set<Promise<unknown>>();
+  const told = { ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none') } satisfies Told, said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
     const fn = answers[view] as ((c: Ctx, input: In<K>) => Out<K>) | undefined; if (!fn) throw new Error(`no such view: ${view}`);
@@ -321,7 +323,7 @@ export function createEngine(o: Options): Host {
         files.clear(); papers?.clear(); taken = []; mistakes = []; counting = undefined; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
       case 'holdBack': { counts.stop(); return { ok: true, line: L.counts.held }; }
       case 'tell': {
-        const { never, shown } = (await read()).telling, text = plain(cmd.words), no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };
+        const { never, shown, wants, fetch } = (await read()).telling, text = plain(cmd.words); if (wants(ctx(), text)) await (o.fetches ?? fetch)().catch(() => { throw new NotRead('the table did not come'); }); const no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };
         if (!cmd.sure) return { ok: true, shown: shown(ctx(), text) };
         const k = readCounting(), month = new Date(o.clock()).toISOString().slice(0, 7), next = nextWords(k, month), m = next && toldWords({ kind: cmd.kind, words: text, first: next.first, on: on() }); if (!next) return { ok: false, line: L.tell.many }; if (!m) return { ok: false, line: L.notWritten };
         try {

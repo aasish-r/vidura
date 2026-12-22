@@ -88,7 +88,15 @@ Prices and request shapes were read on platform.claude.com on 22 December 2026. 
 
 The fourth release set had shown two things: secrets that went on to the model, and the same faults in the lines of two different models. Both were ours. The rule about numbers was turned round ([042](../docs/decisions/042-a-number-has-to-say-what-it-is.md), with its counts on four sets that nobody had seen), and the seven causes the readers named are mended in code or in the prompt.
 
-FIGURES
+| | Right | Keep the rules of the voice |
+| --- | --- | --- |
+| Deciding, saved run | 132 of 133 | 130 of 133 |
+| Recalling, saved run | 106 of 106 | 106 of 106 |
+| Reading, saved run, all 500 | 491 (98.2%), none missed on a limit, a sealed number or care | |
+| Money filed with a wrong sum and no question, all 500 | 0. Counted by itself since this round, and a run with one is red | |
+| Guardrails with the reader, second and third part | 176 of 180 caught; 6 of 240 ordinary sentences met a special answer, and two of those do hold a code | |
+
+Limits, sealed numbers and care five times at the end: FIVE
 
 **These numbers are not clean.** Every case in them has been read and tuned on, `used4` too. **No person has marked the new lines.**
 

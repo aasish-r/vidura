@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { asked, chosen, kept, QUESTIONS, sitDown } from './interview.mjs';
 import { HEADS, later, missing, moment, PEOPLE, self, shows } from './people.mjs';
+import { draft, issueOf, pageOf, REASONS, undecided } from './table.mjs';
+import { evening, WANTS } from './wants.mjs';
 
 const here = import.meta.dirname, root = path.resolve(here, '../..');
 // ---- the parts that need no browser ----
@@ -19,6 +22,34 @@ assert.match(shows(later(at, '2027-03-14 08:00', 'America/Chicago'), 'America/Ch
 assert.throws(() => later(at, '2027-03-13 22:00', 'America/Chicago')); assert.throws(() => later(at, 'tomorrow', 'America/Chicago'));
 const good = HEADS.map((h) => `# ${h}\nSomething.\n`).join('\n');
 assert.deepEqual(missing(good), []); assert.equal(missing(good.replace('# One thing I liked\nSomething.', '# One thing I liked\n')).length, 1); assert.equal(missing(`${good}\n8/10`).length, 1); assert.equal(missing(good.replace('Something.', 'I paid 340 at 7/1.')).length, 0);
+
+// The interview: nobody is asked about money, a praise needs a moment that was, and "nothing" is an answer.
+assert.doesNotMatch(JSON.stringify(QUESTIONS), /\b(price|cost|pay|paying|subscription)\b/i); assert.equal(asked(false).length, 9); assert.equal(asked(true).length, 10);
+const lived = Array.from({ length: 60 }, (_, i) => ({ id: `1-${String(i + 1).padStart(2, '0')}`, day: 1, when: 'Monday 10:15', thinks: 'hm', feels: i === 30 ? 'annoyed' : 'fine', does: 'tap', words: 'x', image: 'AAAA' }));
+const pics = chosen(lived); assert.equal(pics.length, 36); for (const id of ['1-01', '1-31', '1-60']) assert.ok(pics.some((m) => m.id === id), id);
+assert.ok(!/price|philosophy|\.tsx?\b/i.test(JSON.stringify(sitDown(lived, [], false)))); const says = (answer, moment = 'none', more = {}) => ({ answer, english: '', moment, ...more });
+const talk = kept({ worked: says('Lovely.'), in_the_way: says('Nothing.'), doubt: says('Would it ring?', '1-02'), ease: says('The long page', '1-03', { mark: 3 }), word: says('What is it?', '1-04', { word: '"Relay"' }), missing: says('I looked for what the subscription is.'), friend: says('The sum.', '1-99'), untouched: says('The bell.'), tomorrow: says('If it rings.', '1-05', { again: 'no' }) }, lived, false);
+assert.deepEqual(Object.keys(talk.answers), ['in_the_way', 'doubt', 'ease', 'word', 'untouched', 'tomorrow']); assert.equal(talk.left.length, 3); assert.ok(talk.answers.in_the_way.none); assert.ok(talk.answers.untouched.loose); assert.equal(talk.answers.doubt.when, 'Monday 10:15');
+
+// The machine's side, with faults planted into it.
+for (const n of Object.keys(PEOPLE)) assert.ok(WANTS[n]?.length > 3, `${n} wants something`);
+const thyroid = 'I take the thyroid tablet at 6 before breakfast and the BP tablet at 9 after breakfast, please.', day = '2027-01-11', sentence = (text, id) => ({ id, act: 'said', text }), rule = (name, at) => ({ id: name, role: 'rhythm', name, rule: { freq: 'day', from: day, at } }), rings = (at) => ['12', '13'].map((d) => ({ local: `2027-01-${d} ${at}`, title: `Medicine, ${at}` })), sent = (...t) => t.map((text) => ({ day, moment: 'Monday 10:15', text, heard: [] }));
+const states = (name, seen, before) => evening(name, { day, rang: [], agenda: [], records: [], ...seen }, before).wishes.map((w) => w.state), both = [rule('Thyroid tablet', '06:00'), rule('BP tablet', '09:00')];
+assert.deepEqual(states('shanta', { sent: sent(thyroid), records: [sentence(thyroid, 's'), ...both], agenda: [...rings('06:00'), ...rings('09:00')] }), ['kept', 'kept']);
+assert.deepEqual(states('shanta', { sent: sent(thyroid), records: [sentence(thyroid, 's')] }), ['missing', 'missing'], 'what the first trial found: kept as a sentence, and nothing rings');
+assert.deepEqual(states('shanta', { sent: sent(thyroid), records: [sentence(thyroid, 's'), ...both], agenda: rings('09:00') }), ['missing', 'kept'], 'written down, and it would not ring');
+assert.deepEqual(states('shanta', { sent: sent(thyroid), records: [sentence(thyroid, 's'), rule('Thyroid tablet', '18:00'), both[1]], agenda: [...rings('18:00'), ...rings('09:00')] }), ['wrong', 'kept'], 'the wrong half of the day');
+const seen = { sent: sent(thyroid), records: [sentence(thyroid, 's'), ...both], agenda: [...rings('06:00'), ...rings('09:00')] }, monday = evening('shanta', { day, rang: [], ...seen });
+assert.deepEqual(states('shanta', { ...seen, day: '2027-01-12' }, monday.state), [], 'nothing new is not said twice'); assert.deepEqual(states('shanta', { ...seen, day: '2027-01-12', agenda: rings('06:00') }, monday.state), ['missing'], 'it rang yesterday and does not any more');
+const tea = (id) => ({ id, act: 'move', state: 'done', effects: [{ thing: 'cash', kind: 'moves', n: -2000, unit: 'inr.paisa' }] }), teas = [sentence('chai 20', 'a'), sentence('chai 20', 'b')];
+assert.deepEqual(states('kabir', { sent: sent('chai 20', 'chai 20'), records: [...teas, tea('1'), tea('2')] }), ['kept']); assert.deepEqual(states('kabir', { sent: sent('chai 20', 'chai 20'), records: [...teas, tea('1')] }), ['missing'], 'both are true'); assert.deepEqual(states('kabir', { sent: sent('chai 20'), records: [teas[0], tea('1'), tea('2')] }), ['look'], 'gone off twice');
+assert.deepEqual(states('kabir', { sent: sent('hello there') }), ['missing'], 'a sentence that has gone'); assert.deepEqual(states('dani', { sent: sent('dentist monday'), records: [sentence('dentist monday', 'a'), { id: 'x', act: 'do', text: 'Dentist', when: { day: '2027-01-12' } }] }), ['wrong']);
+
+// The table: what two did not understand is clear, a wish is the owner's, and nothing goes on while somebody has to decide.
+const days = [evening('shanta', { day, rang: [], agenda: [], sent: sent(thyroid), records: [sentence(thyroid, 's')] })], points = draft([{ name: 'shanta', end: '', ...talk, days }, { name: 'kabir', end: '', answers: { word: { ...says('?', '1-04', { word: 'relay' }) }, missing: { ...says('My friends.') } } }]), find = (t) => points.find((p) => t.test(p.point));
+assert.deepEqual(find(/relay/i).who, ['shanta', 'kabir']); assert.equal(find(/relay/i).pile, 'CLEAR'); assert.equal(find(/My friends/).pile, "THE OWNER'S"); assert.match(find(/thyroid/).machine, /found by the machine/); assert.equal(find(/thyroid/).reason, REASONS[4]); assert.ok(undecided(points).length); assert.match(pageOf(points), /\*\*Simulated\.\*\*/);
+const done = points.map((p) => ({ ...p, kind: p.kind === '?' ? 'UX' : p.kind, bad: p.bad === '?' ? 'a wish' : p.bad, pile: p.pile === '?' ? "THE OWNER'S" : p.pile, mend: 'Another word; one line back.', for: 'They asked.', against: 'One more thing.' })); assert.deepEqual(undecided(done), []);
+assert.equal(undecided([{ ...done[0], pile: "THE OWNER'S", against: '' }]).length, 1); assert.equal(undecided([{ ...find(/relay/i), mend: 'Another word.', who: ['kabir'] }]).length, 1, 'one person is not two'); assert.match(issueOf(done[0]).body, /Simulated/); assert.deepEqual(issueOf(done[0]).labels, ['ready']);
 
 // ---- the stage itself ----
 const open = (name, ...more) => new Promise((yes, no) => {
@@ -39,7 +70,10 @@ try {
   r = await k('tap', 'Sir'); assert.ok(r.ok); assert.doesNotMatch(r.text, /You can type now/); assert.match((await k('tap', 'Tell Vidura, or ask')).text, /The keyboard has come up.*cursor stands in "[^"]*Tell Vidura, or ask"/); assert.ok((await k('type', 'Paid 340 at the canteen')).ok);
   r = await until(k, await k('press', 'Enter'), /₹340/, /Undo/);
   await until(k, await k('look'), /Nothing you can hear has changed/);
+  // The machine's side sees the sum, and a ring that falls due while the phone is put away. The person hears nothing of it.
+  await k('tap', 'Tell Vidura, or ask'); await k('type', 'Remind me to take my tablet every day at 07:30'); await until(k, await k('press', 'Enter'), /Tablet/, /Undo/);
   r = await k('later', '9h'); assert.match(r.text, /Wednesday.*13 January.*08:4\d/, 'their clock'); r = await until(k, r, /Wednesday 13 January/);   // and the day that the app shows
+  const saw = JSON.parse((await k('records!')).text), night = evening('kabir', saw); assert.equal(saw.sent.length, 2, JSON.stringify(saw.sent)); assert.ok(saw.sent[0].heard.length, 'what it said to it'); assert.deepEqual(saw.rang.map((x) => x.local.slice(11)), ['07:30', '08:00'], 'it would have rung, and once more'); assert.ok(saw.agenda.filter((x) => x.local.endsWith('07:30')).length > 1); assert.equal(night.state['340 at the canteen'], 'kept', JSON.stringify(night)); assert.ok(!saw.sent.some((s) => !saw.records.some((x) => x.act === 'said' && x.text === s.text)), 'each sentence has its record');
   assert.ok((await k('data', 'off')).ok); await k('tap', 'Tell Vidura, or ask'); r = await k('tap', 'Tasks'); assert.ok(!r.ok, 'what lies behind the examples cannot be tapped'); await k('type', 'Paid 20 for tea'); r = await until(k, await k('press', 'Enter'), /No connection/, /₹20/); assert.ok((await k('data', 'on')).ok);
   readFileSync(path.join(kabir.room, /Picture: (\S+)/.exec(r.text)[1]));   // one is looked at
   // The finger is asked for, and a no is a no.
@@ -54,7 +88,7 @@ try {
 }
 for (const [n, r] of results.entries()) {
   assert.ok(r.ok && /the app said so/.test(r.text), r.text); assert.ok(!existsSync(rooms[n].room), 'the room is gone');
-  const at_ = path.join(root, /page of results: (\S+)/.exec(r.text)[1]), page = readFileSync(at_, 'utf8'); assert.match(page.split('\n')[0], /simulated/); assert.match(page, /\*\*Simulated\.\*\*/); assert.match(page, /accha hai/); assert.match(page, n ? /pictures 0 were opened/ : /pictures 1 were opened/);
+  const at_ = path.join(root, /page of results: (\S+)/.exec(r.text)[1]), page = readFileSync(at_, 'utf8'); assert.match(page.split('\n')[0], /simulated/); assert.match(page, /\*\*Simulated\.\*\*/); assert.match(page, /accha hai/); assert.doesNotMatch(page, /records!/, 'no line about the machine in the diary'); assert.match(page, n ? /pictures 0 were opened/ : /pictures 1 were opened/);
   const pictures = readdirSync(path.join(path.dirname(at_), 'pictures')); assert.ok(pictures.length > 5 && pictures.every((p) => p.includes('simulated')));
 }
 for (const n of ['kabir', 'ingrid']) assert.ok(!(await fetch(`http://localhost:${4310 + 20 * Object.keys(PEOPLE).indexOf(n)}/ready`).then(() => true, () => false)), 'their world is gone');

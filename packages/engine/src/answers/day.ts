@@ -89,7 +89,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now' } : {}),
       ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
-      ...(bare && !first ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
+      ...(bare && !first ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : c.place.coming ? L.keys.coming : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
       ...(rest ? { rest } : {}),
       ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(waitedOut(h, c.today) ? 'held' : replyOf(h)!.waits!), ...(isHeld(h) ? { held: true as const } : {}) })) } : {}),
     };

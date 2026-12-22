@@ -132,6 +132,23 @@ test('a sentence the device cannot read goes to the relay only after the yes, wi
   await a.e.run({ do: 'connect', source: 'model', on: true }); a.e.tick(); await a.e.idle(); assert.equal(t.asked.length, 1); const b = t.asked[0] as Record<string, unknown>; assert.deepEqual(Object.keys(b).sort(), ['input', 'job', 'ticket', 'version']);
   const me = Buffer.from((await ok(a, { step: 'ask' })).ask!.user!).toString('base64url'); assert.ok(!JSON.stringify(b).includes(me));
 });
+test('the way that comes with an invite passes the same gate, in any order of saying, yes, no, taking back, losing the connection and a restart', async () => {
+  let seen = 0;
+  for (let life = 1; life <= 12; life++) {
+    let s = life * 7919; const pick = (n: number): number => { s = (s * 48271) % 2147483647; return s % n; }, { t, a } = await begun(); let x = a, on: boolean | undefined; const had = new Map<string, number>(), given: string[] = [], WORDS = 'zephyr quilt marmalade ponder velvet gravel lantern orchid pebble thimble'.split(' '); let answers = 0;
+    // A sentence is covered by the yes that stood when it was said, or by the first answer of all if that came after it and was a yes.
+    const model = async (yes: boolean) => { if (on === yes) return; assert.ok((await x.e.run({ do: 'connect', source: 'model', on: yes })).ok); on = yes; answers++; };
+    for (let i = 0; i < 30; i++) {
+      const before = t.asked.length, k = pick(10);
+      if (k < 5) { const w = `${WORDS[pick(10)]} ${WORDS[pick(10)]} number${life}x${i} please`; had.set(`number${life}x${i}`, answers); given.push(w); await x.e.say(w); } else if (k === 5) await model(true); else if (k === 6) await model(false);
+      else if (k === 7) { x.d.cut = !x.d.cut; } else if (k === 8) { await x.e.wake(); x.e.tick(); } else { x.e.stop(); await x.e.idle(); x = t.device('Chrome on Linux', { sql: x.sql, seeds: x.seeds }); await x.e.wake(); }
+      await x.e.idle();
+      for (const b of t.asked.slice(before)) { const which = /number\d+x\d+/.exec(JSON.stringify(b))?.[0]; if (!which) continue; seen++; const at = had.get(which)!; assert.equal(on, true, `life ${life}, step ${i}: ${which} went while the answer was not yes`); assert.ok(at === answers || (at === 0 && answers === 1), `life ${life}, step ${i}: ${which} is older than a no`); }
+    }
+    x.e.stop();
+  }
+  assert.ok(seen > 20, `${seen} sentences reached the model`);
+});
 test('without a connection the words are kept, and read when it is back', async () => {
   const { t, a } = await begun(); await a.e.run({ do: 'connect', source: 'model', on: true }); a.d.cut = true; const x = await a.e.say('zephyr quilt marmalade ponder'); assert.match(x.line!, /when there is a connection/); assert.equal((await status(a)).waiting, 1);
   a.d.cut = false; await a.e.wake(); await a.e.idle(); assert.equal(t.asked.length, 1); assert.equal((await status(a)).waiting, 0);

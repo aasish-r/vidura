@@ -15,15 +15,23 @@ const amount = (h: Happening, line: Thing): number | undefined => {
   return n;
 };
 
+/** Everything that landed on a line, oldest first, as figures only. One page asks for the same line dozens of times, and an account of some years has thousands of entries. */
+interface Landed { day: Day; n: number; said?: number }
+const landed = (s: Store, line: Thing): Landed[] => s.once(`landed ${line.id} ${line.line!.unit}`, () => {
+  const all: (Landed & { at: string })[] = [];
+  for (const h of s.touching(line.id)) { if (h.state !== 'done') continue; const n = amount(h, line), said = h.effects.find((e) => e.thing === line.id && e.kind === 'reads')?.n; if (n !== undefined) all.push({ day: h.when.day, at: h.when.start ?? h.when.day, n, ...(said === undefined ? {} : { said }) }); }
+  return all.sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0));
+});
+
 /** What happened, in buckets. sum adds; mean is per day WITH data; max is the best; level is a balance or the last reading. */
 export function history(s: Store, line: Thing, per: Per, a: Day, b: Day): Point[] {
   const L = line.line!, byDay = new Map<Day, number>(); let run = L.start ?? null;
   const fund = ['account', 'loan', 'fund'].includes(L.kind ?? '');
-  const hs = s.touching(line.id).filter((h) => h.state === 'done' && h.when.day <= b).sort((x, y) => (x.when.start ?? x.when.day).localeCompare(y.when.start ?? y.when.day));
-  for (const h of hs) { const n = amount(h, line); if (n === undefined) continue;
-    if (fund) { const said = h.effects.find((e) => e.thing === line.id && e.kind === 'reads'); if (said) run = said.n!; else if (run !== null) run += n; if (run !== null) byDay.set(h.when.day >= a ? h.when.day : addDays(a, -1), run); }
-    else if (h.when.day >= a) byDay.set(h.when.day, L.shape === 'level' ? n : L.shape === 'max' ? Math.max(n, byDay.get(h.when.day) ?? 0) : (byDay.get(h.when.day) ?? 0) + n); }
-  const out: Point[] = []; let held = fund ? byDay.get(addDays(a, -1)) ?? L.start ?? null : null;
+  const before = addDays(a, -1);
+  for (const { day, n, said } of landed(s, line)) { if (day > b) continue;
+    if (fund) { if (said !== undefined) run = said; else if (run !== null) run += n; if (run !== null) byDay.set(day >= a ? day : before, run); }
+    else if (day >= a) byDay.set(day, L.shape === 'level' ? n : L.shape === 'max' ? Math.max(n, byDay.get(day) ?? 0) : (byDay.get(day) ?? 0) + n); }
+  const out: Point[] = []; let held = fund ? byDay.get(before) ?? L.start ?? null : null;
   for (let q = bucketOf(a, per); q <= b; q = nextBucket(q, per)) {
     const end = nextBucket(q, per), vs: number[] = [];
     for (let d = q; d < end; d = addDays(d, 1)) { const v = byDay.get(d); if (v !== undefined) vs.push(v); }

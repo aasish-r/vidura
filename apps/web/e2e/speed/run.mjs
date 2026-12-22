@@ -59,17 +59,19 @@ try {
     const title = await p.title(); console.log(title); if (title.startsWith('failed')) throw new Error(title); await c.close();
     const d = await chromium.launchPersistentContext(dir, LOOK), q = await d.newPage(); await q.goto(AT); await q.locator('.day .row').first().waitFor({ timeout: 120_000 }); await wait(2000); await d.close();      // the first start of a day tidies the log
   }
-  const opening = [], sentence = [], ticks = [], memory = [], process_ = [];
+  const opening = [], sentence = [], answered = [], ticks = [], memory = [], process_ = [];
   for (let i = 0; i < TIMES; i++) {
     const c = await chromium.launchPersistentContext(dir, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const slow = await slowed(c.browser());
     await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); opening.push(await page.evaluate(() => window.dayAt)); memory.push(await held(slow.cdp));
-    sentence.push(await first(page, `Lunch ${400 + i}`)); await page.locator('.turn .voice').first().waitFor(); await wait(1500);
-    await page.goto(`${AT}/#/tasks/work`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held(slow.cdp));
+    const said = Date.now(); sentence.push(await first(page, `Lunch ${400 + i}`)); await page.locator('.turn .voice').first().waitFor({ timeout: 120_000 }); answered.push(Date.now() - said); await wait(1500);
+    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held(slow.cdp));
+    console.log(`${i + 1}: day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-1))} ms, answered ${answered.at(-1)} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')} MB`);
     process_.push(Math.max(...slow.pids().map(peak))); await slow.stop(); await c.close();
   }
   say(`Chromium, ${SLOWER} times slower: opening to the first day`, opening, 'ms', MOST.opening);
   say(`Chromium, ${SLOWER} times slower: a tick`, ticks, 'ms', MOST.tick);
   say(`Chromium, ${SLOWER} times slower: the first sentence`, sentence, 'ms', MOST.sentence);
+  say(`Chromium, ${SLOWER} times slower: that sentence read, filed and answered`, answered, 'ms');
   say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
   say('Chromium: the most its whole process ever took', process_, 'MB');
   const w = await webkit.launch(), all = [];

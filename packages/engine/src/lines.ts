@@ -120,8 +120,15 @@ export const L = {
   first: {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
     about: 'I am software that uses AI, and I am for adults, 18 and over. Your records are kept locked on this device. No sentence goes to an AI model before you say yes.',
-    title: 'People say things like', foot: 'Tap one to change it. Anything you say works.',
-    now: 'Now in your Vidura', allSetup: 'That is all the setup there is.', noRing: 'A page in a browser cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?',
+    title: 'People say things like', foot: 'Tap one to change it, or say your own.',
+    now: 'Now in your Vidura', allSetup: 'That is all the setup there is.', noRing: 'A page in a browser cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?', unless: ', unless you say otherwise',
+    will: {
+      say: (a: string, what: string) => `Noted${a}. I will ${what}.`,
+      ask: (what: string, time: string) => `ask about the ${what} ${time}`, repeat: (what: string, time: string) => `put ${what} in your day ${time}`,
+      hold: (when: string, what: string) => `keep ${when} for ${what}`, until: (what: string, day: string) => `keep ${what} in sight until ${day}`, noDay: (what: string) => `keep ${what} on your list until it has a day`,
+      count: (sum: string, kind: string | undefined) => `count ${sum}${kind ? ` under ${kind}` : ' in this month'}`, tally: (what: string) => `count the ${what} as you mention them`, line: (what: string) => `draw your ${what} from today on`,
+      goal: (what: string) => `keep a line for ${what} on Track`, note: 'keep your words in Notes',
+    },
   },
   where: { today: 'in your day', week: 'in your week', later: 'on its day', from: (day: string) => `from ${day}`, none: 'no day yet', track: 'on Track', notes: 'in Notes', known: 'I will remember' },
   at: 'at', by: 'by', countedWhenSaid: 'counted when you tell me',

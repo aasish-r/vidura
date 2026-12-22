@@ -34,15 +34,19 @@ export const searchable = (r: Rec): string => r.gone ? '' : isThing(r) ? [r.name
 
 /** `joining`: another device's state that is only half here. */
 export interface Life { store: Store; joining?: Joining }
+/** A whole table, a thousand rows at a time and in order: the text of fifty thousand records at once is more memory than the records take. */
+function* all<T extends object>(sql: Sql, table: string, by: string, columns: string, first: string | number): Generator<T> {
+  for (let after = first; ;) { const rows = sql.all<T>(`SELECT ${columns} FROM ${table} WHERE ${by} > ? ORDER BY ${by} LIMIT 1000`, [after]); yield* rows; if (rows.length < 1000) return; after = (rows.at(-1) as Record<string, string | number>)[by]; }
+}
 /** Everything as it was left. The device's tag is made once and stays, because each device's changes are ordered by it. */
 export function load(sql: Sql, clock: () => number, tag: () => string): Life {
   prepare(sql);
   const kept = new Map(sql.all<{ k: string; v: string }>('SELECT k, v FROM kept').map((x) => [x.k, x.v])), read = <T>(k: string): T | undefined => kept.has(k) ? JSON.parse(kept.get(k)!) as T : undefined;
   let device = read<string>('device'); if (!device) { device = tag(); sql.run('INSERT INTO kept VALUES (?, ?)', ['device', JSON.stringify(device)]); }
   const store = new Store(device, clock), recs: Rec[] = [], regs: [Id, Record<string, Reg>][] = [];
-  for (const r of sql.all<{ id: Id; body: string | null; stamps: string }>('SELECT id, body, stamps FROM rec ORDER BY n')) { if (r.body) recs.push(JSON.parse(r.body) as Rec); regs.push([r.id, JSON.parse(r.stamps) as Record<string, Reg>]); }
+  for (const r of all<{ n: number; id: Id; body: string | null; stamps: string }>(sql, 'rec', 'n', 'n, id, body, stamps', 0)) { if (r.body) recs.push(JSON.parse(r.body) as Rec); regs.push([r.id, JSON.parse(r.stamps) as Record<string, Reg>]); }
   const snap: Snapshot = { recs, regs, forgotten: sql.all<{ id: Id }>('SELECT id FROM forgotten').map((x) => x.id), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [] };
-  store.restore(snap, sql.all<{ body: string }>('SELECT body FROM log').map((x) => JSON.parse(x.body) as Change));
+  store.restore(snap, Array.from(all<{ key: string; body: string }>(sql, 'log', 'key', 'key, body', ''), (x) => JSON.parse(x.body) as Change));
   const joining = read<Joining>('joining'); return { store, ...(joining ? { joining } : {}) };
 }
 

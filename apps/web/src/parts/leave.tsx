@@ -25,6 +25,9 @@ export function MayGo({ onYes }: { onYes: () => void }) {
   );
 }
 
+/** For a sentence nobody will read: one tap that helps and needs no model. */
+export const MakeTask = ({ turn }: { turn: string }) => <Button small onClick={() => void run({ do: 'choose', turn, key: 'task' })}>{COPY.mayGo.task}</Button>;
+
 /** What was said before the yes is not covered by it. It is offered, and read only when they say so. */
 export function Older() {
   const line = status.value?.older;

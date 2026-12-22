@@ -53,12 +53,19 @@ test('empty, with no way to a model: the first two sentences, and a restart', as
   const a = made(); await a.say('Dentist on Friday at four'); const lunch = await a.say('Lunch 400'); assert.deepEqual([lunch.line, lunch.unread, lunch.provisional], ['₹400, lunch, today.', undefined, undefined]);
   for (const e of [a, made()]) { const d = await e.once('day', { day: '2026-12-22' }); assert.equal(d.waiting, undefined); assert.equal(d.empty, undefined); assert.equal(d.line, 'The dentist is on Friday. Nothing is fixed today.'); assert.ok(![...d.above, ...d.below].some((r) => /waiting/.test(r.right ?? '')) ); }
 });
+test('the first answer says what will happen now with each thing, from the records, with the address just chosen', async () => {
+  for (const [words, line] of [['Remind me to take my tablet at eight and count my migraines', 'Noted, madam. I will ask about the tablet at 08:00 each morning, and count the migraines as you mention them.'], ['Remind me to take my tablet every morning', 'Noted, madam. I will ask about the tablet at 08:00 each morning, unless you say otherwise.'],
+    ['Paid 600 for dinner', 'Noted, madam. I will count ₹600 under food.'], ['Gym every Monday at 7am', 'Noted, madam. I will put the gym in your day every Monday at 07:00.'], ['Remind me to pay rent by Friday', 'Noted, madam. I will keep paying rent in sight until Friday.'], ['Note: the blue tiles, not the green', 'Noted, madam. I will keep your words in Notes.'], ['Weight 64.1', 'Weight 64.1, today.']] as const) {
+    const { e } = person(WED); await e.run({ do: 'address', as: 'madam' }); const t = await e.say(words); assert.equal(t.line, line, words);
+    if (t.change && /food/.test(line)) { assert.ok((await e.run({ do: 'undo', change: t.change })).ok); assert.doesNotMatch((await e.once('turn', { id: t.id })).line ?? '', /I will count/); }
+  }
+});
 test('after two things said the day is not "nothing yet"', async () => {
   const { e } = person(WED); assert.match((await e.once('day', { day: '2026-12-16' })).empty!, /^Nothing yet/); await e.say('What can you do?'); const one = (await e.once('day', { day: '2026-12-16' })).empty; assert.ok(one && !/^Nothing yet/.test(one), one);
   await e.say('Lunch 400'); const d = await e.once('day', { day: '2026-12-16' }); assert.doesNotMatch(`${d.empty} ${d.line}`, /Nothing yet/); assert.equal(d.waiting, undefined);
 });
 test('the first sentence says where each thing went; the next one is an answer like any other', async () => {
-  const { e } = person(WED), t = await e.say('Dentist on Tuesday at four, and call the landlord'); assert.equal(t.line, 'Two things, both kept. The landlord still needs a day.');
+  const { e } = person(WED), t = await e.say('Dentist on Tuesday at four, and call the landlord'); assert.equal(t.line, 'Noted. I will keep Tuesday at 16:00 for the dentist, and keep calling the landlord on your list until it has a day.');
   assert.deepEqual(t.first, { title: 'Now in your Vidura', foot: 'A page in a browser cannot ring. What has an hour waits in your day. That is all the setup there is.' });
   const next = await e.say('Buy milk'); assert.equal(next.first, undefined); assert.ok((await e.once('turn', { id: t.id })).first, 'opened again it is still the first'); await e.run({ do: 'undo', change: t.change! }); assert.deepEqual((await e.once('turn', { id: t.id })).became, []);
   const p = person(WED, phone), s = await p.e.say('Call the landlord'); assert.equal(s.first!.foot, 'That is all the setup there is.');

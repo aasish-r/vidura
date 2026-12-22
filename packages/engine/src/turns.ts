@@ -122,7 +122,9 @@ export function turnsOf(o: Told): Turns {
       caught.delete(id); const line = key === 'seal' ? held ? L.isSealed : L.sayAgain : L.numberGone; write(id, { state: 'done', line }); return { ok: true, line };
     }
     if (r.weigh) return pickWay(h, r, key);
-    const option = r.question?.options.find((x) => x.key === key); if (!option || r.state !== 'asking') return { ok: false };
+    // Nobody will read it, and it need not stay a dead end: their own words become the task's name.
+    const task = key === 'task' && r.state === 'kept' && isHeld(h) && h.text ? { key, label: '', deeds: [{ do: 'task' as const, what: h.text.trim().replace(/[.!]+$/, ''), when: {} }] } : undefined;
+    const option = task ?? r.question?.options.find((x) => x.key === key); if (!option || (!task && r.state !== 'asking')) return { ok: false };
     const { hands, kept, why } = handsFor(id, undefined, undefined, () => {}), a = await settle(option as Option, h.text ?? '', hands), next = replyFor(id, a, kept, why.last);
     write(id, { ...next, ...(r.sent ? { sent: r.sent } : {}) }); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
   }
@@ -199,7 +201,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
 /** The two pages where words are a note, whatever they say. */
 const isNoting = (here: Go | undefined): boolean => here?.to === 'notes' || here?.to === 'note';
 const clockAt = (m: number): string => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-const undone = (c: Ctx, at: string): boolean => [...c.s.log.values()].some((x) => x.undoes === at);
+const undone = (c: Ctx, at: string): boolean => c.s.undone(at);
 /** The newest change that can still be taken back, whatever made it. The words of a sentence are not a change: they stay. */
 function lastChange(c: Ctx): string | undefined {
   const all = [...c.s.log.values()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return id === 'reads:went' || (!!r && !isThing(r) && r.act === 'said'); };

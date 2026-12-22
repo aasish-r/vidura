@@ -62,6 +62,7 @@ const BREAKS = [
   ['a name is taken for a sentence', 'src/say/say-bar.tsx', "if (first === 'hello' && said)", "if (first === 'say' && said && !said)", 'a name is typed'],
   ['nobody is asked before words may go', 'src/screens/say/turn.tsx', "status.value?.model === 'ask' && <MayGo", "status.value?.model === 'no' && <MayGo", 'stands under the first sentence'],
   ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
+  ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && <div", '{false && <div', 'stands under the first sentence'],
   ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
   ['an offer is not remembered', 'src/parts/offer.tsx', "void note({ do: 'offered', key: o.key, how }); };", 'void how; };', 'on an iPhone in Safari'],
   // These need the server too. They run in the workflow's job "world".

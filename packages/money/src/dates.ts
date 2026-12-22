@@ -1,7 +1,8 @@
 import type { Day } from '@vidura/core';
 
 // Written here and not taken from core: this file also runs in Android's background engine, where core cannot load.
-export const gap = (a: Day, b: Day) => Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 864e5);
+const read = new Map<Day, number>(), at = (d: Day): number => { let n = read.get(d); if (n === undefined) { n = Date.parse(d); if (read.size > 5000) read.clear(); read.set(d, n); } return n; };      // a paper asks for the same few hundred days millions of times
+export const gap = (a: Day, b: Day) => Math.round(Math.abs(at(a) - at(b)) / 864e5);
 export const plus = (d: Day, n: number): Day => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 
 export type DateOrder = 'dmy' | 'mdy' | 'ymd';

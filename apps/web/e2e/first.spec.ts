@@ -91,6 +91,14 @@ test('a sentence nobody here can read, with a heavy word in it: the way to a per
   const near = page.getByRole('button', { name: /^If somebody is in danger/ }); await expect(near).toBeVisible(); expect((await near.boundingBox())!.height).toBeGreaterThanOrEqual(43); await near.click();
   await expect(page.getByText('I have told nobody.', { exact: false })).toBeVisible(); await expect(page.locator('a[href="tel:14416"]')).toBeVisible();
 });
+for (const [width, height, big] of [[320, 568, false], [360, 740, false], [390, 780, true], [320, 568, true]] as const) test(`the way to a person at ${width} by ${height}${big ? ' with large text' : ''}: it begins where the line above it does, and the say bar never covers it`, async ({ page }) => {
+  if (big) await grow(page, 'large'); await page.setViewportSize({ width, height }); await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await tell(page, 'since the wedding there is a lot of beating in that house');
+  const near = page.getByRole('button', { name: /^If somebody is in danger/ }); await expect(near).toBeVisible();
+  const free = () => near.evaluate((b) => { const r = b.getBoundingClientRect(), at = (y: number) => b.contains(document.elementFromPoint(r.left + r.width / 2, y)); return r.top >= 0 && r.bottom <= innerHeight && at(r.top + 3) && at(r.bottom - 3); });
+  // On the smallest phone with large text the answer fills the page, and one push of the finger brings it up.
+  if (big && height < 600) await page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); }); await expect.poll(free).toBe(true);
+  const left = (l: ReturnType<typeof page.locator>) => l.evaluate((e) => { const all = document.createRange(); all.selectNodeContents(e); return Math.min(...[...all.getClientRects()].map((r) => r.left)); }); expect(Math.abs(await left(near) - await left(page.locator('.turn .voice').last()))).toBeLessThan(6);
+});
 test('a new person saves for something each month, asks about a purchase, and the cost names that goal; its page says so', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click();
   await tell(page, 'Save 10,000 a month for Goa'); await expect(page.locator('.turn .voice')).toContainText('₹10,000 monthly, from Fri 1 Jan');

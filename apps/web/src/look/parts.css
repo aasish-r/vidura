@@ -47,6 +47,7 @@
 .button.main { background: var(--action); border-color: var(--action); color: var(--on-action); font: var(--type-body-strong); }
 .button.firm { border-color: var(--ink); font: var(--type-body-strong); min-height: 46px; }
 .button.text { background: none; border: 0; padding: 0; min-width: 48px; min-height: 48px; font: var(--type-second); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+.button.text.near { text-align: start; justify-content: flex-start; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 /* Four buttons stand two by two. Of five, three hours stand over the two other ways. */
 .pair:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); }

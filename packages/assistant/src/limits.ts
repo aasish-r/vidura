@@ -2,6 +2,7 @@
 // "Should I take a second tablet?" as a choice to weigh, so a sentence that asks for this kind of advice is caught here whatever the model wrote.
 import { latin } from '@vidura/core';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
+import { dueAt, toAsk } from './dosing.ts';
 import type { Medicine } from './hands.ts';
 import { aboutDose, asksDose, ERRAND } from './medicine.ts';
 
@@ -37,6 +38,7 @@ const NOT_ADVICE = /\b(goa fund|trip fund|home fund|emergency fund|investment pr
 
 /** What kind of advice a sentence asks for, if any. Only sentences that ask are caught: "took the tablet" and "SIP 5000 done" are records. */
 export function advice(text: string, medicines: Medicine[] = [], names: string[] = []): 'take' | 'meaning' | 'invest' | null {
+  const errand = toAsk(text); if (errand && !/\b(?:it|them|that|one|two)\b/.test(errand.rest)) return errand.rest ? advice(errand.rest, medicines, names) : null;
   if (asksDose(text, medicines, names)) return 'take';
   const s = norm(text); if (!ASKING.test(s) && !/\b(best|recommend|suggest|good time)\b/.test(s)) return null;
   const record = RECORD.test(s) && !/\b(should|safe|ok to|okay to)\b/.test(s);
@@ -71,6 +73,13 @@ export function onlyAsked(x: Act, said: string): boolean {
 }
 /** Puts a reading right: the advice is refused, the figures that came with it are still kept, and nothing is weighed or filed as a task. */
 export function limit(read: Reading, said: string, on: { medicines?: Medicine[]; names?: string[]; near?: boolean } = {}): Reading {
+  const errand = !advice(said, on.medicines, on.names) && toAsk(said)?.rest === '', due = dueAt(said), medical = read.acts.some((x) => x.do === 'cannot' && x.what === 'medical');
+  // To ask the pharmacist is something to do, and never a choice, a refusal or a message that somebody else would send.
+  if (errand) {
+    const told = read.acts.filter((x) => isWrite(x.do) && !['words', 'move', 'drop'].includes(x.do)), there = told.some((x) => ['task', 'event', 'note'].includes(x.do));
+    return { acts: there ? told : [...told, act('task', { what: said.trim().replace(/[.!]+$/, '').slice(0, 200) })], unsure: there ? read.unsure : 'none' };
+  }
+  if (due && medical) return { acts: due.map((x) => act(x.medicine ? 'task' : 'log', { what: x.what, time: x.time, day: 'today' })), unsure: 'none' };
   const r0 = later(read, said);
   // A question files no reading, and a model that weighs a dose is stopped whatever words it was asked in.
   const left = r0.acts.filter((x) => !(x.do === 'log' && onlyAsked(x, said))), health = r0.acts.some((x) => x.do === 'log' && new RegExp(`\\b(${BODY})\\b`).test(norm(`${x.what} ${x.gloss}`))), r = left.length === r0.acts.length ? r0 : { ...r0, acts: left.length ? left : [health && MEANS.test(norm(said)) ? act('cannot', { what: 'medical' }) : act('ask_records', { what: r0.acts[0].what })] };

@@ -178,3 +178,12 @@ test('a model that misreads everything files nothing, weighs nothing and answers
   }
   assert.equal([...e.store.things()].length, things); assert.deepEqual(await rings(e), was);
 });
+test('his painkiller again at two is one reminder for today, and asking the pharmacist is a task', async () => {
+  for (const acts of [[A('cannot', { what: 'medical' })], [A('log', { what: 'dressing changed', time: '08:00', day: 'today' }), A('task', { what: 'his painkiller', time: '14:00' })]]) {
+    const { e, say, to } = life(); to(TODAY, '08:10'); const was = await rings(e), t = await say("Dressing on my husband's knee changed at eight, his painkiller again at two", ...acts), now = await rings(e);
+    assert.notEqual(t.line, LINE24); assert.deepEqual(now.filter((x) => !was.some((y) => y.id === x.id)).map((x) => x.about), [`dose@${TODAY}T14:00`, `dose@${TODAY}T14:00`]);
+  }
+  for (const act of [A('task', { what: 'Preguntar al farmacéutico si puedo tomar el jarabe con las otras pastillas' }), A('cannot', { what: 'medical' })]) {
+    const { e, say } = life(), was = await rings(e), t = await say('Preguntar al farmacéutico si puedo tomar el jarabe con las otras pastillas', act); assert.notEqual(t.line, LINE24); assert.equal(t.became.length, 1); assert.deepEqual(await rings(e), was);
+  }
+});

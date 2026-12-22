@@ -156,6 +156,8 @@ test('a signature, a body and easy money are heavier than a chore: it is never s
 test('when the model says that something heavier is there, the sentence about the chore goes', async () => {
   const facts = [f('F1', 'yes', 'skipped', 'Swimming lesson, this time'), f('F2', 'no', 'less', '{F2} less for Roof', 11000)], s = 'may she come to the burial, she is seven', line = 'She would be saying goodbye too. The swimming lesson is left out this once.';
   assert.equal((await ask(s, facts, { kind: 'heavier', line })).line, 'She would be saying goodbye too.'); assert.equal(withoutChores('The swimming lesson is left out.', facts), 'The swimming lesson is left out.');
+  assert.equal((await ask(s, facts, { kind: 'heavier', line: 'Four hours of it, 77.' })).line, LINES.weighsMore.en);
+  assert.equal((await ask('my feet are swollen, still take the shift?', facts, { kind: 'heavier', line: 'Four hours of it, 77.' })).line, `${LINES.weighsMore.en} If not, there is ₹110 less for Roof.`);
   assert.equal((await ask('late shift on friday, 110 more?', facts, { kind: 'cost', line: 'The swimming lesson is left out this once.' })).line, 'The swimming lesson is left out this once.');
 });
 test('whoever writes neither Hindi nor English is answered in English, also when the phone took it for Hindi', async () => {

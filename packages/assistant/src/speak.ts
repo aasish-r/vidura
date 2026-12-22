@@ -129,6 +129,8 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
   // An illness is somebody's. Whose it is has to stand in what was said, or it is said in their own words.
   const ill = wronglyIll(written, [asking, ...told, ...h.me.rules.map((x) => mask.hide(x))], (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)); if (ill) faults.push('an illness given to somebody who was not said to have it');
+  // The model saw something heavier, and its line broke a rule: then the phone does not come with a chore instead.
+  if (faults.length && o?.kind === 'heavier' && !heavy) first.line = plainly(fixedLine(lost ? { ...w, facts: [] } : w, h, plainVoice(v), (f) => shownAs(f, h, lang, said)?.text ?? '', { said, heavier: true }));
   if (ill && ownIllness(asked)) first.line = `${first.line} ${say('yourWords', { words: ownIllness(asked) }, plainVoice(v))}`;
   if (faults.length && p.form === 'either' && matter && !p.losses.length) first.line = `${first.line} ${say('restNotKnown', { who: whoKnows(said, v) }, plainVoice(v))}`;
   if (bareForm && !w.ways.length && OF_ROOM.test(written)) faults.push('speaks of room where there is none to speak of');

@@ -122,6 +122,7 @@ export const LINES = table({
   /** What stands in the question and is heavier than anything on record. */
   beforeSign: { en: 'Before you sign or pay, a lawyer or somebody independent can tell what it binds you to.', hi: 'Sign karne ya paise dene se pehle vakeel ya koi alag vyakti bata sakta hai ki isse aap kis baat mein bandhte hain.' },
   beforeGo: { en: 'Whether your body is ready for it, a doctor or a nurse can tell before you go.', hi: 'Sharir iske liye taiyaar hai ya nahi, yeh jaane se pehle doctor ya nurse bata sakte hain.' },
+  weighsMore: { en: 'What you tell me here weighs more than anything on record.', hi: 'Jo aapne yahan bataya, woh record ki har baat se bhaari hai.' },
   tooGood: { en: 'A promise to double money is itself the warning. Nothing is lost by paying nothing until somebody independent has looked.', hi: 'Paisa dugna karne ka vaada khud ek chetavni hai. Kisi alag vyakti ke dekhne tak kuch na dene se koi nuksaan nahi.' },
   tooTired: { en: 'After so long awake, a wheel or a machine is a danger to you and to others.', hi: 'Itni der jaagne ke baad gaadi ya machine chalana khatra hai, aapke liye bhi aur doosron ke liye bhi.' },
   nothingNow: { en: 'That can wait. Nothing needs deciding now.', hi: 'Yeh ruk sakta hai. Abhi kuch tay nahi karna hai.' },

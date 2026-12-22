@@ -2,7 +2,7 @@
 // It changes files and puts them back, so it runs in CI and not beside someone's work. What the Worker shares with the vault in memory
 // (packages/sync/src/server.ts and @vidura/crypto) is broken by packages/sync/tools/mutate.ts.
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', VAULT = 'workers/vault/src/vault.ts', GATE = 'workers/vault/src/index.ts', DOOR = 'workers/vault/src/door.ts', FILES = 'workers/vault/src/files.ts', R2 = 'vault on R2';
@@ -40,6 +40,12 @@ const BREAKS = [
 ];
 const run = (name, place = 'vault') => spawnSync('npx', ['vitest', 'run', '--root', 'workers', '--project', place, '-t', name], { cwd: root, encoding: 'utf8', timeout: 240_000, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '' } });        // in Actions its answer is coloured, and could not be read
 const say = (s) => process.stdout.write(`${s}\n`), missed = []; let n = 0;
+// --lines: only whether each line to break is still there, once, and the test that must notice it. No file is changed and no test runs, so it may run beside someone's work.
+if (only === '--lines') {
+  const tests = [...globSync('workers/*/test/**/*.ts', { cwd: root }), 'packages/sync/test/suite.ts'].map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n'); let bad = 0;
+  for (const [what, file, from, , test] of BREAKS) { const why = readFileSync(path.join(root, file), 'utf8').split(from).length !== 2 ? `its line does not stand once in ${file}` : tests.includes(test) ? '' : `no test says "${test}"`; if (why) { say(`STALE   ${what}: ${why}`); bad++; } }
+  say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the servers are there`); process.exit(bad ? 1 : 0);
+}
 for (const [what, file, from, to, test, place] of BREAKS) {
   if (!what.includes(only)) continue;
   const at = path.join(root, file), whole = readFileSync(at, 'utf8');

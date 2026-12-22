@@ -73,9 +73,7 @@ const BREAKS = [
   ['a small line on a laptop stands apart from the words above it', 'src/look/wide.css', '.laptop .foot { padding-left: 4px; }', '.laptop .foot { padding-left: 16px; }', 'small lines begin where', 'chromium-laptop'],
   ["Vidura's line touches the card under it", 'src/look/wide.css', '.laptop .back-bar ~ .line { padding-bottom: 10px; }', '', 'small lines begin where', 'chromium-laptop'],
   ['an empty day flashes by before Hello', 'src/engine.ts', 'computed(() => been.value || failed.value', 'computed(() => true || failed.value', 'nothing of the app is shown before it is known'],
-  ['records from before the word wait for the engine', 'src/engine.ts', 'if (yes) been.value = true;', 'void yes;', 'older than the word that says so'],
   ["the store's program is asked for once", '../../packages/engine/src/browser.ts', 'pauses = [500, 2000]', 'pauses: number[] = []', 'does not come twice'],
-  ["the store's program is asked for once", '../../packages/engine/src/browser.ts', 'pauses = [500, 2000]', 'pauses: number[] = []', 'does not come once'],
   ["nobody says that the store's program did not come", '../../packages/engine/src/worker.ts', "page.say(nothingYet(start, { trouble: 'broken' })); throw e;", 'throw e;', 'does not come at all'],
   ['whoever has been here waits for the records before anything is drawn', 'src/engine.ts', 'if (yes) been.value = true;', 'void yes;', 'the page is there at once for somebody who has begun'],
   ['the bar is called something else than it shows', 'src/say/say-bar.tsx', 'aria-label={hint === COPY.ask ? hint : `${hint}. ${COPY.ask}`}', 'aria-label={COPY.ask}', 'whatever shows words is called by them'],
@@ -219,10 +217,14 @@ const BREAKS = [
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 
-// --lines: only whether each line to break is still there, in a second and without a browser. Run it whenever you move a line, and after each merge.
+// --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.
 if (process.argv[2] === '--lines') {
+  /** What Playwright's -g looks at: the project, the file and the test's name, in one line. */
+  const names = (config) => execFileSync('npx', ['playwright', 'test', '-c', config, '--list'], { cwd: path.join(root, 'apps/web'), encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').map((l) => /^\s+\[(.+?)\] › (.+?):\d+:\d+ › (.*)$/.exec(l)).filter(Boolean).map((m) => ({ project: m[1], all: `${m[1]} ${m[2]} ${m.slice(3).join(' ').replaceAll(' › ', ' ')}` }));
+  const tests = { usual: names('e2e/playwright.config.ts'), world: names('e2e/world/world.config.ts') }; if (!tests.usual.length || !tests.world.length) { console.log('Playwright lists no tests, so nothing is known'); process.exit(1); }
   const gone = BREAKS.filter(([, file, from]) => { const at = path.join(root, 'apps/web', file); return !existsSync(at) || !readFileSync(at, 'utf8').includes(from); }); for (const [what, file] of gone) console.log(`STALE   ${what}: the line to break is not there any more, in ${file}`);
-  console.log(gone.length ? `${gone.length} of ${BREAKS.length} point at nothing` : `All ${BREAKS.length} lines are there`); process.exit(gone.length ? 1 : 0);
+  const alone = BREAKS.filter(([, , , , guard, project = 'chromium-light']) => { const r = new RegExp(guard, 'i'); return !(project === 'world' ? tests.world : tests.usual.filter((t) => t.project === project)).some((t) => r.test(t.all)); }); for (const [what, , , , guard] of alone) console.log(`ALONE   ${what}: no test is called "${guard}"`);
+  const bad = new Set([...gone, ...alone]).size; console.log(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} lines are there, and the tests that must notice them`); process.exit(bad ? 1 : 0);
 }
 const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }

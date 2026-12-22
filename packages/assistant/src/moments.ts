@@ -160,11 +160,16 @@ export function bareDays(text: string, said: Day, lang?: Lang): { words: string;
   return out;
 }
 
+/** The days of the week in the languages of India, typed in Latin letters, Sunday first. */
+const LATIN_DAYS = /(?<!\p{L})(?:(n[jy]aya\p{L}*|g?nayir\p{L}*|adivaar\p{L}*|adivar\p{L}*|bhanuva\p{L}*|raviv\p{L}*|itwaar|itvaar|itwar|aitva\p{L}*|r[ao]biba\p{L}*)|(thin?[gk]a[lz]\p{L}*|somv\p{L}*|somav\p{L}*|sombar\p{L}*)|(chovva\p{L}*|sevva\p{L}*|mangal[av]*r\p{L}*|mangalav\p{L}*|mongolba\p{L}*)|(budhan\p{L}*|budha?v\p{L}*|budhba\p{L}*)|(v[iy]yaazha\p{L}*|v[iy]?yazha\p{L}*|guruv\p{L}*|brihos\p{L}*)|(velliya\p{L}*|vellikizh\p{L}*|shukrav\p{L}*|sukrav\p{L}*|shukroba\p{L}*)|(shaniv\p{L}*|saniv\p{L}*|saniya\p{L}*|shaniyaz\p{L}*|sanikizh\p{L}*|shoniba\p{L}*))(?!\p{L})/giu;
 /** The days somebody named, by their English names, when they typed them in a hurry or in another language: "tmrw", "på söndag". The answer may say what they said. */
 export function daysNamed(said: string, code?: string): string {
   // Joiners inside a word are typed or left out as anybody likes. "रविवार" is Hindi, which has no code of its own here.
   const flat = (s: string) => s.replace(/[\u200c\u200d]/g, '').toLowerCase(), low = flat(said), codes = [code ?? foreign(said) ?? 'xx', ...(/[\u0900-\u097f]/.test(said) ? ['hi'] : [])];
   const out = codes.flatMap((c) => weekdays(c).flatMap((n, i) => (low.includes(flat(n).replace(/-feira$/, '')) ? [DAYS[(i + 1) % 7]] : [])));
+  // 土曜 is 土曜日 said short.
+  weekdays('ja').forEach((n, i) => { if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(said) && said.includes(n.slice(0, 2))) out.push(DAYS[(i + 1) % 7]); });
+  for (const m of low.matchAll(LATIN_DAYS)) out.push(DAYS[m.slice(1).findIndex(Boolean)]);
   if (/(?<!\p{L})(?:tmrw|tmrow|tmr|tmw|tomo|tomoz|2moro|2mrw|mañana|amanhã|demain|morgen|domani|imorgon|i ?morgen|jutro|yarın|besok|kesho|завтра|holnap|kal|udya|naalai|naalaiku|repu|naale)(?!\p{L})/iu.test(low) || /(?<![\p{L}\p{M}])(?:कल|उद्या|কাল|কালকে|আগামীকাল|કાલે|ਕੱਲ੍ਹ|ਭਲਕੇ|کل|நாளை|நாளைக்கு|రేపు|ನಾಳೆ|നാളെ|କାଲି)(?![\p{L}\p{M}])/u.test(low)) out.push('tomorrow');
   if (/(?<!\p{L})(?:tonite|2nite|2night|esta noche|ce soir|heute abend|stasera|vanavond|ikväll|bu akşam)(?!\p{L})/iu.test(low)) out.push('tonight');
   if (/(?<!\p{L})(?:hoy|hoje|aujourd'hui|heute|oggi|vandaag|idag|bugün|dziś|aaj)(?!\p{L})/iu.test(low)) out.push('today'); return out.join(' ').toLowerCase();

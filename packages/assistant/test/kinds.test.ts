@@ -135,3 +135,9 @@ test('everyday words of the spoken set are no names, and the names beside them a
   for (const s of ['करण को 500 दिए', 'लता की दवाई आई', 'Uhr von Anke gekauft', 'lena ko 500 diye', 'কিরণকে ওষুধ দিও']) assert.match(m(['Kiran', 'Lata']).hide(bareNames(s, ['Kiran', 'Lata'], undefined)), /[PN]1/, s);
   assert.match(m(['Ravi']).hide('रवि को फोन करना है'), /^P1/); assert.match(m(['Aru']).hide('ఆరు కి ఫోన్ చేయాలి'), /^P1/);        // somebody on record is hidden whatever else the word means
 });
+test('a day typed in Latin letters, an hour in German, and a name in its own letters', async () => {
+  for (const [s, d] of [['njayarazhcha shift edukkano', 'sunday'], ['adivaram vellala', 'sunday'], ['shukravari yeu ka', 'friday'], ['土曜は行く？', 'saturday'], ['robibar jabo', 'sunday']] as const) assert.match(daysNamed(s, 'xx'), new RegExp(d), s);
+  for (const s of ['mangal is a planet', 'my velvet coat', 'somebody else']) assert.equal(daysNamed(s, 'xx'), '', s);
+  assert.equal(new Mask({ people: [], places: [] }).hide('Morgen um 17 Uhr Zahnarzt.'), 'Morgen um 17 Uhr Zahnarzt.');
+  const line = 'Going with 美咲 leaves out the Sunday walk this once.'; assert.equal((await ask('日曜は美咲と行く？', [f('F1', 'yes', 'skipped', 'Sunday walk, this time')], { line, tongue: 'Japanese' })).line, line);
+});

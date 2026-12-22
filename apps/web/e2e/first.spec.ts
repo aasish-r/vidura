@@ -1,6 +1,7 @@
 // The promises of the first minute, tested in a real browser on records of its own: nothing is asked for first, nothing is guessed, nothing leaves.
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
+import { SITE } from './site.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
@@ -11,7 +12,7 @@ const filed = (page: Page) => page.locator('ul.arriving > li');
 const HARD = 'Someone should ask the landlord about the heating';
 
 test('from nothing to a first thing in its place, on this device alone, in well under a minute', async ({ page, browserName }) => {
-  const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET' || !r.url().startsWith('http://localhost:4173/')) sent.push(`${r.method()} ${r.url()}`); });
+  const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET' || !r.url().startsWith(`${SITE}/`)) sent.push(`${r.method()} ${r.url()}`); });
   const began = Date.now(); await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('I am Vidura. I keep track of things');
   for (const words of ['software that uses AI', 'adults, 18 and over', 'before you say yes']) await expect(page.locator('.notice')).toContainText(words);
@@ -63,7 +64,7 @@ test('after a yes the sentence is read where it stands', async ({ page }) => {
 
 test('on an iPhone in Safari the Home Screen is offered after the first useful thing, with its reason, and once', async ({ browser }) => {
   const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
-  const context = await browser.newContext({ userAgent: IPHONE, viewport: { width: 390, height: 844 }, baseURL: 'http://localhost:4173', locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), page = await context.newPage();
+  const context = await browser.newContext({ userAgent: IPHONE, viewport: { width: 390, height: 844 }, baseURL: SITE, locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), page = await context.newPage();
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: false }));
   const offer = page.getByText('Home Screen', { exact: false });
   await page.goto('/?demo=new'); await expect(button(page, 'Madam')).toBeVisible(); await expect(offer).toHaveCount(0); await button(page, 'Madam').click(); await expect(offer).toHaveCount(0);

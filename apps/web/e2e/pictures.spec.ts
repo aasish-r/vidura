@@ -9,6 +9,7 @@ import { FIRST, FIRST_LAPTOP } from './first.ts';
 import { grow, isBig, LAPTOP as MAIN_LAPTOP, open, PHONE as MAIN } from './screens.ts';
 import { TRACK, TRACK_LAPTOP } from './track.ts';
 import { YOU, YOU_LAPTOP } from './you.ts';
+import { SITE } from './site.ts';
 
 const PHONE = [...MAIN, ...FIRST, ...TRACK, ...YOU], LAPTOP = [...MAIN_LAPTOP, ...FIRST_LAPTOP, ...TRACK_LAPTOP, ...YOU_LAPTOP];
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -48,7 +49,7 @@ for (const s of [...PHONE, ...LAPTOP]) {
     test.skip(LAPTOP.includes(s) !== (which === 'laptop'), 'drawn for the other size');
     if (isBig(which)) await grow(page, which);
     const outside: string[] = [], refused: string[] = [];
-    page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173/')) outside.push(r.url()); });
+    page.on('request', (r) => { if (!r.url().startsWith(`${SITE}/`)) outside.push(r.url()); });
     page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
     page.on('pageerror', (e) => refused.push(e.message));
     await open(page, s);
@@ -78,7 +79,7 @@ test('Parts', async ({ page, look: which }, info) => {
 test('Privacy', async ({ page, look: which }, info) => {
   if (isBig(which)) await grow(page, which);
   const outside: string[] = [], refused: string[] = [];
-  page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173/')) outside.push(r.url()); });
+  page.on('request', (r) => { if (!r.url().startsWith(`${SITE}/`)) outside.push(r.url()); });
   page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
   await page.goto('/privacy');
   await page.evaluate(() => document.fonts.ready);

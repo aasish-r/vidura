@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
+import { SITE } from './site.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
@@ -86,7 +87,7 @@ test('"Give me everything" saves a page a person can read and a file for program
   await page.goto('/?demo#/you');
   const asked: string[] = [];
   await page.getByRole('button', { name: 'Give me everything', exact: false }).click();
-  page.on('request', (r) => { if (r.method() !== 'GET' || !/^(blob:|http:\/\/localhost:4173\/assets\/)/.test(r.url())) asked.push(r.url()); });
+  page.on('request', (r) => { if (r.method() !== 'GET' || !r.url().startsWith('blob:') && !r.url().startsWith(`${SITE}/assets/`)) asked.push(r.url()); });
   const save = async (name: string) => { const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]); return { name: d.suggestedFilename(), text: await readFile(await d.path(), 'utf8') }; };
   const read = await save('Save the page to read'), data = await save('Save the file for programs');
   expect(read.name).toMatch(/^vidura-.*\.html$/);

@@ -50,8 +50,8 @@ export async function touch(to: (a: Answer) => KeyStep): Promise<KeyBack> {
   const { input } = ask;
   return hand(await (await phone).passkeys.get(input as PrfInput).catch(() => null) as Answer | null, to);
 }
-/** `goOn`: something waits for this lock, and the touch that makes it is to open it too. */
-export async function makePasskey(opened?: true, goOn?: true): Promise<KeyBack> {
+/** `goOn`: the code of the device that waits for this lock. The touch that makes it lets that one in too. */
+export async function makePasskey(opened?: true, goOn?: string): Promise<KeyBack> {
   if (!ask?.user) await getReady();
   if (!ask?.user) return { ok: false, line: COPY.keys.moved };
   // The lock first, and then the passkey: one that is made and not let in would lie about in the person's list for nothing.

@@ -74,7 +74,7 @@ export function LinkScreen() {
     <Page ready>
       <BackBar />
       <Title>{NAMES.link}</Title>
-      {line.value && lone.value ? <><LockOffer when first onDone={(how) => { if (how === 'taken') void goOn(); }} /></> : line.value ? (
+      {line.value && lone.value ? <><LockOffer when first={code.value?.secret} onDone={(how) => { if (how === 'taken') void goOn(); }} /></> : line.value ? (
         <div class="gutter keys-form"><Voice>{line.value}</Voice>{turnedAway.value && <LoadAgain />}<Pair><Button small onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button>{leaves.value ? <Button small onClick={() => go({ to: 'device', id: leaves.value })}>{COPY.keys.device.leave}</Button> : <Button small onClick={() => void start()}>{K.again}</Button>}</Pair></div>
       ) : at.value?.digits ? (
         <Card>

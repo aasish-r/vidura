@@ -93,14 +93,16 @@ test('in, but the records have not come: nothing here says that there is nothing
   let answer = () => {}; const slow = new Promise<void>((yes) => { answer = yes; }), quick = b.joins.transport.call; b.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { await slow; return quick(name, body, token); }) as never;
   const asked = b.e.keys({ step: 'hear' }); await new Promise((r) => { setTimeout(r, 5); }); assert.equal(await none(), 'Nothing sealed has reached this device yet.'); answer(); await asked; assert.equal(await none(), 'Nothing is sealed yet.');
 });
-test('one touch makes the first lock and lets the device in that waits for it, and it opens nothing else: not a second time, not where a lock was before, and not unasked', async () => {
-  const { t, a, f } = await begun(), b = t.device('Laptop'), secret = async () => (await ok(a, { step: 'code' })).secret!; const waits = await secret(); assert.equal((await step(a, { step: 'link', secret: waits })).lone, true);
-  const made = await ok(a, { step: 'passkey', made: f.touch((await ok(a, { step: 'ask' })).ask!), goOn: true }); assert.match(made.line!, /^Locked/);
+test('one touch makes the first lock and lets the device in that waits for it, and it opens nothing else: no other link, no key on paper, not a second time, and not where a lock was before', async () => {
+  const { t, a, f } = await begun(), b = t.device('Laptop'), secret = async (x = a) => (await ok(x, { step: 'code' })).secret!, waits = await secret(), first = async (x: Dev, y: Finger, goOn: string) => ok(x, { step: 'passkey', made: y.touch((await ok(x, { step: 'ask' })).ask!), goOn }); assert.equal((await step(a, { step: 'link', secret: waits })).lone, true);
+  assert.match((await first(a, f, waits)).line!, /^Locked/); await ok(a, { step: 'ask' });
   await Promise.all([ok(a, { step: 'link', secret: waits }), ok(b, { step: 'link', secret: waits })]); const [x] = await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]); assert.equal(typeof x.me, 'string'); await round(a, b); assert.deepEqual(await notes(b), await notes(a));
-  assert.equal((await step(a, { step: 'link', secret: await secret() })).need, 'finger', 'once');
-  await touch(a, f); await ok(a, { step: 'passkey', made: new Finger().touch((await ok(a, { step: 'ask' })).ask!), goOn: true }); assert.equal((await step(a, { step: 'link', secret: await secret() })).need, 'finger', 'a lock beside another one');
-  const c = await begun(); await lockIt(c.a, c.f); assert.equal((await step(c.a, { step: 'link', secret: (await ok(c.a, { step: 'code' })).secret! })).need, 'finger', 'nothing waited');
-  const d = await begun(); await ok(d.a, { step: 'passkey', made: d.f.touch((await ok(d.a, { step: 'ask' })).ask!), goOn: true }); await new Promise((r) => { setTimeout(r, 0); }); assert.equal((await step(d.a, { step: 'no' })).ok, true); assert.equal((await step(d.a, { step: 'link', secret: (await ok(d.a, { step: 'code' })).secret! })).need, 'finger', 'whoever leaves the page shuts it');
+  assert.equal((await step(a, { step: 'link', secret: waits })).need, 'finger', 'once'); await touch(a, f); const more = await secret(); await touch(a, f); await first(a, new Finger(), more); assert.equal((await step(a, { step: 'link', secret: more })).need, 'finger', 'a lock beside another one');
+  for (const [what, other] of Object.entries({ 'a key on paper': { step: 'paper' }, 'another link': { step: 'link', secret: b64(rand(32)) }, 'whoever leaves the page': { step: 'no' } } satisfies Record<string, KeyStep>)) {
+    const c = await begun(), code = await secret(c.a); await first(c.a, c.f, code); const got = await step(c.a, other); if (other.step !== 'no') assert.equal(got.need, 'finger', what); assert.equal((await step(c.a, { step: 'link', secret: code })).need, 'finger', `${what} ends it`);
+  }
+  // Nobody comes: it is shut again, and not left open for what is asked next.
+  const d = await begun(), code = await secret(d.a); await first(d.a, d.f, code); d.a.d.cut = true; assert.equal((await step(d.a, { step: 'link', secret: code })).ok, false); d.a.d.cut = false; assert.equal((await step(d.a, { step: 'paper' })).need, 'finger');
 });
 test('six digits: the same on both, nothing before both said yes, and a no opens nothing', async () => {
   const { t, a } = await begun(), b = t.device('Laptop'); assert.match((await step(a, { step: 'link', secret: (await ok(a, { step: 'code' })).secret! })).line!, /First make a key on paper/);

@@ -53,14 +53,14 @@ for (const seed of [1, 2, 3, 4]) {
   test(`whatever is done in whatever order, no word is gone that was not sent or taken out, and none is sent twice: ${seed}`, async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'this WebKit is a private window: its records are gone after a reload, and the first minute begins again');
     test.setTimeout(150_000);
-    const went = await onPhone(page), roll = dice(seed), given = new Set<string>(), steps: string[] = []; let n = 0, gone = 0;
+    const went = await onPhone(page), roll = dice(seed), given = new Set<string>(), steps: string[] = []; let n = 0, gone = 0, heard = 0;
     const word = () => `w${++n}x`, one = <T>(of: readonly T[]) => of[Math.floor(roll() * of.length)];
     /** The app is closed only when the drawer has had its moment. A letter typed in the same instant is another matter. */
     const settled = async () => { await expect.poll(() => shell(page, (s) => s.waiting())).toBe(0); await page.waitForTimeout(150); };
     const does = {
       async type() { const w = word(); await bar(page).focus(); await bar(page).evaluate((t: HTMLTextAreaElement) => t.setSelectionRange(t.value.length, t.value.length)); await page.keyboard.type(` ${w}`); given.add(w); },
       async speak() { await shell(page, (s) => s.tile()); await page.waitForTimeout(60); },
-      async hear() { const w = word(); if (await page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.hear(w), w)) given.add(w); },
+      async hear() { const w = word(); if (await page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.hear(w), w)) { given.add(w); heard++; } },
       async stop() { const b = button(page, 'Stop'); if (await b.isVisible()) await b.click({ timeout: 1000 }).catch(() => {}); },
       async share() { const w = word(); await page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.share(w, `shared ${w}`), w); given.add(w); },
       async example() { await bar(page).focus(); const e = page.locator('.examples button, .sheet li button').first(); if (await e.isVisible()) await e.click({ timeout: 1000 }).catch(() => {}); },
@@ -76,7 +76,7 @@ for (const seed of [1, 2, 3, 4]) {
     // Each word stands in exactly one place: in one sentence that was sent, or in the bar.
     const places = async () => { const all = [...went.said.values(), await bar(page).inputValue()]; return [...given].filter((w) => all.filter((x) => x.includes(w)).length !== 1).map((w) => `${w}: ${JSON.stringify(all.filter((x) => x.includes(w)))}`); };
     await expect.poll(places, { message: `lost or twice, after: ${steps.join(' ')}` }).toEqual([]);
-    expect(given.size).toBeGreaterThan(5);
+    expect(given.size).toBeGreaterThan(5); expect(heard, 'and some of it was spoken').toBeGreaterThan(0);
   });
 }
 
@@ -144,8 +144,8 @@ test('Save without a change closes the form, and only spaces are not saved', asy
 // ---- answers that can be seen ----
 
 test('what is refused is said where it was pressed, and a note that was not written keeps its form', async ({ page }) => {
-  await wire(page, { run: { always: { ok: false, line: 'The card holds twenty lines, and it is full. Take one off first.' }, write: { ok: false }, forget: { ok: false } } });
-  await page.goto('/?demo#/fact/garden'); await button(page, 'Put it on the card').click();
+  await wire(page, { run: { always: { ok: false, line: 'The card holds twenty lines, and it is full. Take one off first.' }, write: { ok: false }, forget: { ok: false } }, views: { fact: { always: false } } });
+  await page.goto('/?demo#/fact/garden'); await button(page, 'Put it on the card that goes with every answer').click();
   await expect(page.getByRole('main').getByText('The card holds twenty lines')).toBeVisible(); await expect(told(page)).toContainText('The card holds twenty lines'); await picture(page, 'FactRefused');
   await page.goto(RASAM); await button(page, 'Change it').click(); await page.keyboard.type(' Salt.'); await button(page, 'Save').click();
   await expect(page.locator('form .refused')).toHaveText('That did not work. Nothing was changed.'); await expect(note(page)).toHaveValue(/ Salt\.$/);
@@ -188,7 +188,7 @@ test('a question or a form that takes the place of its button gets the focus, an
 const PAPER = 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH';
 test('a copy that did not happen is said, on the page and aloud', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new DOMException('no', 'NotAllowedError'); } } }); });
-  await wire(page, { views: { recovery: { can: true, state: 'none' } }, keys: { paper: { ok: true, paper: PAPER }, code: { ok: true, secret: 's', link: 'http://localhost:4173/link#s' }, no: { ok: true } } });
+  await wire(page, { views: { recovery: { can: true, state: 'none' } }, keys: { paper: { ok: true, paper: PAPER }, code: { ok: true, secret: 's', link: 'http://localhost:4173/link#s' }, link: 'never', no: { ok: true } } });
   await page.goto('/?demo#/recovery'); await button(page, 'Show my key').click(); await button(page, 'Copy it').click();
   await expect(page.getByRole('main').getByText('I could not copy it. Write it down.')).toBeVisible(); await expect(told(page)).toContainText('I could not copy it. Write it down.'); await expect(button(page, 'Copy it')).toBeVisible(); await picture(page, 'KeyNotCopied');
   await page.goto('/?demo#/link'); await button(page, 'Copy the link instead').click(); await expect(page.getByRole('main').getByText('I could not copy it. Use the code above.')).toBeVisible();

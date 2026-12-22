@@ -107,7 +107,7 @@ for (const project of new Set(mine.map((b) => b[5] ?? 'chromium-light'))) {
   const { ok, out } = run('npx', ['playwright', 'test', ...config(project), '-g', guards(project)]);
   const names = [...new Set([...out.matchAll(/^\s+\d+\) (\[.*?)[ ─]*$/gm)].map((m) => m[1]))]; red.set(project, names);
   if (ok) continue;
-  console.log(`Tests fail with nothing broken (${project})\n${names.join('\n')}\n${out.slice(-1500)}`);
+  console.log(`Tests fail with nothing broken (${project})\n${names.join('\n')}\n${out.slice(-9000)}`);
   if (!names.length) process.exit(1);
 }
 let missed = 0;

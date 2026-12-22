@@ -24,7 +24,7 @@ const chat = { // the form most others have copied. `b` is the request as our re
   read(m, schema) {
     const c = m.choices?.[0], u = m.usage ?? {}, cached = u.prompt_cache_hit_tokens ?? u.prompt_tokens_details?.cached_tokens ?? 0;
     const stop = c?.finish_reason === 'stop' ? 'end_turn' : c?.finish_reason === 'content_filter' ? 'refusal' : 'max_tokens';
-    let r = reply({ stop_reason: stop, content: [{ type: 'text', text: c?.message?.content ?? '' }] });
+    let r = reply({ stop_reason: stop, content: [{ type: 'text', text: c?.message?.content ?? '' }] }, schema.properties.acts && !schema.required.includes('unsure') ? 'short' : 'whole');
     if ('out' in r && !fits(schema, r.out)) r = { no: 'garbled' };
     return { ...r, tokens: [(u.prompt_tokens ?? 0) - cached, 0, cached, u.completion_tokens ?? 0, u.completion_tokens_details?.reasoning_tokens ?? 0] };
   },

@@ -56,7 +56,7 @@ const SHORT = (() => {
 })();
 const promptOf = (name: JobName, form: Form) => (name === 'understand' && form === 'short' ? understandShort : PROMPT[name]), schemaOf = (name: JobName, form: Form): object => (name === 'understand' && form === 'short' ? SHORT : SCHEMA[name]);
 const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repeat'];
-/** What the reader left out stands there empty again. The agreement with the phone is the whole form, whichever one was asked for. Anything that is no list of acts goes through as it came. */
+/** What the reader was allowed to leave out stands there empty again. Only for an answer that was asked for in the short form: the agreement with the phone is the whole one. Anything that is no list of acts goes through as it came. */
 export function filled(out: unknown): unknown {
   const o = out as { acts?: unknown; unsure?: unknown } | null; if (!o || typeof o !== 'object' || !Array.isArray(o.acts)) return out;
   return { ...o, acts: o.acts.map((a) => (a && typeof a === 'object' && !Array.isArray(a) ? { ...Object.fromEntries(FIELDS.map((f) => [f, ''])), ...a } : a)), unsure: o.unsure ?? 'none' };
@@ -92,11 +92,14 @@ const print = (s: string): string => { let h = 0x811c9dc5; for (let i = 0; i < s
 export const by = (name: JobName): string => `${jobs[name].model} ${jobs[name].effort} ${print(promptOf(name, FORM) + JSON.stringify(schemaOf(name, FORM)))}`;
 
 export interface Message { stop_reason: string | null; content: { type: string; text?: string }[] }
-/** An answer counts only when the model finished it and it is JSON. `garbled` is worth one more try, `refused` is not. */
-export function reply(message: Message): { out: unknown } | { no: 'refused' | 'garbled' } {
+/** Is this a list of acts in which something is missing? In the whole form that is no small thing: without `unsure` nobody knows whether the reader was in doubt, and "none" would be our own guess. */
+const lacks = (out: unknown): boolean => { const o = out as { acts?: unknown; unsure?: unknown } | null; return !!o && typeof o === 'object' && Array.isArray(o.acts) && (typeof o.unsure !== 'string' || o.acts.some((a) => !a || typeof a !== 'object' || ['do', ...FIELDS].some((f) => typeof (a as Record<string, unknown>)[f] !== 'string'))); };
+/** An answer counts only when the model finished it, it is JSON, and nothing is missing that the form asks for. `garbled` is worth one more try, `refused` is not. */
+export function reply(message: Message, form: Form = FORM): { out: unknown } | { no: 'refused' | 'garbled' } {
   if (message.stop_reason === 'refusal') return { no: 'refused' };
   if (message.stop_reason !== 'end_turn') return { no: 'garbled' };                                       // max_tokens, schema_enforcement_failed
-  try { return { out: filled(JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text ?? '').join(''))) }; } catch { return { no: 'garbled' }; }
+  let out: unknown; try { out = JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('')); } catch { return { no: 'garbled' }; }
+  if (form === 'short') out = filled(out); return lacks(out) ? { no: 'garbled' } : { out };
 }
 
 /** Dollars per million tokens: input, cache write for five minutes, for an hour, cache read, output. From platform.claude.com, 22 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */

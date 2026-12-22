@@ -215,7 +215,9 @@ const BREAKS = [
   ['a number nobody can name is filed in plain words', 'packages/assistant/src/turn.ts', '= loosened(read.acts, text, mask.marks);', '= loosened(read.acts, text, []);', '../assistant/digits', 'a number said in words is not filed either'],
   ['the sentence keeps the number that was left out', 'packages/assistant/src/turn.ts', 'const keep = unwritten(words, r.loose);', 'const keep = words;', '../assistant/digits', 'a number that nobody can name'],
   ['one half is done, and the whole is ticked off', 'packages/assistant/src/turn.ts', 'halfDone(partly(forgets(filed, text), text), text, h.me.open.map((o) => o.name))', 'partly(forgets(filed, text), text)', '../assistant/told', 'one half is done and the other is not'],
-  ['what the reader left out is missing on the phone', 'packages/assistant/src/relay.ts', 'return { out: filled(JSON.parse(', 'return { out: ((x) => x)(JSON.parse(', '../assistant/short', 'what was left out is empty again'],
+  ['what the reader left out is missing on the phone', 'packages/assistant/src/relay.ts', "if (form === 'short') out = filled(out);", '', '../assistant/short', 'what was left out is empty again'],
+  ['a field that is missing in the whole form is filled in', 'packages/assistant/src/relay.ts', "if (form === 'short') out = filled(out);", 'out = filled(out);', '../assistant/short', 'in the whole form a field that is missing'],
+  ['a reader that says nothing of a doubt had none', 'packages/assistant/src/check.ts', "if (typeof o.unsure !== 'string') return null;", '', '../assistant/short', 'in the whole form a field that is missing'],
   ['asked this or that, the line says do it', 'packages/assistant/src/costs.ts', "p.form === 'either' && about ?", "p.form === 'one' && !about ?", '../assistant/weighing', 'asked "this or that"'],
   ['somebody else is sent to court', 'packages/assistant/src/speak.ts', '!lost && noWayOut(said, w.facts)', 'lost && noWayOut(said, w.facts)', '../assistant/weighing', 'what only this person can do'],
   ['a pudding is mourned', 'packages/assistant/src/speak.ts', 'grie[fv]', 'grie', '../assistant/weighing', 'a pudding for grandmother'],
@@ -335,12 +337,6 @@ const BREAKS = [
   ["records: a page that fails on one record stays shut", 'packages/engine/src/calm.ts', "if (id === undefined) throw e;", "throw e;", 'odd', "a zone that is none"],
   ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c)]", "]", 'odd', "a task with a bad date"],
   ["records: which row of a paper could not be read is not said", 'packages/money/src/statement.ts', "if (lost.length) return { because: 'sums', rows: lost };", "if (lost.length) return 'sums';", 'papers', "shown as it is printed"],
-  // A mistake of ours
-  ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
-  ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],
-  ['what an error said is kept', 'packages/engine/src/fault.ts', 'return at ? `${name} ', 'return at ? `${(e as Error).message} ', 'fault', 'the kind and the place'],
-  ['what the page hands over is not looked at', 'packages/engine/src/host.ts', 'if (!isMistake(m)) return { ok: false };', '', 'fault', 'could not be written down'],
-  ['mistakes outlive forgetting', 'packages/engine/src/host.ts', 'taken = []; mistakes = [];', 'taken = [];', 'fault', 'takes the mistakes along'],
   // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
   ['the other windows are not told that everything is being forgotten', 'packages/engine/src/worker.ts', "others({ is: 'forget', by: start.id ?? '', life: kept.life, line });", '', 'windows', '2 windows'],
   ['a key is used again from one turn to the next', 'packages/engine/src/worker.ts', 'const near = beside(start.key, knew);', 'const near: Promise<Beside> = ((self as never as { b: Promise<Beside> }).b ??= beside(start.key, knew));', 'windows', '2 windows'],
@@ -348,6 +344,12 @@ const BREAKS = [
   ['a window goes on with a life that is gone', 'packages/engine/src/browser.ts', 'knew !== undefined && was !== knew ? {}', 'false ? {}', 'windows', 'that slept finds out'],
   ['a wiping that stopped halfway is not finished', 'packages/engine/src/browser.ts', 'unfinished !== undefined ? { unfinished }', 'false ? { unfinished }', 'windows', 'after a wiping that was asked for'],
   ['a store that nobody asked to forget is removed', 'packages/engine/src/browser.ts', "if (n > 1) await pool.reserveMinimumCapacity(2 * n + 2);", 'if (n > 1) await pool.wipeFiles();', 'windows', 'nobody asked to forget'],
+  // A mistake of ours
+  ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
+  ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],
+  ['what an error said is kept', 'packages/engine/src/fault.ts', 'return at ? `${name} ', 'return at ? `${(e as Error).message} ', 'fault', 'the kind and the place'],
+  ['what the page hands over is not looked at', 'packages/engine/src/host.ts', 'if (!isMistake(m)) return { ok: false };', '', 'fault', 'could not be written down'],
+  ['mistakes outlive forgetting', 'packages/engine/src/host.ts', 'taken = []; mistakes = [];', 'taken = [];', 'fault', 'takes the mistakes along'],
 ];
 
 const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

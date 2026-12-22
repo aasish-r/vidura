@@ -109,9 +109,11 @@ test('a passkey is lost and no paper is at hand: after three days a new key is m
   assert.equal(await fresh.unlock(next), true); assert.equal(await fresh.remove([mine(a)]), false, 'the records are shut to it; what is sealed needs a lock that opens that'); await assert.rejects(a.refresh());
 });
 test('coming in with a new key confirms nothing: the old one works, and whoever came in can neither confirm the new one nor end the old', async () => {
-  const { t, a, paper, left } = await scene(false, true), b = await t.open(new Browser()); assert.equal(await b.enterWithPaper(left), true); assert.deepEqual(kinds(b).filter((k) => k.startsWith('paper')), ['paper', 'paper?']);
-  assert.equal(await b.unlock(left), true); for (const go of [() => b.wroteDown(), () => b.remove([mine(a)]), () => b.newPaper(), () => b.addPasskey(new Key())]) await assert.rejects(go()); b.shut();
-  assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true); await a.refresh(); assert.deepEqual(a.told.filter((x) => x.did === 'add' && x.by.kind === 'paper').length, 3, 'each entry is in the list'); await a.wroteDown(); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false);
+  for (const seeds of [new Browser(), new Phone()]) {
+  const { t, a, paper, left } = await scene(false, true), b = await t.open(seeds); assert.equal(await b.enterWithPaper(left), true); assert.deepEqual(kinds(b).filter((k) => k.startsWith('paper')), ['paper', 'paper?']);
+  assert.equal(await b.unlock(left), true); for (const go of [() => b.wroteDown(), () => b.remove([mine(a)]), () => b.newPaper(), () => b.addPasskey(new Key())]) await assert.rejects(go(), (e) => e instanceof Shut || e instanceof Refused); b.shut(); await assert.rejects(b.remove([mine(a)]), Shut, 'with its own finger neither'); if (seeds instanceof Phone) { await b.unlock(paper); assert.ok(await b.addPasskey(new Key()), 'the confirmed key is a lock here too'); b.shut(); }
+  assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true); await a.refresh(); assert.deepEqual(a.told.filter((x) => x.did === 'add' && x.by.kind === 'paper').length, 3, 'each entry is in the list'); await a.wroteDown(); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false); await b.refresh(); if (seeds instanceof Phone) assert.ok(await b.addPasskey(new Key()), 'confirmed: now it is a device like any other');
+  }
 });
 test('a lost phone: whoever comes in with the key on paper shuts it out at once, on a new phone and in a browser', async () => {
   for (const seeds of [new Phone(), new Browser()]) {

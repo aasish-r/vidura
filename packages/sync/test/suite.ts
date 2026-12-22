@@ -152,7 +152,9 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.is(await l.add([(await remove(l.ring, fresh.h, fresh.me, l.key, [old.me])).op], [], fresh.as), { no: 'bad' }); w.is(await l.add([confirm(l.ring, fresh.h, fresh.me, [fresh.me])], [], fresh.as), { no: 'bad' });
     w.is(await l.add([await add(l.ring, fresh.h, fresh.me, l.key, memberEntry(l.ring.ring, await holder(), 'paper'))], [], fresh.as), { no: 'bad' });
     w.is(await l.add([await add(l.ring, fresh.h, fresh.me, l.key, mine)], [], fresh.as), {}); const as = (await l.signIn(late)).as; w.is(await l.add([confirm(l.ring, late, mine.id, [fresh.me])], [], as), { no: 'bad' });
-    w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [fresh.me])]), {}); w.is(await l.takeOut([old.me]), {});
+    // Nor does that device let anybody in or take anybody out, until the key is confirmed.
+    const more = async () => add(l.ring, late, mine.id, l.key, memberEntry(l.ring.ring, await holder(), 'passkey')); w.is(await l.add([(await remove(l.ring, late, mine.id, l.key, [old.me])).op], [], as), { no: 'bad' }); w.is(await l.add([await more()], [], as), { no: 'bad' });
+    w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [fresh.me])]), {}); w.is(await l.takeOut([old.me]), {}); w.is(await l.add([await more()], [], as), {});
   }],
   ['a key on paper that nobody confirms ends after a day, with the session it had, once another way in is confirmed', async (w) => {
     const l = await begun(w); await l.letIn('passkey'); const paper = await l.letIn('paper', false), read = () => l.call('pull', { after: 0, max: 0 }, paper.as); w.later(86_000_000); w.is((await read()).head, 0); w.later(1_400_000);

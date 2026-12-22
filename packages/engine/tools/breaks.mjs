@@ -141,7 +141,7 @@ const BREAKS = [
   ["a closed prompt passes for a key that has gone", "packages/sync/src/account.ts", "    try { seed = await this.#s.seeds.load('sealed'); } catch (e) { if (declined(e)) throw new Shut(); this.#lost", "    try { seed = await this.#s.seeds.load('sealed'); } catch (e) { this.#lost", "../sync/gate", "the lock is good for one opening"],
   ["a change goes out that the gate never saw", "packages/sync/src/account.ts", "await this.#gate(), mine =", "new Leave(), mine =", "../sync/gate", "the finger is refused, and then the code"],
   ["the lock stays open after what it was opened for", "packages/sync/src/account.ts", "shut(): void { this.#opener = null; this.#proof = null; }", "shut(): void { this.#opener = null; }", "../sync/gate", "the lock was open for something else"],
-  ["a browser needs no lock", "packages/crypto/src/rules.ts", "which === 'vault' && isBare(author.id) && !lone && !alone(prev, op)", "false", "../sync/server", "a browser changes who can open the vault"],
+  ["a browser needs no lock", "packages/crypto/src/rules.ts", "which === 'vault' && (isBare(author.id) || prev.guests.has(author.id)) && !lone && !alone(prev, op)", "false", "../sync/server", "a browser changes who can open the vault"],
   ["anybody’s signature is a lock", "packages/crypto/src/rules.ts", "proofs.push({ pub: unb64(lock.sign), msg: lockMsg(op), sig: unb64(op.lock!.sig), why: 'bad lock' })", ";", "../sync/server", "a browser changes who can open the vault"],
   ["the lock’s signature is good for any change", "packages/crypto/src/rules.ts", "...about.map((x) => utf8(x)))", ")", "../sync/server", "a browser changes who can open the vault"],
   ["a key that was asked for does not wait", "packages/crypto/src/rules.ts", "op.at < prev.asked.at + WAIT ||", "", "../sync/server", "three days by the clock of the server"],
@@ -158,6 +158,8 @@ const BREAKS = [
   ["the bell does not count who came", "packages/engine/src/answers/bell.ts", "(c.place.told?.filter((t) => t.fresh).length ?? 0)", "0", "keys", "a key on paper that nobody has confirmed"],
   ["nobody is told that a key was asked for", "packages/engine/src/host.ts", "...(c.place.asked ? { asked: c.place.asked.line } : {}),", "", "keys", "no lock is at hand"],
   ["the days of who came are those of a wrong clock", "packages/engine/src/host.ts", "today = day(vault?.account.now() ?? o.clock())", "today = day(o.clock())", "keys", "whose clock is a day wrong"],
+  ["whoever came in with an unconfirmed key decides who else does", "packages/crypto/src/rules.ts", "(isBare(author.id) || prev.guests.has(author.id))", "isBare(author.id)", "../sync/server", "lets a device in and does nothing else"],
+  ["the finger of a guest opens the gate", "packages/sync/src/account.ts", "return !!this.#s.seeds.drop || this.#lock.ring.guests.has(this.#me);", "return !!this.#s.seeds.drop;", "../sync/gate", "coming in with a new key confirms nothing"],
   ["a copy lets itself in", "packages/sync/src/account.ts", "if (o.quiet) throw new Copied('a copy');", "if (o.quiet) return new Leave();", "../sync/gate", "the key behind the finger has gone"],
 ];
 

@@ -209,7 +209,9 @@ export class Account {
    *  server lets a second device in only when a passkey or a paper key could open the vault too, and says 'lone' until then. */
   get alone(): boolean { return counted(this.#lock.ring).length <= 1; }
   /** Is there a lock that has to be opened by hand before who can open the records is changed here? A phone asks for its own by itself. */
-  get guarded(): boolean { return !!this.#s.seeds.drop && !this.alone; }
+  get guarded(): boolean { return this.#byHand && !this.alone; }
+  /** A browser, or a device that came in with a key nobody has confirmed: its own finger says nothing about whose vault this is. */
+  get #byHand(): boolean { return !!this.#s.seeds.drop || this.#lock.ring.guests.has(this.#me); }
   /** Does this device open the sealed values by itself, after a fingerprint? If not, a passkey or a paper key has to. */
   get opensSealed(): boolean { return !this.#s.seeds.drop && !this.#lost && (!this.#sealed || this.holders.some((h) => h.me && h.sealed)); }
   /** This device's key to the sealed values has gone and it was the only one, so nothing opens them any more. */
@@ -314,7 +316,8 @@ export class Account {
     const by = (): By | undefined => { const m = this.#proof && memberOf(this.#lock.ring, this.#proof); return m && isLock(this.#lock.ring, m) ? { me: m.id, h: this.#proof! } : undefined; };
     const lock = by(), opener = this.#opener && this.#sealed && memberOf(this.#sealed, this.#opener);
     if (lock) return new Leave({ lock, opens: opener ? { me: opener.id, h: this.#opener! } : null });
-    let none = !!this.#s.seeds.drop;
+    if (this.#opener) this.shut();                                         // a key that is no lock opens no gate, whatever else it opens
+    let none = this.#byHand;
     if (!none && !o.quiet) {
       // The finger that opens the sealed ring is the phone's lock as well, so in most cases it is asked for once.
       try { return new Leave({ opens: await this.#openSealed() }); } catch (e) { if (!(e instanceof Shut)) throw e; }
@@ -322,7 +325,7 @@ export class Account {
       if (said === 'yes') return new Leave(); none = said === 'none';
     }
     if (this.#vault) await this.refresh();                                 // another device may have made a lock meanwhile, or stopped the wait
-    if ((none || o.quiet) && this.alone) return new Leave({ opens: this.#s.seeds.drop ? await this.#openSealed().catch((e: unknown) => { if (e instanceof Shut) return null; throw e; }) : null });
+    if ((none || o.quiet) && this.alone) return new Leave({ opens: none ? await this.#openSealed().catch((e: unknown) => { if (e instanceof Shut) return null; throw e; }) : null });
     if (o.paper && this.asked?.me && this.asked.ready) return new Leave({ waited: true });
     if (o.quiet) throw new Copied('a copy'); throw new Shut();
   }

@@ -6,7 +6,7 @@
 1. A paper key, a passkey, a second device, a copy that becomes a device of its own, and everything that is taken out pass one gate in the engine. It asks for the lock each time: a phone's own (finger, face or code), or a passkey that is touched, or the paper key that is typed. A no changes nothing and opens no other way.
 2. A browser's change also carries that lock's signature. The rules of the ring ask for it, so the server and every other device check it, and a changed page gains nothing.
 3. Without a lock at hand, a paper key is asked for now and made on the same device after three days by the server's clock. Every device says so at each opening, and any of them stops it with one tap.
-4. A new paper key lets a device in, and does nothing else until it is confirmed on a device that was in before it. The old one works until then. One that nobody confirms ends after a day.
+4. A new paper key lets a device in, and nothing else, until it is confirmed on a device that was in before it. A device that came in with it is held to that too: its own finger is no lock here. The old one works until then. One that nobody confirms ends after a day.
 5. Who came and who went is read from the ring's signed changes. It stands in the bell for two weeks and in the list, on every device.
 
 **Options weighed.**

@@ -56,7 +56,7 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
     take: async (facts, bytes) => {
       const offered: string[] = [], rest: Fact[] = [];
       for (const f of facts) if (f.source === 'share' && f.kind === 'text') { await offer(f.body.text); offered.push(f.id); } else rest.push(f);
-      return [...offered, ...await e.take(rest, bytes)];
+      return rest.length ? [...offered, ...await e.take(rest, bytes)] : offered;   // the engine may still be opening. An app that is closed in that time would put the same words in the bar twice
     },
     agenda: (draw) => e.agenda((a) => { draw(a); void mayRing(p, a); }),
   });

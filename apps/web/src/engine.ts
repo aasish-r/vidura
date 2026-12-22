@@ -1,7 +1,7 @@
 // The one way from a screen to the engine. Screens watch views, run commands and say sentences.
 import { computed, signal } from '@preact/signals';
 import type { Command, Done, Engine, In, Out, Status, ViewName } from '@vidura/engine';
-import type { Forgetting } from '@vidura/engine/client';
+import { type Forgetting, heldBefore } from '@vidura/engine/client';
 import { useEffect, useState } from 'preact/hooks';
 import { COPY } from './copy.ts';
 import { demoAt, drawerAgain, forgetDrawer, here, wasHere } from './keep.ts';
@@ -12,8 +12,11 @@ import { draft } from './say/draft.ts';
 export const status = signal<Status | undefined>(undefined);
 /** The engine could not be started. The records are untouched; the page says so and offers to try again. */
 export const failed = signal(false);
+const been = signal(wasHere);
 /** Is it known who is there: somebody who has been here, or the first minute? Until then nothing of the app is shown. A day that comes before the rest is read is somebody's too. */
-export const known = computed(() => wasHere || failed.value || !!status.value?.ready || !!status.value?.dayAt || !!status.value?.trouble);
+export const known = computed(() => been.value || failed.value || !!status.value?.ready || !!status.value?.dayAt || !!status.value?.trouble);
+// Records from before there was such a word.
+if (!wasHere && demoAt === null) void heldBefore().then((yes) => { if (yes) been.value = true; });
 
 let started: (e: Engine) => void;
 /** Screens may ask before the engine is there. Their questions wait here, and the page is drawn meanwhile. */

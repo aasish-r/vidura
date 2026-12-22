@@ -74,7 +74,7 @@ const BREAKS = [
   ['a corrected line is lost from view', 'src/screens/you/known.tsx', "if (d.go) go(d.go, { replace: true });", '', 'corrected on its page'],
   ['a line cannot be left out', 'src/screens/you/you.tsx', "{ do: 'wrong', answer, id: row.id, how }", "{ do: 'wrong', answer, id: answer, how }", 'left out of the next answer'],
   ['a sentence to try is sent', 'src/screens/say/turn.tsx', 'onClick={() => void offer(s)}', 'onClick={() => { void offer(s); go({ to: \'today\' }); }}', 'never sends it'],
-  ['one file is saved for the other', 'src/screens/say/turn.tsx', "{ do: 'export', as: 'data' }", "{ do: 'export', as: 'page' }", 'Give me everything'],
+  ['one file is saved for the other', 'src/screens/say/turn.tsx', "void save('data')", "void save('page')", 'Give me everything'],
   ['the page keeps the words that were forgotten', 'src/engine.ts', "emptied.value = line;", '', 'Forget everything'],
   ['good records that a mistake of ours keeps shut can be forgotten', 'src/app.tsx', '!!status.value?.ready && (why', 'true && (why', 'are never offered to be forgotten'],
   ['a view that fails leaves an empty page', 'src/engine.ts', '() => { breaks(part); }', '() => {}', 'says so when a view fails in the engine'],
@@ -186,6 +186,7 @@ const BREAKS = [
   ['a passkey is made before the lock is open', 'src/lock.ts', 'if (ask.first && !opened) return', 'if (ask.first && opened) return', 'a passkey beside a key on paper', 'world'],
   ['the bell shows nobody who came', 'src/screens/bell/bell.tsx', '{v?.told && <section', '{v?.told && !v && <section', 'before anybody confirms it', 'world'],
   ['two that were sealed apart look like one', 'src/screens/keys/sealed.tsx', 'if (r.apart) return (', 'if (r.apart && !v) return (', 'of the same kind while apart', 'world'],
+  ['a file with everything is saved without the lock being asked on the page', 'src/screens/say/turn.tsx', "act(() => lock.open(() => work({ do: 'export', as })))", "act(() => work({ do: 'export', as }))", 'everything in a file', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 

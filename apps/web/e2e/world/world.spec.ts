@@ -236,7 +236,14 @@ test('a new key on paper: it is in the list and in the bell of the other device 
 test('a passkey beside a key on paper: the lock is asked for before the passkey is made', async ({ context }) => {
   const page = await withFinger(context); await begun(page); const key = await paperKey(page); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await typeKey(page, key); await expect(says(page, 'Locked with your fingerprint')).toBeVisible(SLOW); await comeIn(page, TWO);
 });
+test('everything in a file: the lock is asked for first, and the other device is told', async ({ context }) => {
+  const page = await context.newPage(); await begun(page); const key = await paperKey(page), other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await typeKey(other, key); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW);
+  let files = 0; page.on('download', () => { files++; }); await say(page, 'Give me everything'); await button(page, 'Save the page to read').click(); await expect(page.getByLabel(/our key on paper$/)).toBeVisible(SLOW); expect(files).toBe(0);
+  const [file] = await Promise.all([page.waitForEvent('download'), typeKey(page, key)]); expect(readFileSync(await file.path(), 'utf8')).toContain('Water the plants'); await expect(says(page, 'Saved with your downloads.')).toBeVisible();
+  await goes(page, '#/devices'); await copied(page); await goes(other, '#/bell'); await expect(says(other, 'Everything was saved to a file')).toBeVisible({ timeout: 110_000 });
+});
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
-  const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
+  const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click();
+  await expect(page.getByRole('group').getByText(/^Everything goes, from every device of yours/)).toBeVisible(); await sheet(page, 'closed'); await button(page, 'Yes, forget it all').click(); await expect(says(page, /lock|passkey/i)).toBeVisible(SLOW); expect(await page.getByText(/^Gone from/).count()).toBe(0); await sheet(page, 'open'); await button(page, 'Yes, forget it all').click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
   await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use my passkey').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
 });

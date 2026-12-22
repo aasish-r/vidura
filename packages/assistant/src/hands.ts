@@ -22,6 +22,7 @@ export interface Me extends Known {
   here?: Named;                  // the record on the screen it was said on
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
   asked?: Pending;               // the last turn asked for one missing thing
+  tablet?: 'medicine' | 'device';   // what "tablet" is in this sentence, when they were asked
   inCare?: true;                 // the care page is showing
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   chosen?: { name: string; tel: string };
@@ -69,7 +70,7 @@ export interface Hands {
 
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
-export interface Option { key: string; label: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true } }
+export interface Option { key: string; label: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true }; tablet?: 'medicine' | 'device' }
 export interface Answer {
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;

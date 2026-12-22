@@ -219,6 +219,7 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | A medicine, and no hour was said | At what time, for {thing}? | {thing} kitne baje? |
 | The same, with a part of the day: three hours as buttons, and another | At what time each morning? | Roz subah kitne baje? |
 | The same, for one taken more than once a day | At what times, for {thing}? | {thing} kis kis waqt? |
+| A medicine, and no day was said. It is filed, and one tap changes it | {thing}, every day at {time}. Only today | {thing}, har roz {time}. Sirf aaj |
 | A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |
 | Could not file | I kept your words but could not file them. | Aapki baat rakh li, par samajh nahi paya. |
 | Model refused or failed | That one did not work. Your words are kept. | Yeh nahi hua. Aapki baat rakh li hai. |

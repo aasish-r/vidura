@@ -237,7 +237,7 @@ test('a medicine said in any script rings every day, twice each time, and shows 
     for (const day of [TODAY, '2026-12-18', '2026-12-24']) assert.deepEqual(await tonight(e, day), ['20:00', '20:30'], `${words}, on ${day}: ${t.line}`);
     for (const x of await rings(e)) assert.ok(!`${x.title} ${x.locked} ${x.body ?? ''}`.includes(what), words);
   }
-  const { e, say } = life(), t = await say('కోర్వానిల్ 8 కి', A('task', { what: 'కోర్వానిల్', time: '20:00' })); assert.equal(t.state, 'asking'); assert.deepEqual(await tonight(e, '2026-12-18'), ['20:00', '20:30'], 'asked, and it rings until the answer is no');
+  const { e, say } = life(), t = await say('రాత్రి 8 కి కోర్వానిల్', A('task', { what: 'కోర్వానిల్', time: '20:00' })); assert.equal(t.state, 'asking'); assert.deepEqual(await tonight(e, '2026-12-18'), ['20:00', '20:30'], 'asked, and it rings until the answer is no');
 });
 test('taken and not taken, in letters of India', async () => {
   for (const [words, what, state] of [['टैबलेट ले ली', 'टैबलेट', 'done'], ['టాబ్లెట్ వేసుకున్నాను', 'టాబ్లెట్', 'done'], ['టాబ్లెట్ వేసుకోలేదు', 'టాబ్లెట్', 'skipped'], ['मैंने दवाई नहीं ली', 'दवाई', 'skipped'], ['மாத்திரை சாப்பிடல', 'மாத்திரை', 'skipped'], ['ಮಾತ್ರೆ ತಗೊಂಡಿಲ್ಲ', 'ಮಾತ್ರೆ', 'skipped'], ['ഗുളിക കഴിച്ചില്ല', 'ഗുളിക', 'skipped'], ['ওষুধ খাইনি', 'ওষুধ', 'skipped']] as const) {
@@ -285,4 +285,13 @@ test('a medicine of another name is written down as it was said, and is none of 
 test('the question which one says the hour it heard, and only one that was said', async () => {
   const ask = async (words: string, time: string) => { const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '20:15')); to(TODAY, '20:30'); const t = await say(words, A('log', { what: 'tablet', time })); assert.equal(t.state, 'asking', words); return t.question!.text; };
   assert.match(await ask('Took my tablet at 8', '20:00'), /20:00\. Which one\?$/); assert.match(await ask('8 baje dawai li', '20:00'), /20:00\. Kaun si\?$/); assert.equal(await ask('Took my tablet', '20:00'), 'Which one?');
+});
+test('a tablet for Manasi at 14,500 is a computer: it is weighed or written down, and gets no pharmacist', async () => {
+  for (const words of ['Should I get the tablet for Manasi at 14,500?', 'Can I take the tablet at 14,500 rupees?', 'मानसी के लिए 14,500 का टैबलेट ले लूँ क्या?']) { const { say } = life(), t = await say(words, A('choice', { what: 'tablet', amount: '14,500', day: 'today' })); assert.ok(!DECLINED.includes(t.line!), `${words}: ${t.line}`); assert.equal(t.state, 'choosing', words); }
+  const { e, say } = life(), was = await rings(e), t = await say('Charge the tablet at 8 tonight', A('task', { what: 'charge the tablet', day: 'today', time: '20:00' })); assert.equal(t.state, 'done'); assert.deepEqual(await rings(e), was); assert.match(t.line!, /tablet/i); assert.doesNotMatch(JSON.stringify(t), /zzdevice/);
+});
+test('"tablet", and nothing says which: one question, and either answer goes on from the sentence', async () => {
+  const { say, e } = life(), ask = () => say('Is the tablet ok?', A('choice', { what: 'tablet' })); let t = await ask(); assert.deepEqual([t.question?.text, t.question?.options.map((o) => o.label)], ['Is tablet a medicine?', ['Yes', 'No']]);
+  await e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.equal((await e.once('turn', { id: t.id })).line, LINE24); t = await ask(); await e.run({ do: 'choose', turn: t.id, key: 'no' }); assert.ok(!DECLINED.includes((await e.once('turn', { id: t.id })).line!));
+  const was = await rings(e), task = await say('Tablet for Manasi', A('task', { what: 'tablet for Manasi' })); assert.deepEqual(await rings(e), was); assert.notEqual(task.question?.text, 'At what time, for Tablet for Manasi?');
 });

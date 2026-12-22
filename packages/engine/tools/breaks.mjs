@@ -88,7 +88,7 @@ const BREAKS = [
   ['what was said a moment ago counts as copied', 'packages/engine/src/vault.ts', 'sync?.waiting ?? s.waiting', 's.waiting', 'keys', 'said a moment ago'],
   ['what was just said waits until the app is opened again', 'packages/engine/src/client.ts', "? 'front' : 'away'", "? 'front' : 'front'", 'wire', 'covered'],
   ["an invite without a connection is lost", 'packages/engine/src/keys.ts', "    o.invite.set(code);\n", "    void code;\n", 'keys', "an invite makes a place"],
-  ["one touch opens the lock for a minute", 'packages/sync/src/account.ts', "  shut(): void { this.#opener = null; }", "  shut(): void {}", 'keys', "a sealed fact"],
+  ["one touch opens the lock for a minute", 'packages/sync/src/account.ts', "  shut(): void { this.#opener = null; this.#proof = null; }", "  shut(): void {}", 'keys', "a sealed fact"],
   ["the file for programs holds the locked box", 'packages/engine/src/book.ts', "{ ...r, locked: undefined }", "r", 'keys', "a sealed fact"],
   ['what is sealed again after it was forgotten is lost', 'packages/engine/src/sealed.ts', '!s.recs.has(id) && !s.forgotten.has(id)', 'true', 'keys', 'the same kind sealed again'],
   ['a second one takes the place of the first', 'packages/engine/src/host.ts', '?.sealed && !cmd.over)', '?.sealed && false)', 'keys', 'a second one of a kind'],
@@ -104,7 +104,7 @@ const BREAKS = [
   ["a shared paper that is left locked is thrown away", 'packages/engine/src/papers.ts', '.some((k) => k !== FINGER)', '.length > 0', 'keys', 'a locked statement that was shared'],
   ["the vault outlives forgetting", 'packages/engine/src/host.ts', "await (vault ?? await joined()).account.erase();", "await joined();", 'keys', "forget everything: the vault"],
   ["a private window asks for an invite", 'packages/engine/src/host.ts', "o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault", "L.keys.noVault", 'keys', "before anything opens"],
-  ["the phone's failing lock is called no key", 'packages/engine/src/wire.ts', "if (m.failed) w?.no(new Error('the phone could not open its lock')); else w?.yes(m.seed);", "w?.yes(m.seed);", 'wire', "on the phone the page fetches"],
+  ["the phone's failing lock is called no key", 'packages/engine/src/wire.ts', "if (m.failed) w?.no(new Error(m.failed === 'cancelled' ? 'cancelled' : 'the phone could not open its lock')); else w?.yes(m.seed);", "w?.yes(m.seed);", 'wire', "on the phone the page fetches"],
   ["the time of the last copy is forgotten", 'packages/engine/src/vault.ts', "copied = at; if", "if", 'keys', "an invite makes a place"],
   // Track
   ['a gap is told by the calendar and not by the line', 'packages/engine/src/answers/drawing.ts', 'usual * 3)', '0)', 'track', 'a gap is told by the line'],
@@ -162,15 +162,17 @@ const BREAKS = [
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
+/** The questions to the server stand in a file of their own, because the real one is asked them too. */
+const words = (file) => readFileSync(path.join(root, testOf(file)), 'utf8') + (file === '../sync/server' ? readFileSync(path.join(root, 'packages/sync/test/suite.ts'), 'utf8') : '');
 const passes = (file, guard) => { try { execFileSync('node', ['--test', '--test-name-pattern', guard, testOf(file)], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 180_000 }); return true; } catch { return false; } };
 let missed = 0;
 const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only));          // --lines: only whether each line to break and its test are still there
 for (const [what, name, from, to, file, guard] of all) {
   const at = path.join(root, name), was = readFileSync(at, 'utf8');
   if (was.split(from).length !== 2) { console.log(`STALE   ${what}: the line to break is there ${was.split(from).length - 1} times`); missed++; continue; }
-  if (quick) { if (!readFileSync(path.join(root, testOf(file)), 'utf8').includes(guard)) { console.log(`STALE   ${what}: its test is not there`); missed++; } continue; }
+  if (quick) { if (!words(file).includes(guard)) { console.log(`STALE   ${what}: its test is not there`); missed++; } continue; }
   // A test that fails by itself would seem to notice everything.
-  if (!readFileSync(path.join(root, testOf(file)), 'utf8').includes(guard) || !passes(file, guard)) { console.log(`STALE   ${what}: its test is not there, or fails with nothing broken`); missed++; continue; }
+  if (!words(file).includes(guard) || !passes(file, guard)) { console.log(`STALE   ${what}: its test is not there, or fails with nothing broken`); missed++; continue; }
   writeFileSync(at, was.replace(from, () => to));
   try { const noticed = !passes(file, guard); console.log(`${noticed ? 'caught ' : 'MISSED '} ${what}`); if (!noticed) missed++; } finally { writeFileSync(at, was); }
 }

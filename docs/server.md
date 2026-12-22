@@ -18,7 +18,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 
 - How many boxes were sent, by which of their devices, how large each is, and in which order. Not when each one came.
 - How many boxes each device sent today, how many other rows were written, how many holders were let in, how many mailboxes were opened, and the date.
-- Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in. The id of a browser says that it is one. Of a paper key also whether it has been written down, and there is a second list of those that open sealed values.
+- Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in. The id of a browser says that it is one. Of a paper key also whether it has been written down, and there is a second list of those that open sealed values. When each of them came or went, to the quarter hour, and whether a browser asked for a new paper key. Nobody could count three days without that. ([085](decisions/085-one-gate-for-who-can-open.md))
 - When each device last signed in.
 - How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough.
 - For a browser that wants reminders: the address of its push service, and the hour of each waiting reminder to the nearest five minutes. The words are locked.
@@ -42,6 +42,8 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 | Read boxes, parts, files and the lists of who may open the vault | A token |
 | Everything else: send, fold, forget, let in, take out, leave a note, get tickets | A token, and a signature over this very request by the key of the holder whose token it is |
 
+A browser's change of who may open the vault needs a second signature as well, by a passkey or a paper key, once the vault has one. The time in a change is held against the server's clock.
+
 So whoever steals a token and no key can fetch locked boxes, and can change, delete and use up nothing. Taking that holder out ends the token at once. ([083](decisions/083-a-token-reads-a-key-writes.md))
 
 The signature names the call, the session and the bytes sent. It does not name a time. Somebody who could also record a whole signed request on its way could send that same one again while the session lasts. Nearly all of them do nothing the second time; an old reminder could come back.
@@ -62,7 +64,7 @@ They are in `LIMITS` in [`protocol.ts`](../packages/sync/src/protocol.ts). A day
 
 Three things never wait for tomorrow: taking a holder out, switching reminders off, and forgetting everything. What is on the server already is not written again and costs nothing. Forgetting a vault ends its invite, so the same one opens no second vault with a new day's allowance.
 
-A paper key counts as a way in once the person has said that it is written down. Until then no second device is let in and the vault stays small.
+A paper key counts as a way in once the person has said that it is written down. Until then no second device is let in and the vault stays small. One that nobody confirms ends after a day, when something else opens the vault.
 
 ## Settings
 

@@ -182,7 +182,7 @@ export const MUTANTS: Mutant[] = [
   // ---- the sealed ring ----
   m('account', ACCOUNT, 'the sealed values change keys with the vault', "if (s) await s.takeOut([...s.ring.members.keys()].filter((id) => !v.ring.members.has(ownerId(id))));", ''),
   m('account', ACCOUNT, 'nothing is sealed while a browser still has a key to it', 'if (write) await s.takeOut([...s.ring.members.keys()].filter(isBare));', ''),
-  m('account', ACCOUNT, "a browser's own key never opens a sealed value", 'if (this.#s.seeds.drop && !this.#opener) throw new Shut();', ''),
+  m('account', ACCOUNT, "a browser's own key never opens a sealed value", 'if (this.#s.seeds.drop && !open.opener) throw new Shut();', ''),
   m('account', ACCOUNT, 'a browser that is linked gets no key to them', '|| !sealed || isBare(entry.id)) return;', '|| !sealed) return;'),
   m('account', ACCOUNT, 'nor one that comes in by itself', 'if (!x || this.#s.seeds.drop) return;', 'if (!x) return;'),
   m('account', ACCOUNT, 'a new way in does not wait for a lock that has gone', "if (said === 'yes') return new Leave(); none", 'none'),

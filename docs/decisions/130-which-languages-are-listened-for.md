@@ -19,7 +19,7 @@ Until today everybody in India was listened to in English and Hindi, whatever th
 
 | | Hindi | Telugu | Tamil | Kannada, Malayalam, Marathi, Bengali, Gujarati | Punjabi | English of India |
 | --- | --- | --- | --- | --- | --- | --- |
-| Android's own recogniser: a Pixel 7 in your hand | not known | not known | not known | not known | not known | not known |
+| Android's own recogniser: a real Pixel 7, asked by the lead (web view 159, phone set to English of India) | can be fetched | **no** | **no** | **no** | **no** | there already |
 | The same, on GitHub's emulator with Android 17 and Google's services, asked by us | can be fetched | **no** | **no** | **no** | **no** | can be fetched |
 | Google's keyboard | listed only for a few new phones | listed in 2017 | listed in 2017 | listed in 2017 | not known | not known |
 | Google's keyboard, the kind that stays on a Pixel | no | no | no | no | no | "English" |
@@ -28,7 +28,7 @@ Until today everybody in India was listened to in English and Hindi, whatever th
 | Microsoft SwiftKey, its own voice typing | no | no | no | no | no | "English" |
 | Chromium 161 on a computer, asked by us | can be fetched | no | not offered | not asked | not asked | can be fetched |
 
-Android has [no published list](https://developer.android.com/reference/android/speech/RecognitionSupport); an app asks the phone. `apps/android/device.ts` prints it now: the emulator names 31 languages, and of India's only these two. A real phone may have more, and has not been asked yet. The others are from [Google's help](https://support.google.com/gboard/answer/11197787), [Google in 2017](https://blog.google/products-and-platforms/products/search/type-less-talk-more/), [Apple](https://www.apple.com/ios/feature-availability/), [Samsung](https://www.samsung.com/us/support/answer/ANS10001592/) and [Microsoft](https://support.microsoft.com/en-us/swiftkey-keyboard/how-do-i-use-voice-to-text-with-microsoft-swiftkey-keyboard).
+Android has [no published list](https://developer.android.com/reference/android/speech/RecognitionSupport); an app asks the phone. `apps/android/device.ts` prints it now: the emulator names 31 languages, and of India's only these two. **The Pixel says the same:** English of India and of the United States are there, Hindi and 34 others can be fetched, and none of the other eight languages of India is among them. **Whoever speaks one of those has nothing from Vidura's own microphone on this phone, and the keyboard's is the only free way.** The page says so above the list, with their names on a phone set to India, whose microphone the other one is, and that typing works in either script. The others are from [Google's help](https://support.google.com/gboard/answer/11197787), [Google in 2017](https://blog.google/products-and-platforms/products/search/type-less-talk-more/), [Apple](https://www.apple.com/ios/feature-availability/), [Samsung](https://www.samsung.com/us/support/answer/ANS10001592/) and [Microsoft](https://support.microsoft.com/en-us/swiftkey-keyboard/how-do-i-use-voice-to-text-with-microsoft-swiftkey-keyboard).
 
 **Two languages in one sentence.** Android 14 has a [switch for it](https://developer.android.com/reference/android/speech/RecognizerIntent) and we set it, with the person's own languages. No maker's page names Telugu with English, or any other pair, for it. Google claims the change within a sentence for a [newer keyboard on a few phones](https://support.google.com/gboard/answer/17468539), "Hindi and other supported Indian languages", and that one sends the voice to Google. For Apple's dictation I found no claim. So: not known, until a phone has been tried.
 
@@ -57,4 +57,4 @@ Left: before. Right: now.
 
 Android's documentation now marks [`createOnDeviceSpeechRecognizer`](https://developer.android.com/reference/android/speech/SpeechRecognizer) as deprecated in a coming version, and names `EXTRA_PREFER_OFFLINE` in its place. That is a wish and not a promise: "these values may have no effect". When the call is gone, Vidura's own microphone stops hearing on that version. It does not go over to the other one in silence.
 
-**What would change our mind.** A real phone whose list has none of the person's languages, so that this place is empty for most testers in India. Then the keyboard's microphone is the way, and ours should step back.
+**What would change our mind.** This was written before the Pixel was asked: "a real phone whose list has none of the person's languages; then the keyboard's microphone is the way, and ours should step back". For eight languages of India that is so now. For English and Hindi ours stays. It changes again when a phone's list grows, and the page then follows by itself, because it asks the phone each time.

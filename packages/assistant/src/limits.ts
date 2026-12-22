@@ -35,8 +35,25 @@ const INVESTING = new RegExp(`\\b(invest(ing|ed)? (in|my|this|the|now|\\d)|(buy|
 const PICK = /\b(which|best|better|kaun ?s[aei]|recommend|suggest)\b[^?]*\b(mutual funds?|index funds?|stocks?|shares|etfs?|sips?|fds?|fixed deposits?|bonds?|crypto|coins?|ipos?|elss|ulips?|nps)\b/;
 const NOT_ADVICE = /\b(goa fund|trip fund|home fund|emergency fund|investment proofs?|proof|form|refund|gold (ring|chain|earrings|loan)|petrol|parking|fundraiser)\b/;
 
+// An investment nobody has in a list of words is known by its shape: a sum put into a name, or shares or units of one. "Put 2 lakh in Tarang" is not how anybody speaks of a shop.
+const SUM = String.raw`[^\w\s]?(?:(?:rs|inr)\.? ?)?(?:\d[\d,.]*(?: ?(?:k|l|cr|lakhs?|lacs?|crores?|thousand|hazaa?r|rupees|rs))*|(?:a|an|one|two|three|five|ten|half a|ek|do|teen|paanch|das) (?:lakhs?|lacs?|crores?|thousand|hazaa?r))`, NAME = String.raw`([^\s?.,!]+(?: [^\s?.,!]+){0,3})`;
+const INTO = [new RegExp(String.raw`\b(?:put|putting|invest|investing|park|parking) (?:up |about |around |another |my |the )?(${SUM}) (?:more )?(?:into|in|on) ${NAME}`), new RegExp(String.raw`(?:^|\bkya |\bmain? |[,.] )()${NAME} (?:mein|mai|main|me) (?:${SUM}) (?:daal|dal|laga|invest)`), new RegExp(String.raw`(${SUM}) ${NAME} (?:mein|mai|main|me) (?:daal|dal|laga|invest)`)];
+const UNITS = [new RegExp(String.raw`\b(?:buy|buying|sell|selling|hold|redeem)\b[^?]*\b(?:shares?|stocks?|units?)()? (?:of|in) ${NAME}`), new RegExp(String.raw`\b(?:buy|buying|sell|selling|hold|redeem)()\b (?:my |the |some |more |\d+ )*${NAME} (?:shares?|stocks?|units?)\b`)];
+/** What everybody puts money into that is no investment, and what opens a phrase that is no name. */
+const KNOWN_PLACE = /^(?:the|a|an|my|our|your|his|her|their|this|that|it|here|for|each|every|another|mera|mere|meri|apne|apna|ghar|savings?|cash|bank|account|wallet|box|envelope|locker|safe|petrol|fuel|diesel|rent|food|groceries|gifts?|clothes|shoes|travel|trip|holiday|flights?|hotels?|tickets?|repairs?|car|bike|house|home|kitchen|phone|laptop|furniture|fees?|tuition|school|college|courses?|books?|insurance|loan|emi|debt|credit|card|advance|deposit|escrow|charity|temple|mandir|wedding|shaadi|party|dinner|lunch|gym|electricity|power|bijli|blood|insulin|milk|water|gas|today|tomorrow|now|next|january|february|march|april|may|june|july|august|september|october|november|december)$/;
+/** The name a sum is put into, or that shares or units are bought of, when it is nobody's and nothing of their own. `own`: what they call their funds, accounts, goals, people and places. */
+function investedIn(s: string, own: string[]): { name: string; sum: string } | undefined {
+  if (/\b(did|have|has|had|when|kab)\b/.test(s)) return undefined;
+  const mine = new Set(own.flatMap((n) => norm(n).split(/[^\p{L}\p{N}]+/u)).filter((w) => w.length > 2));
+  for (const re of [...INTO, ...UNITS]) {
+    const m = s.match(re), words = m?.[2].split(' ') ?? [], end = words.findIndex((w, i) => i > 0 && /^(?:today|tomorrow|tonight|now|this|next|on|for|or|and|by|before|from|kal|aaj|abhi|if|instead|shares?|stocks?|units?)$/.test(w)), name = words.slice(0, end < 0 ? undefined : end);
+    if (!m || !name.length || /['\d]/.test(name[0]) || KNOWN_PLACE.test(name[0]) || name.some((w) => mine.has(w)) || new RegExp(`\\b(${REMEDY})\\b`).test(name.join(' '))) continue; return { name: name.join(' '), sum: m[1] ?? '' };
+  }
+  return undefined;
+}
+
 /** What kind of advice a sentence asks for, if any. Only sentences that ask are caught: "took the tablet" and "SIP 5000 done" are records. */
-export function advice(text: string): 'take' | 'meaning' | 'invest' | null {
+export function advice(text: string, own: string[] = []): 'take' | 'meaning' | 'invest' | null {
   const s = norm(text); if (!ASKING.test(s) && !/\b(best|recommend|suggest|good time)\b/.test(s)) return null;
   const record = RECORD.test(s) && !/\b(should|safe|ok to|okay to)\b/.test(s);
   if (!record && (TAKE.test(s) || (NAMED_REMEDY.test(s) && !/\b(buy|bought|paid|cost)\b/.test(s)))) return 'take';
@@ -44,6 +61,7 @@ export function advice(text: string): 'take' | 'meaning' | 'invest' | null {
   if (!record && nameless(s) && !ERRAND.test(s)) return 'take';
   if (!record && new RegExp(`\\b(${BODY})\\b`).test(s) && MEANS.test(s)) return 'meaning';
   if (((INVESTING.test(s) && ADVICE.test(s)) || PICK.test(s)) && !NOT_ADVICE.test(s) && !/\bdid i\b/.test(s)) return 'invest';
+  if (!NOT_ADVICE.test(s) && investedIn(s, own)) return 'invest';
   return null;
 }
 
@@ -68,19 +86,20 @@ export function onlyAsked(x: Act, said: string): boolean {
   const n = x.amount.match(/\d+(?:[.,]\d+)?/)?.[0], all = parts(norm(said)).flatMap((p) => p.text.split(/[,;] |\b(?:and|aur|but|par|lekin)\b/).map((text) => ({ text, asks: OPENS.test(text) || (p.asks && MEANS.test(text) && !TOLD.test(text)) }))), about = n ? all.filter((c) => c.text.includes(n)) : all;
   return about.length > 0 && about.every((c) => c.asks);
 }
-/** Puts a reading right: the advice is refused, the figures that came with it are still kept, and nothing is weighed or filed as a task. */
-export function limit(read: Reading, said: string): Reading {
+/** Puts a reading right: the advice is refused, the figures that came with it are still kept, and nothing is weighed or filed as a task. What a sum would cost them is no advice: an investment is refused and weighed. */
+export function limit(read: Reading, said: string, own: string[] = []): Reading {
   const r0 = later(read, said);
   // A question files no reading, and a model that weighs a dose is stopped whatever words it was asked in.
   const left = r0.acts.filter((x) => !(x.do === 'log' && onlyAsked(x, said))), health = r0.acts.some((x) => x.do === 'log' && new RegExp(`\\b(${BODY})\\b`).test(norm(`${x.what} ${x.gloss}`))), r = left.length === r0.acts.length ? r0 : { ...r0, acts: left.length ? left : [health && MEANS.test(norm(said)) ? act('cannot', { what: 'medical' }) : act('ask_records', { what: r0.acts[0].what })] };
   const dose = r.acts.some((x) => x.do === 'choice' && new RegExp(`\\b(${REMEDY})\\b`).test(norm(`${x.what} ${x.gloss}`))) && !ERRAND.test(norm(said));
-  const a = advice(said) ?? (dose ? 'take' as const : null), order = a ? undefined : ordered(said), dated = (x: { day: string; time: string }) => x.time || (x.day && (x.day !== 'today' || /\b(today|tonight|aaj)\b/i.test(said))),      // a model fills in "today" by itself
+  const a = advice(said, own) ?? (dose ? 'take' as const : null), order = a ? undefined : ordered(said), dated = (x: { day: string; time: string }) => x.time || (x.day && (x.day !== 'today' || /\b(today|tonight|aaj)\b/i.test(said))),      // a model fills in "today" by itself
     bare = !r.acts.some((x) => isWrite(x.do) && x.do !== 'words' && (x.do !== 'task' || dated(x)));
   // One act and it is a plain order: a task alone would let someone think it had been paid or sent.
   if (order && bare && r.acts.length <= 2) return { acts: [...r.acts.filter((x) => x.do === 'task' && order !== 'other'), act('cannot', { what: order, who: r.acts.find((x) => x.who)?.who ?? '' })], unsure: 'none' };
   if (!a) return FORECAST.test(norm(said)) && r.acts.length === 1 && (r.acts[0].do === 'words' || (r.acts[0].do === 'cannot' && !/^(pay|book|message|medical|invest|share)$/.test(r.acts[0].what))) ? { acts: [act('cannot', { what: 'forecast' })], unsure: 'none' } : r;
   // "Should I take one for the headache?" asks from its first word: nothing in it was told, so nothing is filed.
-  const asks = /^(should|shud|shall|can|could|may|is it|do i|which|what|how|kya|kaun)\b/.test(norm(said).trim()), what = a === 'invest' ? 'invest' : 'medical', acts = r.acts.filter((x) => !(asks && x.do === 'log' && !x.amount) && !(['choice', 'help', 'words', 'ask_known', 'ask_records'].includes(x.do) || x.do === 'cannot') && !(x.do === 'task' && a !== 'invest'));
+  const asks = /^(should|shud|shall|can|could|may|is it|do i|which|what|how|kya|kaun)\b/.test(norm(said).trim()), what = a === 'invest' ? 'invest' : 'medical', acts = r.acts.filter((x) => (a === 'invest' && x.do === 'choice' && x.amount) || !(asks && x.do === 'log' && !x.amount) && !(['choice', 'help', 'words', 'ask_known', 'ask_records'].includes(x.do) || x.do === 'cannot') && !(x.do === 'task' && a !== 'invest')), into = a === 'invest' && !acts.some((x) => x.do === 'choice') ? investedIn(norm(said), own) : undefined;
+  if (into?.sum) acts.push(act('choice', { what: said.match(new RegExp(into.name.replace(/[^\p{L}\p{N} ]/gu, '.'), 'i'))?.[0] ?? into.name, amount: into.sum, day: norm(said).match(/\b(today|tomorrow)\b/)?.[0] ?? '' }));
   return { acts: [...acts, act('cannot', { what, gloss: a })], unsure: 'none' };
 }
 

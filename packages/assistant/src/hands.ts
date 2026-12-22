@@ -15,6 +15,7 @@ export interface Me extends Known {
   name?: string;
   hours: string;                 // "Monday to Friday 10:00 to 19:00"
   rules: string[];               // what they put first. Goes to `weigh` only
+  own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
   open: Named[];                 // open tasks, events and rhythms
   last?: Named & { text: string };   // what the last sentence changed, and how it was confirmed
   here?: Named;                  // the record on the screen it was said on

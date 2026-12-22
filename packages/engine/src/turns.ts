@@ -192,6 +192,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     now: c.now, today: c.today, zone: o.zone, currency: currencyOf(s, o.locale, o.zone), country: countryOf(o.locale, o.zone), address: c.address, ...(name ? { name } : {}), people, places: things.filter((t) => t.role === 'place').map((t) => t.name),
     hours: hours ? `${hours.on?.length === 5 && !hours.on.includes(0) && !hours.on.includes(6) ? 'Monday to Friday' : (hours.on ?? []).map((d) => weekday(addDays('2026-12-20', d))).join(', ')} ${hours.at} to ${clockAt(mins(hours.at!) + (hours.minutes ?? 0))}` : '',
     rules: things.filter((t) => !out.has(t.id) && t.always && t.state !== 'dropped' && !t.sealed && t.id !== 'address').map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
+    own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
     ...(last ? { last: { ...last, text: r?.line ?? '' } } : {}), ...(on ? { here: on } : {}), ...(recent && r?.pending ? { asked: r.pending } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
   };
 }

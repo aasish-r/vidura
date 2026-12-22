@@ -40,7 +40,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   const more = h.me.asked && fillIn(text, h.me.asked, h); if (more) return commit([more], h, v, keep, []);
 
   const here = readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today });
-  if (here?.tier === 'command' && !advice(text)) {
+  if (here?.tier === 'command' && !advice(text, theirs(h))) {
     if (here.address !== undefined) return { ...await commit([{ do: 'address', what: here.address, when: {} }], h, { ...v, address: here.address }, keep, []), address: here.address };
     // A page is the answer. Nothing is looked up for it, and nothing about it is asked of a model.
     if (here.opens && here.opens !== 'could') return { ...nothing(keep), state: 'done', line: say('hereItIs', {}, quiet), opens: here.opens };
@@ -60,8 +60,8 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   // No model. Limits still hold, the shapes a phone can read are filed "as heard", and the rest waits.
   const later = got.why === 'refused' ? {} : { again: true as const };
   // Nothing may go to a model. What the phone can read alone is then the reading, and not a first guess at it: nobody will check it later.
-  if (here && (got.why === 'unasked' || got.why === 'no' || got.why === 'alone') && !advice(text)) return carryOut(here, text, h, mask, v, keep, sent);
-  if (advice(text)) return { ...await carryOut(limit({ acts: here?.acts ?? [], unsure: 'none' }, text), text, h, mask, v, keep, sent, true), ...later };
+  if (here && (got.why === 'unasked' || got.why === 'no' || got.why === 'alone') && !advice(text, theirs(h))) return carryOut(here, text, h, mask, v, keep, sent);
+  if (advice(text, theirs(h))) return { ...await carryOut(limit({ acts: here?.acts ?? [], unsure: 'none' }, text, theirs(h)), text, h, mask, v, keep, sent, true), ...later };
   if (here) return { ...await carryOut(here, text, h, mask, v, keep, sent, true), provisional: true, ...later };
   const weighing = await bare(text, h, mask, v, keep, sent); if (weighing) return { ...weighing, ...later };
   return { ...nothing(keep), line: without(got.why, h, v), sent, ...later };
@@ -94,6 +94,8 @@ export async function settle(o: Option, said: string, h: Hands): Promise<Answer>
 
 // ---- Asking the model
 
+/** What they call their own things and people. Money put into one of these is no investment to be picked. */
+const theirs = (h: Hands): string[] => [...(h.me.own ?? []), ...h.me.places, ...h.me.people.flatMap((x) => [x.name, ...(x.also ?? [])])];
 const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount)\d{1,2}(?![\p{L}\p{N}])/gu;                             // a stand-in in small letters would be shown as it is
 /** A sentence as acts, with names put back and our limits applied. The evaluation set scores exactly this. */
 export async function understand(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<{ reading: Reading } | { why: Why | 'leak' | 'doubt' }> {
@@ -112,7 +114,7 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
     if (o.amount && reading.unsure === 'amount') reading.unsure = 'none';                                    // it was said, and code could read it
     if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
   }
-  return bad.length ? { why: 'doubt' } : { reading: limit({ acts: acts.length ? acts : [act('words', { what: text })], unsure: acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text) };
+  return bad.length ? { why: 'doubt' } : { reading: limit({ acts: acts.length ? acts : [act('words', { what: text })], unsure: acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, theirs(h)) };
 }
 /** The only door out. It reads the finished request once more, and writes down what went. */
 function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input) => Promise<Reply | { ok: false; why: 'leak' }> {
@@ -253,7 +255,7 @@ async function carryOut(r: Reading, said: string, h: Hands, mask: Mask, v: Voice
   // A goal is kept at once, and asks for the one thing that makes it a line: how much.
   const aim = heard ? undefined : p.deeds.find((d) => d.do === 'goal' && !d.money && !d.measure);
   if (aim && !p.queries.length) return { ...a, state: 'asking', question: { text: say('goalNoAmount', { thing: cap(aim.what) }, quiet), options: [], pending: { deed: aim, need: 'amount' } } };
-  if (p.queries.length) return answerIt(p.queries, said, h, mask, v, a, heard);
+  if (p.queries.length) return answerIt(p.queries, said, h, mask, v, a, heard, first?.what === 'invest' ? refusal : undefined);
   if (p.now) return { ...a, state: 'done', line: a.change ? a.line : undefined, opens: 'whatNow' };
   if (p.help && !p.deeds.length && !refusal) return p.help.what === 'ai' || /\b(ai|bot|human|person|real|robot)\b/i.test(said) ? { ...a, state: 'done', line: say('iAmSoftware', {}, quiet) } : { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
   if (!a.line) a.line = say(p.deeds.length ? 'noted' : 'kept', {}, quiet);
@@ -287,15 +289,16 @@ function refuse(a: Act, deeds: Deed[], h: Hands, v: Voice): string {
 
 // ---- Weighing and looking up
 
-async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice, a: Answer, heard: boolean): Promise<Answer> {
+async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice, a: Answer, heard: boolean, refusal?: string): Promise<Answer> {
   const choice = q.find((x) => x.do === 'choice'), quiet = plainVoice(v), send: Send = heard ? async () => ({ ok: false, why: 'offline' }) : forWords(h, a.sent);
   /** Why there is no worded answer, said once, when it is not simply slow. */
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
   if (choice) {
-    const w = await h.futures(choice); if (!w) return { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
+    const w = await h.futures(choice); if (!w) return { ...a, state: 'done', line: refusal ?? say('nothingToWeigh', {}, quiet) };
     h.step({ state: 'choosing' });
-    const o = await weigh(said, w, h, mask, send, v);
-    return { ...a, state: 'choosing', line: reason(o.why) ?? o.line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w.earlier ? { quote: w.earlier.id } : {}) }, uses: w.earlier && o.why === undefined ? [w.earlier.id] : [] };
+    // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
+    const o = await weigh(said, w, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v);
+    return { ...a, state: 'choosing', line: refusal ?? reason(o.why) ?? o.line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w.earlier ? { quote: w.earlier.id } : {}) }, uses: w.earlier && o.why === undefined ? [w.earlier.id] : [] };
   }
   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
   const look = async (x: Query) => { const l = await h.look(x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; };

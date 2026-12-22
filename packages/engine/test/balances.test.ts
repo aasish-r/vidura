@@ -46,3 +46,10 @@ test('a loan and a kept card say how old the balance behind them is', async () =
   const e = life('2026-08-31'); e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'bike', role: 'line', name: 'Bike loan', by: 'me', via: 'said', page: 'money', line: { unit: 'INR', shape: 'level', kind: 'loan' } }, { id: 'bike1', act: 'reading', by: 'me', via: 'said', state: 'done', when: { day: '2026-08-31' }, effects: [{ thing: 'bike', kind: 'reads', n: -5_000_000, unit: 'INR' }] }, { id: 'keep', role: 'card', name: 'Salary account', by: 'me', via: 'said', page: 'money', ask: { of: 'level', thing: 'account', per: 'week' } }]));
   const cards = (await e.once('track', { page: 'money' })).groups.flatMap((g) => g.cards), of = (id: string) => cards.find((k) => k.id === id); assert.deepEqual([of('bike')?.value, of('bike')?.note], ['₹50K left', 'as of 31 August']); assert.deepEqual([of('keep')?.value, of('keep')?.note], ['₹49,600', 'counted from the balance of 31 August']);
 });
+test('an investment is not picked, and what it would cost is still shown', async () => {
+  const ask = async (text: string, what: string, amount: string, acts = [A('choice', { what, amount, day: 'tomorrow' })]) => { const sent: string[] = [], e = life('2026-12-15', ['2026-12-17'], async (job) => { sent.push(job); return job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }; }), t = await e.say(text); return { t, sent, e }; };
+  for (const acts of [undefined, [A('cannot', { what: 'invest' })]]) {
+    const { t, sent } = await ask('Should I put 60,000 in Tarang tomorrow?', 'Tarang', '60,000', acts); assert.equal(t.state, 'choosing'); assert.equal(t.line, 'I do not pick investments. I can show what an amount would do to your goals.'); assert.match(JSON.stringify(t.futures![0].costs), /short/); assert.deepEqual(sent, ['understand'], 'no model words it as a choice');
+  }
+  const { t } = await ask('Should I buy the headphones from Tarang tomorrow for 2,000?', 'headphones', '2,000'); assert.equal(t.state, 'choosing'); assert.ok(!/invest/.test(JSON.stringify(t.line)));
+});

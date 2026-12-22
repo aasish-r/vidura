@@ -8,8 +8,8 @@ export const SECRETS: Record<string, string[]> = {
   'android.yml/release': ['ANDROID_KEYSTORE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS'],
   'paid.yml/ask': ['ANTHROPIC_API_KEY'],
 };
-/** The jobs that may change the repository. */
-export const WRITERS = ['shots.yml/keep'];
+/** The jobs that ask for more than to read the code, and for what. The first runs nothing but git, the second hands in what a scan found. */
+export const RIGHTS: Record<string, string> = { 'shots.yml/keep': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
 /** What `npx` may start: programs that package-lock.json holds, so that nothing is fetched by name. */
 const PROGRAMS = ['playwright', 'vite', 'wrangler'];
 /** Beside a secret no build and no test runs: they bring in many packages, and each could read what the job holds. */
@@ -58,8 +58,8 @@ export function faults(name: string, yaml: string): string[] {
   if (!/^permissions:\s*\{ contents: read \}\s*$/m.test(head)) say('does not begin with permissions: { contents: read }');
   if (/\bsecrets\b/.test(head)) say('a secret stands above the jobs, where every step gets it');
   for (const { name: job, text: t } of jobs) {
-    const key = `${name}/${job}`, writes = WRITERS.includes(key);
-    if (/^\s+permissions:/m.test(t) && !(writes && /^ {4}permissions: \{ contents: write \}\s*$/m.test(t))) say('asks for more rights', job);
+    const key = `${name}/${job}`, asks = [...t.matchAll(/^\s+permissions:\s*(.*?)\s*$/gm)].map((m) => m[1]), writes = RIGHTS[key]?.includes('contents: write');
+    if (asks.some((a) => a !== RIGHTS[key])) say('asks for more rights', job);
     if (writes && runs(t).some((r) => /\b(npm|npx|node)\b/.test(r))) say('may write, and runs more than git', job);
     if (!writes) for (const part of t.split(/^(?=\s+- )/m)) if (/uses: actions\/checkout@/.test(part) && !/persist-credentials: false/.test(part)) say('leaves the token of the run on the disk', job);
     if (/\bsecrets\b(?!\.\w)|\bsecrets: inherit\b/.test(t)) say('takes secrets without naming them', job);

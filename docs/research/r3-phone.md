@@ -1,6 +1,6 @@
 # R3: the phone app
 
-Team R3, 22 December 2026. Brief: issue #4. Code: [`spikes/r3`](../../spikes/r3/README.md).
+Team R3, 22 December 2026. Brief: issue #4. Code: [`spikes/r3`](https://github.com/aasish-r/vidura/blob/afd2833564bfa1b7919ab656f2b99da459d5a497/spikes/r3/README.md).
 
 **[D]** the official page linked says so. **[M]** I measured it, on an Android 16 emulator in GitHub Actions. **[P]** the lead measured it on a Pixel 7 (Android 17, WebView 159) with this spike's script, one run for each app, [posted on the board](https://github.com/aasish-r/vidura/issues/1). **[2]** second-hand. **[I]** my inference.
 

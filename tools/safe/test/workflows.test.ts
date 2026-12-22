@@ -27,6 +27,7 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['no rights named', 'check.yml', 'permissions: { contents: read }\n', '', /does not begin with permissions/],
   ['all rights', 'check.yml', '{ contents: read }', 'write-all', /does not begin with permissions/],
   ['more rights in a job', 'check.yml', '    timeout-minutes: 15', '    permissions: { contents: write }', /asks for more rights/],
+  ['a scan that may write code', 'codeql.yml', 'security-events: write', 'security-events: write, contents: write', /asks for more rights/],
   ['the token stays', 'check.yml', /\n +with: \{ persist-credentials: false \}/, '', /leaves the token/],
   ['a pull request from outside with our rights', 'check.yml', '  pull_request:', '  pull_request_target:', /somebody else's code/],
   ['words from outside in a command', 'check.yml', 'npm run types', 'echo "${{ github.event.head_commit.message }}"', /text from outside/],

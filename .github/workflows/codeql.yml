@@ -1,0 +1,37 @@
+# Reads the code for weaknesses. What it finds goes to Security, Code scanning, which only the owner can read.
+# This log is public: it says how much was read, and never what was found. Nothing found is kept as a file of the run either.
+# Not on pull requests: remarks there can be read by everybody.
+name: Code scan
+on:
+  push: { branches: [main, build/first, build/ui, build/security] }
+  schedule: [{ cron: '20 4 * * 1' }]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: 'codeql-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read, security-events: write }
+    strategy: { fail-fast: false, matrix: { include: [{ language: javascript-typescript, build: none }, { language: actions, build: none }, { language: java-kotlin, build: manual }] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - if: matrix.build == 'manual'
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: 24 }
+      - if: matrix.build == 'manual'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build }}
+          queries: security-extended
+          config: |
+            paths-ignore: ['docs/design/screens', 'packages/engine/vendor']
+      # Kotlin is read while it is compiled. Capacitor's own code comes along, as part of the app.
+      - if: matrix.build == 'manual'
+        run: npm ci --ignore-scripts && cd apps/android && ./gradlew :app:compileDebugKotlin :app:compileDebugJavaWithJavac --no-daemon --no-build-cache --console=plain
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with: { category: '${{ matrix.language }}', upload-database: false }

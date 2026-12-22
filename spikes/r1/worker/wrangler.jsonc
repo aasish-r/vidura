@@ -1,9 +1,0 @@
-{
-  "name": "r1-worker-spike",
-  "main": "index.ts",
-  "compatibility_date": "2026-12-01",
-  // The current way to declare a class (it replaces "migrations").
-  "exports": { "Space": { "type": "durable-object", "storage": "sqlite" } },
-  "durable_objects": { "bindings": [{ "name": "SPACE", "class_name": "Space" }] },
-  "observability": { "enabled": true, "redact_query_string": true, "logs": { "invocation_logs": false } }
-}

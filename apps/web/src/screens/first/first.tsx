@@ -21,7 +21,7 @@ const pick = (w: Way) => {
 function Hello() {
   const v = useView('hello', {});
   return (
-    <Page ready={!!v} title={COPY.first.title}>
+    <Page ready={!!v}>
       {v && (
         <div class="first hello">
           <Voice heading first>{v.line}</Voice>
@@ -41,13 +41,13 @@ function Hello() {
 function FirstSay() {
   const v = useView('begin', {});
   return (
-    <Page ready={!!v} title={COPY.first.title}>
+    <Page ready={!!v}>
       {v && (
         <div class="first">
           <Voice heading first>{v.line}</Voice>
           <section class="people-say" aria-labelledby="say">
             <h2 id="say">{v.title}</h2>
-            <ul>{v.could.map((c) => <li key={c}><button type="button" onClick={() => offer(c)}>{c}</button></li>)}</ul>
+            <ul role="list">{v.could.map((c) => <li key={c}><button type="button" onClick={() => offer(c)}>{c}</button></li>)}</ul>
             <FootNote>{v.foot}</FootNote>
           </section>
         </div>

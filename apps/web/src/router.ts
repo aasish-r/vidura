@@ -14,7 +14,12 @@ export const over = signal(false);
 
 let step: Step = { key: 'first', depth: 0 };
 const scrolls = new Map<string, number>();
-let wanted: number | undefined;
+/** The link that led on from each step. In memory only. */
+const links = new Map<string, string>();
+/** What waits for the page that opens: where it was left, if it was ever seen, and what was opened from it. `moved`: somebody went there. */
+interface Arrival { moved: boolean; y?: number; link?: string }
+let arrival: Arrival | undefined;
+const returning = (key: string) => ({ y: scrolls.get(key), link: links.get(key) });
 let onReturn: (() => void) | undefined;
 
 const newKey = () => crypto.randomUUID();
@@ -32,7 +37,8 @@ export function go(where: Place, how: { replace?: boolean } = {}) {
   const to = built(where);
   if (same(to, place.value) && !over.value) { window.scrollTo(0, 0); return; }
   if (!over.value) scrolls.set(step.key, window.scrollY);
-  wanted = 0;
+  arrival = { moved: true };
+  if (!how.replace) links.set(step.key, address(to));
   const depth = step.depth - (over.value ? 1 : 0);                 // what lies over the page is not a step of its own
   const next: Step = how.replace ? { key: newKey(), depth, from: step.from } : { key: newKey(), depth: depth + 1, from: place.value };
   if (how.replace && over.value) {
@@ -61,11 +67,12 @@ export function cover() {
 }
 export function uncover() { if (over.value) history.back(); }
 
-/** Called when a page has its records on screen: puts it back where it was left. `opening` is where a page never seen starts. */
-export function settle(opening = 0) {
-  if (wanted === undefined) return;
-  window.scrollTo(0, wanted || opening);
-  wanted = undefined;
+/** Called when a page has its records on screen: puts it back where it was left, also if that was its top. `opening` is where a page never seen starts. */
+export function settle(opening = 0): Arrival | undefined {
+  const came = arrival;
+  if (came) window.scrollTo(0, came.y ?? opening);
+  arrival = undefined;
+  return came;
 }
 
 const SAVED = 'scrolls';
@@ -77,7 +84,7 @@ export function startRouter() {
   // A reload with something over the page opens the page itself.
   const { over: _, ...plain } = first;
   if (first !== known || first.over) history.replaceState(plain, '');
-  wanted = scrolls.get(plain.key) ?? 0;
+  arrival = { moved: false, ...returning(plain.key) };
   arrive(plain, built(placeAt(location.hash)));
 
   window.addEventListener('popstate', (e) => {
@@ -85,7 +92,7 @@ export function startRouter() {
     const next: Step = isStep(e.state) ? e.state : { key: newKey(), depth: step.depth + 1, from: place.value };   // no state: an address typed by hand
     if (!isStep(e.state)) history.replaceState(next, '');
     const samePage = next.key === step.key;                        // only the thing over the page went away
-    if (!samePage) { scrolls.set(step.key, window.scrollY); wanted = scrolls.get(next.key) ?? 0; }
+    if (!samePage) { scrolls.set(step.key, window.scrollY); arrival = { moved: true, ...returning(next.key) }; }
     arrive(next, built(placeAt(location.hash)));
   });
   window.addEventListener('pagehide', () => {

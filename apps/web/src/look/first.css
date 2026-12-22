@@ -8,7 +8,6 @@
 .first .used { justify-self: start; margin-top: -8px; }
 .people-say, .people-say ul { display: grid; gap: 8px; }
 .people-say button { width: 100%; min-height: 44px; padding: 10px 16px; border: 1px solid var(--field); border-radius: var(--radius-band); background: var(--surface); text-align: left; }
-.people-say button:active { background-image: linear-gradient(var(--pressed), var(--pressed)); }
 .people-say .foot { padding: 2px 0 0; }
 .now-in .list-row { min-height: 54px; }
 .now-in .list-row .row-in { padding-block: 8px; }

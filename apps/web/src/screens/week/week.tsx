@@ -19,12 +19,12 @@ function OneWeek({ day }: { day: string }) {
     if (d.ok) moved.value = d.change;
   };
   return (
-    <Page ready={!!v} title={v?.title}>
+    <Page ready={!!v} date={v?.title}>
       {!wide.value && <BackBar right={COPY.timetable} />}
       {v && <header class="week-head"><h1 class="date" tabIndex={-1} data-lead>{v.title}</h1>{v.line && <Voice>{v.line}</Voice>}</header>}
       {v && <Timetable week={v} onMove={wide.value ? move : undefined} />}
       {moved.value && <div class="gutter undo-row"><Undo key={moved.value} change={moved.value} /></div>}
-      {v && v.noDay.count > 0 && <p class="foot">{wide.value && `${COPY.drag} `}<To place={{ to: 'tasks' }}>{v.noDay.text}</To></p>}
+      {v && v.noDay.count > 0 && <p class="foot">{wide.value && matchMedia('(any-pointer: fine)').matches && `${COPY.drag} `}<To place={{ to: 'tasks' }}>{v.noDay.text}</To></p>}
     </Page>
   );
 }

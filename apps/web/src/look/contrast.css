@@ -1,0 +1,20 @@
+/* High contrast, where the person's own few colours take the place of ours. A browser then drops every ground, so a drawing made of grounds
+   would be empty, and a border that only makes room would show. Browsers without it pass this by. */
+@media (forced-colors: active) {
+  /* Now, the points, and whatever is filled. */
+  .now i, .lane-now, .week-now, .spark-now, .dot:not(.ring-dot), .day-block:not(.usual), .bar b, .weeks .noted, .dots i:not(.miss), .dot-waits,
+  .part-sleep, .part-own, .share-1, .share-2, .share-3, .share-4, .share-5 { background: CanvasText; }
+  .part-work { background: GrayText; }
+  .lived { stroke: CanvasText; }
+  .strokes .ahead { stroke: CanvasText; }
+  /* The empty part of a bar, a week with nothing noted, and sleep, by their edge. */
+  .strip, .bar, .weeks i:not(.before), .band, .block.sleep, .block.sleepAhead { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .lane-box, .lane-scale > div, .chart-box, .sub-words a, .sub-words a[aria-current] { border-color: Canvas; }
+  .sub-words a[aria-current] { border-bottom-color: CanvasText; }
+  /* What is chosen. */
+  .chip[aria-pressed='true'], .segmented input:checked + span { background: Highlight; color: HighlightText; }
+  /* Where the keyboard is. */
+  .say textarea:focus-visible, .find-box:focus-within, .changing:focus-within { outline: 2px solid Highlight; }
+  /* A camera has to read this one. */
+  .code { forced-color-adjust: none; }
+}

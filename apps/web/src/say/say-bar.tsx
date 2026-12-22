@@ -33,7 +33,7 @@ function CouldSay({ could, choose }: { could: string[]; choose: () => void }) {
   return (
     <div class="sheet">
       <h2 id="could">{COPY.youCouldSay}</h2>
-      <ul aria-labelledby="could">{could.map((c) => <li key={c}><button type="button" onClick={() => offer(c)}>{c}</button></li>)}</ul>
+      <ul role="list" aria-labelledby="could">{could.map((c) => <li key={c}><button type="button" onClick={() => offer(c)}>{c}</button></li>)}</ul>
       <button type="button" class="hand-over" onClick={choose}><PaperIcon />{COPY.handOver}</button>
     </div>
   );
@@ -43,7 +43,7 @@ export function SayBar() {
   const here = asGo(place.value);
   const offers = useView('couldSay', { here });
   const hearing = useSignal<(() => void) | undefined>(undefined), trouble = useSignal<Trouble | 'ready' | 'silent' | undefined>(undefined);
-  const area = useRef<HTMLTextAreaElement>(null), files = useRef<HTMLInputElement>(null);
+  const whole = useRef<HTMLElement>(null), area = useRef<HTMLTextAreaElement>(null), files = useRef<HTMLInputElement>(null);
   const text = draft.value, first = beginning.value;
   // In the first minute the page itself says what one could say, and stays in sight.
   const hint = first === 'hello' ? askingName.value ? COPY.first.yourName : COPY.ask : offers?.hint ?? COPY.ask, open = over.value && !text && !first;
@@ -62,6 +62,15 @@ export function SayBar() {
     const seen = new ResizeObserver(([e]) => { if (e.contentRect.width !== wideAt) { wideAt = e.contentRect.width; fit(); } });
     seen.observe(area.current!);
     void document.fonts.ready.then(() => { if (area.current) fit(); });
+    return () => seen.disconnect();
+  }, []);
+  // The page keeps as much room at its end as the bar takes. The open sheet lies over the page, so it does not count.
+  useEffect(() => {
+    const e = whole.current!, root = document.documentElement;
+    const seen = new ResizeObserver(() => {
+      if (!e.classList.contains('open')) root.style.setProperty('--say', `${Math.ceil(e.offsetHeight - (Number.parseFloat(getComputedStyle(root).getPropertyValue('--safe')) || 0))}px`);
+    });
+    seen.observe(e, { box: 'border-box' });
     return () => seen.disconnect();
   }, []);
   useEffect(moveOn, [place.value]);
@@ -92,7 +101,7 @@ export function SayBar() {
   return (
     <>
       {open && <button type="button" class="scrim" tabIndex={-1} aria-hidden="true" onClick={uncover} />}
-      <search class={`say${open ? ' open' : ''}`}>
+      <search ref={whole} class={`say${open ? ' open' : ''}`}>
         {open && offers && <CouldSay could={offers.could} choose={() => files.current?.click()} />}
         <HandedList />
         <input ref={files} type="file" hidden multiple accept={takes} aria-label={COPY.handOver} onChange={(e) => { const f = e.currentTarget; if (f.files?.length) hand([...f.files]); f.value = ''; if (over.value) uncover(); }} />

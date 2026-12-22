@@ -2,10 +2,11 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { NAMES, PAGES, WORDS } from '../copy.ts';
+import { COPY, NAMES, PAGES, WORDS } from '../copy.ts';
 import { status } from '../engine.ts';
 import { back, cameFrom, place, settle } from '../router.ts';
 import { type Place, parentOf, type Word, wordOf } from '../routes.ts';
+import { beginning } from '../say/first.ts';
 import { opens } from '../screens/left.ts';
 import { BellIcon, Chevron, PersonIcon } from './icons.tsx';
 import { To } from './link.tsx';
@@ -16,21 +17,32 @@ export const wide = signal(room.matches);
 room.addEventListener('change', () => { wide.value = room.matches; });
 
 const BASE = document.title;
-let moved = false;                                                 // whether anyone has gone anywhere yet
+/** Money, Body and Time are places of their own to come back to; the first page of Track is Track. */
+const nameOf = (p: Place) => (p.to === 'track' && p.page && p.page !== 'goals' ? PAGES[p.page] : NAMES[p.to]);
 
-/** Everything a screen draws sits in a Page. `ready` turns true when its records are there. */
-export function Page({ ready, title, opening, children }: { ready: boolean; title?: string; opening?: (page: HTMLElement) => number; children: ComponentChildren }) {
-  const page = useRef<HTMLDivElement>(null), here = useRef<Place | undefined>(undefined);
-  const at = place.value;
+/** A lane that was opened far to the right is in sight again. Only its own row is moved, never the page. */
+function intoRow(link: Element) {
+  const row = link.closest('.lane-row');
+  if (!row) return;
+  const own = (link.closest('.lane') ?? link).getBoundingClientRect(), room = row.getBoundingClientRect();
+  row.scrollLeft += Math.min(0, own.left - room.left) + Math.max(0, own.right - room.right);
+}
+
+/** Everything a screen draws sits in a Page. `ready` turns true when its records are there.
+ *  The window is called after the place, or after a `date`. That name goes into the browser's history, so nothing out of a record is ever in it. */
+export function Page({ ready, date, opening, children }: { ready: boolean; date?: string; opening?: (page: HTMLElement) => number; children: ComponentChildren }) {
+  const page = useRef<HTMLDivElement>(null);
+  const name = beginning.value ? COPY.first.title : date ?? nameOf(place.value);
   useLayoutEffect(() => {
-    document.title = `${title ?? NAMES[at.to]} · ${BASE}`;
-    if (!ready || here.current === at || !page.current) return;
-    const byMove = moved;
-    here.current = at;
-    moved = true;
-    settle(opening?.(page.current) ?? 0);
-    // Someone who listens to the page hears its first line, not the bar above it. Not at the start, when nobody moved.
-    if (byMove && !document.activeElement?.closest('.say')) page.current.querySelector<HTMLElement>('[data-lead]')?.focus({ preventScroll: true });
+    const own = page.current;
+    if (!own || own.closest('.day-side')) return;                  // on a laptop the day is always there, and what was opened is beside it
+    document.title = `${name} · ${BASE}`;
+    const came = ready ? settle(opening?.(own)) : undefined;
+    // Someone who listens to the page hears its first line, not the bar above it. Coming back, they go on from the link they had opened.
+    if (!came?.moved || document.activeElement?.closest('.say')) return;
+    const link = came.link ? own.querySelector<HTMLElement>(`a[href="${came.link}"]`) : null;
+    (link ?? own.querySelector<HTMLElement>('[data-lead]'))?.focus({ preventScroll: true });
+    if (link) intoRow(link);
   });
   return <div class="page-in" ref={page} aria-busy={!ready}>{children}</div>;
 }
@@ -58,8 +70,6 @@ export function Words() {
 }
 export const TopBar = () => (wide.value ? null : <div class="top-bar"><Words /></div>);
 
-/** Money, Body and Time are places of their own to come back to; the first page of Track is Track. */
-const nameOf = (p: Place) => (p.to === 'track' && p.page && p.page !== 'goals' ? PAGES[p.page] : NAMES[p.to]);
 /** For an opened thing. The name is where the person came from, so the arrow never surprises. */
 export function BackBar({ right }: { right?: ComponentChildren }) {
   const from = cameFrom.value ?? parentOf(place.value);

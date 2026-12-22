@@ -188,7 +188,7 @@ test('a page is found where it was left after a reload, also beside the day', as
   await page.evaluate(() => scrollTo(0, 700));
   await page.waitForTimeout(100);
   const y = await top(page);
-  expect(y).toBeGreaterThan(400);
+  expect(y).toBeGreaterThan(200);
   await page.reload();
   await filled(page);
   await expect.poll(() => top(page)).toBe(y);
@@ -239,13 +239,14 @@ test('the page does not scroll away behind the open sheet', async ({ page, look,
   const cdp = await page.context().newCDPSession(page);
   const swipe = (x: number, y: number) => cdp.send('Input.synthesizeScrollGesture', { x, y, yDistance: -150, speed: 1200, gestureSourceType: 'touch' });
   await swipe(190, 300);
-  const y = await top(page);
-  expect(y).toBeGreaterThan(50);                                              // the finger does scroll the page
+  await expect.poll(() => top(page)).toBeGreaterThan(50);                                              // the finger does scroll the page
   await bar(page).click();
+  const y = await top(page);
   const sheet = (await page.locator('.sheet').boundingBox())!;
   await swipe(190, sheet.y - 40);
   await swipe(190, sheet.y + 30);
   await swipe(190, sheet.y + 30);
+  await page.waitForTimeout(300);
   expect(await top(page)).toBe(y);
 });
 

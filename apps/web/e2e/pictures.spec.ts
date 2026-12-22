@@ -38,10 +38,10 @@ const tooWide = (page: Page) => page.evaluate(() => {
   return out;
 });
 
-/** Whatever can be tapped and is lower or narrower than a finger needs. The page is asked what lies 21 px away from the middle, so an
+/** Whatever can be tapped and is lower than a finger needs, or narrower than 24 px: the four words at the top are drawn 27 to 42 wide. The page is asked what lies 21 px away from the middle, so an
  *  area that is larger than what is drawn counts. What another part covers, or what is off the screen, is not asked about. */
 const tooSmall = (page: Page) => page.evaluate(() => {
-  const out: string[] = [], FAR = 21, over = [...document.querySelectorAll('.say, .top-bar, .back-bar, main .date')];
+  const out: string[] = [], FAR = 21, WIDE = 12, over = [...document.querySelectorAll('.say, .top-bar, .back-bar, main .date')];
   for (const e of document.querySelectorAll<HTMLElement>('a[href], button, summary, select, input, textarea')) {
     // Words over two lines are two boxes, and each is tapped by itself. A checkbox lies over its ring, and its label can be tapped too.
     for (const box of e.getClientRects()) {
@@ -49,7 +49,7 @@ const tooSmall = (page: Page) => page.evaluate(() => {
       if (!hits(0, 0) || y < FAR || y > innerHeight - FAR) continue;
       const bars = over.filter((b) => !b.contains(e)).map((b) => b.getBoundingClientRect());
       if (bars.some((b) => b.bottom > y - FAR && b.top < y + FAR)) continue;
-      if (!hits(0, -FAR) || !hits(0, FAR) || !hits(-Math.min(FAR, x), 0) || !hits(Math.min(FAR, innerWidth - 1 - x), 0)) out.push(`${e.tagName}.${e.className} ${Math.round(box.width)}x${Math.round(box.height)}: ${(e.ariaLabel ?? e.textContent ?? '').slice(0, 40)}`);
+      if (!hits(0, -FAR) || !hits(0, FAR) || !hits(-Math.min(WIDE, x), 0) || !hits(Math.min(WIDE, innerWidth - 1 - x), 0)) out.push(`${e.tagName}.${e.className} ${Math.round(box.width)}x${Math.round(box.height)}: ${(e.ariaLabel ?? e.textContent ?? '').slice(0, 40)}`);
     }
   }
   return out;

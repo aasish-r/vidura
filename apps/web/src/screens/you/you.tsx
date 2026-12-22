@@ -79,7 +79,7 @@ export function ReadsScreen() {
     <Page ready={!!v}>
       <BackBar />
       {v && <div class="line"><Voice heading>{v.line}</Voice></div>}
-      {v && <div class="gutter-card stack"><div class="card"><ul class="rows ruled in-card">{v.rows.map((r) => <Reading key={r.source} r={r} />)}</ul></div>
+      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => <Reading key={r.source} r={r} />)}</ul></div>
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
       {v && <FootNote>{v.foot}</FootNote>}
     </Page>

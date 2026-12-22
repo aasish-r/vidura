@@ -30,7 +30,7 @@ export function SealedScreen() {
       <BackBar />
       {v && <Title note={v.note}>{NAMES.sealed}</Title>}
       {v && (kept.length ? (
-        <Card><ul class="rows ruled in-card sealed-list">
+        <Card><ul role="list" class="rows ruled in-card sealed-list">
           {kept.map((r) => {
             const seen = shown.value?.kind === r.kind ? shown.value.value : undefined;
             return (

@@ -13,6 +13,6 @@ function One({ h }: { h: Handed }) {
 export const HandedList = () => (
   <>
     {held.value && <p class="handed-here">{COPY.letGo}</p>}
-    {handed.value.length > 0 && <ul class="handed" aria-label={COPY.handed}>{handed.value.map((h) => <One key={h.id} h={h} />)}</ul>}
+    {handed.value.length > 0 && <ul role="list" class="handed" aria-label={COPY.handed}>{handed.value.map((h) => <One key={h.id} h={h} />)}</ul>}
   </>
 );

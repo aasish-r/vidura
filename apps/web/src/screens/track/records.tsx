@@ -25,13 +25,13 @@ function EntryRow({ row }: { row: Entry }) {
 export function EntriesScreen({ at }: { at: Extract<Go, { to: 'entries' }> }) {
   const v = useView('entries', { ...(at.line ? { line: at.line } : {}), ...(at.month ? { month: at.month } : {}) }), near = [v?.before, v?.after].filter((r): r is Row => !!r);
   return (
-    <Page ready={!!v} title={v?.title}>
+    <Page ready={!!v}>
       <BackBar right={v?.month} />
       {v && (
         <>
           <Title note={v.line}>{v.title}</Title>
           {v.uncovered && <p class="gutter second uncovered">{v.uncovered}</p>}
-          <div class="gutter entries">{v.groups.map((g) => <section key={g.title}><h2 class="label">{g.title}</h2><ul>{g.rows.map((r) => <EntryRow key={r.id} row={r} />)}</ul></section>)}</div>
+          <div class="gutter entries">{v.groups.map((g) => <section key={g.title}><h2 class="label">{g.title}</h2><ul role="list">{g.rows.map((r) => <EntryRow key={r.id} row={r} />)}</ul></section>)}</div>
           {v.foot && <FootNote>{v.foot}</FootNote>}
           {v.examples && <div class="gutter"><Examples of={v.examples} /></div>}
           {near.length > 0 && <div class="gutter quiet-links"><Rows>{near.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}

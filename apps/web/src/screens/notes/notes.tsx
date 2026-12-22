@@ -66,7 +66,7 @@ export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
   };
   const forget = async () => { const d = await run({ do: 'forget', id: at.id }); if (d.line) announce(d.line); if (d.ok) back(); };
   return (
-    <Page ready={!!v} title={v?.title || undefined}>
+    <Page ready={!!v}>
       <BackBar right={v?.when} />
       {v?.title && (
         <div class="gutter-card stack">
@@ -79,7 +79,7 @@ export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
             <article class="card note-page">
               <h1 tabIndex={-1} data-lead dir="auto">{v.title}</h1>
               {v.text && v.text.split(/\n{2,}/).map((p) => <p key={p} class="long" dir="auto">{p}</p>)}
-              {v.files.length > 0 && <ul class="files">{v.files.map((f) => <li key={f.id} class="file-chip"><FileIcon />{f.name}</li>)}</ul>}
+              {v.files.length > 0 && <ul role="list" class="files">{v.files.map((f) => <li key={f.id} class="file-chip"><FileIcon />{f.name}</li>)}</ul>}
             </article>
           )}
           {v.goal && <To place={v.goal.go} class="card link-card"><span><span class="label">{v.goal.kind}</span><b>{v.goal.name}</b></span><Chevron /></To>}

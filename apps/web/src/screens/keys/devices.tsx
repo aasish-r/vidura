@@ -68,7 +68,7 @@ export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
   const v = useView('device', { id: at.id }), lock = useLock(), line = useSignal('');
   const out = () => lock.open(async () => { const d = await step({ step: 'remove', id: at.id }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   return (
-    <Page ready={!!v} title={v?.name}>
+    <Page ready={!!v}>
       <BackBar />
       {v && <Title note={v.note}>{v.name}</Title>}
       {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && (v.thisOne ? <p class="gutter second">{ONE.thisOne}</p> : (

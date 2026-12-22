@@ -168,7 +168,7 @@
 
 /* ---- A file that is handed over, in the say bar ---- */
 .sheet .hand-over { display: flex; align-items: center; gap: 10px; margin-top: 8px; border-top: 1px solid var(--rule); color: var(--ink-2); }
-.handed { display: grid; gap: 8px; max-height: calc(100dvh - var(--keyboard) - 180px); overflow-y: auto; padding-bottom: 10px; }
+.handed { display: grid; gap: 8px; max-height: max(96px, calc(100dvh - var(--keyboard) - 180px)); overflow-y: auto; padding-bottom: 10px; }
 .handed .question { margin: 0; }
 .handed .question h2 { overflow-wrap: anywhere; }
 .handed-one { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 8px 8px 16px; background: var(--surface); border-radius: var(--radius-card); }

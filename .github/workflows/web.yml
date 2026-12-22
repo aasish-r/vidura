@@ -9,9 +9,11 @@ permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'web-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
 jobs:
+  # Each browser on a machine of its own.
   pictures:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { browser: [chromium, webkit] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -25,21 +27,37 @@ jobs:
         working-directory: apps/web
         run: npx vite build --mode pictures
       - uses: ./.github/actions/browsers
-        with: { names: 'chromium webkit' }
+        with: { names: '${{ matrix.browser }}' }
         timeout-minutes: 12
       - name: Pictures, behaviour and accessibility
         working-directory: apps/web
-        run: npm run pictures
-      - name: Contact sheets
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: node e2e/sheet.mjs
+        run: npm run pictures -- --project '${{ matrix.browser }}-*'
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
-        with: { name: pictures, path: apps/web/pictures, retention-days: 14, if-no-files-found: ignore }
+        with: { name: 'pictures-${{ matrix.browser }}', path: apps/web/pictures, retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+        with: { name: 'traces-${{ matrix.browser }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+  # Both browsers' pictures together, and beside the drawn ones, also when a test was red.
+  sheets:
+    if: ${{ !cancelled() }}
+    needs: pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium' }
+        timeout-minutes: 12
+      - uses: actions/download-artifact@v5
+        with: { pattern: 'pictures-*', path: apps/web/pictures, merge-multiple: true }
+      - run: node e2e/sheet.mjs
+        working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        with: { name: pictures, path: apps/web/pictures, retention-days: 14 }
   # A life of 50,000 records on a slowed processor: opening, a tick, the first sentence, and what the engine holds. Alone on its machine.
   speed:
     runs-on: ubuntu-latest
@@ -60,6 +78,7 @@ jobs:
   breaks:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { include: [{ place: usual, share: 0/2 }, { place: usual, share: 1/2 }, { place: world, share: 0/2 }, { place: world, share: 1/2 }] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -68,7 +87,8 @@ jobs:
       - uses: ./.github/actions/browsers
         with: { names: 'chromium' }
         timeout-minutes: 12
-      - run: node e2e/breaks.mjs
+      - run: node e2e/breaks.mjs ${{ matrix.place }}
+        env: { SHARE: '${{ matrix.share }}' }
         working-directory: apps/web
   # The whole way, from an invite to a lost phone, against our own server in Cloudflare's local runtime.
   world:
@@ -83,9 +103,6 @@ jobs:
         with: { names: 'chromium webkit' }
         timeout-minutes: 12
       - run: npx vite build && npm run world
-        working-directory: apps/web
-      - name: Break these promises, one at a time
-        run: node e2e/breaks.mjs world
         working-directory: apps/web
       - uses: actions/upload-artifact@v4
         if: failure()

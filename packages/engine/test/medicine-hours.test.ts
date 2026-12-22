@@ -1,4 +1,5 @@
 // The promise under every reminder for a medicine: no ring, no question and no button ever holds an hour that nobody said, and never more hours than were said. An amount of insulin that becomes an hour is one dose too many.
+import { atHours } from '../../assistant/src/turn.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
@@ -54,4 +55,7 @@ test('of two medicines one is not to be taken: only the other is asked about, an
   for (const s of ['thyroid tablet at 6 before breakfast but not the BP tablet at 9', 'thyroid tablet at 6 am and do not take the BP tablet at 9', 'no BP tablet at 9 but thyroid tablet at 6 am']) { const { e, t } = await say(s); assert.deepEqual([t.state, t.question?.options[0].label], ['asking', '06:00, every day'], s); assert.match(t.question!.text, /thyroid tablet/i); assert.doesNotMatch(JSON.stringify(t.question), /BP|09:00|21:00/, s); assert.equal(e.store.things('rhythm').length, 0); }
   const { e, t } = await say('no thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast'); assert.deepEqual(t.question!.options.slice(0, 2).map((o) => o.label), ['Thyroid tablet, 06:00, every day', 'BP tablet, 09:00, every day']); assert.equal(e.store.things('rhythm').length, 0);
   await e.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); assert.deepEqual(e.store.things('rhythm').map((r) => `${r.name} ${r.rule?.at}`), ['BP tablet 09:00']);
+});
+test('one button holds no hour twice', () => {
+  const h = { me: { now: '2026-12-22T09:40', today: '2026-12-22' }, f: { clock: (w: string) => w.slice(11, 16) } } as unknown as Parameters<typeof atHours>[2], got = atHours({ deed: { do: 'task', what: 'BP tablet', dose: 'BP tablet', when: {} }, need: 'time' }, [['19:00'], ['07:00', '19:00']], h, { address: '', lang: 'en' }); assert.ok('question' in got); assert.equal(got.question.options[0].label, '19:00'); assert.equal(got.question.options[0].deeds?.length, 1);
 });

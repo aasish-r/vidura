@@ -1,6 +1,6 @@
 # The unblocker's page
 
-22 December, 16:16 UTC, by the session that keeps `trial/next` (at work since 12:05). Round 8, the hourly session, works beside it and joins nothing; it found who meets whom, and `build/fix-records`, which everybody had lost. Rounds 5 to 7 are in here where they still hold.
+22 December, 17:00 UTC, by the session that keeps `trial/next` (at work since 12:05). Round 8, the hourly session, works beside it and joins nothing; it found who meets whom, and `build/fix-records`, which everybody had lost. Rounds 5 to 7 are in here where they still hold.
 
 ## Round 8, the hourly session, 16:05 to 16:52 UTC (newer than what stands below)
 
@@ -43,14 +43,16 @@
 ## The critical path to the first testers
 
 1. **The finding of weight high** of the third security round, on `trial/next`. It is with a team, privately. No `build/first` before it is mended.
-2. `build/quick2` with `build/records-joined` (V4; #45): the last red speed figure. Check was red on 8bd292f.
-3. `build/heal` (K2): #49.
-4. `build/voice-guard`, then `build/weigh2` (G1, M1). `build/hours` with `build/first-no` (V1, C2; #50), once the open question rings at both hours.
-5. `build/what-went` (W1), `build/measure-joined` (O1), `build/walk` (U2), `build/heard2` (E1), `build/online2` (V3).
-6. One whole run on one commit, green with the plain limits of speed on a fair machine. Then `build/first`.
-7. #9, the saved life, last. Then `main` from nothing, real devices, ten openings on the owner's phone.
+2. In since 16:50: `build/heal` (#49), `build/quick2` with `build/records-joined` (#45), `build/ui-words` ab7db49. Close #45 and #49 when the runs of 27535e9 are green.
+3. `build/walk2` (U2, not `build/walk`), when its line says green. Tried: no clash; it lies merged on the keeper's `join-h`.
+4. `build/hours` with `build/first-no` (V1, C2; #50). `hours` meets `walk2` in `turns.ts` and `first.test.ts`; its team takes `trial/next` in after 3.
+5. `build/voice-guard` with `build/guardrails2` in one step (G1), then `build/weigh2` (M1 closed it, saved answers are put together by `key`, M1's for `spoken.jsonl` and `paid.txt`).
+6. `build/heal2` (K2, #53). Its break for "a key is used again" replaces the one in `build/faster`.
+7. `build/what-went` (W1), `build/measure-joined` (O1), `build/heard2` (E1, two points of V4 first), `build/online2` (V3).
+8. One whole run on one commit, green with the plain limits of speed on a fair machine. Then `build/first`.
+9. #9, the saved life, last. Then `main` from nothing, real devices, ten openings on the owner's phone.
 
-This is the lead's order of 16:10. Each joins when its closing post is on the board.
+Each joins when its closing post is on the board.
 
 ## Chokes
 
@@ -71,12 +73,17 @@ This is the lead's order of 16:10. Each joins when its closing post is on the bo
 | 79b8a7e | check, evals, sync, Android on both emulators | green |
 | 79b8a7e | engine | green, the old Mac did not come |
 | 79b8a7e | web | speed red for the first day after years away. "world" was not run, and was started again |
-| 4ef57b7 | check, web, engine with the new Mac, sync, Android, evals | started at 16:13 |
+| 4ef57b7 | check, evals, sync, Android, the Mac, speed within plain limits | green |
+| 4ef57b7 | engine; web | red once by #53; red by one break that pointed at an old line, mended in b60f5d0 |
+| 27535e9 | check (second time, a test crossed the minute, V3 has it), evals | green |
+| 27535e9 | web, engine, sync, Android | under way at 16:56 |
+| 509c588 | only tests, tools and text: the guard's two figures | check started |
 
 ## Next, in this order
 
-1. Read the six runs on 4ef57b7. Known: that speed figure, and #49 in sync (`lacks` stays true in "whatever box is spoiled"). Everything else is new.
-2. Join in the order above. `build/mac` was a trial and is not joined.
-3. The 140 MB, if the slow server comes back.
+1. Read the four runs on 27535e9. Known: "a key is used again" goes unnoticed in some four of ten engine runs before 509c588, and #53.
+2. The web run of the next join is the first on GitHub with "the reader of PDFs is fetched when a PDF is handed over". Green here in both browsers.
+3. Join in the order above. The opening has 124 KB left of 1,480.
+4. The 140 MB, if the slow server comes back.
 
 Look at the board first: if this session is still joining, join nothing.

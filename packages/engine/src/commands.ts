@@ -148,6 +148,6 @@ function answered(c: Ctx, id: Id, key: string): Done {
   const way = q && waysToPlace(c, q, key); return way ? save(c, toSave(c, way, { task: q })) : nothing;
 }
 /** renewal<2000: the kind of a question, said in words. */
-const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = [...c.s.things()].find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
+const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = c.s.things().find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
 /** A note is called by its first line, cut at a word. */
 export const title = (text: string): string => { const line = text.split('\n')[0].trim(); if (line.length <= 60) return line; const cut = line.slice(0, 60); return `${cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60)}…`; };

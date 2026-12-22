@@ -75,7 +75,7 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
 type LineOf = [id: Id, name: string, unit: string, shape: 'level' | 'mean', page: 'body' | 'time'];
 /** The line a source writes on: the one with that id, or else the one the person has already begun by saying it. */
 function lineOf(c: Ctx, ...[id, name, unit, shape, page]: LineOf): Thing {
-  const own = c.s.find(id) ?? [...c.s.things()].find((t) => t.role === 'line' && !t.with && t.state !== 'dropped' && t.line!.unit === unit && t.name.toLowerCase() === name.toLowerCase());
+  const own = c.s.find(id) ?? c.s.things('line').find((t) => !t.with && t.state !== 'dropped' && t.line!.unit === unit && t.name.toLowerCase() === name.toLowerCase());
   return own ?? { id, role: 'line', name, by: c.w.me, via: 'measured', made: c.now, page, line: { unit, shape, kind: page } };
 }
 /** Did somebody other than the source write this field last? When the history no longer says, the source goes on. */

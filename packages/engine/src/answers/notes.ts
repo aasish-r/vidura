@@ -1,5 +1,5 @@
 // Everything kept in words: notes, the words of a day, and the search over all of it.
-import { type Id, type Thing } from '@vidura/core';
+import type { Happening, Id, Thing } from '@vidura/core';
 import type { Go, Row } from '../api.ts';
 import { spoken, upper } from '../format.ts';
 import { L } from '../lines.ts';
@@ -14,23 +14,25 @@ import { onlyWords } from './said.ts';
 const MOST = 300;
 /** What a note is filed under: the goal or project it hangs on, and Health for whatever hangs on something of the body. */
 function shelf(c: Ctx, n: Thing): { key: string; name: string } | undefined { const p = c.s.find(n.parent); return !p ? undefined : p.page === 'body' ? { key: 'body', name: L.health } : p.role === 'goal' || p.role === 'project' ? { key: p.id, name: p.name } : { key: 'tasks', name: L.onTasks }; }
-const files = (c: Ctx, id: Id): Thing[] => [...c.s.things()].filter((t) => t.role === 'file' && t.parent === id);
+const files = (c: Ctx, id: Id): Thing[] => c.s.things('file').filter((t) => t.parent === id);
 /** The text after the title. A title that is only the first line is not said twice. */
 const rest = (n: Thing): string => { const text = (n.text ?? '').trim(), first = text.split('\n')[0].trim(); return (first === n.name ? text.slice(first.length) : text).trim(); };
 
 export const noteViews: Impl<NoteViews> = {
   notes(c, { filter }) {
-    const all = [...c.s.things()].filter((t) => t.role === 'note' && !t.with), shelves = new Map(all.map((n) => shelf(c, n)).filter((x) => !!x).map((x) => [x.key, x.name]));
+    const all = c.s.things('note').filter((t) => !t.with), shelves = new Map(all.map((n) => shelf(c, n)).filter((x) => !!x).map((x) => [x.key, x.name]));
     // What brought up the care page stays on its day, and is not put in front of anyone here.
     const words = [...c.s.haps()].filter((h) => h.act === 'said' && h.by === c.w.me && !!h.text?.trim() && onlyWords(c, h) && replyOf(h)?.state !== 'care');
-    const noted = all.filter((n) => !filter || filter === shelf(c, n)?.key).map((n) => {
+    const noted = (n: Thing) => {
       const p = c.s.find(n.parent), s = shelf(c, n), fs = files(c, n.id), photos = fs.filter((x) => x.file?.type.startsWith('image/')).length, text = rest(n), task = p?.role === 'task' ? L.onTask(p.name) : undefined;
-      return { at: n.made ?? '', item: { id: n.id, day: n.made ? shortDate(c, n.made.slice(0, 10)) : '', title: n.name, ...(text ? { text: text.length > 160 ? `${text.slice(0, text.lastIndexOf(' ', 160))}…` : text } : {}), mark: [s && s.key !== 'tasks' ? s.name : undefined, task, !fs.length ? undefined : photos === fs.length ? c.f.count(photos, 'photo', 'photos') : c.f.count(fs.length, 'file', 'files')].filter(Boolean).join(', ') || L.aNote, own: false, go: { to: 'note' as const, id: n.id } } };
-    });
-    const own = filter && filter !== 'words' ? [] : words.map((h) => ({ at: h.when.start ?? h.when.day, item: { id: h.id, day: shortDate(c, h.when.day), title: h.text!, mark: L.yourWords, own: true, go: { to: 'said' as const, id: h.id } } }));
+      return { id: n.id, day: n.made ? shortDate(c, n.made.slice(0, 10)) : '', title: n.name, ...(text ? { text: text.length > 160 ? `${text.slice(0, text.lastIndexOf(' ', 160))}…` : text } : {}), mark: [s && s.key !== 'tasks' ? s.name : undefined, task, !fs.length ? undefined : photos === fs.length ? c.f.count(photos, 'photo', 'photos') : c.f.count(fs.length, 'file', 'files')].filter(Boolean).join(', ') || L.aNote, own: false, go: { to: 'note' as const, id: n.id } };
+    };
+    const own = (h: Happening) => ({ id: h.id, day: shortDate(c, h.when.day), title: h.text!, mark: L.yourWords, own: true, go: { to: 'said' as const, id: h.id } });
+    // Sorted first and drawn afterwards, so that ten years of notes cost no more than the ones that are shown.
+    const list = [...(filter === 'words' ? [] : all.filter((n) => !filter || filter === shelf(c, n)?.key)).map((n) => ({ at: n.made ?? '', id: n.id, draw: () => noted(n) })), ...(filter && filter !== 'words' ? [] : words).map((h) => ({ at: h.when.start ?? h.when.day, id: h.id, draw: () => own(h) }))];
     return {
       filters: all.length || words.length ? [{ key: '', name: L.all }, ...(words.length ? [{ key: 'words', name: L.yourWordsTab }] : []), ...[...shelves].map(([key, name]) => ({ key, name })).sort((a, b) => (a.name < b.name ? -1 : 1))] : [],
-      items: [...(filter === 'words' ? [] : noted), ...own].sort((a, b) => (a.at + a.item.id < b.at + b.item.id ? 1 : -1)).slice(0, MOST).map((x) => x.item),
+      items: list.sort((a, b) => (a.at + a.id < b.at + b.id ? 1 : -1)).slice(0, MOST).map((x) => x.draw()),
     };
   },
 

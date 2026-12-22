@@ -9,7 +9,7 @@ import { goTo, inSentence, nextDay, planned, ruleText, taskRow } from './rows.ts
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
 function pileOn(c: Ctx, side: string, day: Day): number | undefined {
-  const all = [...c.s.things()].filter((t) => (t.role === 'task' || (t.role === 'rhythm' && t.holder !== undefined)) && sideOf(c.s, t) === side && own(c, t));
+  const all = c.s.things().filter((t) => (t.role === 'task' || (t.role === 'rhythm' && t.holder !== undefined)) && sideOf(c.s, t) === side && own(c, t));
   if (all.some((t) => !t.made || (!isTask(t) && !t.closed))) return undefined;
   return all.filter((t) => t.made!.slice(0, 10) <= day && (!t.closed || t.closed.slice(0, 10) > day)).length;
 }
@@ -19,7 +19,7 @@ export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing
 
 export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   tasks(c, { side }) {
-    const all = sides(c.s, c.w.me), mine = all[side], shown = [...c.s.things()].filter((t) => isTask(t) && sideOf(c.s, t) === side), a = to(c.address);
+    const all = sides(c.s, c.w.me), mine = all[side], shown = c.s.things().filter((t) => isTask(t) && sideOf(c.s, t) === side), a = to(c.address);
     const groups = new Map<string, Thing[]>();
     for (const t of shown) { const p = c.s.find(t.parent), key = p && (p.role === 'goal' || p.role === 'project') ? p.id : ''; groups.set(key, [...groups.get(key) ?? [], t]); }
     const loose = groups.get(''); groups.delete('');

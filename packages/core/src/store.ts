@@ -1,7 +1,7 @@
 // One way to write: a change. One way to go back: another change.
 // A change is a list of whole-field writes under one stamp, so it lands everywhere or loses field by field, never torn.
 // The merge rules are R1's (docs/research/r1.md): a clock that a wrong wall clock cannot fool, words that are never dropped, a final forget.
-import { isThing, MINE, WORDS, type Day, type Happening, type Id, type Rec, type Thing, type Wall } from './schema.ts';
+import { isThing, MINE, WORDS, type Day, type Happening, type Id, type Rec, type Role, type Thing, type Wall } from './schema.ts';
 import { addDays, dayNo, days, wall } from './time.ts';
 
 /** 11 base-36 characters of (milliseconds x 1000 plus a counter), then the device's tag. Sorts as text, and is good until the year 2255. */
@@ -60,6 +60,8 @@ export class Store {
   private bySource = new Map<Id, Set<Id>>();
   /** Stretches asked for since the last write. Weighing a week asks for the same ones hundreds of times. */
   private asked = new Map<string, Happening[]>();
+  private lists = new Map<Role | undefined, Thing[]>();
+  private stale(): void { this.asked.clear(); this.lists.clear(); }
 
   /** device: this device's tag. now: the wall clock in milliseconds. */
   constructor(device = 'phone', now: () => number = Date.now) { this.device = device; this.now = now; }
@@ -69,7 +71,11 @@ export class Store {
   /** The thing, or undefined. */
   find(id: Id | undefined): Thing | undefined { const r = id === undefined ? undefined : this.get(id); return r && isThing(r) ? r : undefined; }
   thing(id: Id): Thing { const t = this.find(id); if (!t) throw new Error('no such thing'); return t; }
-  *things(): Generator<Thing> { for (const id of this.thingIds) { const r = this.recs.get(id)!; if (!r.gone) yield r as Thing; } }
+  /** Every thing, or every thing of one role. The lists are kept until the next write: one page asks for them dozens of times. */
+  things(role?: Role): readonly Thing[] {
+    let known = this.lists.get(role); if (known) return known;
+    known = role ? this.things().filter((t) => t.role === role) : [...this.thingIds].map((id) => this.recs.get(id) as Thing).filter((t) => !t.gone); this.lists.set(role, known); return known;
+  }
   *haps(): Generator<Happening> { for (const r of this.recs.values()) if (!r.gone && !isThing(r)) yield r; }
   /** Every happening that is an occurrence of this thing, hangs on it, or has an effect on it. */
   touching(id: Id): Happening[] { return this.pick(this.byThing.get(id)) as Happening[]; }
@@ -85,7 +91,7 @@ export class Store {
     const key = `${a}${b}`, known = this.asked.get(key); if (known) return [...known]; const out: Happening[] = [];
     if (dayNo(b) - dayNo(a) < this.byDay.size) for (let d = a; d <= b; d = addDays(d, 1)) out.push(...this.pick(this.byDay.get(d)) as Happening[]);
     else for (const [d, ids] of this.byDay) if (d >= a && d <= b) out.push(...this.pick(ids) as Happening[]);
-    for (const t of this.things()) if (t.role === 'rhythm' && t.state !== 'dropped' && t.rule)
+    for (const t of this.things('rhythm')) if (t.state !== 'dropped' && t.rule)
       for (const d of days(t.rule, a, b)) if (!this.get(occ(t.id, d))) out.push(occurrence(t, d));
     const at = (h: Happening) => h.when.start ?? h.when.day; out.sort((x, y) => (at(x) < at(y) ? -1 : at(x) > at(y) ? 1 : x.id < y.id ? -1 : 1));
     if (this.asked.size > 500) this.asked.clear(); this.asked.set(key, out); return [...out];
@@ -159,7 +165,7 @@ export class Store {
     if (gone !== !!this.recs.get(id)?.gone || !this.recs.has(id)) this.write(id, 'gone', gone || undefined);
   }
   private write(id: Id, f: string, v: unknown): void {
-    this.asked.clear(); const old = this.recs.get(id), r = { ...(old ?? { id }) } as Record<string, unknown>;
+    this.stale(); const old = this.recs.get(id), r = { ...(old ?? { id }) } as Record<string, unknown>;
     if (drops(f, v)) delete r[f]; else r[f] = v;
     if (INDEXED.has(f)) this.put(r as unknown as Rec, old); else this.recs.set(id, r as unknown as Rec);
   }
@@ -192,7 +198,7 @@ export class Store {
    */
   forget(ids: Id | Id[], by: Id): Change { const c: Change = { at: this.stamp(), by, forget: [ids].flat(), ops: [] }; this.receive(c); return c; }
   private erase(id: Id): void {
-    this.asked.clear(); this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.regs.delete(id); this.thingIds.delete(id);
+    this.stale(); this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.regs.delete(id); this.thingIds.delete(id);
     for (const [k, x] of this.log) if (x.ops.some((o) => o.id === id)) { this.log.set(k, { ...x, ops: x.ops.filter((o) => o.id !== id) }); this.dirty.log.add(k); }
   }
 
@@ -289,7 +295,7 @@ export class Store {
   }
 
   // ---------- the index
-  private put(r: Rec, old = this.recs.get(r.id)): void { this.asked.clear(); this.unindex(old); this.recs.set(r.id, r); this.index(r, true); }
+  private put(r: Rec, old = this.recs.get(r.id)): void { this.stale(); this.unindex(old); this.recs.set(r.id, r); this.index(r, true); }
   private unindex(r: Rec | undefined): void { if (r) this.index(r, false); }
   private index(r: Rec, on: boolean): void {
     const mark = (m: Map<string, Set<Id>>, k: string | undefined) => { if (k === undefined) return; const s = m.get(k); if (on) (s ?? m.set(k, new Set()).get(k)!).add(r.id); else if (s?.delete(r.id) && !s.size) m.delete(k); };

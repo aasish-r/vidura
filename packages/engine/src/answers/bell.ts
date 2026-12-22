@@ -8,7 +8,7 @@ import { taskRow } from './rows.ts';
 
 /** What waits for the person. The count on the bell and the list behind it both come from here. */
 export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[] } {
-  const questions = [...c.s.things()].filter((t) => t.role === 'question' && t.state === 'open' && !(t.question?.expires && t.question.expires <= c.now)).sort((a, b) => ((a.question?.expires ?? '9') + a.id < (b.question?.expires ?? '9') + b.id ? -1 : 1));
+  const questions = c.s.things('question').filter((t) => t.state === 'open' && !(t.question?.expires && t.question.expires <= c.now)).sort((a, b) => ((a.question?.expires ?? '9') + a.id < (b.question?.expires ?? '9') + b.id ? -1 : 1));
   const tasks = noDay(c.s, c.w.me, c.today).filter((t) => t.due && t.due.day <= addDays(c.today, 4)).sort((a, b) => (a.due!.day + a.id < b.due!.day + b.id ? -1 : 1));
   return { questions, tasks };
 }
@@ -21,14 +21,14 @@ export function waysOf(c: Ctx, q: Thing): { key: string; f: Future }[] {
 export const guessed = (q: Thing): string | undefined => { const g = q.question?.guess?.replace(/^sealed:/, ''); return g ? q.question!.ways.find((w) => w.label.toLowerCase().replace(/ /g, '-') === g)?.label ?? g : undefined; };
 const BLOCK = 20, ENOUGH = 10;                                                 // before ten answers a record says nothing
 /** The last answers to questions of this kind, oldest first: was the guess right? */
-export const record = (c: Ctx, kind: string): boolean[] => [...c.s.things()].filter((t) => t.role === 'question' && t.question?.kind === kind && t.question.right !== undefined).sort((a, b) => ((a.closed ?? '') + a.id < (b.closed ?? '') + b.id ? -1 : 1)).slice(-BLOCK).map((t) => t.question!.right!);
+export const record = (c: Ctx, kind: string): boolean[] => c.s.things('question').filter((t) => t.question?.kind === kind && t.question.right !== undefined).sort((a, b) => ((a.closed ?? '') + a.id < (b.closed ?? '') + b.id ? -1 : 1)).slice(-BLOCK).map((t) => t.question!.right!);
 
 /** "Hotstar renews tomorrow" is no longer true once it was let go. */
 function lapsed(c: Ctx, q: Thing): string | undefined { const h = c.s.get(q.question!.of ?? ''), t = h && !isThing(h) && h.state === 'skipped' ? c.s.find(h.thing) : undefined; return renewal(q) && t && h && !isThing(h) ? `${t.name} lapses ${spoken(c.f, h.when.day, c.today)}` : undefined; }
 const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
 export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
   bell(c) {
-    const { questions, tasks } = waiting(c), n = questions.length + tasks.length, decided = [...c.s.things()].filter((t) => t.role === 'question' && t.state === 'done' && t.closed?.slice(0, 10) === wallAt(c.w.now, c.w.zone).slice(0, 10));
+    const { questions, tasks } = waiting(c), n = questions.length + tasks.length, decided = c.s.things('question').filter((t) => t.state === 'done' && t.closed?.slice(0, 10) === wallAt(c.w.now, c.w.zone).slice(0, 10));
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     return {
       line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: tasks.map((t) => taskRow(c, t)),

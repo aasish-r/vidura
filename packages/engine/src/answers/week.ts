@@ -33,7 +33,7 @@ const isNew = (x: Change, h: Happening) => x.ops.some((o) => o.id === h.id && o.
 
 /** The figure a day moved most: one with a target, best first when it is the best of the month. */
 function movedLine(c: Ctx, d: Day): string | undefined {
-  const all = [...c.s.things()].filter((t) => t.role === 'line' && t.target && t.line!.kind !== 'fund').flatMap((t) => {
+  const all = c.s.things('line').filter((t) => t.target && t.line!.kind !== 'fund').flatMap((t) => {
     const read = (x: Day) => { const hs = c.s.touching(t.id).filter((h) => h.state === 'done' && h.when.day === x), n = hs.flatMap((h) => h.effects).filter((e) => e.thing === t.id && e.kind === 'reads').map((e) => e.n!); return n.length ? t.line!.shape === 'max' ? Math.max(...n) : n.reduce((a, b) => a + b, 0) : undefined; };
     const v = read(d); if (v === undefined) return []; let best = true; for (let x = `${d.slice(0, 8)}01`; x < d; x = addDays(x, 1)) if ((read(x) ?? 0) >= v) best = false;
     return [{ t, v, best: best && +d.slice(8) > 7 }];

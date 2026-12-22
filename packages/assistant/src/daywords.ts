@@ -2,7 +2,7 @@
 // is worse than one ring too many. So for a medicine a day counts only when a word of the sentence says it. No native speaker has read this list.
 import { latinOf } from '@vidura/core';
 
-const bare = (s: string): string => latinOf(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ı/g, 'i').replace(/ß/g, 'ss');
+export const bare = (s: string): string => latinOf(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ı/g, 'i').replace(/ß/g, 'ss');
 const words = (s: string): string[] => bare(s).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], set = (s: string) => new Set(words(s));
 const later = <T>(make: () => T): (() => T) => { let had: T | undefined; return () => had ??= make(); };
 

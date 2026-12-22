@@ -56,6 +56,7 @@ const BREAKS = [
   ['a title is read aloud', 'packages/assistant/src/costs.ts', 'if (label && !doing) return', 'if (label && doing) return', '../assistant/turn', 'a choice with no connection still shows both futures'],
   ['a kept sentence goes on asking for a yes it has', 'packages/engine/src/turns.ts', "line = r.state === 'kept' ? without(", "line = r.state === 'reading' ? without(", 'yes', 'a kept sentence says why'],
   ['a sentence too old to be read is still promised', 'packages/engine/src/reply.ts', 'h.when.day < addDays(today, -WAITS_DAYS)', 'h.when.day < addDays(today, -9999)', 'yes', 'a kept sentence says why'],
+  ['a sentence said early slips past a rule that is not made yet', 'packages/assistant/src/later.ts', 'test: (s) => get().test(s)', 'test: (s) => !waiting.length && get().test(s)', 'early', 'the very first sentence'],
   // Which fund gives way
   ['one goal of their own does not give way', 'packages/core/src/futures.ts', '{ one: own[0] }', '{}', 'gives', 'one goal of their own'],
   ['of several one is taken without a word', 'packages/core/src/futures.ts', 'return own.length > 1 ? { among:', 'return own.length > 9 ? { among:', 'gives', 'of several the choice asks once'],

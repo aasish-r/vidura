@@ -1,12 +1,14 @@
 package day.vidura.app
 
 import android.app.Activity
+import android.content.ContentProviderClient
 import android.content.ContentResolver
 import android.content.Intent
-import android.content.res.AssetFileDescriptor
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.system.ErrnoException
+import android.system.Os
 import android.system.OsConstants
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,21 +16,29 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
-import java.io.OutputStream
+import java.io.FileOutputStream
 
-/** One file on its way to a place the person chose. Until it is closed it can be taken back, and then nothing of it is left. */
-internal class Saving(private val files: ContentResolver, private val at: Uri) {
-    private val out: OutputStream = files.openOutputStream(at, "wt") ?: throw IllegalStateException()
+/**
+ * One file on its way to a place the person chose. Until it is closed it can be taken back, and then nothing of it is left.
+ * On a full phone the service that keeps the downloads can fail as well, and Android closes every app that holds on to a service that failed. So it is held loosely ("unstable").
+ */
+internal class Saving(files: ContentResolver, private val at: Uri) {
+    private val place: ContentProviderClient = files.acquireUnstableContentProviderClient(at) ?: throw IllegalStateException()
+    private val file: ParcelFileDescriptor = try { place.openFile(at, "wt") ?: throw IllegalStateException() } catch (e: Exception) { place.close(); throw e }
+    private val out = FileOutputStream(file.fileDescriptor)
     private var sent = 0L
     fun write(part: ByteArray) { out.write(part); sent += part.size }
-    /** Some places write only now, so "no room" may come as late as this. And whoever keeps the file is asked how large it is: a shorter one was not saved. */
+    /** Some places write only now, so "no room" may come as late as this. And the file is asked how large it is: a shorter one was not saved. A place that cannot say answers -1. */
     fun close() {
-        out.close()
-        val there = files.openAssetFileDescriptor(at, "r")?.use { it.length } ?: AssetFileDescriptor.UNKNOWN_LENGTH
-        if (there != AssetFileDescriptor.UNKNOWN_LENGTH && there != sent) throw IllegalStateException()
+        val there = file.statSize
+        if (there >= 0) { Os.fsync(file.fileDescriptor); if (there != sent) throw IllegalStateException() }
+        file.close(); place.close()
     }
-    fun drop() { runCatching { out.close() }; runCatching { DocumentsContract.deleteDocument(files, at) } }
+    /** Emptied first: that gives the room back, and the service needs some to note that the file is closed. */
+    fun drop(files: ContentResolver) { runCatching { Os.ftruncate(file.fileDescriptor, 0) }; runCatching { file.close() }; runCatching { place.close() }; remove(files, at) }
 }
+/** The service may be starting again at this moment, so it is asked more than once. */
+internal fun remove(files: ContentResolver, at: Uri) { repeat(10) { if (runCatching { DocumentsContract.deleteDocument(files, at) }.getOrDefault(false)) return; Thread.sleep(300) } }
 /** Android says "no room" as the number of an error, somewhere down the row of causes. */
 internal fun noRoom(e: Throwable) = generateSequence(e) { it.cause }.any { it is ErrnoException && (it.errno == OsConstants.ENOSPC || it.errno == OsConstants.EDQUOT) }
 
@@ -43,17 +53,18 @@ class SavePlugin : Plugin() {
         sheet = bridge.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
             val call = waiting; waiting = null; val at = r.data?.data
             if (call != null) call.answer { if (r.resultCode == Activity.RESULT_OK && at != null) now = begin(at); json("open" to (now != null)) }
-            else at?.let(::remove)   // nobody waits for it any more, and Android has made an empty file there already
+            else at?.let(::gone)   // nobody waits for it any more, and Android has made an empty file there already
         }
     }
-    private fun begin(at: Uri) = try { Saving(context.contentResolver, at) } catch (e: Exception) { remove(at); throw e }
-    private fun remove(at: Uri) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, at) } }
-    override fun handleOnDestroy() { now?.drop(); now = null }
+    private fun begin(at: Uri) = try { Saving(context.contentResolver, at) } catch (e: Exception) { gone(at); throw e }
+    /** Not on the screen's own thread, because it may have to wait for the service. */
+    private fun gone(at: Uri) { val files = context.contentResolver; Thread { remove(files, at) }.start() }
+    override fun handleOnDestroy() { val half = now ?: return; now = null; val files = context.contentResolver; Thread { half.drop(files) }.start() }
 
     @PluginMethod
     fun open(call: PluginCall) {
         if (waiting != null) return call.reject("busy", "busy")
-        now?.drop(); now = null; waiting = call
+        now?.drop(context.contentResolver); now = null; waiting = call
         try { sheet.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(call.getString("type")).putExtra(Intent.EXTRA_TITLE, call.getString("name"))) }
         catch (e: Exception) { waiting = null; call.failed(e) }
     }
@@ -62,7 +73,7 @@ class SavePlugin : Plugin() {
     @PluginMethod
     fun close(call: PluginCall) = step(call) { now!!.close(); now = null }
     @PluginMethod
-    fun drop(call: PluginCall) = step(call) { now?.drop(); now = null }
+    fun drop(call: PluginCall) = step(call) { now?.drop(context.contentResolver); now = null }
 
     private fun step(call: PluginCall, work: () -> Unit) = try { work(); call.resolve() } catch (e: Exception) { if (noRoom(e)) call.reject("full", "full") else call.failed(e) }
 }

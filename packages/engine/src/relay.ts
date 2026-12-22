@@ -14,7 +14,7 @@ export interface Way {
   /** False: the device knows that it has no connection, so nothing is tried and nothing has to be written down. */
   reaches?(): boolean;
 }
-const WHY: Record<string, Why> = { job: 'old', version: 'old', input: 'broken', resting: 'resting', busy: 'late', late: 'late', refused: 'refused', garbled: 'broken' };
+const WHY: Record<string, Why> = { early: 'resting', version: 'old', input: 'broken', resting: 'resting', busy: 'late', late: 'late', refused: 'refused', garbled: 'broken' };
 
 /** Calls in one minute. Nobody talks this fast: a sentence takes two seconds to read, so somebody who reaches it is a loop, or has shown us a wrong limit. */
 export const A_MINUTE: Record<Kind, number> = { read: 30, words: 8, paper: 20 };

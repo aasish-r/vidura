@@ -53,7 +53,7 @@ const disk = mkdtempSync(path.join(tmpdir(), 'vidura-world-')), kept = path.join
 const vault = settings('workers/vault/wrangler.jsonc'), relay = settings('workers/relay/wrangler.jsonc'), front = settings('apps/front/wrangler.jsonc');
 const objects = (c) => Object.fromEntries(c.durable_objects.bindings.map((b) => [b.name, { className: b.class_name, useSQLite: true }]));
 const scripts = {
-  front: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { const at = new URL(request.url).pathname; return at.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };" } }),
+  front: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { const at = new URL(request.url).pathname; if (env.APART && at === '/v1/ask') { const m = await request.json(); request = new Request(request.url, { method: 'POST', body: JSON.stringify({ ...m, version: m.version + env.APART }) }); } if (env.APART > 0 && at === '/v1/push') return new Response(new Uint8Array([161, 98, 110, 111, 99, 98, 97, 100]), { headers: { 'content-type': 'application/cbor' } }); return at.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };" } }),
   vault: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: `import worker, { Door, Vault as Real } from './workers/vault/${vault.main}';
 import { decode, encode } from './packages/sync/src/cbor.ts';
 export { Door }; let begun = 0;
@@ -62,11 +62,11 @@ export class Vault extends Real { async push(items, who) { const r = await this.
   relay: await bundle(`workers/relay/${relay.main}`),
 };
 /** Without it: the service before its owner has set a key for the model. */
-let key = true, ends = 0;
+let key = true, ends = 0, apart = 0;
 const limits = { ...vault.vars, APP_HOST: 'localhost' };
 const options = () => ({ ...convertV4MiniflareOptions({
   port: INSIDE, host: '127.0.0.1', workers: [
-    { name: 'front', modules: true, script: scripts.front, compatibilityDate: front.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
+    { name: 'front', modules: true, script: scripts.front, compatibilityDate: front.compatibility_date, bindings: { APART: apart }, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
     { name: 'vault', modules: true, script: scripts.vault, compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), serviceBindings: { TAP: tap }, bindings: { ...limits, ENDS: ends, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
       ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
     { name: 'relay', modules: true, script: scripts.relay, compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', ...(key ? { MODEL_KEY: 'a model key that only the tests use' } : {}) }, outboundService: model },
@@ -109,6 +109,8 @@ const controls = {
   key: async (has) => { if (key === (has === 'yes')) return; key = has === 'yes'; await mf.setOptions(options()); },
   /** So many of the next requests that make an account are ended half-way, as the runtime does it. */
   ends: async (n) => { if (ends === Number(n)) return; ends = Number(n); await mf.setOptions(options()); },
+  /** 1: the page is one version ahead of the relay and says something that the vault does not take. -1: it is one behind the relay. 0: they fit. */
+  apart: async (n) => { if (apart === Number(n)) return; apart = Number(n); await mf.setOptions(options()); },
   limits: async (json) => { if (Object.entries(JSON.parse(json)).every(([k, v]) => limits[k] === v)) return; Object.assign(limits, JSON.parse(json)); await mf.setOptions(options()); },
   /** Remember the server as it is now, and later put it back to that. Nothing else changes: the same address, the same keys. */
   async remember() { await mf.dispose(); rmSync(early, { recursive: true, force: true }); cpSync(kept, early, { recursive: true }); mf = new Miniflare(options()); await mf.ready; },

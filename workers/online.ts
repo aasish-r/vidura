@@ -1,7 +1,8 @@
 // Puts this version online, one part after the other, and stops at the first thing that is not right. Started by the Deploy workflow, or by hand from a
 // clean `main` after `npm run build --workspace apps/web && npm run build --workspace apps/front`:
-//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/online.ts [--look] [--anew N]
+//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/online.ts [--look | --day] [--anew N]
 //   --look      only what is looked at before. Changes nothing.
+//   --day       what can change by itself, looked at once a day (look.yml): the token, the secrets, the bucket, previews, the vaults. Needs no build, and a token that only reads.
 //   --anew N    the vaults made by what is online cannot be read by this version, there are N with something in them, and all of them may be deleted. The
 //               script asks for it when it counts them. It is refused for good once a version is online whose vaults go on.
 // It knows secrets by name only: Cloudflare never gives back what is in one. docs/going-online.md is the page to it.
@@ -59,6 +60,17 @@ export function theSite(h: Hands, p: Plan): string {
   return `the site is whole: ${all.length} files, none above 25 MB`;
 }
 
+/** Days in which a new token has to be made without a hurry. */
+export const SOON = 14;
+/** Cloudflare says of the token we ask with whether it is good, and until when. `strict`: soon is too late already. */
+export async function theToken(h: Hands, strict = false): Promise<string> {
+  const r = await h.api('tokens/verify').catch(() => ({ success: false })) as { success?: boolean; result?: { status?: string; expires_on?: string } }, again = 'Make a new one (docs/server.md lists what it may do), and put it in the place of the old one on GitHub. The two tokens are best made on one day, with one end.';
+  if (!r.success || r.result?.status !== 'active') throw new Stop('The token for Cloudflare is not good any more, or Cloudflare did not say.', again);
+  if (!r.result.expires_on) return 'the token is good, and has no end';
+  const days = Math.floor((Date.parse(r.result.expires_on) - Date.now()) / 86_400_000);
+  if (!(days >= (strict ? SOON : 0))) throw new Stop(`The token for Cloudflare ends in ${days} days.`, again);
+  return `the token is good for ${days} more days${days < SOON ? '. Make a new one soon' : ''}`;
+}
 export function theSecrets(h: Hands): string {
   const missing: string[] = [], notes: string[] = [];
   for (const file of [VAULT, RELAY]) {
@@ -193,9 +205,16 @@ const PARTS: { name: string; put(h: Hands, p: Plan): void; ask: Question; back: 
   { name: 'the relay', put: (h, p) => { h.wrangler(['deploy', '--config', RELAY, '--var', `VERSION:${p.version}`]); }, ask: askRelay, back: `npx wrangler rollback --config ${RELAY}` },
   { name: 'the front', put: (h, p) => { h.wrangler(['pages', 'deploy', '--branch', 'main', '--commit-hash', p.commit], 'apps/front'); }, ask: askFront, back: 'Cloudflare, Workers & Pages, vidura-app, Deployments, the one before, "Rollback to this deployment"' },
 ];
+/** What can go wrong while nobody does anything. A red run is a mail, long before the day it is needed. */
+export async function day(h: Hands, p: Plan): Promise<void> {
+  h.say(`Once a day, nothing is changed (${p.version})`);
+  h.say(`  ${await theToken(h, true)}`); for (const one of [theSecrets, theBucket, noPreview]) h.say(`  ${one(h)}`);
+  await theVaults(h, p);
+}
 /** Everything that is looked at before. The first that is not right ends it, and nothing has been changed. */
 export async function look(h: Hands, p: Plan): Promise<boolean> {
   h.say(`Before anything is changed (${p.version})`);
+  h.say(`  ${await theToken(h)}`);
   for (const one of [theSite, theSecrets, theBucket, theLimits, noPreview]) h.say(`  ${one(h, p)}`);
   return theVaults(h, p);
 }
@@ -226,7 +245,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const say = (line: string) => { process.stdout.write(`${line}\n`); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n\n`); };
   const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env, wrangler = path.join(root, 'node_modules/.bin/wrangler');
   try {
-    const { values } = parseArgs({ options: { look: { type: 'boolean' }, anew: { type: 'string' } } });
+    const { values } = parseArgs({ options: { look: { type: 'boolean' }, day: { type: 'boolean' }, anew: { type: 'string' } } });
     if (!account || !token) throw new Stop('CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not here.', 'Use the Deploy workflow, which has them.');
     if (values.anew && !/^\d{1,6}$/.test(values.anew)) throw new Stop('--anew wants a number.', 'It is the number of vaults that the script counted.');
     if (git('status', '--porcelain')) throw new Stop('Something here is in no commit.', 'Only what is on main goes online.');
@@ -239,7 +258,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       fetch: (at, init) => fetch(at, { ...init, signal: AbortSignal.timeout(15_000), cache: 'no-store' }),
       old: (c, file) => { try { return git('show', `${c}:${file}`); } catch { return undefined; } },
     };
-    await (values.look ? look : go)(h, { version: commit.slice(0, 7), commit, ...(values.anew ? { anew: Number(values.anew) } : {}) });
+    await (values.day ? day : values.look ? look : go)(h, { version: commit.slice(0, 7), commit, ...(values.anew ? { anew: Number(values.anew) } : {}) });
   } catch (e) {
     if (!(e instanceof Stop)) throw e;
     say(`STOPPED. ${e.message}\n${e.todo}`); process.exitCode = 1;

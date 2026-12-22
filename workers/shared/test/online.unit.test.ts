@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { files, site as page } from '../../../apps/front/build.ts';
-import { askRelay, askVault, carries, go, type Hands, look, type Plan, Stop, steps } from '../../online.ts';
+import { askRelay, askVault, carries, day, go, type Hands, look, type Plan, Stop, steps } from '../../online.ts';
 import { older } from './lives.ts';
 import { folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
 
@@ -29,7 +29,7 @@ function site(root: string, version: string): void {
 /** Cloudflare as the script sees it, with the real service behind the address: what is put online there answers from then on. */
 class Cloud implements Hands {
   root = tree('here'); version = 'abcdef1'; plan: Plan = { version: this.version, commit: this.version.padEnd(40, '0') }; disk = folder('disk'); said: string[] = []; did: string[] = [];
-  secrets: Record<string, string[]> = { vault: ['ID_KEY', 'TICKET_KEY', 'OWNER_KEY', 'VAPID'], relay: ['TICKET_KEY'] }; previews: object[] = []; source = BEFORE; earlier: string[] = []; filled = 0; counts = true; size = 'Total Upload: 103 KiB / gzip: 30.19 KiB'; bucket = 'Public access via the r2.dev URL is disabled'; model?: Wish['model'];
+  secrets: Record<string, string[]> = { vault: ['ID_KEY', 'TICKET_KEY', 'OWNER_KEY', 'VAPID'], relay: ['TICKET_KEY'] }; previews: object[] = []; source = BEFORE; earlier: string[] = []; token: object = { status: 'active', expires_on: new Date(Date.now() + 90.5 * 86_400_000).toISOString() }; filled = 0; counts = true; size = 'Total Upload: 103 KiB / gzip: 30.19 KiB'; bucket = 'Public access via the r2.dev URL is disabled'; model?: Wish['model'];
   /** A part that fails when it is put online, or that comes online broken. */
   breaks?: 'vault' | 'relay' | 'front'; bad?: 'vault' | 'relay' | 'front';
   now = { vault: HERE, relay: HERE, front: HERE }; names: Record<string, string> = {}; #up?: Promise<Service>;
@@ -48,7 +48,7 @@ class Cloud implements Hands {
     if (all.startsWith('pages deploy')) this.#put('front', this.version); else if (all.startsWith('deploy --config')) this.#put(which, /VERSION:(\w+)/.exec(all)![1]); else throw new Error(`nobody taught me ${all}`);
     return '';
   }
-  async api(at: string): ReturnType<Hands['api']> { if (!this.counts) return { success: false }; return { success: true, result: at.includes('/objects') ? Array.from({ length: 3 }, (_, i) => ({ id: `${i}`, hasStoredData: i < this.filled })) : [{ id: 'n', script: 'vidura-vault', class: 'Vault' }, { id: 'd', script: 'vidura-vault', class: 'Door' }] }; }
+  async api(at: string): ReturnType<Hands['api']> { if (at === 'tokens/verify') return { success: true, result: this.token }; if (!this.counts) return { success: false }; return { success: true, result: at.includes('/objects') ? Array.from({ length: 3 }, (_, i) => ({ id: `${i}`, hasStoredData: i < this.filled })) : [{ id: 'n', script: 'vidura-vault', class: 'Vault' }, { id: 'd', script: 'vidura-vault', class: 'Door' }] }; }
   async fetch(at: string, init?: RequestInit): Promise<Response> { await this.#next; const { url } = await this.up(); return fetch(at.replace(/^https:\/\/[^/]+/, url), init); }
   old(commit: string, file: string): string | undefined { return file !== 'workers/vault/src/tables.ts' ? undefined : commit === BEFORE ? FIRST : commit === '1012ca0' ? OLD.steps : undefined; }
   say(line: string): void { this.said.push(line); }
@@ -83,6 +83,13 @@ test('before anything is changed: whatever is not right ends it, and nothing was
   ];
   for (const [what, spoil, says] of wrong) { const c = new Cloud(); spoil(c); const said = await run(c); assert.match(said, says, what); assert.deepEqual(c.did, [], what); }
   const good = new Cloud(); settings(good, bound); assert.equal(await look(good, good.plan), false); await good.down(); assert.ok(good.said.some((x) => /the bucket vidura-files is there/.test(x)));
+});
+test('once a day: what can change by itself is looked at without a build, and a token is told of two weeks before it ends', { timeout: 120_000 }, async () => {
+  const at = async (spoil: (c: Cloud) => void, how = day) => { const c = new Cloud(); rmSync(path.join(c.root, 'apps/front/dist'), { recursive: true }); if (how !== day) site(c.root, c.version); spoil(c); try { await how(c, c.plan); return c.said.join('\n'); } catch (e) { if (e instanceof Stop) return `STOPPED ${e.message}`; throw e; } finally { await c.down(); assert.deepEqual(c.did, []); } };
+  const ends = (days: number) => (c: Cloud) => { c.token = { status: 'active', expires_on: new Date(Date.now() + (days + 0.5) * 86_400_000).toISOString() }; };
+  assert.match(await at(() => {}), /good for 90 more days[\s\S]*secrets are there[\s\S]*no preview[\s\S]*none has anything in it/); assert.match(await at((c) => { c.token = { status: 'active' }; }), /has no end/);
+  assert.match(await at(ends(14)), /good for 14 more days/); assert.match(await at(ends(13)), /STOPPED .*ends in 13 days/); assert.match(await at(ends(13), look as typeof day), /good for 13 more days\. Make a new one soon/); assert.match(await at((c) => { c.token = { status: 'expired' }; }, look as typeof day), /STOPPED .*not good any more/);
+  for (const [spoil, says] of [[(c: Cloud) => { c.secrets.relay = []; }, /STOPPED Not set/], [(c: Cloud) => { c.previews = [{}]; }, /STOPPED .*preview/], [(c: Cloud) => { c.filled = 1; }, /STOPPED 1 vault/]] as const) assert.match(await at(spoil), says);
 });
 test('starting anew: only with the number that was counted, and never again once this version is online', { timeout: 120_000 }, async () => {
   const c = new Cloud(); c.filled = 2; c.plan.anew = 2; assert.equal(await run(c), 'all is online'); assert.match(c.did[0], /workers\/vault\/anew\/wrangler\.jsonc/); assert.equal(c.did.length, 4);

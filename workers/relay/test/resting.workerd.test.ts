@@ -11,7 +11,7 @@ test('without a model key the clock is off: it asks nobody, writes nothing down 
 test('without a model key the relay rests: it calls nobody and uses up no ticket', async () => {
   const f = vi.fn(); vi.stubGlobal('fetch', f);
   expect(await ask()).toEqual({ no: 'resting' });
-  expect(await ask({ job: 'nothing' })).toEqual({ no: 'job' });
+  expect(await ask({ job: 'nothing' })).toEqual({ no: 'early' });
   expect(f).not.toHaveBeenCalled();
   expect(await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => s.storage.sql.exec('SELECT count(*) AS c FROM spent').one().c)).toBe(0);
 });

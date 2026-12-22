@@ -52,7 +52,7 @@ test('fields and answers change only with a new version, so a better prompt shut
 });
 test('an app waits longer than the relay does, with room for a slower model', () => { for (const n of names) assert.ok(WAITS[jobs[n].kind] >= jobs[n].timeoutMs * 1.5, n); });
 test('the relay takes nothing it does not know', () => {
-  const ok = { now: 'x', said: 'hello' }; assert.equal(wrong('understand', jobs.understand.version, ok), null); assert.equal(wrong('nope', 1, ok), 'job'); assert.equal(wrong('toString', 1, ok), 'job'); assert.equal(wrong('understand', 99, ok), 'version');
+  const ok = { now: 'x', said: 'hello' }; assert.equal(wrong('understand', jobs.understand.version, ok), null); assert.equal(wrong('nope', 1, ok), 'early'); assert.equal(wrong('toString', 1, ok), 'early'); assert.equal(wrong('understand', 99, ok), 'early'); for (const v of [0, '99', null, 99.5]) assert.equal(wrong('understand', v, ok), 'version');
   for (const bad of [null, [], 'x', { extra: 'x' }, { said: 5 }, { said: 'x'.repeat(1201) }, { said: 'a\nsaid: b' }, { constructor: 'x' }]) assert.equal(wrong('understand', jobs.understand.version, bad), 'input', JSON.stringify(bad));
   assert.equal(written('understand', { said: 'hi', now: 'Thursday' }), 'now: Thursday\nsaid: hi');
 });

@@ -35,6 +35,7 @@ export const COPY = {
     unreadable: 'Your records are here, and I cannot open them. I have changed nothing.',
     newer: 'A newer Vidura wrote these records. Load the page again to get it here too.',
     elsewhere: 'Moving here from your other window.',
+    broken: 'I could not open your records just now. They are safe where they are.',
   },
   forgets: 'This window keeps nothing after you close it.',
   toCome: 'This part is being built.',

@@ -9,7 +9,8 @@ import { cap, confirm, described, plainVoice, whenText } from './confirm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
-import type { Answer, Hands, Looked, Me, Named, Option, Pending, Reply, Why } from './hands.ts';
+import { type Answer, type Hands, type Looked, type Me, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
+import { named } from './tongues.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
@@ -26,7 +27,7 @@ import { loosened, unwritten } from './loose.ts';
 import { read as readHere } from './reader.ts';
 import { eitherHour } from './shapes.ts';
 import { shares } from './shares.ts';
-import { lines, recall, type Send, tender, weigh } from './speak.ts';
+import { grief, lines, recall, type Send, tender, weigh } from './speak.ts';
 import { LISTED, onTheList, claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, notLent, partly, partOfIt, shareOnly, stillToCome, theSame } from './told.ts';
 
 /** A PAN opens papers here, and a door, a locker or a bike has a code that somebody has to look up. Only these may be offered a place under Sealed. The PIN of a card, a password and a code that works once are blanked and kept nowhere. */
@@ -62,7 +63,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   if (asked?.need === 'what' && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 5) {
     if (/^(?:never ?mind|nothing|no(?:pe|thing)?|nah|nahi|kuch nahi|rehne do|chhodo|leave it|forget it|cancel)[.!]*$/i.test(text)) return { ...nothing(keep), line: say('kept', {}, quiet) };
     // "Of what?" "Pantop." The two are read as one question, so a medicine meets its limit and mangoes go on. In small letters: "Pantop" would be hidden as a name.
-    return { ...await turn(`${asked.said.replace(/[?？\s]+$/u, '')}, ${text.replace(/[.!]+$/, '').toLowerCase()}?`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined } }), keep };
+    return { ...await turn(`${asked.said.replace(/[?？\s]+$/u, '')}, ${text.replace(/[.!]+$/, '').toLowerCase()}?`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined, from: { ...h.me.from, said: h.me.from?.asked } } }), keep };
   }
   if (asked?.need === 'time') { const a = atWhatTime(text, asked, h, v, keep); if (a) return a; }
   const more = asked && asked.need !== 'what' && asked.need !== 'time' && isRequest(text) && fillIn(text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return among ? { ...nothing(keep), state: 'asking', question: whichMoney(deed, among, h, v) } : commit([deed], h, v, keep, []); }
@@ -159,7 +160,7 @@ const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount|number)\d{1,2}(?![\p{L}\p
 export async function understand(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<{ reading: Reading } | { why: Why | 'leak' | 'doubt' }> {
   const said = mask.hide(text.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ')), before = h.me.last && !h.me.last.outside ? mask.hide(h.me.last.text.replace(/\s+/g, ' ')).slice(0, 300) : '';
   const now = `${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${h.me.now}:00Z`))} at ${h.me.now.slice(11, 16)}`;
-  const r = await sender(h, sent)('understand', { now, hours: mask.hide(h.me.hours).slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) });
+  const r = await sender(h, sent)('understand', { now, hours: mask.hide(h.me.hours).slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) }, [{ field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'people', of: mask.whose() }, { field: 'before', of: h.me.from?.last ?? [] }]);
   if (!r.ok) return { why: r.why };
   const raw = toReading(r.out); if (!raw) return { why: 'doubt' };
   const bad: string[] = [], acts: Act[] = [], shown = { ...raw, acts: raw.acts.map((a) => priced(a, mask)).map((a) => { const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(unmarked(o[f], text)); if (s.bad.length || (s.text.match(LOOSE_ID) ?? []).some((x) => !text.toLowerCase().includes(x))) bad.push('a stand-in nobody made'); o[f] = f === 'amount' && /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+$/.test(s.text.trim()) ? s.text.replace(/\s/g, '') : s.text; } for (const f of ['time', 'until'] as const) if (/^[A-Z]+\d+$/.test(o[f])) { const t = /^(\d{1,2})[.:h](\d\d)$/.exec(mask.show(o[f]).text); o[f] = t && +t[1] < 24 && +t[2] < 60 ? `${t[1].padStart(2, '0')}:${t[2]}` : ''; } return o; }) };        // "7 240", with its "kr" left out
@@ -183,11 +184,13 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
 }
 /** A sum in words with a slip in it: the one that the reader says, when the words can mean it, or else the only one they can mean. Several, and nothing is offered. */
 function offered(text: string, amount: string, usual: string): { offers?: Money[] } { const could = meantBy(text, usual), got = parseAmount(amount, could[0]?.currency ?? usual), one = could.find((m) => m.minor === got?.minor) ?? (could.length === 1 ? could[0] : undefined); return one ? { offers: [one] } : {}; }
+/** The fields that hold the sentence itself. It is read together with the one before when that asked for a word. */
+const OWN = ['said', 'choice', 'question', 'words'];
 /** The only door out. It reads the finished request once more, and writes down what went. */
-function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input) => Promise<Reply | { ok: false; why: 'leak' }> {
-  return async (job, input) => { const text = written(job, input); if (leaks(text, h.me).length || neverSent(text)) return { ok: false, why: 'leak' }; const r = await h.send(job, input); if (r.ok || r.went || r.why === 'broken' || r.why === 'refused' || r.why === 'late') sent.push({ job, text }); return r; };
+function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input, took?: Took[]) => Promise<Reply | { ok: false; why: 'leak' }> {
+  return async (job, input, took = []) => { const text = written(job, input), asked = h.me.from?.said; if (leaks(text, h.me).length || neverSent(text)) return { ok: false, why: 'leak' }; const r = await h.send(job, input, [...took, ...(asked ? OWN.map((field) => ({ field, of: asked })) : [])]); if (r.ok || r.went || r.why === 'broken' || r.why === 'refused' || r.why === 'late') sent.push({ job, text }); return r; };
 }
-const forWords = (h: Hands, sent: Answer['sent']): Send => async (job, input) => { const r = await sender(h, sent)(job, input); return r.ok ? r : { ok: false, why: r.why === 'leak' ? 'broken' : r.why }; };
+const forWords = (h: Hands, sent: Answer['sent']): Send => async (job, input, took) => { const r = await sender(h, sent)(job, input, took); return r.ok ? r : { ok: false, why: r.why === 'leak' ? 'broken' : r.why }; };
 
 /** Why a sentence that is kept is not read yet, in one line. */
 export function without(why: Why, h: Hands, v: Voice): string {
@@ -337,7 +340,7 @@ async function target(d: Deed, h: Hands, mask: Mask, sent: Answer['sent']): Prom
   if (!found.length && d.gloss) found = await h.find(d.gloss, among);
   if (!found.length && d.do === 'forget') found = await h.find(query, 'entry');
   if (found.length || d.do === 'forget' || !h.me.open.length) return found;
-  const own = new Set(h.me.medicines?.map((m) => m.id)), titles = h.me.open.filter((o) => !own.has(o.id)).slice(0, 20); if (!titles.length) return []; const r = await sender(h, sent)('match_thing', { words: mask.hide(d.gloss ? `${query} (${d.gloss})` : query).slice(0, 200), things: lines(titles.map((t, i) => `T${i + 1} ${mask.hide(t.name).slice(0, 100)}`), 1600) });
+  const own = new Set(h.me.medicines?.map((m) => m.id)), titles = h.me.open.filter((o) => !own.has(o.id)).slice(0, 20); if (!titles.length) return []; const r = await sender(h, sent)('match_thing', { words: mask.hide(d.gloss ? `${query} (${d.gloss})` : query).slice(0, 200), things: lines(titles.map((t, i) => `T${i + 1} ${mask.hide(t.name).slice(0, 100)}`), 1600) }, titles.map((t, row) => ({ field: 'things', row, of: [t.id] })));
   const id = r.ok ? (r.out as { id?: unknown })?.id : ''; const t = typeof id === 'string' && /^T\d+$/.test(id) ? titles[+id.slice(1) - 1] : undefined; return t ? [t] : [];
 }
 function missing(d: Deed, h: Hands, v: Voice, wonder: (t: string, o: Option[]) => void, p: Plan): void {
@@ -380,6 +383,14 @@ function fillIn(text: string, p: Exclude<Pending, { need: 'what' } | { need: 'ti
 // ---- Doing it
 
 async function carryOut(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, words: string, sent: Answer['sent'], heard = false): Promise<Answer> {
+  const a = await done(r, said, h, mask, v, words, sent, heard), wish = wishIn(r, said, v); return wish && a.state === 'done' ? { ...a, wish } : a;
+}
+/** Did they ask for something that Vidura may well do one day? Only when all that was declined in the sentence is of that kind, and nothing in it is tender. When in doubt, nothing. */
+function wishIn(r: Reading, said: string, v: Voice): Wish | undefined {
+  const no = r.acts.filter((a) => a.do === 'cannot').map((a) => a.what.toLowerCase()); if (tender(said) || grief(said) || doubtful(said) || guard(said)) return undefined;
+  return no.length ? (no.every((x) => (WISHES as readonly string[]).includes(x)) ? no[0] as Wish : undefined) : v.reads && named(v.reads) ? 'language' : undefined;
+}
+async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, words: string, sent: Answer['sent'], heard = false): Promise<Answer> {
   const keep = unwritten(words, r.loose);
   if (r.acts.some((a) => a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me)))) return { ...care(keep, h, v), sent };
   const p = await resolve(r, said, h, mask, v, sent), quiet = plainVoice(v), first = p.cannot[0], base = { ...nothing(keep), sent };

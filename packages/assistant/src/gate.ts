@@ -71,12 +71,15 @@ export function wordsLeft(raw: string, name = ''): string {
 }
 /** The words of it that no rule used. Where every word was understood there are none, and what the medicine is called is not one of them. */
 const left = (kept: string, medicines: Medicine[], names: string[]): string => (dosesAlone(kept, medicines, names) ?? dosesAlone(`remind me ${kept}`, medicines, names) ? '' : wordsLeft(kept, [doseAlone(kept, medicines, names, true)?.act.what, ...kept.split(/\s+/).filter((x) => namesOne(x) || namedIn(x, medicines).length > 0)].filter(Boolean).join(' ')));
+const HOURLY = new RegExp(String.raw`(?<!\p{L})(?:every|each|har|cada|a cada|toutes les|alle|ogni|prati|once every) (\d{1,2}|${COUNT.join('|')}|twelve|chaar|char|chhe|cheh|aath|barah|cuatro|seis|ocho|doce|quatro|oito|doze|quatre|six|huit|douze|vier|sechs|acht|zwolf|zwölf|quattro|sei|otto|dodici) ?(?:hours?|hourly|hrs?|h|ghant[ea]|horas?|heures?|stunden?|ore|gantal\w*)(?: (?:mein|me|ki|ke))?(?!\p{L})`, 'iu'), HOURS_OF: Record<string, number> = { twelve: 12, chaar: 4, char: 4, chhe: 6, cheh: 6, aath: 8, barah: 12, cuatro: 4, seis: 6, ocho: 8, doce: 12, quatro: 4, oito: 8, doze: 12, quatre: 4, huit: 8, douze: 12, vier: 4, sechs: 6, acht: 8, zwolf: 12, zwölf: 12, quattro: 4, sei: 6, otto: 8, dodici: 12 };
 export interface Apart {
   refused: Refused;
   /** Which days, in the person's own words (rhythm.ts). */
   days?: Rhythm;
   /** For so many days, counted from the first dose. */
   last?: number;
+  /** Every so many hours: "every 8 hours". When the first one is has to be asked. */
+  step?: number;
   /** One date, and no more than that. */
   once?: Day;
   /** The sentence without all of that: the medicines, their hours, and what nobody understood. */
@@ -85,8 +88,9 @@ export interface Apart {
   over: string;
 }
 export function takenApart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
-  const days = rhythmIn(withoutAsking(said.trim().replace(/[.!]+$/, '')), today); let rest = days?.rest ?? withoutAsking(said.trim().replace(/[.!]+$/, '')), last: number | undefined, once: Day | undefined;
+  const days = rhythmIn(withoutAsking(said.trim().replace(/[.!]+$/, '')), today); let rest = days?.rest ?? withoutAsking(said.trim().replace(/[.!]+$/, '')), step: number | undefined, last: number | undefined, once: Day | undefined;
   const cut = (re: RegExp) => { const m = re.exec(rest); if (m) rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`.replace(/\s+([,.])/g, '$1').replace(/\s+/g, ' ').replace(/[ ,]+$/, '').trim(); return m; };
+  { const m = HOURLY.exec(rest), n = m ? +m[1] || HOURS_OF[m[1].toLowerCase()] || COUNT.indexOf(m[1].toLowerCase()) + 1 : 0; if (n >= 4 && 24 % n === 0) { step = n; cut(HOURLY); rest = rest.replace(/(?<!\p{L})(?:starting|beginning|start|first|from|ab|desde|a partir de|depuis|da|dalle|se shuru|shuru)(?: (?:at|a las|as|um|alle|one at|dose at))?(?= \S)/giu, 'at').replace(/(?:at\s+)+at(?!\p{L})/giu, 'at'); } }
   if (!days?.until) { const m = LONG.exec(rest); if (m) { last = (+m[1] || COUNT.indexOf(m[1].toLowerCase()) + 1) * (/^(?:week|haft)/i.test(m[2]) ? 7 : 1); cut(LONG); } }
   if (!days && !last) {
     if (cut(TODAY)) once = today; else if (cut(TOMORROW)) once = addDays(today, 1); else { const m = parts(rest, medicines).some((p) => (p.no || p.aside) && daySaid(p.x)) ? null : WEEKDAY.exec(rest); if (m && !new RegExp(`${m[0]}s?\\b.*${WEEKDAY.source}`, 'iu').test(rest.slice(m.index + 1))) { once = resolveDay(m[1].toLowerCase().slice(0, 3), today)?.day; if (once) cut(WEEKDAY); } }
@@ -94,5 +98,5 @@ export function takenApart(said: string, today: Day, medicines: Medicine[] = [],
   }
   const all = parts(rest, medicines), refused = refusal(all), asides = all.filter((p) => p.aside || (p.no && !p.drug)), kept = asides.length && typeof refused !== 'object' ? all.filter((p) => !asides.includes(p)).map((p) => p.x).join(', ') : typeof refused === 'object' && 'only' in refused ? refused.only : rest;
   const over = typeof refused === 'object' ? asides.map((p) => p.x).join(', ') : [left(kept, medicines, names), ...asides.map((p) => p.x)].filter(Boolean).join(', ');
-  return { refused, ...(days ? { days: (({ rest: _, ...d }) => d)(days) } : {}), ...(last ? { last } : {}), ...(once ? { once } : {}), rest: kept, over };
+  return { refused, ...(days ? { days: (({ rest: _, ...d }) => d)(days) } : {}), ...(step ? { step } : {}), ...(last ? { last } : {}), ...(once ? { once } : {}), rest: kept, over };
 }

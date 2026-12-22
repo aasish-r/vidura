@@ -20,6 +20,8 @@ async function end(e: Host) {
 }
 /** sentence | what a reader makes of it | how it is wrong */
 const D = { repeat: 'daily' }, WRONG: [string, Partial<Act>[], string][] = [
+  ['BP tablet every 8 hours', [{ what: 'BP tablet', time: '08:00', ...D }], 'two of three are left out'], ['BP tablet every 8 hours starting at 6 am', [{ what: 'BP tablet', time: '06:00', ...D }], 'two of three are left out'], ['BP ki goli har 8 ghante mein', [{ what: 'BP ki goli', ...D }], 'every so many hours is left out'],
+  ['take the BP tablet when the machine shows 150 at 9 pm', [{ what: 'BP tablet', time: '21:00', ...D }], 'a condition is left out'], ['2 tablets of Glycomet at 8 am', [{ what: 'Glycomet', time: '08:00', ...D }], 'two is one'], ['BP tablet at 9 pm unless I had one within 8 hours', [{ what: 'BP tablet', time: '21:00', ...D }], 'a condition is left out'],
   ['Remind me to take insulin 10 units at 8 before breakfast and 12 units at 8 before dinner', [{ what: 'insulin', time: '08:00', ...D }], 'an hour is left out'],
   ['Metformin at 8 am and 8 pm', [{ what: 'Metformin', time: '08:00', ...D }], 'an hour is left out'],
   ['thyroid tablet at 6 am today', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'daily for today'], ['thyroid tablet at 6 pm today', [{ what: 'thyroid tablet', time: '18:00', ...D }], 'daily for today'], ['thyroid tablet at 6 am tomorrow', [{ what: 'thyroid tablet', time: '06:00', ...D }], 'daily for tomorrow'],
@@ -57,4 +59,14 @@ test('the medicines of two people are two: taken, left out and moved for one, th
 });
 test('an hour that only a model gives, in a script no hour is read in, is asked once and stands on the button', async () => {
   for (const words of ['მომაგონე წამალი საღამოს რვაზე', 'Հիշեցրու ինձ դեղը երեկոյան ութին']) { const { e, model } = life(), t = await model(words, { what: words.split(' ')[1], gloss: 'take the medicine', time: '20:00', ...D }), x = await end(e); assert.deepEqual([x.doses, x.asks], [[], ['20:00']], `${words}: ${t.line} ${t.question?.text}`); assert.ok(t.question?.options[0].label.includes('20:00'), t.question?.options.map((o) => o.label).join()); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.equal((await end(e)).doses.length, 1); }
+});
+test('every 8 hours: one question, when the first one is, and each button says all that follow from it', async () => {
+  const { e, alone } = life(), t = await alone('BP tablet every 8 hours'); assert.equal(t.question?.text, 'When is the first one, for BP tablet?'); assert.equal(t.question?.options[0].label, '06:00, 14:00, 22:00, every day'); await e.run({ do: 'choose', turn: t.id, key: 'h06' }); assert.deepEqual((await end(e)).doses.map((d) => /"at":"(.*?)"/.exec(d)![1]).sort(), ['06:00', '14:00', '22:00']);
+  const other = life(); await other.alone('BP tablet every 8 hours'); await other.alone('5 am'); assert.deepEqual((await end(other.e)).doses.map((d) => /"at":"(.*?)"/.exec(d)![1]).sort(), ['05:00', '13:00', '21:00']);
+});
+test('two tablets on record as one: how many is not lost in silence', async () => {
+  for (const what of ['Glycomet', '2 tablets of Glycomet']) { const { e, model } = life(['Glycomet']), t = await model('2 tablets of Glycomet at 8 am', { what, time: '08:00', ...D }), x = await end(e), line = `${t.line ?? ''} ${t.question?.text ?? ''} ${t.became.map((r) => r.name).join()}`; assert.ok(x.asks.length || /2 tablets/.test(line), `${what}: ${JSON.stringify(x)} ${line}`); }
+});
+test('an hour inside a condition is asked about, and stands on the button', async () => {
+  for (const road of ['model', 'alone'] as const) { const a = life(), words = 'take the BP tablet when the machine shows 150 at 9 pm', t = road === 'model' ? await a.model(words, { what: 'BP tablet', time: '21:00', ...D }) : await a.alone(words); assert.deepEqual((await end(a.e)).asks, ['21:00'], road); assert.match(t.question!.options[0].label, /^21:00/); assert.match(t.question!.text, /when the machine shows 150/); }
 });

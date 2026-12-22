@@ -95,6 +95,7 @@ export const LINES = table({
   onlyWords: { en: 'Only words', hi: 'Bas ek baat' },
   todayWord: { en: 'Today', hi: 'Aaj' },
   whichHour: { en: '{a}, or {b}?', hi: '{a}, ya {b}?' },
+  whenFirst: { en: 'When is the first one, for {thing}?', hi: '{thing} pehli baar kitne baje?' },
   whatTime: { en: 'At what time, for {thing}?', hi: '{thing} kitne baje?' },
   // Asked with its likely hours as buttons, none of them chosen beforehand.
   eachMorning: { en: 'At what time each morning?', hi: 'Roz subah kitne baje?' }, eachAfternoon: { en: 'At what time each afternoon?', hi: 'Roz dopahar kitne baje?' },

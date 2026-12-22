@@ -23,15 +23,15 @@ function OneWeek({ day }: { day: string }) {
 }
 /** One week and what was moved in it. Another week starts afresh: an Undo never stands under a week it does not belong to. */
 function Movable({ v }: { v: Out<'week'> }) {
-  const moved = useSignal<string | undefined>(undefined), refused = useRefused();
+  const moved = useSignal<{ change?: string; line?: string } | undefined>(undefined), refused = useRefused();
   const move = async (id: string, to: string, at: string) => {
     const d = refused.told(await run({ do: 'move', id, day: to, at }));
-    if (d.ok) moved.value = d.change;
+    if (d.ok) moved.value = { change: d.change, line: d.line };
   };
   return (
     <>
       <Timetable week={v} onMove={wide.value ? move : undefined} />
-      {moved.value && <div class="gutter undo-row"><Undo key={moved.value} change={moved.value} /></div>}
+      {moved.value?.change && <div class="gutter undo-row">{moved.value.line && <p class="undone">{moved.value.line}</p>}<Undo key={moved.value.change} change={moved.value.change} /></div>}
       {refused.line && <div class="gutter">{refused.line}</div>}
       {v.noDay.count > 0 && <p class="foot">{wide.value && matchMedia('(any-pointer: fine)').matches && `${COPY.drag} `}<To place={{ to: 'tasks' }}>{v.noDay.text}</To></p>}
     </>

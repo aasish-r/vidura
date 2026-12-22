@@ -82,6 +82,8 @@ const ORDERS: [string, RegExp][] = [
   ['pay', /^(please |pls |plz )?(pay|transfer|wire|gpay|phonepe|paytm|recharge)\b(?! (back|attention))|^(please |pls |plz )?send\b.{0,30}(₹|\brs\b|\brupees\b|\bmoney\b|\d{3,})/],
   ['message', /^(please |pls |plz )?(text|message|whatsapp|dm|ping|email|mail|reply to|write to(?!.* about ))\b (?!from|about|saying|me\b|is\b|was\b)|^(please |pls |plz )?ask (?!me\b|us\b|myself\b|for\b|about\b)\S+ (if|whether|to)\b|^(please |pls |plz )?tell (?!me\b|us\b)\S+ (that|i|i'm|im|to|we)\b|^(please |pls |plz )?send\b.{0,30}\b(message|text|mail|email)\b/],
   ['book', /^(please |pls |plz )?(book|order|get) me\b/], ['book', RIDE],
+  // To put somebody down for something is done at a desk elsewhere, whatever day it is for.
+  ['book', /^(please |pls |plz )?(book|enrol|enroll|register|sign) (?!me\b|us\b|the\b|a\b|an\b)\S+ (?:up )?(?:onto|on to|into|in for|up for|on the|for)\b/],
   ['other', /^(please |pls |plz )?(write|draft|compose|generate|code|translate|summari[sz]e|draw|design) me\b(?!.{0,12}\b(note|reminder|task)\b)/],
 ];
 export const ordered = (said: string): string | undefined => ORDERS.find(([, re]) => re.test(norm(said).trim()))?.[0];

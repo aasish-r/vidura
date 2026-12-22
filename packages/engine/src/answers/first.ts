@@ -3,6 +3,8 @@
 import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
 import { count, say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money';
+import { WORDS_MAX } from '@vidura/assistant/counting';
+import { replyOf } from '../reply.ts';
 import type { Row } from '../api.ts';
 import { inWords, upper, weekday } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
@@ -37,6 +39,8 @@ export function placeRow(c: Ctx, r: Rec): Row {
  *  `hour`: the hour was said. One that was not is a proposal. */
 export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefined {
   const own = new Set(made.filter(isThing).map((t) => t.id)), near = (d: Day) => d === addDays(c.today, 1) ? 'tomorrow' : d < addDays(c.today, 7) ? moment(c, { day: d }) : c.f.day(d, { from: c.today, long: true }), when = (w: { day: Day; start?: string }) => `${near(w.day)}${w.start ? ` ${L.at} ${c.f.clock(w.start)}` : ''}`, small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s, W = L.first.will;
+  // "I will keep writing to the landlord" would be a promise to write. What is to be done stands in its own words.
+  const asTask = (name: string) => { const s = inSentence(name); return /^\p{L}+ing\b/u.test(s) && s.toLowerCase() !== name.toLowerCase() ? L.quote(name) : s; };
   const clause = (r: Rec): string | undefined => {
     if (!isThing(r)) { const paid = spent(r); if (paid) return W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
     if (r.rule) {
@@ -44,7 +48,7 @@ export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefin
       const { at, freq, every, on, from } = r.rule, days = on?.length ? on : [dow(from)], part = (every ?? 1) > 1 || freq === 'month' ? ruleText(c, r.rule) : freq === 'week' ? days.length === 5 && !days.includes(0) && !days.includes(6) ? 'every weekday' : days.length === 1 ? `every ${weekday(addDays('2026-12-20', days[0]))}` : ruleText(c, r.rule) : !at ? 'every day' : at < '12:00' ? 'each morning' : at < '17:00' ? 'each afternoon' : at < '21:00' ? 'each evening' : 'each night';   // 20 December 2026 is a Sunday
       const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${W.ask(small(r.name), when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) }))}${unless}`; return isDose(c.s, r) ? `${W.ask(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))}${unless}`;
     }
-    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); return h ? W.hold(when(h.when), inSentence(r.name)) : r.due ? W.until(inSentence(r.name), near(r.due.day)) : W.noDay(inSentence(r.name)); }
+    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); return h ? W.hold(when(h.when), inSentence(r.name)) : r.due ? W.until(asTask(r.name), near(r.due.day)) : W.noDay(asTask(r.name)); }
     if (r.role === 'goal') return W.goal(inSentence(r.name, 'the'));
     if (r.role === 'line') return r.line?.unit === 'count' && r.line.shape === 'sum' ? W.tally(small(r.name)) : r.page === 'body' || r.page === 'time' ? W.line(small(r.name)) : undefined;
     return r.role === 'note' ? W.note : undefined;
@@ -59,7 +63,7 @@ export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefin
 /** An offer is remembered as the days it was seen. Two are enough, and one for the tile: it does not come back. */
 const offered = (c: Ctx, key: Offer['key']): Thing | undefined => c.s.find(`offer:${key}`);
 const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boolean) ?? [];
-export const KEYS = ['ring', 'home', 'keep', 'calendar', 'health', 'statement', 'place', 'tile'] as const satisfies readonly Offer['key'][];
+export const KEYS = ['ring', 'home', 'keep', 'calendar', 'health', 'statement', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
 /** `seen`: it was drawn today. `taken` and `no` end it. */
 export function noted(c: Ctx, key: Offer['key'], how: 'seen' | 'taken' | 'no'): Thing[] {
   const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || was?.state === 'done')) return [];
@@ -95,8 +99,26 @@ function typed(c: Ctx, made: Rec[]): Offer | undefined {
 }
 /** Sunday evening: what has no day may be placed. */
 function onDay(c: Ctx): Offer | undefined {
-  const n = noDay(c.s, c.w.me, c.today).length; if (dow(c.today) !== 0 || c.now.slice(11) < '17:00' || !n || !open(c, 'place')) return undefined;
+  const n = noDay(c.s, c.w.me, c.today).length; if (dow(c.today) !== 0 || c.now.slice(11) < '17:00' || !n || !open(c, 'place')) return mayCount(c);
   return { key: 'place', line: say(n === 1 ? 'sundayPlaceOne' : 'sundayPlace', { n: upper(inWords(n)) }, voice(c)), button: L.offer.place };
+}
+
+/** After something Vidura cannot do yet: shall it tell the people who make it? One offer for a kind of wish in a week, and none to somebody who said that nothing about their use may go. */
+function wishOffer(c: Ctx, h: Happening): Offer | undefined {
+  const kind = replyOf(h)?.wish, text = h.text ?? '', last = kind && c.s.find(`offer:wish:${kind}`), [day, turn] = last?.text?.split(' ') ?? [];
+  if (!kind || !c.counts || c.counts.state === 'no' || !c.telling || c.telling.wants(c, text) || c.telling.never(text) || (last?.state === 'done' && turn === h.id) || (day && turn !== h.id && day > addDays(c.today, -7))) return undefined;
+  const reads = kind === 'language' ? c.telling.language(text) : '';
+  return { key: 'wish', line: say('askWish', {}, plain), button: L.offer.showWords, no: L.offer.noThanks, words: reads ? L.offer.answerIn(reads) : c.telling.shown(c, text), max: WORDS_MAX };
+}
+/** What became of it, by its kind and the answer it stood under. */
+export function wished(c: Ctx, turn: Id | undefined, how: 'seen' | 'taken' | 'no'): Thing[] {
+  const h = c.s.get(turn ?? ''), kind = h && !isThing(h) ? replyOf(h)?.wish : undefined; if (!h || !kind) return []; const id = `offer:wish:${kind}`, was = c.s.find(id), text = `${c.today} ${h.id}`, state = how === 'seen' ? 'open' as const : 'done' as const;
+  return was?.text?.endsWith(` ${h.id}`) && (was.state === 'done' || how === 'seen') ? [] : [{ ...(was ?? { id, role: 'service' as const, name: 'wish', by: c.w.me, via: 'worked' as const, made: c.now }), text, state }];
+}
+
+/** In the second week and on a calm day: may this device answer? Both answers are as near, and neither is asked for again. */
+function mayCount(c: Ctx): Offer | undefined {
+  return c.counts?.state === 'ask' && since(c, 7) && open(c, 'counts') && c.telling?.calm(c) ? { key: 'counts', line: say('askCounts', {}, plain), about: L.counts.about, button: L.counts.yes, no: L.counts.no, go: { to: 'leaves' } } : undefined;
 }
 
 export const firstViews: Impl<FirstViews> = {
@@ -108,6 +130,6 @@ export const firstViews: Impl<FirstViews> = {
   offer(c, { turn, device }) {
     if (turn === undefined) { const offer = onDay(c); return offer ? { offer } : {}; }
     const h = c.s.get(turn); if (!h || isThing(h) || h.when.day !== c.today) return {};
-    const state = h.reply?.state, made = c.s.witnessedBy(turn).filter((r) => r.id !== turn), offer = (state === 'done' || state === 'asking') && made.length ? underAnswer(c, made, device) : undefined; return offer ? { offer } : {};
+    const state = h.reply?.state, made = c.s.witnessedBy(turn).filter((r) => r.id !== turn), offer = (state === 'done' || state === 'asking') && made.length ? underAnswer(c, made, device) : undefined, wish = offer ? undefined : wishOffer(c, h), one = offer ?? wish; return one ? { offer: one } : {};
   },
 };

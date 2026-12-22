@@ -20,7 +20,8 @@ export type State =
 export interface Status { state: State; waiting: number; last?: number; /** For the log on this device: which fault, or what kind of error. Never its message, which could hold content. */ what?: string }
 
 export const GATHER = 2_000, GAP = { first: 2_000, most: 15 * 60_000 } as const;
-/** States that time does not cure. */
+/** States that waiting a little does not cure. But a server can be put right, a copy of it put back, or a key of its own: so each of them is looked at again every quarter
+ *  of an hour, and none needs the page to be loaded again. Only a newer Vidura has to be loaded, because it is another program. */
 const STOPPED = new Set<State>(['copy', 'update', 'removed', 'forgotten', 'fault']);
 
 export interface Clockwork { now(): number; random(): number; after(ms: number, f: () => void): unknown; cancel(timer: unknown): void }
@@ -31,7 +32,7 @@ const REAL: Clockwork = {
 
 export class Loop {
   readonly #sync: Sync; readonly #tell: (s: Status) => void; readonly #clock: Clockwork; readonly #hasVault: () => boolean;
-  #timer: { at: number; id: unknown } | null = null; #running: Promise<void> | null = null; #again = false; #misses = 0; #stopped = false; #status: Status = { state: 'none', waiting: 0 };
+  #timer: { at: number; id: unknown } | null = null; #running: Promise<void> | null = null; #again = false; #misses = 0; #look: number | null = null; #stopped = false; #status: Status = { state: 'none', waiting: 0 };
   constructor(sync: Sync, hasVault: () => boolean, tell: (s: Status) => void, clock: Clockwork = REAL) { this.#sync = sync; this.#hasVault = hasVault; this.#tell = tell; this.#clock = clock; }
   get status(): Status { return this.#status; }
 
@@ -68,11 +69,12 @@ export class Loop {
       if (this.#stopped) return;
       if (!this.#hasVault()) { this.#say('none'); return; }
       if (this.#timer) { this.#clock.cancel(this.#timer.id); this.#timer = null; }
-      this.#say('working');
+      if (!STOPPED.has(this.#status.state)) this.#say('working');       // what stands there stays until this look is over
+      if (this.#look !== null && this.#clock.now() >= this.#look) { this.#look = null; this.#sync.retry(); }
       try {
         await this.#sync.round();
         if (this.#stopped) return;                                    // the store may be closed by now
-        this.#misses = 0;
+        this.#misses = 0; this.#look = null;
         this.#say(this.#sync.waiting ? 'waiting' : 'synced');
         if (this.#sync.waiting) this.#in(GATHER);
       } catch (e) { if (!this.#stopped) this.#failed(e); return; }
@@ -80,9 +82,11 @@ export class Loop {
   }
   #failed(e: unknown): void {
     const state: State = e instanceof Resting ? 'resting' : e instanceof Full ? 'full' : e instanceof TooNew || e instanceof Outdated ? 'update' : e instanceof Removed ? 'removed' : e instanceof Copied ? 'copy'
-      : e instanceof Refused && e.why === 'lone' ? 'lone' : e instanceof Forgotten ? 'forgotten' : e instanceof Fault ? 'fault' : e instanceof Offline || e instanceof SignedOut || e instanceof Refused ? 'offline' : 'fault';
+      : e instanceof Refused && e.why === 'lone' ? 'lone' : e instanceof Forgotten ? 'forgotten' : e instanceof Fault ? 'fault' : e instanceof Refused ? 'waiting' : e instanceof Offline || e instanceof SignedOut ? 'offline' : 'fault';      // refused: the server was there, and may be the older one for a few minutes
     this.#say(state, state !== 'fault' ? undefined : e instanceof Fault ? e.what : (e as Error).name);
-    if (STOPPED.has(state)) return;
+    // Not from the last try but from the last look: whoever opens the app every ten minutes would otherwise put it off for ever.
+    if (STOPPED.has(state)) { this.#look ??= this.#clock.now() + GAP.most; this.#in(Math.max(0, this.#look - this.#clock.now())); return; }
+    this.#look = null;
     // Doubling, and never the same for everyone, so that a server coming back is not met by all of them at once.
     const gap = Math.min(GAP.most, GAP.first * 2 ** Math.min(this.#misses++, 20)) * (0.5 + this.#clock.random() / 2);
     this.#in(Math.max(gap, e instanceof Resting ? e.after ?? 0 : 0));

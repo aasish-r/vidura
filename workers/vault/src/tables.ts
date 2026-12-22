@@ -25,5 +25,9 @@ export const STEPS = [`
 `, `
   -- The holder that left the note.
   ALTER TABLE paper ADD COLUMN who TEXT;
+`, `
+  -- What this month's tickets weigh together, and the step the door was told. One row, written over when a month begins. Without the row nobody is counted here: a check of ours.
+  CREATE TABLE month  (one INTEGER PRIMARY KEY, month TEXT NOT NULL, weight INTEGER NOT NULL, step INTEGER) STRICT;
+  INSERT INTO month(one, month, weight, step) VALUES(1, '', 0, NULL);
 `];
 export const PART = 1000, RING = 1_000_000, REMIND = 2 ** 32;

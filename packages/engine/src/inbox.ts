@@ -81,7 +81,7 @@ function lineOf(c: Ctx, ...[id, name, unit, shape, page]: LineOf): Thing {
   return own ?? { id, role: 'line', name, by: c.w.me, via: 'measured', made: c.now, page, line: { unit, shape, kind: page } };
 }
 /** Did somebody other than the source write this field last? When the history no longer says, the source goes on. */
-const theirs = (c: Ctx, id: Id, field: string): boolean => { const src = c.s.regs.get(id)?.[field]?.src, by = src && c.s.log.get(src)?.by; return !!by && by !== PHONE; };
+const theirs = (c: Ctx, id: Id, field: string): boolean => { const src = c.s.regs.get(id)?.[field]?.src, by = src && c.s.history.get(src)?.by; return !!by && by !== PHONE; };
 /** Everything a source says about a stretch, beside everything it said about it before. */
 function replace(c: Ctx, mark: string, from: string, to: string, now: Happening[], line?: LineOf): void {
   const [a, b] = [from.slice(0, 10), to.slice(0, 10)], ids = new Set(now.map((h) => h.id)), next: Next[] = [];

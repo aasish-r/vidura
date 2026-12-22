@@ -1,14 +1,14 @@
 // Which language a sentence is in, when it is neither English nor Hindi, and how the platform writes a day or a length of time there.
 // Vidura's own fixed sentences exist in English and in Hindi. A line that a model writes can be in any language, and what code puts into it has to be in the same one.
-import { addDays, type Day, dayNo, latinOf, type Wall } from '@vidura/core';
+import { addDays, type Day, dayNo, fold, latinOf, type Wall } from '@vidura/core';
 
 const words = (s: string) => new Set(s.split(' '));
 /** Small everyday words that point to one language. Words that are also English or Hindi in Latin letters are left out. */
 const MARKS: [string, Set<string>][] = [
-  ['es', words('mejor otro otra hago hacer día días el la las los un una unos unas del por para con que qué cuándo cuando cuánto cuánta cuántos cuántas cuanto cuanta cuantos cuantas cómo dónde donde quién mi mis tu su está están estoy este esta esto hoy ayer mañana noche noches semana mes año años fue fui ha hace tengo tiene puedo debo debería quiero más pero muy también gasté pagué compré ir ya le al nos y en de se última último vez voy anoche debe deben todavía aún llevo agarro cuesta me lunes martes miércoles jueves viernes')],
+  ['es', words('mejor otro otra hago hacer día días el la las los un una unos unas del por para con que qué cuándo cuando cuánto cuánta cuántos cuántas cuanto cuanta cuantos cuantas cómo dónde donde quién mi mis tu su está están estoy este esta esto hoy ayer mañana noche noches semana mes año años fue fui ha hace tengo tiene puedo debo debería quiero más pero muy también gasté pagué compré ir ya le al nos y en de se última último vez voy anoche debe deben todavía aún llevo agarro cuesta me lunes martes miércoles jueves viernes sábado domingo reserva')],
   ['pt', words('o os um uma uns umas da dos nas nos pelo pela com para que quando quanto quanta quantos quantas onde quem meu minha meus minhas este esta isso hoje ontem amanhã noite noites semana mês mes ano anos foi fui tenho tem posso devo deveria quero mais mas muito também não nao paguei comprei gastei ir eu está estou já ao em de e última último vez vou me ofereceram pego aulas reais ainda deve devem ou troca trocar é aí guarda no praia sábado segunda terça quarta quinta sexta')],
   ['fr', words('chez lui leur leurs voici donc alors week-end propose proposent à après avant peine dormi le la les un une des du de je tu il elle nous vous est suis quand combien où ou qui quoi comment pourquoi mon mes cette ce hier demain soir nuit nuits semaine mois année avec pour sur dans pas dois puis payé acheté dépensé et mais dernier dernière fois ai lundi mardi mercredi jeudi vendredi samedi dimanche')],
-  ['de', words('der ein eine einen ich du wir ist sind habe wann wie viel wieviel viele wer wo warum meine meinen dieser diese heute gestern morgen abend nacht nächte woche monat jahr mit für auf nicht kann soll sollte und oder aber bezahlt gekauft zum zur letzte letzten mal hat hast haben den dem das mir mich neue neuer neuen neues ja nein braucht brauche muss geht kommt bin wird bei vom seine ihr montag dienstag mittwoch donnerstag freitag samstag sonntag')],
+  ['de', words('der ein eine einen ich du wir ist sind habe wann wie viel wieviel viele wer wo warum meine meinen dieser diese heute gestern morgen abend nacht nächte woche monat jahr mit für auf nicht kann soll sollte und oder aber bezahlt gekauft zum zur letzte letzten mal hat hast haben den dem das mir mich neue neuer neuen neues ja nein braucht brauche muss geht kommt bin wird bei vom seine ihr montag dienstag mittwoch donnerstag freitag samstag sonntag bestell bestelle bestellen')],
   ['it', words("il lo gli la le i un una uno di del della dell dello dei degli delle al alla allo ai agli alle nel nella nei dal dalla dai sul sulla da se e ed è c'è l'ho l'ultima l'ultimo quando quanto quanta quanti quante dove chi come perché mio mia miei mie suo sua questo questa questi queste oggi ieri domani sera stasera notte notti settimana settimane mese mesi anno anni con per che cosa ho hai ha hanno abbiamo sono sei siamo stato stata era fa mi ti ci si lui lei posso può devo deve dovrei più ma molto anche ancora non pagato comprato speso fatto preso visto scade scadenza prima dopo ultima ultimo volta volte prestato lunedì martedì mercoledì giovedì venerdì")],
   ['pl', words('ten ta za na w z do się jest nie czy ile kiedy kto gdzie dlaczego mój moja moje mam dziś dzisiaj wczoraj jutro wieczorem noc tydzień miesiąc rok kupić kupiłem kupiłam zapłaciłem zapłaciłam ostatni ostatnio raz używany mogę powinienem powinnam oraz ale')],
   ['nl', words('de het een ik jij wij zijn heb heeft wanneer hoe veel hoeveel wie waar waarom mijn deze dit vandaag gisteren morgen avond nacht nachten maand jaar met voor niet moet maar betaald gekocht laatste keer')],
@@ -93,12 +93,12 @@ function partAs(code: string, when: Wall, today: Day, country?: string): string 
   return !away ? p.today[i] : away === 1 ? p.tomorrow[i] : away > 1 && away < 7 ? p.on(write(code, country, { weekday: 'long' }).format(at(day)), i) : dayAs(code, day, today, country);
 }
 /** "ayer", "sábado", "3 de diciembre", and in plain digits "3/12". The day is always there. */
-export function dayAs(code: string, when: Day | Wall, today: Day, country?: string): string {
+export function dayAs(code: string, when: Day | Wall, today: Day, country?: string, year = false): string {
   const at0 = when.length > 10 ? partAs(code, when, today, country) : undefined; if (at0) return at0;
   const day = when.slice(0, 10), away = dayNo(day) - dayNo(today), clock = when.length > 10 ? `, ${write(code, country, { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).format(new Date(`${day}T${when.slice(11, 16)}:00Z`))}` : '';
   if (code !== 'xx' && Math.abs(away) < 2) return `${new Intl.RelativeTimeFormat(place(code, country), { numeric: 'auto' }).format(away, 'day')}${clock}`;
   if (code !== 'xx' && away > 1 && away < 7) return `${write(code, country, { weekday: 'long' }).format(at(day))}${clock}`;
-  return `${write(code, country, DATED(code, Math.abs(away) > 300)).format(at(day))}${clock}`;
+  return `${write(code, country, DATED(code, year || Math.abs(away) > 300)).format(at(day))}${clock}`;
 }
 export const spanAs = (code: string, from: Day, to: Day, today: Day, country?: string): string => write(code, country, DATED(code, dayNo(today) - dayNo(from) > 300)).formatRange(at(from), at(to));
 /** "2 horas", "1 h 30 min". */
@@ -122,13 +122,17 @@ const ENDINGS: Record<string, string> = {
   hu: 'nak|nek|val|vel|\\p{L}al|\\p{L}el|t|at|et|ot|öt|hoz|hez|höz|tól|től|ról|ről|nál|nél|ra|re|ba|be|ban|ben|ból|ből|ért|é|éval|ig|ék|éknak|éknál', tr: "['’](?:a|e|ya|ye|ı|i|u|ü|yı|yi|yu|yü|nın|nin|nun|nün|ın|in|un|ün|da|de|ta|te|dan|den|tan|ten|la|le|yla|yle)", fi: 'n|lle|lla|lta|lle|ssa|sta|a|ä|lle|ksi',
   ta: 'kku|ku|oda|kitta|ode|a', te: 'ki|ku|ni|nu|tho|to|di', kn: 'ge|na|nige|alli|du|inda', ml: 'inu|nu|inte|nte|ude|odu|e', bn: 'er|r|ke|der|te', mr: 'la|cha|chi|che|ne|shi|sathi', gu: 'ne|no|ni|na|nu|e', pa: 'nu|da|di|de|ne',
 };
+const heard = (w: string) => fold(w).replace(/a+$/, '');
+/** The same for names written in their own letters: "বাবাইয়ের" is Babai's, "വള്ളിയുടെ" Valli's. The ending stays behind a hyphen, because it says whose. */
+const OWN_ENDINGS = /(?:யோடு?|யோட|வோடு?|வோட|ோடு?|ோட|க்கு|வுக்கு|யுக்கு|ுக்கு|யின்|வின்|ின்|யை|வை|கிட்ட|యొక్క|కి|కు|ని|తో|గారి|ಗೆ|ನಿಗೆ|ಳಿಗೆ|ಯ|ನ|ಳ|ಜೊತೆ|യുടെ|ന്റെ|ിന്റെ|ക്ക്|യ്ക്ക്|ിന്|യെ|യോട്|വിനു|വിന്|ിനു|നു|വിനെ|നെ|വിന്റെ|য়ের|ের|র|কে|য়|ને|નો|ની|નું|નાં|ના|ਨੂੰ|ਦਾ|ਦੀ|ਦੇ|ଙ୍କ|ଙ୍କୁ|କୁ|ର|ला|चा|ची|चे|च्या|ने|शी)$/u;
 const plainly = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function bareNames(text: string, names: string[], code: string | undefined): string {
+  if (/[\u0900-\u0d7f]/.test(text)) { const sounds = new Set(names.filter((n) => n.length > 2 && !/\s/.test(n)).map((n) => heard(n))); text = text.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { if (sounds.has(heard(w))) return w; for (let s = w, i = 0; i < 2; i++) { const end = s.match(OWN_ENDINGS); if (!end || end.index! < 2) break; s = s.slice(0, end.index); if (sounds.has(heard(s))) return `${s}-${w.slice(s.length)}`; } return w; }); }
   const ends = code && ENDINGS[code]; if (!ends) return text; const known = new Set(names.map((n) => n.toLowerCase()));
   return names.filter((n) => n.length > 2 && !/\s/.test(n)).reduce((s, n) => s.replace(new RegExp(`(?<![\\p{L}\\p{M}])(${plainly(n)})-?(?:${ends})(?![\\p{L}\\p{M}])`, 'giu'), (m, own: string) => (known.has(m.toLowerCase()) ? m : own)), text);
 }
 /** Words in a script of India, outside quotation marks, in Latin letters: for whoever is answered in English, a name has to be readable there. `all`: a title in quotation marks as well, in a line that code wrote. */
-export const readable = (line: string, all = false): string => line.split(/(["“][^"”]*["”])/).map((part, i) => (i % 2 && !all ? part : part.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { const s = latinOf(w); return s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()); }))).join('');
+export const readable = (line: string, all = false): string => line.replace(/(?<=[\u0900-\u0d7f])-(?=[\u0900-\u0d7f])/g, '').split(/(["“][^"”]*["”])/).map((part, i) => (i % 2 && !all ? part : part.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { const s = latinOf(w); return s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()); }))).join('');
 
 /** The code of a language by its English name, as a model gives it: "Kannada". Nothing for a name nobody knows. */
 const CODES = 'en hi es pt fr de it pl nl sv id sw fil tr hu ro cs fi vi ta te kn ml bn or mr ne gu pa ur ar uk ru el he th ko ja zh am si no da is et lv lt sk sl hr sr bs bg mk sq ca eu gl cy ga mt af zu xh yo ig ha so rw mg ms jv su ceb my km lo ka hy az kk uz mn fa ps ku pcm as sd ks'.split(' ');

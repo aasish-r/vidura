@@ -28,6 +28,8 @@ test('the app opens again, and with no connection', async ({ page, context, brow
   await page.goto('/#/tasks/personal'); await page.reload(); await expect(ladder(page)).toBeVisible();
   // The rules for reading a sentence are a file of their own, fetched after the first day. It is among the files that were kept.
   await tell(page, 'Buy a broom by Friday'); await page.goto('/#/tasks/personal'); await expect(page.getByText('Buy a broom', { exact: true })).toBeVisible();
+  // So are the number words of India, which nobody has needed yet: the first such sentence of a life is said in the air.
+  await page.goto('/#/'); await tell(page, 'otp एकवीस पंचवीस सत्तर'); await expect(page.locator('.turn .voice', { hasText: 'could not read' })).toHaveCount(0); await expect(page.locator('main').getByText('एकवीस')).toHaveCount(0);
   for (const name of ['/privacy', '/privacy.html']) { await page.goto(name); await expect(page.getByRole('heading', { name: 'What we cannot promise' })).toBeVisible(); }
   // An invite can be opened in a train. The app keeps it until there is a connection.
   await page.goto('/i#ABCDEFGHJK'); await expect(page.locator('main .voice', { hasText: 'Your invite is kept.' })).toBeVisible();
@@ -42,7 +44,7 @@ test('nothing for a later day is fetched while the first screen waits for its re
   await page.evaluate(() => navigator.serviceWorker.ready);
   const kept = await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(new URL(r.url).pathname); return all; });
   expect(kept).toContain('/'); expect(kept.some((f) => f.includes('pdf-thread')), 'a statement can be read with no connection').toBe(true);
-  expect(kept.filter((f) => /example/.test(f))).toEqual([]); expect(kept.filter((f) => /assets\/reading-/.test(f)).length, 'the rules are there with no connection, and once').toBe(1);
+  expect(kept.filter((f) => /example/.test(f))).toEqual([]); expect(kept.filter((f) => /assets\/reading-/.test(f)).length, 'the rules are there with no connection, and once').toBe(1); expect(kept.filter((f) => /assets\/india-/.test(f)).length, 'the number words of India too, though no sentence asked for them').toBe(1);
 });
 
 test('the two fonts of the first words are asked for by the page itself, once', async ({ page }) => {
@@ -51,7 +53,8 @@ test('the two fonts of the first words are asked for by the page itself, once', 
   const s = await site(path.resolve(import.meta.dirname, '../dist')), fonts = () => s.asked.filter((f) => /-basic-.*woff2$/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.woff2/g, '')).sort(), said: string[] = [];
   page.on('console', (m) => { if (/preload/.test(m.text())) said.push(m.text()); });
   try {
-    const go = s.hold(/assets\/worker-/); await page.goto(s.at); await expect(bar(page)).toBeVisible(); await expect.poll(fonts).toEqual(['inter-basic', 'newsreader-italic-basic']); expect(s.asked.filter((f) => f.includes('-wide-'))).toEqual([]);
+    const go = s.hold(/assets\/worker-/); await page.goto(s.at); await expect(page.locator('main.opening')).toBeAttached(); await expect.poll(fonts).toEqual(['inter-basic', 'newsreader-italic-basic']); expect(s.asked.filter((f) => f.includes('-wide-'))).toEqual([]);
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /-basic-.*woff2$/.test(r.name)).map((r) => (r as PerformanceResourceTiming).initiatorType)), 'by the page, and not first by a word that is drawn').toEqual(['link', 'link']);
     go(); await expect(page.locator('.first .voice-first')).toBeVisible(); await page.waitForTimeout(4000);
     expect(said, 'a font that was fetched and not used').toEqual([]); expect(fonts(), 'fetched once, though used in many places').toEqual(['inter-basic', 'newsreader-italic-basic']);
   } finally { await s.close(); }
@@ -105,9 +108,9 @@ test.describe('a new version', () => {
     const s = await site(dist), old = await context.newPage(), before = only(dist, next), after = only(next, dist);
     try {
       await begun(old, s.at); await old.goto(`${s.at}/#/tasks/personal`); await old.reload(); await expect(ladder(old)).toBeVisible();
-      const beside = await context.newPage(); await beside.goto(`${s.at}/#/notes`); await beside.evaluate(() => { document.title = 'still here'; });
+      const beside = await context.newPage(); await beside.goto(`${s.at}/#/notes`); await beside.evaluate(() => { document.title = 'still here'; }); await expect(old.getByText('Moving here from your other window.')).toBeVisible({ timeout: 20_000 });
       // Half a sentence in the old window. Then a window of a later version takes the records and changes them, and the old one asks for them again.
-      await bar(old).fill('Ask Amma about the'); s.put(next);
+      await front(old); await bar(old).fill('Ask Amma about the'); s.put(next);
       const fresh = await context.newPage(); await fresh.goto(`${s.at}/fresh#/tasks/personal`); await expect(ladder(fresh)).toBeVisible({ timeout: 20_000 });
       await front(old);
       const line = old.getByRole('heading', { name: 'A newer Vidura wrote these records.', exact: false }); await expect(line).toBeVisible({ timeout: 20_000 });

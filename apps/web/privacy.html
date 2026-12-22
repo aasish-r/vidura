@@ -31,7 +31,7 @@
         <li>how many locked boxes you sent, from which of your devices, in which order, and roughly how large they are</li>
         <li>which devices, passkeys and paper keys may open the copy, which of them let in which, whether a paper key has been written down, which of the devices are browsers, and when each device last signed in</li>
         <li>for a day, which invite you used</li>
-        <li>how many questions of each kind you asked a model today</li>
+        <li>how many questions of each kind you could ask a model today, and one number for how much you used it this month, which is written over when the next month begins</li>
       </ul>
 
       <h2>What goes to a model</h2>
@@ -41,7 +41,14 @@
       <p>A sentence with something shaped like a PAN, a bank card, an Aadhaar, a password or a one-time code is stopped on your device. Anything else you say goes with the sentence, a birth date too if its shape is not recognised. What you keep under Sealed never goes to a model.</p>
       <p>What you write in Notes does not go when you write it. When you ask about your past, the notes and the sentences that have to do with it go with your question. That includes older ones that no model has read.</p>
       <p>A statement you hand over does not go. Its entries are records like the others: ask about a shop, and the shop’s name and the day can go. The sum is left out and filled in on your device.</p>
-      <p>Under each answer that used a model, “What I used” shows word for word what was sent.</p>
+      <p>Under an answer that a model worded, “What I used” shows word for word what was sent. Everything else that left stands under “What leaves”, just as it went. What you forget is taken out of both.</p>
+
+      <h2>How we learn how Vidura is used</h2>
+      <p>Our servers keep sums: how many questions of each kind went to the model in an hour, how long they took, how many people used Vidura in a month, how much they used it in a few steps, how many came with an invite and how many forgot everything. No sum holds a name, an account or your words.</p>
+      <p><strong>Only after you have said yes</strong>, your device sends one small answer in seven days at most. It says that you are still here, in which month you began, and whether something you gave Vidura earlier was of use. Or it says yes or no to one question from a list that you can read under “What leaves”. Either way it also says whether you use the Android app, an iPhone or a browser. You see it there a day before it goes, and can hold it back. A no costs you nothing, and you are not asked again.</p>
+      <p>Some questions are about Vidura, such as whether a task was ticked. Those answers are plain. A few touch your life, such as money or the body. There your device gives the wrong answer one time in four, by chance, so one answer proves little about you. Nothing is asked about a medicine, a sealed fact or a hard moment.</p>
+      <p>Our server gets such an answer without your name or your account, adds it to a number and keeps nothing else of it. But the same people run the way it comes in and the locked copy. Somebody who watched both at one moment could guess whose answer it was.</p>
+      <p>You can write a line to the people who make Vidura. You see the words first, with the names and numbers we recognise swapped out, and only your tap sends them. With them go the month, whether it is a wish, whether it is the first line from this device this month, and whether you use the Android app, an iPhone or a browser. They are deleted within about three months. Cloudflare keeps a recovery copy for 30 days more.</p>
 
       <h2>Who runs this</h2>
       <p>Vidura is made by one person. <a href="https://github.com/aasish-r/vidura">Its code is public</a>. Its servers run on Cloudflare. The model is Claude, by Anthropic.</p>
@@ -50,7 +57,7 @@
         <li><strong>Cloudflare</strong> sees the internet address that a request comes from, as every host does. We do not keep it.</li>
         <li><strong>Anthropic</strong> gets the question from our server, without your account, your internet address or your device. It <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">deletes requests and answers within 30 days</a>. If its safety systems flag one, it may keep it for up to two years, and the score they gave it for up to seven. It may keep one longer where the law asks for that. It says that it <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training">does not train its models on them</a> by default.</li>
       </ul>
-      <p>There are no ads and no trackers here. When something of ours breaks, nothing is reported to us by itself. Your device keeps a note of the last ten: when it was, which version of Vidura, and the place in our code. It holds none of your words, and you see it if you say “Give me everything”.</p>
+      <p>There are no ads and no trackers of anybody else here. When something of ours breaks, nothing is reported to us by itself. Your device keeps a note of the last ten: when it was, which version of Vidura, and the place in our code. It holds none of your words, and you see it if you say “Give me everything”.</p>
 
       <h2>Taking it away, and ending it</h2>
       <p>Say “Give me everything”. Your device makes two files: one to read, and one for other programs. Sealed facts are left out. Whoever has the files can read them.</p>

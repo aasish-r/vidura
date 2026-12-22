@@ -42,6 +42,6 @@ for (const file of readdirSync(path.join(import.meta.dirname, 'older')).filter((
   await on(disk, HERE, (s) => goOn(mine, s, was.lives, 'one'));
 });
 test('back to this version from one that has a column more in every table: everything still works', { timeout: 120_000 }, async () => {
-  const next = tree('here', { 'workers/vault/src/tables.ts': (t) => { const names = [...t.matchAll(/CREATE TABLE (\w+)/g)].map((m) => m[1]); assert.equal(names.length, 12); return t.replace(/`\];/, `\`, \`\n${names.map((n) => `  ALTER TABLE ${n} ADD COLUMN later TEXT;`).join('\n')}\n\`];`); } });
+  const next = tree('here', { 'workers/vault/src/tables.ts': (t) => { const names = [...t.matchAll(/CREATE TABLE (\w+)/g)].map((m) => m[1]); assert.equal(names.length, 13); return t.replace(/`\];/, `\`, \`\n${names.map((n) => `  ALTER TABLE ${n} ADD COLUMN later TEXT;`).join('\n')}\n\`];`); } });
   const disk = folder('disk'), first = await on(disk, HERE, (s) => live(mine, s)), then = await on(disk, next, (s) => goOn(mine, s, first, 'one')); await on(disk, HERE, (s) => goOn(mine, s, then, 'two'));
 });

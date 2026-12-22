@@ -34,8 +34,8 @@ export const jobs = {
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),
   // The line above two futures
-  weigh: job({ ...SPEAKS, version: 7, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 680,
-    fields: { choice: { max: 400 }, form: { max: 160 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
+  weigh: job({ ...SPEAKS, version: 8, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 680,
+    fields: { choice: { max: 400 }, form: { max: 200 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
   // The answer to a question about the past
   recall: job({ ...SPEAKS, version: 7, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 640,
     fields: { question: { max: 400 }, found: { max: 6000, many: true }, sums: { max: 1200, many: true }, missing: { max: 400, many: true }, ...SPOKEN } }),
@@ -54,11 +54,12 @@ export const WAITS: Record<Kind, number> = { read: 16_000, words: 24_000, paper:
 /** What one person may use in a day, counted from midnight UTC, because the relay's tickets are per UTC day. */
 export const LIMITS: Record<Kind, number> = { read: 150, words: 25, paper: 60 };
 
-/** Is this input what the job takes? Null when it is; otherwise what is wrong, without repeating any of it. */
-export function wrong(name: string, version: unknown, input: unknown): 'job' | 'version' | 'input' | null {
-  if (!Object.hasOwn(jobs, name)) return 'job';
+/** Is this input what the job takes? Null when it is; otherwise what is wrong, without repeating any of it. `version`: the app is older than this relay. `early`: it is newer, and
+ *  the relay will be along. A name we do not know is a newer app's too, so a job that is given up keeps its name here, with a higher version. */
+export function wrong(name: string, version: unknown, input: unknown): 'early' | 'version' | 'input' | null {
+  if (!Object.hasOwn(jobs, name)) return 'early';
   const j: Job = jobs[name as JobName];
-  if (version !== j.version) return 'version';
+  if (version !== j.version) return Number.isInteger(version) && (version as number) > j.version ? 'early' : 'version';
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return 'input';
   for (const [k, v] of Object.entries(input)) {
     const f = Object.hasOwn(j.fields, k) ? j.fields[k] : undefined;

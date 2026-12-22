@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { readsAlone } from '@vidura/assistant';
+import { readsAlone, setIndia } from '@vidura/assistant';
+import { INDIA } from '../../assistant/src/india.ts';
 import { createEngine, type Options } from '../src/host.ts';
 import { EXAMPLES, L } from '../src/lines.ts';
 import * as reading from '../src/reading.ts';
 import { replyOf } from '../src/reply.ts';
+import { nodeSql } from './node-sql.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..'), of = (f: string) => path.relative(root, f);
 /** What a file brings along at once: every import and export from another file, and nothing that is only a type or is fetched later. */
@@ -72,4 +74,36 @@ test('the practice after the first day writes nothing down and sends nothing, an
 test('an early sentence is read once: what waited from before is taken up first, and does not take it along', async () => {
   let asked = 0; const relay: Options['relay'] = async (_j, _i, leaves) => { leaves?.(); asked++; return { ok: false, why: 'late' }; }; const p = person(undefined, { relay, shown: new Promise(() => {}) });
   void p.e.run({ do: 'connect', source: 'model', on: true }); const t = await p.e.say('Paid 480 at Corner House'), once = asked; await tick(); await tick(); await p.e.idle(); assert.equal(asked, once); assert.equal(t.said, 'Paid 480 at Corner House');
+});
+test('old values leave the history after the first day and not before it, and never while a sentence is read', async () => {
+  let day: () => void = () => {}, come: (m: Rules) => void = () => {}; const sql = nodeSql(), old = createEngine({ sql, clock: () => Date.UTC(2026, 5, 1), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await old.say('Lunch 400'); await old.say('Buy a ladder by Friday'); await old.idle(); old.stop();
+  const p = person(() => new Promise<Rules>((yes) => { come = yes; }), { sql, shown: new Promise<void>((yes) => { day = yes; }) }), slim = () => [...p.e.store.log.values()].filter((c) => c.old).length;
+  await tick(); assert.ok(p.e.store.log.size > 2); assert.equal(slim(), 0, 'before the first day'); const said = p.e.say('Paid 600 for dinner'); day(); await tick(); await new Promise((r) => { setTimeout(r, 80); }); assert.equal(slim(), 0, 'while a sentence waits');
+  come(reading); await said; await p.e.idle(); await new Promise((r) => { setTimeout(r, 120); }); assert.ok(slim() > 2, 'and then they go'); p.e.stop();
+});
+
+// ---- The table of number words that comes when a sentence needs it (docs/decisions/135)
+const running = new Set<{ stop(): void }>(), without = async (work: () => Promise<void>) => { setIndia(undefined); try { await work(); } finally { setIndia(INDIA); for (const e of running) e.stop(); running.clear(); } };
+/** A person whose engine ends with the test, also when it fails. */
+const someone: typeof person = (rules, more) => { const p = person(rules, more); running.add(p.e); return p; };
+test('a sentence that needs the table waits for it: until then nothing is written, sent, sealed or answered, and others are read meanwhile', () => without(async () => {
+  let come: () => void = () => {}, asked = 0; const p = someone(undefined, { fetches: () => new Promise<void>((yes) => { asked++; come = () => { setIndia(INDIA); yes(); }; }) }); void p.e.run({ do: 'connect', source: 'model', on: true }); await p.e.idle();
+  const lunch = await p.e.say('Lunch 400'); assert.equal(lunch.state, 'done'); assert.equal(asked, 0, 'an English sentence fetches nothing'); await p.e.idle(); const before = p.said().length, went = p.went.length;
+  const pin = p.e.say('otp एकवीस पंचवीस सत्तर'), late = p.e.say('otp ekvis panchvis'); let over = false; void Promise.allSettled([pin, late]).then(() => { over = true; }); await tick(); await tick();
+  assert.deepEqual({ said: p.said().length, went: p.went.length, over }, { said: before, went, over: false }); assert.ok(asked > 0); assert.equal((await p.e.say('Tea 20')).state, 'done', 'somebody else is not kept waiting');
+  come(); assert.equal((await pin).state, 'stopped'); assert.equal((await late).state, 'stopped'); assert.ok(!/एकवीस|ekvis/.test(JSON.stringify([...p.e.store.recs.values(), p.went])));
+}));
+test('a table that does not come: the sentence is refused by name, nothing of it stands anywhere, and the next try works', () => without(async () => {
+  let there = false; const p = someone(undefined, { fetches: async () => { if (!there) throw new TypeError('Failed to fetch'); setIndia(INDIA); } }); await p.e.run({ do: 'connect', source: 'model', on: true }); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]);
+  for (const s of ['otp एकवीस पंचवीस सत्तर', 'एकवीस हजार भाडे दिले', 'ekvis hajar bhade dile', 'গোলি রাত আটটায়', 'సాయంత్రం 8 కి మాత్ర']) await assert.rejects(p.e.say(s), { name: 'NotRead' }, s);
+  assert.equal(JSON.stringify([...p.e.store.recs.values()]), before); assert.deepEqual(p.went, []); there = true; assert.equal((await p.e.say('otp ekvis panchvis')).state, 'stopped');
+}));
+test('an English sentence waits too when somebody on record is written in such letters, and one that is to be read again stays where it is', () => without(async () => {
+  let there = false; const p = someone(undefined, { fetches: async () => { if (!there) throw new TypeError('Failed to fetch'); setIndia(INDIA); } }); p.e.store.commit('me', [{ id: 'asha', role: 'person', name: 'आशा', by: 'me', via: 'said' }]);
+  await assert.rejects(p.e.say('Lunch 400'), { name: 'NotRead' }); assert.equal(p.said().length, 0); there = true; assert.equal((await p.e.say('Lunch 400')).state, 'done');
+}));
+test('the practice after the first day does without the table', () => without(async () => { const p = someone(undefined, { fetches: async () => { throw new Error('nobody asked for it'); } }); await p.e.ready(async () => {}); assert.equal(p.said().length, 0); }));
+test('the table is no part of either file: only the call that fetches it names it', () => {
+  for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) assert.ok(![...brings(first).keys()].map(of).includes('packages/assistant/src/india.ts'));
+  assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#india': { node: './src/india.ts', default: './src/india-later.ts' } });
 });

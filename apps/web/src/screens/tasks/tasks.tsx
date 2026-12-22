@@ -45,7 +45,7 @@ function Acts({ id, v }: { id: string; v: Task }) {
     if (key === 'not-today') {
       const d = await run({ do: 'move', id, day: null });
       // No line and nothing changed: it had no day to be taken from, as something that is due today and was put off before.
-      if (!d.ok && d.line) refused.told(d); else { refused.clear(); did.value = { change: d.change, said: COPY.offToday }; say(COPY.offToday); }
+      if (!d.ok && d.line) refused.told(d); else { refused.clear(); const said = [COPY.offToday, d.line].filter(Boolean).join(' '); did.value = { change: d.change, said }; say(said); }
       return;
     }
     const d = refused.told(await run({ do: 'tick', id, done: key === 'done' }));
@@ -55,7 +55,7 @@ function Acts({ id, v }: { id: string; v: Task }) {
     e.preventDefault();
     const said = new FormData(e.currentTarget as HTMLFormElement), day = String(said.get('day')), at = String(said.get('time'));
     const d = refused.told(await run({ do: 'move', id, day, ...(at ? { at } : {}) }));
-    if (d.ok) { open.value = false; place.closed(); did.value = { change: d.change }; }
+    if (d.ok) { open.value = false; place.closed(); did.value = { change: d.change, said: d.line }; }
   };
   return (
     <div class="gutter-card">

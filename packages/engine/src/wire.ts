@@ -13,14 +13,18 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   joins?: { base: string; host: string; name: string; keeps?: true };
   /** This window's own name among the others, and the life it held before. The client sets both. */
   id?: string; life?: string;
+  /** When somebody last looked at this window (`Ask`, 'front'). 0: it was opened behind the others. */
+  looked?: number;
   /** Which version of the app this is. */
-  made?: string }
+  made?: string;
+  /** SQLite comes in a message of its own (`Ask`, 'sqlite'), made ready by whoever started the thread. Left out: the thread fetches it. */
+  sqlite?: true }
 export type Ask =
   | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'agenda'; n: number } | { k: 'stop'; n: number }
   | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }
   | { k: 'take'; n: number; facts: Fact[]; files: [string, Bytes | null][] }
   | { k: 'keys'; n: number; s: KeyStep } | { k: 'seed'; n: number; seed: Uint8Array | null; failed?: true | 'cancelled'; lock?: 'yes' | 'no' | 'none' }
-  | { k: 'open'; with: Start } | { k: 'front' } | { k: 'away' };
+  | { k: 'sqlite'; module?: WebAssembly.Module } | { k: 'open'; with: Start } | { k: 'front'; at: number } | { k: 'away' };
 export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: number; turn: Turn } | { k: 'back'; n: number; out: unknown } | { k: 'fault'; n: number; what: string }
   /** Only in the phone's shell: load a seed from its hardware, or keep one there. */
   | { k: 'seed'; n: number; which: 'vault' | 'sealed'; keep?: Uint8Array }
@@ -28,13 +32,16 @@ export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: numb
   | { k: 'lock'; n: number }
   /** For the client and not for the engine's page: which records these are, or that they were forgotten. */
   | { k: 'life'; life: string } | { k: 'gone'; line: string } | { k: 'mistake'; what: string }
+  /** Today, sent along with the first look: the page is about to ask for it. */
+  | { k: 'ahead'; day: string; out: unknown }
   /** What is watched cannot be drawn, by a mistake of ours. */
   | { k: 'failed'; n: number };
 /** The windows of one browser talk to each other on this channel. `please` and `have` are about whose turn it is to hold the records, the rest is about forgetting. */
 export const CHANNEL = 'vidura-db';
 /** Every window holds a share of this lock for as long as it shows or keeps anything. Whoever gets it whole knows that no window does. */
 export const WINDOWS = 'vidura-windows';
-export type Word = 'please' | 'have' | { is: 'forget'; by: string; life: string; line: string } | { is: 'held' } | { is: 'gone'; line: string };
+/** `looked` goes before 'please' and 'have', in a word of its own: a window of an older version knows those two as they are. */
+export type Word = 'please' | 'have' | { is: 'looked'; at: number } | { is: 'forget'; by: string; life: string; line: string } | { is: 'held' } | { is: 'gone'; line: string };
 /** Where the phone's shell keeps seeds. The same shape as in packages/phone. */
 export interface Shell { load(which: 'vault' | 'sealed'): Promise<Uint8Array | null>; save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>; prove?(): Promise<'yes' | 'no' | 'none'> }
 
@@ -51,7 +58,8 @@ export const nothingYet = (start: Start, more: Partial<Status>): Status => ({ re
  */
 export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | undefined): void; broken(s: Status): void; end(s: Status): void } {
   interface Wait { ask: Ask; sent: boolean; done: (out: never) => void; fail: (e: Error) => void; step?: (t: Turn) => void }
-  let n = 0, port: Port | undefined, heard = false, dead: Status | undefined; const draws = new Map<number, { ask: Ask; draw: (out: never) => void; failed?: (() => void) | undefined }>(), waits = new Map<number, Wait>();
+  let n = 0, port: Port | undefined, heard = false, dead: Status | undefined, ahead: { day: string; out: unknown } | undefined; const draws = new Map<number, { ask: Ask; draw: (out: never) => void; failed?: (() => void) | undefined }>(), waits = new Map<number, Wait>();
+  const asks = (a: Ask, day: string) => a.k === 'watch' && a.view === 'day' && (a.input as { day: string }).day === day;
   const hear = (from: Port) => (e: { data: unknown }) => {
     if (from !== port) return; heard = true;
     const m = e.data as Tell; if (m.k === 'life' || m.k === 'gone' || m.k === 'mistake') return; if (m.k === 'failed') { draws.get(m.n)?.failed?.(); return; }
@@ -61,13 +69,14 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
       if (!shell) back(null, true); else (m.keep ? shell.save(m.which, m.keep as Bytes).then(() => null) : shell.load(m.which)).then((s) => { back(s); }, (e: unknown) => { back(null, (e as Error)?.message === 'cancelled' ? 'cancelled' : true); });
       return;
     }
+    if (m.k === 'ahead') { ahead = m; for (const { ask, draw } of draws.values()) if (asks(ask, m.day)) draw(m.out as never); return; }
     const wait = waits.get(m.n);
-    if (m.k === 'draw') draws.get(m.n)?.draw(m.out as never);
+    if (m.k === 'draw') { const w = draws.get(m.n); if (w?.ask.k === 'status' && (m.out as Status).ready) ahead = undefined; w?.draw(m.out as never); }      // the engine itself is there: it says the day from now on
     else if (m.k === 'step') wait?.step?.(m.turn);
     else { waits.delete(m.n); if (m.k === 'back') wait?.done(m.out as never); else wait?.fail(new Error(m.what)); }
   };
   const move = (to: Port | undefined) => {
-    port = to; heard = false; dead = undefined;
+    port = to; heard = false; dead = undefined; ahead = undefined;
     // A command that was under way may have been written or not, so it is not sent twice. A sentence has an id, and the same id is one sentence.
     for (const [k, w] of waits) if (w.sent && (w.ask.k === 'run' || w.ask.k === 'keys' || (w.ask.k === 'say' && !w.ask.id))) { waits.delete(k); w.fail(new Error('Stopped')); } else w.sent = false;
     if (!to) return;
@@ -76,7 +85,7 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
     for (const w of waits.values()) { w.sent = true; to.postMessage(w.ask); }
   };
   const ask = <T>(make: (n: number) => Ask, step?: (t: Turn) => void) => new Promise<T>((done, fail) => { if (dead) { fail(new Error('NotOpen')); return; } const k = ++n, m = make(k); waits.set(k, { ask: m, sent: !!port, done, fail, ...(step ? { step } : {}) }); port?.postMessage(m); });
-  const watching = (make: (n: number) => Ask, draw: (out: never) => void, failed?: () => void) => { const k = ++n, m = make(k); draws.set(k, { ask: m, draw, failed }); if (dead && m.k === 'status') draw(dead as never); else port?.postMessage(m); return () => { if (draws.delete(k)) port?.postMessage({ k: 'stop', n: k } satisfies Ask); }; };
+  const watching = (make: (n: number) => Ask, draw: (out: never) => void, failed?: () => void) => { const k = ++n, m = make(k); draws.set(k, { ask: m, draw, failed }); const had = ahead; if (had && asks(m, had.day)) queueMicrotask(() => { if (ahead === had && draws.has(k)) draw(had.out as never); }); if (dead && m.k === 'status') draw(dead as never); else port?.postMessage(m); return () => { if (draws.delete(k)) port?.postMessage({ k: 'stop', n: k } satisfies Ask); }; };
   move(first);
   const broken = (s: Status) => {
     if (heard) return; dead = s; for (const { ask, draw } of draws.values()) if (ask.k === 'status') draw(s as never);
@@ -104,10 +113,10 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
  * The worker's end. It listens at once and keeps what it hears until an engine is attached, so nothing said while the database opens is lost.
  * An engine can be taken away and another attached (the database moved to another tab and came back): every watch goes on by itself.
  */
-export function serve(port: Port): { attach(e: Engine): void; detach(): void; say(s: Status): void; look(s: Status, day: (d: string) => Promise<unknown> | undefined): void; drop(): void; readonly shell: Shell } {
+export function serve(port: Port): { attach(e: Engine): void; detach(): void; say(s: Status): void; look(s: Status, day: (d: string) => Promise<unknown> | undefined): void; drop(last?: boolean): void; readonly shell: Shell } {
   interface Held { ask: Extract<Ask, { k: 'watch' | 'status' | 'agenda' }>; last?: string; stop?: () => void }
-  let engine: Engine | undefined, glimpsed: ((d: string) => Promise<unknown> | undefined) | undefined; const held = new Map<number, Held>(), waiting: Ask[] = [];
-  const seeds = new Map<number, { yes(s: Uint8Array | null): void; no(e: Error): void }>(); let asked = 0;
+  let engine: Engine | undefined, sent: { day: string; key: string } | undefined, glimpsed: ((d: string) => Promise<unknown> | undefined) | undefined; const held = new Map<number, Held>(), waiting: Ask[] = [];
+  const seeds = new Map<number, { yes(s: Uint8Array | null): void; no(e: Error): void }>(); let asked = 0, closed = false;
   const locks = new Map<number, (s: 'yes' | 'no' | 'none') => void>();
   const seed = (which: 'vault' | 'sealed', keep?: Uint8Array) => new Promise<Uint8Array | null>((yes, no) => { const n = ++asked; seeds.set(n, { yes, no }); tell({ k: 'seed', n, which, ...(keep ? { keep } : {}) }); });
   const tell = (m: Tell) => port.postMessage(m); let shown: Status | undefined;
@@ -117,16 +126,16 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
     h.stop = h.ask.k === 'status' ? engine!.status(draw, failed) : h.ask.k === 'agenda' ? engine!.agenda(draw) : engine!.watch(h.ask.view, h.ask.input as never, draw, failed);
   };
   /** A day, from what could be read quickly. The same words are not sent twice when the engine says them too. */
-  const glance = (h: Held) => { if (h.ask.k !== 'watch' || h.ask.view !== 'day') return; void glimpsed?.((h.ask.input as { day: string }).day)?.then((out) => { if (!engine && held.get(h.ask.n) === h) { h.last = canon(out); tell({ k: 'draw', n: h.ask.n, out }); } }, () => {}); };
+  const glance = (h: Held) => { if (h.ask.k !== 'watch' || h.ask.view !== 'day') return; const { day } = h.ask.input as { day: string }; if (sent?.day === day) { h.last = sent.key; return; } void glimpsed?.(day)?.then((out) => { if (!engine && held.get(h.ask.n) === h) { h.last = canon(out); tell({ k: 'draw', n: h.ask.n, out }); } }, () => {}); };
   /** Only the kind of a fault crosses over. Its message could carry a record's words. */
   const answer = (m: number, work: Promise<unknown>) => { work.then((out) => tell({ k: 'back', n: m, out }), (e: unknown) => tell({ k: 'fault', n: m, what: e instanceof Error ? e.name : 'Error' })); };
   const hear = (m: Ask) => {
     if (m.k === 'seed' && locks.has(m.n)) { locks.get(m.n)!(m.lock ?? 'no'); locks.delete(m.n); return; }
     if (m.k === 'seed') { const w = seeds.get(m.n); seeds.delete(m.n); if (m.failed) w?.no(new Error(m.failed === 'cancelled' ? 'cancelled' : 'the phone could not open its lock')); else w?.yes(m.seed); return; }
-    if (m.k === 'open' || m.k === 'front' || m.k === 'away') return;                               // for the worker itself
+    if (m.k === 'open' || m.k === 'sqlite' || m.k === 'front' || m.k === 'away') return;                               // for the worker itself
     if (m.k === 'watch' || m.k === 'status' || m.k === 'agenda') { const h: Held = { ask: m }; held.set(m.n, h); if (engine) begin(h); else if (shown && m.k === 'status') tell({ k: 'draw', n: m.n, out: shown }); else glance(h); return; }
     if (m.k === 'stop') { held.get(m.n)?.stop?.(); held.delete(m.n); return; }
-    if (!engine) { if (shut(shown)) refuse(m); else waiting.push(m); return; }
+    if (!engine) { if (closed || shut(shown)) refuse(m); else waiting.push(m); return; }
     if (m.k === 'once') answer(m.n, engine.once(m.view, m.input as never));
     else if (m.k === 'run') answer(m.n, engine.run(m.c));
     else if (m.k === 'keys') answer(m.n, engine.keys(m.s));
@@ -136,13 +145,16 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
   port.addEventListener('message', (e) => { hear(e.data as Ask); }); port.start?.();
   return {
     shell: { load: (which) => seed(which), async save(which, s) { await seed(which, s); }, prove: () => new Promise((said) => { const n = ++asked; locks.set(n, said); tell({ k: 'lock', n }); }) },
-    attach(e) { engine = e; shown = undefined; glimpsed = undefined; for (const h of held.values()) begin(h); for (const m of waiting.splice(0)) hear(m); },
+    attach(e) { engine = e; shown = undefined; glimpsed = undefined; sent = undefined; for (const h of held.values()) begin(h); for (const m of waiting.splice(0)) hear(m); },
     /** What to show while there is no engine. Open elsewhere: questions wait. Will not open at all: they are refused, so that no screen waits for ever. */
     say(s) { shown = s; if (shut(s)) for (const m of waiting.splice(0)) refuse(m); for (const h of held.values()) if (h.ask.k === 'status') { h.last = canon(s); tell({ k: 'draw', n: h.ask.n, out: s }); } },
-    /** While the records are read: the state as far as it is known, and the days around today. Whatever is asked or said meanwhile waits for the engine. */
-    look(s, day) { this.say(s); glimpsed = day; for (const h of held.values()) glance(h); },
-    /** What was asked before everything was forgotten is not answered from what comes after. */
-    drop() { for (const m of waiting.splice(0)) refuse(m); },
+    /** While the records are read: the state as far as it is known, and the days around today. Whatever is asked or said meanwhile waits for the engine. Today goes along before anybody asks. */
+    look(s, day) {
+      this.say(s); glimpsed = day; for (const h of held.values()) if (h.ask.k === 'watch' && (h.ask.input as { day?: string }).day !== s.dayAt) glance(h);
+      void day(s.dayAt)?.then((out) => { if (engine) return; sent = { day: s.dayAt, key: canon(out) }; for (const h of held.values()) glance(h); tell({ k: 'ahead', day: s.dayAt, out }); }, () => {});
+    },
+    /** What was asked before everything was forgotten is not answered from what comes after. `last`: nothing comes after, so what is asked from now on is refused as well. */
+    drop(last = false) { closed ||= last; for (const m of waiting.splice(0)) refuse(m); },
     detach() { for (const h of held.values()) { h.stop?.(); delete h.stop; } engine = undefined; },
   };
 }

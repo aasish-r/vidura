@@ -1,7 +1,7 @@
 // Tests of the tests: takes one protection away at a time and expects its test to fail. `node tools/safe/breaks.mjs`
 // It changes files and puts them back, so it runs in CI and not beside someone's work.
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -27,6 +27,8 @@ const BREAKS = [
   ['a missing secret stops nothing', 'workers/online.ts', 'if (missing.length) throw', 'if (missing.length > 9) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['people\'s vaults are started anew', 'workers/online.ts', 'p.anew !== undefined && (goOn || opened || !was)', 'p.anew !== undefined && !was', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
   ['going back to the old version opens the way to starting anew', 'workers/online.ts', 'const opened = named ||', 'const opened = named; void', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
+  ['a token that ends soon is told of on the last day', 'workers/online.ts', 'strict ? SOON : 0', 'strict ? 0 : 0', 'workers/shared/test/online.unit.test.ts', 'once a day'],
+  ['a Worker that was ended leaves the phone app without a word', 'apps/front/functions/v1/[[path]].ts', '} catch { out = new Response(null, { status: 502 }); }', '} finally { void 0; }', 'apps/front/test/front.test.ts'],
   ['another number than the one that was counted will do', 'workers/online.ts', 'if (n !== p.anew) throw', 'if (n < p.anew) throw', 'workers/shared/test/online.unit.test.ts', 'before anything'],
   ['vaults that nobody could count are none', 'workers/online.ts', 'if (!r.success || !Array.isArray(r.result)) throw no();', 'if (!Array.isArray(r.result)) return { result: [] };', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['a step of the tables is changed after it ran', 'workers/online.ts', 'then.every((s, i) => s === now[i])', 'true', 'workers/shared/test/online.unit.test.ts', 'a comment in the tables'],
@@ -36,6 +38,14 @@ const BREAKS = [
   ['a preview that nobody could count is none', 'workers/usage.ts', '!answer.success || !Array.isArray(answer.result)', '!Array.isArray(answer.result)', 'workers/shared/test/usage.unit.test.ts'],
 ];
 const say = (s) => process.stdout.write(`${s}\n`), run = (test, name) => spawnSync('node', ['--test', ...(name ? ['--test-name-pattern', name] : []), test], { cwd: root, encoding: 'utf8' });
+// --lines: only whether each line to break is still there, and the test that must notice it. No file is changed (npm run lines).
+if (process.argv[2] === '--lines') {
+  let bad = 0; for (const [what, file, from, , test, name] of BREAKS) {
+    const whole = readFileSync(path.join(root, file), 'utf8'), there = typeof from === 'string' ? whole.includes(from) : whole.search(from) >= 0, tests = existsSync(path.join(root, test)) ? readFileSync(path.join(root, test), 'utf8') : '';
+    const why = !there ? `${file} no longer holds what it breaks` : !tests || (name && !tests.includes(name)) ? `its test is not in ${test}` : ''; if (why) { bad++; say(`STALE   ${what}: ${why}`); }
+  }
+  say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the gates are there`); process.exit(bad ? 1 : 0);
+}
 for (const test of new Set(BREAKS.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
 let missed = 0;
 for (const [what, file, from, to, test, name] of BREAKS) {

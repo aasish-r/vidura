@@ -37,10 +37,10 @@ export const newLife = (): Host => {
   return createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job, input) => { await new Promise((r) => setTimeout(r, 250)); return model(job, input); } });
 };
 
-/** Her phone and her laptop. A demo has no vault, so these are only for the eyes. */
+/** Her laptop, on which the example is looked at, and her phone. A demo has no vault, so these are only for the eyes. */
 const HERS: NonNullable<ReturnType<NonNullable<Options['place']>>> = {
-  kind: 'web', vault: true, lock: 'here', copy: 'Last locked copy: 16:40.',
-  devices: [{ id: 'phone', name: 'Vidura on Android', note: 'This one', thisOne: true }, { id: 'laptop', name: 'Chrome on Linux', note: 'Since 3 December', thisOne: false }], ways: [{ id: 'passkey', name: 'Passkey', note: 'Since 3 December' }],
+  kind: 'web', vault: true, lock: 'passkey', copy: 'Last locked copy: 16:40.',
+  devices: [{ id: 'laptop', name: 'Chrome on Linux', note: 'This one', thisOne: true }, { id: 'phone', name: 'Vidura on Android', note: 'Since 3 December', thisOne: false }], ways: [{ id: 'passkey', name: 'Passkey', note: 'Since 3 December' }],
 };
 /** Her life at a moment. From Friday on she has lived Thursday's evening: she asked, she went, and she said how it was. */
 export async function demoLife(moment = THURSDAY): Promise<Host> {
@@ -57,5 +57,13 @@ export async function demoLife(moment = THURSDAY): Promise<Host> {
   if (film) await life.run({ do: 'tick', id: film.id, done: true });
   await life.say('Good film. Tired, but glad I went.', undefined, undefined, 'after');
   now = to; wait = 250; life.tick();
+  return life;
+}
+/** `?demo=ask`: a quiet afternoon in somebody's second week, when Vidura asks whether this device may answer. `?demo=counted`: weeks after a yes. Nothing is sent anywhere: a demo has no server. */
+export async function countedLife(which: 'ask' | 'counted'): Promise<Host> {
+  let now = at('2026-12-17T13:00'), n = 0; const relay: Relay = async (job) => (job === 'understand' ? { ok: true, out: { acts: [act('cannot', { what: 'share' })], unsure: 'none' } } : { ok: false, why: 'resting' });
+  const life = createEngine({ clock: () => now, random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 73 + 41) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => HERS, send: async () => ({ ok: true }), ...(which === 'counted' ? { relay } : {}) });
+  life.store.commit('me', [{ id: 'kiran', role: 'person', name: 'Kiran', by: 'me', via: 'said' }]); await life.say('Paid 600 for dinner'); now += 8 * 864e5;
+  if (which === 'counted') { await life.run({ do: 'connect', source: 'model', on: true }); await life.run({ do: 'connect', source: 'counts', on: true }); for (let d = 0; d < 60; d++) { now += 864e5; life.tick(); await life.idle(); } }
   return life;
 }

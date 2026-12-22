@@ -73,6 +73,8 @@ export const L = {
     clash: (name: string) => `${name} is at the same hour`,
     late: (name: string, due: string) => `${name} would miss its last day, ${due}`,
   },
+  /** What the button of a choice does beside the thing itself. The card above it names every one of them. */
+  andMove: (yes: string, names: string[]) => names.length === 1 ? `${yes}, and move ${names[0]}` : `${yes}, and move ${inWords(names.length)} things`, andMoveOne: (yes: string) => `${yes}, and move one thing`,
   renewsItself: 'Nothing to do. It renews itself.',
   cancelYourself: 'You cancel it yourself before then.',
   // the bell
@@ -108,21 +110,21 @@ export const L = {
     some: (n: number) => `Became ${inWords(n)} records`,
     entry: (n: string, into?: string) => `Became an entry: ${[n, into].filter(Boolean).join(', ')}`,
     planned: 'Became a part of a day',
-    thing: (role: string) => `Became ${({ task: 'a task', note: 'a note', known: 'something I know', line: 'a line', goal: 'a goal', rhythm: 'something that repeats', project: 'a project', card: 'a card' } as Record<string, string>)[role] ?? 'a record'}`,
+    thing: (role: string) => `Became ${({ task: 'a task', note: 'a note', known: 'something I know', line: 'a line', goal: 'a goal', rhythm: 'a repeating plan', project: 'a project', card: 'a card' } as Record<string, string>)[role] ?? 'a record'}`,
     answered: 'A question, answered',
     words: 'Your words, kept',
   },
   whatIFound: 'What I found', theFigures: 'The figures',
   // a choice, and a number that was caught
   alreadyChosen: 'You have chosen already. Ask again to see both ways.',
-  nothingChanges: 'Nothing changes.',
+  nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
   lastLikeThis: 'After the last one like this, you said',
   aside: (words: string) => `One record cannot be shown${words ? `: "${words}"` : ''}.`, asideMany: (n: string, names: string[]) => `${n} records cannot be shown${names.length ? `: ${names.map((x) => `"${x}"`).join(', ')}` : ''}.`, asideNewer: (many = false) => many ? 'A newer Vidura wrote them. Update this one, and they are shown.' : 'A newer Vidura wrote it. Update this one, and it is shown.',
   asideAsk: 'It is in no page and no sum. If it matters, forget it and say it once more.', notShown: 'Cannot be shown',
   sealIt: 'Seal it', forgetNumber: 'Forget it',
-  isSealed: 'Sealed. No model sees it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
+  isSealed: 'Sealed. No model sees it.', sealOffer: 'I would use it to open what it locks, and for nothing else. No model would see it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
   whatIUsed: { card: 'With every answer', day: 'From your records', words: 'From your words' },
   hint: { any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
@@ -142,7 +144,7 @@ export const L = {
   },
   where: { today: 'in your day', week: 'in your week', later: 'on its day', from: (day: string) => `from ${day}`, none: 'no day yet', track: 'on Track', notes: 'in Notes', known: 'I will remember' },
   at: 'at', by: 'by', countedWhenSaid: 'counted when you tell me',
-  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', connect: 'Connect', giveOne: 'Give me one', place: 'Place them', add: 'Add it' },
+  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', connect: 'Connect', giveOne: 'Give me one', place: 'Place them', add: 'Add it', showWords: 'Show me the words', noThanks: 'No', answerIn: (language: string) => `Answer in ${language}.` },
   notRead: 'Kept as you said it, and not read.',
   waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
@@ -241,16 +243,20 @@ export const L = {
   fromYourDay: 'From your day and your lines', fromKnown: 'From what I know', fromWords: 'From your words', leftOut: 'Left out', wrongFact: 'This is wrong', rightNotThis: 'Right, but not for this',
   didNotGo: 'It did not go with this answer', yourNotes: 'your notes', cardWent: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'line that goes' : 'lines that go'} with every answer`,
   usedFor: (said: string) => `For: ${said}`, nothingSent: 'Nothing left this device for this answer.', notForThis: 'You said: not for this', goneSince: 'Something you have since forgotten',
+  /** In place of words that went with a question and have been forgotten. */
+  wordsGone: (is: string) => `(${({ note: 'a note', said: 'something you said', known: 'something I knew', task: 'a task', goal: 'a goal', project: 'a project', rhythm: 'a repeating plan', line: 'a line', person: 'who somebody is' } as Record<string, string>)[is] ?? 'an entry'} that has since been forgotten)`,
+  answerGone: 'This answer used something you have since forgotten.',
   wentToModel: (n: number, card: number) => `Tap a line to say it is wrong, or not for this. ${upper(inWords(n + card))} ${n + card === 1 ? 'line' : 'lines'} went to the model with your words${card && n ? `: ${n === 1 ? 'this one' : `these ${inWords(n)}`}, and your card of ${inWords(card)}` : ''}. Names I recognise are swapped for stand-ins. Nothing from Sealed goes.`,
   // keys, devices and the copy on the server
   copy: {
-    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`,
+    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.',
+    refused: (copied: boolean) => `For an hour the server has not taken what is here, so ${copied ? 'the locked copy is an older one' : 'there is no locked copy yet'}. Your records are safe on this device. I try again every quarter of an hour.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
     stopped: {
       copy: 'This is a copy of another device of yours, so I have stopped copying. Open your lock here, and it goes on as a device of its own.',
       full: 'The locked copy is full. New words are kept on this device only.', lone: 'This is a copy of your only device. Make a key on paper, and it can join.', update: 'A newer Vidura is needed before anything is copied. Load the page again.',
       removed: 'This device was shut out from another one. What is here stays here, and nothing new is copied.', forgotten: 'Everything was forgotten from another device. The locked copy is gone, and these are the only records left.',
-      fault: 'The server’s copy does not fit what is here, so I have stopped copying. Your records are safe on this device, and new words are kept here. You can still take everything with you.',
+      fault: 'The server’s copy does not fit what is here, so I have stopped copying. Your records are safe on this device, and new words are kept here. I look again every quarter of an hour. You can still take everything with you.',
       broken: 'One piece of the locked copy does not open here, so I have stopped copying. Your records are safe on this device. I can go on without that piece, if you say so.',
     } as Record<string, string>,
     differs: 'Two of your devices do not hold quite the same. Nothing was deleted for it, and whoever gave you your invite would like to know.',
@@ -290,15 +296,33 @@ export const L = {
   },
   sealUse: { born: 'Part of some statement passwords', name: 'Part of some banks’ passwords', pan: 'Opens your tax papers', card: 'Opens that card’s statement', customer: 'Opens one bank’s statement', mobile: 'Part of some banks’ passwords', account: 'Opens that account’s statement', code: 'Opens the statements it was sent with', lock: 'A door, a locker or a bike' } as Record<string, string>,
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' }, files: { name: 'Statements', note: 'Files you hand over' } },
-  onlyOnPhone: 'Only the phone app can read this', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
+  onlyOnPhone: 'Only the phone app can read this', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
   readsLine: (kind: 'phone' | 'web', n: number, a: string) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
   whatLeavesTitle: (kind: 'phone' | 'web') => `What leaves this ${kind === 'phone' ? 'phone' : 'device'}`,
+  /** One answer a week, and a line to the makers. The words are O2's, in docs/measuring/asking.md. */
+  counts: {
+    about: ['The people who make Vidura choose the questions, and you can read all of them. One is: “Was a task ticked that was given on an earlier day?” The device answers yes or no by itself. No words, amounts or names go.', 'A few questions touch your life, such as money or the body. There the device gives the wrong answer one time in four, by chance, so that one answer proves little.', 'Our server sees an internet address, as with every request, and does not keep it.'],
+    yes: 'Yes, it may', no: 'No, it may not', said: 'You can see each answer a day before it goes, under “What leaves”, and stop it there.', saidNo: 'Then nothing goes.', held: 'It stays here.', hold: 'Hold it back',
+    product: 'About Vidura', productNote: 'The plain answer, once in three months at most.', life: 'About your life', lifeNote: 'Turned round one time in four, by chance. Once a year at most.', stay: 'That you are still here', stayNote: 'Plain, with the month you began. Each once.',
+    stays: ['That you said yes', 'That you are here after 28, 90, 180 and 365 days, and whether something given to Vidura earlier was of use in three of the last four weeks'],
+    saidYes: 'Somebody said yes to answering.', here: (days: number, relies: boolean) => `Somebody is still here after ${days} days, and ${relies ? 'relies on Vidura' : 'does not rely on Vidura'}.`,
+    answer: (yes: boolean) => yes ? 'Yes' : 'No', turned: 'turned round by chance', goes: (day: string) => `It goes on ${day} or later, unless you hold it back.`, with: (month: string, on: 'android' | 'iphone' | 'web') => [month && `began in ${month}`, { android: 'on the Android app', iphone: 'on an iPhone', web: 'in a browser' }[on]].filter(Boolean).join(', '),
+  },
+  tell: {
+    title: 'Tell the people who make Vidura', note: 'They read every line and cannot answer, because they do not know who wrote it.', sent: 'Sent. I cannot tell you if or when something comes of it.',
+    many: 'Five this month have gone. This one is kept here.', full: 'Nothing more can go today. Your words are still in the box.', offline: 'I could not reach the server. Your words are still in the box.', empty: 'There is nothing to send yet.',
+    sealed: 'There is a number or a password in it that I do not pass on. Take it out, and the rest can go.', misuse: 'I pass nothing like that on. Your words are still in the box.',
+    medicine: 'It has to do with a medicine, and I pass nothing like that on. Take that part out, and the rest can go.',
+  },
   /** Settled in docs/design/voice.md, "The wording of What leaves this phone". */
-  promises: (kind: 'phone' | 'web', joined: boolean, model: 'ask' | 'yes' | 'no' | undefined) => { const it = kind === 'phone' ? 'this phone' : 'this device'; return [
+  promises: (kind: 'phone' | 'web', joined: boolean, model: 'ask' | 'yes' | 'no' | undefined, counts?: 'ask' | 'yes' | 'elsewhere' | 'no') => { const it = kind === 'phone' ? 'this phone' : 'this device'; return [
     joined ? { id: 'vault' as const, title: 'To the vault', text: 'Everything Vidura keeps, locked with a key only your devices hold. The server stores it and cannot read it.', when: 'As you use Vidura' }
       : { id: 'vault' as const, title: 'To the vault', text: `Nothing yet. Everything is on ${it} and nowhere else. Once you join with an invite, a locked copy goes to a server that cannot read it.` },
     { id: 'model' as const, title: 'To the model', text: `What you say or ask, and the few records the answer needs. Ask about your past, and the lines I find go too. Names, addresses and long numbers are swapped for stand-ins on ${it} first, wherever I recognise them. The provider is not told whose request it is, and deletes it within 30 days, unless its safety systems flag it.`, when: model === 'yes' ? 'Each time you say or ask something' : model === 'ask' ? 'Nothing goes before you say yes' : model === 'no' ? 'Nothing goes. You said no.' : 'Nothing goes now. There is no model to ask from here.',
       ...(model ? { change: model === 'yes' ? { on: false, label: 'Stop sending my words' } : { on: true, label: 'Yes, my words may go' } } : {}) },
+    ...(counts ? [{ id: 'counts' as const, title: 'About how Vidura is used', text: `One small answer in seven days at most, to the people who make Vidura: a yes or no from the list below, or that you are still here. With it goes whether this is the Android app, an iPhone or a browser. ${upper(it)} works it out by itself. No words, amounts or names go, and nothing says which two answers are yours. About your life, such as money or the body, it gives the wrong answer one time in four, by chance, so that one answer proves little. Our server sees an internet address, as with every request, and does not keep it.`,
+      when: counts === 'yes' ? 'Once a week at most' : counts === 'elsewhere' ? 'Another device of yours answers. This one sends nothing.' : counts === 'no' ? 'Nothing goes. You said no.' : 'Nothing goes before you say yes', change: counts === 'yes' ? { on: false, label: 'Stop answering' } : { on: true, label: counts === 'elsewhere' ? 'Let this device answer instead' : 'Yes, it may answer' } },
+    { id: 'makers' as const, title: 'To the people who make Vidura', text: 'What you write in the box below, when you send it and not before. It goes with the month, whether it is a wish, whether it is the first line from here this month, and whether this is the Android app, an iPhone or a browser. It is deleted within about three months.', when: 'Only when you tap Send' }] : []),
     { id: 'never' as const, title: 'Never', text: `What is kept under Sealed, to a model. What you write in Notes, before you ask about it. Your statements and mail: they are read on ${it}.` }]; },
   leavesFoot: (kind: 'phone' | 'web') => `While it works, the model does read the masked text. Vidura does not claim that nothing leaves this ${kind === 'phone' ? 'phone' : 'device'}.`,
   keyIsKept: 'You have a key on paper. It opens your records if every device is lost. Vidura keeps no copy of it.',

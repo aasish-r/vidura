@@ -1,5 +1,6 @@
 // The gate at filing. The mask knows which numbers it could not name. One of those that would end up in plain words is left out, and the person is asked once, whatever the reader made of the sentence.
 // What a sentence was for stays: "drop the form off on Thursday" is filed, without the number in it. PINs, passwords and codes for one use never come this far: `sealed()` stops them. See docs/decisions/042.
+import { Even } from './even.ts';
 import type { Act } from './acts.ts';
 import { isWrite } from './acts.ts';
 import { rows, typed } from './numbers.ts';
@@ -10,7 +11,7 @@ export interface Mark { kind: string; text: string }
 export interface Loose { texts: string[]; was: Record<string, string> }
 
 /** It says what its number is, and nobody would lock that away. What is not on this list is asked about, which costs a tap. */
-const SAYS_WHAT = /(?<!\p{L})(?:job|build|version|release|lot[eo]?|batch|model|modelo|modell|room|flat|house|wing|unit|floor|gate|seat|coach|platform|bus|train|flight|vuelo|vol|flug|voo|volo|route|highway|exit|order|ticket|token|queue|page|chapter|size|quote|estimate|invoice|bill|receipt|challan|docket|case|complaint|reference|ref|claim|tracking|parcel|shipment|pnr|booking|reservation|locality|sector|plot|block|form|section|act|channel|error|part|serial|sku|item|hive|run|lap|marathon|year|class|std|roll|bib|pedido|encomenda|bestellung|rechnung|commande|facture|fatura|ordine|fattura|zimmer|gleis|zug|chambre|quai|habitaci[oó]n|quarto|stanza|binario|wohnung|los|partita|kamer|spoor|factuur)(?:\s*(?:number|no\.?|num|nr\.?|n[uúº°]\p{L}*|#|:|is|was|ka|do|de|du|del))*\s*[#:]?\s*$/iu;
+const SAYS_WHAT = new Even(/(?<!\p{L})(?:job|build|version|release|lot[eo]?|batch|model|modelo|modell|room|flat|house|wing|unit|floor|gate|seat|coach|platform|bus|train|flight|vuelo|vol|flug|voo|volo|route|highway|exit|order|ticket|token|queue|page|chapter|size|quote|estimate|invoice|bill|receipt|challan|docket|case|complaint|reference|ref|claim|tracking|parcel|shipment|pnr|booking|reservation|locality|sector|plot|block|form|section|act|channel|error|part|serial|sku|item|hive|run|lap|marathon|year|class|std|roll|bib|pedido|encomenda|bestellung|rechnung|commande|facture|fatura|ordine|fattura|zimmer|gleis|zug|chambre|quai|habitaci[oó]n|quarto|stanza|binario|wohnung|los|partita|kamer|spoor|factuur)(?:\s*(?:number|no\.?|num|nr\.?|n[uúº°]\p{L}*|#|:|is|was|ka|do|de|du|del))*\s*[#:]?\s*$/iu);
 const only = (s: string) => ascii(s).replace(/\D/g, '');
 
 /** Is this one that a person might mean to lock away: long, or told digit by digit, or letters and figures mixed? */

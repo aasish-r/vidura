@@ -11,8 +11,8 @@ export function later<T>(make: () => T): () => T {
 export function setLater(make: () => Iterable<string>): { has(w: string): boolean } { const get = later(() => new Set(make())); return { has: (w) => get().has(w) }; }
 /** An expression that is built when a text first meets it. Only what the rules use of one, so that the types refuse the rest. */
 export interface Sought { test(s: string): boolean; exec(s: string): RegExpExecArray | null; lastIndex: number }
-export function sought(source: () => string, flags: string): Sought & { all(s: string): RegExpExecArray[] } {
-  const get = later(() => new RegExp(source(), flags));
+export function sought(source: () => string, flags: string, Kind: new (s: string, f: string) => RegExp = RegExp): Sought & { all(s: string): RegExpExecArray[] } {
+  const get = later(() => new Kind(source(), flags));
   return { all: (s) => { get().lastIndex = 0; return [...s.matchAll(get())]; }, test: (s) => get().test(s), exec: (s) => get().exec(s), get lastIndex() { return get().lastIndex; }, set lastIndex(n) { get().lastIndex = n; } };
 }
 /** Runs an expression on a few harmless words. To build one costs nothing: a browser reads it when it first runs, and again, for good, when it runs a second time. And it does all that once for plain letters and once for words with any other sign in them, such as ₹. */

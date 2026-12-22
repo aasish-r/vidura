@@ -153,6 +153,7 @@ const BREAKS = [
   ['the caret comes only when the microphone has answered', 'src/say/say-bar.tsx', "if (cannotHear()) tell('none');", '', 'the tap itself puts the caret'],
   ['whose the other microphone is, is not said', 'src/say/say-bar.tsx', 'maker.value = what ===', 'maker.value = false && what ===', 'the tap itself puts the caret'],
   ['all windows share one place for a half sentence', 'src/say/draft.ts', 'HERE = mine(DRAFT)', 'HERE = DRAFT', 'half a sentence in one window outlives'],
+  ['words from a closed window are in two places for a moment', 'src/keep.ts', 'await (take(value, name) || keep(name, undefined));', "await (take(value, '') || undefined); await keep(name, undefined);", 'half a sentence that is taken over'],
   ['a window takes the words of one that is open', 'src/keep.ts', 'if (!id || !locks) {', 'if (id || !locks) {', 'keeps its half sentence to itself'],
   ['of two rewrites only the newer one is kept', 'src/rewrites.ts', '...(next ? [alone(next)] : [])', '', 'two rewrites of one note'],
   ['what is typed while Save is at work is lost', 'src/parts/rewrite.tsx', 'if (since.trim() === text.trim() || waiting(of) !== turn) {', 'if (since) {', 'letters typed into a note while Save'],

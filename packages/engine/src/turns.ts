@@ -1,7 +1,7 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
 import { addDays, currencyOf as unitIn, type Day, doseName, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Thing, wall, ways, weighty, type World, goesBy } from '@vidura/core';
-import { again, type Answer, blank, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, type Option, type Query, say, sealed, type Sent, settle, tongue, type Took, turn, type Voice, type Weighed, type Why, without } from '@vidura/assistant';
+import { again, type Answer, blank, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Sent, settle, tongue, type Took, turn, type Voice, type Weighed, type Why, without } from '@vidura/assistant';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
 import { causes, turnOf } from './answers/said.ts';
@@ -17,6 +17,7 @@ import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 import { kept as keeps } from './clean.ts';
 import { faultOf } from './fault.ts';
+import { asPlanned, untold } from './untold.ts';
 import { anySent, entryOf, namesOf, sentOf, together, whole, without as less } from './went.ts';
 
 export interface Told {
@@ -100,9 +101,10 @@ export function turnsOf(o: Told): Turns {
         return o.change((c) => {
           if (!get(id)) throw new Error('forgotten');                          // while it was read: nothing is made of words that are gone
           const now = at ? o.ctx(at) : c; if (instead) c.s.undo(instead, c.w.me);
-          const f = file(now, deeds, id, me.currency, here), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
+          const f = file(now, deeds, id, me.currency, here), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
+          const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           for (const x of f.forget) forget(c, [x, ...goesWith(c, x)]);
-          return { change: ch?.ops.length ? ch.at : '', ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
+          return { change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
         });
       },
       async undo() { return o.change((c) => { const last = lastChange(c); if (!last || overMedicine(c, last, id)) return false; c.s.undo(last, c.w.me); return true; }); },
@@ -318,4 +320,8 @@ function inOrder(cs: FutureCard[] | undefined, order: Answer['order']): FutureCa
 /** Two drawings of one choice are the same when their rows, costs and lines are, in any order of costs. */
 const face = (cs: FutureCard[]): string => JSON.stringify(cs.map((x) => [x.key, x.label, x.day.map((r) => [r.name, r.time]), x.costs.map((k) => k.text).sort(), x.lines.map((l) => [l.id, l.after])]));
 const past = (c: Ctx, w: Weighing): boolean => { const at = w.p.add?.[0]?.when; return !!at && (at.start ? at.start < c.now : at.day < c.today); };
-function chosenLine(c: Ctx, said: string, w: Weighing, f: Future): string { const h = f.does.find((x) => !c.s.get(x.id) && !x.slot && x.when.start) ?? (w.p.move ? f.does.find((x) => x.id === w.p.move![0].id) : undefined); return h ? say('chosen', { thing: w.what, when: moment(c, h.when) }, voice(c, said)) : say('chosenPlain', {}, voice(c, said)); }
+function chosenLine(c: Ctx, said: string, w: Weighing, f: Future): string {
+  // What moved stands in the list. Whom nobody told stands nowhere, so that is what is said.
+  const who = untold(c, asPlanned(c, [...f.does.map((x) => x.id), ...w.p.move?.map((m) => m.id) ?? [], ...w.p.drop ?? []]), w.p.add?.some((a) => a.when?.start) ? w.what : undefined);
+  if (who !== undefined) return `${say('chosenPlain', {}, voice(c, said))} ${notTold(who, voice(c, said))}`;
+  const h = f.does.find((x) => !c.s.get(x.id) && !x.slot && x.when.start) ?? (w.p.move ? f.does.find((x) => x.id === w.p.move![0].id) : undefined); return h ? say('chosen', { thing: w.what, when: moment(c, h.when) }, voice(c, said)) : say('chosenPlain', {}, voice(c, said)); }

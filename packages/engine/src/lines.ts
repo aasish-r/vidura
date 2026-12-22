@@ -117,7 +117,7 @@ export const L = {
   whatIFound: 'What I found', theFigures: 'The figures',
   // a choice, and a number that was caught
   alreadyChosen: 'You have chosen already. Ask again to see both ways.',
-  nothingChanges: 'Nothing changes.',
+  nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
   lastLikeThis: 'After the last one like this, you said',

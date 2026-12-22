@@ -1,5 +1,6 @@
 // What the page imports: an Engine whose work happens in a worker.
 import type { Engine } from './api.ts';
+import { faultIn } from './fault.ts';
 import { type Ask, CHANNEL, connect, nothingYet, type Port, type Shell, type Start, type Tell, WINDOWS, type Word } from './wire.ts';
 
 export type { Start } from './wire.ts';
@@ -10,6 +11,7 @@ export interface Forgetting { letGo(): Promise<unknown>; gone(line: string): voi
  * Start the engine in its worker (`src/worker.ts`). `make` creates the Worker, because only the page knows its address and its policy for scripts.
  * `shell`: the phone's own place for keys, which only the page can reach. A browser has none, and its worker keeps them out of the page's sight.
  * `app`: left out where the records are not a person's own, as in the demo. Such a window takes no part in the others' forgetting.
+ * `mistake`: is told the kind and the place of each mistake of ours that the worker met. It never holds a record's words.
  * Nothing else is needed from the page. Three things are done for it here:
  * - The worker ends when the page is left, and a new one starts if the page comes back with the Back button. Safari keeps the files of a page that was
  *   left by a link in its hold, and the next page could not open them, however long it tried (docs/research/r1.md).
@@ -17,13 +19,14 @@ export interface Forgetting { letGo(): Promise<unknown>; gone(line: string): voi
  * - When one window forgets everything, every other lets go: its worker ends at once, so it can neither write nor start anything with what it knew,
  *   and it shows the end only when all of them have let go. Whoever was closed or asleep meanwhile finds out from the life that is there (`Start.life`).
  */
-export function openEngine(make: () => Worker, given: Start, shell?: Shell, app?: Forgetting): Engine {
+export function openEngine(make: () => Worker, given: Start, shell?: Shell, app?: Forgetting, mistake: (what: string) => void = () => {}): Engine {
   // The bundler's address counts from the page, and the worker lives elsewhere.
   const start: Start = { ...given, ...(given.papers ? { papers: new URL(given.papers, location.href).href } : {}), id: crypto.randomUUID() };
   let worker: Worker | undefined, life: string | undefined, leave = () => {}, going: { line: string; mine: boolean } | undefined, over = false, done: Promise<unknown> | undefined;
   const begin = () => {
-    const w = make(); w.addEventListener('error', () => { if (w === worker) engine.broken(nothingYet(start, { trouble: 'broken' })); });
+    const w = make(); w.addEventListener('error', (e) => { const what = faultIn(e); if (what) mistake(what); if (w === worker) engine.broken(nothingYet(start, { trouble: 'broken' })); });
     w.addEventListener('message', ({ data: m }: MessageEvent<Tell>) => {
+      if (m.k === 'mistake') mistake(m.what);
       if (w !== worker || over) return;
       // The records of before are still there, so nothing was forgotten after all: begin again with them.
       if (m.k === 'life') {

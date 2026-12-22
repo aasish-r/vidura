@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -89,12 +90,17 @@ function likePages(): Plugin {
   };
 }
 
+/** Which version this is. Where there is no repository, the build says it does not know. */
+function made(): string {
+  try { return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().slice(0, 7); } catch { return (process.env.GITHUB_SHA ?? 'unknown').slice(0, 7); }
+}
+
 export default defineConfig(({ mode }) => {
   const packages = shipped(mode === 'production');
   return {
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
-  define: { __HOST__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts[0]) },   // for the phone's shell, whose own address is localhost
+  define: { __MADE__: JSON.stringify(made()), __HOST__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts[0]) },   // for the phone's shell, whose own address is localhost
   plugins: [tokens(), fonts(), files(), left(), likePages(), packages.page], worker: { format: 'es', plugins: () => [packages.worker()] },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first

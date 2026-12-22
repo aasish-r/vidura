@@ -51,6 +51,8 @@ export const COPY = {
   wordForWordSent: 'What went, word for word', openIt: 'Open it', connect: 'Connect', turnOff: (name: string) => `${name} is on. Turn it off`, whatWent: 'What went, and when',
   always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
   savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', savedThere: 'Saved where you chose.', noRoom: 'There is no room for it there. Nothing was saved.', notSaved: 'That did not finish, and nothing was saved. Try again.', forgetAll: 'Forget everything', keepAll: 'Keep it all',
+  cannotShow: { safe: 'I cannot show this page properly. The mistake is mine, and your records are safe.', ours: 'I cannot show this page properly. The mistake is mine.' },
+  version: (made: string) => `This is version ${made}.`,
   beginAgain: 'Begin again',
   forgetLocked: 'Forget everything? The records that will not open leave this browser for good. Without a locked copy, nobody can bring them back.',
   notFinished: 'That did not finish. Try again.',

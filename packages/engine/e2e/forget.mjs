@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import * as playwright from 'playwright';
 import { serve } from './serve.mjs';
 
-const kind = process.argv[2], only = process.argv[3] ?? '', port = kind === 'webkit' ? 8813 : 8812, server = await serve(port), url = `http://localhost:${port}/packages/engine/e2e/page.html`; let failed = 0, ran = 0;
+const kind = process.argv[2], only = process.argv[3] ?? '', server = await serve(0), url = `http://localhost:${server.address().port}/packages/engine/e2e/page.html`; let failed = 0, ran = 0;
 const say = (line) => process.stdout.write(`${line}\n`); say(kind);
 const until = async (page, f, what, ms = 20_000) => { try { await page.waitForFunction(f, undefined, { timeout: ms }); } catch { throw new Error(`${what}. Status: ${JSON.stringify(await page.evaluate(() => [window.now, window.faults, window.ended]))}`); } };
 const ready = (p) => until(p, () => window.now?.ready === true, 'never became ready');

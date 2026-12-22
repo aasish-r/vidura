@@ -19,7 +19,7 @@ export class Door extends DurableObject<Env> {
   }
 
   async invite(codes: Uint8Array[], until: number): Promise<void> {
-    for (const c of codes) this.sql.exec('INSERT OR IGNORE INTO invite VALUES(?, ?, NULL)', buf(c), until);
+    for (const c of codes) this.sql.exec('INSERT OR IGNORE INTO invite(code, until, ring) VALUES(?, ?, NULL)', buf(c), until);
     await this.wake(until);
   }
   /** One invite, one ring. The same ring may ask again for a day, because an answer can get lost on the way back. Then the
@@ -40,7 +40,7 @@ export class Door extends DurableObject<Env> {
   }
   /** `mine`: the vault has used this name before, so it may write over it. */
   keep(name: Uint8Array, note: Uint8Array, mine: boolean): boolean {
-    if (this.sql.exec(`INSERT OR ${mine ? 'REPLACE' : 'IGNORE'} INTO note VALUES(?, ?)`, buf(name), buf(note)).rowsWritten) return true;
+    if (this.sql.exec(`INSERT OR ${mine ? 'REPLACE' : 'IGNORE'} INTO note(name, note) VALUES(?, ?)`, buf(name), buf(note)).rowsWritten) return true;
     return same(this.sql.exec<{ note: ArrayBuffer }>('SELECT note FROM note WHERE name = ?', buf(name)).one().note, note);     // its answer was lost
   }
   drop(names: Uint8Array[]): void { for (const n of names) this.sql.exec('DELETE FROM note WHERE name = ?', buf(n)); }
@@ -52,14 +52,14 @@ export class Door extends DurableObject<Env> {
     const now = Date.now();
     if (this.live(name, now)) return;
     this.sql.exec('DELETE FROM box WHERE name = ?', buf(name));
-    this.sql.exec("INSERT INTO box VALUES(?, '', ?, NULL)", buf(name), now + TIMES.mailbox);
+    this.sql.exec("INSERT INTO box(name, slot, until, body) VALUES(?, '', ?, NULL)", buf(name), now + TIMES.mailbox);
     await this.wake(now + TIMES.mailbox);
   }
   /** The first to write a slot has it. Someone who copied the code and comes second finds it taken. */
   put(name: Uint8Array, slot: string, body: Uint8Array): 'ok' | 'unknown' | 'taken' {
     const until = this.live(name, Date.now());
     if (!until) return 'unknown';
-    if (this.sql.exec('INSERT OR IGNORE INTO box VALUES(?, ?, ?, ?)', buf(name), slot, until, buf(body)).rowsWritten) return 'ok';
+    if (this.sql.exec('INSERT OR IGNORE INTO box(name, slot, until, body) VALUES(?, ?, ?, ?)', buf(name), slot, until, buf(body)).rowsWritten) return 'ok';
     const there = this.sql.exec<{ body: ArrayBuffer }>('SELECT body FROM box WHERE name = ? AND slot = ?', buf(name), slot).one().body;
     return same(there, body) ? 'ok' : 'taken';       // the same note again: its answer was lost
   }

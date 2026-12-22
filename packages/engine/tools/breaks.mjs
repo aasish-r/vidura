@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a source is called on because it was switched on', 'packages/engine/src/answers/you.ts', 'has = came(c, k)', 'has = on', 'phone', 'only once something has come'],
   ['a name in Telugu letters is another name', 'packages/core/src/search.ts', "latin(twin(s.normalize('NFC')))", 'latin(s)', '../core/scripts', 'a name is one name'],
   ['the spoken end of a name is lost', 'packages/core/src/search.ts', "s.replace(SPOKEN, '$1\\u0c3e')", 's', '../core/scripts', 'a name is one name'],
   ['the tile is offered again and again', 'packages/engine/src/answers/first.ts', "(key === 'tile' ? 1 : 2)", '2', 'first', 'the tile is offered on one day only'],
@@ -158,6 +159,7 @@ const BREAKS = [
   ["no hour was said, and nothing rings about it", "packages/engine/src/open-hour.ts", "[NO_HOUR.map(next).sort()[0]]", "[]", 'open-hour', "with only a part of the day"],
   ["of two medicines in one sentence the second is lost", "packages/assistant/src/turn.ts", "if (p.question?.rings) p.question.next = [...p.question.next ?? [], q]; else", "if (p.question?.rings) continue; else", 'open-hour', "two medicines in one sentence"],
   ["the second medicine rings only after the first is answered", "packages/engine/src/agenda.ts", "for (const x of behind) for", "for (const x of []) for", 'open-hour', "two medicines in one sentence"],
+  ['a pocket ends a reminder for good', 'packages/engine/src/agenda.ts', '...(o === none ? {} : { whileLocked: true as const })', 'whileLocked: true as const', 'open-hour', 'nobody answers for two days'],
   ['eight is taken for the morning', 'packages/assistant/src/which.ts', "if (early === late) out.push([pad(h % 12, m), pad(h % 12 + 12, m)].sort());", "if (early === late) out.push([pad(h % 12, m)]);", 'dose-question', 'eight is of the morning'],
   ['a question mark of another script is none', 'packages/assistant/src/remedy.ts', "[?？؟⸮՞፧]", "[?]", 'dose-question', 'a question about a dose is answered by nobody'],
   ['a second dose beside the one of that day', 'packages/engine/src/deeds.ts', 'const due = x.repeat ? undefined :', 'const due = true ? undefined :', 'medicine', 'one evening'],
@@ -220,6 +222,7 @@ const BREAKS = [
   ['what was said a moment ago counts as copied', 'packages/engine/src/vault.ts', 'sync?.waiting ?? s.waiting', 's.waiting', 'keys', 'said a moment ago'],
   ['what was just said waits until the app is opened again', 'packages/engine/src/client.ts', "? 'front' : 'away'", "? 'front' : 'front'", 'wire', 'covered'],
   ["an invite without a connection is lost", 'packages/engine/src/keys.ts', "    o.invite.set(code);\n", "    void code;\n", 'keys', "an invite makes a place"],
+  ["a relay without a key is asked again without end", 'packages/engine/src/turns.ts', "now + Math.min(60, 2 ** (failed - 1)) * 60_000", "now", 'went', "has no key for the model"],
   ["one touch opens the lock for a minute", 'packages/sync/src/account.ts', "  shut(): void { this.#opener = null; this.#proof = null; this.#sealer = null; }", "  shut(): void {}", 'keys', "a sealed fact"],
   ["the file for programs holds the locked box", 'packages/engine/src/book.ts', "{ ...r, locked: undefined }", "r", 'keys', "a sealed fact"],
   ['what is sealed again after it was forgotten is lost', 'packages/engine/src/sealed.ts', '!s.recs.has(id) && !s.forgotten.has(id)', 'true', 'keys', 'the same kind sealed again'],

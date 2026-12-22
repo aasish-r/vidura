@@ -1,6 +1,7 @@
 // How much of today's free limits, and of this month's for R2, the whole Cloudflare account has used. The limits are shared with the account's other
 // projects, so this counts everything, and fails at half: a failed workflow is a mail to whoever watches the repository.
-//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/usage.ts     (the token needs Account Analytics: Read and Cloudflare Pages: Read)
+//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/usage.ts [--before]     (--before: only whether there is room to put a new version online.
+//   The token needs Account Analytics: Read and Cloudflare Pages: Read)
 import { pathToFileURL } from 'node:url';
 
 interface Sums { requests?: number; errors?: number; rowsWritten?: number; storedBytes?: number; payloadSize?: number; metadataSize?: number }
@@ -27,6 +28,14 @@ export function usage(a: Account): { name: string; used: number; of: number }[] 
 }
 /** The relay catches every error of a request, so one that is counted here comes from its clock: the fixed instructions went cold three times running (decision 121). */
 export const faults = (a: Workers): number => a.workersInvocationsAdaptive.reduce((n, r) => n + (r.dimensions.scriptName === 'vidura-relay' ? r.sum.errors ?? 0 : 0), 0);
+/** Our own Workers and the page's function: requests that the runtime ended. They catch every error of their own, so what is counted here ran out of processor time, or was broken from the start. */
+export interface Ended { sum: Sums; dimensions: { scriptName: string; status: string }; quantiles?: { cpuTimeP50: number; cpuTimeP99: number } }
+export function ended(rows: Ended[]): string[] {
+  return rows.filter((r) => /^vidura-(vault|app)$/.test(r.dimensions.scriptName) && !['success', 'clientDisconnected', 'responseStreamDisconnected'].includes(r.dimensions.status) && (r.sum.requests ?? 0) > 0).map((r) => `${r.dimensions.scriptName}: ${r.sum.requests} times "${r.dimensions.status}"`);
+}
+const ENDED = `query($account: string!, $from: Time!) { viewer { accounts(filter: { accountTag: $account }) {
+  workersInvocationsAdaptive(limit: 1000, filter: { datetime_geq: $from }) { sum { requests } dimensions { scriptName status } quantiles { cpuTimeP50 cpuTimeP99 } }
+} } }`;
 /** How many preview deployments there are. A preview lives below the real address, so its code could ask for a real person's passkey. An answer that says nothing is not a none. */
 export function previews(answer: { success?: boolean; result?: unknown }): number {
   if (!answer.success || !Array.isArray(answer.result)) throw new Error('Cloudflare did not say whether there is a preview');
@@ -44,6 +53,8 @@ const QUERY = `query($account: string!, $day: Date!, $from: Time!, $month: Time!
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const day = new Date().toISOString().slice(0, 10), { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
+  const before = process.argv.includes('--before');
+  if (before && (!account || !token)) { process.stdout.write('CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_READ_TOKEN is not here, so nobody knows whether there is room.\n'); process.exit(1); }
   if (!account || !token) { process.stdout.write('There is no token here, so nothing was looked at.\n'); process.exit(0); }
   const API = 'https://api.cloudflare.com/client/v4', authorization = `Bearer ${token}`;
   const r = await fetch(`${API}/graphql`, { method: 'POST', headers: { authorization, 'content-type': 'application/json' }, body: JSON.stringify({ query: QUERY, variables: { account, day, from: `${day}T00:00:00Z`, month: `${day.slice(0, 7)}-01T00:00:00Z` } }) });
@@ -52,8 +63,15 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const all = usage(data.viewer.accounts[0]);
   for (const u of all) process.stdout.write(`${u.name.padEnd(16)} ${String(u.used).padStart(12)} of ${u.of}  ${Math.round((100 * u.used) / u.of)}%\n`);
   if (all.some((u) => u.used >= u.of / 2)) { process.stdout.write('Half of a free limit is gone. docs/server.md says what to do.\n'); process.exitCode = 1; }
+  if (before) process.exit();
   const cold = faults(data.viewer.accounts[0]); if (cold) { process.stdout.write(`The relay's clock ended in an error ${cold} times: the instructions do not stay warm. Decision 121 says what that means.\n`); process.exitCode = 1; }
   const p = await fetch(`${API}/accounts/${account}/pages/projects/vidura-app/deployments?env=preview`, { headers: { authorization } });
   const n = previews(await p.json() as { success?: boolean });
   if (n) { process.stdout.write('There is a preview deployment. docs/server.md says how to delete it, at once.\n'); process.exitCode = 1; }
+  // Asked by itself, so that a name that Cloudflare changes takes only this away and not the limits above.
+  const e = await fetch(`${API}/graphql`, { method: 'POST', headers: { authorization, 'content-type': 'application/json' }, body: JSON.stringify({ query: ENDED, variables: { account, from: `${day}T00:00:00Z` } }) }).then((x) => x.json() as Promise<{ data?: { viewer: { accounts: { workersInvocationsAdaptive: Ended[] }[] } } }>).catch(() => ({ data: undefined }));
+  const rows = e.data?.viewer.accounts[0].workersInvocationsAdaptive;
+  if (!rows) { process.stdout.write('Cloudflare did not say how our Workers ended. Look at the dashboard: docs/going-online.md, "One look a day".\n'); process.exitCode = 1; }
+  for (const w of (rows ?? []).filter((x) => x.dimensions.scriptName === 'vidura-vault' && x.dimensions.status === 'success')) process.stdout.write(`vault, processor time ${((w.quantiles?.cpuTimeP50 ?? 0) / 1000).toFixed(1)} ms in the middle, ${((w.quantiles?.cpuTimeP99 ?? 0) / 1000).toFixed(1)} ms for one in a hundred. The free plan ends a request at 10\n`);
+  for (const line of ended(rows ?? [])) { process.stdout.write(`Ended by the runtime. ${line}. docs/going-online.md says what that means.\n`); process.exitCode = 1; }
 }

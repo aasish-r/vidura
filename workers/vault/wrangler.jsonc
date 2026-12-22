@@ -21,6 +21,8 @@
   "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },
   "secrets": { "required": ["ID_KEY", "TICKET_KEY", "OWNER_KEY", "VAPID"] },
   "vars": {
+    // Set by workers/online.ts to the commit it puts online. Every answer names it in the header x-vidura-version.
+    "VERSION": "",
     "APP_HOST": "vidura-app.pages.dev",
     "ALSO_HOSTS": "",
     "FILES": "object",

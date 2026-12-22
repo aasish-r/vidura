@@ -70,7 +70,7 @@ export function turnsOf(o: Told): Turns {
   const mine = () => sentField(o.ctx().s.device), ownSent = (h: Happening | undefined): Sent[] => (h as unknown as Record<string, Sent[]> | undefined)?.[mine()] ?? [], withSent = (h: Happening, sent: Sent[]): Happening => ({ ...h, [mine()]: sent.length ? sent : undefined });
   /** What was known of a sentence when the work on it began. Something may come in from another device meanwhile, and the answer that is made here does not know of it. */
   const began = new Map<Id, { known: string[]; there: Set<string>; replaced: string[] }>();
-  const begin = (id: Id) => { const all = causedBy(o.ctx(), id).map((x) => x.at), r = replyOf(get(id)); began.set(id, { known: r && r.state !== 'reading' ? r.counts ?? all : [], there: new Set(all), replaced: [] }); };
+  const begin = (id: Id) => { const all = get(id) ? causedBy(o.ctx(), id).map((x) => x.at) : [], r = replyOf(get(id)); began.set(id, { known: r && r.state !== 'reading' ? r.counts ?? all : [], there: new Set(all), replaced: [] }); };
   /** A better answer takes the place of what this sentence had made. It does not count it any more, and that is all: so it can stand again where another device's answer does count it (twins.ts). */
   const replace = (c: Ctx, id: Id, at: string) => { const b = began.get(id); if (b) { b.known = b.known.filter((x) => x !== at); b.replaced.push(at); } if (c.s.history.get(at)?.old) throw new Error('nothing to undo'); c.s.agree(id, (x) => x.at !== at, 'vidura'); };
   const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...r.counts ?? [], ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && !b?.there.has(at))])], ...(asked.length ? { asked } : {}) }; };
@@ -312,8 +312,8 @@ const clockAt = (m: number): string => `${String(Math.floor(m / 60) % 24).padSta
 const undone = (c: Ctx, at: string): boolean => c.s.undone(at);
 /** The newest change that can still be taken back, whatever made it. The words of a sentence are not a change: they stay. */
 function lastChange(c: Ctx): string | undefined {
-  const all = [...c.s.history.values()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return goesBy(id, 'reads:went') || (!!r && !isThing(r) && r.act === 'said'); };
-  return all.filter((x) => !x.undoes && x.say !== EVENED && c.s.holds(x.at) && !x.old && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
+  const all = [...c.s.history.fresh()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return goesBy(id, 'reads:went') || (!!r && !isThing(r) && r.act === 'said'); };
+  return all.filter((x) => !x.undoes && x.say !== EVENED && c.s.holds(x.at) && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
 }
 /** Would "undo" reach back over other sentences to a medicine? What it took back would be a ring, and nobody would see which. That one has its own Undo, beside it. */
 function overMedicine(c: Ctx, at: string, own: Id): boolean {

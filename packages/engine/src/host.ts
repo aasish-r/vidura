@@ -272,6 +272,13 @@ export function createEngine(o: Options): Host {
   };
   /** Draw again only what really changed. Views are pure, so the same records and clock give the same text. */
   const refresh = () => {
+    // One sentence changes the records up to three times. Whoever said it waits for the answer, so the pages are drawn once, when it is there or as soon as the sentence waits for something itself.
+    if (talking) { soon ??= setTimeout(drawAll, 0); return; }
+    drawAll();
+  };
+  let soon: ReturnType<typeof setTimeout> | undefined; const drawn = () => { if (soon !== undefined) drawAll(); };
+  const drawAll = () => {
+    clearTimeout(soon); soon = undefined;
     const before = life.store.aside().length;
     // A page that cannot be drawn is a mistake of ours. It must not stop the other pages, or make a change look as if it had failed: it is thrown on its own, where it is seen.
     const all = () => { for (const w of watches) try { const out = steady(() => w.make(ctx())), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { cannotDraw(w, e); } };
@@ -412,8 +419,12 @@ export function createEngine(o: Options): Host {
     if (vault || joining || hasPlace()) await joined().then((v) => v.go()).catch(() => { /* said in Status */ });
   };
   const host: Host = {
-    async ready(breath) { if (!over) await (await read()).practise(breath); },
-    async wake() { await wake(); if (!over) { readWaiting(true); countNow(); } }, stop() { over = true; clearTimeout(lateAt); keys?.end(); vault?.stop(); },
+    async ready(breath) {
+      // A sentence that is being read needs the thread more than this does.
+      const quiet = async () => { await breath(); while (said.size) await Promise.allSettled(said); };
+      if (!over) await (await read()).practise(quiet); while (!over && !life.store.log.step()) await quiet();
+    },
+    async wake() { await wake(); if (!over) { readWaiting(true); countNow(); } }, stop() { over = true; clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
@@ -431,11 +442,11 @@ export function createEngine(o: Options): Host {
       if (over) { opened.stop(); throw new Error('the records are elsewhere now'); } vault = opened;
       return vault;
     },
-    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { if (cmd.do === 'seal') vault?.account.shut(); } },        // one touch is for one thing, also when that came to nothing
+    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { if (cmd.do === 'seal') vault?.account.shut(); drawn(); } },        // one touch is for one thing, also when that came to nothing
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
-      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); talking++; try { return await p; } finally { said.delete(p); talking--; }
+      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); talking++; try { return await p; } finally { said.delete(p); talking--; drawn(); }
     },
     status: (draw, failed) => watching(status, draw as never, failed),
   };

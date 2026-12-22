@@ -49,8 +49,10 @@ export const wentMark = (): Thing => ({ id: WENT, role: 'service', name: 'model'
  * on whatever device it was said. Worked out from the records each time a sentence is about to go, so that no road leads round it.
  */
 export function covered(s: Store, h: Happening): boolean {
+  // The stamps of the record are never older than its last write in the history. If they all came before the sentence, nothing came after it, and the history need not be fetched for that.
+  const said = s.wrote(h.id, 'act') ?? ''; if (Object.values(s.regs.get(CONSENT) ?? {}).every((r) => r.at <= said)) return true;
   const all = s.writes(CONSENT); if (!all.length || replyOf(h)?.yes === all.at(-1)) return true;
-  const at = s.wrote(h.id, 'act') ?? '', after = all.filter((x) => x > at).length, open = s.find(CONSENT)?.state === 'open';
+  const after = all.filter((x) => x > said).length, open = s.find(CONSENT)?.state === 'open';
   return !after || (open && after === 1 && all.length === 1);
 }
 export interface Spoken { said: string; day: Day; at: string }

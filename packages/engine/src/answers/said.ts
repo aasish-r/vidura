@@ -17,12 +17,13 @@ import { usedIn, whence } from './you.ts';
 
 export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'said' && !outsider(c, h));
 /** The records a sentence made, and the changes it caused. */
-export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: c.s.witnessedBy(id).filter((r) => r.id !== id), changed: causedBy(c, id) });
-const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causes(c, id).changed.flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'state').map((o) => o.id)))].filter((x) => x !== id);
+const made = (c: Ctx, id: Id): Rec[] => c.s.witnessedBy(id).filter((r) => r.id !== id);
+export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: made(c, id), changed: causedBy(c, id) });
+const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causedBy(c, id).flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'state').map((o) => o.id)))].filter((x) => x !== id);
 /** Something was said back that is worth opening again. "Kept." is not, also where a model read the sentence and found nothing but words in it. */
 const hasAnswer = (h: Happening): boolean => { const r = replyOf(h); return !!r?.lost || !!r?.line && r.state !== 'kept' && !(r.state === 'done' && !!r.deeds?.length && r.deeds.every((d) => d.do === 'words')); };
 /** Kept as words and as nothing else: no record, no change, no answer. */
-export const onlyWords = (c: Ctx, h: Happening): boolean => !hasAnswer(h) && !causes(c, h.id).made.length && !changedIds(c, h.id).length;
+export const onlyWords = (c: Ctx, h: Happening): boolean => !hasAnswer(h) && !made(c, h.id).length && !changedIds(c, h.id).length;
 
 function becameText(c: Ctx, h: Happening): string {
   const { made } = causes(c, h.id), moved = changedIds(c, h.id).filter((id) => !made.some((r) => r.id === id)), r = made.find((x) => !isThing(x) || x.role !== 'known') ?? made[0];
@@ -37,7 +38,7 @@ export function folded(rs: Rec[]): Rec[] {
   const there = new Set(rs.flatMap((r) => r.gone ? [] : [r.id])), dose = new Set(rs.flatMap((r) => isThing(r) && r.role === 'rhythm' && r.serves ? [r.serves] : [])), own = (r: Rec) => isThing(r) && r.role === 'side';
   return rs.filter((r) => !own(r) && !(isThing(r) ? dose.has(r.id) || (r.role === 'line' && !!r.parent && there.has(r.parent)) : !!r.thing && there.has(r.thing) && r.state === 'planned'));
 }
-const madeBy = (c: Ctx, id: Id): Rec[] => folded(causes(c, id).made);
+const madeBy = (c: Ctx, id: Id): Rec[] => folded(made(c, id));
 /** The rows of what a sentence made or changed. */
 export const becameRows = (c: Ctx, id: Id): Row[] => {
   const made = madeBy(c, id), all = [...made.map((r) => r.id), ...changedIds(c, id)];

@@ -55,7 +55,7 @@ export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
         ...questions.map((q) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}),
           futures: waysOf(c, q).map(({ key, f }) => futureCard(c, f, key, { ...(renewal(q) ? { next: f.costs.some((x) => x.k === 'without') ? L.cancelYourself : L.renewsItself } : {}) })) })),
         ...decided.map((q) => {
-          const change = [...c.s.history.values()].filter((x) => !x.old && x.ops.some((o) => o.id === q.id && o.f === 'state' && o.v === 'done')).at(-1)?.at, g = guessed(q), right = record(c, q.question!.kind), stop = `ask:${q.question!.kind}`;
+          const change = [...c.s.history.fresh()].filter((x) => x.ops.some((o) => o.id === q.id && o.f === 'state' && o.v === 'done')).at(-1)?.at, g = guessed(q), right = record(c, q.question!.kind), stop = `ask:${q.question!.kind}`;
           return { id: q.id, title: lapsed(c, q) ?? q.name, futures: [], ...(change ? { decided: { change, ...(g ? { guess: { text: g, ...(right.length >= ENOUGH ? { right, note: L.guessNote(right.filter(Boolean).length, right.length) } : {}) } } : {}),
             ...(right.length >= BLOCK && right.filter(Boolean).length >= BLOCK - 2 && !c.s.find(stop) ? { offer: { id: stop, line: L.stopAsking(c.address ? `, ${c.address}` : ''), options: [{ key: 'stop', label: 'Stop asking' }, { key: 'keep', label: 'Keep asking' }] } } : {}) } } : {}) };
         }),

@@ -40,7 +40,7 @@ const JOINS = /^(?:ki|ka|ke|de|del|da|do|para|pour|per|for|fur|gegen|contre|cont
 export interface DoseAlone { act: Act; hours: string[][]; odd?: boolean; stray?: true }
 /** `asked`: they tapped "Make it a task", so words that say nothing about when may stand beside it: "BP tablet, 9 pm, daily, the white one". A day may not, because then it is not every day's. */
 export function doseAlone(raw: string, medicines: Medicine[] = [], names: string[] = [], asked = false): DoseAlone | undefined {
-  const text = raw.trim().replace(/[.!]+$/, ''), s = mealed(plain(text)); if (/[?;"“”]/.test(raw) || s.length > (asked ? 200 : 90) || ERRAND.test(s) || SHOP.test(s) || saysNo(s) || someDay(text)) return undefined;
+  const text = raw.trim().replace(/[.!]+$/, ''), s = mealed(plain(text)); if (/[?;"“”]/.test(raw) || s.length > (asked ? 200 : 90) || ERRAND.test(s) || SHOP.test(s) || saysNo(s)) return undefined;
   const often = timesADay(text), w = wordsOf(often ? s.replace(/\b(?:once|twice|thrice|(?:two|three|2|3) times|(?:do|teen|2|3) baar)(?: (?:a|per|each|every))?(?: day| din)?(?: mein| me)?\b/g, ' daily ') : s), round = (x: string) => ROUND.has(x) || isPart(x) || isHour(w, w.indexOf(x));
   // A name we know, or one on record, counts as much as the word "tablet".
   const as = text.match(/(?:[\p{L}\p{M}\p{N}'-]|\u200c|\u200d)+/gu) ?? [], nouns = new Set(as.filter(saysMedicine).map(plain)), noun = (x: string) => nouns.has(x) || saysMedicine(x), called = (x: string) => x !== ',' && !round(x) && (namesOne(x) || namedIn(x, medicines).length > 0), first = w.findIndex(noun), i = first < 0 && asked ? w.findIndex(called) : first; let a: number, b: number;
@@ -61,7 +61,9 @@ export function doseAlone(raw: string, medicines: Medicine[] = [], names: string
   const hours = hoursOf(rest); if (hours.length > 4 || (!hours.length && !often && !asked && !partSaid(rest.join(' ')) && !rest.some((x) => /^meal(?!any)/.test(x)) && !DAILY.test(s) && !/^(?:please )?(?:remind|yaad|recuerda|lembr|rappel|erinner|ricorda)/.test(s))) return undefined;
   // Its name as it was written, with its capitals and its accents.
   const from = as.findIndex((_, k) => w.slice(a, b + 1).every((x, j) => plain(as[k + j] ?? '') === x)), what = from < 0 ? w.slice(a, b + 1).join(' ') : as.slice(from, from + b - a + 1).join(' ');
-  const made = act('task', { what, ...(often || DAILY.test(s) ? { repeat: 'daily' as const } : {}), ...(hours.length === 1 && hours[0].length === 1 ? { time: hours[0][0] } : {}) }), is = doseIn({ ...made, repeat: 'daily' }, medicines, names); return is && (is.sure || odd) && (i >= 0 || is.name.toLowerCase() === what.toLowerCase()) ? { act: made, hours, ...(odd ? { odd } : {}), ...(stray ? { stray } : {}) } : undefined;
+  const made = act('task', { what, ...(often || DAILY.test(s) ? { repeat: 'daily' as const } : {}), ...(hours.length === 1 && hours[0].length === 1 ? { time: hours[0][0] } : {}) }), is = doseIn({ ...made, repeat: 'daily' }, medicines, names); 
+  // The words for a day are the dearest list to make ready, so they are looked at last, and "Lunch 400" never asks for them.
+  return is && (is.sure || odd) && (i >= 0 || is.name.toLowerCase() === what.toLowerCase()) && !someDay(text) ? { act: made, hours, ...(odd ? { odd } : {}), ...(stray ? { stray } : {}) } : undefined;
 }
 /** Several medicines in one breath, each with its own hour: "thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please". Each part has to be wholly understood by itself, or none is read. `said`: the words of that one, so that no hour is taken for its neighbour's. */
 export function dosesAlone(raw: string, medicines: Medicine[] = [], names: string[] = []): (DoseAlone & { said: string })[] | undefined {

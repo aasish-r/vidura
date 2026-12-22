@@ -4,7 +4,7 @@ export const at = (f) => new URL(f, import.meta.url);
 export const json = (f) => JSON.parse(fs.readFileSync(at(f), 'utf8'));
 export const jsonl = (f) => fs.readFileSync(at(f), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 export const world = json('world.json');
-/** The cases of `release/` and `used/`. Each names its person, and that person's world stands in for Meera's. There is nothing in `release/` once its cases have moved to `used/`. */
+/** The cases of `release/`, `used/` and `used3/`. Each names its person, and that person's world stands in for Meera's. There is nothing in `release/` once its cases have moved to a used set. */
 export const kept = (set, f) => { if (!fs.existsSync(at(`${set}/${f}`))) return []; const people = json(`${set}/people.json`); return jsonl(`${set}/${f}`).map((c) => ({ ...c, world: people[c.person] })); };
 const day = (d, o) => (d === o?.from ? 'today' : new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`)));
 /** Money is written by the app's own code, as the person's country writes it. */
@@ -17,5 +17,5 @@ export function phone(send, more = {}) {
     people: [...own.people, ...(more.people ?? [])].map((p, i) => ({ id: `p${i}`, name: p.name, is: p.is })), places: own.places,
     open: own.open.map((name, i) => ({ id: `o${i}`, name })), ...(last ? { last: { id: 'last', name: '', text: last } } : {}),
   };
-  return { me, f: { ...f, money: createFormat(`en-${me.country}`).money }, send, find: async () => [], commit: async () => ({ change: 'c1' }), undo: async () => true, futures: async () => null, look: async () => ({ found: [], sums: [], missing: [] }), step() {} };
+  return { me, f: { ...f, money: createFormat(own.locale ?? `en-${me.country}`).money }, send, find: async () => [], commit: async () => ({ change: 'c1' }), undo: async () => true, futures: async () => null, look: async () => ({ found: [], sums: [], missing: [] }), step() {} };
 }

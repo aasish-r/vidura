@@ -6,14 +6,14 @@ import * as fc from 'fast-check';
 import { TooNew, b64, rand } from '@vidura/crypto';
 import { newSession } from '@vidura/crypto/server';
 import { boxIn, boxOut, partIn, partOut } from '../src/format.ts';
-import { Refused } from '../src/account.ts';
+import { Copied, Forgotten, Refused, Removed } from '../src/account.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { httpTransport, type Net } from '../src/http.ts';
 import { type Clockwork, GAP, GATHER, Loop, type State } from '../src/loop.ts';
 import { type Call, Offline, Outdated, Resting, SignedOut } from '../src/protocol.ts';
 import { boxSum, takeFold, takePush } from '../src/server.ts';
 import { MemoryStore, type Statement, type Store, type Write, sqlStore } from '../src/store.ts';
-import type { Sync } from '../src/sync.ts';
+import { Fault, REFUSED, type Sync } from '../src/sync.ts';
 import { World } from './world.ts';
 
 /** Time that only moves when told to. */
@@ -29,7 +29,7 @@ class Hands implements Clockwork {
 }
 /** A sync that only counts how often it was asked, and fails as told. */
 function loop() {
-  const hands = new Hands(), said: State[] = [], fake = { waiting: 0, cursor: 0, rounds: [] as number[], fails: null as Error | null, async round() { this.rounds.push(hands.t); if (this.fails) throw this.fails; this.waiting = 0; } };
+  const hands = new Hands(), said: State[] = [], fake = { waiting: 0, cursor: 0, rounds: [] as number[], fails: null as Error | null, async round() { this.rounds.push(hands.t); if (this.fails) throw this.fails; this.waiting = 0; }, looks: [] as number[], retry() { this.looks.push(hands.t); } };
   let vault = true; const l = new Loop(fake as unknown as Sync, () => vault, (s) => said.push(s.state), hands);
   return { hands, said, fake, l, none: () => { vault = false; } };
 }
@@ -46,13 +46,44 @@ test('a resting server is asked less and less often, changes do not hurry it, an
   fake.fails = new Resting(7_200_000); await l.now(); assert.equal(l.status.state, 'resting'); fake.rounds = []; await hands.pass(7_100_000); assert.equal(fake.rounds.length, 0, 'it said when to come back');
   fake.fails = null; await hands.pass(200_000); assert.equal(fake.rounds.length, 1); assert.equal(l.status.state, 'synced');
 });
-test('what time does not cure is not tried again by itself, and only one round runs at a time', async () => {
-  const { hands, fake, l, none } = loop(); fake.fails = new TooNew(); await l.now(); assert.equal(l.status.state, 'update'); fake.fails = new Outdated(); fake.rounds = []; await l.now(); assert.equal(l.status.state, 'update'); l.work(); await hands.pass(1e8); assert.equal(fake.rounds.length, 1);
+test('no state needs the page to be loaded again: each is looked at every quarter of an hour, however often the app is opened, and goes on when it can', async () => {
+  for (const [e, state] of [[new Fault('rolled-back'), 'fault'], [new Fault('broken'), 'fault'], [new TypeError('ours'), 'fault'], [new Removed(), 'removed'], [new Forgotten(), 'forgotten'], [new Copied(), 'copy'], [new TooNew(), 'update'], [new Outdated(), 'update']] as const) {
+    const { hands, fake, l, said } = loop(); fake.fails = e; await l.now(); assert.equal(l.status.state, state); fake.rounds = []; said.length = 0; l.work(); await hands.pass(GAP.most - 1); assert.deepEqual([fake.rounds, fake.looks], [[], []], state);
+    await hands.pass(1); assert.deepEqual([fake.rounds, fake.looks], [[GAP.most], [GAP.most]], state); assert.ok(said.every((s) => s === state), 'what stands there does not flicker');
+    for (let i = 0; i < 9; i++) { await hands.pass(300_000); await l.now(); } assert.deepEqual(fake.looks, [1, 2, 3, 4].map((i) => i * GAP.most), 'opening the app puts it off for nobody');
+    fake.fails = null; await hands.pass(GAP.most); assert.equal(l.status.state, 'synced', `${state}: by itself`);
+  }
+});
+test('what time does not cure is not tried again at once, and only one round runs at a time', async () => {
+  const { hands, fake, l, none } = loop(); fake.fails = new TooNew(); await l.now(); assert.equal(l.status.state, 'update'); fake.fails = new Outdated(); fake.rounds = []; await l.now(); assert.equal(l.status.state, 'update'); l.work(); await hands.pass(GAP.most / 2); assert.equal(fake.rounds.length, 1);
   // A copy of the only device can join once there is a paper key, so this one is tried again.
   fake.fails = new Refused('lone'); await l.now(); assert.equal(l.status.state, 'lone'); fake.fails = null; await hands.pass(GAP.first); assert.equal(l.status.state, 'synced');
   fake.fails = null; fake.rounds = []; const all = [l.now(), l.now(), l.now()]; await Promise.all(all); assert.equal(fake.rounds.length, 2, 'the one running, and one more for whatever came meanwhile');
   l.heard(0); assert.equal(fake.rounds.length, 2); l.heard(1); await new Promise((d) => { setImmediate(d); }); assert.equal(fake.rounds.length, 3);
   none(); await l.now(); assert.equal(l.status.state, 'none'); l.stop(); l.work(); await hands.pass(1e6); assert.equal(fake.rounds.length, 3);
+});
+
+/** A device with its own loop in a world whose server takes nothing of one call for a while, as one does that is older than the page. */
+async function refusing(call: string) {
+  const w = new World(), a = w.devices[0], hands = new Hands(), start = w.time; let no = true; a.put('one', { text: 'one' }); await a.sync.round();
+  const real = a.seat.call.bind(a.seat); let tries = 0; a.seat.call = (async (c: Call, body: never) => { w.time = start + hands.t; if (c === call) { tries++; if (no) return { no: 'bad' }; } return real(c, body); }) as never;
+  const l = new Loop(a.sync, () => true, () => {}, hands), hear = async (ms: number) => { for (let left = ms; left > 0; left -= 60_000) { await hands.pass(Math.min(left, 60_000)); w.time = start + hands.t; await new Promise((d) => { setTimeout(d, 2); }); } };
+  return { w, a, l, hear, fits: () => { no = false; }, tries: () => tries };
+}
+test('a plain no is waited for, and goes by itself: for an hour nothing is called wrong, and nothing is lost', async () => {
+  for (const call of ['push', 'pull']) {
+    const { w, a, l, hear, fits, tries } = await refusing(call); a.put('two', { text: 'two' }); await l.now(); assert.deepEqual([l.status.state, a.sync.refused, a.sync.fault], ['waiting', true, null], call); assert.ok(a.sync.waiting);
+    await hear(50 * 60_000); assert.deepEqual([l.status.state, a.sync.fault], ['waiting', null], call); assert.ok(tries() > 5 && tries() < 15, `${tries()}`);
+    fits(); await hear(GAP.most); assert.deepEqual([l.status.state, a.sync.refused, a.sync.waiting], ['synced', false, 0], call); const n = w.fresh(); await n.sync.round(); assert.deepEqual(n.texts('two'), ['two']); l.stop();
+  }
+});
+test('after an hour of it the no is called what it is, is still tried every quarter of an hour, and goes by itself all the same', async () => {
+  const { w, a, l, hear, fits, tries } = await refusing('push'); a.put('two', { text: 'two' }); await l.now(); await hear(REFUSED.hour + GAP.most); assert.deepEqual([l.status.state, l.status.what, a.sync.fault], ['fault', 'refused', 'refused']);
+  const had = tries(); await hear(2 * 3_600_000); assert.equal(tries() - had, 8); assert.equal(l.status.state, 'fault'); fits(); await hear(GAP.most); assert.deepEqual([l.status.state, a.sync.fault, a.sync.refused], ['synced', null, false]); const n = w.fresh(); await n.sync.round(); assert.deepEqual(n.texts('two'), ['two']); l.stop();
+});
+test('two refusals on two days are not an hour of them, also after the app was closed, and a clock that is set back starts anew', async () => {
+  const w = new World(), a = w.devices[0], day = async (d: typeof a, ms: number) => { w.time += ms; const real = d.seat.call; d.seat.call = (async (c: Call, b: never) => (c === 'push' ? { no: 'bad' } : real.call(d.seat, c as never, b))) as never; await assert.rejects(d.sync.round(), Refused); d.seat.call = real; return d.sync.fault; };
+  a.put('x', { text: 'x' }); assert.equal(await day(a, 0), null); const b = a.reopened(); assert.equal(await day(b, 86_400_000), null); assert.equal(await day(b, -7_200_000), null); assert.equal(await day(b, 60_000), null); await b.sync.round(); assert.equal(b.sync.refused, false);
 });
 
 test('over HTTP: one address per call, no ids in it, and every way of failing has its name', async () => {

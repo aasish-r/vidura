@@ -12,7 +12,7 @@ import { agendaOf } from './agenda.ts';
 import { isPdf, papersOf, type Reader } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { keep, kept, type Life, load, type Rows, save, type Statement } from './saved.ts';
-import type { KeyBack, KeyStep, keysOf } from './keys.ts';
+import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant';
 import { addressIn, noted } from './answers/first.ts';
@@ -117,7 +117,7 @@ export function createEngine(o: Options): Host {
     return { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
   };
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
-  let joining: Promise<Vault> | undefined, keys: ReturnType<typeof keysOf> | undefined, keyless = false, wantsFinger = false, inviteHeld: string | undefined, over = false;
+  let joining: Promise<Vault> | undefined, keys: ReturnType<typeof KeysOf> | undefined, keyless = false, wantsFinger = false, inviteHeld: string | undefined, over = false;
   const hasSlot = (name: string): boolean => !!o.sql && !!o.joins && o.sql.all<{ n: number }>("SELECT count(*) AS n FROM sqlite_master WHERE name = 'sync_slot'")[0].n > 0 && o.sql.all<{ n: number }>('SELECT count(*) AS n FROM sync_slot WHERE name = ?', [name])[0].n > 0;
   const joined = (): Promise<Vault> => { if (!o.joins) throw new Error('no way to a vault'); joining ??= host.vault(o.joins).catch((e: unknown) => { joining = undefined; keyless = (e as Error).message === 'no key'; refresh(); throw e; }); return joining; };
   const lockHere = (): NonNullable<Status['lock']> => vault?.status(bare()).lock ?? (o.joins && !o.joins.seeds.drop ? 'here' : 'none');
@@ -132,7 +132,9 @@ export function createEngine(o: Options): Host {
   /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. */
   const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || h.kind !== 'device') && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : h.kind === 'paper' ? L.keys.paper : L.keys.passkey, by: me, via: 'said' as const, made: ctx().now })))); };
   const theKeys = async () => {
-    keys ??= (await import('./keys.ts')).keysOf({
+    // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
+    const { keysOf } = await import('./keys.ts');
+    keys ??= keysOf({
       vault: joined, base: o.joins!.base, nameOf: (id) => life.store.find(`holder:${id}`)?.name ?? L.keys.aDevice,
       invite: { get: () => inviteHeld, set(code) { inviteHeld = code; if (o.sql) o.sql.transaction([code ? keep('invite', code) : { sql: "DELETE FROM kept WHERE k = 'invite'" }]); } },
       changed(what) { try { nameThem(); } catch { /* a name is not worth a failure */ } refresh(); if (what === 'joined') readWaiting(true); },

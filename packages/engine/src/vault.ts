@@ -90,8 +90,10 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       const s = loop?.status, ways = new Set(account.holders.map((h) => h.kind));
       const lock = !o.seeds.drop ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}) };
       if (!s) return { sync: 'none', copy: L.copy.none, ...base }; shown = SAID[s.state] ?? (s.state === 'working' ? shown === 'none' ? 'waiting' : shown : 'waiting');
+      // Counted now. The loop's own word is from before the newest change was on the disk, or from before it at all.
+      const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
       const stopped = s.state !== 'working' && !SAID[s.state] ? { stopped: s.state as NonNullable<Status['stopped']> } : {};
-      const last = copied === undefined ? undefined : moment(c, copied), n = s.waiting;
+      const last = copied === undefined ? undefined : moment(c, copied);
       const copy = stopped.stopped ? L.copy.stopped[stopped.stopped] : shown === 'synced' && last ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : ''].filter(Boolean).join(' ');
       return { sync: shown, copy, ...base, ...stopped, ...(last === undefined ? {} : { lastSynced: last }) };
     },

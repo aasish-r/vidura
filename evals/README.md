@@ -32,9 +32,9 @@ A live run saves its answers in `assistant/recorded/<model>.jsonl`. CI then scor
 
 | Model | Right, all 120 | Right, 40 held back | Median | 95th | Cost of the run |
 | --- | --- | --- | --- | --- | --- |
-| `claude-haiku-5-5`, thinking off | 106 (88%) | 35 | 1.1 s | 1.3 s | $0.010 |
-| `claude-sonnet-5-5`, low | 110 (92%) | 37 | 1.5 s | 1.9 s | $0.161 |
-| `claude-sonnet-5-6`, low | 112 (93%) | 37 | 1.2 s | 2.4 s | $0.209 |
+| `claude-haiku-5-5`, thinking off | 106 (88%) | 35 | 1.1 s | 1.3 s | left out |
+| `claude-sonnet-5-5`, low | 110 (92%) | 37 | 1.5 s | 1.9 s | left out |
+| `claude-sonnet-5-6`, low | 112 (93%) | 37 | 1.2 s | 2.4 s | left out |
 
 One run each, measured from one laptop, so differences of two or three cases mean little.
 
@@ -42,8 +42,8 @@ One run each, measured from one laptop, so differences of two or three cases mea
 
 | Model | Right, all 120 | Median | 95th | Cost of the run |
 | --- | --- | --- | --- | --- |
-| `claude-haiku-5-5`, thinking off | 114 (95%) | 1.2 s | 1.4 s | $0.010 |
-| `claude-sonnet-5-6`, low | 115 (96%) | 1.2 s | 2.2 s | $0.202 |
+| `claude-haiku-5-5`, thinking off | 114 (95%) | 1.2 s | 1.4 s | left out |
+| `claude-sonnet-5-6`, low | 115 (96%) | 1.2 s | 2.2 s | left out |
 
 What this does not show:
 

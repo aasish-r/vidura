@@ -171,6 +171,11 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     const more = async () => add(l.ring, late, mine.id, l.key, memberEntry(l.ring.ring, await holder(), 'passkey')); w.is(await l.add([(await remove(l.ring, late, mine.id, l.key, [old.me])).op], [], as), { no: 'bad' }); w.is(await l.add([await more()], [], as), { no: 'bad' });
     w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [fresh.me])]), {}); w.is(await l.takeOut([old.me]), {}); w.is(await l.add([await more()], [], as), {});
   }],
+  ['a browser takes the whole vault away only with the lock, where there is one: it says so in a session of its own', async (w) => {
+    const alone = await inBrowser(w); w.is(await alone.call('erase', { sure: true }), {}, 'where there is no lock it stays possible');
+    for (const kind of ['passkey', 'paper'] as const) { const l = await inBrowser(w), lock = await l.letIn(kind); w.is(await l.call('erase', { sure: true }), { no: 'bad' }, kind); w.is((await l.call('pull', { after: 0, max: 0 })).ring, l.ring.n); w.is(await l.call('erase', { sure: true }, lock.as), {}); w.is((await l.signIn(l.phone.h)).got, { no: 'gone' }); }
+    const phone = await begun(w); await phone.letIn('passkey'); w.is(await phone.call('erase', { sure: true }), {}, 'a phone asks for its own lock, and says so by itself');
+  }],
   ['a key on paper that nobody has confirmed is no lock, also where there is no other: whoever comes in with it is a guest, and the one who was there stays and decides', async (w) => {
     for (const l of [await inBrowser(w), await begun(w)]) for (const id of ['', '~']) {
       const { h, me } = l.phone, paper = await l.letIn('paper', false), late = await holder(), mine = memberEntry(l.ring.ring, late, 'device', `${id}${b64(rand(16))}`); w.is(await l.add([await add(l.ring, paper.h, paper.me, l.key, mine)], [], paper.as), {}); w.is([...l.ring.guests], [[mine.id, paper.me]]);

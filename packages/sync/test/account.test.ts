@@ -299,7 +299,7 @@ test('a browser that comes in later gets no key to the sealed values, by any way
   assert.deepEqual(kinds(t), inside); const box = await shut(phone);
   for (const web of [linked, typed, touched]) { await web.sync.round(); assert.equal(web.wallet.seeds.sealed, undefined); await assert.rejects(web.account.sealed(), Shut); await touch(web, key); assert.equal(await opened(web, box), 'ABCDE1234F'); }
   // With a passkey touched, a browser can take a lost phone out of both rings.
-  const lost = phone.account.holders.find((h) => h.me)!.id; assert.equal(await touched.account.remove([lost]), true); assert.equal(sealedRing(t).members.has(lost), false);
+  const lost = phone.account.holders.find((h) => h.me)!.id; await touch(touched, key); assert.equal(await touched.account.remove([lost]), true); assert.equal(sealedRing(t).members.has(lost), false);
 });
 test('a browser whose passkey and paper are both gone makes a new paper key for the records after three days, and the old one works until the new one is confirmed', async () => {
   const t = new Town(), web = await t.device(new Disk(), new Bare()); await web.account.begin(t.server.invite());

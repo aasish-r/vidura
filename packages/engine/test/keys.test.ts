@@ -362,6 +362,27 @@ test('on a phone its own lock is asked, and says what for', async () => {
   await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); assert.equal((await a.e.run({ do: 'export' })).need, 'finger'); answer = 'none'; assert.ok((await a.e.run({ do: 'export' })).file, 'nothing locks this phone, and nothing the vault');
   answer = 'yes'; const paper = await paperKey(a); assert.ok((await a.e.run({ do: 'export' })).file); answer = 'none'; assert.equal((await a.e.run({ do: 'export' })).need, 'finger', 'now the key on paper is asked'); await touchPaper(a, paper); assert.ok((await a.e.run({ do: 'export' })).file);
 });
+test('one touch is good for one thing, also when several are asked for at once', async () => {
+  const { t, a, b, f, paper } = await two(), files = (xs: { file?: unknown }[]) => xs.filter((x) => x.file).length;
+  await touch(a, f); assert.equal(files(await Promise.all([1, 2, 3].map(() => a.e.run({ do: 'export' })))), 1); assert.equal((await a.e.run({ do: 'export' })).need, 'finger');
+  await touch(a, f); await a.e.run({ do: 'seal', kind: 'pan', value: PAN });
+  const things: [string, () => Promise<{ ok: boolean }>][] = [['export', () => a.e.run({ do: 'export' })], ['show', () => step(a, { step: 'show', kind: 'pan' })], ['seal', () => a.e.run({ do: 'seal', kind: 'born', value: '1991-03-07', over: true })], ['paper', () => step(a, { step: 'paper' })]];
+  for (const [x, one] of things) for (const [y, other] of things) { await touchPaper(a, paper); const ran = await Promise.all([one(), other()]); assert.equal(ran.filter((d) => d.ok).length, 1, `${x} beside ${y}: ${JSON.stringify(ran)}`); t.time += DAYS / 2; await touchPaper(a, paper); }
+  void b;
+});
+test('forget everything beside a file: one of the two, and never both with one touch', async () => {
+  for (const turn of [false, true]) {
+    const { t, a, f } = await two(); await a.e.run({ do: 'forgetEverything', sure: true }); await touch(a, f); const both = [() => a.e.run({ do: 'export' }), () => a.e.run({ do: 'forgetEverything', sure: true, again: true })];
+    const ran = await Promise.all((turn ? both.reverse() : both).map((x) => x())); assert.equal(ran.filter((d) => d.ok).length, 1); assert.equal(t.server.spaces.size, turn ? 0 : 1);
+  }
+});
+test('a clock that is put back hides no line about a file, on this device neither', async () => {
+  for (const joined of [true, false]) {
+    const t = new Town(); let a = t.device('Chrome'); await write(a, 'Said today'); if (joined) { await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); } a.e.stop(); await a.e.idle();
+    a = t.device('Chrome', { sql: a.sql, seeds: a.seeds, off: -20 * DAYS }); if (joined) await round(a); assert.ok((await a.e.run({ do: 'export' })).file); a.e.stop(); await a.e.idle();
+    a = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); if (joined) await round(a); const { rows } = (await a.e.once('bell', {})).told!; assert.deepEqual([rows[0].name, rows[0].right], [SAVED, 'today'], `${joined}`);
+  }
+});
 test('forget everything is asked twice, and the second yes counts for a few minutes and behind the lock', async () => {
   const { t, a, f } = await begun(); await lockIt(a, f); assert.equal((await a.e.run({ do: 'forgetEverything', sure: true, again: true })).ok, false, 'a second yes without a first'); const first = await a.e.run({ do: 'forgetEverything', sure: true }); assert.match(first.again!, /every device of yours.*Nobody can bring it back/);
   t.time += 6 * 60_000; await touch(a, f); assert.ok((await a.e.run({ do: 'forgetEverything', sure: true, again: true })).again, 'too long ago'); assert.equal((await a.e.run({ do: 'forgetEverything', sure: true, again: true })).need, 'finger'); assert.equal((await notes(a)).length, 1);

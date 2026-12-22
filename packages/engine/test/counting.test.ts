@@ -74,8 +74,11 @@ test('a yes counts on the device it was said on: another device, an Undo or a no
   const c = person(); await c.e.say('Paid 600 for dinner'); const yes = await counts(c.e, true); await c.e.run({ do: 'undo', change: yes.change! }); await c.live(60); assert.deepEqual(c.tries, []);
 });
 test('an answer that is held back stays, and is not drawn again to try for another', async () => {
-  const p = person(); await p.e.say('Paid 600 for dinner'); await p.go(200); await counts(p.e, true); await p.live(20); const n = p.sent.length; for (let i = 0; !(await leaves(p.e)).counts!.next?.name.startsWith('Was') && i < 20; i++) await p.go(1);
-  const held = (await leaves(p.e)).counts!.next!.name; assert.ok(held); const m = p.sent.length; assert.ok(m >= n); await p.e.run({ do: 'holdBack' }); assert.equal((await leaves(p.e)).counts!.next, undefined); await p.live(80); const names = (await leaves(p.e)).counts!.went.map((r) => r.name); assert.ok(names.length > 3); assert.ok(!names.includes(held));
+  // Which question comes next is chance, so this is lived through by twelve people.
+  for (let who = 0; who < 12; who++) {
+    const p = person(); await p.e.say('Paid 600 for dinner'); await p.go(200); await counts(p.e, true); await p.live(20); const n = p.sent.length; for (let i = 0; !(await leaves(p.e)).counts!.next?.name.startsWith('Was') && i < 20; i++) await p.go(1);
+    const held = (await leaves(p.e)).counts!.next!.name; assert.ok(held); const m = p.sent.length; assert.ok(m >= n); await p.e.run({ do: 'holdBack' }); assert.equal((await leaves(p.e)).counts!.next, undefined); await p.live(80); const names = (await leaves(p.e)).counts!.went.map((r) => r.name); assert.ok(names.length > 3); assert.ok(!names.includes(held));
+  }
 });
 test('with no connection it waits and tries three times more, and after a restart it goes on where it was', async () => {
   let cut = true; const sql = nodeSql(), p = person({ sql, cut: () => cut }); await p.e.say('Paid 600 for dinner'); await counts(p.e, true); await p.live(3, 0.25); assert.ok(p.tries.length >= 2 && p.tries.length <= 4); assert.deepEqual(p.sent, []); await p.live(3); assert.equal(p.tries.length, 4);

@@ -1,6 +1,6 @@
 # 121: The fixed instructions stay in the maker's cache, for everybody at once
 
-**M1, 22 December 2026.** The part in `workers/relay` is V3's to accept.
+**M1, 22 December 2026.** Accepted by the lead. V3 took over the part in `workers/relay`, with the three changes under "When it goes wrong".
 
 **Choice.** The instructions of the three jobs that Sonnet does (`understand`, `weigh`, `recall`) are kept in the maker's cache for an hour instead of five minutes. The relay looks every ten minutes whether they were read in the last 45. When they were not, it sends one small call that reads them, and the hour begins anew. When nobody has asked for thirty hours, it stops, and the next question starts it again.
 
@@ -46,8 +46,14 @@ The form of the answer is part of what is cached. So the cheapest call, the one 
 
 - **What new can be read, and by whom?** The relay's till holds, for each of three jobs, the time somebody last asked, for the whole service. It holds the numbers of the day's tickets already, and the log a line for each call. Nobody's words are in a keeping call.
 - **Who could misuse it?** Nobody outside can start it: it has no address, only a clock.
-- **What stops it from running away?** It takes its worst price out of the day's purse first, like every call, and stops when that is empty. At most three calls every 45 minutes.
+- **What stops it from running away?** It takes its worst price out of the day's purse first, like every call, and stops when that is empty. At most three calls every 45 minutes that cost anything.
 - **When that fails?** The instructions are written anew by the next question, as today. The log says `cold` when a keeping call found nothing to keep; always `cold` means that the two requests have drifted apart.
+
+## When it goes wrong
+
+- **No key, no clock.** Without `MODEL_KEY` it asks nobody, takes nothing from the day and writes nothing down.
+- **Cold three times running is seen.** The clock then ends in an error, which Cloudflare counts, and the Usage workflow, which looks three times a day, fails on it. It ends with the first call that finds them warm. The log alone would be read by nobody. That the runs of a clock stand in the same figures as requests is what Cloudflare's pages say; it has not been seen on the live service.
+- **No answer in time counts as done.** Such a call may be charged, so its worst price stands. Tried again every ten minutes, a bad evening at the model's side would have eaten the day that people need. A refusal costs nothing and is tried again after ten minutes.
 
 ## What would change our mind
 

@@ -53,22 +53,27 @@ export default {
 
 /** The fixed instructions are kept in the maker's cache for the whole service, so that a person who asks once an hour does not pay for writing them. It counts towards the day like any other call, and stops with it. */
 async function keepWarm(env: Env): Promise<void> {
-  if (!env.MODEL_KEY) return;
-  const till = env.TILL.getByName('till');
+  if (!env.MODEL_KEY) return;                              // no key: the clock finds nothing to do, and asks nothing
+  const till = env.TILL.getByName('till'); let cold = false;
   for (const name of await till.cooling([...KEPT]) as JobName[]) {
     const started = Date.now(), id = -started - KEPT.indexOf(name);       // no ticket: a number that no ticket can have
-    if (await till.take(id, keepWorst(name), Number(env.DAY_DOLLARS) * UNIT) !== 'ok') return;
+    if (await till.take(id, keepWorst(name), Number(env.DAY_DOLLARS) * UNIT) !== 'ok') break;
     try {
       const m = await new Anthropic({ apiKey: env.MODEL_KEY, maxRetries: 0, timeout: jobs[name].timeoutMs, logLevel: 'off' }).messages.create(keep(name));
-      await till.settle(id, units(name, m.usage)); await till.kept(name);
-      // `cold`: it was not there any more. Now and then is nothing. Every time means that it warms what nobody reads.
-      log({ event: m.usage.cache_read_input_tokens ? 'ok' : 'cold', route: `keep/${name}`, code: 200, ms: Date.now() - started, version: 1 });
+      await till.settle(id, units(name, m.usage)); const warm = !!m.usage.cache_read_input_tokens;
+      // `cold`: it was not there any more. Now and then is nothing. Three times running means that it warms what nobody reads.
+      if (await till.kept(name, warm) >= 3) cold = true;
+      log({ event: warm ? 'ok' : 'cold', route: `keep/${name}`, code: 200, ms: Date.now() - started, version: 1 });
     } catch (e) {
-      if (!(e instanceof APIConnectionTimeoutError)) await till.settle(id, 0);
+      // No answer in time: it may have been read, and it may be charged. So it counts as done, or every ten minutes would take the worst price from the people's day.
+      if (e instanceof APIConnectionTimeoutError) await till.kept(name); else await till.settle(id, 0);
       log({ event: 'error', route: `keep/${name}`, code: where(e), ms: Date.now() - started, version: 1 });
     }
   }
+  // Nobody reads the log each day. An invocation that ends in an error is counted by Cloudflare, and the Usage workflow fails on one of these.
+  if (cold) throw new Error(COLD);
 }
+export const COLD = 'the instructions were cold three times running';
 
 interface Asked { job: string; version: unknown; input: unknown; ticket: string }
 /** Exactly these four parts, or null. */

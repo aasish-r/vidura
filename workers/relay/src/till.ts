@@ -1,5 +1,6 @@
 // One small object for the whole service. It remembers which tickets were used today and what the day has cost. A ticket
-// names nobody, so neither does this. Everything goes at midnight UTC.
+// names nobody, so neither does this. The tickets and the sum go at midnight UTC. What stays is about three jobs and not about a person: when anybody last asked for
+// each, when its instructions were last kept warm, and how often running they had gone.
 import { DurableObject } from 'cloudflare:workers';
 import { due } from '@vidura/assistant/relay';
 import { log, today } from '@vidura/server';
@@ -43,5 +44,9 @@ export class Till extends DurableObject {
   private note(what: 'asked' | 'kept', job: string): void { const k = `${what}:${job}`, now = Date.now(); if (now - (this.ctx.storage.kv.get<number>(k) ?? 0) >= 600_000) this.ctx.storage.kv.put(k, now); }
   /** Which of these jobs want a keeping call now. */
   cooling(names: string[]): string[] { const at = (k: string) => this.ctx.storage.kv.get<number>(k) ?? 0; return names.filter((n) => due(Date.now(), at(`asked:${n}`), at(`kept:${n}`))); }
-  kept(job: string): void { this.note('kept', job); }
+  /** A keeping call was made. `warm`: did it find them? Not said when it had no answer. Gives back how often running it did not. */
+  kept(job: string, warm?: boolean): number {
+    this.note('kept', job); const k = `cold:${job}`, was = this.ctx.storage.kv.get<number>(k) ?? 0, n = warm === undefined ? was : warm ? 0 : was + 1;
+    if (n !== was) this.ctx.storage.kv.put(k, n); return n;
+  }
 }

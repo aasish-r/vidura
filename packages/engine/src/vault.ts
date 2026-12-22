@@ -17,6 +17,8 @@ export interface Vault {
   /** Take in and send, now. Also after `account.begin` or after this device was let in: from then on it goes by itself. */
   go(): Promise<void>;
   stop(): void;
+  /** Everything was forgotten. A round that still waits for the server ends when it comes back: it reads nothing, writes nothing and takes nothing in any more. */
+  end(): void;
   now(): number;
   /** These were just written here. Answers with what must be written in the same transaction. */
   send(changes: Change[]): Statement[];
@@ -35,6 +37,8 @@ interface Around { /** The connection is back, or this device has just come in. 
 
 const SAID: Partial<Record<State, Status['sync']>> = { none: 'none', synced: 'synced', waiting: 'waiting', offline: 'offline', resting: 'resting' };
 
+/** The records are gone, and with them whatever a round was still to do. */
+class Ended extends Error { override name = 'Ended'; }
 /** There is no server to listen to any more: it would only be asked again and again. */
 const GONE = new Set<State>(['removed', 'forgotten']);
 const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone), day = w.slice(0, 10); return `${day === c.today ? '' : `${spoken(c.f, day, c.today)}, `}${c.f.clock(w)}`; };
@@ -43,12 +47,13 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   /** While a change of ours is being written, sync's rows wait here to go with it. */
   let gather: Statement[] | undefined, sync: Sync | undefined, loop: Loop | undefined, hush = () => {}, shown: Status['sync'] = 'none', merge = mergeOf(o.life().store, o.life());
   const landed = (more: Statement[]) => { const life = o.life(), joining = merge.joining(); if (joining) life.joining = joining; else delete life.joining; o.land(more); };
-  let store: Store;
-  if (o.sql) { const { sql } = o; store = sqlStore((q, args) => sql.all(q, args), (mine) => { if (gather) gather.push(...mine); else { landed(mine); } }); }
-  else { const memory = new MemoryStore(); store = { slot: (n) => memory.slot(n), pending: (n) => memory.pending(n), boxes: (n) => memory.boxes(n), waiting: () => memory.waiting(), write(w) { memory.write(w); if (!gather) landed([]); } }; }
+  let real: Store, over = false; const open = (): void => { if (over) throw new Ended(); };
+  if (o.sql) { const { sql } = o; real = sqlStore((q, args) => sql.all(q, args), (mine) => { if (gather) gather.push(...mine); else { landed(mine); } }); }
+  else { const memory = new MemoryStore(); real = { slot: (n) => memory.slot(n), pending: (n) => memory.pending(n), boxes: (n) => memory.boxes(n), waiting: () => memory.waiting(), write(w) { memory.write(w); if (!gather) landed([]); } }; }
+  const store: Store = { slot(n) { open(); return real.slot(n); }, pending(n) { open(); return real.pending(n); }, boxes(n) { open(); return real.boxes(n); }, waiting() { open(); return real.waiting(); }, write(w) { open(); real.write(w); } };
   const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, ...(o.wait ? { wait: o.wait } : {}) });
   /** What others wrote is drawn once a round has taken it in, and not after each of the small things sync keeps for itself. */
-  const face = { receive: (cs: Uint8Array[]) => { merge.receive(cs); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u) } as ConstructorParameters<typeof Sync>[0]['merge'];
+  const face = { receive: (cs: Uint8Array[]) => { open(); merge.receive(cs); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u) } as ConstructorParameters<typeof Sync>[0]['merge'];
   let seen = false; const draw = () => { if (seen) { seen = false; o.refresh(); } };
 
   /** The newest change of mine that was handed to sync. */
@@ -85,7 +90,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     },
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
-    stop() { hush(); loop?.stop(); },
+    stop() { hush(); loop?.stop(); }, end() { over = true; hush(); loop?.stop(); },
     send: (changes) => (sync && changes.length ? send(changes) : []),
     reopened() { merge = mergeOf(o.life().store, o.life()); sync?.reread(); },
     status(c) {

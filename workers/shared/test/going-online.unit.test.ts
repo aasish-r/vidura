@@ -6,10 +6,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { decode, encode } from '../../../packages/sync/src/cbor.ts';
 import { carries, steps } from '../../online.ts';
-import { app, type App, BEFORE, type Device, folder, HERE, KEYS, type Kept, service, type Service, tidy, tree } from './service.ts';
-
-/** The oldest version whose vaults this one takes over: the last before the tables got their second step. Stays here for as long as anybody could have come from it. */
-const OLD = '1012ca03';
+import { app, type App, BEFORE, type Device, folder, HERE, KEYS, type Kept, OLD, service, type Service, tidy, tree } from './service.ts';
 
 const invites = async (s: Service, count: number): Promise<string[]> => { const r = await fetch(`${s.url}/v1/invites`, { method: 'POST', headers: { 'x-owner': KEYS.OWNER_KEY }, body: encode({ count, days: 1 }) as Uint8Array<ArrayBuffer> }); assert.equal(r.status, 200); return (decode(new Uint8Array(await r.arrayBuffer())) as { codes: string[] }).codes; };
 const letIn = async (a: App, old: Device, fresh: Device) => { const secret = a.secret(), [x, y] = await Promise.all([old.account.linkOther(secret), fresh.account.linkHere(secret)]); assert.equal(x.digits, y.digits); await Promise.all([x.letIn(), y.come()]); await fresh.sync.round(); };

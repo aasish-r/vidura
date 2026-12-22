@@ -37,7 +37,7 @@ What stands there since 21 December 2026 was put there by hand before anybody co
 
 - **None:** it goes on. A vault that was forgotten has no tables, so nothing half-old stays.
 - **Some:** it stops and names the number. If they are only left over from a check, start `go` once more and put that number into `anew`. That deletes them for good, and the vault begins anew. Invites and secrets stay. If one may be somebody's, speak to them first.
-- **`anew` is over with the first opening.** From then on the vault names its own version, and the script refuses to delete anything, whatever is typed.
+- **`anew` is over with the first opening.** From then on the vault names its own version, and Pages remembers the ones before, so the script refuses to delete anything, whatever is typed, also after going back to the old version.
 
 **There is no way back to that version once somebody has an account in the new one.** Tried: their devices keep all their records, but nothing is copied and nobody new comes in, until the newer version is there again. Then everything goes on, also what was said meanwhile. The page can go back to "Not open yet" at any time, and then nobody new begins.
 

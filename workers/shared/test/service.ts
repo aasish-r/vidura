@@ -9,6 +9,8 @@ import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 
 export const HERE = path.resolve(import.meta.dirname, '../../..');
+/** The oldest version whose vaults this one takes over: the last before the tables got their second step. Stays here for as long as anybody could have come from it. */
+export const OLD = '1012ca03';
 /** What was put online on 21 December 2026, before anybody could come in. No vault made there goes on. */
 export const BEFORE = '1969c6c6';
 export const KEYS = {

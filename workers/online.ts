@@ -118,12 +118,14 @@ export async function filled(h: Hands): Promise<number> {
 /** The commit whose vault answers now: by its own word, or from before it had one by that of Pages. `named`: it said so itself, so this script put it there. */
 export async function running(h: Hands): Promise<{ commit: string; named: boolean }> {
   const said = await h.fetch(`${BASE}/v1/pushKey`, { method: 'POST', body: encode({}) as Uint8Array<ArrayBuffer>, headers: { 'content-type': 'application/cbor' } }).then((r) => r.headers.get('x-vidura-version') ?? '', () => { throw new Stop('The address does not answer.', `Look at ${BASE} and at Cloudflare's own page about disturbances.`); });
-  return /^[0-9a-f]{7}$/.test(said) ? { commit: said, named: true } : { commit: online(h), named: false };
+  return /^[0-9a-f]{7}$/.test(said) ? { commit: said, named: true } : { commit: history(h)[0] ?? '', named: false };
 }
 /** True: the old vaults are to be deleted before the new version comes. Only for a version from before the first opening, only with the number that was counted, and never on a guess. */
 export async function theVaults(h: Hands, p: Plan): Promise<boolean> {
-  const file = 'workers/vault/src/tables.ts', { commit, named } = await running(h), was = steps(commit ? h.old(commit, file) : undefined), goOn = carries(was, steps(read(h, file)));
-  if (p.anew !== undefined && (goOn || named || !was)) throw new Stop('Nothing is started anew here.', named || goOn ? `The vaults made by ${commit} are people's, and they go on. Start again without --anew.` : 'It is not known which version is online, so nothing is deleted.');
+  const file = 'workers/vault/src/tables.ts', { commit, named } = await running(h), was = steps(commit ? h.old(commit, file) : undefined), here = steps(read(h, file)), goOn = carries(was, here);
+  // Somebody may have gone back to the old version after the opening. Then what answers is old, and the vaults are people's.
+  const opened = named || history(h).some((c) => c && carries(steps(h.old(c, file)), here));
+  if (p.anew !== undefined && (goOn || opened || !was)) throw new Stop('Nothing is started anew here.', opened || goOn ? `A version whose vaults go on was online already (now: ${commit || 'not known'}), so they are people's, and they go on. Start again without --anew.` : 'It is not known which version is online, so nothing is deleted.');
   if (goOn) { h.say(`  the vaults made by ${commit} go on in this version`); return false; }
   if (named) throw new Stop(`A step of the tables that ran in ${commit} was changed, so this version shuts everybody out.`, 'Put it back as it was, and add a new step at the end of STEPS in workers/vault/src/tables.ts.');
   const n = await filled(h), many = `${n} vault${n === 1 ? '' : 's'}`;
@@ -137,8 +139,8 @@ export function noPreview(h: Hands): string {
   if (n) throw new Stop(`There ${n === 1 ? 'is a preview deployment' : `are ${n} preview deployments`}.`, 'A page there could ask for a real person\'s passkey. Delete it at once (docs/server.md, "Deploying").');
   return 'there is no preview deployment';
 }
-/** The commit that is online, as Pages knows it. Empty when there is none. */
-export const online = (h: Hands): string => { const s = String(list(h.wrangler(['pages', 'deployment', 'list', '--project-name', PROJECT, '--environment', 'production', '--json']))[0]?.Source ?? ''); return /^[0-9a-f]{7,40}$/.test(s) ? s : ''; };
+/** The commits that were online, as Pages knows them, the newest first. Empty for one that it does not know. */
+export const history = (h: Hands): string[] => list(h.wrangler(['pages', 'deployment', 'list', '--project-name', PROJECT, '--environment', 'production', '--json'])).map((d) => { const s = String(d.Source ?? ''); return /^[0-9a-f]{7,40}$/.test(s) ? s : ''; });
 
 // --- After each part: a question to the real address that only the new version answers rightly ------------------------------------------------------------
 

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import { files, site as page } from '../../../apps/front/build.ts';
 import { askRelay, askVault, carries, go, type Hands, look, type Plan, Stop, steps } from '../../online.ts';
-import { BEFORE, folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
+import { BEFORE, OLD, folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
 
 after(tidy);
 const hands = (s: Service): Hands => ({ root: HERE, fetch: (at, init) => fetch(at.replace(/^https:\/\/[^/]+/, s.url), init), wrangler: () => '', api: async () => ({}), old: () => undefined, say: () => {}, wait: async () => {} });
@@ -26,7 +26,7 @@ function site(root: string, version: string): void {
 /** Cloudflare as the script sees it, with the real service behind the address: what is put online there answers from then on. */
 class Cloud implements Hands {
   root = tree('here'); version = 'abcdef1'; plan: Plan = { version: this.version, commit: this.version.padEnd(40, '0') }; was = tree(BEFORE); disk = folder('disk'); said: string[] = []; did: string[] = [];
-  secrets: Record<string, string[]> = { vault: ['ID_KEY', 'TICKET_KEY', 'OWNER_KEY', 'VAPID'], relay: ['TICKET_KEY'] }; previews: object[] = []; source = BEFORE.slice(0, 7); filled = 0; counts = true; size = 'Total Upload: 103 KiB / gzip: 30.19 KiB'; bucket = 'Public access via the r2.dev URL is disabled'; model?: Wish['model'];
+  secrets: Record<string, string[]> = { vault: ['ID_KEY', 'TICKET_KEY', 'OWNER_KEY', 'VAPID'], relay: ['TICKET_KEY'] }; previews: object[] = []; source = BEFORE.slice(0, 7); earlier: string[] = []; filled = 0; counts = true; size = 'Total Upload: 103 KiB / gzip: 30.19 KiB'; bucket = 'Public access via the r2.dev URL is disabled'; model?: Wish['model'];
   /** A part that fails when it is put online, or that comes online broken. */
   breaks?: 'vault' | 'relay' | 'front'; bad?: 'vault' | 'relay' | 'front';
   now = { vault: this.was, relay: this.was, front: this.was }; names: Record<string, string> = {}; #up?: Promise<Service>;
@@ -39,7 +39,7 @@ class Cloud implements Hands {
     const all = args.join(' '), which = /workers\/(vault|relay)/.exec(all)?.[1] as 'vault' | 'relay';
     if (all.startsWith('secret list')) return `a word of its own\n${JSON.stringify(this.secrets[which].map((name) => ({ name, type: 'secret_text' })))}`;
     if (all.startsWith('deploy --dry-run')) return this.size;
-    if (all.startsWith('pages deployment list')) return JSON.stringify(all.includes('preview') ? this.previews : [{ Id: '1', Source: this.source }]);
+    if (all.startsWith('pages deployment list')) return JSON.stringify(all.includes('preview') ? this.previews : [this.source, ...this.earlier].map((Source, i) => ({ Id: `${i}`, Source })));
     if (all.startsWith('r2 bucket')) return all.includes('dev-url') ? this.bucket : all.includes('domain') ? 'There are no custom domains connected to this bucket.' : 'name: vidura-files';
     this.did.push(all); if (all.includes('/anew/')) { this.filled = 0; return ''; }
     if (all.startsWith('pages deploy')) this.#put('front', this.version); else if (all.startsWith('deploy --config')) this.#put(which, /VERSION:(\w+)/.exec(all)![1]); else throw new Error(`nobody taught me ${all}`);
@@ -83,6 +83,8 @@ test('before anything is changed: whatever is not right ends it, and nothing was
 });
 test('starting anew: only with the number that was counted, and never again once this version is online', { timeout: 120_000 }, async () => {
   const c = new Cloud(); c.filled = 2; c.plan.anew = 2; assert.equal(await run(c), 'all is online'); assert.match(c.did[0], /workers\/vault\/anew\/wrangler\.jsonc/); assert.equal(c.did.length, 4);
+  // After the opening somebody went back to the old version, so that one answers and says no name.
+  const back = new Cloud(); back.filled = 2; back.plan.anew = 2; back.earlier = [OLD]; assert.match(await run(back), /people's, and they go on/); assert.deepEqual(back.did, []);
   // The next deployment. The vault says itself which version it is, whatever Pages thinks.
   c.did = []; c.filled = 2; assert.match(await run(c), /not known which version|people's, and they go on/); assert.deepEqual(c.did, []);
   // A later version, over one that the script put there and that knows its own name.

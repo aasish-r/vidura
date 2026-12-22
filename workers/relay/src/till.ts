@@ -5,6 +5,9 @@ import { DurableObject } from 'cloudflare:workers';
 import { due } from '@vidura/assistant/relay';
 import { log, today } from '@vidura/server';
 
+/** Here and not in index.ts: the runtime starts no Worker whose first file exports anything but handlers and classes. */
+export const COLD = 'the instructions were cold three times running';
+
 export class Till extends DurableObject {
   sql = this.ctx.storage.sql;
   private day = 0;

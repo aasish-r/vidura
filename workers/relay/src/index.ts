@@ -4,7 +4,7 @@ import Anthropic, { APIConnectionError, APIConnectionTimeoutError, InternalServe
 import { type Input, type JobName, jobs } from '@vidura/assistant/jobs';
 import { body, by, check, KEPT, keep, keepWorst, reply, units } from '@vidura/assistant/relay';
 import { log, readTicket, today, where } from '@vidura/server';
-import type { Till } from './till.ts';
+import { COLD, type Till } from './till.ts';
 
 export { Till } from './till.ts';
 
@@ -73,7 +73,6 @@ async function keepWarm(env: Env): Promise<void> {
   // Nobody reads the log each day. An invocation that ends in an error is counted by Cloudflare, and the Usage workflow fails on one of these.
   if (cold) throw new Error(COLD);
 }
-export const COLD = 'the instructions were cold three times running';
 
 interface Asked { job: string; version: unknown; input: unknown; ticket: string }
 /** Exactly these four parts, or null. */

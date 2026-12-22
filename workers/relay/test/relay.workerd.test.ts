@@ -4,7 +4,8 @@ import { type JobName, jobs } from '@vidura/assistant/jobs';
 import { by } from '@vidura/assistant/relay';
 import { today } from '@vidura/server';
 import type { Till } from '../src/till.ts';
-import relay, { COLD } from '../src/index.ts';
+import * as entry from '../src/index.ts';
+import { COLD } from '../src/till.ts';
 import { ask, E, main, post, ticket, till } from './ask.ts';
 
 const NOON = Date.UTC(2036, 11, 17, 12);
@@ -27,6 +28,10 @@ const spent = () => runInDurableObject(till() as never, (_: unknown, s: DurableO
   return [r.c, r.t ?? 0];
 }) as Promise<number[]>;
 const spend = (units: number) => runInDurableObject(till() as never, ((o: Till) => o.take(Math.floor(Math.random() * 2 ** 40), units, Infinity)) as never);
+
+const relay = entry.default;
+// A plain value among them, and the relay does not start at all once it is put online. These tests load it in another way and would not notice.
+test('the first file exports handlers and classes only', () => { for (const [k, v] of Object.entries(entry)) expect([k, k === 'default' ? 'function' : typeof v]).toEqual([k, 'function']); });
 
 describe('a question', () => {
   test('goes to the model with our prompt, the masked words and nothing about the person', async () => {

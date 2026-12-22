@@ -41,6 +41,7 @@ It changes two things for a moment and puts them back: it tells Android that the
 | Words are there after the app was stopped | Nothing | The encrypted records opened with the key from the phone's hardware |
 | Back; the web view stopped by force | Nothing | The page is where it was, and the app goes on |
 | Text shared from another app | Nothing | It waits in the say bar and was not sent |
+| A PDF and a bank statement shared from another app | Nothing. Both are made up, and are taken off the phone again | The PDF arrives whole. The statement is read, and its balance is in the test app's records |
 | Keys | Nothing | The seed survives a stop, and the key of the records is the same |
 | Sealed seed | Two fingerprints | It opens after a finger, each time |
 | A medicine, screen off and phone asleep | Nothing | It rings within 5 seconds of its time, and the lock screen does not name it |

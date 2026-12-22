@@ -22,7 +22,7 @@ const test = base.extend<{ quiet: undefined }>({
     context.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection/.test(m.text())) wrong.push(m.text()); });
     await use(undefined);
     for (const door of [ONE, TWO, THREE]) await world('mend', `${door}`);
-    await world('mode', 'reads'); await world('key', 'yes'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"150"}'); await world('leak'); await world('forgetSent');
+    await world('mode', 'reads'); await world('key', 'yes'); await world('ends', '0'); await world('apart', '0'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"150"}'); await world('leak'); await world('forgetSent');
     expect(wrong, 'no error in any page').toEqual([]);
   }, { auto: true }],
 });
@@ -67,6 +67,11 @@ const arrived = () => expect.poll(async () => { const all = await world<string[]
 async function onlyLocked(...words: string[]) {
   await arrived(); for (const w of words) expect(await world('holds', w), `${w}, on the server`).toEqual([]);
 }
+test('the first two requests of a first minute are ended half-way: the page sends them again without a word, and the person notices nothing', async ({ context }) => {
+  await world('ends', '2'); const page = await context.newPage(), sent: number[] = []; page.on('response', (r) => { if (r.url().endsWith('/v1/begin')) sent.push(r.status()); });
+  await page.addInitScript(() => { const all: string[] = []; Object.assign(window, { stood: all }); new MutationObserver(() => { const t = document.body?.innerText ?? ''; if (t !== all.at(-1)) all.push(t); }).observe(document, { subtree: true, childList: true, characterData: true }); });
+  await begun(page); expect(sent).toEqual([502, 502, 200]); expect((await page.evaluate(() => (window as unknown as { stood: string[] }).stood)).filter((t) => /invite (waits|is kept)|when there is a connection|needs a connection|resting/i.test(t))).toEqual([]);
+});
 test('the server keeps what is said only locked', async ({ context }) => {
   const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants');
   // The newest box may be the one from before the sentence. So the device itself has to say first that nothing waits any more.
@@ -214,6 +219,13 @@ test('before there is a key for the model: everything but its answers works and 
   await sayYes(page); await say(page, HARD); await expect(says(page, 'Kept. I am working from this device alone for now.')).toBeVisible(SLOW); expect(await heard()).toEqual([]);
   await world('key', 'yes'); await hasTask(page, 'Oil the gate', { timeout: 150_000 }); expect(await heard()).not.toEqual([]);
 });
+test('for the minutes in which the page is newer than the servers, or older: what is said is kept, the words are true, and it goes on by itself', async ({ context }) => {
+  const page = await context.newPage(), copy = page.locator('.title p'); await begun(page); await sayYes(page);
+  await world('apart', '1'); await say(page, HARD); await expect(says(page, 'Kept. I am working from this device alone for now.')).toBeVisible(SLOW); await say(page, 'Remind me to call the bank'); await goes(page, '#/devices'); await expect(copy).toHaveText(/^Waiting to be copied: /, SLOW); await expect(copy).not.toHaveText(/connection|newer|update/i); expect(await heard()).toEqual([]);
+  await world('apart', '0'); await hasTask(page, 'Call the bank'); await goes(page, '#/devices'); await expect(copy).toHaveText(/^Last locked copy: /, { timeout: 60_000 }); await hasTask(page, 'Oil the gate', { timeout: 150_000 });
+  await world('forgetHeard'); await world('apart', '-1'); await say(page, 'zephyr teacup lantern whisper'); await expect(says(page, 'Kept. This app has to be updated before I can read it.')).toBeVisible(SLOW); await goes(page, '#/devices'); await expect(copy).toHaveText(/^Last locked copy: /, SLOW); expect(await heard()).toEqual([]);
+  await world('apart', '0'); await page.reload(); await expect.poll(async () => (await heard()).length, { timeout: 60_000 }).toBeGreaterThan(0);
+});
 test('somebody at an open browser: with the sheet closed no key is made and nobody is taken out, and what they ask for is on every page of the other device, where one tap ends it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const one = await context.newPage(); await one.goto(at(ONE)); await sheet(page, 'closed');
   await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await expect(button(page, 'I have neither. Ask for a new key')).toBeVisible(SLOW); await expect(page.locator('[data-paper]')).toHaveCount(0);
@@ -242,6 +254,12 @@ test('a new key on paper: it is in the list and in the bell of the other device 
 });
 test('a passkey beside a key on paper: the lock is asked for before the passkey is made', async ({ context }) => {
   const page = await withFinger(context); await begun(page); const key = await paperKey(page); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await typeKey(page, key); await expect(says(page, 'Locked with your fingerprint')).toBeVisible(SLOW); await comeIn(page, TWO);
+});
+test('about use: a yes sends nothing on that day, and a line to the makers goes by its tap, with nothing that says who', async ({ context }) => {
+  const page = await context.newPage(), out: { url: string; body: string; names: string[] }[] = []; context.on('request', (r) => { if (/\/v1\/(count|words)$/.test(r.url())) out.push({ url: r.url(), body: r.postData() ?? '', names: Object.keys(r.headers()) }); });
+  await begun(page); await goes(page, '#/leaves'); await button(page, 'Yes, it may answer').click(); await expect(button(page, 'Stop answering')).toBeVisible(); await expect(says(page, 'Somebody said yes to answering.')).toBeVisible(SLOW); await page.waitForTimeout(1500); expect(out).toEqual([]);
+  const form = page.locator('.makers form'); await form.getByRole('textbox').fill('quagmire lanterns for two'); await button(page, 'Show me what goes').click(); await expect(button(page, 'Send it')).toBeVisible(); expect(out).toEqual([]); await button(page, 'Send it').click(); await expect(form.getByText(/^Sent\./)).toBeVisible(SLOW);
+  expect(out).toHaveLength(1); const m = JSON.parse(out[0].body) as Record<string, unknown>; expect(Object.keys(m).sort()).toEqual(['first', 'kind', 'on', 'ticket', 'words']); expect([m.words, m.on, m.first]).toEqual(['quagmire lanterns for two', 'web', true]); expect(out[0].names).not.toContain('authorization');
 });
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);

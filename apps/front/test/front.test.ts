@@ -22,6 +22,13 @@ test('a question reaches the relay with its words and nothing about who asks', a
   assert.deepEqual([...got[0].request.headers.keys()].sort(), ['content-length', 'content-type']);
   assert.equal(got[0].request.url, 'https://relay/v1/ask'); assert.equal(await got[0].request.text(), '{"job":"understand"}');
 });
+test('so do an answer about use and what somebody tells us, and only the sums carry the key that reads them', async () => {
+  for (const path of ['/v1/count', '/v1/words', '/v1/sums']) {
+    const { got } = await pass(path, { method: 'POST', body: '{}', headers: { ...PRIVATE, 'x-count': 'k' } });
+    assert.deepEqual(got.map((g) => [g.to, g.request.url]), [['relay', `https://relay${path}`]]);
+    assert.deepEqual([...got[0].request.headers.keys()].sort(), ['content-length', 'content-type', ...(path === '/v1/sums' ? ['x-count'] : [])]);
+  }
+});
 test('everything else goes to the vault as it came', async () => {
   for (const path of ['/v1/push', '/v1/live', '/v1/ask/x', '/v1/']) {
     const { got } = await pass(path, { method: 'POST', body: 'b', headers: PRIVATE });
@@ -42,6 +49,10 @@ test('the phone app may call from its own page, and no other site may', async ()
   for (const origin of ['http://localhost', 'https://localhost.example', 'https://localhost:8443', 'https://x.vidura-app.pages.dev', 'null']) {
     assert.equal((await from(origin)).answer.headers.get('access-control-allow-origin'), null, origin); assert.equal((await from(origin, 'OPTIONS')).answer.status, 403, origin);
   }
+});
+test('a Worker that was ended half-way is said so, in a form that the phone app can read', async () => {
+  const ended = { fetch: async () => { throw new Error('exceeded'); } };
+  for (const path of ['/v1/begin', '/v1/ask']) { const r = await (onRequest as unknown as (c: object) => Promise<Response>)({ request: new Request(`https://vidura-app.pages.dev${path}`, { method: 'POST', body: 'b', headers: { origin: 'https://localhost' } }), env: { VAULT: ended, RELAY: ended } }); assert.deepEqual([r.status, r.headers.get('access-control-allow-origin')], [502, 'https://localhost']); }
 });
 
 test('the files the address needs come from the settings', () => {

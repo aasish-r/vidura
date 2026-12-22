@@ -1,4 +1,5 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-# The saved answers for the short form: the first two sets
-ask.mjs --as short-used --ways next --set used --max-tokens 60000
-ask.mjs --as short-used3 --ways next --set used3 --max-tokens 38000
+# The saved answers for the short form: the first cases
+ask.mjs --as short-dev --ways next --set dev --max-tokens 32000
+ask.mjs --as short-held --ways next --set held --max-tokens 20000
+ask.mjs --as short-fresh --ways next --set fresh --max-tokens 28000

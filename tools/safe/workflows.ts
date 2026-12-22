@@ -52,11 +52,15 @@ export function faults(name: string, yaml: string): string[] {
     if (/\bnpm exec\b|\b(pnpm|yarn|bunx?) /.test(r)) say('packages come only through npm ci');
     if (/\$\{\{[^}]*\b(github\.event|github\.head_ref|github\.ref_name|inputs)\b/.test(r) && !action) say('text from outside stands inside a command. Hand it over in env');
   }
+  // What stands in a cache of main is read by every branch, so one workflow fills it, on main, and everybody else only reads. The one exception is the key that test builds are signed with.
+  if (name !== 'caches.yml') for (const step of text.split(/^(?=\s+- )/m)) if (/uses: actions\/cache(\/save)?@/.test(step) && !/key: android-test-key-1\b/.test(step)) say('fills a cache, which only caches.yml may do');
+  if (/^[^\n]*(^|[\s{,])cache:/m.test(text)) say('lets a setup action fill a cache, which only caches.yml may do');
   if (action) return bad;
 
   if (/\b(pull_request_target|workflow_run|issue_comment)\b/.test(head)) say('starts with our rights for somebody else\'s code or words');
   if (!/^permissions:\s*\{ contents: read \}\s*$/m.test(head)) say('does not begin with permissions: { contents: read }');
   if (/\bsecrets\b/.test(head)) say('a secret stands above the jobs, where every step gets it');
+  if (name === 'caches.yml') for (const { name: job, text: t } of jobs) if (!/^ {4}if: github\.ref == 'refs\/heads\/main'$/m.test(t)) say('may fill a cache from another branch than main', job);
   for (const { name: job, text: t } of jobs) {
     const key = `${name}/${job}`, asks = [...t.matchAll(/^\s+permissions:\s*(.*?)\s*$/gm)].map((m) => m[1]), writes = RIGHTS[key]?.includes('contents: write');
     if (asks.some((a) => a !== RIGHTS[key])) say('asks for more rights', job);
@@ -69,7 +73,7 @@ export function faults(name: string, yaml: string): string[] {
     if (/^ {4}env:.*\bsecrets\b|^ {4}env:\s*$(\n {6,}.*)*\bsecrets\b/m.test(t)) say('a secret is given to the whole job, and not to the step that needs it', job);
     if (runs(t).some((r) => BUSY.test(r))) say('builds or tests beside a secret', job);
     if (runs(t).some((r) => /\$\{\{[^}]*\bsecrets\b/.test(r))) say('a secret stands inside a command. Hand it over in env', job);
-    if (/uses: (actions\/cache|\S+@\S+)/.test(t.replace(/uses: actions\/(checkout|setup-node|download-artifact|upload-artifact)@\S+/g, '')) || /\bcache:/.test(t)) say('uses a cache or a foreign action beside a secret', job);
+    if (/uses: (actions\/cache|\.\/\.github\/actions\/(packages|gradle|browsers)|\S+@\S+)/.test(t.replace(/uses: actions\/(checkout|setup-node|download-artifact|upload-artifact)@\S+/g, '')) || /\bcache:/.test(t)) say('uses a cache or a foreign action beside a secret', job);
   }
   return bad;
 }

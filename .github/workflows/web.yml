@@ -15,9 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 24, cache: npm }
-      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/packages
       - run: node apps/web/tools/colours.ts
       - name: Build, and weigh the first screen
         working-directory: apps/web
@@ -48,9 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 24, cache: npm }
-      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/packages
       - run: npx vite build --mode pictures
         working-directory: apps/web
       - uses: ./.github/actions/browsers
@@ -65,9 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 24, cache: npm }
-      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
         with: { names: 'chromium' }
         timeout-minutes: 12
@@ -80,9 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 24, cache: npm }
-      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
         with: { names: 'chromium webkit' }
         timeout-minutes: 12
@@ -106,9 +98,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 24, cache: npm }
-      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
         with: { names: 'chromium' }
         timeout-minutes: 12

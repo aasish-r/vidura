@@ -21,8 +21,8 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['an action by half a commit', 'check.yml', CHECKOUT, 'uses: actions/checkout@fbc6f39', /not named by its full commit/],
   ['an image by its name', 'check.yml', CHECKOUT, 'uses: docker://node:24', /not named by its full commit/],
   ['a commit without a version', 'check.yml', / # v5\.1\.0/, '', /does not say its version/],
-  ['install scripts', 'check.yml', 'npm ci --ignore-scripts', 'npm ci', /is not "npm ci --ignore-scripts"/],
-  ['a package outside the lock', 'check.yml', 'npm ci --ignore-scripts', 'npm ci --ignore-scripts && npm install --no-save left-pad', /npm install/],
+  ['install scripts', 'deploy.yml', 'npm ci --ignore-scripts', 'npm ci', /is not "npm ci --ignore-scripts"/],
+  ['a package outside the lock', 'deploy.yml', 'npm ci --ignore-scripts', 'npm ci --ignore-scripts && npm install --no-save left-pad', /npm install/],
   ['a program fetched by name', 'check.yml', 'npm run types', 'npx --yes left-pad', /npx --yes/],
   ['no rights named', 'check.yml', 'permissions: { contents: read }\n', '', /does not begin with permissions/],
   ['all rights', 'check.yml', '{ contents: read }', 'write-all', /does not begin with permissions/],
@@ -39,6 +39,11 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['all secrets at once', 'usage.yml', '${{ secrets.CLOUDFLARE_READ_TOKEN }}', '${{ toJSON(secrets) }}', /without naming them/],
   ['the tests beside a secret', 'usage.yml', '      - run: node workers', '      - run: npm run check\n      - run: node workers', /builds or tests beside a secret/],
   ['a cache beside a secret', 'usage.yml', '{ node-version: 24 }', '{ node-version: 24, cache: npm }', /cache/],
+  ['a cache beside a secret, through an action of ours', 'usage.yml', '      - run: node workers', '      - uses: ./.github/actions/packages\n      - run: node workers', /cache/],
+  ['a cache filled by a branch', 'check.yml', '      - run: npm run types', '      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0\n        with: { path: ~/.npm, key: npm-1 }\n      - run: npm run types', /only caches\.yml may do/],
+  ['a cache filled at the end by itself', 'android.yml', 'key: android-test-key-1', 'key: npm-1', /only caches\.yml may do/],
+  ['a cache filled by a setup action', 'deploy.yml', '{ node-version: 24 }', '{ node-version: 24, cache: npm }', /lets a setup action fill a cache/],
+  ['caches filled from any branch', 'caches.yml', "    if: github.ref == 'refs/heads/main'\n", '', /another branch than main/],
   ['a build beside the right to write', 'shots.yml', '      - name: Keep the new', '      - run: node tools/shots/render.mjs\n      - name: Keep the new', /more than git/],
 ];
 for (const [what, file, from, to, found] of SPOILED) test(`it is found: ${what}`, () => {

@@ -16,17 +16,14 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 24, cache: npm }
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
-        with: { distribution: temurin, java-version: 21, cache: gradle }
-      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/gradle
       - run: npm run build -w @vidura/web && node apps/android/build.ts
 
       - name: Test, look over, and build
         working-directory: apps/android
         env: { BUILD_NUMBER: '${{ github.run_number }}' }
-        run: ./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
+        run: ../../tools/again.sh ./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
       - name: What came out
         if: always()
         working-directory: apps/android/app/build
@@ -93,11 +90,11 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 24, cache: npm }
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
-        with: { distribution: temurin, java-version: 21, cache: gradle }
-      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/gradle
+      # Fetched first, so that a download that is refused is not taken for a test that fails.
+      - run: ../../tools/again.sh ./gradlew compileDebugUnitTestKotlin --console=plain
+        working-directory: apps/android
       - run: node apps/android/breaks.mjs
 
   # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
@@ -109,9 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 24, cache: npm }
-      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/packages
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with: { name: apks, path: out }
       - name: Allow KVM

@@ -15,9 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 24, cache: npm }
-      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/packages
       - run: node --test packages/sync/test/sync.test.ts
         env: { RUNS: 4000 }
       - run: node packages/sync/tools/bench.ts 50000
@@ -28,8 +26,6 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 24, cache: npm }
-      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/packages
       - run: node packages/sync/tools/mutate.ts
         env: { SHARE: '${{ matrix.share }}/4' }

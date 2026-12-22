@@ -25,6 +25,11 @@ test('the first look shows the same day and the same bell as all the records do,
     assert.ok(compared >= 8); assert.equal(look.day(addDays(TODAY, 40)), undefined, 'a day it cannot know is not answered'); e.stop(); sql.db.close();
   }
 });
+test('the first look only looks: it does not fetch the rules for reading a sentence, which would hold up the day it is making', async () => {
+  const sql = kept(longLife(3000)); let fetched = 0; const o = { ...options(NOW, 'meera'), reading: () => { fetched++; return import('../src/reading.ts'); } }, rest = () => new Promise<void>((r) => { setTimeout(r, 1); }); let day: unknown;
+  const rows = await readFirst(sql, o, (_, of) => { void of(TODAY)!.then((d) => { day = d; }); }, rest); assert.ok(rows && day, 'the day was there before everything had been read'); await new Promise((r) => { setTimeout(r, 50); }); assert.equal(fetched, 0);
+  const e = createEngine({ ...o, sql, rows: () => rows }); assert.equal((await e.say('Dentist today at 9 pm')).state, 'done'); assert.equal(fetched, 1, 'the engine fetches them, and once'); e.stop();
+});
 test('the records read in pieces are the records read at once', () => {
   const sql = kept(longLife(3000)); let pieces = 0, rows: Rows | undefined; for (const g = reading(sql); ;) { const x = g.next(); if (x.done) { rows = x.value; break; } pieces++; }
   assert.ok(pieces >= 3); assert.equal(load(sql, () => 1, () => 'bbbb', rows).store.face(), load(sql, () => 1, () => 'bbbb').store.face());

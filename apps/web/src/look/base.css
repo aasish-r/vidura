@@ -25,6 +25,10 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
 .phone { display: block; max-width: 560px; margin: 0 auto; min-height: 100dvh; padding-bottom: calc(var(--say) + 24px + var(--safe) + var(--keyboard)); }
 /* What is read never runs under the phone's clock, also where the bar above scrolls away with the page. */
 body::before { content: ''; position: fixed; z-index: 3; top: 0; left: 0; right: 0; height: var(--roof); background: var(--canvas); }
+/* Before it is known who is there. The name comes only when that takes a second. */
+.opening { padding: calc(28px + var(--roof)) 20px; }
+.opening .wordmark { animation: named 1ms 1s backwards; }
+@keyframes named { from { opacity: 0; } }
 .cannot { padding: calc(28px + var(--roof)) 20px 28px; display: grid; gap: 20px; justify-items: start; }
 
 @media (prefers-reduced-motion: no-preference) {

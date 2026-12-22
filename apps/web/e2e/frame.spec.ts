@@ -490,3 +490,58 @@ test('leaving what did not fit is said on the page, with an Undo that brings the
   await page.locator('main .card').getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(choice).toHaveCount(1);
 });
+
+test('every night of the week that was measured says how long it was, the short one too', async ({ page, look }) => {
+  test.skip(look === 'large' || look === 'zoomed');
+  await open(page, look === 'laptop' ? '' : '#/week/2026-12-17');
+  await expect(page.locator('.block.sleep.first > span[aria-hidden]')).toHaveText(['7h 10', '7h 30', '6h 40', '7h 20']);
+  expect(await page.locator('.block.sleep.first').evaluateAll((all) => all.filter((b) => { const w = b.querySelector('span')!.getBoundingClientRect(), o = b.getBoundingClientRect(); return w.top < o.top - 0.5 || w.bottom > o.bottom + 0.5; }).length)).toBe(0);
+});
+
+test('in the week what is there every day steps back, and what belongs to one day has its fill', async ({ page, look }) => {
+  test.skip(look !== 'light' && look !== 'dark' && look !== 'laptop');
+  await open(page, look === 'laptop' ? '' : '#/week/2026-12-17'); await expect(page.locator('.block.daily').first()).toBeVisible();
+  const seen = await page.locator('.day-column').evaluateAll((days) => days.flatMap((d) => [...d.querySelectorAll<HTMLElement>('.block:not(.sleep, .sleepAhead)')].map((b) => ({ day: d.querySelector('h2 .hidden')!.textContent!.slice(0, 3), name: (b.querySelector('.name, a') ?? [...b.children].find((x) => !/^\d|^, /.test(x.textContent!)))!.textContent!, written: !!b.querySelector('.block-name'), filled: getComputedStyle(b).backgroundColor !== getComputedStyle(b.parentElement!).backgroundColor || getComputedStyle(b).color !== getComputedStyle(document.querySelector('.block.daily')!).color, edge: getComputedStyle(b).borderTopColor !== 'rgba(0, 0, 0, 0)' }))));
+  // Today's own ground is as light as a block, so there it is the words that are grey or dark.
+  expect(seen.filter((b) => b.name === 'Wind down').map((b) => b.filled)).not.toContain(true);
+  expect(seen.filter((b) => b.name === 'Dinner').map((b) => [b.day, b.filled])).toEqual([['Thu', false], ['Fri', true], ['Sat', false], ['Sun', false]]);   // on Fridays it is later, after guitar
+  expect(seen.filter((b) => !['Wind down', 'Dinner'].includes(b.name)).filter((b) => !b.filled)).toEqual([]);
+  expect(seen.filter((b) => !b.filled && !b.edge)).toEqual([]);
+  expect([...new Set(seen.filter((b) => !b.filled).map((b) => b.written))]).toEqual([look === 'laptop']);   // on a phone the outline alone, and never "Win…"
+});
+
+// ---- What the walk beside the drawings found
+
+test('on a laptop how a day closed is told once, beside the day that stands at the left', async ({ page, look }) => {
+  test.skip(look !== 'laptop' && look !== 'light');
+  await page.goto('/?demo=2026-12-18T07:10#/night/2026-12-17'); await expect(page.getByRole('heading', { name: 'Thursday, closed' })).toBeVisible(); await filled(page);
+  await expect(page.getByText('Friday 18 December', { exact: true })).toHaveCount(1); await expect(page.getByText('Last night · not seen')).toHaveCount(1);
+  await expect(page.locator('main h1')).toHaveCount(1);
+});
+
+test('on a laptop small lines begin where the words above them begin, and no line of Vidura touches a card', async ({ page, look }) => {
+  test.skip(look !== 'laptop');
+  const wrong: string[] = [];
+  for (const at of ['#/sealed', '#/leaves', '#/known/amma', '#/card', '#/reads', '#/recovery', '#/entries', '#/goal/goa', '#/goal/home', '#/fact/garden']) {
+    await open(page, at);
+    wrong.push(...await page.evaluate((at) => {
+      const text = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, out: string[] = [], main = document.querySelector('main')!, lead = main.querySelector('.title h1, .voice');
+      for (const f of main.querySelectorAll('.foot')) if (lead && Math.abs(text(f).left - text(lead).left) > 1) out.push(`${at} ${f.textContent!.slice(0, 30)}: ${Math.round(text(f).left - text(lead).left)}`);
+      for (const l of main.querySelectorAll('.line')) { const next = l.nextElementSibling?.querySelector('.card, .chart, a, p') ?? l.nextElementSibling; if (next && next.getBoundingClientRect().top - l.querySelector('.voice')!.getBoundingClientRect().bottom < 6) out.push(`${at} touches: ${l.textContent!.slice(0, 30)}`); }
+      return out;
+    }, at));
+  }
+  expect(wrong).toEqual([]);
+});
+
+test('whatever shows words is called by them, so that a voice can press it', async ({ page, look }) => {
+  test.skip(look !== 'light' && look !== 'laptop'); const wrong: string[] = [];
+  const look_ = async (at: string) => wrong.push(...await page.evaluate((at) => [...document.querySelectorAll<HTMLElement>('a, button, input, textarea, select')].flatMap((e) => {
+    const name = e.getAttribute('aria-label'); if (!name || !e.checkVisibility()) return [];
+    const seen = ('placeholder' in e ? (e as HTMLInputElement).placeholder : [...e.childNodes].filter((n) => !(n instanceof Element && n.matches('.hidden, svg, [aria-hidden]'))).map((n) => n.textContent).join('')).trim().replace(/\s+/g, ' ');
+    return !/\p{L}{2,}/u.test(seen) || name.toLowerCase().includes(seen.toLowerCase()) ? [] : [`${at} shows "${seen}" and is called "${name}"`];
+  }), at));
+  for (const at of ['', '#/week/2026-12-17', '#/tasks/personal', '#/track', '#/notes', '#/note/places', '#/entries', '#/known', '#/sealed', '#/reads', '#/you', '#/bell', '#/devices']) { await open(page, at); await look_(at || 'day'); }
+  await page.goto('/?demo=new'); await page.getByRole('button', { name: 'By my name' }).click(); await look_('hello, by name'); await page.goto('/?demo=new#/'); await page.reload(); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await look_('the first words');
+  expect(wrong).toEqual([]);
+});

@@ -35,7 +35,8 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   },
 
   task(c, { id }) {
-    const t = c.s.thing(id), done = t.state === 'done', h = nextDay(c, t), due = t.due?.day, parent = c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
+    const t = c.s.find(id); if (!t) return { title: '', done: false, notes: [], facts: [], thread: [], buttons: [] };   // forgotten, perhaps on another device while the page was open
+    const done = t.state === 'done', h = nextDay(c, t), due = t.due?.day, parent = c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
     const notes: { text: string; tone?: 'attention' }[] = [];
     if (!done && due === c.today) notes.push({ text: L.lastDayToday, tone: 'attention' });
     if (!done && !h && !t.rule && due !== c.today) notes.push({ text: L.noDayYet });

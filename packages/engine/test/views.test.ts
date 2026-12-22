@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canon } from '@vidura/core';
-import type { In, ViewName } from '../src/api.ts';
+import { answers } from '../src/answers/index.ts';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
+import { ALL } from './every-view.ts';
 
 const TODAY = '2026-12-17';
-export const ALL: [ViewName, In<ViewName>[]][] = [['day', ['2026-12-16', TODAY, '2026-12-19', '2027-03-01'].map((day) => ({ day }))], ['week', [TODAY, '2026-12-21'].map((day) => ({ day }))], ['night', ['2026-12-15', '2026-12-16', TODAY].map((day) => ({ day }))], ['words', [{ day: TODAY }, { day: '2026-12-01' }]], ['said', [{ id: 'said1' }, { id: 'none' }]], ['turn', [{ id: 'said1' }]], ['couldSay', [{}, { here: { to: 'notes' } }]], ['whatNow', [{}]], ['bell', [{}]], ['tasks', [{ side: 'work' }, { side: 'personal' }]], ['task', [{ id: 'electricity' }]], ['track', (['goals', 'money', 'body', 'time'] as const).map((page) => ({ page }))]];
-
+test('every view there is has a test here', () => assert.deepEqual([...new Set(ALL.map(([v]) => v))].sort(), Object.keys(answers).sort()));
 test('a view never writes: after every view the records, the history and the clock are the same', async () => {
   const e = demoEngine(), s = e.store, before = canon([s.snapshot(), [...s.log]]); for (const [v, ins] of ALL) for (const i of ins) await e.once(v, i as never); assert.equal(canon([s.snapshot(), [...s.log]]), before); const d = s.drain(); void d;
 });
@@ -48,6 +48,12 @@ test('someone who never records sleep: for a week, each day turns at 04:00 and l
   const d = await e.once('day', { day: '2026-12-28' }); assert.deepEqual([d.isToday, d.sleptBefore.known, d.sleptBefore.text, !!d.now], [true, false, 'Last night · not seen', true]);
 });
 test('Friday morning after a recorded waking on Thursday only: it is Friday', async () => { const e = demoEngine({ at: Date.UTC(2026, 11, 18, 1, 40) }), d = await e.once('day', { day: '2026-12-18' }); assert.equal(e.ctx().today, '2026-12-18'); assert.equal(d.now, '07:10'); assert.equal(d.sleptBefore.known, false); });
+test('counted things: a month with nothing noted says so, and minutes too few for an hour are minutes', async () => {
+  const e = demoEngine(); e.change(() => e.store.commit('meera', [{ id: 'migraine', role: 'line', name: 'Migraine', by: 'meera', via: 'said', page: 'body', line: { unit: 'count', shape: 'sum', kind: 'body' } }, ...['2026-10-20', '2026-12-05'].map((day, i) => ({ id: `mi${i}`, act: 'do' as const, by: 'meera', via: 'said' as const, state: 'done' as const, when: { day }, effects: [{ thing: 'migraine', kind: 'reads' as const, n: 1, unit: 'count' }] })), { id: 'short', act: 'do', by: 'meera', via: 'said', state: 'done', when: { day: '2026-12-11', start: '2026-12-11T20:00', minutes: 5 }, effects: [{ thing: 'reading', kind: 'reads', n: 5, unit: 'min' }] }, { id: 'reading', role: 'line', name: 'Reading', by: 'meera', via: 'said', page: 'time', line: { unit: 'min', shape: 'mean', kind: 'time' } }]));
+  const card = (await e.once('track', { page: 'body' })).groups[0].cards.find((x) => x.id === 'migraine')!; assert.deepEqual(card.bars!.map((b) => [b.label, b.text]), [['October', '1'], ['November', 'none noted'], ['December', '1']]);
+  assert.equal((await e.once('track', { page: 'time' })).groups[0].cards[0].bars!.find((b) => b.label === 'Reading')!.text, '5m');
+});
+test('a payment cannot be moved to a day that has not come', async () => { const e = demoEngine(), was = e.store.face(); assert.equal((await e.run({ do: 'move', id: 'h24', day: '2026-12-20' })).ok, false); assert.equal((await e.run({ do: 'edit', id: 'h24', set: { day: '2026-12-20' } })).ok, false); assert.equal(e.store.face(), was); assert.ok((await e.run({ do: 'move', id: 'h24', day: '2026-12-12' })).ok); });
 test('an opened task reads like a note: what is due, what it costs, and no guess shown as a fact', async () => {
   const e = demoEngine(), t = await e.once('task', { id: 'electricity' }); assert.deepEqual(t.facts.map((f) => [f.label, f.value]), [['Amount', '₹1,840'], ['Due', 'Today, 17 December'], ['For', 'November']]);
   await e.run({ do: 'edit', id: 'electricity', set: { minutes: 15 } }); assert.ok((await e.once('task', { id: 'electricity' })).facts.some((f) => f.label === 'Takes' && f.value === '15 min'));

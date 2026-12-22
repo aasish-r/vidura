@@ -30,11 +30,11 @@ test('what is asked before the database is open is answered when it is; a change
   s.detach(); const held = client.run({ do: 'tick', id: 'review1', done: true }); await rest(); s.attach(demoEngine()); assert.ok((await held).ok); await rest(); assert.equal(draws, 2, 'the same day after the move, then the tick'); stop(); close();
 });
 test('a worker that never spoke did not load: the page is told, and nothing waits for ever. One that spoke is not called broken', async () => {
-  const { s, client, close } = pair(), troubles: unknown[] = []; client.status((x) => troubles.push(x.trouble)); const asked = assert.rejects(client.once('tasks', { side: 'work' }), /NotOpen/); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); await asked; assert.deepEqual(troubles, ['broken']);
+  const { s, client, close } = pair(), troubles: unknown[] = []; client.status((x) => troubles.push(x.trouble)); const asked = assert.rejects(client.once('tasks', { side: 'work' }), /NotOpen/); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); await asked; assert.deepEqual(troubles, ['broken']); await assert.rejects(client.run(DO[0]), /NotOpen/, 'nor what is asked later'); const later: unknown[] = []; client.status((x) => later.push(x.trouble)); assert.deepEqual(later, ['broken'], 'and who comes late is told');
   s.attach(demoEngine()); await rest(); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); assert.deepEqual(troubles, ['broken', undefined]); close();
 });
 test('a fault crosses with its kind only', async () => {
-  const { s, client, close } = pair(); s.attach(demoEngine()); await assert.rejects(client.once('task', { id: 'a secret name' }), (e: Error) => !e.message.includes('secret')); close();
+  const { s, client, close } = pair(); s.attach(demoEngine()); await assert.rejects(client.once('a secret name' as 'task', { id: 'x' }), (e: Error) => !e.message.includes('secret')); close();
 });
 test('another worker takes over: watches go on, a question is asked again, and a command that was under way is not sent twice', async () => {
   const one = new MessageChannel(), two = new MessageChannel(), client = connect(one.port1 as unknown as Port), days: unknown[] = [], ran: Command[] = []; client.watch('day', { day: TODAY }, (d) => days.push(d));

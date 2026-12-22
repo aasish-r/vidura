@@ -1,19 +1,20 @@
 // What was said, word for word, and what each sentence became.
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec } from '@vidura/core';
+import { tongue } from '@vidura/assistant';
 import type { Go, Row, Turn } from '../api.ts';
 import { spoken, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
 import { type Reply, replyOf, waitedOut } from '../reply.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { isFirst, placeRow } from './first.ts';
+import { isFirst, placeRow, understood } from './first.ts';
 import { shortDate } from './drawing.ts';
 import { dayRow, goTo, spent, suggest, taskRow } from './rows.ts';
 import { usedIn } from './you.ts';
 
 export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'said');
 /** The records a sentence made, and the changes it caused. */
-export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: c.s.witnessedBy(id).filter((r) => r.id !== id), changed: [...c.s.log.values()].filter((x) => x.from === id && !x.undoes) });
+export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: c.s.witnessedBy(id).filter((r) => r.id !== id), changed: c.s.causedBy(id) });
 const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causes(c, id).changed.flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'state').map((o) => o.id)))].filter((x) => x !== id);
 /** Something was said back that is worth opening again. "Kept." is not, also where a model read the sentence and found nothing but words in it. */
 const hasAnswer = (h: Happening): boolean => { const r = replyOf(h); return !!r?.line && r.state !== 'kept' && !(r.state === 'done' && !!r.deeds?.length && r.deeds.every((d) => d.do === 'words')); };
@@ -46,11 +47,12 @@ export const usedCount = (c: Ctx, h: Happening): number => { const u = usedIn(c,
 const rings = (r: Rec): boolean => isThing(r) ? !!r.rule?.at : r.state === 'planned' && !!r.when.start;
 /** An answer, drawn again. Its words and its figures are the ones it gave; the rows are read fresh, because a record may have moved since. */
 export function turnOf(c: Ctx, h: Happening): Turn {
-  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && [...c.s.log.values()].some((x) => x.undoes === r.change), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = isFirst(c, h, (id) => madeBy(c, id));
+  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = isFirst(c, h, (id) => madeBy(c, id));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = r.sent?.some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find('reads:went') || [...c.s.haps()].some((x) => !!replyOf(x)?.sent?.length));
+  const will = first && r.state === 'done' && tongue(h.text ?? '') === 'en' ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? '')) : undefined;
   return {
-    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && madeBy(c, h.id).some(rings) ? L.first.noRing : '', L.first.allSetup].filter(Boolean).join(' ') } } : {}), ...(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll } : waitedOut(h, c.today) ? { line: L.notRead } : r.line ? { line: r.line } : {}), ...(r.change && !back ? { change: r.change } : {}),
+    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && madeBy(c, h.id).some(rings) ? L.first.noRing : '', L.first.allSetup].filter(Boolean).join(' ') } } : {}), ...(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: will } : r.line ? { line: r.line } : {}), ...(r.change && !back ? { change: r.change } : {}),
     ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: r.question.text, options: r.question.options.map(({ key, label }) => ({ key, label })) } } : {}),
     ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: EXAMPLES.can.map((g) => ({ ...g, say: suggest(c, g.say) })).filter((g) => g.say.length) } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && !back ? { shows: r.shows } : {}),
     ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(r.provisional && r.waits !== 'held' ? { provisional: true as const } : {}), ...((r.waits === 'unasked' || r.waits === 'held') && !waitedOut(h, c.today) ? { unread: r.waits } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),

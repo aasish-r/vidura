@@ -17,5 +17,7 @@ export const SearchIcon = () => <Icon size={18}><circle cx="11" cy="11" r="6.5" 
 export const PlusIcon = () => <Icon size={18}><path d="M12 5v14" /><path d="M5 12h14" /></Icon>;
 export const FileIcon = () => <Icon size={18}><path d="M13.5 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V8z" /><path d="M13.5 3v5h5" /></Icon>;
 const TURNS = { right: 'M6 3l5 5-5 5', left: 'M10 3L5 8l5 5', down: 'M3 6l5 5 5-5' } as const;
+/** In the round field until there is a letter. */
+export const PersonIcon = () => <Icon size={18}><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></Icon>;
 export const Chevron = ({ to = 'right' }: { to?: keyof typeof TURNS }) => <Icon size={16} box={16}><path d={TURNS[to]} /></Icon>;
 export const Tick = () => <Icon size={16} box={16}><path d="M3 8.5l3.2 3.2L13 5" /></Icon>;

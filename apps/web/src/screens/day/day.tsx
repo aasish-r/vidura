@@ -8,6 +8,7 @@ import { status, useView } from '../../engine.ts';
 import { Page, TopBar, wide } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
+import { MakeTask } from '../../parts/leave.tsx';
 import { OfferCard } from '../../parts/offer.tsx';
 import { DayRow, NowRow, SleepBand, StripRow } from '../../parts/rows.tsx';
 import { Button, Said, Voice } from '../../parts/words.tsx';
@@ -57,7 +58,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
         <ol class="rows plain">
           {v.above.map((r) => <DayRow key={r.id} row={r} />)}
           {v.now && <NowRow at={v.now} />}
-          {v.waiting?.map((w) => <li key={w.id} class="unread"><Said>{w.text}</Said><p class="label">{w.note}</p></li>)}
+          {v.waiting?.map((w) => <li key={w.id} class="unread"><Said>{w.text}</Said><p class="label">{w.note}</p>{w.held && <MakeTask turn={w.id} />}</li>)}
           {v.today.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}
           {v.below.map((r) => <DayRow key={r.id} row={r} />)}
         </ol>

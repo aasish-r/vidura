@@ -82,8 +82,8 @@ const dayTime = (s: string): Partial<Act> | null => {
 };
 function task(rest: string, today?: Day): Act | null {
   const m = rest.match(/^(.+?) ((?:on |next |this )?\w+(?:(?: at|,)? \d{1,2}(?::\d{2})? ?(?:am|pm))?)$/i), w = m && dayTime(m[2].toLowerCase());
-  if (m && w) return act('task', { what: m[1], ...w });
-  const e = ending(rest, today); if (e && (e.day || e.time || e.repeat)) return /\b(when|if|unless|until|before|after|every|him|her|it|them)\b/i.test(e.what) ? null : act('task', { ...e });
+  if (m && w && !/\b(by|before|until|till|after|since|from|than)$/i.test(m[1])) return act('task', { what: m[1], ...w });
+  const e = ending(rest, today); if (e && (e.day || e.until || e.time || e.repeat)) return /\b(when|if|unless|until|before|after|every|him|her|it|them)\b/i.test(e.what) ? null : act('task', { ...e });
   return /\b(tonight|morning|evening|night|week|month|year|every|daily|before|after|by|when|if|unless|until|at \d|the \d|\d+(?:st|nd|rd|th)|(?:mon|tue|wed|thu|fri|sat|sun)\w*day)\b/.test(rest) ? null : act('task', { what: rest });
 }
 /** "Done with ..." and "Move ..." count only when exactly one open thing holds all the words. */

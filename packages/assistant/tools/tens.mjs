@@ -15,7 +15,7 @@ function rules(lang) {
   const file = path.join(cldr, 'rbnf', `${lang}-SpelloutRules.txt`); if (!fs.existsSync(file)) return undefined;
   const sets = {}; let now;
   for (const l of fs.readFileSync(file, 'utf8').split('\n').map((x) => x.trim())) {
-    if (l.startsWith('%')) sets[now = l.replace(/:$/, '')] = {};
+    if (l.startsWith('%')) { now = l.replace(/:$/, ''); sets[now] = {}; }
     else { const m = now && l.match(/^([\d,]+)(?:\/\d+)?:\s?(.*?);?$/); if (m) sets[now][+m[1].replaceAll(',', '')] = m[2].replace(/^'/, ''); }
   }
   return sets;

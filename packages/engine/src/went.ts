@@ -10,8 +10,8 @@ export const together = (had: readonly Sent[] = [], more: readonly Sent[] = []):
 export const without = (had: readonly Sent[] = [], one: { job: JobName; text: string }): Sent[] => had.filter((x) => !same(x, one));
 
 const HIDDEN = '•••', NOBODY = { people: [], places: [] };
-/** More than any answer of ours has. What is longer is not looked through and not kept. */
-export const LONGEST_ANSWER = 16_000;
+/** Ten times the longest answer in our saved ones. What is longer is not looked through and not kept, so a strange answer costs no time either. */
+export const LONGEST_ANSWER = 6_000;
 /** A day, a month or an hour in the form that we ask a model for. */
 const DATED = /^(?:\d{4}-\d\d(?:-\d\d)?|\d\d:\d\d)$/;
 /** Runs of figures, whatever stands between two of them. */

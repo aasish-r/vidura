@@ -40,6 +40,7 @@ With 3,000 records it is 64 and 88 ms until the model has them. The limit for an
 ## What it does not do
 
 - Two devices that read the same waiting sentence in the same moment: the later record stands, as for every field. The words are the same, but if one of them sent something more, that entry is lost.
+- An answer of more than 6,000 characters is not kept. The longest of our saved ones has 552.
 - An app that is killed between the write and the first letter lists a sentence that did not go. That is the side to be wrong on.
 - A question that took a note along holds the masked words of that note. Forgetting the note does not change what was sent with the question; forgetting the question does.
 

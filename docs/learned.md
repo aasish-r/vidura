@@ -17,6 +17,15 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | --- | --- |
 | `red-run`: a skill for reading a red run, with a script | Round 1: no difference |
 | `test-the-tests`: how to think about deliberate breaks, with a runner that changed files | Round 1: no difference, and the agent without it wrote a better runner. That runner's idea is in `deliberate-breaks` |
+| `cloud-teams`: running teams in cloud sessions, with a handover page to fill in | Round 1: no difference but one line. What it knew stands below |
+
+## Known, and too small for a skill
+
+**Teams in the cloud**
+- **Say in the brief how long the last answer may be, and put long results on a branch.** Ours were cut off at about 2,000 characters. This is the one thing an agent did not find by itself.
+- A session that a usage limit stopped was woken after the reset by `claude -p "<message>" --cloud <session id>`, with its memory and its unpushed files. The message is queued and no answer comes back. The first message should only save: commit, push, report. When the machine has been [taken back](https://code.claude.com/docs/en/claude-code-on-the-web#environment-expired), the conversation is still there and unpushed files are not, so push every half hour.
+- "Succeeded" in the list of runs [only means](https://code.claude.com/docs/en/routines) that the session ended without an error of its own. A run stopped by a limit was listed so. Believe the last push.
+- One session for one branch: before a second one starts, the first has pushed and is closed.
 
 ## Round 1, 22 December 2026
 
@@ -37,3 +46,5 @@ One agent for each side, so these are single tries and not statistics. The agent
 - Six new breaks for `packages/money`, one agent each. Without: six caught, 17 calls, 230 s. With: six caught, 10 calls, 136 s, and one was missed at first because **the test for "two phones" gave both phones the same name**. The first agent chose other promises, so finding it was partly luck. Checked by hand: with the old test the fault goes unnoticed.
 
 **A red run.** The case: runs 51007465095, 50994959618 and 51000748938. Both agents found the same four failures and the same causes, in 13 and 12 calls. The one with the skill wrote "not known yet" for one cause where the other gave a reason. Thrown out.
+
+**Teams in the cloud.** The case: V4's work has to go on in a scheduled session on a new machine, and another session "succeeded" with nothing to show. Both agents wrote a usable handover, brief and rescue plan: push every 30 minutes, connected accounts taken away, one writer for a branch, wait inside a command, wake the old session and save first. They took it from the official pages and this repository (27 and 29 calls). Only the one with the skill limited the length of the last answer. The rescue plan of the one without was the better page. Thrown out as a skill. No session was started or woken in this trial. The waking is what the lead reported, and this session was itself stopped by a limit and went on with its files.

@@ -47,7 +47,7 @@ export const MUTANTS: Mutant[] = [
   m('story', SYNC, 'a box under an old key, after a newer one, is refused', ': 0)) + 1 || e < epoch', ': 0)) + 1'),
   m('story', SYNC, 'a server put back in time is noticed', "if (r.head < Math.max(cursor, this.#meta.ahead)) throw new Fault('rolled-back');", ''),
   m('story', SYNC, 'a server that hides the end is noticed', "if (!r.rows.length) throw new Fault('withheld');", 'if (!r.rows.length) return cursor;'),
-  m('story', SYNC, 'a box is on the disk before it is sent', 'this.#save({ n, mark: null, wants: false, forgets: this.#meta.forgets && this.#store.pending(changes.length + 1).length > changes.length }, { took: changes.length, boxes: [{ n, box }] });', 'const sent = await this.#account.call(\'push\', { items: [{ n, box }] }); if (isNo(sent)) return; this.#save({ n, mark: null, wants: false, forgets: false }, { took: changes.length });'),
+  m('story', SYNC, 'a box is on the disk before it is sent', 'this.#save({ n, mark: null, wants: false, has: [], forgets: this.#meta.forgets && this.#store.pending(changes.length + 1).length > changes.length }, { took: changes.length, boxes: [{ n, box }] });', 'const sent = await this.#account.call(\'push\', { items: [{ n, box }] }); if (isNo(sent)) return; this.#save({ n, mark: null, wants: false, has: [], forgets: false }, { took: changes.length });'),
   m('story', SYNC, 'after a new key, only what did not arrive is sent again', 'if (n > lastN) again.push', 'if (n) again.push'),
   m('story', SYNC, 'a copy that reads its own number finds out', "copied = true; break; }", 'break; }'),
   m('story', SYNC, 'a copy with a locked box finds out before it reads a snapshot', 'if (this.#store.boxes(1).length) {', 'if (!this.#store) {'),
@@ -110,6 +110,7 @@ export const MUTANTS: Mutant[] = [
   m('asked', SESSION, 'and for the very bytes that are sent', "vault, utf8(call), keep, body)", "vault, utf8(call), keep)"),
   m('asked', PROTOCOL, 'only reading goes without a signature', "'part', 'ring', 'fileGet']", "'part', 'ring', 'fileGet', 'fileDrop']"),
   m('asked', MEMORY, "a made-up token does not use up the owner's minute", "if (!t) throw new SignedOut('not ours');", ''),
+  m('asked', MEMORY, 'a refused token counts where it comes from', "if (e instanceof SignedOut) this.#notTooFast('address', o.address ?? '');", ''),
   // ---- the rings, on the server ----
   m('asked', TAKE, 'a session speaks for one holder', "if (by !== undefined && s.by !== by) return { no: 'bad' };", ''),
   m('asked', TAKE, 'no second device before something else opens the vault', "&& !hasSpare(vault)) return { no: 'lone' };", "&& !vault) return { no: 'lone' };"),
@@ -138,6 +139,11 @@ export const MUTANTS: Mutant[] = [
   m('account', ACCOUNT, "a browser's own key never opens a sealed value", 'if (this.#s.seeds.drop && !this.#opener) throw new Shut();', ''),
   m('account', ACCOUNT, 'a browser that is linked gets no key to them', '|| !sealed || isBare(entry.id)) return;', '|| !sealed) return;'),
   m('account', ACCOUNT, 'nor one that comes in by itself', 'if (!x || this.#s.seeds.drop) return;', 'if (!x) return;'),
+  m('account', ACCOUNT, 'a new way in does not wait for a lock that has gone', 'if (e instanceof Shut && e.lost) return null; throw e;', 'throw e;'),
+  m('account', ACCOUNT, 'a phone that has a lock again uses it', "    this.#lost = false;\n    const g = await create", '    const g = await create'),
+  m('account', ACCOUNT, 'nor does a phone that lost its own lock stay out', 'if (!this.opensSealed && !this.#s.seeds.drop) try {', 'if (!h) try {'),
+  // ---- two devices that meet ----
+  m('account', ACCOUNT, 'a server that rests is waited out while two devices meet', 'if (e instanceof Resting) rest = 10_000; else if (', 'if ('),
   // ---- a box that does not open ----
   m('going', SYNC, 'nothing goes on without a yes', "else if (skip && 'seq' in skip && skip.seq === r.seq) lost = r.seq;", 'else if (r.seq) lost = r.seq;'),
   m('going', SYNC, 'what came before the bad box is taken in', 'else if (opened.length) break;', ''),

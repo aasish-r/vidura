@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, create, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, ownerId, parseRecovery, paperName, prove, rand, signIn, unb64, utf8 } from '@vidura/crypto';
 import { type Change, type Thing, packChange } from '@vidura/core';
-import { Account, Forgotten, KeyLost, LinkFailed, Refused, Removed, type Seeds, Shut } from '../src/account.ts';
+import { Account, Forgotten, KeyLost, LinkFailed, Refused, Removed, type Seeds, Shut, Unopenable } from '../src/account.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { MemoryServer } from '../src/memory.ts';
 import { tagOf } from '../src/merge.ts';
-import { type Call, type In, CALLS, OPEN, READS, type Pass, Offline, SignedOut, TIMES } from '../src/protocol.ts';
+import { type Call, type In, CALLS, OPEN, READS, type Pass, Offline, Resting, SignedOut, TIMES } from '../src/protocol.ts';
 import { Fault, Sync } from '../src/sync.ts';
 import { Disk } from './disk.ts';
 
@@ -289,4 +289,37 @@ test('a browser whose passkey and paper are both gone can still make a new paper
 test('a device whose own key has gone says so, and does not begin a new vault over the old one', async () => {
   const { t, phone } = await ready(); phone.say('hello'); await phone.sync.round(); const before = [...phone.store.slot('ring.vault')!];
   await assert.rejects(t.device(phone.store, new Wallet()), KeyLost); assert.deepEqual([...phone.store.slot('ring.vault')!], before);
+});
+
+// ---- a phone whose lock for the sealed values has gone, or that never had one ----
+
+/** Android lets go of the key when a fingerprint is added (`dead`), and makes none while no fingerprint is known (`none`). Either way it throws, and does not say "nothing here". */
+class Phone extends Wallet { dead = false; none = false;
+  override async load(w: Which) { if (w === 'sealed' && (this.dead || this.none)) throw new Error('unreadable'); return super.load(w); }
+  override async save(w: Which, s: Bytes) { if (w === 'sealed' && this.none) throw new Error('no fingerprint is known'); await super.save(w, s); if (w === 'sealed') this.dead = false; } }
+const inside = (d: Dev, kind: string) => d.account.holders.filter((h) => h.kind === kind && !h.unsure).map((h) => h.sealed);
+test('a fingerprint was added and the key to the sealed values died: new ways in can still be made, and a way in from before brings the phone back', async () => {
+  const t = new Town(), wallet = new Phone(), phone = await t.device(new Disk(), wallet), key = new Passkey(), laptop = await t.device(); await phone.account.begin(t.server.invite()); await onPaper(phone); await phone.account.addPasskey(key);
+  const box = await shut(phone); wallet.dead = true; await assert.rejects(phone.account.sealed(), (e) => e instanceof Shut && e.lost); assert.equal(phone.account.opensSealed, false); assert.equal(phone.account.sealedGone, false);
+  const paper = await onPaper(phone); assert.ok(await phone.account.addPasskey(new Passkey())); await t.link(phone, laptop); assert.deepEqual([inside(phone, 'paper'), inside(phone, 'passkey')], [[false], [true, false]], 'they open the records, and the list says that they open no more');
+  t.time += 86_400_000; phone.say('hello'); await phone.sync.round(); await laptop.sync.round(); assert.deepEqual(laptop.hears(), ['hello']); assert.equal(await (await t.device()).account.enterWithPaper(paper), true);
+  assert.equal(await touch(phone, key), true); phone.account.shut(); assert.equal(phone.account.opensSealed, true); assert.equal(await opened(phone, box), 'ABCDE1234F', 'by its own fingerprint again');
+  await t.link(phone, await t.device()); assert.equal(inside(phone, 'device').filter(Boolean).length, 2, 'and whom it lets in now can open them too');
+});
+test('a phone that knows no fingerprint: everything but sealing works, and sealing works from the day it knows one', async () => {
+  const t = new Town(), wallet = new Phone(), phone = await t.device(new Disk(), wallet), laptop = await t.device(); wallet.none = true; await phone.account.begin(t.server.invite());
+  await assert.rejects(shut(phone), (e) => e instanceof Shut && e.lost); const paper = await onPaper(phone); assert.ok(await phone.account.addPasskey(new Passkey())); await t.link(phone, laptop); assert.equal(phone.account.alone, false);
+  const next = new Phone(); next.none = true; const other = await t.device(new Disk(), next); assert.equal(await other.account.enterWithPaper(paper), true, 'and so does a new phone without one');
+  wallet.none = false; assert.equal(await opened(phone, await shut(phone)), 'ABCDE1234F');
+});
+test('nothing opens the sealed values any more: the lock starts again when she says so, and what was sealed before is said to be lost', async () => {
+  const t = new Town(), wallet = new Phone(), phone = await t.device(new Disk(), wallet); await phone.account.begin(t.server.invite()); const old = await shut(phone); wallet.dead = true; await assert.rejects(shut(phone), Shut);
+  assert.equal(phone.account.sealedGone, true); await onPaper(phone); assert.equal(phone.account.sealedGone, true, 'the new key opens the records only'); await phone.account.sealAnew(); assert.equal(phone.account.sealedGone, false);
+  assert.equal(await opened(phone, await shut(phone)), 'ABCDE1234F'); await assert.rejects(opened(phone, old), Unopenable); await phone.sync.round();
+});
+test('a server that rests while two devices meet is waited out, and they still meet', async () => {
+  const { t, phone } = await ready(); let rested = 0; const linking = new Set<Call>(['linkGet', 'linkPut', 'challenge', 'session']);
+  const tired = () => { let asked = 0; return t.server.transport((call, _, after) => { if (!after && linking.has(call) && asked++ % 4 === 0) { rested++; throw new Resting(60_000); } }); };
+  t.transport = tired(); const one = await t.device(phone.store, phone.wallet); t.transport = tired(); const two = await t.device(); await t.link(one, two); assert.ok(rested > 4, String(rested));
+  assert.equal(two.account.holders.filter((h) => h.kind === 'device').length, 2);
 });

@@ -65,6 +65,7 @@ test('a browser says cannot, and never yes', async () => {
   const why = await new Promise((ended) => { p.speech.listen(() => {}, ended); });
   assert.equal(why, 'none', 'no speech on the device means no speech, not speech elsewhere');
   assert.equal(await p.speech.fetch(), false);
+  assert.equal('keys' in p, false, 'no keys that it could not use anyway: it has no lock that waits for a finger');
 });
 
 /** A stand-in for Capacitor's bridge, answering as the Kotlin side does. */

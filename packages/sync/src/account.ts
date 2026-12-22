@@ -331,6 +331,7 @@ export class Account {
   async #bear(over: string | null): Promise<Opener> {
     const seed = newDeviceSeed(), h = await holder(seed);
     try { await this.#s.seeds.save('sealed', seed); } catch { this.#lost = true; throw new Shut(true); }        // no fingerprint is known to this phone
+    this.#lost = false;
     const g = await create(h, 'device', over ? sealedId(this.#me) : this.#me);
     return { me: g.me, h, born: { op: g.op, ring: g.state, key: g.key, over } };
   }

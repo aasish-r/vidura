@@ -163,8 +163,12 @@ describe('who may open it', () => {
   });
   test('two devices change a ring at the same moment: one is stored, the other looks again', async () => {
     for (let i = 0; i < 5; i++) {
+      // Both are held where their change is being checked, so that each was checked against the ring as it is without the other.
+      const real = crypto.subtle.verify.bind(crypto.subtle), holds = i > 0; let here = 0, go!: () => void; const both = new Promise<void>((r) => { go = r; });
       const m = await newLife(), key = await letIn(m, 'passkey'), op = async (by: { h: typeof key.h; me: string }) => add(m.ring, by.h, by.me, m.key, memberEntry(m.ring.ring, await holder(), 'paper')), [a, b] = [await op(m.phone), await op(key)];
-      const got = await Promise.all([call('ringAdd', { vault: [a], sealed: [] }, m.phone.token), call('ringAdd', { vault: [b], sealed: [] }, key.token)]); expect(got.map((g) => g.no).sort()).toEqual(['behind', undefined]); expect((await call('ring', { which: 'vault', after: -1 }, m.phone.token)).changes).toHaveLength(3);
+      const spy = vi.spyOn(crypto.subtle, 'verify').mockImplementation(async (...x) => { if (holds && new TextDecoder().decode(x[3] as Uint8Array).includes('vidura/1/op')) { if (++here === 2) go(); await both; } return real(...x); });
+      const got = await Promise.all([call('ringAdd', { vault: [a], sealed: [] }, m.phone.token), call('ringAdd', { vault: [b], sealed: [] }, key.token)]); spy.mockRestore(); if (holds) expect(here).toBe(2);
+      expect(got.map((g) => g.no).sort()).toEqual(['behind', undefined]); expect((await call('ring', { which: 'vault', after: -1 }, m.phone.token)).changes).toHaveLength(3);
     }
   });
 });
@@ -367,6 +371,11 @@ describe('an open screen', () => {
     await right.heard(1);
     right.ws.send('something else');
     expect((await right.closed).code).toBe(4001);
+  });
+  test('strangers who open lines and say nothing do not keep a device from its own', async () => {
+    const l = await newLife(); await letIn(l, 'passkey'); const laptop = await letIn(l, 'device');
+    const silent = await Promise.all(Array.from({ length: 25 }, () => listen(l.vault))), line = await listen(l.vault, l.phone.token); await line.heard(1);
+    await call('push', { items: [box(l, laptop)] }, laptop.token); expect(await line.heard(2)).toEqual([{ head: 0 }, { head: 1 }]); expect(silent.flatMap((x) => x.got)).toEqual([]);
   });
   test('no token in five seconds closes it, and it hears nothing before', { timeout: 10_000 }, async () => {
     const l = await newLife(), mute = await listen(l.vault);

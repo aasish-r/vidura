@@ -9,13 +9,16 @@ const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? 
 /** What is broken, in which file, what is replaced by what, and a part of the name of the test that must notice. */
 const BREAKS = [
   ['a stolen token writes and deletes', VAULT, 'if (!READS.has(name) && !await requestOk(', 'if (!READS.has(name) && !name && !await requestOk(', 'a token alone reads'],
-  ['whoever was taken out keeps the session', VAULT, "this.sql.exec('DELETE FROM session WHERE member = ?', id);", '', 'whoever is taken out'],
+  ['whoever was taken out keeps the session', VAULT, "this.sql.exec('DELETE FROM session WHERE member = ?', id);", '', 'a removed device is out'],
   ['a change checked against an older ring is stored', VAULT, "throw new Refused('behind');\n      this.spend('writes', m.vault", "this.made = true;\n      this.spend('writes', m.vault", 'two devices change a ring at the same moment'],
   ['the note of a paper key stays when the key goes', VAULT, 'await this.tidy((p) => took.went.includes(p.id));', '', 'whoever is taken out'],
   ['a note that was on its way outlives the vault', VAULT, 'if (!this.made) { await door.drop([name]); throw new Status(401); }', '', 'on its way when everything was forgotten'],
   ['the same reminders are written again', VAULT, 'return !old || old.at !== r.at ||', 'return true || !old || old.at !== r.at ||', 'sent again cost nothing'],
   ['a forgotten vault leaves its invite', DOOR, "this.drop(names); this.sql.exec('DELETE FROM invite WHERE ring = ?', buf(ring));", 'this.drop(names); void ring;', 'forgetting takes everything'],
-  ['a made-up token uses up the minute of the owner', GATE, "if (!s) throw new Status(401);\n  await notTooFast(env.BY_SESSION, b64(s.keep));", "await notTooFast(env.BY_SESSION, token?.split('.')[0] ?? '');\n  if (!s) throw new Status(401);", "nobody uses up another"],
+  ['a made-up token uses up the minute of the owner', GATE, "if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw new Status(401); }\n  await notTooFast(env.BY_SESSION, b64(s.keep));", "await notTooFast(env.BY_SESSION, token?.split('.')[0] ?? '');\n  if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw new Status(401); }", "nobody uses up another"],
+  ['made-up tokens may be tried without end', GATE, "if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw", 'if (!s) { throw', 'nobody uses up another'],
+  ['and so may those that were good once', GATE, 'if (out.status === 401) await notTooFast(env.BY_ADDRESS, place);', 'void place;', 'nobody uses up another'],
+  ['lines that say nothing keep a device from its own', VAULT, "for (const [ws] of silent.slice(0, Math.max(0, silent.length - LINES + 1))) this.shut(ws, 'no token');", 'if (silent.length >= LINES) throw new Status(429, 60);', 'strangers who open lines'],
   ['each address of a home has an allowance of its own', GATE, 'placeOf(req.headers', '(req.headers', 'a whole home network'],
 ];
 const run = (name) => spawnSync('npx', ['vitest', 'run', '--root', 'workers', '--project', 'vault', '-t', name], { cwd: root, encoding: 'utf8', timeout: 240_000 });

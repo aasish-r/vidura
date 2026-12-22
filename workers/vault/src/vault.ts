@@ -17,9 +17,11 @@ type Signedin = Exclude<Call, 'begin' | 'challenge' | 'session' | 'find' | 'link
 /** Who is asking. `dev` is the number of the ring change that let them in: devices write their boxes under it. */
 interface Who { member: Member; dev: number }
 /** An open socket: whose it is, once it has shown its token. */
-type Line = { member: string } | { waiting: true };
+type Line = { member: string } | { waiting: number };
 
 const buf = (b: Bytes): ArrayBuffer => (b.byteLength === b.buffer.byteLength ? b.buffer : b.slice().buffer) as ArrayBuffer;
+/** Open screens at one time, and as many lines that have not shown a token yet. */
+const LINES = 20;
 const which = (r: Ringed): 0 | 1 => (r === 'vault' ? 0 : 1);
 
 export class Vault extends DurableObject<Env> {
@@ -27,6 +29,8 @@ export class Vault extends DurableObject<Env> {
   private files = new Files(this.env, () => this.sql, this.ctx.id.toString(), () => this.made);
   /** False until someone with an invite has made this vault, and again after it is forgotten. Nothing is written before. */
   private made = false;
+  /** How many lines were opened, so that the oldest silent one is known. */
+  private came = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -369,14 +373,18 @@ export class Vault extends DurableObject<Env> {
   private live(req: Request): Response {
     if (req.headers.get('upgrade') !== 'websocket') throw new Status(426);
     if (!this.made) throw new Status(401);
-    if (this.ctx.getWebSockets().length >= 20) throw new Status(429, 60);
+    if (this.lines().length >= LINES) throw new Status(429, 60);
+    // Anyone who knows the vault's id can open a line and say nothing. The one that has been silent longest makes room, so that a device always gets in.
+    const silent = this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment() as Line] as const).flatMap(([ws, l]) => ('waiting' in l ? [[ws, l.waiting] as const] : [])).sort(([, a], [, b]) => a - b);
+    for (const [ws] of silent.slice(0, Math.max(0, silent.length - LINES + 1))) this.shut(ws, 'no token');
     const pair = new WebSocketPair(), ws = pair[1];
     this.ctx.acceptWebSocket(ws);
-    ws.serializeAttachment({ waiting: true } satisfies Line);
+    ws.serializeAttachment({ waiting: ++this.came } satisfies Line);
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'p'));   // answered without waking this object
-    setTimeout(() => { if ('waiting' in (ws.deserializeAttachment() as Line)) ws.close(4001, 'no token'); }, 5000);
+    setTimeout(() => { if ('waiting' in (ws.deserializeAttachment() as Line)) this.shut(ws, 'no token'); }, 5000);
     return new Response(null, { status: 101, webSocket: pair[0], headers: { 'sec-websocket-protocol': LIVE } });
   }
+  private shut(ws: WebSocket, why: string): void { ws.serializeAttachment({ waiting: 0 } satisfies Line); ws.close(4001, why); }
   private lines(): [WebSocket, string][] {
     return this.ctx.getWebSockets().flatMap((ws) => { const l = ws.deserializeAttachment() as Line; return 'member' in l ? [[ws, l.member]] : []; });
   }

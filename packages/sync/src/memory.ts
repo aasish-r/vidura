@@ -80,7 +80,7 @@ export class MemoryServer {
       if (!fits(call, body)) return { no: 'bad' };
       if (!READS.has(call) && !await requestOk(who.member, who.id, call, who.keep, new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes))), o.proof ?? '')) return { no: 'proof' };
       return await this.#inside(call, body as never, this.#signedIn(o.token));
-    } catch (e) { if (e instanceof No_) return e.no; throw e; }
+    } catch (e) { if (e instanceof No_) return e.no; if (e instanceof SignedOut) this.#notTooFast('address', o.address ?? ''); throw e; }        // a refused token counts where it comes from
   }
 
   async #open(call: Call, body: never): Promise<object> {

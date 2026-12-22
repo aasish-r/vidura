@@ -199,9 +199,11 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
   }],
   ['nobody uses up another\'s minute, and whoever asks too often waits', async (w) => {
     const l = await begun(w), tablet = (await l.letIn('passkey'), await l.letIn('device')), pull = (as: Pass | string, address: string) => w.call('pull', { after: 0, max: 0 }, as, address); w.minute();
-    const made = `${l.phone.as.token.split('.')[0]}.${'A'.repeat(64)}`; for (let i = 0; i < PER_MINUTE.session + 20; i++) if ((await pull(made, '198.51.100.7')).status !== 401) w.is(i, 'only 401');
-    w.is((await pull(l.phone.as, '198.51.100.7')).head, 0); let slow = 0; for (let i = 0; i < PER_MINUTE.session + 20; i++) if ((await pull(tablet.as, '198.51.100.8')).status === 429) slow++; w.is(slow, 20); w.is((await pull(l.phone.as, '198.51.100.8')).head, 0);
+    const made = `${l.phone.as.token.split('.')[0]}.${'A'.repeat(64)}`; const refused = async (as: Pass | string, address: string) => { const got: Record<number, number> = {}; for (let i = 0; i < PER_MINUTE.address + 20; i++) { const { status = 200 } = await pull(as, address); got[status] = (got[status] ?? 0) + 1; } return got; };
+    // Who sends tokens that are refused uses up the minute of the place they come from. Whoever has a good one is not held back by that, not even from there.
+    w.is(await refused(made, '198.51.100.7'), { 401: PER_MINUTE.address, 429: 20 }); w.is((await pull(l.phone.as, '198.51.100.7')).head, 0); let slow = 0; for (let i = 0; i < PER_MINUTE.session + 20; i++) if ((await pull(tablet.as, '198.51.100.8')).status === 429) slow++; w.is(slow, 20); w.is((await pull(l.phone.as, '198.51.100.8')).head, 0);
     slow = 0; for (let i = 0; i < PER_MINUTE.address + 5; i++) if ((await w.call('find', { name: rand(16) }, undefined, '198.51.100.9')).status === 429) slow++; w.is(slow, 5);
     slow = 0; for (let i = 0; i < PER_MINUTE.link + 5; i++) if ((await w.call('linkGet', { name: rand(16), slot: 'old1' }, undefined, '198.51.100.9')).status === 429) slow++; w.is(slow, 5); w.is(await w.call('find', { name: rand(16) }, undefined, '198.51.100.10'), { no: 'unknown' });
+    const { as } = await l.signIn(tablet.h); w.is(await l.takeOut([tablet.me]), {}); w.is(await refused(as, '198.51.100.11'), { 401: PER_MINUTE.address, 429: 20 }, 'a token that was good once is no better'); w.is((await pull(l.phone.as, '198.51.100.11')).head, 0);
   }],
 ];

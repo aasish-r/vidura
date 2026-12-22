@@ -50,9 +50,12 @@ async function answerTo(name: string, req: Request, env: Env): Promise<Response>
   if (OPEN.has(name)) { await notTooFast(name === 'linkGet' ? env.BY_LINK : env.BY_ADDRESS, addressOf(req)); return answer(await open[name as Open](await read(req, name) as never, env)); }
   // Signed in: the token names the vault, and carries our mark, so one that was made up ends here. Its body is passed on unread.
   const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')?.[1], s = token ? sessionOf(idKey(env), token) : null;
-  if (!s) throw new Status(401);
+  // A refused token counts where it comes from, and never at the vault: whoever knows a vault's id cannot use up the minute of its devices.
+  if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw new Status(401); }
   await notTooFast(env.BY_SESSION, b64(s.keep));
-  return vaultOf(env, s.vault).fetch(req);
+  const place = addressOf(req), out = await vaultOf(env, s.vault).fetch(req);
+  if (out.status === 401) await notTooFast(env.BY_ADDRESS, place);
+  return out;
 }
 const unb64Safe = (s = ''): Uint8Array | null => { try { return unb64(s); } catch { return null; } };
 /** Where a request comes from. A home or a phone has a whole network of IPv6 addresses, 2^64 of them, so there the network counts and not the address. */

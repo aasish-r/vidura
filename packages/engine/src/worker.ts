@@ -1,4 +1,5 @@
 // The engine's own thread. It holds the lock, the open database and the records, and answers the page through messages.
+import { pdfThread } from '@vidura/money';
 import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
@@ -12,7 +13,7 @@ const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), be
 let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe = false;
 
 async function run(start: Start): Promise<void> {
-  const life = { clock: Date.now, random, zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
+  const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, random, zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
   setInterval(() => host?.tick(), 60_000);
   let safe: Beside | undefined;
   try { if (await hasStorage()) safe = await beside(start.key); } catch { /* no place to keep a key: the same as a private window */ }

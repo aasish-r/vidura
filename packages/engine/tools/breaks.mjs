@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a paper whose rules did not come is let go in silence', 'packages/engine/src/papers.ts', 'if (!rules) return keepFile(h, L.paper.notRead);', 'if (!rules) return { ok: true };', 'papers', 'rules for reading it do not come'],
   ['a moment gone by is of its calendar day', 'packages/core/src/screens.ts', 'nightOf(at) === at.slice(0, 10) ? at.slice(0, 10) : today({ ...w, now: instant(at, w.zone) })', 'at.slice(0, 10)', 'midnight', 'on every page'],
   ['the last copy is of its calendar day', 'packages/engine/src/vault.ts', 'day = livedOn(c.w, w); return', 'day = w.slice(0, 10); return', 'keys', 'the hour of the night'],
   ['who sealed it is told by the calendar', 'packages/engine/src/host.ts', 'when: `${spoken(f, livedOn(c.w, w), c.today)}', 'when: `${spoken(f, w.slice(0, 10), c.today)}', 'keys', 'the hour of the night'],

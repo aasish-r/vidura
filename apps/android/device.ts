@@ -155,10 +155,10 @@ await check('Text shared from another app waits in the say bar', async () => {
 
 await example();
 await check('Keys: a seed is kept in the phone’s hardware, and is there after the app was stopped', async () => {
-  const before = await kotlin<{ database: string }>('Shell', 'start'); const had = (await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed; must(!had, 'there was a seed already');
+  const before = await kotlin<{ database: string }>('Shell', 'start'), t = await page<number>("(async () => { const t = performance.now(); await Capacitor.nativePromise('Shell', 'start', {}); return Math.round(performance.now() - t); })()"); const had = (await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed; must(!had, 'there was a seed already');
   const seed = Buffer.alloc(32, 9).toString('base64url'); await kotlin('Keys', 'save', { which: 'vault', seed }); stop(); await start(); await example();
   must(Buffer.from((await kotlin<{ seed: string }>('Keys', 'load', { which: 'vault' })).seed, 'base64').equals(Buffer.alloc(32, 9)), 'another seed came back');
-  must((await kotlin<{ database: string }>('Shell', 'start')).database === before.database, 'the key of the records changed'); return undefined;
+  must((await kotlin<{ database: string }>('Shell', 'start')).database === before.database, 'the key of the records changed'); return `the hardware answers in ${t} ms`;
 });
 if (byHand) await check('Keys: the sealed seed opens with a fingerprint', async () => {
   must((await kotlin<{ leave: string }>('Keys', 'canSeal')).leave === 'yes', 'no fingerprint is set up on this phone'); const seed = Buffer.alloc(32, 5).toString('base64url');
@@ -239,6 +239,10 @@ if (byHand) {
     sh(`am start -W -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
     const f = await until('the paper in the inbox', 15, async () => (await inbox()).find((x) => x.kind === 'file')); must(f.body.size === bytes.length && f.body.name === 'bill.pdf', JSON.stringify(f.body));
     const parts = await Promise.all([0, 1].map((part) => kotlin<{ data: string; more: boolean }>('Inbox', 'bytes', { id: f.id, part }))); must(Buffer.concat(parts.map((p) => Buffer.from(p.data, 'base64'))).equals(bytes) && parts[0].more && !parts[1].more, 'it is not the same file'); await kotlin('Inbox', 'done', { ids: [f.id] }); return undefined;
+  });
+  await check('The records still open after the screen lock is taken away, and after a new one is set', async () => {
+    const key = async () => { await start(); await example(); return (await kotlin<{ database: string }>('Shell', 'start')).database; }, one = await key();
+    stop(); sh(`locksettings clear --old ${PIN}`); must(await key() === one, 'not without a screen lock'); stop(); sh(`locksettings set-pin ${PIN}`); must(await key() === one, 'not with a new one'); return undefined;
   });
   // Pictures of the example day, to be looked at.
   await check('Pictures', async () => {

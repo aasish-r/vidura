@@ -1,0 +1,70 @@
+# Trying the app on a real phone
+
+About 25 minutes, with a Pixel 7. An emulator in CI already checks everything it can. This is for what it cannot: a real fingerprint, a real voice, real sleep data, and how it feels in the hand.
+
+Each check prints one line, `pass` or `fail`, with the reason or the figure. Copy the lines to the board.
+
+## Before you start
+
+1. **Which app.** Use the debug build. It is called `day.vidura.app.debug`, so it sits beside the real app and never touches its records. At the end the script empties it.
+2. **Get it.** Find the newest green run of "Android" on `build/android`, then:
+
+   ```sh
+   gh run list --workflow android.yml --branch build/android --status success --limit 1
+   gh run download <number> --name apks --dir out
+   ```
+3. **The phone.** USB debugging on, a screen lock set, one fingerprint added, battery above half. Only one phone connected.
+4. **Install it.**
+
+   ```sh
+   adb install -r out/app-debug.apk
+   ```
+   If Android says that the signatures do not match, an app signed with another key is there: `adb uninstall day.vidura.app.debug`. That removes test data only.
+
+## Run it
+
+```sh
+npm install
+node apps/android/device.ts phone | tee phone.txt
+```
+
+Lines that begin with `>>` ask you to do something. The script restarts the phone once. It does not write to your calendar or to Health Connect. Of your own data it prints only how many entries it could read, never what is in them.
+
+It changes two things for a moment and puts them back: it tells Android that the charger is off, and puts the phone in its deep sleep. If you stop the script halfway, run `adb shell dumpsys battery reset && adb shell dumpsys deviceidle unforce`.
+
+## What is checked
+
+| Check | What you do | Pass means |
+| --- | --- | --- |
+| The app starts, five cold starts, memory | Nothing | The middle start under 1 second; under 700 MB |
+| Runs from the phone, reaches only Vidura | Nothing | Another address is refused |
+| Words are there after the app was stopped | Nothing | The encrypted records opened with the key from the phone's hardware |
+| Back; the web view stopped by force | Nothing | The page is where it was, and the app goes on |
+| Text shared from another app | Nothing | It waits in the say bar and was not sent |
+| Keys | Nothing | The seed survives a stop, and the key of the records is the same |
+| Sealed seed | Two fingerprints | It opens after a finger, each time |
+| A medicine, screen off and phone asleep | Nothing | It rings within 5 seconds of its time, and the lock screen does not name it |
+| "Taken" on the locked phone | Press it. Do not unlock | The ring goes, the phone stays locked, the second ring never comes, and the tap is in the inbox |
+| A reminder opens the app | Press it | The app opens |
+| Restart | Do not unlock until asked. Press "Taken" | It rings before the first unlock |
+| Calendar, Health Connect, screen time | Allow each | What you allowed can be read, and what you did not is not |
+| Speech | Flight mode, then one sentence | It hears English and Hindi with no connection |
+| Passkey | Make one, use it twice | The same two values both times |
+| The tile | Press "Say it" on the locked phone, unlock, speak | The app opens already listening |
+| In the hand | Keyboard, scrolling, largest text, dark theme | You say so |
+| Forget everything | Nothing | New keys, no alarms, no seed |
+
+## Known before you begin
+
+- **The passkey check fails until Vidura's address names this build.** Android asks `/.well-known/assetlinks.json` on the address whether the app may use its passkeys. The run's summary shows the certificate under `app-debug.apk`. The file is made from `apps/front/android.json`, and the front has to be deployed after that. While the test key is in use, do this only on a test address, never on the one people use: anybody can build an app with the test key.
+- **Screen time may be greyed out** in the settings for an app that did not come from a store: App info, three dots, "Allow restricted settings". Installing with `adb` may avoid it. Please note which it was.
+- **Health Connect shows five more rights in the debug build**, to write. They are for the tests on the emulator. The release build does not have them, and this script does not ask for them.
+
+## By hand, over a day
+
+These need time, not a script. Write `pass` or `fail` beside each.
+
+- [ ] Two medicines, one in the morning and one in the evening, with the phone lying unused. Both ring to the minute.
+- [ ] The battery page in the settings after a day: Vidura under 2%.
+- [ ] A new version installed over the old one with `adb install -r`: the records are there and the evening's medicine still rings.
+- [ ] The release build (`out/app-release.apk`): starts, icon and first picture in light and in dark.

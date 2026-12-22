@@ -28,7 +28,9 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 | `assistant` | `core` | the network. It builds a request and reads an answer; the engine sends it |
 | `sync` | `crypto` | `core`. It moves fields, and does not know what they mean |
 | `engine` | all of the above | the page: no `document`, no `window` |
-| `apps/web` | `engine` types and client only | any other package |
+| `phone` | nothing | what a fact means. It hands facts over and rings what the core wrote |
+| `apps/web` | `engine` types and client only, `phone` | any other package |
+| `apps/android` | `phone` (its readers, for work with no screen) | rules about a person's life, in Kotlin |
 | `workers/*` | `crypto` (checking signatures), the job table in `assistant` | `core`, `engine` |
 
 ## The five seams

@@ -142,7 +142,7 @@ const BREAKS = [
   ['the files of a forgotten note stay', 'packages/engine/src/commands.ts', "(c.s.find(id)!.role === 'note' ? ", '(false ? ', 'you', 'a file handed over on a note'],
   ['what was forgotten is taken for never sent', 'packages/engine/src/commands.ts', "if (went && !c.s.find(WENT))", 'if (false)', 'you', 'words that went to a model and were forgotten'],
   ['what goes and what stays is not said first', 'packages/engine/src/answers/said.ts', "line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) :", 'line:', 'you', '"Forget everything"'],
-  ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (await o.wipe() === false)', 'if ((void o.wipe(), true) === false)', 'you', 'is said when it is gone'],
+  ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (await o.wipe(line) === false)', 'if ((void o.wipe(line), true) === false)', 'you', 'is said when it is gone'],
   // Keys, devices and what is sealed
   ['everything is said to be here before it came', 'packages/engine/src/keys.ts', 'return v.copied() !== undefined ? all :', 'return all ? all :', 'keys', 'the records have not come'],
   ['what has not come is called nothing', 'packages/engine/src/answers/you.ts', 'c.place.coming || c.place.behind ? L.keys.sealedNotHere', 'false ? L.keys.sealedNotHere', 'keys', 'the records have not come'],
@@ -323,6 +323,13 @@ const BREAKS = [
   ["records: a page that fails on one record stays shut", 'packages/engine/src/calm.ts', "if (id === undefined) throw e;", "throw e;", 'odd', "a zone that is none"],
   ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c)]", "]", 'odd', "a task with a bad date"],
   ["records: which row of a paper could not be read is not said", 'packages/money/src/statement.ts', "if (lost.length) return { because: 'sums', rows: lost };", "if (lost.length) return 'sums';", 'papers', "shown as it is printed"],
+  // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
+  ['the other windows are not told that everything is being forgotten', 'packages/engine/src/worker.ts', "others({ is: 'forget', by: start.id ?? '', life: kept.life, line });", '', 'windows', '2 windows'],
+  ['a key is used again from one turn to the next', 'packages/engine/src/worker.ts', 'const near = beside(start.key, knew);', 'const near: Promise<Beside> = ((self as never as { b: Promise<Beside> }).b ??= beside(start.key, knew));', 'windows', '2 windows'],
+  ['gone is said while a window holds on', 'packages/engine/src/worker.ts', 'await alone; clearTimeout(slow);', 'clearTimeout(slow);', 'windows', 'cannot let go is waited for'],
+  ['a window goes on with a life that is gone', 'packages/engine/src/browser.ts', 'knew !== undefined && was !== knew ? {}', 'false ? {}', 'windows', 'that slept finds out'],
+  ['a wiping that stopped halfway is not finished', 'packages/engine/src/browser.ts', 'unfinished !== undefined ? { unfinished }', 'false ? { unfinished }', 'windows', 'after a wiping that was asked for'],
+  ['a store that nobody asked to forget is removed', 'packages/engine/src/browser.ts', "if (n > 1) await pool.reserveMinimumCapacity(2 * n + 2);", 'if (n > 1) await pool.wipeFiles();', 'windows', 'nobody asked to forget'],
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
@@ -351,6 +358,18 @@ async function one([what, name, from, to, file, guard]) {
   const before = await healthy.get(key); if (before !== 'passed') return no('STALE  ', what, `with nothing broken its test ${before}`);
   const after = await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
   if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
+const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
+const passes = (file, guard) => { try { execFileSync('node', file === 'windows' ? [testOf(file), 'chromium', guard] : ['--test', '--test-name-pattern', guard, testOf(file)], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 180_000 }); return true; } catch { return false; } };
+let missed = 0;
+const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only));          // --lines: only whether each line to break and its test are still there
+for (const [what, name, from, to, file, guard] of all) {
+  const at = path.join(root, name), was = readFileSync(at, 'utf8');
+  if (was.split(from).length !== 2) { console.log(`STALE   ${what}: the line to break is there ${was.split(from).length - 1} times`); missed++; continue; }
+  if (quick) { if (!readFileSync(path.join(root, testOf(file)), 'utf8').includes(guard)) { console.log(`STALE   ${what}: its test is not there`); missed++; } continue; }
+  // A test that fails by itself would seem to notice everything.
+  if (!readFileSync(path.join(root, testOf(file)), 'utf8').includes(guard) || !passes(file, guard)) { console.log(`STALE   ${what}: its test is not there, or fails with nothing broken`); missed++; continue; }
+  writeFileSync(at, was.replace(from, () => to));
+  try { const noticed = !passes(file, guard); console.log(`${noticed ? 'caught ' : 'MISSED '} ${what}`); if (!noticed) missed++; } finally { writeFileSync(at, was); }
 }
 await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < all.length) await one(all[next++]); }));
 console.log(missed ? `${missed} of ${all.length} went unnoticed` : `All ${all.length} were noticed`);

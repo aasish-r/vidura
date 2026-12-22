@@ -10,7 +10,9 @@ import type { Bytes, Fact } from './phone.ts';
  */
 export interface Start { locale: string; zone: string; key?: Uint8Array; papers?: string;
   /** The way to a vault. `base`: the app's address, to which its passkeys belong, with `https://`. `name`: this device in the list of devices. `keeps`: the page keeps the seeds, because only the phone's shell can. Left out: this window stays alone, as the demo does. */
-  joins?: { base: string; host: string; name: string; keeps?: true } }
+  joins?: { base: string; host: string; name: string; keeps?: true };
+  /** This window's own name among the others, and the life it held before. The client sets both. */
+  id?: string; life?: string }
 export type Ask =
   | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'agenda'; n: number } | { k: 'stop'; n: number }
   | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }
@@ -21,7 +23,14 @@ export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: numb
   /** Only in the phone's shell: load a seed from its hardware, or keep one there. */
   | { k: 'seed'; n: number; which: 'vault' | 'sealed'; keep?: Uint8Array }
   /** And there: ask the phone's own lock. */
-  | { k: 'lock'; n: number };
+  | { k: 'lock'; n: number }
+  /** For the client and not for the engine's page: which records these are, or that they were forgotten. */
+  | { k: 'life'; life: string } | { k: 'gone'; line: string };
+/** The windows of one browser talk to each other on this channel. `please` and `have` are about whose turn it is to hold the records, the rest is about forgetting. */
+export const CHANNEL = 'vidura-db';
+/** Every window holds a share of this lock for as long as it shows or keeps anything. Whoever gets it whole knows that no window does. */
+export const WINDOWS = 'vidura-windows';
+export type Word = 'please' | 'have' | { is: 'forget'; by: string; life: string; line: string } | { is: 'held' } | { is: 'gone'; line: string };
 /** Where the phone's shell keeps seeds. The same shape as in packages/phone. */
 export interface Shell { load(which: 'vault' | 'sealed'): Promise<Uint8Array | null>; save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>; prove?(): Promise<'yes' | 'no' | 'none'> }
 
@@ -33,14 +42,15 @@ export const nothingYet = (start: Start, more: Partial<Status>): Status => ({ re
 
 /**
  * `move`: go on with another worker, or with none for now. Watches are set again; what cannot be repeated safely fails with `Stopped`.
+ * `end`: everything was forgotten, or is about to be. Nothing is sent any more, and what waits is refused, so that it cannot reach what comes afterwards.
  * `broken`: the worker reported an error. If it never said a word it did not load, and the page is told so. Without this it would wait for ever and say nothing.
  */
-export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | undefined): void; broken(s: Status): void } {
+export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | undefined): void; broken(s: Status): void; end(s: Status): void } {
   interface Wait { ask: Ask; sent: boolean; done: (out: never) => void; fail: (e: Error) => void; step?: (t: Turn) => void }
   let n = 0, port: Port | undefined, heard = false, dead: Status | undefined; const draws = new Map<number, { ask: Ask; draw: (out: never) => void }>(), waits = new Map<number, Wait>();
   const hear = (from: Port) => (e: { data: unknown }) => {
     if (from !== port) return; heard = true;
-    const m = e.data as Tell;
+    const m = e.data as Tell; if (m.k === 'life' || m.k === 'gone') return;
     if (m.k === 'lock') { const said: Promise<'yes' | 'no' | 'none'> = shell?.prove?.() ?? Promise.resolve('no'); void said.catch(() => 'no' as const).then((lock) => { from.postMessage({ k: 'seed', n: m.n, seed: null, lock } satisfies Ask); }); return; }
     if (m.k === 'seed') {
       const back = (seed: Uint8Array | null, failed?: true | 'cancelled') => from.postMessage({ k: 'seed', n: m.n, seed, ...(failed ? { failed } : {}) } satisfies Ask);
@@ -68,8 +78,12 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
     if (heard) return; dead = s; for (const { ask, draw } of draws.values()) if (ask.k === 'status') draw(s as never);
     for (const [k, w] of waits) { waits.delete(k); w.fail(new Error('NotOpen')); }
   };
+  const end = (s: Status) => {
+    port = undefined; dead = s; for (const { ask, draw } of draws.values()) if (ask.k === 'status') draw(s as never);
+    for (const [k, w] of waits) { waits.delete(k); w.fail(new Error('Stopped')); }
+  };
   return {
-    move, broken,
+    move, broken, end,
     watch: (view, input, draw) => watching((k) => ({ k: 'watch', n: k, view, input }), draw as never),
     status: (draw) => watching((k) => ({ k: 'status', n: k }), draw as never),
     agenda: (draw) => watching((k) => ({ k: 'agenda', n: k }), draw as never),
@@ -86,7 +100,7 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
  * The worker's end. It listens at once and keeps what it hears until an engine is attached, so nothing said while the database opens is lost.
  * An engine can be taken away and another attached (the database moved to another tab and came back): every watch goes on by itself.
  */
-export function serve(port: Port): { attach(e: Engine): void; detach(): void; say(s: Status): void; look(s: Status, day: (d: string) => Promise<unknown> | undefined): void; readonly shell: Shell } {
+export function serve(port: Port): { attach(e: Engine): void; detach(): void; say(s: Status): void; look(s: Status, day: (d: string) => Promise<unknown> | undefined): void; drop(): void; readonly shell: Shell } {
   interface Held { ask: Extract<Ask, { k: 'watch' | 'status' | 'agenda' }>; last?: string; stop?: () => void }
   let engine: Engine | undefined, glimpsed: ((d: string) => Promise<unknown> | undefined) | undefined; const held = new Map<number, Held>(), waiting: Ask[] = [];
   const seeds = new Map<number, { yes(s: Uint8Array | null): void; no(e: Error): void }>(); let asked = 0;
@@ -123,6 +137,8 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
     say(s) { shown = s; if (shut(s)) for (const m of waiting.splice(0)) refuse(m); for (const h of held.values()) if (h.ask.k === 'status') { h.last = canon(s); tell({ k: 'draw', n: h.ask.n, out: s }); } },
     /** While the records are read: the state as far as it is known, and the days around today. Whatever is asked or said meanwhile waits for the engine. */
     look(s, day) { this.say(s); glimpsed = day; for (const h of held.values()) glance(h); },
+    /** What was asked before everything was forgotten is not answered from what comes after. */
+    drop() { for (const m of waiting.splice(0)) refuse(m); },
     detach() { for (const h of held.values()) { h.stop?.(); delete h.stop; } engine = undefined; },
   };
 }

@@ -1,7 +1,7 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
 import { addDays, currencyOf as unitIn, type Day, doseName, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, type Thing, wall, ways, weighty, type World, goesBy } from '@vidura/core';
-import { again, type Answer, asTask, blank, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, type Option, type Query, say, sealed, type Sent, settle, tongue, turn, type Voice, type Weighed, type Why, without, written } from '@vidura/assistant';
+import { again, type Answer, asTask, blank, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, type Option, type Query, say, sealed, type Sent, settle, turn, type Voice, voiceFor, type Weighed, type Why, without, written } from '@vidura/assistant';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
 import { causes, turnOf } from './answers/said.ts';
@@ -224,7 +224,7 @@ const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone
 
 // ---- what the assistant may know
 
-const voice = (c: Ctx, said: string): Voice => ({ address: c.address, lang: tongue(said) });
+const voice = (c: Ctx, said: string): Voice => voiceFor(c.address, said);
 const nameFor = (c: Ctx, id: Id): Named | undefined => { const r = c.s.get(id), h = r && !isThing(r) ? r : happening(c, id); const from = r?.via === 'read' || h?.via === 'read' ? { outside: true as const } : {}; if (r && isThing(r)) return { id, name: r.name, ...from }; return h ? { id, ...from, name: h.text ?? c.s.find(h.thing)?.name ?? '', note: upper(moment(c, h.when)) } : undefined; };
 
 function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined): Me {

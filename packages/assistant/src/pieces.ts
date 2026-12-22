@@ -47,8 +47,8 @@ const FOR = list('for as like from फॉर फ़ॉर फोर జాసే
 interface Word { at: number; to: number; w: string; k: string }
 const UNSPACED = /[〇\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 /** "エービーシーピーイー": where no space stands between words, three pieces or more in a row are cut out of what stands around them. */
-function apart(w: string, at: number): Word[] {
-  const one = (a: number, b: number): Word => ({ at: at + a, to: at + b, w: w.slice(a, b), k: flat(w.slice(a, b)) }); if (w.length < 3 || !UNSPACED.test(w)) return [one(0, w.length)];
+function apart(w: string, at: number, key = flat): Word[] {
+  const one = (a: number, b: number): Word => ({ at: at + a, to: at + b, w: w.slice(a, b), k: key(w.slice(a, b)) }); if (w.length < 3 || !UNSPACED.test(w)) return [one(0, w.length)];
   const f = figures(), out: Word[] = [], is = (s: string) => { const k = flat(s); return LETTER.has(k) || f.has(k) || TIMES.has(k); }; let from = 0;
   for (let i = 0; i < w.length;) {
     const cut = [i]; for (;;) { const x = cut.at(-1)!; let n = Math.min(8, w.length - x); while (n > 0 && !is(w.slice(x, x + n))) n--; if (!n) break; cut.push(x + n); }
@@ -62,17 +62,22 @@ interface Atom { at: number; to: number; says: Map<string, string> | string; let
 export interface Row { from: number; to: number; as: string[]; spelt: number; single: number; block: boolean }   // single: letters said one by one. block: letters that stood in one word.
                                                                                                                                                 // spelt: how many of its pieces were a letter or a word, and not a written group
 const GAP = /^[\s,.;:\-–—_/·•|*()、。・،]{0,6}$/u;
+/** Nothing that is kept from others has more pieces than this. A longer row is read once and not again without its ends, and one that fills half a page is not read at all: it is no number. */
+const LONGEST_ROW = 64, LONGEST_SPAN = 400;
 /** The rows of a sentence. `atleast`: pieces in a row. Two initials and a surname are none. */
 export function pieces(text: string, atleast = 4): Row[] {
   if (!maybePieces(text, (k) => LETTER.has(k) || TIMES.has(k) || BETWEEN.has(k))) return [];
   // "A/c no", "c/o", "w/o": two letters and a slash are a word. More of them are a row.
   text = text.replace(/(?<![\p{L}\p{N}/])\p{L}\/\p{L}(?![\p{L}\p{N}/])/gu, '   ');
-  const words = [...text.matchAll(/\p{Nd}+|(?:[\p{L}\p{M}〇'’ʼ\u200c\u200d]|(?<=\p{L})[2-9](?=\p{L}))+/gu)].flatMap((m) => apart(m[0], m.index)); if (words.length < 2) return [];
+  // A word that comes back is looked up once.
+  const keys = new Map<string, string>(), key = (w: string) => { let k = keys.get(w); if (k === undefined) keys.set(w, k = flat(w)); return k; };
+  const words = [...text.matchAll(/\p{Nd}+|(?:[\p{L}\p{M}〇'’ʼ\u200c\u200d]|(?<=\p{L})[2-9](?=\p{L}))+/gu)].flatMap((m) => apart(m[0], m.index, key)); if (words.length < 2) return [];
   // Some languages write one figure as two words with a dash. It is taken whole.
   const f = figures(); for (let i = 0; i + 1 < words.length; i++) { const [x, y] = [words[i], words[i + 1]]; if (text.slice(x.to, y.at) === '-' && f.has(`${x.k}-${y.k}`)) words.splice(i, 2, { at: x.at, to: y.to, w: `${x.w}-${y.w}`, k: `${x.k}-${y.k}` }); }
   const out: Row[] = [], digits = (s: string) => s.replace(/\p{Nd}/gu, (c) => { const p = c.codePointAt(0)!; let z = p; while (/\p{Nd}/u.test(String.fromCodePoint(z - 1)) && p - z < 9) z--; return String((p - z) % 10); });
   /** One word as a piece. A letter by itself, its name in any script, a figure, or a word for one. */
-  const piece = (i: number): Atom | undefined => {
+  const known = new Map<string, Omit<Atom, 'at' | 'to'> | undefined>(), piece = (i: number): Atom | undefined => { const x = words[i]; if (!known.has(x.w)) known.set(x.w, read(i)); const a = known.get(x.w); return a && { ...a, at: x.at, to: x.to }; };
+  const read = (i: number): Atom | undefined => {
     const x = words[i], near = f.get(x.k) ?? f.get(flat(latin(x.w))), l = /^[a-z]$/.test(x.k) ? new Set([x.k]) : LETTER.get(x.k); if (/^\p{Nd}+$/u.test(x.w)) return { at: x.at, to: x.to, says: digits(x.w) };
     if (l) { const says = new Map<string, string>(); for (const c of l) says.set(`letter ${c}`, c); if (l.has('o')) says.set('nought', '0'); if (near && !/^[a-z]$/.test(x.k)) for (const [lang, n] of near) says.set(lang, n); return { at: x.at, to: x.to, says, letter: true, single: x.k.length === 1 || radio.has(x.k) || /[\u0250-\uffff]/.test(x.k) }; }
     if (near) return { at: x.at, to: x.to, says: near };
@@ -90,7 +95,7 @@ export function pieces(text: string, atleast = 4): Row[] {
         // "Double u" is one letter, and no two.
         if (times === 2 && x.k === 'u') row.push({ ...a, says: new Map([['letter w', 'w'], ['letter u', 'uu']]), times: 1 }); else row.push({ ...a, times }); if (start < 0) start = x.at; times = 1; last = j; j++;
         // "A for apple": the word behind belongs to the letter.
-        const said = a.letter && !a.block ? words[j] : undefined, fruit = words[j + (said?.k === 'as' && words[j + 1]?.k === 'in' ? 2 : 1)]; if (said && FOR.has(said.k) && fruit && (/^[a-z]/.test(fruit.k) ? [...(a.says as Map<string, string>).values()].some((c) => fruit.k.startsWith(c)) : !figure(words.indexOf(fruit)))) { j = words.indexOf(fruit) + 1; last = j - 1; }
+        const said = a.letter && !a.block ? words[j] : undefined, at = j + (said?.k === 'as' && words[j + 1]?.k === 'in' ? 2 : 1), fruit = words[at]; if (said && FOR.has(said.k) && fruit && (/^[a-z]/.test(fruit.k) ? [...(a.says as Map<string, string>).values()].some((c) => fruit.k.startsWith(c)) : !figure(at))) { j = at + 1; last = j - 1; }
         continue;
       }
       if (row.length && !a && (BETWEEN.has(x.k) || times > 1) && j - last < 4) { times = 1; j++; continue; }
@@ -99,7 +104,7 @@ export function pieces(text: string, atleast = 4): Row[] {
     if (row.length >= atleast || (row.length > 1 && row.some((a) => a.block))) {
       // Whole, and without the piece at either end: "card four one ...", "is it a b c ...", "... one two, i think".
       const spelt = (r: typeof row) => r.filter((a) => typeof a.says !== 'string').length, seen = new Set<string>();
-      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const r = row.slice(x, row.length - y); if (r.length < 2) continue; const as = readings(r).filter((s) => !seen.has(s)); for (const s of as) seen.add(s); if (as.length) out.push({ from: x ? r[0].at : start, to: y ? r.at(-1)!.to : words[last].to, as, spelt: spelt(r), single: r.filter((a) => a.single).length, block: r.some((a) => a.block) }); }
+      for (const [x, y] of row.length > LONGEST_ROW ? [[0, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]]) { const r = row.slice(x, row.length - y); if (r.length < 2 || words[last].to - start >= LONGEST_SPAN) continue; const as = readings(r).filter((s) => !seen.has(s)); for (const s of as) seen.add(s); if (as.length) out.push({ from: x ? r[0].at : start, to: y ? r.at(-1)!.to : words[last].to, as, spelt: spelt(r), single: r.filter((a) => a.single).length, block: r.some((a) => a.block) }); }
       i = Math.max(last + 1, i + 1); } else i = row.length ? Math.max(last, i + 1) : i + 1;
   }
   return out;
@@ -109,8 +114,10 @@ export function pieces(text: string, atleast = 4): Row[] {
 function readings(row: (Atom & { times: number })[]): string[] {
   const langs = new Set<string>(['en', 'hi']); for (const a of row) if (typeof a.says !== 'string') for (const k of a.says.keys()) if (!k.startsWith('letter ') && k !== 'nought') langs.add(k);
   // `figure`: "lima" is a letter over the radio and a five in Malay. `other`: Tamil writes B and P, and D and T, with one letter.
-  const out = new Set<string>();
-  for (const lang of langs) for (const nought of [false, true]) for (const other of [false, true]) for (const figure of [false, true]) {
+  // Each way is tried only where a piece of this row can be read in it.
+  const out = new Set<string>(), says = row.flatMap((a) => (typeof a.says === 'string' ? [] : [[...a.says.keys()]])), either = (yes: boolean) => (yes ? [false, true] : [false]), isLetter = (k: string) => k.startsWith('letter ');
+  const noughts = either(says.some((k) => k.includes('nought'))), others = either(says.some((k) => k.filter(isLetter).length > 1)), figures = either(says.some((k) => k.some(isLetter) && k.some((x) => !isLetter(x) && x !== 'nought')));
+  for (const lang of langs) for (const nought of noughts) for (const other of others) for (const figure of figures) {
     let s = '', tens = false, ok = true;
     for (const a of row) {
       let v: string | undefined;

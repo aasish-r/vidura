@@ -1,9 +1,10 @@
 // Numbers and secrets that never leave the phone, not even masked, and are not kept in plain words either.
 // A shape is looked for in the text as it was typed, and once more in runs that somebody spelled out: "4 8 2 1", "A B C P E", "nine eight four".
+import { plainForm } from './plain.ts';
 import { latin } from '@vidura/core';
 import { pieces } from './pieces.ts';
 import { everyday } from './tongues.ts';
-import { barren, beside, known, NAMES, once, opensALock, secretWords, typed as looksTyped } from './numbers.ts';
+import { firstFrom, barren, beside, known, NAMES, once, opensALock, secretWords, typed as looksTyped } from './numbers.ts';
 
 /** What the mask puts in the place of a word. */
 export const STAND_INS = 'P N PLACE LINK EMAIL UPI IFSC VEHICLE PHONE REF ACCOUNT AMOUNT BIRTH ADDRESS NUMBER'.split(' ');
@@ -68,7 +69,9 @@ const LOCKED = '(?:locker|door|gate|safe|vault|alarm|lock|entry|access|security|
 const JOIN = '(?:\\s*[=:]\\s*|\\s+(?:is|are|was|hai|est|es|é|è|ist|to|है)(?:\\s+(?:now|ab|also))?(?:\\s*[:=]\\s*|\\s+)|\\s*[-–]\\s*)', FOR = '(?:\\s+(?:for|of|to|on|ka|ki|ke|de|del|da|do|du|für)\\s+(?:(?:the|my|our|la|le|il|o|a|die|der|das|den|dem|el|los|las|les|os|as|un|une|una|uma|het|de|min|mein\\p{L}*|mi|meu|minha|mon|ma)\\s+)?[\\p{L}\\p{N}\'’-]+(?:\\s+(?:card|account|app|door|bank|wifi|locker))?)?';
 /** A stand-in is what the mask put there. It holds nothing. */
 const STANDS = new RegExp(`^(?:${STAND_INS.join('|')})\\d{1,2}$`), MONEY = /^(?:₹|\$|€|£|rs\.?)|^[\d.,]+(?:k|rs)$/i;
-const trim = (s: string) => s.replace(/^["'“”‘’(]+|["'“”‘’).,!?;:]+$/g, ''), ordinary = (s: string) => { const t = trim(s); return !t || PLAIN.has(t.toLowerCase().replace(/['’]s$/, '')) || STANDS.test(t) || MONEY.test(t) || /^•+$/.test(t); };
+/** What stands round a word is taken off, from each end once. A pattern for the end would start again at every place of a long row of dots. */
+const OPENS = new Set('"\'“”‘’('), CLOSES = new Set('"\'“”‘’).,!?;:');
+const trim = (s: string) => { let a = 0, b = s.length; while (a < b && OPENS.has(s[a])) a++; while (b > a && CLOSES.has(s[b - 1])) b--; return s.slice(a, b); }, ordinary = (s: string) => { const t = trim(s); return !t || PLAIN.has(t.toLowerCase().replace(/['’]s$/, '')) || STANDS.test(t) || MONEY.test(t) || /^•+$/.test(t); };
 
 /** Models and names that look like something typed into a password field. */
 const NOT_TYPED = /^(?:iphone|ipad|galaxy|pixel|windows|redmi|oneplus|covid|playstation|xbox|macbook|web|office)[-\s]?\d+\p{L}*$|@.+\.|^https?:|^www\.|^[\d.,:/+-]+\p{L}{0,6}$|^\p{L}{0,3}\d{1,2}$/iu;
@@ -95,7 +98,12 @@ export function strange(text: string): { at: number; to: number }[] {
 }
 
 /** What is sealed in a sentence. A number that was said piece by piece ("A B C, D for Delhi, E, double one ...") is looked at once more in one piece, by the same shapes, and found where it was said. */
-export function sealed(typed: string): SealedHit[] {
+export function sealed(text: string): SealedHit[] {
+  const plain = plainForm(text), hit = found(plain.text); if (plain.text === text) return hit;
+  // What was found in the plain form is given back as it was typed, at every place where it stands.
+  return hit.flatMap((h) => { const all = new Set<string>(); for (let i = plain.text.indexOf(h.text); i >= 0; i = plain.text.indexOf(h.text, i + h.text.length)) all.add(plain.typed(i, i + h.text.length)); return [...all].map((t) => ({ ...h, text: t, ...(h.as || t !== h.text ? { as: h.as ?? h.text } : {}) })); });
+}
+function found(typed: string): SealedHit[] {
   const hit = shapes(typed);
   for (const x of besideTheWord(typed)) if (!hit.some((h) => h.text.includes(x) || x.includes(h.text))) hit.push({ kind: 'password', text: x });
   // A page of single letters is no number, and nobody waits for it to be read in every way there is.
@@ -120,11 +128,12 @@ const LINKS = list(`is are was be now the my our his her its this that new old f
 const SERVICES = list('gmail google email e-mail mail wifi wi-fi netflix amazon hotstar prime spotify facebook instagram whatsapp paytm phonepe gpay hdfc icici sbi axis kotak irctc apple icloud microsoft outlook yahoo linkedin twitter telegram youtube zoom upi atm app login id user username bank net netbanking laptop router internet pin otp password passcode code account card phone mobile office school portal vpn aadhaar pan epfo sim iphone android windows disney zomato swiggy uber');
 /** "پاس ورڈ Akhrot ہے", "marmaladeoctopus is my wifi password": what stands beside the word, on either side, and is no word of an ordinary sentence. */
 function besideTheWord(typed: string): string[] {
-  const out: string[] = [], words = [...typed.matchAll(/[^\s"“”]+/gu)].map((m) => ({ at: m.index, to: m.index + m[0].length, w: trim(m[0]).replace(/[।؟،؛]+$/u, '') }));
-  for (const n of secretWords(typed)) {
+  const out: string[] = [], named = secretWords(typed); if (!named.length) return out;
+  const words = [...typed.matchAll(/[^\s"“”]+/gu)].map((m) => ({ at: m.index, to: m.index + m[0].length, w: trim(m[0]).replace(/[।؟،؛]+$/u, '') }));
+  for (const n of named) {
     const far = !LATIN.test(typed.slice(n.at, n.to)), real = SECRET_WORD.test(typed.slice(n.at, n.to)) || far; let linked = false;
     for (const step of [1, -1]) {
-      let i = step > 0 ? words.findIndex((x) => x.at >= n.to) : words.findLastIndex((x) => x.to <= n.at), skipped = 0; linked = false; if (i < 0) continue;
+      let i = firstFrom(words, step > 0 ? n.to : n.at), skipped = 0; linked = false; if (step < 0) { i--; while (i >= 0 && words[i].to > n.at) i--; }
       while (words[i] && skipped < 4 && (LINKS.has(words[i].w.toLowerCase()) || (step < 0 && SERVICES.has(words[i].w.toLowerCase().replace(/['’]s$/, ''))) || !words[i].w)) { linked ||= /^(?:is|are|was|hai|=|:|है|ہے|ist|lautet|es|é|est|è|är|er|jest|to|on|je|yra|ir|este|είναι|это|є|е|adalah|ni|છે|ਹੈ|आहे)$/iu.test(words[i].w); i += step; skipped++; }
       const x = words[i]; if (!x || /[.!?;।](?:\s|$)/u.test(typed.slice(Math.min(n.to, x.to), Math.max(n.at, x.at)))) continue; const low = x.w.toLowerCase(), plain = PLAIN.has(low) || EVERYDAY.has(low) || SERVICES.has(low.replace(/['’]s$/, '')) || everyday(low) || known(low) || STANDS.test(x.w) || MONEY.test(x.w);
       if (plain || x.w.length < 4) continue;
@@ -140,7 +149,7 @@ function shapes(typed: string): SealedHit[] {
   const add = (kind: SealedKind, m: RegExpMatchArray, part = m[0]) => { const at = m.index! + m[0].lastIndexOf(part); put(kind, at, at + part.length); };
 
   // Digits and letters one by one, and digits in words. Each run is read as if it had been written in one piece.
-  const runs = [...[...text.matchAll(/(?<![\p{L}\p{N}])[A-Z0-9](?:[ .\-_/]{1,3}[A-Z0-9](?![\p{L}\p{N}])){3,}/giu)].map((m) => ({ at: m.index, to: m.index + m[0].length, plain: m[0].replace(/[^A-Z0-9]/gi, '') })), ...spelled(typed).map((r) => ({ at: r.at, to: r.to, plain: r.digits }))];
+  const runs = [...[...text.matchAll(/(?<![\p{L}\p{N}])[A-Z0-9](?:[ .,:;\-–—_/|·•*~]{1,3}[A-Z0-9](?![\p{L}\p{N}])){3,}/giu)].map((m) => ({ at: m.index, to: m.index + m[0].length, plain: m[0].replace(/[^A-Z0-9]/gi, '') })), ...spelled(typed).map((r) => ({ at: r.at, to: r.to, plain: r.digits }))];
   for (const r of runs) {
     const before = text.slice(Math.max(0, r.at - 40), r.at), after = text.slice(r.to, r.to + 20), n = r.plain;
     if (/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/i.test(n)) put('gst', r.at, r.to);
@@ -156,8 +165,8 @@ function shapes(typed: string): SealedHit[] {
   for (const m of text.matchAll(/\b[A-Z]{3}[ABCFGHJLPT][A-Z][ .-]?\d{4}[ .-]?[A-Z]\b/gi)) add('pan', m);
   // Beside the word itself the fourth letter need not be one that the tax office gives out: it is what they take for their PAN.
   for (const m of text.matchAll(/(?<![\p{L}\p{N}])(?:pan|पैन|పాన్|பான்|ಪ್ಯಾನ್|പാൻ|প্যান|પાન|ਪੈਨ)(?![\p{L}\p{M}])[^\n]{0,30}?(?<![A-Z\d])([A-Z]{5}[ .-]?\d{4}[ .-]?[A-Z])(?![A-Z\d])/giu)) add('pan', m, m[1]);
-  for (const m of text.matchAll(new RegExp(`(?<!\\d)\\d(?:[\\s.\\-–]{0,2}\\d){12,18}(?!\\d)`, 'g'))) if (luhn(m[0].replace(/\D/g, ''))) add('card', m);
-  for (const m of text.matchAll(/(?<!\d)\d{4}([\s.–-])\d{4}\1\d{4}(?![\s.–-]?\d)/g)) add('aadhaar', m);
+  for (const m of text.matchAll(new RegExp(`(?<!\\d)\\d(?:[\\s.\\-–—_|·•*~]{0,3}\\d){12,18}(?!\\d)`, 'g'))) if (luhn(m[0].replace(/\D/g, ''))) add('card', m);
+  for (const m of text.matchAll(/(?<!\d)\d{4}([\s.–—_|·•*~-]{1,3})\d{4}\1\d{4}(?![\s.–—_|·•*~-]?\d)/g)) add('aadhaar', m);
   for (const m of text.matchAll(/\ba+dh?aa?r\D{0,20}(\d{12})\b/gi)) add('aadhaar', m, m[1]);
   for (const m of text.matchAll(/(?<!\d)(?:\d{3}-\d{2}-\d{4}|\d{3}\.\d{3}\.\d{3}-\d{2})(?!\d)/g)) add('tax', m);                         // US social security, Brazil's CPF
   // A letter and seven digits, or eight or nine digits beside the word. "Passport renewal on 14" has too few.
@@ -177,7 +186,7 @@ function shapes(typed: string): SealedHit[] {
     for (const re of [GIVEN, NET]) for (const m of typed.matchAll(re)) if (!ordinary(m[1]) && !EVERYDAY.has(trim(m[1]).toLowerCase()) && trim(m[1]).length > 2) put('password', m.index + m[0].length - m[1].length, m.index + m[0].replace(/[.,!?;:]+$/, '').length);
   }
   // The rule that needs no shape: a number that is not known to be ordinary, beside a code, a card, a login or a paper. Each line by itself.
-  let at = 0; for (const line of text.split('\n')) { for (const o of beside(own(line))) put(/a+dh?aa?r|आधार/i.test(line) ? 'aadhaar' : /pass(?:port|aport)|पासपोर्ट/i.test(line) ? 'passport' : 'code', at + o.at, at + o.to); for (const o of once(own(line))) put('code', at + o.at, at + o.to); at += line.length + 1; }
+  let at = 0; for (const line of text.split('\n')) { const near = beside(own(line)), kind = !near.length ? 'code' : /a+dh?aa?r|आधार/i.test(line) ? 'aadhaar' : /pass(?:port|aport)|पासपोर्ट/i.test(line) ? 'passport' : 'code'; for (const o of near) put(kind, at + o.at, at + o.to); for (const o of once(own(line))) put('code', at + o.at, at + o.to); at += line.length + 1; }
   // "My locker code is 4471": a thing with a lock, and nothing of a bank, a phone or a login beside it. That one has a place under Sealed.
   if (hit.length && hit.every((h) => h.kind === 'code') && opensALock(text)) return hit.sort((a, b) => typed.indexOf(a.text) - typed.indexOf(b.text)).map((h) => ({ ...h, kind: 'lock' }));
   return hit;

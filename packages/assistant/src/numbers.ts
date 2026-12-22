@@ -92,7 +92,8 @@ function everywhere(): Wide {
 export const digitWord = (w: string): boolean => everywhere().has(plainly(w));
 /** Might there be a number in it that was said piece by piece? Three words in a row that could be a piece. Asked before anything dear is made ready. */
 export const maybePieces = (text: string, letter: (w: string) => boolean): boolean => { const m = everywhere(); let row = 0; const words = [...text.matchAll(/\p{Nd}+|[\p{L}\p{M}〇'’ʼ\u200c\u200d]+(?:-[\p{L}\p{M}]+)*/gu)].flatMap((x) => (!x[0].includes('-') || m.has(plainly(x[0])) ? [x] : x[0].split('-').map((w) => [w])));
-  for (const x of words) { const k = plainly(x[0]); row = x[0].length === 1 || /^\p{Nd}/u.test(x[0]) || m.has(k) || letter(k) || (UNSPACED.test(x[0]) && x[0].length > 2) || (/[\u0250-\uffff]/.test(k) && m.has(plainly(latin(x[0])))) ? row + 1 : /^\p{Lu}{2,6}$/u.test(x[0]) || /^(?:for|as|in|capital|dash|and|then|double|triple)$/.test(k) ? row : 0; if (row > 2) return true; } return UNSPACED.test(text); };
+  const seen = new Map<string, 0 | 1 | 2>(), kind = (w: string): 0 | 1 | 2 => { const k = plainly(w); return w.length === 1 || /^\p{Nd}/u.test(w) || m.has(k) || letter(k) || (UNSPACED.test(w) && w.length > 2) || (/[\u0250-\uffff]/.test(k) && m.has(plainly(latin(w)))) ? 2 : /^\p{Lu}{2,6}$/u.test(w) || /^(?:for|as|in|capital|dash|and|then|double|triple)$/.test(k) ? 1 : 0; };
+  for (const [w] of words) { let is = seen.get(w); if (is === undefined) seen.set(w, is = kind(w)); row = is === 2 ? row + 1 : is ? row : 0; if (row > 2) return true; } return UNSPACED.test(text); };
 /** Scripts that put no space between words. */
 const UNSPACED = /[〇\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 /** What counts something after figures in those scripts: a year, a day, an hour, people, money. */
@@ -125,7 +126,7 @@ export function rows(text: string): Row[] {
     const at = x.index, to = at + x[0].length, one = UNSPACED.test(x[0]);
     const w = m.get(plainly(x[0])) ?? (/[\u0250-\uffff]/.test(x[0]) ? m.get(plainly(latin(x[0]))) : undefined);
     // "Teen ek saath": three together, and not three, one and sixty.
-    if (w && /^(?:sa+th|साथ)$/i.test(x[0]) && /(?:^|\s)(?:ek|एक)\s$/i.test(text.slice(0, at))) { words.push({ at, to }); continue; }
+    if (w && /^(?:sa+th|साथ)$/i.test(x[0]) && /(?:^|\s)(?:ek|एक)\s$/i.test(text.slice(Math.max(0, at - 6), at))) { words.push({ at, to }); continue; }
     if (w) { words.push({ at, to, w }); continue; }
     const t = one ? together(x[0], false) : x[0].length > 8 && x[0].length < 60 ? together(x[0], true) : undefined; if (t) out.push({ at: at + t.at, to: one ? at + t.to : to, digits: t.digits });
     words.push({ at, to });
@@ -164,6 +165,8 @@ const YEAR = /^(?:(?:1[89]\d|20[0-4])\d(?:'?s|er)?|20[0-4]\d[-/–](?:20)?[0-4]\
 interface Bit { at: number; to: number; text: string; plain: string; digits: number; words?: Set<string>; pure: boolean }
 export interface Odd { at: number; to: number; digits: number; how: 'digits' | 'parts' | 'words' | 'mixed' }
 
+/** Where the first of these stands that begins here or later. They are in their order, so half of what is left is ruled out at each step. */
+export const firstFrom = (all: { at: number }[], at: number): number => { let a = 0, b = all.length; while (a < b) { const m = (a + b) >> 1; if (all[m].at < at) a = m + 1; else b = m; } return a; };
 /** Numbers in `text` that are not known to be ordinary. Digits of every script must have been made plain, and stand-ins blanked out, place for place.
  *  `of`: a code, a card or a login is spoken of, or a paper. Then what looks like a price, a year or a small count is not believed without its sign, its month or its unit. */
 export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
@@ -200,11 +203,19 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
   // "It starts with 48 and ends in 21": told in pieces. One piece alone, such as "3 times", is a count.
   if (strict && small.reduce((n, i) => n + all[i].digits, 0) + (out.length ? 3 : 0) > 2) for (const i of small) put(i, i + 1, all[i].words ? 'words' : 'parts');
   // Digits in the words of any other language. What was found already keeps its own edges, and grows when the row is longer.
-  for (const r of rows(text)) { const over = out.filter((o) => o.at < r.to && o.to > r.at); if (over.length === 1 && over[0].at <= r.at && over[0].to >= r.to) continue; if (!over.length && counts(r)) continue; for (const o of over) out.splice(out.indexOf(o), 1); out.push({ at: Math.min(r.at, ...over.map((o) => o.at)), to: Math.max(r.to, ...over.map((o) => o.to)), digits: r.digits, how: 'words' }); }
-  return out.sort((a, b) => a.at - b.at);
+  // Both lists are in their order, so each is walked once.
+  const found = out.sort((a, b) => a.at - b.at), done: Odd[] = []; let f = 0;
+  for (const r of rows(text).sort((a, b) => a.at - b.at)) {
+    while (f < found.length && found[f].to <= r.at) done.push(found[f++]); let g = f; while (g < found.length && found[g].at < r.to) g++; const over = found.slice(f, g);
+    if ((over.length === 1 && over[0].at <= r.at && over[0].to >= r.to) || (!over.length && counts(r))) continue;
+    const whole: Odd = { at: Math.min(r.at, over[0]?.at ?? r.at), to: Math.max(r.to, over.at(-1)?.to ?? r.to), digits: r.digits, how: 'words' };
+    if (g > f) { f = g - 1; found[f] = whole; } else done.push(whole);
+  }
+  while (f < found.length) done.push(found[f++]);
+  return done;
 
   /** "Two hundred and fifty rupees": the row goes on into a quantity. */
-  function counts(r: Row): boolean { const i = all.findIndex((b) => b.at >= r.to), before = all.findLastIndex((b) => b.to <= r.at); if (!strict && near(before, YEARLY) && /^(?:twenty|vingt) (?:twenty|thirty|vingt)/i.test(text.slice(r.at, r.to))) return true; return near(i, CURRENCY) || near(i, UNIT) || near(before, CURRENCY) || Boolean(all[i] && SCALE.has(flat(all[i].plain))); }
+  function counts(r: Row): boolean { const i = firstFrom(all, r.to), before = firstFrom(all, r.at) - 1; if (!strict && near(before, YEARLY) && /^(?:twenty|vingt) (?:twenty|thirty|vingt)/i.test(text.slice(r.at, r.to))) return true; return near(i, CURRENCY) || near(i, UNIT) || near(before, CURRENCY) || Boolean(all[i] && SCALE.has(flat(all[i].plain))); }
   function ordinary(b: Bit, i: number): boolean {
     const s = b.plain, money = WITH_SIGN.test(s) || near(i + 1, CURRENCY) || near(i - 1, CURRENCY) || (all[i + 1] && SCALE.has(flat(all[i + 1].plain)));
     if (money && /^[^\p{L}\d]*(?:\p{L}{1,3}\.?)?[^\p{L}\d]?[\d.,'’]+[^\d]{0,5}$/u.test(s)) return true;
@@ -224,7 +235,7 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
     // "Q4", "14vi", "b12", "3x", "+2": two digits at most, and a letter or two.
     if (b.digits < 3 && !b.pure && !(strict && /^\d+[-./]\d+$/.test(s)) && /^[+~±-]?(?:\p{L}{0,4}-?\d{1,2}|\d{1,2}[-'’]?\p{L}{0,4}|\p{L}{1,10}-?\d\p{L}?|(?:covid|iphone|ipad|galaxy|pixel|redmi|windows|vitamin)-?\d{1,2}|\d{1,2}[%°+.ºª]?|\d{1,2}x\d)$/iu.test(s)) return true;
     if (strict) return YEAR.test(s) && (near(i - 1, MONTH) || near(i - 1, /^of$/) || near(i + 1, /^month$/));          // the last two are our own way of writing a date
-    if (YEAR.test(s)) return near(i - 1, YEARLY) || near(i - 1, MONTH) || near(i - 1, /^of$/) || near(i + 1, /^(?:month|yılı\p{L}*|saal|год\p{L}*|tahun|rok\p{L}*)$/u) || (/,$/.test(text.slice(0, b.at).trimEnd()) && near(i - 1, /^\d{1,2}$/) && near(i - 2, MONTH));
+    if (YEAR.test(s)) return near(i - 1, YEARLY) || near(i - 1, MONTH) || near(i - 1, /^of$/) || near(i + 1, /^(?:month|yılı\p{L}*|saal|год\p{L}*|tahun|rok\p{L}*)$/u) || (/,\s*$/.test(text.slice(Math.max(0, b.at - 6), b.at)) && near(i - 1, /^\d{1,2}$/) && near(i - 2, MONTH));
     const measured = [1, 2, 3, 4].some((n) => near(i - n, MEASURED)), pair = /^(\d{1,3})([-–/])(\d{1,3})$/.exec(s);
     if (pair) return b.digits < 3 || (measured && pair[2] === '/') || (+pair[1] < 32 && +pair[3] < 32 && near(i + 1, MONTH));
     return measured && /^\d{2,3}(?:[.,]\d)?$|^\d{1,3}[.,]\d{1,2}$/.test(s) && all.slice(Math.max(0, i - 4), i).every((x) => !/^\d{3,}$/.test(x.plain));
@@ -279,7 +290,7 @@ const NAMED_ABROAD = any(`cyfrinair\\p{L}{0,3} | chyfrinair | cod (?:y|yr|pin|dr
   ਪਾਸਵਰਡ | ਪਿੰਨ | ਪਿਨ | પાસવર્ડ | પિન | ପାସୱାର୍ଡ | ପିନ୍? | গোপন\\p{M}* | গোপন | গুপ্ত | गोप्य | मुराद | පාස්වර්ඩ්? | මුරපද[\\p{L}\\p{M}]* | රහස්[\\p{L}\\p{M}]* | పాస్‌?వర్డ్ | పిన్ | రహస్య[\\p{L}\\p{M}]* | പാസ്‌?വേ[\\p{L}\\p{M}]* | പിൻ | രഹസ്യ[\\p{L}\\p{M}]* | ರಹಸ್ಯ[\\p{L}\\p{M}]*`);
 const NAMED_UNSPACED = /暗証|パスワード|パスコード|(?:認証|確認|セキュリティ)コード|ワンタイム|合言葉|密[码碼]|验证码|驗證碼|认证码|口令|비밀번호|비번|인증번호|암호|패스워드|핀번호|รหัส|พาสเวิร์ด|ລະຫັດ|លេខសម្ងាត់|ពាក្យសម្ងាត់|စကားဝှက်|ပင်နံပါတ်|ピン(?:コード|番号)/u;
 /** Where a word for a password, a PIN or a code stands, in any of these languages. */
-export const secretWords = (text: string): { at: number; to: number }[] => { const t = barren(text); return [NAMED, NAMED_ABROAD, new RegExp(NAMED_UNSPACED.source, 'gu')].flatMap((re) => { re.lastIndex = 0; return [...t.matchAll(re)].map((m) => ({ at: m.index, to: m.index + m[0].length })); }); };
+export const secretWords = (text: string): { at: number; to: number }[] => { const t = barren(text); return !named(t) ? [] : [NAMED, NAMED_ABROAD, new RegExp(NAMED_UNSPACED.source, 'gu')].flatMap((re) => { re.lastIndex = 0; return [...t.matchAll(re)].map((m) => ({ at: m.index, to: m.index + m[0].length })); }); };
 /** A code that works once is seldom called one: a bank or a message brought it, and it is needed for a moment, to confirm something. Three words of that kind and a number are enough. */
 const SENDER = any(`(?:e-?|m-?|my ?)?bank\\p{L}{0,5} | banc[oau]\\p{L}{0,2} | banque | banch[ei] | banka\\p{L}{0,4} | benki | pank\\p{L}{0,3} | b[aá]nk\\p{L}{0,3} | банк\\p{L}{0,3} | банка\\p{L}{0,2} | τράπεζα\\p{L}{0,2} | trapeza | בנק | הבנק | \\p{L}?بنك | بانک | بینک | बैंक | ব্যাংক | ব্যাঙ্ক | வங்கி | బ్యాంక్\\p{M}* | ಬ್ಯಾಂಕ್ | ബാങ്ക് | બેંક | ਬੈਂਕ | ng[aâ]n h[aà]ng | bangko | sms\\p{L}{0,3} | смс\\p{L}{0,3} | text(?: message)? | texted | app | paypal | visa`), SENDER_UNSPACED = /銀行|银行|은행|ธนาคาร|ທະນາຄານ|ធនាគារ|ဘဏ်|ショートメール|短信|문자/u;
 const SENT = any(`sent | sends | texted | gave me | came | arrived | got | (?:ha |han |me ha )?mandat[oaie] | arrivat[oa] | inviat[oa] | enviad[oa] | (?:me )?envi[oó]u? | mandou | lleg[oó] | chegou | mand[oó] | envoy[eé]e? | re[cç]u | geschickt | gesendet | gekommen | schickt\\p{L}? | gestuurd | stuurde | skickade | skickat | sendte | sendt | sendi | l[aä]hetti | przys[lł]a[lł]\\p{L}{0,2} | wys[lł]a[lł]\\p{L}{0,2} | poslal\\p{L}{0,2} | k[uü]ld\\p{L}{1,5} | trimis | g[oö]nderdi\\p{L}* | geldi | yollad[ıi] | dikirim\\p{L}* | kirim | mengirim | hantar | imetuma | wametuma | bheja\\p{L}? | bheji | aaya | aya | aayi | anuppi\\p{L}* | vandhu\\p{L}* | pathiyeche | pampi\\p{L}* | прислал\\p{L}{0,2} | пришл\\p{L}{1,2} | надісла\\p{L}{1,3} | прийшо\\p{L}{1,3} | изпрати | έστειλ\\p{L}+ | ήρθε | שלח\\p{L}{0,2} | הגיע | بعت\\p{L}* | أرسل\\p{L}* | ارسل\\p{L}* | وصل\\p{L}* | فرستاد\\p{L}* | بھیجا | भेजा | भेजी | आया | পাঠিয়েছে | அனுப்பி[\\p{L}\\p{M}]* | g[uử]i | nagpadala | pinadala`), SENT_UNSPACED = /送って|届い|届き|来た|きた|送られ|发来|发了|發來|發了|收到|보냈|보내|왔|ส่ง|ສົ່ງ|ផ្ញើ|ပို့/u;
@@ -305,7 +316,10 @@ const TOLD = /(?<!\p{L})(?:number|numbers|no|nr|num|nambar|namba|nambari|n[uú]m
 
 /** Does it speak of a password or a login at all? */
 const LOGS_IN = /(?<![\p{L}])(?:pass|log ?-?ins?|user ?(?:name|id)|wi-?fi|wlan|identifiant|netbanking)(?![\p{L}])/iu;
-export const NAMES = { test: (t: string): boolean => { NAMED.lastIndex = NAMED_ABROAD.lastIndex = 0; return NAMED.test(t) || NAMED_ABROAD.test(t) || NAMED_UNSPACED.test(t) || LOGS_IN.test(t); } };
+/** Is a password, a PIN or a code named in it? One sentence is asked three times in a row, so the last answer is kept. */
+let asked = { text: '', is: false };
+const named = (t: string): boolean => { if (asked.text !== t) { NAMED.lastIndex = NAMED_ABROAD.lastIndex = 0; asked = { text: t, is: NAMED.test(t) || NAMED_ABROAD.test(t) || NAMED_UNSPACED.test(t) }; } return asked.is; };
+export const NAMES = { test: (t: string): boolean => named(t) || LOGS_IN.test(t) };
 const LABELLED = /(?<!\p{L})(?:complaint|reference|ref|case|ticket|claim|order|docket|request|token|queue|invoice|bill|bus|train|flight|room|platform|seat|shikayat|reclamaci[oó]n|reclamo|reklamation|beschwerde|r[eé]clamation|reclama[cç][aã]o|zimmer|chambre|habitaci[oó]n|quarto|stanza|kamer|rum|oda)(?: (?:number|no\.?|num|nr\.?|n[uú]mero|num[eé]ro|nummer|numero|ka number))?(?: (?:is|was))?[ :#]*$/iu;
 /** Something with a lock, and what a secret may belong to that is not to be kept at all. */
 const LOCKS = any(`lockers? | doors? | front ?door | gate | alarm\\p{L}{0,8} | safe | vault | locks? | padlock | keysafe | key ?box | garage | shed | suitcase | bike | bicycle | cycle | building | lift | tijori | taal[ae]\\p{L}? | almirah | darwaz\\p{L}{0,2} | gate | puerta | portal | alarma | caja fuerte | candado | taquilla | bici\\p{L}{0,6} | garaje | maleta | porta | port[aã]o | alarme | cofre | cadeado | arm[aá]rio | garagem | mala | porte | portail | coffre | cadenas | casier | immeuble | v[eé]lo | valise | digicode | (?:haus)?tür\\p{L}{0,3} | alarmanlage | tresor | schlie[sß]fach | \\p{L}{0,14}schl[oö]ss\\p{L}{0,2} | fahrrad\\p{L}{0,8} | koffer\\p{L}{0,8} | spind | garagen?\\p{L}{0,4} | portone | cancello | allarme | cassaforte | lucchetto | armadietto | valigia | (?:voor)?deur\\p{L}{0,2} | kluis\\p{L}{0,3} | \\p{L}{0,10}slot | fiets\\p{L}{0,5} | schuur | dörr\\p{L}{0,4} | \\p{L}{0,14}lås\\p{L}{0,3} | sk[aå]p\\p{L}{0,3} | larm\\p{L}{0,3} | cykel\\p{L}{0,8} | kap[iı]\\p{L}{0,6} | kasa\\p{L}{0,4} | kilit\\p{L}{0,4} | dolap\\p{L}{0,4} | drzwi | domofon\\p{L}{0,3} | sejf\\p{L}{0,2} | k[lł][oó]dk\\p{L}{0,2} | szafk\\p{L}{0,2} | pintu | brankas | gembok | loker | mlango\\p{L}{0,2} | kufuli | ताल\\p{M}* | तिजोरी[\\p{L}\\p{M}]* | दरवाज[\\p{L}\\p{M}]* | двер\\p{L}{0,3} | домофон\\p{L}{0,3} | сейф\\p{L}{0,3} | замо?к\\p{L}{0,3} | الباب | الخزنة | القفل | الإنذار`);
@@ -318,7 +332,7 @@ export const barren = (text: string): string => text.replace(OPENS_NOTHING, (m) 
 export const strictly = (text: string): 'code' | 'paper' | '' => { const s = speaks(text); return !s ? '' : s.code || s.holder ? 'code' : 'paper'; };
 /** What a sentence speaks of. `null`: of nothing that has a secret number. */
 export function speaks(text: string): Spoken | null {
-  const t = barren(text), has = (re: RegExp) => { re.lastIndex = 0; return re.test(t); }, code = has(NAMED) || has(NAMED_ABROAD) || NAMED_UNSPACED.test(t), holder = has(HOLDER), paper = has(PAPER);
+  const t = barren(text), has = (re: RegExp) => { re.lastIndex = 0; return re.test(t); }, code = named(t), holder = has(HOLDER), paper = has(PAPER);
   return code || holder || paper ? { code, holder, paper, paid: PAID.test(t), told: TOLD.test(t) } : null;
 }
 /** Is this the kind of thing people type into a password field: letters with figures or marks inside? */
@@ -329,7 +343,7 @@ export const known = (w: string): boolean => WORDS.has(flat(w)) || [WEEKDAY, MON
 export function beside(text: string): Odd[] {
   const s = speaks(text); if (!s) return [];
   // "Reported the fraud on my card, complaint number 5530": it says whose number it is.
-  const found = odd(text, s.code || s.holder ? 'code' : 'paper').filter((o) => s.paper || !LABELLED.test(text.slice(0, o.at))), said = found.filter((o) => o.how === 'words' || o.how === 'parts'), total = found.reduce((n, o) => n + o.digits, 0);
+  const found = odd(text, s.code || s.holder ? 'code' : 'paper').filter((o) => s.paper || !LABELLED.test(text.slice(Math.max(0, o.at - 80), o.at))), said = found.filter((o) => o.how === 'words' || o.how === 'parts'), total = found.reduce((n, o) => n + o.digits, 0);
   if (!found.length || total < 3) return [];
   if (s.code) return s.paid && !said.length && !/(?<!\p{L})(?:pin|otp|cvv)(?!\p{L})/iu.test(text) ? [] : found;
   if (s.paid) return [];

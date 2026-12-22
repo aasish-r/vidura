@@ -5,6 +5,7 @@ import { fold, type Id } from '@vidura/core';
 import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
 import { odd, strictly, typed as looksTyped } from './numbers.ts';
 import { type Row, pieces as spelledRows } from './pieces.ts';
+import { plainForm } from './plain.ts';
 import { ascii, own as ours, sealed, spelled, STAND_INS, strange } from './sealed.ts';
 
 export { blank, sealed, type SealedKind } from './sealed.ts';
@@ -101,6 +102,9 @@ const GLUED = /^(?:[cdjlmnst]|qu|jusqu|lorsqu|puisqu|quoiqu|un|all|dall|dell|nel
 const TAIL = /['’]\p{Ll}+$/u, HINDI_TAIL = /(?:ko|ka|ki|ke|ne|se|ji|la|bhai|didi)$/i;
 const STOP = list('the my our your his her their this that it me him them us you a an some any is was be are not no i we and or but aur ek kal aaj later again back when if tomorrow today tonight now in at on for to of about');
 
+/** Something unseen, or a ring or a stroke, right behind a digit. */
+const DISGUISED = /\p{N}[\p{Cf}\p{Cc}\p{M}\p{Default_Ignorable_Code_Point}]/u;
+
 export class Mask {
   private back = new Map<string, string>();
   private made = new Map<string, { text: string; id?: Id; is?: string }>();
@@ -125,8 +129,21 @@ export class Mask {
 
   /** `guess`: also hide capitals that look like a name. Right for a sentence, wrong for a receipt, where every shop has one. */
   hide(text: string, guess = true): string {
-    // "P1" typed by the person stands for itself, and our own numbers start after it.
+    const plain = plainForm(text); if (plain.text === text) return this.hidden(text, guess);
+    const before = new Set(this.made.keys());
+    // Signs that hide no number, such as a heart or "25 m²": the sentence is read as it was typed, and once more in its plain form to see that nothing is left.
+    if (plain.text.replace(/\D/g, '') === text.replace(/\D/g, '') && !DISGUISED.test(text)) { const out = this.hidden(text, guess), seen = plainForm(out).text, had = this.made.size; this.hidden(seen, guess); if (this.made.size === had) return out; }
+    // It goes in its plain form. Each thing that is hidden comes back as it was typed, and so does the whole of it.
+    this.own(text); const out = this.hidden(plain.text, guess), alone = new Mask(this.known);
+    for (const [t, m] of this.made) if (!before.has(t)) { const i = plain.text.indexOf(m.text); if (i >= 0) m.text = plain.typed(i, i + m.text.length); }
+    this.worded.set(out, alone.show(alone.hidden(text, guess)).text); return out;
+  }
+  /** "P1" typed by the person stands for itself, and our own numbers start after it. */
+  private own(text: string): void {
     for (const m of text.matchAll(TOKEN)) if (!this.made.has(m[0])) { this.count[m[1]] = Math.max(this.count[m[1]] ?? 0, +m[2]); this.made.set(m[0], { text: m[0] }); }
+  }
+  private hidden(text: string, guess: boolean): string {
+    this.own(text);
     const held: string[] = [], hold = (t: string) => `\uE000${held.push(t) - 1}\uE001`; let out = text.replace(TOKEN, (t) => hold(t));
     // "H D F C zero zero zero one two three four": letters and figures said one by one are one number, and go as one.
     for (const r of mixed(out).reverse()) out = out.slice(0, r.from) + hold(this.token(r.as.some((s) => VEHICLES.test(s)) ? 'VEHICLE' : r.as.some((s) => /^[a-z]{4}0[a-z\d]{6}$/.test(s)) ? 'IFSC' : 'NUMBER', out.slice(r.from, r.to))) + out.slice(r.to);
@@ -280,7 +297,8 @@ function mixed(text: string): Row[] {
   const known = (r: Row) => +r.as.some((s) => VEHICLES.test(s) || /^[a-z]{4}0[a-z\d]{6}$/.test(s)); all.sort((a, b) => known(b) - known(a));                       // "car k a zero one ...": in Kurdish a car is a four
   for (const r of all) if (!out.some((o) => o.from < r.to && o.to > r.from)) out.push(r); return out.sort((a, b) => a.from - b.from);
 }
-export function leaks(request: string, known: Known): string[] {
+export function leaks(sent: string, known: Known): string[] {
+  const request = plainForm(sent).text;
   const found: string[] = sealed(request).map((h) => h.kind); known = hideable(known);
   for (const line of request.split('\n')) if (odd(ascii(ours(line))).length) found.push('number');                                                              // whatever field it stands in
   if (request.split('\n').some((l) => mixed(l).length)) found.push('number');

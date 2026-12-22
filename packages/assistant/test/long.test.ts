@@ -13,6 +13,8 @@ import { Engine, me, reading } from './phone.ts';
 
 /** Short pieces that patterns like to repeat. Each is said over and over, behind a beginning and before an end that does not fit. */
 const PIECES = ['.', '!', '?', ' ', 'a', '1', '-', '\n', '. ', '1 ', '1.', 'a ', 'the ', 'the rest of ', 'my ', 'rest of ', "'", 'a.', 'a-', '@', '/', '1/', 'and ', 'at 1 ', 'take ', 'ना ', '₹1 ', '1,', 'im ', '('];
+/** And some that stand beside a secret, or look other than they are. */
+const ODD_ONES = ['a²', '4\u00ad', '①', 'pin ', 'card 4 one ', 'password is ', 'sab3a ', 'एक ', 'a for apple '];
 const BEGINNINGS = ['', 'plan ', 'remind me to ', 'paid 1 '], r = () => reading(['task', { what: 'x' }]);
 const READERS: Record<string, (s: string) => unknown> = {
   read: (s) => read(s, { open: me.open.map((o) => o.name), name: 'Meera', address: 'madam', today: me.today }), readsAlone: (s) => readsAlone(s), addressAsked: (s) => addressAsked(s), shape: (s) => shape(s), ending: (s) => ending(s.slice(0, LONGEST)), hour: (s) => hour(s.slice(0, LONGEST)),
@@ -24,6 +26,20 @@ for (const [name, f] of Object.entries(READERS)) test(`${name}: no short piece, 
   for (const size of [340, LONGEST, 16_000]) for (const b of BEGINNINGS) for (const p of PIECES) {
     const s = `${b}${p.repeat(Math.ceil(size / p.length)).slice(0, size - b.length - 1)}x`, from = performance.now(); f(s);
     const took = performance.now() - from; assert.ok(took < LIMIT, `${Math.round(took)} ms for ${JSON.stringify(b + p)} up to ${size}`);
+  }
+});
+/** The least of a few, because a machine that is busy with something else only ever adds. */
+const least = (f: () => unknown, n: number) => Math.min(...Array.from({ length: n }, () => { const from = performance.now(); f(); return performance.now() - from; }));
+const PROSE = 'We walked to the lake and had tea with Meera, then came home by the late bus. ';
+const page = (p: string, size: number) => `${p.repeat(Math.ceil(size / p.length)).slice(0, size)}x`;
+// Not by seconds, which only say how quick the machine is: a text twice as long takes about twice as long, and an odd one no more than some times what plain prose of its length takes.
+for (const name of ['sealed', 'blank', 'read', 'fever', 'leftOver', 'danger', 'doubtful']) test(`${name}: twice the text takes twice the time, whatever it is made of`, () => {
+  const f = READERS[name], size = name === 'leftOver' ? 4_000 : 32_000, plain = least(() => f(page(PROSE, size)), 3);
+  for (const p of [...PIECES, ...ODD_ONES]) {
+    const pair = () => { const one = least(() => f(page(p, size)), 3), two = least(() => f(page(p, 2 * size)), 3); return { one, two, off: two > 5 && two / one > 3 }; };
+    let t = pair(); for (let i = 0; i < 2 && t.off; i++) t = pair();                  // once more, and once more: chance does not come three times
+    assert.ok(!t.off, `${JSON.stringify(p)}: ${t.one.toFixed(1)} ms, and ${t.two.toFixed(1)} ms for twice as much`);
+    if (name === 'sealed' || name === 'blank') assert.ok(t.one < 12 * plain, `${JSON.stringify(p)}: ${t.one.toFixed(1)} ms where prose takes ${plain.toFixed(1)}`);
   }
 });
 test('a page is kept, and nothing in it is taken for a request', async () => {

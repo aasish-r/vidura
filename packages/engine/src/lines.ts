@@ -270,4 +270,6 @@ export const EXAMPLES = {
   first: ['Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet at eight', 'Paid 600 for dinner', 'I want to save for a trip by March', 'Count my headaches', 'What can you do?'],
   week: ['Move my run to evenings on Fridays', 'Plan my week', 'What is free on Saturday?'], tasks: ['Remind me to pay the electricity bill', 'Move the review to Saturday morning', 'What has waited longest?'],
   notes: ['The long run felt easy today', 'What did I say about the budget?'], you: ['What do you know about me?', 'Call me by my name', 'I never want calls after ten'],
-  goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'] };
+  goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'],
+  // In place of what only a model reads, for somebody who has not said yes to one.
+  alone: { evening: ['What can you do?'], week: ['Dentist on Tuesday at four', 'What now?'], tasks: ['Buy milk and eggs', 'Call the landlord on Friday at five'], notes: ['Note: the blue tiles, not the green'], money: ['Pay rent on the 5th'], time: ['What now?'] } };

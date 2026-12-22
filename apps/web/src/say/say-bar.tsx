@@ -66,7 +66,8 @@ export function SayBar() {
   const say = () => {
     hearing.value?.(); trouble.value = undefined;
     const said = draft.value.trim();
-    if (first === 'hello' && said) { write(''); void greeted(said).then((yes) => { if (!yes) send(said); }); } else send(said);
+    // While the question stands, it may be the answer to it. The words stay in the bar until that is known, a moment later.
+    if (first === 'hello' && said) void greeted(said).then((yes) => { if (yes) write(''); else if (draft.value.trim() === said) send(said); }); else send(said);
     if (!wide.value) area.current?.blur();
   };
   const listen = () => {

@@ -1,5 +1,6 @@
 // What was said, word for word, and what each sentence became.
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec } from '@vidura/core';
+import { readsAlone } from '@vidura/assistant';
 import type { Go, Row, Turn } from '../api.ts';
 import { spoken, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
@@ -52,7 +53,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   return {
     id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && madeBy(c, h.id).some(rings) ? L.first.noRing : '', L.first.allSetup].filter(Boolean).join(' ') } } : {}), ...(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll } : r.line ? { line: r.line } : {}), ...(r.change && !back ? { change: r.change } : {}),
     ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: r.question.text, options: r.question.options.map(({ key, label }) => ({ key, label })) } } : {}),
-    ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: EXAMPLES.can } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && !back ? { shows: r.shows } : {}),
+    ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: EXAMPLES.can.map((g) => ({ ...g, say: works(c, g.say) })).filter((g) => g.say.length) } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && !back ? { shows: r.shows } : {}),
     ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(r.provisional && r.waits !== 'held' ? { provisional: true as const } : {}), ...(r.waits === 'unasked' || r.waits === 'held' ? { unread: r.waits } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),
   };
 }
@@ -71,8 +72,13 @@ export function foundRow(c: Ctx, r: Rec): Row {
 
 /** What a person could say now. In the first weeks only what can be answered: a choice needs a yes to the model and a week with something in it. */
 function ours(c: Ctx, hour: string): string[] {
-  const all = hour >= '19:00' ? EXAMPLES.evening : EXAMPLES.day, asks = c.s.find('reads:model')?.state === 'open', full = c.s.between(c.today, addDays(c.today, 6)).filter((h) => h.act === 'do' && h.state === 'planned').length >= 6;
-  return all.filter((x) => !/\?$/.test(x) || !/^Should/.test(x) || asks).map((x) => /^Should/.test(x) && full && young(c) ? L.first.fridayOff : x);
+  const evening = hour >= '19:00', full = c.s.between(c.today, addDays(c.today, 6)).filter((h) => h.act === 'do' && h.state === 'planned').length >= 6;
+  return works(c, evening ? EXAMPLES.evening : EXAMPLES.day, evening ? EXAMPLES.alone.evening : []).map((x) => /^Should/.test(x) && full && young(c) ? L.first.fridayOff : x);
+}
+/** Vidura suggests only what it can read. Without a yes to a model that is what this device reads by itself. */
+function works(c: Ctx, all: string[], alone: string[] = []): string[] {
+  const name = c.s.find(c.w.me)?.name ?? '', named = all.filter((x) => name || x !== EXAMPLES.you[1]); if (c.model === 'yes') return named;
+  return [...new Set([...named.filter((x) => readsAlone(x, { name, address: c.address, today: c.today })), ...alone])];
 }
 const young = (c: Ctx): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day < addDays(c.today, -14)) return false; return true; };
 
@@ -84,16 +90,16 @@ export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldS
   },
   turn(c, { id }) { const h = c.s.get(id); return h && !isThing(h) ? turnOf(c, h) : { id, said: '', at: '', state: 'kept', became: [] }; },
   couldSay(c, { here }) {
-    const hour = c.now.slice(11), first = !!c.s.haps().next().done, on = (go: Go | undefined): { hint: string; could: string[] } => {
+    const hour = c.now.slice(11), notes = works(c, EXAMPLES.notes, EXAMPLES.alone.notes), first = !!c.s.haps().next().done, on = (go: Go | undefined): { hint: string; could: string[] } => {
       switch (go?.to) {
-        case 'note': return { hint: L.hint.addNote, could: EXAMPLES.notes };
-        case 'notes': return { hint: c.s.things().some((t) => t.role === 'note') ? L.hint.notes : L.hint.note, could: EXAMPLES.notes };
-        case 'tasks': case 'task': return { hint: L.hint.any, could: EXAMPLES.tasks };
-        case 'track': return { hint: L.hint.any, could: EXAMPLES[go.page ?? 'goals'] };
-        case 'entries': case 'haveOwe': return { hint: EXAMPLES.money[0], could: EXAMPLES.money };
-        case 'health': return { hint: L.hint.any, could: EXAMPLES.body };
-        case 'week': return { hint: L.hint.week, could: EXAMPLES.week };
-        case 'known': case 'card': case 'fact': case 'you': return { hint: L.hint.any, could: EXAMPLES.you };
+        case 'note': return { hint: L.hint.addNote, could: notes };
+        case 'notes': return { hint: c.s.things().some((t) => t.role === 'note') ? L.hint.notes : L.hint.note, could: notes };
+        case 'tasks': case 'task': return { hint: L.hint.any, could: works(c, EXAMPLES.tasks, EXAMPLES.alone.tasks) };
+        case 'track': return { hint: L.hint.any, could: works(c, EXAMPLES[go.page ?? 'goals'], go.page === 'money' || go.page === 'time' ? EXAMPLES.alone[go.page] : []) };
+        case 'entries': case 'haveOwe': return { hint: EXAMPLES.money[0], could: works(c, EXAMPLES.money, EXAMPLES.alone.money) };
+        case 'health': return { hint: L.hint.any, could: works(c, EXAMPLES.body) };
+        case 'week': return { hint: c.model === 'yes' ? L.hint.week : EXAMPLES.alone.week[0], could: works(c, EXAMPLES.week, EXAMPLES.alone.week) };
+        case 'known': case 'card': case 'fact': case 'you': return { hint: L.hint.any, could: works(c, EXAMPLES.you) };
         default: return first ? c.s.find('address') ? { hint: L.hint.begin, could: [] } : { hint: L.hint.any, could: [] } : { hint: L.hint.any, could: ours(c, hour) };
       }
     };

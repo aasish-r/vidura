@@ -106,7 +106,7 @@ function firstPage(c: Ctx, bare: boolean): string | undefined {
 const keptToday = (c: Ctx): number => folded(saidOn(c, c.today).flatMap((h) => c.s.witnessedBy(h.id))).length;
 /** Was anything written down here before this day? */
 const hereBefore = (c: Ctx, d: Day): boolean => c.s.things().some((t) => !!t.made && t.made.slice(0, 10) < d) || [...c.s.haps()].some((h) => h.act === 'said' && h.when.day < d);
-/** The first day anything was written down, so that a first week can be told from an empty one. */
-const firstDay = (c: Ctx): Day | undefined => { let first: Day | undefined; for (const t of c.s.things()) { if (t.role === 'service' || t.id === 'address') continue; const d = t.made?.slice(0, 10); if (d && (!first || d < first)) first = d; } return first; };
+/** The first day anything was said or written down, so that a first week can be told from an empty one. */
+const firstDay = (c: Ctx): Day | undefined => { let first: Day | undefined; for (const t of c.s.things()) { if (t.role === 'service' || t.id === 'address') continue; const d = t.made?.slice(0, 10); if (d && (!first || d < first)) first = d; } for (const h of c.s.haps()) if (h.act === 'said' && (!first || h.when.day < first)) first = h.when.day; return first; };
 /** Sentences that were kept and not read yet, because there was no connection or the day's readings were used up. One that was filed as heard has been understood: its rows stand in the day, and it is not listed as waiting. */
 const unread = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => waits(h) && !replyOf(h)!.provisional);

@@ -1,7 +1,7 @@
 // One device's side of the vault: take in what others wrote, send what was written here, fold the log when it is long.
 // Nothing here runs on a timer (see loop.ts) and nothing here knows what a change means: it moves sealed parcels (see merge.ts).
 import { NewerKey, RingError, TooNew, equal } from '@vidura/crypto';
-import { type Account, Forgotten } from './account.ts';
+import { type Account, Forgotten, Refused } from './account.ts';
 import { decode, encode } from './cbor.ts';
 import { type Box, type Fold, type Head, type Lost, type Part, boxIn, boxOut, partIn, partOut } from './format.ts';
 import { type Merge, tagOf } from './merge.ts';
@@ -216,7 +216,9 @@ export class Sync {
       else if (r.no === 'copy') { await this.#account.renew(); await this.settle(); await this.#box(); }
       else if (r.no === 'full') throw new Full('the vault is full');
       else if (r.no === 'unknown') throw new Forgotten('the vault has gone');
-      else throw new Fault(r.no === 'gap' ? 'rolled-back' : 'refused');
+      else if (r.no === 'gap') throw new Fault('rolled-back');
+      // For the minutes in which this page is newer than the server, that one takes nothing it does not know. Nothing is wrong with the copy, so it is tried again, later and later; after three days without a copy the bell says so.
+      else throw new Refused(r.no);
     }
   }
   /** The key changed. What arrived under the old one is dropped here, and the rest is locked again under the new one, with the same numbers. */

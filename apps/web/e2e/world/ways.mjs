@@ -9,7 +9,7 @@ const world = async (name, more = '') => { const r = await fetch(`http://localho
 /** Who keeps the passkey. `synced`: Google's or Apple's own keeper. `stays`: Windows Hello, a key on a stick. `mute`: one that makes a passkey and no secret. */
 const KEEPERS = { synced: { hasPrf: true, defaultBackupEligibility: true, defaultBackupState: true }, stays: { hasPrf: true, defaultBackupEligibility: false, defaultBackupState: false }, mute: { hasPrf: false, defaultBackupEligibility: true, defaultBackupState: true } };
 
-class Walk {
+export class Walk {
   constructor(name) { this.name = name; this.taps = 0; this.touches = 0; this.typed = 0; this.words = 0; this.ms = 0; this.screens = 0; this.seen = new Set(); this.notes = []; }
   async open(browser, { keeper, creds, ...more } = {}) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block', ...more }), page = await context.newPage();
@@ -76,7 +76,7 @@ async function byPaper(w, p, key) {
   await w.type(p, p.getByLabel(/key on paper/), key.replaceAll('-', '').toLowerCase()); await w.tap(p, b(p, 'Open'), () => cameIn(p)); await inside(w, p);
 }
 
-const WAYS = {
+export const WAYS = {
   'a1 first device, the fingerprint is kept by Google or Apple': async (w, br) => { const p = await w.open(br, { keeper: 'synced' }); await first(w, p, 1); const led = await lock(w, p); return w.end(await has(p, /Locked with your fingerprint/), led ? 'offered by itself' : 'NEVER OFFERED in the first minute; found only by looking'); },
   'a2 the same, not offered after three sentences either?': async (w, br) => { const p = await w.open(br, { keeper: 'synced' }); await first(w, p, 3); const led = await b(p, /^Lock it$/).isVisible().catch(() => false); return w.end(led, led ? '' : 'nothing says that all of it goes with this device'); },
   'a3 first device, the passkey stays on it (Windows Hello)': async (w, br) => { const p = await w.open(br, { keeper: 'stays' }); await first(w, p, 1); await lock(w, p); const lie = await has(p, /opens on your other devices too\.$/), told = await has(p, /on this device only/); return w.end(told && !lie, lie ? 'SAYS "It opens on your other devices too", and it does not' : ''); },
@@ -93,7 +93,11 @@ const WAYS = {
     await byPaper(w, p, key); return w.end(await whole(p));
   },
   'e4 lost, with the paper': async (w, br) => { const s = new Walk(''), old = await s.open(br); await first(s, old); const key = await paper(s, old); await ready(old); const p = await w.open(br); await byPaper(w, p, key); return w.end(await whole(p)); },
-  'g1 leaving a shared tablet without ending the records': async (w, br) => { const p = await w.open(br, { keeper: 'synced' }); await first(new Walk(''), p); await lock(new Walk(''), p); await ready(p); await w.tap(p, p.locator('.list-row a').first(), () => p.waitForTimeout(400)).catch(() => {}); const leave = await b(p, /^(Close Vidura here|Leave this device)/).isVisible().catch(() => false); return w.end(leave, leave ? '' : 'the only way out is "Forget everything", which ends the records on every device'); },
+  'g1 leaving a shared tablet without ending the records': async (w, br) => {
+    const s = new Walk(''), p = await s.open(br, { keeper: 'synced' }); await first(s, p); await lock(s, p); await ready(p); p.keeper.cdp.on('WebAuthn.credentialAsserted', () => { w.touches++; }); const here = p.locator('.list-row a').first(); if (!await here.isVisible().catch(() => false) || !await p.locator('.list-row').first().getByRole('link').count()) return w.end(false, 'no way but "Forget everything", which ends the records on every device');
+    await w.tap(p, here, () => p.waitForTimeout(400)); const leave = b(p, 'Close Vidura here'); if (!await leave.isVisible().catch(() => false)) return w.end(false, 'the only way out is "Forget everything", which ends the records on every device');
+    await w.tap(p, leave, () => p.getByText(/^Closed here\./).waitFor()); const back = new Walk(''); return w.end(await comeByFinger(back, p, 0), 'and the records are still there for whoever comes in again');
+  },
   'h1 the browser was cleared, the fingerprint is there': async (w, br) => { const s = new Walk(''), p = await s.open(br, { keeper: 'synced' }); await first(s, p); await lock(s, p); await ready(p); await p.goto('about:blank'); const c = await p.context().newCDPSession(p); await c.send('Storage.clearDataForOrigin', { origin: `http://localhost:${DOORS[0]}`, storageTypes: 'all' }); p.keeper.cdp.on('WebAuthn.credentialAsserted', () => { w.touches++; }); return w.end(await comeByFinger(w, p, 0)); },
 };
 async function link(w, br, keeper, other, locked = true) {
@@ -117,7 +121,7 @@ async function link(w, br, keeper, other, locked = true) {
 export const PEOPLE = { Grace: [200, 0.4, 3, 1.5], Ingrid: [230, 1, 3.5, 1.5], Dani: [250, 0.25, 4, 1], Rosa: [110, 0.5, 2.5, 2], Nadia: [250, 0.6, 4, 1.2], Kabir: [220, 0.3, 4, 1], Shanta: [80, 0.8, 0.8, 4], Thiago: [150, 0.5, 3, 1.5] };
 export const reckon = (r, [wpm, part, cps, tap]) => Math.round(r.ours + (r.words * part * 60) / wpm + r.typed / cps + r.taps * tap + r.touches * 2);
 
-if (import.meta.filename === process.argv[1]) {
+if (process.argv[1]?.endsWith('ways.mjs')) {
   const br = await chromium.launch(), only = process.env.ONLY, all = Object.entries(WAYS).filter(([n]) => !only || only.split(',').some((x) => n.startsWith(x))), out = [], next = all.values();
   await Promise.all(Array.from({ length: 3 }, async () => { for (const [name, walk] of next) { const w = new Walk(name); out.push(await walk(w, br).catch((e) => ({ ...w.end(false), stopped: String(e.message).split('\n').slice(0, 3).join(' | ') }))); } }));
   await br.close(); out.sort((x, y) => (x.way < y.way ? -1 : 1));

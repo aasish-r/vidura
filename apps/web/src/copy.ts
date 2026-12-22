@@ -102,7 +102,7 @@ export const COPY = {
     link: { show: 'Show this to the other device', how: 'Point the camera of the other one at it. It works both ways round, and for ten minutes.', copy: 'Copy the link instead', notCopied: 'I could not copy it. Use the code above.', waiting: 'Waiting for the other device.', oldAsks: 'A new device wants to open your records.', oldNote: 'Go on only if it is in front of you and shows the same number.', newAsks: 'Does your other device show this number?', newNote: 'Then say yes there too.', yes: 'It is the same', no: 'It is not', again: 'Start again', done: 'Done', paper: 'I have a key on paper' },
     told: 'Who can open your records',
     asked: { stop: 'Stop it', leave: 'It was me' },
-    enter: { line: 'Your records open with a key that only you have.', passkey: 'Use my fingerprint', cannot: 'This browser cannot open your records with a fingerprint. The other two ways work.', paper: 'Your key on paper', open: 'Open', other: 'Use a device that is in already', note: 'Vidura keeps no copy of any key. Without one of these, nobody can open your records.' },
+    enter: { line: 'Your records open with one of these.', passkey: 'Use my fingerprint', cannot: 'This browser cannot open your records with a fingerprint. The other two ways work.', paper: 'Your key on paper', open: 'Open', other: 'Use a device that is in already', note: 'Without one of these, nobody can open your records. Vidura cannot either.' },
     lostHere: 'Open them from your locked copy',
   },
   forgets: 'This window keeps nothing after you close it.',

@@ -403,3 +403,14 @@ test('while one lost device would take everything that is said under You, never 
   let n = 0; for (const [day, want] of [[1, undefined], [6, undefined], [7, 'lock'], [8, undefined], [13, undefined], [14, 'lock'], [21, 'lock']] as const) { at(day); await a.e.say(`Buy ${['bread', 'rice', 'soap', 'salt', 'oil', 'flour', 'yeast'][n++]}`); assert.equal((await offer(a, { finger: true }))?.key, want, `day ${day}`); if (want) await a.e.run({ do: 'offered', key: want, how: 'seen' }); }
   await ok(a, { step: 'passkey', made: { ...f.touch((await ok(a, { step: 'ask' })).ask!), stays: false } }); assert.doesNotMatch(await row(), /Only this device/); at(40); await a.e.say('Buy tea'); assert.equal((await offer(a, { finger: true }))?.key, undefined);
 });
+test('a page that is newer than the server: what it does not take is waiting and nothing is called broken, and it goes by itself once the server has caught up', async () => {
+  const { t, a, f } = await begun(); await lockIt(a, f); await round(a); const { transport } = a.joins, real = transport.call; transport.call = (async (call: string, body: unknown, as: unknown) => (call === 'push' ? { no: 'bad' } : real(call as never, body as never, as as never))) as never;
+  await write(a, 'In those minutes'); await round(a); assert.deepEqual([(await status(a)).stopped, (await status(a)).sync], [undefined, 'waiting']); assert.match((await status(a)).copy!, /^Waiting to be copied/);
+  transport.call = real; await round(a); assert.equal((await status(a)).sync, 'synced'); const b = t.device('Later'); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(b); assert.ok((await notes(b)).includes('In those minutes'));
+});
+test('closing one device never ends what lies there alone: a file, what only it can unseal, and a fingerprint of which nobody knows whether it has a second copy', async () => {
+  const gone: string[] = [], wipe = async (line: string) => { gone.push(line); return true; }, shut = async (x: Dev) => (await x.e.run({ do: 'leaveHere' })).line!;
+  const one = await begun({ wipe }); await lockIt(one.a, one.f); await round(one.a); assert.match(await shut(one.a), /Nothing but this device/);
+  const two = await begun({ wipe }); await ok(two.a, { step: 'passkey', made: { ...two.f.touch((await ok(two.a, { step: 'ask' })).ask!), stays: false } }); await two.a.e.run({ do: 'file', name: 'page.png', type: 'image/png', bytes: new Uint8Array(7) as never }); await round(two.a); assert.match(await shut(two.a), /files here that lie on no other device/);
+  assert.deepEqual(gone, []);
+});

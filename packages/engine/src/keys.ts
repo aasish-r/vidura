@@ -65,8 +65,8 @@ export interface KeysOf {
   invite: { get(): string | undefined; set(code: string | undefined): void };
   /** This device is in a vault now, or something was let in or taken out. */
   changed(what: 'joined' | 'ring'): void;
-  /** This way in is on this device and nowhere else. Written down beside its name. */
-  stays(id: Id): void;
+  /** Is this way in on this device and nowhere else, or does its keeper have a second copy? Written down beside its name. */
+  kept(id: Id, stays: boolean): void;
   /** One sealed fact, or all that were sealed apart. undefined: there is none. */
   reveal(kind: string): Promise<Pick<KeyBack, 'value' | 'values' | 'line'> | undefined>;
   /** This one of them is right. false: it is not there, or does not open. */
@@ -129,7 +129,7 @@ export function keysOf(o: KeysOf) {
       }
       case 'passkey': {
         const made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
-        if (!made) return { ok: false, line: L.keys.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays) o.stays(made.id); void v.go();
+        if (!made) return { ok: false, line: L.keys.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays !== undefined) o.kept(made.id, stays); void v.go();
         const line = stays ? L.keys.lockedHere : stays === false ? L.keys.locked : L.keys.lockedSomewhere; return { ok: true, line: opens(v, made.id) ? line : `${line} ${L.keys.withoutSealed}`, ...(stays ? { stays: true as const } : {}) };
       }
       case 'paper': {

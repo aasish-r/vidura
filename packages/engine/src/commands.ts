@@ -138,7 +138,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       const p = planWeek(c.w, cmd.from, cmd.to), only = cmd.ids === 'all' ? undefined : new Set(cmd.ids);
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
     }
-    case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
+    case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
     case 'forget': { if (!c.s.get(cmd.id)) return nothing; forget(c, [cmd.id, ...goesWith(c, cmd.id)]); return { ok: true, line: L.forgotten(!!c.joined) }; }
     case 'answer': return answered(c, cmd.id, cmd.key);
     case 'pin': {

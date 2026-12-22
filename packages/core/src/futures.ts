@@ -35,7 +35,7 @@ export function givesWay(s: Store, unit: string, today: Day): { one?: Thing; amo
   const funds = s.things('line').filter((t) => t.line!.unit === unit && live(s, t, today)).sort((a, b) => (a.id < b.id ? -1 : 1)); if (!funds.length) return {};
   // A mark is the person's word: when that fund has no deposit planned, none does, and another one is not taken in its place.
   const fed = feeds(s, today), marked = funds.find((t) => t.takesSpare); if (marked) return fed.has(marked.id) ? { one: marked } : {};
-  const own = funds.filter((t) => !t.with && fed.has(t.id) && (!!t.target || ['goal', 'project'].includes(s.find(t.parent)?.role ?? ''))); return own.length > 1 ? { among: own.sort((a, b) => ((a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1)) } : own.length ? { one: own[0] } : {};
+  const own = funds.filter((t) => !t.with && fed.has(t.id) && (!!t.target || ['goal', 'project'].includes(s.find(t.parent)?.role ?? ''))); return own.length > 1 ? { among: own.sort((a, b) => ((a.made ?? '') + a.name + a.id < (b.made ?? '') + b.name + b.id ? -1 : 1)) } : own.length ? { one: own[0] } : {};
 }
 /** Could it give way, if it were marked? */
 export const canGive = (s: Store, t: Thing, today: Day): boolean => live(s, t, today) && feeds(s, today).has(t.id);

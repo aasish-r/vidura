@@ -88,6 +88,8 @@ const BREAKS = [
   ['notes beside a line lie on each other', 'src/parts/drawing.tsx', 'for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + high[i - 1]);', 'for (const [i, m] of d.marks.entries()) out[i] = m.x * tall - 8;', 'lies on another'],
   ['a payment is sorted as something else', 'src/screens/track/records.tsx', 'void sort(o.key)', 'void sort(row.asks!.options[0].key)', 'answer sorts it'],
   ['an example is sent from an empty page', 'src/screens/track/index.tsx', 'onClick={() => void offer(x)}', 'onClick={() => { location.hash = `#/turn/${x}`; }}', 'only fills the say bar'],
+  ['the fund that gives way cannot be moved', 'src/screens/track/index.tsx', 'set: { givesWay: true }', 'set: {}', 'saves for something each month'],
+  ['the old fund is read aloud after it was moved', 'src/screens/track/index.tsx', 'if (d.line) announce(d.line); } };\n  return (\n    <section class="gutter giving">', 'announce(g.text); } };\n  return (\n    <section class="gutter giving">', 'saves for something each month'],
   ['the answer to a step has no Undo', 'src/screens/track/index.tsx', 'did.value.change && <Undo', 'false && <Undo', 'answer to a step'],
   ['a file is not read', 'src/say/hand.ts', "type, bytes: new Uint8Array(await f.arrayBuffer())", "type, bytes: new Uint8Array(3)", 'chosen is read here'],
   ['a question about a paper is lost on the way', 'src/say/hand.ts', "handed.value.filter((h) => !h.done || h.done.asks); };", 'handed.value.filter((h) => !h.done); };', 'leaves a question open'],

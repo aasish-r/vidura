@@ -43,7 +43,7 @@ test('of several the choice asks once, keeps the answer as the mark, and one Und
 });
 test('the mark is seen and moved on the page of a goal, in one change', async () => {
   const { e } = await life(GOA, LAPTOP); assert.match((await giving(e, 'Goa'))!.text, /^Not chosen yet/);
-  const one = await e.run({ do: 'edit', id: fund(e, 'Goa').id, set: { givesWay: true } }); assert.ok(one.ok); assert.deepEqual([marks(e), (await giving(e, 'Goa'))!.button], [['Goa'], undefined]); assert.equal((await giving(e, 'Laptop'))!.text, 'Spending outside the plan comes out of the next deposit for Goa.');
+  const one = await e.run({ do: 'edit', id: fund(e, 'Goa').id, set: { givesWay: true } }); assert.ok(one.ok); assert.equal(one.line, 'Goa gives way from now on.'); assert.deepEqual([marks(e), (await giving(e, 'Goa'))!.button], [['Goa'], undefined]); assert.equal((await giving(e, 'Laptop'))!.text, 'Spending outside the plan comes out of the next deposit for Goa.');
   const two = await e.run({ do: 'edit', id: fund(e, 'Laptop').id, set: { givesWay: true } }); assert.deepEqual(marks(e), ['Laptop']); await e.run({ do: 'undo', change: two.change! }); assert.deepEqual(marks(e), ['Goa']);
   assert.equal((await e.run({ do: 'edit', id: goal(e, 'Goa').id, set: { givesWay: true } })).ok, false, 'a goal is no fund');
 });

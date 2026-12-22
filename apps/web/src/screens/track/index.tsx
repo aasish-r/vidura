@@ -124,7 +124,7 @@ const FarGoal = ({ k }: { k: CardOf }) => (
 /** Which fund gives way when money is spent that no plan knew of. Moved here, with its Undo where the button was. */
 function Giving({ g }: { g?: Out<'goal'>['giving'] }) {
   const did = useSignal<string | undefined>(undefined); if (!g) return null;
-  const press = async () => { const d = await run({ do: 'edit', id: g.id, set: { givesWay: true } }); if (d.ok) { did.value = d.change; announce(g.text); } };
+  const press = async () => { const d = await run({ do: 'edit', id: g.id, set: { givesWay: true } }); if (d.ok) { did.value = d.change; if (d.line) announce(d.line); } };
   return (
     <section class="gutter giving">
       <p class="second">{g.text}</p>

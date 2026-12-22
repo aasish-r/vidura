@@ -123,3 +123,10 @@ test('the server: which boxes to store', async () => {
   assert.deepEqual(takePush(undefined, 1, [one, three]), { no: 'bad' }); assert.deepEqual(takePush(at2, 1, [{ ...three, box: new Uint8Array(302) }]), { no: 'bad' });
   assert.equal(takeFold(5, 2, 4, 1, 0), null); assert.deepEqual(takeFold(5, 4, 4, 1, 0), { no: 'behind' }); assert.deepEqual(takeFold(5, 0, 6, 1, 0), { no: 'bad' }); assert.deepEqual(takeFold(5, 0, 5, 0, 0), { no: 'bad' });
 });
+test('a round that comes back after the end asks nothing of a store that may be closed, and says nothing more', async () => {
+  for (const ends of ['well', 'badly']) {
+    let come = () => {}, closed = false; const said: string[] = [], cable = new Promise<void>((ok, no) => { come = () => { if (ends === 'well') ok(); else no(new Offline('cut')); }; });
+    const sync = { get waiting() { if (closed) throw new Error('the store is closed'); return 0; }, round: () => cable } as unknown as ConstructorParameters<typeof Loop>[0];
+    const loop = new Loop(sync, () => true, (s) => { said.push(s.state); }), going = loop.now(); loop.stop(); closed = true; come(); await going; assert.deepEqual(said, ['working'], ends);
+  }
+});

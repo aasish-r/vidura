@@ -71,10 +71,11 @@ export class Loop {
       this.#say('working');
       try {
         await this.#sync.round();
+        if (this.#stopped) return;                                    // the store may be closed by now
         this.#misses = 0;
         this.#say(this.#sync.waiting ? 'waiting' : 'synced');
         if (this.#sync.waiting) this.#in(GATHER);
-      } catch (e) { this.#failed(e); return; }
+      } catch (e) { if (!this.#stopped) this.#failed(e); return; }
     } while (this.#again);
   }
   #failed(e: unknown): void {

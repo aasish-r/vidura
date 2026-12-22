@@ -42,6 +42,7 @@ const BREAKS = [
   ['a sentence to try is sent', 'src/screens/say/turn.tsx', 'onClick={() => offer(s)}', 'onClick={() => { offer(s); go({ to: \'today\' }); }}', 'never sends it'],
   ['one file is saved for the other', 'src/screens/say/turn.tsx', "{ do: 'export', as: 'data' }", "{ do: 'export', as: 'page' }", 'Give me everything'],
   ['the page keeps the words that were forgotten', 'src/engine.ts', "emptied.value = line;", '', 'Forget everything'],
+  ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const { gone, not } = wipe;', 'const { gone, not } = wipe; gone();', 'and not before'],
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
   ['the privacy page is not kept for offline', 'vite.config.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],
   ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'not measured are named'],
@@ -70,6 +71,7 @@ const BREAKS = [
   ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && <div", '{false && <div', 'stands under the first sentence'],
   ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
   ['an offer is not remembered', 'src/parts/offer.tsx', "void note({ do: 'offered', key: o.key, how }); };", 'void how; };', 'on an iPhone in Safari'],
+  ['the answer to an offer is read aloud twice', 'src/parts/offer.tsx', '<p>{answered.value}</p>', '<p role="status">{answered.value}</p>', 'on an iPhone in Safari'],
   // These need the server too. They run in the workflow's job "world".
   ['words leave beside the locked box, as text', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = b.changes[0] ?? new Uint8Array(), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
   ['words leave beside the locked box, as base64', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = new TextEncoder().encode(btoa(String.fromCharCode(...(b.changes[0] ?? [])))), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],

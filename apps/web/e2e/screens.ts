@@ -37,7 +37,8 @@ export const PHONE: Shot[] = [
   { name: 'NewRecovery', own: true, at: '#/recovery' },
   { name: 'NewDevices', own: true, at: '#/devices' },
   { name: 'Enter', own: true, at: '#/enter' },
-  { name: 'LinkCode', own: true, at: '#/link', act: async (p) => { await p.route('**/v1/**', () => {}); await p.reload(); await expect(p.locator('svg.code')).toBeVisible(); } },
+  // Playwright's WebKit windows are private ones: there it is the page that says so.
+  { name: 'LinkCode', own: true, at: '#/link', act: async (p) => { await p.route('**/v1/**', () => {}); await p.reload(); await expect(p.locator('svg.code').or(p.getByText(/^This window keeps nothing/)).first()).toBeVisible(); } },
   { name: 'NewWeek', own: true, at: '#/week/2026-12-17' },
   { name: 'NewTasks', own: true, at: '#/tasks' },
   { name: 'NewBell', own: true, at: '#/bell' },

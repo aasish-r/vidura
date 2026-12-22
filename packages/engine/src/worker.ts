@@ -1,6 +1,5 @@
 // The engine's own thread. It holds the lock, the open database and the records, and answers the page through messages.
 import { pdfThread } from '@vidura/money';
-import { httpTransport } from '@vidura/sync';
 import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
@@ -26,7 +25,7 @@ async function run(start: Start): Promise<void> {
 
   // On the phone the shell keeps the seeds, in the hardware. In a browser they stay here, where no script of the page can read them.
   const { joins } = start, way: Joins | undefined = joins && {
-    base: joins.base, host: joins.host, name: joins.name, transport: httpTransport(joins.base), seeds: (joins.keeps ? page.shell : kept.seeds) as Joins['seeds'],
+    base: joins.base, host: joins.host, name: joins.name, transport: async () => (await import('@vidura/sync')).httpTransport(joins.base), seeds: (joins.keeps ? page.shell : kept.seeds) as Joins['seeds'],
     async post(body, signal) { const r = await fetch(`${joins.base}/v1/ask`, { method: 'POST', body: JSON.stringify(body), signal, headers: { 'content-type': 'application/json' }, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('no answer'); return r.json(); },
   };
   /** Hold the records for as long as nobody else asks for them. Then wait for our next turn. */

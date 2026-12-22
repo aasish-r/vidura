@@ -12,6 +12,7 @@ import { L, SEALS } from './lines.ts';
 import { earlier, look, named, notFor } from './look.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
+import { sealedAt } from './sealed.ts';
 import { CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, type Weighing } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -47,7 +48,7 @@ const SKIP = /\b(skip|cancel|miss|drop|leave out|chhod\w*)\b/i, OUT = /\b(film|m
 const usual = (name: string): number => /\b(film|movie|cinema|concert|play|match)\b/i.test(name) ? 170 : /\b(coffee|chai|call|haircut)\b/i.test(name) ? 60 : /\b(party|wedding|picnic)\b/i.test(name) ? 180 : 90;
 
 export function turnsOf(o: Told): Turns {
-  const working = new Map<Id, Promise<Turn>>(), caught = new Map<Id, { kind: string; value: string }>();
+  const working = new Map<Id, Promise<Turn>>(), caught = new Map<Id, { kind: string; value: string; over: boolean }>();
   const get = (id: Id): Happening | undefined => { const r = o.ctx().s.get(id); return r && !isThing(r) ? r : undefined; };
   const draw = (id: Id): Turn => { const c = o.ctx(), h = get(id); return h ? turnOf(c, h) : { id, said: '', at: '', state: 'kept', became: [] }; };
   const write = (id: Id, reply: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...h, ...(text !== undefined ? { text } : {}), reply: reply as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });
@@ -85,7 +86,7 @@ export function turnsOf(o: Told): Turns {
     return {
       state: a.state, ...(a.line ? { line: a.line } : {}), ...(change ? { change } : {}), ...(a.deeds.length ? { deeds: a.deeds } : {}),
       ...(a.question ? { question: { text: a.question.text, options: a.question.options }, ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
-      ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: a.line ?? '', options: [{ key: 'seal', label: L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
+      ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: [a.line, held.over ? L.sealedAlready(SEALS[held.kind]) : ''].filter(Boolean).join(' '), options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.care ? { care: { ...a.care, foot: L.careFoot } } : {}),
       ...(a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
@@ -98,7 +99,7 @@ export function turnsOf(o: Told): Turns {
     const c = o.ctx(), keep = blank(text), at = old?.when.start ? { day: old.when.day, now: old.when.start } : undefined, hit = sealed(text)[0];
     if (old && causes(c, id).changed.length) { finish(c, id); return draw(id); }                       // it was filed, and the app ended before the answer was written
     if (!old) o.change((x) => { x.s.commit(x.w.me, [{ id, act: 'said', by: x.w.me, via: 'said', text: keep, state: 'done', effects: [], when: { day: x.today, start: x.now }, reply: { state: 'reading', ...(isNoting(here) ? { here: here as unknown as string } : {}) } }]); });
-    if (hit && SEALS[hit.kind] && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? hit.text.replace(/\D/g, '').slice(-4) : hit.text });
+    if (hit && SEALS[hit.kind] && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? hit.text.replace(/\D/g, '').slice(-4) : hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     let r: Reply; try { const a = await turn(text, hands); r = replyFor(id, a, kept, why.last); write(id, r, a.keep); }
@@ -113,6 +114,8 @@ export function turnsOf(o: Told): Turns {
     if (r.sealedKind !== undefined) {
       const held = caught.get(id); if (key !== 'seal' && key !== 'forget') return { ok: false };
       if (key === 'seal' && held) {
+        // One came in from another device, or on the Sealed page, after this was asked: ask again.
+        if (!held.over && sealedAt(o.ctx().s, held.kind).thing?.sealed) { held.over = true; const line = L.sealedAlready(SEALS[held.kind]); write(id, { ...r, question: { text: line, options: [{ key: 'seal', label: L.takePlace }, { key: 'forget', label: L.forgetNumber }] } }); return { ok: false, taken: true, line }; }
         const got = await o.seal(held.kind, held.value).catch(() => 'none' as const); if (got === 'finger') return { ok: false, need: 'finger' }; if (got === 'none') return { ok: false, line: L.noLock };
         o.change((c) => c.s.commit(c.w.me, [sealedLine(c, held.kind, got.locked)], { from: id }));
       }
@@ -199,7 +202,7 @@ function lastChange(c: Ctx): string | undefined {
   const all = [...c.s.log.values()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return id === 'reads:went' || (!!r && !isThing(r) && r.act === 'said'); };
   return all.filter((x) => !x.undoes && !x.old && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
 }
-export function sealedLine(c: Ctx, kind: string, locked?: string): Rec { const at = `sealed:${kind}`; return { ...(c.s.find(at) ?? { id: at, role: 'known', name: SEALS[kind], about: c.w.me, by: c.w.me, via: 'said', made: c.now }), sealed: true, ...(locked ? { locked } : {}) }; }
+export function sealedLine(c: Ctx, kind: string, locked?: string): Rec { const at = sealedAt(c.s, kind); return { ...(at.thing ?? { id: at.id, role: 'known', name: SEALS[kind], about: c.w.me, by: c.w.me, via: 'said', made: c.now }), sealed: true, ...(locked ? { locked } : {}) }; }
 
 // ---- a choice
 

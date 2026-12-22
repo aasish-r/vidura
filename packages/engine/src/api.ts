@@ -97,7 +97,7 @@ export type Command =
   | { do: 'wrong'; answer: Id; id: Id; how: 'untrue' | 'not-for-this' }
   | { do: 'write'; id?: Id; text: string; goal?: Id | null }     // a note
   | { do: 'pin'; answer: Id; page: 'goals' | 'money' | 'body' | 'time' }
-  | { do: 'seal'; kind: string; value: string }
+  | { do: 'seal'; kind: string; value: string; over?: true }     // there is room for one of each kind. `over`: yes, take the place of the one that is there
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
   | { do: 'file'; name: string; type: string; bytes: Uint8Array; here?: Go }  // `here`: on a note it is put with that note, and a picture handed over on Notes becomes one. Elsewhere: a statement, a photo, a paper. A statement is read, and may come back with `asks`
   | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
@@ -110,6 +110,7 @@ export type Command =
   | { do: 'forgetEverything'; sure: true };
 
 export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
+  taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
 export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[];

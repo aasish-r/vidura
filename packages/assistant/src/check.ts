@@ -2,7 +2,7 @@
 import { type Act, type Reading, UNSURE, VERBS } from './acts.ts';
 import { amountsIn, decimals, parseAmount, parseMeasure } from './amounts.ts';
 import { oversteps, parts } from './limits.ts';
-import { weekdays } from './tongues.ts';
+import { everyday, weekdays } from './tongues.ts';
 
 const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repeat'] as const;
 const REPEATS = ['', 'daily', 'weekdays', 'weekly', 'monthly'];
@@ -38,8 +38,10 @@ function settled(r0: Reading, said: string, usual: string): Reading {
   const price = (a: Act) => { if (!a.amount || MEASURED.has(a.do) || parseAmount(a.amount, usual)) return a; const all = amountsIn(a.amount, usual).filter((x) => x.sure).sort((x, y) => y.minor - x.minor); return all.length > 1 && all[0].minor > all[1].minor ? { ...a, amount: all[0].text } : a; };
   const r = { ...r0, acts: r0.acts.map(price) };
   const heard = amountsIn(said, usual).filter((h) => h.sure), money = r.acts.filter((a) => a.amount && !MEASURED.has(a.do));
-  if (heard.length !== 1 || money.length !== 1 || r.acts.some((a) => a.amount && MEASURED.has(a.do)) || /[x×*/]/.test(money[0].amount)) return r;
+  if (heard.length !== 1 || money.length !== 1 || r.acts.some((a) => a.amount && MEASURED.has(a.do)) || /[×*/]|\dx\d|\d ?x ?\d| x /.test(money[0].amount)) return r;
   const got = parseAmount(money[0].amount, usual); if (got && got.minor === heard[0].minor && got.currency === heard[0].currency) return r;
+  // "Do sau aravai", of which only "do sau" can be read: the smaller half of what the reader copied is not the sum.
+  const copied = money[0].amount.toLowerCase(), more = !got && copied.includes(heard[0].text) ? copied.replace(heard[0].text, ' ').match(/[\p{L}\p{M}]{3,}/gu) ?? [] : []; if (more.some((w) => !everyday(w) && !parseAmount(`1 ${w}`, usual))) return r;
   return { ...r, acts: r.acts.map((a) => (a === money[0] ? { ...a, amount: heard[0].among ? heard[0].text : `${heard[0].minor / 10 ** decimals(heard[0].currency)} ${heard[0].currency.toLowerCase()}` } : a)) };
 }
 
@@ -101,7 +103,7 @@ export function ticked(r: Reading, said: string, open: string[], usual: string):
 export function heard(a: Act, said: string, usual: string): boolean {
   if (!a.amount) return true;
   const all = amountsIn(said, usual).map((h) => h.minor), got = parseAmount(a.amount, usual);
-  if (MEASURED.has(a.do)) { const n = parseMeasure(a.amount)?.text.match(/^\d[\d,]*(?:\.\d+)?/)?.[0].replace(/,/g, ''); return Boolean(n && said.replace(/(\d),(?=\d)/g, '$1').includes(n)) || Boolean(got && all.includes(got.minor)); }
+  if (MEASURED.has(a.do)) { const n = parseMeasure(a.amount)?.text.match(/^\d[\d,]*(?:\.\d+)?/)?.[0].replace(/,/g, ''); if (!/\d/.test(a.amount) && said.toLowerCase().includes(a.amount.toLowerCase())) return true; return Boolean(n && said.replace(/(\d),(?=\d)/g, '$1').includes(n)) || Boolean(got && all.includes(got.minor)); }
   if (!got) return false;
   const parts = a.amount.split(/[x×*/]/).map((p) => parseAmount(p, usual)?.minor ?? 0);                   // a sum: its larger part must have been said
   return all.includes(got.minor) || (parts.length > 1 && all.includes(Math.max(...parts)));

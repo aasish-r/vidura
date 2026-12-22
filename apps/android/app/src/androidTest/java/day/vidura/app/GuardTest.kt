@@ -91,9 +91,9 @@ class GuardTest {
     @Test fun aWordFromAKeyboardStaysAWord() = screen { s ->
         fun page(script: String): String { var got: String? = null; test.runOnMainSync { s.bridge.webView.evaluateJavascript(script) { got = it } }; until("the page answers") { got != null }; return got!! }
         @Suppress("DEPRECATION") fun type(word: String) { onScreen { s.bridge.webView.dispatchKeyEvent(KeyEvent(SystemClock.uptimeMillis(), word, -1, 0)) }; Thread.sleep(300) }
-        page("(() => { const t = document.createElement('textarea'); document.body.append(t); t.focus(); return 1; })()")
-        type("bread"); assertEquals("a plain word arrives", "\"bread\"", page("document.activeElement.value"))
-        type("'; globalThis.ran = 1; '"); assertEquals("null", page("globalThis.ran")); assertEquals("\"bread\"", page("document.activeElement.value"))
+        until("a box to type in") { page("(() => { if (document.readyState !== 'complete') return false; const t = document.querySelector('#typed') ?? document.body.appendChild(Object.assign(document.createElement('textarea'), { id: 'typed' })); t.focus(); return document.activeElement === t; })()") == "true" }
+        type("bread"); assertEquals("a plain word arrives", "\"bread\"", page("document.querySelector('#typed').value"))
+        type("'; globalThis.ran = 1; '"); assertEquals("null", page("globalThis.ran")); assertEquals("\"bread\"", page("document.querySelector('#typed').value"))
     }
 
     @Test fun theKeyboardIsAskedToLearnNothing() = screen { s ->

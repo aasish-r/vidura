@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
     inputs: { sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false } }
 permissions: { contents: read }
-concurrency: { group: 'web-${{ github.ref }}', cancel-in-progress: true }
+# A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
+concurrency: { group: 'web-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
 jobs:
   pictures:
     runs-on: ubuntu-latest

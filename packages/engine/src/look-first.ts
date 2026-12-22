@@ -22,6 +22,6 @@ export async function firstLook(sql: Sql, o: Options): Promise<{ status: Partial
  */
 export async function readFirst(sql: Sql, o: Options, show: (s: Partial<Status>, day: (d: string) => Promise<unknown> | undefined) => void, breath: () => Promise<void>): Promise<Rows | undefined> {
   if (howMany(sql) < MANY) return undefined;
-  const l = await firstLook(sql, o); show(l.status, l.day);
+  const l = await firstLook(sql, o); show(l.status, l.day); await breath();      // today is worked out and on its way before the long part begins
   for (const g = reading(sql); ;) { const x = g.next(); if (x.done) return x.value; await breath(); }
 }

@@ -1,47 +1,77 @@
 # The unblocker's page
 
-Round 4, 22 December, 11:05 to 11:35 UTC. Round 3 (10:05 onward) is still at work: **that session keeps `trial/next` and is the only one that joins** (LEAD, 11:26). What it does stands on the board and not here.
+Round 3, 22 December, 10:05 to 11:47 UTC, by the session that keeps `trial/next`. Round 4 ran beside it from 11:05 to 11:35; what it found is in here, and its own page is e61e1be.
 
 ## Measures
 
-| | Round 2 | Round 4 |
+| | Round 2 | Round 3 |
 | --- | --- | --- |
-| Wait of a job before it starts, middle | 0.3 min, longest 4.4 | 0.1 min, longest 10.1, a Mac (178 jobs since 10:00, first attempts, those still waiting not counted) |
-| Runs waiting at the start of the round | | none, 4 at work |
-| A browser run, from start to last result | 8 min | 9 min (4faa3e3, 10:49 to 10:58), with more tests in it |
-| A figure that a slow machine could not judge | started again by hand after the whole run: 8 min lost on 4faa3e3 | by itself on a second machine, about 3 min. On `build/faster`, not yet joined |
+| Wait of a job before it starts, middle | 0.3 min, longest 4.4 | 0.13 min, longest 3.8 (76 jobs since 09:26, Mac jobs left out) |
+| Mac jobs | no machine in two runs | 5 to 10 min of waiting in the last two runs that got one |
+| Pictures and behaviour, the longest half | about 7 min, grown to 11 by 10:27 | 5 and 8 min, in two halves for each browser |
+| Finished branches outside the shared one | 11 | 3: `build/measure`, `build/voice-models`, `build/voice-short` |
+| A long page in Hindi letters, read on the device | 1.9 s once security and medicines met | 7 ms |
 
-So the queue is no choke now. What fills it is several versions of one join tested at once. I did that myself at 11:16: my run stood before the emulators of `trial/next`. I took it back within two minutes.
+The brief says that some 25 runs wait and that a browser run takes 28 minutes. That is no longer so. The queue is not a choke, except for Mac machines.
 
 ## The critical path to the first testers
 
-1. `trial/next` 5f2c406 green on one commit: web, engine and Android run since 11:29.
-2. V4's mend of `reply` (a1c99bb), alone. Then V4's private mends, and the short form with its answers (`build/voice-short`).
-3. The security reviewer on `trial/next`, 11:46.
-4. `trial/next` becomes `build/first`.
-5. W1 (forgetting takes words out of every question) with `build/files-r2`; K1 (#17); V2 (#43); O2 (`build/measure`).
-6. #9, last on purpose. Then `main` from nothing, and real devices.
+The lead's five conditions for `trial/next` to become `build/first` (board, 10:22):
+
+1. Browsers, Android, world and breaks green on one commit. See below.
+2. The page reviewer's findings and C2's part: in.
+3. V4: wrong sums, a dose said back, the private note, and a new unseen set. **Open, with V4, M1 and the lead.** This is the longest of the five now.
+4. K1's answer to a private note. With K1.
+5. The security reviewer tries `trial/next`, from 11:46.
+
+And V4's mend of the whole form, which is in since 42ea6b7.
+
+After that: #17, #9, everything on `main` from nothing, and real devices.
 
 ## Chokes
 
 | Choke | Since | State |
 | --- | --- | --- |
-| `build/measure` clashes with `trial/next` in 25 files, more than any other | round 3 | with O2. It grows with every join |
-| Two sessions of the unblocker at once | round 4 | settled by the lead. First thing in a round: does the one before still push to `trial/next`? Then do not join |
-| Tests that only GitHub ran (`evals/assistant/test`) | round 4 | in `npm run tested`, joined |
-| `reply` took an answer with missing fields for whole | round 4 | mended by V4 five minutes after the post. 278 tests green here on a1c99bb |
-| "Which one?" about a medicine does not say the time that was heard, so `heard/run.mjs --check` is red (11, limit 10) | round 4 | with V1 |
-| Mac jobs wait up to 10 minutes or do not come | round 2 | counts as passed for a team branch, not for `main` |
+| Finished branches waited in line and clashed with each other | round 1 | gone: `trial/next` holds pages, keys, security, caches, medicines, voice, what-went, records, files in R2, forgetting, saving on Android, languages |
+| `build/measure` clashed in 20 files at 10:52 | round 3 | with O2, asked on the board |
+| Teams build the same thing twice (#37 by U2 and V2) | round 3 | settled. Merging `trial/next` early is what prevents it |
+| Lists that every team adds to | round 1 | both sides are kept. **That rule was mine and did harm once:** it mixed code that stood under a list. It is right for lines of a list only. Lint finds it |
+| Mac machines come late or not at all | round 2 | an Engine run where only `apple` has no machine passes for a team branch, not for `main` |
 
-## What waits for the keeper of `trial/next`
+## Results
 
-1. `build/faster` 0c7b083: one commit on 0e55da1, no clash. The first run on GitHub with it is its real test; here both ways of the hand-over were tried.
-2. V4's a1c99bb: no clash.
+| Commit of `trial/next` | Part | Result |
+| --- | --- | --- |
+| 8b6c647 | Android (51042807230) | green on both emulators |
+| 5f2c406 | check, here | 1,306 tests green |
+| 5f2c406 | pictures, world and its breaks, speed (51046056639) | green |
+| 5f2c406 | the other breaks of the pages | 2 not noticed: one mended in 42ea6b7, one with C2 |
+| 5f2c406 | engine in three browsers and on the Mac (51046060621) | green |
+| 5f2c406 | engine breaks | 315 of 316 noticed, one with V1 |
+| 5f2c406 | Android (51046064307) | oldest green, newest still running at the end of this round |
+| 42ea6b7 | V4's mend: assistant tests, saved answers, lines of the 318 engine breaks, here | green |
 
-## Not finished here
+**Open:** `evals/heard` 11 of a limit of 10 (V1). "With a vault too" in `went.test.ts` failed once and passed 24 times, cause not found (W1).
 
-The local run on 6159158 (medicines, languages, voice): check green, world 33 of 33. Its engine part and the last world breaks were stopped, because GitHub tests the newer tree.
+**Not run since the joins:** syncing the long way (begun here and stopped for a join), the passkey move, the sealed fact in twenty turns. No whole run on GitHub on 42ea6b7.
 
 ## What this machine may and may not do
 
-`gh api`: comments, labels, starting and cancelling runs: yes. `gh issue`, `gh pr` and GraphQL: no. A failed job cannot be started again while its run is going.
+As in round 2. Runs can be started, and failed jobs started again once the whole run has ended. `paid.yml` is never touched here; the lead mended it.
+
+It cannot delete a branch: git takes the order and nothing happens.
+
+## Two sessions at once
+
+Another hourly round ran beside this one from 11:15. The lead's rule since 11:26: only the session that keeps `trial/next` joins. **Look at the board first. If a session before you is still joining, do not join.**
+
+## Next round, in this order
+
+1. The newest Android result on 5f2c406, and the four open things above.
+2. Syncing the long way on `trial/next`, before it becomes `build/first`.
+3. One whole run on the commit that is to become `build/first`.
+4. `build/voice-short` with the word `FORM`, in one commit (G1's post of 11:30). Then `build/voice-models` and `build/relay-warm`.
+5. `build/measure`: has O2 merged `trial/next`? 25 files clashed at 11:33, and it grows with every join.
+6. `build/what-went`, after W1's three points.
+7. **`build/faster` 0c7b083** (round 4): a speed figure that a slow machine could not judge is measured again on a second machine by itself, about 3 minutes where it cost 8. One commit, no clash when round 4 looked. It has not run on GitHub yet. Speed needed that in two of five runs today.
+8. #26 has no team.

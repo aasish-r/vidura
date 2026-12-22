@@ -22,7 +22,6 @@ object Secrets {
     fun sealedNonce(ctx: Context): ByteArray = file(ctx, SEALED).readBytes().copyOf(Envelope.NONCE)
     fun loadSealed(ctx: Context, open: Cipher): ByteArray = file(ctx, SEALED).readBytes().let { open.doFinal(it, Envelope.NONCE, it.size - Envelope.NONCE) }
 
-    fun forget(ctx: Context) { File(ctx.noBackupFilesDir, "keys").deleteRecursively() }
     const val SEALED = "sealed"
 }
 

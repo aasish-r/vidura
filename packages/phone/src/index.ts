@@ -29,7 +29,7 @@ export interface Phone {
   offerTile(): Promise<'added' | 'no' | 'cannot'>;
   /** The page of the device's settings where a no can be turned round. */
   settings(of: 'app' | 'reminders' | 'health' | 'screen'): Promise<void>;
-  /** Part of "Forget everything": the keys, the inbox, the agenda and every alarm. The records themselves are the engine's to remove. */
+  /** The last step of "Forget everything", after the engine's own. On the phone Android empties the app and closes it, so this never answers there. */
   forget(): Promise<void>;
 }
 
@@ -103,10 +103,10 @@ export interface Entry {
   at: number; until: number;     // after `until` it is not shown any more, for example when the phone was off. Milliseconds
   exact: boolean;                // to the minute, for medicines. Everything else may be up to an hour late and saves the battery
   about?: string;                // what it is about. One answer to a ring ends every other ring about the same thing, at once and without opening the records
-  title: string; body?: string;
+  title: string; body?: string;  // shown on an open phone. If the person lets the phone show everything while locked, it shows this there too: put nothing in it that must never be seen
   locked: string;                // all that a locked screen may show: "Tablet, 08:00". Never an illness, an amount or a form of address
   buttons: { key: string; label: string; whileLocked?: true }[];   // whileLocked: may be pressed without unlocking. For "Taken" and nothing that reveals or changes more
-  go?: string;                   // handed back when the person taps it
+  go?: string;                   // handed back when the person taps it: a place in the app, as JSON
 }
 /** Everything that is to ring from now on. It replaces the last one whole. Write it far ahead: when the app is not opened, nobody writes the next one.
  *  over: things that need no answer any more. A ring about one of them is taken off the screen. */

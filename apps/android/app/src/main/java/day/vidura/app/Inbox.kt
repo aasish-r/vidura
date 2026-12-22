@@ -71,7 +71,4 @@ object Inbox {
     fun done(ctx: Context, ids: Set<String>) { for (f in take(ctx)) if (f.getString("id") in ids) clear(ctx, f.getString("id")) }
     private fun clear(ctx: Context, id: String) { val name = name(id); dir(ctx).listFiles { f -> f.name.substringBefore('.') == name }?.forEach { it.delete() } }
     private const val FACT = ".fact"
-
-    @Synchronized
-    fun forget(ctx: Context) { dir(ctx).deleteRecursively() }
 }

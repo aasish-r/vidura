@@ -1,0 +1,167 @@
+package day.vidura.app
+
+import android.Manifest.permission.READ_CALENDAR
+import android.Manifest.permission.WRITE_CALENDAR
+import android.app.NotificationManager
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.provider.CalendarContract.CALLER_IS_SYNCADAPTER
+import android.provider.CalendarContract.Calendars
+import android.provider.CalendarContract.Events
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.MenstruationFlowRecord
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Mass
+import androidx.javascriptengine.JavaScriptSandbox
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Against the real keystore, the real alarms and the real Health Connect. Never on somebody's own phone: it writes test data. */
+@RunWith(AndroidJUnit4::class)
+class OnTheEmulatorTest {
+    private val test = InstrumentationRegistry.getInstrumentation()
+    private val ctx: Context = test.targetContext
+    private val notes = ctx.getSystemService(NotificationManager::class.java)
+    private fun may(vararg permissions: String) = permissions.forEach { test.uiAutomation.grantRuntimePermission(ctx.packageName, it) }
+
+    @Before fun empty() {
+        Inbox.done(ctx, Inbox.take(ctx).mapTo(HashSet()) { it.getString("id") }); notes.cancelAll()
+        File(ctx.createDeviceProtectedStorageContext().filesDir, "agenda").delete()
+    }
+
+    // ---- keys ----
+
+    @Test fun theDatabaseKeyIsMadeOnceAndIsNotInTheClear() {
+        val key = Secrets.database(ctx)
+        assertEquals(32, key.size); assertArrayEquals(key, Secrets.database(ctx))
+        val file = File(ctx.noBackupFilesDir, "keys/database").readBytes()
+        assertFalse(String(file, Charsets.ISO_8859_1).contains(String(key, Charsets.ISO_8859_1)))
+    }
+
+    @Test fun aKeyThatIsGoneIsSaidAndNeverReplacedInSilence() {
+        Secrets.save(ctx, "vault", ByteArray(32) { 7 }); assertArrayEquals(ByteArray(32) { 7 }, Secrets.load(ctx, "vault"))
+        val file = File(ctx.noBackupFilesDir, "keys/vault"); val whole = file.readBytes()
+        file.writeBytes(whole.copyOf().also { it[20] = (it[20].toInt() xor 1).toByte() })
+        assertThrows(Exception::class.java) { Secrets.load(ctx, "vault") }
+        assertTrue(file.exists()); file.delete(); assertEquals(null, Secrets.load(ctx, "vault"))
+    }
+
+    // ---- inbox ----
+
+    @Test fun factsComeBackOldestFirstAndStayUntilTheyAreDone() {
+        Inbox.add(ctx, Inbox.fact("share", "text", JSONObject().put("text", "दूध and bread"), "b", 2)); Inbox.add(ctx, Inbox.fact("share", "text", JSONObject(), "a", 1))
+        repeat(2) { assertEquals(listOf("a", "b"), Inbox.take(ctx).map { it.getString("id") }) }
+        assertEquals("दूध and bread", Inbox.take(ctx)[1].getJSONObject("body").getString("text"))
+        for (f in File(ctx.createDeviceProtectedStorageContext().filesDir, "inbox").listFiles()!!) assertFalse(f.name, String(f.readBytes()).contains("bread"))
+        Inbox.done(ctx, setOf("a")); assertEquals(1, Inbox.count(ctx))
+    }
+
+    @Test fun aNewerReadingTakesTheOlderOnesPlaceAndIsNotTakenAwayWithIt() {
+        Inbox.add(ctx, Inbox.fact("sleep", "nights", JSONObject(), "sleep@1", 1)); Inbox.add(ctx, Inbox.fact("sleep", "nights", JSONObject(), "sleep@2", 2))
+        assertEquals(listOf("sleep@2"), Inbox.take(ctx).map { it.getString("id") })
+        Inbox.done(ctx, setOf("sleep@1")); assertEquals(1, Inbox.count(ctx))
+    }
+
+    @Test fun aSharedFileIsKeptWholeAndOneThatIsTooLargeIsNotKeptAtAll() {
+        val file = Envelope.random((2 shl 20) + 77)
+        assertTrue(Inbox.addFile(ctx, file.inputStream(), "bill.pdf", "application/pdf", 3L shl 20))
+        val id = Inbox.take(ctx).single().getString("id"); var out = ByteArray(0); var n = 0
+        while (true) { val (part, more) = Inbox.part(ctx, id, n++); out += part!!; if (!more) break }
+        assertArrayEquals(file, out); assertEquals(3, n)
+        Inbox.done(ctx, setOf(id)); assertEquals(null, Inbox.part(ctx, id, 0).first)
+        assertFalse(Inbox.addFile(ctx, file.inputStream(), "large.pdf", "application/pdf", 2L shl 20)); assertEquals(0, Inbox.count(ctx))
+    }
+
+    // ---- what rings ----
+
+    private fun entry(id: String, at: Long, about: String?) = JSONObject().put("id", id).put("at", at).put("until", at + 3_600_000).put("exact", true).put("about", about)
+        .put("title", "Vidura").put("body", "Vitamin D, after food").put("locked", "Tablet, 08:00").put("buttons", JSONArray().put(JSONObject().put("key", "taken").put("label", "Taken").put("whileLocked", true)))
+    private fun agenda(vararg e: JSONObject, over: List<String> = emptyList()) = JSONObject().put("entries", JSONArray(e.toList())).put("over", JSONArray(over))
+    private fun shown(): List<String> { Thread.sleep(700); return notes.activeNotifications.map { it.tag } }
+
+    @Test fun oneAnswerTakesTheRingAwayFilesTheTapAndEndsTheSecondRing() {
+        may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        val a = agenda(entry("one", now - 1000, "tablet"), entry("two", now + 1500, "tablet"), entry("other", now - 1000, null))
+        Bell.set(ctx, a); assertEquals(setOf("tablet", "#other"), shown().toSet())
+        Bell.answer(ctx, "one", "tablet", "taken"); assertEquals(listOf("#other"), shown())
+        val fact = Inbox.take(ctx).single(); assertEquals("answered", fact.getString("kind")); assertEquals("one", fact.getJSONObject("body").getString("entry")); assertEquals("taken", fact.getJSONObject("body").getString("button"))
+        Thread.sleep(1500); Bell.set(ctx, a); assertEquals("the second ring of the same tablet", listOf("#other"), shown())
+        Bell.set(ctx, agenda(over = listOf("#other"))); assertEquals(emptyList<String>(), shown())
+    }
+
+    // ---- what the phone knows ----
+
+    private fun read(vararg names: String): Map<String, JSONObject> {
+        assumeTrue("this web view has no engine to read with", JavaScriptSandbox.isSupported())
+        return JSONArray(Follow.run(ctx, runBlocking { Sources.raw(ctx, names.toList(), 7) })).objects().associate { it.getString("source") to it.getJSONObject("body") }
+    }
+
+    @Test fun healthConnectIsReadAndADayWithNothingIsUnknownNotZero() {
+        assumeTrue("no Health Connect here", Sources.healthThere(ctx))
+        val kinds = listOf(SleepSessionRecord::class, StepsRecord::class, WeightRecord::class, MenstruationFlowRecord::class, ExerciseSessionRecord::class)
+        may(*kinds.map { HealthPermission.getWritePermission(it) }.toTypedArray(), *Sources.HEALTH.keys.flatMap { Sources.needs(it) }.toTypedArray())
+        val zone = ZoneId.systemDefault(); val day = LocalDate.now().minusDays(2); fun at(h: Double) = day.atStartOfDay(zone).toInstant().plusSeconds((h * 3600).toLong())
+        val offset = zone.rules.getOffset(at(0.0)); val by = Metadata.manualEntry()
+        val stages = listOf(SleepSessionRecord.Stage(at(1.0), at(3.0), SleepSessionRecord.STAGE_TYPE_DEEP), SleepSessionRecord.Stage(at(3.0), at(3.5), SleepSessionRecord.STAGE_TYPE_AWAKE), SleepSessionRecord.Stage(at(3.5), at(7.0), SleepSessionRecord.STAGE_TYPE_LIGHT))
+        runBlocking { HealthConnectClient.getOrCreate(ctx).insertRecords(listOf(
+            SleepSessionRecord(startTime = at(1.0), startZoneOffset = offset, endTime = at(7.0), endZoneOffset = offset, metadata = by, stages = stages),
+            StepsRecord(startTime = at(9.0), startZoneOffset = offset, endTime = at(10.0), endZoneOffset = offset, count = 4321, metadata = by),
+            WeightRecord(time = at(8.0), zoneOffset = offset, weight = Mass.kilograms(61.5), metadata = by),
+            MenstruationFlowRecord(time = at(8.0), zoneOffset = offset, metadata = by, flow = MenstruationFlowRecord.FLOW_LIGHT),
+            ExerciseSessionRecord(startTime = at(18.0), startZoneOffset = offset, endTime = at(18.75), endZoneOffset = offset, metadata = by, exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, title = "Evening run"),
+        )) }
+        val f = read("sleep", "steps", "weight", "cycle", "exercise")
+        assertEquals(330, f["sleep"]!!.getJSONArray("nights").getJSONObject(0).getInt("asleep"))
+        val days = f["steps"]!!.getJSONArray("days"); assertEquals("only the day that was counted", 1, days.length())
+        assertEquals("$day", days.getJSONObject(0).getString("day")); assertEquals(4321, days.getJSONObject(0).getInt("steps"))
+        assertEquals(61500, f["weight"]!!.getJSONArray("readings").getJSONObject(0).getInt("grams"))
+        assertEquals("$day", f["cycle"]!!.getJSONArray("days").getString(0))
+        assertEquals("Evening run", f["exercise"]!!.getJSONArray("sessions").getJSONObject(0).getString("title"))
+    }
+
+    @Test fun theCalendarIsReadAndAHolidayKeepsItsDay() {
+        may(READ_CALENDAR, WRITE_CALENDAR)
+        fun Uri.asOwner() = buildUpon().appendQueryParameter(CALLER_IS_SYNCADAPTER, "true").appendQueryParameter(Calendars.ACCOUNT_NAME, "test").appendQueryParameter(Calendars.ACCOUNT_TYPE, "LOCAL").build()
+        val calendar = ctx.contentResolver.insert(Calendars.CONTENT_URI.asOwner(), ContentValues().apply {
+            put(Calendars.ACCOUNT_NAME, "test"); put(Calendars.ACCOUNT_TYPE, "LOCAL"); put(Calendars.NAME, "t"); put(Calendars.CALENDAR_DISPLAY_NAME, "Home"); put(Calendars.VISIBLE, 1); put(Calendars.SYNC_EVENTS, 1)
+            put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER); put(Calendars.OWNER_ACCOUNT, "test")
+        })!!
+        try {
+            val id = calendar.lastPathSegment!!.toLong(); val holiday = LocalDate.now().plusDays(3); val hour = System.currentTimeMillis() + 3_600_000
+            fun add(title: String, from: Long, to: Long, allDay: Boolean) = assertNotNull(ctx.contentResolver.insert(Events.CONTENT_URI, ContentValues().apply {
+                put(Events.CALENDAR_ID, id); put(Events.TITLE, title); put(Events.DTSTART, from); put(Events.DTEND, to); put(Events.ALL_DAY, if (allDay) 1 else 0); put(Events.EVENT_TIMEZONE, if (allDay) "UTC" else ZoneId.systemDefault().id)
+            }))
+            add("Dentist", hour, hour + 1_800_000, false); add("Holiday", holiday.toEpochDay() * 86_400_000, (holiday.toEpochDay() + 1) * 86_400_000, true)
+            val events = read("calendar")["calendar"]!!.getJSONArray("events").objects().filter { it.getString("calendar") == "Home" }.associateBy { it.getString("title") }
+            assertEquals(setOf("Dentist", "Holiday"), events.keys)
+            assertEquals(hour, events["Dentist"]!!.getLong("from")); assertEquals("$holiday", events["Holiday"]!!.getString("day")); assertEquals("$holiday", events["Holiday"]!!.getString("last"))
+        } finally { ctx.contentResolver.delete(calendar.asOwner(), null, null) }
+    }
+
+    @Test fun whatIsNotAllowedIsLeftOut() {
+        assertEquals(emptySet<String>(), read("screen").keys)
+        assertTrue("alarms may be exact without asking", Bell.mayBeExact(ctx))
+    }
+}

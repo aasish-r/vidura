@@ -1,7 +1,6 @@
 package day.vidura.app
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.webkit.RenderProcessGoneDetail
@@ -14,7 +13,7 @@ import com.getcapacitor.WebViewListener
 
 /** The one screen: the web app, packed in the app, in a web view. */
 class MainActivity : BridgeActivity() {
-    /** Where the person was, as the page writes it in its address. */
+    /** Where the person was: the page's address without the host. */
     private var place: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,12 +28,12 @@ class MainActivity : BridgeActivity() {
         web.webViewClient = object : BridgeWebViewClient(web) {
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                 super.doUpdateVisitedHistory(view, url, isReload)
-                place = Uri.parse(url).fragment; back.isEnabled = view.canGoBack()
+                place = url.removePrefix(web.localUrl); back.isEnabled = view.canGoBack()
             }
         }
         // Android may stop the web view's own process to get memory back, or it may crash. The records are safe: they are written before anything is said to be done.
         web.addWebViewListener(object : WebViewListener() { override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail) = startAgain() })
-        savedInstanceState?.getString(PLACE)?.let { web.webView.loadUrl("${web.localUrl}/#$it") }
+        savedInstanceState?.getString(PLACE)?.let { web.webView.loadUrl(web.localUrl + it) }
     }
 
     /** A new screen at the same place. Twice within ten seconds means that starting again does not help, so then the app closes. */

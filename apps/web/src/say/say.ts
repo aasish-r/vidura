@@ -57,10 +57,10 @@ export function send(text: string) {
   deliver(s).catch(() => show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined }));   // it still waits in the drawer: tried again at the next start
 }
 
-/** At the start: puts back a half-written sentence, and sends what the last visit did not get to send. */
+/** At the start: puts back a half-written sentence, and then sends what the last visit did not get to send. Answers once the sentence is back. */
 export async function resume() {
   const [half, waiting] = await Promise.all([read<Half>(DRAFT), readAll<Sent>('sent:')]);
   if (half && Date.now() - half.at > DAY) void keep(DRAFT, undefined);
   else if (half && !draft.value) draft.value = half.text;
-  for (const s of waiting.sort((a, b) => a.at - b.at)) await deliver(s).catch(() => {});
+  void (async () => { for (const s of waiting.sort((a, b) => a.at - b.at)) await deliver(s).catch(() => {}); })();
 }

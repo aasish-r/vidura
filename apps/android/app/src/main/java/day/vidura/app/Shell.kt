@@ -1,5 +1,6 @@
 package day.vidura.app
 
+import android.app.ActivityManager
 import android.app.PendingIntent
 import android.app.StatusBarManager
 import android.content.ComponentName
@@ -64,12 +65,9 @@ class ShellPlugin : Plugin() {
         activity.startActivity(page); null
     }
 
+    /** As if the app had just been installed. Android itself removes the files, the keys, the alarms and what is on the screen, so nothing can be missed here. It ends the app. */
     @PluginMethod
-    fun forget(call: PluginCall) = call.answer {
-        Follow.set(context, emptySet()); Bell.forget(context); Inbox.forget(context); Secrets.forget(context)
-        for (k in Locks.Name.entries) Locks.remove(k)
-        Kept.of(context).edit().clear().commit(); null
-    }
+    fun forget(call: PluginCall) { if (!context.getSystemService(ActivityManager::class.java).clearApplicationUserData()) call.reject("refused", "refused") }
 }
 
 @CapacitorPlugin(name = "Inbox")

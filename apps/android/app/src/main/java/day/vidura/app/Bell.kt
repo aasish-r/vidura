@@ -64,11 +64,6 @@ object Bell {
     @Synchronized
     fun filed(ctx: Context, facts: Set<String>) { read(ctx).let { if (it.answers.keys.any(facts::contains)) write(ctx, it.filed(facts)) } }
 
-    @Synchronized
-    fun forget(ctx: Context) {
-        file(ctx).delete(); arm(ctx, Rings(), 0); notes(ctx).cancelAll()
-    }
-
     fun mayBeExact(ctx: Context) = ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
     private fun arm(ctx: Context, rings: Rings, now: Long) {

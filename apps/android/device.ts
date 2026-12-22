@@ -1,0 +1,260 @@
+// Tries the debug app on a real Android and prints one line for each check: `pass` or `fail`, and why. ON-DEVICE.md says how to run it.
+//   node apps/android/device.ts phone               on a phone in your hand. It asks for a finger or a voice when it needs one
+//   node apps/android/device.ts emulator <folder>   in CI, with nobody there. Saves pictures in the folder
+// It talks to the app the way a computer over USB can: adb, and the web view's own debugging door, which only the debug build has.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
+
+const [mode, folder = join(tmpdir(), 'vidura-device')] = process.argv.slice(2), byHand = mode === 'phone';
+if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
+const APP = 'day.vidura.app.debug', SCREEN = `${APP}/day.vidura.app.MainActivity`, PIN = '1470';
+mkdirSync(folder, { recursive: true });
+
+// ---- lines ----
+
+let failed = 0;
+const line = (s: string) => { process.stdout.write(`${s}\n`); };
+/** One check, one line. What `work` returns is the detail; what it throws is the reason. */
+async function check(name: string, work: () => Promise<string | undefined>) {
+  try { line(`pass  ${name}${((d) => (d ? `: ${d}` : ''))(await work())}`); } catch (e) { failed++; line(`fail  ${name}: ${(e as Error).message.split('\n')[0]}`); await picture(`failed-${name.replaceAll(/\W+/g, '-')}`); }
+}
+function must(ok: unknown, why: string): asserts ok { if (!ok) throw new Error(why); }
+const wait = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
+/** Asks again and again until there is an answer. */
+async function until<T>(what: string, seconds: number, ask: () => T | Promise<T>): Promise<NonNullable<Awaited<T>>> {
+  for (const end = Date.now() + seconds * 1000; ;) {
+    const got = await Promise.resolve().then(ask).catch(() => undefined);
+    if (got) return got as NonNullable<Awaited<T>>;
+    if (Date.now() > end) throw new Error(`${what}: not within ${seconds} s`);
+    await wait(400);
+  }
+}
+const input = byHand ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
+const please = async (what: string) => { await input?.question(`  >>  ${what} Then press Enter here. `); };
+const yes = async (what: string) => must(/^y/i.test(await input!.question(`  >>  ${what} (y/n) `)), 'you said no');
+
+// ---- the phone ----
+
+const adb = (...a: string[]) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const sh = (c: string) => adb('shell', c);
+const trySh = (c: string) => { try { return sh(c); } catch { return ''; } };
+async function picture(name: string) { if (byHand) return; try { writeFileSync(join(folder, `${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })); } catch { /* a picture is never worth a failed run */ } }
+const now = () => Number(sh('date +%s%3N'));
+const locked = () => /deviceLocked=1/.test(sh('dumpsys trust'));
+const lock = async () => { sh('input keyevent 223'); await until('the phone locks', 15, locked); };
+async function unlock() {
+  if (byHand) { if (locked()) await please('Unlock the phone.'); return; }
+  sh('input keyevent 224'); await wait(500); sh('wm dismiss-keyguard'); await wait(1200); sh(`input text ${PIN}`); sh('input keyevent 66');
+  await until('the phone unlocks', 15, () => !locked());
+}
+/** Finds a word on the screen, whichever app drew it, and presses it. */
+async function press(words: string) {
+  const at = await until(`"${words}" on the screen`, 12, () => {
+    sh('uiautomator dump /sdcard/window.xml'); const m = sh('cat /sdcard/window.xml').match(new RegExp(`(?:text|content-desc)="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
+    return m?.slice(1).map(Number);
+  });
+  sh(`input tap ${(at[0] + at[2]) / 2} ${(at[1] + at[3]) / 2}`);
+}
+/** The notifications of our app: what each one says. */
+const ringing = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter((r) => r.includes(`pkg=${APP} `)).map((r) => ({ key: r.match(/ tag=(\S+)/)?.[1] ?? '', text: r.match(/android\.text=String \((.*)\)/)?.[1] ?? '', whole: r }));
+
+// ---- the page ----
+
+interface Answer { id: number; result?: { result?: { value?: unknown }; exceptionDetails?: { text: string; exception?: { description?: string; value?: unknown } } }; error?: { message: string } }
+let socket: WebSocket | undefined, asked = 0;
+const waiting = new Map<number, (a: Answer) => void>();
+const pid = () => trySh(`pidof ${APP}`).split(' ')[0];
+async function connect() {
+  socket?.close();
+  await until('the page can be reached', 60, async () => {
+    const id = pid(); if (!id) return false;
+    adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${id}`);
+    const pages = await (await fetch('http://127.0.0.1:9333/json')).json() as { type: string; url: string; webSocketDebuggerUrl: string }[], page = pages.find((p) => p.type === 'page' && p.url.startsWith('https://localhost'));
+    if (!page) return false;
+    socket = await new Promise<WebSocket>((ok, no) => { const w = new WebSocket(page.webSocketDebuggerUrl); w.onopen = () => ok(w); w.onerror = () => no(new Error('no socket')); });
+    socket.onmessage = (e) => { const a = JSON.parse(String(e.data)) as Answer; waiting.get(a.id)?.(a); waiting.delete(a.id); };
+    return true;
+  });
+}
+function send(method: string, params: object = {}, seconds = 30): Promise<Answer> {
+  const id = ++asked;
+  return new Promise((ok, no) => {
+    const late = setTimeout(() => { waiting.delete(id); no(new Error('the page did not answer')); }, seconds * 1000);
+    waiting.set(id, (a) => { clearTimeout(late); ok(a); });
+    socket!.send(JSON.stringify({ id, method, params }));
+  });
+}
+/** Runs a line of script in the page and gives back its value. */
+async function page<T>(script: string, seconds = 30): Promise<T> {
+  const a = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true, userGesture: true }, seconds), wrong = a.result?.exceptionDetails;
+  if (a.error || wrong) throw new Error(a.error?.message ?? (wrong?.exception?.description || JSON.stringify(wrong?.exception?.value ?? wrong?.text)));
+  return a.result?.result?.value as T;
+}
+/** One call to one of our Kotlin plugins, as `android.ts` makes it. */
+const kotlin = <T>(plugin: string, method: string, o: object = {}, seconds = 30) => page<T>(`Capacitor.nativePromise(${JSON.stringify(plugin)}, ${JSON.stringify(method)}, ${JSON.stringify(o)}).catch((e) => { throw e.code || e.message; })`, seconds);
+const drawn = () => until('the page is drawn', 30, () => page<boolean>("document.querySelector('.say textarea') !== null && document.fonts.status === 'loaded'"));
+async function start(): Promise<number> { const ms = Number(sh(`am start -W -n ${SCREEN}`).match(/TotalTime: (\d+)/)?.[1] ?? 0); await connect(); return ms; }
+/** Meera's example day. Nothing of the person's is touched while it is open, and it leaves the agenda and the inbox to this script. */
+async function example(place = '') { await page(`location.href = '/?demo${place}'`); await wait(1500); await connect(); await drawn(); }
+const stop = () => { sh(`am force-stop ${APP}`); };
+
+interface Fact { id: string; at: number; source: string; kind: string; body: Record<string, unknown> }
+const inbox = async () => (await kotlin<{ facts: string[] }>('Inbox', 'take')).facts.map((f) => JSON.parse(f) as Fact);
+const ring = (id: string, at: number, about: string) => ({ id, at, until: at + 3_600_000, exact: true, about, title: 'Vidura', body: 'Vitamin D, one tablet', locked: 'Tablet, 08:00', buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }] });
+const setAgenda = (entries: object[], over: string[] = []) => kotlin('Reminders', 'set', { agenda: JSON.stringify({ entries, over }) });
+
+// ---- the checks ----
+
+line(`${sh('getprop ro.product.model')}, Android ${sh('getprop ro.build.version.release')} (${sh('getprop ro.build.version.sdk')}), WebView ${sh('dumpsys webviewupdate').match(/Current WebView package.*?, ([\d.]+)/)?.[1] ?? 'unknown'}`);
+if (byHand) await please('Connect the charger, unlock the phone and keep it in your hand.');
+else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_animation_scale 0'); sh('settings put global transition_animation_scale 0'); }
+trySh(`pm clear ${APP}`);
+const sdk = Number(sh('getprop ro.build.version.sdk'));
+
+await check('The app starts, for the first time', async () => { const ms = await start(); await drawn(); await picture('01-first'); return `${ms} ms to the first picture`; });
+await check('It runs from the phone and reaches nothing but Vidura', async () => {
+  must(await page<string>('location.origin') === 'https://localhost', 'another origin');
+  const refused = await page<string>("fetch('https://example.com/').then(() => 'reached', () => 'refused')"); must(refused === 'refused', 'example.com could be reached');
+  must((await page<string>("document.querySelector('meta[http-equiv=Content-Security-Policy]').content")).includes("default-src 'none'"), 'the page has no rules'); return undefined;
+});
+await check('Words said are there after the app is stopped', async () => {
+  await page(`(() => { const t = document.querySelector('.say textarea'); t.focus(); t.value = 'Buy milk for the week'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`);
+  await wait(300); await page("document.querySelector('.say form').requestSubmit()"); await wait(2500); stop(); const ms = await start(); await drawn();
+  const day = sh('date +%Y-%m-%d'); await page(`location.hash = '#/words/${day}'`);
+  await until('the words', 15, () => page<boolean>("document.body.innerText.includes('Buy milk for the week')")); return `started again in ${ms} ms`;
+});
+await check('Speed: the page, five cold starts', async () => {
+  const all: number[] = [];
+  for (let i = 0; i < 5; i++) { stop(); await wait(1500); await start(); await drawn(); all.push(await page<number>("Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime)")); }
+  all.sort((a, b) => a - b); must(!byHand || all[2] < 1000, `the middle one took ${all[2]} ms from the page's own start, and 1000 is the limit`); return `words on the screen after ${all.join(', ')} ms, from the page's own start`;
+});
+await check('Memory', async () => {
+  const of = (name: string) => Math.round(Number(trySh(`dumpsys meminfo ${name}`).match(/TOTAL PSS:\s+(\d+)/)?.[1] ?? 0) / 1024);
+  const view = sh('ps -A -o PID,NAME').split('\n').filter((l) => /webview.*sandboxed_process/.test(l)).map((l) => of(l.trim().split(/\s+/)[0])), sum = of(APP) + view.reduce((a, b) => a + b, 0);
+  must(sum > 0 && sum < 700, `${sum} MB, and 700 is the limit`); return `${sum} MB, of which the web view's own process ${view.join(' + ')} MB`;
+});
+
+await check('Back leads to the page before, and from the first page out of the app', async () => {
+  await page("location.hash = '#/'"); await wait(500); await page("document.querySelector('a[href=\"#/tasks\"]').click()"); await until('Tasks', 5, () => page<boolean>("location.hash.startsWith('#/tasks')"));
+  const steps = await page<number>('history.length'); sh('input keyevent 4'); await until('the page before', 5, () => page<boolean>("!location.hash.startsWith('#/tasks')"));
+  for (let i = 0; i < steps && sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP); i++) { sh('input keyevent 4'); await wait(700); }
+  must(!sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP), 'the app does not let go'); must(pid(), 'the app ended'); await start(); await drawn(); return undefined;
+});
+await check('When the web view is stopped, the page comes back where it was', async () => {
+  await page("location.hash = '#/tasks'"); await wait(500); const app = pid(); send('Page.crash').catch(() => {}); await wait(2500); await connect(); await drawn();
+  must((await page<string>('location.hash')).startsWith('#/tasks'), `it came back at ${await page<string>('location.hash')}`); must(pid() === app, 'the whole app ended'); return undefined;
+});
+await check('Text shared from another app waits in the say bar', async () => {
+  sh(`am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Book the train for Friday' -n ${SCREEN}`); await wait(500); await connect();
+  await until('the words in the bar', 10, () => page<boolean>("document.querySelector('.say textarea').value.includes('Book the train for Friday')")); await picture('02-shared');
+  await page("(() => { const t = document.querySelector('.say textarea'); t.value = ''; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()"); return undefined;
+});
+
+await example();
+await check('Keys: a seed is kept in the phone’s hardware, and is there after the app was stopped', async () => {
+  const before = await kotlin<{ database: string }>('Shell', 'start'); const had = (await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed; must(!had, 'there was a seed already');
+  const seed = Buffer.alloc(32, 9).toString('base64url'); await kotlin('Keys', 'save', { which: 'vault', seed }); stop(); await start(); await example();
+  must(Buffer.from((await kotlin<{ seed: string }>('Keys', 'load', { which: 'vault' })).seed, 'base64').equals(Buffer.alloc(32, 9)), 'another seed came back');
+  must((await kotlin<{ database: string }>('Shell', 'start')).database === before.database, 'the key of the records changed'); return undefined;
+});
+if (byHand) await check('Keys: the sealed seed opens with a fingerprint', async () => {
+  must((await kotlin<{ leave: string }>('Keys', 'canSeal')).leave === 'yes', 'no fingerprint is set up on this phone'); const seed = Buffer.alloc(32, 5).toString('base64url');
+  line('  >>  Give your fingerprint, twice.'); await kotlin('Keys', 'save', { which: 'sealed', seed }, 60);
+  must(Buffer.from((await kotlin<{ seed?: string }>('Keys', 'load', { which: 'sealed' }, 60)).seed ?? '', 'base64').equals(Buffer.alloc(32, 5)), 'it did not open'); return undefined;
+});
+else await check('Keys: without a fingerprint on the phone, sealing says what is missing', async () => { const { leave } = await kotlin<{ leave: string }>('Keys', 'canSeal'); must(leave === 'ask' || leave === 'cannot', leave); return leave; });
+
+await check('Leave: nothing was asked for by itself', async () => {
+  const s = await kotlin<Record<string, string>>('Sources', 'leave'), r = await kotlin<{ ring: string; exact: boolean }>('Reminders', 'leave');
+  must(Object.values(s).every((x) => x === 'ask' || x === 'cannot') && (r.ring === 'ask' || sdk < 33), JSON.stringify({ ...s, ...r })); must(r.exact, 'exact alarms are off'); return JSON.stringify(s);
+});
+if (byHand) { line('  >>  Allow the notifications.'); await kotlin('Reminders', 'ask', {}, 60).catch(() => {}); } else trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);
+
+await check('A medicine rings on time with the screen off and the phone asleep, and says only what a locked screen may show', async () => {
+  const at = now() + 25_000; await setAgenda([ring('one', at, 'tablet'), ring('two', at + 60_000, 'tablet')]); await lock(); sh('dumpsys battery unplug'); trySh('dumpsys deviceidle force-idle');
+  try {
+    const r = await until('the ring', 60, () => ringing().find((x) => x.key === 'tablet')), late = now() - at;
+    must(r.text === 'Tablet, 08:00', `it says "${r.text}"`); must(!r.whole.includes('Vitamin'), 'the name of the medicine is in it'); must(late < 5000, `${(late / 1000).toFixed(1)} s late`); return `${(late / 1000).toFixed(1)} s after the minute`;
+  } finally { trySh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); }
+});
+await check('"Taken" works on the locked phone, without opening it, and ends the second ring', async () => {
+  sh('input keyevent 224'); await wait(1500); await picture('03-locked');
+  if (byHand) await please('Do NOT unlock. Press "Taken" on the locked screen (open the notification with a small swipe down if you must).'); else await press('Taken');
+  await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'tablet')); must(locked(), 'the phone was opened'); await wait(byHand ? 70_000 : 65_000); must(ringing().length === 0, 'it rang again');
+  await unlock(); await connect(); const f = (await inbox()).filter((x) => x.source === 'reminder'); must(f.length === 1 && f[0].body.entry === 'one' && f[0].body.button === 'taken', `in the inbox: ${f.length}`); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
+});
+await check('A reminder opens the app when it is pressed', async () => {
+  const at = now() - 1000; await setAgenda([{ ...ring('open', at, 'open'), go: '{"to":"tasks"}' }]); must(ringing().some((x) => x.key === 'open'), 'it did not ring'); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1200); await picture('04-shade');
+  if (byHand) await please('Press the Vidura notification itself.'); else await press('Vitamin D, one tablet');
+  await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); await setAgenda([], ['open']); return undefined;
+});
+await check('After a restart it rings before the phone is opened once', async () => {
+  await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
+  sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
+  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')); must(r.text === 'Tablet, 08:00', `it says "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
+  sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
+  if (byHand) await please('Press "Taken", still without unlocking.'); else await press('Taken');
+  await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
+  const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
+});
+
+if (byHand) {
+  // Only numbers are printed. What is in the calendar or in Health Connect stays on the phone.
+  const read = async (names: string[]) => JSON.parse((await kotlin<{ raw: string }>('Sources', 'read', { names, days: 7 }, 60)).raw) as Record<string, unknown[]> & { calendar?: { rows: unknown[] }; screen?: { events: unknown[] } };
+  await check('The calendar', async () => { line('  >>  Allow the calendar.'); const l = await kotlin<Record<string, string>>('Sources', 'ask', { names: ['calendar'] }, 120); must(l.calendar === 'yes', l.calendar); const n = (await read(['calendar'])).calendar?.rows.length; must(n !== undefined, 'nothing could be read'); return `${n} events`; });
+  await check('Health Connect', async () => {
+    const names = ['sleep', 'steps', 'weight', 'cycle', 'exercise']; line('  >>  Allow what you like in Health Connect.'); const l = await kotlin<Record<string, string>>('Sources', 'ask', { names }, 180), r = await read(names), out: string[] = [];
+    for (const n of names) { must((l[n] === 'yes') === Array.isArray(r[n]), `${n}: the leave is "${l[n]}" and it was ${r[n] ? '' : 'not '}read`); out.push(`${n} ${l[n] === 'yes' ? r[n].length : l[n]}`); } must(names.some((n) => l[n] === 'yes'), 'nothing was allowed'); return out.join(', ');
+  });
+  await check('Screen time', async () => { await kotlin('Sources', 'ask', { names: ['screen'] }); await please('Allow Vidura in "Usage access" (if it is grey: App info, three dots, "Allow restricted settings"), and come back to Vidura.'); await connect(); const n = (await read(['screen'])).screen?.events.length; must(n, 'not allowed, or nothing there'); return `${n} moments in 7 days`; });
+  await check('Speech, English and Hindi in one sentence', async () => {
+    const o = { languages: ['en-IN', 'hi-IN'], hints: ['Amma', 'Asha'] };
+    const hear = () => page<{ words: string; ended: string }>(`new Promise((ok) => { let words = ''; Capacitor.nativeCallback('Speech', 'listen', ${JSON.stringify(o)}, (m, e) => { if (m && m.words) words = m.words; if (e || m.ended !== undefined) ok({ words, ended: e ? 'error' : m.ended }); }); })`, 90);
+    await please('Put the phone in flight mode, so that nothing can leave it. When you have pressed Enter, say: "Amma ko kal subah call karna hai, and then the proofs."');
+    let h = await hear();
+    if (h.ended === 'fetch') { await please('A language is missing. Take the phone out of flight mode; it will be fetched.'); must((await kotlin<{ there: boolean }>('Speech', 'fetch', o, 600)).there, 'the language is not there yet: try this again later'); await please('Flight mode again. Then say the sentence after Enter.'); h = await hear(); }
+    must(h.words, `nothing was heard (${h.ended || 'silence'})`); await yes(`It heard: "${h.words}". Is that near enough?`); return h.words;
+  });
+  await check('Passkey, with the values that open the vault', async () => {
+    await please('Flight mode off. A passkey will be made for this test. You can delete it in Google Password Manager afterwards.');
+    const host = await page<string>("document.querySelector('meta[http-equiv=Content-Security-Policy]').content.match(/https:\\/\\/([\\w.-]+)/)[1]"), b = (n: number) => Buffer.alloc(32, n).toString('base64url'), prf = { prf: { eval: { first: b(1), second: b(2) } } };
+    const made = JSON.parse((await kotlin<{ json: string }>('Passkeys', 'create', { json: JSON.stringify({ rp: { id: host, name: 'Vidura' }, user: { id: b(3), name: 'Vidura test', displayName: 'Vidura test' }, challenge: b(4), pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { residentKey: 'required', userVerification: 'required' }, extensions: prf }) }, 120)).json) as { id: string };
+    const values = async () => (JSON.parse((await kotlin<{ json: string }>('Passkeys', 'get', { json: JSON.stringify({ rpId: host, challenge: b(6), userVerification: 'required', allowCredentials: [{ type: 'public-key', id: made.id }], extensions: prf }) }, 120)).json) as { clientExtensionResults?: { prf?: { results?: { first: string; second: string } } } }).clientExtensionResults?.prf?.results;
+    const one = await values(), two = await values(); must(one?.first && one.second, 'no values: this password manager cannot open a vault'); must(one.first === two?.first && one.first !== one.second, 'the values change'); return undefined;
+  });
+  await check('The tile, from a locked phone', async () => { await kotlin('Shell', 'offerTile', {}, 60); await lock(); await please('Pull down the quick settings on the locked phone, press "Say it", unlock, and speak a few words.'); await yes('Did the app open and was it already listening?'); return undefined; });
+  await check('In the hand: keyboard, scrolling, large text, dark', async () => { await start(); await yes('Open and close the keyboard a few times, scroll the example day, try the largest text and the dark theme in the settings. Is it steady, with nothing cut off or hidden behind the bars?'); return undefined; });
+} else {
+  await check('The tile opens the app', async () => { sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1500); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
+  await check('Speech that this device does not have is said, and not taken elsewhere', async () => {
+    await connect(); trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`);
+    const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(ended === 'none' || ended === 'fetch', ended); return ended;
+  });
+  await check('A PDF shared from another app arrives whole', async () => {
+    const file = join(folder, 'bill.pdf'), bytes = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); writeFileSync(file, bytes); adb('push', file, '/sdcard/Download/bill.pdf');
+    const uri = sh('content call --uri content://media --method scan_file --arg /sdcard/Download/bill.pdf').match(/content:\/\/[^}\s]+/)?.[0]; must(uri, 'the emulator has no address for the file');
+    sh(`am start -W -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
+    const f = await until('the paper in the inbox', 15, async () => (await inbox()).find((x) => x.kind === 'file')); must(f.body.size === bytes.length && f.body.name === 'bill.pdf', JSON.stringify(f.body));
+    const parts = await Promise.all([0, 1].map((part) => kotlin<{ data: string; more: boolean }>('Inbox', 'bytes', { id: f.id, part }))); must(Buffer.concat(parts.map((p) => Buffer.from(p.data, 'base64'))).equals(bytes) && parts[0].more && !parts[1].more, 'it is not the same file'); await kotlin('Inbox', 'done', { ids: [f.id] }); return undefined;
+  });
+  // Pictures of the example day, to be looked at.
+  await check('Pictures', async () => {
+    await start(); await example(); await wait(2500); await picture('10-day'); await page("location.hash = '#/tasks'"); await wait(900); await picture('11-tasks');
+    await page("location.hash = '#/'"); await wait(900); await press('Tell Vidura, or ask').catch(() => page("document.querySelector('.say textarea').focus()")); await wait(2500); await picture('12-keyboard'); sh('input keyevent 4'); await wait(700); sh('input keyevent 4');
+    sh('cmd uimode night yes'); await wait(1500); await start(); await example(); await wait(1500); await picture('13-dark'); stop(); sh(`am start -n ${SCREEN}`); await wait(120); await picture('14-splash-dark'); sh('cmd uimode night no');
+    sh('settings put system font_scale 2.0'); stop(); await start(); await example(); await wait(1500); await picture('15-large'); sh('settings put system font_scale 1.0');
+    stop(); sh(`am start -n ${SCREEN}`); await wait(120); await picture('16-splash'); sh(`am start -n ${APP}/day.vidura.app.WhyActivity`); await wait(1500); await picture('17-why-health'); return undefined;
+  });
+}
+await check('Forget everything leaves nothing behind', async () => {
+  await start(); await example(); const before = (await kotlin<{ database: string }>('Shell', 'start')).database; await setAgenda([ring('gone', now() + 3_600_000, 'gone')]); kotlin('Shell', 'forget').catch(() => {}); await wait(3000);
+  must(!sh('dumpsys alarm').split('\n').some((l) => l.includes(APP) && l.includes('RING')), 'an alarm is left'); await start(); await drawn(); await example();
+  must((await kotlin<{ database: string }>('Shell', 'start')).database !== before, 'the old key is still there'); must(!(await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed, 'the seed is still there'); return undefined;
+});
+
+input?.close(); socket?.close(); trySh(`pm clear ${APP}`);
+line(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);

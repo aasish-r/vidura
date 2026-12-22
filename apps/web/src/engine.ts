@@ -2,7 +2,8 @@
 import { signal } from '@preact/signals';
 import type { Command, Done, Engine, In, Out, Status, ViewName } from '@vidura/engine';
 import { useEffect, useState } from 'preact/hooks';
-import { forgetDrawer } from './keep.ts';
+import { demoAt, forgetDrawer } from './keep.ts';
+import { phone } from './phone.ts';
 
 export const status = signal<Status | undefined>(undefined);
 /** The engine could not start. Its records are untouched; the page says so and offers to try again. */
@@ -48,6 +49,7 @@ export function useView<K extends ViewName>(view: K, input: In<K>): Out<K> | und
 async function startAfresh() {
   await forgetDrawer();
   sessionStorage.clear();
+  if (demoAt === null) await (await phone).forget();               // in the phone's shell the app ends here
   history.replaceState(null, '', location.pathname + location.search);
   location.reload();
 }

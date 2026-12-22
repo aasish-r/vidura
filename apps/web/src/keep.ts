@@ -4,9 +4,10 @@
 
 interface Box { iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer }
 const STORE = 'kept';
-let drawerName = 'vidura-page';
+/** `?demo`: Meera's life instead of this person's, and at which moment. null: these are the person's own records. */
+export const demoAt = new URLSearchParams(location.search).get('demo');
 /** The demo has a drawer of its own, so that trying it never touches a person's words. */
-export const useDemoDrawer = () => { drawerName = 'vidura-demo'; };
+const drawerName = demoAt === null ? 'vidura-page' : 'vidura-demo';
 
 const done = <T>(r: IDBRequest<T>) => new Promise<T>((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
 

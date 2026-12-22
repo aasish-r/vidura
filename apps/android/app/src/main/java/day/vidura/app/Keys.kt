@@ -46,7 +46,7 @@ class KeysPlugin : Plugin() {
         BiometricPrompt.Builder(context).setTitle(context.getString(R.string.touch)).setAllowedAuthenticators(BIOMETRIC_STRONG)
             .setNegativeButton(context.getString(android.R.string.cancel), screen) { _, _ -> no() }.build()
             .authenticate(BiometricPrompt.CryptoObject(key), CancellationSignal(), screen, object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = yes(result.cryptoObject.cipher)
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = yes(result.cryptoObject.cipher!!)
                 override fun onAuthenticationError(code: Int, text: CharSequence) = no()
             })
     }

@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
+import { site } from '../front/build.ts';
 import { HEADERS } from '../front/policy.ts';
 import { css, icon, themeColours, webManifest } from './tools/tokens.ts';
 
@@ -41,6 +43,7 @@ function files(): Plugin {
 export default defineConfig(({ mode }) => ({
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
+  define: { __HOST__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts[0]) },   // for the phone's shell, whose own address is localhost
   plugins: [tokens(), files()], worker: { format: 'es' },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first

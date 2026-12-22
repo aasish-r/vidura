@@ -5,7 +5,7 @@ import { upper, weekday } from '../format.ts';
 import { L } from '../lines.ts';
 import type { Ctx } from '../views/types.ts';
 import { long } from './drawing.ts';
-import { dayRow, nameOf } from './rows.ts';
+import { dayRow, inSentence, nameOf } from './rows.ts';
 
 /** Friday 21:00, today 18:00, Mon 4 Jan. Within a week the name of the day is enough. */
 export const moment = (c: Ctx, w: { day: string; start?: string }): string => {
@@ -21,7 +21,7 @@ export function price(c: Ctx, x: Price): Cost {
     case 'unplaced': return { kind: 'unplaced', text: L.cost.unplaced(x.name) };
     case 'shorter': return { kind: 'shorter', text: x.to ? L.cost.shorter(x.name, c.f.minutes(x.to)) : L.cost.skipped(x.name) };
     case 'less': return { kind: 'money', text: L.cost.less(c.f.money(x.n, unitOf(c, x.id)), x.name) };
-    case 'fund': return { kind: 'money', text: L.cost.fund(c.f.money(x.n, unitOf(c, x.id)), x.due ? c.f.month(x.due, { long: true }) : undefined, x.name) };
+    case 'fund': return { kind: 'money', text: L.cost.fund(c.f.money(x.n, x.unit ?? unitOf(c, x.id)), x.due ? c.f.month(x.due, { long: true }) : undefined, x.due ? x.name : inSentence(x.name).replace(/^Account$/, 'account')) };
     case 'sleep': return { kind: 'sleep', text: L.cost.sleep(c.f.minutes(x.minutes)) };
     case 'below': return { kind: 'money', text: L.cost.below(c.s.find(x.account)?.name ?? '', c.f.money(x.n, unitOf(c, x.account)), moment(c, { day: x.day })) };
     case 'clash': return { kind: 'clash', text: L.cost.clash(x.name) };

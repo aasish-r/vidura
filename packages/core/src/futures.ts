@@ -4,7 +4,7 @@ import type { Day, Effect, Happening, Id, Proposal, Thing, When } from './schema
 import { goesBy, type Store } from './store.ts';
 import { isDose, isDoseId } from './dose.ts';
 import { currencyOf } from './facts.ts';
-import { fresh, path, standing, type Path } from './lines.ts';
+import { balance, fresh, path, standing, type Path } from './lines.ts';
 import { search, starts, type Block, type Item } from './plan.ts';
 import { addDays, dayNo, dow, instant, mins, offset, span, wall, wallAt } from './time.ts';
 
@@ -13,7 +13,7 @@ export type Cost =
   | { k: 'skipped'; id: Id; name: string; from: When }              // a rhythm that has no other place this time
   | { k: 'unplaced'; id: Id; name: string; from: When }             // goes back to "no day"
   | { k: 'shorter'; id: Id; name: string; from: number; to: number }
-  | { k: 'fund'; id: Id; name: string; n: number; deposit?: Id; due?: Day }
+  | { k: 'fund'; id: Id; name: string; n: number; deposit?: Id; due?: Day; unit?: string }   // what it comes out of. No deposit: an account, because no fund gives way. unit: when the account has no record yet
   | { k: 'less'; id: Id; name: string; n: number }                  // money that would never come in: an extra shift not taken. Nothing is taken from the fund
   | { k: 'sleep'; minutes: number; lightsOut: number }
   | { k: 'below'; account: Id; day: Day; n: number }                // an account would run dry
@@ -28,6 +28,22 @@ export interface Future {
   tell: string[];                // what stays the person's to do
   unknown?: { account?: Id; read?: Day };   // it is paid from an account whose balance nobody has read of late. read: when that last was. Whether the money is there is then not known, and that is said
   proven: boolean;               // the search finished, so "no fit" means there is none
+}
+/** Which fund gives way when money is spent that no plan knew of: its next deposit gets smaller. The one place that answers this (docs/decisions/062).
+ *  The marked one, or else the only one of their own. `among`: there are several, and the person has not said which. Neither: no fund does, and nothing is made up. */
+export function givesWay(s: Store, unit: string, today: Day): { one?: Thing; among?: Thing[] } {
+  const funds = s.things('line').filter((t) => t.line!.unit === unit && live(s, t, today)).sort((a, b) => (a.id < b.id ? -1 : 1)); if (!funds.length) return {};
+  // A mark is the person's word: when that fund has no deposit planned, none does, and another one is not taken in its place.
+  const fed = feeds(s, today), marked = funds.find((t) => t.takesSpare); if (marked) return fed.has(marked.id) ? { one: marked } : {};
+  const own = funds.filter((t) => !t.with && fed.has(t.id) && (!!t.target || ['goal', 'project'].includes(s.find(t.parent)?.role ?? ''))); return own.length > 1 ? { among: own.sort((a, b) => ((a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1)) } : own.length ? { one: own[0] } : {};
+}
+/** Could it give way, if it were marked? */
+export const canGive = (s: Store, t: Thing, today: Day): boolean => live(s, t, today) && feeds(s, today).has(t.id);
+/** Every fund that a deposit is planned into. */
+const feeds = (s: Store, today: Day): Set<Id> => s.once(`feeds ${today}`, () => new Set(s.between(today, addDays(today, 200)).flatMap((h) => (h.state === 'planned' ? h.effects.filter((e) => e.kind === 'moves' && e.n! > 0).map((e) => e.thing) : []))));
+/** A fund that was dropped or reached, or whose goal was, gives nothing any more, marked or not. */
+function live(s: Store, t: Thing, today: Day): boolean {
+  if (t.line?.kind !== 'fund') return false; const up = s.find(t.parent), done = (x: Thing | undefined) => x?.state === 'dropped' || x?.state === 'done'; return !done(t) && !done(up) && !(t.target && (balance(s, t, today) ?? 0) >= t.target.value);
 }
 export interface World { s: Store; now: number; zone: string; me: Id; horizon?: number; plus?: Happening[]; zoneOn?: (d: Day) => string }   // zoneOn: where the person is that day; plus: a plan not saved yet, to weigh against
 
@@ -157,14 +173,17 @@ export function weigh(w0: World, asked: Proposal): Future {
   let soon: Happening[] | undefined; const ahead = () => { soon ??= s.between(today, addDays(today, 200)).filter((h) => h.state === 'planned'); return soon; };
   if (p.deposit) for (const d of p.deposit) { const h = ahead().find((x) => x.id === d.id), e = h?.effects.find((x) => x.kind === 'moves' && x.n! > 0), fund = s.find(e?.thing); if (h && e && fund) cut(h, e.n! - d.n, fund); }
   else if (spend > 0) {
-    const fund = s.things().filter((t) => t.takesSpare && t.line?.unit === money).sort((a, b) => (a.id < b.id ? -1 : 1))[0]; let left = spend;
+    const fund = givesWay(s, money, today).one; let left = spend;
     if (fund) for (const h of ahead()) { const e = h.effects.find((x) => x.thing === fund.id && x.kind === 'moves' && x.n! > 0); if (!e || !left) continue; const n = Math.min(left, e.n!); cut(h, n, fund); left -= n; }
   }
   // 5. Does any account run dry before the next money comes in? Only commitments are counted, so this is arithmetic and not a guess, and only from a balance that was read in the last days.
   const accounts = s.things().filter((t) => t.line?.kind === 'account'), plan = merge(s, ahead(), does);
   for (const a of accounts) { let v = fresh(s, a, today)?.v; if (v === undefined) continue; for (const h of plan) { for (const e of h.effects) if (e.thing === a.id && e.kind === 'moves' && e.unit === a.line!.unit) v += e.n!; if (v < 0) { costs.push({ k: 'below', account: a.id, day: h.when.day, n: -v }); fits = false; break; } } }
 
-  const from = s.find(paid?.from ?? 'account') ?? accounts.find((t) => t.line!.unit === money && !t.with), was = from && standing(s, from, today)?.read, unknown = paid && !(from && fresh(s, from, today)) ? { ...(from ? { account: from.id } : {}), ...(was ? { read: was } : {}) } : undefined;
+  const named = s.find(paid?.from ?? 'account'), from = named?.line?.unit === money ? named : accounts.find((t) => t.line!.unit === money && !t.with), was = from && standing(s, from, today)?.read, unknown = paid && !(from && fresh(s, from, today)) ? { ...(from ? { account: from.id } : {}), ...(was ? { read: was } : {}) } : undefined;
+
+  // No fund gives way: then it comes out of the account, and that is what a yes costs. An account that would run dry has said so already.
+  if (paid && spend > 0 && !p.deposit && !costs.some((c) => c.k === 'fund' || (c.k === 'below' && c.account === from?.id))) costs.push({ k: 'fund', id: from?.id ?? 'account', name: from?.name ?? 'Account', n: spend, unit: money });
 
   // 6. Every line with a path that this future bends.
   const lines: Future['lines'] = [];

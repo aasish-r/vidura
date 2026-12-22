@@ -121,6 +121,17 @@ const FarGoal = ({ k }: { k: CardOf }) => (
     <Chart drawing={k.drawing!} />
   </section>
 );
+/** Which fund gives way when money is spent that no plan knew of. Moved here, with its Undo where the button was. */
+function Giving({ g }: { g?: Out<'goal'>['giving'] }) {
+  const did = useSignal<string | undefined>(undefined); if (!g) return null;
+  const press = async () => { const d = await run({ do: 'edit', id: g.id, set: { givesWay: true } }); if (d.ok) { did.value = d.change; announce(g.text); } };
+  return (
+    <section class="gutter giving">
+      <p class="second">{g.text}</p>
+      {g.button ? <Button small onClick={() => void press()}>{g.button}</Button> : did.value && <Undo change={did.value} />}
+    </section>
+  );
+}
 export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
   const v = useView('goal', { id: at.id }), given = v ? [...v.given, ...v.notes] : [];
   return (
@@ -132,6 +143,7 @@ export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
           <Title>{v.title}</Title>
           {v.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
           <div class="cards">{v.cards.map((k) => (k.drawing?.years ? <FarGoal key={k.id} k={k} /> : <GoalCard key={k.id} k={k} />))}</div>
+          <Giving key={at.id} g={v.giving} />
           {v.todo.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.toDo}</h2><ul role="list" class="rows plain">{v.todo.map((r) => <TaskRow key={r.id} row={r} />)}</ul></section>}
           {given.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.given}</h2><Rows>{given.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
         </>

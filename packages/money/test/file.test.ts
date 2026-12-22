@@ -9,7 +9,8 @@ import { accountPdf, appPdf, cardPdf, type Account, type Tx } from './make/banks
 import { month, SECRETS } from './make/month.ts';
 
 const TODAY = '2026-12-17', IN = packs.IN;
-const fresh = () => { let t = 1; const s = new Store('phone', () => t++); s.commit('meera', [T('meera', 'person', 'Meera'), T('asha', 'person', 'Asha')]); return s; };
+/** `tag`: two phones have two names and two clocks. With one name, what the second sends is taken for what is here already, and nothing is compared at all. */
+const fresh = (tag = 'phone', clock = 1) => { let t = clock; const s = new Store(tag, () => t++); s.commit('meera', [T('meera', 'person', 'Meera'), T('asha', 'person', 'Asha')]); return s; };
 const know = (s: Store, more: Partial<Known> = {}): Known => ({ s, me: 'meera', pack: IN, today: TODAY, ...more });
 const read = async (b: Uint8Array): Promise<Paper> => { const p = await readPaper(b, { thread: 'here', pack: IN, today: '2027-01-20' }); assert.ok(p.ok, JSON.stringify(p)); return p; };
 /** Write it, and hold every record to the core's own rules. */
@@ -38,8 +39,9 @@ test('one paper is one change, and one undo takes all of it back', async () => {
   write(s, propose(paper, know(s))); assert.equal(balance(s, [...s.things()].find((t) => t.name === 'Bank account')!, TODAY), rs(48_200), 'and it can be filed again after an undo');
 });
 test('the same file twice, two that overlap, and two phones: nothing is written twice', async () => {
-  const m = month().account, paper = await read(accountPdf(m)), a = fresh(), b = fresh(); write(a, propose(paper, know(a))); assert.equal(propose(paper, know(a)).already, true); assert.deepEqual(propose(paper, know(a)).records, []);
-  write(b, propose(paper, know(b))); for (const c of b.log.values()) a.receive(c); assert.equal(pays(a).length, m.txs.length, 'two phones, one entry each');
+  const m = month().account, paper = await read(accountPdf(m)), a = fresh('aaaa'), b = fresh('bbbb', 5000); write(a, propose(paper, know(a))); assert.equal(propose(paper, know(a)).already, true); assert.deepEqual(propose(paper, know(a)).records, []);
+  write(b, propose(paper, know(b))); const met = [...b.log.values()].map((c) => a.receive(c).size); assert.ok(met.every((n) => n > 0), 'each change of the other phone was really taken in'); for (const c of a.log.values()) b.receive(c);
+  for (const s of [a, b]) assert.equal(pays(s).length, m.txs.length, 'two phones, one entry each'); assert.deepEqual(balance(a, a.thing(pays(a)[0].effects.map((e) => e.thing).find((x) => a.find(x)?.line?.kind === 'account')!), TODAY), balance(b, b.thing(pays(b)[0].effects.map((e) => e.thing).find((x) => b.find(x)?.line?.kind === 'account')!), TODAY));
   const later = { ...m, from: '2026-12-05', opening: m.opening + m.txs.filter((t) => t.day < '2026-12-05').reduce((n, t) => n + t.n, 0), txs: m.txs.filter((t) => t.day >= '2026-12-05') };
   const f = propose(await read(accountPdf(later, 'reversed')), know(a)); assert.equal(f.counts.added, 0); assert.equal(f.counts.agreed, later.txs.length); write(a, f); assert.equal(pays(a).length, m.txs.length);
 });

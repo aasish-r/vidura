@@ -13,7 +13,7 @@ export interface Touched { credential: Bytes; host: string; vault: Bytes; stays?
 export type KeyStep =
   | { step: 'invite'; code: string }                              // from the address of an invite. Without a connection it is kept and used later
   | { step: 'ask' }                                               // what a passkey has to be asked. Ask for it before the tap, because a browser opens its sheet only right after one
-  | { step: 'passkey'; made: Touched }                            // one was made: let it in
+  | { step: 'passkey'; made: Touched; /** A device waits with this code. The touch that makes the very first lock lets that one in too, and opens nothing else. */ goOn?: string }                            // one was made: let it in
   | { step: 'finger'; with?: Touched; paper?: string }            // opens the lock of the sealed facts for the next step or command, for a minute at most
   | { step: 'paper' }                                             // make a key on paper. It comes back once, in `paper`
   | { step: 'wait' }                                              // no lock is at hand: ask for a key on paper, to be made on this device in three days. Every device says so until then
@@ -44,6 +44,8 @@ export interface KeyBack {
   whole?: true;
   /** No second device before something besides this one opens the records. */
   lone?: true;
+  /** This invite has made a place already, or never could. */ used?: true;
+  /** This device, after it let another one in: it may be the one that is given away. */ me?: Id;
   /** The passkey is on this device and nowhere else, so a key on paper is still needed. */
   stays?: true;
   /** This Vidura is too old for the server, or for what another device wrote. Only a newer one can go on. */
@@ -96,6 +98,8 @@ function why(e: unknown): string | undefined {
 
 export function keysOf(o: KeysOf) {
   let linking: { stop: AbortController; yes?: () => Promise<void>; side: 'old' | 'new' } | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+  /** The touch that made the very first lock, for the link with this code and for nothing else: once, and for a minute at the most. */
+  let waiting: { secret: string; by: Touched } | undefined;
   const end = () => { linking?.stop.abort(); linking = undefined; };
   /** The lock is shut again after the step it was opened for. */
   const shut = (v: Vault) => { clearTimeout(timer); v.account.shut(); };
@@ -121,6 +125,8 @@ export function keysOf(o: KeysOf) {
 
   async function step(s: KeyStep): Promise<KeyBack> {
     if (s.step === 'invite') return begin(s.code);
+    // It is for that one link. Whatever else is asked for first ends it.
+    const touched = s.step === 'link' && s.secret === waiting?.secret ? waiting.by : undefined; if (s.step !== 'ask') waiting = undefined;
     const v = await o.vault(), { account } = v;
     switch (s.step) {
       case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT, ...(account.guarded ? { first: true as const } : {}) } };
@@ -131,7 +137,9 @@ export function keysOf(o: KeysOf) {
         clearTimeout(timer); timer = setTimeout(() => { account.shut(); }, MINUTE); (timer as { unref?(): void }).unref?.(); return { ok: true };
       }
       case 'passkey': {
-        const made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
+        const none = !account.holders.some((h) => !h.unsure && h.kind !== 'device'), made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
+        // Whoever makes the first lock in order to let a device in has just touched it. A second touch of the same lock would prove nothing more. K1's conditions stand at `waiting`.
+        if (made && s.goOn && none) { waiting = { secret: s.goOn, by: s.made }; const mine = waiting, late = setTimeout(() => { if (waiting === mine) waiting = undefined; }, MINUTE); (late as { unref?(): void }).unref?.(); }
         if (!made) return { ok: false, line: L.keys.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays !== undefined) o.kept(made.id, stays); void v.go();
         const line = stays ? L.keys.lockedHere : stays === false ? L.keys.locked : L.keys.lockedSomewhere; return { ok: true, line: opens(v, made.id) ? line : `${line} ${L.keys.withoutSealed}`, ...(stays ? { stays: true as const } : {}) };
       }
@@ -163,12 +171,13 @@ export function keysOf(o: KeysOf) {
       case 'link': {
         end(); let secret: Bytes; try { secret = unb64(s.secret); } catch { return { ok: false, line: L.keys.notFound }; } if (secret.length !== 32) return { ok: false, line: L.keys.notFound };
         const stop = new AbortController(), side = account.vault ? 'old' as const : 'new' as const; linking = { stop, side }; const mine = linking;
-        const { digits, yes } = side === 'old' ? await account.linkOther(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.letIn })) : await account.linkHere(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.come }));
-        shut(v); if (linking !== mine) return { ok: false }; mine.yes = yes; return { ok: true, digits: `${digits.slice(0, 3)} ${digits.slice(3)}`, side };
+        if (touched && side === 'old') await account.unlock(touched);
+        try { const { digits, yes } = side === 'old' ? await account.linkOther(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.letIn })) : await account.linkHere(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.come }));
+        shut(v); if (linking !== mine) return { ok: false }; mine.yes = yes; return { ok: true, digits: `${digits.slice(0, 3)} ${digits.slice(3)}`, side }; } finally { if (touched) shut(v); }
       }
       case 'yes': {
         const mine = linking; if (!mine?.yes) return { ok: false, line: L.keys.notFound }; await mine.yes(); if (linking === mine) linking = undefined;
-        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined), ...(mine.side === 'new' ? whole(v) : {}) };
+        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined), ...(mine.side === 'new' ? whole(v) : { me: account.holders.find((h) => h.me)!.id }) };
       }
       case 'no': end(); shut(v); return { ok: true, line: L.keys.nothingOpened };
       case 'remove': {
@@ -187,13 +196,13 @@ export function keysOf(o: KeysOf) {
       try { return await step(s); } catch (e) {
         if (e instanceof Shut) return { ok: false, need: 'finger' };
         if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? L.keys.updateApp : L.keys.update, outdated: true };
-        return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}) };
+        return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}), ...(e instanceof Refused && e.why === 'code' ? { used: true as const } : {}) };
       }
     };
   return {
     begin,
     step: async (s: KeyStep): Promise<KeyBack> => worded(await told(s)),
     /** Everything is being forgotten, or the records move to another window. */
-    end() { end(); clearTimeout(timer); },
+    end() { end(); waiting = undefined; clearTimeout(timer); },
   };
 }

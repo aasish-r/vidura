@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
 import android.util.AttributeSet
+import android.view.KeyEvent
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -93,4 +94,8 @@ class NoWebView : Plugin()
 /** The web view, with one wish to the keyboard: learn nothing from what is typed here, neither a sealed number nor an ordinary sentence. */
 class QuietWebView(context: Context, attrs: AttributeSet) : CapacitorWebView(context, attrs) {
     override fun onCreateInputConnection(out: EditorInfo): InputConnection? = super.onCreateInputConnection(out).also { out.imeOptions = out.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING }
+
+    /** Old keyboards send whole words as one key, and Capacitor puts those between quotation marks in a line for the page. A word that could end the line there is left out. */
+    @Suppress("DEPRECATION")
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean = if (e.action == KeyEvent.ACTION_MULTIPLE && (e.characters ?: "'").any { it in "'\\\n\r\u2028\u2029" }) false else super.dispatchKeyEvent(e)
 }

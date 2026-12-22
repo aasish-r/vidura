@@ -15,7 +15,8 @@ import type { Relay } from './relay.ts';
 import { anySent, CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
 import { sealedAt } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
-import { faultOf, kept as keeps, together, without as less } from './went.ts';
+import { faultOf } from './fault.ts';
+import { kept as keeps, together, without as less } from './went.ts';
 
 export interface Told {
   ctx(at?: { day: Day; now: string }): Ctx;
@@ -133,7 +134,7 @@ export function turnsOf(o: Told): Turns {
     if (old && causes(c, id).changed.length) { finish(c, id); return draw(id); }                       // it was filed, and the app ended before the answer was written
     if (!old) o.change((x) => { x.s.commit(x.w.me, [{ id, act: 'said', by: x.w.me, via: 'said', text: keep, state: 'done', effects: [], when: { day: x.today, start: x.now }, reply: { state: 'reading', ...(isNoting(here) ? { here: here as unknown as string } : {}) } }]); });
     // A PIN and a code that works once are "code" to the reader, and no statement code. They are offered no place, whatever the page has room for.
-    if (hit && ['pan', 'card', 'lock'].includes(hit.kind) && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? hit.text.replace(/\D/g, '').slice(-4) : hit.kind === 'lock' ? sealed(text).map((x) => x.text).join(', ') : hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
+    if (hit && ['pan', 'card', 'lock'].includes(hit.kind) && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? (hit.as ?? hit.text).replace(/\D/g, '').slice(-4) : hit.kind === 'lock' ? sealed(text).map((x) => x.as ?? x.text).join(', ') : hit.as ?? hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     let r: Reply; try { const a = await turn(text, hands); r = replyFor(id, a, kept, why.last); write(id, r, a.keep); }
@@ -242,7 +243,8 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
 /** What the records say is a medicine: everything that repeats for one, and the ones that are only for when they are needed. */
 export function medicinesOf(c: Ctx): Medicine[] {
   const s = c.s, open = [...s.things()].filter((t) => t.state !== 'dropped' && !t.with && isDose(s, t)), hours = open.filter((t) => t.role === 'rhythm'), had = new Set(hours.map((t) => t.serves)), daily = (t: Thing) => t.rule?.freq === 'day' && (t.rule.every ?? 1) === 1 && t.rule.until !== t.rule.from ? { daily: true as const } : {}, over = (t: Thing) => t.rule?.until && t.rule.until < c.today ? { over: true as const } : {};
-  return [...hours.flatMap((t) => [...new Set([doseName(s, t), t.name])].map((name) => ({ id: t.id, name, ...daily(t), ...over(t) }))), ...open.filter((t) => t.line && !had.has(t.id)).map((t) => ({ id: t.id, name: t.name }))];
+  const left = s.between(c.today, c.today).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && isDose(s, h)), now = (t: Thing) => { const mine = left.filter((h) => h.thing === t.id); return { ...(mine.length ? { waits: true as const } : {}), ...(mine.some((h) => (h.when.start ?? h.when.day) <= c.now) ? { due: true as const } : {}) }; };
+  return [...hours.flatMap((t) => [...new Set([doseName(s, t), t.name])].map((name) => ({ id: t.id, name, ...daily(t), ...over(t), ...now(t) }))), ...open.filter((t) => t.line && !had.has(t.id)).map((t) => ({ id: t.id, name: t.name }))];
 }
 /** The two pages where words are a note, whatever they say. */
 const isNoting = (here: Go | undefined): boolean => here?.to === 'notes' || here?.to === 'note';

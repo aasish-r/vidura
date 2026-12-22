@@ -3,6 +3,7 @@
 import { addDays, type Happening, type Id, type Thing } from '@vidura/core';
 import { cameTo, nameOf, ruleText } from './answers/rows.ts';
 import { standingText } from './answers/track.ts';
+import type { Mistake } from './fault.ts';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -24,9 +25,9 @@ ${groups.filter(([, ts]) => ts.length).map(([title, ts]) => `<h2>${title}</h2><u
 /** Files are text here, and text of this size still opens on a phone. */
 const MOST = 60_000_000;
 const base64 = (b: Uint8Array): string => { let out = ''; for (let i = 0; i < b.length; i += 24_576) out += btoa(String.fromCharCode(...b.subarray(i, i + 24_576))); return out; };
-/** Every record as it is kept, and every file. `left` names the files that did not fit, so that nothing is missing in silence. */
-export function data(c: Ctx, bytes: (id: Id) => Uint8Array | undefined): string {
+/** Every record as it is kept, and every file. `app`: which version wrote it. `mistakes`: our own last ones on this device, for whoever is asked to look. `left` names the files that did not fit, so that nothing is missing in silence. */
+export function data(c: Ctx, bytes: (id: Id) => Uint8Array | undefined, ours: { made?: string; mistakes: Mistake[] }): string {
   let room = MOST; const files: { id: Id; name: string; type: string; base64: string }[] = [], left: string[] = [];
   for (const t of c.s.things('file')) { const b = bytes(t.id); if (!b) continue; if (b.length > room) { left.push(t.name); continue; } room -= b.length; files.push({ id: t.id, name: t.name, type: t.file?.type ?? '', base64: base64(b) }); }
-  return JSON.stringify({ what: 'Everything Vidura keeps', written: c.now, version: 1, sealed: 'Sealed values are not in this file.', records: [...c.s.recs.values()].filter((r) => !r.gone).map((r) => ('locked' in r ? { ...r, locked: undefined } : r)), files, ...(left.length ? { left } : {}) }, null, 1);
+  return JSON.stringify({ what: 'Everything Vidura keeps', written: c.now, version: 1, ...(ours.made ? { app: ours.made } : {}), ...(ours.mistakes.length ? { mistakes: ours.mistakes } : {}), sealed: 'Sealed values are not in this file.', records: [...c.s.recs.values()].filter((r) => !r.gone).map((r) => ('locked' in r ? { ...r, locked: undefined } : r)), files, ...(left.length ? { left } : {}) }, null, 1);
 }

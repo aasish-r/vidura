@@ -119,7 +119,19 @@ for (const [name, make] of [['Android', android], ['Apple', apple]] as const) {
       await send(page).click();
       await page.waitForTimeout(2500);
       await bar(page).click();
-      await k.hears('Chai', 'Chai 20'); await k.pause();
+      await k.hears('Chai 20'); await k.pause();                      // in one piece, as a keyboard hands over what it heard before. Word by word it could not be taken for that
+      await page.waitForTimeout(1200);
+      await expect(bar(page)).toHaveValue('Chai 20');
+    });
+
+    test('the same thing said again a little later is a second one, also when it is handed over whole', async ({ page }) => {
+      // In pieces, as above, the first piece alone says that something new is being said. Whole, only the time that has passed does.
+      await open(page); const k = await make(page);
+      await k.hears('Chai 20');
+      await send(page).click();
+      await page.waitForTimeout(2500);
+      await bar(page).click();
+      await k.hears('Chai 20'); await k.pause();
       await page.waitForTimeout(1200);
       await expect(bar(page)).toHaveValue('Chai 20');
     });

@@ -1,7 +1,7 @@
 // Words that are being rewritten, a note or a line Vidura knows: kept in the drawer from the first letter until they are saved or left.
 // They go with what they are a rewrite of, wherever that is forgotten: here, by saying so, or on another device. And they never save themselves.
 import { effect, signal } from '@preact/signals';
-import { engine, status } from './engine.ts';
+import { emptied, engine, status } from './engine.ts';
 import { keep, leftBehind, mine } from './keep.ts';
 
 /** note:id or fact:id. Its place in the drawer is that, and this window's own. */
@@ -13,7 +13,8 @@ export const rewrites = signal<ReadonlyMap<Of, Rewrite>>(new Map());
 
 /** The browser had cleared the records in this visit. They may come back from the locked copy, one box after the other, so what is not there yet is not forgotten. */
 let cleared = false;
-effect(() => { if (status.value?.trouble === 'lost') cleared = true; });
+effect(() => { if (status.value?.trouble === 'lost' || status.value?.trouble === 'unreadable') cleared = true; });
+effect(() => { if (emptied.value !== undefined) rewrites.value = new Map(); });
 
 /** One watch for each rewrite, while there is one: does the thing still exist? */
 const watched = new Map<Of, () => void>();

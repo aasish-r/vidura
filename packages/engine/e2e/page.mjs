@@ -1,7 +1,7 @@
 import { openEngine } from '/packages/engine/src/client.ts';
 window.faults = []; window.workers = 0;
 const make = () => { const w = new Worker(location.search.includes('broken') ? 'broken.mjs' : '/packages/engine/src/worker.ts', { type: 'module' }); window.workers++; w.addEventListener('error', (x) => window.faults.push(x.message)); return w; };
-const e = openEngine(make, { locale: 'en-IN', zone: 'Asia/Kolkata' });
+const e = openEngine(make, { locale: 'en-IN', zone: 'Asia/Kolkata' }, undefined, { async letGo() { window.wiping = true; }, gone(line) { window.ended = line; }, back() { window.wiping = false; } });
 e.status((s) => { window.now = s; }); window.engine = e;
 window.write = (text) => e.run({ do: 'write', text });
 /** Every record, counted from the export: what a person would really get back. */

@@ -3,6 +3,7 @@ import { useSignal } from '@preact/signals';
 import type { Go, Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
+import { MADE } from '../../mistakes.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { Older } from '../../parts/leave.tsx';
@@ -12,6 +13,7 @@ import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.ts
 import { PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { Group } from './known.tsx';
+import { Speaks } from './speaks.tsx';
 
 export function YouScreen() {
   const v = useView('you', {});
@@ -83,6 +85,7 @@ export function ReadsScreen() {
       {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => <Reading key={r.source} r={r} />)}</ul></div>
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
       {v && <FootNote>{v.foot}</FootNote>}
+      {v && <Speaks />}
     </Page>
   );
 }
@@ -100,6 +103,7 @@ export function LeavesScreen() {
       {v && <FootNote>{v.foot}</FootNote>}
       {v && v.log.length > 0 && <Group title={COPY.whatWent} rows={v.log} />}
       <p class="gutter"><a class="used" href={PRIVACY}>{COPY.privacy}</a></p>
+      {MADE && <FootNote>{COPY.version(MADE)}</FootNote>}
     </Page>
   );
 }

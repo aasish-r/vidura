@@ -104,6 +104,7 @@ export type Command =
   | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model'; on: boolean }   // model: whether words may go to one. Nothing goes before a yes
   | { do: 'greet'; said: string }                                // the answer to "How should I address you?" in their own words. ok: false when it is no answer to that: then it is a sentence
+  | { do: 'mistake'; at: string; made: string; what: string }   // a mistake of the page's own: the hour, the version, its kind and place (src/fault.ts). It stays on this device
   | { do: 'offered'; key: Offer['key']; how: 'seen' | 'taken' | 'no' }   // what became of an offer. Seen on two days, or answered, it does not come back
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
@@ -129,15 +130,15 @@ export interface Status {
   older?: Line;                                                  // after a yes: sentences from before it wait, and are read only with `readOlder`
   start?: 'hello' | 'say';                                       // the first minute. hello: nobody has said how to be addressed. say: that is answered, and nothing has been said yet
   forgets?: true;                                                // this window keeps nothing after it closes
-  trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere';   // broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it
+  trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere' | 'forgetting' | 'held';   // broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it. forgetting: everything is being forgotten, here or in another window. held: a window has not let go yet, and the wiping waits for it
   moment: Text;                                                  // now, ready to draw: Thursday, 16:40
   bell: number; address: string; initial: string; locale: string; dayAt: Day;
 }
 
 /** `take` and `agenda` are for the phone: facts in, reminders out. See phone.ts. */
 export interface Engine extends Desk {
-  /** Draw now, and again whenever the answer changes. Returns the way to stop. */
-  watch<K extends ViewName>(view: K, input: In<K>, draw: (out: Out<K>) => void): () => void;
+  /** Draw now, and again whenever the answer changes. Returns the way to stop. `failed`: a mistake of ours keeps this from being drawn. The next `draw` says that it is over. */
+  watch<K extends ViewName>(view: K, input: In<K>, draw: (out: Out<K>) => void, failed?: () => void): () => void;
   once<K extends ViewName>(view: K, input: In<K>): Promise<Out<K>>;
   run(c: Command): Promise<Done>;
   /** Everything about keys. Never through a view or a command: a page keeps what those give back. */
@@ -145,5 +146,5 @@ export interface Engine extends Desk {
   /** `here`: the screen it was said on, so "move it to Friday" knows what "it" is.
    *  `id`: made by the screen and used as the turn's id. The same id twice is one sentence, so a screen may send again after a crash. */
   say(text: string, here?: Go, onStep?: (t: Turn) => void, id?: Id): Promise<Turn>;
-  status(draw: (s: Status) => void): () => void;
+  status(draw: (s: Status) => void, failed?: () => void): () => void;
 }

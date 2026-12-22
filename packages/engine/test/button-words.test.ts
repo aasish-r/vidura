@@ -9,9 +9,9 @@ import type { Reply } from '../src/reply.ts';
 const NOW = Date.parse('2026-12-22T09:40:00+05:30');
 const NAMES = ['thyroid tablet', 'BP tablet', 'Thyronorm', 'Metformin', 'sugar tablet'], WHEN = [['at 6 am', '06:00'], ['at 9 pm', '21:00'], ['at 8 before breakfast', '08:00'], ['at 9 after dinner', '21:00']], OPEN = ['', 'Remind me to take ', 'Please remind me of ', "Don't let me forget ", "Don't forget "];
 const LEFT = ['not on Sunday', 'never on Sunday', 'except Sundays', 'but not on Fridays', 'only on Mondays', 'on Mondays and Thursdays', 'every other day', 'three times a week', 'once a month', 'from next week', 'starting Monday', 'until Friday', 'unless I fast', 'if I have not eaten', 'as long as it hurts', 'on weekends', 'weekdays', 'during Ramzan', 'when the doctor says so', 'not with milk', 'on blurdays', 'save the frimpling', 'zonder zondag'];
-const small = new Set('i it the a an on at of to as so and or but my me is not'.split(' ')), words = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
+const small = new Set('i it the a an on at of to as so and or but my me is not'.split(' ')), words = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
 async function said(text: string) {
-  const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async () => { throw new Error('something went to a model'); } } as never);
+  const e = createEngine({ clock: () => NOW, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async () => { throw new Error('something went to a model'); } } as never);
   await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(text), h = e.store.recs.get(t.id) as unknown as { reply: Reply }, doses = [...e.store.things('rhythm')].filter((x) => x.rule?.at), rings = await new Promise<boolean>((yes) => { const stop = e.agenda((a) => { yes(a.entries.some((x) => !x.after && /^(?:hour|dose)@/.test(x.about ?? ''))); queueMicrotask(() => stop()); }); });
   return { t, options: h.reply.question?.options ?? [], doses, rings };
 }

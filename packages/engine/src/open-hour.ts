@@ -1,6 +1,6 @@
 // A medicine whose hour is still open: "thyroid tablet at 6", and nobody has said of which half of the day. It must not be silence, so the question itself rings
 // at each hour it could be, once, until somebody answers. Until then nothing is due, so nothing counts as taken or missed.
-import { addDays, type Day, doseName, dow, type Happening, isDose, isThing, sameDose, type Wall, wall } from '@vidura/core';
+import { addDays, type Day, dayNo, doseName, dow, type Happening, isDose, isThing, sameDose, type Wall, wall } from '@vidura/core';
 import type { Pending } from '@vidura/assistant';
 import { L } from './lines.ts';
 import { type Reply, replyOf } from './reply.ts';
@@ -46,8 +46,9 @@ function words(c: Ctx, hours: string[], p: Dose | undefined): string {
 const half = (at: string): string => { const n = +at.slice(0, 2); return n === 0 ? 'midnight' : n < 12 ? 'morning' : n === 12 ? 'midday' : n < 17 ? 'afternoon' : 'evening'; };
 
 /** On which of these days a dose falls, as it would be filed. */
-export function fallsOn(o: { when: { day?: Day; untilDay?: Day }; repeat?: string }, day: Day, said: Day): boolean {
+export function fallsOn(o: { when: { day?: Day; untilDay?: Day }; repeat?: string; days?: { on?: number[]; every?: number } }, day: Day, said: Day): boolean {
   const from = o.when.day ?? said; if (day < from || (o.when.untilDay && day > o.when.untilDay)) return false;
+  if (o.days?.on && !o.days.on.includes(dow(day))) return false; if (o.days) return !o.days.every || dayNo(day) >= dayNo(from) && (dayNo(day) - dayNo(from)) % o.days.every === 0;
   return o.repeat === 'daily' ? true : o.repeat === 'weekdays' ? dow(day) % 6 !== 0 : o.repeat === 'weekly' ? dow(day) === dow(from) : o.repeat === 'monthly' ? day.slice(8) === from.slice(8) : day === from;
 }
 /** The phone rings for medicines, or a browser when there is no phone. */

@@ -183,6 +183,13 @@ const BREAKS = [
   ['"stop" with a medicine becomes a new ring', 'packages/assistant/src/turn.ts', 'if (ending && endsIt(said, ending.name)) {', 'if (false) {', 'dose-question', 'beside a medicine on record is no new ring'],
   ['"do not stop" offers to end it', 'packages/assistant/src/medicine.ts', "if (!first || /\\b(?:do not|don'?t|never|mat|nahi|not)\\b/.test(s)) return false;", 'if (!first) return false;', 'dose-question', 'beside a medicine on record is no new ring'],
   ['a pocket ends a reminder for good', 'packages/engine/src/agenda.ts', '...(o === none ? {} : { whileLocked: true as const })', 'whileLocked: true as const', 'open-hour', 'nobody answers for two days'],
+  // Which days a medicine is on.
+  ['the days that were said are left to the reader', 'packages/assistant/src/turn.ts', 'days = may ? rhythmIn(said, h.me.today) : undefined', 'days = undefined as ReturnType<typeof rhythmIn>', 'medicine-days', 'rings on the days that were said'],
+  ['the day that was left out is the day it rings', 'packages/assistant/src/rhythm.ts', 'filter((i) => !off.includes(i))', 'filter((i) => off.includes(i))', 'medicine-days', 'rings on the days that were said'],
+  ['of two days the second is lost', 'packages/assistant/src/rhythm.ts', 'out.on = [...new Set(on)].sort((a, b) => a - b)', 'out.on = on.slice(0, 1)', 'medicine-days', 'rings on the days that were said'],
+  ['the last day is not kept', 'packages/assistant/src/rhythm.ts', 'out.until = next(days(m[1] ?? m[2])[0]);', '', 'medicine-days', 'rings on the days that were said'],
+  ['the days are not on the button of the hour', 'packages/assistant/src/turn.ts', 'label: hasDays(p.deed) ?', 'label: false ?', 'medicine-days', 'its button carries the days'],
+  ['the day that is left out goes on ringing by the older rule', 'packages/engine/src/deeds.ts', 'if (same) { this.put({ ...same, rule }); return; }', '', 'medicine-days', 'now without Sundays'],
   ['eight is taken for the morning', 'packages/assistant/src/which.ts', "if (early === late) out.push([pad(h % 12, m), pad(h % 12 + 12, m)].sort());", "if (early === late) out.push([pad(h % 12, m)]);", 'dose-question', 'eight is of the morning'],
   ['a question mark of another script is none', 'packages/assistant/src/remedy.ts', "[?？؟⸮՞፧]", "[?]", 'dose-question', 'a question about a dose is answered by nobody'],
   ['a second dose beside the one of that day', 'packages/engine/src/deeds.ts', 'const due = x.repeat ? undefined :', 'const due = true ? undefined :', 'medicine', 'one evening'],

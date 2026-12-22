@@ -3,8 +3,9 @@
 //   4180: for the test itself: invites, what the model was sent, taking the connection away, putting the server back
 //   4181, 4182, 4183: the same service through three doors. A browser keeps the records of each apart, so each is a device of its own, and
 //   a passkey made at one works at the others, because a passkey belongs to a name and not to a port.
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import http from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -32,13 +33,15 @@ function file(req) {
 let heard = [], mode = 'reads', cut = new Set();
 async function model(req) {
   const asked = await req.json(); heard.push(JSON.stringify(asked));
+  if (mode === 'hangs') await new Promise((r) => { setTimeout(r, 20_000); });
   if (mode === 'busy') return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'later' } }, { status: 529 });
   const what = JSON.stringify(asked.messages), title = /[Zz]ephyr/.test(what) ? 'Oil the gate' : 'Something';
   const act = { do: 'task', what: title, gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' };
   return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify({ acts: [act], unsure: 'none' }) }] });
 }
 
-/** Every box on its way in passes here. It is written down, so that a test can find that very box on the disk. `leak`: words that a faulty device sends along unlocked. */
+/** Every box passes here, inside the vault, on its way to the disk. It is written down, so that a test can find that very box there. `leak`: words that a faulty device sent along unlocked.
+ *  Not on the way to the server: a device signs what it sends, and what somebody changed on the way is refused. */
 let sent = [], leak;
 async function tap(req) {
   const m = decode(new Uint8Array(await req.arrayBuffer()));
@@ -50,14 +53,18 @@ const disk = mkdtempSync(path.join(tmpdir(), 'vidura-world-')), kept = path.join
 const vault = settings('workers/vault/wrangler.jsonc'), relay = settings('workers/relay/wrangler.jsonc'), front = settings('apps/front/wrangler.jsonc');
 const objects = (c) => Object.fromEntries(c.durable_objects.bindings.map((b) => [b.name, { className: b.class_name, useSQLite: true }]));
 const scripts = {
-  front: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { const at = new URL(request.url).pathname; if (at === '/v1/push') request = new Request(request, { body: await (await env.TAP.fetch(request.clone())).arrayBuffer() }); return at.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };" } }),
-  vault: await bundle(`workers/vault/${vault.main}`), relay: await bundle(`workers/relay/${relay.main}`),
+  front: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { const at = new URL(request.url).pathname; return at.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };" } }),
+  vault: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: `import worker, { Door, Vault as Real } from './workers/vault/${vault.main}';
+import { decode, encode } from './packages/sync/src/cbor.ts';
+export { Door }; export default worker;
+export class Vault extends Real { async push(items, who) { const r = await this.env.TAP.fetch('http://tap/', { method: 'POST', body: encode({ items }) }); return super.push(decode(new Uint8Array(await r.arrayBuffer())).items, who); } }` } }),
+  relay: await bundle(`workers/relay/${relay.main}`),
 };
 const limits = { ...vault.vars, APP_HOST: 'localhost' };
 const options = () => ({ ...convertV4MiniflareOptions({
   port: INSIDE, host: '127.0.0.1', workers: [
-    { name: 'front', modules: true, script: scripts.front, compatibilityDate: front.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file, TAP: tap } },
-    { name: 'vault', modules: true, script: scripts.vault, compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), bindings: { ...limits, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
+    { name: 'front', modules: true, script: scripts.front, compatibilityDate: front.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
+    { name: 'vault', modules: true, script: scripts.vault, compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), serviceBindings: { TAP: tap }, bindings: { ...limits, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
       ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
     { name: 'relay', modules: true, script: scripts.relay, compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', MODEL_KEY: 'a model key that only the tests use' }, outboundService: model },
   ],
@@ -72,7 +79,18 @@ for (const door of DOORS) net.createServer((c) => {
   all.add(end); for (const s of [c, on]) { s.on('error', end); s.on('close', end); } c.pipe(on); on.pipe(c);
 }).listen(door, '127.0.0.1');
 
+/** The kinds of all changes to the ring of each vault, by the vault's file, as they lie in the server's own tables. A test looks which file is new, and that one is its own. */
+const changesOf = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true }).map(String).filter((x) => x.endsWith('.sqlite')).flatMap((f) => {
+  // A copy, with the journal beside it: what was written last may still lie there.
+  const own = mkdtempSync(path.join(tmpdir(), 'ring-')); let db;
+  try {
+    for (const e of ['', '-wal']) if (existsSync(path.join(dir, f + e))) cpSync(path.join(dir, f + e), path.join(own, `x${e}`));
+    db = new DatabaseSync(path.join(own, 'x')); if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'ring'").get()) return [];
+    return [[path.basename(f), db.prepare('SELECT body FROM ring WHERE id < 1000000 ORDER BY id').all().map((r) => JSON.parse(Buffer.from(r.body).toString()).kind)]];
+  } finally { db?.close(); rmSync(own, { recursive: true, force: true }); }
+}));
 const controls = {
+  changes: () => changesOf(kept),
   async invite() {
     const r = await fetch(`http://127.0.0.1:${INSIDE}/v1/invites`, { method: 'POST', headers: { 'x-owner': OWNER }, body: encode({ count: 1, days: 1 }) });
     return decode(new Uint8Array(await r.arrayBuffer())).codes[0];

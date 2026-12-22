@@ -5,6 +5,7 @@ import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
 import { createEngine, type Host, type Joins } from './host.ts';
+import { posted } from './post.ts';
 import { readFirst } from './look-first.ts';
 import { Newer, type Rows } from './saved.ts';
 import type { Place } from './views/types.ts';
@@ -15,8 +16,8 @@ const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), be
 const breath = () => new Promise<void>((go) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
 /** How far the opening is. Only `npm run speed` looks, from outside. */
 const at = (what: string) => { performance.mark(what); };
-/** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start, and whoever asked waits until it is. */
-let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe: { gone(): void; not(e: unknown): void } | undefined;
+/** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start, and whoever asked waits for the answer. */
+let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe: ((gone: boolean) => void) | undefined;
 
 async function run(start: Start): Promise<void> {
   const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, random, zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
@@ -35,7 +36,7 @@ async function run(start: Start): Promise<void> {
   // On the phone the shell keeps the seeds, in the hardware. In a browser they stay here, where no script of the page can read them.
   const { joins } = start, way: Joins | undefined = joins && {
     base: joins.base, host: joins.host, name: joins.name, transport: async () => (await import('@vidura/sync')).httpTransport(joins.base), seeds: (joins.keeps ? page.shell : kept.seeds) as Joins['seeds'],
-    async post(body, signal) { const r = await fetch(`${joins.base}/v1/ask`, { method: 'POST', body: JSON.stringify(body), signal, headers: { 'content-type': 'application/json' }, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('no answer'); return r.json(); },
+    reaches: () => navigator.onLine, post: (body, signal) => posted(`${joins.base}/v1/ask`, body, signal),
   };
   /** Hold the records for as long as nobody else asks for them. Then wait for our next turn. */
   const hold = async (): Promise<void> => {
@@ -49,17 +50,19 @@ async function run(start: Start): Promise<void> {
     const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
     let rows: Rows | undefined;
     try { rows = await readFirst(db.sql, life, (s, day) => { page.look(nothingYet(start, s), day); at('look'); }, breath); at('read'); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
-    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: () => new Promise((gone, not) => { wipe = { gone, not }; letGo?.(); }) }); }
+    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: () => new Promise<boolean>((gone) => { wipe = gone; letGo?.(); }) }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
     want = false; page.attach(host); at('engine'); between.postMessage('have');
     await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
     letGo = undefined; asked = false; page.detach(); host.stop(); await host.idle(); host = undefined;
     // The note that there were records goes first: a stop after it leaves nothing that looks like a loss.
     if (wipe) {
-      const { gone, not } = wipe; wipe = undefined; want = true;
+      const gone = wipe; wipe = undefined; want = true;
+      // One part that will not go must not keep the others. Without its key the file cannot be opened, so either of the two is enough. On the phone the shell empties the rest.
+      const went = async (part: () => unknown) => { try { await part(); return true; } catch { return false; } };
+      await went(() => kept.mark(false)); const file = await went(() => { db.erase(); }), key = await went(() => kept.clear());
       // "Gone" is said when it is gone. Whoever closes the window after reading it leaves nothing behind.
-      try { await kept.mark(false); db.erase(); await kept.clear(); } catch (e) { page.say(nothingYet(start, { trouble: 'broken' })); not(e); throw e; }
-      gone(); kept = await beside(start.key); if (way && joins && !joins.keeps) way.seeds = kept.seeds as Joins['seeds'];
+      gone(file || key || !!start.key); kept = await beside(start.key); if (way && joins && !joins.keeps) way.seeds = kept.seeds as Joins['seeds'];
     } else { db.close(); page.say(nothingYet(start, { trouble: 'elsewhere' })); }
   };
   // The tab in front asks; the one that has the records lets go. A tab that was waiting longer may get them first, and is then asked in turn.
@@ -67,6 +70,7 @@ async function run(start: Start): Promise<void> {
   between.postMessage('please');
   for (;;) await navigator.locks.request(LOCK, hold);
 }
+// No origin to ask for: only the page that started this thread holds the other end, and it can start none but our own (trusted.ts).
 port.addEventListener('message', (e) => {
   const m = e.data as Ask;
   if (m.k === 'open') void run(m.with).catch(() => { /* the page has been told what is wrong, and nothing on disk was touched */ });

@@ -22,7 +22,8 @@ export interface YouViews {
   sealed: { in: Record<string, never>; out: { note: Text; none: Text; rows: { kind: string; name: Text; use: Text; set: boolean; id?: Id }[] } };   // id: for `forget`, when it is set
   reads: { in: Record<string, never>; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; can: boolean; right?: Text }[]; line: Line; foot: Text; leaves: Row } };
   leaves: { in: Record<string, never>; out: { title: Text; promises: { id: 'vault' | 'model' | 'never'; title: Text; text: Text; when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[] } };
-  recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean } };   // can: false before there is a vault to open
+  recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean;
+    /** A key on paper that waits its three days. `here`: on this device, where it can be made once it is `ready`. */ asked?: { line: Line; here: boolean; ready: boolean } } };   // can: false before there is a vault to open
   /** Who can open these records. `link`: a second device can be let in now. */
   devices: { in: Record<string, never>; out: { line?: Line; copy: Text; devices: Row[]; ways: Row[]; link: boolean; passkey: boolean } };
   device: { in: { id: string }; out: { name: Text; note: Text; thisOne: boolean; is: 'device' | 'passkey' | 'paper' | 'gone'; lost: Text[] } };

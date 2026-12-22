@@ -1,6 +1,7 @@
 import { evictDurableObject, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type JobName, jobs } from '@vidura/assistant/jobs';
+import { by } from '@vidura/assistant/relay';
 import { today } from '@vidura/server';
 import type { Till } from '../src/till.ts';
 import { ask, main, post, ticket, till } from './ask.ts';
@@ -29,7 +30,7 @@ const spend = (units: number) => runInDurableObject(till() as never, ((o: Till) 
 describe('a question', () => {
   test('goes to the model with our prompt, the masked words and nothing about the person', async () => {
     const f = model();
-    expect(await ask()).toEqual({ out: { words: ['plumber'] } });
+    expect(await ask()).toEqual({ out: { words: ['plumber'] }, by: by('widen_search') });
     expect(f).toHaveBeenCalledTimes(1);
     const [url, init] = f.mock.calls[0], sent = JSON.parse(init.body as string), h = new Headers(init.headers);
     expect(String(url)).toBe('https://api.anthropic.com/v1/messages');
@@ -44,6 +45,17 @@ describe('a question', () => {
   test('works with a ticket of the right kind for every job there is', async () => {
     model();
     for (const name of Object.keys(jobs) as JobName[]) expect([name, 'out' in await ask({ job: name, version: jobs[name].version, input: {}, ticket: await ticket(jobs[name].kind) })]).toEqual([name, true]);
+  });
+});
+
+describe('the mark of what answered', () => {
+  test('stands beside every answer, also one that is refused or cut short, and names the model that was asked, its effort and the instructions', async () => {
+    const f = model();
+    for (const name of Object.keys(jobs) as JobName[]) {
+      const said = await ask({ job: name, version: jobs[name].version, input: {}, ticket: await ticket(jobs[name].kind) }) as { by?: string }, asked = JSON.parse(f.mock.calls.at(-1)![1].body as string);
+      expect(said.by).toBe(by(name)); expect(said.by!.split(' ').slice(0, 2)).toEqual([asked.model, jobs[name].effort]);
+    }
+    for (const [stop_reason, no] of [['refusal', 'refused'], ['max_tokens', 'garbled']]) { model(() => Response.json(message({ stop_reason }))); expect(await ask()).toEqual({ no, by: by('widen_search') }); }
   });
 });
 
@@ -110,7 +122,7 @@ describe('when the model\'s side says no', () => {
   ];
   test.each(cases)('%s', async (_, answer, no, units) => {
     const f = model(answer);
-    expect(await ask()).toEqual({ no });
+    expect(await ask()).toEqual({ no, ...(no === 'refused' || no === 'garbled' ? { by: by('widen_search') } : {}) });
     expect(f).toHaveBeenCalledTimes(1);                              // never a second try of our own: it costs money and time
     expect((await spent())[1]).toBe(units);                          // paid for only when something was written
   });

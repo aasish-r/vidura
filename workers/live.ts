@@ -2,16 +2,16 @@
 //   OWNER_KEY=... node workers/live.ts https://vidura-app.pages.dev
 // Uses the app's own transport, so it also proves that the client and the server agree.
 import assert from 'node:assert/strict';
-import { Lock, add, create, holder, memberEntry, apply, rand, signIn } from '@vidura/crypto';
+import { Lock, add, create, holder, memberEntry, apply, prove, rand, signIn } from '@vidura/crypto';
 import { decode, encode } from '@vidura/sync/cbor';
-import { type Call, type In, type Out, isNo } from '@vidura/sync/protocol';
+import { type Call, type In, type Out, type Pass, isNo } from '@vidura/sync/protocol';
 import { httpTransport } from '../packages/sync/src/http.ts';
 
 const base = process.argv[2] ?? 'http://localhost:8788', owner = process.env.OWNER_KEY ?? '', rounds = Number(process.env.ROUNDS ?? 1);
 const host = new URL(base).hostname === 'localhost' ? 'vidura-app.pages.dev' : new URL(base).hostname, net = httpTransport(base);
 const took: Record<string, number[]> = {};
-async function call<K extends Call>(name: K, body: In<K>, token?: string): Promise<Out<K>> {
-  const from = performance.now(), r = await net.call(name, body, token);
+async function call<K extends Call>(name: K, body: In<K>, as?: Pass): Promise<Out<K>> {
+  const from = performance.now(), r = await net.call(name, body, as);
   took[name] = [...took[name] ?? [], performance.now() - from];
   assert.ok(!isNo(r), `${name}: ${isNo(r) ? r.no : ''}`);
   return r as Out<K>;
@@ -38,38 +38,38 @@ const invites = await fetch(`${base}/v1/invites`, { method: 'POST', headers: { '
 assert.equal(invites.status, 200, 'OWNER_KEY is wrong');
 for (const code of (decode(new Uint8Array(await invites.arrayBuffer())) as { codes: string[] }).codes) {
   const phone = await holder(), g = await create(phone), { vault } = await call('begin', { code, ring: [g.op], sealed: [] });
-  const { challenge } = await call('challenge', { vault }), { token } = await call('session', { vault, key: phone.signPub, challenge, sig: signIn(phone, host, vault, challenge) });
+  const { challenge } = await call('challenge', { vault }), { token } = await call('session', { vault, key: phone.signPub, challenge, sig: signIn(phone, host, vault, challenge) }), me: Pass = { token, prove: (c, b) => prove(phone, token, c, b) };
   try {
     const heard: number[] = [], stop = net.listen!(token, (l) => heard.push(l.head), () => {});
     const lock = new Lock(g.state, g.key), words = Array.from({ length: 100 }, (_, i) => new TextEncoder().encode(`made up for a test, number ${i}`));
     const items = words.map((w, i) => ({ n: i + 1, box: lock.seal({ at: 'box', dev: 0, n: i + 1 }, w) }));
-    assert.equal((await call('push', { items: items.slice(0, 1) }, token)).head, 1);
-    assert.equal((await call('push', { items }, token)).head, 100);
-    const { rows } = await call('pull', { after: 0, max: 1_000_000 }, token);
+    assert.equal((await call('push', { items: items.slice(0, 1) }, me)).head, 1);
+    assert.equal((await call('push', { items }, me)).head, 100);
+    const { rows } = await call('pull', { after: 0, max: 1_000_000 }, me);
     assert.deepEqual(rows.map((r) => r.box), items.map((i) => i.box));
     assert.deepEqual(rows.map((r) => new TextDecoder().decode(lock.open({ at: 'box', dev: r.dev, n: r.n }, r.box))), words.map((w) => new TextDecoder().decode(w)));
 
     const paper = await holder(), change = await add(g.state, phone, g.me, g.key, memberEntry(g.state.ring, paper, 'paper'));
-    await call('ringAdd', { which: 'vault', change }, token);
-    assert.equal(apply(g.state, change).n, (await call('pull', { after: 100, max: 1 }, token)).ring);
+    await call('ringAdd', { vault: [change], sealed: [] }, me);
+    assert.equal(apply(g.state, change).n, (await call('pull', { after: 100, max: 1 }, me)).ring);
     const file = rand(16), part = lock.seal({ at: 'box', dev: 0, n: 1 }, new Uint8Array(1_000_000));
-    await call('filePut', { file, i: 0, parts: 1, box: part }, token);
-    assert.deepEqual((await call('fileGet', { file, i: 0 }, token)).box, part);
-    const { snap } = await call('foldStart', { upto: 100, parts: 1 }, token);
-    await call('foldPart', { snap, i: 0, box: part }, token); await call('foldEnd', { snap }, token);
-    assert.equal((await call('pull', { after: 0, max: 1 }, token)).snap?.id, snap);
+    await call('filePut', { file, i: 0, parts: 1, box: part }, me);
+    assert.deepEqual((await call('fileGet', { file, i: 0 }, me)).box, part);
+    const { snap } = await call('foldStart', { upto: 100, parts: 1 }, me);
+    await call('foldPart', { snap, i: 0, box: part }, me); await call('foldEnd', { snap }, me);
+    assert.equal((await call('pull', { after: 0, max: 1 }, me)).snap?.id, snap);
 
     for (let i = 0; i < 40 && !heard.length; i++) await new Promise((r) => setTimeout(r, 100));
     assert.ok(heard.length > 0, 'the socket said nothing'); stop();
 
-    const { tickets } = await call('tickets', { kind: 'read' }, token), ask = (ticket: string) => got('/v1/ask', { method: 'POST', body: JSON.stringify({ job: 'widen_search', version: 1, input: { question: 'that tap' }, ticket }) }).then((r) => r.json() as Promise<{ no?: string; out?: unknown }>);
+    const { tickets } = await call('tickets', { kind: 'read' }, me), ask = (ticket: string) => got('/v1/ask', { method: 'POST', body: JSON.stringify({ job: 'widen_search', version: 1, input: { question: 'that tap' }, ticket }) }).then((r) => r.json() as Promise<{ no?: string; out?: unknown }>);
     const first = await ask(tickets[0]);
     assert.ok('out' in first || first.no === 'resting', `the relay: ${first.no}`);
     assert.equal((await ask(`${tickets[1].slice(0, -2)}AA`)).no, 'ticket');
     if ('out' in first) assert.equal((await ask(tickets[0])).no, 'spent');
     say(`relay: ${first.no ?? 'answered'}`);
-  } finally { await call('erase', { sure: true }, token); }
-  await assert.rejects(net.call('pull', { after: 0, max: 1 }, token), /sign in again/);
+  } finally { await call('erase', { sure: true }, me); }
+  await assert.rejects(net.call('pull', { after: 0, max: 1 }, me), /sign in again/);
 }
 say('one person: made, signed in, pushed, pulled, compared, folded, and forgotten');
 for (const [name, ms] of Object.entries(took)) say(`  ${name.padEnd(10)} ${ms.map((m) => Math.round(m)).sort((a, b) => a - b)[ms.length >> 1]} ms there and back, in the middle of ${ms.length}`);

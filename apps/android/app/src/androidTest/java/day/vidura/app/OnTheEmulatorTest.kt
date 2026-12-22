@@ -5,11 +5,13 @@ import android.Manifest.permission.WRITE_CALENDAR
 import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build.VERSION.SDK_INT
 import android.provider.CalendarContract.CALLER_IS_SYNCADAPTER
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
+import android.view.View
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -50,6 +52,13 @@ class OnTheEmulatorTest {
     @Before fun empty() {
         Inbox.done(ctx, Inbox.take(ctx).mapTo(HashSet()) { it.getString("id") }); notes.cancelAll()
         File(ctx.createDeviceProtectedStorageContext().filesDir, "agenda").delete()
+    }
+
+    // ---- the page ----
+
+    @Test fun nothingThatIsTypedIsOfferedToAPasswordManager() {
+        val screen = test.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        try { assertEquals(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS, screen.bridge.webView.importantForAutofill) } finally { test.runOnMainSync { screen.finish() } }
     }
 
     // ---- keys ----

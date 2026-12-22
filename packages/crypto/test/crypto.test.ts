@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as fc from 'fast-check'
 import { b64, equal, lp, rand, text, unb64, utf8 } from '../src/bytes.ts'
-import { LOCK_BYTES, type Place, TooNew, boxKey, openWith, pad, paddedLength, sealWith, unpad } from '../src/envelope.ts'
+import { LOCK_BYTES, type Place, boxKey, openWith, pad, paddedLength, sealWith, unpad } from '../src/envelope.ts'
+import { TooNew } from '../src/rules.ts'
 import { PRF_INPUT, databaseKey, lockSeed, newDeviceSeed, openSeed, paperHolder, passkeyHolder } from '../src/holders.ts'
 import { type Holder, holder, sign, unwrap, wrapTo } from '../src/identity.ts'
 import { commitment, digits, kept, mailboxName, newLinkSecret, openNote, sealNote } from '../src/link.ts'
@@ -133,7 +134,7 @@ test('whoever is taken out, the key must change: a removal that keeps the old on
   const a = await holder(), b = await holder(), g = await R.create(a), m = R.memberEntry(g.state.ring, b, 'paper'), s = R.apply(g.state, await R.add(g.state, a, g.me, g.key, m))
   const made = async (epoch: number, prev: Uint8Array | null) => R.signed({ ...R.follows(s, g.me), kind: 'remove', ids: [m.id], ...(await R.rekey(s.ring, epoch, prev, [s.members.get(g.me)!])).part }, a)
   R.apply(s, await made(2, g.key))
-  for (const [epoch, prev] of [[1, g.key], [3, g.key], [2, null]] as const) { const op = await made(epoch, prev); assert.throws(() => R.apply(s, op), /bad epoch/) }
+  for (const [epoch, prev, why] of [[1, g.key, /bad epoch/], [3, g.key, /bad epoch/], [2, null, /shape or size/]] as const) { const op = await made(epoch, prev); assert.throws(() => R.apply(s, op), why) }
 })
 test('a kept ring comes back the same', async () => {
   const a = await holder(), g = await R.create(a), s = R.apply(g.state, await R.add(g.state, a, g.me, g.key, R.memberEntry(g.state.ring, await holder(), 'paper')))
@@ -250,4 +251,13 @@ test('8 sharing: two chains shown to two people are noticed at the first record'
   const forB = R.apply(s, await R.add(s, a, g.me, g.key, R.memberEntry(s.ring, await holder(), 'person', undefined, 'member')))
   const r = rand(16)
   assert.throws(() => openShared(new R.Lock(forB, g.key), r, 1, sealShared(new R.Lock(forA, g.key), a, g.me, r, 1, 'hi')), /different member list/)
+})
+test('base64url: what is read is what was written, and there is one way to write it', () => {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+  for (let n = 0; n < 40; n++) {
+    const x = rand(n), s = b64(x); assert.deepEqual(unb64(s), x); assert.throws(() => unb64(`${s}=`)); assert.throws(() => unb64(`${s} `)); if (!n) continue
+    // Of the 64 letters that may stand last, only those that give other bytes are taken.
+    const read = [...letters].flatMap((c) => { try { return [b64(unb64(s.slice(0, -1) + c))] } catch { return [] } }); assert.equal(read.length, [64, 4, 16][n % 3]); assert.equal(new Set(read).size, read.length)
+  }
+  for (const s of ['A', 'AAAAA', 'A+', 'A/', 'é']) assert.throws(() => unb64(s), s)
 })

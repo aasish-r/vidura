@@ -11,7 +11,11 @@ export function followKeyboard() {
     if (covered === was) return;
     was = covered;
     root.style.setProperty('--keyboard', `${covered}px`);
-    root.toggleAttribute('data-keyboard', covered > 80);           // a real keyboard, not a browser's own bar
+    const up = covered > 80;                                       // a real keyboard, not a browser's own bar
+    const came = up && !root.hasAttribute('data-keyboard');
+    root.toggleAttribute('data-keyboard', up);
+    // A browser brings the field above the keyboard, and does not know that the say bar stands there.
+    if (came) document.activeElement?.closest('main :is(input, textarea, select)')?.scrollIntoView({ block: 'nearest' });
   };
   seen.addEventListener('resize', place);
   seen.addEventListener('scroll', place);

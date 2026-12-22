@@ -2,18 +2,16 @@
 import { useSignal } from '@preact/signals';
 import { COPY } from '../copy.ts';
 import { run, status } from '../engine.ts';
-import { announce } from './announce.tsx';
 import { To } from './link.tsx';
-import { Button, Card, Pair } from './words.tsx';
+import { Button, Card, Pair, useRefused } from './words.tsx';
 
 export function MayGo({ onYes }: { onYes: () => void }) {
-  const busy = useSignal(false);
+  const busy = useSignal(false), refused = useRefused();
   const answer = async (on: boolean) => {
     if (busy.value) return;
     busy.value = true;
-    const d = await run({ do: 'connect', source: 'model', on });
+    const d = refused.told(await run({ do: 'connect', source: 'model', on }));
     busy.value = false;
-    if (d.line) announce(d.line);
     if (d.ok && on) onYes();
   };
   return (
@@ -21,6 +19,7 @@ export function MayGo({ onYes }: { onYes: () => void }) {
       <p>{COPY.mayGo.what} <To place={{ to: 'leaves' }} class="in-line">{COPY.mayGo.more}</To></p>
       <p class="second">{COPY.mayGo.without}</p>
       <Pair><Button small onClick={() => void answer(true)}>{COPY.mayGo.yes}</Button><Button small onClick={() => void answer(false)}>{COPY.mayGo.no}</Button></Pair>
+      {refused.line}
     </Card>
   );
 }

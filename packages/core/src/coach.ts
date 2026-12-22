@@ -30,7 +30,7 @@ export function judge(days: StepDay[], before: (number | null)[], since: (number
 
 /** Which line gets the one step: the one with a target and the least room, that has enough days to learn from and is not resting. */
 export function choose(s: Store, now: Day): Thing | undefined {
-  const steps = s.things('rhythm').filter((t) => t.serves && s.get(t.serves) && s.thing(t.serves).line);
+  const steps = s.things('rhythm').filter((t) => s.find(t.serves)?.line);
   if (steps.some((t) => t.state === 'open')) return undefined;                                       // one at a time, for the whole person
   const rest = new Set(steps.filter((t) => t.state === 'dropped' && t.rule?.until && dayNo(now) - dayNo(t.rule.until) < RULES.rest).map((t) => t.serves));
   return s.things('line').filter((t) => t.target && t.line?.kind !== 'fund' && !t.with && !rest.has(t.id))

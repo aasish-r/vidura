@@ -19,6 +19,7 @@
 .lane-row { flex: 1; min-width: 0; display: grid; grid-auto-flow: column dense; grid-template-rows: auto auto; grid-auto-columns: minmax(72px, 1fr); column-gap: 4px; overflow: auto hidden; }
 .lane-row:has(> .lane:nth-of-type(5)) { grid-auto-columns: minmax(84px, 1fr); }
 .lane-row.grouped { grid-template-rows: auto auto auto; }
+.lane-row.grouped { padding-top: 12px; margin-top: -12px; }     /* the links of the goals reach up into it: 44 for a finger */
 .lane-group { grid-row: 1; position: relative; min-height: 40px; display: flex; align-items: flex-end; padding: 0 0 8px; font: var(--type-label-strong); border-bottom: 2px solid var(--ink); }
 .lane-group a { min-height: 44px; margin-top: -12px; display: flex; align-items: flex-end; flex: 1; }
 .lane { position: relative; display: grid; grid-row: span 2; grid-template-rows: subgrid; }
@@ -55,7 +56,8 @@
 .chart-in { position: absolute; inset: 0 14% 0 20%; }
 .noted .chart-in { inset: 0 52.5% 0 8%; }
 /* The name of a target stands at its right, so there has to be room for it. */
-.aimed .chart-in { inset: 0 46% 0 16%; }
+.aimed .chart-in { inset: 0 max(46%, 168px) 0 16%; }
+.aimed .goal-text { width: max-content; max-width: 9.75rem; white-space: normal; }
 .chart-scale { position: absolute; inset: 0 auto 0 12px; font: var(--type-chart); color: var(--ink-2); }
 .chart-scale span { position: absolute; }
 .chart .usual-text { left: calc(50% + 32px); right: auto; transform: translateY(-50%); }
@@ -170,7 +172,7 @@
 
 /* ---- A file that is handed over, in the say bar ---- */
 .sheet .hand-over { display: flex; align-items: center; gap: 10px; margin-top: 8px; border-top: 1px solid var(--rule); color: var(--ink-2); }
-.handed { display: grid; gap: 8px; max-height: calc(100dvh - var(--keyboard) - 180px); overflow-y: auto; padding-bottom: 10px; }
+.handed { display: grid; gap: 8px; max-height: max(96px, calc(100dvh - var(--keyboard) - 180px)); overflow-y: auto; padding-bottom: 10px; }
 .handed .question { margin: 0; }
 .handed .question h2 { overflow-wrap: anywhere; }
 .handed-one { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 8px 8px 16px; background: var(--surface); border-radius: var(--radius-card); }
@@ -191,7 +193,7 @@
   .chart-notes li { position: static; }
   .leaders { display: none; }
   .noted .chart-in { inset: 0 30% 0 12%; }
-  .chart-in .goal-text { transform: translate(-50%, 10px); }
+  .chart-in .goal-text { transform: translate(-50%, 10px); max-width: none; white-space: nowrap; }
   .spark-card { grid-template-columns: minmax(0, 1fr); }
   .entry-in { flex-wrap: wrap; gap: 0 12px; padding-block: 8px; }
   .entry .name { flex-basis: 100%; }

@@ -3,12 +3,13 @@ import { useSignal } from '@preact/signals';
 import type { Go, Row } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
-import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron, SearchIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
+import { Rewrite, useRewrite } from '../../parts/rewrite.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, Field, FootNote, Forget, Pair, Title } from '../../parts/words.tsx';
+import { Button, FootNote, Forget, Title, useRefused } from '../../parts/words.tsx';
+import { leave } from '../../rewrites.ts';
 import { back, go } from '../../router.ts';
 
 export const Group = ({ title, rows }: { title?: string; rows: Row[] }) => (rows.length ? <section class="gutter group">{title && <h2 class="label">{title}</h2>}<Rows label={title ? undefined : COPY.searchKnown}>{rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section> : null);
@@ -37,7 +38,7 @@ function All() {
 function About({ about }: { about: string }) {
   const v = useView('known', { about }), whole = useSignal(false), told = v ? (v.all && !whole.value ? v.rows.slice(0, 4) : v.rows) : [];
   return (
-    <Page ready={!!v} title={v?.title || undefined}>
+    <Page ready={!!v}>
       <BackBar right={v?.kind} />
       {v && <Title note={v.note}>{v.title}</Title>}
       {v && <Group rows={v.groups} />}
@@ -57,26 +58,20 @@ export function CardScreen() {
     <Page ready={!!v}>
       <BackBar />
       {v && <Title note={v.line}>Always with Vidura</Title>}
-      {v && v.rows.length > 0 && <div class="card"><ul class="rows ruled in-card">{v.rows.map((r) => <li key={r.id} class="row list-row"><To place={r.go!} class="row-in"><span class="name" dir="auto">{r.name}</span></To></li>)}</ul></div>}
+      {v && v.rows.length > 0 && <div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => <li key={r.id} class="row list-row"><To place={r.go!} class="row-in"><span class="name" dir="auto">{r.name}</span></To></li>)}</ul></div>}
       {v && <FootNote>{v.foot}</FootNote>}
     </Page>
   );
 }
 
 export function FactScreen({ at }: { at: Extract<Go, { to: 'fact' }> }) {
-  const v = useView('fact', { id: at.id }), correcting = useSignal(false);
-  const tell = (line?: string) => { if (line) announce(line); };
-  const correct = async (e: SubmitEvent) => {
-    e.preventDefault();
-    const name = String(new FormData(e.currentTarget as HTMLFormElement).get('name')).trim(), d = await run({ do: 'edit', id: at.id, set: { name } });
-    correcting.value = false;
-    tell(d.line);
-    if (d.go) go(d.go, { replace: true });
-  };
-  const forget = async () => { const d = await run({ do: 'forget', id: at.id }); tell(d.line); if (d.ok) back(); };
+  const v = useView('fact', { id: at.id }), of = `fact:${at.id}` as const, change = useRewrite(of), card = useRefused();
+  // The corrected line is a new one, and the page goes to it. The old one stays as what was before.
+  const correct = async (name: string) => { const d = await run({ do: 'edit', id: at.id, set: { name } }); if (d.go) go(d.go, { replace: true }); return d; };
+  const forget = async () => { const d = await run({ do: 'forget', id: at.id }); if (d.ok) { leave(of); back(); } return d; };
   if (v && !v.text) return <Page ready><BackBar /></Page>;
   return (
-    <Page ready={!!v} title={v?.text}>
+    <Page ready={!!v}>
       <BackBar />
       {v && (
         <>
@@ -90,13 +85,10 @@ export function FactScreen({ at }: { at: Extract<Go, { to: 'fact' }> }) {
             </dl>
           </section>
           <Group title={COPY.whereUsed} rows={v.usedIn} />
-          {correcting.value ? (
-            <form class="gutter-card stack correcting" onSubmit={(e) => void correct(e)}>
-              <Field label={COPY.theLine} name="name" required defaultValue={v.words} />
-              <Pair><Button type="submit" look="main">{COPY.saveIt}</Button><Button onClick={() => { correcting.value = false; }}>{COPY.leaveIt}</Button></Pair>
-            </form>
-          ) : <div class="gutter-card two-ways"><Button look="main" onClick={() => { correcting.value = true; }}>{COPY.correctIt}</Button><Forget ask={v.ask} onYes={() => void forget()} /></div>}
-          {at.id !== 'address' && <div class="under"><Button look="text" onClick={() => void run({ do: 'always', id: at.id, on: !v.always }).then((d) => tell(d.line))}>{v.always ? COPY.offCard : COPY.putOnCard}</Button></div>}
+          {change.open
+            ? <Rewrite key={change.turn} of={of} class="gutter-card stack correcting" label={COPY.theLine} words={v.words} box={change.box} save={correct} end={change.end} />
+            : <div class="gutter-card two-ways"><Button look="main" ref={change.button} onClick={change.begin}>{COPY.correctIt}</Button><Forget key={at.id} ask={v.ask} onYes={forget} /></div>}
+          {!/^address(~|$)/.test(at.id) && <div class="under"><Button look="text" onClick={() => void run({ do: 'always', id: at.id, on: !v.always }).then(card.told)}>{v.always ? COPY.offCard : COPY.putOnCard}</Button>{card.line}</div>}
           <FootNote>{v.foot}</FootNote>
         </>
       )}

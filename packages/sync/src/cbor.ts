@@ -91,6 +91,8 @@ class Reader {
         const o: Record<string, unknown> = {};
         for (let i = 0; i < n; i++) {
           const k = this.get(deep + 1);
+          // `__proto__` would change what the object is. Every other name, `constructor` too, becomes a field of this one new object and of nothing else,
+          // and the server then takes only the names it knows (`obj` in protocol.ts).
           if (typeof k !== 'string' || k === '__proto__' || Object.hasOwn(o, k)) throw new Error('cbor: bad key');
           o[k] = this.get(deep + 1);
         }

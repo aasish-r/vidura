@@ -29,4 +29,7 @@ CI (`.github/workflows/android.yml`) builds both APKs, runs the Kotlin tests, br
 
 ## Signing
 
-With the secrets `ANDROID_KEYSTORE` (the file, in base64), `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` the workflow signs with the real key. Without them it makes a test key once and keeps it in the workflow's cache, so that an update installs over the last build. GitHub throws a cache away after a week without use; the run then warns that a new key was made. The test key is not a secret. Its certificate must never be listed for the address that people use.
+The build never meets our signing key. Gradle signs with a stand-in, and [`sign.sh`](sign.sh) puts the right signature in its place, in a job of its own that installs no package:
+
+- **For testing**, on every branch: a test key, made once and kept in the workflow's cache, so that an update installs over the last build (`apks`). GitHub throws a cache away after a week without use; the run then warns that a new key was made. The test key is not a secret. Its certificate must never be listed for the address that people use.
+- **For people**, on `main` only, after the emulator has passed: the real key (`release`). It lies in the GitHub environment `signing` as `ANDROID_KEYSTORE` (the file, in base64), `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. Before the key is put there, that environment has to be limited to the branch `main`, or any branch could ask for it. Without a key the job makes nothing.

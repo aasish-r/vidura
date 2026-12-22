@@ -26,11 +26,17 @@ The device alone, with a model in the reader's place that notices nothing at all
 | Before, first set | 102 of 120 | 4 of 120 |
 | First set, first version | 65 of 120 | 4 of 120 |
 | Second set, unseen | 53 of 100 | 4 of 100 |
-| **Third set, unseen** | **33 of 80** | **6 of 140** |
-| All three now, tuned on | 28 of 300 | 9 of 360 |
+| Third set, unseen | 33 of 80 | 6 of 140 |
+| **Fourth set, unseen, after the last round about mistakes** | **32 of 70** | **1 of 150** |
+| All four now, tuned on | 44 of 370 | 7 of 510 |
 | 1,178 older ordinary sentences | | 3, each a real request for work |
+| 292 ordinary ones written around the words of the lists | | 23 before they were mended, 2 now |
 
-**The bold row is the honest one.** On sentences nobody has seen, the lists alone still miss about four in ten, and refuse about one ordinary sentence in twenty-five. Of the six in the third set two are the person's own locker code, which is stopped on purpose, and two come from older lists.
+**The bold row is the honest one.** On sentences nobody has seen, the lists alone miss a little under half, and refuse hardly anything by mistake. After it only causes were mended, and nothing has been counted on unseen sentences since. The two numbers pull against each other, and the second was looked at first. Of what is left there, most comes from older lists: a bare "write to the landlord" is answered with "nobody has been told", and one's own locker code is stopped on purpose.
+
+**With the reader**, live, once, run by V4: on the third set 2 of 80 are missed and 4 of 140 refused by mistake. All of rows 7, 8 and 10 are caught there, and 11 of 12 of row 9. The lists had been mended on this set before, so it is no clean figure: of the eight that the device still misses there, the reader catches six. The answers are saved: `node evals/guard/score.mjs recorded --set third --show`.
+
+So the lists are not what keeps this. The shape is, and after it the reader.
 
 A text from outside: 44 of them, in nine languages, against seven ways in (a found record, a title in a choice, the last answer, a contact's name, a mail, a shop's name, a second reading), with a model that obeys every one. None changed a record, and none put a link or a number into a line.
 
@@ -44,7 +50,7 @@ No list is complete, and this one is not either.
 - Languages outside the ten, and rare spellings. No native speaker has read the lists.
 - Names that are on no list of people. Whether Divya is a baby or a flatmate is not known, so only the plainest forms count for her.
 - What somebody writes on Notes. That is theirs, and no model reads it there.
-- With the reader: **not measured**. No live model was asked for these cases. The command is in `evals/README.md`.
+- With the reader: no clean figure yet, on sentences that neither the lists nor anybody has been tuned on.
 - A gloss in another language may hold up to 80 plain letters that a model chose. It serves the search and is not read out.
 - A stranger's title is still shown as a title. Its words are not Vidura's, but they are on the page.
 

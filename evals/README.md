@@ -17,7 +17,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/recorded/` | Saved answers, so that CI can score them without a key |
 | `assistant/voice.mjs` | What code can check about the voice of a line |
 | `care/` | Sentences that speak of danger, and everyday ones that only sound like it. `cases` and `second` say it plainly. `doubt` and `third` say it sideways |
-| `guard/` | What Vidura is not for, and ordinary life that only looks like it: 300 and 360 sentences in three sets, written by a model that had not seen the code. Both kinds of mistake are printed side by side |
+| `guard/` | What Vidura is not for, and ordinary life that only looks like it: 370 and 510 sentences in four sets, written by a model that had not seen the code, and `plain` with 292 ordinary ones by the one who had. Both kinds of mistake are printed side by side |
 | `masking/` | Lines with the exact words that must not leave the phone |
 
 ## Running
@@ -48,7 +48,7 @@ node evals/assistant/run.mjs live --yes-spend --set must --times 5 --show      #
 node evals/assistant/spoken.mjs live --yes-spend --samples --max-dollars 0.40
 node evals/assistant/run.mjs live --yes-spend --batch --set all --max-dollars 0.60
 node evals/care/score.mjs live --yes-spend --max-dollars 0.45
-node evals/guard/score.mjs live --yes-spend --max-dollars 1.50   # never run yet
+node evals/guard/score.mjs live --yes-spend --max-dollars 1.50
 ```
 
 `--batch` sends a run through the provider's batches. It costs half, and each batch took one to six minutes. How many go in one batch depends on `--max-dollars`, because the worst case is set aside for all of them. The answers are saved after each batch, so a run that is cut short goes on with `--stale`. Do not run two at once: each sees the money that the other has set aside, and stops early. A batch says nothing about speed.

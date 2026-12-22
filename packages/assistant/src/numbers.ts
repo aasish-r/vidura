@@ -5,6 +5,8 @@
 import { fold, latin } from '@vidura/core';
 import { DIGITS, HINDI } from './digits.ts';
 import { Even } from './even.ts';
+import { INDIA as AT_HAND } from '#india';
+import { TYPED_WORDS } from './india-words.ts';
 import { later, type Sought, sought } from './later.ts';
 
 const list = (s: string) => new Set(s.trim().split(/\s+/));
@@ -12,8 +14,8 @@ const flat = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u
 
 // ---- Words for digits. A closed class in every language, so a list can be whole here, as a list of secrets never can
 
-/** For each language: nought to nine first (with other spellings), then what stands for two digits, then hundreds and more, and last, for the languages of India, 10 to 99 in their own order, `-` where two sources do not agree (made by tools/tens.mjs; decision 135). `once=11`: what it is worth, where a sum said in words is worked out (`worth`). */
-const COUNTING: Record<string, [string, string?, string?, string?]> = {
+/** For each language: nought to nine first (with other spellings), then what stands for two digits, then hundreds and more. 10 to 99 in the languages of India are a file of their own (india.ts). `once=11`: what it is worth, where a sum said in words is worked out (`worth`). */
+const COUNTING: Record<string, [string, string?, string?]> = {
   en: ['zero oh nought nil one two three four five six seven eight nine', 'ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fourty fifty sixty seventy eighty ninety'],
   hi: ['zero shunya shuniya sunya soonya jero ek do teen tin char chaar paanch panch panj chhe che chhah chah chay saat sat aath ath nau no शून्य ज़ीरो जीरो एक दो तीन चार पांच पाँच छह छः छे सात आठ नौ', `das=10 dus=10 gyarah=11 gyaarah=11 gyara=11 baarah=12 barah=12 bara terah=13 tera chaudah=14 pandrah=15 pandra=15 solah=16 sola=16 satrah=17 satra=17 atharah=18 athara=18 unnis=19 bees=20 bis=20 ikkis=21 bais=22 teis=23 chaubis=24 pachees=25 pachchees=25 chhabbis=26 sattais=27 satais=27 athais=28 unattis=29 tees=30 tis=30 ikattis=31 battis=32 taintis=33 chauntis=34 paintis=35 chhattis=36 saintis=37 adtis=38 untalis=39 chalis=40 chaalis=40 iktalis=41 ektalis=41 bayalis=42 tetalis=43 chauvalis=44 chavalis=44 paintalis=45 chhiyalis=46 saintalis=47 adtalis=48 unchas=49 pachas=50 pachaas=50 ikyavan=51 bavan=52 tirpan=53 chauvan=54 pachpan=55 chhappan=56 sattavan=57 atthavan=58 unsath=59 ikshath=61 basath=62 tirsath=63 chaunsath=64 painsath=65 chhiyasath=66 sadsath=67 adsath=68 unhattar=69 sattar=70 ikhattar=71 bahattar=72 tihattar=73 chauhattar=74 pachhattar=75 chhihattar=76 satattar=77 athattar=78 unasi=79 assi=80 ikyasi=81 bayasi=82 tirasi=83 chaurasi=84 pachasi=85 chhiyasi=86 sattasi=87 atthasi=88 navasi=89 nabbe=90 ikyanve=91 banve=92 tiranve=93 chauranve=94 pachanve=95 chhiyanve=96 sattanve=97 atthanve=98 ninyanve=99
     दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस तीस चालीस बयालीस पचास साठ सत्तर बहत्तर अस्सी नब्बे`, 'sau=100 सौ=100 hazaar=1000 hazar=1000 hajaar=1000 hajar=1000 हज़ार=1000 हजार=1000 lakh=100000 लाख=100000'],
@@ -39,18 +41,17 @@ const COUNTING: Record<string, [string, string?, string?, string?]> = {
     பத்து=10 பதினொன்று=11 பதினொண்ணு=11 பன்னிரண்டு=12 பன்னெண்டு=12 பதின்மூன்று=13 பதிமூணு=13 பதினான்கு=14 பதினாலு=14 பதினைந்து=15 பதினஞ்சு=15 பதினாறு=16 பதினேழு=17 பதினெட்டு=18 பத்தொன்பது=19 இருபது=20 இருபத்தி=20 இருபத்து=20 முப்பது=30 முப்பத்தி=30 முப்பத்து=30 நாற்பது=40 நாப்பது=40 நாற்பத்தி=40 நாற்பத்து=40 ஐம்பது=50 அம்பது=50 ஐம்பத்தி=50 ஐம்பத்து=50 அறுபது=60 அறுபத்தி=60 அறுபத்து=60 எழுபது=70 எழுபத்தி=70 எழுபத்து=70 எண்பது=80 எண்பத்தி=80 எண்பத்து=80 தொண்ணூறு=90 தொண்ணூற்று=90`,
     `nooru=100 noothi=100 nootri=100 irunooru=200 munnooru=300 naanooru=400 irunoothi=200 munnoothi=300 naanoothi=400 ainoothi=500 arunoothi=600 ezhunoothi=700 ennoothi=800 ainooru=500 ainnooru=500 aynooru=500 arunooru=600 ezhunooru=700 ennooru=800 thollaayiram=900 aayiram=1000 ayiram=1000 latcham=100000
     நூறு=100 நூத்தி=100 நூற்று=100 இருநூறு=200 முன்னூறு=300 இருநூத்தி=200 முன்னூத்தி=300 நானூத்தி=400 ஐநூத்தி=500 அறுநூத்தி=600 எழுநூத்தி=700 எண்ணூத்தி=800 முந்நூறு=300 நானூறு=400 ஐநூறு=500 ஐந்நூறு=500 அறுநூறு=600 எழுநூறு=700 எண்ணூறு=800 தொள்ளாயிரம்=900 ஆயிரம்=1000 லட்சம்=100000`],
-  kn: ['sonne sone ondu eradu yeradu mooru muru naalku nalku nalaku aidu aaru aru elu yelu eelu entu yentu ombattu ombathu ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು ಒಂಬತ್ತು', 'hattu=10 ippattu=20 muvattu=30 nalvattu=40 aivattu=50', 'ನೂರ=100 nooru=100 ಇನ್ನೂರ=200 ಸಾವಿರ=1000 ಸಾವಿರದ=1000 ಲಕ್ಷ=100000 ಲಕ್ಷದ=100000 savira=1000 saavira=1000 laksha=100000', 'ಹತ್ತು ಹನ್ನೊಂದು ಹನ್ನೆರಡು ಹದಿಮೂರು ಹದಿನಾಲ್ಕು ಹದಿನೈದು ಹದಿನಾರು ಹದಿನೇಳು ಹದಿನೆಂಟು ಹತ್ತೊಂಬತ್ತು ಇಪ್ಪತ್ತು ಇಪ್ಪತ್ತೊಂದು ಇಪ್ಪತ್ತೆರಡು - - ಇಪ್ಪತ್ತೈದು ಇಪ್ಪತ್ತಾರು ಇಪ್ಪತ್ತೇಳು ಇಪ್ಪತ್ತೆಂಟು ಇಪ್ಪತ್ತೊಂಬತ್ತು ಮೂವತ್ತು ಮೂವತ್ತೊಂದು ಮೂವತ್ತೆರಡು - - ಮೂವತ್ತೈದು ಮೂವತ್ತಾರು ಮೂವತ್ತೇಳು ಮೂವತ್ತೆಂಟು ಮೂವತ್ತೊಂಬತ್ತು ನಲವತ್ತು ನಲವತ್ತೊಂದು ನಲವತ್ತೆರಡು - - ನಲವತ್ತೈದು ನಲವತ್ತಾರು ನಲವತ್ತೇಳು ನಲವತ್ತೆಂಟು ನಲವತ್ತೊಂಬತ್ತು ಐವತ್ತು ಐವತ್ತೊಂದು ಐವತ್ತೆರಡು - - ಐವತ್ತೈದು ಐವತ್ತಾರು ಐವತ್ತೇಳು ಐವತ್ತೆಂಟು ಐವತ್ತೊಂಬತ್ತು ಅರವತ್ತು ಅರವತ್ತೊಂದು ಅರವತ್ತೆರಡು - - ಅರವತ್ತೈದು ಅರವತ್ತಾರು ಅರವತ್ತೇಳು ಅರವತ್ತೆಂಟು ಅರವತ್ತೊಂಬತ್ತು ಎಪ್ಪತ್ತು ಎಪ್ಪತ್ತೊಂದು ಎಪ್ಪತ್ತೆರಡು - - ಎಪ್ಪತ್ತೈದು ಎಪ್ಪತ್ತಾರು ಎಪ್ಪತ್ತೇಳು ಎಪ್ಪತ್ತೆಂಟು ಎಪ್ಪತ್ತೊಂಬತ್ತು ಎಂಬತ್ತು ಎಂಬತ್ತೊಂದು ಎಂಬತ್ತೆರಡು - - ಎಂಬತ್ತೈದು ಎಂಬತ್ತಾರು ಎಂಬತ್ತೇಳು ಎಂಬತ್ತೆಂಟು ಎಂಬತ್ತೊಂಬತ್ತು ತೊಂಬತ್ತು ತೊಂಬತ್ತೊಂದು ತೊಂಬತ್ತೆರಡು - - ತೊಂಬತ್ತೈದು ತೊಂಬತ್ತಾರು ತೊಂಬತ್ತೇಳು ತೊಂಬತ್ತೆಂಟು ತೊಂಬತ್ತೊಂಬತ್ತು'],
+  kn: ['sonne sone ondu eradu yeradu mooru muru naalku nalku nalaku aidu aaru aru elu yelu eelu entu yentu ombattu ombathu ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು ಒಂಬತ್ತು', 'hattu=10 ippattu=20 muvattu=30 nalvattu=40 aivattu=50', 'ನೂರ=100 nooru=100 ಇನ್ನೂರ=200 ಸಾವಿರ=1000 ಸಾವಿರದ=1000 ಲಕ್ಷ=100000 ಲಕ್ಷದ=100000 savira=1000 saavira=1000 laksha=100000'],
   te: ['sunna okati rendu moodu mudu naalugu nalugu aidu aaru edu yedu enimidi yenimidi tommidi thommidi సున్నా ఒకటి రెండు మూడు నాలుగు ఐదు ఆరు ఏడు ఎనిమిది తొమ్మిది', `padi=10 padakondu=11 pannendu=12 padamudu=13 padamoodu=13 padnalugu=14 padhnalugu=14 padihenu=15 padhihenu=15 padaharu=16 padahaaru=16 padihedu=17 paddenimidi=18 pandommidi=19 iravai=20 iruvai=20 muppai=30 nalabhai=40 nalabai=40 yabhai=50 yabai=50 aravai=60 aruvai=60 debbai=70 enabhai=80 enabai=80 tombhai=90 thombai=90
     పది=10 పదకొండు=11 పన్నెండు=12 పదమూడు=13 పద్నాలుగు=14 పదిహేను=15 పదహారు=16 పదిహేడు=17 పద్దెనిమిది=18 పంతొమ్మిది=19 ఇరవై=20 ముప్పై=30 నలభై=40 యాభై=50 అరవై=60 డెబ్బై=70 ఎనభై=80 తొంభై=90`,
     'vanda=100 vandalu=100 vandala=100 noota=100 nuta=100 noru=100 veyyi=1000 velu=1000 vela=1000 laksha=100000 lakshalu=100000 వంద=100 వందలు=100 వందల=100 నూట=100 నూరు=100 వెయ్యి=1000 వేలు=1000 వేల=1000 లక్ష=100000 లక్షలు=100000'],
-  ml: ['poojyam onnu randu moonnu moonu naalu nalu anchu aaru ezhu ettu onpathu ombathu പൂജ്യം ഒന്ന് രണ്ട് മൂന്ന് നാല് അഞ്ച് ആറ് ഏഴ് എട്ട് ഒൻപത്', 'pathu=10 irupathu=20', 'നൂറ്=100 nooru=100 aayiram=1000 ayiram=1000', '- പതിനൊന്ന് പന്ത്രണ്ട് പതിമൂന്ന് പതിനാല് പതിനഞ്ച് പതിനാറ് - പതിനെട്ട് പത്തൊൻപത് ഇരുപത് ഇരുപത്തിയൊന്ന് ഇരുപത്തിരണ്ട് - ഇരുപത്തിനാല് - - ഇരുപത്തിയേഴ് ഇരുപത്തിയെട്ട് - മുപ്പത് മുപ്പത്തിയൊന്ന് മുപ്പത്തിരണ്ട് മുപ്പത്തിമൂന്ന് - മുപ്പത്തിയഞ്ച് മുപ്പത്തിയാറ് മുപ്പത്തിയേഴ് മുപ്പത്തിയെട്ട് മുപ്പത്തിയൊൻപത് - - - - - - - - - - - - - - - - - - - - അറുപത് - അറുപത്തിരണ്ട് - അറുപത്തിനാല് അറുപത്തിയഞ്ച് അറുപത്തിയാറ് അറുപത്തിയേഴ് അറുപത്തിയെട്ട് - എഴുപത് എഴുപത്തിയൊന്ന് എഴുപത്തിരണ്ട് - എഴുപത്തിനാല് എഴുപത്തിയഞ്ച് എഴുപത്തിയാറ് എഴുപത്തിയേഴ് എഴുപത്തിയെട്ട് - എൺപത് എൺപത്തിയൊന്ന് എൺപത്തിരണ്ട് - എൺപത്തിനാല് എൺപത്തിയഞ്ച് എൺപത്തിയാറ് എൺപത്തിയേഴ് എൺപത്തിയെട്ട് - തൊണ്ണൂറ്'],
-  or: ['', '', 'ଶହ=100 ହଜାର=1000 ଲକ୍ଷ=100000', 'ଦଶ ଏଗାର ବାର ତେର ଚଉଦ ପନ୍ଦର - ସତର ଅଠର ଊଣେଇଶ - ଏକୋଇଶ ବାଇଶ ତେଇଶ - ପଚିଶ ଛବିଶ ସତାଇଶ ଅଠାଇଶ - ତିରିଶ ଏକତିରିଶ ବତିଶ ତେତିଶ ଚଉତିରିଶ ପଞ୍ଚତିରିଶ ଛତିଶ - ଅଠତିରିଶ - ଚାଳିଶ ଏକଚାଳିଶ ବୟାଳିଶ - ଚଉରାଳିଶ - - ସତଚାଳିଶ ଅଠଚାଳିଶ - ପଚାଶ ଏକାବନ - ତେପନ ଚଉବନ ପଞ୍ଚାବନ ଛପନ ସତାବନ ଅଠାବନ - ଷାଠିଏ ଏକଷଠି ବାଷଠି ତେଷଠି ଚଉଷଠି ପଞ୍ଚଷଠି ଛଅଷଠି ସତଷଠି ଅଠଷଠି - - - - - - - - - - - ଅଶୀ - - - - - - - - - ନବେ ଏକାନବେ ବୟାନବେ - ଚଉରାନବେ ପଞ୍ଚାନବେ - ସତାନବେ ଅଠାନବେ'],
-  ne: ['', '', '', 'दस - बाह्र तेह्र चौध पन्ध्र - सत्र अठार उन्नाइस बिस एक्काइस बाइस तेइस चौबिस पच्चिस छब्बिस सत्ताइस अट्ठाइस उनन्तिस तिस एकतिस बत्तिस तेत्तिस चौँतिस पैँतिस छत्तिस सैँतिस अठतिस उनन्चालिस चालिस एकचालिस बयालिस त्रिचालिस चवालिस पैँतालिस छयालिस - अठचालिस उनन्चास पचास एकाउन्न बाउन्न त्रिपन्न चवन्न पचपन्न छपन्न सन्ताउन्न अन्ठाउन्न - साठी एकसट्ठी बयसट्ठी त्रिसट्ठी चौसट्ठी पैँसट्ठी छयसट्ठी सतसट्ठी अठसट्ठी उनन्सत्तरी - एकहत्तर बहत्तर त्रिहत्तर चौहत्तर पचहत्तर छयहत्तर सतहत्तर अठहत्तर उनासी असी एकासी बयासी त्रियासी चौरासी पचासी छयासी सतासी अठासी उनान्नब्बे नब्बे - - - चौरानब्बे - - - - उनान्सय'],
-  mr: ['shunya ek don teen tin char paach pach saha sat aath ath nau एक दोन तीन चार पाच सहा सात आठ नऊ शून्य', 'daha=10 vis=20 tis=30 chalis=40 pannas=50', 'शंभर=100 हजार=1000 लाख=100000 shambhar=100 hajar=1000 hazar=1000 lakh=100000', 'दहा अकरा बारा तेरा चौदा पंधरा सोळा सतरा अठरा एकोणीस वीस एकवीस बावीस तेवीस चोवीस पंचवीस सव्वीस सत्तावीस अठ्ठावीस एकोणतीस तीस एकतीस बत्तीस - चौतीस पस्तीस छत्तीस सदतीस अडतीस एकोणचाळीस चाळीस एक्केचाळीस बेचाळीस त्रेचाळीस चव्वेचाळीस पंचेचाळीस सेहेचाळीस सत्तेचाळीस अठ्ठेचाळीस एकोणपन्नास पन्नास एक्कावन्न बावन्न त्रेपन्न चौपन्न पंचावन्न छप्पन्न सत्तावन्न अठ्ठावन्न एकोणसाठ साठ एकसष्ट बासष्ट त्रेसष्ट चौसष्ट पासष्ट सहासष्ट सदुसष्ट अडुसष्ट एकोणसत्तर सत्तर एकाहत्तर बाहत्तर त्र्याहत्तर चौर्याहत्तर - - सत्त्याहत्तर अठ्ठ्याहत्तर एकोणऐंशी ऐंशी - ब्याऐंशी त्र्याऐंशी - - शहाऐंशी सत्त्याऐंशी अठ्ठ्याऐंशी एकोणनव्वद नव्वद एक्याण्णव ब्याण्णव त्र्याण्णव - - शहाण्णव सत्त्याण्णव अठ्ठ्याण्णव'],
-  bn: ['shunno shunyo ek dui tin char pach panch choy chhoy chhoi shat saat aat noy শূন্য এক দুই তিন চার পাঁচ ছয় সাত আট নয়', 'dosh=10 kuri=20', 'শো=100 একশো=100 হাজার=1000 লাখ=100000 eksho=100 hajar=1000 hazar=1000 lakh=100000', 'দশ এগারো বারো তেরো চৌদ্দ পনেরো - সতেরো আঠারো - কুড়ি একুশ বাইশ তেইশ চব্বিশ পঁচিশ ছাব্বিশ সাতাশ আঠাশ - ত্রিশ একত্রিশ বত্রিশ তেত্রিশ চৌত্রিশ পঁয়ত্রিশ ছত্রিশ সাঁইত্রিশ আটত্রিশ - চল্লিশ একচল্লিশ বিয়াল্লিশ তেতাল্লিশ চুয়াল্লিশ পঁয়তাল্লিশ ছেচল্লিশ সাতচল্লিশ আটচল্লিশ - পঞ্চাশ একান্ন - - চুয়ান্ন পঞ্চান্ন - সাতান্ন আটান্ন - ষাট একষট্টি বাষট্টি তেষট্টি চৌষট্টি পঁয়ষট্টি ছেষট্টি সাতষট্টি আটষট্টি - সত্তর একাত্তর বাহাত্তর তিয়াত্তর চুয়াত্তর পঁচাত্তর ছিয়াত্তর সাতাত্তর আটাত্তর - আশি একাশি বিরাশি তিরাশি চুরাশি পঁচাশি ছিয়াশি সাতাশি অষ্টআশি - নব্বই একানব্বই বিরানব্বই তিরানব্বই চুরানব্বই পঁচানব্বই ছিয়ানব্বই সাতানব্বই আটানব্বই নিরানব্বই'],
-  gu: ['shunya mindu ek be tran char paanch panch chha saat aath nav શૂન્ય એક બે ત્રણ ચાર પાંચ છ સાત આઠ નવ', 'das=10 vees=20', 'સો=100 હજાર=1000 લાખ=100000 hajar=1000 hazar=1000 lakh=100000', 'દસ અગિયાર બાર તેર ચૌદ પંદર સોળ સત્તર અઢાર ઓગણીસ વીસ એકવીસ બાવીસ - ચોવીસ પચ્ચીસ - સત્તાવીસ અઠ્ઠાવીસ ઓગણત્રીસ ત્રીસ એકત્રીસ બત્રીસ તેત્રીસ ચોત્રીસ પાંત્રીસ છત્રીસ સાડત્રીસ આડત્રીસ ઓગણચાલીસ ચાલીસ એકતાલીસ - તેતાલીસ ચુંમાલીસ પિસ્તાલીસ છેતાલીસ સુડતાલીસ અડતાલીસ ઓગણપચાસ પચાસ એકાવન બાવન ત્રેપન ચોપન પંચાવન છપ્પન સત્તાવન અઠ્ઠાવન - - એકસઠ - ત્રેસઠ ચોસઠ પાંસઠ - સડસઠ અડસઠ ઓગણસિત્તેર સિત્તેર એકોતેર - - - પંચોતેર છોતેર - અઠ્યોતેર ઓગણએંસી એંસી એક્યાસી - - ચોર્યાસી - - - અઠ્યાસી નેવ્યાસી નેવું એકાણું બાણું ત્રાણું ચોરાણું પંચાણું છન્નું સત્તાણું અઠ્ઠાણું'],
-  pa: ['sifar zero ikk ik do don tinn tin char chaar panj chhe satt sat atth ath naun nau ਸਿਫ਼ਰ ਇੱਕ ਦੋ ਤਿੰਨ ਚਾਰ ਪੰਜ ਛੇ ਸੱਤ ਅੱਠ ਨੌਂ', 'das=10 vih=20', 'ਸੌ=100 ਹਜ਼ਾਰ=1000 ਲੱਖ=100000 sau=100 hazar=1000 hajar=1000 lakh=100000', 'ਦਸ ਗਿਆਰਾਂ ਬਾਰਾਂ ਤੇਰਾਂ ਚੌਦਾਂ ਪੰਦਰਾਂ ਸੋਲਾਂ ਸਤਾਰਾਂ ਅਠਾਰਾਂ ਉੱਨੀ ਵੀਹ ਇੱਕੀ ਬਾਈ ਤੇਈ ਚੌਵੀ ਪੱਚੀ ਛੱਬੀ ਸਤਾਈ ਅਠਾਈ - ਤੀਹ - ਬੱਤੀ ਤੇਤੀ ਚੌਂਤੀ ਪੈਂਤੀ ਛੱਤੀ ਸੈਂਤੀ ਅਠੱਤੀ - ਚਾਲੀ ਇਕਤਾਲੀ ਬਿਆਲੀ ਤਰਤਾਲੀ ਚੁਤਾਲੀ - ਛਿਆਲੀ - ਅਠਤਾਲੀ - ਪੰਜਾਹ ਇਕਵੰਜਾ ਬਵੰਜਾ - - ਪਚਵੰਜਾ ਛਪੰਜਾ ਸਤਵੰਜਾ ਅਠਵੰਜਾ - ਸੱਠ ਇਕਾਹਠ ਬਾਹਠ - - ਪੈਂਹਠ ਛਿਆਹਠ ਸਤਾਹਠ ਅਠਾਹਠ - ਸੱਤਰ - ਬਹੱਤਰ - - - - - ਅਠੱਤਰ - ਅੱਸੀ - ਬਿਆਸੀ ਤਿਰਾਸੀ - ਪਚਾਸੀ ਛਿਆਸੀ ਸਤਾਸੀ ਅਠਾਸੀ - ਨੱਬੇ'],
-  ur: ['صفر ایک دو تین چار پانچ چھ سات آٹھ نو', 'دس=10 بیس=20', 'سو=100 ہزار=1000 لاکھ=100000', 'دس گیارہ بارہ تیرہ چودہ پندرہ سولہ سترہ اٹھارہ انیس بیس اکیس بائیس - چوبیس پچیس - - - - تیس - بتیس تینتیس چونتیس پینتیس چھتیس سینتیس اڑتیس انتالیس چالیس اکتالیس بیالیس تینتالیس چوالیس پینتالیس چھیالیس سینتالیس اڑتالیس انچاس پچاس اکیاون باون - چون پچپن چھپن ستاون اٹھاون انسٹھ ساٹھ اکسٹھ باسٹھ - - پینسٹھ چھیاسٹھ سڑسٹھ - انہتر ستر اکہتر بہتر تہتر چوہتر پچہتر چھہتر - اٹھہتر - اسی اکیاسی بیاسی تراسی چوراسی پچاسی چھیاسی ستاسی اٹھاسی نواسی نوے - بانوے ترانوے چورانوے پچانوے چھیانوے ستانوے اٹھانوے ننانوے'],
+  ml: ['poojyam onnu randu moonnu moonu naalu nalu anchu aaru ezhu ettu onpathu ombathu പൂജ്യം ഒന്ന് രണ്ട് മൂന്ന് നാല് അഞ്ച് ആറ് ഏഴ് എട്ട് ഒൻപത്', 'pathu=10 irupathu=20', 'നൂറ്=100 nooru=100 aayiram=1000 ayiram=1000'],
+  or: ['', '', 'ଶହ=100 ହଜାର=1000 ଲକ୍ଷ=100000'],
+  mr: ['shunya ek don teen tin char paach pach saha sat aath ath nau एक दोन तीन चार पाच सहा सात आठ नऊ शून्य', 'daha=10 vis=20 tis=30 chalis=40 pannas=50', 'शंभर=100 हजार=1000 लाख=100000 shambhar=100 hajar=1000 hazar=1000 lakh=100000'],
+  bn: ['shunno shunyo ek dui tin char pach panch choy chhoy chhoi shat saat aat noy শূন্য এক দুই তিন চার পাঁচ ছয় সাত আট নয়', 'dosh=10 kuri=20', 'শো=100 একশো=100 হাজার=1000 লাখ=100000 eksho=100 hajar=1000 hazar=1000 lakh=100000'],
+  gu: ['shunya mindu ek be tran char paanch panch chha saat aath nav શૂન્ય એક બે ત્રણ ચાર પાંચ છ સાત આઠ નવ', 'das=10 vees=20', 'સો=100 હજાર=1000 લાખ=100000 hajar=1000 hazar=1000 lakh=100000'],
+  pa: ['sifar zero ikk ik do don tinn tin char chaar panj chhe satt sat atth ath naun nau ਸਿਫ਼ਰ ਇੱਕ ਦੋ ਤਿੰਨ ਚਾਰ ਪੰਜ ਛੇ ਸੱਤ ਅੱਠ ਨੌਂ', 'das=10 vih=20', 'ਸੌ=100 ਹਜ਼ਾਰ=1000 ਲੱਖ=100000 sau=100 hazar=1000 hajar=1000 lakh=100000'],
+  ur: ['صفر ایک دو تین چار پانچ چھ سات آٹھ نو', 'دس=10 بیس=20', 'سو=100 ہزار=1000 لاکھ=100000'],
   ar: ['صفر واحد واحدة اثنان اثنين اتنين إثنين ثلاثة تلاتة ثلاث أربعة اربعة أربع اربع خمسة خمس ستة ست سبعة سبع ثمانية تمانية تمنية ثمان تسعة تسع sifr wahed wahid ithnan itnen tnen thalatha talata tlata arbaa arba3a khamsa sitta setta sabaa sab3a thamania tamanya tmanya tisaa tis3a tes3a', 'عشرة عشرون عشرين ثلاثين أربعين اربعين خمسين ستين سبعين ثمانين تسعين'],
   fa: ['صفر یک دو سه چهار پنج شش شیش هفت هشت نه', 'ده بیست سی چهل پنجاه شصت هفتاد هشتاد نود'],
   he: ['אפס אחת אחד שתיים שניים שלוש ארבע חמש שש שבע שמונה תשע', 'עשר עשרים'],
@@ -69,18 +70,37 @@ const JOINED: Record<string, RegExp> = {
   it: /^(?:vent|trent|quarant|cinquant|sessant|settant|ottant|novant)[aio]?(?:uno?|due|tre|quattro|cinque|sei|sette|otto|nove)$/, es: /^veinti(?:un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)$/, fi: /^(?:kaksi|kolme|nelja|viisi|kuusi|seitseman|kahdeksan|yhdeksan)kymmenta(?:yksi|kaksi|kolme|nelja|viisi|kuusi|seitseman|kahdeksan|yhdeksan)?$/,
   hu: /^(?:huszon|harminc|negyven|otven|hatvan|hetven|nyolcvan|kilencven)(?:egy|ketto|harom|negy|ot|hat|het|nyolc|kilenc)$/, el: /^$/,
 };
+// ---- The table of India, which comes when a sentence needs it
+
+let india: Record<string, string> | undefined = AT_HAND, filled = 0;
+/** A sentence needs the table of India and it is not here. Whoever sees this has read nothing: the sentence waits, or it is said that it was not read. */
+export class NoTable extends Error { override name = 'NoTable'; }
+const INDIC = /[\u0600-\u06ff\u0900-\u0d7f]/, TYPED_HERE = later(() => new Set(TYPED_WORDS.split(' ')));
+/** Does this text need the table? By its script, and in Latin letters by the words of the table itself: india-words.ts is made from it by a program, and a test compares them. */
+export const needsIndia = (text: string): boolean => INDIC.test(text) || (text.match(/[a-z]{5,}/gi) ?? []).some((w) => TYPED_HERE().has(hand(w)));
+/** Does it need the table, and is it not here yet? */
+export const lacksIndia = (text: string): boolean => !india && needsIndia(text);
+/** Fetches it. Throws when it does not come. */
+export async function fillIndia(): Promise<void> { if (!india) setIndia((await import('./india.ts')).INDIA); }
+/** For `fillIndia`, and for the tests, which take it away. */
+export function setIndia(table: Record<string, string> | undefined): void { india = table; filled++; values = undefined; wide = undefined; met.clear(); doubted.clear(); alike.clear(); }
+/** The net under it: no rule about numbers reads such a text without the table, whichever way it came here. */
+export const needWhole = (text: string): void => { if (lacksIndia(text)) throw new NoTable('the table of India is not here'); };
+/** Made at the first call, and once more after the table has come. */
+function since<T>(make: () => T): () => T { let at = -1, it: T | undefined; const get = () => { if (at !== filled) { it = make(); at = filled; } return it as T; }; later(get); return get; }
+
 const words = (row: string): string[] => row.trim().split(/\s+/).filter(Boolean).map((w) => w.split('=')[0]), upTo99 = (all: (string | undefined)[]) => all.slice(0, 2) as string[];
-const WORDS = later(() => { const all = new Map<string, { langs: Set<string>; two: Set<string> }>(); for (const [lang, rows] of Object.entries(COUNTING)) upTo99(rows).forEach((row, i) => { for (const w of words(row)) { const k = flat(w), x = all.get(k) ?? { langs: new Set<string>(), two: new Set<string>() }; x.langs.add(lang); if (i) x.two.add(lang); all.set(k, x); } }); for (const { lang, w } of TENS()) { const x = all.get(flat(w)) ?? { langs: new Set<string>(), two: new Set<string>() }; x.langs.add(lang); x.two.add(lang); all.set(flat(w), x); } return all; });
-/** 10 to 99 in the languages of India, one word each: language, word, worth. Hindi has its list in digits.ts already. "साठी" is sixty in Nepal and "for" in every second sentence of Marathi. */
-const TENS = later(() => [['hi', HINDI.split(' ').slice(10).join(' ')], ...Object.entries(COUNTING).flatMap(([l, x]) => (x[3] ? [[l, x[3]]] : []))].flatMap(([lang, row]) => row.split(' ').flatMap((ws, i) => ws.split('/').filter((w) => w !== '-' && w !== 'साठी').map((w) => { const t = hand(w); return { lang, w, n: i + 10, typed: t.length > 4 && !OTHERWISE.has(t) ? t : '' }; }))));
+const WORDS = since(() => { const all = new Map<string, { langs: Set<string>; two: Set<string> }>(); for (const [lang, rows] of Object.entries(COUNTING)) upTo99(rows).forEach((row, i) => { for (const w of words(row)) { const k = flat(w), x = all.get(k) ?? { langs: new Set<string>(), two: new Set<string>() }; x.langs.add(lang); if (i) x.two.add(lang); all.set(k, x); } }); for (const { lang, w } of TENS()) { const x = all.get(flat(w)) ?? { langs: new Set<string>(), two: new Set<string>() }; x.langs.add(lang); x.two.add(lang); all.set(flat(w), x); } return all; });
+/** 10 to 99 in the languages of India, one word each: language, word, worth. Hindi has its list in digits.ts, and it is always here. */
+const TENS = since(() => [['hi', HINDI.split(' ').slice(10).join(' ')], ...Object.entries(india ?? {})].flatMap(([lang, row]) => row.split(' ').flatMap((ws, i) => ws.split('/').filter((w) => w !== '-').map((w) => { const t = hand(w); return { lang, w, n: i + 10, typed: t.length > 4 && !OTHERWISE.has(t) ? t : '' }; }))));
 /** The same in Latin letters, as anybody's hand writes them: "panchvis" and "panchavees" are one. Short ones are left out, because "stays" and "star" would be among them. */
-const TYPED = later(() => { const all = new Map<string, { langs: Set<string>; two: Set<string> }>(); for (const { lang, typed: k } of TENS()) { if (!k) continue; const x = all.get(k) ?? { langs: new Set<string>(), two: new Set<string>() }; x.langs.add(lang); x.two.add(lang); all.set(k, x); } return all; });
+const TYPED = since(() => { const all = new Map<string, { langs: Set<string>; two: Set<string> }>(); for (const { lang, typed: k } of TENS()) { if (!k) continue; const x = all.get(k) ?? { langs: new Set<string>(), two: new Set<string>() }; x.langs.add(lang); x.two.add(lang); all.set(k, x); } return all; });
 /** Words that mean something else far more often, spelled as `hand` spells them. */
 const OTHERWISE = list('siter senti sentis costi cialis tetis cotis conti contis coter cursi corsi testi tentis trepa tripa biali bialis covis cornu iruptio curlis tetris tiris pensat cosat cesti pstis');
 /** One spelling for many: a short "a" between two consonants is written by one hand and left out by the next. */
 const hand = (w: string): string => fold(w).replace(/(?<=[^aeiou])a(?=[^aeiou]+[aeiou])/g, '');
 /** Hindi in Latin letters is spelled as each hand likes: "sattaavan", "unees". Two vowels are one, and so are two consonants. */
-const squeeze = (k: string) => k.replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([^aeiou])\1/g, '$1'), SQUEEZED = later(() => new Map([...WORDS()].filter(([k, w]) => k.length > 3 && w.langs.has('hi')).map(([k, w]) => [squeeze(k), w])));
+const squeeze = (k: string) => k.replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([^aeiou])\1/g, '$1'), SQUEEZED = since(() => new Map([...WORDS()].filter(([k, w]) => k.length > 3 && w.langs.has('hi')).map(([k, w]) => [squeeze(k), w])));
 /** Hundreds and thousands: what stands beside one of these is a quantity, unless a code is spoken of. */
 export const SCALE = list(`hundred hundreds thousand thousands lakh lakhs lac lacs crore crores million millions billion sau hazaar hazar hajar hajaar सौ हज़ार हजार लाख करोड़ cien ciento cientos cientas mil millon millones cem cento centos cent cents mille milliers hundert tausend mila milione hundra hundrede hundre tusen tusind honderd duizend sto sta tysiac tysiace tysiecy yuz bin milyon ratus ribu juta mia elfu laki nooru aayiram nuru savira sataa tuhat сто двести триста пятьсот тысяча тысячи тысяч مئة مية ألف الف آلاف مليون k gross dozen dozens darjan`);
 /** Four digits or more, written together: no hundred or thousand behind them makes a quantity of that. Only money or a unit does. */
@@ -95,7 +115,6 @@ const ALSO = list('to on do due six no ni un una une uno en et te be a at hat sa
 const LINKS: Record<string, Set<string>> = { es: list('y'), pt: list('e'), fr: list('et'), ...Object.fromEntries(['te', 'ta', ...'hi mr bn gu pa ur or kn ml'.split(' ')].map((l) => [l, new Set<string>()])) };
 /** How a word is looked up. Every word stands in the table in its own letters, so only small differences of a hand are evened out in Latin ones: "aaru" and "aru", "irubadhu" and "irubadu". Never by sound alone: "aidu", five, sounds like "edu", seven. */
 const looked = (w: string, lang: string): string => (INDIC.test(w) ? w.normalize('NFC').replace(/[\u200b-\u200d]/g, '') : lang === 'te' || lang === 'ta' ? flat(w).replace(/([tdb])h/g, '$1').replace(/aa/g, 'a').replace(/oo/g, 'u').replace(/ee/g, 'i').replace(/([^aeiou])\1/g, '$1') : flat(w)), NORTH = new Set('hi mr bn gu pa ur or kn ml'.split(' '));
-const INDIC = /[\u0600-\u06ff\u0900-\u0d7f]/;
 let values: Map<string, Map<string, number>> | undefined; const doubted = new Set<string>(), alike = new Map<string, Map<string, number>>();
 /** Two words that sound alike and are worth different things are worth nothing here: they are asked for. */
 function valued(): NonNullable<typeof values> {
@@ -138,6 +157,7 @@ function inOne(all: string[], lang: string): { n: number; scaled: boolean } | nu
 }
 /** What a phrase of number words is worth, when every word of it belongs to one language and all languages that could be meant say the same. Else null, and the person is asked. `scaled`: a hundred or a thousand is in it. `indian`: by a table of a language of India. */
 export function worth(phrase: string): { n: number; scaled: boolean; indian: boolean } | null {
+  needWhole(phrase);
   const all = phrase.toLowerCase().replace(/(?<=\p{L})[-\u2010\u2011](?=\p{L})/gu, ' ').trim().split(/\s+/); if (!all[0] || all.length > 12) return null;
   if (all.some((w) => { const m = means(w); return m.has('') || (!m.size && !Object.values(LINKS).some((l) => l.has(w))); })) return null;
   const found = Object.keys(LINKS).flatMap((l) => { const x = inOne(all, l); return x ? { ...x, indian: !LINKS[l].size } : []; }); return found.length && found.every((x) => x.n === found[0].n) ? found[0] : null;
@@ -164,9 +184,9 @@ function everywhere(): Wide {
   return wide;
 }
 /** Is it a word for a number in some language of the table? */
-export const digitWord = (w: string): boolean => everywhere().has(plainly(w));
+export const digitWord = (w: string): boolean => { needWhole(w); return everywhere().has(plainly(w)); };
 /** Might there be a number in it that was said piece by piece? Three words in a row that could be a piece. Asked before anything dear is made ready. */
-export const maybePieces = (text: string, letter: (w: string) => boolean): boolean => { const m = everywhere(); let row = 0; const words = [...text.matchAll(/\p{Nd}+|[\p{L}\p{M}〇'’ʼ\u200c\u200d]+(?:-[\p{L}\p{M}]+)*/gu)].flatMap((x) => (!x[0].includes('-') || m.has(plainly(x[0])) ? [x] : x[0].split('-').map((w) => [w])));
+export const maybePieces = (text: string, letter: (w: string) => boolean): boolean => { needWhole(text); const m = everywhere(); let row = 0; const words = [...text.matchAll(/\p{Nd}+|[\p{L}\p{M}〇'’ʼ\u200c\u200d]+(?:-[\p{L}\p{M}]+)*/gu)].flatMap((x) => (!x[0].includes('-') || m.has(plainly(x[0])) ? [x] : x[0].split('-').map((w) => [w])));
   const seen = new Map<string, 0 | 1 | 2>(), kind = (w: string): 0 | 1 | 2 => { const k = plainly(w); return w.length === 1 || /^\p{Nd}/u.test(w) || m.has(k) || letter(k) || (UNSPACED.test(w) && w.length > 2) || (/[\u0250-\uffff]/.test(k) && m.has(plainly(latin(w)))) ? 2 : /^\p{Lu}{2,6}$/u.test(w) || /^(?:for|as|in|capital|dash|and|then|double|triple)$/.test(k) ? 1 : 0; };
   for (const [w] of words) { let is = seen.get(w); if (is === undefined) { is = kind(w); seen.set(w, is); } row = is === 2 ? row + 1 : is ? row : 0; if (row > 2) return true; } return UNSPACED.test(text); };
 /** Scripts that put no space between words. */
@@ -193,6 +213,7 @@ function together(s: string, whole: boolean): Row | undefined {
 }
 /** Three or more words for digits side by side, whatever the language and with or without spaces. Nobody has to know which language it is. */
 export function rows(text: string): Row[] {
+  needWhole(text);
   const m = everywhere(), out: Row[] = [], words: { at: number; to: number; w?: { langs: Set<string>; two: boolean } }[] = [];
   // Some languages write one digit as two words with a dash: "arfineq-marlunnik". Such a word is taken whole when the table has it.
   // And Arabic typed in Latin letters has figures for sounds: "sab3a".
@@ -246,6 +267,7 @@ export const firstFrom = (all: { at: number }[], at: number): number => { let a 
  *  `of`: a code, a card or a login is spoken of, or a paper. Then what looks like a price, a year or a small count is not believed without its sign, its month or its unit. */
 const NEAR_DAY = new Even(/^(?:tomorrow|tmrw|tonight|today|kal|aaj|parso|mañana|hoy|amanhã|hoje|demain|aujourd['’]hui|morgen|heute|domani|oggi|besok|kesho|leo|imorgon|i\s?morgen|yarın|bugün|jutro|dziś|завтра|сегодня|कल|आज|repu|naalaikku|naale)$/iu);
 export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
+  needWhole(text);
   text = text.replace(/(?<!\p{L})um(?= \d{1,2}(?:[:.]\d\d)? ?uhr(?!\p{L}))/giu, 'at');      // "um 17 Uhr" is five in the afternoon, and not "one, seventeen" in Portuguese
   // Each line by itself, as the last gate reads them: a sign on the next line says nothing about this one.
   if (text.includes('\n')) { let at = 0; return text.split('\n').flatMap((line) => { const found = odd(line, of).map((o) => ({ ...o, at: o.at + at, to: o.to + at })); at += line.length + 1; return found; }); }
@@ -351,6 +373,7 @@ function split(raw: string, at: number): Bit[] {
   return bits.length ? bits : [{ at: from, to: from + s.length, text: s, plain: s, digits: 0, pure: false }];
 }
 function counted(word: string): { langs: Set<string>; two: boolean } | undefined {
+  needWhole(word);
   const k = flat(word), w = WORDS().get(k) ?? WORDS().get(flat(latin(word))) ?? SQUEEZED().get(squeeze(k)) ?? (/^[a-z]/i.test(word) ? TYPED().get(hand(word)) : undefined); if (w) return { langs: w.langs, two: w.two.size === w.langs.size };
   const joined = Object.entries(JOINED).filter(([, re]) => re.test(k)).map(([l]) => l); return joined.length ? { langs: new Set(joined), two: true } : undefined;
 }
@@ -417,7 +440,7 @@ export function speaks(text: string): Spoken | null {
 /** Is this the kind of thing people type into a password field: letters with figures or marks inside? */
 export const typed = (s: string): boolean => s.length > 4 && ((/\d/.test(s) && /\p{L}{2}/u.test(s)) || /\p{L}[!#$%&*^~=+@_]+[\p{L}\d]|\p{L}{2}[!#$%^*+_=]+$/u.test(s) || /\p{Ll}\p{Lu}\p{Ll}/u.test(s));
 /** A word this file knows: a number, a day, a month, a unit, or a word for a code, a card and the like. */
-export const known = (w: string): boolean => WORDS().has(flat(w)) || [WEEKDAY, MONTH, UNIT, CURRENCY, MEASURED].some((re) => re.test(w)) || [NAMED, HOLDER, PAPER, PAID, TOLD].some((re) => { re.lastIndex = 0; return re.exec(w)?.[0].length === w.length; });
+export const known = (w: string): boolean => { needWhole(w); return WORDS().has(flat(w)) || [WEEKDAY, MONTH, UNIT, CURRENCY, MEASURED].some((re) => re.test(w)) || [NAMED, HOLDER, PAPER, PAID, TOLD].some((re) => { re.lastIndex = 0; return re.exec(w)?.[0].length === w.length; }); };
 /** The numbers beside a code or a card, and whether the sentence has to stop for them. */
 export function beside(text: string): Odd[] {
   const s = speaks(text); if (!s) return [];
@@ -430,3 +453,6 @@ export function beside(text: string): Odd[] {
   // "6.50" beside a locker is a price that forgot its sign: hidden, and no stop.
   const hard = found.filter((o) => (o.digits > 2 || o.how !== 'digits') && !/^\d{1,3}[.,]\d\d$/.test(text.slice(o.at, o.to))); return (said.length || s.told) && hard.reduce((n, o) => n + o.digits, 0) > 2 ? hard : [];
 }
+
+/** The words of the table as they are typed in Latin letters. Only for tools/india-words.mjs and its test. */
+export const typedWords = (): string => [...new Set(TENS().filter((x) => x.lang !== 'hi' && x.typed).map((x) => x.typed))].sort().join(' ');

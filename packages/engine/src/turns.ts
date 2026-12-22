@@ -1,7 +1,7 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
 import { addDays, currencyOf as unitIn, type Day, doseName, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, type Thing, wall, ways, weighty, type World, goesBy } from '@vidura/core';
-import { again, type Answer, blank, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, type Option, type Query, say, sealed, type Sent, settle, tongue, turn, type Voice, type Weighed, type Why, without, written } from '@vidura/assistant';
+import { again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, type Option, type Query, say, sealed, type Sent, settle, tongue, turn, type Voice, type Weighed, type Why, without, written } from '@vidura/assistant';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
 import { causes, turnOf } from './answers/said.ts';
@@ -16,6 +16,7 @@ import { anySent, CONSENT, covered, isHeld, type Reply, replyOf, type Waits, wai
 import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 import { faultOf } from './fault.ts';
+import { NotRead } from './not-read.ts';
 import { kept as keeps, together, without as less } from './went.ts';
 
 export interface Told {
@@ -30,6 +31,8 @@ export interface Told {
   canSeal(): boolean;
   /** May words go to a model now? */
   may(): boolean;
+  /** How the table of number words is fetched, when a test wants another way. */
+  fetches?(): Promise<void>;
 }
 export interface Turns {
   say(text: string, here: Go | undefined, onStep: ((t: Turn) => void) | undefined, id: Id): Promise<Turn>;
@@ -130,6 +133,16 @@ export function turnsOf(o: Told): Turns {
     };
   }
 
+  /** One fetch, however many wait for it. */
+  let coming: Promise<void> | undefined; const fetched = () => coming ??= (o.fetches ?? fillIndia)().catch(() => { throw new NotRead('the table did not come'); }).finally(() => { coming = undefined; });
+  /**
+   * A table of number words is a file of its own (docs/decisions/135). A sentence that needs it waits for it here, before anything of it is written, sent or answered, and so does one
+   * beside which such words stand on record: a name, a thing to do, what was said last. When it does not come, nothing has been read.
+   */
+  const table = (id: Id, at: Parameters<typeof meOf>[3], ...texts: string[]): Promise<void> | undefined => (lacksIndia(texts.join('\n')) || lacksIndia(JSON.stringify(meOf(o, id, undefined, at))) ? fetched() : undefined);
+  /** What was found on the way can hold such a word too, a line from last year. The rules stop there by themselves (`NoTable`), and it is read once more with the table, if nothing had been made of it. */
+  async function wholly<T>(id: Id, work: () => Promise<T>): Promise<T> { try { return await work(); } catch (e) { if (!(e instanceof NoTable) || causes(o.ctx(), id).changed.length) throw e; await fetched(); return work(); } }
+
   async function answer(id: Id, text: string, from: Go | undefined, onStep?: (t: Turn) => void): Promise<Turn> {
     const old = get(id), here = from ?? replyOf(old)?.here; if (old && replyOf(old)?.state !== 'reading') return draw(id);                                  // the same id is one sentence: this is its answer
     const c = o.ctx(), keep = blank(text), at = old?.when.start ? { day: old.when.day, now: old.when.start } : undefined, hit = sealed(text)[0];
@@ -139,8 +152,8 @@ export function turnsOf(o: Told): Turns {
     if (hit && ['pan', 'card', 'lock'].includes(hit.kind) && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? (hit.as ?? hit.text).replace(/\D/g, '').slice(-4) : hit.kind === 'lock' ? sealed(text).map((x) => x.as ?? x.text).join(', ') : hit.as ?? hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
-    let r: Reply; try { const a = await turn(text, hands); r = replyFor(id, a, kept, why.last); write(id, r, a.keep); }
-    catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
+    let r: Reply; try { const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); write(id, r, a.keep); }
+    catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     return draw(id);
   }
   /** The plain answer for a sentence whose change stands and whose answer was never written. */
@@ -166,7 +179,8 @@ export function turnsOf(o: Told): Turns {
     // Nobody will read it, and it need not stay a dead end: their own words become the task's name.
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && h.text ? { key, label: '', deeds: [{ do: 'task' as const, what: h.text.trim().replace(/[.!]+$/, ''), when: {} }] } : undefined;
     const option = task ?? r.question?.options.find((x) => x.key === key); if (!option || (!task && r.state !== 'asking')) return { ok: false };
-    const { hands, kept, why } = handsFor(id, undefined, undefined, () => {}), a = await settle(option as Option, h.text ?? '', hands, r.change), said = replyFor(id, a, kept, why.last);
+    await table(id, undefined, h.text ?? '', JSON.stringify(option));
+    const { hands, kept, why } = handsFor(id, undefined, undefined, () => {}), a = await wholly(id, () => settle(option as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, why.last);
     // What the sentence had made before it asked stays part of its answer, with its Undo.
     const next = said.change || !r.change || a.state === 'asking' ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option).stands && r.line ? { line: r.line } : {}) };
     write(id, next); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
@@ -188,7 +202,8 @@ export function turnsOf(o: Told): Turns {
   }
 
   async function readAgain(h: Happening): Promise<boolean> {
-    const r = replyOf(h)!, at = { day: h.when.day, now: h.when.start ?? wall(h.when.day, '12:00') }, { hands, kept, why } = handsFor(h.id, undefined, at, () => {});
+    const r = replyOf(h)!, at = { day: h.when.day, now: h.when.start ?? wall(h.when.day, '12:00') }; try { await table(h.id, at, h.text ?? '', JSON.stringify(r)); } catch { return false; }
+    const { hands, kept, why } = handsFor(h.id, undefined, at, () => {});
     const a = await again(h.text ?? '', { ...(r.change ? { change: r.change } : {}), deeds: r.deeds ?? [] }, hands).catch((e: unknown) => { failedAt(h.id, e); why.last = 'broken'; return null; });
     if (!a && why.last && why.last !== 'refused') {                       // its line says why it waits now, and not why it waited before
       const w = waitsFor(why.last === 'broken' ? 'late' : why.last), line = r.state === 'kept' ? without(why.last === 'broken' ? 'late' : why.last, hands, voice(o.ctx(), h.text ?? '')) : r.line;
@@ -208,12 +223,12 @@ export function turnsOf(o: Told): Turns {
     busy: (id) => working.has(id),
     answered(yes) { if (yes) { if (!spentToday) notBefore = 0; failed = 0; } hold(); },
     release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter(isHeld); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
-    say: (text, here, onStep, id) => run(id, () => answer(id, text, here, onStep)), choose,
+    say: (text, here, onStep, id) => run(id, () => { const wait = table(id, undefined, text); return wait ? wait.then(() => answer(id, text, here, onStep)) : answer(id, text, here, onStep); }), choose,
     again(now) {
       if (now && !spentToday) { notBefore = 0; failed = 0; }
       hold(); rereading ??= (async () => {
         const all = recent(o.ctx());
-        for (const h of all.filter((x) => replyOf(x)?.state === 'reading')) await run(h.id, () => answer(h.id, h.text ?? '', undefined));
+        for (const h of all.filter((x) => replyOf(x)?.state === 'reading')) await run(h.id, async () => { await table(h.id, undefined, h.text ?? ''); return answer(h.id, h.text ?? '', undefined); });
         if (o.may() && o.clock() >= notBefore) for (const { id } of all.filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue; if (await readAgain(h).finally(() => back.delete(id))) { failed = 0; spentToday = false; } else { rest(replyOf(get(id))?.waits); break; } }
       })().finally(() => { rereading = undefined; }); return rereading;
     },

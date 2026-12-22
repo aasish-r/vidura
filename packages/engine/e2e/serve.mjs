@@ -7,6 +7,8 @@ import { extname, normalize } from 'node:path';
 const root = new URL('../../../', import.meta.url).pathname, kinds = { '.html': 'text/html', '.mjs': 'text/javascript', '.ts': 'text/javascript', '.wasm': 'application/wasm' };
 /** What each of our packages calls its files, from its own package.json, so that a new name needs no line here. */
 const names = Object.fromEntries(['assistant', 'money', 'core', 'crypto', 'sync', 'engine'].flatMap((p) => Object.entries(JSON.parse(readFileSync(`${root}packages/${p}/package.json`)).exports).map(([k, to]) => [`'@vidura/${p}${k.slice(1)}'`, `'/packages/${p}/${to.replace(/^\.\//, '')}'`])));
+/** And what a package calls by a name of its own that a browser reads differently: the table of number words is not there at the start. */
+names["'#india'"] = "'/packages/assistant/src/india-later.ts'";
 /** Only for tools/breaks.mjs: one line of one file is handed over broken. It is noted once the file still reads as code, because a fault that does not proves nothing. */
 const fault = process.env.BREAK_SERVED ? JSON.parse(process.env.BREAK_SERVED) : undefined;
 /** `heard`: what a page says when it posts to /result. `more`: takes a request first, and says whether it did. */

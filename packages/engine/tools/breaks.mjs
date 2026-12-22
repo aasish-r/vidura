@@ -18,6 +18,12 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a sentence is read before the table it needs is there', 'packages/engine/src/turns.ts', "lacksIndia(texts.join('\\n')) ||", 'false ||', 'halves', 'waits for it: until then'],
+  ['a name on record in letters of India is overlooked', 'packages/engine/src/turns.ts', '|| lacksIndia(JSON.stringify(meOf(o, id, undefined, at)))', '|| false', 'halves', 'an English sentence waits too'],
+  ['a table that did not come is no matter', 'packages/engine/src/turns.ts', "throw new NotRead('the table did not come'); })", "/* go on */ })", 'halves', 'a table that does not come'],
+  ['the rules read on without the table', 'packages/assistant/src/numbers.ts', "if (lacksIndia(text)) throw new NoTable", "if (false) throw new NoTable", '../assistant/india', 'without the table no rule'],
+  ['what was made before the table came is kept', 'packages/assistant/src/numbers.ts', 'india = table; filled++;', 'india = table;', '../assistant/india', 'it comes, and everything'],
+  ['typed words do not call for the table', 'packages/assistant/src/numbers.ts', 'INDIC.test(text) || (text.match', 'INDIC.test(text) || (false as boolean) && (text.match', '../assistant/india', 'made from the table'],
   ['a long number is a quantity by the word behind it', 'packages/assistant/src/numbers.ts', '!LONG.test(s) && SCALE', 'SCALE', '../assistant/quantity', 'four digits or more'],
   ['half a sum is a sum', 'packages/assistant/src/amounts.ts', 'if (big && at >= 0)', 'if (big && at >= 9e9)', '../assistant/half', 'is no sum'],
   ['a slip is mended without asking', 'packages/assistant/src/turn.ts', "amount: '', ...(mended", "amount: a.amount, ...(mended", '../assistant/half', 'is no sum'],

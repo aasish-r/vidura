@@ -28,6 +28,8 @@ test('the app opens again, and with no connection', async ({ page, context, brow
   await page.goto('/#/tasks/personal'); await page.reload(); await expect(ladder(page)).toBeVisible();
   // The rules for reading a sentence are a file of their own, fetched after the first day. It is among the files that were kept.
   await tell(page, 'Buy a broom by Friday'); await page.goto('/#/tasks/personal'); await expect(page.getByText('Buy a broom', { exact: true })).toBeVisible();
+  // So are the number words of India, which nobody has needed yet: the first such sentence of a life is said in the air.
+  await page.goto('/#/'); await tell(page, 'otp एकवीस पंचवीस सत्तर'); await expect(page.locator('.turn .voice', { hasText: 'could not read' })).toHaveCount(0); await expect(page.locator('main').getByText('एकवीस')).toHaveCount(0);
   for (const name of ['/privacy', '/privacy.html']) { await page.goto(name); await expect(page.getByRole('heading', { name: 'What we cannot promise' })).toBeVisible(); }
   // An invite can be opened in a train. The app keeps it until there is a connection.
   await page.goto('/i#ABCDEFGHJK'); await expect(page.locator('main .voice', { hasText: 'Your invite is kept.' })).toBeVisible();
@@ -42,7 +44,7 @@ test('nothing for a later day is fetched while the first screen waits for its re
   await page.evaluate(() => navigator.serviceWorker.ready);
   const kept = await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(new URL(r.url).pathname); return all; });
   expect(kept).toContain('/'); expect(kept.some((f) => f.includes('pdf-thread')), 'a statement can be read with no connection').toBe(true);
-  expect(kept.filter((f) => /example/.test(f))).toEqual([]); expect(kept.filter((f) => /assets\/reading-/.test(f)).length, 'the rules are there with no connection, and once').toBe(1);
+  expect(kept.filter((f) => /example/.test(f))).toEqual([]); expect(kept.filter((f) => /assets\/reading-/.test(f)).length, 'the rules are there with no connection, and once').toBe(1); expect(kept.filter((f) => /assets\/india-/.test(f)).length, 'the number words of India too, though no sentence asked for them').toBe(1);
 });
 
 test('the two fonts of the first words are asked for by the page itself, once', async ({ page }) => {

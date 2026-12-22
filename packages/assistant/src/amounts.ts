@@ -3,7 +3,7 @@
 import { latin, latinOf } from '@vidura/core';
 import type { Measure, Money } from './acts.ts';
 import { HINDI } from './digits.ts';
-import { digitWord, wordsOf, worth } from './numbers.ts';
+import { digitWord, needWhole, wordsOf, worth } from './numbers.ts';
 import { everyday } from './tongues.ts';
 
 const UNIT: Record<string, number> = { sau: 100, hundred: 100, k: 1e3, hazaar: 1e3, hazar: 1e3, hajar: 1e3, hajaar: 1e3, thousand: 1e3, elfu: 1e3, mil: 1e3, ribu: 1e3, rb: 1e3, tausend: 1e3, mila: 1e3, duizend: 1e3, tusen: 1e3, bin: 1e3, laki: 1e5, juta: 1e6, jt: 1e6, hundert: 100, honderd: 100, ratus: 100,  lakh: 1e5, lac: 1e5, lakhs: 1e5, l: 1e5, crore: 1e7, crores: 1e7, cr: 1e7, m: 1e6, mn: 1e6, million: 1e6 };
@@ -49,6 +49,7 @@ const plain = (s: string): string => latin(s.replace(/[\u0900-\u0963\u0970-\u097
 /** `among`: the word names no country and the person's own money is none of these. Then `minor` and `currency` are only a stand-in, and the person is asked. */
 export type Parsed = Money & { among?: Money[] };
 export function parseAmount(raw: string, usual = 'INR'): Parsed | null {
+  needWhole(String(raw));
   let s = plain(closed(String(raw))).replace(/\b(about|around|roughly|approx|or so|only|total|almost|nearly|cash|lagbhag|karib)\b\.?/g, ' ').trim(), currency = usual, ask: string[] | undefined;
   if (!s) return null;
   for (const { re, is, family, ask: from } of SIGNS) if (re.test(s)) { const own = family?.split(' ').includes(usual); currency = own ? usual : is; ask = own ? undefined : from?.split(' '); s = s.replace(re, ' ').trim(); break; }
@@ -118,6 +119,7 @@ const NO_SLIP = new Set('for from flour height mighty core tent party the then t
 interface Cut { w: string[]; from: number; to: number; at: number; table: string[] }
 /** Every sum in a sentence, and those that a word nobody knows has cut in two. */
 function scan(text: string, usual: string): { sums: (Parsed & { sure: boolean; text: string })[]; cuts: Cut[] } {
+  needWhole(text);
   // A sentence that ends parts two numbers: "2,000. chhe aur bachi hain" is not 2,006.
   // So does a comma before a figure: "3 mil, 7 más" is not 3,007. "One thousand, two hundred", all in words, stays one.
   const w = plain(closed(text)).replace(/(?<=\d)[.,;](?=\s)|[,;](?=\s+\d)/g, ' ; ').replace(/[?!:"“”()|]|[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), out: Parts['sums'] = [], cuts: Cut[] = [];

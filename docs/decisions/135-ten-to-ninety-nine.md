@@ -27,7 +27,14 @@ Hindi keeps the whole list it had before, in `digits.ts`. Telugu and Tamil had m
 
 **What was dangerous.** Half a sum that looks like a whole one. When "এক হাজার" could be read, "এক হাজার দুশো", 1,200, became a certain 1,000, and "dos mil trecientos", with one letter missing, 2,000. So a sum in words that an unknown word touches is no sum. It is asked for, whatever the reader says. In the languages of India any unknown word does that, apart from a short list of what is done with money. In English, Spanish, Portuguese, French and Hindi in Latin letters only one that looks like a slip of a number does: two letters off in a long word, one in a short one, or a word that begins with a number. When the reader's sum is what the words say with that slip mended, it is offered, one tap away. In 4,192 sentences of the sets this cuts one, a blood pressure, where it changes nothing.
 
-**What it costs.** 17 KB, all of it in the part that comes after the first day; what is loaded before it is as large as before. How much room is left says `apps/web/tools/size.ts`. The first sentence takes some 10 ms more on this machine, and each one after it about 0.03 ms. On a slow phone this was not measured.
+**A file of its own.** The table is 13 KB, `packages/assistant/src/india.ts`, and is fetched when a sentence needs it. This is the lead's decision, because every opening would have paid for it.
+- **When it is needed** is told by the script, or by the words of the table as they are typed in Latin letters. That list, 3 KB, is made from the table by a program, and a test compares the two.
+- **A sentence that needs it waits,** before anything of it is written, sealed, sent or answered. So does an English one when such letters stand on record beside it, in a name or in a thing to do. When the table does not come, the words go back into the bar and the page says that they were not read. They are not written down as they are, because a code said in them could not be seen yet.
+- **There is a net under it.** The rules about numbers stop by name (`NoTable`) when such a text reaches them without the table, whichever way it came.
+- **With no connection** it is there, like every other file: the service worker keeps it after the first visit, though nobody has needed it yet. On Android it is in the app.
+- **In Node,** where tests and evaluation sets run, `#india` is the table itself (`package.json`, "imports"). In a browser it is nothing, until it is fetched.
+
+**What it costs.** Nothing before the first day. The first sentence that needs it waits for one small file from the device. What every opening fetches grows by the rules around it; `apps/web/tools/size.ts` holds a figure for each. On a slow phone nothing was measured.
 
 **Weighed and not taken.**
 - **One source.** Shorter work, and a wrong worth would be filed without anybody noticing.

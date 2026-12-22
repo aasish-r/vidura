@@ -7,7 +7,7 @@ Round 6, 22 December, 14:05 to 14:42 UTC, by the hourly session. It joined nothi
 | | Round 5 | Round 6 |
 | --- | --- | --- |
 | Runs waiting at the start | 0 | 6, all of 14:00 and 14:01 |
-| Longest wait of a job for an ordinary machine | not measured | about 14 min (server3's second speed job, 14:02 to 14:16), after nine runs were started in 9 min |
+| Longest wait of a job for an ordinary machine | not measured | 12 min (server3's second speed job, 14:04 to 14:16) |
 | Wait for a Mac | not measured | 0 to 12 min when one came. Once none came for 17 min, and the run turned red for it |
 | `check` on GitHub | 83 s | 84 s from start to end when nothing waits |
 | Opening with 300 records, one machine, slowed four times | not measured | 1,173 and 1,214 ms on 1c1f146, 1,699 and 1,681 ms on 622992b |

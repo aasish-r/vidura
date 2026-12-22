@@ -1,10 +1,11 @@
 // Tests of the tests: breaks one rule at a time, builds, and expects the test that guards it to fail. `node e2e/breaks.mjs`
-// It changes files and puts them back, so it runs in CI and not beside someone's work.
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+// It breaks copies, several side by side, and changes no file here. `node e2e/breaks.mjs world` for those that need the server too. SHARE=0/2 runs a half of them.
+import { execFile, execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 
-const here = path.resolve(import.meta.dirname, '..');
+const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
@@ -88,29 +89,54 @@ const BREAKS = [
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 
-const place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world'));
-const config = (project) => (project === 'world' ? ['-c', 'e2e/world/world.config.ts', '--project', 'chromium'] : ['-c', 'e2e/playwright.config.ts', '--project', project]);
-const run = (cmd, args) => { try { execFileSync(cmd, args, { cwd: here, stdio: 'pipe', encoding: 'utf8' }); return { ok: true, out: '' }; } catch (e) { return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}` }; } };
-const guards = (project) => mine.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]).join('|');
-// A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken.
-if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log('It does not build, so no break proves anything'); process.exit(1); }
-for (const project of new Set(mine.map((b) => b[5] ?? 'chromium-light'))) {
-  const { ok, out } = run('npx', ['playwright', 'test', ...config(project), '-g', guards(project)]);
-  if (!ok) { console.log(`Tests fail with nothing broken (${project}), so no break proves anything\n${out.slice(-1500)}`); process.exit(1); }
+const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
+if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
+// The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.
+const lanes = place === 'world' ? 1 : Math.min(6, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
+process.on('exit', () => rmSync(home, { recursive: true, force: true }));
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
+/** Each lane breaks a copy of its own, as the files stand now, so nothing here is changed. */
+function copy(i) {
+  const at = path.join(home, `${i}`), files = execFileSync('git', ['ls-files', '-coz', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split('\0').filter((f) => f && existsSync(path.join(root, f)));
+  for (const f of files) cpSync(path.join(root, f), path.join(at, f), { verbatimSymlinks: true });
+  // Links and not copies where the disk allows it: nothing here writes into a package that is there.
+  try { execFileSync('cp', ['-al', path.join(root, 'node_modules'), at], { stdio: 'pipe' }); } catch { rmSync(path.join(at, 'node_modules'), { recursive: true, force: true }); execFileSync('cp', ['-a', path.join(root, 'node_modules'), at]); }
+  return { here: path.join(at, 'apps/web'), env: { ...process.env, PORT: `${4173 + i}` } };
 }
+const run = (lane, ...a) => new Promise((done) => execFile('npx', a, { cwd: lane.here, env: lane.env, encoding: 'utf8', maxBuffer: 1 << 28 }, (e, out, err) => done({ ok: !e, out: `${out}${err}` })));
+const config = (project) => (project === 'world' ? ['-c', 'e2e/world/world.config.ts', '--project', 'chromium'] : ['-c', 'e2e/playwright.config.ts', '--project', project, '--workers', '1']);
+const build = (lane) => run(lane, 'vite', 'build', '--mode', 'pictures'), test = (lane, project, guard) => run(lane, 'playwright', 'test', ...config(project), '-g', guard);
+const all = Array.from({ length: lanes }, (_, i) => copy(i));
+/** Every lane takes the next one as soon as it is free. */
+const share = (list, one) => { let next = 0; return Promise.all(all.map(async (lane) => { while (next < list.length) await one(lane, list[next++]); })); };
+const stop = (why) => { console.log(why); process.exit(1); };
+
+// A test that fails by itself would seem to notice everything, so first every one of them must pass with nothing broken, and with as much going on beside it as later. What a test guards that fails by itself is not proved; the rest still is.
+await Promise.all(all.map(async (lane) => { if (!(await build(lane)).ok) stop('It does not build, so no break proves anything'); }));
+const healthy = [], red = new Map();
+for (const project of new Set(mine.map((b) => b[5] ?? 'chromium-light'))) {
+  const guards = [...new Set(mine.filter((b) => (b[5] ?? 'chromium-light') === project).map((b) => b[4]))];
+  for (let i = 0; i < guards.length; i += place === 'world' ? guards.length : 5) healthy.push([project, guards.slice(i, place === 'world' ? undefined : i + 5).join('|')]);
+}
+await share(healthy, async (lane, [project, guards]) => { const { ok, out } = await test(lane, project, guards); if (ok) return;
+  const names = [...new Set([...out.matchAll(/^\s+\d+\) (\[.*?)[ ─]*$/gm)].map((m) => m[1]))]; red.set(project, [...(red.get(project) ?? []), ...names]);
+  console.log(`Tests fail with nothing broken (${project})\n${names.join('\n')}\n${out.slice(-9000)}`); if (!names.length) stop('No test says its name, so no break proves anything');
+});
+
 let missed = 0;
-for (const [what, name, from, to, guard, project = 'chromium-light'] of mine) {
-  const file = path.join(here, name), was = readFileSync(file, 'utf8');
-  if (!was.includes(from)) { console.log(`STALE   ${what}: the line to break is not there any more`); missed++; continue; }
+await share(mine, async (lane, [what, name, from, to, guard, project = 'chromium-light']) => {
+  if (red.get(project)?.some((t) => new RegExp(guard).test(t))) { console.log(`UNKNOWN ${what}: its test fails by itself`); missed++; return; }
+  const file = path.join(lane.here, name), was = readFileSync(file, 'utf8');
+  if (!was.includes(from)) { console.log(`STALE   ${what}: the line to break is not there any more`); missed++; return; }
   writeFileSync(file, was.replace(from, () => to));
   try {
-    if (!run('npx', ['vite', 'build', '--mode', 'pictures']).ok) { console.log(`STALE   ${what}: it does not build`); missed++; continue; }
-    const { ok, out } = run('npx', ['playwright', 'test', ...config(project), '-g', guard]);
+    if (!(await build(lane)).ok) { console.log(`STALE   ${what}: it does not build`); missed++; return; }
+    const { ok, out } = await test(lane, project, guard);
     // Failing for want of a test is not noticing.
     const noticed = !ok && /\d+ failed/.test(out);
     console.log(`${noticed ? 'caught ' : 'MISSED '} ${what}`);
     if (!noticed) { missed++; console.log(out.slice(-600)); }
   } finally { writeFileSync(file, was); }
-}
+});
 console.log(missed ? `${missed} of ${mine.length} went unnoticed` : `All ${mine.length} were noticed`);
 process.exit(missed ? 1 : 0);

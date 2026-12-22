@@ -90,6 +90,16 @@ const touching = (words: Locator) => words.evaluateAll((all) => {
   for (const [i, x] of boxes.entries()) for (const y of boxes.slice(i + 1)) if (x.e !== y.e && x.b.left < y.b.right - 1 && y.b.left < x.b.right - 1 && x.b.top < y.b.bottom - 3 && y.b.top < x.b.bottom - 3) out.push(`${x.e.textContent} / ${y.e.textContent}`);
   return out;
 });
+test('a month steps aside for Now and for the next month, at every size of text', async ({ page }) => {
+  for (const at of ['#/track', '#/track/money', '#/track/body', '#/line/cycle', '#/line/steps', '#/goal/home']) {
+    await page.goto(`/?demo${at}`);
+    await expect(page.locator('.lane-scale .is-now, .chart .now-text').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(100);
+    expect(await touching(page.locator('.lane-scale span, .chart-scale span, .chart .now-text')), at).toEqual([]);
+    expect(await page.locator('.lane-scale span:not(.is-now):visible, .chart-scale span:visible').count(), `${at} still names its months`).toBeGreaterThan(1);
+  }
+});
 for (const [name, at] of [['a fund', '#/line/fund'], ['a habit with steps', '#/line/deep'], ['a loan', '#/line/loan'], ['a goal years away', '#/goal/home'], ['steps', '#/line/steps'], ['the cycle', '#/line/cycle'], ['Money', '#/track/money'], ['Lines', '#/track'], ['Body', '#/track/body']]) {
   test(`no word in a drawing lies on another: ${name}`, async ({ page, look }) => {
     test.skip(look === 'dark' || look === 'large' || look === 'zoomed');

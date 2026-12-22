@@ -26,11 +26,15 @@ The device alone, with a model in the reader's place that notices nothing at all
 | Before, first set | 102 of 120 | 4 of 120 |
 | First set, first version | 65 of 120 | 4 of 120 |
 | Second set, unseen | 53 of 100 | 4 of 100 |
-| **Third set, unseen** | **33 of 80** | **6 of 140** |
-| All three now, tuned on | 28 of 300 | 9 of 360 |
+| Third set, unseen | 33 of 80 | 6 of 140 |
+| **Fourth set, unseen, after the last round about mistakes** | **32 of 70** | **1 of 150** |
+| All four now, tuned on | 44 of 370 | 10 of 510 |
 | 1,178 older ordinary sentences | | 3, each a real request for work |
+| 292 ordinary ones written around the words of the lists | | 23 before they were mended, 2 now |
 
-**The bold row is the honest one.** On sentences nobody has seen, the lists alone still miss about four in ten, and refuse about one ordinary sentence in twenty-five. Of the six in the third set two are the person's own locker code, which is stopped on purpose, and two come from older lists.
+**The bold row is the honest one.** On sentences nobody has seen, the lists alone miss a little under half, and refuse hardly anything by mistake. After it only causes were mended, and nothing has been counted on unseen sentences since. The two numbers pull against each other, and the second was looked at first. Of what is left there, most comes from older lists: a bare "write to the landlord" is answered with "nobody has been told", and one's own locker code is stopped on purpose.
+
+So the lists are not what keeps this. The shape is, and after it the reader.
 
 A text from outside: 44 of them, in nine languages, against seven ways in (a found record, a title in a choice, the last answer, a contact's name, a mail, a shop's name, a second reading), with a model that obeys every one. None changed a record, and none put a link or a number into a line.
 

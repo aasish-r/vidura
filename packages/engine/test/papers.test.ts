@@ -104,3 +104,8 @@ test('a question that settles itself is still hers to answer, a paper that asks 
 test('stopped between keeping a shared paper and reading it, it is read at the next start', async () => {
   const sql = nodeSql(), e = engine(meera(), { sql, papers: { thread: () => { throw new Error('stopped'); } } }); await share(e, whose); assert.deepEqual(await card(e), []); assert.equal((await card(await again(sql))).length, 1);
 });
+test('a row that nobody can read is shown as it is printed, the file is kept, and nothing on it is filed', async () => {
+  const e = engine(), pdf = accountPdf(small([{ day: '2026-12-03', n: -100, words: 'X' }, { day: '2026-12-05', n: -512_300, words: 'CORNER SHOP' }]), 'lined', { plain: true }), text = Buffer.from(pdf).toString('latin1'); assert.ok(text.includes('5,123.00'), 'the figure stands plainly in this paper');
+  const before = face(e), d = await hand(e, new Uint8Array(Buffer.from(text.replaceAll('5,123.00', '5,123:00'), 'latin1'))); assert.ok(d.ok); let last = d; while (last.asks) last = await pick(e, last, 'file');
+  assert.match(last.line!, /^I have kept the file, but I could not read it\. This line on it I could not read: ".*CORNER SHOP.*5,123:00.*"\.$/); assert.equal(face(e), before); assert.equal(stored(e).length, 1);
+});

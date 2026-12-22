@@ -105,7 +105,7 @@ function dated(s: string, p: Pack, near?: Day): { day: Day; rest?: string } | un
   const m = DATED.exec(s), day = m && dayOfText(m[1], p.dates, near);
   return day ? { day, ...(m[2] ? { rest: m[2] } : {}) } : undefined;
 }
-interface Part extends Printed { page: number; y: number; h: number; own: boolean; leans?: true }               // own: its words stand on its own row. leans: it prints no day and takes the one above
+interface Part extends Printed { all: string; page: number; y: number; h: number; own: boolean; leans?: true }               // all: the row as it is printed. own: its words stand on its own row. leans: it prints no day and takes the one above
 /** Which column a cell is in. By what it looks like first, by where it stands second: figures line up on the right, words on the left, and headings do either. */
 function columnFor(c: Cell, heads: Head[], unit: string, p: Pack, near?: Day): Column | undefined {
   const far = (h: Head) => Math.min(Math.abs(h.x - c.x), Math.abs(h.r - c.r), Math.abs((h.x + h.r - c.x - c.r) / 2)), best = (cols: Column[]) => heads.filter((h) => cols.includes(h.col)).map((h) => ({ h, d: far(h) })).sort((a, b) => a.d - b.d)[0];
@@ -129,14 +129,14 @@ function odd(row: Row, p: Pack, near?: Day): boolean {
 /** "14/12/26 UPI-SWIGGY" is two cells that a bank printed as one. */
 const apart = (c: Cell, p: Pack, near?: Day): Cell[] => { const d = dated(c.s, p, near); if (!d?.rest) return [c]; const cut = c.x + (c.r - c.x) * (1 - d.rest.length / c.s.length); return [{ x: c.x, r: cut, s: c.s.slice(0, c.s.length - d.rest.length).trim() }, { x: cut, r: c.r, s: d.rest }]; };
 
-/** The printed lines of one table, wrapped words joined and rows cut by a page put back together. `lost`: rows with a day and no figure. */
-export function linesOf(rows: Row[], parts: Table[], unit: string, p: Pack, near?: Day): { lines: Printed[]; lost: number } {
+/** The printed lines of one table, wrapped words joined and rows cut by a page put back together. `lost`: rows with a day and no figure, as they are printed. */
+export function linesOf(rows: Row[], parts: Table[], unit: string, p: Pack, near?: Day): { lines: Printed[]; lost: string[] } {
   const out: Part[] = [], loose: { page: number; y: number; h: number; x: number; words: string; ref: string; first: boolean }[] = []; let left = Infinity;
   for (const t of parts) {
     for (let i = t.from; i < t.to; i++) {
       const row = rows[i], all = row.cells.map((c) => c.s).join(' ');
       if (row.cells.some((c) => says(p, 'noise', c.s))) continue;
-      const got: Partial<Record<Column, string[]>> = {}, part: Part = { page: row.page, y: row.y, h: row.h, own: false, words: '' }; let x = Infinity;
+      const got: Partial<Record<Column, string[]>> = {}, part: Part = { all, page: row.page, y: row.y, h: row.h, own: false, words: '' }; let x = Infinity;
       for (const c of row.cells.flatMap((c) => apart(c, p, near))) {
         const col = columnFor(c, t.heads, unit, p, near); if (!col || col === 'other') continue; got[col] = [...(got[col] ?? []), c.s];
         if (col === 'text') x = Math.min(x, c.x);
@@ -178,13 +178,13 @@ export function linesOf(rows: Row[], parts: Table[], unit: string, p: Pack, near
     if (w.ref) to.ref = `${to.ref ?? ''}${w.ref}`;
   }
   for (const [l, w] of before) l.words = [...w, l.words].filter(Boolean).join(' ');
-  return { lines: lines.map(({ page: _p, y: _y, h: _h, own: _o, leans: _l, ...l }) => l), lost: out.length - lines.length };
+  return { lines: lines.map(({ page: _p, y: _y, h: _h, own: _o, leans: _l, all: _a, ...l }) => l), lost: out.filter((l) => !hasMoney(l)).map((l) => l.all) };
 }
 /** Rows that look like a payment wherever they stand: a day at one end, words, and something that ends like an amount. For a paper on which no line was read: such a row says that it is not a quiet month. */
-export const unreadIn = (rows: Row[], p: Pack): number => rows.filter((r) => {
+export const unreadIn = (rows: Row[], p: Pack): string[] => rows.filter((r) => {
   const cells = r.cells.flatMap((c) => apart(c, p)), day = (c: Cell | undefined) => !!c && !!dated(c.s, p), rest = cells.filter((c) => !day(c)); if (!(day(cells[0]) || day(cells.at(-1))) || cells.some((c) => isLabel(c.s, p) || says(p, 'noise', c.s))) return false;
   return rest.some((c) => /\p{L}{3}/u.test(c.s)) && rest.some((c) => /\d[.,:;]\s?\d{2}(?!\d)/.test(c.s) && !new RegExp(`^${TIME}$`).test(c.s));
-}).length;
+}).map((r) => r.cells.map((c) => c.s).join(' '));
 const hasMoney = (l: Printed) => l.out !== undefined || l.in !== undefined || l.plain !== undefined;
 
 // ---- labelled values: "Closing balance : 48,200.00", or the value to the right, or under it

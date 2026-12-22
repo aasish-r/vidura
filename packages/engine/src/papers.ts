@@ -68,6 +68,9 @@ function told(c: Ctx, f: Filing): string {
   ].filter(Boolean).join(' ');
 }
 
+/** Which rows of a paper nobody could read, as they are printed on it: she can look at them, and say those payments herself. */
+const unreadRows = (paper: Paper): string => { const rows = paper.ok ? [] : paper.rows ?? [], some = rows.slice(0, 2).map((r) => (r.length > 90 ? `${r.slice(0, 90).trimEnd()}…` : r)); return some.length ? ` ${L.paper.rows(some, rows.length - some.length)}` : ''; };
+
 export function papersOf(o: Reader) {
   /** Papers with a question open. In memory only: a shared file is read again after a restart, and any other can be handed over again. */
   const waiting = new Map<Id, Waiting>(); let era = 0;
@@ -106,10 +109,10 @@ export function papersOf(o: Reader) {
     }
     if (f.already) { putAway(w, ''); return { ok: true, line: L.paper.already }; }
     if (w.answers[SHALL] === 'leave' || (!f.records.length && (paper.ok || settled(w.answers)))) return putAway(w, L.paper.nothingKept);
-    if (!f.records.length) return keepFile(w, paper.ok || paper.why === 'not a statement' ? undefined : paper.why === 'locked' ? L.paper.locked(paper.missing ?? []) : L.paper.notRead);
+    if (!f.records.length) return keepFile(w, paper.ok || paper.why === 'not a statement' ? undefined : paper.why === 'locked' ? L.paper.locked(paper.missing ?? []) : L.paper.notRead + unreadRows(paper));
     const mine = records.map((r) => (r.id === id ? { ...r, ...base(c, w) } : r)), shape = paper.ok ? paper.shape : undefined;
     return o.change(() => {
-      const ch = c.s.commit(c.w.me, [...mine, ...gone(w)]); return { ok: true, change: ch.at, line: paper.ok ? told(c, f) : L.paper.noSum };
+      const ch = c.s.commit(c.w.me, [...mine, ...gone(w)]); return { ok: true, change: ch.at, line: paper.ok ? told(c, f) : L.paper.noSum + unreadRows(paper) };
     }, () => [...(c.s.get(id) ? o.stored(id, w.bytes) : []), ...(w.open ? [] : [mark(w.from)]), ...(shape && !o.shapes().includes(shape) ? [keep('shapes', [shape, ...o.shapes()].slice(0, 10))] : [])]);
   };
   const hand = async (h: Handed, open?: boolean, answers: Answers = {}): Promise<Done> => {

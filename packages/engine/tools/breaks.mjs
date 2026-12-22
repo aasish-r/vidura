@@ -132,8 +132,8 @@ const BREAKS = [
   ["records: a shared text is called a note of theirs", 'packages/engine/src/answers/rows.ts', "(r.via === 'read' && !(isThing(r) && r.role === 'known'))", "false", 'outside', "a text that was shared"],
   ["records: the model is not told who wrote it", 'packages/assistant/src/speak.ts', "`, not their words, ${mask.hide(one(r.by, 60))}`", "''", 'outside', "the model is told whose words"],
   ["records: a line says they said it", 'packages/assistant/src/speak.ts', "if (!YOU_SAID.test(line)) return false;", "return false;", 'outside', "a line that calls them"],
-  ["records: a paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "  if (lost) return 'sums'; ", "  void lost; ", '../money/unread', "an account: one unread row"],
-  ["records: a card's paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "if (lost || (!ls.length && unreadIn(rows, p))) return 'sums';", "void unreadIn; void lost;", '../money/unread', "a card: unread rows"],
+  ["records: a paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "  if (lost.length) return { because: 'sums', rows: lost };", "  void lost;", '../money/unread', "an account: one unread row"],
+  ["records: a card's paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "if (none.length) return { because: 'sums', rows: none };", "void none;", '../money/unread', "a card: unread rows"],
   ["records: a paper that shows no line it could read is a quiet month", 'packages/money/src/table.ts', "return rest.some((c) => /\\p{L}{3}/u.test(c.s))", "return false && rest.some((c) => /\\p{L}{3}/u.test(c.s))", '../money/unread', "a card: unread rows"],
   ["records: said again after Forget is lost", 'packages/core/src/store.ts', "to = new Map(wanted.filter((r) => this.forgotten.has(r.id) && anew(r))", "to = new Map(wanted.filter((r) => this.forgotten.has(r.id) && anew(r) && false)", 'again', "said, forgotten, said again"],
   ["records: a mail brings back what was forgotten", 'packages/core/src/store.ts', "r.via === 'said' || r.via === 'sent'", "r.via === 'said' || r.via === 'read'", 'again', "what a source brings again"],
@@ -142,6 +142,7 @@ const BREAKS = [
   ["records: a record of a broken shape is shown to the pages", 'packages/core/src/store.ts', "if (r.gone || sound(r)) this.odd", "if (r.gone || sound(r) || true) this.odd", 'odd', "a person whose name is a list"],
   ["records: a page that fails on one record stays shut", 'packages/engine/src/calm.ts', "if (id === undefined) throw e;", "throw e;", 'odd', "a zone that is none"],
   ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c)]", "]", 'odd', "a task with a bad date"],
+  ["records: which row of a paper could not be read is not said", 'packages/money/src/statement.ts', "if (lost.length) return { because: 'sums', rows: lost };", "if (lost.length) return 'sums';", 'papers', "shown as it is printed"],
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

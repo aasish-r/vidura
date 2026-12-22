@@ -95,20 +95,79 @@ test('a device that lacks part of a snapshot, and whose own box goes bad: it may
   const n = w.fresh(); await willing(n); n.put('own', { text: 'own' }); await n.sync.push(); spoil(w, -1); await willing(n); w.time += FOLD.mine + 1; assert.equal(n.sync.foldDue(), true, 'its own box went bad, and the others need it'); assert.equal(await n.sync.fold(), false, 'but it has not got everything itself');
   for (let i = 0; i < 6; i++) { w.time += FOLD.others + FOLD.mine; await willing(a, n); } assert.deepEqual([a.texts('own'), n.core.recs.size, a.sync.lacks, n.sync.lacks, w.differed], [['own'], 7, false, false, 0]); assert.equal(all(a.core), all(n.core));
 });
+/** A story told in steps, each `who what id at`: a, b and c write, read, fold and forget, and in between a box or a part of the snapshot goes bad. `late`: one of the newest boxes, where
+ *  the devices tell each other what they lack. `leave`, `join`: somebody is taken out, or a new device comes in. */
+interface Step { who: number; what: string; id: string; at: number }
+const story = (s: string): Step[] => s.split(',').map((x) => { const [who, what, id = 'p', at = '0'] = x.trim().split(' '); return { who: 'abc'.indexOf(who), what, id, at: Number(at) }; });
+async function lived(steps: Step[]): Promise<World> {
+  const w = new World(), replaced = new Set<string>(), wait = async () => { for (let i = 0; i < 6; i++) { w.time += FOLD.others + FOLD.mine; await willing(...w.devices); } }; let n = 0;
+  for (const s of steps) {
+    const d = w.devices[s.who % w.devices.length], { log } = w.space; w.time += 1000;
+    if (s.what === 'write') { for (const o of d.put(s.id, { text: `${s.id}${n++}` }).ops) for (const x of o.over ?? []) replaced.add(`${o.id} ${x}`); await d.sync.push(); await willing(d); } else if (s.what === 'round') await willing(d); else if (s.what === 'reopen') w.devices[w.devices.indexOf(d)] = d.reopened();
+    else if (s.what === 'forget') { if (d.core.find(s.id)) { d.forget(s.id); await willing(d); } } else if (s.what === 'fold') { await willing(d); if (await d.sync.fold()) await willing(d); }
+    else if (s.what === 'hole') hole(w, s.at);
+    else if (s.what === 'leave') { if (w.devices.length > 2) { w.inside.delete(d.seat.me); w.devices.splice(w.devices.indexOf(d), 1); } } else if (s.what === 'join') { if (w.nextSpare < 9) { const x = w.fresh(); w.devices.push(x); await willing(x); } }
+    // Only one that its writer still has, unless that one leaves.
+    else if (log.length) spoil(w, s.what === 'late' ? -1 - s.at % log.length : s.at % log.length);
+  }
+  const words = (d: Device) => ['p', 'q', 'r', 's'].flatMap((x) => [x, `${x}~2`]).flatMap((id) => Object.keys(d.words(id)).map((at) => ({ id, at }))), stood = w.devices.flatMap(words); await wait();
+  // What somebody here had is with everybody now, unless it was replaced or forgotten. And what was replaced stands beside its successor nowhere.
+  for (const { id, at } of stood) if (!replaced.has(`${id} ${at}`)) for (const d of w.devices) assert.ok(at in d.words(id) || d.core.forgotten.has(id), `${id} ${at} was lost`);
+  for (const d of w.devices) { assert.deepEqual([d.sync.fault, d.sync.differs, d.sync.waiting], [null, false, 0]); assert.equal(all(d.core), all(w.devices[0].core)); for (const { id, at } of words(d)) for (const x of d.core.log.get(at)?.ops ?? []) if (x.id === id && x.f === 'text') for (const y of x.over ?? []) assert.ok(!(y in d.words(id)), 'a replaced word is back'); }
+  assert.equal(w.differed, 0, 'not even for a moment'); return w;
+}
+/** What is forgotten after all this still leaves the server: somebody may fold. */
+const folds = async (w: World) => { const [d] = w.devices; d.put('last', { text: 'last' }); d.forget('last'); const at = w.space.head; for (let i = 0; i < 6; i++) { w.time += FOLD.others + FOLD.mine; await willing(...w.devices); } assert.ok((w.space.live?.upto ?? 0) > at, 'nobody folds any more'); };
+const hole = (w: World, at: number) => { const { boxes } = w.space.live ?? {}, i = at % (boxes?.size || 1), box = boxes?.get(i); if (boxes && box) boxes.set(i, box.map((x, k) => (k === 40 ? x ^ 1 : x)) as never); };
+// Both found by the random test below. The box in which a device said what it lacks went bad as well, so nobody heard it, and each waited for the others.
+const UNHEARD = ['c write s,a write p,a fold,a hole,a write p,c forget s,b round,a spoil p 6,a forget p,a write p,a write p,a spoil p 4,a write p', 'c write p,c fold,a hole,a write p,b write p,a spoil p 1,c fold,a spoil p 5,a write p,a write p,a write p,a write p'];
+for (const [i, s] of UNHEARD.entries()) test(`what a device said in a box that went bad is said again, and all hold the same in the end (${['a forget was in one of them', 'words were in all of them'][i]})`, async () => { const w = await lived(story(s)); assert.deepEqual(w.devices.map((d) => d.sync.lacks), [false, false, false]); await folds(w); });
 test('whatever box is spoiled, and whoever reads it: as long as one device has it, all hold the same in the end', async () => {
   await fc.assert(fc.asyncProperty(fc.array(fc.record({ who: fc.nat(2), what: fc.constantFrom('write', 'write', 'round', 'spoil', 'hole', 'forget', 'fold', 'reopen'), id: fc.constantFrom('p', 'q', 'r', 's'), at: fc.nat(6) }), { minLength: 5, maxLength: 40 }), async (steps) => {
-    const w = new World(); let n = 0;
-    for (const s of steps) {
-      const d = w.devices[s.who]; w.time += 1000;
-      if (s.what === 'write') { d.put(s.id, { text: `${s.id}${n++}` }); await d.sync.push(); await willing(d); } else if (s.what === 'round') await willing(d); else if (s.what === 'reopen') w.devices[s.who] = d.reopened();
-      else if (s.what === 'forget') { if (d.core.find(s.id)) { d.forget(s.id); await willing(d); } } else if (s.what === 'fold') { await willing(d); if (await d.sync.fold()) await willing(d); }
-      else if (s.what === 'hole') { const { boxes } = w.space.live ?? {}, i = s.at % (boxes?.size || 1), box = boxes?.get(i); if (boxes && box) boxes.set(i, box.map((x, k) => (k === 40 ? x ^ 1 : x)) as never); }
-      // Only one that its writer still has, and that is every one of them here: nobody loses a phone in this story.
-      else if (w.space.log.length) spoil(w, s.at % w.space.log.length);
-    }
-    for (let i = 0; i < 6; i++) { w.time += FOLD.others + FOLD.mine; await willing(...w.devices); }
-    const [a, b, c] = w.devices; for (const d of [a, b, c]) assert.deepEqual([d.sync.fault, d.sync.lacks, d.sync.differs, d.sync.waiting], [null, false, false, 0]); assert.equal(all(a.core), all(b.core)); assert.equal(all(c.core), all(b.core)); assert.equal(w.differed, 0, 'not even for a moment');
-  }), { numRuns: RUNS });
+    const w = await lived(steps); assert.deepEqual(w.devices.map((d) => d.sync.lacks), [false, false, false]);
+  }), { numRuns: RUNS, examples: UNHEARD.map((s) => [story(s)]) });
+});
+test('whatever box is spoiled, and whoever leaves or comes: those who are there hold the same in the end, lose nothing that one of them has, and somebody folds', async () => {
+  // It begins where it is hardest, with a snapshot that has a hole, and most of what goes bad is what the devices said about that.
+  await fc.assert(fc.asyncProperty(fc.array(fc.record({ who: fc.nat(2), what: fc.constantFrom('write', 'write', 'write', 'round', 'round', 'late', 'late', 'late', 'spoil', 'hole', 'fold', 'forget', 'leave', 'join'), id: fc.constantFrom('p', 'q'), at: fc.nat(3) }), { minLength: 5, maxLength: 22 }), async (steps) => {
+    await folds(await lived([...story('a write p,a fold,a hole'), ...steps]));
+  }), { numRuns: Math.ceil(RUNS / 2) });
+});
+
+// ---- nobody has everything ----
+
+/** One device wrote a snapshot, part `at` of it went bad, and two or three others have met that and said yes. Each has words of its own. */
+async function parted(at: number, more = false) {
+  const w = new World(), [a, b, c] = w.devices, some = [b, c]; for (const x of ['p', 'q', 'r']) a.put(x, { text: x }); await a.sync.round(); assert.ok(await a.sync.fold()); hole(w, at); await a.sync.push(); if (more) some.push(w.fresh());
+  for (const [i, d] of some.entries()) { d.put(`own${i}`, { text: `own${i}` }); await willing(d); } return { w, a, b, c, some };
+}
+test('no device has everything, because the one that wrote it down is gone: what each has is put together, and then it is over', async () => {
+  for (const at of [0, 1]) for (const more of [false, true]) {
+    const { w, some } = await parted(at, more); w.inside.delete(0); w.devices = some; await willing(...some); assert.ok(some.every((d) => d.sync.lacks)); const [b] = some; b.put('q', { text: 'second' }); b.put('q', { text: 'third' }); b.put('away', { text: 'away' }); b.forget('away');
+    for (let i = 0; i < 6; i++) { w.time += FOLD.others + FOLD.mine; await willing(...some); }
+    for (const d of some) { assert.deepEqual([d.sync.lacks, d.sync.differs, d.sync.fault], [false, false, null]); assert.equal(all(d.core), all(b.core)); assert.deepEqual(some.map((_, i) => d.texts(`own${i}`)), some.map((_, i) => [`own${i}`])); assert.ok(d.texts('q').includes('third') && !d.texts('q').includes('second')); assert.ok(d.core.forgotten.has('away')); }
+    await folds(w); const n = w.fresh(); await n.sync.round(); assert.deepEqual([n.sync.fault, n.sync.lacks, n.sync.differs], [null, false, false], 'a new device is not stopped any more'); assert.equal(all(n.core), all(b.core)); n.put('new', { text: 'new' }); await rounds(n, b); assert.deepEqual(b.texts('new'), ['new']); assert.equal(w.differed, 0);
+  }
+});
+test('nobody begins with less while one device may have more, and not before a day has passed', async () => {
+  const { w, a, b, c } = await parted(1), { live } = w.space; await willing(b, c); w.time += 30 * FOLD.others; for (let i = 0; i < 3; i++) await willing(b, c); assert.equal(await b.sync.fold(), false); assert.equal(w.space.live, live, 'the one who has it may only be asleep');
+  const early = await parted(1), [x, y] = early.some; early.w.inside.delete(0); await willing(x, y); const met = early.w.time; early.w.time = met + FOLD.others - 1; assert.equal(await x.sync.fold(), false, 'the others may still find one that has it'); early.w.time = met + FOLD.others; assert.equal(await x.sync.fold(), true); void a;
+});
+test('one who sleeps while the records are put together adds its own when it wakes, and if it is taken out the others go on', async () => {
+  for (const out of [false, true]) {
+    const { w, some } = await parted(1, true), [b, c, d] = some; w.inside.delete(0); await willing(...some); for (let i = 0; i < 4; i++) { w.time += FOLD.others + FOLD.mine; await willing(b, c); } assert.deepEqual([b.sync.lacks, c.sync.lacks], [true, true], 'its records are not in yet'); assert.deepEqual([b.texts('own1'), c.texts('own0')], [['own1'], ['own0']]); assert.equal(all(b.core), all(c.core));
+    if (out) w.inside.delete(3); w.devices = out ? [b, c] : [b, c, d]; for (let i = 0; i < 4; i++) { w.time += FOLD.others + FOLD.mine; await willing(...w.devices); } for (const x of w.devices) { assert.deepEqual([x.sync.lacks, x.sync.differs], [false, false]); assert.equal(all(x.core), all(b.core)); } assert.equal(w.differed, 0); await folds(w);
+  }
+});
+test('one that has everything and hears that the others began without it: its records go in, and nothing it has is lost', async () => {
+  // c said that it lacks a part, and then read it after all from what a wrote once more. The others know only what c said.
+  const w = new World(), [a, b, c] = w.devices; for (const x of ['p', 'q', 'r']) a.put(x, { text: x }); await a.sync.round(); await b.sync.round(); assert.ok(await a.sync.fold()); hole(w, 1); await a.sync.push(); await willing(c); await rounds(a); w.time += FOLD.mine + 1; await rounds(a); await willing(c); assert.deepEqual([c.sync.lacks, c.texts('q')], [false, ['q']]);
+  hole(w, 1); const n = w.fresh(), m = w.fresh(); await willing(n, m, n); for (const i of [0, 1]) w.inside.delete(i); c.sync.goOn(); w.time += FOLD.others; const box = n.sync as unknown as { foldDue(): boolean }; if (box.foldDue()) await n.sync.fold(); w.devices = [n, m, c]; for (let i = 0; i < 5; i++) { w.time += FOLD.others + FOLD.mine; await willing(n, m, c); }
+  for (const d of w.devices) { assert.deepEqual([d.texts('q'), d.sync.lacks, d.sync.differs], [['q'], false, false]); assert.equal(all(d.core), all(c.core)); }
+});
+test('a device that lacks a box, whose writer is gone, still writes everything it has down for one that met a hole', async () => {
+  const w = new World(), [a, b, c] = w.devices; w.inside.delete(0); void a; c.put('x', { text: 'x' }); await c.sync.push(); spoil(w, 0); b.put('y', { text: 'y' }); await willing(b, c); w.inside.delete(2); w.time += 2 * FOLD.others; await willing(b); assert.ok(w.space.live); hole(w, 0); const n = w.fresh(); await willing(n); assert.deepEqual(n.texts('y'), []);
+  for (let i = 0; i < 4; i++) { w.time += FOLD.others + FOLD.mine; await willing(b, n); } assert.deepEqual(n.texts('y'), ['y']); assert.equal(all(n.core), all(b.core));
 });
 
 // ---- what else stopped sync for good, or said nothing ----

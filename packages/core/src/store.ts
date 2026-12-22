@@ -389,10 +389,19 @@ export class Store {
   }
   /** Only these are still lacking: the others came with a snapshot. */
   lacking(ids: string[]): void { this.gaps = this.gaps.filter((g) => ids.includes(g.id)); this.dirty.seen = true; }
+  /** What one of the two has read is known, so only what neither has read stays a hole. After its newest stamp a side has read nothing. */
+  private neither(theirs: Map<string, Stamp>, gaps: Gap[]): Gap[] {
+    const out = new Map<string, Gap>(), open = (seen: Map<string, Stamp>, d: string): Gap => ({ id: '', d, from: seen.get(d) ?? '' });
+    for (const d of new Set([...this.gaps, ...gaps].map((g) => g.d))) if (d !== this.device)
+      for (const a of [...this.gaps.filter((g) => g.d === d), open(this.seen, d)]) for (const b of [...gaps.filter((g) => g.d === d), open(theirs, d)]) {
+        const id = a.id || b.id, from = a.from > b.from ? a.from : b.from, to = !a.to || (b.to && b.to < a.to) ? b.to : a.to, over = [...new Set([...a.over ?? [], ...b.over ?? []])];
+        if (id && (!to || from < to)) out.set(`${id} ${d} ${from} ${to}`, { id, d, from, ...(to ? { to } : {}), ...(over.length ? { over } : {}) });
+      }
+    return [...out.values()];
+  }
   /** Every change up to these stamps has been taken in, device by device, but for `gaps`. */
   saw(theirs: Iterable<[string, Stamp]>, gaps: Gap[] = []): void {
-    this.dirty.seen = true;
-    for (const g of gaps) { const own = this.gaps.find((x) => x.id === g.id && x.d === g.d); if (own) { own.to ??= g.to; if (g.over) own.over = [...new Set([...own.over ?? [], ...g.over])]; } else if (g.d !== this.device) this.gaps.push(structuredClone(g)); }
+    this.dirty.seen = true; this.gaps = this.neither(new Map(theirs), gaps);
     for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, timeOf(at)); }
   }
 

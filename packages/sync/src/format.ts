@@ -8,13 +8,14 @@ export const FORMAT = 1;
 
 /** Said by the device that folded: this is what its records looked like after row `upto`. Every device compares. */
 /** `lost`: it went on without these boxes, which it could not open (Sync.goOn). Nobody compares with such records, and a device that has one of the boxes folds again. */
-export interface Fold { upto: number; face: string; lost?: Lost[] }
+/** `pool`: no device had everything, so this holds what these devices had, by number, and the others add theirs. Once all are in, it is a snapshot like any other. */
+export interface Fold { upto: number; face: string; lost?: Lost[]; pool?: number[] }
 /** A box by its writer's number and its own. */
 export type Lost = [dev: number, n: number];
 /** `forgets`: something in here is a forget, so the log must be folded within the day. `wants`: this device lacks these boxes, and asks one that has them to fold. `lacksMore`: part of a snapshot was lost to it as well, so it may lack anything. `has`: another device lacks these, and this one has them. */
 export interface Box { changes: Bytes[]; forgets?: boolean; fold?: Fold; wants?: Lost[]; lacksMore?: true; has?: Lost[] }
-/** `read`: per device, the number of its last box inside this snapshot. */
-export interface Head { face: string; read: Record<string, number>; lost?: Lost[] }
+/** `read`: per device, the number of its last box inside this snapshot. `loose`: of some devices nobody knows that number any more. */
+export interface Head { face: string; read: Record<string, number>; lost?: Lost[]; pool?: number[]; loose?: true }
 /** `head` is in part 0 only. */
 export interface Part { head?: Head; body: Bytes }
 

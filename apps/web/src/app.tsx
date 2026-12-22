@@ -1,0 +1,59 @@
+import type { FunctionComponent } from 'preact';
+import { COPY } from './copy.ts';
+import { failed, status } from './engine.ts';
+import { Announcer } from './parts/announce.tsx';
+import { Words, wide } from './parts/frame.tsx';
+import { Button } from './parts/words.tsx';
+import { over, place } from './router.ts';
+import type { Place, PlaceName } from './routes.ts';
+import { draft } from './say/say.ts';
+import { SayBar } from './say/say-bar.tsx';
+import { BellScreen } from './screens/bell/bell.tsx';
+import { DayScreen, NightScreen } from './screens/day/day.tsx';
+import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
+import type { Left } from './screens/left.ts';
+import { TurnScreen } from './screens/say/turn.tsx';
+import { TaskScreen, TasksScreen } from './screens/tasks/tasks.tsx';
+import { WeekScreen } from './screens/week/week.tsx';
+
+type ScreenFor<K extends PlaceName> = FunctionComponent<{ at: Extract<Place, { to: K }> }>;
+
+/** Every place and its screen. It does not compile if a place in the contract has no screen and is not in the list of what is left. */
+const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
+  today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
+  tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
+};
+
+function Screen() {
+  const at = place.value;
+  if (wide.value && (at.to === 'today' || at.to === 'day')) return <WeekScreen day={at.to === 'day' ? at.day : undefined} />;
+  const Here = SCREENS[at.to as keyof typeof SCREENS] as FunctionComponent<{ at: Place }>;
+  return <Here at={at} />;
+}
+
+/** In place of the screens when the records are not at hand. It never looks like a new beginning. */
+const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
+  <main class="cannot">
+    <h1 class="voice">{COPY.trouble[why]}</h1>
+    {why !== 'elsewhere' && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
+  </main>
+);
+
+export function App() {
+  const at = place.value, faded = over.value && !draft.value;
+  const trouble = status.value?.trouble;
+  if (failed.value || trouble) return <CannotOpen why={trouble ?? 'broken'} />;
+  if (!wide.value) return <><main class={faded ? 'phone faded' : 'phone'} inert={faded}><Screen /></main><SayBar /><Announcer /></>;
+  const day: Place = at.to === 'day' ? at : { to: 'today' };
+  return (
+    <>
+      <SayBar />
+      <div class={faded ? 'laptop faded' : 'laptop'} inert={faded}>
+        <header><span class="wordmark">Vidura</span><Words /></header>
+        <section class="day-side" aria-label="The day"><DayScreen at={day} /></section>
+        <main><Screen /></main>
+      </div>
+      <Announcer />
+    </>
+  );
+}

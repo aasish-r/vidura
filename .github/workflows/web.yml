@@ -1,0 +1,52 @@
+name: Web app
+on:
+  push:
+    branches: ['build/**', main]
+    paths: ['apps/web/**', 'packages/**', 'docs/design/tokens.json', '.github/workflows/web.yml', 'package-lock.json']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: 'web-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node apps/web/tools/colours.ts
+      - name: Build, and weigh the first screen
+        working-directory: apps/web
+        run: npx vite build && npm run size
+      - name: Build again with the page of parts
+        working-directory: apps/web
+        run: npx vite build --mode pictures
+      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 6
+      - name: Pictures, behaviour and accessibility
+        working-directory: apps/web
+        run: npm run pictures
+      - name: Contact sheets
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: node e2e/sheet.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: pictures, path: apps/web/pictures, retention-days: 14, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+  # Breaks one rule at a time and expects its test to fail.
+  breaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        timeout-minutes: 6
+      - run: node e2e/breaks.mjs
+        working-directory: apps/web

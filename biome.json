@@ -10,7 +10,7 @@
       "packages/**",
       "apps/**",
       "workers/**",
-      "!**/android/**",
+      "!apps/android/app/src/main/assets",
       "!packages/engine/vendor"
     ]
   },
@@ -36,12 +36,25 @@
     {
       "includes": [
         "**/test/**",
-        "**/tools/**"
+        "**/tools/**",
+        "**/e2e/**"
       ],
       "linter": {
         "rules": {
           "suspicious": {
             "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/*.css"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
           }
         }
       }

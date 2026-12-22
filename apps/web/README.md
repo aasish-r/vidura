@@ -1,0 +1,59 @@
+# The web app, which is also the phone app's screens
+
+Vite and Preact with signals. `npm run dev -w apps/web`, then open `/?demo` for Meera's life, in memory. Plain `/` is a person's own records. `/?demo=2026-12-18T07:10` opens it at that moment.
+
+## Adding a screen
+
+1. **Its place** is in the contract (`Go` in `packages/engine/src/api.ts`). `src/routes.ts` gives it an address, and will not compile until it does. Everything sits after the `#`, so no server ever sees which record was open.
+2. **Its file** goes in the folder of its area: `src/screens/track`, `notes`, `you` or `first`. It gets `at`, the place.
+   Then take its name out of `src/screens/left.ts`. Until then nobody can reach the page: no link, no word in the bar, and its address opens the day. After that `src/app.tsx` does not compile until the page is in `SCREENS`. If the first screen's script grows too large, fetch the area with `import()` when it is first opened.
+3. **Its words and figures** come from a view. A screen never works out a total, a date or a sentence. If one is missing, the view gives it.
+
+```tsx
+export function HealthScreen() {
+  const v = useView('health', {});                       // drawn again by itself when the records change
+  return (
+    <Page ready={!!v}>
+      <BackBar />
+      <Title>Health</Title>
+      {v?.line && <div class="line"><Voice>{v.line}</Voice></div>}
+      {v && <div class="gutter"><GroupHead name="Medicines" /><Rows>{v.medicines.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
+    </Page>
+  );
+}
+```
+
+`Page` puts the reader back where they were, moves a screen reader to the first line, and names the window. Draw it at once and fill it when `v` is there: no spinner, no skeleton. A page of one of the four words starts with `<TopBar />`, an opened thing with `<BackBar />`. The say bar is already there.
+
+## The parts
+
+`parts.html` shows them all (`npx vite`, then `/parts.html`).
+
+| File | What is in it |
+| --- | --- |
+| `parts/frame.tsx` | `Page`, `TopBar`, `BackBar`, `SubWords`, and `wide`, true from 840 px |
+| `parts/words.tsx` | `Voice` (Vidura speaking), `Title`, `Said`, `Card`, `Button`, `Pair`, `Undo`, `Segmented`, `Field`, `FootNote`, `Hidden` |
+| `parts/rows.tsx` | `DayRow`, `NowRow`, `SleepBand`, `StripRow`, `ListRow`, `TaskRow`, `GroupHead`, `Facts` |
+| `parts/drawing.tsx` | `Lanes` and `Lane`, `LineSpark`, `Bars`, `ShareBar` |
+| `parts/futures.tsx`, `timetable.tsx` | Two futures with "It costs"; the week |
+| `parts/link.tsx` | `To`, a real link to a place |
+| `engine.ts` | `useView`, `run` for a command, `status` |
+| `say/` | `send` a sentence; `offer` puts words in the bar and sends nothing |
+
+## Rules the build checks
+
+- Colours are roles from `docs/design/tokens.json`: `var(--ink)`. A raw colour fails `npm run lint`. Type is `font: var(--type-body)`.
+- Text sizes are `rem`. Heights are `min-height`. From about 130% text, `[data-text='large']` stacks what stood side by side.
+- Fixed words live in `copy.ts`. What Vidura says comes from the engine.
+- No inline script or style tag, and no `innerHTML`: the page's policy refuses them. `style={{ width }}` is fine. A worker's address goes through `ownScript`.
+- The first screen's script stays under 90 KB compressed, without the engine (`npm run size`).
+
+## Pictures
+
+Every push to `build/**` draws each screen in Chromium and WebKit: light, dark and 200% text at 390 × 844, and 1360 × 900. It runs axe, checks that nothing is wider than the page, and puts each picture beside the drawn one in `pictures/sheets`. Fetch them with `gh run download <run> -n pictures`. Add a screen to `e2e/screens.ts` and it is in all of them. Browsers do not run on the shared laptop.
+
+`e2e/breaks.mjs` breaks one rule at a time in CI and expects its test to fail. A new promise gets a line there.
+
+## The demo
+
+`/?demo` is Meera's life in the real engine, in memory. `src/demo/life.ts` makes up one thing only: the model, because a demo has no account to ask one with. A few sentences have their reading written there. Any other sentence that the device cannot read by itself is kept, and says so. `/?demo=2026-12-18T07:10` opens the next morning, after she has lived the evening.

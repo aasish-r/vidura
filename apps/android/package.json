@@ -1,0 +1,4 @@
+{ "name": "@vidura/android", "version": "0.0.0", "private": true, "type": "module",
+  "scripts": { "build": "node build.ts" },
+  "dependencies": { "@capacitor/android": "9.2.0", "@vidura/phone": "*" },
+  "devDependencies": { "vite": "8.4.5" } }

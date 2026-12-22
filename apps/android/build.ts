@@ -1,0 +1,41 @@
+// Puts the web app's build into the Android project: the files as they are, the page with its rules inside it, and the readers as one
+// script for work with no screen. This is all that Capacitor's own tool would do for us.
+//   npm run build -w @vidura/web && node apps/android/build.ts
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'vite';
+import { site } from '../front/build.ts';
+import { POLICY } from '../front/policy.ts';
+
+/** The rules of the web page, with two changes. The page is served from inside the app, so Vidura's own address has to be named. And
+ *  `frame-ancestors` works only in a header; nothing can put a web view's page in a frame. */
+export function policy(host: string): string {
+  return POLICY.split('; ').filter((p) => !p.startsWith('frame-ancestors')).map((p) => (p === "connect-src 'self'" ? `${p} https://${host} wss://${host}` : p)).join('; ');
+}
+
+/** In the shell there is no server to send the rules in a header, so they stand in the page, before anything they are about. */
+export function page(html: string, rules: string): string {
+  const out = html.replace('<meta charset="utf-8" />', (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${rules}" />`);
+  if (out === html) throw new Error('the page has no place for its rules');
+  return out;
+}
+
+/** Shown instead of the app when the phone's web view is too old to hold the records. It uses nothing new and nothing from outside. */
+const OLD = `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="color-scheme" content="light dark" />
+<title>Vidura</title></head><body><h1>One update first</h1><p>Vidura needs a newer <b>Android System WebView</b>, version 144 or later. It is in the Play Store, and free.</p><p>Your records are untouched.</p></body></html>
+`;
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const here = import.meta.dirname, web = join(here, '../web/dist'), assets = join(here, 'app/src/main/assets'), out = join(assets, 'public');
+  if (!existsSync(join(web, 'index.html'))) throw new Error('build the web app first');
+  const host = site(readFileSync(join(here, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(here, '../front/android.json'), 'utf8')).hosts[0];
+  rmSync(out, { recursive: true, force: true });
+  // The service worker keeps a web page working without a connection. In the app every file is on the phone already.
+  cpSync(web, out, { recursive: true, filter: (f) => !/[\\/](sw\.js|\.vite|app\.webmanifest)$/.test(f) });
+  writeFileSync(join(out, 'index.html'), page(readFileSync(join(web, 'index.html'), 'utf8').replace(/\s*<link rel="manifest"[^>]*>/, ''), policy(host)));
+  writeFileSync(join(out, 'old.html'), OLD);
+  await build({ configFile: false, logLevel: 'warn', build: {
+    outDir: assets, emptyOutDir: false, target: 'chrome144', lib: { entry: join(here, '../../packages/phone/src/background.ts'), formats: ['iife'], name: 'vidura', fileName: () => 'background.js' },
+  } });
+}

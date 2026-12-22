@@ -7,7 +7,7 @@
   "workspaces": ["packages/*", "apps/*", "workers/*"],
   "scripts": {
     "types": "tsc --noEmit && tsc --noEmit -p workers",
-    "lint": "biome lint .",
+    "lint": "node apps/web/tools/colours.ts && biome lint .",
     "test": "node --test 'packages/*/test/**/*.test.ts' 'workers/*/test/**/*.unit.test.ts' 'apps/*/test/**/*.test.ts'",
     "test:workers": "vitest run --root workers",
     "check": "npm run types && npm run lint && npm test && npm run test:workers"

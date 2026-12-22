@@ -12,7 +12,7 @@ import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
 import { count, say, type Voice, voiceFor } from './lines.ts';
 import { begins, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
-import { doseAt, doseIn, ended, leftOut, marked, overdose, timesADay, tookIt, unnamed } from './medicine.ts';
+import { doseAt, doseIn, ended, leftOut, marked, overdose, spokenOf, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
 import { gap } from './moments.ts';
 import { read as readHere } from './reader.ts';
 import { eitherHour } from './shapes.ts';
@@ -85,7 +85,7 @@ export async function again(said: string, before: { change?: string; deeds: Deed
   const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if (!('reading' in got)) return null;
   const { reading } = got;
   if (!before.change) return carryOut(reading, text, h, mask, v, keep, sent);
-  if (reading.acts.some((a) => a.do === 'care')) return care(keep, h, v);
+  if (reading.acts.some((a) => a.do === 'care' || tooMany(a, text, h.me.medicines, namesOf(h.me)))) return care(keep, h, v);
   const plan = await resolve(reading, text, h, mask, v, sent);
   // Filed as heard, and read the same way now: there is nothing to say. A question is not worth raising either, because the first reading still stands.
   if (!plan.deeds.length || plan.question || same(before.deeds, plan.deeds)) return null;
@@ -185,7 +185,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       continue;
     }
     // The record says what is a medicine, so what is marked, moved or left out is looked for among the medicines first, and by its own name.
-    const meds = h.me.medicines ?? [], it = IT.test(d.what.trim()) && !d.who ? meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id) : undefined, dose = !meds.length || !['log', 'move', 'done', 'drop'].includes(d.do) ? undefined : it ? { m: it, name: it.name } : d.do === 'log' && ALONE.test(said.trim()) ? { name: '' } : marked({ ...d, ...(a.amount ? { measure: parseMeasure(a.amount) ?? { text: a.amount } } : {}) }, said, meds);
+    const meds = h.me.medicines ?? [], it = IT.test(d.what.trim()) && !d.who ? meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id) : undefined, dose = !meds.length || !['log', 'move', 'done', 'drop'].includes(d.do) ? undefined : it ? { m: it, name: it.name } : d.do === 'log' && ALONE.test(said.trim()) ? { name: '' } : (d.do === 'move' || d.do === 'drop') && !spokenOf(said, meds, nearDose(h.me)) ? undefined : marked({ ...d, ...(a.amount ? { measure: parseMeasure(a.amount) ?? { text: a.amount } } : {}) }, said, meds);
     if (dose) {
       const m = dose.m, day = d.do === 'log' || d.do === 'done' ? (when.day && when.day < h.me.today ? when.day : h.me.today) : when.day;
       if (!m && d.do !== 'log' && d.do !== 'done') { const each = meds.filter((o, i) => meds.findIndex((q) => q.name === o.name) === i).slice(0, 5); wonder(say('whichOne', {}, v), each.map((o, i) => ({ key: `o${i + 1}`, label: o.name, deeds: [{ ...d, id: o.id, dose: o.name, what: o.name, when: d.do === 'drop' && !ended(said) ? { ...when, day: day ?? h.me.today } : when }] }))); continue; }
@@ -280,7 +280,7 @@ function fillIn(text: string, p: Pending, h: Hands): Deed | undefined {
 // ---- Doing it
 
 async function carryOut(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, keep: string, sent: Answer['sent'], heard = false): Promise<Answer> {
-  if (r.acts.some((a) => a.do === 'care')) return { ...care(keep, h, v), sent };
+  if (r.acts.some((a) => a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me)))) return { ...care(keep, h, v), sent };
   const p = await resolve(r, said, h, mask, v, sent), quiet = plainVoice(v), first = p.cannot[0], base = { ...nothing(keep), sent };
   if (p.undo && !p.deeds.length) return { ...base, state: 'done', line: await h.undo() ? say('undone', {}, quiet) : say('nothingToUndo', {}, quiet) };
   if (heard) for (const d of p.deeds) d.heard = true;

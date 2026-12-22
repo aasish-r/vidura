@@ -11,7 +11,7 @@ import type { Relay } from '../src/relay.ts';
 import { agenda, medicine } from './medicines.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
-const START = Date.parse('2026-12-17T16:40:00+05:30'), TODAY = '2026-12-17', RUNS = Number(process.env.RUNS ?? 200), LIVES = Math.max(5, Math.round(RUNS / 40)), STEPS = 45;
+const START = Date.parse('2026-12-17T16:40:00+05:30'), TODAY = '2026-12-17', RUNS = Number(process.env.RUNS ?? 600), LIVES = Math.max(5, Math.round(RUNS / 40)), STEPS = 45, FROM = Number(process.env.SEED ?? 1);
 /** The same dice on every machine, so that a life that fails can be lived again by its number. */
 const dice = (seed: number) => { let x = seed * 2_654_435_761 >>> 0 || 1; const next = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 2 ** 32; }; return { n: (k: number) => Math.floor(next() * k), of: <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)] }; };
 type Dice = ReturnType<typeof dice>;
@@ -40,6 +40,10 @@ const command = (d: Dice, e: Host, doses: Set<string>): Command | undefined => {
   return d.of<() => Command | undefined>([() => ({ do: 'clear', day }), () => ({ do: 'place', ids: 'all', from: TODAY, to: addDays(TODAY, 6) }), () => row && { do: 'move', id: row.id, day, at: d.of(CLOCKS) }, () => row && { do: 'move', id: row.id, day: null }, () => row && { do: 'tick', id: row.id, done: true }, () => ({ do: 'edit', id: t.id, set: { name: d.of(['Tablet', 'Something else', 'BP']) } }), () => ({ do: 'forget', id: t.id }), () => ({ do: 'write', text: 'Asked the doctor about the tablets' })])();
 };
 const copy = (from: Store, device: string): Store => { const s = new Store(device, () => START); s.join(from.snapshot()); return s; };
+/** Does the sentence itself speak of a medicine? One that does not is misread now and then, and the model names a medicine for it. */
+const spoken = (words: string, all: string[]) => /tablet|insulin/i.test(words) || all.some((n) => words.includes(n));
+/** The reading of the sentence that is asked about, with stand-ins where the names were. */
+const ofSentence = (read: [string, Act[]][], said: string): Act[] | undefined => { const like = new RegExp(`^${said.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\b(?:N|P|PLACE)\d+\b/g, '.+')}$`, 'i'); return read.find(([words]) => like.test(words))?.[1]; };
 /** Every ring of every medicine: which minute, how often, and for how many. */
 const ringing = async (e: Host, names: string[]) => {
   const a = await agenda(e), own = a.entries.filter((x) => x.about?.startsWith('dose@'));
@@ -50,25 +54,29 @@ const states = (s: Store, doses: Set<string>) => s.between(TODAY, addDays(TODAY,
 
 test('whatever else is said and done, every medicine rings as before', async () => {
   let steps = 0, plans = 0; const did = new Set<string>();
-  for (let seed = 1; seed <= LIVES; seed++) {
+  for (let seed = FROM; seed < FROM + LIVES; seed++) {
     const d = dice(seed), names = Array.from({ length: 1 + d.n(3) }, (_, i) => NAMES[(seed * 5 + i * 3) % NAMES.length]), recs: Rec[] = names.flatMap((n, i) => medicine(n, d.of(HOURS), d.n(4) ? { rule: { freq: 'day', from: '2026-12-01', at: d.of(HOURS), ...(d.n(2) ? { minutes: 60 } : {}) } } : { rule: { freq: 'week', on: [d.n(7), 5], from: '2026-12-01', at: d.of(HOURS) } }, `med${i}`));
-    const bytes = dice(seed + 7_777); let next: Act[] = []; const relay: Relay = async (job) => bytes.n(6) === 0 ? { ok: false, why: 'offline' } : job === 'understand' ? { ok: true, out: { acts: next, unsure: 'none' } } : { ok: false, why: 'late' }, make = (records?: Store, zone?: string) => demoEngine({ relay, random: (k) => Uint8Array.from({ length: k }, () => bytes.n(256)), clock: () => START, place: () => ({ kind: 'phone' as const }), ...(records ? { records } : {}), ...(zone ? { zone } : {}) });
+    const bytes = dice(seed + 7_777); let next: Act[] = []; const read: [string, Act[]][] = [], hear = (words: string, acts: Act[]) => { next = d.n(12) || spoken(words, all) ? acts : [A(d.of(['move', 'drop'] as const), { what: d.of(all), day: 'tomorrow' })]; read.unshift([words, next]); };
+    // What was said with no connection is read later, and gets its own reading and not that of a newer sentence.
+    const relay: Relay = async (job, input) => bytes.n(6) === 0 ? { ok: false, why: 'offline' } : job === 'understand' ? { ok: true, out: { acts: ofSentence(read, String((input as { said?: string }).said)) ?? next, unsure: 'none' } } : { ok: false, why: 'late' }, make = (records?: Store, zone?: string) => demoEngine({ relay, random: (k) => Uint8Array.from({ length: k }, () => bytes.n(256)), clock: () => START, place: () => ({ kind: 'phone' as const }), ...(records ? { records } : {}), ...(zone ? { zone } : {}) });
     let e = make(); e.change(() => e.store.commit('meera', recs)); const doses = new Set([...recs.map((r) => r.id), 'vitamin', 'vitaminday']), all = [...names, 'Vitamin D'], was = await ringing(e, all), before = states(e.store, doses), trail: string[] = []; assert.ok(was.length >= 8);
+    // The medicines were written down some time ago, and life has gone on since. An undo right after one is the person's own change.
+    next = [A('spend', { what: 'tea', amount: '20', day: 'today' })]; await e.say('Tea 20');
     const check = async (what: string) => { steps++; trail.push(what); assert.deepEqual(states(e.store, doses), before, `life ${seed}: ${trail.slice(-4).join(' / ')}`); assert.deepEqual(await ringing(e, all), was, `life ${seed}: ${trail.slice(-4).join(' / ')}`); };
     for (let i = 0; i < STEPS; i++) {
       const what = d.n(20);
       if (what < 12) {
-        const [words, acts] = sentence(d, all); next = acts; const t = await e.say(words); did.add(words.split(' ').slice(0, 3).join(' ')); await check(words);
+        const [words, acts] = sentence(d, all); hear(words, acts); const t = await e.say(words); did.add(words.split(' ').slice(0, 3).join(' ')); await check(words);
         if (t.state === 'choosing') { plans++; await e.run({ do: 'choose', turn: t.id, key: d.n(4) ? 'yes' : 'no' }); await check(`${words} yes`); }
         // A question is answered with whatever comes first. None of its answers may be a medicine that nobody named.
         if (t.state === 'asking' && t.question?.options.length) { await e.run({ do: 'choose', turn: t.id, key: d.of(t.question.options).key }); await check(`${words}: ${t.question.text}`); }
       } else if (what < 18) { const cmd = command(d, e, doses); if (!cmd) continue; const r = await e.run(cmd); did.add(cmd.do); await check(JSON.stringify(cmd)); if (r.change && d.n(3) === 0) { await e.run({ do: 'undo', change: r.change }); await check('undo it'); } }
       else if (what === 18) {   // a second device goes its own way for a while, and then they meet
-        const other = make(copy(e.store, `d${seed}-${i}`), 'Asia/Kolkata'); for (let k = 0; k < 3; k++) { const cmd = command(d, other, doses); if (cmd) await other.run(cmd); const [words, acts] = sentence(d, all); next = acts; await other.say(words); } const [words, acts] = sentence(d, all); next = acts; await e.say(words);
+        const other = make(copy(e.store, `d${seed}-${i}`), 'Asia/Kolkata'); for (let k = 0; k < 3; k++) { const cmd = command(d, other, doses); if (cmd) await other.run(cmd); const [words, acts] = sentence(d, all); hear(words, acts); await other.say(words); } const [words, acts] = sentence(d, all); hear(words, acts); await e.say(words);
         e.change(() => e.store.join(other.store.snapshot())); did.add('merge'); await check('two devices meet');
       } else {   // a flight, and home again. Eight in the morning is eight where the person is
         const there = make(copy(e.store, `z${seed}-${i}`), 'Europe/London'), hours = (xs: string[]) => new Set(xs.map((x) => x.split(' ')[0])), abroad = hours(await ringing(there, all)); for (const x of hours(was)) if (x.slice(5, 15) < addDays(TODAY, 20)) assert.ok(abroad.has(x), `life ${seed}: ${x} is lost in London`);
-        const [words, acts] = sentence(d, all); next = acts; await there.say(words); e = make(copy(there.store, `h${seed}-${i}`)); did.add('zone'); await check('there and back');
+        const [words, acts] = sentence(d, all); hear(words, acts); await there.say(words); e = make(copy(there.store, `h${seed}-${i}`)); did.add('zone'); await check('there and back');
       }
     }
   }

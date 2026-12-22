@@ -139,6 +139,8 @@ const about = (said: string, m: Medicine | undefined) => (m && clauses(said).fin
 export const leftOut = (said: string, m?: Medicine): boolean => LEFT.test(norm(about(said, m)));
 export const tookIt = (said: string, m?: Medicine): boolean => TAKEN.test(norm(about(said, m)));
 export const ended = (said: string, m?: Medicine): boolean => ENDED.test(norm(about(said, m)));
+/** Did the person speak of a medicine at all? A model can misread, and "move dinner to nine" must never move a tablet. `near`: the last sentence was about one, so "it" is one. A script that cannot be read here is left to the model. */
+export const spokenOf = (said: string, medicines: Medicine[], near = false): boolean => /[^\p{Script=Latin}\p{Script=Devanagari}\p{N}\p{P}\p{S}\p{Z}\p{C}\p{Script=Inherited}]/u.test(said) || meant(said, medicines).length > 0 || new RegExp(`\\b(?:${NOUN}|doses?|(?:the|my) \\w+ one)\\b`).test(norm(said)) || (near && /\b(?:it|that|this|one|them|both|isko|ise|usko|use|woh?|vo|yeh?)\b/.test(norm(said)));
 /** The medicine an act that marks something speaks of. An empty name: one of them, and nobody said which. A reading, a test or an illness is not one. */
 export function marked(d: Pick<Deed, 'what' | 'gloss' | 'measure' | 'money'>, said: string, medicines: Medicine[]): { m?: Medicine; name: string } | undefined {
   if (d.measure || d.money) return undefined; const all = meant(d.what, medicines, `${d.what} ${said}`), of = all.length || !d.gloss ? all : meant(d.gloss, medicines, `${d.gloss} ${said}`), m = oneOf(of);
@@ -149,24 +151,39 @@ export function marked(d: Pick<Deed, 'what' | 'gloss' | 'measure' | 'money'>, sa
 // ---- 4. too many
 
 const COUNTS: Record<string, number> = { ten: 10, eleven: 11, twelve: 12, dozen: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, das: 10, dus: 10, barah: 12, pandrah: 15, bees: 20, bis: 20, pachees: 25, pachis: 25, tees: 30, tis: 30, chalis: 40, pachaas: 50, pachas: 50, sau: 100, diez: 10, veinte: 20, treinta: 30, dez: 10, vinte: 20, trinta: 30 };
+/** What is measured in a body, with its figure right behind it: "fever 101", "sugar was 142". What is counted is not measured. */
+const MEASURED = /\b(?:fever|bukhar|bukhaar|temp|temperature|taapmaan|sugar|glucose|bp|pressure|pulse|heart rate|oxygen|spo2|weight|wazan|vajan)(?: (?:is|was|of|at|reading|level))?$/, SAYS = /^(?:hai|hain|h|is|was|tha|thi|hua|hui)$/;
+/** A strip holds ten or fifteen. Bottles and packets may hold anything. */
+const STRIP = /^(?:strips?|sheets?|patta|patte|patti|pattiyan)$/, MONTH = /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/;
+/** Ten or more in what a reading would file as a medicine, where the sentence had no word for taking it: "20 metformin tonight". */
+export const tooMany = (x: Pick<Act, 'do' | 'what' | 'gloss' | 'time' | 'repeat' | 'day'>, said: string, medicines: Medicine[] = [], names: string[] = []): boolean =>
+  (x.do === 'task' || x.do === 'event') && !ERRAND.test(norm(said)) && !SHOP.test(norm(said)) && !!doseIn({ ...x, repeat: 'daily' }, medicines, names) && overdose(`take ${norm(x.what).replace(LEAD, '').replace(TAKE, '')}`, medicines);
+const UNIT = /^(?:mg|mcg|ml|iu|units?|drops?|puffs?|am|pm|baje|minutes?|mins?|hours?|days?|times|percent|g|gm|grams?|rupees?|rs)$/;
 const COUNTED = '(?:tablets?|pills?|capsules?|medicines?|meds|goli|goliyan|goliyaan|golee|pastillas?|comprimidos?|maathirai|mathirai)', GULP = '(?:take|taking|took|taken|have|having|had|swallow(?:ed|ing)?|pop(?:ped|ping)?|eat|eating|ate|down(?:ed|ing)?|give|gave|drink|tomar(?:me)?|tom[eoé]|tomei)', EATEN = '(?:kha|khal[ei]|le|lel[ei]|li|nigal|nigl\\w*|gatak|khila|de)';
 /** Enough of them for this to be danger and not a reminder: ten or more at once, or the whole strip. Nobody is told how many would be safe. A total over days, an errand, a strength ("Dolo 650") and a dose in units are none of this. */
 export function overdose(text: string, medicines: Medicine[] = []): boolean {
-  const s0 = latin(text).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' '), s = s0.replace(/\b(?:a )?(?:couple of )?([a-z]+)\b/g, (all, w: string) => (Object.hasOwn(COUNTS, w) ? String(COUNTS[w]) : all)).replace(/\b(\d+) (?=100\b)/g, '').replace(/\b(\d0) ([1-9])\b/g, (_, a, b) => String(+a + +b));
+  const s0 = latin(text.replace(/[०-९]/g, (x) => String(x.charCodeAt(0) - 0x966))).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' '), s = s0.replace(/\b(?:a )?(?:couple of )?([a-z]+)\b/g, (all, w: string) => (Object.hasOwn(COUNTS, w) ? String(COUNTS[w]) : all)).replace(/\b(\d+) (?=100\b)/g, '').replace(/\b(\d0) ([1-9])\b/g, (_, a, b) => String(+a + +b));
   if (ERRAND.test(s) || SHOP.test(s) || /\b(?:over|for|in|within|across|next|past) (?:the )?(?:next |last |past )?(?:\d+|few|two|three|four|five|six|seven|several) (?:days?|weeks?|months?|din|hafte|mahine)\b|\b(?:a|per|this|last|each|every) (?:week|month|year)\b|\b(?:so far|in all|in total|course|per day for|left|remaining|bachi|bache)\b/.test(s)) return false;
-  const mine = medicines.flatMap((m) => own(m.name).filter((w) => !COMMON.has(w) && w.length >= 4)), brand = (w: string) => known(w) || mine.includes(fold(w)), pain = new RegExp(`^(?:${KILLS_PAIN})$`), noun = new RegExp(`^${COUNTED}$`);
-  const w = s.match(/\d+(?:[.:/]\d+)*(?:st|nd|rd|th|mg|mcg|ml|am|pm|iu|%|k)?|[\p{L}\p{M}']+/gu) ?? [];
+  // A name in Devanagari has the consonants of the one on the box.
+  const foreign = new Set((text.normalize('NFC').match(/[\p{L}\p{M}]+/gu) ?? []).filter((x) => /[^\p{Script=Latin}\p{M}]/u.test(x) && [...IS_KNOWN].some((k) => bones(k).length >= 3 && bones(k) === bones(fold(x)))).map((x) => latin(x).toLowerCase()));
+  const mine = medicines.flatMap((m) => own(m.name).filter((w) => !COMMON.has(w) && w.length >= 4)), brand = (w: string) => known(w) || foreign.has(w) || mine.includes(fold(w)), pain = new RegExp(`^(?:${KILLS_PAIN})$`), noun = new RegExp(`^${COUNTED}$`);
+  const found = [...s.matchAll(/\d+(?:[.:/]\d+)*(?:st|nd|rd|th|mg|mcg|ml|am|pm|iu|%|k)?|[\p{L}\p{M}']+/gu)], w = found.map((m) => m[0]);
+  /** Is the figure at `i` about something else than the medicine at `j`: a reading, or a sentence that had ended before the medicine came? */
+  const apart = (i: number, j: number) => { const raw = s.slice(found[i].index + w[i].length, found[j].index), before = s.slice(0, found[i].index).trimEnd(), plural = w.slice(i + 1, j + 2).some((x) => /^(?:tablets|pills|capsules|goliyan|goliyaan)$/.test(x)); return /[;!?।]|\.\s/.test(raw) || (/,/.test(raw) && !gulped(i)) || w.slice(i + 1, j).some((x) => SAYS.test(x) || new RegExp(`^${GULP}$`).test(x)) || (!plural && MEASURED.test(before)); };
   const gulped = (i: number) => { const near = w.slice(Math.max(0, i - 4), i), at = near.findLastIndex((x) => new RegExp(`^${GULP}$`).test(x)); return at >= 0 && near.slice(at + 1).every((x) => !/^(?:at|by|on|till|until|after|before|since|room|gate|no|number|bus|train|to|then|and|page)$/.test(x)); }, eaten = (i: number) => w.slice(i, i + 5).some((x) => new RegExp(`^${EATEN}$`).test(x));
   for (let i = 0; i < w.length; i++) {
-    const n = /^\d+$/.test(w[i]) ? +w[i] : 0; if (n >= 10 && n <= 1000 && !/^(?:at|by|@|about|baje)$/.test(w[i - 1] ?? '') || (n >= 10 && w[i - 1] === 'about')) {
-      const after = w.slice(i + 1, i + 5), j = after.findIndex((x) => noun.test(x) || brand(x)); if (j < 0 || /^(?:mg|mcg|ml|iu|units?|drops?|puffs?|am|pm|baje|minutes?|mins?|hours?|days?|times|percent|g|gm|grams?|rupees?|rs)$/.test(after[0])) continue;
+    const n = /^\d+$/.test(w[i]) ? +w[i] : 0;
+    // The count behind the name: "crocin 20 kha li". Only for what kills pain, because behind any other name the figure is its strength.
+    if (n >= 10 && n <= 100 && ![25, 50, 75, 81, 100].includes(n) && (pain.test(w[i - 1] ?? '') || /^(?:tablets|pills|goli|goliyan)$/.test(w[i - 1] ?? '')) && !UNIT.test(w[i + 1] ?? '') && !MONTH.test(w[i + 1] ?? '') && !/^(?:tareekh|tarikh|to|se|ko)$/.test(w[i + 1] ?? '') && (gulped(i) || eaten(i + 1))) return true;
+    if (n >= 10 && n <= 1000 && !/^(?:at|by|@|about|baje)$/.test(w[i - 1] ?? '') || (n >= 10 && w[i - 1] === 'about')) {
+      const after = w.slice(i + 1, i + 5), j = after.findIndex((x) => noun.test(x) || brand(x)); if (j < 0 || UNIT.test(after[0])) continue;
       const between = after.slice(0, j); if (between.some((x) => /^(?:at|by|and|then|minutes?|mg|am|pm|baje|day|days|walk|steps|km)$/.test(x))) continue;
-      const counted = after.slice(0, j + 2).some((x) => noun.test(x)), size = [25, 50, 75, 100, 125, 150, 200, 250, 300, 325, 400, 500, 600, 625, 650, 750, 800, 850, 1000].includes(n) && !(n <= 100 && after.some((x) => pain.test(x)));
+      const counted = after.slice(0, j + 2).some((x) => noun.test(x)); if (apart(i, i + 1 + j)) continue; const size = [25, 50, 75, 100, 125, 150, 200, 250, 300, 325, 400, 500, 600, 625, 650, 750, 800, 850, 1000].includes(n) && !(n <= 100 && after.some((x) => pain.test(x)));
       if (!counted && size) continue; const rest = after.slice(j + 1); if (/^to$/.test(rest[0] ?? '') && !/^(?:sleep|die|end|forget|stop|calm|relax|feel|numb|kill)$/.test(rest[1] ?? '')) continue;
       if (gulped(i) || eaten(i + 1 + j)) return true;
     }
-    if (/^(?:strip|bottle|packet|box|pack|sheet|patta|patti|sheeshi|shishi|handful|fistful|mutthi)$/.test(w[i])) {
-      const all = w.slice(Math.max(0, i - 2), i).some((x) => /^(?:whole|entire|full|complete|pura|poora|puri|poori|pure|sari|saari)$/.test(x)) || /^(?:handful|fistful|mutthi)$/.test(w[i]), near = [...w.slice(Math.max(0, i - 4), i), ...w.slice(i + 1, i + 5)];
+    if (/^(?:strips?|bottle|packet|box|pack|sheets?|patta|patte|patti|pattiyan|sheeshi|shishi|handful|fistful|mutthi)$/.test(w[i])) {
+      const all = w.slice(Math.max(0, i - 2), i).some((x) => /^(?:whole|entire|full|complete|pura|poora|puri|poori|pure|sari|saari)$/.test(x)) || /^(?:handful|fistful|mutthi)$/.test(w[i]) || (STRIP.test(w[i]) && /^(?:\d+|a|one|two|three|four|five|ek|do|teen|char|paanch)$/.test(w[i - 1] ?? '') && !/\bfrom\b/.test(s) && !w.slice(i, i + 5).includes('to')), near = [...w.slice(Math.max(0, i - 4), i), ...w.slice(i + 1, i + 5)];
       if (all && near.some((x) => noun.test(x) || brand(x)) && (gulped(i) || eaten(i + 1))) return true;
     }
   }

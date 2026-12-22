@@ -49,11 +49,11 @@ const { go } = await import('../src/router.ts');
 
 /** What reached the engine, by the sentence's id: the same one twice is one sentence. */
 const reached = new Map<string, { text: string; here: unknown }>();
-/** Whether a sentence changes something. */
-let drew = false;
+/** Whether a sentence changes something, and whether the rules for reading one are missing. */
+let drew = false, unread = false;
 await connect(async () => ({
   status: (draw: (s: Status) => void) => { draw({ ready: true, first: false, dayAt: '2026-12-17', moment: '' } as Status); return () => {}; },
-  say: async (text: string, here: unknown, _: unknown, id: string) => { reached.set(id, { text, here }); return { id, said: text, at: '', state: 'done', became: [], ...(drew ? { change: 'said' } : {}) } as Turn; },
+  say: async (text: string, here: unknown, _: unknown, id: string) => { if (unread) throw new Error('NotRead'); reached.set(id, { text, here }); return { id, said: text, at: '', state: 'done', became: [], ...(drew ? { change: 'said' } : {}) } as Turn; },
   run: async () => ({ ok: true, change: 'ticked' }),
 } as unknown as Engine));
 
@@ -160,6 +160,22 @@ test('half a sentence on its way from a closed window stands in one place after 
       const texts = await Promise.all([...now.keys()].filter((k) => k.startsWith('draft')).map(async (k) => { const b = now.get(k) as { iv: BufferSource; data: BufferSource }; return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.iv }, theKey!, b.data))).text as string; }));
       assert.equal(texts.join('\n').split('Ring Amma').length - 1, 1, `${typed ?? 'nobody typed'}, ${steps}: ${JSON.stringify(texts)}`);
     }
+  }
+});
+
+test('a sentence that nobody could read comes back into the bar, and lies in one place after every single write', async () => {
+  for (const begun of ['', 'and Asha']) {
+    await afresh(); await settled(); found.length = 0; unread = true;
+    try { write('Ring Amma'); sendDraft(); if (begun) write(begun); await settled(); } finally { unread = false; }
+    assert.equal(draft.value, begun ? `Ring Amma\n${begun}` : 'Ring Amma'); assert.equal(await kept(), draft.value); assert.deepEqual([...drawer.keys()].filter((k) => k.startsWith('sent:')), [], 'so it is not sent again at the next start');
+    const open = async (b: unknown) => { const { iv, data } = b as { iv: BufferSource; data: BufferSource }; return (JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, theKey!, data))) as { text: string }).text; };
+    let sentOnce = false;
+    for (const now of found) {
+      const sent = [...now.keys()].filter((k) => k.startsWith('sent:')), bar = now.has(HERE) ? await open(now.get(HERE)) : ''; sentOnce ||= sent.length > 0;
+      // While it is being put away it may stand in the bar as well: the start compares the two. Once it has come back it stands there alone.
+      assert.ok(sent.length || bar.includes('Ring Amma'), 'never nowhere'); if (begun && bar.includes(begun) && bar.includes('Ring Amma')) assert.equal(sent.length, 0, 'never twice');
+    }
+    assert.ok(sentOnce);
   }
 });
 

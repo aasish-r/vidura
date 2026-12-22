@@ -8,6 +8,7 @@ import { best, type Hit, search } from '../look.ts';
 import { replyOf } from '../reply.ts';
 import type { NoteViews } from '../views/notes.ts';
 import type { Ctx, Impl } from '../views/types.ts';
+import { asideWords } from './bell.ts';
 import { shortDate } from './drawing.ts';
 import { fromWhom, goTo, outsider } from './rows.ts';
 import { onlyWords } from './said.ts';
@@ -56,7 +57,7 @@ export const noteViews: Impl<NoteViews> = {
       const go: Go | undefined = goTo(c, h.r), day = h.at === c.today ? 'today' : shortDate(c, h.at); if (h.from !== 'known') return { id: h.r.id, name: 'name' in h.r ? h.r.name : h.r.text ?? '', lead: day, ...fromWhom(c, h.r), ...(go ? { go } : {}) };
       const t = h.r as Thing, was = c.s.find(t.replaces); const note = [whence(c, t), was ? L.beforeThat(was.name) : ''].filter(Boolean).join(' '); return { id: t.id, name: t.name, ...(note ? { note } : {}), ...(go ? { go } : {}) };
     };
-    const groups = ([['said', L.youSaid], ['note', of('note').length === 1 ? L.aNoteGroup : L.notesGroup], ['shared', L.sharedWithYou], ['known', L.iKnow], ['record', L.inRecords]] as const).map(([from, title]) => ({ title, rows: of(from).map(row) })).filter((g) => g.rows.length);
-    return { line: hits.length ? upper(L.foundIn(hits.length)) : within ? L.foundNoneKnown(words.trim()) : L.foundNone(words.trim()), groups };
+    const odd = within ? [] : c.s.aside().filter((r) => !r.sealed && asideWords(c, r).toLowerCase().includes(words.trim().toLowerCase())).map((r): Row => ({ id: r.id, name: asideWords(c, r), go: { to: 'bell' } })); const groups = ([['said', L.youSaid], ['note', of('note').length === 1 ? L.aNoteGroup : L.notesGroup], ['shared', L.sharedWithYou], ['known', L.iKnow], ['record', L.inRecords]] as const).map(([from, title]) => ({ title, rows: of(from).map(row) })).concat({ title: L.notShown, rows: odd }).filter((g) => g.rows.length);
+    return { line: hits.length + odd.length ? upper(L.foundIn(hits.length + odd.length)) : within ? L.foundNoneKnown(words.trim()) : L.foundNone(words.trim()), groups };
   },
 };

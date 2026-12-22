@@ -138,6 +138,10 @@ const BREAKS = [
   ["records: said again after Forget is lost", 'packages/core/src/store.ts', "to = new Map(wanted.filter((r) => this.forgotten.has(r.id) && anew(r))", "to = new Map(wanted.filter((r) => this.forgotten.has(r.id) && anew(r) && false)", 'again', "said, forgotten, said again"],
   ["records: a mail brings back what was forgotten", 'packages/core/src/store.ts', "r.via === 'said' || r.via === 'sent'", "r.via === 'said' || r.via === 'read'", 'again', "what a source brings again"],
   ["records: a night without its hours breaks every page", 'packages/core/src/screens.ts', "h.state === 'done' && h.when.start && (h.when.minutes", "h.state === 'done' && (h.when.minutes", 'again', "without its hours"],
+  ["records: a sentence without its hours takes the app with it, unnoticed", 'packages/core/src/screens.ts', "h.state === 'done' && h.when.start && (h.when.minutes", "h.state === 'done' && (h.when.minutes", 'parts', "every field of it missing"],
+  ["records: a record of a broken shape is shown to the pages", 'packages/core/src/store.ts', "if (r.gone || sound(r)) this.odd", "if (r.gone || sound(r) || true) this.odd", 'odd', "a person whose name is a list"],
+  ["records: a page that fails on one record stays shut", 'packages/engine/src/calm.ts', "if (id === undefined) throw e;", "throw e;", 'odd', "a zone that is none"],
+  ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c)]", "]", 'odd', "a task with a bad date"],
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

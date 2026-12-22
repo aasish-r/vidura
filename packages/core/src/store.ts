@@ -1,7 +1,7 @@
 // One way to write: a change. One way to go back: another change.
 // A change is a list of whole-field writes under one stamp, so it lands everywhere or loses field by field, never torn.
 // The merge rules are R1's (docs/research/r1.md): a clock that a wrong wall clock cannot fool, words that are never dropped, a final forget.
-import { isThing, MINE, WORDS, type Day, type Happening, type Id, type Rec, type Role, type Thing, type Wall } from './schema.ts';
+import { isThing, MINE, sound, WORDS, type Day, type Happening, type Id, type Rec, type Role, type Thing, type Wall } from './schema.ts';
 import { addDays, dayNo, days, wall } from './time.ts';
 
 /** 11 base-36 characters of (milliseconds x 1000 plus a counter), then the device's tag. Sorts as text, and is good until the year 2255. */
@@ -123,7 +123,19 @@ export class Store {
   constructor(device: string, now: () => number) { this.device = device; this.now = now; }
 
   // ---------- reading
-  get = (id: Id): Rec | undefined => { const r = this.recs.get(this.next(id)); return r && !r.gone ? r : undefined; };
+  get = (id: Id): Rec | undefined => { const r = this.recs.get(this.next(id)); return r && !r.gone && !this.hidden(r) ? r : undefined; };
+  /** Records that cannot be worked out. No page and no sum has them, so that one of them never takes a page with it. They are kept, they are synced, and the bell names them. */
+  private odd = new Set<Id>();
+  private left = new Map<Id, Rec>();
+  /** What a trial leaves out, while the record is looked for that a page fails on. */
+  private blind?: Set<Id>;
+  private hidden(r: Rec): boolean { return this.odd.has(r.id) || this.left.get(r.id) === r || !!this.blind?.has(r.id); }
+  aside(): Rec[] { return [...new Set([...this.odd, ...this.left.keys()])].map((id) => this.recs.get(id)).filter((r): r is Rec => !!r && !r.gone && this.hidden(r)); }
+  /** Leave this one out from now on, until it is written anew. */
+  leave(id: Id): void { const r = this.recs.get(id); if (r) { this.left.set(id, r); this.stale(); } }
+  /** What comes out when these are not there. */
+  without<T>(ids: Iterable<Id>, work: () => T): T { this.blind = new Set(ids); this.stale(); try { return work(); } finally { this.blind = undefined; this.stale(); } }
+  private judge(r: Rec): void { if (r.gone || sound(r)) this.odd.delete(r.id); else this.odd.add(r.id); }
   /** Where a record with this name stands, or would be made. A forgotten id never comes back, so what is said again after it takes the next one:
    *  `address`, then `address~2`. Whoever asks for `address` gets the one that is there now. See docs/decisions/063. */
   next(id: Id): Id { if (!this.forgotten.has(id)) return id; const base = id.replace(/~\d+$/, ''); let n = +(id.match(/~(\d+)$/)?.[1] ?? 1), x = id; while (this.forgotten.has(x)) x = `${base}~${++n}`; return x; }
@@ -133,14 +145,14 @@ export class Store {
   /** Every thing, or every thing of one role. The lists are kept until the next write: one page asks for them dozens of times. */
   things(role?: Role): readonly Thing[] {
     let known = this.lists.get(role); if (known) return known;
-    known = role ? this.things().filter((t) => t.role === role) : [...this.thingIds].map((id) => this.recs.get(id) as Thing).filter((t) => !t.gone); this.lists.set(role, known); return known;
+    known = role ? this.things().filter((t) => t.role === role) : [...this.thingIds].map((id) => this.recs.get(id) as Thing).filter((t) => !t.gone && !this.hidden(t)); this.lists.set(role, known); return known;
   }
-  *haps(): Generator<Happening> { for (const r of this.recs.values()) if (!r.gone && !isThing(r)) yield r; }
+  *haps(): Generator<Happening> { for (const r of this.recs.values()) if (!r.gone && !isThing(r) && !this.hidden(r)) yield r; }
   /** Every happening that is an occurrence of this thing, hangs on it, or has an effect on it. */
   touching(id: Id): Happening[] { return this.pick(this.byThing.get(this.next(id))) as Happening[]; }
   /** Every record this sentence, mail or note stands behind. */
   witnessedBy(source: Id): Rec[] { return this.pick(this.bySource.get(this.next(source))); }
-  private pick(ids: Set<Id> | undefined): Rec[] { return [...ids ?? []].map((id) => this.recs.get(id)!).filter((r) => !r.gone); }
+  private pick(ids: Set<Id> | undefined): Rec[] { return [...ids ?? []].map((id) => this.recs.get(id)!).filter((r) => !r.gone && !this.hidden(r)); }
 
   /**
    * Everything on days a..b: stored happenings, plus rhythm occurrences nobody has touched yet.
@@ -151,7 +163,7 @@ export class Store {
     if (dayNo(b) - dayNo(a) < this.byDay.size) for (let d = a; d <= b; d = addDays(d, 1)) out.push(...this.pick(this.byDay.get(d)) as Happening[]);
     else for (const [d, ids] of this.byDay) if (d >= a && d <= b) out.push(...this.pick(ids) as Happening[]);
     for (const t of this.things('rhythm')) if (t.state !== 'dropped' && t.rule)
-      for (const d of days(t.rule, a, b)) if (!this.get(occ(t.id, d))) out.push(occurrence(t, d));
+      for (const d of days(t.rule, a, b)) { const r = this.recs.get(this.next(occ(t.id, d))); if (!r || r.gone) out.push(occurrence(t, d)); }
     const at = (h: Happening) => h.when.start ?? h.when.day; out.sort((x, y) => (at(x) < at(y) ? -1 : at(x) > at(y) ? 1 : x.id < y.id ? -1 : 1));
     if (this.asked.size > 500) this.asked.clear(); this.asked.set(key, out); return [...out];
   }
@@ -276,7 +288,7 @@ export class Store {
   private write(id: Id, f: string, v: unknown): void {
     const old = this.recs.get(id), r = { ...(old ?? { id }) } as Record<string, unknown>;
     if (drops(f, v)) delete r[f]; else r[f] = v;
-    if (INDEXED.has(f)) this.put(r as unknown as Rec, old); else { this.stale(isThing(r as unknown as Rec)); this.recs.set(id, r as unknown as Rec); }
+    if (INDEXED.has(f)) this.put(r as unknown as Rec, old); else { this.stale(isThing(r as unknown as Rec)); this.recs.set(id, r as unknown as Rec); this.judge(r as unknown as Rec); }
   }
 
   /**
@@ -307,7 +319,7 @@ export class Store {
    */
   forget(ids: Id | Id[], by: Id): Change { const c: Change = { at: this.stamp(), by, forget: [ids].flat(), ops: [] }; this.receive(c); return c; }
   private erase(id: Id): void {
-    this.stale(); this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.regs.delete(id); this.thingIds.delete(id);
+    this.stale(); this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.regs.delete(id); this.thingIds.delete(id); this.odd.delete(id); this.left.delete(id);
     for (const [k, x] of this.log) if (x.ops.some((o) => o.id === id)) { this.log.set(k, { ...x, ops: x.ops.filter((o) => o.id !== id) }); this.dirty.log.add(k); }
   }
 
@@ -405,7 +417,7 @@ export class Store {
   }
 
   // ---------- the index
-  private put(r: Rec, old = this.recs.get(r.id)): void { this.stale(isThing(r) || (!!old && isThing(old))); this.unindex(old); this.recs.set(r.id, r); this.index(r, true); }
+  private put(r: Rec, old = this.recs.get(r.id)): void { this.stale(isThing(r) || (!!old && isThing(old))); this.unindex(old); this.recs.set(r.id, r); this.index(r, true); this.judge(r); }
   private unindex(r: Rec | undefined): void { if (r) this.index(r, false); }
   private index(r: Rec, on: boolean): void {
     const mark = (m: Map<string, Set<Id>>, k: string | undefined) => { if (k === undefined) return; const s = m.get(k); if (on) (s ?? m.set(k, new Set()).get(k)!).add(r.id); else if (s?.delete(r.id) && !s.size) m.delete(k); };

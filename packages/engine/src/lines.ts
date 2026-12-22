@@ -112,6 +112,7 @@ export const L = {
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
   lastLikeThis: 'After the last one like this, you said',
+  aside: (words: string) => `One record cannot be shown${words ? `: "${words}"` : ''}.`, asideAsk: 'It is in no page and no sum. If it matters, forget it and say it once more.', notShown: 'Cannot be shown',
   sealIt: 'Seal it', forgetNumber: 'Forget it',
   isSealed: 'Sealed. No model sees it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',

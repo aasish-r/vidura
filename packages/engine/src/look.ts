@@ -26,8 +26,8 @@ export function search(c: Ctx, words: string, o: { from?: Hit['from'][]; not?: I
   const ids = (q: string) => c.sql!.all<{ id: Id }>('SELECT rec.id FROM words JOIN rec ON rec.n = words.rowid WHERE words MATCH ?', [q]).map((x) => c.s.get(x.id));
   const take = (rs: Iterable<Rec | undefined>, fits: (h: Hit) => boolean): Hit[] => { const out: Hit[] = []; for (const r of rs) { const h = r && r.id !== o.not ? hit(c, r) : undefined; if (h && (!o.from || o.from.includes(h.from)) && fits(h)) out.push(h); } return out; };
   const holds = (h: Hit) => { const t = h.text.toLowerCase(); return long.length ? long.some(([w, f]) => ([...w].length >= 3 && t.includes(w)) || (f.length >= 3 && h.fold.includes(f))) : ws.some(([w]) => (t.match(/[\p{L}\p{M}\p{N}]+/gu) as string[] | null ?? []).includes(w)); };
-  let found = take(c.sql && m.fts ? ids(m.fts) : c.s.recs.values(), holds);
-  if (!found.length) { const q = near(words); if (q) found = take(c.sql ? ids(q) : c.s.recs.values(), (h) => ws.some(([, f]) => f.length >= 5 && share(f, h.fold) >= 0.6)); }
+  let found = take(c.sql && m.fts ? ids(m.fts) : [...c.s.things(), ...c.s.haps()], holds);
+  if (!found.length) { const q = near(words); if (q) found = take(c.sql ? ids(q) : [...c.s.things(), ...c.s.haps()], (h) => ws.some(([, f]) => f.length >= 5 && share(f, h.fold) >= 0.6)); }
   // The same words from the same day in the same order on every device.
   return rank(words, found.sort((a, b) => (a.r.id < b.r.id ? -1 : 1)));
 }

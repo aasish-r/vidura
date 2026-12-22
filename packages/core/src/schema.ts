@@ -132,6 +132,20 @@ export interface Proposal {
   trip?: { zone: string; from: Day; to: Day };
 }
 
+type Check = (v: unknown) => boolean;
+const str: Check = (v) => typeof v === 'string', num: Check = (v) => Number.isFinite(v), day: Check = (v) => { if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(v)) return false; const t = Date.parse(v); return !Number.isNaN(t) && (+v.slice(8) < 29 || new Date(t).toISOString().slice(0, 10) === v); };
+const clock: Check = (v) => typeof v === 'string' && /^([01]\d|2[0-4]):[0-5]\d$/.test(v), wall: Check = (v) => typeof v === 'string' && v[10] === 'T' && day(v.slice(0, 10)) && clock(v.slice(11, 16));
+const list = (of: Check): Check => (v) => Array.isArray(v) && v.every(of);
+/** `must` are there, `may` can be left out. A field this version does not know says nothing against a record. */
+const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Check => { const m = Object.entries(must), n = Object.entries(may); return (v) => { if (!v || typeof v !== 'object') return false; const o = v as Record<string, unknown>; return m.every(([k, f]) => f(o[k])) && n.every(([k, f]) => o[k] === undefined || f(o[k])); }; };
+const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = list(like({ thing: str, kind: str }, { n: num, unit: str })), base = { from: list(like({ id: str })), made: wall, with: str, about: str };
+const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, guessed: list(str), leastMinutes: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
+  needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),
+  line: like({ unit: str, shape: str }, { start: num }), target: like({ value: num, by: day, since: day }, { start: num }), ask: like({ of: str, thing: str, per: str }), file: like({ type: str, size: num }), question: like({ kind: str, ways: list(like({ label: str })) }, { expires: wall, guess: str }) });
+const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, moves: list(like({ from: when, at: wall })), told: list(like({ to: str, text: str })), reply: like({}) });
+/** Can this record be read at all? A newer version, a bad paper or half a transfer can leave one that is not the shape every page relies on. */
+export const sound = (r: Rec): boolean => (isThing(r) ? aThing(r) : aHappening(r));
+
 /** The rules a single record must keep. Returns what is wrong, in words. */
 /** `latest`: the last day on which something can have happened: today, and one more for time zones. */
 export function wrong(r: Rec, get: (id: Id) => Rec | undefined, latest?: Day): string[] {

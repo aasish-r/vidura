@@ -63,7 +63,7 @@ export const balance = (s: Store, a: Thing, until: Day): number | null => histor
 /** For how many days a balance that was read still says what is there. */
 export const FRESH = 7;
 /** Where an account stands, if somebody read its balance in the last days. What is free, and the day the money is there, are only ever worked out from this. */
-export function fresh(s: Store, a: Thing, now: Day): (Standing & { read: Day }) | undefined { const at = standing(s, a, now); return at?.read && dayNo(now) - dayNo(at.read) <= FRESH ? { ...at, read: at.read } : undefined; }
+export function fresh(s: Store, a: Thing, now: Day): (Standing & { read: Day }) | undefined { if (s.aside().some((r) => JSON.stringify(r).includes(JSON.stringify(a.id)))) return undefined; const at = standing(s, a, now); return at?.read && dayNo(now) - dayNo(at.read) <= FRESH ? { ...at, read: at.read } : undefined; }
 /** Unbroken stretches to draw. A gap ends one path and starts another; nothing is joined across it. */
 export const strokes = (ps: Point[]): Point[][] => ps.reduce<Point[][]>((o, p) => { if (p.v === null) o.push([]); else (o.at(-1) ?? o[o.push([]) - 1]).push(p); return o; }, [[]]).filter((x) => x.length);
 

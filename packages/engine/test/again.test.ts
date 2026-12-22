@@ -64,3 +64,16 @@ test('the first look, before everything is read, knows it too', () => {
   let t = NOW; const sql = nodeSql(), life = load(sql, () => ++t, () => 'aaaa'), s = life.store, address = (text: string): Rec => ({ id: 'address', role: 'known', name: 'How I am addressed', text, about: 'me', by: 'me', via: 'said' });
   s.commit('me', [address('sir')]); s.forget('address', 'me'); s.commit('me', [address('madam')]); save(sql, life); assert.equal(glimpse(sql, '2026-12-17', () => NOW).find('address')?.text, 'madam');
 });
+test('two devices: one forgets and says again, the other changes the old one while it is away. The new one stands on both, and the old one stays away', () => {
+  const address = (text: string, more = {}): Rec => ({ id: 'address', role: 'known', name: 'How I am addressed', text, about: 'me', by: 'me', via: 'said', ...more });
+  // Whichever clock is ahead, and whichever way the changes travel first.
+  for (const ahead of [-5_000, 5_000]) for (const first of ['a', 'b']) {
+    let t = NOW; const a = new Store('aaaa', () => ++t), b = new Store('bbbb', () => t + ahead), made = a.commit('me', [address('sir')]); b.receive(structuredClone(made));
+    const gone = a.forget('address', 'me'), anew = a.commit('me', [address('madam')]), away = b.commit('me', [address('sir Arjun', { always: true })]), undo = b.undo(away.at, 'me').change, again = b.commit('me', [address('old sir')]);
+    const to = (s: Store, cs: typeof made[]) => { for (const c of cs) s.receive(structuredClone(c)); }; if (first === 'a') { to(b, [gone, anew]); to(a, [away, undo, again]); } else { to(a, [away, undo, again]); to(b, [anew, gone]); }
+    for (const s of [a, b]) { assert.equal(s.find('address')?.text, 'madam'); assert.equal(s.things('known').length, 1); assert.doesNotMatch(JSON.stringify([s.snapshot(), [...s.log.values()]]), /"(old sir|sir|sir Arjun)"/); }
+    assert.deepEqual([...a.recs], [...b.recs]);
+    // And what the other one says from now on goes to the new one.
+    const c = b.commit('me', [{ ...b.find('address')!, text: 'Meera' }]); a.receive(structuredClone(c)); assert.equal(a.find('address')?.text, 'Meera');
+  }
+});

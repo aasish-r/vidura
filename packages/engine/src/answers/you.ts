@@ -10,6 +10,7 @@ import type { YouViews } from '../views/you.ts';
 import { sentOf, whole } from '../went.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { shortDate } from './drawing.ts';
+import { copied } from './first.ts';
 import { someNames } from './line.ts';
 import { dayRow, goTo, nameOf, outsider } from './rows.ts';
 import { atText } from './said.ts';
@@ -73,7 +74,7 @@ export const youViews: Impl<YouViews> = {
       name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress,
       groups: [{ title: L.aboutYouHead, rows: [{ id: 'known', name: L.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : L.none, go: { to: 'known' } }, { id: 'sealed', name: L.sealed, note: L.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : L.none, go: { to: 'sealed' } }] },
         { title: L.connected, rows: [{ id: 'reads', name: L.whatIRead, right: L.someOn(on, can.length + 1), go: { to: 'reads' } }] },
-        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: c.place.copy ?? L.copy.none, go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }] }],
+        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: [c.place.vault && !copied(c) ? L.keys.onlyHere : '', c.place.copy ?? L.copy.none].filter(Boolean).join(' '), go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }] }],
       exits: [{ id: 'export', name: L.exits.all, note: L.exits.allNote, say: L.exits.all }, { id: 'forget', name: L.exits.none, note: L.exits.noneNote, say: L.exits.none }],
     };
   },

@@ -64,17 +64,20 @@ const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boole
 export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'statement', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
 /** `seen`: it was drawn today. `taken` and `no` end it. */
 export function noted(c: Ctx, key: Offer['key'], how: 'seen' | 'taken' | 'no'): Thing[] {
-  const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || was?.state === 'done')) return [];
+  const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || (was?.state === 'done' && !COMES_BACK.has(key)))) return [];
   return [{ ...(was ?? { id: `offer:${key}`, role: 'service' as const, name: key, by: c.w.me, via: 'worked' as const, made: c.now }), text: [...new Set([...days, c.today])].join(' '), state: how === 'seen' ? 'open' : 'done' }];
 }
+/** What one lost device would take everything without comes back, a week after it was last seen or refused, for as long as that is so. Whoever draws these has looked whether it still is. */
+const COMES_BACK = new Set<Offer['key']>(['lock', 'keep']);
 function open(c: Ctx, key: Offer['key']): boolean {
-  const t = offered(c, key), days = daysOf(t); if (t?.state === 'done') return false; if (days.includes(c.today)) return true;
-  return days.length < (key === 'tile' ? 1 : 2) && !KEYS.some((k) => k !== key && daysOf(offered(c, k)).includes(c.today));
+  const t = offered(c, key), days = daysOf(t), others = KEYS.some((k) => k !== key && daysOf(offered(c, k)).includes(c.today)); if (COMES_BACK.has(key) && days.length && !days.includes(c.today)) return days.at(-1)! <= addDays(c.today, -7) && !others;
+  if (t?.state === 'done') return false; if (days.includes(c.today)) return true;
+  return days.length < (key === 'tile' ? 1 : 2) && !others;
 }
 /** Has anything been said here for so many days? */
 const since = (c: Ctx, days: number): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day <= addDays(c.today, -days)) return true; return false; };
 /** Would the records outlive this device? A passkey that stays on it goes with it. */
-const copied = (c: Ctx) => !!c.place.ways?.some((w) => !w.unsure && !w.stays) || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
+export const copied = (c: Ctx): boolean => !!c.place.ways?.some((w) => !w.unsure && !w.stays) || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
 /** Have more than so many things been said here? */
 const over = (c: Ctx, most: number): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > most) return true; return false; };
 /** More has been said here than anyone wants to say again. An empty icon would then be a loss. */

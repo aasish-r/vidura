@@ -199,6 +199,8 @@ export function createEngine(o: Options): Host {
   };
   /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. */
   const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || h.kind !== 'device') && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : h.kind === 'paper' ? L.keys.paper : L.keys.passkey, by: me, via: 'said' as const, made: ctx().now })))); };
+  /** What this thread holds beside the records goes with them. */
+  const nothingHeld = () => { files.clear(); papers?.clear(); taken = []; mistakes = []; counting = undefined; };
   const theKeys = async () => {
     // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
     const { keysOf } = await import('./keys.ts');
@@ -322,14 +324,14 @@ export function createEngine(o: Options): Host {
         const line = L.allForgotten(o.place?.().kind ?? 'web', !!ctx().joined);
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
-        files.clear(); papers?.clear(); taken = []; mistakes = []; counting = undefined; if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
+        nothingHeld(); if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
       // This device alone empties itself. Nothing is asked of the server but a last round, and the records live on wherever else they are.
       case 'leaveHere': {
         const v = vault ?? (hasPlace() ? await joined() : undefined); if (!o.wipe || !v?.account.vault) return { ok: false };
         await v.go().catch(() => {}); refresh(); const { place } = ctx(), others = (place.devices ?? []).some((d) => !d.thisOne);
         if (!others && !place.ways?.some((w) => !w.unsure && !w.stays)) return { ok: false, line: L.keys.leaveLone };
         if (v.status(bare()).sync !== 'synced' || v.stopped()) return { ok: false, line: L.keys.leaveWaits };
-        keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; files.clear(); papers?.clear(); taken = []; mistakes = []; counting = undefined;
+        keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld();
         return await o.wipe(L.keys.leftHere) === false ? { ok: false, line: L.notEmptied } : { ok: true, line: L.keys.leftHere };
       }
       case 'holdBack': { counts.stop(); return { ok: true, line: L.counts.held }; }

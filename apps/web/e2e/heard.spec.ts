@@ -119,7 +119,7 @@ for (const [name, make] of [['Android', android], ['Apple', apple]] as const) {
       await send(page).click();
       await page.waitForTimeout(2500);
       await bar(page).click();
-      await k.hears('Chai', 'Chai 20'); await k.pause();
+      await k.hears('Chai 20'); await k.pause();                      // in one piece, as a keyboard hands over what it heard before. Word by word it could not be taken for that
       await page.waitForTimeout(1200);
       await expect(bar(page)).toHaveValue('Chai 20');
     });

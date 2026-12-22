@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a name in Telugu letters is another name', 'packages/core/src/search.ts', "latin(twin(s.normalize('NFC')))", 'latin(s)', '../core/scripts', 'a name is one name'],
+  ['the spoken end of a name is lost', 'packages/core/src/search.ts', "s.replace(SPOKEN, '$1\\u0c3e')", 's', '../core/scripts', 'a name is one name'],
+  ['the tile is offered again and again', 'packages/engine/src/answers/first.ts', "(key === 'tile' ? 1 : 2)", '2', 'first', 'the tile is offered on one day only'],
   ['words leave before a yes', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'no' ? way!(job, input, leaves)", 'yes', 'before a yes nothing leaves'],
   ['words leave after a no', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'ask' ? way!(job, input, leaves)", 'yes', 'a no is a no'],
   ['what does not fit comes with one way only', 'packages/engine/src/answers/week.ts', 'ways.length === 1 ? [...ways, leave] : ways', 'ways', 'views', 'what does not fit into the week comes with two ways'],
@@ -38,7 +41,7 @@ const BREAKS = [
   ['every answer is the first', 'packages/engine/src/answers/first.ts', "&& made(x.id).length) return false; } return true;", '&& !made(x.id)) return false; } return true;', 'first', 'the first sentence says'],
   ['a figure makes a second goal', 'packages/engine/src/deeds.ts', 'g = bare ?? this.thing(', 'g = this.thing(', 'first', 'a goal without a figure'],
   ['a tablet is missed before it was asked for', 'packages/engine/src/deeds.ts', '(late ? addDays(this.c.today, 1) : this.c.today)', 'this.c.today', 'first', 'a tablet has its own answer'],
-  ['an offer comes back for ever', 'packages/engine/src/answers/first.ts', 'days.length < 2 && ', '', 'first', 'one offer under an answer'],
+  ['an offer comes back for ever', 'packages/engine/src/answers/first.ts', "days.length < (key === 'tile' ? 1 : 2) && ", '', 'first', 'one offer under an answer'],
   ['two offers a day', 'packages/engine/src/answers/first.ts', " && !KEYS.some((k) => k !== key && daysOf(offered(c, k)).includes(c.today))", '', 'first', 'one offer under an answer'],
   ['an empty icon is offered to someone with a life here', 'packages/engine/src/answers/first.ts', 'if (!full(c)) return', 'if (true) return', 'first', 'the Home Screen is offered once'],
   ['the first evening has no page', 'packages/engine/src/answers/day.ts', "c.now.slice(11) >= '20:00' ?", "c.now.slice(11) >= '25:00' ?", 'first', 'the first evening closes'],
@@ -46,7 +49,7 @@ const BREAKS = [
   ['a pattern may be fitted in two ways', 'packages/assistant/src/reader.ts', '(my |the |rest of )*', '(my |the |rest of |the rest of )*', '../assistant/long', 'keeps it busy'],
   ['a page is read as a request', 'packages/assistant/src/door.ts', 'text.length <= LONGEST', 'text.length > 0', '../assistant/long', 'a page is kept'],
   ['a title of an invitation has no end', 'packages/engine/src/inbox.ts', 's.length > 200', 's.length < 0', 'phone', 'somebody else wrote'],
-  ['a title is read aloud', 'packages/assistant/src/confirm.ts', "if (kind) return `", "if (!kind) return `", '../assistant/turn', 'a choice with no connection still shows both futures'],
+  ['a title is read aloud on the first day', 'packages/assistant/src/confirm.ts', "if (kind) return `", "if (!kind) return `", 'first', 'the first answer says what will happen now with each thing'],
   ['a title is read aloud', 'packages/assistant/src/costs.ts', 'if (label && !doing) return', 'if (label && doing) return', '../assistant/turn', 'a choice with no connection still shows both futures'],
   ['a kept sentence goes on asking for a yes it has', 'packages/engine/src/turns.ts', "line = r.state === 'kept' ? without(", "line = r.state === 'reading' ? without(", 'yes', 'a kept sentence says why'],
   ['a sentence too old to be read is still promised', 'packages/engine/src/reply.ts', 'h.when.day < addDays(today, -WAITS_DAYS)', 'h.when.day < addDays(today, -9999)', 'yes', 'a kept sentence says why'],
@@ -72,6 +75,11 @@ const BREAKS = [
   ['what was taken is not asked of the records', 'packages/assistant/src/dosing.ts', "if (ELSEWHERE.test(s) && ", "if (false && ", '../assistant/dosing', 'children, kilos, trains'],
   ['to ask the pharmacist is refused', 'packages/assistant/src/limits.ts', 'if (errand && !/', 'if (false && errand && !/', '../assistant/dosing', 'to ask the doctor or the pharmacist'],
   ['the hour of his painkiller is refused', 'packages/assistant/src/limits.ts', 'if (due && medical)', 'if (false && due && medical)', '../assistant/dosing', 'a medicine that somebody takes already'],
+  ['a medicine in another script is a task: it rings once', 'packages/assistant/src/medicine.ts', '((theirs || beside ||', '((beside ||', 'medicine', 'a medicine said in any script'],
+  ['the English beside a word is not looked at: a medicine rings once', 'packages/assistant/src/medicine.ts', '((theirs || beside ||', '((theirs ||', '../assistant/remedy', 'where the word is not on any list'],
+  ['a word nobody can place rings once and nobody asks', 'packages/assistant/src/medicine.ts', 'if (notLatin(x.what) && !gloss && x.time', 'if (false && !gloss && x.time', '../assistant/remedy', 'another script, a word nobody can place'],
+  ['a loan word in Tamil letters is unknown', 'packages/assistant/src/remedy.ts', 'TAMIL.test(w) ? LOAN_TA.get(hard(b)) :', '', '../assistant/remedy', 'a medicine is one in every language'],
+  ['a dose not taken is taken, in Telugu', 'packages/assistant/src/remedy.ts', '(NOT_AT_END.test(w) ||', '(', 'medicine', 'taken and not taken, in letters of India'],
   ['a reading marks a dose', 'packages/engine/src/deeds.ts', '&& !!c.s.find(h.thing) && !isDose(c.s, h))', '&& !!c.s.find(h.thing))', 'medicine', 'a reading, a test or an illness'],
   ['a loose search marks a dose', 'packages/assistant/src/turn.ts', 'near.filter((n) => !meds.some((m) => m.id === n.id))', 'near', 'medicine', 'a reading, a test or an illness'],
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],
@@ -134,7 +142,7 @@ const BREAKS = [
   ['the files of a forgotten note stay', 'packages/engine/src/commands.ts', "(c.s.find(id)!.role === 'note' ? ", '(false ? ', 'you', 'a file handed over on a note'],
   ['what was forgotten is taken for never sent', 'packages/engine/src/commands.ts', "if (went && !c.s.find(WENT))", 'if (false)', 'you', 'words that went to a model and were forgotten'],
   ['what goes and what stays is not said first', 'packages/engine/src/answers/said.ts', "line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) :", 'line:', 'you', '"Forget everything"'],
-  ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (await o.wipe() === false)', 'if ((void o.wipe(), true) === false)', 'you', 'is said when it is gone'],
+  ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (await o.wipe(line) === false)', 'if ((void o.wipe(line), true) === false)', 'you', 'is said when it is gone'],
   // Keys, devices and what is sealed
   ['everything is said to be here before it came', 'packages/engine/src/keys.ts', 'return v.copied() !== undefined ? all :', 'return all ? all :', 'keys', 'the records have not come'],
   ['what has not come is called nothing', 'packages/engine/src/answers/you.ts', 'c.place.coming || c.place.behind ? L.keys.sealedNotHere', 'false ? L.keys.sealedNotHere', 'keys', 'the records have not come'],
@@ -196,6 +204,11 @@ const BREAKS = [
   ['a number nobody can name is filed in plain words', 'packages/assistant/src/turn.ts', '= loosened(read.acts, text, mask.marks);', '= loosened(read.acts, text, []);', '../assistant/digits', 'a number said in words is not filed either'],
   ['the sentence keeps the number that was left out', 'packages/assistant/src/turn.ts', 'const keep = unwritten(words, r.loose);', 'const keep = words;', '../assistant/digits', 'a number that nobody can name'],
   ['one half is done, and the whole is ticked off', 'packages/assistant/src/turn.ts', 'halfDone(partly(forgets(filed, text), text), text, h.me.open.map((o) => o.name))', 'partly(forgets(filed, text), text)', '../assistant/told', 'one half is done and the other is not'],
+  ['asked this or that, the line says do it', 'packages/assistant/src/costs.ts', "p.form === 'either' && about ?", "p.form === 'one' && !about ?", '../assistant/weighing', 'asked "this or that"'],
+  ['somebody else is sent to court', 'packages/assistant/src/speak.ts', '!lost && noWayOut(said, w.facts)', 'lost && noWayOut(said, w.facts)', '../assistant/weighing', 'what only this person can do'],
+  ['a pudding is mourned', 'packages/assistant/src/speak.ts', 'grie[fv]', 'grie', '../assistant/weighing', 'a pudding for grandmother'],
+  ['three hundred a month is three hundred', 'packages/assistant/src/speak.ts', "often(said, f.value, lang, h.me.currency)]", "'']", '../assistant/weighing', 'what comes every month'],
+  ['a child who cries is an item on a bill', 'packages/assistant/src/costs.ts', "WEEPS.test(s) && facts", "!WEEPS && facts", '../assistant/weighing', 'somebody who cries'],
   ['a hundred beside a number nobody can read is a hundred', 'packages/assistant/src/amounts.ts', '!LINK.has(before) && !(before in UNIT) && digitWord(before)', '!LINK.has(before) && !(before in UNIT) && !before', '../assistant/heard', 'a word for a number that cannot be read'],
   ['the half of a sum that can be read is the sum', 'packages/assistant/src/check.ts', 'if (more.some((w) =>', 'if (!more && [].some((w) =>', '../assistant/heard', 'three hundred is filed as three hundred'],
   ['how much insulin was said is not said back', 'packages/assistant/src/turn.ts', 'happened(howMuch(mends(', 'happened(((r) => r)(mends(', '../assistant/heard', 'how much was measured is always said back'],
@@ -310,9 +323,16 @@ const BREAKS = [
   ["records: a page that fails on one record stays shut", 'packages/engine/src/calm.ts', "if (id === undefined) throw e;", "throw e;", 'odd', "a zone that is none"],
   ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c)]", "]", 'odd', "a task with a bad date"],
   ["records: which row of a paper could not be read is not said", 'packages/money/src/statement.ts', "if (lost.length) return { because: 'sums', rows: lost };", "if (lost.length) return 'sums';", 'papers', "shown as it is printed"],
+  // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
+  ['the other windows are not told that everything is being forgotten', 'packages/engine/src/worker.ts', "others({ is: 'forget', by: start.id ?? '', life: kept.life, line });", '', 'windows', '2 windows'],
+  ['a key is used again from one turn to the next', 'packages/engine/src/worker.ts', 'const near = beside(start.key, knew);', 'const near: Promise<Beside> = ((self as never as { b: Promise<Beside> }).b ??= beside(start.key, knew));', 'windows', '2 windows'],
+  ['gone is said while a window holds on', 'packages/engine/src/worker.ts', 'await alone; clearTimeout(slow);', 'clearTimeout(slow);', 'windows', 'cannot let go is waited for'],
+  ['a window goes on with a life that is gone', 'packages/engine/src/browser.ts', 'knew !== undefined && was !== knew ? {}', 'false ? {}', 'windows', 'that slept finds out'],
+  ['a wiping that stopped halfway is not finished', 'packages/engine/src/browser.ts', 'unfinished !== undefined ? { unfinished }', 'false ? { unfinished }', 'windows', 'after a wiping that was asked for'],
+  ['a store that nobody asked to forget is removed', 'packages/engine/src/browser.ts', "if (n > 1) await pool.reserveMinimumCapacity(2 * n + 2);", 'if (n > 1) await pool.wipeFiles();', 'windows', 'nobody asked to forget'],
 ];
 
-const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
+const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
 /** Where a test's name stands. The questions to the server stand in a file of their own, because the real one is asked them too. */
 const words = (file) => [testOf(file), ...(file === '../sync/server' ? ['packages/sync/test/suite.ts'] : [])].map((f) => path.join(root, f)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
 /** Runs one test, with one line broken or none. `failed` only when the test itself ran and failed: a fault that does not parse, or a test that never ran, proves nothing. */
@@ -326,6 +346,13 @@ const run = (file, guard, broken) => new Promise((done) => {
     done(!mine.length ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : mine.some((l) => /^\s*not ok/.test(l)) ? 'failed' : 'did not finish');
   });
 });
+/** The same with real windows of a browser. The small server that hands them the code breaks the line on its way, so again no file is changed. One after the other: they share a port. */
+let turn = Promise.resolve();
+const windows = (guard, broken) => { const mine = turn.then(() => new Promise((done) => {
+  const seen = path.join(home, `${count++}`), env = { ...process.env, ...(broken ? { BREAK_SERVED: JSON.stringify({ ...broken, seen }) } : {}) };
+  const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, timeout: 180_000 }); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
+  p.on('close', (code, signal) => done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'));
+})); turn = mine; return mine; };
 const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only)), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };
 async function one([what, name, from, to, file, guard]) {
@@ -334,9 +361,9 @@ async function one([what, name, from, to, file, guard]) {
   if (!words(file).includes(guard)) return no('STALE  ', what, 'its test is not there');
   if (quick) return;
   // A test that fails by itself would seem to notice everything. Several breaks share a test, and it is asked once.
-  const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, run(file, guard));
+  const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, file === 'windows' ? windows(guard) : run(file, guard));
   const before = await healthy.get(key); if (before !== 'passed') return no('STALE  ', what, `with nothing broken its test ${before}`);
-  const after = await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
+  const after = file === 'windows' ? await windows(guard, { file: name, from, to }) : await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
   if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
 }
 await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < all.length) await one(all[next++]); }));

@@ -151,7 +151,7 @@ export class Mask {
   /** Every number that nobody can say what it is, and whatever looks like a password. It comes back in the answer, so the sentence is filed as it was said. */
   private unknown(text: string, hold: (t: string) => string, strict: 'code' | 'paper' | ''): string {
     let out = '', at = 0; const line = text; for (const o of odd(ascii(ours(text)), strict)) { out += text.slice(at, o.at) + this.number(text.slice(o.at, o.to), `${line}|${o.at}`, hold); at = o.to; } text = out + text.slice(at);
-    return text.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]+/gu, (m, at: number) => { const s = m.replace(/[.,!?;:]+$/, ''); return MARKED.test(s) && looksTyped(s) ? this.number(s, `${line}|${at}`, hold) + m.slice(s.length) : m; });
+    return text.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]+/gu, (m, at: number) => { const s = m.replace(/[.,!?;:]+$/, ''); return MARKED.test(s) && looksTyped(s) ? this.number(s, `typed|${text}|${at}`, hold) + m.slice(s.length) : m; });
   }
 
   private places = new Map<string, string>();

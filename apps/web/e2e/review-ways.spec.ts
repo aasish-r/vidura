@@ -66,6 +66,7 @@ test('a whole errand by keyboard: said, opened, moved, undone, ticked', async ({
   const tabTo = async (name: RegExp) => { for (let i = 0; i < 60; i++) { await page.keyboard.press('Tab'); if (name.test(await page.evaluate(() => { const e = document.activeElement as HTMLElement; return e.ariaLabel ?? e.textContent ?? ''; }))) return; } throw new Error(`not reached: ${name}`); };
   await tabTo(/^Move$/); await page.keyboard.press('Enter'); await expect(page.locator('.moving form')).toBeFocused();
   await page.getByRole('textbox', { name: 'Day' }).or(page.locator('input[name=day]')).first().fill('2026-12-19'); await tabTo(/^Move it$/); await page.keyboard.press('Enter'); await expect(page.getByText('Saturday', { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Move', exact: true }), 'the form is gone and its button has the focus again').toBeFocused();   // the new day is drawn a moment before that
   await page.keyboard.press('Shift+Tab'); expect(await page.evaluate(() => document.activeElement?.textContent), 'Undo is one step back').toBe('Undo'); await page.keyboard.press('Enter');
   await expect(page.getByText('Back as it was.')).toBeFocused();
 });

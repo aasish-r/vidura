@@ -6,11 +6,14 @@ import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build.VERSION.SDK_INT
+import android.os.ParcelFileDescriptor
 import android.provider.CalendarContract.CALLER_IS_SYNCADAPTER
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
+import android.util.Log
 import android.view.View
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
@@ -143,6 +146,13 @@ class OnTheEmulatorTest {
         return JSONArray(Follow.run(ctx, runBlocking { Sources.raw(ctx, names.toList(), 7) })).objects().associate { it.getString("source") to it.getJSONObject("body") }
     }
 
+    private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(test.uiAutomation.executeShellCommand(command)).use { it.reader().readText() }
+    /** Three parts of Android each keep a note of what an app may do. For a refusal: what each of them says. */
+    private fun whoKnows(all: List<String>): String {
+        val client = runBlocking { HealthConnectClient.getOrCreate(ctx).permissionController.getGrantedPermissions() }
+        return "Health Connect's client lacks: ${all - client}\nthe package manager lacks: ${all.filter { ctx.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }}\nthe operations: ${shell("appops get ${ctx.packageName}")}"
+    }
+
     @Test fun healthConnectIsReadAndADayWithNothingIsUnknownNotZero() {
         assumeTrue("no Health Connect here", Sources.healthThere(ctx))
         val kinds = listOf(SleepSessionRecord::class, StepsRecord::class, WeightRecord::class, MenstruationFlowRecord::class, ExerciseSessionRecord::class)
@@ -164,9 +174,15 @@ class OnTheEmulatorTest {
             MenstruationFlowRecord(time = at(8.0), zoneOffset = offset, metadata = by, flow = MenstruationFlowRecord.FLOW_LIGHT),
             ExerciseSessionRecord(startTime = at(18.0), startZoneOffset = offset, endTime = at(18.75), endZoneOffset = offset, metadata = by, exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, title = "Evening run"),
         )
-        // The answer above comes from Android. The service that keeps the records learns of the leave by itself, a little later, and refuses until then. Only
-        // it can say that it knows, by taking them. It takes all or none, so nothing is written twice. Any other refusal fails at once.
-        while (true) try { runBlocking { client.insertRecords(records) }; break } catch (e: SecurityException) { if (System.currentTimeMillis() > until) throw e; Thread.sleep(300) }
+        // Android keeps two notes of a leave: the package manager's, and one among its "operations", which Health Connect goes by. It carries the first over to the
+        // second by itself, and now and then on a fresh install it never does: granted here, "ignore" there, for good. That is Android's and not what is tried here.
+        // So after a while the second note is put right, and a line in the log says that it had to be. The service takes all or none, so nothing is written twice.
+        val soon = System.currentTimeMillis() + 5_000; val last = soon + 15_000; var put = false
+        while (true) try { runBlocking { client.insertRecords(records) }; break } catch (e: SecurityException) {
+            val now = System.currentTimeMillis(); if (now > last) throw AssertionError("${e.message}\n${whoKnows(all)}", e)
+            if (now > soon && !put) { Log.w("vidura-test", "Android lost a leave. ${whoKnows(all)}"); shell("appops set --uid ${ctx.packageName} READ_WRITE_HEALTH_DATA allow"); put = true }
+            Thread.sleep(300)
+        }
         // The sums come a little after the writing, and a kind that may not be read yet is left out.
         val names = arrayOf("sleep", "steps", "weight", "cycle", "exercise"); var f = read(*names); val end = System.currentTimeMillis() + 20_000
         while ((f.size < names.size || f["steps"]!!.getJSONArray("days").length() == 0) && System.currentTimeMillis() < end) { Thread.sleep(1000); f = read(*names) }

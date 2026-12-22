@@ -32,7 +32,12 @@ export const COPY = {
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',
   keyboardMay: 'I cannot hear you here. Your keyboard may, if it has a microphone.', itsMaker: 'Its maker then decides where your voice goes, not Vidura.', eitherScript: 'I cannot hear you here. Typing works in either script.',
   couldHear: 'I can hear you on this device, once it has fetched the language. Your voice stays here.', fetchIt: 'Fetch it', canHear: 'I can hear you now.', notHeard: 'I could not listen just now. Try again, or type it.',
+  speaks: {
+    title: 'What you speak to me in', heard: 'Heard on this phone', could: 'Not on this phone yet', fetching: 'Being fetched', not: 'This phone cannot hear it. Typing works the same.', later: 'It is not here yet. The phone may fetch it later.',
+    add: 'Add a language', out: 'Leave out', leaveOut: (language: string) => `Leave out ${language}`, foot: 'I listen for these and no others, three at most. What the list does not name, this phone cannot hear.',
+  },
   toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.', willRing: 'Good. I will ring you.', planMyWeek: 'Plan my week',
+  tileThere: 'It is there. Swipe down from the top of your phone to find it.', noTile: 'Then not. The microphone here stays where it is.', tileFailed: 'Your phone did not add it.',
   first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before', alone: 'To read more than that, I need an invite.', invite: 'I have one' },
   mayGo: {
     name: 'May your words go to an AI model?',
@@ -45,8 +50,9 @@ export const COPY = {
   searchKnown: 'Search what Vidura knows', restComes: 'The rest comes only with its subject', toldMe: 'You told me', workedAfresh: 'Worked out afresh from your days',
   wordForWordSent: 'What went, word for word', openIt: 'Open it', connect: 'Connect', turnOff: (name: string) => `${name} is on. Turn it off`, whatWent: 'What went, and when',
   always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
-  savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', cannotSave: 'The phone app cannot save a file yet. The same page in a browser can.', forgetAll: 'Forget everything', keepAll: 'Keep it all',
+  savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', savedThere: 'Saved where you chose.', noRoom: 'There is no room for it there. Nothing was saved.', notSaved: 'That did not finish, and nothing was saved. Try again.', forgetAll: 'Forget everything', keepAll: 'Keep it all',
   beginAgain: 'Begin again',
+  forgetLocked: 'Forget everything? The records that will not open leave this browser for good. Without a locked copy, nobody can bring them back.',
   notFinished: 'That did not finish. Try again.',
   /** After "Forget everything", when one part would not go. */
   left: {
@@ -65,6 +71,8 @@ export const COPY = {
     unreadable: 'Your records are here, and I cannot open them. I have changed nothing.',
     newer: 'A newer Vidura wrote these records. Load the page again to get it here too.',
     elsewhere: 'Moving here from your other window.',
+    forgetting: 'Everything is being forgotten.',
+    held: 'Another window of this browser still holds your records. Close it, and the rest goes too.',
   },
   keys: {
     moved: 'The records moved to another window. Try again there.', nothing: 'Nothing was opened.', notNow: 'Not now', back: 'Back', failed: 'That did not work. Nothing was changed.',

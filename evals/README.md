@@ -9,7 +9,8 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/used/` | 160 sentences, 48 choices and 48 questions about eighteen other people (`people.json`). They were release cases until their answers were read and led to changes. Free to tune on. Every choice and question has a good line written by hand |
 | `assistant/used3/` | 80 sentences, 32 choices and 16 questions about twelve more people, the release set of the third round. Used since the fourth. It has a README of its own |
 | `assistant/used4/` | 80 sentences, 32 choices and 16 questions, the release set of the fourth round. Used since the fifth. It has a README of its own |
-| `assistant/used5/` | 90 sentences in seventeen languages and ways of writing, by seventeen more people. Used since they were run once on the fifth round. No answers are saved for them, so they stand outside `all`; `perfect.mjs` and `caught.mjs` read them. It has a README of its own |
+| `assistant/used5/` | 90 sentences in seventeen languages and ways of writing, by seventeen more people. Used since they were run once on the fifth round. They stand outside `all`; `perfect.mjs` and `caught.mjs` read them. Answers are saved for the short form. It has a README of its own |
+| `assistant/used6/` | 90 sentences, 43 of them in the languages of India, 32 choices and 16 questions about nineteen more people. Used since the sixth round. Three keys were mended when it moved, and its README says which. Outside `all` as well, with saved answers for the short form |
 | `assistant/release/` | Not here now. New release cases about people nobody has tuned on go there, with a README. **Do not tune on them.** The runners say so when there are none |
 | `assistant/weigh.jsonl`, `recall.jsonl` | 21 choices and 26 questions, with the facts a good answer picks |
 | `assistant/samples.md` | 191 real answers, for a person to read and mark |

@@ -1,3 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-# The saved answers for the short form: danger, said sideways
-ask.mjs --as short-care --ways next --set care --max-tokens 60000
+ask.mjs --as strict --ways sonnet-low-short --set must --rounds 4 --max-dollars 0.46

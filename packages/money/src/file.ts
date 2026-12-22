@@ -7,9 +7,9 @@ import { best, fit, nameOf, noise, onlySaid } from './match.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
 
-/** A question without which the paper cannot be filed. `whose`: is this account hers? `which`: which of her accounts is it? `days`: is the first line from 3 April or 4 March? Each option has its `day`. */
-export interface Need { key: string; about: 'whose' | 'which' | 'days'; kind: 'account' | 'card'; unit: string; ends?: string; issuer?: string; holder?: string; options: { key: string; name?: string; day?: Day }[] }
-/** By a need's key: the key of the option chosen: an account's id, 'new', 'mine', 'not mine', or an order of days. */
+/** A question without which the paper cannot be filed. `whose`: is this account hers? `which`: which of her accounts is it? `days`: is the first line from 3 April or 4 March? Each option has its `day`. `damaged`: the file does not match its own checksum, so its dates may be wrong: file it all the same? */
+export interface Need { key: string; about: 'whose' | 'which' | 'days' | 'damaged'; kind: 'account' | 'card'; unit: string; ends?: string; issuer?: string; holder?: string; options: { key: string; name?: string; day?: Day }[] }
+/** By a need's key: the key of the option chosen: an account's id, 'new', 'mine', 'not mine', an order of days, 'file' or 'leave'. */
 export type Answers = Record<string, string>;
 export interface Filing {
   records: Rec[];                                                                      // commit these as one change. Empty while something is needed
@@ -29,9 +29,11 @@ export function propose(given: Paper, k: Known, answers: Answers = {}): Filing {
   const out = empty(), d = new Draft(k); if (!paper.id) return out;
   const before = k.s.recs.get(paper.id); if (before && !before.gone) return { ...out, already: true };
   if (!paper.ok) { if (paper.due) onlyDue(d, paper.id, paper.due, paper.ends, paper.issuer, answers, out); return finish(d, out, paper.id); }
+  const s = paper.statements[0], ask = (about: 'days' | 'damaged', options: Need['options']): Filing => ({ ...out, needs: [{ key: `${about}:${paper.id}`, about, kind: s.kind === 'card' ? 'card' : 'account', unit: s.unit, ...(s.ends ? { ends: s.ends } : {}), options }] });
+  if (paper.damaged && answers[`damaged:${paper.id}`] !== 'file') return answers[`damaged:${paper.id}`] ? out : ask('damaged', [{ key: 'file' }, { key: 'leave' }]);
   if (paper.either) {
-    const key = `days:${paper.id}`, one = paper.either.find((e) => e.order === answers[key]), s = paper.statements[0];
-    if (!one) return { ...out, needs: [{ key, about: 'days', kind: s.kind === 'card' ? 'card' : 'account', unit: s.unit, ...(s.ends ? { ends: s.ends } : {}), options: paper.either.map((e) => ({ key: e.order, day: e.statements[0].lines[0]?.day ?? e.statements[0].from })) }] };
+    const one = paper.either.find((e) => e.order === answers[`days:${paper.id}`]);
+    if (!one) return ask('days', paper.either.map((e) => ({ key: e.order, day: e.statements[0].lines[0]?.day ?? e.statements[0].from })));
     paper = { ...paper, statements: one.statements };
   }
   out.counts.unread = paper.skipped + paper.statements.reduce((n, s) => n + s.left, 0);

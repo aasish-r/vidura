@@ -1,14 +1,10 @@
 // Bank mail, read on the phone. Text in, facts out: no screen, no network, no browser interface, so the same code runs in Android's background engine.
 // Built, and off: see MAIL. A mail is believed for one reason only, the domain that signed it. Nothing written in it is ever followed.
-import type { Day, Id, Source } from '@vidura/core';
+import type { Day, Id } from '@vidura/core';
 import { dayOfText } from './dates.ts';
-import { addDays, Draft, gap, leg, moves, total, type Known } from './draft.ts';
-import { bill, fileLines, home, type Answers, type Filing, empty } from './file.ts';
-import { past, sort, UNSORTED } from './categories.ts';
-import { nameOf, noise } from './match.ts';
-import { estimate, parseMinor, type Money } from './money.ts';
+import { parseMinor, type Money } from './money.ts';
 import type { Pack } from './pack.ts';
-import { calm, clean, fold, alike, tag } from './text.ts';
+import { calm, clean, fold } from './text.ts';
 import { currencyOf } from './table.ts';
 import { kindOf, type Line } from './statement.ts';
 
@@ -88,42 +84,6 @@ export function check(f: Extract<MailFact, { is: 'unread' }>, a: Answer, p: Pack
   if (Math.min(out, into) > 80 || out === into || a.is === 'due' || (out < into) !== (a.is === 'paid')) return undefined;
   const on = /credit card/i.test(text) ? 'card' : 'account', n = a.is === 'paid' ? -hit.n : hit.n;
   return { is: 'entry', id: f.id, issuer: f.issuer, pattern: 'read_paper', unit: hit.unit, on, ...(/^\d{4}$/.test(a.ends) ? { ends: a.ends } : {}), line: { day, n, words: sentence(text, hit.s, payee), payee, kind: a.is === 'returned' ? 'refund' : kindOf(payee, n, on, p) } };
-}
-
-// ---- to records
-/**
- * Facts from mails to records. Entries for accounts that are known are filed at once. An account nobody has confirmed is asked about, all of them together, and until
- * then nothing from it counts. A foreign amount is written with an estimate if the day's rate is there; the statement's own figure replaces it later.
- */
-export function proposeMail(all: MailFact[], k: Known, answers: Answers = {}): Filing {
-  const out = empty(), d = new Draft(k), odd = (f: MailFact) => (f.is === 'entry' ? f.line.day > addDays(k.today, 1) || f.line.day < addDays(k.today, -400) : 'day' in f && (f.day < addDays(k.today, -60) || f.day > addDays(k.today, 400))), told = new Set([...k.s.haps()].flatMap((h) => (h.from ?? []).map((s) => s.id))), fresh = all.filter((f) => !told.has(f.id)), facts = fresh.filter((f) => !odd(f)),     // a mail read twice says nothing new, and a day that cannot be right is not used
-    seen = past(d), unit = k.pack.unit;
-  const account = (f: { issuer: string; ends?: string; on: 'account' | 'card' }): Id | undefined => home(d, { kind: f.on, unit, proof: 'none', from: k.today, to: k.today, lines: [], left: 0, issuer: f.issuer, ...(f.ends ? { ends: f.ends } : {}) }, answers, out, true);
-  const groups = Map.groupBy(facts.filter((f) => f.is === 'entry'), (f) => `${f.on}|${f.issuer}|${f.ends ?? ''}`);
-  for (const fs of groups.values()) {
-    const at = account(fs[0]); if (!at) continue;
-    const lines = new Map(fs.map((f) => {
-      if (f.unit === unit) return [f.line, f.id] as const;
-      const abroad = { n: f.line.n, unit: f.unit }, e = k.rates && estimate(abroad, unit, k.rates); return [{ ...f.line, n: e?.n ?? 0, foreign: abroad, about: true } as Line, f.id] as const;
-    }));
-    fileLines(d, at, [...lines.keys()], { id: (l) => lines.get(l)!, as: 'bank mail', unit, add: true }, seen, out);
-  }
-  for (const f of facts) {
-    if (f.is !== 'coming' && f.is !== 'renews' && f.is !== 'bill') continue;
-    const at = account(f); if (!at || (f.money && f.money.unit !== unit)) continue; const src: Source = { id: f.id, as: 'bank mail', ...(f.money ? { n: f.money.n } : {}), words: f.words };
-    if (f.is === 'bill') { if (f.money) bill(d, at, { n: f.money.n, by: f.day }, unit, src, addDays(f.day, -30)); continue; }
-    commit(d, at, f.payee, f.day, f.money?.n, unit, src, seen);
-  }
-  out.counts.unread = fresh.filter((f) => f.is === 'unread' || odd(f)).length;
-  return { ...out, records: d.records() };
-}
-/** Something that will happen because someone has committed to it: the bank's notice before a debit, a shop's renewal date. Drawn below now, exact. */
-function commit(d: Draft, account: Id, payee: string, day: Day, n: number | undefined, unit: string, src: Source, seen: ReturnType<typeof past>): void {
-  const near = d.between(addDays(day, -5), addDays(day, 5)).filter((h) => alike(nameOf(d, h), payee, noise(d)) && h.act === 'do' && !h.with);
-  if (near.some((h) => (h.from ?? []).some((s) => s.id === src.id) || (h.state === 'done' && total(h, unit) === n))) return;                    // told twice, or already paid
-  const old = near.filter((h) => h.state === 'planned').sort((a, b) => gap(a.when.day, day) - gap(b.when.day, day))[0], to = sort(d, payee, unit, seen)?.line ?? d.line(UNSORTED, unit), effects = n ? moves(account, to, n, unit) : [];
-  if (old) { const kept = old.effects.find((e) => e.kind === 'moves' && d.isSpend(e.thing))?.thing; d.set({ ...old, when: { ...old.when, day }, effects: n ? (leg(old, account, unit) === -n ? old.effects : moves(account, kept ?? to, n, unit)) : old.effects, from: [...(old.from ?? []), src] }); return; }
-  d.set({ id: `coming:${tag([account, fold(payee), day].join('|'))}`, act: 'do', state: 'planned', ...d.base([src]), text: payee, when: { day }, effects });
 }
 
 /** Gmail's own message format to ours. Pure: Kotlin or the browser fetches, this only unpacks. */

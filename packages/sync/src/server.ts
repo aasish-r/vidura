@@ -1,7 +1,7 @@
 // The decisions the server makes, as functions without storage. The Worker calls these, and so does the vault in memory that the
 // tests use, so what is tested is what runs. test/suite.ts asks both the same questions.
 import { type Bytes, byAccount, type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasLock, lapsed, nextRing, ownerId, quarter } from '@vidura/crypto/server';
-import { BY_ACCOUNT, type Call, LIMITS, NOT_A_GUEST, type No, type TicketKind } from './protocol.ts';
+import { BY_ACCOUNT, type Call, LIMITS, NOT_A_GUEST, type No, type TicketKind, TIMES } from './protocol.ts';
 
 export { GOOGLE_KEYS, type GoogleKey, signedIn } from './google.ts';
 
@@ -51,13 +51,17 @@ export const sizeOf = (c: Signed): number => c.body.length + c.sig.length;
 const always = (before: Ring | null, s: { ring: Ring; in: Member[]; out: string[] }): boolean =>
   !!before && !s.in.length && (s.out.length > 0 || s.ring.unsure.length < before.unsure.length || (!!before.asked && !s.ring.asked));
 /** What a change says of itself, read before anything is checked. */
-const says = (c: Signed): { n?: unknown; at?: unknown; kind?: unknown } => { try { return JSON.parse(new TextDecoder().decode(c.body)) as object ?? {}; } catch { return {}; } };
+const says = (c: Signed): { n?: unknown; at?: unknown; kind?: unknown; waited?: unknown } => { try { return JSON.parse(new TextDecoder().decode(c.body)) as object ?? {}; } catch { return {}; } };
 /** Changes to the vault's ring carry their hour, and days are counted from it. So it has to be ours, give or take a quarter.
  *  Naming the sealed ring tells nobody anything, and may have been done before there was a server to ask. */
 const onTime = (c: Signed, now: number): boolean => Math.abs(Number(says(c).at) - quarter(now)) <= 1;
 
+/** Which holders have been here within `TIMES.near`, by what is kept anyway: when each signed in, and on which day it last sent something. */
+export const usedLately = (now: number, signedIn: { member: string; since: number }[], sent: { dev: number; day: number }[], ring: Ring): Set<string> => { const at = now - TIMES.near, byDev = new Map([...ring.joined].map(([id, n]) => [n, id])); return new Set([...signedIn.filter((s) => s.since > at).map((s) => s.member), ...sent.filter((d) => (d.day + 1) * 86_400_000 > at).map((d) => byDev.get(d.dev) ?? '')]); };
+
+/** `used`: who has been here lately. */
 /** May these changes be stored? All of them or none. `by` is the holder whose session it is; a vault that is being made has none, and what happened before it had a server has the device's own hours. */
-export async function takeRings(kept: Rings, changes: Changes, now: number, by?: string): Promise<Taken | No> {
+export async function takeRings(kept: Rings, changes: Changes, now: number, by?: string, used: ReadonlySet<string> = new Set()): Promise<Taken | No> {
   let { vault, sealed } = kept, anew = false; const came: Member[] = [], counted = { changes: 0, bytes: 0 };
   const count = (before: Ring | null, s: Parameters<typeof always>[1], c: Signed) => { if (!always(before, s)) { counted.changes++; counted.bytes += sizeOf(c); } };
   if (!changes.vault.length && !changes.sealed.length) return { no: 'bad' };
@@ -67,6 +71,8 @@ export async function takeRings(kept: Rings, changes: Changes, now: number, by?:
       if (vault && says(c).n !== vault.n + 1) return { no: 'behind' };
       if (by !== undefined && says(c).kind !== 'sealed' && !onTime(c, now)) return { no: 'clock', now };
       const s = await nextRing(vault, c);
+      const { kind, waited } = says(c);
+      if (vault && by !== undefined && (kind === 'ask' || waited) && byAccount(vault, by) && [...vault.members.values()].some((m) => m.kind === 'device' && m.id !== by && used.has(m.id) && !byAccount(vault!, m.id))) return { no: 'near' };
       if (by !== undefined && s.by !== by) return { no: 'bad' };                       // a session speaks for one holder
       // Until something else opens the vault too, one lost device loses everything. So it stays alone. Whoever comes in with a key on paper has that something in hand.
       if (vault && s.in.some((m) => m.kind === 'device') && !hasLock(vault) && vault.members.get(s.by)?.kind === 'device') return { no: 'lone' };

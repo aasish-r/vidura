@@ -91,6 +91,8 @@ export const BARE = '~'
 export const isBare = (id: string): boolean => id.startsWith(BARE)
 /** Quarter hours. A key that was asked for waits three days. Made within a week after that, or it has to be asked for again. */
 export const QUARTER = 900_000, WAIT = 3 * 96, LAPSE = 10 * 96, UNSURE = 96
+/** A guest by an account waits seven days: whoever took the account over must not win by somebody being away for a weekend. The server lets it wait at all only while no other device is in use. */
+export const waitOf = (r: Ring, by: string): { from: number; until: number } => (byAccount(r, by) ? { from: 7 * 96, until: 14 * 96 } : { from: WAIT, until: LAPSE })
 export const quarter = (ms: number): number => Math.floor(ms / QUARTER)
 /** What a passkey or a key on paper signs when it stands behind a change: this change, at this place in this ring, and nothing else. */
 export const lockMsg = (op: Exclude<Op, { kind: 'genesis' }>): Bytes => {
@@ -251,7 +253,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       if (op.waited) {
         if (byAccount(prev, op.by)) next.waited.set(op.add.id, op.by)
         if (op.add.kind !== 'paper' || prev.asked?.by !== op.by) return no('that was not asked for')
-        if (op.at < prev.asked.at + WAIT || op.at >= prev.asked.at + LAPSE) no('not at this time')
+        const time = waitOf(prev, op.by); if (op.at < prev.asked.at + time.from || op.at >= prev.asked.at + time.until) no('not at this time')
         next.asked = null
       }
       letIn(op.add); next.wraps[op.add.id] = op.wrap
@@ -302,7 +304,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       break
     case 'ask':
       if (author.kind !== 'device' || lone) no('there is nothing to wait for')
-      if (prev.asked && op.at < prev.asked.at + LAPSE) no('asked for already')
+      if (prev.asked && op.at < prev.asked.at + waitOf(prev, prev.asked.by).until) no('asked for already')
       next.asked = { by: op.by, at: op.at }; tell('ask', [author])
       break
     case 'stop':

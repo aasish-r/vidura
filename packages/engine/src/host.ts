@@ -316,6 +316,7 @@ export function createEngine(o: Options): Host {
         if (cmd.key === ASIDE) return cmd.option === 'forget' && life.store.aside().some((r) => r.id === cmd.paper) ? change(() => { life.store.forget(cmd.paper, me); return { ok: true }; }) : { ok: false };
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       case 'export': {
+        if (vault?.account.visitor) return { ok: false, line: L.keys.visitorAll };
         const c = ctx(), text = (s: string) => new TextEncoder().encode(s); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, bytesOf, { ...(o.made ? { made: o.made } : {}), mistakes })) } };
         return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: text(book(c)) } };
       }

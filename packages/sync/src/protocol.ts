@@ -33,7 +33,8 @@ export const LIMITS = {
 /** Requests in a minute. `address`: before signing in, from one address (on IPv6, one network). `link`: the same, for looking into a mailbox, which two devices
  *  in one home do every other second. `session`: for one signed-in session, so that nobody else's requests use up its minute. */
 export const PER_MINUTE = { address: 60, link: 120, session: 600 } as const;
-export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
+/** `near`: so long after a device was last in use nobody who came by an account gets a key by waiting. */
+export const TIMES = { near: 30 * 86_400_000, challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
   /** A file whose parts stopped coming goes away after this long, counted in whole days. */
   halfFile: 2 * 86_400_000,
   /** A reminder's hour is a multiple of this many seconds, so the server learns roughly when and not exactly. */
@@ -48,6 +49,7 @@ export type Why =
   | 'old-key'     // the vault's key has changed: fetch the ring, lock again, resend. foldStart: read on first, boxes under the old key are left
   | 'gap'         // push: a box before these never arrived
   | 'copy'        // push: another device is using this device's number
+  | 'near'        // ringAdd: a guest by an account waits for a key on paper, and another device has been in use lately. It is let in there and not by waiting
   | 'clock'       // ringAdd: the change says another hour than ours. `now` is ours: make it again
   | 'behind'      // ringAdd: someone changed the ring first. fold: a newer snapshot exists
   | 'gone'        // part, foldPart: this snapshot has been replaced. session: the vault was forgotten

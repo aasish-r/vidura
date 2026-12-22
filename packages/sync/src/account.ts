@@ -13,7 +13,7 @@
 // And one gate: whatever changes who can open the records passes `#gate`, which asks for the lock afresh, and `#change` sends no such change without
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
-  type Bytes, type Holder, type Kind, LAPSE, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, accountFile, accountHolder, accountNote, newHalf, readAccountNote, type Sealed, type Signed, type Told, UNSURE, WAIT, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
+  type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, accountFile, accountHolder, accountNote, newHalf, readAccountNote, type Sealed, type Signed, type Told, UNSURE, waitOf, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
   deviceId, digits, byAccount, hasLock, holder, isBare, isFirst, isLock, kept, lapsed, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
@@ -202,7 +202,7 @@ export class Account {
     return this.#lock.ring.told.map((t) => ({ ...t, at: t.at * QUARTER, heard: this.#heard.get(t.n) ?? t.at * QUARTER }));
   }
   get asked(): Asked | undefined {
-    const a = this.#lock.ring.asked, from = a && (a.at + WAIT) * QUARTER, until = a && (a.at + LAPSE) * QUARTER, now = this.now(); if (!a || now >= until!) return undefined;
+    const a = this.#lock.ring.asked, time = a && waitOf(this.#lock.ring, a.by), from = a && (a.at + time!.from) * QUARTER, until = a && (a.at + time!.until) * QUARTER, now = this.now(); if (!a || now >= until!) return undefined;
     return { by: a.by, me: a.by === this.#me, at: a.at * QUARTER, from: from!, until: until!, ready: now >= from! };
   }
   /** Whose tag is this, at the end of a stamp? For "another version, from your laptop". */

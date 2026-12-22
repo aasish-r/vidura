@@ -3,7 +3,7 @@
 //   4180: for the test itself: invites, what the model was sent, taking the connection away, putting the server back
 //   4181, 4182, 4183: the same service through three doors. A browser keeps the records of each apart, so each is a device of its own, and
 //   a passkey made at one works at the others, because a passkey belongs to a name and not to a port.
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
@@ -12,6 +12,7 @@ import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
 import { HEADERS } from '../../../front/policy.ts';
+import { lies, search } from './search.ts';
 
 const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(root, 'apps/web/dist'), INSIDE = 4170, DOORS = [4181, 4182, 4183];
 const OWNER = 'an owner key that only the tests use', settings = (f) => JSON.parse(readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
@@ -37,17 +38,25 @@ async function model(req) {
   return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify({ acts: [act], unsure: 'none' }) }] });
 }
 
+/** Every box on its way in passes here. It is written down, so that a test can find that very box on the disk. `leak`: words that a faulty device sends along unlocked. */
+let sent = [], leak;
+async function tap(req) {
+  const m = decode(new Uint8Array(await req.arrayBuffer()));
+  if (leak) m.items = m.items.map((i) => ({ ...i, box: new Uint8Array(Buffer.concat([i.box, ...leak.words.map((w) => Buffer.from(leak.form === 'base64' ? Buffer.from(w).toString('base64') : w))])) }));
+  sent.push(...m.items.map((i) => Buffer.from(i.box).toString('hex'))); return new Response(encode(m));
+}
+
 const disk = mkdtempSync(path.join(tmpdir(), 'vidura-world-')), kept = path.join(disk, 'now'), early = path.join(disk, 'early');
 const vault = settings('workers/vault/wrangler.jsonc'), relay = settings('workers/relay/wrangler.jsonc'), front = settings('apps/front/wrangler.jsonc');
 const objects = (c) => Object.fromEntries(c.durable_objects.bindings.map((b) => [b.name, { className: b.class_name, useSQLite: true }]));
 const scripts = {
-  front: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { fetch: (request, env) => (new URL(request.url).pathname.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request)) };" } }),
+  front: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { const at = new URL(request.url).pathname; if (at === '/v1/push') request = new Request(request, { body: await (await env.TAP.fetch(request.clone())).arrayBuffer() }); return at.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };" } }),
   vault: await bundle(`workers/vault/${vault.main}`), relay: await bundle(`workers/relay/${relay.main}`),
 };
 const limits = { ...vault.vars, APP_HOST: 'localhost' };
 const options = () => ({ ...convertV4MiniflareOptions({
   port: INSIDE, host: '127.0.0.1', workers: [
-    { name: 'front', modules: true, script: scripts.front, compatibilityDate: front.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
+    { name: 'front', modules: true, script: scripts.front, compatibilityDate: front.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file, TAP: tap } },
     { name: 'vault', modules: true, script: scripts.vault, compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), bindings: { ...limits, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
       ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
     { name: 'relay', modules: true, script: scripts.relay, compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', MODEL_KEY: 'a model key that only the tests use' }, outboundService: model },
@@ -70,8 +79,11 @@ const controls = {
   },
   heard: () => heard, forgetHeard: () => { heard = []; }, mode: (m) => { mode = m; },
   cut: (door) => { cut.add(Number(door)); for (const end of [...held.get(Number(door))]) end(); }, mend: (door) => { cut.delete(Number(door)); },
-  /** Does anything the server keeps hold these words, as text? Every file of its databases, their journals too. */
-  holds: (words) => readdirSync(kept, { recursive: true, withFileTypes: true }).some((f) => f.isFile() && readFileSync(path.join(f.parentPath, f.name)).includes(words)),
+  /** In which forms the server's disk holds these words: text, base64, hex, squeezed. */
+  holds: (words) => search(kept, words),
+  sent: () => sent.map((b) => b.slice(0, 64)), forgetSent: () => { sent = []; }, leak: (json) => { leak = json ? JSON.parse(json) : undefined; },
+  /** Is that box in the log, in the row where its words would lie? */
+  lies: (start) => lies(kept, 'log', Buffer.from(start, 'hex')),
   limits: async (json) => { if (Object.entries(JSON.parse(json)).every(([k, v]) => limits[k] === v)) return; Object.assign(limits, JSON.parse(json)); await mf.setOptions(options()); },
   /** Remember the server as it is now, and later put it back to that. Nothing else changes: the same address, the same keys. */
   async remember() { await mf.dispose(); rmSync(early, { recursive: true, force: true }); cpSync(kept, early, { recursive: true }); mf = new Miniflare(options()); await mf.ready; },

@@ -90,7 +90,7 @@ const touching = (words: Locator) => words.evaluateAll((all) => {
   for (const [i, x] of boxes.entries()) for (const y of boxes.slice(i + 1)) if (x.e !== y.e && x.b.left < y.b.right - 1 && y.b.left < x.b.right - 1 && x.b.top < y.b.bottom - 3 && y.b.top < x.b.bottom - 3) out.push(`${x.e.textContent} / ${y.e.textContent}`);
   return out;
 });
-for (const [name, at] of [['a fund', '#/line/fund'], ['a habit with steps', '#/line/deep'], ['a loan', '#/line/loan'], ['the cycle', '#/line/cycle'], ['Money', '#/track/money'], ['Lines', '#/track'], ['Body', '#/track/body']]) {
+for (const [name, at] of [['a fund', '#/line/fund'], ['a habit with steps', '#/line/deep'], ['a loan', '#/line/loan'], ['a goal years away', '#/goal/home'], ['steps', '#/line/steps'], ['the cycle', '#/line/cycle'], ['Money', '#/track/money'], ['Lines', '#/track'], ['Body', '#/track/body']]) {
   test(`no word in a drawing lies on another: ${name}`, async ({ page, look }) => {
     test.skip(look === 'dark' || look === 'large' || look === 'zoomed');
     await page.goto(`/?demo${at}`);

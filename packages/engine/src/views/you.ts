@@ -1,3 +1,4 @@
+import type { Id } from '@vidura/core';
 import type { Go, Line, Row, Text } from '../api.ts';
 
 export interface YouViews {
@@ -18,7 +19,7 @@ export interface YouViews {
     always?: Row;                 // the card, when it went too
     out?: { title: Text; rows: Row[] };   // what is kept and did not go
     when: Text; request?: Text } };   // request: word for word what left the phone
-  sealed: { in: Record<string, never>; out: { note: Text; rows: { kind: string; name: Text; use: Text; set: boolean }[] } };
+  sealed: { in: Record<string, never>; out: { note: Text; rows: { kind: string; name: Text; use: Text; set: boolean; id?: Id }[] } };   // id: for `forget`, when it is set
   reads: { in: Record<string, never>; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; can: boolean; right?: Text }[]; line: Line; foot: Text; leaves: Row } };
   leaves: { in: Record<string, never>; out: { title: Text; promises: { id: 'vault' | 'model' | 'never'; title: Text; text: Text; when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[] } };
   recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean } };   // can: false before there is a vault to open

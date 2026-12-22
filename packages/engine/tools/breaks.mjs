@@ -1,10 +1,21 @@
 // Tests of the tests: breaks one promise of the engine at a time and expects the test that guards it to fail. `node packages/engine/tools/breaks.mjs [words]`
-// It changes files and puts them back, so it runs in CI and not beside someone's work.
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+// No file is changed: the fault is put in while Node loads the code, so several run side by side (team L1's way, .claude/skills/deliberate-breaks).
+import { spawn } from 'node:child_process';
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const root = path.resolve(import.meta.dirname, '../../..'), only = process.argv[2] ?? '';
+if (process.env.BREAK_ONE) {                                      // inside the test's own process: the one file is handed over broken, and this script goes no further
+  const { url, from, to, seen } = JSON.parse(process.env.BREAK_ONE);
+  registerHooks({ load: (u, context, next) => { const got = next(u, context); if (u.split('?')[0] !== url) return got; appendFileSync(seen, 'x'); return { ...got, source: String(got.source).replace(from, () => to) }; } });
+} else {
+  await main(process.argv[2] ?? '');
+}
+
+async function main(only) {
+const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
   ['words leave before a yes', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'no' ? way!(job, input, leaves)", 'yes', 'before a yes nothing leaves'],
@@ -74,7 +85,7 @@ const BREAKS = [
   ['in many lives, a dose is moved by a plan', 'packages/core/src/futures.ts', '&& !isDose(s, h) && !p.drop', '&& !p.drop', 'medicine-life', 'whatever else is said'],
   // The first look, while a long life is read
   ['the first look forgets what is still open', 'packages/engine/src/saved.ts', 'take("day = \'\'")', 'take("day = \'x\'")', 'look-first', 'the first look shows the same day'],
-  ['the first look forgets what the days name', 'packages/engine/src/saved.ts', 'if (x) missing.add(x);', '', 'look-first', 'the first look shows the same day'],
+  ['the first look forgets what the days name', 'packages/engine/src/saved.ts', 'if (x) missing.add(x);', ';', 'look-first', 'the first look shows the same day'],
   ['a day outside the first look is drawn from half the records', 'packages/engine/src/look-first.ts', '&& d <= addDays(today, 8)', '', 'look-first', 'the first look shows the same day'],
   ['a sentence said while the records are read is lost', 'packages/engine/src/wire.ts', 'if (shut(shown)) refuse(m); else waiting.push(m);', 'if (shut(shown)) refuse(m);', 'look-first', 'while the records are read'],
   ['what was worked out before a change is kept after it', 'packages/core/src/store.ts', "this.note(key, c); this.stale(false);", "this.note(key, c);", '../core/kept', 'worked out again after it'],
@@ -171,6 +182,13 @@ const BREAKS = [
   ['paying the balance is taken for what is left', 'packages/assistant/src/told.ts', 'if (JUST_LEFT.test(low))', 'if (/balance|remaining|left/.test(low))', '../assistant/told', 'paying what was left'],
   ['a number nobody can name goes to a model', 'packages/assistant/src/mask.ts', 'out = this.unknown(out, hold, strictly(text));', '', '../assistant/numbers', 'a number that could be anything'],
   ['a year with nothing beside it is believed', 'packages/assistant/src/numbers.ts', 'if (YEAR.test(s)) return near(i - 1, YEARLY)', 'if (YEAR.test(s)) return true || near(i - 1, YEARLY)', '../assistant/numbers', 'a number that could be anything'],
+  ['a number in the words of another language goes out', 'packages/assistant/src/numbers.ts', 'for (const r of rows(text)) {', 'for (const r of rows(text).slice(99)) {', '../assistant/digits', 'goes out in no language of the table'],
+  ['digits said without a space between them go out', 'packages/assistant/src/numbers.ts', 'const t = one ? together(x[0], false)', 'const t = one ? undefined', '../assistant/digits', 'where no space stands between words'],
+  ['a PIN is called by its name in another language and goes on', 'packages/assistant/src/numbers.ts', 'code = has(NAMED) || has(NAMED_ABROAD) || NAMED_UNSPACED.test(t)', 'code = has(NAMED)', '../assistant/digits', 'beside a word for a PIN'],
+  ['a code that a bank sent for a moment is kept', 'packages/assistant/src/sealed.ts', 'for (const o of once(own(line)))', 'for (const o of once(own(line)).slice(9))', '../assistant/digits', 'what a bank sent for a moment'],
+  ['a number nobody can name is filed in plain words', 'packages/assistant/src/turn.ts', '= loosened(read.acts, text, mask.marks);', '= loosened(read.acts, text, []);', '../assistant/digits', 'a number said in words is not filed either'],
+  ['the sentence keeps the number that was left out', 'packages/assistant/src/turn.ts', 'const keep = unwritten(words, r.loose);', 'const keep = words;', '../assistant/digits', 'a number that nobody can name'],
+  ['one half is done, and the whole is ticked off', 'packages/assistant/src/turn.ts', 'halfDone(partly(forgets(filed, text), text), text, h.me.open.map((o) => o.name))', 'partly(forgets(filed, text), text)', '../assistant/told', 'one half is done and the other is not'],
   ['a number beside a card or a code goes on', 'packages/assistant/src/sealed.ts', 'for (const o of beside(own(line)))', 'for (const o of beside(own(line)).slice(9))', '../assistant/numbers', 'beside a code, a card'],
   ['the last gate lets an unknown number through', 'packages/assistant/src/mask.ts', "if (odd(ascii(ours(line))).length) found.push('number');", '', '../assistant/numbers', 'the last gate knows'],
   ['a mark tells that two numbers are the same', 'packages/assistant/src/mask.ts', '`${line}|${o.at}`', 'text.slice(o.at, o.to)', '../assistant/numbers', 'a mark says nothing'],
@@ -215,17 +233,33 @@ const BREAKS = [
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
-const passes = (file, guard) => { try { execFileSync('node', ['--test', '--test-name-pattern', guard, testOf(file)], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 180_000 }); return true; } catch { return false; } };
-let missed = 0;
-const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only));          // --lines: only whether each line to break and its test are still there
-for (const [what, name, from, to, file, guard] of all) {
-  const at = path.join(root, name), was = readFileSync(at, 'utf8');
-  if (was.split(from).length !== 2) { console.log(`STALE   ${what}: the line to break is there ${was.split(from).length - 1} times`); missed++; continue; }
-  if (quick) { if (!readFileSync(path.join(root, testOf(file)), 'utf8').includes(guard)) { console.log(`STALE   ${what}: its test is not there`); missed++; } continue; }
-  // A test that fails by itself would seem to notice everything.
-  if (!readFileSync(path.join(root, testOf(file)), 'utf8').includes(guard) || !passes(file, guard)) { console.log(`STALE   ${what}: its test is not there, or fails with nothing broken`); missed++; continue; }
-  writeFileSync(at, was.replace(from, () => to));
-  try { const noticed = !passes(file, guard); console.log(`${noticed ? 'caught ' : 'MISSED '} ${what}`); if (!noticed) missed++; } finally { writeFileSync(at, was); }
+/** Where a test's name stands. The questions to the server stand in a file of their own, because the real one is asked them too. */
+const words = (file) => [testOf(file), ...(file === '../sync/server' ? ['packages/sync/test/suite.ts'] : [])].map((f) => path.join(root, f)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
+/** Runs one test, with one line broken or none. `failed` only when the test itself ran and failed: a fault that does not parse, or a test that never ran, proves nothing. */
+const run = (file, guard, broken) => new Promise((done) => {
+  const seen = path.join(home, `${count++}`), { NODE_TEST_CONTEXT: _, ...env } = process.env;
+  if (broken) env.BREAK_ONE = JSON.stringify({ ...broken, seen });
+  const p = spawn('node', [...(broken ? ['--import', import.meta.url] : []), '--test', '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, timeout: 180_000 });
+  let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
+  p.on('close', (code, signal) => {
+    const mine = out.split('\n').filter((l) => /^\s*(not )?ok \d+ - /.test(l) && new RegExp(guard).test(l) && !/# SKIP/.test(l));
+    done(!mine.length ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : mine.some((l) => /^\s*not ok/.test(l)) ? 'failed' : 'did not finish');
+  });
+});
+const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only)), healthy = new Map();          // --lines: only whether each line to break and its test are still there
+let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };
+async function one([what, name, from, to, file, guard]) {
+  const at = path.join(root, name), times = readFileSync(at, 'utf8').split(from).length - 1;
+  if (times !== 1) return no('STALE  ', what, `the line to break is there ${times} times`);
+  if (!words(file).includes(guard)) return no('STALE  ', what, 'its test is not there');
+  if (quick) return;
+  // A test that fails by itself would seem to notice everything. Several breaks share a test, and it is asked once.
+  const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, run(file, guard));
+  const before = await healthy.get(key); if (before !== 'passed') return no('STALE  ', what, `with nothing broken its test ${before}`);
+  const after = await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
+  if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
 }
+await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < all.length) await one(all[next++]); }));
 console.log(missed ? `${missed} of ${all.length} went unnoticed` : `All ${all.length} were noticed`);
 process.exit(missed ? 1 : 0);
+}

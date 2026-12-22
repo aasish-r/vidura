@@ -7,7 +7,7 @@ import { at, jsonl, kept, phone, world } from './phone.mjs'; import { score } fr
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), set = opt('set', 'all'), MONEY = /^(?:spend|receive|lend|borrow)$/;
 const want = (a) => ({ ...a, do: [a.do], ...(a.what ? { what: a.what.split(/\s+/).filter((w, _, all) => w.length > 2 || all.every((x) => x.length < 3)) } : { what: undefined }), amount: undefined, said: a.amount });
 const plain = ['plain.jsonl', 'plain-2.jsonl'].filter((f) => fs.existsSync(at(f))).flatMap((f) => jsonl(f).map((c) => ({ ...c, set: 'plain', reads: c.reads ?? c.acts, expect: { acts: c.acts.map(want) } })));
-const old = [...fs.readdirSync(at('cases')).flatMap((f) => jsonl(`cases/${f}`)), ...jsonl('fresh/cases.jsonl'), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, 'cases.jsonl').map((c) => ({ ...c, set: s })))]
+const old = [...fs.readdirSync(at('cases')).flatMap((f) => jsonl(`cases/${f}`)), ...jsonl('fresh/cases.jsonl'), ...['used', 'used3', 'used4', 'used5'].flatMap((s) => kept(s, 'cases.jsonl').map((c) => ({ ...c, set: s })))]
   .map((c) => ({ ...c, reads: c.expect.acts.map((w) => ({ do: w.do[0], what: c.expect.unsure === 'what' ? '' : w.what?.[0] || 'x', who: w.who, amount: w.amount == null ? '' : `${w.amount} ${w.currency ?? ''}`.trim(), day: w.day, time: w.time, until: w.until, repeat: w.repeat })) }));
 const all = [...old, ...plain].filter((c) => set === 'all' || c.set === set); let right = 0, n = 0; const lost = [], wrong = [];
 for (const c of all) {

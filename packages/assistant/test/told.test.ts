@@ -9,9 +9,10 @@ import { addressAsked, read as onPhone } from '../src/reader.ts';
 import { recall } from '../src/speak.ts';
 import { Mask } from '../src/mask.ts';
 import { fever, lastDay, leftOver, mishap } from '../src/told.ts';
-import { turn } from '../src/turn.ts';
+import type { Me } from '../src/hands.ts';
+import { turn, understand } from '../src/turn.ts';
 import { voiceFor } from '../src/lines.ts';
-import { Engine, reading } from './phone.ts';
+import { Engine, me, reading } from './phone.ts';
 
 const read = (...a: [Verb, Partial<Act>?][]): Reading => reading(...a), short = (r: Reading) => r.acts.map((a) => [a.do, a.what, a.who, a.amount, a.day, a.time].filter(Boolean).join(' '));
 
@@ -94,4 +95,25 @@ test('a gap is never said as if it were zero', async () => {
   assert.equal((await go('{C1} since April. {M1} is missing, so it may be more.')).line, '₹41,320 since April. July is missing, so it may be more.');
   for (const s of ['{C1}. Nothing for {M1}.', '{C1}. No entries in {M1}.', '{C1}, and {M1} has nothing.']) { const r = await go(s); assert.match(r.why ?? '', /sounds like zero/, s); assert.match(r.line, /I do not know about July\.$/); }
   assert.equal((await go('{C1} since April. I know nothing about {M1}.')).why, undefined);
+});
+
+// What the fifth unseen set showed (evals/assistant/used5). Each reading here is a wrong one, and the phone mends it.
+const readAs = async (text: string, acts: Parameters<typeof reading>, who = {}) => { const m = new Mask({ ...me, ...who } as Me), h = new Engine().hands('turn-1', who); h.send = async () => ({ ok: true, out: { ...reading(...acts), acts: reading(...acts).acts.map((a) => ({ ...a, what: m.hide(a.what), amount: a.amount && m.hide(a.amount) })) } }); const r = await understand(text, h, m, []); assert.ok('reading' in r, text); return r.reading.acts; };
+const has = (...names: string[]) => ({ open: names.map((name, i) => ({ id: `o${i}`, name })) });
+test('one half is done and the other is not: nothing on the list is ticked off for it', async () => {
+  for (const [s, what, open] of [["i signed the loan papers, raghav hasn't", 'loan papers', 'Home loan papers'], ['chão da cozinha assente, falta o rejunte', 'chão da cozinha', 'Obra da cozinha'], ['خلصت اللوحة، فاضل الإطار بس', 'اللوحة', 'إطار اللوحة'], ['the hall is painted, only the ceiling is left', 'hall', 'Ceiling of the hall'], ['Bad ist geputzt, fehlt noch die Küche', 'Bad', 'Bad und Küche putzen']] as const) assert.equal((await readAs(s, [['done', { what }]], has(open)))[0].do, 'log', s);
+  for (const [s, what, open] of [['concert list done, dentist not done', 'concert list', 'School concert list'], ['paid the gas bill, electricity is still left', 'gas bill', 'Gas bill'], ['gym done', 'gym', 'Gym']] as const) assert.equal((await readAs(s, [['done', { what }]], has(open)))[0].do, 'done', s);
+});
+test('money that comes later, with no sum, is no debt and no question', async () => {
+  assert.deepEqual((await readAs('vaishali ne kiraya de diya 12,500, paani ka alag se degi', [['receive', { what: 'kiraya', amount: '12500' }], ['lend', { what: 'paani ka' }]])).map((a) => a.do), ['receive', 'task']);
+  assert.deepEqual((await readAs('paid Kiran 500, and lent Asha too', [['spend', { what: 'Kiran', amount: '500' }], ['lend', { what: 'x', who: 'Asha' }]])).map((a) => a.do), ['spend', 'lend']);
+});
+test('"no, I did it Sunday" mends what was just said, and names it', async () => {
+  const last = { last: { id: 'l', name: '', text: 'done, Smoke detector batteries, today' } };
+  for (const [verb, what] of [['done', 'smoke detectors'], ['correct', ''], ['correct', 'it']] as const) { const [a] = await readAs('no i did the smoke detectors sunday', [[verb, { what, day: '2026-12-13' }]], last); assert.equal(a.do, 'correct'); assert.match(a.what, /smoke/i); assert.equal(a.day, '2026-12-13'); }
+  assert.equal((await readAs('no milk left, bought two', [['log', { what: 'bought milk' }]], last))[0].do, 'log');
+});
+test('what a box says of the next dose is told and not asked. Asked, it is still refused', () => {
+  for (const s of ['calpol 5 ml at 2, hes still hot. can have more from 6', 'Nurofen at 9, no fever. Can have another after 3pm']) assert.equal(advice(s), null, s);
+  for (const s of ['calpol 5 ml at 2, can he have more from 6?', 'calpol 5 ml at 2, can have more now', 'can I have more calpol after 6', 'calpol 5 ml at 2. can have more from 6?', 'calpol 5 ml at 2, can have double from 6']) assert.equal(advice(s), 'take', s);
 });

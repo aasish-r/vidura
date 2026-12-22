@@ -2,7 +2,7 @@
 // A shape is looked for in the text as it was typed, and once more in runs that somebody spelled out: "4 8 2 1", "A B C P E", "nine eight four".
 import { latin } from '@vidura/core';
 import { everyday } from './tongues.ts';
-import { barren, beside, known, NAMES, opensALock, typed as looksTyped } from './numbers.ts';
+import { barren, beside, known, NAMES, once, opensALock, typed as looksTyped } from './numbers.ts';
 
 /** What the mask puts in the place of a word. */
 export const STAND_INS = 'P N PLACE LINK EMAIL UPI IFSC VEHICLE PHONE REF ACCOUNT AMOUNT BIRTH ADDRESS NUMBER'.split(' ');
@@ -132,7 +132,7 @@ export function sealed(typed: string): SealedHit[] {
     for (const re of [GIVEN, NET]) for (const m of typed.matchAll(re)) if (!ordinary(m[1]) && !EVERYDAY.has(trim(m[1]).toLowerCase()) && trim(m[1]).length > 2) put('password', m.index + m[0].length - m[1].length, m.index + m[0].replace(/[.,!?;:]+$/, '').length);
   }
   // The rule that needs no shape: a number that is not known to be ordinary, beside a code, a card, a login or a paper. Each line by itself.
-  let at = 0; for (const line of text.split('\n')) { for (const o of beside(own(line))) put(/a+dh?aa?r|आधार/i.test(line) ? 'aadhaar' : /pass(?:port|aport)|पासपोर्ट/i.test(line) ? 'passport' : 'code', at + o.at, at + o.to); at += line.length + 1; }
+  let at = 0; for (const line of text.split('\n')) { for (const o of beside(own(line))) put(/a+dh?aa?r|आधार/i.test(line) ? 'aadhaar' : /pass(?:port|aport)|पासपोर्ट/i.test(line) ? 'passport' : 'code', at + o.at, at + o.to); for (const o of once(own(line))) put('code', at + o.at, at + o.to); at += line.length + 1; }
   // "My locker code is 4471": a thing with a lock, and nothing of a bank, a phone or a login beside it. That one has a place under Sealed.
   if (hit.length && hit.every((h) => h.kind === 'code') && opensALock(text)) return hit.sort((a, b) => typed.indexOf(a.text) - typed.indexOf(b.text)).map((h) => ({ ...h, kind: 'lock' }));
   return hit;

@@ -7,6 +7,8 @@ import type { Place } from './views/types.ts';
 
 const DAY = 864e5, STAYS = 14 * DAY, T = L.keys.told;
 
+/** The name of a device, as it is shown. Whoever is in may write one, so it is short, and no number stands in it that somebody could be asked for. */
+export const deviceName = (name: string | undefined): string => (name ?? '').replace(/\p{Nd}(?:[^\p{L}\p{Nd}]*\p{Nd}){3,}/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24).trim() || L.keys.aDevice;
 /** Everything was saved to a file: when, on which device, and when this one learned of it. */
 export interface Saved { id: string; at: number; heard: number; where: string; /** What else there is to say about it. */ more?: string }
 export function whoCame(vault: Vault | undefined, nameOf: (id: string) => string, f: Format, day: (ms: number) => Day, today: Day, clock: number, saved: Saved[]): Pick<Place, 'told' | 'asked'> {

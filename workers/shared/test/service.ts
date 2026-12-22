@@ -10,7 +10,7 @@ import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 
 export const HERE = path.resolve(import.meta.dirname, '../../..');
 export const KEYS = {
-  ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use',
+  ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use', COUNT_KEY: 'a counting key that only the tests use',
   VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}',
 };
 const made: string[] = [];
@@ -72,7 +72,9 @@ export async function service(root: string, o: Wish): Promise<Service> {
       script: await bundle(at.front, "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { return new URL(request.url).pathname.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };") },
     { name: 'vault', modules: true, script: await first(at.vault, 'vault', vault.main), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), bindings: { ...vault.vars, ...KEYS, ...named, ...o.vars },
       ratelimits: Object.fromEntries((vault.ratelimits ?? []).map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },     // every device here comes from one address
-    { name: 'relay', modules: true, script: await first(at.relay, 'relay', relay.main), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: KEYS.TICKET_KEY, ...named, ...(o.relayVersion === undefined ? {} : { VERSION: o.relayVersion }), ...(o.model ? { MODEL_KEY: 'a model key that only the tests use' } : {}) },
+    { name: 'relay', modules: true, script: await first(at.relay, 'relay', relay.main), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay),
+      // An older vault has no such way in, and an older relay does not ask.
+      ...(existsSync(path.join(at.vault, 'workers/vault/src/people.ts')) ? { serviceBindings: { PEOPLE: { name: 'vault', entrypoint: 'People' } } } : {}), bindings: { ...relay.vars, TICKET_KEY: KEYS.TICKET_KEY, COUNT_KEY: KEYS.COUNT_KEY, ...named, ...(o.relayVersion === undefined ? {} : { VERSION: o.relayVersion }), ...(o.model ? { MODEL_KEY: 'a model key that only the tests use' } : {}) },
       outboundService: async (r: { json(): Promise<unknown> }) => (o.model ? Response.json(o.model(await r.json() as { model: string })) : new Response(null, { status: 599 })) },
   ];
   const mf = new Miniflare({ ...convertV4MiniflareOptions({ port: 0, host: '127.0.0.1', workers } as unknown as Parameters<typeof convertV4MiniflareOptions>[0]), resourcePersistencePath: o.disk });

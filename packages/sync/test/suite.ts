@@ -220,6 +220,14 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
       const other = await l.letIn('paper', false), more = await holder(), next = memberEntry(l.ring.ring, more, 'device'); w.is(await l.add([await add(l.ring, other.h, other.me, l.key, next)], [], other.as), {}); w.is(await l.takeOut([next.id, other.me]), {}, 'it is not'); w.is(l.ring.members.has(other.me), false);
     }
   }],
+  ['a device that was vouched for by mistake takes the key along that it knows, when it goes', async (w) => {
+    const l = await begun(w); await l.letIn('passkey'); const { h, me } = l.phone, seen = await l.letIn('paper', false), late = await holder(), mine = memberEntry(l.ring.ring, late, 'device'); w.is(await l.add([await add(l.ring, seen.h, seen.me, l.key, mine)], [], seen.as), {});
+    w.is(await l.add([confirm(l.ring, h, me, [mine.id])]), {}); w.is(await l.takeOut([mine.id]), { no: 'bad' }); w.is(await l.takeOut([mine.id, seen.me]), {}); w.is(l.ring.members.has(seen.me), false); w.is(l.ring.vouched.size, 0);
+  }],
+  ['a key that nobody has confirmed cannot use up the day: whoever is in properly still lets somebody in', async (w) => {
+    const l = await begun(w), seen = await l.letIn('paper', false), come = async () => l.add([await add(l.ring, seen.h, seen.me, l.key, memberEntry(l.ring.ring, await holder(), 'device'))], [], seen.as); w.later(86_400_000);
+    seen.as = (await l.signIn(seen.h)).as; for (let i = LIMITS.keptForHer; i < LIMITS.newHoldersADay; i++) w.is(await come(), {}, String(i)); w.is(await come(), { no: 'full' }); w.is((await l.letIn('passkey')).got, {}); w.is((await l.letIn('paper')).got, {}); w.is((await l.letIn('passkey')).got, { no: 'full' });
+  }],
   ['a key on paper is confirmed by a device that was in before it, and not by one that somebody let in later', async (w) => {
     const l = await begun(w); await l.letIn('passkey'); const paper = await l.letIn('paper', false), late = await l.letIn('device'); w.is(late.got, {}); w.is(await l.add([confirm(l.ring, late.h, late.me, [paper.me])], [], late.as), { no: 'bad' }); w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [paper.me])]), {});
   }],

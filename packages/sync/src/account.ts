@@ -14,7 +14,7 @@
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
   type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
-  deviceId, digits, equal, hasSpare, holder, isBare, isBound, cameWith, numberOf, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  deviceId, digits, equal, hasSpare, holder, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
@@ -612,8 +612,8 @@ export class Account {
   async remove(ids: string[]): Promise<boolean> {
     if (ids.includes(this.#me)) throw new Error('a device cannot take itself out');
     const leave = await this.#gate(), mine = leave.opens && ownerId(leave.opens.me);
-    // Whoever came in with a key that nobody has confirmed knows it, so that key goes with them.
-    await this.#change((v) => v.takeOut([...new Set([...ids, ...ids.flatMap((id) => { const key = v.ring.guests.get(id); return key && v.ring.unsure.includes(key) ? [key] : []; })])]), leave);
+    // Whoever came in with a key that nobody has confirmed knows it, so that key goes with them, and everybody else who came in with it and is not said to be hers.
+    await this.#change((v) => v.takeOut([...new Set([...ids, ...ids.flatMap((id) => { const key = knows(v.ring, id); return key ? [key, ...cameWith(v.ring, [key])] : []; })])]), leave);
     // A passkey that closes itself stays in the sealed ring until something else is sealed. It reaches nothing there.
     return this.sealedGone || this.#left().every((id) => ownerId(id) === mine);
   }

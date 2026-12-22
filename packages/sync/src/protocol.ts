@@ -26,7 +26,7 @@ export const LIMITS = {
   rings: 8_000_000,               // all changes to both rings: some 2,000 newcomers. Each device fetches them in one answer
   vault: 100_000_000,             // bytes in one vault, the changes to its rings among them
   lone: 5_000_000,                // the same, while a single device is the only holder: nobody could open it without that device
-  boxesADay: 2_000, newHoldersADay: 5, linksADay: 20,
+  boxesADay: 2_000, newHoldersADay: 7, /** of those, kept for whoever is in properly: a key that nobody has confirmed cannot use up the day */ keptForHer: 2, linksADay: 20,
   writesADay: 3_000,              // everything else that writes a row: parts of a file or a snapshot, reminders, changes to a ring
   reminders: 200, reminder: 4_096, // waiting for one device, and the bytes in one
 } as const;

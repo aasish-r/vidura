@@ -18,6 +18,9 @@ export interface Op { id: Id; f: string; v?: unknown; was?: unknown; src?: Stamp
 /** part: the audience this piece is locked for. old: its values have been dropped, so it can no longer be undone. */
 export interface Change { at: Stamp; by: Id; from?: Id; undoes?: Stamp; say?: string; part?: Id; forget?: Id[]; old?: true; ops: Op[] }
 
+/** `Change.say` of what `agree` writes. It is no act of anybody: no page tells of it, and no Undo reaches for it. */
+export const EVENED = 'evened';
+
 interface Version { at: Stamp; src: Stamp; v: unknown; under?: Stamp }
 /** at: who wins. src: which change this VALUE first came from. more: other versions of a person's words, still standing. dead: replaced before they arrived.
  * hides: on `gone`, the words it knew of. Words from a device it had not heard from keep the record in sight. */
@@ -47,7 +50,7 @@ const STAMPS = new Set(['at', 'undoes', 'src', 'wasSrc', 'over', 'under', 'dead'
 const KEPT = { bytes: 1_000_000, versions: 200, dead: 1000 } as const;
 const inBytes = (v: unknown): number => new TextEncoder().encode(JSON.stringify(v) ?? '').length;
 /** The newest first. */
-const within = (all: Version[]): Version[] => { if (all.length < 2) return all; let sum = 0; const n = all.findIndex((x, i) => i > 0 && (i >= KEPT.versions || (sum += inBytes(x.v)) + inBytes(all[0].v) > KEPT.bytes)); return n < 0 ? all : all.slice(0, n); };
+const within = (all: Version[]): Version[] => { if (all.length < 2) return all; let sum = inBytes(all[0].v), n = 1; for (; n < all.length && n < KEPT.versions; n++) { sum += inBytes(all[n].v); if (sum > KEPT.bytes) break; } return n < all.length ? all.slice(0, n) : all; };
 const versionOf = (r: Reg, v: unknown): Version => ({ at: r.at, src: r.src, v, ...(r.under ? { under: r.under } : {}) });
 /** Fields the index looks at. */
 const INDEXED = new Set(['role', 'from', 'when', 'thing', 'effects']);
@@ -364,6 +367,39 @@ export class Store {
       else back(o.id, o.f, o.was, o.v, { src: o.wasSrc ?? '0', wasSrc: o.src ?? at });
     }
     const change: Change = { at: this.stamp(), by, undoes: at, ops }; this.receive(change); return { change, kept };
+  }
+  /** Is anything of this change still in the records? What `agree` took off is not, though nobody took it back. */
+  holds(at: Stamp): boolean { return !!this.log.get(at)?.ops.some((o) => this.regs.get(o.id)?.[o.f]?.src === at && !this.recs.get(o.id)?.gone); }
+
+  /**
+   * Two devices worked on one sentence before they had met, and both wrote. Only what `stands` says is to stay: every field that another of the sentence's changes
+   * holds gets what a standing one gave it, or what was there before; a record that no standing one made is gone, unless somebody has worked on it since.
+   * It says what the records should be and not what to turn back, so two devices may do it at once, in any order, and once more changes nothing.
+   * Each value keeps the change it comes from, so an Undo of the one that stands still takes everything back.
+   */
+  agree(source: Id, stands: (c: Change) => boolean, by: Id): Change | undefined {
+    const all = this.causedBy(source), evened = all.filter((c) => c.say === EVENED), theirs = all.filter((c) => c.say !== EVENED); if (all.some((c) => c.old)) return undefined;
+    const keep = theirs.filter(stands).sort((a, b) => (a.at < b.at ? 1 : -1)), rest = [...theirs.filter((c) => !keep.includes(c)), ...evened], from = new Set(rest.map((c) => c.at)), mine = new Set(evened.map((c) => c.at)), every = new Set(all.map((c) => c.at)), ops: Op[] = [];
+    const makes = (cs: Change[], id: Id) => cs.some((c) => c.ops.some((o) => o.id === id && (o.f === 'role' || o.f === 'act') && o.was === undefined && o.wasSrc === undefined));
+    for (const id of new Set(rest.flatMap((c) => c.ops.map((o) => o.id)))) {
+      const regs = this.regs.get(id), rec = this.recs.get(id) as unknown as Record<string, unknown> | undefined; if (!regs || !rec || this.forgotten.has(id) || this.newer(id)) continue;
+      const made = makes(keep, id), evenedOut = !!rec.gone && from.has(regs.gone.src);
+      if (rec.gone && !evenedOut) continue;                                     // a person took it back
+      if (!made && makes(theirs, id)) {
+        if (!rec.gone && Object.entries(regs).every(([f, r]) => f === 'gone' || !r.src || r.src === '0' || every.has(r.src) || mine.has(r.at))) ops.push({ id, f: 'gone', v: true, over: this.standing(id).map((x) => x.at) }); continue;
+      }
+      if (evenedOut) ops.push({ id, f: 'gone', was: true, wasSrc: regs.gone.src });
+      for (const [f, r] of Object.entries(regs)) {
+        if (f === 'gone') continue; const good = keep.flatMap((c) => c.ops.filter((o) => o.id === id && o.f === f).map((o) => ({ v: o.v, src: c.at })))[0];
+        const first = theirs.flatMap((c) => c.ops.filter((o) => o.id === id && o.f === f).map((o) => ({ at: c.at, v: o.was, src: o.wasSrc ?? '0' }))).sort((a, b) => (a.at < b.at ? -1 : 1))[0], want = good ?? { v: first?.v, src: first?.src ?? '0' };
+        // Written by one that does not stand, or put back by an evening that knew of another answer.
+        const off = (x: { at: Stamp; src: Stamp }) => from.has(x.src) || (mine.has(x.at) && x.src === (first?.src ?? '0') && x.src !== want.src);
+        if (!isWords(f)) { if (off(r)) ops.push({ id, f, v: want.v, was: rec[f], src: want.src, wasSrc: r.src }); continue; }
+        const now = [versionOf(r, rec[f]), ...(r.more ?? [])].filter((x) => x.at), bad = now.filter(off), [top] = now.filter((x) => !off(x)); if (!bad.length) continue;
+        ops.push({ id, f, v: top ? top.v : want.v, was: rec[f], src: top ? top.src : want.src, wasSrc: r.src, over: [...bad, ...(top ? [top] : [])].map((x) => x.at) });
+      }
+    }
+    if (!ops.length) return undefined; const change: Change = { at: this.stamp(), by, from: source, say: EVENED, ops }; this.receive(change); return change;
   }
 
   /**

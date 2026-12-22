@@ -8,7 +8,7 @@ import { step } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Tick } from '../../parts/icons.tsx';
-import { Button, Card, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
+import { Button, Card, Field, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
 import { back } from '../../router.ts';
 import { copyText } from '../../save.ts';
 import { useLock } from './gate.tsx';
@@ -17,7 +17,7 @@ import { Mine } from './mine.tsx';
 const R = COPY.keys.recovery;
 
 export function RecoveryScreen() {
-  const v = useView('recovery', {}), key = useSignal(''), said = useSignal(''), copied = useSignal<boolean | undefined>(undefined), asked = useSignal(''), lock = useLock(true);
+  const v = useView('recovery', {}), key = useSignal(''), said = useSignal(''), copied = useSignal<boolean | undefined>(undefined), asked = useSignal(''), last = useSignal(''), wrong = useSignal(''), lock = useLock(true);
   useEffect(() => () => { key.value = ''; }, []);
   const tell = (words: string | undefined) => { said.value = words ?? ''; if (words) announce(words); };
   const made = async () => { const d = await step({ step: 'paper' }); if (d.paper) { key.value = d.paper; tell(d.line); } return d; };
@@ -25,6 +25,9 @@ export function RecoveryScreen() {
   const make = () => (v?.asked?.here && v.asked.ready ? made() : lock.open(made));
   /** No lock is at hand: ask now, and make it here some days later. */
   const wait = async (how: 'wait' | 'stop') => { const d = await step({ step: how }); asked.value = d.line ?? ''; if (d.line) announce(d.line); };
+  /** The key was made some days ago, and nobody has said that it is on paper. */
+  const have = () => lock.open(async () => { const d = await step({ step: 'have', last: last.value }); if (d.ok) { last.value = ''; asked.value = d.line ?? ''; if (d.line) announce(d.line); return d; } if (d.need) return d; wrong.value = d.line ?? COPY.keys.failed; return { ok: true }; });
+  const haveNot = async () => { const d = await step({ step: 'haveNot' }); asked.value = d.line ?? ''; if (d.line) announce(d.line); };
   /** Only now does it count, and the one before it stops working. */
   const wrote = async () => { const d = await step({ step: 'wrote' }); if (!d.ok) { tell(d.line ?? COPY.keys.failed); return; } key.value = ''; back(); };
   /** Somebody came in with this key before it was confirmed. If that is not her, the key goes with them, and a new one is made. */
@@ -46,6 +49,7 @@ export function RecoveryScreen() {
       ) : v && (
         <>
           <div class="gutter"><Voice>{v.asked?.line ?? v.note}</Voice></div>
+          {v.eight && <Card><form class="keys-form" onSubmit={(e) => { e.preventDefault(); void have(); }}><p>{v.eight}</p><Field label={COPY.keys.eight.label} wrong={wrong.value} value={last.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { last.value = e.currentTarget.value; wrong.value = ''; }} /><Pair><Button look="main" type="submit" small disabled={lock.busy || last.value.replace(/[\s-]/g, '').length < 8}>{COPY.keys.eight.yes}</Button><Button small onClick={() => void haveNot()}>{COPY.keys.eight.no}</Button></Pair></form></Card>}
           {v.asked && <div class="gutter"><Button small onClick={() => void wait('stop')}>{COPY.keys.asked.stop}</Button></div>}
           {asked.value && !v.asked && <p class="gutter second">{asked.value}</p>}
           <Card>

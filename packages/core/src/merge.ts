@@ -88,7 +88,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; /** For tests. 1: e
         for (const [f, g] of all) { const m = JSON.stringify([f, rec?.[f], g]).length; if (sum && sum + m > one) done(); some.push([f, g]); sum += m; } done(); size = Math.max(most, 1);
       }
       // The names of what was forgotten are few, unless a device sends lists of them. Then they are spread as well.
-      const gone = snap.forgotten, more: Id[][] = []; { let i = 0, sum = 0; for (const x of gone) { if (sum && sum + x.length > SIZE) { i++; sum = 0; } (more[i] ??= []).push(x); sum += x.length + 3; } } while (packs.length < more.length) packs.push({ recs: [], regs: [] });
+      const more: Id[][] = [[]]; { let sum = 0; for (const x of snap.forgotten) { if (sum && sum + x.length > SIZE) { more.push([]); sum = 0; } more.at(-1)!.push(x); sum += x.length + 3; } } while (packs.length < more.length) packs.push({ recs: [], regs: [] });
       const id = digest(canon(snap.seen)) + packs.length;
       return packs.map((p, i) => text.encode(JSON.stringify({ v: 1, id, i, of: packs.length, ...p, forgotten: more[i] ?? [], seen: snap.seen, ...(snap.gaps ? { gaps: snap.gaps } : {}) } satisfies Part)));
     },

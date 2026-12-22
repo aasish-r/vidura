@@ -264,3 +264,14 @@ test('a new key that leaves out only the passkey and the key on paper: nobody se
   const s = await scene(true, true), { a, other, paper, key } = s, id = (k: string) => a.holders.find((h) => h.kind === k && !h.unsure)!.id, was = { paper: id('paper'), passkey: id('passkey') }; await other.refresh(); await hostile(s, (x) => x === was.paper || x === was.passkey); await a.refresh(); assert.deepEqual([a.strange, a.hollow], [undefined, undefined]);
   assert.equal(await a.unlock(key.answer()), true); assert.equal(a.hollow, was.passkey); assert.equal(await a.unlock(paper), true); assert.equal(a.hollow, was.paper); const next = await a.newPaper(); await a.wroteDown(); assert.equal(a.hollow, undefined); s.t.time += DAY; assert.equal(await (await s.t.open(new Browser())).enterWithPaper(next), true); await a.unlock(next); assert.equal(a.hollow, undefined);
 });
+test('not mine: everybody who came in with that key goes with it, and who was said to be hers stays', async () => {
+  const { t, a, left } = await scene(false, true); t.time += 1; const all = await Promise.all([1, 2, 3].map(() => t.open(new Browser()))); for (const x of all) { await x.enterWithPaper(left); await a.refresh(); } await a.vouch(mine(all[2]), number(all[2], mine(all[2])));
+  assert.equal(a.unanswered.length, 2); await a.remove([mine(all[0])]); assert.deepEqual([a.unanswered.length, a.holders.some((h) => h.unsure)], [0, false]); for (const x of all.slice(0, 2)) await assert.rejects(x.refresh()); await all[2].refresh(); assert.equal(all[2].guest, false);
+});
+test('two devices with the same digits: neither is taken for hers', async () => {
+  // One pair of keys and many ids: somebody who chooses the id finds a pair soon.
+  const { t, a, left } = await scene(false, true), { add, memberEntry, newMemberId, paperHolder, parseRecovery, numberOf } = await import('@vidura/crypto'), h = await holder(), seen = await paperHolder(parseRecovery(left)!, 'vault'), by = a.holders.find((x) => x.unsure)!.id, ring = () => t.rings.vault.ring!; const had = new Map<string, string>(); let pair: string[] = [];
+  for (let i = 0; i < 200_000 && !pair.length; i++) { const id = newMemberId(), n = numberOf(ring(), { id, role: 'owner', kind: 'device', sign: b64(h.signPub), kem: b64(h.kemPub), accept: '' }); if (had.has(n)) pair = [had.get(n)!, id]; had.set(n, id); } assert.equal(pair.length, 2);
+  const guest = await t.open(new Browser()); await guest.enterWithPaper(left); let { ring: r } = guest.lock; const { apply } = await import('@vidura/crypto'), ops = []; for (const id of pair) { const op = await add(r, seen, by, guest.lock.key, memberEntry(r.ring, h, 'device', id), { at: t.time }); ops.push(op); r = apply(r, op); }
+  const s = [...t.server.spaces.values()][0]; s.rings.vault.ring = r; s.rings.vault.changes.push(...ops); await a.refresh(); for (const id of pair) await assert.rejects(a.vouch(id, number(a, id)), (e) => e instanceof NotThat && e.alike);
+});

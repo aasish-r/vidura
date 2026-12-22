@@ -360,3 +360,9 @@ test('nothing on the page for coming in can be pressed before everything is in i
   await expect(page.getByRole('heading', { name: 'I have used Vidura before' })).toBeVisible(); await page.waitForTimeout(300);
   await expect(page.locator('[aria-busy=true]')).toHaveCount(1); await expect(page.getByLabel(/key on paper/)).toHaveCount(0); await expect(button(page, 'Open')).toHaveCount(0);
 });
+
+test('a key on paper that was never confirmed: its last eight letters are asked for where it is made, a wrong answer stands at the field, and a no is as near as a yes', async ({ page }) => {
+  await wire(page, { views: { recovery: { can: true, state: 'none', eight: 'Type its last eight letters.' } }, keys: { have: { ok: false, line: 'Those are not its last eight letters.' }, haveNot: { ok: true, line: 'Then make a new one.' } } });
+  await page.goto('/?demo#/recovery'); const field = page.getByLabel('The last eight letters'), yes = button(page, 'I have it'); await expect(page.getByText('Type its last eight letters.')).toBeVisible(); await expect(yes).toBeDisabled(); await field.fill('ABCD-EFGH'); await expect(yes).toBeEnabled();
+  await picture(page, 'LastEight'); await yes.click(); await expect(page.getByText('Those are not its last eight letters.').first()).toBeVisible(); await expect(field).toBeFocused(); await button(page, 'I do not have it').click(); await expect(page.getByText('Then make a new one.').first()).toBeVisible();
+});

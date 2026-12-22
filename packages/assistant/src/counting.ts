@@ -59,16 +59,16 @@ export const written = (m: Message): string => JSON.stringify('stay' in m ? { st
 export const TOLD = ['wish', 'word'] as const;            // a wish: something Vidura cannot do. A word: anything else about Vidura
 export type Told = (typeof TOLD)[number];
 export const WORDS_MAX = 400;
-/** A device sends five a month at most. `first`: the first from this device this month, so that one loud person is not taken for twenty. */
+/** A device sends five a month at most. It does not say whether two lines are from one person, so nobody can read it either. */
 export const WORDS_A_MONTH = 5;
-export interface Words { kind: Told; words: string; first: boolean; on: Used }
+export interface Words { kind: Told; words: string; on: Used }
 /** Characters that only a machine reads, except the two that join letters in Hindi and other scripts. They could hide something from the person who looks at the words before they go, or from whoever reads them later. */
 const UNSEEN = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\u2028\u2029]+/gu;
 export const plain = (s: string): string => s.normalize('NFC').replace(UNSEEN, (c) => (/^[\u200c\u200d]$/.test(c) ? c : ' ')).replace(/\s+/g, ' ').trim();
 export function words(v: unknown): Words | null {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
   const m = v as Record<string, unknown>;
-  if (Object.keys(m).sort().join() !== 'first,kind,on,words' || !(TOLD as readonly unknown[]).includes(m.kind) || !(PLACES as readonly unknown[]).includes(m.on) || typeof m.first !== 'boolean') return null;
+  if (Object.keys(m).sort().join() !== 'kind,on,words' || !(TOLD as readonly unknown[]).includes(m.kind) || !(PLACES as readonly unknown[]).includes(m.on)) return null;
   return typeof m.words === 'string' && m.words.length > 0 && m.words.length <= WORDS_MAX && plain(m.words) === m.words ? v as Words : null;
 }
 

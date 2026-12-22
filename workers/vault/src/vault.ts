@@ -233,8 +233,10 @@ export class Vault extends DurableObject<Env> {
     if (this.sql.databaseSize + this.files.away() + more > roomFor(this.ring(0)!) * spare) throw new Refused('full');
   }
   /** Takes from today's allowance and says how much it got. One row for every person, whatever they do. */
+  private allowed(): Allowance | undefined { return this.rows<Allowance>('SELECT day, read, words, paper, holders, links, writes FROM allow')[0]; }
+  private has(what: Spent, n: number): boolean { return !!spendOf(this.allowed(), today(Date.now()), what, n); }
   private spend(what: Spent, n: number, tickets?: number): number {
-    const took = spendOf(this.rows<Allowance>('SELECT day, read, words, paper, holders, links, writes FROM allow')[0], today(Date.now()), what, n, tickets);
+    const took = spendOf(this.allowed(), today(Date.now()), what, n, tickets);
     if (!took) throw new Refused('full');
     const a = took.next;
     this.sql.exec('INSERT OR REPLACE INTO allow(one, day, read, words, paper, holders, links, writes) VALUES(1, ?, ?, ?, ?, ?, ?, ?)', a.day, a.read, a.words, a.paper, a.holders, a.links, a.writes);
@@ -263,6 +265,7 @@ export class Vault extends DurableObject<Env> {
         if (!ringsFit(this.sql.databaseSize + this.files.away(), rings, took.counted.bytes)) throw new Refused('full');
         this.spend('writes', took.counted.changes);
       }
+      if (took.strange && !this.has('holders', took.came.length + LIMITS.keptForHer)) throw new Refused('full');
       if (took.came.length) this.spend('holders', took.came.length);
       if (took.anew) this.sql.exec('DELETE FROM ring WHERE id >= ? AND id < ?', RING, 2 * RING);
       for (const [w, changes, ring] of [[0, m.vault, took.vault], [1, m.sealed, took.sealed]] as const) if (ring && changes.length) {

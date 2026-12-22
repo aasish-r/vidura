@@ -44,7 +44,7 @@ function stepOf(c: Ctx, t: Thing): TrackViews['line']['out']['step'] {
   const values = (a: Day, b: Day) => history(c.s, t, 'day', a, b).map((p) => p.v), median = (v: (number | null)[]) => { const x = v.filter((n) => n !== null).sort((a, b) => a - b); return x.length ? c.f.amount(x[Math.floor(x.length / 2)], t.line!.unit) : L.unknown; };
   const before = values(addDays(from, -28), addDays(from, -1)), since = values(from, c.today), v = judge(days, before, since, all.length, !t.target || t.target.value >= t.target.start), last = days.filter((d) => d.kept !== null).slice(-10), kept = last.filter((d) => d.kept).length;
   const line = v.is === 'keep' ? L.step.keep(kept, last.length, to(c.address)) : v.is === 'watch' ? L.step.watch : L.step[v.is];
-  return { id: s.id, text: `${s.name}.`, before: median(before), since: median(since), line, buttons: v.is === 'keep' || v.is === 'watch' ? [{ key: 'keep', label: 'Keep it' }, { key: 'stop', label: 'Put it down' }] : [{ key: 'stop', label: 'Put it down' }, { key: 'keep', label: 'Keep it' }] };
+  return { id: s.id, text: `${s.name}.`, before: median(before), since: median(since), line, buttons: v.is === 'keep' || v.is === 'watch' ? [{ key: 'keep', label: 'Keep it' }, { key: 'stop', label: L.stopStep }] : [{ key: 'stop', label: L.stopStep }, { key: 'keep', label: 'Keep it' }] };
 }
 /** What broke into it this week, by name, longest first. */
 function brokeOf(c: Ctx, t: Thing): TrackViews['line']['out']['broke'] {

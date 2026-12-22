@@ -13,8 +13,10 @@ const EARLIER: [string, string, string, number, true?][] = [
 /** Rupees a month for the car. ₹2,10,000 is left in December, so it clears in August 2027, as drawn. */
 export const EMI = 26_250;
 const PAID = ['2026-10-05', '2026-11-05', '2026-12-05'];
+/** The mutual fund's months before December. */
+const PUT = ['2026-10-15', '2026-11-15'];
 /** Rupees the account must have held at the end of September for these to be paid from it. */
-export const OPENING = EARLIER.reduce((n, x) => n + x[3], 0) + PAID.length * EMI;
+export const OPENING = EARLIER.reduce((n, x) => n + x[3], 0) + PAID.length * EMI + PUT.length * 5_000;
 
 /** Five nights in November nobody measured: the phone was not on her. A gap, never a zero. */
 const dark = (d: string) => d >= '2026-11-09' && d <= '2026-11-13';
@@ -81,6 +83,7 @@ export function autumn(s: Store): Rec[] {
   // Money before December.
   for (const [day, text, kind, r, goa] of EARLIER) did(H({ day }, { via: 'read', text, effects: pay('account', kind, r, ...(goa ? [{ thing: 'goa', kind: 'serves' as const, n: rs(r), unit: 'INR' }] : [])) }));
 
+  for (const day of PUT) did(H({ day }, { via: 'read', text: 'Mutual fund, monthly', effects: pay('account', 'mf', 5_000) }));
   for (const day of PAID) did(H({ day }, { via: 'read', text: 'Car loan', effects: pay('account', 'loan', EMI) }));
   // Screens in the evenings before last week: only how long, since nobody kept the hours.
   for (let d = '2026-10-19', i = 0; d < '2026-12-07'; d = addDays(d, 1), i++) if (!dark(d)) did(H({ day: d }, { ...measured, text: 'Screens', effects: [min('screen', (d < '2026-11-01' ? 104 : d < '2026-11-16' ? 97 : d < '2026-11-23' ? 86 : 80) + WOBBLE[i % 7])] }));

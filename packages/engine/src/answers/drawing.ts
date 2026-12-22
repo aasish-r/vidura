@@ -61,12 +61,13 @@ export interface How {
   per?: Per; marks?: Dated[]; near?: number;
   steps?: true;                                                                         // a balance as it moved, on the day it moved. Without it the turns are joined
   points?: Point[]; unit?: string;                                                      // a line that is worked out from others, such as all spending
+  span?: number;                                                                        // how many days each of those points stands for
   ends?: string[];
 }
 export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | undefined {
   const unit = o.unit ?? t.line!.unit, x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), loan = t.line!.kind === 'loan', up = (v: number) => (loan ? -v : v);
   const was = o.points ? { strokes: strokes(o.points), gaps: [] as Lived['gaps'] } : lived(c, t, over, o.per ?? 'week', !!o.steps), ps = was.strokes.flat(); if (!ps.length) return undefined;
-  if (o.points) was.gaps = was.strokes.slice(1).map((s, i) => { const a = was.strokes[i].at(-1)!.day, b = s[0].day; return { a, b, from: addDays(a, 1), to: addDays(b, -7) }; });      // each point stands for the seven days up to it
+  if (o.points) was.gaps = was.strokes.slice(1).map((s, i) => { const a = was.strokes[i].at(-1)!.day, b = s[0].day; return { a, b, from: addDays(a, 1), to: addDays(b, -(o.span ?? 7)) }; });
   const own = path(c.s, t, c.today), more = !own && loan && !o.points ? decided(c, t, ps.at(-1)!.v!, over.to) : undefined, plan = own ? own.points.filter((p) => p.day <= over.to) : more && more.length > 1 ? more : undefined;
   // A deposit is a step: nothing until its day, and then all of it.
   const ahead = plan && (own?.shape === 'steps' ? [...plan.flatMap((p, i) => (i ? [{ day: p.day, v: plan[i - 1].v }, p] : [p])), ...(t.target && t.target.by <= over.to && plan.at(-1)!.day < t.target.by ? [{ day: t.target.by, v: plan.at(-1)!.v }] : [])] : plan);

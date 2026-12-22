@@ -102,3 +102,11 @@ test('a payment that is still to come is not called paid', async () => {
 test('a line’s own page begins where its readings do, and work hours are shares of all of them', async () => {
   assert.ok((await demoEngine().once('line', { id: 'steps' })).drawing!.lived[0][0].x < 0.15); const w = (await page(demoEngine(), 'time')).groups[0].cards.find((k) => k.id === 'workhours')!; assert.ok(Math.abs(w.bars!.reduce((n, b) => n + b.share, 0) - 1) < 1e-9);
 });
+test('what is put away is one figure and one line: the rate, or the month itself when it was another', async () => {
+  const e = demoEngine(), k = await card(e, 'money', 'mf'); assert.deepEqual([k.name, k.value, k.note], ['Put away', '₹5,000 a month', '₹3,42,000']); assert.equal(new Set(k.drawing!.lived.flat().map((p) => p.value)).size, 1);
+  put(e, { id: 'extra', act: 'do', by: 'meera', via: 'said', state: 'done', when: { day: '2026-12-16' }, effects: [{ thing: 'account', kind: 'moves', n: -3_000_00, unit: 'INR' }, { thing: 'mf', kind: 'moves', n: 3_000_00, unit: 'INR' }] } as Rec); const more = await card(e, 'money', 'mf'); assert.equal(more.value, '₹8,000 in Dec'); assert.equal(more.drawing!.lived.flat().at(-1)!.value, '₹8,000');
+});
+test('Body says what changed, and not a word about a weight nobody asked to follow', async () => {
+  const days = ['2026-10-05', '2026-10-20', '2026-12-14'], put2 = async (via: 'said' | 'measured') => { const e = empty(); put(e, { ...line('w', 'Weight', 'g', 'level'), via } as Rec, ...days.map((d, i) => read('w', d, 65_000 + i * 1_000, 'g', { via: 'measured' }))); return (await page(e, 'body')).line; };
+  assert.equal(await put2('said'), 'Weight is 2 kg higher than in October.'); assert.equal(await put2('measured'), undefined, 'a scale that sends weights is not somebody who asked');
+});

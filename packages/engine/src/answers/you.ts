@@ -75,7 +75,7 @@ export const youViews: Impl<YouViews> = {
       name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress,
       groups: [{ title: L.aboutYouHead, rows: [{ id: 'known', name: L.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : L.none, go: { to: 'known' } }, { id: 'sealed', name: L.sealed, note: L.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : L.none, go: { to: 'sealed' } }] },
         { title: L.connected, rows: [{ id: 'reads', name: L.whatIRead, right: L.someOn(on, can.length + 1), go: { to: 'reads' } }] },
-        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: c.place.copy ?? L.copy.none, go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }] }],
+        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: c.place.copy ?? L.copy.none, go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, ...(c.place.eight ? { note: L.keys.eightAsk } : {}), right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }] }],
       exits: [{ id: 'export', name: L.exits.all, note: L.exits.allNote, say: L.exits.all }, { id: 'forget', name: L.exits.none, note: L.exits.noneNote, say: L.exits.none }],
     };
   },
@@ -146,7 +146,7 @@ export const youViews: Impl<YouViews> = {
 
   recovery(c) {
     const more = !!c.place.ways?.some((w) => w.name === L.keys.passkey) || (c.place.devices?.length ?? 0) > 1, to = c.address ? `, ${c.address}` : '';
-    return { ...(c.place.asked ? { asked: c.place.asked } : {}), ...(c.place.came ? { came: c.place.came } : {}), ...(c.place.devices?.some((d) => d.thisOne && d.guest) ? { without: L.keys.withoutGuest(c.place.devices.find((d) => d.thisOne)!.number ?? '') } : {}), about: L.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : more ? L.keyLast(to) : L.keyWarning(c.place.kind, to) };
+    return { ...(c.place.asked ? { asked: c.place.asked } : {}), ...(c.place.came ? { came: c.place.came } : {}), ...(c.place.eight ? { eight: L.keys.eight } : {}), ...(c.place.devices?.some((d) => d.thisOne && d.guest) ? { without: L.keys.withoutGuest(c.place.devices.find((d) => d.thisOne)!.number ?? '') } : {}), about: L.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? L.keyIsKept : more ? L.keyLast(to) : L.keyWarning(c.place.kind, to) };
   },
 
   devices(c) {

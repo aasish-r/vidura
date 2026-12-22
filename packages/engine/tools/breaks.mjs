@@ -443,6 +443,9 @@ const BREAKS = [
   ["a guest does not know its number", "packages/engine/src/answers/you.ts", "ds.some((d) => d.thisOne && d.guest) ?", "false ?", "keys", "names can be written by anybody"],
   ["a key on paper that finds nothing any more is taken for a good one", "packages/sync/src/account.ts", "() => false), was = this.hollow;", "() => true), was = this.hollow;", "../sync/gate", "leaves out only the passkey and the key on paper"],
   ["and nobody is told", "packages/engine/src/host.ts", ": vault?.account.hollow ? L.copy.hollow(", ": false ? L.copy.hollow(", "keys", "leaves out the key on paper"],
+  ["any eight letters will do", "packages/engine/src/keys.ts", "if (tagOf(e.salt, lastOf(s.last)) !== e.tag)", "if (false)", "keys", "its last eight letters are asked for"],
+  ["the letters are asked for without end", "packages/engine/src/keys.ts", "e.noes ? undefined :", "false ? undefined :", "keys", "its last eight letters are asked for"],
+  ["and after the first week", "packages/engine/src/host.ts", " && now < e.at + 7 * 864e5", "", "keys", "its last eight letters are asked for"],
   // What it is not for
   ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting from a calendar"],
   ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return no;", "", "../assistant/guard", "the phone declines by itself"],

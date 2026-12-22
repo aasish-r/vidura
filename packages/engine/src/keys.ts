@@ -1,7 +1,7 @@
 // Everything about keys that a page can ask for: an invite, a passkey, the paper key, coming back, linking, a lost device, and showing what is sealed.
 // It has a way of its own beside views and commands. A page keeps what those give back and draws it again, and a key must never be in there.
 // What was touched or typed is used for one step and then dropped. Nothing here is written down, except an invite that still waits for a connection.
-import { type Bytes, newLinkSecret, parseRecovery, PRF_INPUT, unb64, b64, TooNew } from '@vidura/crypto';
+import { type Bytes, concat, hash, newLinkSecret, parseRecovery, rand, utf8, PRF_INPUT, unb64, b64, TooNew } from '@vidura/crypto';
 import { CameIn, NotThat, Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut, Strange, Unopenable } from '@vidura/sync';
 import type { Id } from '@vidura/core';
 import { L } from './lines.ts';
@@ -18,6 +18,8 @@ export type KeyStep =
   | { step: 'wait' }                                              // no lock is at hand: ask for a key on paper, to be made on this device in three days. Every device says so until then
   | { step: 'stop' }                                              // no to that, on any device
   | { step: 'wrote' }                                             // the key on paper is on paper. Until this is said it does not count, and the one before it goes on working
+  | { step: 'have'; last: string }                                // the key on paper is at hand: its last eight letters say so. For the one that was made here and never confirmed (`recovery` view, `eight`)
+  | { step: 'haveNot' }                                           // it is not. Asked once more some days later, and then never again
   | { step: 'goOn' }                                              // one piece of the copy does not open (`stopped: 'broken'`): go on without it
   | { step: 'renew' }                                             // this is a copy of another device (`stopped: 'copy'`): go on as one of its own
   | { step: 'again' }                                             // copying has stopped (`stopped: 'fault'`): look once more
@@ -33,8 +35,8 @@ export type KeyStep =
   | { step: 'show'; kind: string };                               // one sealed fact, for the eyes
 /** Every step, and whether it could change who can open the records. test/gate.test.ts tries each that does at a shut lock, so a new one has to be put here. */
 export const STEPS = {
-  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, enter: false, wait: false, stop: false, keep: false,
-  passkey: true, paper: true, wrote: true, link: true, yes: true, remove: true, vouch: true, renew: true, afresh: true,
+  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, enter: false, wait: false, stop: false, haveNot: false, keep: false,
+  passkey: true, paper: true, wrote: true, have: true, link: true, yes: true, remove: true, vouch: true, renew: true, afresh: true,
 } as const satisfies Record<KeyStep['step'], boolean>;
 export interface KeyBack {
   ok: boolean; line?: string;
@@ -58,6 +60,8 @@ export interface KeysOf {
   app: boolean;
   /** Remember an invite that could not be used yet. */
   invite: { get(): string | undefined; set(code: string | undefined): void };
+  /** The key on paper that was made here and is not confirmed yet. */
+  eight: { get(): Eight | undefined; set(e: Eight | undefined): void };
   /** This device is in a vault now, or something was let in or taken out. */
   changed(what: 'joined' | 'ring'): void;
   /** One sealed fact, or all that were sealed apart. undefined: there is none. */
@@ -69,6 +73,9 @@ export interface KeysOf {
   nameOf(id: Id): string;
 }
 
+/** What this device keeps of a key on paper it has shown: enough to know its last eight letters again, and not what they are. `after`: not asked before then. */
+export interface Eight { id: string; at: number; salt: string; tag: string; noes: number; after: number }
+const lastOf = (typed: string): string => typed.toUpperCase().replace(/[^A-Z0-9]/g, '').replaceAll('O', '0').replace(/[IL]/g, '1').slice(-8), tagOf = (salt: string, last: string): string => b64(hash(concat(unb64(salt), utf8(`vidura/1/eight/${last}`))));
 const MINUTE = 60_000;
 /** The number of this device, as it is read aloud: 482 913. */
 const mine = (v: Vault): string => spaced(v.account.holders.find((h) => h.me)?.number ?? '');
@@ -127,7 +134,8 @@ export function keysOf(o: KeysOf) {
         if (!made) return { ok: false, line: L.keys.noSecret }; o.changed('ring'); void v.go(); return { ok: true, line: opens(v, made.id) ? L.keys.locked : `${L.keys.locked} ${L.keys.withoutSealed}` };
       }
       case 'paper': {
-        const paper = await account.newPaper(); shut(v); o.changed('ring'); void v.go();
+        const paper = await account.newPaper(), salt = b64(rand(16)), made = account.holders.findLast((h) => h.unsure)?.id, at = account.now(); if (made) o.eight.set({ id: made, at, salt, tag: tagOf(salt, lastOf(paper)), noes: 0, after: at + 12 * 60 * MINUTE });
+        shut(v); o.changed('ring'); void v.go();
         return { ok: true, paper, ...(opens(v, account.holders.find((h) => h.unsure)?.id) ? {} : { line: L.keys.withoutSealed }) };
       }
       case 'wait': case 'stop': {
@@ -140,6 +148,11 @@ export function keysOf(o: KeysOf) {
         try { await account.wroteDown(); } catch (e) { if (e instanceof Refused && e.why === 'unknown') return { ok: false, line: L.keys.tooLate }; if (!(e instanceof Offline || e instanceof Resting) || !account.remembered) throw e; }
         o.changed('ring'); void v.go(); return { ok: true };
       }
+      case 'have': {
+        const e = o.eight.get(); if (!e) return { ok: false, line: L.keys.eightWrong }; if (tagOf(e.salt, lastOf(s.last)) !== e.tag) return { ok: false, line: L.keys.eightWrong };
+        try { await account.wroteDown(e.id); } finally { shut(v); } o.eight.set(undefined); o.changed('ring'); void v.go(); return { ok: true, line: L.keys.eightGood };
+      }
+      case 'haveNot': { const e = o.eight.get(); if (e) o.eight.set(e.noes ? undefined : { ...e, noes: 1, after: account.now() + 3 * 864e5 }); o.changed('ring'); return { ok: true, line: L.keys.eightNo }; }
       case 'goOn': return await v.goOn() ? { ok: true, line: L.keys.wentOn } : { ok: false, line: L.keys.failed };
       case 'again': return await v.again() ? { ok: true, line: L.keys.again } : { ok: false, line: L.keys.still };
       case 'enter': {

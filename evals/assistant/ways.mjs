@@ -29,6 +29,8 @@ export const WAYS = {
   'haiku-off': claude('claude-haiku-5-5', 'off', HAIKU), 'haiku-low': claude('claude-haiku-5-5', 'low', HAIKU), 'haiku-medium': claude('claude-haiku-5-5', 'medium', HAIKU), 'haiku-high': claude('claude-haiku-5-5', 'high', HAIKU),
   'haiku-low-short': claude('claude-haiku-5-5', 'low', HAIKU, { form: 'short' }), 'haiku-medium-short': claude('claude-haiku-5-5', 'medium', HAIKU, { form: 'short' }),
   standin: { maker: 'standin', model: 'nobody', effort: 'off', price: HAIKU, think: {} },
+  // Run by Cloudflare itself, and asked by hand: see cloudflare.mjs. ask.mjs does not know this maker.
+  ...Object.fromEntries([['gemma-off', '@cf/google/gemma-4-26b-a4b-it', 'off'], ['gemma-on', '@cf/google/gemma-4-26b-a4b-it', 'on'], ['gptoss-20b', '@cf/openai/gpt-oss-20b', 'on'], ['qwen-27b', '@cf/qwen/qwen3.8-27b', 'off']].map(([k, model, effort]) => [k, { maker: 'cloudflare', model, effort }])),
   'flash-off': { maker: 'deepseek', model: 'deepseek-flash', effort: 'off', price: FLASH, think: { thinking: { type: 'disabled' } } },
   'flash-low': { maker: 'deepseek', model: 'deepseek-flash', effort: 'low', price: FLASH, think: { thinking: { type: 'enabled' }, reasoning_effort: 'low' } },
   'flash-high': { maker: 'deepseek', model: 'deepseek-flash', effort: 'high', price: FLASH, think: { thinking: { type: 'enabled' }, reasoning_effort: 'high' } },

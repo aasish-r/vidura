@@ -6,6 +6,8 @@ import { sentences } from '../cases.mjs';
 import { answerOf, bar, between, pair, sheet, sign, wilson } from '../exam.mjs';
 import { askMaker, fits, MAKERS, nameless } from '../makers.mjs';
 import { questions, spread } from '../ask.mjs';
+import { bodyOf, rowOf } from '../cloudflare.mjs';
+import { json } from '../phone.mjs';
 import { heaviest, request, WAYS, widened } from '../ways.mjs';
 
 const near = (a, b, by = 0.002) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
@@ -47,7 +49,7 @@ test('two that do not agree are not believed, and both are paid for', () => {
 });
 test('today is what ships, and every way starts from it', () => {
   assert.deepEqual(request('today', 'understand', input), body('understand', input));
-  for (const w of Object.keys(WAYS)) { const b = request(w, 'understand', input); assert.equal(b.messages[0].content, body('understand', input).messages[0].content); if (WAYS[w].price) assert.ok(heaviest(WAYS[w].price, b) > 0); if (w.startsWith('sonnet')) assert.equal(b.thinking, undefined); }
+  for (const w of Object.keys(WAYS).filter((k) => WAYS[k].maker !== 'cloudflare')) { const b = request(w, 'understand', input); assert.equal(b.messages[0].content, body('understand', input).messages[0].content); if (WAYS[w].price) assert.ok(heaviest(WAYS[w].price, b) > 0); if (w.startsWith('sonnet')) assert.equal(b.thinking, undefined); }
 });
 test('the short form says the same, and comes back as the agreed one', () => {
   for (const way of ['sonnet-low-short', 'sonnet-low-lean']) {
@@ -70,4 +72,10 @@ test('another maker gets no name of ours, and an answer in another form is broke
 test('no unseen case is ever asked', async () => {
   assert.ok(sentences().every((c) => c.set !== 'release')); assert.ok((await questions(['understand', 'weigh', 'recall'])).length > 600);
   const some = spread(sentences(), 40); assert.deepEqual(some, spread(sentences(), 40)); assert.ok(new Set(some.map((c) => c.lang)).size > 15);
+});
+test('the file for Cloudflare holds used sentences with the instructions of today, and any of its ways to answer is read', () => {
+  const f = json('cloudflare.json'), sets = new Map(sentences().map((c) => [c.id, c.set])), b = body('understand', {}); assert.equal(f.questions.length, 60); assert.ok(f.questions.every((q) => /^used/.test(sets.get(q.id)))); assert.equal(f.instructions, nameless(b.system[0].text)); assert.deepEqual(f.schema, b.output_config.format.schema); assert.doesNotMatch(JSON.stringify(f), /vidura/i);
+  const q = f.questions[0], good = { acts: [], unsure: 'none' }, read = (got) => rowOf('gemma-off', q, got, 1, f.form, f.schema), text = JSON.stringify(good); assert.equal(bodyOf(f, q.said).messages[1].content, q.said);
+  for (const got of [{ result: { response: good } }, { result: { response: text } }, { response: good }, { result: { choices: [{ finish_reason: 'stop', message: { content: text } }], usage: { prompt_tokens: 5, completion_tokens: 2 } } }]) assert.deepEqual(read(got).out, good);
+  for (const got of [null, {}, { result: { response: 'Sure!' } }, { result: { response: { acts: [] } } }]) assert.equal(read(got).no, 'garbled');
 });

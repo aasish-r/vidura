@@ -39,7 +39,7 @@ export async function questions(names, { set = 'all', take = 0, only = [] } = {}
 if (process.argv[1]?.endsWith('ask.mjs')) {
   const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d); if (!mode(args)) { console.error('This one only asks. exam.mjs scores.'); process.exit(2); }
   const ways = opt('ways', 'today').split(','), names = opt('jobs', 'understand').split(','), rounds = +opt('rounds', '1'), as = opt('as', '');
-  if (!/^[a-z0-9-]+$/.test(as) || ways.some((w) => !WAYS[w]) || names.some((j) => !jobs[j])) { console.error('--as needs a name in small letters, --ways and --jobs names that exist.'); process.exit(2); }
+  if (!/^[a-z0-9-]+$/.test(as) || ways.some((w) => !WAYS[w] || WAYS[w].maker === 'cloudflare') || names.some((j) => !jobs[j])) { console.error('--as needs a name in small letters, --ways and --jobs names that exist.'); process.exit(2); }
   const want = await questions(names, { set: opt('set', 'all'), take: +opt('take', '0'), only: opt('only', '').split(',').filter(Boolean) }), rows = [], till = budget(+opt('max-dollars', '0.3'));
   // Another maker has a small purse of its own inside the cap of the run.
   const others = budget(Math.min(+opt('max-dollars', '0.3'), 0.4)); let stopped = 0, failed = 0, busy = 0;

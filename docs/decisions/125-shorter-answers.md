@@ -1,6 +1,6 @@
 # 125: The reader leaves out what was not said
 
-**M1, 22 December 2026. Proposed, not shipped.** The words of the prompt are V4's. The bar is in [120](120-the-exam-for-a-cheaper-answer.md).
+**M1, 22 December 2026. Yes in principle, by the lead, and not shipped yet:** the unseen set comes first. The words of the prompt are V4's. The bar is in [120](120-the-exam-for-a-cheaper-answer.md).
 
 **The idea.** Every act comes back with nine fields, and most of them are empty. In the short form the reader leaves out what was not said, and `unsure` when nothing is. The relay puts the empty fields back before it answers, so the agreement with the phone (`understand` 4) stays as it is and no app notices. Same model, same effort. The exact change is `short` in `evals/assistant/ways.mjs`: the schema, the six examples, two half sentences and one line at the end.
 
@@ -30,7 +30,7 @@ Seen this way the two forms are half a sentence in 453 apart. (This supposes tha
 | | |
 | --- | --- |
 | Strict rows, five rounds | Met: 0 of 255 missed. (With no miss in 255 answers there may still be one in 85.) |
-| No wrong sum | **Not met.** Two sentences: "took 8k advance from the ludhiana party, 22 more after the function" becomes 22 owed, in every form, today's too. "omkar paid the wifi 799, split 3 ways" becomes money spent, in the short forms only |
+| No wrong sum | **Met since the rules below.** Before them two sentences: "took 8k advance from the ludhiana party, 22 more after the function" becomes 22 owed, in every form, today's too. "omkar paid the wifi 799, split 3 ways" becomes money spent, in the short forms only |
 | Reading, lower end above -1.5 points | Not with one round (-2.2). **Met with all rounds counted:** -0.3 points (-1.0 to +0.4), better on 4 sentences, worse on 9, by chance 0.27. Only the 21 hard and the 51 strict sentences have more than one round |
 | The 95th wait | Met |
 | No more missing answers | Met |
@@ -39,11 +39,20 @@ Seen this way the two forms are half a sentence in 453 apart. (This supposes tha
 
 **With everybody's work in it** (`trial/next` 22 December), the same answers scored again: -0.1 points (-0.8 to +0.8). One strict sentence, q40, is then counted against every form in every round, because its key still forbids what the lead has since allowed. V4 changes the key.
 
+## The two sums, held by code
+
+`packages/assistant/src/shares.ts`, after every reading and for every form of the answer, today's too:
+
+- **What somebody else paid is not spent by this person.** When a reading holds a debt to somebody and the whole of the same sum as spent, and the sentence says that they paid it (each language in its own grammar, never across a comma), only the debt is filed. "Paid him 14k", "Kiran ko 600 diye" and "I paid" leave everything as it is.
+- **"8k now, 22 more after" is asked about.** A bare number under a thousand that carries on a sum said in thousands may be 22 or 22,000. No sum is filed for it and the phone asks how much. A sum with a sign, a unit or a thousand of its own stays.
+- Found on the way: "me dieron 3 mil, 7 más" was read as 3,007. A comma before a figure parts two sums now.
+
+All answers of all forms scored again with them: no wrong sum in 536 answers of today's form and none in 741 of the short one, strict rows 0 of 255, reading -0.1 points (-0.8 to +0.8). **The short form meets the bar on the used sets.** They were seen while the rules were written, so the unseen set has to say it too. The word lists beyond English and Hindi were read by no native speaker.
+
 ## What it needs
 
-1. **V4:** both sums held by code, for today's form as well: a sum that comes later is not owed in the unit of the first one ("8k ... 22 more" is asked about), and what somebody else paid and shares is not spent by this person.
-2. **V4:** the short form in `understand.ts` and its schema, and the relay puts the empty fields back.
-3. A second round on all sentences with those mends in, then the unseen set, once, both forms.
+1. **V4:** the short form in `understand.ts` and its schema, and the relay puts the empty fields back. The rule "a shared cost is one spend for the whole amount and one lend or borrow" asks for the wrong entry when somebody else paid: it should say "one borrow, when they paid".
+2. The unseen set, once, both forms.
 
 ## Also tried
 

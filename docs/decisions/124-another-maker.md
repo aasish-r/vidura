@@ -1,6 +1,6 @@
 # 124: Another maker's model, tried in the evals
 
-**M1, 22 December 2026.** Asked for by the lead. Quality, waits and tokens only: whether this maker could ever serve real people hangs on its data terms, which another team reads. **None is chosen, and nothing in the product knows of them.**
+**M1, 22 December 2026.** Asked for by the lead. Quality, waits and tokens only: whether this maker could ever serve real people hangs on its data terms, which another team reads. **None is chosen, and nothing in the product knows of them.** The lead has decided since: this maker gets no real person's text at its own address, and nothing more is asked there.
 
 **Tried.** `makers.mjs` is an adapter of a few lines: where, how a request is built, how an answer is read. Its form of the answer is a promise and not enforced, so our own code checks it (`fits`), and what does not fit counts as broken. The name of the product is taken out of what they get. Invented sentences from the used sets only.
 
@@ -16,5 +16,7 @@
 - The two last ones stopped at the cap of the run, so they have fewer sentences.
 - They were asked from a machine in America, twelve at a time. The same open weights at another host would have other waits, and the same misreadings.
 - The instructions were written for another model and were not changed for this one.
+
+**Next: models that Cloudflare runs itself.** `cloudflare.json` holds sixty used sentences with today's instructions and form, `cloudflare.mjs` asks them from somebody's own machine without a key in the cloud, and `exam.mjs` scores what comes back. Cloudflare says that it neither keeps nor trains on what is asked there (developers.cloudflare.com, Workers AI, Data usage, read on 22 December 2026). Nothing has been asked yet, and `cf ai run` was tried with made-up answers only.
 
 **What would change our mind.** The same weights at a host with good terms and short waits, *and* instructions tuned for them, on sentences that nobody has seen. The adapter is ready for that: one entry in `MAKERS` and one in `WAYS`.

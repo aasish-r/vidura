@@ -36,6 +36,8 @@ export interface Vault {
   copied(): number | undefined;
   /** Copying has stopped, and this is why. */
   stopped(): string | undefined;
+  /** The server has answered, and nothing is being asked now: what others wrote up to then is here. */
+  heard(): boolean;
 }
 interface Around { /** The connection is back, or this device has just come in. */ up?(): void; sql?: Sql; clock(): number; life(): Life; refresh(): void; /** Write what the records took in, and these, in one transaction. */ land(more: Statement[]): void }
 
@@ -100,7 +102,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     async goOn() { if (!sync?.goOn()) return false; await loop!.now(); return true; },
     async again() { if (!sync || !loop) return false; sync.retry(); await loop.now(); return !sync.fault; },
     stopped() { const why = stopped(); return why && L.copy.stopped[why]; },
-    copied: () => copied, now: () => sync?.now() ?? o.clock(),
+    copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); },
     send: (changes) => (sync && changes.length ? send(changes) : []),

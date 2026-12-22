@@ -83,6 +83,10 @@ test('in, but the records have not come: nothing here says that there is nothing
   const said = await ok(b, { step: 'enter', paper: paper! }); assert.match(said.line!, /still on their way/); const none = async () => (await b.e.once('sealed', {})).none, day = async () => (await b.e.once('day', { day: '2026-12-17' })).empty;
   assert.equal(await none(), 'Nothing sealed has reached this device yet.'); assert.match((await day())!, /still on their way/); const s = await status(b); assert.deepEqual([s.first, s.start, s.sync], [false, undefined, 'offline']); assert.doesNotMatch(s.copy!, /^Last/);
   held = false; await round(b); assert.equal((await b.e.once('sealed', {})).rows.find((r) => r.kind === 'pan')!.set, true); assert.equal(await none(), 'Nothing is sealed yet.'); held = true; await b.e.wake(); assert.equal(await none(), 'Nothing sealed has reached this device yet.');
+  // While the server is being asked, nobody knows yet either.
+  held = false; await ok(b, { step: 'hear' }); assert.equal(await none(), 'Nothing is sealed yet.');
+  let answer = () => {}; const slow = new Promise<void>((yes) => { answer = yes; }), quick = b.joins.transport.call; b.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { await slow; return quick(name, body, token); }) as never;
+  const asked = b.e.keys({ step: 'hear' }); await new Promise((r) => { setTimeout(r, 5); }); assert.equal(await none(), 'Nothing sealed has reached this device yet.'); answer(); await asked; assert.equal(await none(), 'Nothing is sealed yet.');
 });
 test('six digits: the same on both, nothing before both said yes, and a no opens nothing', async () => {
   const { t, a } = await begun(), b = t.device('Laptop'); assert.match((await step(a, { step: 'link', secret: (await ok(a, { step: 'code' })).secret! })).line!, /First make a key on paper/);

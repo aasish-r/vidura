@@ -52,9 +52,9 @@ const seeDay = () => { const look = () => { if (document.querySelector('.day .ro
 const first = async (page, words) => { await page.locator('textarea').first().fill(words); return page.evaluate(async (w) => {
   const box = document.querySelector('textarea'), t = performance.now(), said = () => document.querySelector('.turn .said')?.textContent === w; box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
   if (!said()) await new Promise((yes) => { const o = new MutationObserver(() => { if (said()) { o.disconnect(); yes(); } }); o.observe(document.body, { childList: true, subtree: true, characterData: true }); });
-  await new Promise((r) => requestAnimationFrame(r)); const drawn = performance.now() - t, voice = () => document.querySelector('.turn .voice');
+  document.body.getBoundingClientRect(); const laid = performance.now() - t; await new Promise((r) => requestAnimationFrame(r)); const drawn = performance.now() - t, voice = () => document.querySelector('.turn .voice');
   if (!voice()) await new Promise((yes) => { const o = new MutationObserver(() => { if (voice()) { o.disconnect(); yes(); } }); o.observe(document.body, { childList: true, subtree: true }); });
-  await new Promise((r) => requestAnimationFrame(r)); return { drawn, answered: performance.now() - t };
+  await new Promise((r) => requestAnimationFrame(r)); return { laid, drawn, answered: performance.now() - t };
 }, words); };
 /** Ticks the first task that is not done, and waits until the page shows it done. */
 const tick = (page) => page.evaluate(async () => {
@@ -100,11 +100,18 @@ try {
   say(`Chromium, ${SLOWER} times slower: one said as the day appears`, early, 'ms', MOST.early);
   say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
   say('Chromium: the most its whole process ever took', process_, 'MB');
-  /** How often a program had to wait for a part of itself from the disk, on the whole machine. A stall with many of these is the machine reading WebKit, and one with none is ours. */
-  const fetched = () => Number(readFileSync('/proc/vmstat', 'utf8').match(/pgmajfault (\d+)/)?.[1] ?? 0);
-  const w = await webkit.launch(), all = [], waits = [];
-  for (let i = 0; i < TIMES; i++) { const c = await w.newContext(LOOK), page = await c.newPage(); await page.goto(`${AT}/?demo`); await page.locator('.day .row').first().waitFor(); const had = fetched(); all.push((await first(page, 'Lunch with the team, 400')).drawn); waits.push(fetched() - had); await c.close(); }
-  await w.close(); console.log(`WebKit: waits for the disk during each of these: ${waits.join(', ')}`); say('WebKit, at its own speed: the first sentence', all, 'ms', MOST.sentence);
+  // WebKit draws here without a graphics card. Its drawing library makes a small program the first time it draws a new kind of picture, which takes up to a
+  // quarter of a second, and keeps it on the disk for every later browser. So the first visits on a new machine wait for that, and no phone does. They are
+  // reported by themselves; what is ours, the words standing on the page and laid out, is held to the promise on every visit, the first included.
+  const visits = async (n) => {
+    const w = await webkit.launch(), painted = [], ours = [];
+    for (let i = 0; i < n; i++) { const c = await w.newContext(LOOK), page = await c.newPage(); await page.goto(`${AT}/?demo`); await page.locator('.day .row').first().waitFor(); const f = await first(page, 'Lunch with the team, 400'); painted.push(f.drawn); ours.push(f.laid); await c.close(); }
+    await w.close(); return { painted, ours };
+  };
+  const cold = await visits(TIMES), warm = await visits(TIMES);
+  say('WebKit, at its own speed: the first sentence stands there', [...cold.ours, ...warm.ours], 'ms', MOST.sentence);
+  say('WebKit, on a machine that never drew with it: painted', cold.painted, 'ms');
+  say('WebKit, at its own speed: the first sentence', warm.painted, 'ms', MOST.sentence);
 } finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
 if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });
 if (wrong.length) { console.log(`\nMore than promised: ${wrong.join('; ')}`); process.exitCode = 1; }

@@ -23,6 +23,7 @@ export type KeyStep =
   | { step: 'link'; secret: string }                              // the same code on both devices. Answers with the six digits
   | { step: 'yes' } | { step: 'no' }                              // the digits are the same, or not. On the new device `yes` waits for the other one's yes
   | { step: 'remove'; id: string }                                // a lost device, or a way in that is not to be used again
+  | { step: 'hear' }                                              // ask the server now, because somebody looks at what may have changed. The pages draw what came
   | { step: 'show'; kind: string };                               // one sealed fact, for the eyes
 export interface KeyBack {
   ok: boolean; line?: string;
@@ -136,6 +137,7 @@ export function keysOf(o: KeysOf) {
         try { whole = await account.remove([s.id]); } finally { shut(v); }
         o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? L.keys.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: L.keys.sealedLeft };
       }
+      case 'hear': { await v.go(); return { ok: true }; }
       case 'show': { try { const value = await o.reveal(s.kind); return value === undefined ? { ok: false } : { ok: true, value }; } finally { shut(v); } }
     }
   }

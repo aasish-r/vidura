@@ -1,6 +1,6 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
 import { addDays, type Day, type Happening, type Id, type Proposal, type Stamp, type Store, type Thing } from '@vidura/core';
-import type { Answer, Deed, Option, Pending } from '@vidura/assistant';
+import type { Deed, Option, Pending } from '@vidura/assistant';
 import type { FutureCard, Go, Turn } from './api.ts';
 
 /** A choice as it was put: enough to weigh it again when one way is taken, because life may have moved since. */
@@ -20,8 +20,10 @@ export interface Reply {
   shows?: Turn['shows']; go?: Go; could?: true; leaving?: Turn['leaving'];
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
-  sent?: Answer['sent']; uses?: Id[]; facts?: { text: string; about?: Id }[];
+  uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
+  /** The records this answer was made from, by name or by their words. When one of them is forgotten, every device takes the answer out, and `lost` is what is left (core/taken.ts). */
+  of?: Id[]; lost?: true;
   yes?: Stamp;                   // read although it is older than this yes, because the person said so
 }
 /** Why a sentence is still to be read. `stopped`: the app ended while it was being read. `unasked`: the question whether words may go to a model stands under it.
@@ -38,8 +40,6 @@ export const CONSENT = 'reads:model';
 /** That words once went to a model, and nothing about them. It outlives the sentences: "Forget everything" must say that a provider may still have something. */
 export const WENT = 'reads:went';
 export const wentMark = (): Thing => ({ id: WENT, role: 'service', name: 'model', by: 'vidura', via: 'said', state: 'dropped' });
-/** Does any record still say that something went? */
-export const anySent = (s: Store): boolean => { for (const h of s.haps()) if (replyOf(h)?.sent?.length) return true; return false; };
 /**
  * Does the yes that stands now cover this sentence? Only if nothing but that yes came after it: a no, or a yes that was taken back, ends what was said before it,
  * on whatever device it was said. Worked out from the records each time a sentence is about to go, so that no road leads round it.

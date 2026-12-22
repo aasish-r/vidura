@@ -6,6 +6,7 @@ import { nameOf, nextDay, spent } from './answers/rows.ts';
 import { cardLines, ON_CARD } from './answers/you.ts';
 import { L } from './lines.ts';
 import { WENT, wentMark } from './reply.ts';
+import { sentOf } from './went.ts';
 import type { Ctx } from './views/types.ts';
 
 const nothing: Done = { ok: false };
@@ -100,7 +101,7 @@ function clearable(c: Ctx, h: Happening): boolean {
  *  Money that moved stays, or an account would no longer add up. A sentence whose answer only used the thing stays too: those are the person's words. */
 /** Forgets for good. That words of it once went to a model stays known, and nothing about them: "Forget everything" must say that a provider still has something. */
 export function forget(c: Ctx, ids: Id[]): void {
-  const went = ids.some((id) => { const r = c.s.get(id); return !!r && !('role' in r) && !!(r.reply as { sent?: unknown[] } | undefined)?.sent?.length; });
+  const went = ids.some((id) => { return sentOf(c.s.get(id)).length > 0; });
   c.s.forget(ids, c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
 }
 export const goesWith = (c: Ctx, id: Id): Id[] => {

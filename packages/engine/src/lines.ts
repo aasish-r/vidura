@@ -240,6 +240,9 @@ export const L = {
   fromYourDay: 'From your day and your lines', fromKnown: 'From what I know', fromWords: 'From your words', leftOut: 'Left out', wrongFact: 'This is wrong', rightNotThis: 'Right, but not for this',
   didNotGo: 'It did not go with this answer', yourNotes: 'your notes', cardWent: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'line that goes' : 'lines that go'} with every answer`,
   usedFor: (said: string) => `For: ${said}`, nothingSent: 'Nothing left this device for this answer.', notForThis: 'You said: not for this', goneSince: 'Something you have since forgotten',
+  /** In place of words that went with a question and have been forgotten. */
+  wordsGone: (is: string) => `(${({ note: 'a note', said: 'something you said', known: 'something I knew', task: 'a task', goal: 'a goal', project: 'a project', rhythm: 'something that repeats', line: 'a line', person: 'who somebody is' } as Record<string, string>)[is] ?? 'an entry'} that has since been forgotten)`,
+  answerGone: 'This answer used something you have since forgotten.',
   wentToModel: (n: number, card: number) => `Tap a line to say it is wrong, or not for this. ${upper(inWords(n + card))} ${n + card === 1 ? 'line' : 'lines'} went to the model with your words${card && n ? `: ${n === 1 ? 'this one' : `these ${inWords(n)}`}, and your card of ${inWords(card)}` : ''}. Names I recognise are swapped for stand-ins. Nothing from Sealed goes.`,
   // keys, devices and the copy on the server
   copy: {

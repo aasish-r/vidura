@@ -1,6 +1,6 @@
 # 044: What goes is written down before it goes, and what came back is kept with it
 
-**W1, 22 December 2026.** Issues 21 and 18, proposals 007 and 009 of the architect. `packages/engine/src/turns.ts`, `relay.ts`, `went.ts`, `post.ts`.
+**W1, 22 December 2026.** Issues 21 and 18, proposals 007 and 009 of the architect, and the lead's three answers on the board (7948590150). `packages/engine/src/turns.ts`, `relay.ts`, `went.ts`, `post.ts`.
 
 **Choice**
 
@@ -10,6 +10,12 @@
 4. **What came back stands in the same entry:** `got`, the answer as it came; `by`, the model, its effort and a fingerprint of the instructions, which the relay puts beside every answer; `fault`, the kind and the place of a mistake of ours, never its message. They live in the record of the sentence, so they are on the person's other devices, in the locked copy and in the export, and go when the sentence is forgotten.
 5. **What belongs under the lock is taken out of an answer** before it is kept (`kept`): by the rules that stop a sentence, and by the last gate for any number that did not stand in the words that went. If a secret appears only when the pieces are read together, only the shape of the answer stays.
 6. **With a vault, a record of its own says that something went** (`reads:went`), and nothing about it. Another device may forget a sentence before it has heard that its words went, and "Forget everything" must still name the provider.
+
+7. **What is forgotten leaves every question that took it along** (`packages/core/src/taken.ts`). A line of a request that holds words of another record is not in the text: it stands beside it with the ids of the records it came from. When one of these is forgotten, the words go and the ids stay, so the page can say "(a note that has since been forgotten)". What came back goes with them, and so does the answer, because both may repeat any of it. The question itself is the person's own and stays.
+   - It holds for notes, sentences, what is known, rules, entries and what they are called after, tasks, counted lines, who somebody is, the hours of work, and the last answer with everything that had gone into it.
+   - Each device does it by itself, in the record and in its history, for what it has and for what arrives later. So they agree in any order, and nobody has to be online at the same time.
+   - The locked copy is folded within a day of a forget. When words turn up later than that, whoever finds them says the forget once more.
+8. **Each device writes what it sent into a field of its own** (`sent_` and its tag). Two that read the same sentence in the same moment both stand in the list.
 
 ## Weighed
 
@@ -39,10 +45,10 @@ With 3,000 records it is 64 and 88 ms until the model has them. The limit for an
 
 ## What it does not do
 
-- Two devices that read the same waiting sentence in the same moment: the later record stands, as for every field. The words are the same, but if one of them sent something more, that entry is lost.
 - An answer of more than 6,000 characters is not kept. The longest of our saved ones has 552.
 - An app that is killed between the write and the first letter lists a sentence that did not go. That is the side to be wrong on.
-- A question that took a note along holds the masked words of that note. Forgetting the note does not change what was sent with the question; forgetting the question does.
+- Something made from a note is a record of its own: a task, or a fact that somebody wrote down after an answer. It is forgotten by itself.
+- What the model's provider holds is not ours to take out. "Forget everything" says how long that is.
 
 ## What would change our mind
 

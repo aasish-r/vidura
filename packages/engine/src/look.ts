@@ -71,7 +71,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
     else if (WAITED.test(all)) for (const t of noDay(c.s, c.w.me, c.today).filter((t) => t.made).sort((x, y) => (x.made! < y.made! ? -1 : 1)).slice(0, 3)) found.push({ id: t.id, at: t.made!.slice(0, 10), from: 'record', text: `${t.name}. No day yet` });
     else {
       const h = q.what ? last(c, q.what) : undefined;
-      if (h && WHEN.test(all)) { sums.push({ value: spoken(c.f, h.when.day, c.today), kind: 'a day', covers: `the last time: ${nameOf(c.s, h)}` }); found.push(row(h)); }
+      if (h && WHEN.test(all)) { sums.push({ value: spoken(c.f, h.when.day, c.today), kind: 'a day', covers: `the last time: ${nameOf(c.s, h)}`, of: [h.id] }); found.push(row(h)); }
       else if (given && (OPEN.test(all) || !q.what)) for (const x of c.s.between(a, b).filter((x) => x.act === 'do' && x.state !== 'skipped' && nameOf(c.s, x) && !goesBy(c.s.find(x.thing)?.serves, 'sleep')).slice(0, 30)) found.push(row(x));
       else { words(['record', 'said', 'note', 'known']); for (const f of found.slice(0, 5)) { const t = c.s.find(f.id), d = t && isTask(t) ? nextDay(c, t)?.when.day ?? t.due?.day : undefined; if (d) f.text += `, ${spoken(c.f, d, c.today)}`; } }
     }
@@ -90,7 +90,7 @@ function medicine(c: Ctx, q: Query, lines: Thing[]): Looked['dose'] {
 /** A medicine asked about on a day it is not due: when it was last marked, and when it is next due. */
 function doseDays(c: Ctx, t: Thing, sums: Sum[]): void {
   const had = c.s.touching(t.id).filter((h) => h.state === 'done').map((h) => h.when.day).sort().at(-1), next = c.s.between(c.today, addDays(c.today, 40)).find((h) => h.state === 'planned' && c.s.find(h.thing)?.serves === t.id)?.when.day;
-  if (had) sums.push({ value: spoken(c.f, had, c.today), kind: 'a day', covers: `the last time ${t.name} was marked as taken` }); if (next) sums.push({ value: spoken(c.f, next, c.today), kind: 'a day', covers: `when ${t.name} is next due` });
+  if (had) sums.push({ value: spoken(c.f, had, c.today), kind: 'a day', covers: `the last time ${t.name} was marked as taken`, of: [t.id] }); if (next) sums.push({ value: spoken(c.f, next, c.today), kind: 'a day', covers: `when ${t.name} is next due`, of: [t.id] });
 }
 /** What a line's own figure is a figure of. A balance has the day it was read, a last reading its day, and the rest their stretch: none of them is simply "today". */
 function asItStands(c: Ctx, t: Thing): string {
@@ -106,25 +106,25 @@ interface Over { a: Day; b: Day; said: string; given?: boolean }
 /** A line over a stretch, by the line's own way of adding up. Days without data are named and never counted as nothing. */
 function lineSums(c: Ctx, t: Thing, o: Over, sums: Sum[], missing: string[]): void {
   const u = t.line!.unit, held = ['account', 'loan', 'fund'].includes(t.line!.kind ?? ''), kind = isMoney(u) ? 'an amount' as const : u === 'min' ? 'a length of time' as const : u === 'count' ? 'a count' as const : 'a reading' as const;
-  const now = standingText(c, t); if (now && (!o.given || held)) sums.push({ value: now, kind, covers: `${t.name}, ${asItStands(c, t)}` });
-  if (t.target) sums.push({ value: `${c.f.amount(t.target.value, u)} by ${spoken(c.f, t.target.by, c.today)}`, kind: 'a reading', covers: `the target of ${t.name}` });
+  const now = standingText(c, t); if (now && (!o.given || held)) sums.push({ value: now, kind, covers: `${t.name}, ${asItStands(c, t)}`, of: [t.id] });
+  if (t.target) sums.push({ value: `${c.f.amount(t.target.value, u)} by ${spoken(c.f, t.target.by, c.today)}`, kind: 'a reading', covers: `the target of ${t.name}`, of: [t.id] });
   if (held || !o.given) return;
   const ps = history(c.s, t, 'day', o.a, o.b), vs = ps.filter((p) => p.v !== null).map((p) => p.v!); if (o.b > c.today || o.a > c.today) return;
   if (vs.length) {
     const v = t.line!.shape === 'sum' ? vs.reduce((x, y) => x + y, 0) : t.line!.shape === 'max' ? Math.max(...vs) : t.line!.shape === 'level' ? vs.at(-1)! : Math.round(vs.reduce((x, y) => x + y, 0) / vs.length);
-    sums.push({ value: c.f.amount(v, u), kind, covers: `${t.name}, ${o.said}${t.line!.shape === 'mean' && vs.length > 1 ? `, on average over ${vs.length} days with a reading` : t.line!.shape === 'max' ? ', the best' : ''}` });
+    sums.push({ value: c.f.amount(v, u), kind, covers: `${t.name}, ${o.said}${t.line!.shape === 'mean' && vs.length > 1 ? `, on average over ${vs.length} days with a reading` : t.line!.shape === 'max' ? ', the best' : ''}`, of: [t.id] });
   }
   if (t.line!.shape !== 'sum' && t.line!.shape !== 'max') for (const p of ps.filter((p) => p.v === null).slice(0, 7)) missing.push(spoken(c.f, p.day, c.today));
 }
 function spendSums(c: Ctx, kind: Thing | undefined, q: Query, o: Over, sums: Sum[], found: Found[], row: (h: Happening) => Found): void {
   const s = spending(c.s, o.a, o.b), one = kind && s.by.find((x) => x.t.id === kind.id);
   if (kind && kind.line!.unit !== s.unit) { lineSums(c, kind, o, sums, []); return; }
-  if (kind) { if (one) sums.push({ value: c.f.money(one.v, one.t.line!.unit), kind: 'an amount', covers: `spent on ${kind.name.toLowerCase()}, ${o.said}` }); }
+  if (kind) { if (one) sums.push({ value: c.f.money(one.v, one.t.line!.unit), kind: 'an amount', covers: `spent on ${kind.name.toLowerCase()}, ${o.said}`, of: [kind.id] }); }
   else if (q.what && !/^(money|total|all|everything|this|in all)?$/i.test(q.what.replace(SPEND, '').trim())) {                        // a shop or a person, by name
     const hs = c.s.between(o.a, o.b).filter((h) => h.state === 'done' && h.effects.some((e) => e.kind === 'moves')), byName = new Set(search(c, q.what, { from: ['record'] }).map((h) => h.r.id)), of = hs.filter((h) => byName.has(h.id) || (!!q.who?.id && h.about === q.who.id)), units = new Map<string, number>();
     for (const h of of) for (const e of h.effects) if (e.kind === 'moves' && c.s.find(e.thing)?.line?.kind === 'spend') units.set(e.unit!, (units.get(e.unit!) ?? 0) + e.n!);
     for (const [u, n] of units) sums.push({ value: c.f.money(n, u), kind: 'an amount', covers: `${q.what}, ${o.said}` }); if (of.length) sums.push({ value: String(of.length), kind: 'a count', covers: `entries that make it up` }); found.push(...of.slice(-10).map(row)); return;
-  } else if (s.total !== null) { sums.push({ value: c.f.money(s.total, s.by[0].t.line!.unit), kind: 'an amount', covers: `spent in all, ${o.said}` }); for (const x of s.by.slice(0, 3)) sums.push({ value: c.f.money(x.v, x.t.line!.unit), kind: 'an amount', covers: `of that, ${x.t.name.toLowerCase()}` }); }
+  } else if (s.total !== null) { sums.push({ value: c.f.money(s.total, s.by[0].t.line!.unit), kind: 'an amount', covers: `spent in all, ${o.said}` }); for (const x of s.by.slice(0, 3)) sums.push({ value: c.f.money(x.v, x.t.line!.unit), kind: 'an amount', covers: `of that, ${x.t.name.toLowerCase()}`, of: [x.t.id] }); }
   for (const [u, n] of s.other) if (!kind) sums.push({ value: c.f.money(n, u), kind: 'an amount', covers: `spent in ${u}, ${o.said}, not in the total` });
 }
 /** The last time something was done, by the name of the thing or by its own words. */

@@ -4,13 +4,12 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import type { Act } from '@vidura/assistant';
 import { jobs } from '@vidura/assistant';
-import type { Happening } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import { createEngine, type Host } from '../src/host.ts';
 import * as relays from '../src/relay.ts';
-import { replyOf } from '../src/reply.ts';
+import { sentOf as allSent } from '../src/went.ts';
 import { type NodeSql, nodeSql, onDisk, whole } from './node-sql.ts';
 
 const { relayOver } = relays;
@@ -27,7 +26,7 @@ function made(answer: (b: Body, n: number) => unknown, o: { sql?: NodeSql; ticke
   const e = createEngine({ clock: o.clock ?? (() => NOON), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, ...(o.sql ? { sql: o.sql } : {}) }); return { e, went, way };
 }
 const yes = (e: Host) => e.run({ do: 'connect', source: 'model', on: true });
-const sentOf = (e: Host, id: string) => replyOf(e.store.get(id) as Happening | undefined)?.sent as { job: string; text: string; got?: string; by?: string; fault?: string }[] | undefined;
+const sentOf = (e: Host, id: string) => { const all = allSent(e.store.get(id)); return all.length ? all : undefined; };
 /** The three places that promise it. */
 const listed = async (e: Host, id: string) => { const used = await e.once('used', { answer: id }), log = (await e.once('leaves', {})).log.some((r) => r.id === id), f = await e.say('Forget everything'); return { request: used.request, log, forget: /provider/.test(f.line ?? '') }; };
 const shows = async (e: Host, id: string, words: string, why: string) => { const l = await listed(e, id); assert.ok(l.request?.includes(words), `${why}: "What I used"`); assert.ok(l.log, `${why}: the list of what left`); assert.ok(l.forget, `${why}: "Forget everything"`); };
@@ -81,7 +80,7 @@ test('forgotten while the answer is on its way: nothing is made of it, no word s
 // ---- what came back
 test('what came back stands beside it, with the mark of what wrote it, and is in the export; nothing of it is shown', async () => {
   const { e } = made(() => task); await yes(e); const t = await e.say(HARD), [s] = sentOf(e, t.id)!; assert.deepEqual([s.job, JSON.parse(s.got!), s.by, s.fault], ['understand', task.out, BY, undefined]);
-  const file = await e.run({ do: 'export', as: 'data' }), kept = JSON.parse(new TextDecoder().decode(file.file!.bytes)) as { records: { id: string; reply?: { sent?: unknown } }[] }; assert.deepEqual(kept.records.find((r) => r.id === t.id)!.reply!.sent, [s]);
+  const file = await e.run({ do: 'export', as: 'data' }), kept = JSON.parse(new TextDecoder().decode(file.file!.bytes)) as { records: ({ id: string } & Record<string, unknown>)[] }; assert.deepEqual(kept.records.find((r) => r.id === t.id)![`sent_${e.store.device}`], [s]);
   for (const page of [await e.once('turn', { id: t.id }), await e.once('used', { answer: t.id }), await e.once('leaves', {})]) assert.doesNotMatch(JSON.stringify(page), /some-model|unsure/);
 });
 test('nonsense is kept as it came, and after a mistake of ours its kind and its place, never its message', async () => {

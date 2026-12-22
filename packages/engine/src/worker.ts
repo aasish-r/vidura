@@ -4,11 +4,14 @@ import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
 import { createEngine, type Host, type Joins } from './host.ts';
-import { Newer } from './saved.ts';
+import { firstLook } from './look-first.ts';
+import { howMany, MANY, Newer, reading, type Rows } from './saved.ts';
 import type { Place } from './views/types.ts';
 import { type Ask, nothingYet, type Port, serve, type Start } from './wire.ts';
 
 const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), between = new BroadcastChannel(LOCK), random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+/** Lets the messages in that came meanwhile. A timer would wait four milliseconds each time. */
+const breath = () => new Promise<void>((go) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
 /** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start. */
 let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe = false;
 
@@ -38,7 +41,13 @@ async function run(start: Start): Promise<void> {
     const { had } = kept; let marked = had;
     const about = (): Partial<Status> => (had && host && !host.store.recs.size && !host.store.forgotten.size ? { trouble: 'lost', first: false } : {});
     const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
-    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, about, saved, wipe() { wipe = true; letGo?.(); } }); }
+    let rows: Rows | undefined;
+    // After some years the reading takes seconds. The day is drawn from what lies around it first, and the rest is read in pieces, so that a page is answered meanwhile.
+    try { if (howMany(db.sql) >= MANY) {
+      const l = await firstLook(db.sql, life); page.look(nothingYet(start, l.status), l.day);
+      for (const g = reading(db.sql); ;) { const x = g.next(); if (x.done) { rows = x.value; break; } await breath(); }
+    } } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
+    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe() { wipe = true; letGo?.(); } }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
     want = false; page.attach(host); between.postMessage('have');
     await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });

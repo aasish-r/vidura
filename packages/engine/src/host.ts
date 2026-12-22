@@ -11,7 +11,7 @@ import { filed } from './inbox.ts';
 import { agendaOf } from './agenda.ts';
 import { isPdf, papersOf, type Reader } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
-import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
+import { keep, kept, type Life, load, type Rows, save, type Statement } from './saved.ts';
 import type { KeyBack, KeyStep, keysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant';
@@ -29,6 +29,8 @@ export interface Options {
   /** The life to start from. Left out: an empty one, or what `sql` holds. */
   records?: Store;
   sql?: Sql;
+  /** The rows of `sql`, when they were read beforehand in pieces. Asked for once, and not kept. */
+  rows?: () => Rows | undefined;
   clock(): number;                                              // milliseconds since 1970
   random(n: number): Uint8Array;
   zone: string; locale: string;
@@ -84,7 +86,7 @@ export function createEngine(o: Options): Host {
   let vault: Vault | undefined;
   /** The device's clock, put right by the server once it has been heard. A clock that is a day out would otherwise win over everybody. */
   const clock = () => vault?.now() ?? o.clock();
-  let life: Life = o.sql ? load(o.sql, clock, tag) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '';
+  let life: Life = o.sql ? load(o.sql, clock, tag, o.rows?.()) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '';
   if (o.sql && o.records && !life.store.recs.size) { life.store.join(o.records.snapshot()); save(o.sql, life); }
   /** Every record written here is held to the core's rules, whoever proposes it: a tick, a sentence, a paper or the phone. */
   const ruled = () => { life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };

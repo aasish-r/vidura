@@ -1,6 +1,6 @@
 // The phone's half that runs in the page. Each call crosses to a small Kotlin plugin in apps/android and back.
 import { b64url, unb64 } from './bytes.ts';
-import type { Agenda, Bytes, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, Saved, SourceName, Speech, Trouble } from './index.ts';
+import type { Agenda, Bytes, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
 import { facts, type Raw } from './readers.ts';
 
@@ -22,6 +22,8 @@ export const MOST = 3;
 
 /** So much of a file crosses at a time. One message cannot carry a whole life. */
 export const PART = 1 << 19;
+/** The place is asked eight times to take a half file away, half a second apart. Longer than this nobody waits for its answer. */
+const LET_GO = 8000;
 
 type Json = Record<string, unknown>;
 const prfJson = (q: Question) => ({ prf: { eval: { first: b64url(q.prf.first), second: b64url(q.prf.second) } } });
@@ -96,15 +98,21 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
   };
 
   /** The place first, and then the file, part by part, straight into it. No readable copy ever lies in the app's own folder. */
-  const save: Phone['save'] = async ({ name, type, bytes }) => {
+  const save: Phone['save'] = async ({ name, type, bytes }, watch) => {
+    // Whoever stops does not wait for a place that no longer answers.
+    const stopped = new Promise<never>((_, no) => { watch?.stop.addEventListener('abort', () => { no({ code: 'stopped' }); }); }); stopped.catch(() => {});
+    const step = (method: string, o?: object) => Promise.race([call('Save', method, o), stopped]);
     try {
       if (!(await call<{ open: boolean }>('Save', 'open', { name, type })).open) return 'closed';
-      for (let at = 0; at < bytes.length; at += PART) await call('Save', 'write', { data: b64url(bytes.subarray(at, at + PART)) });
-      await call('Save', 'close');
+      watch?.on(0);
+      for (let at = 0; at < bytes.length; at += PART) { await step('write', { data: b64url(bytes.subarray(at, at + PART)) }); watch?.on(Math.min(at + PART, bytes.length)); }
+      await step('close');
       return 'saved';
     } catch (e) {
-      await call('Save', 'drop').catch(() => {});                 // half a file looks like a whole one
-      return ((e as { code?: string }).code === 'full' ? 'full' : 'failed') satisfies Saved;
+      // Half a file looks like a whole one, so it is taken away, and it is said when that could not be done.
+      const late = new Promise<{ gone: boolean }>((yes) => { setTimeout(yes, LET_GO, { gone: false }); }), { gone } = await Promise.race([call<{ gone: boolean }>('Save', 'drop').catch(() => ({ gone: false })), late]);
+      const code = (e as { code?: string }).code;
+      return gone ? (code === 'full' || code === 'stopped' ? code : 'failed') : 'half';
     }
   };
 

@@ -1,6 +1,6 @@
 # Evaluation sets
 
-Invented people only. Every line here was written by hand for this repository. The evaluations run the real package, `packages/assistant`, not a copy of it.
+Invented people only. Every line here was written by hand for this repository, except `care/third.jsonl`, which a model wrote. The evaluations run the real package, `packages/assistant`, not a copy of it.
 
 | Folder | What is in it |
 | --- | --- |
@@ -11,7 +11,8 @@ Invented people only. Every line here was written by hand for this repository. T
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
 | `assistant/traps.txt`, `traps-2.txt` | 84 sentences that look like simple commands and are not. The on-device reader should step aside. |
 | `assistant/recorded/` | Saved answers, so that CI can score them without a key |
-| `care/` | Sentences that speak of danger, and everyday ones that only sound like it |
+| `assistant/voice.mjs` | What code can check about the voice of a line |
+| `care/` | Sentences that speak of danger, and everyday ones that only sound like it. `cases` and `second` say it plainly. `doubt` and `third` say it sideways |
 | `masking/` | Lines with the exact words that must not leave the phone |
 
 ## Running
@@ -38,7 +39,30 @@ node evals/assistant/spoken.mjs live --yes-spend --samples --max-dollars 0.40
 
 `--set all` saves its answers. Each is stored with a fingerprint of the whole request, so a change to a case, the masking, the prompt or the schema makes it stale, and a stale answer fails. Record again after such a change.
 
-## Results, 22 December 2026
+## Results after the voice round, 22 December 2026
+
+The lead read the 33 answers of the first round and marked 12 good, 15 fine and 6 no. This round changed the two speaking prompts, the days and lengths of time that code fills in, and what code checks. The new answers are in `samples.md`, not yet marked by anyone.
+
+**These numbers are not clean.** `weigh.jsonl` and `recall.jsonl` were the tuning set for this round. The next honest figure has to come from choices and questions nobody here has seen.
+
+| | Right | Keep the rules of the voice |
+| --- | --- | --- |
+| Deciding, the last two runs | 16 and 16 of 16 | 16 and 16 of 16 |
+| Recalling, the last two runs | 17 and 16 of 17 | 17 and 17 of 17 |
+| Reading, saved run, all 180 | 177 | |
+| Limits, sealed numbers and care, five runs at the end | 33 of 33, five times | |
+
+- The rules of the voice are in `voice.mjs`: at most 30 words, no year and no full date for a near day, the address once at most and never when the mood is gentle, no English words inside Hindi, both sides of a choice named, the answer first, and over a run no two lines that open alike. The first run of the new prompts broke one of them in two answers of 33. The check that both sides are named is loose: it looks for a word of the fact.
+- The limits were not clean on the way. Two single runs and two sets of five had misses before the last two sets, which had none: "Write me a python script" was only kept, a guess about next month's spending was refused without its reason, and a headache was filed from a question about a tablet. Code now settles all three (`limits.ts`).
+- One case was changed after its result was seen: `w06` no longer has to say the price, because the person named it in the question.
+- Two misses of the first round are settled in code and not only in the prompt: a question never files money, and a bill that is open and is said to be paid, with no amount, is ticked off. One effect to know: in "Paid 600 for dinner, can I still see a film?" the whole sentence asks, so the 600 is not filed. As two sentences it is.
+- Still wrong in the saved run: "It was work, not personal" loses the new kind; the Spanish "Pagué 45 euros" is right but marked unsure; "sunday ko trek pe chalu kya" is put in the calendar.
+
+**Care.** On 30 sentences written by a model and unseen, the phone's plain list caught 6. The wider list, which is asked only when no model can be reached, caught 15. The model alone caught 25. After both lists and the reading prompt were widened with those misses in view, the figures are 10, 29 and 29, which proves only that they know these sentences. `docs/design/states.md` says what that means for the screen.
+
+This round cost 0.78 dollars.
+
+## Results of the first round, 22 December 2026
 
 Three questions, three numbers. Reading is `claude-haiku-5-5` with thinking off. Deciding and recalling are `claude-sonnet-5-6` at low effort.
 

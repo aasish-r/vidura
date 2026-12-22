@@ -6,6 +6,7 @@ import { count, say, type Voice } from './lines.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
 const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: 'kal' }, PARTS = { morning: 'subah', afternoon: 'dopahar', evening: 'shaam', night: 'raat' };
+const OFTEN = { en: { daily: 'daily', weekdays: 'on weekdays', weekly: 'weekly', monthly: 'monthly' }, hi: { daily: 'roz', weekdays: 'Monday se Friday', weekly: 'har hafte', monthly: 'har mahine' } };
 export const cap = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 
 /** "Saturday at 10:00", "tomorrow morning", "next week". Empty when nothing was said about when. */
@@ -42,7 +43,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
     case 'borrow': return who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
       if (!when) return say('thingNoDay', { thing }, v);
-      return d.repeat ? say('thingRepeats', { thing, when, often: d.repeat === 'weekdays' ? 'on weekdays' : d.repeat }, v) : say('thing', { thing, when }, v);
+      return d.repeat ? say('thingRepeats', { thing, when, often: OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
     }
     case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
     case 'done': return say('done', { thing }, v);

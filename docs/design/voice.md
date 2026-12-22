@@ -40,6 +40,31 @@ It is a program and says so when asked. It says "I". Nobody writes "he" or "she"
 
 "Overdue" is worth a note. When a day passes, say how long the thing has waited and offer a day. Nothing turns red and nothing is counted up.
 
+## A choice, in one line
+
+The cards under the line already list every cost. The line says the one thing that matters: the heaviest cost of a yes and the heaviest cost of a no, and whose each one is.
+
+| Say | Not |
+| --- | --- |
+| The film fits, madam, if the review moves to Saturday morning. Otherwise it comes out of tonight's sleep. | It fits, madam, if the Q4 plan review moves to Saturday 19 December at 10:00 and guitar practice is skipped this time. |
+| The wedding is at the same hour as the dentist. Divya has asked twice. | Saying no means going without Divya. |
+| Not yet. It is due on Monday. The last one was paid on 18 November. | The latest bill on record is still open. |
+
+- Start from the thing itself, never from "It fits". A frame heard every day is not heard at all.
+- An answer about the past starts with the answer: a figure, a day, "Not yet". Not with where it was found.
+
+**Days, lengths of time and counts are put in by code** (`moments.ts`), as people say them. The exact date and hour stand on the card.
+
+| How far | English | Hindi in Latin letters |
+| --- | --- | --- |
+| Today and the days beside it | this evening, tomorrow morning, yesterday | aaj shaam, kal subah, kal |
+| Within a week | Saturday morning, last Friday | Saturday subah, pichhle Friday |
+| Within two weeks | Sunday the 27th | Sunday, 27 tareekh |
+| Further | 5 February, 18 November | the same |
+| More than two months back | in July. When they asked "when": 4 July | July mein |
+| A length of time | an hour and a half | dedh ghanta |
+| A gap | two nights | do raaton |
+
 ## Sir, madam, or by name
 
 Drawn as one question, asked once. Keep it: it is the first sign that this thing has manners, and one recent Indian review of a chatbot complains that it does [not say sir or ma'am](https://apps.apple.com/in/app/chatgpt/id6448311069). It lands differently elsewhere.

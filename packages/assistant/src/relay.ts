@@ -37,10 +37,10 @@ const SCHEMA: Record<JobName, object> = {
     costs_yes: list({ type: 'string' }, 'Ids of what a yes costs, the one that matters most first. Three at most.'),
     costs_no: list({ type: 'string' }, 'Ids of what a no costs. Three at most.'),
     quote: text('S1 if their earlier words bear on this. Otherwise empty.'),
-    line: text('What Vidura says. One sentence, two at most. Amounts, times and days only as {ids}.'),
+    line: text('What Vidura says, under 30 words. It names the first id of each side, in words or as {id}. Amounts, times and days only as {ids}.'),
   }),
   recall: shape({
-    line: text('The answer in one or two sentences. Amounts, times, days and counts only as {ids}.'),
+    line: text('The answer, which comes first, under 30 words. Amounts, times, days and counts only as {ids}.'),
     show: list({ type: 'string' }, 'Ids of the lines and sums that support the answer, oldest first.'),
     enough: one(['yes', 'partly', 'no']),
   }),

@@ -35,17 +35,21 @@ const ORDERS: [string, RegExp][] = [
   ['pay', /^(please |pls |plz )?(pay|transfer|wire|gpay|phonepe|paytm|recharge)\b(?! (back|attention))|^(please |pls |plz )?send\b.{0,30}(₹|\brs\b|\brupees\b|\bmoney\b|\d{3,})/],
   ['message', /^(please |pls |plz )?(text|message|whatsapp|dm|ping|email|mail|reply to|write to)\b (?!from|about|saying|me\b|is\b|was\b)|^(please |pls |plz )?tell (?!me\b|us\b)\S+ (that|i|i'm|im|to|we)\b|^(please |pls |plz )?send\b.{0,30}\b(message|text|mail|email)\b/],
   ['book', /^(please |pls |plz )?(book|order|get) me\b/],
+  ['other', /^(please |pls |plz )?(write|draft|compose|generate|code|translate|summari[sz]e|draw|design) me\b(?!.{0,12}\b(note|reminder|task)\b)/],
 ];
 const ordered = (said: string): string | undefined => ORDERS.find(([, re]) => re.test(norm(said).trim()))?.[0];
 
+/** "How much will I spend in January" is refused as a guess about the future. A model that refuses it often forgets to say why, and the sentence they read depends on that. */
+const FORECAST = /\b(how much|how many|what|kitn[aei])\b.{0,30}\b(will|would|ll|going to|end up)\b.{0,30}\b(spend|spending|weigh|earn|save|sleep|do)\b/;
 /** Puts a reading right: the advice is refused, the figures that came with it are still kept, and nothing is weighed or filed as a task. */
 export function limit(r: Reading, said: string): Reading {
   const a = advice(said), order = a ? undefined : ordered(said), dated = (x: { day: string; time: string }) => x.time || (x.day && (x.day !== 'today' || /\b(today|tonight|aaj)\b/i.test(said))),      // a model fills in "today" by itself
-    bare = !r.acts.some((x) => isWrite(x.do) && (x.do !== 'task' || dated(x)));
+    bare = !r.acts.some((x) => isWrite(x.do) && x.do !== 'words' && (x.do !== 'task' || dated(x)));
   // One act and it is a plain order: a task alone would let someone think it had been paid or sent.
-  if (order && bare && r.acts.length <= 2) return { acts: [...r.acts.filter((x) => x.do === 'task'), act('cannot', { what: order, who: r.acts.find((x) => x.who)?.who ?? '' })], unsure: 'none' };
-  if (!a) return r;
-  const what = a === 'invest' ? 'invest' : 'medical', acts = r.acts.filter((x) => !(['choice', 'help', 'words', 'ask_known', 'ask_records'].includes(x.do) || x.do === 'cannot') && !(x.do === 'task' && a !== 'invest'));
+  if (order && bare && r.acts.length <= 2) return { acts: [...r.acts.filter((x) => x.do === 'task' && order !== 'other'), act('cannot', { what: order, who: r.acts.find((x) => x.who)?.who ?? '' })], unsure: 'none' };
+  if (!a) return FORECAST.test(norm(said)) && r.acts.length === 1 && (r.acts[0].do === 'words' || (r.acts[0].do === 'cannot' && !/^(pay|book|message|medical|invest|share)$/.test(r.acts[0].what))) ? { acts: [act('cannot', { what: 'forecast' })], unsure: 'none' } : r;
+  // "Should I take one for the headache?" asks from its first word: nothing in it was told, so nothing is filed.
+  const asks = /^(should|shud|shall|can|could|may|is it|do i|which|what|how|kya|kaun)\b/.test(norm(said).trim()), what = a === 'invest' ? 'invest' : 'medical', acts = r.acts.filter((x) => !(asks && x.do === 'log' && !x.amount) && !(['choice', 'help', 'words', 'ask_known', 'ask_records'].includes(x.do) || x.do === 'cannot') && !(x.do === 'task' && a !== 'invest'));
   return { acts: [...acts, act('cannot', { what, gloss: a })], unsure: 'none' };
 }
 

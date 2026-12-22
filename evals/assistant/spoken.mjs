@@ -3,6 +3,7 @@
 //   gold       reads the hand-written good line of every case that has one, and spends nothing: every one must pass every check.
 //   --set      `used`: only the cases that began as release cases. `release`: the ones nobody has tuned on; its live answers are not saved.
 //   --stale    pays only for the answers that no longer fit, and keeps the rest.
+//   --batch    asks for everything at once, at half the price, and waits for up to an hour.
 //   --samples  writes every line of the first round to samples.md, for a person to read. Code cannot tell whether a sentence is kind.
 //   --model and --effort try another writer for this run. Nothing it writes is saved, and what ships stays as it is. See TRIALS in live.mjs.
 import fs from 'node:fs';
@@ -15,16 +16,19 @@ import { alike, voice } from './voice.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), gold = args.includes('gold'), set = opt('set', 'all'), other = trial(args, 'weigh', 'recall'), rec = recorder('spoken'), times = +opt('times', '1');
 if (!live && !gold && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(0); }
-const send = live ? rec.live(+opt('max-dollars', '0.60'), args.includes('--stale'), other) : rec.recorded, samples = [];
+let send = live ? rec.live(+opt('max-dollars', '0.60'), args.includes('--stale'), other) : rec.recorded; const samples = [];
 const only = opt('only', '')?.split(',').filter(Boolean);
 const has = (line, words) => words.some((w) => line.toLowerCase().includes(w.toLowerCase()));
 
+const JOBS = [['weigh', 'weigh.jsonl'], ['recall', 'recall.jsonl']], casesOf = (file) => [...(set === 'all' ? jsonl(file) : []), ...kept(set === 'release' ? 'release' : 'used', file)].filter((x) => (!gold || x.gold) && (!only.length || only.includes(x.id)));
+const run = (job, c, h, mask, v) => (job === 'weigh' ? weigh(c.said, { facts: c.facts, ways: c.ways, tender: c.tender, ...(c.earlier ? { earlier: { id: 's', text: c.earlier } } : {}) }, h, mask, h.send, v) : recall(c.said, c, h, mask, h.send, v));
+if (live && args.includes('--batch') && !other) send = await rec.batch(+opt('max-dollars', '0.60'), args.includes('--stale'), async (s) => { for (let i = 0; i < times; i++) for (const [job, file] of JOBS) for (const c of casesOf(file)) { const h = phone(s, c); await run(job, c, h, new Mask(h.me), voiceFor(h.me.address, c.said)); } });
 let failed = false;
 for (let round = 1; round <= times; round++) {
   const tally = { weigh: [0, 0, 0, 0], recall: [0, 0, 0, 0] }, said = { weigh: [], recall: [] };      // right, held by the checks, all, in the right voice
-  for (const [job, file] of [['weigh', 'weigh.jsonl'], ['recall', 'recall.jsonl']]) for (const c of [...(set === 'all' ? jsonl(file) : []), ...kept(set === 'release' ? 'release' : 'used', file)].filter((x) => (!gold || x.gold) && (!only.length || only.includes(x.id)))) {
+  for (const [job, file] of JOBS) for (const c of casesOf(file)) {
     let raw = ''; const h = phone(async (j, i) => { const r = gold ? { ok: true, out: c.gold } : await send(j, i); if (r.ok) raw = String(r.out?.line ?? ''); return r; }, c), mask = new Mask(h.me), v = voiceFor(h.me.address, c.said), e = c.expect, bad = [];
-    const o = job === 'weigh' ? await weigh(c.said, { facts: c.facts, ways: c.ways, tender: c.tender, ...(c.earlier ? { earlier: { id: 's', text: c.earlier } } : {}) }, h, mask, h.send, v) : await recall(c.said, c, h, mask, h.send, v);
+    const o = await run(job, c, h, mask, v);
     if (o.why) bad.push(`held back: ${o.why}`);
     if (e.says && !e.says.some((id) => raw.includes(`{${id}}`))) bad.push(`says none of ${e.says}`);
     if (e.not?.some((id) => raw.includes(`{${id}}`))) bad.push(`should not say ${e.not}`);

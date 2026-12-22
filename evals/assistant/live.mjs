@@ -35,7 +35,9 @@ export function trial(args, ...jobs) {
 
 export function recorder(set) {
   const file = at(`recorded/${set}.jsonl`), saved = new Map(fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => { const r = JSON.parse(l); return [r.key, r]; }) : []);
-  const used = new Map(), stats = { ms: [], units: 0, calls: 0, stale: 0, stopped: false, broken: 0 };
+  const used = new Map(), stats = { ms: [], units: 0, calls: 0, stale: 0, stopped: false, broken: 0, tokens: [] };
+  /** Input, written to the cache, read from it, and output. The monthly cost in docs/decisions/041 is worked out from these. */
+  const tally = (job, u) => { stats.calls++; stats.tokens.push([job, u.input_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0, u.output_tokens]); };
   return {
     stats, exists: saved.size > 0,
     recorded: async (job, input) => { const r = saved.get(key(body(job, input))); if (!r) { stats.stale++; return { ok: false, why: 'broken' }; } return r.out === null ? { ok: false, why: 'refused' } : { ok: true, out: r.out }; },
@@ -48,15 +50,40 @@ export function recorder(set) {
         for (let tries = 0; tries < 2; tries++) {                          // one more try for an answer that cannot be read, as on the phone
           const hold = swap ? swap.worst(b) : worst(job); if (dollars() + hold / 1e4 > max) { stats.stopped = true; return { ok: false, why: 'limit' }; }
           add(hold); const t = performance.now(), m = await client.messages.create(b), cost = swap ? swap.cost(m.usage) : units(job, m.usage); add(cost - hold);   // if the call throws, the worst case stays on the ledger
-          stats.ms.push(performance.now() - t); stats.units += cost; stats.calls++;
+          stats.ms.push(performance.now() - t); stats.units += cost; tally(job, m.usage);
           const r = reply(m); if ('out' in r) { used.set(key(b), { key: key(b), job, out: r.out }); return { ok: true, out: r.out }; }
           stats.broken++; if (r.no === 'refused') { used.set(key(b), { key: key(b), job, out: null }); return { ok: false, why: 'refused' }; }
         }
         return { ok: false, why: 'broken' };
       };
     },
+    /** `--batch`: every request of a run at once, at half the price, and up to an hour to wait. `ask(send)` runs the cases with whatever `send` it is given: here only to see what they ask.
+     *  A batch is only as large as the money left for this run can pay for at its worst, so a long run goes in several. */
+    async batch(limit, keep, ask) {
+      const max = Math.min(CEILING, dollars() + limit), live = this.live(limit, keep), want = [], answers = new Map();
+      await ask(async (job, input) => { const b = body(job, input), k = key(b); if (!(keep && saved.get(k))) want.push({ job, input, b, k }); return { ok: false, why: 'offline' }; });
+      const client = new (await import('@anthropic-ai/sdk')).default({ maxRetries: 2 }), put = (x, r) => answers.set(x.k, [...(answers.get(x.k) ?? []), r]);
+      // One ordinary call for each job first, so that its prompt is in the cache.
+      for (const job of new Set(want.map((x) => x.job))) { const [first] = want.splice(want.findIndex((x) => x.job === job), 1); put(first, await live(first.job, first.input)); }
+      while (want.length) {
+        const half = (x) => Math.ceil(worst(x.job) / 2), some = []; let hold = 0;
+        while (want.length && dollars() + (hold + half(want[0])) / 1e4 <= max) { hold += half(want[0]); some.push(want.shift()); }
+        if (some.length < 8 && want.length) { stats.stopped = true; break; }
+        add(hold); let b = await client.messages.batches.create({ requests: some.map((x, i) => ({ custom_id: `r${i}`, params: x.b })) });
+        while (b.processing_status !== 'ended') { await new Promise((r) => setTimeout(r, 10_000)); b = await client.messages.batches.retrieve(b.id); }
+        let cost = 0; for await (const row of await client.messages.batches.results(b.id)) {
+          const x = some[+row.custom_id.slice(1)]; if (row.result.type !== 'succeeded') { put(x, null); continue; }
+          const m = row.result.message, r = reply(m), known = 'out' in r; cost += units(x.job, m.usage) / 2; tally(x.job, m.usage); if (!known) stats.broken++;
+          put(x, known ? { ok: true, out: r.out } : r.no === 'refused' ? { ok: false, why: 'refused' } : null);
+        }
+        add(Math.ceil(cost) - hold); stats.units += Math.ceil(cost); console.log(`  a batch of ${some.length}: $${(cost / 1e4).toFixed(4)}`);
+      }
+      // What came back broken is asked once more in the ordinary way, as on the phone.
+      return async (job, input) => { const k = key(body(job, input)), r = answers.get(k)?.shift() ?? await live(job, input); if (r.ok || r.why === 'refused') used.set(k, { key: k, job, out: r.ok ? r.out : null }); return r; };
+    },
     save() { fs.mkdirSync(at('recorded/'), { recursive: true }); fs.writeFileSync(file, `${[...used.values()].map((r) => JSON.stringify(r)).join('\n')}\n`); },
   };
 }
-export const timing = (s) => { const v = [...s.ms].sort((a, b) => a - b); return v.length ? `${s.calls} calls, median ${Math.round(v[v.length >> 1])} ms, 95th ${Math.round(v[Math.floor(v.length * 0.95)])} ms, $${(s.units / 1e4).toFixed(4)}; all runs so far $${dollars().toFixed(3)} of $${CEILING}` : ''; };
+const perJob = (rows) => [...Map.groupBy(rows, (r) => r[0])].map(([job, r]) => { const mean = (i) => Math.round(r.reduce((n, x) => n + x[i], 0) / r.length); return `${job} ${r.length}x, tokens ${mean(1)} in, ${mean(2)} written, ${mean(3)} from the cache, ${mean(4)} out`; }).join('; ');
+export const timing = (s) => { const v = [...s.ms].sort((a, b) => a - b); return v.length ? `${perJob(s.tokens)}\n  ${s.calls} calls, median ${Math.round(v[v.length >> 1])} ms, 95th ${Math.round(v[Math.floor(v.length * 0.95)])} ms, $${(s.units / 1e4).toFixed(4)}; all runs so far $${dollars().toFixed(3)} of $${CEILING}` : ''; };
 export const mode = (args) => { const live = args.includes('live'); if (live && !args.includes('--yes-spend')) { console.error('This spends money. Add --yes-spend, and --max-dollars to change the limit of 0.30 for this run.'); process.exit(2); } return live; };

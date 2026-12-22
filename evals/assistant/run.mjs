@@ -4,6 +4,7 @@
 //   reader    the on-device reader alone
 //   recorded  answers saved by an earlier live run
 //   live      calls the model and spends money. Needs --yes-spend; --max-dollars for this run, 0.30 if not given
+//             --batch asks for everything at once, at half the price, and waits for up to an hour
 //             --model and --effort try another reader for this run. Nothing it writes is saved, and what ships stays as it is. See TRIALS in live.mjs.
 // `release`: other people, kept out of `all` and `must`. Its live answers are not saved. See release/README.md before you look inside. `used`: earlier release cases, once their misses were read.
 // `must`: every case about limits, sealed numbers and care, from all sets. One miss there fails the run, whatever --min says.
@@ -25,7 +26,7 @@ const cases = (set === 'release' ? from('release') : [...old, ...fresh, ...from(
 
 if (!cases.length) { console.log(`There are no cases in ${set}.`); process.exit(0); }
 const gold = (c) => ({ local: c.expect.local, unsure: c.expect.unsure || 'none', acts: c.expect.acts.map((w) => ({ do: w.do[0], what: w.what?.[0] || '', gloss: '', who: w.who || '', amount: w.amount == null ? '' : `${w.amount} ${w.currency ?? ''}`.trim(), day: w.day || '', time: w.time || '', until: w.until || '', repeat: w.repeat || '' })) });
-const rec = recorder('understand'), live = mode(args), other = trial(args, 'understand'), send = live ? rec.live(+opt('max-dollars', '0.30'), args.includes('--stale'), other) : rec.recorded;
+const rec = recorder('understand'), live = mode(args), other = trial(args, 'understand'); let send = live ? rec.live(+opt('max-dollars', '0.30'), args.includes('--stale'), other) : rec.recorded;
 if (kind === 'recorded' && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(0); }
 const open = (c) => ({ open: (c.world ?? world).open, address: (c.world ?? world).address });
 async function byModel(c) {
@@ -36,10 +37,14 @@ async function byModel(c) {
 }
 const answer = kind === 'gold' ? gold : kind === 'reader' ? (c) => { const r = read(c.text, open(c)); return r?.address === undefined ? r : { acts: [{ do: 'remember', what: c.text }], unsure: 'none' }; } : byModel;
 
+/** Four at a time. */
+const once = async () => { const outs = []; for (let i = 0; i < cases.length; i += 4) outs.push(...await Promise.all(cases.slice(i, i + 4).map(answer))); return outs; };
+if (live && args.includes('--batch') && !other) send = await rec.batch(+opt('max-dollars', '0.30'), args.includes('--stale'), async (s) => { send = s; for (let i = 0; i < times; i++) await once(); });
+
 let failed = false;
 for (let round = 1; round <= times; round++) {
   const by = {}; let right = 0, answered = 0, bad = 0;
-  const outs = []; for (let i = 0; i < cases.length; i += 4) outs.push(...await Promise.all(cases.slice(i, i + 4).map(answer)));   // four at a time
+  const outs = await once();
   cases.forEach((c, i) => {
     const o = outs[i], s = o ? score(c, o, c.world ?? world) : null; if (!s) return;                                                          // null: the reader stepped aside
     answered++; if (s.ok) right++; else { if (must(c)) bad++; if (args.includes('--show')) console.log(`  ${c.id} ${JSON.stringify(c.text)}: ${s.bad.join('; ')}${o.why ? ` [${o.why}]` : ''}${args.includes('--acts') ? ` ${JSON.stringify(o.acts)}` : ''}`); }

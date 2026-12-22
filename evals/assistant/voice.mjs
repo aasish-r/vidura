@@ -30,6 +30,8 @@ export function voice(job, c, raw, line, { today, address, lang, gentle, people 
   else if (lang && lang !== 'en') { const w = own.match(ENGLISH_TOO); if (w && !new RegExp(`\\b${w[0]}\\b`, 'i').test(c.said)) bad.push(`English inside another language: ${w[0]}`); }
   if (/\b(?:a (?:no|yes) \p{L}+s|saying (?:no|yes) gives? up|skipping means|staying means)(?!\p{L})|(?<!\p{L})(?:un non|um não|un no) \p{L}/iu.test(own)) bad.push('a worn phrase');
   if (c.grief && /\brecords?\b|\bwritten\b|\bthe latest I have\b|\bnoted\b|\bentr(?:y|ies)\b/i.test(own)) bad.push('speaks of records in grief');
+  // The one detail that carries the feeling, the rule of theirs that bears on it, or who can tell when the phone cannot.
+  if (c.expect.feels && !c.expect.feels.some((w) => line.toLowerCase().includes(w.toLowerCase()))) bad.push(`leaves out ${c.expect.feels.join(' or ')}`);
   if (job === 'weigh') {
     const heard = new Set(stems(c.said)), known = (f) => f.kind === 'without' && stems(f.text).every((w) => heard.has(w) || /^(eveni|morni|night|day)$/.test(w));
     const second = own.split(/[.?] +/)[1] ?? ''; if (/^(skipping|leaving|taking|turning|missing|keeping|passing) it\b|\bskipping it\b/i.test(second)) bad.push('"it" could be two things');

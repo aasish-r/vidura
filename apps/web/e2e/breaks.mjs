@@ -75,6 +75,8 @@ const BREAKS = [
   ['a sentence to try is sent', 'src/screens/say/turn.tsx', 'onClick={() => void offer(s)}', 'onClick={() => { void offer(s); go({ to: \'today\' }); }}', 'never sends it'],
   ['one file is saved for the other', 'src/screens/say/turn.tsx', "{ do: 'export', as: 'data' }", "{ do: 'export', as: 'page' }", 'Give me everything'],
   ['the page keeps the words that were forgotten', 'src/engine.ts', "emptied.value = line;", '', 'Forget everything'],
+  ['good records that a mistake of ours keeps shut can be forgotten', 'src/app.tsx', '!!status.value?.ready && (why', 'true && (why', 'are never offered to be forgotten'],
+  ['another window keeps the words that were forgotten', 'src/start.ts', 'at === null ? forgetting : undefined', 'undefined', 'every other one lets go'],
   ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const gone = wipe;', 'const gone = wipe; gone(true);', 'and not before'],
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
   ['the privacy page is not kept for offline', 'tools/kept.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],

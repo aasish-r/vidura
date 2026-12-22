@@ -2,12 +2,12 @@ import { signal } from '@preact/signals';
 import type { FunctionComponent } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY } from './copy.ts';
-import { emptied, failed, status, stillHere, tookBack } from './engine.ts';
+import { emptied, failed, run, status, stillHere, tookBack } from './engine.ts';
 import { inShell } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
 import { Words, wide } from './parts/frame.tsx';
 import { LoadAgain } from './parts/load-again.tsx';
-import { Button } from './parts/words.tsx';
+import { Button, Forget } from './parts/words.tsx';
 import { go, over, place, uncover } from './router.ts';
 import type { Place, PlaceName } from './routes.ts';
 import { beginning } from './say/first.ts';
@@ -65,12 +65,18 @@ function useSameField() {
   }, [now]);
 }
 
+/** This ends by itself, so there is nothing to press. */
+const WAITS = new Set<string>(['elsewhere', 'forgetting', 'held']);
+/** The records are not to be had here, and may come back from the locked copy. Only while an engine is there to take them: without one it may be a mistake of ours, and the records are good. */
+const away = (why?: string) => !!status.value?.ready && (why === 'lost' || why === 'unreadable');
+
 /** In place of the screens when the records are not at hand. It never looks like a new beginning. */
 const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
   <main class="cannot">
     <h1 class="voice">{why === 'newer' && inShell ? COPY.newer.app : COPY.trouble[why]}</h1>
-    {why === 'newer' ? <LoadAgain /> : why !== 'elsewhere' && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
-    {why === 'lost' && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
+    {why === 'newer' ? <LoadAgain /> : !WAITS.has(why) && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
+    {away(why) && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
+    {why === 'unreadable' && away(why) && <Forget ask={COPY.forgetLocked} onYes={() => run({ do: 'forgetEverything', sure: true })} />}
   </main>
 );
 
@@ -88,8 +94,8 @@ export function App() {
   const trouble = status.value?.trouble;
   useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
-  // Records that a browser cleared come back through the pages for coming in, so those open even now.
-  const coming = trouble === 'lost' && (at.to === 'enter' || at.to === 'link');
+  // Records that a browser cleared, or that will not open, come back through the pages for coming in, so those open even now.
+  const coming = away(trouble) && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
   // Under a finger the page is dim behind the open examples, and nothing there can be read or pressed. By keyboard it is neither: Tab goes on to it, and the examples close.

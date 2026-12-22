@@ -17,6 +17,8 @@ const facts = (c: Ctx): Thing[] => c.s.things('known').filter((t) => !t.sealed &
 const live = (t: Thing) => t.state !== 'dropped';
 /** How a known line reads. The form of address is stored as the word itself. */
 export const factText = (c: Ctx, t: Thing): string => goesBy(t.id, 'address') ? (t.text ? L.iCallYou(t.text) : L.noAddress) : t.name;
+/** Those of them that leave with an answer. How to address her is put in here, on the device, and is never sent. */
+const cardSent = (c: Ctx): Thing[] => cardLines(c).filter((t) => !goesBy(t.id, 'address'));
 export const cardLines = (c: Ctx): Thing[] => facts(c).filter((t) => live(t) && (t.always || goesBy(t.id, 'address'))).sort((a, b) => (goesBy(a.id, 'address') ? -1 : goesBy(b.id, 'address') ? 1 : (a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1));
 
 type Shelf = 'people' | 'goals' | 'money' | 'body' | 'work' | 'you' | 'other';
@@ -68,7 +70,7 @@ export const youViews: Impl<YouViews> = {
   },
 
   known(c, { about }) {
-    const all = facts(c), now = all.filter(live), always: Row = { id: 'card', name: L.always, note: L.goWithAll(cardLines(c).length), go: { to: 'card' } }, before = all.filter((t) => !live(t)).sort((a, b) => ((a.closed ?? a.made ?? '') < (b.closed ?? b.made ?? '') ? 1 : -1));
+    const all = facts(c), now = all.filter(live), always: Row = { id: 'card', name: L.always, note: L.goWithAll(cardSent(c).length), go: { to: 'card' } }, before = all.filter((t) => !live(t)).sort((a, b) => ((a.closed ?? a.made ?? '') < (b.closed ?? b.made ?? '') ? 1 : -1));
     const base = { always, groups: [] as Row[], rows: [] as Row[], before: [] as Row[] }, byDay = (ts: Thing[]) => [...ts].sort((a, b) => ((a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1)).map((t) => factRow(c, t));
     if (about === undefined) {
       const groups = SHELVES.map((k) => ({ k, ts: now.filter((t) => shelf(c, t) === k) })).filter((x) => x.ts.length).map(({ k, ts }): Row => { const names = [...new Set(ts.map((t) => (t.about === c.w.me ? '' : c.s.find(t.about)?.name ?? '')))].filter(Boolean).sort(); return { id: k, name: L.shelves[k], ...(k !== 'you' && names.length ? { note: someNames(names) } : {}), right: String(ts.length), go: { to: 'known', about: k } }; });
@@ -87,7 +89,7 @@ export const youViews: Impl<YouViews> = {
     };
   },
 
-  card(c) { const all = cardLines(c); return { rows: all.map((t) => factRow(c, t)), free: Math.max(0, ON_CARD - all.length), line: L.cardLine(all.length), foot: L.cardFoot(ON_CARD, all.length) }; },
+  card(c) { const all = cardLines(c); return { rows: all.map((t) => factRow(c, t)), free: Math.max(0, ON_CARD - all.length), line: L.cardLine(cardSent(c).length, all[0]?.id === 'address'), foot: L.cardFoot(ON_CARD, all.length) }; },
 
   fact(c, { id }) {
     const t = c.s.find(id); if (t?.role !== 'known' || t.sealed) return { text: '', about: '', from: { text: '' }, since: '', replaces: [], usedIn: [], always: false, source: '', words: '', ask: '', foot: '' };
@@ -159,7 +161,7 @@ function outOf(c: Ctx, h: Happening): string[] {
 /** Everything an answer took, by record and by figure. The count under the answer is the length of this. */
 export function usedIn(c: Ctx, h: Happening): { card: Row[]; rows: Row[] } {
   const r = replyOf(h); if (!r?.sent?.length) return { card: [], rows: [] };
-  const card = r.sent.some((x) => x.job === 'weigh') ? cardLines(c).filter((t) => !goesBy(t.id, 'address')) : [], on = new Set(card.map((t) => t.id));
+  const card = r.sent.some((x) => x.job === 'weigh') ? cardSent(c) : [], on = new Set(card.map((t) => t.id));
   const rows = [...new Set(r.uses ?? [])].filter((id) => !on.has(id)).map((id): Row => {
     const x = c.s.get(id), go = goTo(c, x); if (!x) return { id, name: L.goneSince };                    // it was used then, and has been forgotten since
     return { id, name: isThing(x) ? factText(c, x) : x.act === 'said' ? L.quote(x.text ?? '') : nameOf(c.s, x), note: isThing(x) ? x.role === 'known' ? whence(c, x) : L.kinds[x.role] ?? x.role : x.act === 'said' ? L.saidOn(spoken(c.f, x.when.day, c.today)) : dayRow(c, x).time?.from ?? c.f.day(x.when.day, { from: c.today }), ...(go ? { go } : {}) };

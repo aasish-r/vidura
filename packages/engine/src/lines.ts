@@ -234,7 +234,7 @@ export const L = {
   notInUse: 'Not in use', replaced: 'Replaced by something newer, or taken back', withSubject: 'These come along when a plan, a task or a note is about them, and at no other time.',
   cardFoot: (most: number, n: number) => `The card holds ${most === 20 ? 'twenty' : inWords(most)} lines at most, so a new line has to earn its place.${n ? ' Tap a line to change it or take it off.' : ''}`,
   comesWith: (name: string) => `These come along when a plan, a task or a note is about ${name}, and at no other time.`,
-  cardLine: (n: number) => n ? `${upper(inWords(n))} ${n === 1 ? 'line goes' : 'lines go'} with every answer. Everything else comes only when its subject does.` : 'No line goes with every answer yet.',
+  cardLine: (n: number, called: boolean) => n ? `${upper(inWords(n))} ${n === 1 ? 'line goes' : 'lines go'} with every answer.${called ? ' How I address you stays on this device.' : ''} Everything else comes only when its subject does.` : 'No line goes with every answer yet.',
   workedOut: 'Worked out from your days', fromNote: (name: string) => `From your note “${name}”`, yourNote: (name: string) => `Your note “${name}”`, youToldMe: 'You told me', quote: (words: string) => `“${words}”`, neverUsed: 'Kept as history, never used.',
   forgetFact: 'Forget this for good? Nothing brings it back.', forgetWithOld: 'Forget this for good, and what it replaced? Nothing brings them back.',
   factFoot: (kind: 'phone' | 'web', joined: boolean, note: boolean) => `Forgetting takes it off this ${kind === 'phone' ? 'phone' : 'device'}${joined ? ', off your other devices, and out of the locked copy' : ''}.${note ? ' Your note stays.' : ''} An answer that used it keeps what it said then.`,

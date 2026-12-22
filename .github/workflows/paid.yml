@@ -1,0 +1,23 @@
+name: Paid answers
+# The only workflow that calls a model and spends money. It starts when evals/assistant/paid.txt changes on a branch that the environment `paid-tests` lets in.
+# One line of that file is one run, for example:  spoken.mjs --set used3 --job weigh --lines --max-dollars 0.30
+# Only invented people and sentences go out. The key is given to the one step that needs it, and a pull request from outside never gets it.
+on:
+  push: { branches: [main, build/first, build/ui, 'build/voice*'], paths: ['evals/assistant/paid.txt'] }
+permissions: { contents: read }
+concurrency: { group: paid, cancel-in-progress: false }
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: paid-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node evals/assistant/paid.mjs
+        env: { ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}' }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: answers, path: 'evals/assistant/recorded/*.jsonl', if-no-files-found: ignore, retention-days: 14 }

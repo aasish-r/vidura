@@ -93,6 +93,8 @@ export const L = {
   newSince: (at: string) => at >= '17:00' ? 'new this evening' : at >= '12:00' ? 'new this afternoon' : 'new this morning',
   placed: (n: number, out: number, a: string) => !n && !out ? `There was nothing to place${a}.` : `${n ? `${upper(inWords(n))} placed${a}.` : `None would fit${a}.`}${out && n ? ` ${upper(inWords(out))} ${out === 1 ? 'does' : 'do'} not fit.` : ''}`,
   noGap: (minutes: number, length: string) => `${minutes % 60 ? length : minutes === 60 ? 'One hour' : `${upper(inWords(minutes / 60))} hours`}. No gap that size is free this week.`,
+  leaveNow: 'Leave it for now', leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
+  stillNoDay: (left?: number) => `Still no day${left === undefined ? '' : `, and ${inWords(left)} ${left === 1 ? 'day' : 'days'} left after this week`}`,
   doNow: (name: string, minutes: string, last: boolean, a: string) => `${name}${a}. ${upper(minutes)}${last ? ', and today is its last day' : ''}.`,
   doNothing: (a: string) => `Nothing small is waiting${a}. The time is yours.`,
   opens: (when: string) => `opens ${when}`, shut: 'not open in the next two weeks',

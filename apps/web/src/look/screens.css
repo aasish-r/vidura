@@ -54,6 +54,10 @@
 .week-list { display: none; padding: 0 20px; }
 [data-text='large'] .timetable { display: none; }
 [data-text='large'] .week-list { display: block; }
+[data-text='large'] .week-list .time { white-space: normal; }
+/* Whole lines only, and a word that is too wide says that there is more of it. The day under the block has the whole name. */
+.block-name { display: block; max-height: max(1lh, round(down, 100%, 1lh)); overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 375px) { .block { padding-inline: 1px; } }
 
 /* An answer */
 .turn { padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 16px; }

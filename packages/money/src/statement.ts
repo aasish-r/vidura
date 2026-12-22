@@ -1,4 +1,4 @@
-// A statement proves itself or it is not read. An account: every running balance is the one before it plus what came in minus what went out. A card: what was
+// A statement proves itself or it is not read, and it is proven only if every row with a day on it was read. An account: every running balance is the one before it plus what came in minus what went out. A card: what was
 // owed, plus the lines, is what is owed now. A payment app: its own totals. No model reads a statement, and nothing here guesses a figure.
 import type { Day } from '@vidura/core';
 import { DATE, dayOfText, type DateOrder } from './dates.ts';
@@ -6,7 +6,7 @@ import { daysHold, ordersOf } from './days.ts';
 import type { Money } from './money.ts';
 import type { Kind, Pack, Secret } from './pack.ts';
 import type { Row } from './pdf.ts';
-import { figure, foreignIn, labelled, linesOf, says, tables, type Figure, type Printed, type Table } from './table.ts';
+import { figure, foreignIn, labelled, linesOf, says, tables, type Figure, type Printed, type Table, unreadIn } from './table.ts';
 import { calm, clean, fold } from './text.ts';
 
 /** One printed line that is proven. `n` is signed from the account's side: minus went out of the account, or onto the card. */
@@ -82,8 +82,9 @@ const money = (unit: string, p: Pack) => (s: string) => { const f = figure(s, un
 
 function account(rows: Row[], near: Row[], parts: Table[], unit: string, p: Pack, today: Day): Bare | Because {
   const span = periodOf(near, p), { lines: printed, lost } = linesOf(rows, parts, unit, p, span?.[1]), openings = labelled(near, 'opening', p, money(unit, p)), closings = labelled(near, 'closing', p, money(unit, p));
+  if (lost) return 'sums';                                                       // a row with a day whose amount nobody can read: the totals may agree without it, and then they prove nothing
   if (!printed.length) {
-    if (!span || !openings.length || !closings.some((c) => openings.includes(c))) return 'sums'; if (!daysHold([], today, 'account', span)) return 'days';            // a quiet month is a statement too
+    if (unreadIn(near, p)) return 'sums'; if (!span || !openings.length || !closings.some((c) => openings.includes(c))) return 'sums'; if (!daysHold([], today, 'account', span)) return 'days';            // a quiet month is a statement too
     const o = closings.find((c) => openings.includes(c))!; return { kind: 'account', unit, proof: 'balance', from: span[0], to: min(span[1], today), lines: [], left: 0, opening: o, closing: o };
   }
   const got = chain(printed, openings, closings) ?? chain([...printed].reverse(), openings, closings); if (!got) return 'sums';      // some banks print the newest first
@@ -92,7 +93,7 @@ function account(rows: Row[], near: Row[], parts: Table[], unit: string, p: Pack
   if (printed.some((l) => l.odd) || !daysHold(printed.map((l) => l.date!), today, 'account', span)) return 'days';
   const days = printed.map((l) => l.date!).sort();
   // With no closing balance printed, the last one is only known for the day of the last line: a page may be missing after it.
-  return { kind: 'account', unit, proof: 'balance', from: min(span?.[0], days[0]), to: closings.length && span ? max(min(span[1], today), days.at(-1)!) : days.at(-1)!, lines, left: got.left + lost, opening: got.opening, closing: got.closing };
+  return { kind: 'account', unit, proof: 'balance', from: min(span?.[0], days[0]), to: closings.length && span ? max(min(span[1], today), days.at(-1)!) : days.at(-1)!, lines, left: got.left, opening: got.opening, closing: got.closing };
 }
 
 /** Follow the balance from line to line. Undefined at the first place where it does not hold. */
@@ -116,12 +117,12 @@ export function chain(ls: Printed[], openings: number[], closings: number[]): { 
 }
 
 function card(rows: Row[], parts: Table[], unit: string, p: Pack, today: Day, due?: Due): Bare | Because {
-  const span = periodOf(rows, p), before = labelled(rows, 'previousDue', p, owed(unit, p)), now = labelled(rows, 'totalDue', p, owed(unit, p)), { lines, lost } = linesOf(rows, parts, unit, p, span?.[1]), ls = lines.filter((l) => l.date);
+  const span = periodOf(rows, p), before = labelled(rows, 'previousDue', p, owed(unit, p)), now = labelled(rows, 'totalDue', p, owed(unit, p)), { lines, lost } = linesOf(rows, parts, unit, p, span?.[1]), ls = lines.filter((l) => l.date); if (lost || (!ls.length && unreadIn(rows, p))) return 'sums';
   const signed = ls.map((l) => ({ l, n: l.plain ? (l.plain.way === 'in' ? l.plain.n : -l.plain.n) : (l.in ?? 0) - (l.out ?? 0) })), sum = signed.reduce((t, x) => t + x.n, 0);
   const pair = before.flatMap((b) => now.map((t) => [b, t] as const)).find(([b, t]) => b - sum === t); if (!pair || (!ls.length && !span)) return 'sums';
   if (ls.some((l) => l.odd) || !daysHold(ls.map((l) => l.date!), today, 'card', span)) return 'days';
   const days = ls.map((l) => l.date!).sort();
-  return { kind: 'card', unit, proof: 'totals', from: min(span?.[0], days[0] ?? span![0]), to: max(span && min(span[1], today), days.at(-1) ?? min(span![1], today)), lines: signed.map(({ l, n }) => line(l, n, 'card', unit, p)), left: lost, opening: -pair[0] || 0, closing: -pair[1] || 0, ...(due ? { due } : {}) };
+  return { kind: 'card', unit, proof: 'totals', from: min(span?.[0], days[0] ?? span![0]), to: max(span && min(span[1], today), days.at(-1) ?? min(span![1], today)), lines: signed.map(({ l, n }) => line(l, n, 'card', unit, p)), left: 0, opening: -pair[0] || 0, closing: -pair[1] || 0, ...(due ? { due } : {}) };
 }
 /** What is owed. A mark for money in means the card owes the person. */
 const owed = (unit: string, p: Pack) => (s: string) => { const f = figure(s, unit, p); return f && (f.way === 'in' || (f.way === 'out' && /[-−(]/.test(s)) ? -f.n : f.n); };

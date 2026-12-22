@@ -180,6 +180,11 @@ export function linesOf(rows: Row[], parts: Table[], unit: string, p: Pack, near
   for (const [l, w] of before) l.words = [...w, l.words].filter(Boolean).join(' ');
   return { lines: lines.map(({ page: _p, y: _y, h: _h, own: _o, leans: _l, ...l }) => l), lost: out.length - lines.length };
 }
+/** Rows that look like a payment wherever they stand: a day at one end, words, and something that ends like an amount. For a paper on which no line was read: such a row says that it is not a quiet month. */
+export const unreadIn = (rows: Row[], p: Pack): number => rows.filter((r) => {
+  const cells = r.cells.flatMap((c) => apart(c, p)), day = (c: Cell | undefined) => !!c && !!dated(c.s, p), rest = cells.filter((c) => !day(c)); if (!(day(cells[0]) || day(cells.at(-1))) || cells.some((c) => isLabel(c.s, p) || says(p, 'noise', c.s))) return false;
+  return rest.some((c) => /\p{L}{3}/u.test(c.s)) && rest.some((c) => /\d[.,:;]\s?\d{2}(?!\d)/.test(c.s) && !new RegExp(`^${TIME}$`).test(c.s));
+}).length;
 const hasMoney = (l: Printed) => l.out !== undefined || l.in !== undefined || l.plain !== undefined;
 
 // ---- labelled values: "Closing balance : 48,200.00", or the value to the right, or under it

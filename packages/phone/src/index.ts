@@ -141,10 +141,16 @@ export interface Sources {
  *  other reason, and the person should hear that and not wait. Nothing said at all is no trouble. */
 export type Trouble = 'refused' | 'none' | 'fetch' | 'fetching' | 'failed';
 export interface Heard { words: string; final: boolean }
+/** Tags such as "te-IN". `here`: heard now. `could`: once it is fetched. `mine`: what is listened for, and what the phone does not know may stand in it too. */
+export interface Languages { here: string[]; could: string[]; mine: string[] }
 /** Speech becomes words on the device or not at all. */
 export interface Speech {
   /** `hints`: names of her people, goals and projects. They stay on the device. */
   listen(on: (h: Heard) => void, ended: (why?: Trouble) => void, hints?: string[]): () => void;
   /** Fetch the language, after the person said yes. true: it is there now. */
   fetch(): Promise<boolean>;
+  /** What this phone can turn into words by itself, as it says so. undefined: it cannot say, or there is nothing to choose. */
+  languages(): Promise<Languages | undefined>;
+  /** The languages the person speaks, the main one first. They stay on this phone. Empty: those of the phone's own settings. */
+  speaks(all: string[]): Promise<void>;
 }

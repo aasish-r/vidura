@@ -12,6 +12,7 @@ import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.ts
 import { PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { Group } from './known.tsx';
+import { Speaks } from './speaks.tsx';
 
 export function YouScreen() {
   const v = useView('you', {});
@@ -83,6 +84,7 @@ export function ReadsScreen() {
       {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => <Reading key={r.source} r={r} />)}</ul></div>
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
       {v && <FootNote>{v.foot}</FootNote>}
+      {v && <Speaks />}
     </Page>
   );
 }

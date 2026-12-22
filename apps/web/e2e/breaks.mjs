@@ -100,6 +100,8 @@ const BREAKS = [
   ['examples stack', 'src/say/draft.ts', 'const before = example ?? draft.value;', 'const before = draft.value;', 'an example goes under'],
   ['a button of its own empties the bar', 'src/say/say.ts', 'if (draft.value.trim() === said) sent(away);', 'sent(away);', 'an example goes under'],
   ['the Enter that accepts a word sends', 'src/say/say-bar.tsx', '!e.isComposing && e.keyCode !== 229', '!e.isComposing', 'the Enter that accepts'],
+  ['a language the phone cannot hear looks as if it could', 'src/screens/you/speaks.tsx', "knows(could, t) ? busy.value ? S.fetching : S.could : S.not", "knows(could, t) ? busy.value ? S.fetching : S.could : S.heard", 'cannot hear is said to be one'],
+  ['a language is fetched without being asked for', 'src/screens/you/speaks.tsx', 'await (await phone).speech.speaks(all); await look();', 'await (await phone).speech.speaks(all); await (await phone).speech.fetch(); await look();', 'fetched only when they ask'],
   ['a rewrite is lost with its page', 'src/rewrites.ts', 'put(r); void keep(of, r);', 'void r;', 'being rewritten is there'],
   ['a rewrite is not in the drawer', 'src/rewrites.ts', 'put(r); void keep(of, r);', 'put(r);', 'being rewritten is there'],
   ['a newer note is not shown', 'src/parts/rewrite.tsx', 'newer = words !== from.was && words !== from.text', 'newer = false', 'never saves over a newer note'],

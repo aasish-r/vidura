@@ -15,4 +15,12 @@ class SpeechTest {
         val asked = (1..20).associateWith { whyEnded(it, asked = true) }
         assertEquals(setOf(9, 12, 13), asked.filterValues { it != "" }.keys)
     }
+
+    @Test fun `only what the person speaks is listened for, in their order`() {
+        val has = listOf("en-US", "hi-IN", "te-IN", "en-IN")
+        assertEquals(listOf("te-IN", "en-IN"), among(listOf("te-IN", "en-IN"), has))
+        assertEquals("the same language from elsewhere", listOf("en-US"), among(listOf("en-GB"), has))
+        assertEquals("nothing is put in the place of what is missing", listOf("en-IN"), among(listOf("ta-IN", "en-IN"), has))
+        assertEquals(emptyList<String>(), among(listOf("ta-IN"), has))
+    }
 }

@@ -21,6 +21,7 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import org.json.JSONArray
 
 /** Why the listening ended, from Android's number for it. `asked`: the person had pressed stop. Quiet is only for when nobody spoke; anything else is told. */
 internal fun whyEnded(error: Int, asked: Boolean) = when (error) {
@@ -30,6 +31,11 @@ internal fun whyEnded(error: Int, asked: Boolean) = when (error) {
     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> ""
     else -> if (asked) "" else "failed"
 }
+
+/** What the person speaks, as the recogniser writes it: the same tag, or else the same language from another country. A language they did not name is never among them. */
+internal fun among(wanted: List<String>, has: List<String>) = wanted.mapNotNull { w ->
+    has.firstOrNull { it.equals(w, ignoreCase = true) } ?: has.firstOrNull { it.substringBefore('-').equals(w.substringBefore('-'), ignoreCase = true) }
+}.distinct()
 
 /**
  * Speech into words, on the phone. Only the recogniser that works without a connection is ever made; the other one, which may send the
@@ -71,7 +77,7 @@ object Ear {
         fun known(s: RecognitionSupport?) {
             if (recogniser !== r) return
             if (stopped) return end(r, "")   // pressed again before it had begun
-            val possible = if (s == null) languages else languages.filter { it in s.installedOnDeviceLanguages + s.pendingOnDeviceLanguages + s.supportedOnDeviceLanguages }
+            val possible = if (s == null) languages else among(languages, s.installedOnDeviceLanguages + s.pendingOnDeviceLanguages + s.supportedOnDeviceLanguages)
             val missing = if (s == null) emptyList() else possible - s.installedOnDeviceLanguages.toSet()
             when {
                 possible.isEmpty() -> end(r, "none")
@@ -91,7 +97,7 @@ object Ear {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, languages.first())
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         if (Build.VERSION.SDK_INT >= 33 && hints.isNotEmpty()) putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(hints))
-        if (Build.VERSION.SDK_INT >= 34 && languages.size > 1) {   // English and Hindi within one sentence
+        if (Build.VERSION.SDK_INT >= 34 && languages.size > 1) {   // two languages within one sentence
             putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, RecognizerIntent.LANGUAGE_SWITCH_HIGH_PRECISION)
             putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES, ArrayList(languages))
         }
@@ -130,7 +136,7 @@ object Ear {
         val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
         fun over(there: Boolean) { r.destroy(); then(there) }
         support(ctx, r, languages) { s ->
-            val missing = ArrayDeque(if (s == null) emptyList() else languages.filter { it in s.supportedOnDeviceLanguages + s.pendingOnDeviceLanguages && it !in s.installedOnDeviceLanguages })
+            val missing = ArrayDeque(if (s == null) emptyList() else among(languages, s.installedOnDeviceLanguages + s.pendingOnDeviceLanguages + s.supportedOnDeviceLanguages) - s.installedOnDeviceLanguages.toSet())
             fun next() {
                 val one = missing.removeFirstOrNull() ?: return over(s != null)
                 if (Build.VERSION.SDK_INT < 34) { r.triggerModelDownload(ask(listOf(one))); return if (missing.isEmpty()) over(false) else next() }   // Android 13 does not say when it is done
@@ -144,6 +150,17 @@ object Ear {
             next()
         }
     }
+
+    /** What the recogniser says it has, and what it could fetch. null: it cannot say, as on Android 12. */
+    fun has(ctx: Context, then: (Pair<List<String>, List<String>>?) -> Unit) {
+        if (Build.VERSION.SDK_INT < 33 || !possible(ctx)) return then(null)
+        val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
+        support(ctx, r, listOf("en-US")) { s -> r.destroy(); then(s?.let { it.installedOnDeviceLanguages.sorted() to (it.supportedOnDeviceLanguages + it.pendingOnDeviceLanguages - it.installedOnDeviceLanguages.toSet()).distinct().sorted() }) }
+    }
+
+    /** What the person said they speak. Empty: they said nothing, and the phone's own settings hold. */
+    fun mine(ctx: Context) = Kept.of(ctx).getString("speaks", null)?.split(',').orEmpty()
+    fun speaks(ctx: Context, all: List<String>) = Kept.of(ctx).edit().apply { if (all.isEmpty()) remove("speaks") else putString("speaks", all.joinToString(",")) }.apply()
 
     fun onMain(work: () -> Unit) { main.post(work) }
 }
@@ -164,7 +181,7 @@ class SpeechPlugin : Plugin() {
     fun answered(call: PluginCall) { if (Ear.allowed(context)) hear(call) else say(call, null, false, "refused") }
 
     private fun hear(call: PluginCall) {
-        val languages = call.strings("languages"); Kept.of(context).edit().putString("languages", languages.joinToString(",")).apply()
+        val languages = mine(call); Kept.of(context).edit().putString("languages", languages.joinToString(",")).apply()
         Ear.onMain { Ear.listen(context, languages, call.strings("hints")) { words, final, ended -> say(call, words, final, ended) } }
     }
     private fun say(call: PluginCall, words: String?, final: Boolean, ended: String?) {
@@ -172,8 +189,14 @@ class SpeechPlugin : Plugin() {
         if (ended != null) call.release(bridge)
     }
 
+    private fun mine(call: PluginCall) = Ear.mine(context).ifEmpty { call.strings("languages") }
+
+    @PluginMethod
+    fun languages(call: PluginCall) { Ear.onMain { Ear.has(context) { h -> call.resolve(json("here" to h?.first?.let(::JSONArray), "could" to h?.second?.let(::JSONArray), "mine" to JSONArray(Ear.mine(context)))) } } }
+    @PluginMethod
+    fun speaks(call: PluginCall) { val all = call.strings("languages"); Ear.speaks(context, all); if (all.isNotEmpty()) Kept.of(context).edit().putString("languages", all.joinToString(",")).apply(); call.resolve() }
     @PluginMethod
     fun stop(call: PluginCall) { Ear.onMain { Ear.stop(); call.resolve() } }
     @PluginMethod
-    fun fetch(call: PluginCall) { Ear.onMain { Ear.fetch(context, call.strings("languages")) { call.resolve(json("there" to it)) } } }
+    fun fetch(call: PluginCall) { Ear.onMain { Ear.fetch(context, mine(call)) { call.resolve(json("there" to it)) } } }
 }

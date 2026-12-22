@@ -38,6 +38,13 @@ test('a number said in words is not filed either, whatever a reader makes of it,
     const a = await turn(s, e.hands('turn-1')); assert.ok(!JSON.stringify(a.deeds).includes(x.text), `${x.lang}: ${JSON.stringify(a.deeds)}`); assert.ok(!a.keep.includes(x.text), a.keep); assert.deepEqual(a.question?.options.map((o) => o.key), ['leave', 'write'], `${x.lang}: ${s}`);
   }), { numRuns: 600 }); assert.ok(reached > 500, `${reached} of 600`);
 });
+test('a row that could be two things is the one that is asked about', async () => {
+  for (const n of ['lima lima nol lima nol nol nol nol', 'lima lima nol satu lima lima satu dua tiga empat']) {
+    const s = `the blue sofa ${n}`, m = new Mask(me); assert.match(m.hide(s), /NUMBER1/, s); const e = new Engine(); e.more.send = async (_, i) => ({ ok: true, out: { acts: [act('remember', { what: (i as { said: string }).said })], unsure: 'none' } });
+    const a = await turn(s, e.hands('turn-1')); assert.ok(!JSON.stringify(a.deeds).includes('lima lima'), s); assert.deepEqual(a.question?.options.map((o) => o.key), ['leave', 'write'], s);
+  }
+  assert.match(new Mask(me).hide('the car is k a zero one a b one two three four'), /VEHICLE1/);
+});
 test('words that only look like digits are left alone, and so are quantities, years and counts', () => {
   for (const s of ['no no no, not today', 'do be do be do', 'one or two of them', 'two hundred and fifty rupees', 'in twenty twenty six', 'teen ek saath le lun', 'uno para ti', 'ein paar tage', 'three kids', '二〇二六年', '三人で', '朝9時に3人']) assert.equal(new Mask(me).hide(s), s, s);
 });

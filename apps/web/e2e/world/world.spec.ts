@@ -89,7 +89,7 @@ test('one is lost: it is shut out from the other, gets nothing new, and says so'
 });
 test('the key on paper: shown once, a wrong one opens nothing, the right one opens everything @anywhere', async ({ context }) => {
   const page = await context.newPage(); await begun(page); const key = await paperKey(page); expect(key).toMatch(/^([0-9A-Z]{4}-){7}[0-9A-Z]{4}$/);
-  await goes(page, '#/devices'); await goes(page, '#/recovery'); await expect(page.getByText('You have a key on paper.')).toBeVisible(); expect(await page.content()).not.toContain(key.slice(0, 4)); expect(await world('holds', key)).toBe(false);
+  await goes(page, '#/devices'); await goes(page, '#/recovery'); await expect(page.getByText('You have a key on paper.')).toBeVisible(); expect(await page.content()).not.toContain(key.slice(0, 4)); await onlyLocked(key, key.replaceAll('-', ''));
   const other = await context.newPage(); await other.goto(at(THREE, '#/enter')); const field = other.getByLabel('Your key on paper');
   const last = key.at(-1)!; await field.fill(key.slice(0, -1) + (last === '0' ? '2' : '0')); await button(other, 'Open').click(); await expect(says(other, 'A letter or two are not right in that key.')).toBeVisible();
   await field.fill('0000-0000-0000-0000-0000-0000-0000-0000'); await button(other, 'Open').click(); await expect(other.locator('.voice')).toHaveText(/does not open these records|not right in that key/);

@@ -89,7 +89,7 @@ export const youViews: Impl<YouViews> = {
     };
   },
 
-  card(c) { const all = cardLines(c); return { rows: all.map((t) => factRow(c, t)), free: Math.max(0, ON_CARD - all.length), line: L.cardLine(cardSent(c).length, all[0]?.id === 'address'), foot: L.cardFoot(ON_CARD, all.length) }; },
+  card(c) { const all = cardLines(c); return { rows: all.map((t) => factRow(c, t)), free: Math.max(0, ON_CARD - all.length), line: L.cardLine(cardSent(c).length, !!all[0] && goesBy(all[0].id, 'address')), foot: L.cardFoot(ON_CARD, all.length) }; },
 
   fact(c, { id }) {
     const t = c.s.find(id); if (t?.role !== 'known' || t.sealed) return { text: '', about: '', from: { text: '' }, since: '', replaces: [], usedIn: [], always: false, source: '', words: '', ask: '', foot: '' };

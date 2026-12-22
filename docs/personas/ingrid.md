@@ -34,6 +34,22 @@ The paper diary, a plain calendar for work, a notes app without an account. She 
 - Respects a plain "I don't know". One caught error costs more than ten good answers gain.
 - Will not speak to it aloud. Will not connect her mail in the first month.
 
+## A week with Vidura
+
+What she wants on the first day: to find out whether it is honest. She has nothing for it to do.
+
+- **Friday, 19:30, after the diary is written.** Reads the whole first screen. Then everything it has to say about what is sent where, and who reads it. Only then one true, small thing: "I planted twelve tulip bulbs by the cabin wall in October."
+- **Saturday, 09:15.** Looks for her own sentence, and compares it word for word.
+- **Sunday, 20:40, on the phone with Lars an hour before.** "Lars said on the phone that he keeps the cabin key." Writes the same in the paper diary, and watches which of the two feels better.
+- **Tuesday, 17:50.** Asks what she knows the answer to: "When did I plant the tulips?" Then what it cannot know: "How often did I swim in October?"
+- **Wednesday, 21:10.** "How do you know that?" to whatever it told her last.
+- **Friday, 19:30, the diary again.** "What did I say about Lars and the cabin?"
+- **The same evening.** Finds out how she would take everything with her and leave. She may do it.
+
+What goes wrong for her: she writes a date the Norwegian way, 8.1., and wonders what it made of it.
+
+She stops using it at the first thing it says that she never said.
+
 ## Five tasks
 
 1. **First open.** Before saying anything about herself, find out what leaves the phone and who can read it. *Done when she can say it back correctly, including the part that is not flattering.*

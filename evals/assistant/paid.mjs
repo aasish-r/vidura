@@ -6,12 +6,12 @@ import { at } from './phone.mjs';
 const MOST = 1;                                  // dollars for one push, all lines together
 /** A line as the public log may show it. */
 const bare = (l) => l.replace(/ ?--max-dollars \S*/g, '');
-/** `ask.mjs` and the guardrails may name their cap in tokens. It counts here as what they cost at the most, so the cap of a push is the same. */
-const tokens = (l) => (/^(?:ask\.mjs|\.\.\/guard\/score\.mjs) /.test(l) ? /--max-tokens (\d{3,6})(?: |$)/.exec(l) : null);
+/** `ask.mjs`, the guardrails and the personas may name their cap in tokens. It counts here as what they cost at the most, so the cap of a push is the same. */
+const tokens = (l) => (/^(?:ask\.mjs|\.\.\/guard\/score\.mjs|\.\.\/personas\/play\.mjs) /.test(l) ? /--max-tokens (\d{3,6})(?: |$)/.exec(l) : null);
 const lines = fs.readFileSync(at('paid.txt'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')); let sum = 0;
 for (const l of lines) {
   const some = tokens(l), cap = some ? [some[0], some[1] / 100_000] : /--max-dollars (\d?\.\d+|\d)(?: |$)/.exec(l);
-  if (!/^(run\.mjs|spoken\.mjs|ask\.mjs|warm\.mjs|\.\.\/guard\/score\.mjs)( --?[a-z-]+( [A-Za-z0-9.,-]+)?)*$/.test(l) || !cap) { console.error(`Not a line for this file: ${bare(l)}`); process.exit(2); }
+  if (!/^(run\.mjs|spoken\.mjs|ask\.mjs|warm\.mjs|\.\.\/guard\/score\.mjs|\.\.\/personas\/play\.mjs)( --?[a-z-]+( [A-Za-z0-9.,-]+)?)*$/.test(l) || !cap) { console.error(`Not a line for this file: ${bare(l)}`); process.exit(2); }
   sum += +cap[1];
 }
 if (sum > MOST) { console.error('These lines together are above the cap of one push.'); process.exit(2); }

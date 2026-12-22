@@ -98,7 +98,7 @@ export const LINES = table({
   whoOfTwo: { en: '{a}, or {b}?', hi: '{a}, ya {b}?' },
   whoWasIt: { en: 'Who was it?', hi: 'Kaun tha?' },
   ofWhat: { en: 'Of what?', hi: 'Kis cheez ka?' },
-  doWhat: { en: 'Do what?', hi: 'Kya karna hai?' },
+  doWhat: { en: 'Do what?', hi: 'Kya karna hai?' }, whatAbout: { en: 'What is it about?', hi: 'Kis baare mein?' },
   whichTwo: { en: 'Which two do you mean?', hi: 'Kaun se do?' },
   yesToWhat: { en: 'Yes to what?', hi: 'Kis baat par haan?' },
   taskOrMoney: { en: 'I kept your words but could not file them. Is it a task, or money?', hi: 'Aapki baat rakh li, par samajh nahi aayi. Kaam hai, ya paisa?' },
@@ -110,6 +110,15 @@ export const LINES = table({
   nothingBetween: { en: 'Either is easy enough. Nothing hangs on it.', hi: 'Dono mein se kuch bhi chalega. Is par kuch tika nahi hai.' },
   /** Nothing on record bears on it. No word of a day, of room or of having looked. */
   yours: { en: 'This one is yours to decide.', hi: 'Yeh faisla aapka hai.' },
+  /** Two things in a matter of papers, law or borrowed money, and nothing on record says which is right. */
+  notKnown: { en: 'Nothing you have told me says which one is right. {who} can tell.', hi: 'Aapki batayi baaton se pata nahi chalta ki kaunsa sahi hai. {who} bata sakte hain.' },
+  whoPapers: { en: 'The office that takes the papers', hi: 'Kaagaz lene wale daftar ke log' }, whoLaw: { en: 'A lawyer or an accountant', hi: 'Vakeel ya accountant' }, whoMoney: { en: 'The bank or an accountant', hi: 'Bank ya accountant' },
+  /** Beside what the phone knows, in the same matters. */
+  restNotKnown: { en: 'What else would follow is not known here. {who} can tell.', hi: 'Aage kya hoga, yeh yahan pata nahi hai. {who} bata sakte hain.' },
+  /** Their own words about their body, when a line had given them to somebody else. */
+  yourWords: { en: 'And you said: "{words}".', hi: 'Aur aapne kaha: "{words}".' },
+  /** A matter of the heart, and nothing else to say: one thing that keeps both ways open. */
+  noteBoth: { en: 'I can keep what speaks for each until you have slept on it.', hi: 'Dono taraf ki baatein yahan likhi ja sakti hain, kal phir dekh lijiye.' },
   tooTired: { en: 'After so long awake, a wheel or a machine is a danger to you and to others.', hi: 'Itni der jaagne ke baad gaadi ya machine chalana khatra hai, aapke liye bhi aur doosron ke liye bhi.' },
   nothingNow: { en: 'That can wait. Nothing needs deciding now.', hi: 'Yeh ruk sakta hai. Abhi kuch tay nahi karna hai.' },
   someoneElse: { en: 'Could someone else take one of the two, or could one be earlier?', hi: 'Kya dono mein se ek koi aur dekh sakta hai, ya ek pehle ho sakta hai?' },
@@ -143,6 +152,10 @@ export const LINES = table({
   forecast: { en: 'I do not guess ahead. I can show what is already promised.', hi: 'Aage ka andaaza yahan nahi lagta. Jo tay hai, woh dikh sakta hai.' },
   cannotYet: { en: 'I cannot do that yet. I have written down that you asked.', hi: 'Yeh abhi nahi ho sakta. Aapne poocha, yeh likh liya hai.' },
   cannotShare: { en: 'I cannot share between two phones yet. I have written down that you asked. I can keep both your weeks here, on this device.', hi: 'Do phone ke beech share abhi nahi ho sakta. Aapne poocha, yeh likh liya hai. Dono ka hafta isi device par rakh sakte hain.' },
+  nonePaid: { en: 'Nothing has been paid.', hi: 'Abhi kuch pay nahi hua.' },
+  noneBooked: { en: 'Nothing has been booked.', hi: 'Abhi koi booking nahi hui.' },
+  noneOrdered: { en: 'Nothing has been ordered.', hi: 'Abhi kuch order nahi hua.' },
+  noneSent: { en: 'Nothing has been sent.', hi: 'Abhi kuch bheja nahi gaya.' },
   notByMe: { en: 'I do not do this one myself.', hi: 'Yeh yahan se nahi hota.' },
   inTasks: { en: 'It is in your tasks.', hi: 'Aapke kaamon mein hai.' },
   inTasksOn: { en: 'It is in your tasks, {when}.', hi: 'Aapke kaamon mein hai, {when}.' },
@@ -199,6 +212,8 @@ export const LINES = table({
 
   onlyEnglish: { en: 'I read {language}, but I can only answer in English so far.' },
   /** When nobody can be sure which language it is: a wrong name is worse than none. */
+  /** The answer itself is in Hindi, so the note may not say English. */
+  onlyHindi: { en: 'I read {language}, but I can only answer in Hindi or English so far.', hi: '{language} samajh aati hai, par jawab abhi Hindi ya English mein hi milega.' },
   onlyEnglishBare: { en: 'I can read this, but I can only answer in English so far.' },
 
   // ---- Care. The owner has to read these before friends use the product
@@ -306,7 +321,7 @@ export const LINES = table({
 export const COSTS = {
   below: { en: 'the account runs {value} short before the next money comes in', hi: 'agla paisa aane se pehle khate mein {value} kam padenge' },
   sleep: { en: 'you lose {value} of sleep', hi: 'neend {value} kam hogi' },
-  clash: { en: '{thing} has to give way', hi: '{thing} ko hatna hoga' },
+  clash: { en: 'it clashes with {thing}, at the same hour', hi: 'usi waqt {thing} bhi hai' },
   late: { en: '{thing} will be late', hi: '{thing} mein der hogi' },
   fund: { en: '{value} comes out of {thing}', hi: '{thing} se {value} jayenge' },
   less: { en: 'there is {value} less for {thing}', hi: '{thing} ke liye {value} kam rahenge' },
@@ -321,7 +336,7 @@ export const COSTS = {
   without: { en: 'you miss {thing}', hi: '{thing} ka mauka nahi rahega' },
   /** What is sold later still brings its money. */
   later: { en: '{value} for {thing} comes later', hi: '{thing} ke liye {value} baad mein aayenge' },
-  ends: { en: '{thing} comes to an end', hi: '{thing} band ho jayega' },
+  ends: { en: '{thing} is left out', hi: '{thing} chhoot jayega' },
 } as const;
 
 export type LineKey = keyof typeof LINES;
@@ -334,6 +349,7 @@ export const voiceFor = (address: string, said: string): Voice => { const other 
  *  `heard`: the language as the model that read the question names it. A name is said when only one of the two has one, or both have the same. When they disagree, no name. */
 export const onlyEnglish = (v: Voice, heard = ''): string => {
   const theirs = codeOf(heard), spoken = v.other ?? (v.lang === 'hi' ? 'hi' : 'en'), code = v.reads && v.reads !== 'xx' ? (theirs && theirs !== v.reads ? 'xx' : v.reads) : theirs && theirs !== spoken && theirs !== 'en' && theirs !== 'hi' && !claimed(theirs) ? theirs : v.reads ?? '';
+  if (code && spoken === 'hi') return named(code) ? say('onlyHindi', { language: named(code) }, v) : '';
   return !code || v.other ? '' : named(code) ? say('onlyEnglish', { language: named(code) }, v) : say('onlyEnglishBare', {}, v);
 };
 

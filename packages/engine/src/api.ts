@@ -88,16 +88,21 @@ export type Command =
   | { do: 'pin'; answer: Id; page: 'goals' | 'money' | 'body' | 'time' }
   | { do: 'seal'; kind: string; value: string }
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
-  | { do: 'file'; name: string; type: string; bytes: Uint8Array }  // a statement, a photo, a paper
+  | { do: 'file'; name: string; type: string; bytes: Uint8Array }  // a statement, a photo, a paper. A statement is read, and may come back with `asks`
+  | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
+  | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen'; on: boolean }
   | { do: 'export' }
   | { do: 'forgetEverything'; sure: true };
 
-export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array } }
+export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks }
+/** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
+export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[] }
 
 export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
+  stopped?: 'full' | 'lone' | 'update' | 'removed' | 'forgotten' | 'fault';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up
   forgets?: true;                                                // this window keeps nothing after it closes
   trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere';   // broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it
   moment: Text;                                                  // now, ready to draw: Thursday, 16:40

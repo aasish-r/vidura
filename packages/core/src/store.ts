@@ -138,6 +138,23 @@ export class Store {
     return touched;
   }
   /** Everything written since the last time, once. Whoever keeps the records on disk asks after each change. */
+  /** My own changes since the last `drain` that came after this stamp. Only what the log holds may be sent. */
+  written(after: Stamp): Change[] { return [...this.dirty.log].map((k) => this.log.get(k)).filter((c): c is Change => !!c && !c.old && c.at > after && deviceOf(c.at) === this.device).sort((a, b) => (a.at < b.at ? -1 : 1)); }
+  /**
+   * The records as if they had just been written, for a device that was used alone and now joins a vault. The old log cannot be sent: values older than
+   * a month have left it, and what was replaced or forgotten since has no business leaving the device. Each value keeps its stamp, so nothing is reordered.
+   */
+  retold(): Change[] {
+    const at = new Map<Stamp, Change>(), of = (s: Stamp): Change => at.get(s) ?? at.set(s, { at: s, by: this.log.get(s)?.by ?? '', old: true, ops: [] }).get(s)!;
+    for (const [id, regs] of this.regs) { const rec = this.recs.get(id) as unknown as Record<string, unknown> | undefined;
+      for (const [f, r] of Object.entries(regs)) {
+        if (!r.at) continue; const op = (x: Version | Reg, v: unknown): Op => ({ id, f, v, ...(x.src === x.at ? {} : { src: x.src }), ...(x.under ? { under: x.under } : {}) });
+        if (f === 'gone') of(r.at).ops.push({ ...op(r, r.hides ? true : undefined), ...(r.hides ? { over: r.hides } : {}) });
+        else { of(r.at).ops.push(op(r, rec?.[f])); for (const m of r.more ?? []) of(m.at).ops.push(op(m, m.v)); }
+      } }
+    for (const c of this.log.values()) if (c.forget) of(c.at).forget = c.forget;
+    return [...at.values()].sort((a, b) => (a.at < b.at ? -1 : 1));
+  }
   drain(): Dirty { const d = this.dirty; this.dirty = { recs: new Set(), log: new Set(), seen: false }; return d; }
   /** My own change, back from the shared log: a piece of something this device already holds whole. */
   private echo(c: Change): boolean {

@@ -32,6 +32,7 @@ export function prepare(sql: Sql): void {
 /** What a search may find in a record. A sealed one shows its name only; the value is not in the record at all. */
 export const searchable = (r: Rec): string => r.gone ? '' : isThing(r) ? [r.name, r.sealed ? undefined : r.text].filter(Boolean).join('\n') : r.text ?? '';
 
+/** `joining`: another device's state that is only half here. */
 export interface Life { store: Store; joining?: Joining }
 /** Everything as it was left. The device's tag is made once and stays, because each device's changes are ordered by it. */
 export function load(sql: Sql, clock: () => number, tag: () => string): Life {

@@ -3,8 +3,11 @@ import { canon, type Id } from '@vidura/core';
 import type { Command, Engine, Go, Status, Turn, ViewName } from './api.ts';
 import type { Bytes, Fact } from './phone.ts';
 
-/** What the page must tell the worker once: how this person reads, and on the phone the database key, which the shell unlocked. */
-export interface Start { locale: string; zone: string; key?: Uint8Array }
+/**
+ * What the page must tell the worker once: how this person reads, and on the phone the database key, which the shell unlocked.
+ * `papers`: the address of the thread that reads papers, from `import papers from '@vidura/money/pdf-thread?worker&url'`. Without it a statement is kept and not read.
+ */
+export interface Start { locale: string; zone: string; key?: Uint8Array; papers?: string }
 export type Ask =
   | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'agenda'; n: number } | { k: 'stop'; n: number }
   | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }

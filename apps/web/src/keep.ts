@@ -9,11 +9,6 @@ export const demoAt = new URLSearchParams(location.search).get('demo');
 /** The demo has a drawer of its own, so that trying it never touches a person's words. */
 const drawerName = demoAt === null ? 'vidura-page' : 'vidura-demo';
 
-const HERE = 'vidura-here';
-/** Has somebody begun in this browser before? One word beside the records, and nothing of theirs: it lets the page be drawn at once for them, and keeps an empty day from a stranger. */
-export const wasHere = demoAt !== null ? demoAt !== 'new' : (() => { try { return localStorage.getItem(HERE) !== null; } catch { return false; } })();
-export function here(yes: boolean) { if (demoAt !== null) return; try { if (yes) localStorage.setItem(HERE, '1'); else localStorage.removeItem(HERE); } catch { /* a browser that keeps nothing: the page waits for the records each time */ } }
-
 const done = <T>(r: IDBRequest<T>) => new Promise<T>((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
 
 async function openDrawer(): Promise<{ db: IDBDatabase; key: CryptoKey }> {

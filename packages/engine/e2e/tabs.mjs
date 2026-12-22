@@ -52,5 +52,14 @@ else await step('a full disk: the line that a file was saved has room of its own
   const save = () => p.evaluate(async () => { const d = await window.engine.run({ do: 'export', as: 'data' }); return d.file ? JSON.parse(new TextDecoder().decode(d.file.bytes)).records.filter((r) => r.id.startsWith('took:')).length : d.line; });
   const got = []; for (let i = 0; i < 300; i++) { const x = await save(); got.push(x); if (typeof x === 'string') break; assert.equal(x, i + 1, 'a file, and no line about it'); }
   assert.ok(got.length > 1, 'the first one had no room'); assert.match(got.at(-1), /no room.*made none/); await br.close(); return `${filled} long entries filled it, then ${got.length - 1} files, each with its line, and then none`; });
+await step('the very first start is cut off while the store lays out its places, after any of them: the next start is a first one, and keeps what is written', async () => {
+  // The library lays them out one by one, and only where there is none at all. With a single one the records got it, their journal found no room, and every start after that said that the records could not be opened.
+  for (let had = 1; had < 7; had++) {
+    const own = await playwright[kind].launchPersistentContext(mkdtempSync(join(tmpdir(), 'cut-'))), p = await own.newPage(); await p.goto(url.replace('page.html', 'none'));
+    await p.evaluate(async (n) => { let d = await navigator.storage.getDirectory(); for (const name of ['.vault', '.opaque']) d = await d.getDirectoryHandle(name, { create: true }); for (let i = 0; i < n; i++) await d.getFileHandle(`cut${i}`, { create: true }); }, had);
+    await p.goto(url); await until(p, () => window.now?.ready || (window.now?.trouble && window.now.trouble !== 'elsewhere'), `with ${had}: neither ready nor in trouble`); const now = await p.evaluate(() => window.now); assert.deepEqual([now.ready, now.first, now.trouble], [true, true, undefined], `with ${had} there`);
+    assert.ok((await p.evaluate(() => window.write('monsoon'))).ok); await p.reload(); await ready(p); assert.equal(await rows(p), 1); await own.close();
+  }
+});
 await step('a private window works', async () => { const br = await playwright[kind].launch(), p = await (await br.newContext()).newPage(); await p.goto(url); await ready(p); assert.ok((await p.evaluate(() => window.write('x'))).ok); assert.equal(await rows(p), 1); const f = await p.evaluate(() => window.now.forgets); await br.close(); return f ? 'no private storage: it says that it keeps nothing' : 'this browser gives it storage and does not tell that it will be wiped'; });
 server.close(); process.exit(failed ? 1 : 0);

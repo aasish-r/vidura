@@ -66,6 +66,16 @@ class Resting {
   regs(): Record<string, Reg> { const out: Record<string, Reg> = {}; for (let i = 0; i < this.names.length; i++) { const at = typeof this.at === 'string' ? this.at : this.at[i]; out[this.names[i]] = { at, src: at }; } return out; }
 }
 
+/** The fields that name another record. */
+const NAMES = new Set(['id', 'thing', 'parent', 'serves', 'about', 'holder', 'with', 'replaces', 'copyOf', 'instead', 'of']);
+/** The same record, where some others have another id now. Words are never touched. */
+function renamed<T>(x: T, now: (id: Id) => Id): T {
+  if (Array.isArray(x)) return x.map((y) => renamed(y, now)) as T; if (!x || typeof x !== 'object') return x;
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, typeof v === 'string' ? NAMES.has(k) ? now(v) : v : renamed(v, now)])) as T;
+}
+/** Is this the record with that name: `address`, or the one that took its place after it was forgotten. */
+export const goesBy = (id: Id | undefined, name: Id): boolean => id === name || (!!id && id.startsWith(`${name}~`));
+
 export class Store {
   recs = new Map<Id, Rec>();
   regs = new Registers();
@@ -104,7 +114,10 @@ export class Store {
   constructor(device: string, now: () => number) { this.device = device; this.now = now; }
 
   // ---------- reading
-  get = (id: Id): Rec | undefined => { const r = this.recs.get(id); return r && !r.gone ? r : undefined; };
+  get = (id: Id): Rec | undefined => { const r = this.recs.get(this.next(id)); return r && !r.gone ? r : undefined; };
+  /** Where a record with this name stands, or would be made. A forgotten id never comes back, so what is said again after it takes the next one:
+   *  `address`, then `address~2`. Whoever asks for `address` gets the one that is there now. See docs/decisions/063. */
+  next(id: Id): Id { if (!this.forgotten.has(id)) return id; const base = id.replace(/~\d+$/, ''); let n = +(id.match(/~(\d+)$/)?.[1] ?? 1), x = id; while (this.forgotten.has(x)) x = `${base}~${++n}`; return x; }
   /** The thing, or undefined. */
   find(id: Id | undefined): Thing | undefined { const r = id === undefined ? undefined : this.get(id); return r && isThing(r) ? r : undefined; }
   thing(id: Id): Thing { const t = this.find(id); if (!t) throw new Error('no such thing'); return t; }
@@ -115,9 +128,9 @@ export class Store {
   }
   *haps(): Generator<Happening> { for (const r of this.recs.values()) if (!r.gone && !isThing(r)) yield r; }
   /** Every happening that is an occurrence of this thing, hangs on it, or has an effect on it. */
-  touching(id: Id): Happening[] { return this.pick(this.byThing.get(id)) as Happening[]; }
+  touching(id: Id): Happening[] { return this.pick(this.byThing.get(this.next(id))) as Happening[]; }
   /** Every record this sentence, mail or note stands behind. */
-  witnessedBy(source: Id): Rec[] { return this.pick(this.bySource.get(source)); }
+  witnessedBy(source: Id): Rec[] { return this.pick(this.bySource.get(this.next(source))); }
   private pick(ids: Set<Id> | undefined): Rec[] { return [...ids ?? []].map((id) => this.recs.get(id)!).filter((r) => !r.gone); }
 
   /**
@@ -140,7 +153,7 @@ export class Store {
   /** The change this value was written by. */
   wrote(id: Id, f: string): Stamp | undefined { return this.regs.get(id)?.[f]?.at; }
   /** The changes that wrote this record, oldest first: when it was made, changed, taken back. */
-  writes(id: Id): Stamp[] { const out: Stamp[] = []; for (const c of this.log.values()) if (c.ops.some((o) => o.id === id)) out.push(c.at); return out.sort(); }
+  writes(name: Id): Stamp[] { const id = this.next(name), out: Stamp[] = []; for (const c of this.log.values()) if (c.ops.some((o) => o.id === id)) out.push(c.at); return out.sort(); }
 
   /** What this sentence, mail or note changed, in the order it came. Undoing something is not counted. */
   causedBy(source: Id): Change[] { return (this.made.get(source) ?? []).map((k) => this.log.get(k)!); }
@@ -156,8 +169,8 @@ export class Store {
 
   /** Write records as they should now be. Only the fields that differ become ops. When nothing differs, `at` is empty: no stamp is taken,
    *  nothing is written, and there is nothing to send. */
-  commit(by: Id, next: (Rec | { id: Id; gone: true })[], meta: { from?: Id; say?: string } = {}): Change {
-    this.hold(next); const ops: Op[] = [];
+  commit(by: Id, wanted: (Rec | { id: Id; gone: true })[], meta: { from?: Id; say?: string } = {}): Change {
+    const next = this.again(wanted); this.hold(next); const ops: Op[] = [];
     // A record named twice counts once, as it was named last. Two writes of one field under one stamp would end differently on different devices.
     for (const r of new Map(next.map((x) => [x.id, x])).values()) {
       const old = (this.recs.get(r.id) ?? {}) as Record<string, unknown>, neu = r as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
@@ -165,6 +178,16 @@ export class Store {
       for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(WORDS.has(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
     const c: Change = { at: ops.length ? this.stamp() : '', by, ...meta, ops }; this.receive(c); return c;
+  }
+
+  /** What a person says or does again after it was forgotten is new, and takes the next id, with whatever names it in the same change. What a source brings
+   *  again (a mail, a statement, the phone, something worked out about them) stays forgotten and is left out, so a change without ops says that nothing was kept. */
+  private again(wanted: (Rec | { id: Id; gone: true })[]): (Rec | { id: Id; gone: true })[] {
+    if (!this.forgotten.size) return wanted;
+    const anew = (r: Rec | { id: Id; gone: true }) => !r.gone && (('via' in r && (r.via === 'said' || r.via === 'sent')) || ('act' in r && r.act === 'do' && r.via === 'worked')), to = new Map(wanted.filter((r) => this.forgotten.has(r.id) && anew(r)).map((r) => [r.id, this.next(r.id)]));
+    // A new record that names a forgotten one means the one that stands there now. What was written before keeps what it named.
+    const now = (id: Id) => to.get(id) ?? (this.forgotten.has(id) && this.get(id) ? this.next(id) : id), only = (id: Id) => to.get(id) ?? id;
+    return wanted.filter((r) => !this.forgotten.has(r.id) || to.has(r.id)).map((r) => (r.gone ? r : renamed(r, this.recs.has(r.id) ? only : now)));
   }
 
   /** Nothing is written if one of the records would break a rule that it kept until now. What was broken before, by another device, can still be changed. */

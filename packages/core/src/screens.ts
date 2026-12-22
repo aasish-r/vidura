@@ -1,6 +1,6 @@
 // What stands behind the screens: each is a question over the same three records. Nothing here writes.
 import { isThing, type Day, type Happening, type Id, type Thing } from './schema.ts';
-import type { Store } from './store.ts';
+import { goesBy, type Store } from './store.ts';
 import { giveOf, opens, sideOf, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
@@ -30,11 +30,11 @@ export function day(w: World, d: Day) {
   };
 }
 /** The night ahead, as a rhythm draws it. */
-export const isNight = (s: Store, h: Happening) => { const t = h.thing && s.get(h.thing); return !!t && isThing(t) && t.serves === 'sleep'; };
+export const isNight = (s: Store, h: Happening) => { const t = h.thing && s.get(h.thing); return !!t && isThing(t) && goesBy(t.serves, 'sleep'); };
 /** The day being lived now: it opened when the last long sleep ended (R7, R6). */
 export function today(w: World): Day {
   const wakes = w.s.between(addDays(wallAt(w.now, w.zone).slice(0, 10), -2), wallAt(w.now, w.zone).slice(0, 10))
-    .filter((h) => h.state === 'done' && (h.when.minutes ?? 0) >= 180 && h.effects.some((e) => e.thing === 'sleep')).map((h) => ({ t: span(h.when, w.zone)![1], day: h.when.day })).sort((a, b) => a.t - b.t);
+    .filter((h) => h.state === 'done' && h.when.start && (h.when.minutes ?? 0) >= 180 && h.effects.some((e) => goesBy(e.thing, 'sleep'))).map((h) => ({ t: span(h.when, w.zone)![1], day: h.when.day })).sort((a, b) => a.t - b.t);
   return dayOf(w.now, w.zone, wakes);
 }
 

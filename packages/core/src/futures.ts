@@ -1,7 +1,7 @@
 // Two futures. A proposal goes in; out come worlds, each with what it writes, what it costs and what it does to each line.
 // Nothing here is saved until the person chooses. Choosing is one change, so it is one undo.
 import type { Day, Effect, Happening, Id, Proposal, Thing, When } from './schema.ts';
-import type { Store } from './store.ts';
+import { goesBy, type Store } from './store.ts';
 import { currencyOf } from './facts.ts';
 import { fresh, path, standing, type Path } from './lines.ts';
 import { search, starts, type Block, type Item } from './plan.ts';
@@ -65,7 +65,7 @@ export function weigh(w0: World, p: Proposal): Future {
   const all = [...s.between(addDays(today, -1), last).filter((h) => !w.plus?.some((x) => x.id === h.id)), ...(w.plus ?? [])].filter((h) => h.act === 'do' && h.state === 'planned' && !p.drop?.includes(h.id) && !p.move?.some((m) => m.id === h.id));
   const timed = all.flatMap((h) => { const x = span(h.when, zoneAt(h.when.day)); return x && x[1] > x[0] && x[1] > now && mine(s, h, w.me) ? [{ h, a: x[0], b: x[1], give: giveOf(s, h) }] : []; });
   const holds = timed.filter((t) => t.give === 'hold'); for (const t of holds) timed.splice(timed.indexOf(t), 1);
-  const isSleep = (h: Happening) => thingOf(s, h)?.serves === 'sleep';
+  const isSleep = (h: Happening) => goesBy(thingOf(s, h)?.serves, 'sleep');
 
   // 1. What the proposal itself puts in time, with the way there and back.
   const put: { a: number; b: number; name: string }[] = [];

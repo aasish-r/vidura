@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, digitsOf, type Effect, type Future, type Happening, type Id, isMoney, isNight, planWeek, type Rec, span, type Thing, wall } from '@vidura/core';
+import { addDays, canon, type Day, digitsOf, type Effect, type Future, type Happening, type Id, isMoney, isNight, planWeek, type Rec, span, type Thing, wall, goesBy } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent } from './answers/rows.ts';
@@ -71,7 +71,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
     if (into || day || (set.parent === null && t.role !== 'note')) return undefined;
     // What is known is not written over. The old line stays as history and is never used again.
     if (t.role === 'known' && ('text' in plain || 'name' in plain)) {
-      const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (t.id === 'address') return name === t.text ? undefined : [addressed(c, name)]; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
+      const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (goesBy(t.id, 'address')) return name === t.text ? undefined : [addressed(c, name)]; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
       return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing];
     }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;

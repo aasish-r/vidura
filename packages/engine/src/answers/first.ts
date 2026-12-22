@@ -1,6 +1,6 @@
 // The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
 // docs/design/first-week.md has the words and the order.
-import { addDays, type Day, dow, type Happening, type Id, isThing, noDay, type Rec, type Thing } from '@vidura/core';
+import { addDays, type Day, dow, type Happening, type Id, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
 import { addressAsked, count, danger, say, type Voice } from '@vidura/assistant';
 import { UNSORTED } from '@vidura/money';
 import type { Row } from '../api.ts';
@@ -95,7 +95,7 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
   }
   if (!phone) return typed(c, made);
   if (made.some((r) => !isThing(r) && r.state === 'planned' && r.give === 'fixed') && !c.s.find('reads:calendar') && open(c, 'calendar')) return { key: 'calendar', line: say(made.some((r) => !isThing(r) && /\b(doctor|dentist|clinic|hospital|scan|check-?up|physio)\b/i.test(r.text ?? '')) ? 'askCalendar' : 'askMeetings', {}, plain), button: L.offer.connect };
-  if (made.some((r) => !isThing(r) && r.effects.some((e) => e.thing === 'sleep' || e.thing === 'steps')) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
+  if (made.some((r) => !isThing(r) && r.effects.some((e) => goesBy(e.thing, 'sleep') || goesBy(e.thing, 'steps'))) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
   return typed(c, made);
 }
 /** Three payments typed by hand, from the fifth day on. */

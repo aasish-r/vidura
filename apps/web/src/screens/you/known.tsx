@@ -96,7 +96,7 @@ export function FactScreen({ at }: { at: Extract<Go, { to: 'fact' }> }) {
               <Pair><Button type="submit" look="main">{COPY.saveIt}</Button><Button onClick={() => { correcting.value = false; }}>{COPY.leaveIt}</Button></Pair>
             </form>
           ) : <div class="gutter-card two-ways"><Button look="main" onClick={() => { correcting.value = true; }}>{COPY.correctIt}</Button><Forget ask={v.ask} onYes={() => void forget()} /></div>}
-          {at.id !== 'address' && <div class="under"><Button look="text" onClick={() => void run({ do: 'always', id: at.id, on: !v.always }).then((d) => tell(d.line))}>{v.always ? COPY.offCard : COPY.putOnCard}</Button></div>}
+          {!/^address(~|$)/.test(at.id) && <div class="under"><Button look="text" onClick={() => void run({ do: 'always', id: at.id, on: !v.always }).then((d) => tell(d.line))}>{v.always ? COPY.offCard : COPY.putOnCard}</Button></div>}
           <FootNote>{v.foot}</FootNote>
         </>
       )}

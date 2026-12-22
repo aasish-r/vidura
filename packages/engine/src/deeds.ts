@@ -1,6 +1,6 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, balance, type Day, dayNo, dow, type Effect, type Happening, type Id, isThing, mins, pick, planWeek, type Rec, type Rule, sideOf, type Thing, wall, type Window } from '@vidura/core';
+import { addDays, balance, type Day, dayNo, dow, type Effect, type Happening, type Id, isThing, mins, pick, planWeek, type Rec, type Rule, sideOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
 import { type Deed, medicineIn, parseAmount, type When, type Who } from '@vidura/assistant';
 import { Draft, lastTime, moves, owedBy, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
@@ -81,7 +81,7 @@ class Filing {
     if (!make && !/^\p{Lu}/u.test(who.name)) return undefined;
     const p = this.thing('person', upper(who.name)); this.put(p); return p.id;
   }
-  private side(id: 'work' | 'personal'): Id { if (!this.d.get(id)) this.d.set({ id, role: 'side', name: id === 'work' ? 'Work' : 'Personal', ...this.mine }); return id; }
+  private side(id: 'work' | 'personal'): Id { if (!this.d.get(id)) this.d.set({ id, role: 'side', name: goesBy(id, 'work') ? 'Work' : 'Personal', ...this.mine }); return id; }
   private goalHere(): Id | undefined { const h = this.here, at = this.c.s.find(h && 'id' in h ? h.id : h?.to === 'notes' ? h.filter : undefined); return at && (at.role === 'goal' || at.role === 'project') ? at.id : undefined; }
   /** Said on a goal's page it belongs to the goal; on the page of a side, or of a task, to that side. */
   private parent(): Id {
@@ -211,7 +211,7 @@ class Filing {
     if (this.holds(x)) return;
     const { c } = this, w = x.when, day = this.lived(x), line = this.lineFor(x), n = x.measure?.n ?? (line?.line?.unit === 'min' ? this.minutes(w) : line && !x.measure ? 1 : undefined), effects: Effect[] = line && n !== undefined ? [{ thing: line.id, kind: 'reads', n, unit: line.line!.unit }] : [];
     const long = this.minutes(w) ?? (x.measure?.unit === 'min' ? x.measure.n : undefined);
-    if (line?.id === 'sleep' && n !== undefined) {                              // a night belongs to the day it ends on, and one night has one record
+    if (goesBy(line?.id, 'sleep') && n !== undefined) {                              // a night belongs to the day it ends on, and one night has one record
       const start = w.at ? wall(w.at >= '12:00' ? addDays(day, -1) : day, w.at) : undefined, old = c.s.touching('sleep').find((h) => h.when.day === day && h.state === 'done');
       this.put({ ...(old ?? this.hap({ text: 'Slept', when: { day } })), effects, when: { day, ...(start ? { start } : {}), minutes: n } }); return;
     }

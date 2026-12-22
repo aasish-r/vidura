@@ -1,6 +1,6 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Three writes at most, each whole: the words at once, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
-import { addDays, currencyOf as unitIn, type Day, facts, type Future, type Happening, type Id, instant, isTask, isThing, mins, type Proposal, type Rec, wall, type World, ways, weighty } from '@vidura/core';
+import { addDays, currencyOf as unitIn, type Day, facts, type Future, type Happening, type Id, instant, isTask, isThing, mins, type Proposal, type Rec, wall, type World, ways, weighty, goesBy } from '@vidura/core';
 import { again, type Answer, blank, type Hands, type Input, type JobName, type Me, type Named, type Option, type Query, say, sealed, settle, tongue, turn, type Voice, type Weighed, type Why, without } from '@vidura/assistant';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
@@ -189,12 +189,12 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   const changed = prev && r?.change && prev.when.day === c.today && !undone(c, r.change) ? causes(c, prev.id) : undefined, touched = changed && [...changed.made.map((x) => x.id), ...changed.changed.flatMap((x) => x.ops.map((q) => q.id))].map((x) => s.get(x)).filter((x): x is Rec => !!x && !(isThing(x) && ['person', 'side', 'line'].includes(x.role) && !(x.role === 'line' && x.target)));
   // A task and its day are two records and one thing to a person: the task is what "it" means.
   const it = touched?.find((x) => isThing(x)) ?? touched?.[0], last = it && nameFor(c, it.id), on = here && 'id' in here ? nameFor(c, here.id) : undefined, hours = things.find((t) => t.role === 'rhythm' && t.give === 'hold' && t.rule?.at && t.state !== 'dropped')?.rule;
-  const open = things.filter((t) => (isTask(t) || (t.role === 'rhythm' && t.serves !== 'sleep' && t.give !== 'hold') || t.role === 'goal') && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => ((b.made ?? '') + b.id < (a.made ?? '') + a.id ? -1 : 1));
+  const open = things.filter((t) => (isTask(t) || (t.role === 'rhythm' && !goesBy(t.serves, 'sleep') && t.give !== 'hold') || t.role === 'goal') && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => ((b.made ?? '') + b.id < (a.made ?? '') + a.id ? -1 : 1));
   const inCare = here?.to === 'care' || (here?.to === 'turn' && replyOf(s.get(here.id) as Happening | undefined)?.state === 'care');
   return {
     now: c.now, today: c.today, zone: o.zone, currency: currencyOf(s, o.locale, o.zone), country: countryOf(o.locale, o.zone), address: c.address, ...(name ? { name } : {}), people, places: things.filter((t) => t.role === 'place').map((t) => t.name),
     hours: hours ? `${hours.on?.length === 5 && !hours.on.includes(0) && !hours.on.includes(6) ? 'Monday to Friday' : (hours.on ?? []).map((d) => weekday(addDays('2026-12-20', d))).join(', ')} ${hours.at} to ${clockAt(mins(hours.at!) + (hours.minutes ?? 0))}` : '',
-    rules: things.filter((t) => !out.has(t.id) && t.always && t.state !== 'dropped' && !t.sealed && t.id !== 'address').map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
+    rules: things.filter((t) => !out.has(t.id) && t.always && t.state !== 'dropped' && !t.sealed && !goesBy(t.id, 'address')).map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
     ...(last ? { last: { ...last, text: r?.line ?? '' } } : {}), ...(on ? { here: on } : {}), ...(recent && r?.pending ? { asked: r.pending } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
   };
@@ -205,7 +205,7 @@ const clockAt = (m: number): string => `${String(Math.floor(m / 60) % 24).padSta
 const undone = (c: Ctx, at: string): boolean => c.s.undone(at);
 /** The newest change that can still be taken back, whatever made it. The words of a sentence are not a change: they stay. */
 function lastChange(c: Ctx): string | undefined {
-  const all = [...c.s.log.values()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return id === 'reads:went' || (!!r && !isThing(r) && r.act === 'said'); };
+  const all = [...c.s.log.values()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return goesBy(id, 'reads:went') || (!!r && !isThing(r) && r.act === 'said'); };
   return all.filter((x) => !x.undoes && !x.old && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
 }
 export function sealedLine(c: Ctx, kind: string, locked?: string): Rec { const at = sealedAt(c.s, kind); return { ...(at.thing ?? { id: at.id, role: 'known', name: SEALS[kind], about: c.w.me, by: c.w.me, via: 'said', made: c.now }), sealed: true, ...(locked ? { locked } : {}) }; }

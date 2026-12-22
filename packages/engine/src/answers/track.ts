@@ -1,4 +1,4 @@
-import { addDays, bucketOf, committed, dayNo, haveOwe, history, isMoney, ledger, nextBucket, path, spending, spendKinds, standing, type Day, type Happening, type Thing } from '@vidura/core';
+import { addDays, bucketOf, committed, dayNo, haveOwe, history, isMoney, ledger, nextBucket, path, spending, spendKinds, standing, type Day, type Happening, type Thing, goesBy } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import type { Bar, Card, Page, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -18,7 +18,7 @@ export function standingText(c: Ctx, t: Thing): string | undefined {
   const at = standing(c.s, t, c.today), u = t.line!.unit; if (!at) return undefined;
   if (at.is === 'balance') return t.line!.kind === 'loan' && at.v < 0 ? L.left(c.f.money(-at.v, u, { short: true })) : c.f.amount(at.v, u);
   if (at.is === 'best') return `${c.f.amount(at.v, u)} so far`;
-  if (at.is === 'mean') { const step = u === 'min' ? 5 : at.v >= 1000 ? 100 : 1; return `${c.f.amount(Math.round(at.v / step) * step, u)}${u === 'min' && t.id === 'sleep' ? '' : ' a day'}`; }
+  if (at.is === 'mean') { const step = u === 'min' ? 5 : at.v >= 1000 ? 100 : 1; return `${c.f.amount(Math.round(at.v / step) * step, u)}${u === 'min' && goesBy(t.id, 'sleep') ? '' : ' a day'}`; }
   if (at.is === 'total') return isMoney(u) ? `${c.f.money(at.v, u)} in ${c.f.month(c.today)}` : at.n ? `${c.f.number(at.v)} this month` : 'none noted this month';
   return c.f.amount(at.v, u);
 }
@@ -76,7 +76,7 @@ function twelveWeeks(c: Ctx, all: Happening[]): Pick<Card, 'weeks' | 'months'> {
 }
 /** An answer that was kept as a card, worked out again now. It counts by the same rules as the line itself. */
 function pinnedCard(c: Ctx, t: Thing): Card | undefined {
-  const a = t.ask!, line = c.s.find(a.thing); if (!line?.line) return undefined; const go = line.id === 'spending' || line.line.kind === 'spend' ? { to: 'entries' as const, ...(line.id === 'spending' ? {} : { line: line.id }) } : { to: 'line' as const, id: line.id };
+  const a = t.ask!, line = c.s.find(a.thing); if (!line?.line) return undefined; const go = goesBy(line.id, 'spending') || line.line.kind === 'spend' ? { to: 'entries' as const, ...(goesBy(line.id, 'spending') ? {} : { line: line.id }) } : { to: 'line' as const, id: line.id };
   if (a.of === 'level') return { id: t.id, name: t.name, value: standingText(c, line) ?? L.noneYet, ...(oldBalance(c, line) ? { note: oldBalance(c, line)! } : {}), go };
   const now = history(c.s, line, a.per, bucketOf(c.today, a.per), c.today)[0]?.v ?? null, during = a.per === 'month' ? `in ${c.f.month(c.today)}` : a.per === 'week' ? 'this week' : 'today';
   return { id: t.id, name: t.name, value: now === null ? L.noneNoted(during) : `${c.f.amount(now, line.line.unit)} ${during}`, go };
@@ -163,13 +163,13 @@ export function comingBody(c: Ctx, days = 400): Row[] {
 
 /** Where a week went: every minute once, and what nobody saw as its own part. The hours shown add up to the hours of the week. */
 export function weekTime(c: Ctx, from: Day, until: Day): { hours: number; bars: Bar[]; work: Bar[]; seen: boolean } {
-  const kinds = c.s.things('line').filter((t) => t.line!.kind === 'time' && !t.parent && !t.serves).sort((a, b) => (a.id === 'worktime' ? -1 : b.id === 'worktime' ? 1 : a.id < b.id ? -1 : 1)), top = [...c.s.things('line').filter((t) => t.id === 'sleep'), ...kinds];
+  const kinds = c.s.things('line').filter((t) => t.line!.kind === 'time' && !t.parent && !t.serves).sort((a, b) => (goesBy(a.id, 'worktime') ? -1 : goesBy(b.id, 'worktime') ? 1 : a.id < b.id ? -1 : 1)), top = [...c.s.things('line').filter((t) => goesBy(t.id, 'sleep')), ...kinds];
   const all = ledger(c.s, from, until, c.w.zone, (h) => top.find((t) => h.effects.some((e) => e.thing === t.id && e.kind === 'reads'))?.id, top.map((t) => t.id));
   // Sleep first and the rest by size, as a person looks for it. What nobody saw is always last.
-  const parts: { label: string; n: number; unseen?: true }[] = [...top.map((t) => ({ label: t.name, n: all[t.id], first: t.id === 'sleep' })).filter((x) => x.n).sort((a, b) => Number(b.first) - Number(a.first) || Math.round(b.n / 60) - Math.round(a.n / 60) || (a.label < b.label ? -1 : 1)).map(({ label, n }) => ({ label, n })), ...(all.unseen ? [{ label: L.notSeen, n: all.unseen, unseen: true as const }] : [])];
+  const parts: { label: string; n: number; unseen?: true }[] = [...top.map((t) => ({ label: t.name, n: all[t.id], first: goesBy(t.id, 'sleep') })).filter((x) => x.n).sort((a, b) => Number(b.first) - Number(a.first) || Math.round(b.n / 60) - Math.round(a.n / 60) || (a.label < b.label ? -1 : 1)).map(({ label, n }) => ({ label, n })), ...(all.unseen ? [{ label: L.notSeen, n: all.unseen, unseen: true as const }] : [])];
   const shown = wholeHours(parts.map((p) => p.n)), most = Math.max(...parts.map((p) => p.n), 1);
-  const inside = c.s.things('line').filter((t) => t.line!.unit === 'min' && !kinds.includes(t) && t.id !== 'sleep' && !t.serves), sub = new Map<Thing, number>();
-  for (const h of c.s.between(from, until)) if (h.state === 'done' && h.effects.some((e) => e.thing === 'worktime')) for (const e of h.effects) { const t = inside.find((x) => x.id === e.thing); if (t && e.unit === 'min') sub.set(t, (sub.get(t) ?? 0) + e.n!); }
+  const inside = c.s.things('line').filter((t) => t.line!.unit === 'min' && !kinds.includes(t) && !goesBy(t.id, 'sleep') && !t.serves), sub = new Map<Thing, number>();
+  for (const h of c.s.between(from, until)) if (h.state === 'done' && h.effects.some((e) => goesBy(e.thing, 'worktime'))) for (const e of h.effects) { const t = inside.find((x) => x.id === e.thing); if (t && e.unit === 'min') sub.set(t, (sub.get(t) ?? 0) + e.n!); }
   const w = [...sub].sort((a, b) => b[1] - a[1] || (a[0].id < b[0].id ? -1 : 1)), wh = wholeHours(w.map((x) => x[1]));
   return { hours: all.total / 60, seen: parts.some((p) => !p.unseen), bars: parts.map((p, i) => ({ label: p.label, share: p.n / most, text: hoursText(c, shown[i], p.n), ...(p.unseen ? { unseen: true as const } : {}) })), work: w.map(([t, n], i) => ({ label: t.name, share: n / w.reduce((all, x) => all + x[1], 0), text: hoursText(c, wh[i], n) })) };
 }
@@ -202,7 +202,7 @@ function trackPage(c: Ctx, page: Page): Track {
   }
   if (page === 'money') {
     const text = spendingText(c), bars = whereItWent(c, monthStart(c.today), c.today), have = haveOwe(c.s, c.today), line = monthLine(c), funds = c.s.things('line').filter((t) => t.line!.kind === 'fund' && mineAlone(t) && !aimed.has(t));
-    const lines = [...funds, ...linesOn(c, 'money').filter((t) => t.id !== 'spending' && t.line!.kind !== 'fund' && !aimed.has(t))].flatMap((t) => { const k = lineCard(c, t); return k ? [t.line!.kind === 'fund' && funds.length === 1 && monthlyInto(c, t) && !t.target ? putAway(c, t, k) : k] : []; });
+    const lines = [...funds, ...linesOn(c, 'money').filter((t) => !goesBy(t.id, 'spending') && t.line!.kind !== 'fund' && !aimed.has(t))].flatMap((t) => { const k = lineCard(c, t); return k ? [t.line!.kind === 'fund' && funds.length === 1 && monthlyInto(c, t) && !t.target ? putAway(c, t, k) : k] : []; });
     const entries = new Set(spendKinds(c.s).flatMap((k) => c.s.touching(k.id).filter((h) => h.state === 'done').map((h) => h.id))).size, drawing = entries < 3 ? undefined : spendingDrawing(c);
     const all: Card[] = [...(text ? [{ id: 'spending', name: 'Spending', value: text, bars, go: { to: 'entries' as const, line: 'spending' }, ...(entries < 3 ? { tooFew: L.tooFew(entries) } : {}), ...(drawing ? { drawing } : {}) }] : []), ...lines];
     const rows: Row[] = [...(text ?? entries ? [{ id: 'entries', name: L.everyEntry, go: { to: 'entries' as const } }] : []), ...(have.have.length || have.owe.length ? [{ id: 'have', name: 'Have and owe', go: { to: 'haveOwe' as const } }] : [])];
@@ -217,7 +217,7 @@ function trackPage(c: Ctx, page: Page): Track {
     return { ...empty, ...(line ? { line } : {}), groups: all.length ? [{ cards: all }] : [], medicines: [...today, ...loose], rows: record, coming: comingBody(c, 90), examples: all.length || kept.length ? [] : suggest(c, EXAMPLES.body) };
   }
   const [mon] = weekOf(c.today), last = weekTime(c, addDays(mon, -7), addDays(mon, -1)), week = last.seen ? last : weekTime(c, mon, c.today), name = last.seen ? 'Last week' : 'This week so far', span = last.seen ? L.lastWeek : L.soFar;
-  const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || t.id === 'screen'))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? L.goalIs(g.name) : undefined; return { ...k, ...(k.id === 'screen' ? { name: L.screenTime } : {}), ...(note ? { note } : {}) }; });
+  const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || goesBy(t.id, 'screen')))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? L.goalIs(g.name) : undefined; return { ...k, ...(goesBy(k.id, 'screen') ? { name: L.screenTime } : {}), ...(note ? { note } : {}) }; });
   const [a, b] = week.work, pair = a && b ? (a.share - b.share < 0.05 * a.share && a.text === b.text ? L.matched(...pairOf('Deep work', a, b), a.text, to(c.address)) : L.tookMore(a.label, a.text, b.label.toLowerCase(), b.text)) : undefined;
   const worked = week.bars.find((x) => x.label === c.s.find('worktime')?.name)?.text, seen: Card[] = week.seen ? [{ id: 'week', name, value: c.f.count(week.hours, 'hour', 'hours'), bars: week.bars, go: { to: 'track', page: 'time' } }, ...(week.work.length && worked ? [{ id: 'workhours', name: L.workHours(span), value: worked, bars: week.work, go: { to: 'track' as const, page: 'time' as const } }] : [])] : [];
   return { ...empty, ...(pair && last.seen ? { line: pair } : {}), groups: [...(seen.length ? [{ cards: seen }] : []), ...(lines.length ? [{ cards: lines }] : [])], examples: seen.length || lines.length ? [] : suggest(c, EXAMPLES.time, EXAMPLES.alone.time) };

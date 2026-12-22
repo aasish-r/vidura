@@ -1,6 +1,6 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
 import { sealedAt } from '../sealed.ts';
-import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing } from '@vidura/core';
+import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goesBy } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { spoken, upper, weekday } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
@@ -16,8 +16,8 @@ export const ON_CARD = 20;
 const facts = (c: Ctx): Thing[] => c.s.things('known').filter((t) => !t.sealed && !t.with);
 const live = (t: Thing) => t.state !== 'dropped';
 /** How a known line reads. The form of address is stored as the word itself. */
-export const factText = (c: Ctx, t: Thing): string => t.id === 'address' ? (t.text ? L.iCallYou(t.text) : L.noAddress) : t.name;
-export const cardLines = (c: Ctx): Thing[] => facts(c).filter((t) => live(t) && (t.always || t.id === 'address')).sort((a, b) => (a.id === 'address' ? -1 : b.id === 'address' ? 1 : (a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1));
+export const factText = (c: Ctx, t: Thing): string => goesBy(t.id, 'address') ? (t.text ? L.iCallYou(t.text) : L.noAddress) : t.name;
+export const cardLines = (c: Ctx): Thing[] => facts(c).filter((t) => live(t) && (t.always || goesBy(t.id, 'address'))).sort((a, b) => (goesBy(a.id, 'address') ? -1 : goesBy(b.id, 'address') ? 1 : (a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1));
 
 type Shelf = 'people' | 'goals' | 'money' | 'body' | 'work' | 'you' | 'other';
 const SHELVES: Shelf[] = ['people', 'goals', 'money', 'body', 'work', 'you', 'other'];
@@ -25,7 +25,7 @@ const SHELVES: Shelf[] = ['people', 'goals', 'money', 'body', 'work', 'you', 'ot
 function shelf(c: Ctx, t: Thing): Shelf {
   if (t.page === 'body') return 'body'; if (t.page === 'money') return 'money'; const a = c.s.find(t.about); if (!a || a.id === c.w.me) return 'you';
   if (a.role === 'person' || a.role === 'group') return 'people'; if (a.role === 'service' || a.page === 'money' || a.line?.kind === 'account' || a.line?.kind === 'spend') return 'money'; if (a.page === 'body') return 'body';
-  for (let p: Thing | undefined = a; p; p = c.s.find(p.parent)) { if (p.id === 'work') return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
+  for (let p: Thing | undefined = a; p; p = c.s.find(p.parent)) { if (goesBy(p.id, 'work')) return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
 }
 /** Where a line came from, in a few words. */
 export function whence(c: Ctx, t: Thing): string {
@@ -93,8 +93,8 @@ export const youViews: Impl<YouViews> = {
     const t = c.s.find(id); if (t?.role !== 'known' || t.sealed) return { text: '', about: '', from: { text: '' }, since: '', replaces: [], usedIn: [], always: false, source: '', words: '', ask: '', foot: '' };
     const src = t.from?.map((x) => c.s.get(x.id)).find((r) => !!r), go = goTo(c, src), was = c.s.find(t.replaces);
     return {
-      source: t.via === 'worked' ? L.workedOut : L.youToldMe, words: t.id === 'address' ? t.text ?? '' : t.name, ask: was ? L.forgetWithOld : L.forgetFact, foot: L.factFoot(c.place.kind, !!c.joined, !!src && isThing(src) && src.role === 'note'),
-      text: factText(c, t), about: t.about === c.w.me ? L.you : c.s.find(t.about)?.name ?? '', always: !!t.always || t.id === 'address', since: t.made ? `${c.f.day(t.made.slice(0, 10), { long: true }).replace(/^\S+ /, '')} ${t.made.slice(0, 4)}` : L.unknown,
+      source: t.via === 'worked' ? L.workedOut : L.youToldMe, words: goesBy(t.id, 'address') ? t.text ?? '' : t.name, ask: was ? L.forgetWithOld : L.forgetFact, foot: L.factFoot(c.place.kind, !!c.joined, !!src && isThing(src) && src.role === 'note'),
+      text: factText(c, t), about: t.about === c.w.me ? L.you : c.s.find(t.about)?.name ?? '', always: !!t.always || goesBy(t.id, 'address'), since: t.made ? `${c.f.day(t.made.slice(0, 10), { long: true }).replace(/^\S+ /, '')} ${t.made.slice(0, 4)}` : L.unknown,
       from: { text: t.via === 'worked' ? L.workedOut : src ? isThing(src) ? outsider(c, src) ? L.fromShared(src.name) : L.yourNote(src.name) : L.quote(src.text ?? '') : L.youToldMe, ...(go ? { go } : {}) },
       replaces: was ? [{ id: was.id, name: was.name, note: L.neverUsed }] : [], usedIn: usedBy(c, id).slice(0, 20).map((h) => ({ id: h.id, name: h.text ?? '', lead: shortDate(c, h.when.day), go: { to: 'turn', id: h.id } })),
     };
@@ -159,7 +159,7 @@ function outOf(c: Ctx, h: Happening): string[] {
 /** Everything an answer took, by record and by figure. The count under the answer is the length of this. */
 export function usedIn(c: Ctx, h: Happening): { card: Row[]; rows: Row[] } {
   const r = replyOf(h); if (!r?.sent?.length) return { card: [], rows: [] };
-  const card = r.sent.some((x) => x.job === 'weigh') ? cardLines(c).filter((t) => t.id !== 'address') : [], on = new Set(card.map((t) => t.id));
+  const card = r.sent.some((x) => x.job === 'weigh') ? cardLines(c).filter((t) => !goesBy(t.id, 'address')) : [], on = new Set(card.map((t) => t.id));
   const rows = [...new Set(r.uses ?? [])].filter((id) => !on.has(id)).map((id): Row => {
     const x = c.s.get(id), go = goTo(c, x); if (!x) return { id, name: L.goneSince };                    // it was used then, and has been forgotten since
     return { id, name: isThing(x) ? factText(c, x) : x.act === 'said' ? L.quote(x.text ?? '') : nameOf(c.s, x), note: isThing(x) ? x.role === 'known' ? whence(c, x) : L.kinds[x.role] ?? x.role : x.act === 'said' ? L.saidOn(spoken(c.f, x.when.day, c.today)) : dayRow(c, x).time?.from ?? c.f.day(x.when.day, { from: c.today }), ...(go ? { go } : {}) };

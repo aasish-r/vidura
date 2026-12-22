@@ -130,6 +130,9 @@ const BREAKS = [
   ["records: a paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "  if (lost) return 'sums'; ", "  void lost; ", '../money/unread', "an account: one unread row"],
   ["records: a card's paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "if (lost || (!ls.length && unreadIn(rows, p))) return 'sums';", "void unreadIn; void lost;", '../money/unread', "a card: unread rows"],
   ["records: a paper that shows no line it could read is a quiet month", 'packages/money/src/table.ts', "return rest.some((c) => /\\p{L}{3}/u.test(c.s))", "return false && rest.some((c) => /\\p{L}{3}/u.test(c.s))", '../money/unread', "a card: unread rows"],
+  ["records: said again after Forget is lost", 'packages/core/src/store.ts', "to = new Map(wanted.filter((r) => this.forgotten.has(r.id) && anew(r))", "to = new Map(wanted.filter((r) => this.forgotten.has(r.id) && anew(r) && false)", 'again', "said, forgotten, said again"],
+  ["records: a mail brings back what was forgotten", 'packages/core/src/store.ts', "r.via === 'said' || r.via === 'sent'", "r.via === 'said' || r.via === 'read'", 'again', "what a source brings again"],
+  ["records: a night without its hours breaks every page", 'packages/core/src/screens.ts', "h.state === 'done' && h.when.start && (h.when.minutes", "h.state === 'done' && (h.when.minutes", 'again', "without its hours"],
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

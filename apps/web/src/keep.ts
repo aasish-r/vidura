@@ -62,20 +62,37 @@ void locks?.request(lockOf(me), () => new Promise<void>(() => {})).catch(() => {
 /** Who this tab was before it was loaded again. Its end may be a moment away, so it is waited for longer than for a window that may well be open. */
 const before = (() => { try { const id = sessionStorage.getItem('window'); sessionStorage.setItem('window', me); return id; } catch { return null; } })();
 
+/** The phone shows one page at a time. Any other one there is on its way out, however long Android takes over that. In a browser it may well be a window that stays open. */
+const alone = 'Capacitor' in globalThis, LONG = 30_000;
+/** Pages that this one stands in the place of. They are known by their locks too: one of them may write its last words only after this one has looked for them. */
+async function makingRoom(): Promise<string[]> {
+  if (!alone || !locks) return before ? [before] : [];
+  const { held = [], pending = [] } = await locks.query(), start = lockOf('');
+  return [...held, ...pending].flatMap((l) => (l.name?.startsWith(start) && l.name !== lockOf(me) ? [l.name.slice(start.length)] : []));
+}
+
 /** What windows that are gone have left under names that begin so, the oldest first. A window that is open keeps its own.
- *  `take` puts each where it belongs now and hands `from` to `keep`, so that it leaves its old place in the same write: a page may be closed at any moment, and then the words stand in one place, never in none and never in two. false: they are not wanted any more. */
-export async function leftBehind<T extends { at: number }>(start: string, take: (left: T, from: string) => Promise<void> | false): Promise<void> {
-  const names = (await namesOf(start)).filter((n) => !n.endsWith(me)), windows = Map.groupBy(names, (n) => n.split(OWN)[1] ?? '');
-  const free: { name: string; value: T }[] = [], held: (() => void)[] = [];
-  await Promise.all([...windows].map(([id, theirs]) => new Promise<void>((looked) => {
-    const look = async () => { for (const name of theirs) { const value = await read<T>(name); if (value) free.push({ name, value }); } };
-    if (!id || !locks) { void look().then(looked); return; }
-    // Its lock is kept until all is taken over, so that two windows that open together do not both take it.
-    locks.request(lockOf(id), { signal: AbortSignal.timeout(id === before ? 1000 : 300) }, async () => { await look(); looked(); await new Promise<void>((yes) => { held.push(yes); }); }).catch(() => looked());
-  })));
-  try {
-    for (const { name, value } of free.sort((a, b) => a.value.at - b.value.at)) await (take(value, name) || keep(name, undefined));
-  } finally { for (const go of held) go(); }
+ *  `take` puts each where it belongs now and hands `from` to `keep`, so that it leaves its old place in the same write: a page may be closed at any moment, and then the words stand in one place, never in none and never in two. false: they are not wanted any more.
+ *  Answers when everything that can be had soon is taken over. `later` answers when the page before this one has ended at last and its words are here too. */
+export async function leftBehind<T extends { at: number }>(start: string, take: (left: T, from: string) => Promise<void | false> | false): Promise<{ later: Promise<void> }> {
+  const names = async () => (await namesOf(start)).filter((n) => !n.endsWith(me)), of = (n: string) => n.split(OWN)[1] ?? '';
+  /** Looks at the places of these windows. Answers with those that have not ended within that time. */
+  const round = async (ids: string[], wait: (id: string) => number | undefined): Promise<string[]> => {
+    const free: { name: string; value: T }[] = [], held: (() => void)[] = [], open: string[] = [];
+    await Promise.all(ids.map((id) => new Promise<void>((looked) => {
+      const look = async () => { for (const name of await names()) if (of(name) === id) { const value = await read<T>(name); if (value) free.push({ name, value }); } };
+      if (!id || !locks) { void look().then(looked); return; }
+      // Its lock is kept until all is taken over, so that two windows that open together do not both take it.
+      const ms = wait(id);
+      locks.request(lockOf(id), ms === undefined ? {} : { signal: AbortSignal.timeout(ms) }, async () => { await look(); looked(); await new Promise<void>((yes) => { held.push(yes); }); }).catch(() => { open.push(id); looked(); });
+    })));
+    try {
+      for (const { name, value } of free.sort((a, b) => a.value.at - b.value.at)) if (await take(value, name) === false) await keep(name, undefined);
+    } finally { for (const go of held) go(); }
+    return open;
+  };
+  const last = await makingRoom(), ids = [...new Set([...(await names()).map(of), ...last])], open = await round(ids, (id) => (id === before ? 1000 : 300));
+  return { later: round(open.filter((id) => last.includes(id)), () => (alone ? undefined : LONG)).then(() => {}) };
 }
 
 const next = new Map<string, unknown>();

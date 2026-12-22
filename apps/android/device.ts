@@ -410,14 +410,17 @@ if (byHand) {
     await start(); await example(); await wait(2000); const upright = await inTheWay(); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await wait(4000); await picture('18-side'); const side = await inTheWay(); sh('settings put system user_rotation 0'); await wait(2000);
     must(upright.room[0] > 0 && side.room.some((n) => n > 0), 'the page was told of no bars'); must(!upright.words.length && !side.words.length, JSON.stringify([upright, side])); return `room above, right, below, left: ${upright.room.join(', ')} upright, ${side.room.join(', ')} on its side`;
   });
-  await check('A new text size is there when the person comes back to the app, and the half-written sentence too', async () => {
+  for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`A new text size is there when the person comes back to the app, and the half-written sentence too${of > 1 ? `, ${n}` : ''}`, async () => {
     const line = () => page<number>("document.querySelector('.probe').offsetHeight"), words = 'Ask Amma about the', bar = "document.querySelector('.say textarea')";
     await start(); await example('#/tasks'); const before = await line(); await page(`(() => { const t = ${bar}; t.value = ${JSON.stringify(words)}; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`); await wait(500);
     sh('input keyevent 3'); await wait(1000); sh('settings put system font_scale 1.5'); await wait(1500);      // away in the phone's settings, and back
     try {
-      await start(); await drawn(); await wait(1500); const after = await line(); await picture('19-new-size');
+      await start(); await drawn();
+      // How long the words were away, by the page's own clock, and who else was still there: the page before may take its time to end.
+      const others = await page<number>("navigator.locks.query().then((q) => q.held.filter((l) => l.name.includes('vidura-demo@')).length - 1)"), away = Math.round(await until('the half-written sentence', 10, async () => await page<string>(`${bar}.value`) === words && await page<number>('performance.now()')));
+      await wait(1500); const after = await line(); await picture('19-new-size');
       must(after > before * 1.2, `a line is ${after} px high, and was ${before}`); const at = await page<string>('location.search + location.hash'); must(at === '?demo#/tasks', `it came back at ${at}`);
-      await until('the half-written sentence', 10, async () => await page<string>(`${bar}.value`) === words); return `a line was ${before} px high and is ${after}`;
+      must(await page<string>(`${bar}.value`) === words, 'the sentence is there and gone again'); return `a line was ${before} px high and is ${after}; the words were back after ${away} ms, and ${others} page${others === 1 ? '' : 's'} before it had not ended`;
     } finally { sh('settings put system font_scale 1.0'); await wait(1500); stop(); await start(); await example(); await page(`(() => { const t = ${bar}; t.value = ''; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`); await wait(500); }
   });
   /** Three pictures as fast as the phone itself can take them. */

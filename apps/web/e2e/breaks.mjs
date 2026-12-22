@@ -171,6 +171,8 @@ const BREAKS = [
   ['all windows share one place for a half sentence', 'src/say/draft.ts', 'HERE = mine(DRAFT)', 'HERE = DRAFT', 'half a sentence in one window outlives'],
   ['words from a closed window are in two places for a moment', 'src/keep.ts', 'await (take(value, name) || keep(name, undefined));', "await (take(value, '') || undefined); await keep(name, undefined);", 'half a sentence that is taken over'],
   ['words that could not be read are said to be back before they are', 'src/say/say.ts', 'await putBack({ text: s.text, at: s.at }, waitingAs(s)).catch(() => {});', '', 'when the rules do not load'],
+  ['a page that comes in place of another does not wait for its words', 'src/keep.ts', 'open.filter((id) => last.includes(id))', '[]', 'however long that one takes'],
+  ['the last words of the page before are not looked for', 'src/keep.ts', '(await names()).map(of), ...last]', '(await names()).map(of)]', 'that the page before writes late'],
   ['a window takes the words of one that is open', 'src/keep.ts', 'if (!id || !locks) {', 'if (id || !locks) {', 'keeps its half sentence to itself'],
   ['of two rewrites only the newer one is kept', 'src/rewrites.ts', '...(next ? [alone(next)] : [])', '', 'two rewrites of one note'],
   ['what is typed while Save is at work is lost', 'src/parts/rewrite.tsx', 'if (since.trim() === text.trim() || waiting(of) !== turn) {', 'if (since) {', 'letters typed into a note while Save'],

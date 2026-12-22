@@ -21,6 +21,8 @@ interface Version { at: Stamp; src: Stamp; v: unknown; under?: Stamp }
 /** at: who wins. src: which change this VALUE first came from. more: other versions of a person's words, still standing. dead: replaced before they arrived.
  * hides: on `gone`, the words it knew of. Words from a device it had not heard from keep the record in sight. */
 export interface Reg { at: Stamp; src: Stamp; more?: Version[]; dead?: Stamp[]; hides?: Stamp[]; under?: Stamp }
+/** The registers of a record that one change wrote: its stamp, and the names of the fields with a space between. */
+export type Written = [Stamp, string];
 export interface Snapshot { recs: Rec[]; regs: [Id, Record<string, Reg>][]; forgotten: Id[]; seen: [string, Stamp][]; floor?: [string, Stamp][] }
 /** What has been written since the last `drain`: which records, which entries of the log, and whether what this device has seen moved.
  * A snapshot can change no record and still move that. */
@@ -45,7 +47,13 @@ class Registers {
   private readonly all = new Map<Id, Record<string, Reg> | Resting>();
   private readonly shapes = new Map<string, readonly string[]>();
   private readonly open = new Set<Id>();
-  constructor(from: Iterable<[Id, Record<string, Reg>]> = []) { for (const [id, r] of from) this.all.set(id, this.close(r)); }
+  constructor(from: Iterable<[Id, Record<string, Reg> | Written]> = []) {
+    const known = new Map<string, readonly string[]>();
+    for (const [id, r] of from) if (Array.isArray(r)) {
+      let names = known.get(r[1]); if (!names) { const own = r[1].split(' '), key = own.join(); names = this.shapes.get(key) ?? own; this.shapes.set(key, names); known.set(r[1], names); }
+      this.all.set(id, new Resting(names, r[0]));
+    } else this.all.set(id, this.close(r));
+  }
   get size(): number { return this.all.size; }
   /** What comes back may be changed only after it was put in with `set`. */
   get(id: Id): Record<string, Reg> | undefined { const r = this.all.get(id); return r instanceof Resting ? r.regs() : r; }
@@ -104,7 +112,8 @@ export class Store {
   private asked = new Map<string, Happening[]>();
   private lists = new Map<Role | undefined, Thing[]>();
   private sums = new Map<string, unknown>();
-  private stale(): void { this.asked.clear(); this.lists.clear(); this.sums.clear(); }
+  /** `lists`: a thing was written. A happening leaves the lists of things as they are. */
+  private stale(lists = true): void { this.asked.clear(); if (lists) this.lists.clear(); this.sums.clear(); }
   /** Something worked out from the records alone, kept until the next write. What comes back is shared, so it is never changed. */
   once<T>(what: string, work: () => T): T { if (!this.sums.has(what)) this.sums.set(what, work()); return this.sums.get(what) as T; }
 
@@ -153,7 +162,7 @@ export class Store {
   /** The change this value was written by. */
   wrote(id: Id, f: string): Stamp | undefined { return this.regs.get(id)?.[f]?.at; }
   /** The changes that wrote this record, oldest first: when it was made, changed, taken back. */
-  writes(name: Id): Stamp[] { const id = this.next(name), out: Stamp[] = []; for (const c of this.log.values()) if (c.ops.some((o) => o.id === id)) out.push(c.at); return out.sort(); }
+  writes(name: Id): readonly Stamp[] { const id = this.next(name); return this.once(`writes ${id}`, () => { const out: Stamp[] = []; for (const c of this.log.values()) if (c.ops.some((o) => o.id === id)) out.push(c.at); return out.sort(); }); }
 
   /** What this sentence, mail or note changed, in the order it came. Undoing something is not counted. */
   causedBy(source: Id): Change[] { return (this.made.get(source) ?? []).map((k) => this.log.get(k)!); }
@@ -213,7 +222,7 @@ export class Store {
     if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
     if (c.forget) for (const id of c.forget) { this.erase(id); touched.add(id); }
     const ops = c.ops.filter((o) => !this.forgotten.has(o.id));
-    this.log.set(key, ops.length === c.ops.length ? c : { ...c, ops }); this.dirty.log.add(key); this.note(key, c);
+    this.log.set(key, ops.length === c.ops.length ? c : { ...c, ops }); this.dirty.log.add(key); this.note(key, c); this.stale(false);                 // also when every write in it lost: it is in the log all the same
     for (const o of ops) { this.apply(c.at, o); touched.add(o.id); this.dirty.recs.add(o.id); }
     this.regs.rest(); return touched;
   }
@@ -265,9 +274,9 @@ export class Store {
     if (gone !== !!this.recs.get(id)?.gone || !this.recs.has(id)) this.write(id, 'gone', gone || undefined);
   }
   private write(id: Id, f: string, v: unknown): void {
-    this.stale(); const old = this.recs.get(id), r = { ...(old ?? { id }) } as Record<string, unknown>;
+    const old = this.recs.get(id), r = { ...(old ?? { id }) } as Record<string, unknown>;
     if (drops(f, v)) delete r[f]; else r[f] = v;
-    if (INDEXED.has(f)) this.put(r as unknown as Rec, old); else this.recs.set(id, r as unknown as Rec);
+    if (INDEXED.has(f)) this.put(r as unknown as Rec, old); else { this.stale(isThing(r as unknown as Rec)); this.recs.set(id, r as unknown as Rec); }
   }
 
   /**
@@ -312,7 +321,7 @@ export class Store {
   // ---------- moving a whole life
   snapshot(): Snapshot { return { recs: [...this.recs.values()], regs: [...this.regs], forgotten: [...this.forgotten], seen: [...this.seen] }; }
   /** Start from what this device had saved. */
-  restore(s: Snapshot, log: Change[] = []): void {
+  restore(s: Omit<Snapshot, 'regs'> & { regs: [Id, Record<string, Reg> | Written][] }, log: Change[] = []): void {
     for (const r of s.recs) this.put(r);
     this.regs = new Registers(s.regs); this.forgotten = new Set(s.forgotten); this.seen = new Map(s.seen); this.floor = new Map(s.floor);
     for (const c of log) { const key = keyOf(c); this.log.set(key, c); this.note(key, c); }
@@ -366,7 +375,7 @@ export class Store {
       const regs = this.regs.get(id); if (!regs) continue;
       this.regs.set(id, Object.fromEntries(Object.entries(regs).map(([f, r]) => [f, { ...all(r), ...(r.more ? { more: r.more.map(all) } : {}) }]))); this.dirty.recs.add(id);
     }
-    for (const [k, c] of [...this.log]) if (to.has(c.at)) { const x = change(c); this.log.delete(k); this.log.set(keyOf(x), x); this.dirty.log.add(k).add(keyOf(x)); }
+    for (const [k, c] of [...this.log]) if (to.has(c.at)) { const x = change(c); this.stale(false); this.log.delete(k); this.log.set(keyOf(x), x); this.dirty.log.add(k).add(keyOf(x)); }
     this.regs.rest(); this.made.clear(); this.undoings.clear(); for (const [k, c] of this.log) this.note(k, c);
     let had = this.floor.get(old) ?? ''; for (const c of this.log.values()) if (deviceOf(c.at) === old && c.at > had) had = c.at;
     if (had) this.seen.set(old, had); else this.seen.delete(old);
@@ -396,7 +405,7 @@ export class Store {
   }
 
   // ---------- the index
-  private put(r: Rec, old = this.recs.get(r.id)): void { this.stale(); this.unindex(old); this.recs.set(r.id, r); this.index(r, true); }
+  private put(r: Rec, old = this.recs.get(r.id)): void { this.stale(isThing(r) || (!!old && isThing(old))); this.unindex(old); this.recs.set(r.id, r); this.index(r, true); }
   private unindex(r: Rec | undefined): void { if (r) this.index(r, false); }
   private index(r: Rec, on: boolean): void {
     const mark = (m: Map<string, Set<Id>>, k: string | undefined) => { if (k === undefined) return; const s = m.get(k); if (on) (s ?? m.set(k, new Set()).get(k)!).add(r.id); else if (s?.delete(r.id) && !s.size) m.delete(k); };

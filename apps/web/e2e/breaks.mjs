@@ -7,6 +7,8 @@ import path from 'node:path';
 const here = path.resolve(import.meta.dirname, '..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
+  ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/say.ts', 'void keep(DRAFT, text ?', 'void Promise.resolve(text ?', 'half-written sentence'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'void keep(waitingAs(s), s)', 'void Promise.resolve()', 'sent as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
@@ -34,7 +36,7 @@ const BREAKS = [
   // Notes, You and the page about privacy
   ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],
   ['a file on a note lies loose', 'src/say/hand.ts', '...(here ? { here } : {})', '...(here ? {} : { here })', 'stands on that note'],
-  ['the last button hides under a high bar', 'src/say/say-bar.tsx', "'--bar', `${row.current!.offsetHeight}px`", "'--bar', '48px'", ' NoteForget$', 'chromium-large'],
+  ['the last button hides under a high bar', 'src/say/say-bar.tsx', "'--bar', `${form.offsetHeight}px`", "'--bar', '48px'", ' NoteForget$', 'chromium-large'],
   ['forgetting does not ask', 'src/parts/words.tsx', 'onClick={() => setAsking(true)}', 'onClick={onYes}', 'changed and forgotten'],
   ['a corrected line is lost from view', 'src/screens/you/known.tsx', "if (d.go) go(d.go, { replace: true });", '', 'corrected on its page'],
   ['a line cannot be left out', 'src/screens/you/you.tsx', "{ do: 'wrong', answer, id: row.id, how }", "{ do: 'wrong', answer, id: answer, how }", 'left out of the next answer'],
@@ -46,8 +48,11 @@ const BREAKS = [
   ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'not measured are named'],
   ['lanes are laid after the goals and not under them', 'src/look/track.css', 'grid-auto-flow: column dense;', 'grid-auto-flow: column;', 'stands under its own goal'],
   ['a name lies on the line of now', 'src/parts/drawing.tsx', 'm.ahead && m.x > d.now + 0.03', 'm.ahead', 'lies on another: Money'],
+  ['December stands under October', 'src/look/track.css', '.weeks p span:not(:first-child, :last-child) { display: none; }', '', 'on one row', 'chromium-large'],
+  ['a month lies on Now', 'src/parts/drawing.tsx', 'top + high > line - high - 2', 'false', 'a month steps aside'],
+  ['two months lie on each other', 'src/parts/drawing.tsx', 'top + high > next', 'false', 'the later one is named'],
   ['the arrow says Track for Money', 'src/parts/frame.tsx', '? PAGES[p.page] : NAMES[p.to]', '? NAMES.track : NAMES[p.to]', 'arrow names'],
-  ['notes beside a line lie on each other', 'src/parts/drawing.tsx', 'out[i - 1] + high[i - 1] + 2 : 4', '0 : 4', 'lies on another'],
+  ['notes beside a line lie on each other', 'src/parts/drawing.tsx', 'for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + high[i - 1]);', 'for (const [i, m] of d.marks.entries()) out[i] = m.x * tall - 8;', 'lies on another'],
   ['a payment is sorted as something else', 'src/screens/track/records.tsx', 'void sort(o.key)', 'void sort(row.asks!.options[0].key)', 'answer sorts it'],
   ['an example is sent from an empty page', 'src/screens/track/index.tsx', 'onClick={() => offer(x)}', 'onClick={() => { location.hash = `#/turn/${x}`; }}', 'only fills the say bar'],
   ['the answer to a step has no Undo', 'src/screens/track/index.tsx', 'did.value.change && <Undo', 'false && <Undo', 'answer to a step'],

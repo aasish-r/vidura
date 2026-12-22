@@ -6,7 +6,9 @@ import type { Act } from '@vidura/assistant';
 import { type Rec, Store } from '@vidura/core';
 import * as fc from 'fast-check';
 import { createEngine, type Host } from '../src/host.ts';
+import { glimpse, load, save } from '../src/saved.ts';
 import { ALL } from './every-view.ts';
+import { nodeSql } from './node-sql.ts';
 
 const A = (d: Act['do'], more: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
 const NOW = Date.parse('2026-12-17T11:12:00Z');
@@ -57,4 +59,8 @@ test('a new record that names a forgotten one means the one that is there now, a
   let t = NOW; const s = new Store('a', () => ++t), line = { id: 'sleep', role: 'line' as const, name: 'Sleep', by: 'me', via: 'said' as const, line: { unit: 'min', shape: 'mean' as const, kind: 'body' as const } }, night = (id: string): Rec => ({ id, act: 'do', by: 'me', via: 'said', state: 'done', when: { day: '2026-12-17' }, effects: [{ thing: 'sleep', kind: 'reads', n: 400, unit: 'min' }] });
   s.commit('me', [line, night('n1')]); s.forget('sleep', 'me'); s.commit('me', [line, night('n2')]); s.commit('me', [night('n3')]); s.commit('me', [{ ...s.get('n1')!, text: 'x' } as Rec]);
   assert.deepEqual(s.touching('sleep').map((h) => h.id).sort(), ['n2', 'n3']);
+});
+test('the first look, before everything is read, knows it too', () => {
+  let t = NOW; const sql = nodeSql(), life = load(sql, () => ++t, () => 'aaaa'), s = life.store, address = (text: string): Rec => ({ id: 'address', role: 'known', name: 'How I am addressed', text, about: 'me', by: 'me', via: 'said' });
+  s.commit('me', [address('sir')]); s.forget('address', 'me'); s.commit('me', [address('madam')]); save(sql, life); assert.equal(glimpse(sql, '2026-12-17', () => NOW).find('address')?.text, 'madam');
 });

@@ -186,8 +186,9 @@ export function Answer({ t }: { t: Turn }) {
       {t.near && <div class="gutter"><Button look="text" class="near" onClick={() => void run({ do: 'choose', turn: t.id, key: 'care' })}>{t.near}</Button></div>}
       {t.unread === 'unasked' && status.value?.model === 'ask' && t.mayGo && <MayGo words={t.mayGo} onYes={() => { said.value = true; }} />}
       {said.value && !going && <Older />}
-      {t.unread === 'held' && t.state === 'kept' && <div class="gutter"><MakeTask turn={t.id} words={t.alone?.task} /></div>}
-      {t.alone && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try)}>{t.alone.try}</button></section>}
+      {t.unread === 'held' && t.state === 'kept' && <div class="gutter"><MakeTask turn={t.id} words={t.alone?.task} quiet={!!t.near} /></div>}
+      {/* Beside a heavy word no example stands: "Lunch 400" would read as if nobody had listened. */}
+      {t.alone && !t.near && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try)}>{t.alone.try}</button></section>}
       {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
       {t.care && <Care care={t.care} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}

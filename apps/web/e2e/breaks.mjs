@@ -187,6 +187,8 @@ const BREAKS = [
   ['a name is taken for a sentence', 'src/say/say.ts', "if (!said || beginning.value !== 'hello')", "if (said || beginning.value !== 'hello')", 'a name is typed'],
   ['nobody is told who would read it', 'src/parts/leave.tsx', '{w.who} <To', '<To', 'the day of Shanta'],
   ['the way to a person is not shown beside "Kept"', 'src/screens/say/turn.tsx', '{t.near && ', '{false && t.near && ', 'large enough for a finger'],
+  ['an example stands under a heavy word', 'src/screens/say/turn.tsx', '{t.alone && !t.near && ', '{t.alone && ', 'no example stands beside it'],
+  ['the task is the only button beside a heavy word', 'src/screens/say/turn.tsx', ' quiet={!!t.near}', '', 'a task is a quiet link behind it'],
   ['nobody is asked before words may go', 'src/screens/say/turn.tsx', "status.value?.model === 'ask' && t.mayGo", "status.value?.model === 'no' && t.mayGo", 'stands under the first sentence'],
   ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
   ['the no goes out of sight where the text is large', 'src/look/first.css', '.may-go { position: sticky;', '.may-go { position: static;', 'in sight at 390 by 780'],

@@ -91,6 +91,16 @@ test('a sentence nobody here can read, with a heavy word in it: the way to a per
   const near = page.getByRole('button', { name: /^If somebody is in danger/ }); await expect(near).toBeVisible(); expect((await near.boundingBox())!.height).toBeGreaterThanOrEqual(43); await near.click();
   await expect(page.getByText('I have told nobody.', { exact: false })).toBeVisible(); await expect(page.locator('a[href="tel:14416"]')).toBeVisible();
 });
+const HEAVY = 'since the wedding there is a lot of beating in that house', toHeavy = async (page: Page) => { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await expect(page.getByText('This I can read here:')).toBeVisible(); await tell(page, HEAVY); await expect(page.getByRole('button', { name: /^If somebody is in danger/ })).toBeVisible(); };
+test('the way to a person is there: no example stands beside it, and the next ordinary sentence has one again', async ({ page }) => {
+  await toHeavy(page); await expect(page.getByText('This I can read here:')).toHaveCount(0); await expect(page.locator('.works')).toHaveCount(0);
+  await tell(page, HARD); await expect(page.getByText('This I can read here:')).toBeVisible(); await expect(page.getByRole('button', { name: /^If somebody is in danger/ })).toHaveCount(0);
+});
+test('the way to a person is there: a task is a quiet link behind it, large enough to touch, and still makes one', async ({ page }) => {
+  await toHeavy(page); const near = page.getByRole('button', { name: /^If somebody is in danger/ }), task = button(page, 'Make it a task'), look = (l: typeof task) => l.evaluate((e) => { const s = getComputedStyle(e); return [s.borderTopWidth, s.backgroundColor, s.textDecorationLine, s.fontSize, s.color].join(' '); });
+  expect(await look(task)).toBe(await look(near)); const a = (await near.boundingBox())!, b = (await task.boundingBox())!; expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1); expect(b.height).toBeGreaterThanOrEqual(44); await task.click();
+  await expect(filed(page)).toHaveText(new RegExp(HEAVY, 'i')); await expect(button(page, 'Undo')).toBeVisible();
+});
 for (const [width, height, big] of [[320, 568, false], [360, 740, false], [390, 780, true], [320, 568, true]] as const) test(`the way to a person at ${width} by ${height}${big ? ' with large text' : ''}: it begins where the line above it does, and the say bar never covers it`, async ({ page }) => {
   if (big) await grow(page, 'large'); await page.setViewportSize({ width, height }); await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await tell(page, 'since the wedding there is a lot of beating in that house');
   const near = page.getByRole('button', { name: /^If somebody is in danger/ }); await expect(near).toBeVisible();

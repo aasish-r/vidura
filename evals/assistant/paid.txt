@@ -1,2 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as slips --ways today,sonnet-low-short,sonnet-low-lean --only choices-08,choices-13,health-01,money-10,several-04,n15,n42,n65,n69,q01,q24,h43,h40,j04,j11,j17,j38,j65,f24,n30,q73 --rounds 4 --max-dollars 0.75
+ask.mjs --as strict --ways sonnet-low-short --set must --rounds 4 --max-dollars 0.46

@@ -37,10 +37,10 @@ export const newLife = (): Host => {
   return createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job, input) => { await new Promise((r) => setTimeout(r, 250)); return model(job, input); } });
 };
 
-/** Her phone and her laptop. A demo has no vault, so these are only for the eyes. */
+/** Her laptop, on which the example is looked at, and her phone. A demo has no vault, so these are only for the eyes. */
 const HERS: NonNullable<ReturnType<NonNullable<Options['place']>>> = {
-  kind: 'web', vault: true, lock: 'here', copy: 'Last locked copy: 16:40.',
-  devices: [{ id: 'phone', name: 'Vidura on Android', note: 'This one', thisOne: true }, { id: 'laptop', name: 'Chrome on Linux', note: 'Since 3 December', thisOne: false }], ways: [{ id: 'passkey', name: 'Passkey', note: 'Since 3 December' }],
+  kind: 'web', vault: true, lock: 'passkey', copy: 'Last locked copy: 16:40.',
+  devices: [{ id: 'laptop', name: 'Chrome on Linux', note: 'This one', thisOne: true }, { id: 'phone', name: 'Vidura on Android', note: 'Since 3 December', thisOne: false }], ways: [{ id: 'passkey', name: 'Passkey', note: 'Since 3 December' }],
 };
 /** Her life at a moment. From Friday on she has lived Thursday's evening: she asked, she went, and she said how it was. */
 export async function demoLife(moment = THURSDAY): Promise<Host> {

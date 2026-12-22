@@ -139,7 +139,7 @@ export const MUTANTS: Mutant[] = [
   m('stops', ACCOUNT, 'one seed is left when the new one counts', 'for (let at = 0; at + 32 <= seeds.length; at += 32)', 'for (let at = 0; at < 32; at += 32)'),
   m('stops', ACCOUNT, 'what was changed here before the vault was made is not lost with an answer', "if (before) {", 'if (!code) {'),
   m('account', ACCOUNT, 'the new device sees for itself that it is in', "&& ++looks % 5) return undefined;", "&& ++looks) return undefined;"),
-  m('account', ACCOUNT, 'a new paper key ends the old one', 'v.sure([id]); await v.takeOut(', 'v.sure([id]); if (!id) await v.takeOut('),
+  m('account', ACCOUNT, 'a new paper key ends the old one', 'v.sure([id]); if (by || !isBound(v.ring, me)) await v.takeOut(', 'v.sure([id]); if (!id) await v.takeOut('),
   m('stops', ACCOUNT, 'and not before it is written down', "await v.takeOut(v.ring.unsure.filter((x) => x !== id));", "await v.takeOut([...v.ring.members.values()].filter((m) => m.kind === 'paper').map((m) => m.id));"),
   m('stops', ACCOUNT, 'the note at the door stands before the key is in the ring', "await v.letIn(memberEntry(v.ring.ring, h, 'paper', id));", "if (r) await this.#s.store.write({ slots: {} }); await v.letIn(memberEntry(v.ring.ring, h, 'paper', newMemberId()));"),
   // ---- the sizes of a change to a ring ----

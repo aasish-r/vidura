@@ -150,7 +150,7 @@ describe('the day\'s money', () => {
     await spend(100); await runInDurableObject(till() as never, ((o: Till) => o.take(1, 1_000, 20_000)) as never);
     expect(lines.map((l) => JSON.parse(l).event)).toEqual(['half']);
   });
-  test('costs two rows for a call', async () => {
+  test('costs three rows for a call, one of them its sum', async () => {
     model(); await ask();
     let rows = 0;
     await runInDurableObject(till() as never, ((o: { sql: SqlStorage }, s: DurableObjectState) => {
@@ -159,7 +159,7 @@ describe('the day\'s money', () => {
     }) as never);
     await ask(); await ask();
     await spent();
-    expect(rows).toBe(4);
+    expect(rows).toBe(6);
   });
 });
 

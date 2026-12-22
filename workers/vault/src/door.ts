@@ -1,12 +1,16 @@
 // One small object for the whole service. It holds the three things that exist before anyone is signed in: invites, the
 // locked notes that lead a paper key to its vault, and the mailboxes two devices meet in. Asking it for something it does
-// not have never writes a row.
+// not have never writes a row. Beside them stand three sums of people (docs/measuring/how.md): the door is told that somebody moved, and not who.
 import { DurableObject } from 'cloudflare:workers';
 import { TIMES } from '@vidura/sync/protocol';
+import { COST_STEPS, group, monthOf } from '@vidura/server';
 import type { Env } from './env.ts';
 
 const buf = (b: Uint8Array): ArrayBuffer => b.slice().buffer as ArrayBuffer;
 const same = (a: ArrayBuffer, b: Uint8Array): boolean => { const x = new Uint8Array(a); return x.length === b.length && x.every((v, i) => v === b[i]); };
+
+/** The word for invites of our own checks. Whoever comes with one is no person, and is counted nowhere. */
+export const CHECK = 'check';
 
 export class Door extends DurableObject<Env> {
   sql = this.ctx.storage.sql;
@@ -15,11 +19,16 @@ export class Door extends DurableObject<Env> {
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS invite(code BLOB PRIMARY KEY, until INTEGER NOT NULL, ring BLOB) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS note(name BLOB PRIMARY KEY, note BLOB NOT NULL) STRICT, WITHOUT ROWID;
-      CREATE TABLE IF NOT EXISTS box(name BLOB NOT NULL, slot TEXT NOT NULL, until INTEGER NOT NULL, body BLOB, PRIMARY KEY(name, slot)) STRICT, WITHOUT ROWID;`);
+      CREATE TABLE IF NOT EXISTS box(name BLOB NOT NULL, slot TEXT NOT NULL, until INTEGER NOT NULL, body BLOB, PRIMARY KEY(name, slot)) STRICT, WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS way(code BLOB PRIMARY KEY, how TEXT NOT NULL) STRICT, WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS people(month TEXT NOT NULL, step INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(month, step)) STRICT, WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS moved(month TEXT NOT NULL, what TEXT NOT NULL, how TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(month, what, how)) STRICT, WITHOUT ROWID;`);
   }
 
-  async invite(codes: Uint8Array[], until: number): Promise<void> {
-    for (const c of codes) this.sql.exec('INSERT OR IGNORE INTO invite VALUES(?, ?, NULL)', buf(c), until);
+  /** `how`: a word of the owner's for a whole batch, such as `friends`. It says which way people come, and goes with the invite. */
+  async invite(codes: Uint8Array[], until: number, how = ''): Promise<void> {
+    for (const c of codes) { this.sql.exec('INSERT OR IGNORE INTO invite VALUES(?, ?, NULL)', buf(c), until); if (how) this.sql.exec('INSERT OR IGNORE INTO way VALUES(?, ?)', buf(c), how); }
+    if (how !== CHECK) this.count('invited', how, codes.length);
     await this.wake(until);
   }
   /** One invite, one ring. The same ring may ask again for a day, because an answer can get lost on the way back. Then the
@@ -67,6 +76,33 @@ export class Door extends DurableObject<Env> {
     return row ? new Uint8Array(row.body) : 'wait';
   }
 
+  // --- Sums of people. Nothing here has an id, and nothing says when, beyond the month ---
+
+  private count(what: 'invited' | 'came' | 'left', how: string, n = 1): void { this.sql.exec('INSERT INTO moved VALUES(?, ?, ?, ?) ON CONFLICT DO UPDATE SET n = n + excluded.n', monthOf(Date.now()), what, how, n); }
+  /** Which way did the invite come that this code was? Its vault asks once, when it is made. False: a check of ours, and no person. */
+  came(code: Uint8Array): boolean {
+    const how = this.sql.exec<{ how: string }>('SELECT how FROM way WHERE code = ?', buf(code)).toArray()[0]?.how ?? '';
+    if (how === CHECK) return false; this.count('came', how); return true;
+  }
+  left(): void { this.count('left', ''); }
+  /** Somebody stands on another step of cost than before, or is here for the first time this month. */
+  step(month: string, from: number | null, to: number): void {
+    this.ctx.storage.transactionSync(() => {
+      if (from !== null) this.sql.exec('UPDATE people SET n = n - 1 WHERE month = ? AND step = ? AND n > 0', month, from);
+      this.sql.exec('INSERT INTO people VALUES(?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', month, to);
+    });
+  }
+  /** For the owner's page: months that are over. The number of people is a total and stands as it is; how they are spread is shown in groups of twenty and more. */
+  sums(): { months: { month: string; people: number; steps: (number | 'few')[]; invited: Record<string, number>; came: Record<string, number>; left: number }[] } {
+    const now = monthOf(Date.now()), [y, m] = now.split('-').map(Number), old = new Date(Date.UTC(y, m - 1 - 36, 1)).toISOString().slice(0, 7);
+    this.sql.exec('DELETE FROM people WHERE month < ?', old); this.sql.exec('DELETE FROM moved WHERE month < ?', old);
+    const people = this.sql.exec<{ month: string; step: number; n: number }>('SELECT * FROM people WHERE month < ?', now).toArray(), moved = this.sql.exec<{ month: string; what: string; how: string; n: number }>('SELECT * FROM moved WHERE month < ?', now).toArray();
+    return { months: [...new Set([...people, ...moved].map((r) => r.month))].sort().map((month) => {
+      const mine = people.filter((r) => r.month === month), of = (what: string) => Object.fromEntries(moved.filter((r) => r.month === month && r.what === what).map((r) => [r.how || 'no word', r.n]));
+      return { month, people: mine.reduce((n, r) => n + r.n, 0), steps: Array.from({ length: COST_STEPS.length + 1 }, (_, i) => group(mine.find((r) => r.step === i)?.n ?? 0)), invited: of('invited'), came: of('came'), left: moved.find((r) => r.month === month && r.what === 'left')?.n ?? 0 };
+    }) };
+  }
+
   private live(name: Uint8Array, now: number): number {
     return this.sql.exec<{ until: number }>("SELECT until FROM box WHERE name = ? AND slot = '' AND until > ?", buf(name), now).toArray()[0]?.until ?? 0;
   }
@@ -77,6 +113,7 @@ export class Door extends DurableObject<Env> {
   override async alarm(): Promise<void> {
     const now = Date.now();
     this.sql.exec('DELETE FROM invite WHERE until <= ?', now);
+    this.sql.exec('DELETE FROM way WHERE code NOT IN (SELECT code FROM invite)');
     this.sql.exec('DELETE FROM box WHERE until <= ?', now);
     const next = this.sql.exec<{ at: number | null }>('SELECT min(until) AS at FROM (SELECT until FROM invite UNION ALL SELECT until FROM box)').one().at;
     if (next !== null) await this.ctx.storage.setAlarm(next);

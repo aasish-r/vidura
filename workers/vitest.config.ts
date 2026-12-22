@@ -4,12 +4,12 @@ import { defineConfig, defineProject } from 'vitest/config';
 
 // Made for the tests and used nowhere else.
 const bindings = {
-  ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use',
+  ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use', COUNT_KEY: 'a counting key that only the tests use',
   VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}',
 };
 const relay = (name: string, include: string[], vars: object) => defineProject({
   root: `${import.meta.dirname}/relay`,
-  plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { bindings: { TICKET_KEY: bindings.TICKET_KEY, ...vars } } })],
+  plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { bindings: { TICKET_KEY: bindings.TICKET_KEY, COUNT_KEY: 'a counting key that only the tests use', ...vars } } })],
   test: { name, include },
 });
 const vault = (name: string, include: string[], more: object = {}, vars: object = {}) => defineProject({
@@ -21,10 +21,10 @@ const vault = (name: string, include: string[], more: object = {}, vars: object 
 export default defineConfig({
   test: {
     projects: [
-      vault('vault', ['test/{vault,rules,sync}.workerd.test.ts']),
+      vault('vault', ['test/{vault,rules,sync,people}.workerd.test.ts']),
       vault('vault on R2', ['test/r2.workerd.test.ts'], { r2Buckets: ['BUCKET'] }, { FILES: 'r2' }),
       vault('vault, after the move', ['test/move.workerd.test.ts'], {}, { APP_HOST: 'vidura.day', ALSO_HOSTS: 'vidura-app.pages.dev' }),
-      relay('relay', ['test/relay.workerd.test.ts'], { MODEL_KEY: 'a model key that only the tests use' }),
+      relay('relay', ['test/{relay,sums,tally}.workerd.test.ts'], { MODEL_KEY: 'a model key that only the tests use' }),
       relay('relay without a key', ['test/resting.workerd.test.ts'], {}),
     ],
   },

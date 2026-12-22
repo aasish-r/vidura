@@ -18,6 +18,7 @@ export interface Env {
   ID_KEY: string;               // secret, 32 bytes as base64url: signs vault ids and challenges
   TICKET_KEY: string;           // secret, shared with the relay
   OWNER_KEY: string;            // secret: makes invites
+  COUNT_KEY?: string;           // secret, shared with the relay: reads sums, and opens nothing else. Without it nobody can
   VAPID: string;                // secret: the Web Push key, a P-256 JWK
 }
 export const hosts = (env: Env): string[] => [env.APP_HOST, ...env.ALSO_HOSTS.split(' ').filter(Boolean)];

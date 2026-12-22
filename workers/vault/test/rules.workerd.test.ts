@@ -219,7 +219,7 @@ test('rows written by each step', async () => {
   await count('a stranger asks for what is not there (door)', async () => { await call('find', { name: rand(16) }); await call('linkGet', { name: rand(16), slot: 'old1' }); await call('linkPut', { name: rand(16), slot: 'old1', body: rand(9) }); }, door());
   expect(got).toEqual({
     'sign in': 1, 'push one box, the first ever': 2, 'push it again': 0, 'push one box': 2, 'push 100 boxes': 101, pull: 0, 'fold 102 boxes into 6 parts': 110,
-    'add a holder and sign it in': 4, '50 tickets': 1, 'set the push address': 1, 'one reminder': 2, 'a later reminder': 1, 'one part of a file': 1,
+    'add a holder and sign it in': 4, '50 tickets': 2, 'set the push address': 1, 'one reminder': 2, 'a later reminder': 1, 'one part of a file': 1,
     'open a mailbox (door)': 2, 'leave a note (door)': 1, 'fetch a note (door)': 0, 'a stranger asks for what is not there (door)': 0,
   });
 });

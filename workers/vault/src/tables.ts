@@ -19,5 +19,9 @@ export const STEPS = [`
   -- What today's allowance has given out.
   CREATE TABLE allow  (one INTEGER PRIMARY KEY, day INTEGER NOT NULL, read INTEGER NOT NULL, words INTEGER NOT NULL, paper INTEGER NOT NULL,
                        holders INTEGER NOT NULL, links INTEGER NOT NULL) STRICT;
+`, `
+  -- What this month's tickets cost on average, in hundredths of a cent, and the step the door was told. One row, written over when a month begins. Without the row nobody is counted here: a check of ours.
+  CREATE TABLE month  (one INTEGER PRIMARY KEY, month TEXT NOT NULL, weight INTEGER NOT NULL, step INTEGER) STRICT;
+  INSERT INTO month VALUES(1, '', 0, NULL);
 `];
 export const PART = 1000, RING = 1_000_000, REMIND = 2 ** 32;

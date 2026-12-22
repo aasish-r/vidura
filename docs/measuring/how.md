@@ -7,7 +7,7 @@ By O1, 22 December 2026. What has to be answered is O2's ([decisions](decisions.
 - **The servers keep sums and no events.** The relay adds each model call to the sum of its hour. The vault tells one shared place only that somebody has moved from one step of cost to the next.
 - **A device that said yes sends one tiny answer a week.** It is either "still here after so many days" or the yes or no to one question from a public list.
 - **Each yes or no is turned round one time in four, by chance, on the device.** So one answer proves nothing about the person who sent it, not even to us. Over many answers the chance can be taken out again.
-- **Words go only by the person's own tap,** after they have seen exactly those words. They are kept for 90 days, without a place in any vault.
+- **Words go only by the person's own tap,** after they have seen exactly those words. They go with the third month after they came, and stand in no vault.
 - **Small groups are not given out.** The server holds them back; the page does not have to.
 
 ## What there is already, and what is missing
@@ -35,7 +35,7 @@ No cron job is needed. A sum is made when something happens, and old hours are f
 
 ## 1. What it costs
 
-**By request.** In the relay's till, for each hour, job, version and model: calls; tokens in, written to the cache, read from it, and out; dollars; how it ended (answered, late, busy, refused, garbled, broken); and how long it took, as counts in eleven steps, from which the middle can be read, with the slowest. Never a word, a ticket or an address. After eight days the hours become days, because with a few people "one `recall` at three at night" is somebody. Days are kept for 400 days. A call turned away before it reaches the model by a ticket that is not ours writes nothing, or a stranger could fill the database. Limits reached ("the day's money is gone") are counted in memory and written with the next call, for the same reason.
+**By request.** In the relay's till, for each hour, job, version and model: calls; tokens in, written to the cache, read from it, and out; dollars; how it ended (answered, late, busy, refused, garbled, broken); and how long it took, as counts in eleven steps, from which the middle can be read, with the slowest. Never a word, a ticket or an address. After eight days the hours become days, by the first call or look after that, because with a few people "one `recall` at three at night" is somebody. Days are kept for 400 days. A call turned away before it reaches the model by a ticket that is not ours writes nothing, or a stranger could fill the database. Limits reached ("the day's money is gone") are counted in memory and written with the next call, for the same reason.
 
 **By person.** The vault counts tickets **given**, and a device takes them in handfuls: 50 for reading, 5 for a worded answer, 20 for papers. So the vault does not know what a person used, only the most it can have been. Three ways:
 
@@ -92,9 +92,9 @@ The third is taken. The rules, all on the device:
 One form with one box, on the page that says what leaves. It shows the words with names and numbers swapped out, in a field that can be changed. What stands there when "Send" is tapped is what goes, with the kind (a wish, or a word about Vidura) and where it is used.
 
 - **It uses one of the day's reading tickets**, as any question does. So a stranger without an invite cannot fill the box, and nobody can send more than a few.
-- 400 characters. 200 a day from everybody together. When it is full, the device says so and keeps the words.
+- 400 characters, none of them invisible. 200 a day from everybody together. When it is full, the device says so and keeps the words.
 - The device refuses to send a sentence with a sealed number in it, one that the care page answers, or one about a medicine, and says so. After a sentence of that kind Vidura does not offer to pass anything on.
-- On the server: random number, month, kind, where, words. **Deleted after 90 days**, by an alarm and not only when somebody looks. Cloudflare's recovery copy lasts 30 days more.
+- On the server: random number, month, kind, where, words. **Deleted with the third month after they came**, after 92 days at most, by an alarm and not only when somebody looks. Cloudflare's recovery copy lasts 30 days more.
 - **The words are data.** They leave the server as JSON strings without control characters, in a file apart from the numbers. Whoever groups them, a person or a model, gets them as something to sort and never as something to obey, and nothing they say may start an act. A group is counted only from five.
 
 ## 4. The sums, and one file
@@ -118,7 +118,7 @@ One form with one box, on the page that says what leaves. It shows the words wit
 | **Cost by request** | How many calls of each kind in an hour, by the owner of the server | The owner, at three at night with ten people | Hours become days after eight days. The log has said more for seven days already | Somebody learns that somebody asked something |
 | **Cost by person** | One number for a month in each vault; by everybody who reads the page: how many people stand on a step | The owner, who can open the vault's database | It says less than the tickets of the day, which are there already. It goes with the month | It is known how much a vault used, and not for what |
 | **The weekly answer** | One yes or no, by our own server | Our server, by noting address and time beside the answer | The front takes the address off. The coin. Once a year | Three to one that one thing is true of whoever sent it |
-| **Words** | What somebody chose to send | Whoever breaks into the box; a sender who writes orders for a model | Masked, seen, sent by hand, 90 days, read only with a key of its own | The words of 90 days are out, without names we know of |
+| **Words** | What somebody chose to send | Whoever breaks into the box; a sender who writes orders for a model | Masked, seen, sent by hand, three months, read only with a key of its own | The words of three months are out, without names we know of |
 | **The export** | The table above | Whoever has the key `COUNT_KEY` | It opens sums and words and nothing else: no invites, no vaults | The same as the private page being read |
 
 ## Attacking it

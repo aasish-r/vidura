@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { type Member, type Ring, RingError, type Signed, b64, epochOf, equal, nextRing, packRing, sessionOf, signInOk, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
-import { log, makeTicket, today, where } from '@vidura/server';
+import { WEIGHT, log, makeTicket, monthOf, stepOf, today, where } from '@vidura/server';
 import { Refused, Status, answer, read, told } from './answer.ts';
 import { boxSum, takeFold, takePush } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
@@ -45,8 +45,8 @@ export class Vault extends DurableObject<Env> {
   // --- Coming in: called by the Worker, which has checked the vault's id -----------------------------------------------
 
   /** The invite is spent and the changes are checked. A second call with the same ring is a lost answer, and changes nothing. */
-  begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }): void {
-    if (this.made) return;
+  begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }): boolean {
+    if (this.made) return false;
     this.upgrade(0);
     this.ctx.storage.transactionSync(() => {
       [vault, sealed].forEach((r, w) => {
@@ -54,6 +54,21 @@ export class Vault extends DurableObject<Env> {
         if (r.ring) this.sql.exec('INSERT INTO holders VALUES(?, ?)', w, buf(r.ring));
       });
     });
+    return true;
+  }
+  /** A check of ours, and no person: it is left out of every sum. */
+  uncounted(): void { this.sql.exec('DELETE FROM month'); }
+  /**
+   * Somebody was here this month, and `more` was given out to them. The door is told when that moves them to another step of cost: which step, and not who.
+   * Nobody waits for this, and nothing fails because of it.
+   */
+  private counted(more = 0): void {
+    try {
+      const month = monthOf(Date.now()), row = this.rows<{ month: string; weight: number; step: number | null }>('SELECT month, weight, step FROM month')[0]; if (!row) return;
+      const here = row.month === month, weight = (here ? row.weight : 0) + more, step = stepOf(weight); if (here && !more) return;
+      this.sql.exec('UPDATE month SET month = ?, weight = ?, step = ?', month, weight, step);
+      if (!here || step !== row.step) this.ctx.waitUntil(doorOf(this.env).step(month, here ? row.step : null, step).catch((e: unknown) => { log({ event: 'error', route: 'counted', code: where(e), ms: 0, version: 1 }); }));
+    } catch (e) { log({ event: 'error', route: 'counted', code: where(e), ms: 0, version: 1 }); }
   }
 
   /** The Worker has checked that the challenge is ours, for this vault, and fresh. `used` is its random part. */
@@ -72,6 +87,7 @@ export class Vault extends DurableObject<Env> {
       this.sql.exec(`DELETE FROM session WHERE since < ? OR (since < ? AND member = ? AND keep NOT IN
         (SELECT keep FROM session WHERE member = ? ORDER BY since DESC LIMIT 2))`, now - TIMES.session, now - TIMES.challenge, member, member);
       this.sql.exec('INSERT INTO session VALUES(?, ?, ?, ?)', buf(keep), buf(used), member, now);
+      this.counted();
       return 'ok';
     });
   }
@@ -148,6 +164,7 @@ export class Vault extends DurableObject<Env> {
     tickets: async ({ kind }) => {
       const most = Number({ read: this.env.LIMIT_READ, words: this.env.LIMIT_WORDS, paper: this.env.LIMIT_PAPER }[kind]);
       const got = this.spend(kind, { read: 50, words: 5, paper: 20 }[kind], most), day = today(Date.now());
+      this.counted(got * WEIGHT[kind]);
       return { day, tickets: await Promise.all(Array.from({ length: got }, () => makeTicket(this.env.TICKET_KEY, day, kind))) };
     },
     endpoint: async ({ url }, who) => {
@@ -380,6 +397,7 @@ export class Vault extends DurableObject<Env> {
     this.fresh(who);
     const paper = this.paper();
     if (paper) await doorOf(this.env).drop(paper);
+    if (this.rows('SELECT 1 FROM month').length) await doorOf(this.env).left();
     await this.files.drop();
     for (const ws of this.ctx.getWebSockets()) ws.close(4001, 'signed out');
     this.made = false;

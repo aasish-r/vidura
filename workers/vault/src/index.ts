@@ -19,7 +19,7 @@ export default {
   async fetch(req, env): Promise<Response> {
     const started = Date.now(), name = new URL(req.url).pathname.replace(/^\/v1\//, '');
     // Only names from our own list reach the log: a path is something a stranger wrote.
-    const route = name === 'live' || name === 'invites' || isCall(name) ? name : 'none';
+    const route = name === 'live' || name === 'invites' || name === 'people' || isCall(name) ? name : 'none';
     let out: Response, event = 'ok';
     try { out = await answerTo(route, req, env); } catch (e) {
       const said = told(e);
@@ -45,6 +45,7 @@ async function answerTo(name: string, req: Request, env: Env): Promise<Response>
   }
   if (req.method !== 'POST') throw new Status(404);
   if (name === 'invites') { await notTooFast(env.BY_ADDRESS, addressOf(req)); return invites(req, env); }
+  if (name === 'people') { await notTooFast(env.BY_ADDRESS, addressOf(req)); if (!await holds(env, req.headers.get('x-count'), env.COUNT_KEY)) throw new Status(404); return Response.json(await doorOf(env).sums(), { headers: { 'cache-control': 'no-store' } }); }
   if (!isCall(name)) throw new Status(404);
   if (OPEN.has(name)) { await notTooFast(env.BY_ADDRESS, addressOf(req)); return answer(await open[name as Open](await read(req, name) as never, env)); }
   // Signed in: the token names the vault. Its body is passed on unread.
@@ -66,7 +67,9 @@ const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
     // The invite is spent only once everything else is known to be right.
     if (!await doorOf(env).redeem(inviteCodeHash(m.code), unb64(vault.ring))) throw new Refused('code');
     const id = makeVaultId(idKey(env), vault.ring);
-    await vaultOf(env, id).begin({ changes: m.ring, ring: packRing(slim(vault)) }, { changes: m.sealed, ring: sealed && packRing(slim(sealed)) });
+    const made = await vaultOf(env, id).begin({ changes: m.ring, ring: packRing(slim(vault)) }, { changes: m.sealed, ring: sealed && packRing(slim(sealed)) });
+    // The door learns that one more came, and which word the owner gave that batch of invites. A lost answer that is asked for again counts once.
+    if (made && !await doorOf(env).came(inviteCodeHash(m.code))) await vaultOf(env, id).uncounted();
     return { vault: id };
   },
   async challenge({ vault }, env) {
@@ -104,17 +107,20 @@ async function checked(changes: Signed[]): Promise<Ring> {
   return ring!;
 }
 
+/** Is this the key? Compared as signatures, which takes the same time whatever was sent. */
+async function holds(env: Env, shown: string | null, key: string | undefined): Promise<boolean> {
+  const sign = (s: string) => mac(env.ID_KEY, 'vidura/1/owner', new TextEncoder().encode(s));
+  return (key?.length ?? 0) >= 32 && same(await sign(shown ?? ''), await sign(key!));
+}
 /** Only the owner of the service makes invites, with a key that is nowhere in the app. Not part of the protocol. */
 async function invites(req: Request, env: Env): Promise<Response> {
   if (!(env.OWNER_KEY?.length >= 32)) throw new Error('secret missing');
-  // Compared as signatures, which takes the same time whatever was sent.
-  const sign = (s: string) => mac(env.ID_KEY, 'vidura/1/owner', new TextEncoder().encode(s));
-  if (!same(await sign(req.headers.get('x-owner') ?? ''), await sign(env.OWNER_KEY))) throw new Status(404);
+  if (!await holds(env, req.headers.get('x-owner'), env.OWNER_KEY)) throw new Status(404);
   let m: unknown;
   try { m = decode(await body(req, 100)); } catch { throw new Refused('bad'); }
-  const { count, days } = (m ?? {}) as Record<string, unknown>, whole = (v: unknown, max: number): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) <= max;
-  if (!whole(count, 50) || !whole(days, 60)) throw new Refused('bad');
+  const { count, days, how = '' } = (m ?? {}) as Record<string, unknown>, whole = (v: unknown, max: number): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) <= max;
+  if (!whole(count, 50) || !whole(days, 60) || typeof how !== 'string' || !/^[a-z]{0,20}$/.test(how)) throw new Refused('bad');
   const codes = Array.from({ length: count }, newInviteCode);
-  await doorOf(env).invite(codes.map(inviteCodeHash), Date.now() + days * 86_400_000);
+  await doorOf(env).invite(codes.map(inviteCodeHash), Date.now() + days * 86_400_000, how);
   return answer({ codes });
 }

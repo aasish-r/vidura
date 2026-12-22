@@ -18,3 +18,7 @@ test-results/
 .claude/settings.local.json
 apps/web/pictures/
 evals/assistant/.spent.json
+
+# Real numbers of the owner, and what people told us
+/sums.json
+/words.json

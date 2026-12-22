@@ -12,6 +12,6 @@
 
 **Why.** The promise has to hold against our own server too. It can always see from where and when a message comes, so what must be worthless is the message. The price: four times as many people for the same certainty, and no answer about what goes with what. With few people we ask them, which is better anyway.
 
-**New on the server:** one number for the month in each vault; sums at the door and in the relay; words that people send, for 90 days; one secret, `COUNT_KEY`, which reads sums and words and nothing else.
+**New on the server:** one number for the month in each vault; sums at the door and in the relay; words that people send, for three months at most; one secret, `COUNT_KEY`, which reads sums and words and nothing else.
 
 **What would change our mind.** A second party that runs half of the adding. Or a decision that hangs on two answers of one person: then one question that asks for both, and not a longer message.

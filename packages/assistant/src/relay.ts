@@ -72,11 +72,13 @@ export function reply(message: Message): { out: unknown } | { no: 'refused' | 'g
 /** Dollars per million tokens: input, cache write, cache read, output. From platform.claude.com, 21 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
 const PRICE: Record<Job['model'], [number, number, number, number]> = { 'claude-haiku-5-5': [0.1, 0.125, 0.01, 0.5], 'claude-sonnet-5-6': [2, 2.5, 0.1, 10] };
 export interface Usage { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }
-/** What a call cost, in units of a hundredth of a cent, rounded up. */
-export function units(name: JobName, u: Usage): number {
+/** What a call cost, in billionths of a dollar: a whole number, so that sums of many calls stay exact. */
+export function nanos(name: JobName, u: Usage): number {
   const [i, w, r, o] = PRICE[jobs[name].model];
-  return Math.ceil((u.input_tokens * i + (u.cache_creation_input_tokens ?? 0) * w + (u.cache_read_input_tokens ?? 0) * r + u.output_tokens * o) / 100);
+  return Math.round((u.input_tokens * i + (u.cache_creation_input_tokens ?? 0) * w + (u.cache_read_input_tokens ?? 0) * r + u.output_tokens * o) * 1000);
 }
+/** The same in units of a hundredth of a cent, rounded up. */
+export const units = (name: JobName, u: Usage): number => Math.ceil(nanos(name, u) / 100_000);
 /** The most a call can cost. Prompts are English, at 2.5 characters a token. A person's words may be in any script, so one token a character. */
 export function worst(name: JobName): number {
   const j: Job = jobs[name], own = Object.values(j.fields).reduce((n, f) => n + f.max, 0) + 200, shared = (PROMPT[name].length + JSON.stringify(SCHEMA[name]).length) / 2.5 + 300;

@@ -2,6 +2,7 @@
 // Nothing here is saved until the person chooses. Choosing is one change, so it is one undo.
 import type { Day, Effect, Happening, Id, Proposal, Thing, When } from './schema.ts';
 import type { Store } from './store.ts';
+import { currencyOf } from './facts.ts';
 import { path, type Path } from './lines.ts';
 import { search, starts, type Block, type Item } from './plan.ts';
 import { addDays, dayNo, dow, instant, mins, offset, span, wall, wallAt } from './time.ts';
@@ -81,8 +82,8 @@ export function weigh(w0: World, p: Proposal): Future {
     else if (x?.allDay) put.push({ a: instant(wall(day, '07:00'), zone), b: instant(wall(day, '22:00'), zone), name });
     if (old) does.push({ ...old, when: { ...old.when, ...when! }, moves: [...(old.moves ?? []), { from: old.when, at: wallAt(now, zone), by: w.me }] });
     else if (x) {
-      const spend = x.spend ?? 0, acct = x.from ?? 'account', effects: Effect[] = spend ? [{ thing: acct, kind: 'moves', n: -spend, unit: 'INR' }, { thing: x.into ?? 'spending', kind: 'moves', n: spend, unit: 'INR' }] : [];
-      if (x.earn) effects.push({ thing: x.earn.from ?? 'salary', kind: 'moves', n: -x.earn.n, unit: 'INR' }, { thing: x.earn.fund, kind: 'moves', n: x.earn.n, unit: 'INR' });
+      const spend = x.spend ?? 0, acct = x.from ?? 'account', unit = currencyOf(s)(acct), effects: Effect[] = spend ? [{ thing: acct, kind: 'moves', n: -spend, unit }, { thing: x.into ?? 'spending', kind: 'moves', n: spend, unit }] : [];
+      if (x.earn) { const unit = currencyOf(s)(x.earn.fund); effects.push({ thing: x.earn.from ?? 'salary', kind: 'moves', n: -x.earn.n, unit }, { thing: x.earn.fund, kind: 'moves', n: x.earn.n, unit }); }
       does.push({ id: `new:${x.name}`, act: 'do', by: w.me, via: 'said', text: x.name, state: 'planned', effects, when: when ? { ...when, ...(x.minutes && !when.minutes ? { minutes: x.minutes } : {}) } : { day } });
     }
   }

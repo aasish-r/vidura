@@ -24,7 +24,10 @@ export function toReading(out: unknown): Reading | null {
 }
 
 /** One amount said and one amount read: code's own reading of the words wins. Models slip on "paune do sau"; code does not. */
-export function settle(r: Reading, said: string, usual: string): Reading {
+export function settle(r0: Reading, said: string, usual: string): Reading {
+  // "2 pens 1,780" was copied whole: the price is the larger figure.
+  const price = (a: Act) => { if (!a.amount || MEASURED.has(a.do) || parseAmount(a.amount, usual)) return a; const all = amountsIn(a.amount, usual).filter((x) => x.sure).sort((x, y) => y.minor - x.minor); return all.length > 1 && all[0].minor > all[1].minor ? { ...a, amount: all[0].text } : a; };
+  const r = { ...r0, acts: r0.acts.map(price) };
   const heard = amountsIn(said, usual).filter((h) => h.sure), money = r.acts.filter((a) => a.amount && !MEASURED.has(a.do));
   if (heard.length !== 1 || money.length !== 1 || r.acts.some((a) => a.amount && MEASURED.has(a.do)) || /[x×*/]/.test(money[0].amount)) return r;
   const got = parseAmount(money[0].amount, usual); if (got && got.minor === heard[0].minor && got.currency === heard[0].currency) return r;
@@ -61,7 +64,7 @@ export function unasked(r: Reading, said: string, usual: string): Reading {
   return { acts, unsure: acts.some((a) => MOVED.has(a.do)) ? r.unsure : 'none' };
 }
 /** Where one thing said ends and the next begins. */
-const clauses = (said: string) => said.split(/[,;\n]|[.!?](?=\s|$)|\b(?:and|then|but|aur|phir|lekin|y|e)\b/i);
+export const clauses = (said: string) => said.split(/[,;\n]|[.!?](?=\s|$)|\b(?:and|then|but|aur|phir|lekin|y|e)\b/i);
 const SOLD = /(?<!\p{L})(?:sold(?! (?:me|us|out|at)\b)|becha|bechi|beche|bech (?:di|diya|diye|dali|dala)|vendí|vendi|vendimos|vendemos|vendu|verkauft|niliuza|nimeuza)(?!\p{L})/iu, BOUGHT = /\b(bought|paid|spent|kharid\w*|khareed\w*|compré|comprei)\b/i;
 /** What was sold brought money in, whichever way the model took it. "He sold me a bike" is still a purchase. */
 export function sold(r: Reading, said: string, usual: string): Reading {
@@ -96,7 +99,12 @@ export function heard(a: Act, said: string, usual: string): boolean {
 }
 
 /** Counts and days written out as words. The model gets them behind ids, so one it was not given is its own. "One" and the Hindi "do" are left out: both are everyday words. */
-const COUNTED = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|twice|thrice|half|teen|chaar|paanch|chhe|saat|aath|nau|das|dono baar)\b/gi, DAYS = /\b(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|June|July|August|September|October|November|December|tomorrow|yesterday)\b/g;
+const COUNTED = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|twice|thrice|half|teen|chaar|char|paanch|panch|chhe|chhah|chah|saat|aath|nau|das|dus|gyarah|barah|bees|dono baar)\b/gi, DAYS = /\b(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|June|July|August|September|October|November|December|tomorrow|yesterday)\b/g;
+/** What a small count is worth, so that "teen baar" is right when the fact says "the last three times", and "three" when it says 3. */
+const WORTH = new Map('two do dono twice|three teen thrice|four chaar char|five paanch panch|six chhe chhah chah|seven saat|eight aath|nine nau|ten das dus|eleven gyarah|twelve barah'.split('|').flatMap((row, i) => row.split(' ').map((w) => [w, i + 2] as const)));
+/** The Hindi "do" is two only before something that is counted. In "what do I owe" it is not. */
+const DO_IS_TWO = /\bdo (?=(?:baar|din|dino|dinon|raat|raaton|hafte|mahine|saal|ghante|minute|log|logon|cheez\w*|kaam|chai|dafa|jagah|bacche|goli)\b)/;
+const worths = (seen: string): Set<number> => new Set([...seen.replace(/\bdo\b/g, ' ').matchAll(/[\p{L}\p{M}]+|(?<![\d.,/:])\d{1,2}(?![\d.,/:]*\d)/gu)].map((m) => WORTH.get(m[0]) ?? (/^\d/.test(m[0]) ? +m[0] : 0)).concat(DO_IS_TWO.test(seen) ? 2 : 0));
 /** The same for a few other languages. "Dos" is two in Spanish and "of the" in Portuguese, so each has its own list. */
 const COUNTED_IN: Record<string, RegExp> = { es: /(?<!\p{L})(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|cien|mil)(?!\p{L})/giu, pt: /(?<!\p{L})(dois|duas|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|cem|mil)(?!\p{L})/giu, fr: /(?<!\p{L})(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|cent|mille)(?!\p{L})/giu, de: /(?<!\p{L})(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwanzig|hundert|tausend)(?!\p{L})/giu };
 /** A word with a digit in it that is the name of a thing: a test, a vitamin, a quarter. */
@@ -119,8 +127,8 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   // Three short sentences are read as fast as two long ones, so words are counted, and sentences only when there are many words.
   const long = line.trim().split(/\s+/).length, parts = sentences(bare); if (long > LONGEST_LINE || parts > 4 || (parts > 2 && long > 24)) bad.push('too long');
   if (/\b(an?|saying) (no|yes) gives? up\b/i.test(bare)) bad.push('a worn phrase');
-  const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()));
-  if (own(COUNTED)) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
+  const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase())), told = worths(seen);
+  if ((bare.match(COUNTED) ?? []).map((w) => w.toLowerCase().split(' ')[0]).some((w) => !shown.has(w) && !told.has(WORTH.get(w) ?? 0))) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
   if (lang && COUNTED_IN[lang] && own(COUNTED_IN[lang])) bad.push('a count of its own'); if (lang && weekdays(lang).some((d) => bare.toLowerCase().includes(d.toLowerCase()) && !seen.includes(d.toLowerCase()))) bad.push('a day of its own');
   const o = oversteps(bare); if (o) bad.push(o);
   return bad;

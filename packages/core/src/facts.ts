@@ -1,14 +1,20 @@
 // What the language model is given about a choice (R4's `weigh`): facts with ids, sides and kinds. It returns ids; code fills in the values.
-import type { Id, Thing } from './schema.ts';
+import { isThing, type Id, type Thing } from './schema.ts';
 import type { Store } from './store.ts';
 import type { Cost, Future } from './futures.ts';
 import { fold, terms } from './search.ts';
 
 export interface Fact { id: string; side: 'yes' | 'no'; kind: Cost['k']; about?: Id; value?: { n: number; unit: string } | { at: string }; text: string }
-/** Text here is plain and unstyled; names are masked by the caller before anything leaves the phone. */
-export function facts(go: Future, no: Future): { facts: Fact[]; ways: { id: string; moves: string[] }[] } {
+/** The currency of an account or a fund: its own, else that of the person's first account. XXX is ISO 4217 for "no currency". */
+export const currencyOf = (s: Store) => (id: Id): string => {
+  const own = s.get(id), line = own && isThing(own) ? own.line : undefined; if (line) return line.unit;
+  for (const t of s.things()) if (t.line?.kind === 'account') return t.line.unit;
+  return 'XXX';
+};
+/** Text here is plain and unstyled; names are masked by the caller before anything leaves the phone. `unitOf`: `currencyOf` the person's own store. */
+export function facts(go: Future, no: Future, unitOf: (id: Id) => string): { facts: Fact[]; ways: { id: string; moves: string[] }[] } {
   const out: Fact[] = []; let n = 0; const add = (side: 'yes' | 'no', c: Cost) => {
-    const id = `F${++n}`, about = 'id' in c ? { about: c.id } : {}, val: Pick<Fact, 'value'> = c.k === 'moved' ? { value: { at: c.to.start ?? c.to.day } } : c.k === 'fund' || c.k === 'less' ? { value: { n: c.n, unit: 'INR' } } : c.k === 'sleep' ? { value: { n: c.minutes, unit: 'min' } } : c.k === 'below' ? { value: { n: c.n, unit: 'INR' } } : c.k === 'shorter' ? { value: { n: c.from - c.to, unit: 'min' } } : {};
+    const id = `F${++n}`, about = 'id' in c ? { about: c.id } : {}, val: Pick<Fact, 'value'> = c.k === 'moved' ? { value: { at: c.to.start ?? c.to.day } } : c.k === 'fund' || c.k === 'less' ? { value: { n: c.n, unit: unitOf(c.id) } } : c.k === 'sleep' ? { value: { n: c.minutes, unit: 'min' } } : c.k === 'below' ? { value: { n: c.n, unit: unitOf(c.account) } } : c.k === 'shorter' ? { value: { n: c.from - c.to, unit: 'min' } } : {};
     const text = c.k === 'moved' ? `${c.name}, moved to {${id}}` : c.k === 'fund' ? `{${id}} from ${c.name}` : c.k === 'less' ? `{${id}} less for ${c.name}` : c.k === 'sleep' ? `{${id}} of sleep` : c.k === 'shorter' ? `${c.name} is shorter by {${id}}` : c.k === 'skipped' ? `${c.name}, this time` : c.k === 'unplaced' ? `${c.name} has no day again` : c.k === 'late' ? `${c.name} would be late` : c.k === 'clash' ? `${c.name} is at the same hour` : c.k === 'below' ? `the account would be short by {${id}}` : c.name;
     out.push({ id, side, kind: c.k, ...about, ...val, text }); };
   // Smallest things first would bury the point: what cannot be undone, then what a person set for themselves, then moves.

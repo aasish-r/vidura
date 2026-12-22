@@ -89,6 +89,8 @@ const fill = (line: string, values: Record<string, Said>, v: Voice, lang?: strin
 const FIGURE = /(?<![\p{L}\p{N}])(?:₹|rs\.? ?|€|£|\$|ksh ?|r\$ ?)?\d(?:[\d,]*\d)?(?:[.:/]\d+)*(?: ?(?:k|lakh|lac|crore|hazaar|hazar|thousand|million|%|am|pm|kg|km|rupees|euros?|pounds?)\b)?/giu;
 /** They asked when, so the day itself is the answer. In any language but English and Hindi a day always keeps its number, so those need no words here. */
 const WHEN = /\b(when|what (date|day)|which (date|day)|how long (ago|since|has it been)|last time|kab|kis (din|tareekh|date)|kitne din|pichhli baar)\b|(?<!\p{L}\p{M}*)(कब|किस दिन)/iu;
+/** "Nothing for July" says zero, and about money it is false. A gap is something not known. */
+const LIKE_ZERO = /(?<!\p{L})(?:nothing(?! about| you | here )|none|zero|nil|no (?:entries|spending|money)|nada|nichts|rien|kuch nahi|kuch nahin)(?!\p{L})[^.]*\{M\d|\{M\d+\}[^.]*(?<!\p{L})(?:nothing(?! about| you | here )|zero|nil|kuch nahi|kuch nahin)(?!\p{L})/iu;
 export interface Recalled { line: string; show: string[]; none: boolean; why?: string }
 export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Recalled> {
   for (const t of [said, ...l.found.map((f) => f.text), ...l.sums.map((s) => s.covers)]) mask.hide(one(t, 400));        // see `weigh`
@@ -105,16 +107,16 @@ export async function recall(said: string, l: Looked, h: Hands, mask: Mask, send
   };
   const rows = found.map((r, i) => { const id = `R${i + 1}`, [text, hint] = hidden(id, r.text, r.from === 'record'); values[id] = moment(r.at.slice(0, 10), today, o); quotes.push(text); hints.push(hint, values[id].text); return `${id} ${r.from} on {${id}} ("${values[id].text}"): ${text}${hint}`; });
   const sums = l.sums.map((s, i) => { const id = `C${i + 1}`, [covers, hint] = hidden(id, s.covers, true), small = s.kind === 'a count' && /^\d{1,2}$/.test(s.value) && +s.value > 0 && +s.value < 13; values[id] = small ? plain(count(+s.value, lang).toLowerCase()) : filled(s.value, today, o); const row = `${id} ${s.kind}${s.kind === 'a day' || values[id].of ? ` (${told(values[id], id)})` : ''}: ${covers}${hint}`; hints.push(row); return row; });
-  const missing = l.missing.map((m, i) => { const x = gap(m, today, o); values[`M${i + 1}`] = x; const row = `M${i + 1} ${told(x, `M${i + 1}`)}: no entries`; hints.push(row); return row; });
+  const missing = l.missing.map((m, i) => { const x = gap(m, today, o); values[`M${i + 1}`] = x; const row = `M${i + 1} ${told(x, `M${i + 1}`)}: not seen`; hints.push(row); return row; });
   /** No line from a model, or one that broke a rule. The first figure the phone worked out still answers more than "This is what I have." */
   const firstFigure = () => {
-    const s = l.sums[0], value = values.C1?.text; if (!s || !value) return say('foundBelow', {}, v.other ? { ...speaker, lang: 'en' } : speaker);
-    const covers = mask.show(putIn(hidden('C1', s.covers, true)[0], values)).text; return v.other || v.lang === 'hi' ? say('figureAlone', { value }, speaker) : say('firstFigure', { value, covers: cap(covers.replace(/[.]$/, '')) }, speaker);
+    const s = l.sums[0], value = values.C1?.text; if (!s && !found.length && l.missing.length) return say('gap', { days: [...new Set(l.missing.map((_, i) => values[`M${i + 1}`].text))].join(', ') }, plainVoice(speaker)); if (!s || !value) return say('foundBelow', {}, v.other ? { ...speaker, lang: 'en' } : speaker);
+    const unseen = l.missing.length ? ` ${say('gapToo', { days: [...new Set(l.missing.map((_, i) => values[`M${i + 1}`].text))].join(', ') }, plainVoice(speaker))}` : '', covers = mask.show(putIn(hidden('C1', s.covers, true)[0], values)).text; return v.other || v.lang === 'hi' ? say('figureAlone', { value }, speaker) + (v.other ? '' : unseen) : say('firstFigure', { value, covers: cap(covers.replace(/[.]$/, '')) }, speaker) + unseen;
   };
   const lost = mask.mourned || grief(`${said} ${found.map((f) => f.text).join(' ')}`), gentle = lost || tender(`${said} ${found.map((f) => f.text).join(' ')} ${l.sums.map((s) => s.covers).join(' ')}`), speaker = gentle ? plainVoice(v) : v, all = [...found.map((f) => f.id)];
   const r = await send('recall', { question: one(mask.hide(said), 400), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v), mood: mood(gentle, lost) });
-  const below = { line: firstFigure(), show: all, none: false }; if (!r.ok) return { ...below, why: r.why };
+  const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
   const got = r.out as { line?: unknown; show?: unknown; enough?: unknown }, written = typeof got?.line === 'string' ? got.line.trim() : '', shown = mask.show(written);
-  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said)], lang), ...shown.bad]; if (faults.length) return { ...below, why: faults.join('; ') };
+  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said)], lang), ...shown.bad, ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : [])]; if (faults.length) return { ...below, why: faults.join('; ') };
   return { line: fill(shown.text, values, speaker, lang), show: strings(got.show).flatMap((id) => found[+id.slice(1) - 1] && id[0] === 'R' ? [found[+id.slice(1) - 1].id] : []), none: String(got.enough).toLowerCase() === 'no' };
 }

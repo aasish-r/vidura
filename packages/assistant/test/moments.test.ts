@@ -72,7 +72,7 @@ test('a question about the past: dates short, counts in words, their own words u
   const l: Looked = { found: [{ id: 'a', at: '2026-11-18', from: 'record', text: 'Electricity bill, open, due 21 December' }, { id: 'b', at: '2026-12-11', from: 'said', text: 'Pay it by 21 December.' }], sums: [{ value: '6', kind: 'a count', covers: 'bills since 1 October' }], missing: ['two nights'] };
   const go = async (line: string, v: typeof en | typeof hi = en) => { const s = speak({ line, show: ['R1'], enough: 'yes' }); return { r: await recall('did I pay the bill', l, s.h, s.mask, s.h.send, v), sent: JSON.stringify(s.e.sent[0].input) }; };
   const a = await go('Not yet. It is due on {R1a}. On {R2} you said "Pay it by {R2a}."'); assert.equal(a.r.line, 'Not yet. It is due on Monday. Last Friday you said "Pay it by 21 December."'); assert.match(a.sent, /\{R1a\} is \\"Monday\\", still ahead/);
-  assert.equal((await go('It cost 900.')).r.line, 'Six. Bills since the start of October.', 'the first figure, when a line is thrown away');
+  assert.equal((await go('It cost 900.')).r.line, 'Six. Bills since the start of October. I do not know about two nights.', 'the first figure, when a line is thrown away');
   assert.equal((await go('{C1} since {C1a}.')).r.line, 'Six since the start of October.'); assert.equal((await go('{C1} baar. {M1} ka kuch likha nahi hai.', hi)).r.line, 'Chhe baar. Do raaton ka kuch likha nahi hai.');
   for (const [bad, why] of [['It is due on Tuesday.', /a day of its own/], ['You paid it three times.', /a count of its own/]] as const) assert.match((await go(bad)).r.why!, why, bad);
 });
@@ -83,7 +83,7 @@ test('a name typed in small letters is the person on record, in both jobs', asyn
 test('a line in Spanish holds nothing in English, and one that fails leaves the figure alone', async () => {
   const v = voiceFor('madam', '¿cuántas veces nadé en noviembre?'), l: Looked = { found: [], sums: [{ value: '4', kind: 'a count', covers: 'swims, 1 to 30 November' }], missing: ['two days'] };
   const go = async (line: string) => { const s = speak({ line, show: [], enough: 'yes' }); return { r: await recall('¿cuántas veces nadé en noviembre?', l, s.h, s.mask, s.h.send, v), sent: s.e.sent[0].input }; };
-  const a = await go('{C1} veces en noviembre. Nada en {M1} días.'); assert.equal(a.r.line, '4 veces en noviembre. Nada en 2 días.'); assert.equal(a.sent.lang, 'Spanish');
+  const a = await go('{C1} veces en noviembre. Faltan {M1} días.'); assert.equal(a.r.line, '4 veces en noviembre. Faltan 2 días.'); assert.equal(a.sent.lang, 'Spanish');
   const b = await go('Cinco veces en noviembre.'); assert.match(b.r.why!, /a count of its own/); assert.equal(b.r.line, '4.');
 });
 test('when somebody has died the model is told, by a word or by who the person is', async () => {

@@ -93,7 +93,7 @@ export const digitWord = (w: string): boolean => everywhere().has(plainly(w));
 /** Might there be a number in it that was said piece by piece? Three words in a row that could be a piece. Asked before anything dear is made ready. */
 export const maybePieces = (text: string, letter: (w: string) => boolean): boolean => { const m = everywhere(); let row = 0; const words = [...text.matchAll(/\p{Nd}+|[\p{L}\p{M}〇'’ʼ\u200c\u200d]+(?:-[\p{L}\p{M}]+)*/gu)].flatMap((x) => (!x[0].includes('-') || m.has(plainly(x[0])) ? [x] : x[0].split('-').map((w) => [w])));
   const seen = new Map<string, 0 | 1 | 2>(), kind = (w: string): 0 | 1 | 2 => { const k = plainly(w); return w.length === 1 || /^\p{Nd}/u.test(w) || m.has(k) || letter(k) || (UNSPACED.test(w) && w.length > 2) || (/[\u0250-\uffff]/.test(k) && m.has(plainly(latin(w)))) ? 2 : /^\p{Lu}{2,6}$/u.test(w) || /^(?:for|as|in|capital|dash|and|then|double|triple)$/.test(k) ? 1 : 0; };
-  for (const [w] of words) { let is = seen.get(w); if (is === undefined) seen.set(w, is = kind(w)); row = is === 2 ? row + 1 : is ? row : 0; if (row > 2) return true; } return UNSPACED.test(text); };
+  for (const [w] of words) { let is = seen.get(w); if (is === undefined) { is = kind(w); seen.set(w, is); } row = is === 2 ? row + 1 : is ? row : 0; if (row > 2) return true; } return UNSPACED.test(text); };
 /** Scripts that put no space between words. */
 const UNSPACED = /[〇\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 /** What counts something after figures in those scripts: a year, a day, an hour, people, money. */

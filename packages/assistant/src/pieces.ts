@@ -70,7 +70,7 @@ export function pieces(text: string, atleast = 4): Row[] {
   // "A/c no", "c/o", "w/o": two letters and a slash are a word. More of them are a row.
   text = text.replace(/(?<![\p{L}\p{N}/])\p{L}\/\p{L}(?![\p{L}\p{N}/])/gu, '   ');
   // A word that comes back is looked up once.
-  const keys = new Map<string, string>(), key = (w: string) => { let k = keys.get(w); if (k === undefined) keys.set(w, k = flat(w)); return k; };
+  const keys = new Map<string, string>(), key = (w: string) => { let k = keys.get(w); if (k === undefined) { k = flat(w); keys.set(w, k); } return k; };
   const words = [...text.matchAll(/\p{Nd}+|(?:[\p{L}\p{M}〇'’ʼ\u200c\u200d]|(?<=\p{L})[2-9](?=\p{L}))+/gu)].flatMap((m) => apart(m[0], m.index, key)); if (words.length < 2) return [];
   // Some languages write one figure as two words with a dash. It is taken whole.
   const f = figures(); for (let i = 0; i + 1 < words.length; i++) { const [x, y] = [words[i], words[i + 1]]; if (text.slice(x.to, y.at) === '-' && f.has(`${x.k}-${y.k}`)) words.splice(i, 2, { at: x.at, to: y.to, w: `${x.w}-${y.w}`, k: `${x.k}-${y.k}` }); }

@@ -31,36 +31,39 @@ export function asGo(p: Place): Go | undefined {
   return p.to === 'turn' && answers.value.get(p.id)?.state === 'care' ? { to: 'care' } : p;
 }
 
+/** On a phone the bar is let go of when a sentence leaves. If it is held all the same, somebody has begun the next one, and a page that comes now does not take it from them. */
+export const bar = { held: () => false };                          // the bar itself answers this, once it is there
+
 async function deliver(s: Sent) {
   const e = await engine;
   const t = await e.say(s.text, s.here, show, s.id), at = place.value;
   show(t);
   // "What do you know about me?" is answered by a page. Nobody is taken there who has gone on to something else.
-  if (opens(t.go) && at.to === 'turn' && at.id === t.id) go(t.go, { replace: true });
+  if (opens(t.go) && at.to === 'turn' && at.id === t.id) go(t.go, { replace: true, stay: bar.held() });
   void keep(waitingAs(s), undefined);
 }
 
-/** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. */
-export function send(text: string, here = asGo(place.value)) {
+/** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. `stay`: the next one is being written already. */
+export function send(text: string, here = asGo(place.value), stay = false) {
   const said = text.trim();
   if (!said) return;
   const s: Sent = { id: crypto.randomUUID(), text: said, at: Date.now(), here }, away = keep(waitingAs(s), s);
   if (draft.value.trim() === said) sent(away);
   show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });
-  go({ to: 'turn', id: s.id }, { replace: place.value.to === 'turn' });   // an answer takes the place of the answer it follows
+  go({ to: 'turn', id: s.id }, { replace: place.value.to === 'turn', stay });   // an answer takes the place of the answer it follows
   deliver(s).catch(() => show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined }));   // it still waits in the drawer: tried again at the next start
 }
 
 /** Enter, or the arrow: sends what stands in the bar. While Vidura listens the last words are still on their way, so they are waited for. */
 export function sendDraft() {
   const here = asGo(place.value);                                  // a page may be left meanwhile, and what was said on a note belongs to that note
-  if (hearing.value) void heardOut().then((all) => { if (all) sendNow(here); }); else sendNow(here);
+  if (hearing.value) void heardOut().then((all) => { if (all) sendNow(here, bar.held()); }); else sendNow(here);
 }
-function sendNow(here: Go | undefined) {
+function sendNow(here: Go | undefined, stay = false) {
   const said = draft.value.trim();
-  if (!said || beginning.value !== 'hello') { send(said, here); return; }
+  if (!said || beginning.value !== 'hello') { send(said, here, stay); return; }
   // While the question stands, it may be the answer to it. The words stay in the bar until that is known, a moment later.
-  void greeted(said).then((yes) => { if (draft.value.trim() !== said) return; if (yes) write(''); else send(said, here); });
+  void greeted(said).then((yes) => { if (draft.value.trim() !== said) return; if (yes) write(''); else send(said, here, bar.held()); });
 }
 
 /** At the start: puts back a half-written sentence, and then sends what the last visit did not get to send. Answers once the sentence is back. */

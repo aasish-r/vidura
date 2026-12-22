@@ -103,11 +103,11 @@ export function EnterScreen() {
       <BackBar />
       <Title note={E.line}>{NAMES.enter}</Title>
       {(line.value || inviteSaid.value) && <div class="gutter"><Voice>{line.value || inviteSaid.value}</Voice></div>}
-      {inside.value ? <div class="gutter"><Button look="main" onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button></div> : (
+      {inside.value ? <div class="gutter"><Button look="main" onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button></div> : passkeys.value !== undefined && (   // not before it is known what stands here: a line that comes late would push the button away from under the finger
         <>
           <Card>
             <div class="keys-form">
-              {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void come(() => touch((a) => ({ step: 'enter', with: a })))}>{E.passkey}</Button> : passkeys.value === false && <p class="second">{E.cannot}</p>}
+              {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void come(() => touch((a) => ({ step: 'enter', with: a })))}>{E.passkey}</Button> : <p class="second">{E.cannot}</p>}
               <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void come(() => step({ step: 'enter', paper: typed.value }), true); }}>
                 <Field label={E.paper} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} />
                 <Button type="submit" disabled={busy.value || !typed.value.trim()}>{E.open}</Button>

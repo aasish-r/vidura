@@ -1,5 +1,5 @@
 // The say bar. It is on every page, stays through every move, and sits on the keyboard when there is one.
-import { useSignal } from '@preact/signals';
+import { effect, useSignal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { useView } from '../engine.ts';
@@ -13,7 +13,7 @@ import { add, draft, hearing, listen, stop, write } from './draft.ts';
 import { askingName, beginning } from './first.ts';
 import { hand, moveOn, takes } from './hand.ts';
 import { HandedList } from './handed.tsx';
-import { asGo, sendDraft } from './say.ts';
+import { asGo, bar, sendDraft } from './say.ts';
 import { fetchSpeech, type Trouble } from './speech.ts';
 
 const box = { current: null as HTMLTextAreaElement | null };
@@ -48,7 +48,7 @@ export function SayBar() {
   // In the first minute the page itself says what one could say, and stays in sight.
   const hint = first === 'hello' ? askingName.value ? COPY.first.yourName : COPY.ask : offers?.hint ?? COPY.ask, open = over.value && !text && !first;
 
-  useEffect(() => { box.current = area.current; return () => { box.current = null; }; }, []);
+  useEffect(() => { box.current = area.current; bar.held = () => !wide.peek() && document.activeElement === area.current; return () => { box.current = null; bar.held = () => false; }; }, []);
   // Grows with the words, to five lines, and then scrolls.
   const fit = () => {
     const a = area.current; if (!a) return;                                 // measured once more while the page changes under it
@@ -71,7 +71,8 @@ export function SayBar() {
     return () => { seen.disconnect(); document.documentElement.style.removeProperty('--bar'); };
   }, []);
   useEffect(moveOn, [place.value]);
-  useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);
+  // Let go of in the same moment in which the sheet closes. Once the page is painted, somebody may have pressed the bar again, and their letters would fall beside it.
+  useEffect(() => effect(() => { if (!over.value && !wide.peek()) area.current?.blur(); }), []);
 
   const say = () => { trouble.value = undefined; sendDraft(); if (!wide.value) area.current?.blur(); };
   const speak = () => { if (hearing.value) { stop(); return; } trouble.value = undefined; listen((why) => { if (why) tell(why); }); };
@@ -88,7 +89,7 @@ export function SayBar() {
 
   return (
     <>
-      {open && <button type="button" class="scrim" tabIndex={-1} aria-hidden="true" onClick={uncover} />}
+      {open && <button type="button" class="scrim" tabIndex={-1} aria-hidden="true" onClick={() => { area.current?.blur(); uncover(); }} />}
       <search class={`say${open ? ' open' : ''}`}>
         {open && offers && <CouldSay could={offers.could} choose={() => files.current?.click()} />}
         <HandedList />

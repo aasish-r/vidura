@@ -47,6 +47,59 @@ test('typing while it listens is not written over by what is heard later', async
   await page.waitForTimeout(150); await expect(bar(page)).toHaveValue('lunch with Asha');
 });
 
+/** Presses the bar in the same moment in which `when` has happened, sooner than the new page is painted, and types. */
+const pressAfter = async (page: Page, when: 'popstate' | 'hashchange' | 'at once', how: string) => {
+  await page.evaluate(([when, how]) => new Promise<void>((yes) => {
+    const press = () => { document.querySelector<HTMLTextAreaElement>('.say textarea')!.focus(); requestAnimationFrame(() => setTimeout(yes, 100)); };
+    if (when !== 'at once') addEventListener(when!, press, { once: true });
+    if (how === 'scrim') document.querySelector<HTMLElement>('.scrim')!.click(); else location.hash = how!;
+    if (when === 'at once') press();
+  }), [when, how]);
+  await page.keyboard.type('milk');
+};
+test('the bar that is pressed as the page changes keeps what is typed', async ({ page }) => {
+  await page.goto('/?demo#/tasks'); await bar(page).click(); await expect(page.locator('.say.open')).toBeVisible();
+  await pressAfter(page, 'hashchange', '#/notes');
+  await expect(bar(page)).toHaveValue('milk'); await expect(bar(page)).toBeFocused(); await expect(page).toHaveURL(/notes$/);
+});
+
+test('the bar that is pressed as its sheet closes keeps what is typed, and Back still closes only the sheet', async ({ page }) => {
+  await page.goto('/?demo#/tasks'); await page.evaluate(() => { location.hash = '#/notes'; }); await expect(page).toHaveURL(/notes$/);
+  await bar(page).click(); await expect(page.locator('.say.open')).toBeVisible();
+  await pressAfter(page, 'at once', 'scrim');
+  await expect(bar(page)).toHaveValue('milk'); await expect(bar(page)).toBeFocused();
+  await bar(page).fill(''); await expect(page.locator('.say.open')).toBeVisible();
+  await page.goBack(); await expect(page.locator('.say.open')).toHaveCount(0); await expect(bar(page)).not.toBeFocused(); await expect(page).toHaveURL(/notes$/);
+});
+
+test('closing the sheet twice in a row leaves the page where it is', async ({ page }) => {
+  await page.goto('/?demo#/tasks'); await page.evaluate(() => { location.hash = '#/notes'; }); await expect(page).toHaveURL(/notes$/);
+  await bar(page).click(); await expect(page.locator('.say.open')).toBeVisible();
+  await page.locator('.scrim').evaluate((s: HTMLElement) => { s.click(); s.click(); });
+  await expect(page.locator('.say.open')).toHaveCount(0); await page.waitForTimeout(200); await expect(page).toHaveURL(/notes$/);
+});
+
+test('the next sentence that is begun while the last one still leaves keeps its bar', async ({ page }) => {
+  const went = await onPhone(page);
+  await shell(page, (s) => s.tile()); await expect.poll(() => shell(page, (s) => s.hear('Ring Amma'))).toBe(true);
+  // Enter while it listens: the sentence goes once the last words are there, and its page comes then. The bar is pressed before that.
+  await bar(page).press('Enter'); await bar(page).focus(); await expect(page).toHaveURL(/turn\//); await page.waitForTimeout(100);
+  await page.keyboard.type('milk'); await expect(bar(page)).toHaveValue('milk'); expect([...went.said.values()]).toEqual(['Lunch 400', 'Ring Amma']);
+  await bar(page).fill(''); await expect(page.locator('.say.open')).toBeVisible();
+  await page.goBack(); await expect(page.locator('.say.open')).toHaveCount(0); await expect(page).toHaveURL(/turn\//);
+});
+
+test('an answer that opens a page leaves the bar to whoever writes in it', async ({ page }) => {
+  await page.goto('/?demo#/tasks'); await expect(page.locator('.rows').first()).toBeVisible();
+  await bar(page).fill('What do you know about me?');
+  await bar(page).evaluate((t: HTMLTextAreaElement) => { t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); t.focus(); });
+  await expect(page).toHaveURL(/known$/); await page.waitForTimeout(100);
+  await page.keyboard.type('milk'); await expect(bar(page)).toHaveValue('milk');
+  await bar(page).fill(''); await expect(page.locator('.say.open')).toBeVisible();
+  await page.goBack(); await expect(page.locator('.say.open')).toHaveCount(0); await expect(page).toHaveURL(/known$/);
+  await page.goBack(); await expect(page).toHaveURL(/tasks$/);
+});
+
 /** Always the same row of numbers for the same seed, so that a failure can be had again. */
 const dice = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 for (const seed of [1, 2, 3, 4, 5, 6]) {
@@ -57,8 +110,6 @@ for (const seed of [1, 2, 3, 4, 5, 6]) {
     const word = () => `w${++n}x`, one = <T>(of: readonly T[]) => of[Math.floor(roll() * of.length)];
     /** The app is closed only when the drawer has had its moment. A letter typed in the same instant is another matter. */
     const settled = async () => { await expect.poll(() => shell(page, (s) => s.waiting())).toBe(0); await page.waitForTimeout(150); };
-    /** The bar is let go of when the page changes. Nobody has pressed it again and typed five letters ten milliseconds later. */
-    const moved = () => expect(bar(page)).not.toBeFocused({ timeout: 300 }).catch(() => {});
     const often = ['type', 'type', 'type', 'speak', 'hear', 'hear', 'hear', 'hear', 'stop', 'share', 'example', 'example', 'send', 'send', 'takeOut', 'leave', 'leave', 'back', 'reload'] as const;
     const does: Record<(typeof often)[number], () => Promise<void>> = {
       async type() { const w = word(); await bar(page).focus(); await bar(page).evaluate((t: HTMLTextAreaElement) => t.setSelectionRange(t.value.length, t.value.length)); await page.keyboard.type(` ${w}`); given.add(w); },
@@ -69,8 +120,8 @@ for (const seed of [1, 2, 3, 4, 5, 6]) {
       async example() { await bar(page).focus(); const e = page.locator('.examples button, .sheet li button').first(); if (await e.isVisible()) await e.click({ timeout: 1000 }).catch(() => {}); },
       async send() { await bar(page).press('Enter'); },
       async takeOut() { const was = await bar(page).evaluate((t: HTMLTextAreaElement) => { const was = t.value; t.value = ''; t.dispatchEvent(new InputEvent('input', { bubbles: true })); return was; }); for (const w of was.match(/w\d+x/g) ?? []) given.delete(w); },
-      async leave() { const to = one(['#/track', '#/notes', '#/tasks', '#/today', '#/you']); if (page.url().endsWith(to)) return; await page.evaluate((h) => { location.hash = h; }, to); gone++; await moved(); },
-      async back() { if (gone > 0) { gone--; await page.goBack(); await moved(); } },
+      async leave() { const to = one(['#/track', '#/notes', '#/tasks', '#/today', '#/you']); await page.evaluate((h) => { location.hash = h; }, to); gone++; },
+      async back() { if (gone > 0) { gone--; await page.goBack(); } },
       async reload() { await settled(); await page.reload(); await expect(bar(page)).toBeVisible(); await page.waitForTimeout(roll() * 400); },
     };
     for (let i = 0; i < 45; i++) { const s = one(often); steps.push(s); await does[s](); if (roll() < 0.5) await page.waitForTimeout(roll() * 90); }
@@ -207,4 +258,10 @@ test('a key that is refused is told at its field, until it is mended', async ({ 
   await page.goto('/?demo#/enter'); const field = page.getByLabel(/key on paper/); await field.fill('AAAA'); await button(page, 'Open').click();
   await expect(field).toBeFocused(); await expect(field).toHaveAttribute('aria-invalid', 'true'); await expect(field).toHaveAccessibleDescription('A letter or two are not right in that key.'); await picture(page, 'KeyRefused');
   await field.press('B'); await expect(field).not.toHaveAttribute('aria-invalid', 'true'); await expect(page.getByText('A letter or two are not right in that key.')).toHaveCount(0);
+});
+
+test('nothing on the page for coming in can be pressed before everything is in its place', async ({ page }) => {
+  await wire(page, { keys: { ask: 'never' } }); await page.goto('/?demo#/enter');
+  await expect(page.getByRole('heading', { name: 'I have used Vidura before' })).toBeVisible(); await page.waitForTimeout(300);
+  await expect(page.locator('[aria-busy=true]')).toHaveCount(1); await expect(page.getByLabel(/key on paper/)).toHaveCount(0); await expect(button(page, 'Open')).toHaveCount(0);
 });

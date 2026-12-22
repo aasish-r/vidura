@@ -20,7 +20,7 @@ export function AskedCard() {
   return (
     <Card label={COPY.keys.told}>
       {line && <Voice>{line}</Voice>}
-      {said.value && <p class="second" role="status">{said.value} {!line && <To place={{ to: 'devices' }} class="used">{NAMES.devices}</To>}</p>}
+      {said.value && <p class="second">{said.value} {!line && <To place={{ to: 'devices' }} class="used">{NAMES.devices}</To>}</p>}
       {line && <Pair><Button look="main" small onClick={() => void stop()}>{COPY.keys.asked.stop}</Button><Button small onClick={() => { seen.value = true; }}>{COPY.keys.asked.leave}</Button></Pair>}
     </Card>
   );

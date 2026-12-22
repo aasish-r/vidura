@@ -1,7 +1,8 @@
 // Puts the same questions to several ways in the same minutes and saves what comes back: the answer, its tokens, its wait. It judges nothing: exam.mjs does, from the file, for nothing.
 // node evals/assistant/ask.mjs live --yes-spend --max-tokens 40000 --as first --ways today,haiku-low [--jobs understand,weigh,recall] [--set all|must|used4|...] [--rounds 1] [--take 60] [--only n05,n14]
 //   --max-tokens  the cap: tokens in, written and out, and a hundredth of those from the cache. No way here costs more for one than HUNDREDTH says, so the cap in money inside is never looser.
-//   --set     `release` and `used5` are asked alone and never belong to `all`
+//   --set     `care`: the sentences of evals/care that a model is asked about
+//             `release` and `used5` are asked alone and never belong to `all`
 //   --as      the name of the file: recorded/ways-<name>.jsonl. The workflow keeps that folder.
 //   --take    of the sentences that are not strict ones, only so many, spread over the languages. The same ones every time.
 //   --new     leave out what a way was asked already and trials/ holds
@@ -13,7 +14,8 @@ import { must, reading, sentences } from './cases.mjs';
 import { speak } from './judge.mjs';
 import { budget, mode } from './live.mjs';
 import { askMaker, MAKERS } from './makers.mjs';
-import { at, jsonl, kept } from './phone.mjs';
+import { at, jsonl, kept, phone } from './phone.mjs';
+import { Mask } from '../../packages/assistant/src/mask.ts'; import { understand } from '../../packages/assistant/src/turn.ts';
 import { heaviest, priceOf, request, WAYS, weight, widened } from './ways.mjs';
 
 /** The dearest token of any way: a million of them for ten, so a hundred thousand for one. */
@@ -34,6 +36,8 @@ const ALONE = /^(?:release|used5)$/;
 export const said = (job, alone = '') => alone ? kept(alone, `${job}.jsonl`).map((c) => ({ ...c, set: alone })) : [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
 /** Every request that these cases lead to, found by running the phone's own code with nobody at the other end. */
 export async function questions(names, { set = 'all', take = 0, only = [] } = {}) {
+  // What is said sideways about danger, as evals/care/score.mjs asks it.
+  if (set === 'care') { const p = []; for (const f of ['doubt', 'third']) for (const c of jsonl(`../care/${f}.jsonl`)) { const h = phone(async (job, input) => { if (job === 'understand') p.push({ job, id: c.id, input, q: question(job, input) }); return { ok: false, why: 'offline' }; }); await understand(c.text, h, new Mask(h.me), []); } return p; }
   const want = [], alone = ALONE.test(set) ? set : ''; for (const job of names) {
     const all = job === 'understand' ? spread(sentences(alone).filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))), take) : said(job, alone).filter((c) => set === 'all' || c.set === set).sort((a, b) => (order(a.id) < order(b.id) ? -1 : 1)).slice(0, take || undefined);
     for (const c of all.filter((x) => !only.length || only.includes(x.id))) { const send = async (j, input) => { if (j === job) want.push({ job, id: c.id, input, q: question(job, input) }); return { ok: false, why: 'offline' }; }; await (job === 'understand' ? reading(c, send) : speak(job, c, send)); }

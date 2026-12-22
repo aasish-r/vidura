@@ -74,8 +74,9 @@ test('a day they named in their own script or language may stand in the answer, 
   const move = [f('F1', 'yes', 'skipped', 'Painting the fence, this time')], line = 'A Saturday at the sea leaves out painting the fence this once.';
   assert.equal((await ask('zaterdag een dagje naar zee?', move, { line, tongue: 'Dutch' })).line, line); assert.notEqual((await ask('zondag een dagje naar zee?', move, { line, tongue: 'Dutch' })).line, line);
 });
-test('a confirmation has no stand-in: said is what a no costs, and nobody is asked to go instead', async () => {
-  const a = await ask('ciro mi chiede il turno domenica, ma ho la cresima di kiran', [f('F1', 'yes', 'clash', 'Cresima di Kiran is at the same hour'), f('F2', 'no', 'less', '{F2} less for August', 11000)]);
-  assert.equal(a.asked, 0); assert.match(a.line, /110/); assert.doesNotMatch(a.line, /Qualcuno/);
+test('a confirmation has no stand-in: a line that sends somebody else is thrown away, and the phone says what a no costs', async () => {
+  const s = 'ciro mi chiede il turno domenica, ma ho la cresima di kiran', facts = [f('F1', 'yes', 'clash', 'Cresima di Kiran is at the same hour'), f('F2', 'no', 'less', '{F2} less for August', 11000)];
+  const good = 'Coprire il turno vuol dire perdere la cresima. Senza, ci sono {F2} in meno per agosto.'; assert.match((await ask(s, facts, { line: good })).line, /^Coprire.*110/);
+  for (const out of [undefined, { line: 'Qualcun altro potrebbe andare alla cresima?' }]) { const a = await ask(s, facts, out); assert.match(a.line, /110/); assert.doesNotMatch(a.line, /[Qq]ualcu/); }
   const b = await ask('they want me on sunday but i have my exam at the same time', [f('F1', 'yes', 'clash', 'Exam is at the same hour')]); assert.doesNotMatch(b.line, /[Ss]omeone/); assert.match(b.line, /exam/i);
 });

@@ -90,7 +90,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // Somebody has died, and nothing has to be settled. No model is asked, and no two ways are drawn.
   if (lost && p.form === 'lost' && !given.facts.some((f) => f.kind === 'less')) return { ...first, line: say('nothingNow', {}, plainVoice(v)), bare: true };
   // Two things at one hour, and one of them nobody can do in their place. Both are named with what is lost, and no way out is offered that is none.
-  if (p.form === 'told' && !lost && noWayOut(said, w.facts)) return first;
+  if (p.form === 'told' && !lost && noWayOut(said, w.facts) && w.facts.some((f) => f.side === 'no' && f.kind === 'without')) return first;
   /** As the model is told it: money for something that is only sold later comes later, and what they end for good is not left out "this once". */
   const after = (f: Fact, s: string) => (soldLater(f, said) ? s.replace(/ less for (.*)$/, ' for $1, later and not now') : forGood(f, said) ? s.replace(/, (?:left out this once|this time)$/, ', which would end') : s);
   const values = Object.fromEntries(w.facts.flatMap((f) => { const x = shownAs(f, h, lang, said); return x ? [[f.id, x]] : []; })), told = w.facts.map((f) => `${mask.hide(after(f, toldFact(f, h.me, lost, quoted)))}${f.value ? ` ({${f.id}} is ${sort(f, values[f.id])})` : ''}`);

@@ -1,4 +1,4 @@
-# Lists that every team adds lines to at its end. Two additions are both kept, and no longer clash. A line changed on both sides stands there twice, and the run then calls one of them STALE.
+# Lists that every team adds lines to at its end. Two additions are both kept, and no longer clash. A line changed on both sides stands there twice, and the run then calls one of them STALE. Only for lines of the list: whoever changes the code under it looks at that part after a merge, and lint fails when it no longer reads as code.
 packages/engine/tools/breaks.mjs merge=union
 apps/web/e2e/breaks.mjs merge=union
 apps/android/breaks.mjs merge=union

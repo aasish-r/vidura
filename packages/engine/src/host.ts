@@ -9,7 +9,7 @@ import { createFormat, type Format, spoken } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { filed } from './inbox.ts';
 import { agendaOf } from './agenda.ts';
-import { isPdf, papersOf, type Reader } from './papers.ts';
+import { isPdf, papersOf, type Reader, type Shared } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { keep, kept, type Life, load, type Rows, save, type Statement } from './saved.ts';
 import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
@@ -114,7 +114,8 @@ export function createEngine(o: Options): Host {
   const bare = (): Ctx => { const store = life.store, w: World = { s: store, now: Math.floor(o.clock() / 60_000), zone: o.zone, me }; return { s: store, w, f, place: { kind: 'web' }, address: '', country: countryOf(o.locale, o.zone), today: dayToday(w), now: wallAt(w.now, w.zone), id: newId }; };
   const ctx = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    return { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store) }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    if (papers) c.papers = () => papers.open(c); return c;
   };
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
   let joining: Promise<Vault> | undefined, keys: ReturnType<typeof KeysOf> | undefined, keyless = false, wantsFinger = false, inviteHeld: string | undefined, over = false;
@@ -160,7 +161,7 @@ export function createEngine(o: Options): Host {
   const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!way || (o.reach ?? reached)() === false) return 'alone'; const t = life.store.find(CONSENT); return !t ? 'ask' : t.state === 'open' ? 'yes' : 'no'; };
   const relay: Relay = async (job, input) => { const m = model(); return m === 'yes' ? way!(job, input) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
   const turns = turnsOf({ ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none') }), said = new Set<Promise<unknown>>();
-  const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
+  const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
     const fn = answers[view] as ((c: Ctx, input: In<K>) => Out<K>) | undefined; if (!fn) throw new Error(`no such view: ${view}`);
     return fn(c, input);
@@ -170,12 +171,13 @@ export function createEngine(o: Options): Host {
     const c = ctx();
     // A page that cannot be drawn is a mistake of ours. It must not stop the other pages, or make a change look as if it had failed: it is thrown on its own, where it is seen.
     for (const w of watches) try { const out = w.make(c), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { queueMicrotask(() => { throw e; }); }
+    readShared();
   };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.
     const start = c.place.coming || !store.haps().next().done ? undefined : store.find('address') ? 'say' as const : 'hello' as const;
-    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(vault?.status(c) ?? { sync: 'none' as const, ...(o.joins ? { copy: L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
+    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(vault?.status(c) ?? { sync: 'none' as const, ...(o.joins ? { copy: L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).count, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
   /** These need more than the records: a lock, a file's bytes, everything at once. */
   const perform = async (cmd: Command): Promise<Done> => {
@@ -201,7 +203,7 @@ export function createEngine(o: Options): Host {
       }
       case 'read': {
         const t = life.store.find(cmd.id), bytes = t?.role === 'file' && t.file ? bytesOf(cmd.id) : undefined; if (!papers || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
-        return papers.hand({ bytes, type: t.file.type, name: t.name, from: t.id });
+        return papers.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
       case 'paper': return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       case 'export': {
@@ -231,14 +233,15 @@ export function createEngine(o: Options): Host {
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
     const now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
-    change(() => { id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : [])]); taken = next;
-    // A statement that was shared is read at once. If it needs an answer it stays a file, and is read again when she opens it.
-    const t = life.store.find(id); if (papers && id && shared && t?.file && isPdf(shared)) { const p = papers.hand({ bytes: shared, type: t.file.type, name: t.name, from: id }).catch(() => {}); said.add(p); void p.finally(() => said.delete(p)); }
+    change(() => { id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : []), ...(papers && id && shared && isPdf(shared) ? [papers.toRead(id)] : [])]); taken = next;
   };
 
   /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */
-  const readWaiting = (now?: true) => { const p = turns.again(now).catch(() => {}); said.add(p); void p.finally(() => said.delete(p)); };
-  ruled(); tidy(); later(() => { readWaiting(); });
+  const busy = (p: Promise<unknown>) => { said.add(p); void p.finally(() => said.delete(p)); };
+  const readWaiting = (now?: true) => { busy(turns.again(now).catch(() => {})); };
+  /** So is a paper that was shared and not filed. */
+  const readShared = () => { for (const p of papers?.wake() ?? []) busy(p); };
+  ruled(); tidy(); later(() => { readWaiting(); }); later(readShared);
   const hasPlace = (): boolean => hasSlot('me');
   /** The keys are fetched after the first page is drawn, and nothing waits for them. */
   const wake = async (): Promise<void> => {

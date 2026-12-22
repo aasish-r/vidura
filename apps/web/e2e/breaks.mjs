@@ -7,6 +7,8 @@ import path from 'node:path';
 const here = path.resolve(import.meta.dirname, '..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
+  ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/say.ts', 'void keep(DRAFT, text ?', 'void Promise.resolve(text ?', 'half-written sentence'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'void keep(waitingAs(s), s)', 'void Promise.resolve()', 'sent as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'const data = new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],

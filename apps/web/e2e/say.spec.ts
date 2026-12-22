@@ -178,6 +178,12 @@ test('the bar sits exactly on the keyboard', async ({ page, look }) => {
   }
 });
 
+test('a tick is on the page before the engine has answered, and goes away again if the engine says no', async ({ page }) => {
+  // The tick reaches the engine a second late, and names a task that is not there.
+  await page.addInitScript(() => { const post = Worker.prototype.postMessage as (this: Worker, m: unknown) => void; Worker.prototype.postMessage = function (this: Worker, m: { k?: string; c?: { do: string } }) { if (m.k === 'run' && m.c?.do === 'tick') setTimeout(() => post.call(this, { ...m, c: { do: 'tick', id: 'nothing', done: true } }), 1000); else post.call(this, m); } as typeof Worker.prototype.postMessage; });
+  await page.goto('/?demo#/tasks/personal'); const row = page.locator('.task-row', { hasText: 'Book the flights' }); await expect(row).toBeVisible();
+  await row.getByRole('checkbox').click(); await expect(row).toHaveClass(/ticked/, { timeout: 500 }); await expect(row).not.toHaveClass(/ticked/); await expect(row.getByRole('checkbox')).not.toBeChecked();
+});
 test('ticking, choosing and undoing change the page', async ({ page }) => {
   await page.goto('/?demo#/bell');
   await page.getByRole('button', { name: 'Let it lapse' }).click();

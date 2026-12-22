@@ -64,6 +64,7 @@
 .under { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; font: var(--type-second); color: var(--ink-2); margin-top: -8px; }
 .under a { display: flex; align-items: center; min-height: 48px; text-decoration: underline; text-underline-offset: 2px; }
 .under .button.quiet { text-decoration: none; }
+.under .refused { flex-basis: 100%; padding-inline: 20px; text-align: center; }
 .used { display: inline-flex; align-items: center; min-height: 48px; font: var(--type-second); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
 .in-card { margin: -12px 0; }
 .what-now .lead { min-width: 62px; }

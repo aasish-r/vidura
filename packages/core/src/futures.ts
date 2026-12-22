@@ -2,6 +2,7 @@
 // Nothing here is saved until the person chooses. Choosing is one change, so it is one undo.
 import type { Day, Effect, Happening, Id, Proposal, Thing, When } from './schema.ts';
 import type { Store } from './store.ts';
+import { currencyOf } from './facts.ts';
 import { balance, path, type Path } from './lines.ts';
 import { search, starts, type Block, type Item } from './plan.ts';
 import { addDays, dayNo, dow, instant, mins, offset, span, wall, wallAt } from './time.ts';
@@ -81,8 +82,8 @@ export function weigh(w0: World, p: Proposal): Future {
     else if (x?.allDay) put.push({ a: instant(wall(day, '07:00'), zone), b: instant(wall(day, '22:00'), zone), name });
     if (old) does.push({ ...old, when: { ...old.when, ...when! }, moves: [...(old.moves ?? []), { from: old.when, at: wallAt(now, zone), by: w.me }] });
     else if (x) {
-      const spend = x.spend ?? 0, acct = x.from ?? 'account', unit = x.unit ?? 'INR', effects: Effect[] = spend ? [{ thing: acct, kind: 'moves', n: -spend, unit }, { thing: x.into ?? 'spending', kind: 'moves', n: spend, unit }] : [];
-      if (x.earn) effects.push({ thing: x.earn.from ?? 'salary', kind: 'moves', n: -x.earn.n, unit }, { thing: x.earn.fund, kind: 'moves', n: x.earn.n, unit });
+      const spend = x.spend ?? 0, acct = x.from ?? 'account', unit = x.unit ?? currencyOf(s)(acct), effects: Effect[] = spend ? [{ thing: acct, kind: 'moves', n: -spend, unit }, { thing: x.into ?? 'spending', kind: 'moves', n: spend, unit }] : [];
+      if (x.earn) { const unit = currencyOf(s)(x.earn.fund); effects.push({ thing: x.earn.from ?? 'salary', kind: 'moves', n: -x.earn.n, unit }, { thing: x.earn.fund, kind: 'moves', n: x.earn.n, unit }); }
       does.push({ id: `new:${x.name}`, act: 'do', by: w.me, via: 'said', text: x.name, state: 'planned', effects, when: when ? { ...when, ...(x.minutes && !when.minutes ? { minutes: x.minutes } : {}) } : { day } });
     }
   }
@@ -144,7 +145,7 @@ export function weigh(w0: World, p: Proposal): Future {
   for (const id of p.drop ?? []) { const h = s.between(addDays(today, -1), addDays(today, 60)).find((x) => x.id === id); if (h) does.push({ ...h, state: 'skipped' }); }
 
   // 4. Money: a yes takes from the next deposit of the fund that takes what is spare, then from the one after.
-  const spend = (p.add ?? []).reduce((n, x) => n + (x.spend ?? 0), 0), money = p.add?.find((x) => x.spend)?.unit ?? 'INR';
+  const spend = (p.add ?? []).reduce((n, x) => n + (x.spend ?? 0), 0), paid = p.add?.find((x) => x.spend), money = paid?.unit ?? currencyOf(s)(paid?.from ?? 'account');
   const cut = (h: Happening, n: number, fund: Thing) => {
     // A deposit into a shared fund is two records: the one the others see, and my private twin that takes it out of my account. Both shrink.
     for (const x of [h, ...ahead().filter((q) => q.copyOf === h.id)]) does.push({ ...x, effects: x.effects.map((e) => e.kind === 'moves' ? { ...e, n: Math.sign(e.n!) * (Math.abs(e.n!) - n) } : e) });

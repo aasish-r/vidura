@@ -2,7 +2,7 @@
 //   command: the whole sentence is one of a closed list. Safe to act on at once, online or not.
 //   pattern: a shape such as "lunch 400". Used only when the model cannot be reached, marked "as heard", and read again later,
 //            because shapes are fooled by sentences nobody thought of (evals/assistant/traps.txt).
-import { fold } from '@vidura/core';
+import { fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
 
@@ -29,12 +29,26 @@ const COMMANDS: [RegExp, () => Read][] = [
   [/^(are you|is this) (an? )?(ai|human|bot|robot|real( person)?|person|machine|program)$/, () => command(act('help', { what: 'ai' }))],
 ];
 
-/** "Call me Kaku", "stop calling me madam". Empty: no address at all. undefined: the sentence is not about that. */
-export function addressAsked(text: string, name = ''): string | undefined {
-  const t = text.trim().replace(/[.!]+$/, ''), s = t.toLowerCase();
-  if (/^(please )?(don'?t|dont|stop|do not|never) call(ing)? me (sir|madam|ma'?am|anything|that)( please)?$|^(mujhe )?(sir|madam) mat (bolo|kaho|bulao)$/.test(s)) return '';
+const TITLE = "(?:sir|madam|ma'?a?m|mam|sar|maidam|maim|saheb|sahab|saab|sahib|memsa(?:ha|a)b)(?: ?ji)?";
+/** A whole sentence that asks for a title to stop. `T` is any title, or the one Vidura uses now. Nothing may stand after it but "please", "every time" and the like. */
+const NO_TITLE = [
+  String.raw`(?:(?:can|could|will|would) you )?(?:please |just )?(?:stop|quit|don'?t|do not|never|no need (?:to|for|of)|(?:there'?s|there is) no need (?:to|for)|you (?:don'?t|do not) (?:have|need) to|you (?:can|may) stop|enough (?:of|with)|no more) (?:(?:always|keep|even|please) )?(?:(?:calling|call|addressing|address) me (?:as )?|(?:say|saying|use|using|add|adding|write|writing|with) )?(?:(?:the|that|this|all the|all this|a|an) )?(?:word )?T(?: (?:or|and|and all the) T)?(?: (?:thing|stuff|business|word|bit))?`,
+  String.raw`(?:drop|skip|leave out|cut|lose) (?:the|that|this|all the) (?:word )?T(?: (?:or|and) T)?(?: (?:thing|stuff|business|word|bit))?`,
+  String.raw`i(?:'m| am) (?:not (?:a |your |an )?|no )T`, String.raw`i (?:don'?t|do not|hate|dislike) ?(?:like |want |need )?(?:being |to be |it when you )?(?:called|call me|say|the word) (?:a )?T`,
+  String.raw`(?:mujhe |mujhko |muje |humein |hume |yeh |ye |yaar |vidura )*(?:(?:baar baar|har baar|hamesha|har baat pe|har baat mein) )?T(?: (?:ya|aur) T)?(?: T)? (?:mat|na|nahi|nahin) (?:bol|kah|keh|kaho|bul|pukar|likh)\w*(?: (?:karo|kar|karna|kariye|kijiye|na|mujhe|mujhko))*`,
+  String.raw`(?:mujhe |mujhko |muje |yeh |ye |baar baar |har baar )*T(?: (?:ya|aur) T)? (?:bol|kah|keh|bul|pukar|likh)\w* (?:(?:ki|ka) (?:zarurat|jarurat|zaroorat) nahi(?:n)?(?: hai)?|band kar\w*(?: (?:do|dijiye|de))?|chh?od\w*(?: (?:do|dijiye|de))?|rehne (?:do|dijiye|de))`,
+  String.raw`mat (?:bolo|kaho|bulao|boliye|kahiye|bulaiye) (?:mujhe |mujhko )?T`,
+];
+const TAIL = String.raw`(?:,? (?:please|pls|plz|yaar|na|every time|every single time|each time|all the time|so much|so often|again|any ?more|now|from now on|at all|always|to me|in every (?:line|sentence|message)|baar baar|har baar|ab|aage se))*`;
+const quietly = (current = '') => { const own = current.toLowerCase().trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), t = own ? `(?:${TITLE}|${own})` : TITLE; return new RegExp(`^(?:please |pls |plz |kindly |hey |ok |okay |and )*(?:${NO_TITLE.map((x) => x.replace(/\bT\b/g, t)).join('|')})${TAIL}$`); };
+/** "Call me Kaku", "stop saying sir", "mujhe madam mat bolo". Empty: no address at all. undefined: the sentence is not about that. `current`: what Vidura says now. */
+export function addressAsked(text: string, name = '', current = ''): string | undefined {
+  // "Stop saying sir. Call me Raghav." Every sentence has to be about it, and a name wins over silence.
+  const each = text.trim().split(/[.!]+\s+/).filter((x) => x.trim()); if (each.length > 1) { const all = each.map((x) => addressAsked(x, name, current)); return all.some((x) => x === undefined) ? undefined : all.findLast((x) => x) ?? ''; }
+  const t = text.trim().replace(/[.!।?]+$/, '').replace(/[’‘]/g, "'"), s = latin(t).toLowerCase().replace(/["“”]/g, '').replace(/\s+/g, ' ');
+  if (quietly(current).test(s) || /^(please )?(don'?t|dont|stop|do not|never) call(ing)? me (anything|that)( please)?$/.test(s)) return '';
   if (/^(please )?(call|address) me by (my )?(first )?name(,? (not|instead of) (sir|madam))?( please)?$/.test(s)) return name;
-  const m = t.match(/^(?:please )?(?:just )?call me ([\p{L}\p{M}][\p{L}\p{M}.' -]{0,24}?)(?:,? (?:please|from now on|instead))?$/iu); if (!m) return undefined;
+  const m = t.match(new RegExp(`^(?:please )?(?:just )?call me ([\\p{L}\\p{M}][\\p{L}\\p{M}.' -]{0,24}?)(?:,? (?:not|and not|instead of) ${TITLE})?(?:,? (?:please|from now on|instead))?$`, 'iu')); if (!m) return undefined;
   if (/^(an?|the|at|back|when|later|if|on|in|after|before|tomorrow|today|tonight|once|again|crazy|old|stupid|by|to|about|for|and|or|every|mon|tue|wed|thu|fri|sat|sun)\b/i.test(m[1]) || m[1].split(' ').length > 3) return undefined;
   return /^(nothing|nothing at all)$/i.test(m[1]) ? '' : m[1].trim();
 }
@@ -55,7 +69,7 @@ const LOOSE = /\b(at|in|by|on|to|from|with \d|last|yesterday|ago|night|morning|w
 const SPENDS = /\b(breakfast|lunch|dinner|chai|tea|coffee|auto|cab|taxi|uber|ola|petrol|diesel|groceries|sabzi|vegetables|doodh|milk|snacks|parking|metro|bus|medicines|haircut|swiggy|zomato)\b/;
 /** "Chai 2", "Haircut 7", "Bus 15": a small bare number is as likely a count, an hour or a route. */
 const SMALL = 2000;
-const NOT_MONEY = /\b(weight|bp|slept|sleep|ran|walked|run|gym|flat|room|meeting|call|dentist|train|bus no|pnr|salary|refund|received|got|got paid|came)\b/;
+const NOT_MONEY = /\b(weight|bp|slept|sleep|ran|walked|run|gym|flat|room|meeting|call|dentist|train|bus no|pnr|salary|refund|received|got|got paid|came|pension|stipend|interest|mil ga\w+|mila|mile|aa ga\w+|aay[aei]|aaye)\b/;
 const PAID = /\b(paid|spent|spend|bought|cost|diye|diya|kharch|kharcha|lagaye|lage)\b/i;
 
 const spend = (amount: string, what: string) => (parseAmount(amount) && !LOOSE.test(what) ? act('spend', { what: what.trim(), amount: amount.trim(), day: 'today' }) : null);
@@ -78,7 +92,7 @@ function pattern(raw: string, open: string[]): Act | null {
   if (is(`^(?:paid|spent) (${AMOUNT}) (?:for|on|at) (?:the |a |my )?(.{2,40})$`)) return spend(m![1], m![2]);
   if (is(`^(?:paid|spent) (${AMOUNT})$`)) return spend(m![1], '');
   if (is(`^(?:paid|spent) (?:for )?(?:the |a |my )?([a-z][a-z ]{1,30}?) (${AMOUNT})(?: in cash| cash)?$`)) return spend(m![2], m![1]);
-  if (is(`^([\\p{L}][\\p{L} ]{1,40}?),? (?:ke |ka |ki |was |pe |par )?(${AMOUNT})(?: diye| diya| kharch(?: kiye| hue| ho gaye)?| lage| rupaye diye)?$`) && (PAID.test(s) || /,/.test(t) || SPENDS.test(m![1])) && !NOT_MONEY.test(m![1]) && (PAID.test(s) || (parseAmount(m![2])?.minor ?? 0) >= SMALL)) return spend(m![2], m![1].replace(/^aaj /, ''));
+  if (is(`^([\\p{L}][\\p{L} ]{1,40}?),? (?:ke |ka |ki |was |pe |par )?(${AMOUNT})(?: diye| diya| kharch(?: kiye| hue| ho gaye)?| lage| rupaye diye)?$`) && (PAID.test(s) || /,(?!\d)/.test(t) || SPENDS.test(m![1])) && !NOT_MONEY.test(m![1]) && (PAID.test(s) || (parseAmount(m![2])?.minor ?? 0) >= SMALL)) return spend(m![2], m![1].replace(/^aaj /, ''));
   if (is(/^(?:remind me to|yaad dilana) (?!never|not)(.{3,60})$/)) return task(m![1]);
   if (is(/^(?:move|shift|push) (?:the |my )?(.{2,40}?) to (.{3,30})$/)) { const w = only(m![1], open) && dayTime(m![2]); return w ? act('move', { what: m![1], ...w }) : null; }
   if (is(/^(?:done with|finished|completed) (?:the |my )?(.{2,40})$/)) return only(m![1], open) ? act('done', { what: m![1] }) : null;
@@ -89,10 +103,10 @@ function pattern(raw: string, open: string[]): Act | null {
 }
 
 /** `open`: titles of open things on this phone. Danger, sealed numbers and advice are looked for before this is called. */
-export function read(raw: string, o: { open?: string[]; name?: string } = {}): Read | null {
+export function read(raw: string, o: { open?: string[]; name?: string; address?: string } = {}): Read | null {
   const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
   for (const [re, make] of COMMANDS) if (re.test(s)) return make();
-  const address = addressAsked(raw, o.name); if (address !== undefined) return command(null, { address });
+  const address = addressAsked(raw, o.name, o.address); if (address !== undefined) return command(null, { address });
   const about = s.match(/^what did i say about (?:the |my )?(.{2,40}?)$/); if (about && !LOOSE.test(about[1])) return command(act('ask_words', { what: about[1] }));
   if (/^(add|invite|share (this |it )?with) (my )?(wife|husband|partner|mother|father|mom|mum|dad|brother|sister|family|[\p{Lu}][\p{Ll}]+)$/u.test(raw.trim().replace(/[.!]+$/, '').replace(/^Add/, 'add').replace(/^Invite/, 'invite').replace(/^Share/, 'share'))) return command(act('cannot', { what: 'share' }));
   const whole = pattern(raw, open); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };

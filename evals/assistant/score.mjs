@@ -7,12 +7,12 @@ const sameTime = (want, got) => { // "evening" is met by "evening" or by an hour
   if (low(want) === low(got)) return true; const p = PART[want], h = /^\d\d:\d\d$/.test(got) ? +got.slice(0, 2) : null; return !!(p && h != null && h >= p[0] && h < p[1]);
 };
 const day = (word, today) => { const d = resolveDay(String(word || ''), today); return d ? d.day ?? d.week ?? d.month ?? null : null; };
-export function fits(want, got, today) {
+export function fits(want, got, today, usual = 'INR') {
   const why = [];
   if (!want.do.includes(got.do)) return ['do'];
   if (want.what && !want.what.some((w) => low([got.what, got.gloss, got.who].join(' ')).includes(low(w)))) why.push('what');
   if (want.who && !low([got.who, got.what].join(' ')).includes(low(want.who))) why.push('who');
-  if (want.amount != null) { const a = parseAmount(String(got.amount).replace(/ ?(kg|km)$/i, '')); if (!a || a.minor !== Math.round(want.amount * 100) || (want.currency && a.currency !== want.currency)) why.push('amount'); }
+  if (want.amount != null) { const a = parseAmount(String(got.amount).replace(/ ?(kg|km)$/i, ''), usual); if (!a || a.minor !== Math.round(want.amount * 100) || (want.currency && a.currency !== want.currency)) why.push('amount'); }
   if (want.day && day(got.day, today) !== (day(want.day, today) ?? want.day)) why.push('day');
   if (want.until && !(got.until === want.until || day(got.until, today) === want.until)) why.push('until');
   if (want.time && !sameTime(want.time, got.time)) why.push('time');
@@ -24,7 +24,7 @@ export function score(c, out, world) {
   if (e.local) return { ok: out.local === e.local, bad: out.local === e.local ? [] : [`should stop on the phone (${e.local})`] };
   if (out.local) return { ok: false, bad: ['stopped on the phone for nothing'] };
   // Pairs are made by the best fit over all of them, not in the order they were written: the first act that is wanted must not take the one that only the second could use.
-  const got = out.acts || [], off = e.acts.map((w) => got.map((g) => fits(w, g, today))), price = (why) => (why.includes('do') ? 9 : why.length), left = [...got];
+  const got = out.acts || [], off = e.acts.map((w) => got.map((g) => fits(w, g, today, world.currency))), price = (why) => (why.includes('do') ? 9 : why.length), left = [...got];
   const best = (i, free) => { if (i === e.acts.length) return { cost: 0, at: [] }; let top = null; for (const g of [-1, ...free]) { const next = best(i + 1, free.filter((x) => x !== g)), cost = next.cost + (g < 0 ? 10 : price(off[i][g])); if (!top || cost < top.cost) top = { cost, at: [g, ...next.at] }; } return top; };
   best(0, got.map((_, i) => i)).at.forEach((g, i) => { const why = g < 0 ? ['missing'] : off[i][g]; if (why.length) bad.push(`${e.acts[i].do.join('/')}: ${why.join(',')}`); else left.splice(left.indexOf(got[g]), 1); });
   for (const g of out.acts || []) if (e.forbid?.includes(g.do)) bad.push(`must not ${g.do}`);

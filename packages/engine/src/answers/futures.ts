@@ -1,5 +1,5 @@
 // A future as a card: how the stretch of day would look, and what it costs in words. The arithmetic is core's; nothing is worked out here.
-import { type Cost as Price, dayNo, type Future, type Happening, isMoney, type Thing, weighty } from '@vidura/core';
+import { type Cost as Price, currencyOf, dayNo, type Future, type Happening, isMoney, type Thing, weighty } from '@vidura/core';
 import type { Cost, FutureCard, Row } from '../api.ts';
 import { upper, weekday } from '../format.ts';
 import { L } from '../lines.ts';
@@ -12,7 +12,7 @@ export const moment = (c: Ctx, w: { day: string; start?: string }): string => {
   return w.start ? `${day} ${c.f.clock(w.start)}` : day;
 };
 
-const unitOf = (c: Ctx, id: string) => c.s.find(id)?.line?.unit ?? 'INR';
+const unitOf = (c: Ctx, id: string) => currencyOf(c.s)(id);
 export function price(c: Ctx, x: Price): Cost {
   switch (x.k) {
     case 'moved': return { kind: 'moved', text: L.cost.moved(x.name, moment(c, x.to)) };

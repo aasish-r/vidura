@@ -17,5 +17,5 @@ export function witness(h: Happening, w: { src: Source; when?: When; account?: s
 }
 /** Two records turn out to be one payment: the first keeps its id and gains the other's witnesses; the other is gone. One change, one undo. */
 export const join = (a: Happening, b: Happening): [Happening, { id: string; gone: true }] => {
-  const amount = (b.from ?? []).filter((s) => s.n !== undefined).sort((x, y) => trust(y.as) - trust(x.as))[0], unit = a.effects.find((e) => e.kind === 'moves')?.unit ?? 'INR';
+  const amount = (b.from ?? []).filter((s) => s.n !== undefined).sort((x, y) => trust(y.as) - trust(x.as))[0], unit = [...a.effects, ...b.effects].find((e) => e.kind === 'moves')?.unit ?? 'XXX';
   const next = amount ? witness(a, { src: amount, when: b.when, unit }).next : a; return [{ ...next, from: [...(a.from ?? []), ...(b.from ?? [])] }, { id: b.id, gone: true }]; };

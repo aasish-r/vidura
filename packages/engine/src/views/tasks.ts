@@ -1,4 +1,4 @@
-import type { FutureCard, Go, Line, Row, Text } from '../api.ts';
+import type { Asks, FutureCard, Go, Line, Row, Text } from '../api.ts';
 
 export interface TaskViews {
   tasks: { in: { side: 'work' | 'personal' }; out: { counts: { work: number; personal: number }; line?: Line; groups: { id: string; name: Text; kind?: Text; go?: Go; rows: Row[] }[] } };
@@ -12,5 +12,6 @@ export interface TaskViews {
   bell: { in: Record<string, never>; out: { line: Line; tasks: Row[];
     /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */
     questions: { id: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text;
+      asks?: Asks;                                                 // a paper that waits: `title` says which, `asks` what is not known. No futures. Answered with the command `paper`
       decided?: { change: string; guess?: { text: Text; right?: boolean[]; note?: Text }; offer?: { id: string; line: Line; options: { key: string; label: Text }[] } } }[] } };
 }

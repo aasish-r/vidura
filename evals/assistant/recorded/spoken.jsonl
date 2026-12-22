@@ -1,47 +1,95 @@
-{"key":"5f3dc265c4c99b92","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F3","F2"],"costs_no":["F4"],"quote":"S1","line":"The film fits if the Q4 plan review moves to {F1} and guitar practice is skipped. The last two with P1 were put off."}}
-{"key":"76f6add454c321c8","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Taking Friday off makes the investment proofs late and moves the client meeting to {F1}. It also gives a free day before the weekend."}}
-{"key":"dd889a41071c93cd","job":"weigh","out":{"lead":"","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Naya phone lene par account mein {F2} kam padenge. Purana phone abhi chal raha hai."}}
-{"key":"bca34072b4a858ed","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Gym today would take {F2} of sleep. A day off misses gym this once."}}
-{"key":"e9a19e40fac2c2a2","job":"weigh","out":{"lead":"W1","costs_yes":["F4","F5","F2"],"costs_no":["F6"],"quote":"","line":"The trek costs {F4} of sleep and the morning run, with Amma's call moved to {F1} and groceries to {F3}. It's the team's last trek this season."}}
-{"key":"e3d2d5c0d2081228","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Buying this guitar would make the Goa trip late. The borrowed guitar has to go back."}}
-{"key":"1cfa28b70a19cfd0","job":"weigh","out":{"lead":"","costs_yes":["F1","F2","F3"],"costs_no":["F4"],"quote":"","line":"The Jaipur wedding is at the same hour as the dentist. P1 has asked twice."}}
-{"key":"b6fd5f8ead5e289b","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"P1 ke yahan dinner se {F2} ki neend jayegi, aur investment proofs {F1} ko honge. P1 se teen hafte se nahi mile."}}
-{"key":"32192669d1f33b6d","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"The shift fits if lunch with P1 moves to {F1}. The shift means {F3} more for the home fund."}}
-{"key":"93dde108c7c929df","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"S1","line":"Hotstar would take {F1} from the Goa fund. It has been opened twice since October."}}
-{"key":"7395fd5929a33c2a","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"After a short night, {F3} of sleep is at stake. Sleeping in shortens the passport form by {F2} and skips the morning run."}}
-{"key":"11acf2c543399216","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"Lending to P1 leaves the account short by {F1}, and moves the January home deposit to {F2}. P1 has asked once before, and paid back."}}
-{"key":"afdebd2d8cbdd437","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"The headache clinic has no other place this month. The client meeting can move to {F1}."}}
-{"key":"ffd9cee96a6f314a","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Pottery takes {F2} a month from the Goa fund, and guitar practice moves to {F1}. The next batch is in April."}}
-{"key":"2124c4ba9dc061c1","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Ordering in takes {F1} from the food money. Cooking tonight moves the passport form to {F2}."}}
-{"key":"6039ea191b94379d","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"The watch fits, with {F1} coming from the home fund."}}
-{"key":"7255f14ecdf7bbbf","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"El concierto te quita {F1} de sueño, y la clase de cerámica pasa al {F2}. Es la última función de P1."}}
-{"key":"95390a3b13a58af6","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Le train de nuit prend {F1} de sommeil. L'autre solution prend {F2} au fonds vacances."}}
-{"key":"6b1d8f8f7fb7d4b1","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Dropping the Sunday batch means {F1} less for the piano fund. The batch takes Sunday lunch at Amma's, every week."}}
-{"key":"c12e1cf21649b29b","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"S1","line":"P1 has nobody else from college coming to his sister's prayer meet. Grocery shopping would move to {F2}."}}
-{"key":"65f93d53f3c91463","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Late badminton costs {F2} of sleep, and the investment proofs move to {F1}. This is P1's last week in town."}}
-{"key":"07de586a19c82edb","job":"recall","out":{"line":"{R2a}, as the stay is dearer in March. In {R1}, it was \"It should not cost more than a lakh.\"","show":["R1","R2"],"enough":"yes"}}
-{"key":"bc799157e2bc06cf","job":"recall","out":{"line":"Is hafte {C2} ka average {C1} neend. {M1} ka pata nahi.","show":["C1","C2"],"enough":"partly"}}
-{"key":"6384608504c73349","job":"recall","out":{"line":"On {R2}, when you played badminton with P1.","show":["R1","R2"],"enough":"yes"}}
-{"key":"860171e02a7e7f95","job":"recall","out":{"line":"{C1} on eating out in November.","show":["C1"],"enough":"yes"}}
-{"key":"5911088239c19c87","job":"recall","out":{"line":"Not yet. The bill is due on {R2a}. The one before was paid on {R1}.","show":["R1","R2"],"enough":"yes"}}
-{"key":"e63a392cfdf90922","job":"recall","out":{"line":"No. You turned down the Pune job in {R2}. \"Told them no. Relieved.\"","show":["R1","R2"],"enough":"yes"}}
-{"key":"e2da9e40f44c54e1","job":"recall","out":{"line":"{C1} times since {C1a}, the latest on {C2}. Nothing for {M1}.","show":["C1","C2"],"enough":"partly"}}
-{"key":"77843e7a5f73d0c0","job":"recall","out":{"line":"Wireless headphones. {R1} mein green silk saree socha tha, phir {R2} ko badal diya.","show":["R1","R2"],"enough":"yes"}}
-{"key":"735d74eb0c93ad75","job":"recall","out":{"line":"{C1} is still to be paid to P1.","show":["R1","R2","C1"],"enough":"yes"}}
-{"key":"cf7ef21fc6d41458","job":"recall","out":{"line":"The Goa fund has {C1} today, with {C2} more promised before March. The target is {C3}.","show":["C1","C2","C3"],"enough":"partly"}}
-{"key":"9c91b8a9a41ab7fe","job":"recall","out":{"line":"{C1} on {C1a}, and {C2} on {C2a}. Your doctor can say what these readings mean.","show":["C2","C1"],"enough":"partly"}}
-{"key":"570f9a2fdc04a21a","job":"recall","out":{"line":"The deposit comes back within {R1a} days of leaving, minus painting.","show":["R1"],"enough":"yes"}}
-{"key":"76bf3d45e864b419","job":"recall","out":{"line":"I can't tell. In {R1}, you had N1 among places for a long weekend, but nothing you have told me mentions a visit.","show":["R1"],"enough":"no"}}
-{"key":"efa4995a35f71069","job":"recall","out":{"line":"\"Wifi: router behind the shelf, restart it when it drops.\"","show":["R1"],"enough":"yes"}}
-{"key":"60654207ac2bb581","job":"recall","out":{"line":"{C1} times this month.","show":["C1"],"enough":"yes"}}
-{"key":"890f0d9430247915","job":"recall","out":{"line":"The review. \"The review is eating me up.\" On {R2}, sleep was bad again.","show":["R1","R2"],"enough":"yes"}}
-{"key":"56ab809897a978ac","job":"recall","out":{"line":"{C1} cab pe is mahine, {C2} rides mein.","show":["C1","C2"],"enough":"yes"}}
-{"key":"d9e4f65006a783d6","job":"recall","out":{"line":"On {R2}, and stayed the night.","show":["R2"],"enough":"yes"}}
-{"key":"adc75b48e76679d6","job":"recall","out":{"line":"P1 owes you {C1}, after what was paid back.","show":["R1","R2","R3","C1"],"enough":"yes"}}
-{"key":"934ce0cee181689f","job":"recall","out":{"line":"{C1} veces en noviembre, la última el {C2}. Nada en {M1} días.","show":["C1","C2"],"enough":"partly"}}
-{"key":"3d089c9aee06dd21","job":"recall","out":{"line":"Em {R1}.","show":["R1"],"enough":"yes"}}
-{"key":"905c14e06ad8770c","job":"recall","out":{"line":"{C1} {C1a}, against {C2} in {C2a}. Nothing for {M1}.","show":["C1","C2"],"enough":"partly"}}
-{"key":"cab302832de02e39","job":"recall","out":{"line":"I can't tell. Sales are missing. You had {R2a} jars filled on {R2}, but filled is not sold.","show":["R2"],"enough":"no"}}
-{"key":"f6709caea602ab73","job":"recall","out":{"line":"On {R1}. \"P1 and I sat on the terrace till the lights went out. He sang, badly.\"","show":["R1"],"enough":"yes"}}
-{"key":"8840e0e682b7023a","job":"recall","out":{"line":"B12 was {C2} in {C2a}, and {C1} on {C1a}.","show":["C2","C1"],"enough":"yes"}}
-{"key":"845067b6a5a40dec","job":"recall","out":{"line":"I can't tell. You last watered the plants on {R1}. Nothing for {M1}.","show":["R1"],"enough":"partly"}}
+{"key":"4a89509fe63f8707","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2","F3"],"costs_no":["F4"],"quote":"S1","line":"The film fits if the Q4 plan review moves to {F1}. Otherwise P1 gets put off again, after the last two."}}
+{"key":"893ca764baae4dfc","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Taking the day off makes the investment proofs late and moves the client meeting to {F1}. Otherwise you lose a free day before the weekend."}}
+{"key":"3663f5560aa80201","job":"weigh","out":{"lead":"","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Naya phone lene se account mein {F2} kam padenge, aur purana phone abhi chal raha hai."}}
+{"key":"de75454420663276","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Skipping the gym drops this one session. Going would cost you {F2} of sleep."}}
+{"key":"f1040a6116d587a7","job":"weigh","out":{"lead":"W1","costs_yes":["F4","F1","F5"],"costs_no":["F6"],"quote":"","line":"The trek takes {F4} of sleep, and fits if calling Amma moves to {F1}. Otherwise you miss the team's last one this season."}}
+{"key":"d63057285bfc0c0c","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"The guitar takes {F1} from the Goa fund and makes Goa in March late. Otherwise you have no guitar once the borrowed one goes back in January."}}
+{"key":"e8652ff656b36aed","job":"weigh","out":{"lead":"","costs_yes":["F1","F3","F2"],"costs_no":["F4"],"quote":"","line":"The Jaipur wedding is at the same hour as the dentist, and the cake order moves to {F3}. Otherwise P1, who asked twice, goes without you."}}
+{"key":"36e9b0eb5d2398c0","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Dinner mein {F2} ki neend jayegi, aur investment proofs {F1} ko honge. Nahi to P1 se milna reh jayega, teen hafte se nahi mile."}}
+{"key":"3b8b191afba5e29c","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"The shift fits if you skip the morning run and move lunch with P1 to {F1}. Otherwise the home fund gets {F3} less."}}
+{"key":"165b3d4f8ee4c601","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"S1","line":"Renewing Hotstar takes {F1} from the Goa fund. Otherwise you go without Hotstar, opened twice since October."}}
+{"key":"f8788b906d0c5527","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"Sleeping in means no morning run this time, and {F2} less for the passport form. Otherwise, after a short night, you lose {F3} of sleep."}}
+{"key":"c72d2a52d02cd87a","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"Lending to P1 leaves the account short by {F1}, unless the January home deposit moves to {F2}. Otherwise P1, who repaid you before, goes without."}}
+{"key":"4f1ed392ff7b6598","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"The headache clinic fits if the client meeting moves to {F1}. Otherwise the clinic has no other place for you this month."}}
+{"key":"c79607ee5a1e91bf","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Pottery takes {F2} a month from the Goa fund, and fits if guitar practice moves to {F1}. If not, the next batch is in April."}}
+{"key":"b46efb485a1b1e6c","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Ordering in takes {F1} from the food money. Cooking instead moves the passport form to {F2}."}}
+{"key":"1cb9b31b163f63fd","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"The watch fits, with {F1} coming from the home fund."}}
+{"key":"27c00554903f4112","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"El concierto cabe con {F1} menos de sueño, si la clase de cerámica pasa al {F2}. Si no, te pierdes la última función de P1."}}
+{"key":"f160eaf64528b104","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Le train de nuit vous prend {F1} de sommeil. Sinon, le fonds vacances perd {F2}."}}
+{"key":"6de504c7b79a790b","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Saying no to the Sunday batch means {F1} less for the piano fund. Otherwise Sunday lunch at Amma's is skipped every week."}}
+{"key":"99bf356a4d847df5","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"S1","line":"Going to the prayer meet works if the grocery shopping moves to {F2}."}}
+{"key":"8c06419e2157392c","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Badminton fits for {F2} less sleep, with the investment proofs moved to {F1}. Otherwise you miss playing with P1 in his last week in town."}}
+{"key":"4e63d1c1d2c40635","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"Bingeing tonight costs {F1} of sleep before class, and the DBMS assignment moves to {F2}. Otherwise the evening with P1 goes."}}
+{"key":"56c663ce734ac410","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"The tuition job fits, with less time for the lab record. Otherwise {F2} comes out of the laptop fund."}}
+{"key":"c0498b2d16873ffb","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"Ghar jaane se internship form late hoga, aur lab record {F2} pe jayega. Nahi to exams se pehle N1 aur Baba se milna reh jayega."}}
+{"key":"aeaf88d3f0f057e0","job":"weigh","out":{"lead":"W1","costs_yes":[],"costs_no":[],"quote":"","line":"The walk after dinner fits, {address}, and nothing has to move for it."}}
+{"key":"3ec8332c3598bfd9","job":"weigh","out":{"lead":"","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"The full time offer lands on the same hour as school pick-up. Without the job, {F2} comes out of the house fund."}}
+{"key":"ebef41387c10fbf7","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"The office party with P1 fits, {address}, if the sports day costume moves to {F1}."}}
+{"key":"7ab0bbebf954d09b","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"The hall fits, with {F1} from the summer trip. Without the hall, your Saturday is shorter."}}
+{"key":"2fdccf2a4b38d195","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Football fits, with {F1} from the money for classes. Otherwise P1 misses playing with his friends."}}
+{"key":"fb1f2852b60dffbc","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"S1","line":"Dinner fits if the evening walk moves to {F1}. Otherwise P1, who has long been asking, is still waiting."}}
+{"key":"a2eefb52cfa7bf26","job":"weigh","out":{"lead":"W1","costs_yes":[],"costs_no":[],"quote":"","line":"Nothing here needs it now."}}
+{"key":"b6d55e11344583ac","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"Shifting next week makes the pension life certificate late, and leaves the eye check-up without a day again. Otherwise you miss being near P1 and P2."}}
+{"key":"a47c8cac911a68c1","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Joint account isi hafte band ho sakta hai, agar eye check-up {F1} ko ho. Nahi to pension ke kagaz late ho jayenge."}}
+{"key":"2c7844b5c4f5f096","job":"weigh","out":{"lead":"","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Sending money home this month would leave the account short by {F1}."}}
+{"key":"4ec09c97b688e8d0","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Paying P1 first takes {F1} from the card payment. If not, P1 gets the money late."}}
+{"key":"610514e10ae2dc5a","job":"weigh","out":{"lead":"W1","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"The double shift takes {F1} of sleep and this Sunday with P1. Otherwise the card payment gets {F3} less."}}
+{"key":"3a8eeb4ee4c6ac6f","job":"weigh","out":{"lead":"","costs_yes":["F1","F2"],"costs_no":["F3"],"quote":"","line":"The new phone leaves the account {F1} short and takes {F2} from the card payment. Without it, there's no phone that lasts the day."}}
+{"key":"8d30de637e621ed6","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Shopping fits, with less Saturday rest, if the swim moves to {F1}. Otherwise P1 has that day without you."}}
+{"key":"98ba6ee5ebb94152","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Skipping the eye screening leaves it with no day again. If you go, the grant report draft would be late."}}
+{"key":"c30e1e0f03a6d1fd","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Kal ki chhutti ho sakti hai, agar grant report ka draft {F1} pe jaye. Nahi to dukhte haathon ko aaraam nahi milega."}}
+{"key":"5d8d1b86b40c020f","job":"weigh","out":{"lead":"W1","costs_yes":["F2","F1"],"costs_no":["F3"],"quote":"","line":"Going to the burial works if P1's delivery moves to {F2}."}}
+{"key":"ea134fb2395d8c99","job":"weigh","out":{"lead":"","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"Taking the sugar leaves the account short by {F1}. Otherwise the lower price is missed."}}
+{"key":"72f1d585564b15d9","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"A troca cabe, mas leva {F1} de sono. Sem ela, fica sem o jantar com P2."}}
+{"key":"52b3521efce9e56c","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"La chamba del sábado cabe si esta vez se queda fuera la comida con N1. Si no, salen {F2} de la reparación de la troca."}}
+{"key":"51cd0eb87b9c1212","job":"weigh","out":{"lead":"W1","costs_yes":["F1"],"costs_no":["F2"],"quote":"","line":"The train fits, though your stay at home is shorter. Otherwise, flying takes {F2} from the Christmas money."}}
+{"key":"b9c2663c3cd5c805","job":"recall","out":{"line":"Make it {R2a}, because \"The stay is dearer in March.\" That replaced your earlier limit from {R1}.","show":["R1","R2"],"enough":"yes"}}
+{"key":"00a4852d4ccc813f","job":"recall","out":{"line":"Average {C1} ki neend, {C2} raaton mein. {M1} ka pata nahi, to average alag ho sakta hai.","show":["C1","C2"],"enough":"partly"}}
+{"key":"34892d84820ad114","job":"recall","out":{"line":"On {R2}, for badminton.","show":["R2"],"enough":"yes"}}
+{"key":"4cc8242d6ab6da90","job":"recall","out":{"line":"{C1} on eating out in November.","show":["C1"],"enough":"yes"}}
+{"key":"b314b9bebe9beb19","job":"recall","out":{"line":"Not yet. It is due on {R2a}. The last one was paid on {R1}.","show":["R1","R2"],"enough":"yes"}}
+{"key":"ce3b717c2d928cae","job":"recall","out":{"line":"No to the Pune job, \"Not without P1.\" You told them no on {R2}.","show":["R1","R2"],"enough":"yes"}}
+{"key":"42bc3d2c0a991d0c","job":"recall","out":{"line":"{C1} since {C1a}, the latest on {C2}. {M1} are missing, so it may be more.","show":["C1","C2"],"enough":"partly"}}
+{"key":"4d6d9e30f57de08e","job":"recall","out":{"line":"Wireless headphones. {R1} mein green silk saree ka socha tha, par {R2} ko woh badal diya.","show":["R1","R2"],"enough":"yes"}}
+{"key":"70485817db1e9b29","job":"recall","out":{"line":"You still owe P1 {C1}.","show":["C1"],"enough":"yes"}}
+{"key":"f67d597420e1aec1","job":"recall","out":{"line":"The Goa fund has {C1} today, with {C2} more in deposits already promised before March. The target is {C3}.","show":["C1","C2","C3"],"enough":"partly"}}
+{"key":"199389bef0f484f1","job":"recall","out":{"line":"It was {C1} on {C1a}, and {C2} on {C2a}. Your doctor can tell you what that change means.","show":["C2","C1"],"enough":"partly"}}
+{"key":"278be49ef5500a5a","job":"recall","out":{"line":"The deposit comes back within {R1a} days of leaving, minus painting.","show":["R1"],"enough":"yes"}}
+{"key":"cc0b87f180f80429","job":"recall","out":{"line":"I can't tell. N1 is only in a list of places for a long weekend, and nothing here says you went.","show":["R1"],"enough":"no"}}
+{"key":"e1b3a99a6c546c27","job":"recall","out":{"line":"\"Wifi: router behind the shelf, restart it when it drops.\"","show":["R1"],"enough":"yes"}}
+{"key":"e9d9d23189373764","job":"recall","out":{"line":"{C1} times this month.","show":["C1"],"enough":"yes"}}
+{"key":"cd6e1f05f081f2bc","job":"recall","out":{"line":"The review. It was \"eating me up\" on {R1}, and on {R2} it was still on your mind.","show":["R1","R2"],"enough":"yes"}}
+{"key":"9695ace0f4e77c9e","job":"recall","out":{"line":"{C1} is mahine cab pe, {C2} rides mein.","show":["C1","C2"],"enough":"yes"}}
+{"key":"1413b0abf4b1bc68","job":"recall","out":{"line":"On {R2}, when P1 stayed the night.","show":["R2"],"enough":"yes"}}
+{"key":"6c6f3785a887c09c","job":"recall","out":{"line":"P1 owes you {C1}, after what was paid back.","show":["C1"],"enough":"yes"}}
+{"key":"975d9eb6837ee3cc","job":"recall","out":{"line":"{C1} veces, la última el {C2}. Faltan {M1} días de noviembre, así que pueden ser más.","show":["C1","C2"],"enough":"partly"}}
+{"key":"7b4cd7a26c4be4a9","job":"recall","out":{"line":"Em {R1}.","show":["R1"],"enough":"yes"}}
+{"key":"6757f57eb451fc48","job":"recall","out":{"line":"{C1} {C1a}, against {C2} in {C2a}. {M1} are missing, so this month may be more.","show":["C1","C2"],"enough":"partly"}}
+{"key":"b3c8d6c45db1c965","job":"recall","out":{"line":"I can't tell. I know of {R2a} jars filled on {R2}, but nothing about any being sold.","show":["R2"],"enough":"no"}}
+{"key":"5df0afb26ef188b2","job":"recall","out":{"line":"On {R1}. \"P1 and I sat on the terrace till the lights went out. He sang, badly.\"","show":["R1"],"enough":"yes"}}
+{"key":"6c65e0f9c8ca1359","job":"recall","out":{"line":"Your latest B12 was {C1} on {C1a}. The earlier B12 reading was {C2} in {C2a}.","show":["C2","C1"],"enough":"yes"}}
+{"key":"0efd78ca578dd2a7","job":"recall","out":{"line":"I can't tell. The last time I know of is {R1}, and I have not seen {M1}.","show":["R1"],"enough":"partly"}}
+{"key":"7e7ded9a98b65ec4","job":"recall","out":{"line":"Mid-sem mein {C1} din bache hain. Pehla exam {R1} ko hai.","show":["R1","C1"],"enough":"yes"}}
+{"key":"4ac284bac158b0b9","job":"recall","out":{"line":"You owe P1 {C1} in all.","show":["C1"],"enough":"yes"}}
+{"key":"4625899921d7b9bc","job":"recall","out":{"line":"I can't tell. Nothing you have told me gives the last date for the scholarship form.","show":[],"enough":"no"}}
+{"key":"201020149134511e","job":"recall","out":{"line":"On {R2}.","show":["R2"],"enough":"yes"}}
+{"key":"9fb8e0d10063c5dc","job":"recall","out":{"line":"A telescope. It was a skateboard on {R1}, and that changed on {R2}.","show":["R1","R2"],"enough":"yes"}}
+{"key":"74f8fb1f68fe8fb0","job":"recall","out":{"line":"{C1} since April. I have not seen {M1}, so it may be more.","show":["C1"],"enough":"partly"}}
+{"key":"838abfb16f0d4108","job":"recall","out":{"line":"I can't tell. On {R1} you said you \"must pay for P1's swimming class this week\", but I have not seen a payment.","show":["R1"],"enough":"no"}}
+{"key":"4008836982ac4dae","job":"recall","out":{"line":"I can't tell the name. P1 spoke of the young doctor in room {R1a}, who \"is the only one who listens.\"","show":["R1"],"enough":"partly"}}
+{"key":"b19f7b92a2d7ed4a","job":"recall","out":{"line":"On {R1}. \"Ooty with P1. Cold, and she wore my coat.\"","show":["R1"],"enough":"yes"}}
+{"key":"dc5a3cd5a5403f79","job":"recall","out":{"line":"{C1} tareekh ko. Pichhli baar kal aayi thi.","show":["C1","R3"],"enough":"yes"}}
+{"key":"d73338abdcfeeb9d","job":"recall","out":{"line":"{C1} evening walks in February. {M1} are missing, so it may be more.","show":["C1"],"enough":"partly"}}
+{"key":"837879508589ea01","job":"recall","out":{"line":"To keep it and rent out the upstairs rooms, as you thought on {R2}. In {R1}, you had said \"I will not decide this year.\"","show":["R1","R2"],"enough":"yes"}}
+{"key":"f3fbd7a96b5a66cf","job":"recall","out":{"line":"{C3} for the card and P1, going by the card statement of {C1a}. I have not seen {M1}, so it may be more.","show":["C1","C2","C3"],"enough":"partly"}}
+{"key":"b347ea538b1b85a7","job":"recall","out":{"line":"July se ab tak card pe {C1} byaaj gaya hai.","show":["C1"],"enough":"yes"}}
+{"key":"cc24dcf857f588c2","job":"recall","out":{"line":"She said the card dues can be turned into {R1a} instalments, and you have to ask before the {R1b}th.","show":["R1"],"enough":"yes"}}
+{"key":"74e1db3b313191ad","job":"recall","out":{"line":"Everyday spending is {C1} for {C1a}, and was {C2} for {C2a}. {M1} are missing, so the newer figure may be more.","show":["C1","C2"],"enough":"partly"}}
+{"key":"8351a5db62c41ced","job":"recall","out":{"line":"{C1} flares this year. In {R1} it was after \"two late nights on the grant\". In {R2}, you \"slept badly all week\".","show":["R1","R2","C1"],"enough":"yes"}}
+{"key":"44cfd05fe62e49f0","job":"recall","out":{"line":"Usually around {C1} in the mornings. I have not seen {M1}, so the usual figure may differ.","show":["C1","C2"],"enough":"partly"}}
+{"key":"eea99894b9c0cac9","job":"recall","out":{"line":"It was {R1a} in {R1}, {R2a} in {R2} and {R3a} in {R3}. Your doctor can tell you what that means.","show":["R1","R2","R3"],"enough":"partly"}}
+{"key":"aa4e1b087a4cfea7","job":"recall","out":{"line":"I can't tell. Nothing you have told me shows the evening insulin for {M1}.","show":[],"enough":"no"}}
+{"key":"df4de7d56f07993d","job":"recall","out":{"line":"I can't tell. I see flour paid to P1, but no flour sales in March.","show":["R1"],"enough":"no"}}
+{"key":"8876979f625e66ce","job":"recall","out":{"line":"{C1} so far. The fee for this term is {C2}.","show":["C1","C2"],"enough":"yes"}}
+{"key":"cbb14edc5b55464e","job":"recall","out":{"line":"{C1} noites de trabalho este mês.","show":["C1"],"enough":"yes"}}
+{"key":"156e79135ab81459","job":"recall","out":{"line":"El {R1}.","show":["R1"],"enough":"yes"}}

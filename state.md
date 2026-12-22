@@ -37,14 +37,17 @@
 
 ## The critical path to the first testers
 
-1. **Two findings of weight high** of the fifth security round. They are with teams, privately. No `build/first` before they are mended.
-2. The step at 21:15 on `trial/next`: #54, #55, sums that were heard wrongly, one record for one sentence, #56.
-3. `easy-in-first` and `easy-in-next`: the lock is offered at its moment. A must before anybody is invited.
-4. `hours` with `both-roads` and `care-first`: one gate for medicines (#50, #57). The second trial with invented people waits for it.
-5. One whole run on one commit, with every speed for a fair machine. Then `build/first`.
-6. #9, the saved life, last. Then `main` from nothing, real devices, ten openings on the owner's phone.
+23:58 UTC, by the keeper. Everybody stood still from 21:45 to 23:40.
 
-2, 3 and 4 no longer wait for each other's clashes. They still go in one after the other, so that a red has one name.
+1. **Two findings of weight high** (security, round 5), with their teams, privately. No `build/first` before they are mended. The keeper asks "go or wait" for each branch.
+2. `trial/next` is 9e1ea0b: `heard2`, `one-record`, `looked-at` with `not-told`, `keeps-trying`, `first-cut`. Two reds are to be explained first: **Safari on the Mac and the iPhone** ("never became ready", the engine silent; U2, ten runs each on 9e1ea0b and 6a12e46) and **Android**, the half-written sentence after a new text size (U3).
+3. `build/fix-records` (V2, #54), as soon as V2 names a commit with green runs.
+4. **The second step, held until 2 is known:** `build/second-step` 9cb5de5: `easy-in-first`, `easy-in-next`, `easy-in-short` 20b2894, `faster` a1463cc. 1,606 unit tests green before the last test came in, world but for #54. It meets `fix-records` in `host.ts`.
+5. The third: `hours` 563583c (V1 has said yes), `twins-on-meet`, `lighter`; they lie on `build/meet` 93cfb68. **Speed there: 3,735 ms of 3,000 for a sentence said as the day appears, and 1,002 of 1,000** (V4, `build/quick4`). Two reds are I1's: the walks, and "the button to come in moves under the finger".
+6. Wait: `care-first` (G1 and the reviewer), `easy-in` (I1), `weigh3` 4efae7f (M1, full run open).
+7. One whole run on one commit, every speed for a fair machine, syncing the long way. Then `build/first`. #9 last.
+
+Merge by the commit that was approved, never by the name of a branch. Look at the exit code of lint. `npm run lines` asks all seven lists.
 
 ## Chokes
 

@@ -46,6 +46,10 @@ test('a day that does not exist, and a lost day on a paper that prints them all,
   assert.equal(why(await read(table(three(['01/12/2026', '14/12/2026', '31/02/2026', '16/12/2026'])))), 'unread days'); assert.equal(why(await read(table(three(['01/12/2026', '14/12/2026', '14/12/2026', ' '])))), 'unread days');
   const group = await read(table(three(['01/12/2026', '14/12/2026', ' ', '16/12/2026']))); assert.ok(group.ok && group.statements[0].lines[1].day === '2026-12-14', 'some banks print the day once for several lines');
 });
+test('a line that lost its figures is counted, and a last line with no balance beside it proves nothing', async () => {
+  const days = ['01/12/2026', '14/12/2026', '15/12/2026', '16/12/2026'], cut = three(days); cut[3] = ['16/12/2026', 'POS C SHOP', ' ', ' ', ' ']; const p = await read(table(cut)); assert.ok(p.ok); assert.deepEqual([p.statements[0].lines.length, p.statements[0].left, p.statements[0].to], [2, 1, '2026-12-15']);
+  const bare = three(days); bare[3][4] = ' '; assert.equal(why(await read(table(bare, [[36, 'Closing Balance'], [200, '650.00']]))), 'unread sums');
+});
 test('a gap between two papers is said', async () => {
   const part = (from: string, to: string): Account => { const before = M.txs.filter((t) => t.day < from).reduce((n, t) => n + t.n, 0); return { ...M, from, to, opening: M.opening + before, txs: M.txs.filter((t) => t.day >= from && t.day <= to) }; }, s = fresh();
   const file = async (from: string, to: string) => { const f = propose(await read(accountPdf(part(from, to))), know(s)); assert.deepEqual(f.needs, []); s.commit('meera', f.records); return f.gaps.map((g) => [g.from, g.to]); };

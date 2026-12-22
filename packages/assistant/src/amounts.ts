@@ -112,7 +112,8 @@ function apart(a: string, b: string, most: number): boolean {
   for (let i = 1; i <= a.length; i++) { const now = [i]; for (let j = 1; j <= b.length; j++) now[j] = Math.min(one[j] + 1, now[j - 1] + 1, one[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1), i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? two[j - 2] + 1 : 99); two = one; one = now; }
   return one[b.length] <= most;
 }
-const unmarked = (w: string) => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
+/** Without its accents. Plain letters have none and pass as they are: the whole table goes through here beside each number, and a page of "at 1 at 1" took five times as long. */
+const unmarked = (w: string) => (/^[a-z]*$/i.test(w) ? w : w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC'));
 /** The words that join two parts of a number. */
 const JOINS = /^(?:and|y|e|et|aur)$/;
 /** Small words that stand before a sum as a matter of course, and behind one. */

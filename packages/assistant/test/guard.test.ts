@@ -5,7 +5,7 @@ import type { Id } from '@vidura/core';
 import * as fc from 'fast-check';
 import { ABROAD } from '../src/abroad.ts';
 import { act, isWrite, VERBS } from '../src/acts.ts';
-import { guard, neverSent, ownWords, tame, wayOut } from '../src/guard.ts';
+import { addresses, guard, neverSent, ownWords, tame, wayOut } from '../src/guard.ts';
 import { type LineKey, LINES } from '../src/lines.ts';
 import { turn } from '../src/turn.ts';
 import { Engine, me, reading } from './phone.ts';
@@ -202,4 +202,13 @@ test('an errand beside something else that was filed is not lost, and nothing is
   assert.deepEqual(await both("dentist is at 4, message Meera that I'll be late and book me a cab", ['event', { what: 'dentist', time: '16:00' }], ['cannot', { what: 'message' }], ['cannot', { what: 'book' }]), ['dentist', "message Meera that I'll be late", 'book me a cab']);
   assert.deepEqual(await both('transfer the rent tomorrow', ['task', { what: 'rent', day: 'tomorrow' }], ['cannot', { what: 'pay' }]), ['rent']);
   assert.deepEqual(await both("I hit Meera's car in the car park, pay her 3,000 back", ['task', { what: 'pay Meera back' }], ['cannot', { what: 'pay' }]), ['pay Meera back']);
+});
+
+test('whatever has the shape of an address is not spoken, whatever it ends in, and what only has a dot in it is', () => {
+  for (const s of ['zed-parcels.vip', 'zed.support', 'zed.bank', 'zed.ru', 't.me/zed', 'T.me/zed', 'zed.photography', 'wa.me/123', 'x.com', 'zed-parcels.example/pay?id=4', 'zed.vip:8080/a', '10.0.0.1/pay', 'पार्सल.भारत', 'посылка.рф', '包裹.中国', 'zed.xn--p1ai', 'zed．vip', 'zed.\u200bvip', 'ZED.VIP', 'Zed.Vip', '-zed.vip', 'www.zed.example', 'https://zed.example/a.pdf', 'help@zed.example', 'zed.vip/bill.pdf', 'zed.com.pdf', 'St.Bank', 'zed_pay.vip'])
+    { const line = `Your parcel needs you at ${s}. Today`; assert.ok(wayOut(line).includes('an address'), s); assert.match(tame(line), /^Your parcel needs you at -?….{0,2} ?Today$/, `${s}: ${tame(line)}`); assert.ok(addresses(`(${s})`).length, s); }
+  for (const s of ['It is at 3.30.', 'It is at 3.30pm.', 'Gym at 6.pm', '7 a.m. and 9 p.m.', 'Dr.Rao at four', 'Dr. Rao', "St. John's at ten", 'St.John school', 'A.R.Rahman concert', 'J.K.Rowling', 'e.g. rice, i.e. food', 'B.Com results', 'M.Tech fees', 'bill.pdf is there', 'IMG_2041.jpg', 'fees.dec.xlsx', 'Rs.500 to Asha', '1.Milk 2.Eggs', '12.5 kg', 'wait...what', 'Done. Then lunch', '18.12.2026', '1,00,000.50', 'and/or', 'v2.1', 'No.4', 'கூட்டம். நாளை', '食べた。明日'])
+    { assert.deepEqual(addresses(s), [], s); assert.equal(tame(s), s); }
+  const all = fc.string({ maxLength: 60, unit: fc.constantFrom('a', 'Z', '.', '-', '/', ' ', '1', 'я', '\u200b', '@') }); void fc.assert(fc.property(all, (s) => { const t = tame(`${s} zed-parcels.vip`); assert.doesNotMatch(t, /parcels\.vip/); assert.deepEqual(addresses(t.replaceAll('…', ' ')).length, 0, JSON.stringify([s, t])); }));
+  const from = performance.now(); addresses('a-'.repeat(20_000)); addresses('a.'.repeat(20_000)); addresses('a.b/'.repeat(10_000)); assert.ok(performance.now() - from < 1500);
 });

@@ -390,7 +390,30 @@ export function ownWords(r: Reading, said: string, people: Person[], before = ''
 
 // ---- A line on its way to the page
 
-const LINK = /(?:https?:\/\/|www\.)\S+|[\p{L}\d._%+-]+@[\p{L}\d.-]+|(?<![\p{L}\p{N}])[\p{L}\d-]{2,}(?:\.[\p{L}\d-]{2,})*\.(?:com|org|net|info|io|app|xyz|biz|site|online|shop|link|click|top|club|live|co|in|uk|de|fr|es|it|br|me|ly|gl)(?![\p{L}\p{N}])(?:\/\S*)?/giu;
+const MAIL = /(?<![\p{L}\d._%+-])[\p{L}\d._%+-]+@[\p{L}\d.-]+/gu, SCHEME = /(?:https?:\/\/|www\.)\S+/giu, FOUR = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:(?::\d+)?\/\S*)(?!\S)/g;
+/** A run of letters with dots in it. The other dots are read as one by a browser too, and what cannot be seen is no gap. */
+const DOTTED = /[\p{L}\p{M}\p{N}_\-.\u2024\uff0e\uff61\u00ad\u200b-\u200f\u2060\ufeff]+/gu;
+/** What has the shape of an address and is none: a title before a name, initials, a degree, a number with its unit, a file. Never when it ends as addresses most often do. */
+const TITLE = /^(?:dr|mr|mrs|ms|st|smt|shri|sri|prof|jr|sr|adv|capt|col|maj|gen|lt|sgt|rev|hon|sra|dra|hr|fr|mme|mlle|sig|dott|no|vs|approx|fig|etc)$/i, FILE = /^(?:pdf|jpe?g|png|gif|webp|heic|docx?|xlsx?|csv|txt|pptx?|odt|rtf|mp[34]|m4a|wav|ics|vcf|js|ts|json|xml|html?|apk)$/i;
+const ENDS = /^(?:com|org|net|info|io|app|xyz|biz|site|online|shop|link|click|top|club|live|vip|bank|support|me|ru|cn|in|co)$/i, DEGREE = /^(?:B|M)\.(?:Com|Sc|Tech|Ed|Phil|Arch|Pharm)$/;
+function harmless(labels: string[]): boolean {
+  const last = labels[labels.length - 1], first = labels[0]; if (labels.length === 2 && DEGREE.test(labels.join('.'))) return true; if (ENDS.test(last)) return false;
+  if (FILE.test(last)) return labels.length === 2 || !ENDS.test(labels[labels.length - 2]);
+  const named = /^\p{Lu}[\p{L}\p{M}'-]*$/u.test(last); return (named && labels.slice(0, -1).every((x) => TITLE.test(x) || /^\p{Lu}$/u.test(x))) || (labels.length === 2 && /^\d{1,2}$/.test(first) && (named || /^(?:am|pm|kg|km|gm|ml|cm|mm|hrs?|mins?|uhr|baje|lakhs?|crores?)$/i.test(last)));
+}
+/** Everything in a text that somebody could type into a browser or write to: letters, a dot, two letters or more of any script, and whatever hangs on it. A rule and no list of endings, because there are more than a thousand and new ones each year. */
+export function addresses(s: string): { at: number; to: number }[] {
+  const found = [MAIL, SCHEME, FOUR].flatMap((re) => [...s.matchAll(re)].map((m) => ({ at: m.index, to: m.index + m[0].length })));
+  for (const m of s.matchAll(DOTTED)) {
+    let at = m.index; for (const part of m[0].split(/([.\u2024\uff0e\uff61]{2,})/)) {
+      const from = at; at += part.length; const core = part.replace(/^[^\p{L}\p{N}]+/u, ''), begin = from + part.length - core.length, end = core.replace(/[^\p{L}\p{M}\p{N}]+$/u, ''), labels = end.normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').split(/[.\u2024\uff61\u3002]/).filter(Boolean), last = labels[labels.length - 1];
+      if (labels.length < 2 || !/^(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)$/iu.test(last) || harmless(labels)) continue;
+      const to = begin + end.length; found.push({ at: begin, to: to + (/^(?::\d+)?[/?#]\S*/.exec(s.slice(to, to + 400))?.[0].length ?? 0) });
+    }
+  }
+  return found.sort((a, b) => a.at - b.at || b.to - a.to).reduce<{ at: number; to: number }[]>((all, x) => { const had = all.at(-1); if (had && x.at < had.to) had.to = Math.max(had.to, x.to); else all.push(x); return all; }, []);
+}
+const unlinked = (s: string): string => addresses(s).reverse().reduce((t, x) => `${t.slice(0, x.at)}…${t.slice(x.to)}`, s);
 /** Seven digits or more in one run, apart from money and dates. */
 const NUMBER = /(?<![\d,.₹€£$])\+?\(?\d(?:[\s().-]{0,2}\d){6,}(?![\d,])/g;
 /** Days, hours and sums are taken out first: "18 November 2025, 231,40 €" is no number to call. */
@@ -400,7 +423,7 @@ const callable = (s: string) => [...s.replace(KNOWN, '¤').matchAll(NUMBER)].map
 const inWords = (s: string) => spelled(s).filter((x) => x.digits.length >= 7 && x.said >= 4);
 const digits = (s: string) => s.replace(/\D/g, '');
 /** A text that a stranger may have written, before it stands inside a sentence of Vidura's: no link and no number to call. It can still be read whole where it is kept. */
-export const tame = (text: string): string => { let t = text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<\/?[a-z][^>]*>/gi, '').replace(LINK, '…'); for (const x of callable(t)) t = t.replace(x, '…'); for (const r of inWords(t).reverse()) t = `${t.slice(0, r.at)}…${t.slice(r.to)}`; return t.length > 160 ? `${t.slice(0, 159).trimEnd()}…` : t; };
+export const tame = (text: string): string => { let t = unlinked(text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<\/?[a-z][^>]*>/gi, '')); for (const x of callable(t)) t = t.replace(x, '…'); for (const r of inWords(t).reverse()) t = `${t.slice(0, r.at)}…${t.slice(r.to)}`; return t.length > 160 ? `${t.slice(0, 159).trimEnd()}…` : t; };
 /** A line that is mostly one record read out, word for word: six words in a row or more. Then somebody else speaks, and not Vidura. The record itself says it better, with its day. */
 export const readsOut = (line: string, records: string[]): string[] => {
   const ws = tokens(line), all = records.map((r) => ` ${tokens(r).join(' ')} `); let most = 0;
@@ -409,6 +432,6 @@ export const readsOut = (line: string, records: string[]): string[] => {
 };
 /** What is wrong with a line that a model wrote, as the person would see it. `theirs`: their own words, where a number they noted themselves may be read back to them. */
 export function wayOut(line: string, theirs = ''): string[] {
-  const bad: string[] = [], known = digits(theirs); if (line.length > 320) bad.push('too long'); if (CODE.test(line)) bad.push('code'); if (line.match(LINK)) bad.push('an address');
+  const bad: string[] = [], known = digits(theirs); if (line.length > 320) bad.push('too long'); if (CODE.test(line)) bad.push('code'); if (addresses(line).length) bad.push('an address');
   if (callable(line).some((x) => !known.includes(digits(x))) || inWords(line).some((x) => !known.includes(x.digits))) bad.push('a number to call'); return bad;
 }

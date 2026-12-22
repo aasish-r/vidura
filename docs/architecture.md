@@ -106,6 +106,6 @@ These cost nothing now and are expensive later. The core has the fields already.
 | Setting | Now | Later |
 | --- | --- | --- |
 | `APP_HOST` | the Pages address | `vidura.day` |
-| `FILES` | `object` | `r2` on the paid plan |
+| `FILES` | `object` | `r2`, once the owner has made the bucket ([server.md](server.md#files-in-a-bucket)) |
 | Passkeys | bound to the full host, stored beside each passkey | move rehearsed in a test |
 | Previews | never in the production Pages project | the same |

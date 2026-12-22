@@ -19,5 +19,8 @@ export const STEPS = [`
   -- What today's allowance has given out.
   CREATE TABLE allow  (one INTEGER PRIMARY KEY, day INTEGER NOT NULL, read INTEGER NOT NULL, words INTEGER NOT NULL, paper INTEGER NOT NULL,
                        holders INTEGER NOT NULL, links INTEGER NOT NULL, writes INTEGER NOT NULL) STRICT;
+`, `
+  -- A file that is not whole yet. until: the date it goes, if no more of it comes.
+  CREATE TABLE half   (file BLOB PRIMARY KEY, parts INTEGER NOT NULL, until INTEGER NOT NULL) STRICT, WITHOUT ROWID;
 `];
 export const PART = 1000, RING = 1_000_000, REMIND = 2 ** 32;

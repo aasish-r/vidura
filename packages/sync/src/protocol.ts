@@ -31,6 +31,8 @@ export const LIMITS = {
  *  in one home do every other second. `session`: for one signed-in session, so that nobody else's requests use up its minute. */
 export const PER_MINUTE = { address: 60, link: 120, session: 600 } as const;
 export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
+  /** A file whose parts stopped coming goes away after this long, counted in whole days. */
+  halfFile: 2 * 86_400_000,
   /** A reminder's hour is a multiple of this many seconds, so the server learns roughly when and not exactly. */
   reminderStep: 300 } as const;
 

@@ -22,7 +22,7 @@ export type Fact = { id: string; at: number } & What;
 /** One ring, with its words ready to show. An answer to it ends every other ring with the same `about`. */
 export interface Entry {
   id: string; at: number; until: number; exact: boolean; about?: string; title: string; body?: string; locked: string;
-  buttons: { key: string; label: string; whileLocked?: true }[]; go?: string;
+  buttons: { key: string; label: string; whileLocked?: true; closes?: true }[]; go?: string;
 }
 /** Everything that is to ring from now on. `over`: things that need no answer any more. */
 export interface Agenda { entries: Entry[]; over: string[] }

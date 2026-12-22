@@ -111,10 +111,20 @@ class OnTheEmulatorTest {
         if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
         val a = agenda(entry("one", now - 1000, "tablet"), entry("two", now + 12_000, "tablet"), entry("other", now - 1000, null))
         Bell.set(ctx, a); shows("both ring", "tablet", "#other")
-        Bell.answer(ctx, "one", "tablet", "taken"); shows("the answered one is gone", "#other")
+        Bell.answer(ctx, "one", "tablet", "taken", closes = false); shows("the answered one is gone", "#other")
         val fact = Inbox.take(ctx).single(); assertEquals("answered", fact.getString("kind")); assertEquals("one", fact.getJSONObject("body").getString("entry")); assertEquals("taken", fact.getJSONObject("body").getString("button"))
         Thread.sleep(maxOf(0, now + 14_000 - System.currentTimeMillis())); Bell.set(ctx, a); shows("the second ring of the same tablet stays away", "#other")
         Bell.set(ctx, agenda(over = listOf("#other"))); shows("what was marked in the app is taken off the screen")
+    }
+
+    @Test fun laterClosesTheNoticeFilesNothingAndTheSecondRingStillComes() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        val a = agenda(entry("first", now - 1000, "pill"), entry("second", now + 15_000, "pill"))
+        Bell.set(ctx, a); shows("the first ring", "pill")
+        Bell.answer(ctx, "first", "pill", "later", closes = true); shows("closed")
+        assertEquals("nothing is filed", 0, Inbox.take(ctx).size)
+        Thread.sleep(maxOf(0, now + 15_500 - System.currentTimeMillis())); Bell.ring(ctx); shows("the second ring", "pill")
+        Bell.set(ctx, agenda(over = listOf("pill")))
     }
 
     // ---- what the phone knows ----

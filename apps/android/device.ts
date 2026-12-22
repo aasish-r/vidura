@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
+import { accountPdf, month } from '@vidura/money/fixtures';
 
 const [mode, folder = join(tmpdir(), 'vidura-device')] = process.argv.slice(2), byHand = mode === 'phone';
 if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
@@ -65,35 +66,41 @@ const ringing = () => sh('dumpsys notification --noredact').split('NotificationR
 
 // ---- the page ----
 
-interface Answer { id: number; result?: { result?: { value?: unknown }; exceptionDetails?: { text: string; exception?: { description?: string; value?: unknown } } }; error?: { message: string } }
-let socket: WebSocket | undefined, asked = 0;
+interface Answer { id: number; result?: { result?: { value?: unknown }; exceptionDetails?: { text: string; exception?: { description?: string; value?: unknown } } }; error?: { message: string }; method?: string; params?: { sessionId: string; targetInfo: { type: string } } }
+let socket: WebSocket | undefined, asked = 0, workers: string[] = [];
 const waiting = new Map<number, (a: Answer) => void>();
 const pid = () => trySh(`pidof ${APP}`).split(' ')[0];
 async function connect() {
-  socket?.close();
+  socket?.close(); workers = [];
   await until('the page can be reached', 60, async () => {
     const id = pid(); if (!id) return false;
     adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${id}`);
     const pages = await (await fetch('http://127.0.0.1:9333/json')).json() as { type: string; url: string; webSocketDebuggerUrl: string }[], ours = pages.find((p) => p.type === 'page' && p.url.startsWith('https://localhost'));
     if (!ours) return false;
     socket = await new Promise<WebSocket>((ok, no) => { const w = new WebSocket(ours.webSocketDebuggerUrl); w.onopen = () => ok(w); w.onerror = () => no(new Error('no socket')); });
-    socket.onmessage = (e) => { const a = JSON.parse(String(e.data)) as Answer; waiting.get(a.id)?.(a); waiting.delete(a.id); };
+    socket.onmessage = (e) => { const a = JSON.parse(String(e.data)) as Answer; if (a.method === 'Target.attachedToTarget' && a.params?.targetInfo.type === 'worker') workers.push(a.params.sessionId); waiting.get(a.id)?.(a); waiting.delete(a.id); };
     return await page<number>('1', 2) === 1;                        // a page whose process has ended is still listed for a moment, and never answers
   });
 }
-function send(method: string, params: object = {}, seconds = 30): Promise<Answer> {
+function send(method: string, params: object = {}, seconds = 30, sessionId?: string): Promise<Answer> {
   const id = ++asked;
   return new Promise((ok, no) => {
     const late = setTimeout(() => { waiting.delete(id); no(new Error('the page did not answer')); }, seconds * 1000);
     waiting.set(id, (a) => { clearTimeout(late); ok(a); });
-    socket!.send(JSON.stringify({ id, method, params }));
+    socket!.send(JSON.stringify({ id, method, params, sessionId }));
   });
 }
 /** Runs a line of script in the page and gives back its value. */
-async function page<T>(script: string, seconds = 30): Promise<T> {
-  const a = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true, userGesture: true }, seconds), wrong = a.result?.exceptionDetails;
+async function page<T>(script: string, seconds = 30, worker?: string): Promise<T> {
+  const a = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true, userGesture: true }, seconds, worker), wrong = a.result?.exceptionDetails;
   if (a.error || wrong) throw new Error(a.error?.message ?? (wrong?.exception?.description || JSON.stringify(wrong?.exception?.value ?? wrong?.text)));
   return a.result?.result?.value as T;
+}
+/** Asks the person's own records for a view, in the worker that holds them, for what no page shows yet. */
+async function records(view: string, input: object = {}): Promise<string> {
+  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }); const worker = await until('the records can be reached', 15, () => workers[0]);
+  return page<string>(`new Promise((ok) => { const real = self.postMessage, n = 1e9 + Math.random(); self.postMessage = (m, ...more) => { if (m.n !== n) return real.call(self, m, ...more); self.postMessage = real; ok(JSON.stringify(m)); };
+    self.dispatchEvent(new MessageEvent('message', { data: { k: 'once', n, view: ${JSON.stringify(view)}, input: ${JSON.stringify(input)} } })); })`, 30, worker);
 }
 /** One call to one of our Kotlin plugins, as `android.ts` makes it. */
 const kotlin = <T>(plugin: string, method: string, o: object = {}, seconds = 30) => page<T>(`Capacitor.nativePromise(${JSON.stringify(plugin)}, ${JSON.stringify(method)}, ${JSON.stringify(o)}).catch((e) => { throw e.code || e.message; })`, seconds);
@@ -236,16 +243,22 @@ if (byHand) {
     trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`); await start(); await example();
     const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(ended === 'none' || ended === 'fetch', ended); return ended;
   });
+  /** As another app does it. `-d` as well: `am` gives leave to read the address there, where another app gives it for the file it shares. */
+  const share = (name: string, bytes: Uint8Array) => {
+    writeFileSync(join(folder, name), bytes); adb('push', join(folder, name), `/sdcard/Download/${name}`); const said = trySh(`content call --uri content://media --method scan_file --arg /sdcard/Download/${name}`);
+    const id = trySh('content query --uri content://media/external/file --projection _id:_display_name').split('\n').find((l) => l.endsWith(`_display_name=${name}`))?.match(/_id=(\d+)/)?.[1]; must(id, `the emulator has no address for the file: ${said}`);
+    const uri = `content://media/external/file/${id}`; sh(`am start -W -a android.intent.action.SEND -d ${uri} -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
+  };
+  const toRecords = async () => { await page("location.href = '/'"); await wait(1500); await connect(); await until('the paper in the records', 20, async () => !(await inbox()).length); };
   await check('A PDF shared from another app arrives whole, and is filed in the records', async () => {
-    const file = join(folder, 'bill.pdf'), bytes = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); writeFileSync(file, bytes); adb('push', file, '/sdcard/Download/bill.pdf');
-    // `-d` as well: `am` gives leave to read the address there, where another app gives it for the file it shares.
-    const said = trySh('content call --uri content://media --method scan_file --arg /sdcard/Download/bill.pdf'), id = trySh("content query --uri content://media/external/file --projection _id:_display_name").match(/_id=(\d+), _display_name=bill\.pdf/)?.[1];
-    must(id, `the emulator has no address for the file: ${said}`); const uri = `content://media/external/file/${id}`; await start(); await example();
-    sh(`am start -W -a android.intent.action.SEND -d ${uri} -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
+    const bytes = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); await start(); await example(); share('bill.pdf', bytes);
     const f = await until('the paper in the inbox', 15, async () => (await inbox()).find((x) => x.kind === 'file')); must(f.body.size === bytes.length && f.body.name === 'bill.pdf', JSON.stringify(f.body));
     const parts = await Promise.all([0, 1].map((part) => kotlin<{ data: string; more: boolean }>('Inbox', 'bytes', { id: f.id, part }))); must(Buffer.concat(parts.map((p) => Buffer.from(p.data, 'base64'))).equals(bytes) && parts[0].more && !parts[1].more, 'it is not the same file');
-    // The example leaves it where it is. The person's own records take it, and only then is it gone from the inbox.
-    await page("location.href = '/'"); await wait(1500); await connect(); await until('the paper in the records', 20, async () => !(await inbox()).length); return undefined;
+    await toRecords(); return undefined;                             // the example leaves it where it is. The person's own records take it, and only then is it gone from the inbox
+  });
+  await check('A bank statement shared from another app is read, and its balance is in the records', async () => {
+    await start(); await example(); share('statement.pdf', accountPdf(month().account)); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords();
+    await until('its balance in the records', 30, async () => (await records('haveOwe')).includes('₹48,200')); return undefined;
   });
   await check('The records still open after the screen lock is taken away, and after a new one is set', async () => {
     const key = async () => { await start(); await example(); return (await kotlin<{ database: string }>('Shell', 'start')).database; }, one = await key();

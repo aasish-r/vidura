@@ -50,11 +50,11 @@ object Bell {
 
     /** A button was pressed. The answer goes to the inbox first; if that fails the ring stays where it is, to be pressed again. */
     @Synchronized
-    fun answer(ctx: Context, entry: String, key: String, button: String) {
+    fun answer(ctx: Context, entry: String, key: String, button: String, closes: Boolean) {
         val about = key.takeUnless { it.startsWith("#") }
         val fact = Inbox.fact("reminder", "answered", JSONObject().put("entry", entry).put("about", about).put("button", button), id = "reminder:$key@${System.currentTimeMillis()}")
-        Inbox.add(ctx, fact)
-        val rings = read(ctx).answered(fact.getString("id"), key)
+        if (!closes) Inbox.add(ctx, fact)
+        val rings = read(ctx).pressed(fact.getString("id"), key, closes)
         write(ctx, rings)
         notes(ctx).cancel(key, TAG_ID)
         arm(ctx, rings, System.currentTimeMillis())
@@ -99,7 +99,7 @@ object Bell {
     private fun action(ctx: Context, r: Ring, b: Ring.Button): Notification.Action {
         // The address makes each button its own. Android would otherwise hand all of them the last one's extras.
         val press = Intent(ctx, RingReceiver::class.java).setAction(PRESS).setData(Uri.fromParts("ring", r.id, b.key))
-            .putExtra("entry", r.id).putExtra("key", r.key).putExtra("button", b.key)
+            .putExtra("entry", r.id).putExtra("key", r.key).putExtra("button", b.key).putExtra("closes", b.closes)
         return Notification.Action.Builder(null, b.label, PendingIntent.getBroadcast(ctx, 0, press, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAuthenticationRequired(!b.whileLocked).build()
     }
@@ -111,7 +111,7 @@ object Bell {
 /** An alarm went off, a button was pressed, the phone started or the app was updated. Alarms do not live through the last two. */
 class RingReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return)
+        if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))
         else Bell.ring(ctx)
     }
 }

@@ -10,6 +10,7 @@ const BREAKS = [
   ['a new agenda forgets an answer nobody has filed', 'Rings.kt', 'answers.filterValues { !it.filed }', 'emptyMap()'],
   ['a ring that is too late still comes', 'Rings.kt', 'it.at <= now && now < it.until', 'it.at <= now'],
   ['a missing word becomes "null"', 'Rings.kt', 'if (isNull(name)) null else getString(name)', 'opt(name).toString()'],
+  ['"Later" settles the tablet', 'Rings.kt', 'if (closes) this else answered(fact, key)', 'answered(fact, key)'],
   ['a locked fact opens under another name', 'Envelope.kt', '; updateAAD(name.toByteArray())', ''],
 ];
 const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });

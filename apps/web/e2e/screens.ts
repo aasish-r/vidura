@@ -31,6 +31,7 @@ export const PHONE: Shot[] = [
   { name: 'Bell', at: '#/bell' },
   { name: 'Guess', at: '#/bell', act: (p) => p.getByRole('button', { name: 'Let it lapse' }).click() },
   { name: 'Sealed', at: '#/sealed' },
+  { name: 'SealedTyped', at: '#/sealed', act: (p) => p.locator('.to-lock input').fill('Meera K') },
   { name: 'Recovery', at: '#/recovery' },
   { name: 'Devices', at: '#/devices' },
   { name: 'Lost', at: '#/device/laptop' },

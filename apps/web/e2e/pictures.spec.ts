@@ -38,6 +38,31 @@ const tooWide = (page: Page) => page.evaluate(() => {
   return out;
 });
 
+/** Whatever can be tapped and is lower or narrower than a finger needs. The page is asked what lies 21 px away from the middle, so an
+ *  area that is larger than what is drawn counts. What another part covers, or what is off the screen, is not asked about. */
+const tooSmall = (page: Page) => page.evaluate(() => {
+  const out: string[] = [], FAR = 21, over = [...document.querySelectorAll('.say, .top-bar, .back-bar, main .date')];
+  for (const e of document.querySelectorAll<HTMLElement>('a[href], button, summary, select, input, textarea')) {
+    // Words over two lines are two boxes, and each is tapped by itself. A checkbox lies over its ring, and its label can be tapped too.
+    for (const box of e.getClientRects()) {
+      const x = box.left + box.width / 2, y = box.top + box.height / 2, hits = (dx: number, dy: number) => { const at = document.elementFromPoint(x + dx, y + dy); return !!at && (e.contains(at) || at.closest('label')?.contains(e) || at.contains(e) && at.matches('label')); };
+      if (!hits(0, 0) || y < FAR || y > innerHeight - FAR) continue;
+      const bars = over.filter((b) => !b.contains(e)).map((b) => b.getBoundingClientRect());
+      if (bars.some((b) => b.bottom > y - FAR && b.top < y + FAR)) continue;
+      if (!hits(0, -FAR) || !hits(0, FAR) || !hits(-Math.min(FAR, x), 0) || !hits(Math.min(FAR, innerWidth - 1 - x), 0)) out.push(`${e.tagName}.${e.className} ${Math.round(box.width)}x${Math.round(box.height)}: ${(e.ariaLabel ?? e.textContent ?? '').slice(0, 40)}`);
+    }
+  }
+  return out;
+});
+
+/** How much of the page's end stays behind the say bar when the page is scrolled as far as it goes. */
+const behindBar = (page: Page) => page.evaluate(() => {
+  const say = document.querySelector('.say:not(.open)'), end = document.querySelector('main .page-in');
+  if (!say || !end) return 0;
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  return Math.max(0, Math.round(end.getBoundingClientRect().bottom - say.getBoundingClientRect().top));
+});
+
 /** Text at twice the size, set before the page draws anything. The html element is not there yet when this runs, so it waits for it. */
 const grow = (page: Page, which: Look) => page.addInitScript((zoomed) => {
   new MutationObserver((_, watcher) => {
@@ -69,6 +94,8 @@ for (const s of [...PHONE, ...LAPTOP]) {
     await page.screenshot({ path: `pictures/${info.project.name}/${s.name}.png` });
     expect.soft(await tooWide(page), 'nothing wider than the page, no words cut').toEqual([]);
     expect.soft(await axe(page), 'axe').toEqual([]);
+    if (which === 'light' || which === 'narrow') expect.soft(await tooSmall(page), 'nothing smaller than a finger').toEqual([]);
+    expect.soft(await behindBar(page), 'the end of the page stands above the bar').toBe(0);
     const links = await page.locator('a[href^="#"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
     expect.soft(links.filter((to) => !opens(placeAt(to))), 'no link to a page that is not built').toEqual([]);
     expect.soft(outside, 'nothing fetched from elsewhere').toEqual([]);

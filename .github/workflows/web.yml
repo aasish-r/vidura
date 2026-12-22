@@ -90,6 +90,8 @@ jobs:
       - name: Break these promises, one at a time
         run: node e2e/breaks.mjs world
         working-directory: apps/web
+      - name: Nothing from outside runs or is reached, on the page as Pages serves it
+        run: npm run build -w @vidura/web && npm run build -w @vidura/front && node apps/front/test/outside.mjs chromium webkit
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()
         with: { name: world-traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }

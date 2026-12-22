@@ -48,6 +48,9 @@ test('the files the address needs come from the settings', () => {
   assert.deepEqual(JSON.parse(now['.well-known/webauthn']), { origins: [`https://${host}`] });
   assert.deepEqual(JSON.parse(now['_routes.json']).include, ['/v1/*']);
   for (const part of ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "require-trusted-types-for 'script'", 'trusted-types vidura', "frame-ancestors 'none'", 'Referrer-Policy: no-referrer']) assert.ok(now._headers.includes(part), part);
+  // Everything a page could ask for is off, but for the microphone and the passkeys. A new one is a decision.
+  const on = /Permissions-Policy: (.*)/.exec(now._headers)![1].split(', ').filter((p) => !p.endsWith('=()'));
+  assert.deepEqual(on, ['microphone=(self)', 'publickey-credentials-get=(self)', 'publickey-credentials-create=(self)']);
   for (const bad of ['unsafe-inline', "'unsafe-eval'", 'http:', '*.']) assert.ok(!now._headers.includes(bad), bad);
   assert.ok(now._headers.split('\n').every((l) => l.length < 2000), 'Pages takes 2,000 characters a line');
 });

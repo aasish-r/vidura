@@ -3,6 +3,7 @@ import type { Engine } from './api.ts';
 import { faultIn } from './fault.ts';
 import { type Ask, CHANNEL, connect, nothingYet, type Port, type Shell, type Start, type Tell, WINDOWS, type Word } from './wire.ts';
 
+export { own, ownLock } from './own-lock.ts';
 export type { Start } from './wire.ts';
 /** Has this browser held records before? Read from what lies beside them (`browser.ts`), without the worker. "Forget everything" takes that word away too. */
 export const heldBefore = () => new Promise<boolean>((yes) => {

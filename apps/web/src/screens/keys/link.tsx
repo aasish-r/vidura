@@ -8,6 +8,7 @@ import { afresh, client, enterBy, google, toGoogle } from '../../google.ts';
 import { cameBack, comingIn, getReady, passkeys, step, touch } from '../../lock.ts';
 import { status } from '../../engine.ts';
 import { turnedAway } from '../../offline.ts';
+import { mine } from '../../own.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { LoadAgain } from '../../parts/load-again.tsx';
@@ -111,7 +112,7 @@ export function EnterScreen() {
   };
   /** Whose they are is asked before this device is let in or anything is written. */
   const ended = (d: KeyBack) => { afresh(d.ok && d.whole ? 'today' : 'enter', d.line ?? COPY.keys.failed); };
-  const mine = async (yes: boolean) => { if (busy.value) return; busy.value = true; ended(yes ? await step({ step: 'accountYes' }) : await step({ step: 'no' })); };
+  const areMine = async (yes: boolean) => { if (busy.value) return; busy.value = true; ended(yes ? await step({ step: 'accountYes' }) : await step({ step: 'no' })); };
   const finger = () => come(() => touch((a) => ({ step: 'enter', with: a })));
   useEffect(() => {
     const tapped = comingIn.value; comingIn.value = false;
@@ -127,11 +128,11 @@ export function EnterScreen() {
       <Title note={E.line}>{NAMES.enter}</Title>
       {busy.value && client && <p class="gutter second" role="status">{COPY.keys.google.wait}</p>}
       {(line.value || inviteSaid.value) && <div class="gutter keys-form"><Voice>{line.value || inviteSaid.value}</Voice>{turnedAway.value && <LoadAgain />}</div>}
-      {yours.value ? <Card><Voice>{yours.value}</Voice><Pair><Button look="main" small disabled={busy.value} onClick={() => void mine(true)}>{COPY.keys.google.these}</Button><Button small disabled={busy.value} onClick={() => void mine(false)}>{COPY.keys.google.notThese}</Button></Pair></Card> : inside.value ? <div class="gutter"><Button look="main" onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button></div> : passkeys.value !== undefined && (   // not before it is known what stands here: a line that comes late would push the button away from under the finger
+      {yours.value ? <Card><Voice>{yours.value}</Voice><Pair><Button look="main" small disabled={busy.value} onClick={() => void areMine(true)}>{COPY.keys.google.these}</Button><Button small disabled={busy.value} onClick={() => void areMine(false)}>{COPY.keys.google.notThese}</Button></Pair></Card> : inside.value ? <div class="gutter"><Button look="main" onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button></div> : passkeys.value !== undefined && (   // not before it is known what stands here: a line that comes late would push the button away from under the finger
         <>
           <Card>
             <div class="keys-form">
-              {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void finger()}>{E.passkey}</Button> : <p class="second">{E.cannot}</p>}
+              {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void finger()}>{mine(E.passkey)}</Button> : <p class="second">{mine(E.cannot)}</p>}
               {client && <Button disabled={busy.value} onClick={() => void toGoogle('enter')}>{COPY.keys.google.enter}</Button>}
               <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void come(() => step({ step: 'enter', paper: typed.value }), true); }}>
                 <Field label={E.paper} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} />

@@ -1,6 +1,8 @@
 /* The first minute */
 .first { padding: calc(64px + var(--roof)) 24px 0; display: grid; gap: 24px; max-width: 480px; }
 .first.hello { padding-top: calc(clamp(40px, 13vh, 112px) + var(--roof)); }
+/* Above the greeting, where reading begins, and small enough that somebody new reads on past it. */
+.first .back-again { margin: -24px 0 -8px; }
 .first h2 { font: var(--type-body); font-weight: 500; color: var(--ink-2); }
 .first .notice { font: var(--type-meta); color: var(--ink-2); margin-top: -8px; }
 .notice a, a.in-line { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

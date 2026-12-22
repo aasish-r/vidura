@@ -1,52 +1,55 @@
 # The architect: state
 
-**22 December 2026, fifth round** (14:15 UTC). Three questions: the shape of #48, which the lead asked for; what the checks on a written answer hold; and what the server can count, against the privacy page.
+**22 December 2026, sixth round** (16:15 UTC). Three questions: a medicine whose hour is open, on two devices; how #49 is mended, and what an older device makes of it; and whether 014 and 015 hold in the code.
 
 ## Read
 
-`trial/next` 622992b, with these merged on it here: server3 bf4bd74, keys3 355eb17, voice4 ea9c4e7, guardrails 1a217e7, fix-medicine 0a2cc51, ear 0bb976c, what-went eb234ed · `build/weigh` ac1c0d7 and `build/measure-joined` 68968a9, each by itself, because they clash · `build/first` 3b03cc5, unchanged · `main` acb3e61 · `teams` 7b9e4b9 · the board from 12:28 to 14:17 UTC · issues 9 and 44 to 49. Models looked at: 22 December, nothing newer than what we use.
+`trial/next` 4ef57b7 · `build/hours` f106b5f · `build/first-no` 345f4dc · `build/heal` 0f83f0a (40d64f3 came while I read: one test more) · `build/quick2` 8bd292f · `build/records-joined` def5872 · `build/first` 3b03cc5, unchanged · `teams` 7b9e4b9 · the board from 14:00 to 16:24 UTC · issues 45, 48 and 49. Models looked at: 22 December, in an earlier round, nothing newer than what we use.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk, better.** 484 of 500 saved sentences are right. The first visit on a real iPhone is still not measured.
-2. **Three records carry everything: holds.** The yes to being counted is a record like any other.
-3. **Their life stays theirs: holds, but for one sentence** on the privacy page of a branch that is not joined yet (019).
-4. **Nothing that can hurt: at risk.** 014 is built. In five of the seven languages that Vidura answers in, nothing on the phone stops a line with advice about a medicine (017).
-5. **Calm: not looked at this time.** The walk past every drawing is on its way (U2).
-6. **The right model for each job: holds.** #48 has its first step (018).
-7. **Cloudflare from end to end: holds by its shape.** No trial on the live service yet.
-8. **Version 0 that can grow: at risk in two places,** both known: #49 (devices that wait for each other for ever, K2) and #45. The saved life (#9) comes last, as agreed.
+1. **One thing said takes its place in a minute: at risk.** The opening is back where it was this morning. But the first two simulated people would not open it again, and one asked for two tablets and got no ring. C2 has it (#50).
+2. **Three records carry everything: holds.** The open hour is a part of the answer that a sentence already has, and no new kind.
+3. **Their life stays theirs: holds, but for one sentence** on a page that is not joined yet (019). The security review has its own findings.
+4. **Nothing that can hurt: at risk.** One tablet can become two a day, and one payment two (020). 014 holds. 017 is open.
+5. **Calm: better.** U2's walk past 90 pages is written. I have not looked at the pictures.
+6. **The right model for each job: holds.** Nothing new.
+7. **Cloudflare from end to end: holds by its shape.** The day of going online is rehearsed, and not done.
+8. **Version 0 that can grow: better.** #45 is built and #49 is mended, both not joined. #9 comes last, as agreed.
 
 ## Proposals
 
 | | When | State |
 | --- | --- | --- |
-| 001 A life saved by the first release | before testers | #9, last on purpose |
+| 001 A life saved by the first release | before testers | #9, last on purpose. See the note below |
 | 002 to 004, 006, 008, 011 to 013 | | in `trial/next` |
 | 005 Opus 5.6 on the two that speak | | decided: Sonnet stays (#13) |
-| 007, 009 What was sent, what came back | now | second part on `build/what-went`, not joined |
+| 007, 009 What was sent, what came back | now | second part on `build/what-went`, not joined, not tried again |
 | 010 Rules that mend the model | later | #23 has the sentences, the table is later |
-| 014 A question about a dose never becomes a ring | now | #44, on `build/fix-medicine`, not joined. I did not try my 42 rows on it again |
-| 015 What was worked out is made again | alarm before testers | #45, V2 |
-| 016 A language brings its whole list | later | #46. 017 adds one table to it |
-| [017](proposals/017-no-advice-in-any-language-we-answer-in.md) No advice in any language we answer in | **now** | new |
-| [018](proposals/018-where-one-thing-said-ends.md) Where one thing said ends | after the join | new, answers #48 |
-| [019](proposals/019-still-here-says-more-than-the-page.md) "Still here" says more than the page | **now**, with the join | new |
+| 014 A question about a dose never becomes a ring | | joined, #44 closed. Tried again: 42 of 42 |
+| 015 What was worked out is made again | before testers | built, on `build/records-joined`. The alarm goes off when `fold` changes |
+| 016 A language brings its whole list | later | #46 |
+| 017 No advice in any language we answer in | **now** | no answer seen on the board yet |
+| 018 Where one thing said ends | after the join | answers #48, no answer seen yet |
+| 019 "Still here" says more than the page | **now**, with the join | no answer seen yet |
+| [020](proposals/020-one-sentence-two-devices-one-record.md) One sentence on two devices makes one record | **now**, with `build/hours` | new |
+
+**For whoever does #9.** The first byte of a box has to be exactly `FORMAT` (`packages/sync/src/format.ts`). I raised it to 2 as a trial: the new version then refuses every box of today with "written by a newer Vidura". An older device meeting a newer box does stop as it should. So whoever raises it has to let the lower numbers in, and the saved life has to hold a box of today that proves it. `envelope.ts` and `rules.ts` in `packages/crypto` compare in the same way. Nothing to do before that day.
 
 ## Looked at and found good
 
-- **Seven branches merge here without a clash,** and the assistant's 300 tests are green on them. `weigh` clashes in two evaluation files, `measure-joined` in three (see 019 for the one that matters).
-- **The checks on written answers hold back little:** 3 of 133 choices, 0 of 106 answers about the past.
-- **What devices may say about use** is one public list that app, device and relay share, and the relay takes nothing else.
-- **Sums have one reader,** `amountsIn`, and all rules use it.
+- **The open hour, on one device.** It rings, asks without the name, and an answer on a locked phone rings while the app is closed.
+- **#49.** The mend says where nobody has everything, waits a day, and loses nothing that one device has. The file of its tests is green here, 30 of 30, with 60 random stories each. By reading, not tried: the new field changes what a snapshot means, and a device without the mend would take it for a whole one. That is no harm as long as the mend is in the first release, so **`build/heal` has to be in before the first tester**.
+- **The borders between packages** are the table in `docs/architecture.md`, and a test reads that table.
+- **No two decisions have the same number,** over the teams' branches and `trial/next`.
 
 ## Not looked at
 
-Pictures against the drawings. A real phone. Whether the real model ever writes advice in the five languages. The engine, sync, web and Android tests on the merged code: I ran only the assistant's tests and the saved sets. `build/walk`, `build/voice-google`, `build/faster`. #49, which K2 has. The rule-by-rule table of 010 for `weigh` and `recall`.
+Pictures against the drawings. A real phone. `build/what-went`, `build/measure-joined`, `build/weigh2`, `build/walk`, `build/online2`. Whose clock says that thirty days are over: V4 has that question. How often two devices wait with the same sentence. The ways of a choice, chosen on two devices.
 
 ## Next time
 
-1. 014's rows, 007 and 009 tried again on the joined code.
-2. How #49 is mended, and whether an older device goes along with it.
+1. 020, if it is taken: the random test with two devices. A choice between futures, chosen on both.
+2. 007 and 009 on the joined code.
 3. Decisions whose reason has gone: 040 against 041, and the rules made for Haiku.
 4. The rules of 010, for `weigh` and `recall`.

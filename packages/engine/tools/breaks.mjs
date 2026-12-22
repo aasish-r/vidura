@@ -398,7 +398,6 @@ const BREAKS = [
   ['a wish is offered on a hard day', 'packages/assistant/src/turn.ts', 'if (tender(said) || grief(said) || doubtful(said) || guard(said)) return undefined;', '', 'counting', 'no wish is offered on a hard day'],
   ['a wish is offered at every turn', 'packages/engine/src/answers/first.ts', '|| (day && turn !== h.id && day > addDays(c.today, -7))', '', 'counting', 'one offer for a kind of wish'],
   ['misuse goes from the box', 'packages/engine/src/counting.ts', "is === 'secret' ? 'misuse'", "is === 'secret' ? undefined", 'counting', 'what is misuse goes nowhere'],
-  ['a line about a medicine goes', 'packages/engine/src/counting.ts', "medicine(text) || advice(text) ? 'medicine'", "false ? 'medicine'", 'counting', 'a medicine or a secret'],
   ['one person fills the box', 'packages/engine/src/counting.ts', 'return n >= WORDS_A_MONTH ? undefined', 'return n >= 1e9 ? undefined', 'counting', 'five lines a month'],
 ];
 

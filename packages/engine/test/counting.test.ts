@@ -27,7 +27,7 @@ test('nothing leaves before a yes, whatever is said and however long it lasts, a
 });
 test('after a yes: one message in seven days at most, none in the first day, each seen on the page a day before it goes', async () => {
   const p = person(); await p.e.say('Paid 600 for dinner'); await p.go(8); const yes = p.now(); await counts(p.e, true); await p.e.idle();
-  let seen: { name: string; at: number } | undefined; const waited: number[] = [];
+  let seen: { name: string; at: number } | undefined = { name: (await leaves(p.e)).counts!.next!.name, at: p.now() }; const waited: number[] = [];
   for (let h = 0; h < 24 * 120; h += 3) {
     const n = p.sent.length; await p.go(3 / 24); if (p.sent.length > n) { assert.ok(seen, 'it stood on the page'); waited.push(p.now() - seen.at); assert.equal((await leaves(p.e)).counts!.went[0].name, seen.name, 'what went is what was shown'); seen = undefined; }
     const next = (await leaves(p.e)).counts!.next; if (next && seen?.name !== next.name) seen = { name: next.name, at: p.now() };

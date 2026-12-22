@@ -37,16 +37,17 @@ export async function wire(page: Page, played: Played = {}): Promise<Went> {
 }
 
 /** The phone's shell, as far as the page can tell: a tile to speak from, an inbox for shared words, a recogniser. */
-export interface Shell { share(id: string, text: string): void; waiting(): number; tile(): void; hear(words: string): boolean; last?: string }
+export interface Shell { share(id: string, text: string): void; waiting(): number; tile(): void; hear(words: string): boolean; late(words: string): void; last?: string }
 export const playShell = (page: Page) => page.addInitScript(() => {
   const box = () => JSON.parse(localStorage.getItem('inbox') ?? '[]') as string[], put = (f: string[]) => localStorage.setItem('inbox', JSON.stringify(f));
-  const listeners: ((n: object) => void)[] = [], nudge = (n: object) => { for (const f of listeners) f(n); }; let back: ((d: object) => void) | undefined, heard = '';
+  const listeners: ((n: object) => void)[] = [], nudge = (n: object) => { for (const f of listeners) f(n); }; let back: ((d: object) => void) | undefined, latest = back, heard = '';
   const listening = () => !!document.querySelector('.speak[aria-pressed=true]');
   const shell: Shell = {
     share(id, text) { put([...box(), JSON.stringify({ id, at: Date.now(), source: 'share', kind: 'text', body: { text } })]); nudge({ is: 'facts' }); },
     waiting: () => box().length,
     tile() { nudge({ is: 'opened', opened: { by: 'listen' } }); },
     hear(words) { if (!back || !listening()) return false; heard = `${heard} ${words}`.trim(); back({ words: heard, final: false }); return true; },
+    late(words) { latest?.({ words, final: true }); },                      // whether or not anybody still wants to hear it
   };
   const calls: Record<string, (o: { ids?: string[] }) => unknown> = {
     'Shell.start': () => ({ opened: { by: 'person' }, facts: box().length, database: 'A'.repeat(43) }),
@@ -59,7 +60,7 @@ export const playShell = (page: Page) => page.addInitScript(() => {
     shell,
     Capacitor: {
       nativePromise: async (plugin: string, method: string, o: object = {}) => calls[`${plugin}.${method}`]?.(o) ?? {},
-      nativeCallback(plugin: string, method: string, _: object, b: (d: object) => void) { if (`${plugin}.${method}` === 'Speech.listen') { back = b; heard = ''; } return '1'; },
+      nativeCallback(plugin: string, method: string, _: object, b: (d: object) => void) { if (`${plugin}.${method}` === 'Speech.listen') { back = latest = b; heard = ''; } return '1'; },
       addListener(_: string, __: string, b: (n: object) => void) { listeners.push(b); return { remove: async () => {} }; },
     },
   });

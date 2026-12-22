@@ -25,12 +25,12 @@ async function onPhone(page: Page) {
 test('words spoken, shared and tapped go under half a sentence, and the last words that were heard are sent with it, once', async ({ page }) => {
   const went = await onPhone(page);
   await bar(page).fill('Call the plumber');
-  await shell(page, (s) => s.tile()); await expect(button(page, 'Stop')).toBeVisible();
+  await shell(page, (s) => s.tile()); await expect(button(page, 'Stop listening')).toBeVisible();
   await expect.poll(() => shell(page, (s) => s.hear('on Saturday'))).toBe(true);
   await expect(bar(page)).toHaveValue('Call the plumber\non Saturday');
   await shell(page, (s) => s.share('s1', 'Flat 4B, second floor')); await expect(bar(page)).toHaveValue('Call the plumber\non Saturday\nFlat 4B, second floor');
   await expect(button(page, 'Send')).toBeVisible();                       // something else was put there, so it listens no more
-  await shell(page, (s) => s.tile()); await expect(button(page, 'Stop')).toBeVisible();
+  await shell(page, (s) => s.tile()); await expect(button(page, 'Stop listening')).toBeVisible();
   await expect.poll(() => shell(page, (s) => s.hear('ring'))).toBe(true); await shell(page, (s) => { s.last = 'twice'; });
   await bar(page).press('Enter');
   const whole = 'Call the plumber\non Saturday\nFlat 4B, second floor\nring twice';
@@ -43,13 +43,13 @@ test('typing while it listens is not written over by what is heard later', async
   await onPhone(page);
   await shell(page, (s) => s.tile()); await expect.poll(() => shell(page, (s) => s.hear('lunch with'))).toBe(true);
   await shell(page, (s) => { s.last = 'a shark'; });
-  await bar(page).press('End'); await page.keyboard.type(' Asha');
+  await bar(page).press('End'); await page.keyboard.type(' Asha'); await shell(page, (s) => s.late('lunch with a shark'));
   await page.waitForTimeout(150); await expect(bar(page)).toHaveValue('lunch with Asha');
 });
 
 /** Always the same row of numbers for the same seed, so that a failure can be had again. */
 const dice = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-for (const seed of [1, 2, 3, 4]) {
+for (const seed of [1, 2, 3, 4, 5, 6]) {
   test(`whatever is done in whatever order, no word is gone that was not sent or taken out, and none is sent twice: ${seed}`, async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'this WebKit is a private window: its records are gone after a reload, and the first minute begins again');
     test.setTimeout(150_000);
@@ -57,11 +57,12 @@ for (const seed of [1, 2, 3, 4]) {
     const word = () => `w${++n}x`, one = <T>(of: readonly T[]) => of[Math.floor(roll() * of.length)];
     /** The app is closed only when the drawer has had its moment. A letter typed in the same instant is another matter. */
     const settled = async () => { await expect.poll(() => shell(page, (s) => s.waiting())).toBe(0); await page.waitForTimeout(150); };
-    const does = {
+    const often = ['type', 'type', 'type', 'speak', 'hear', 'hear', 'hear', 'hear', 'stop', 'share', 'example', 'example', 'send', 'send', 'takeOut', 'leave', 'leave', 'back', 'reload'] as const;
+    const does: Record<(typeof often)[number], () => Promise<void>> = {
       async type() { const w = word(); await bar(page).focus(); await bar(page).evaluate((t: HTMLTextAreaElement) => t.setSelectionRange(t.value.length, t.value.length)); await page.keyboard.type(` ${w}`); given.add(w); },
       async speak() { await shell(page, (s) => s.tile()); await page.waitForTimeout(60); },
-      async hear() { const w = word(); if (await page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.hear(w), w)) { given.add(w); heard++; } },
-      async stop() { const b = button(page, 'Stop'); if (await b.isVisible()) await b.click({ timeout: 1000 }).catch(() => {}); },
+      async hear() { const w = word(); if (!await page.locator('.speak[aria-pressed=true]').count()) await does.speak(); if (await page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.hear(w), w)) { given.add(w); heard++; } },
+      async stop() { const b = button(page, 'Stop listening'); if (await b.isVisible()) await b.click({ timeout: 1000 }).catch(() => {}); },
       async share() { const w = word(); await page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.share(w, `shared ${w}`), w); given.add(w); },
       async example() { await bar(page).focus(); const e = page.locator('.examples button, .sheet li button').first(); if (await e.isVisible()) await e.click({ timeout: 1000 }).catch(() => {}); },
       async send() { await bar(page).press('Enter'); },
@@ -70,7 +71,6 @@ for (const seed of [1, 2, 3, 4]) {
       async back() { if (gone > 0) { gone--; await page.goBack(); } },
       async reload() { await settled(); await page.reload(); await expect(bar(page)).toBeVisible(); await page.waitForTimeout(roll() * 400); },
     };
-    const often = ['type', 'type', 'type', 'speak', 'hear', 'hear', 'hear', 'hear', 'stop', 'share', 'example', 'example', 'send', 'send', 'takeOut', 'leave', 'leave', 'back', 'reload'] as const;
     for (let i = 0; i < 45; i++) { const s = one(often); steps.push(s); await does[s](); if (roll() < 0.5) await page.waitForTimeout(roll() * 90); }
     await page.waitForTimeout(1300); await settled(); await page.reload(); await expect(bar(page)).toBeVisible();
     // Each word stands in exactly one place: in one sentence that was sent, or in the bar.

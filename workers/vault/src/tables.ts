@@ -22,5 +22,8 @@ export const STEPS = [`
 `, `
   -- A file that is not whole yet. until: the date it goes, if no more of it comes.
   CREATE TABLE half   (file BLOB PRIMARY KEY, parts INTEGER NOT NULL, until INTEGER NOT NULL) STRICT, WITHOUT ROWID;
+`, `
+  -- The holder that left the note.
+  ALTER TABLE paper ADD COLUMN who TEXT;
 `];
 export const PART = 1000, RING = 1_000_000, REMIND = 2 ** 32;

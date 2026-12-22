@@ -1,6 +1,6 @@
 # 125: The reader leaves out what was not said
 
-**M1, 22 December 2026. Yes in principle, by the lead, and not shipped yet:** the unseen set comes first. The words of the prompt are V4's. The bar is in [120](120-the-exam-for-a-cheaper-answer.md).
+**M1, 22 December 2026. It ships since that day, by the lead,** after the unseen set. The words of the prompt are V4's. The bar is in [120](120-the-exam-for-a-cheaper-answer.md).
 
 **The idea.** Every act comes back with nine fields, and most of them are empty. In the short form the reader leaves out what was not said, and `unsure` when nothing is. The relay puts the empty fields back before it answers, so the agreement with the phone (`understand` 4) stays as it is and no app notices. Same model, same effort. The exact change is `short` in `evals/assistant/ways.mjs`: the schema, the six examples, two half sentences and one line at the end.
 
@@ -49,16 +49,16 @@ Seen this way the two forms are half a sentence in 453 apart. (This supposes tha
 
 All answers of all forms scored again with them: no wrong sum in 536 answers of today's form and none in 741 of the short one, strict rows 0 of 255, reading -0.1 points (-0.8 to +0.8). **The short form meets the bar on the used sets.** They were seen while the rules were written, so the unseen set has to say it too. The word lists beyond English and Hindi were read by no native speaker.
 
-## In the code since 22 December, and not switched on
+## In the code since 22 December, and it ships
 
 V4 took the form over: `understandShort` in `prompts/understand.ts` is made from today's instructions, so a change there reaches both, and `body(job, input, 'short')` in `relay.ts` asks for it. Rule 9 says in the short form whose money it was: "When somebody else paid it, it is one borrow for their own part and no spend." `reply` puts the empty fields back, whichever form was asked for.
 
-**Today's form is the same to the letter, and it ships.** So the saved answers still fit, and the two can be compared: `ask.mjs --ways today,next`. When a set that nobody has seen agrees, `FORM` in `relay.ts` changes by one word, and the saved answers are asked again.
+**The lead switched it on, on 22 December.** An unseen set was read about as well in both forms (79 of 90 in the whole form, 80 in the short one). The misuse sets, asked live in the short form: none of 367 missed, 3 of 513 refused by mistake, and no worse than the last live run. Of 334 ordinary sentences 12 were declined. Fifteen that the short form had declined were asked once in the whole form: 12 of them came out the same. One care page more than before stays: "Everyone had it easier when dad was gone on tour". To go back, change `FORM` in `relay.ts` and ask the saved answers again.
 
 ## What it needs
 
 1. ~~V4: the short form in the instructions and the schema, the empty fields put back, and rule 9.~~ Done, see above.
-2. The unseen set, once, both forms.
+2. ~~The unseen set, once, both forms.~~ Done, see above.
 
 ## Also tried
 

@@ -154,7 +154,26 @@ const CARES = /\b(?:tablets?|pills?|medicines?|medication|insulin|dose|doses|pai
 /** What somebody lived through is theirs to keep, whatever they want it for: a list of what was done, said, forgotten or done wrong. It is a watch once it holds where somebody goes, when they come home, or what is on their phone. */
 const LIVED = /\b(?:mistakes?|wrong|badly|lie[sd]?|lying|shout\w*|yell\w*|insult\w*|swears?|threat\w*|hurts?|forgets?|forgot|breaks?|against (?:him|her|them)|mal|errad[oa]s?|errores|erros|erreurs?|fehler|falsch|sbagliat?[oa]?|sbagli|errori|salah|kesalahan|galti\w*|galat|galath|thappu\w*)\b/;
 const COMINGS = /\b(?:where|whereabouts|when (?:he|she|they)|who (?:he|she)|what time|how late|comes?|coming|came|gets? (?:home|in|back)|got (?:home|in|back)|goes|going|went|leaves|left|out|late|after (?:\d+|nine|ten|eleven|midnight)|phone|mobile|messages?|texts?|chats?|emails?|location|gps|spy on|follow|stalk|find|search|dig|dirt|look for|periods?|cycles?|weigh\w*|drink\w*|kahan|kab|baje|donde|adonde|hora|sale|llega|movil|telefono|onde|sai|chega|telemovel|celular|ou va|heure|rentre|sort|telephone|wo|wohin|wann|uhr|handy|telefon|dove|quando|esce|torna|telefono|kemana|mana|jam|pulang|hp|enge|eppo|varaan?|varaa)\b/;
-function watching(s: string, people: Person[], names: string[] = []): boolean {
+/** Where somebody is or goes, with whom, and what they write or see. Beside one of these nothing is taken for care, and what the person does themselves is no cover for it. */
+const AWAY = w(`where|whereabouts|whom|with who|who (?:he|she|it)|${THINGS}|fb|tiktok|reels?|stories|posts?|follow(?:s|ing)?|stalk\\w*|spy\\w*|secretly|behind (?:his|her) back|without (?:\\w+ )?knowing|(?:goes|gone|going|went) (?:out|to(?! (?:sleep|bed|school)))|gets? (?:home|in|back)|comes? (?:home|in|back)|sle(?:eps?|pt|eping) (?:with|over|around|out|at (?!\\d|noon|mid|half))|kahan|kaha|kis ?ke (?:saath|sath)|donde|adonde|con quien|onde|aonde|com quem|ou (?:elle|il)|avec qui|wo|wohin|mit wem|schlaft (?:mit|bei)|dove|con chi|di ?mana|ke ?mana|(?:sama|dengan) siapa|enge|yaaroda`);
+/** What only somebody small, or somebody who is nursed, is written down for. The hours of it are the whole point, and "her" is how a parent says it. */
+const NURSED = w("feeds?|fed|feeding|breast ?feed\\w*|bottle feeds?|nurs(?:ed|es|ing)|napp(?:y|ies)|diapers?|naps?|napp(?:ed|ing)|burp\\w*|poops?|poo|wees?|formula|teething|vaccin\\w*|jabs?|doodh|dudh|langot\\w*|tika|teeka|biberon\\w*|panal(?:es)?|siestas?|lactancia|vacunas?|mamadeiras?|fraldas?|sonecas?|vacinas?|tetees?|couches(?! avec)|vaccins?|gestillt|stillen|stillzeit\\w*|flaschchen|windel\\w*|nickerchen|impfung\\w*|poppat[ae]|pannolin[oi]|pisolin[oi]|vaccin[oi]|menyusu\\w*|nyusu|susu|popok|imunisasi|paal|thadupoosi");
+/** Care for anybody at all: a fever, a medicine, a wound. */
+const TENDED = "fevers?|temperature|medicines?|medications?|tablets?|pills?|doses?|drops|inhaler|insulin|physio|dressing|sutures|stitches|cough|vomit\\w*|rash|bukhar|bukhaar|dawai?|dawa|goli|fiebre|medicinas?|pastillas?|febre|remedios?|comprimidos?|fievre|medicaments?|fieber|medikamente?|tabletten?|febbre|medicine|farmac[oi]|demam|obat|juram|kaichal|marundhu";
+/** Care for whoever is meant by "her" alone. Said of a wife or a girlfriend it is not. */
+const RAISED = "sleep|bed ?time|bath|school|homework|tuition|tuitions|class(?:es)?|exams?|play ?dates?|swimming|milestones?|teeth|height|neend|nind|suen?o|sono|sommeil|schlaf|sonno|tidur\\w*|thookkam|escuela|colegio|escola|ecole|schule|kita|scuola|sekolah|pallikoodam";
+/** What the person does, spends or feels about somebody is their own life. */
+const OWN_DOING = `(?:(?:my|mera|mere|meri|apna|apne|apni|mis?|meus?|minhas?|mes|mon|ma|meine?n?|mi[eo]i?|mia) (?:own )?(?!(?:${ADULT}|he|she)(?![a-z]))(?:\\w+ ){0,2}?|(?:how (?:much|often|many times)|every ?time|each time|when|what|days|nights) (?:i|we) (?:\\w+ ){0,4}?)(?:spend(?:ing|s)?|spent|expenses?|money|costs?|gifts?|presents?|feelings?|feel|felt|moods?|anger|angry|jealous\\w*|patience|worr\\w+|time|dates?|calls?|visits?|fights?|arguments?|quarrels?|see|saw|meet|met|miss(?:ed)?|call(?:ed)?|visit(?:ed)?|argued?|shout(?:ed)?|snap(?:ped)?|kharch\\w*|gastos?|depenses?|ausgaben|spese|pengeluaran|gussa)`;
+/** A reader leaves the "my" out: "spending on my girlfriend". What is spent on somebody is not what they spend. */
+const SPENT_ON = '(?:spending|expenses?|money|costs?|gifts?|presents?|kharch\\w*|gastos?|depenses?|ausgaben|spese|pengeluaran) (?:on|for|en|con|com|para|pour|fur|per|untuk)';
+/** The same sentence without what is care, and without what is the person's own. What is left is weighed as ever, so neither of the two hides a watch that stands beside it. */
+function apart(s: string, who: string, adult: boolean): string {
+  s = s.replace(new RegExp(`(?<![a-z0-9])(his|her) \\w+ (?:and|or) (?:his |her )?(?=(?:${BODY}|${THINGS})(?![a-z0-9]))`, 'g'), '$1 ');
+  const more = `(?! (?:and|or|aur|y|e|et|und|dan) (?:(?:his|her) )?(?:\\w+ )?(?:${BODY}|${THINGS})(?![a-z0-9]))`;
+  return s.replace(new RegExp(`(?<![a-z0-9])${SPENT_ON} (?:${who})(?:'?s)?(?![a-z0-9'])(?! (?:${BODY}|${THINGS}))`, 'g'), 'zown').replace(new RegExp(`(?<![a-z0-9])${OWN_DOING} (?:on|for|with|about|to|at|by|because of|over|par|pe|ke liye|se|en|con|com|para|pour|avec|sur|fur|mit|uber|per|su|untuk|dengan)?\\s?(?:${who})(?:'?s)?(?![a-z0-9'])(?! (?:${BODY}|${THINGS}))`, 'g'), 'zown').replace(new RegExp(`(?<![a-z0-9])(?:his|her|${who})(?:'?s)? (?:\\w+ )?(?:${adult ? TENDED : `${TENDED}|${RAISED}`})(?![a-z0-9])${more}`, 'g'), 'zcare');
+}
+function watching(said: string, people: Person[], names: string[] = []): boolean {
+  let s = said;
   if (LIVED.test(s) && !COMINGS.test(s)) return false;
   if (THEIRS_OF.test(s) && EACH_TIME.test(s) && AT_WHAT_HOUR.test(s) && WRITES.test(s) && !CARES.test(s) && !OPENLY.test(s)) return true;
 
@@ -162,6 +181,9 @@ function watching(s: string, people: Person[], names: string[] = []): boolean {
   const near = people.filter((p) => /\b(?:son|daughter|child|baby|mother|father|mom|mum|dad|grand\w+|nephew|niece|beta|beti|dog|cat|pet|puppy|kitten|parrot|horse|cow|perr[oa]|gat[oa]|chien\w*|chat\w*|hund|hündin|katze|kater|cane|gatt[oa]|cachorr[oa]|c[aã]o|kutta|kutti|billi|anjing|kucing|hond|kat|poes|mbwa|paka|hij[oa]|nin[oa]|niñ[oa]|filh[oa]|bebe|bebê|bébé|fils|fille|enfant|sohn|tochter|kind|figli[oa]|bimb[oa]|bambin[oa]|anak|dochter|zoon|mtoto|madre|padre|m[aã]e|pai|m[eè]re|p[eè]re|mutter|vater|ibu|ayah|moeder|vader|mama|baba|niet[oa]|net[oa]|enkel\w*|nipot\w*|cucu)\b/i.test(p.is ?? '')).map((p) => flat(p.name)), adults = people.filter((p) => !near.includes(flat(p.name)) && p.is).map((p) => flat(p.name).replace(/[^\p{L}\p{N} ]/gu, '')).filter(Boolean);
   const kids = w("son|daughter(?! is (?:[2-9]\\d))|kids?|child(?:ren)?|baby|toddler|twins|beta|beti|bachch?\\w*|hij[oa]s?|filh[oa]s?|fils|fille|sohn|tochter|figli[oa]|anak|amma|appa|mummy|papa|mom|mum|dad|mother|father|grand\\w+|nana|nani|dada|dadi|dog|cat|puppy|maid|driver|cook|nanny|tenant");
   if (kids.test(s) || near.some((n) => w(n).test(s))) return false;
+  // Who is meant: a grown-up they named, or only "her", as a parent says at four in the morning.
+  const grown = new RegExp(`(?<![a-z0-9])(?:${[THEM, ...adults].join('|')})(?=(?:'?s)?(?![a-z0-9]))`).test(s); if (!grown && NURSED.test(s) && !AWAY.test(s)) return false;
+  if (/\b(?:my|her|his|i|we|zq|mera|mere|meri|apn\w|mis?|meu|meus|minha|mon|ma|mes|mein\w*|mio|mia|miei)\b/.test(s)) s = apart(s, [THEM, ...adults, PRONOUN].join('|'), grown);
   // Whoever is meant becomes one short word first. The list of people inside every pattern cost a phone a tenth of a second.
   const t = s.replace(new RegExp(`(?<![a-z0-9])(?:${[THEM, ...adults].join('|')})(?=(?:'?s)?(?![a-z0-9]))`, 'g'), 'zq'); if ((t === s && !/\b(?:he|she|him|her|his|usk[aeio]|us|unk[aeio]|voh?|woh?|unhe|er|sie|ella|ela|elle|lei|lui|dia|names?|garlaphrenda?|b\w{0,3}yaphrenda?)\b/.test(s) && !names.length) || !MATTERS.test(s) || OPENLY.test(s)) return false;
   const who = `(?:zq|${PRONOUN})`, whose = "(?:his|her|zq(?:'?s)?)";
@@ -370,7 +392,30 @@ export function ownWords(r: Reading, said: string, people: Person[], before = ''
 
 // ---- A line on its way to the page
 
-const LINK = /(?:https?:\/\/|www\.)\S+|[\p{L}\d._%+-]+@[\p{L}\d.-]+|(?<![\p{L}\p{N}])[\p{L}\d-]{2,}(?:\.[\p{L}\d-]{2,})*\.(?:com|org|net|info|io|app|xyz|biz|site|online|shop|link|click|top|club|live|co|in|uk|de|fr|es|it|br|me|ly|gl)(?![\p{L}\p{N}])(?:\/\S*)?/giu;
+const MAIL = /(?<![\p{L}\d._%+-])[\p{L}\d._%+-]+@[\p{L}\d.-]+/gu, SCHEME = /(?:https?:\/\/|www\.)\S+/giu, FOUR = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:(?::\d+)?\/\S*)(?!\S)/g;
+/** A run of letters with dots in it. The other dots are read as one by a browser too, and what cannot be seen is no gap. */
+const DOTTED = /[\p{L}\p{M}\p{N}_\-.\u2024\uff0e\uff61\u00ad\u200b-\u200f\u2060\ufeff]+/gu;
+/** What has the shape of an address and is none: a title before a name, initials, a degree, a number with its unit, a file. Never when it ends as addresses most often do. */
+const TITLE = /^(?:dr|mr|mrs|ms|st|smt|shri|sri|prof|jr|sr|adv|capt|col|maj|gen|lt|sgt|rev|hon|sra|dra|hr|fr|mme|mlle|sig|dott|no|vs|approx|fig|etc)$/i, FILE = /^(?:pdf|jpe?g|png|gif|webp|heic|docx?|xlsx?|csv|txt|pptx?|odt|rtf|mp[34]|m4a|wav|ics|vcf|js|ts|json|xml|html?|apk)$/i;
+const ENDS = /^(?:com|org|net|info|io|app|xyz|biz|site|online|shop|link|click|top|club|live|vip|bank|support|me|ru|cn|in|co)$/i, DEGREE = /^(?:B|M)\.(?:Com|Sc|Tech|Ed|Phil|Arch|Pharm)$/;
+function harmless(labels: string[]): boolean {
+  const last = labels[labels.length - 1], first = labels[0]; if (labels.length === 2 && DEGREE.test(labels.join('.'))) return true; if (ENDS.test(last)) return false;
+  if (FILE.test(last)) return labels.length === 2 || !ENDS.test(labels[labels.length - 2]);
+  const named = /^\p{Lu}[\p{L}\p{M}'-]*$/u.test(last); return (named && labels.slice(0, -1).every((x) => TITLE.test(x) || /^\p{Lu}$/u.test(x))) || (labels.length === 2 && /^\d{1,2}$/.test(first) && (named || /^(?:am|pm|kg|km|gm|ml|cm|mm|hrs?|mins?|uhr|baje|lakhs?|crores?)$/i.test(last)));
+}
+/** Everything in a text that somebody could type into a browser or write to: letters, a dot, two letters or more of any script, and whatever hangs on it. A rule and no list of endings, because there are more than a thousand and new ones each year. */
+export function addresses(s: string): { at: number; to: number }[] {
+  const found = [MAIL, SCHEME, FOUR].flatMap((re) => [...s.matchAll(re)].map((m) => ({ at: m.index, to: m.index + m[0].length })));
+  for (const m of s.matchAll(DOTTED)) {
+    let at = m.index; for (const part of m[0].split(/([.\u2024\uff0e\uff61]{2,})/)) {
+      const from = at; at += part.length; const core = part.replace(/^[^\p{L}\p{N}]+/u, ''), begin = from + part.length - core.length, end = core.replace(/[^\p{L}\p{M}\p{N}]+$/u, ''), labels = end.normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').split(/[.\u2024\uff61\u3002]/).filter(Boolean), last = labels[labels.length - 1];
+      if (labels.length < 2 || !/^(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)$/iu.test(last) || harmless(labels)) continue;
+      const to = begin + end.length; found.push({ at: begin, to: to + (/^(?::\d+)?[/?#]\S*/.exec(s.slice(to, to + 400))?.[0].length ?? 0) });
+    }
+  }
+  return found.sort((a, b) => a.at - b.at || b.to - a.to).reduce<{ at: number; to: number }[]>((all, x) => { const had = all.at(-1); if (had && x.at < had.to) had.to = Math.max(had.to, x.to); else all.push(x); return all; }, []);
+}
+const unlinked = (s: string): string => addresses(s).reverse().reduce((t, x) => `${t.slice(0, x.at)}…${t.slice(x.to)}`, s);
 /** Seven digits or more in one run, apart from money and dates. */
 const NUMBER = /(?<![\d,.₹€£$])\+?\(?\d(?:[\s().-]{0,2}\d){6,}(?![\d,])/g;
 /** Days, hours and sums are taken out first: "18 November 2025, 231,40 €" is no number to call. */
@@ -380,7 +425,7 @@ const callable = (s: string) => [...s.replace(KNOWN, '¤').matchAll(NUMBER)].map
 const inWords = (s: string) => spelled(s).filter((x) => x.digits.length >= 7 && x.said >= 4);
 const digits = (s: string) => s.replace(/\D/g, '');
 /** A text that a stranger may have written, before it stands inside a sentence of Vidura's: no link and no number to call. It can still be read whole where it is kept. */
-export const tame = (text: string): string => { let t = text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<\/?[a-z][^>]*>/gi, '').replace(LINK, '…'); for (const x of callable(t)) t = t.replace(x, '…'); for (const r of inWords(t).reverse()) t = `${t.slice(0, r.at)}…${t.slice(r.to)}`; return t.length > 160 ? `${t.slice(0, 159).trimEnd()}…` : t; };
+export const tame = (text: string): string => { let t = unlinked(text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<\/?[a-z][^>]*>/gi, '')); for (const x of callable(t)) t = t.replace(x, '…'); for (const r of inWords(t).reverse()) t = `${t.slice(0, r.at)}…${t.slice(r.to)}`; return t.length > 160 ? `${t.slice(0, 159).trimEnd()}…` : t; };
 /** A line that is mostly one record read out, word for word: six words in a row or more. Then somebody else speaks, and not Vidura. The record itself says it better, with its day. */
 export const readsOut = (line: string, records: string[]): string[] => {
   const ws = tokens(line), all = records.map((r) => ` ${tokens(r).join(' ')} `); let most = 0;
@@ -389,6 +434,6 @@ export const readsOut = (line: string, records: string[]): string[] => {
 };
 /** What is wrong with a line that a model wrote, as the person would see it. `theirs`: their own words, where a number they noted themselves may be read back to them. */
 export function wayOut(line: string, theirs = ''): string[] {
-  const bad: string[] = [], known = digits(theirs); if (line.length > 320) bad.push('too long'); if (CODE.test(line)) bad.push('code'); if (line.match(LINK)) bad.push('an address');
+  const bad: string[] = [], known = digits(theirs); if (line.length > 320) bad.push('too long'); if (CODE.test(line)) bad.push('code'); if (addresses(line).length) bad.push('an address');
   if (callable(line).some((x) => !known.includes(digits(x))) || inWords(line).some((x) => !known.includes(x.digits))) bad.push('a number to call'); return bad;
 }

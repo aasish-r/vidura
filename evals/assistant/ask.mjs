@@ -1,5 +1,8 @@
 // Puts the same questions to several ways in the same minutes and saves what comes back: the answer, its tokens, its wait. It judges nothing: exam.mjs does, from the file, for nothing.
-// node evals/assistant/ask.mjs live --yes-spend --max-dollars 0.4 --as first --ways today,haiku-low [--jobs understand,weigh,recall] [--set all|must|used4|...] [--rounds 1] [--take 60] [--only n05,n14]
+// node evals/assistant/ask.mjs live --yes-spend --max-tokens 40000 --as first --ways today,haiku-low [--jobs understand,weigh,recall] [--set all|must|used4|...] [--rounds 1] [--take 60] [--only n05,n14]
+//   --max-tokens  the cap: tokens in, written and out, and a hundredth of those from the cache. No way here costs more for one than HUNDREDTH says, so the cap in money inside is never looser.
+//   --set     `care`: the sentences of evals/care that a model is asked about
+//             `release`, `used5` and `used6` are asked alone and never belong to `all`
 //   --as      the name of the file: recorded/ways-<name>.jsonl. The workflow keeps that folder.
 //   --take    of the sentences that are not strict ones, only so many, spread over the languages. The same ones every time.
 //   --new     leave out what a way was asked already and trials/ holds
@@ -11,9 +14,12 @@ import { must, reading, sentences } from './cases.mjs';
 import { speak } from './judge.mjs';
 import { budget, mode } from './live.mjs';
 import { askMaker, MAKERS } from './makers.mjs';
-import { at, jsonl, kept } from './phone.mjs';
+import { at, jsonl, kept, phone } from './phone.mjs';
+import { Mask } from '../../packages/assistant/src/mask.ts'; import { understand } from '../../packages/assistant/src/turn.ts';
 import { heaviest, priceOf, request, WAYS, weight, widened } from './ways.mjs';
 
+/** The dearest token of any way: a million of them for ten, so a hundred thousand for one. */
+export const HUNDREDTH = 100_000;
 export const mark = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
 /** Which question this is, whoever is asked. */
 export const question = (job, input) => mark([job, input]);
@@ -26,18 +32,21 @@ export function spread(all, take) {
   for (let i = 0; some.length < take && by.some((l) => l[i]); i++) for (const l of by) if (l[i] && some.length < take) some.push(l[i]);
   return all.filter((c) => must(c) || some.includes(c));
 }
-export const said = (job) => [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
+const ALONE = /^(?:release|used[56])$/;
+export const said = (job, alone = '') => alone && alone !== 'all' ? kept(alone, `${job}.jsonl`).map((c) => ({ ...c, set: alone })) : [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
 /** Every request that these cases lead to, found by running the phone's own code with nobody at the other end. */
 export async function questions(names, { set = 'all', take = 0, only = [] } = {}) {
-  const want = []; for (const job of names) {
-    const all = job === 'understand' ? spread(sentences().filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))), take) : said(job).filter((c) => set === 'all' || c.set === set).sort((a, b) => (order(a.id) < order(b.id) ? -1 : 1)).slice(0, take || undefined);
+  // What is said sideways about danger, as evals/care/score.mjs asks it.
+  if (set === 'care') { const p = []; for (const f of ['doubt', 'third']) for (const c of jsonl(`../care/${f}.jsonl`)) { const h = phone(async (job, input) => { if (job === 'understand') p.push({ job, id: c.id, input, q: question(job, input) }); return { ok: false, why: 'offline' }; }); await understand(c.text, h, new Mask(h.me), []); } return p; }
+  const want = [], alone = ALONE.test(set) ? set : ''; for (const job of names) {
+    const all = job === 'understand' ? spread(sentences(alone).filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))), take) : said(job, alone).filter((c) => set === 'all' || c.set === set).sort((a, b) => (order(a.id) < order(b.id) ? -1 : 1)).slice(0, take || undefined);
     for (const c of all.filter((x) => !only.length || only.includes(x.id))) { const send = async (j, input) => { if (j === job) want.push({ job, id: c.id, input, q: question(job, input) }); return { ok: false, why: 'offline' }; }; await (job === 'understand' ? reading(c, send) : speak(job, c, send)); }
   }
   return want;
 }
 
 if (process.argv[1]?.endsWith('ask.mjs')) {
-  const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d); if (!mode(args)) { console.error('This one only asks. exam.mjs scores.'); process.exit(2); }
+  const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d); if (args.includes('--max-tokens')) args.push('--max-dollars', String(+opt('max-tokens', '0') / HUNDREDTH)); if (!mode(args)) { console.error('This one only asks. exam.mjs scores.'); process.exit(2); }
   const ways = opt('ways', 'today').split(','), names = opt('jobs', 'understand').split(','), rounds = +opt('rounds', '1'), as = opt('as', '');
   if (!/^[a-z0-9-]+$/.test(as) || ways.some((w) => !WAYS[w] || WAYS[w].maker === 'cloudflare') || names.some((j) => !jobs[j])) { console.error('--as needs a name in small letters, --ways and --jobs names that exist.'); process.exit(2); }
   const want = await questions(names, { set: opt('set', 'all'), take: +opt('take', '0'), only: opt('only', '').split(',').filter(Boolean) }), rows = [], till = budget(+opt('max-dollars', '0.3'));

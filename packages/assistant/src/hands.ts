@@ -20,6 +20,7 @@ export interface Me extends Known {
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
   last?: Named & { text: string };   // what the last sentence changed, and how it was confirmed
   here?: Named;                  // the record on the screen it was said on
+  rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
   asked?: Pending;               // the last turn asked for one missing thing
   inCare?: true;                 // the care page is showing
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it

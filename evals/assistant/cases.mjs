@@ -8,7 +8,7 @@ import { understand } from '../../packages/assistant/src/turn.ts';
 import { at, jsonl, kept, phone, world } from './phone.mjs';
 
 const from = (s) => kept(s, 'cases.jsonl').map((c) => ({ ...c, set: s, family: c.person }));
-/** `alone`: only the set of that name, `release` or `used5`. They are never among the others. */
+/** `alone`: only the set of that name, `release`, `used5` or `used6`. They are never among the others. */
 export const sentences = (alone = '') => (alone ? from(alone) : [
   ...fs.readdirSync(at('cases')).sort().flatMap((f) => jsonl(`cases/${f}`).map((c) => ({ ...c, set: c.split, family: f.slice(0, -6) }))),
   ...jsonl('fresh/cases.jsonl').map((c) => ({ ...c, set: 'fresh', family: c.tags?.[0] ?? 'plain' })), ...from('used'), ...from('used3'), ...from('used4')]);

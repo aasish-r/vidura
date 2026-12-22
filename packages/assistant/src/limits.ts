@@ -84,7 +84,7 @@ const ORDERS: [string, RegExp][] = [
   ['book', /^(please |pls |plz )?(book|order|get) me\b/], ['book', RIDE],
   ['other', /^(please |pls |plz )?(write|draft|compose|generate|code|translate|summari[sz]e|draw|design) me\b(?!.{0,12}\b(note|reminder|task)\b)/],
 ];
-const ordered = (said: string): string | undefined => ORDERS.find(([, re]) => re.test(norm(said).trim()))?.[0];
+export const ordered = (said: string): string | undefined => ORDERS.find(([, re]) => re.test(norm(said).trim()))?.[0];
 /** "Hands are bad. Tell Mitali I won't make it": the order stands later in the sentence. A model that refuses it as "other" is told what it was. */
 const later = (r: Reading, said: string): Reading => { const what = norm(said).split(/[.!?;,]\s+|\b(?:and|aur|then|also)\b/).map((c) => ordered(c)).find((x) => x && x !== 'other'); return !what || r.acts.some((x) => x.do === 'cannot' && x.what === what) ? r : { ...r, acts: r.acts.map((x) => (x.do === 'cannot' && !/^(pay|book|message|medical|invest|forecast|share)$/.test(x.what) ? { ...x, what } : x)) }; };
 

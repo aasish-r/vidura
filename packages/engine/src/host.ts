@@ -9,6 +9,7 @@ import { createFormat, type Format } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { filed } from './inbox.ts';
 import { agendaOf } from './agenda.ts';
+import { isPdf, papersOf, type Reader } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
 import type { Relay } from './relay.ts';
@@ -38,13 +39,15 @@ export interface Options {
   relay?: Relay;
   /** Lock a value with the second key, the one no model and no list ever sees. Without keys nothing can be sealed. */
   seal?(kind: string, value: string): Promise<void>;
+  /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
+  papers?: Pick<Reader, 'thread' | 'secrets'>;
 }
 /** What the worker and the tests may do beyond the contract. */
 export interface Host extends Engine {
   readonly store: Store;
   ctx(): Ctx;
   /** One change to the records, written whole or not at all. `more` goes in the same transaction: what sync or the phone must remember with it. */
-  change<T>(work: () => T, more?: () => Statement[]): T;
+  change<T>(work: () => T, more?: (out: T) => Statement[]): T;
   /** The clock moved on: draw again what changed because of it. Called once a minute, and when the app comes back to the front. */
   tick(): void;
   /** Open this device's place in a vault. Sync begins when the account has one: it was begun with a code, or this device was let in. */
@@ -69,9 +72,9 @@ export function createEngine(o: Options): Host {
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
    * holds, so a person is never shown something that will be gone after a restart.
    */
-  const change = <T>(work: () => T, more?: () => Statement[]): T => {
+  const change = <T>(work: () => T, more?: (out: T) => Statement[]): T => {
     const had = life.store.seen.get(life.store.device) ?? '';
-    try { const out = work(), parcels = vault?.send(life.store.written(had)) ?? []; land([...more?.() ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); }
+    try { const out = work(), parcels = vault?.send(life.store.written(had)) ?? []; land([...more?.(out) ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); }
   };
   /** Once a day, values older than thirty days leave the undo history. */
   const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; life.store.trim(o.clock() - 30 * 86_400_000); if (o.sql) save(o.sql, life); } };
@@ -80,6 +83,9 @@ export function createEngine(o: Options): Host {
   /** Facts from the phone that are filed already, the newest last. The phone may hand one over again after a crash, and a second "Taken" would mark a tablet that was unmarked since. */
   let taken = (o.sql && kept<string[]>(o.sql, 'taken')) ?? [];
 
+  const stored = (id: Id, bytes: Uint8Array): Statement[] => { if (!o.sql) files.set(id, bytes); return [{ sql: 'INSERT INTO file VALUES (?, ?) ON CONFLICT(id) DO NOTHING', args: [id, bytes] }]; };
+  const bytesOf = (id: Id): Uint8Array | undefined => (o.sql ? o.sql.all<{ bytes: Uint8Array }>('SELECT bytes FROM file WHERE id = ?', [id])[0]?.bytes : files.get(id));
+
   const newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   /** `at`: as it was when a sentence was said, for one that is read later. */
   const ctx = (at?: { day: Day; now: string }): Ctx => {
@@ -87,6 +93,7 @@ export function createEngine(o: Options): Host {
     return { s: store, w, f, place: o.place?.() ?? { kind: 'web' }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId };
   };
   const turns = turnsOf({ ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.relay ? { relay: o.relay } : {}), ...(o.seal ? { seal: o.seal } : {}) }), said = new Set<Promise<unknown>>();
+  const papers = o.papers && papersOf({ ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
     const fn = answers[view] as ((c: Ctx, input: In<K>) => Out<K>) | undefined; if (!fn) throw new Error(`no such view: ${view}`);
     return fn(c, input);
@@ -101,7 +108,7 @@ export function createEngine(o: Options): Host {
     const store = life.store, name = store.find(me)?.name ?? '';
     return { ready: true, first: !store.recs.size, ...(vault?.status(c) ?? { sync: 'none' as const }), waiting: store.between(addDays(c.today, -30), c.today).filter(waits).length, moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
-  /** The four that need more than the records: a lock, a file's bytes, everything at once. */
+  /** These need more than the records: a lock, a file's bytes, everything at once. */
   const perform = async (cmd: Command): Promise<Done> => {
     switch (cmd.do) {
       case 'seal': {
@@ -110,15 +117,20 @@ export function createEngine(o: Options): Host {
         return change(() => { const c = ctx(), ch = c.s.commit(me, [sealedLine(c, cmd.kind)]); return { ok: true, ...(ch.ops.length ? { change: ch.at } : {}) }; });
       }
       case 'file': {
-        if (!cmd.bytes.length || cmd.bytes.length > 25_000_000) return { ok: false, line: L.fileSize }; const id = newId(); if (!o.sql) files.set(id, cmd.bytes);
-        return change(() => { const c = ctx(), ch = c.s.commit(me, [{ id, role: 'file', name: cmd.name, by: me, via: 'said', made: c.now, file: { type: cmd.type, size: cmd.bytes.length } }]); return { ok: true, change: ch.at }; }, () => [{ sql: 'INSERT INTO file VALUES (?, ?)', args: [id, cmd.bytes] }]);
+        if (!cmd.bytes.length || cmd.bytes.length > 25_000_000) return { ok: false, line: L.fileSize }; if (papers) return papers.hand({ bytes: cmd.bytes, type: cmd.type, name: cmd.name }); const id = newId();
+        return change(() => { const c = ctx(), ch = c.s.commit(me, [{ id, role: 'file', name: cmd.name, by: me, via: 'said', made: c.now, file: { type: cmd.type, size: cmd.bytes.length } }]); return { ok: true, change: ch.at }; }, () => stored(id, cmd.bytes));
       }
+      case 'read': {
+        const t = life.store.find(cmd.id), bytes = t?.role === 'file' && t.file ? bytesOf(cmd.id) : undefined; if (!papers || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
+        return papers.hand({ bytes, type: t.file.type, name: t.name, from: t.id });
+      }
+      case 'paper': return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       case 'export': { const c = ctx(); return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: new TextEncoder().encode(book(c)) } }; }
       case 'choose': return turns.choose(cmd.turn, cmd.key);
       case 'forgetEverything': {
         // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.
         if (vault) { try { await vault.account.erase(); } catch { return { ok: false, line: L.notReached }; } vault.stop(); vault = undefined; }
-        files.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; refresh(); } return { ok: true, line: L.allForgotten }; }
+        files.clear(); papers?.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; refresh(); } return { ok: true, line: L.allForgotten }; }
       default: return change(() => run(ctx(), cmd));
     }
   };
@@ -130,7 +142,9 @@ export function createEngine(o: Options): Host {
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
     const now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
-    change(() => { id = filed(then, f, shared); if (id && shared && !o.sql) files.set(id, shared); }, () => [keep('taken', next), ...(id && shared ? [{ sql: 'INSERT INTO file VALUES (?, ?) ON CONFLICT(id) DO NOTHING', args: [id, shared] }] : [])]); taken = next;
+    change(() => { id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : [])]); taken = next;
+    // A statement that was shared is read at once. If it needs an answer it stays a file, and is read again when she opens it.
+    const t = life.store.find(id); if (papers && id && shared && t?.file && isPdf(shared)) { const p = papers.hand({ bytes: shared, type: t.file.type, name: t.name, from: id }).catch(() => {}); said.add(p); void p.finally(() => said.delete(p)); }
   };
 
   /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */

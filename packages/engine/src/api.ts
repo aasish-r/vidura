@@ -88,12 +88,16 @@ export type Command =
   | { do: 'pin'; answer: Id; page: 'goals' | 'money' | 'body' | 'time' }
   | { do: 'seal'; kind: string; value: string }
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
-  | { do: 'file'; name: string; type: string; bytes: Uint8Array }  // a statement, a photo, a paper
+  | { do: 'file'; name: string; type: string; bytes: Uint8Array }  // a statement, a photo, a paper. A statement is read, and may come back with `asks`
+  | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
+  | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen'; on: boolean }
   | { do: 'export' }
   | { do: 'forgetEverything'; sure: true };
 
-export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array } }
+export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks }
+/** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
+export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[] }
 
 export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here

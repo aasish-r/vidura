@@ -78,15 +78,16 @@ for (const door of DOORS) net.createServer((c) => {
   all.add(end); for (const s of [c, on]) { s.on('error', end); s.on('close', end); } c.pipe(on); on.pipe(c);
 }).listen(door, '127.0.0.1');
 
-/** The kinds of the newest changes to the ring of whoever changed it last, as they lie in the server's own tables. */
-const changesOf = (dir) => {
-  let best = [];
-  for (const f of readdirSync(dir, { recursive: true }).map(String).filter((x) => x.endsWith('.sqlite'))) {
-    let db; const own = mkdtempSync(path.join(tmpdir(), 'ring-')); try { for (const e of ['', '-wal']) if (existsSync(path.join(dir, f + e))) cpSync(path.join(dir, f + e), path.join(own, `x${e}`)); db = new DatabaseSync(path.join(own, 'x')); if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'ring'").get()) continue;
-      const got = db.prepare('SELECT id, body FROM ring WHERE id < 1000000 ORDER BY id').all().map((r) => { const o = JSON.parse(Buffer.from(r.body).toString()); return `${r.id}:${o.kind}`; }), at = statSync(path.join(dir, f)).mtimeMs; best.push([at, got]); } catch { /* not a vault */ } finally { db?.close(); rmSync(own, { recursive: true, force: true }); }
-  }
-  return best.sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, g]) => g.slice(-6));
-};
+/** The kinds of all changes to the ring of each vault, by the vault's file, as they lie in the server's own tables. A test looks which file is new, and that one is its own. */
+const changesOf = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true }).map(String).filter((x) => x.endsWith('.sqlite')).flatMap((f) => {
+  // A copy, with the journal beside it: what was written last may still lie there.
+  const own = mkdtempSync(path.join(tmpdir(), 'ring-')); let db;
+  try {
+    for (const e of ['', '-wal']) if (existsSync(path.join(dir, f + e))) cpSync(path.join(dir, f + e), path.join(own, `x${e}`));
+    db = new DatabaseSync(path.join(own, 'x')); if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'ring'").get()) return [];
+    return [[path.basename(f), db.prepare('SELECT body FROM ring WHERE id < 1000000 ORDER BY id').all().map((r) => JSON.parse(Buffer.from(r.body).toString()).kind)]];
+  } finally { db?.close(); rmSync(own, { recursive: true, force: true }); }
+}));
 const controls = {
   changes: () => changesOf(kept),
   async invite() {

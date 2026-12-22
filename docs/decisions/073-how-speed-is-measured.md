@@ -19,6 +19,8 @@ A made-up life of 50,000 records, in Chromium whose processes are stopped three 
 
 A sentence is never answered from a part of the records, so the one said as the day appears waits for the rest. A measure that finds nothing is red.
 
+**A slow machine can prove that we are fast enough, and never that we are too slow.** GitHub's machines differ by half: the same code opened 300 records in 711 ms on one and 1,139 on another. When that takes more than 850 ms, the middle one of three (the first is always a cold one), and a figure is over its limit, the job says "slow machine, not judged", prints every figure all the same, stays red, and is started again. When every figure is inside its limit even there, it is green. Until 09:15 on 22 December such a run was red as well: 2712e53 was, by 6 ms, with the first day at 667 of 1,000 ms.
+
 ## What changed on 22 December, with the old and the new number
 
 **After years away: was hidden, is measured.** Old values leave the history after thirty days. For a life that was never tidied that was 49,477 rows in one write, before the engine could answer; a stop in the middle threw it away, and the next opening began again. The warm-up of the measure did this unseen. Now it goes in pieces of 250, and that opening is measured by itself. On one and the same machine a sentence said at once was answered after 7,082 ms before and 4,281 ms after; in Actions it is 2,300 to 2,440 ms, and the engine holds 65 MB where it held 133. The other openings start from a life that was tidied every day, as a life is.

@@ -10,7 +10,9 @@ const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(p
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
 /** What is promised, for the slowest of five. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
 const MOST = { opening: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
-const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = [];
+/** A machine on which even 300 records take longer than this, the middle one of three, says nothing about the app. The job stays red and is started again. */
+const FAST = 850;
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = []; let alone = [];
 const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); if (most && slowest > most) wrong.push(what); };
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
@@ -72,7 +74,7 @@ try {
     execFileSync('sync');                                                       // tens of megabytes of our own are still on their way to the disk, and the next opening would wait behind them
   };
   await write(dir, '');
-  const alone = [];                                                             // how much of the opening is not about how much there is
+  alone = [];                                                             // how much of the opening is not about how much there is
   for (let i = 0; i < 3; i++) {
     const d = mkdtempSync(path.join(tmpdir(), 'speed-')), c = await chromium.launchPersistentContext(d, LOOK), p = await c.newPage(); await p.goto(`${AT}/long.html?records=300`); await p.waitForFunction(() => /^(written|failed)/.test(document.title), undefined, { timeout: 60_000 }); await c.close();
     const e = await chromium.launchPersistentContext(d, LOOK), page = e.pages()[0] ?? await e.newPage(); await page.addInitScript(seeDay); const slow = await slowed(e.browser()); await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); alone.push(await page.evaluate(() => window.dayAt)); await slow.stop(); await e.close(); rmSync(d, { recursive: true, force: true });
@@ -114,5 +116,8 @@ try {
   say('WebKit, on a machine that never drew with it: painted', cold.painted, 'ms', MOST.cold);
   say('WebKit, at its own speed: the first sentence', warm.painted, 'ms', MOST.sentence);
 } finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
+const small = [...alone].sort((a, b) => a - b)[1], slow = small > FAST;
+// What is inside every limit on a slow machine is inside them on a fast one too. Only a figure over its limit says nothing there.
+told.push(`300 records took ${Math.round(small)} ms, at most ${FAST}: ${!slow ? 'judged' : wrong.length ? 'slow machine, not judged, start it again' : 'a slow machine, and inside every limit all the same'}`); console.log(told.at(-1));
 if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });
-if (wrong.length) { console.log(`\nMore than promised: ${wrong.join('; ')}`); process.exitCode = 1; }
+if (wrong.length) { console.log(`\n${slow ? 'Over the limit on a slow machine' : 'More than promised'}: ${wrong.join('; ')}`); process.exitCode = 1; }

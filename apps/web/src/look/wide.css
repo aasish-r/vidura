@@ -40,7 +40,7 @@
 .laptop main .page-in:has(> .back-bar) { max-width: 640px; }
 .laptop .title, .laptop .gutter { padding-inline: 4px; }
 .laptop .gutter-card, .laptop .turn, .laptop .bell-list, .laptop .apart { padding-inline: 0; }
-.laptop .card { margin-inline: 0; }
+.laptop .card, .laptop .to-lock { margin-inline: 0; }
 
 @media (min-width: 840px) {
   :root { --say: max(84px, calc(var(--bar, 52px) + 32px)); }

@@ -70,3 +70,11 @@ test('two tablets on record as one: how many is not lost in silence', async () =
 test('an hour inside a condition is asked about, and stands on the button', async () => {
   for (const road of ['model', 'alone'] as const) { const a = life(), words = 'take the BP tablet when the machine shows 150 at 9 pm', t = road === 'model' ? await a.model(words, { what: 'BP tablet', time: '21:00', ...D }) : await a.alone(words); assert.deepEqual((await end(a.e)).asks, ['21:00'], road); assert.match(t.question!.options[0].label, /^21:00/); assert.match(t.question!.text, /when the machine shows 150/); }
 });
+test('how much is no hour when it was taken or is moved: it is the dose that is due, at the hour that was said', async () => {
+  for (const [words, act, hour, state] of [['Took insulin 10 units at 9 am', { do: 'log', time: '10:00' }, '09:00', 'done'], ['Took insulin 10 units', { do: 'log', time: '10:00', amount: '10 units' }, '09:40', 'done'], ['Move insulin 10 units to 9 pm', { do: 'move', time: '10:00' }, '21:00', 'planned']] as [string, Partial<Act>, string, string][]) {
+    const { e, model } = life(['Insulin']); await model(words, { what: 'insulin', ...act }); assert.deepEqual(e.store.between('2026-12-22', '2026-12-22').filter((h) => isDose(e.store, h)).map((h) => `${h.when.start?.slice(11)} ${h.state}`), [`${hour} ${state}`], words);
+  }
+});
+test('two medicines at one hour that can be two, and a reader reads one: the other is asked after it', async () => {
+  const { e, model } = life(), t = await model('Thyronorm at 6 and Telma at 6', { what: 'Thyronorm', time: '06:00', ...D }); await e.run({ do: 'choose', turn: t.id, key: 'h06' }); const then = await e.once('turn', { id: t.id }); assert.match(then.question?.text ?? '', /Telma/); await e.run({ do: 'choose', turn: t.id, key: 'h18' }); assert.deepEqual((await end(e)).doses.map((d) => d.split(' ')[0]), ['telma', 'thyronorm']);
+});

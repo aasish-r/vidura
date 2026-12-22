@@ -51,7 +51,8 @@ export function SayBar() {
   useEffect(() => { box.current = area.current; return () => { box.current = null; }; }, []);
   // Grows with the words, to five lines, and then scrolls.
   const fit = () => {
-    const a = area.current!;
+    const a = area.current;
+    if (!a) return;
     a.style.height = 'auto';
     a.style.height = `${a.scrollHeight + a.offsetHeight - a.clientHeight}px`;
   };

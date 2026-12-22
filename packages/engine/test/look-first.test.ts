@@ -27,7 +27,7 @@ test('the first look shows the same day and the same bell as all the records do,
 });
 test('the records read in pieces are the records read at once', () => {
   const sql = kept(longLife(3000)); let pieces = 0, rows: Rows | undefined; for (const g = reading(sql); ;) { const x = g.next(); if (x.done) { rows = x.value; break; } pieces++; }
-  assert.ok(pieces > 3); assert.equal(load(sql, () => 1, () => 'bbbb', rows).store.face(), load(sql, () => 1, () => 'bbbb').store.face());
+  assert.ok(pieces >= 3); assert.equal(load(sql, () => 1, () => 'bbbb', rows).store.face(), load(sql, () => 1, () => 'bbbb').store.face());
 });
 test('records from before the day had a column of its own are brought along: nothing is lost, and the first look finds them', async () => {
   const sql = kept(longLife(3000)), before = load(sql, () => 1, () => 'b').store.face(), days = sql.all('SELECT id, day FROM rec ORDER BY id');

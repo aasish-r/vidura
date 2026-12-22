@@ -299,7 +299,8 @@ export class Store {
   snapshot(): Snapshot { return { recs: [...this.recs.values()], regs: [...this.regs], forgotten: [...this.forgotten], seen: [...this.seen] }; }
   /** Start from what this device had saved. */
   restore(s: Omit<Snapshot, 'regs'> & { regs: [Id, Record<string, Reg> | Written][] }, log: Change[] = []): void {
-    for (const r of s.recs) this.put(r);
+    for (const r of s.recs) { this.unindex(this.recs.get(r.id)); this.recs.set(r.id, r); this.index(r, true); }
+    this.stale();
     this.regs = new Registers(s.regs); this.forgotten = new Set(s.forgotten); this.seen = new Map(s.seen); this.floor = new Map(s.floor);
     for (const c of log) { const key = keyOf(c); this.log.set(key, c); this.note(key, c); }
     for (const at of this.seen.values()) this.last = Math.max(this.last, timeOf(at));

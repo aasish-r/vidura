@@ -69,7 +69,8 @@ test('on an iPhone in Safari the Home Screen is offered after the first useful t
   await page.goto('/?demo=new'); await expect(button(page, 'Madam')).toBeVisible(); await expect(offer).toHaveCount(0); await button(page, 'Madam').click(); await expect(offer).toHaveCount(0);
   await tell(page, 'Paid 600 for dinner'); await expect(offer).toContainText('seven days'); await expect(offer).toContainText('starts empty');
   await button(page, 'Show me how').click(); await expect(page.getByText('Press Share, then Add to Home Screen.', { exact: false })).toBeVisible();
-  await tell(page, 'Paid 80 for tea'); await expect(page.locator('.turn .voice')).toContainText('₹80'); await expect(offer).toHaveCount(0);
+  await tell(page, 'Paid 80 for tea'); await expect(page.locator('.turn .voice')).toContainText('₹80'); await expect(button(page, 'Undo')).toBeVisible();
+  await page.waitForTimeout(500); await expect(offer, 'an offer comes a moment after its answer, so it is given that moment').toHaveCount(0);
   await context.close();
 });
 test('no other browser is offered an icon', async ({ page }) => {

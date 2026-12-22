@@ -50,7 +50,8 @@ export function DevicesScreen() {
   return (
     <Page ready={!!v}>
       <BackBar />
-      {v && <Title note={v.copy}>{NAMES.devices}</Title>}
+      {/* From the status, which is always of now. A view is first drawn as it was seen last, and this sentence may not be old. */}
+      {v && <Title note={s?.copy ?? v.copy}>{NAMES.devices}</Title>}
       {v?.line && <div class="gutter"><Voice>{v.line}</Voice></div>}
       {s?.stopped && <div class="gutter"><Button onClick={() => void giveAll()}>{D.all}</Button></div>}
       <LockOffer when={!!v?.passkey && !s?.stopped} />

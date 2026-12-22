@@ -154,6 +154,10 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.is(await l.add([await add(l.ring, fresh.h, fresh.me, l.key, mine)], [], fresh.as), {}); const as = (await l.signIn(late)).as; w.is(await l.add([confirm(l.ring, late, mine.id, [fresh.me])], [], as), { no: 'bad' });
     w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [fresh.me])]), {}); w.is(await l.takeOut([old.me]), {});
   }],
+  ['a key on paper that nobody confirms ends after a day, with the session it had, once another way in is confirmed', async (w) => {
+    const l = await begun(w); await l.letIn('passkey'); const paper = await l.letIn('paper', false), read = () => l.call('pull', { after: 0, max: 0 }, paper.as); w.later(86_000_000); w.is((await read()).head, 0); w.later(1_400_000);
+    w.is(await read(), { status: 401 }); w.is((await l.signIn(paper.h)).got, { no: 'unknown' }); w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [paper.me])]), { no: 'bad' }, 'too late'); w.is(await l.takeOut([paper.me]), {});
+  }],
   ['the sealed ring is the one that the vault names, and a new one takes its place', async (w) => {
     const l = await begun(w), { h, me } = l.phone, key = await l.letIn('passkey'), s = await create(h, 'device', me), other = await create(await holder()), name = (r: string) => nameSealed(l.ring, h, me, r), read = async () => (await l.call('ring', { which: 'sealed', after: -1 })).changes;
     w.is(await l.add([], [s.op]), { no: 'bad' }, 'not named'); w.is(await l.add([name(s.state.ring)]), { no: 'bad' }, 'named, and not there'); w.is(await l.add([name(s.state.ring)], [other.op]), { no: 'bad' }, 'another one');

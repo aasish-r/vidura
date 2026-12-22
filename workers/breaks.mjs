@@ -11,6 +11,7 @@ const BREAKS = [
   ['a stolen token writes and deletes', VAULT, 'if (!READS.has(name) && !await requestOk(', 'if (!READS.has(name) && !name && !await requestOk(', 'a token alone reads'],
   ['whoever was taken out keeps the session', VAULT, "this.sql.exec('DELETE FROM session WHERE member = ?', id);", '', 'a removed device is out'],
   ['a change checked against an older ring is stored', VAULT, "throw new Refused('behind');\n      // Taking a holder", "this.made = true;\n      // Taking a holder", 'two devices change a ring at the same moment'],
+  ['a key that nobody confirmed keeps the session it had', VAULT, '|| over(ring, member.id, Date.now())) throw', ') throw', 'ends after a day'],
   ['the note of a paper key stays when the key goes', VAULT, 'await this.tidy((p) => took.went.includes(p.id));', '', 'whoever is taken out'],
   ['a note that was on its way outlives the vault', VAULT, 'if (!this.made) { await door.drop([name]); throw new Status(401); }', '', 'on its way when everything was forgotten'],
   ['the same reminders are written again', VAULT, 'return !old || old.at !== r.at ||', 'return true || !old || old.at !== r.at ||', 'sent again cost nothing'],

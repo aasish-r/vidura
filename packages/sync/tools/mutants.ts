@@ -106,7 +106,7 @@ export const MUTANTS: Mutant[] = [
   // ---- a browser, which cannot keep a key behind a fingerprint ----
   m('account', ACCOUNT, 'a sealed value under a newer key is opened after asking for the key', 'if (!(e instanceof NewerKey) || !this.#vault) throw e;', 'throw e;'),
   m('account', ACCOUNT, 'a new vault is not begun over one whose key has gone', "if (s.store.slot('vault')) throw new KeyLost('no key');", ''),
-  m('account', ACCOUNT, 'what was touched is forgotten after use', 'shut(): void { this.#opener = null; }', 'shut(): void { }'),
+  m('account', ACCOUNT, 'what was touched is forgotten after use', 'shut(): void { this.#opener = null; this.#proof = null; }', 'shut(): void { }'),
 
   // ---- a token alone reads, and a key does the rest ----
   m('asked', MEMORY, 'whoever stole a token writes, deletes and spends nothing', "return { no: 'proof' };\n      return await this.#inside", ";\n      return await this.#inside"),
@@ -119,8 +119,8 @@ export const MUTANTS: Mutant[] = [
   m('asked', MEMORY, 'a refused token counts where it comes from', "if (e instanceof SignedOut) this.#notTooFast('address', o.address ?? '');", ''),
   // ---- the rings, on the server ----
   m('asked', TAKE, 'a session speaks for one holder', "if (by !== undefined && s.by !== by) return { no: 'bad' };", ''),
-  m('asked', TAKE, 'no second device before something else opens the vault', "&& !hasSpare(vault)) return { no: 'lone' };", "&& !vault) return { no: 'lone' };"),
-  m('asked', RULES, 'a paper key that nobody wrote down is no way in', '!r.unsure.includes(m.id)', 'm.id'),
+  m('asked', TAKE, 'no second device before something else opens the vault', "&& !hasSpare(vault) && vault.members.get(s.by)?.kind === 'device') return { no: 'lone' };", "&& !vault) return { no: 'lone' };"),
+  m('asked', RULES, 'a paper key that nobody wrote down is no way in', 'filter((m) => !r.unsure.includes(m.id))', 'filter((m) => m.id)'),
   m('asked', TAKE, "a stranger's ring never takes the place of the sealed one", "if ((sealed?.ring ?? null) !== vault.sealed) return { no: 'bad' };", ''),
   m('asked', TAKE, 'who is not in the vault is not let into its sealed ring', "|| s.in.some((m) => !vault!.members.has(ownerId(m.id)))", ''),
   m('account', MEMORY, 'whoever is taken out is signed out in the same step', 'if (took.went.includes(x.member)) s.sessions.delete(k);', ''),
@@ -182,9 +182,9 @@ export const MUTANTS: Mutant[] = [
   m('account', ACCOUNT, "a browser's own key never opens a sealed value", 'if (this.#s.seeds.drop && !this.#opener) throw new Shut();', ''),
   m('account', ACCOUNT, 'a browser that is linked gets no key to them', '|| !sealed || isBare(entry.id)) return;', '|| !sealed) return;'),
   m('account', ACCOUNT, 'nor one that comes in by itself', 'if (!x || this.#s.seeds.drop) return;', 'if (!x) return;'),
-  m('account', ACCOUNT, 'a new way in does not wait for a lock that has gone', 'if (e instanceof Shut && e.lost) return null; throw e;', 'throw e;'),
+  m('account', ACCOUNT, 'a new way in does not wait for a lock that has gone', "if (said === 'yes') return new Leave(); none", 'none'),
   m('account', ACCOUNT, 'a phone that has a lock again uses it', "    this.#lost = false;\n    const g = await create", '    const g = await create'),
-  m('account', ACCOUNT, 'nor does a phone that lost its own lock stay out', 'if (!this.opensSealed && !this.#s.seeds.drop) try {', 'if (!h) try {'),
+  m('account', ACCOUNT, 'nor does a phone that lost its own lock stay out', 'if (m && !this.opensSealed && !this.#s.seeds.drop) try {', 'if (!h) try {'),
   // ---- two devices that meet ----
   m('account', ACCOUNT, 'a server that rests is waited out while two devices meet', 'if (e instanceof Resting) rest = 10_000; else if (', 'if ('),
   // ---- a box that does not open ----

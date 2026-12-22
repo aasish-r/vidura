@@ -351,7 +351,9 @@ const BREAKS = [
   ["a browser without any lock cannot leave", "packages/crypto/src/rules.ts", "!(isBare(id) && hasSpare(r))", "!isBare(id)", "../sync/server", "a browser takes the whole vault away only with the lock"],
   ["a device that is out takes the vault of the others along", "packages/sync/src/account.ts", "    await this.refresh();                                                  // a device that is out", "    // a device that is out", "keys", "a lost device is shut out"],
   ["a clock that is put back hides the line about a file", "packages/engine/src/host.ts", "Math.floor(timeOf(life.store.seen.get(life.store.device) ?? '') / 1000)", "0", "keys", "a clock that is put back hides no line"],
-  ["the line about a file goes by the clock of the device", "packages/engine/src/host.ts", "Math.max(vault?.account.now() ?? o.clock(), Math.floor(timeOf(life.store.seen.get(life.store.device) ?? '') / 1000), ...learned.values())", "o.clock()", "keys", "a clock that is put back hides no line"],
+  ["the line about a file goes by the clock of the device", "packages/engine/src/host.ts", "Math.max(atServer(), newest(), ...learned.values())", "o.clock()", "keys", "a clock that is put back hides no line"],
+  ["a clock that was ahead once puts its day on every file after it", "packages/engine/src/host.ts", "made: wallAt(Math.floor(atServer() / 60_000), o.zone)", "made: wallAt(Math.floor(hour() / 60_000), o.zone)", "keys", "a clock that was ahead once"],
+  ["a changed clock is not said", "packages/engine/src/host.ts", "...(!vault?.heard() && atServer() < newest() - 5 * 60_000 ? { text: L.keys.told.clock } : {})", "", "keys", "a clock that was ahead once"],
   // What it is not for
   ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting from a calendar"],
   ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return no;", "", "../assistant/guard", "the phone declines by itself"],

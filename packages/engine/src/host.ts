@@ -157,9 +157,11 @@ export function createEngine(o: Options): Host {
   /** When this device learned that everything was saved to a file. Kept here and not in the records: another device learns of it at another time. */
   const learned = new Map<Id, number>((o.sql && kept<[Id, number][]>(o.sql, 'learned')) ?? []), TOOK = 'took:';
   const takes = (s: Store): Thing[] => s.things('service').filter((t) => t.id.startsWith(TOOK));
-  const savedBefore = (s: Store): Saved[] => takes(s).map((t) => { const at = instant((t.made ?? '') as string, o.zone) * 60_000; return { id: t.id, at, heard: learned.get(t.id) ?? at, where: t.name }; });
+  const savedBefore = (s: Store): Saved[] => takes(s).map((t) => { const at = instant((t.made ?? '') as string, o.zone) * 60_000; return { id: t.id, at, heard: learned.get(t.id) ?? at, where: t.name, ...(t.text ? { more: t.text } : {}) }; });
   /** Now, by the server's clock where there is one, and never before the newest that this device has written down or learned: a clock that is put back hides nothing. */
-  const hour = (): number => Math.max(vault?.account.now() ?? o.clock(), Math.floor(timeOf(life.store.seen.get(life.store.device) ?? '') / 1000), ...learned.values());
+  const atServer = () => vault?.now() ?? o.clock(), newest = () => Math.floor(timeOf(life.store.seen.get(life.store.device) ?? '') / 1000), hour = (): number => Math.max(atServer(), newest(), ...learned.values());
+  /** When a file was saved, as it is told. Not `hour`: a clock that was ahead once would put a false day on every file after it. Where the server has not been heard, a clock that runs behind what was written here was changed, and that is said. */
+  const savedAt = (): Pick<Thing, 'made' | 'text'> => ({ made: wallAt(Math.floor(atServer() / 60_000), o.zone), ...(!vault?.heard() && atServer() < newest() - 5 * 60_000 ? { text: L.keys.told.clock } : {}) });
   const learn = () => { const fresh = takes(life.store).filter((t) => !learned.has(t.id)); if (!fresh.length) return; const now = hour(); for (const t of fresh) learned.set(t.id, now); if (o.sql) try { o.sql.transaction([keep('learned', [...learned])]); } catch { /* the next time then */ } };
   /** Is there a lock, and did it open? For what takes everything along or ends it. Without any lock, on this device or in the vault, nobody is held back. */
   const assured = async (why: 'take' | 'forget', open?: Open): Promise<boolean> => {
@@ -280,7 +282,7 @@ export function createEngine(o: Options): Host {
       case 'export': {
         if (!await assured('take', open)) { refresh(); return { ok: false, need: 'finger' }; }
         // Written down first, for every device: when, and on which. Whoever wants to hide a copy may fill the disk first, so there is room kept for this line, and without the line there is no file.
-        const row: Thing = { id: `${TOOK}${newId()}`, role: 'service', name: o.joins?.name ?? '', by: me, via: 'worked', made: wallAt(Math.floor(hour() / 60_000), o.zone) };
+        const row: Thing = { id: `${TOOK}${newId()}`, role: 'service', name: o.joins?.name ?? '', by: me, via: 'worked', ...savedAt() };
         const tell = () => { try { change(() => life.store.commit(me, [row])); } catch (e) { if (!life.store.get(row.id)) throw e; mistake(e); } };       // a page that could not be drawn is no reason
         try { tell(); } catch { try { await o.room?.give(); tell(); } catch (e) { mistake(e); return { ok: false, line: L.noRoom }; } }
         void o.room?.keep().catch(() => { /* the next start tries again */ });

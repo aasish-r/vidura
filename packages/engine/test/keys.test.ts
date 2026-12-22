@@ -380,7 +380,13 @@ test('a clock that is put back hides no line about a file, on this device neithe
   for (const joined of [true, false]) {
     const t = new Town(); let a = t.device('Chrome'); await write(a, 'Said today'); if (joined) { await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); } a.e.stop(); await a.e.idle();
     a = t.device('Chrome', { sql: a.sql, seeds: a.seeds, off: -20 * DAYS }); if (joined) await round(a); assert.ok((await a.e.run({ do: 'export' })).file); a.e.stop(); await a.e.idle();
-    a = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); if (joined) await round(a); const { rows } = (await a.e.once('bell', {})).told!; assert.deepEqual([rows[0].name, rows[0].right], [SAVED, 'today'], `${joined}`);
+    a = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); if (joined) await round(a); const { rows } = (await a.e.once('bell', {})).told!; assert.equal(rows[0].name, SAVED); if (joined) assert.equal(rows[0].right, 'today'); else assert.match(rows[0].note!, /clock of that device was changed/, 'the day is the false one, and that is said');
+  }
+});
+test('a clock that was ahead once puts no false day on the files after it, and where only the device knows the hour, the change is said', async () => {
+  for (const joined of [true, false]) {
+    const t = new Town(); let a = t.device('Chrome', { off: 400 * DAYS }); await write(a, 'A year ahead'); a.e.stop(); await a.e.idle(); a = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); if (joined) { await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); }
+    t.time += DAYS; if (joined) await round(a); assert.ok((await a.e.run({ do: 'export' })).file); const row = (await a.e.once('bell', {})).told!.rows[0]; assert.deepEqual([row.name, row.right, row.note], [SAVED, 'today', joined ? 'On Chrome' : 'On Chrome. The clock of that device was changed, so the day may be wrong']);
   }
 });
 test('forget everything is asked twice, and the second yes counts for a few minutes and behind the lock', async () => {

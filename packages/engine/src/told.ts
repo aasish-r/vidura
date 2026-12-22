@@ -8,10 +8,10 @@ import type { Place } from './views/types.ts';
 const DAY = 864e5, STAYS = 14 * DAY, T = L.keys.told;
 
 /** Everything was saved to a file: when, on which device, and when this one learned of it. */
-export interface Saved { id: string; at: number; heard: number; where: string }
+export interface Saved { id: string; at: number; heard: number; where: string; /** What else there is to say about it. */ more?: string }
 export function whoCame(vault: Vault | undefined, nameOf: (id: string) => string, f: Format, day: (ms: number) => Day, today: Day, clock: number, saved: Saved[]): Pick<Place, 'told' | 'asked'> {
   type Told = NonNullable<Place['told']>[number]; const now = vault?.account.now() ?? clock, isFresh = (heard: number) => (day(heard) >= day(now - DAY) ? { fresh: true as const } : {}), all: { at: number; row: Told }[] = [];
-  for (const x of saved) if (now - x.heard <= STAYS) all.push({ at: x.at, row: { id: x.id, name: T.saved, note: x.where ? T.on(x.where) : '', right: f.day(day(x.at), { from: today }), ...isFresh(x.heard) } });
+  for (const x of saved) if (now - x.heard <= STAYS) all.push({ at: x.at, row: { id: x.id, name: T.saved, note: [x.where ? T.on(x.where) : '', x.more ?? ''].filter(Boolean).join('. '), right: f.day(day(x.at), { from: today }), ...isFresh(x.heard) } });
   const newest = (): Told[] => all.sort((a, b) => b.at - a.at).map((x) => x.row);
   if (!vault?.account.vault) return all.length ? { told: newest() } : {};
   const { account } = vault, here = new Map(account.holders.map((h) => [h.id, h]));

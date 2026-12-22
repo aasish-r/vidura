@@ -282,7 +282,7 @@ export const L = {
     unsure: (since: string, until: string | undefined) => `Not confirmed yet. ${since}${until ? `. It ends ${until} by itself` : ''}`,
     /** Who came and who went. One row each, and the day beside it. */
     told: {
-      saved: 'Everything was saved to a file', askedOften: (times: string) => `A new key on paper was asked for and stopped again, ${times}`,
+      saved: 'Everything was saved to a file', clock: 'The clock of that device was changed, so the day may be wrong', askedOften: (times: string) => `A new key on paper was asked for and stopped again, ${times}`,
       made: 'A key on paper was made', added: 'A passkey was added', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'A passkey was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
       on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, three days after it was asked for`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With a passkey', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
     },

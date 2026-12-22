@@ -9,7 +9,7 @@ import { ClipIcon, MicIcon, PaperIcon, SendIcon, StopIcon } from '../parts/icons
 import { offering } from '../parts/offer.tsx';
 import { allowRinging, askedToSpeak, wantsToRing } from '../phone.ts';
 import { cover, over, place, uncover } from '../router.ts';
-import { add, draft, hearing, listen, settle, stop, write } from './draft.ts';
+import { add, draft, hearing, listen, stop, write } from './draft.ts';
 import { askingName, beginning } from './first.ts';
 import { hand, moveOn, takes } from './hand.ts';
 import { HandedList } from './handed.tsx';
@@ -84,12 +84,9 @@ export function SayBar() {
   /** The language is fetched after a yes, because it may cost the person's data. */
   const get = async () => { tell('fetching'); tell(await fetchSpeech() ? 'ready' : 'none'); };
   useEffect(() => { if (askedToSpeak.value) { askedToSpeak.value = false; if (!hearing.value) speak(); } }, [askedToSpeak.value]);
-  // Apple's dictation writes over its own words and never says when it has done with them. Half a second of quiet is the sign.
-  const quiet = useRef(0), rested = (composing: boolean) => { clearTimeout(quiet.current); if (!composing) quiet.current = window.setTimeout(settle, 500); };
   const keys = (e: KeyboardEvent) => {
     // The Enter that accepts a word is not the one that sends. Safari may call it over by then, and tells it only by the old number 229.
-    // A phone's keyboard underlines the last word until it is left, and its own Send comes as a plain Enter, number 13, over that word.
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (e.keyCode === 13 || (!e.isComposing && e.keyCode !== 229)) say(); }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!e.isComposing && e.keyCode !== 229) say(); }
     if (e.key === 'Escape') { e.stopPropagation(); if (over.value) uncover(); area.current?.blur(); }
   };
 
@@ -105,7 +102,7 @@ export function SayBar() {
         <form onSubmit={(e) => { e.preventDefault(); say(); }}>
           {(here?.to === 'notes' || here?.to === 'note') && <button type="button" class="clip" aria-label={COPY.handOver} onClick={() => files.current?.click()}><ClipIcon /></button>}
           <textarea ref={area} rows={1} value={text} placeholder={hint} aria-label={COPY.ask} enterkeyhint="send" autoComplete="off" dir="auto"
-            onInput={(e) => { write(e.currentTarget.value); rested(e.isComposing); }} onCompositionEnd={() => rested(false)} onBlur={settle} onFocus={cover} onClick={cover} onKeyDown={keys} />
+            onInput={(e) => write(e.currentTarget.value)} onFocus={cover} onClick={cover} onKeyDown={keys} />
           {text && !hearing.value
             ? <button type="submit" class="speak" aria-label={COPY.send}><SendIcon /></button>
             : <button type="button" class="speak" aria-label={hearing.value ? COPY.stop : COPY.speak} aria-pressed={hearing.value} onClick={speak}>{hearing.value ? <StopIcon /> : <MicIcon />}</button>}

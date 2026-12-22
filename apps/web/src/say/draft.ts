@@ -22,34 +22,10 @@ function set(text: string): Promise<void> {
 }
 
 /** What the person typed. It ends the listening, so that nothing heard later is written over it. */
-export function write(text: string) {
-  deaf();
-  if (gone && !draft.value && Date.now() - gone.at < LATE && rest(text, gone.text) !== undefined) again = gone.text; else if (!text) again = undefined;
-  gone = undefined;
-  void set(text);
-}
-
-// ---- words that come after the send ----
-
-/** What was sent a moment ago. A keyboard that is still listening may hand it over once more, whole and in one piece, sometimes with its end. */
-let gone: { text: string; at: number } | undefined, again: string | undefined;
-/** Nobody says the same sentence a second time as quickly as this. */
-const LATE = 2000;
-/** What `text` holds beyond the words that were sent. undefined: it does not begin with them, and "400" does not begin with "40". */
-function rest(text: string, sent: string): string | undefined {
-  const plain = (w: string) => w.toLowerCase().replace(/[.,!?।]+$/, ''), words = text.trim().split(/\s+/), first = sent.trim().split(/\s+/);
-  return first.every((w, i) => words[i] !== undefined && plain(w) === plain(words[i])) ? words.slice(first.length).join(' ') : undefined;
-}
-/** Once the keyboard has let go of its words: takes out what was sent already, and leaves what is new. Not before, or the keyboard writes it all again. */
-export function settle() {
-  if (again === undefined) return;
-  const left = rest(draft.value, again); again = undefined;
-  if (left !== undefined) void set(left);
-}
+export function write(text: string) { deaf(); void set(text); }
 
 /** Words from elsewhere, under what stands there. Answers once they are in the drawer. */
 export function add(words: string, isExample: boolean): Promise<void> {
-  settle();
   const before = example ?? draft.value;
   deaf();
   const kept = set(under(before, words));
@@ -60,7 +36,6 @@ export function add(words: string, isExample: boolean): Promise<void> {
 /** The sentence is on its way. The drawer is emptied after `away`, so at every moment one of the two holds it. */
 export function sent(away: Promise<void>) {
   deaf(); used = true; example = undefined;
-  gone = { text: draft.value, at: Date.now() }; again = undefined;
   draft.value = '';
   void away.then(() => { if (!draft.value) void keep(DRAFT, undefined); });
 }

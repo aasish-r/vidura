@@ -9,6 +9,7 @@ import { MemoryServer } from '@vidura/sync/memory';
 import { createEngine, type Host } from '../src/host.ts';
 import { NotSent, relayOver } from '../src/relay.ts';
 import { sentOf } from '../src/went.ts';
+import { meeting } from './meeting.ts';
 import { type NodeSql, nodeSql, onDisk, whole } from './node-sql.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
@@ -93,10 +94,10 @@ test('an old value cannot be brought back by an undo', async () => {
 // ---- more than one device
 const wallet = (): Seeds => { const kept = new Map<string, Uint8Array>(); return { load: async (w) => (kept.get(w) ?? null) as never, save: async (w, s) => { kept.set(w, s); } }; };
 async function town(act: Act = A('ask_words', { what: 'boat' })) {
-  let time = Date.UTC(2026, 11, 17, 11, 12); const server = new MemoryServer(() => time), cut = new Set<string>(), clock = () => (time += 1000);
+  let time = Date.UTC(2026, 11, 17, 11, 12); const met = meeting(), server = new MemoryServer(() => time), cut = new Set<string>(), clock = () => (time += 1000);
   const device = async (name: string) => {
-    const sql = nodeSql(), { e, went, way } = made(parrot(act), { sql, clock }), transport = server.transport(() => { if (cut.has(name)) throw new Offline('cut'); });
-    const v = await e.vault({ seeds: wallet(), transport, host: 'app.example', clockwork: { now: () => time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: async () => { await new Promise((d) => { setTimeout(d, 10); }); } }); return { e, went, way, v, sql };
+    const sql = nodeSql(), { e, went, way } = made(parrot(act), { sql, clock }), transport = server.transport((call, _, after) => { met.heard(call, after); if (cut.has(name)) throw new Offline('cut'); });
+    const v = await e.vault({ seeds: wallet(), transport, host: 'app.example', clockwork: { now: () => time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: met.waits() }); return { e, went, way, v, sql };
   };
   type Dev = Awaited<ReturnType<typeof device>>;
   const link = async (from: Dev, to: Dev) => { const secret = newLinkSecret(), [old, fresh] = await Promise.all([from.v.account.linkOther(secret), to.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]); };

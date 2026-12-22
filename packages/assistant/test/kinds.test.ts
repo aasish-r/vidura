@@ -65,7 +65,7 @@ test('two things at one hour, and they said so: the clash is not told back', () 
 test('flowers or a cake for a wedding are work that somebody else can see to; the wedding itself is not', () => {
   const at = (text: string) => [f('F1', 'yes', 'clash', text)];
   for (const s of ['Wedding flowers for Divya', 'Birthday cake order', 'Fotos']) { assert.ok(!inPerson('take the extra shift?', at(s)), s); assert.ok(!noWayOut('take the extra shift?', at(s)), s); }
-  for (const s of ['Wedding of Divya', 'Court hearing']) { assert.ok(inPerson('take the extra shift?', at(s)), s); assert.ok(noWayOut('take the extra shift?', at(s)), s); }
+  for (const s of ['Wedding of Divya', 'Court hearing', 'Cresima di Kiran', 'Taufe von Asha', 'First communion']) { assert.ok(inPerson('take the extra shift?', at(s)), s); assert.ok(noWayOut('take the extra shift?', at(s)), s); }
   assert.ok(noWayOut('the wedding flowers or not', at('Court hearing')));
 });
 test('a day they named in their own script or language may stand in the answer, and no other', async () => {
@@ -73,4 +73,9 @@ test('a day they named in their own script or language may stand in the answer, 
   assert.equal(daysNamed('कलम खरीदूँ?'), '');
   const move = [f('F1', 'yes', 'skipped', 'Painting the fence, this time')], line = 'A Saturday at the sea leaves out painting the fence this once.';
   assert.equal((await ask('zaterdag een dagje naar zee?', move, { line, tongue: 'Dutch' })).line, line); assert.notEqual((await ask('zondag een dagje naar zee?', move, { line, tongue: 'Dutch' })).line, line);
+});
+test('a confirmation has no stand-in: said is what a no costs, and nobody is asked to go instead', async () => {
+  const a = await ask('ciro mi chiede il turno domenica, ma ho la cresima di kiran', [f('F1', 'yes', 'clash', 'Cresima di Kiran is at the same hour'), f('F2', 'no', 'less', '{F2} less for August', 11000)]);
+  assert.equal(a.asked, 0); assert.match(a.line, /110/); assert.doesNotMatch(a.line, /Qualcuno/);
+  const b = await ask('they want me on sunday but i have my exam at the same time', [f('F1', 'yes', 'clash', 'Exam is at the same hour')]); assert.doesNotMatch(b.line, /[Ss]omeone/); assert.match(b.line, /exam/i);
 });

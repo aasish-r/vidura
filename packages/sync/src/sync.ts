@@ -8,7 +8,7 @@ import { type Merge, tagOf } from './merge.ts';
 import { LIMITS, type Row, type Snap, type Why, isNo } from './protocol.ts';
 import type { Sent, Store, Write } from './store.ts';
 
-/** Something does not add up. Sync stops, nothing is deleted, and the app can say so. It stays so until `retry`, or until the app is started again. */
+/** Something does not add up. Sync stops, nothing is deleted, and the app can say so. The next start looks once more, and so does `retry`. It is over when a round got to the end, and not before. */
 export class Fault extends Error {
   readonly what: What; readonly at: Place | null;
   constructor(what: What, at: Place | null = null) { super(what); this.what = what; this.at = at; }
@@ -84,14 +84,15 @@ export interface Options {
 }
 
 export class Sync {
-  #o: Options; #meta: Meta; #ready: Promise<void> | null = null;
+  #o: Options; /** Copying has stopped, and the next round looks whether it fits now: after every start, because an update may have mended it, and when the person asks. */ #look = false;
+  #meta: Meta; #ready: Promise<void> | null = null;
   /** The day's allowance is used up, or there is no room beside the old snapshot: not before this time again. */
   #foldAfter = -Infinity;
   constructor(o: Options) { this.#o = o; this.#meta = this.#kept(); }
   #kept(): Meta { 
     const slot = this.#o.store.slot('sync'); if (!slot) return { ...structuredClone(NEW), dev: this.#o.account.dev };
     const kept = { ...structuredClone(NEW), ...decode(slot) as Meta };
-    return { ...kept, fault: null };                 // looked at once more after every start: an update may have mended it, or the server. What was real is found again
+    this.#look = !!kept.fault; return kept;
   }
   /** A write that sync's part was in has failed, and the records were read from the disk again. So is what sync remembers. */
   reread(): void { this.#meta = this.#kept(); }
@@ -132,7 +133,7 @@ export class Sync {
   /** Everything there is to do, once: take in, send, take in what arrived meanwhile, fold if it is time. */
   async round(): Promise<void> {
     if (!this.#account.vault) return;
-    if (this.#meta.fault) throw new Fault(this.#meta.fault, this.#meta.bad);
+    if (this.#meta.fault && !this.#look) throw new Fault(this.#meta.fault, this.#meta.bad);
     try {
       await this.#account.finish?.(); await this.settle();
       let head = await this.pull();
@@ -141,15 +142,16 @@ export class Sync {
       await this.#dropFiles();
       const now = this.#o.now();
       if (Math.abs(now - this.#meta.trimmed) > 86_400_000) { this.#merge.trim(now - UNDO); this.#save({ trimmed: now }); }
+      if (this.#meta.fault) this.#save({ fault: null, bad: null });                    // it has been to the end of the log, and everything fits
     } catch (e) {
       const what = e instanceof Fault ? e.what : e instanceof RingError ? 'ring' as const : null;
       if (!what) throw e;
-      this.#save({ fault: what, bad: e instanceof Fault ? e.at : null });
+      this.#look = false; this.#save({ fault: what, bad: e instanceof Fault ? e.at : null });
       throw e instanceof Fault ? e : new Fault(what);
     }
   }
-  /** The person asked to try again. That two devices differ is not over by this: see `differs`. */
-  retry(): void { this.#save({ fault: null, bad: null }); }
+  /** The person asked to try again. What stopped it is said until a round has found that all fits. */
+  retry(): void { this.#look = true; }
   /** A box does not open, and the person said to go on without it. Nothing on this device is lost. The other devices are asked to write everything
    *  down afresh, and what was in that box comes with it if one of them has it. false: this is not that kind of fault. */
   goOn(): boolean {

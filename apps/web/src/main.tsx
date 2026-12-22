@@ -22,14 +22,15 @@ import { offer } from './say/say-bar.tsx';
 import { start } from './start.ts';
 import { followTextSize } from './text-size.ts';
 
-// The page is drawn before the engine is asked for anything, so the first draw never waits for a database.
+// The engine starts in a thread of its own while the page is drawn, and the first draw never waits for a database.
+const opening = start();
 startRouter();
 followTextSize();
 render(<App />, document.getElementById('app')!);
 followKeyboard();
 startKeys();
 takeDrops();
-void connect(start);
+void connect(() => opening);
 if (arrived.invite) void useInvite(arrived.invite);
 // Words shared from another app come after a half-written sentence is back in the bar, and never in its place.
 void resume().then(() => joinPhone(engine, (words) => offer(draft.value ? `${draft.value}\n${words}` : words)));

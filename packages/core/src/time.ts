@@ -17,18 +17,24 @@ export const wallMin = (w: Wall) => dayNo(w.slice(0, 10)) * DAY + mins(w.slice(1
 export const minWall = (m: number): Wall => { const d = Math.floor(m / DAY); return wall(dayAt(d), clock(m - d * DAY)); };
 
 const fmt = new Map<string, Intl.DateTimeFormat>();
-/** Zone offset in minutes at an instant. Cached per zone and hour, because formatToParts costs microseconds each. */
-const offs = new Map<string, number>();
-export function offset(zone: string, t: number): number {
-  const key = zone + '|' + Math.floor(t / 15);
-  const hit = offs.get(key); if (hit !== undefined) return hit;
+/** What the zone says at an instant, asked anew each time. */
+function asked(zone: string, t: number): number {
   let f = fmt.get(zone);
   if (!f) { f = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); fmt.set(zone, f); }
   const p: Record<string, number> = {};
   for (const x of f.formatToParts(t * 6e4)) p[x.type] = +x.value;
-  const o = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 6e4 - t;
-  if (offs.size > 50_000) offs.clear();
-  offs.set(key, o); return o;
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 6e4 - t;
+}
+const offs = new Map<string, number>();
+const known = (zone: string, t: number): number => {
+  const key = `${zone}|${t}`, hit = offs.get(key); if (hit !== undefined) return hit;
+  if (offs.size > 50_000) offs.clear(); const o = asked(zone, t); offs.set(key, o); return o;
+};
+/** Zone offset in minutes at an instant. Asking costs a good part of a millisecond on a slow phone, and a page looks at thousands of instants. Clocks change
+ *  once or twice a year, so a day that begins and ends with one offset has it all day; only on a day when they change is each quarter of an hour asked for. */
+export function offset(zone: string, t: number): number {
+  const day = Math.floor(t / DAY) * DAY, a = known(zone, day);
+  return a === known(zone, day + DAY) ? a : known(zone, Math.floor(t / 15) * 15);
 }
 /** Clock time to instant. A time the clocks skip moves forward by the gap; a time that comes twice is the first one. */
 export function instant(w: Wall, zone: string): number {

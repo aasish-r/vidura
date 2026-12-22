@@ -23,7 +23,7 @@ const BREAKS = [
   ['lines that say nothing keep a device from its own', VAULT, "for (const [ws] of silent.slice(0, Math.max(0, silent.length - LINES + 1))) this.shut(ws, 'no token');", 'if (silent.length >= LINES) throw new Status(429, 60);', 'strangers who open lines'],
   ['each address of a home has an allowance of its own', GATE, 'placeOf(req.headers', '(req.headers', 'a whole home network'],
 ];
-const run = (name) => spawnSync('npx', ['vitest', 'run', '--root', 'workers', '--project', 'vault', '-t', name], { cwd: root, encoding: 'utf8', timeout: 240_000 });
+const run = (name) => spawnSync('npx', ['vitest', 'run', '--root', 'workers', '--project', 'vault', '-t', name], { cwd: root, encoding: 'utf8', timeout: 240_000, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '' } });        // in Actions its answer is coloured, and could not be read
 const say = (s) => process.stdout.write(`${s}\n`), missed = []; let n = 0;
 for (const [what, file, from, to, test] of BREAKS) {
   if (!what.includes(only)) continue;

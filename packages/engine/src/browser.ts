@@ -63,6 +63,7 @@ export async function beside(given?: Uint8Array): Promise<Beside> {
   const put = (all: Record<string, unknown>) => new Promise<void>((ok, no) => { const t = db.transaction('beside', 'readwrite', { durability: 'strict' }); for (const [k, v] of Object.entries(all)) t.objectStore('beside').put(v, k); t.oncomplete = () => { ok(); }; t.onabort = () => { no(t.error ?? new Error('idb')); }; });
   const lock = async (raw: Uint8Array): Promise<Locked> => { const by = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = crypto.getRandomValues(new Uint8Array(12)); return { by, iv, box: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, by, new Uint8Array(raw)) }; };
   const unlock = async (x: Locked) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: x.iv }, x.by, x.box));
+  const had = get('had').then((x) => !!x); had.catch(() => { /* it is waited for below, and fails there */ });      // asked for beside the key, not after it
   let key = given;
   if (!key) {
     // The key that locks the key never leaves the browser's own store: script can use it and cannot read it.
@@ -75,7 +76,7 @@ export async function beside(given?: Uint8Array): Promise<Beside> {
     async save(which, seed) { await put({ [`seed.${which}`]: await lock(seed) }); },
     async drop(which) { await put({ [`seed.${which}`]: null }); },
   };
-  return { key, seeds, had: !!await get('had'), mark: (had) => put({ had }), clear: () => new Promise((ok, no) => { const t = db.transaction('beside', 'readwrite'); t.objectStore('beside').clear(); t.oncomplete = () => { ok(); }; t.onabort = () => { no(t.error ?? new Error('idb')); }; }) };
+  return { key, seeds, had: await had, mark: (had) => put({ had }), clear: () => new Promise((ok, no) => { const t = db.transaction('beside', 'readwrite'); t.objectStore('beside').clear(); t.oncomplete = () => { ok(); }; t.onabort = () => { no(t.error ?? new Error('idb')); }; }) };
 }
 
 /** Does this window have private storage at all? A private window in Safari and Firefox does not. */

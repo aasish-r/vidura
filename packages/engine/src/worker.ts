@@ -23,8 +23,8 @@ async function run(start: Start): Promise<void> {
   // The other ways of storing files start threads of their own and need headers that this page does not send.
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
   const sqlite = init({ print() {}, printErr() {}, locateFile: () => new URL('../vendor/sqlite3.wasm', import.meta.url).href }); sqlite.catch(() => { /* it is waited for below, and fails there */ });
-  let safe: Beside | undefined;
-  try { if (await hasStorage()) safe = await beside(start.key); } catch { /* no place to keep a key: the same as a private window */ }
+  let safe: Beside | undefined; const keeps = hasStorage(), near = beside(start.key); near.catch(() => { /* so here */ });
+  try { if (await keeps) safe = await near; } catch { /* no place to keep a key: the same as a private window */ }
   // A private window keeps nothing after it closes. It works, and says so.
   if (!safe) { host = createEngine({ ...life, about: () => ({ forgets: true }) }); page.attach(host); return; }
   const lib = await sqlite, vault = new Vault(lib); let kept = safe; at('sqlite');

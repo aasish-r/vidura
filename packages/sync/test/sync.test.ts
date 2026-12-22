@@ -358,6 +358,22 @@ test('a stop is looked at once more after every start, and one that was real is 
   const still = b.reopened(); await assert.rejects(still.sync.round(), (e) => e instanceof Fault && e.what === 'withheld'); row.seq = 2; await assert.rejects(still.sync.round(), Fault, 'not in the same start, unless she asks');
   const mended = still.reopened(); await mended.sync.round(); assert.deepEqual([mended.sync.fault, mended.texts('two')], [null, ['two']]);
 });
+test('a server that lies stays found out through ten starts, also when it does not answer in between, and until it fits nothing more is taken from it', async () => {
+  const lies: [string, (w: World) => () => void][] = [
+    ['withheld', (w) => { const [gone] = w.space.log.splice(1, 1); return () => { w.space.log.splice(1, 0, gone); }; }],
+    ['broken', (w) => { const { log } = w.space, swap = () => { [log[1].box, log[2].box] = [log[2].box, log[1].box]; }; swap(); return swap; }],
+    ['rolled-back', (w) => { const { log, head } = w.space; w.space.log = log.slice(0, 1); w.space.head = 1; return () => { w.space.log = log; w.space.head = head; }; }],
+  ];
+  for (const [what, lie] of lies) {
+    const w = new World(), [a] = w.devices; let b = w.devices[1]; a.put('first', { text: 'first' }); await a.sync.push(); if (what === 'rolled-back') { a.put('early', { text: 'early' }); await a.sync.push(); } else a.put('early', { text: 'early' });
+    if (what === 'rolled-back') await b.sync.round(); await a.sync.push(); a.put('late', { text: 'late' }); await a.sync.push(); const truth = lie(w), is = (e: unknown) => e instanceof Fault && e.what === what; await assert.rejects(b.sync.round(), is, what); const had = b.core.recs.size;
+    for (let i = 0; i < 10; i++) {
+      b = b.reopened(); assert.equal(b.sync.fault, what, `start ${i}: said before anything is asked`); await assert.rejects(b.on({ at: 0, after: false }, async (s) => { await s.round(); assert.fail(); }).then(() => { throw new Error('offline'); }), /offline/); assert.equal(b.sync.fault, what, 'no answer is no all-clear');
+      await assert.rejects(b.sync.round(), is); await assert.rejects(b.sync.round(), is); assert.equal(b.core.recs.size, had); b.sync.retry(); assert.equal(b.sync.fault, what, 'asking is not enough either');
+    }
+    truth(); await b.sync.round(); assert.deepEqual([b.sync.fault, b.texts('late')], [null, ['late']], what);
+  }
+});
 test('a difference between two devices is over when they hold the same again, and trying again does not hide it', async () => { for (const how of ['row by row', 'by a snapshot']) {
   const w = new World(), [a, b] = w.devices; a.put('r', { text: 'x' }); await a.sync.round(); await b.sync.round(); const real = b.merge.face; b.merge.face = () => 'something else'; assert.ok(await a.sync.fold()); await a.sync.push(); await b.sync.round(); assert.equal(b.sync.differs, true);
   b.sync.retry(); assert.equal(b.sync.differs, true); assert.equal(await b.sync.fold(), false, 'its version never becomes the only one'); b.merge.face = real; a.put('r', { text: 'y' }); await a.sync.round(); if (how === 'row by row') { await b.sync.round(); assert.equal(b.sync.differs, true, 'nobody has said yet'); } assert.ok(await a.sync.fold()); await a.sync.push(); await b.sync.round(); assert.equal(b.sync.differs, false, how);

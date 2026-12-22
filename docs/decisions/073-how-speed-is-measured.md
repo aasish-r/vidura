@@ -1,0 +1,46 @@
+# 073 · How speed is measured, and what it is held to
+
+22 December 2026 · C4 · `apps/web/e2e/speed/run.mjs`, the job "speed" of the workflow "Web app"
+
+## The choice
+
+A made-up life of 50,000 records, in Chromium whose processes are stopped three milliseconds of every four. Each figure is the slowest of five.
+
+| What | At most |
+| --- | --- |
+| Opening to the first day | 1,000 ms |
+| A tick drawn | 100 ms |
+| The first sentence drawn, also in WebKit at its own speed | 250 ms |
+| A sentence answered once everything is read | 1,000 ms |
+| A sentence said as the day appears, answered | 3,000 ms |
+| The engine's memory | 250 MB |
+| The first day after years away | 1,000 ms |
+| The first sentence painted in WebKit on a machine that never drew with it | 600 ms |
+
+A sentence is never answered from a part of the records, so the one said as the day appears waits for the rest. A measure that finds nothing is red.
+
+## What changed on 22 December, with the old and the new number
+
+**After years away: was hidden, is measured.** Old values leave the history after thirty days. For a life that was never tidied that was 49,477 rows in one write, before the engine could answer; a stop in the middle threw it away, and the next opening began again. The warm-up of the measure did this unseen. Now it goes in pieces of 250, and that opening is measured by itself. On one and the same machine a sentence said at once was answered after 7,082 ms before and 4,281 ms after; in Actions it is 2,300 to 2,440 ms, and the engine holds 65 MB where it held 133. The other openings start from a life that was tidied every day, as a life is.
+
+**After years away, once more: the measure waits for its own writing.** Between 667 and 1,751 ms in fifteen runs. In the slow ones the time was lost before any record was read: starting the thread, fetching the database's program, opening the file. The measure had just written tens of megabytes and they were still on their way to the disk. It now waits for them (`sync`). The limit stays at 1,000 ms.
+
+**WebKit's first sentence: one number became three.** Before, five visits in a new WebKit had one limit of 250 ms, and the first of them broke it often: 459, 304, 323 ms on `build/first`. Now:
+
+- The words stand on the page and are laid out: 250 ms, on all ten visits. Measured: 3 to 7 ms.
+- Painted, on the five visits of a machine that never drew with WebKit: **600 ms**. The slowest in the 39 runs of the job on that day until then, over all branches, was 514 ms (50995445626), then 509 (50997784872), 459 (50989408308), 441 (50986314304), 439 (50983135755).
+- Painted, on five more visits in a new browser on the same machine: 250 ms. Measured: 3 to 15 ms, once 100.
+
+The reason we believe: these machines have no graphics card, and the drawing library makes a small program the first time it draws a new kind of picture and keeps it on the disk. With its cache emptied the first visits took 141 to 245 ms, with the cache filled 7 to 25, twice in turn. **That explains the machine. It is not a proof for a phone.** It stays open until somebody has measured the first sentence on a real iPhone.
+
+## What we weighed
+
+1. **One limit over everything, as before.** Honest, and red at random for a reason that is not in the app. A test that is red at random hides the day it is red for a reason.
+2. **Filling the cache first, and measuring after it.** Green, and nobody would see the first visit grow.
+3. **Both, each with a limit, and our own part by itself.** Chosen.
+
+## What would change our mind
+
+A first sentence on a real iPhone that takes more than 250 ms. Then the cause is ours to mend, and the 600 goes.
+
+Whoever changes what is measured, or a limit, says so on the board in the same push, with the old and the new number.

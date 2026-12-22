@@ -1,6 +1,8 @@
 name: Evaluation sets
 on:
+  workflow_dispatch:
   push:
+    branches: [main, build/first, build/ui]
     paths: ['evals/**', 'packages/assistant/**', 'packages/core/**', 'package-lock.json', '.github/workflows/evals.yml']
 permissions: { contents: read }
 jobs:

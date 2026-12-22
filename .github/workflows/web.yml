@@ -1,7 +1,7 @@
 name: Web app
 on:
   push:
-    branches: ['build/**', main]
+    branches: [main, build/first, build/ui]          # where work is joined. A team tests on its own machine (docs/testing.md) and starts this by hand when it needs it
     paths: ['.github/actions/**', 'apps/web/**', 'apps/front/**', 'packages/**', 'workers/**', 'docs/design/tokens.json', '.github/workflows/web.yml', 'package-lock.json']
   workflow_dispatch:
     inputs: { sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false } }

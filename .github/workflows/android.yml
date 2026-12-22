@@ -2,7 +2,7 @@
 name: Android
 on:
   push:
-    branches: [main, build/android, build/first, build/security]
+    branches: [main, build/first, build/ui]
     paths: ['apps/android/**', 'apps/web/**', 'packages/**', 'package-lock.json', '.github/workflows/android.yml']
   workflow_dispatch:
     inputs: { ten: { description: 'The emulator, ten times over', type: boolean, default: false } }

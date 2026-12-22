@@ -72,11 +72,10 @@ export function words(v: unknown): Words | null {
   return typeof m.words === 'string' && m.words.length > 0 && m.words.length <= WORDS_MAX && plain(m.words) === m.words ? v as Words : null;
 }
 
-/** Answers from a fixed list, each sent by itself and by the person's own tap. Which of three prices was shown is part of the question. */
+/** Answers from a fixed list, each sent by itself and by the person's own tap. */
 export const PICKS = {
   matter: ['lot', 'little', 'not much'],
   told: ['someone I know', 'someone who helps me', 'read about it', 'talk or group', 'not remembered'],
-  'price low': ['yes', 'not at that price', 'would not pay'], 'price middle': ['yes', 'not at that price', 'would not pay'], 'price high': ['yes', 'not at that price', 'would not pay'],
 } as const;
 export type Pick = keyof typeof PICKS;
 export interface Picked { pick: Pick; is: string; on: Used }

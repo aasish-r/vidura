@@ -6,14 +6,18 @@ export const monthOf = (now: number): string => new Date(now).toISOString().slic
 /** The quarter, 2026-4. Answers are added up by quarters only. */
 export const quarterOf = (now: number): string => { const d = new Date(now); return `${d.getUTCFullYear()}-${Math.floor(d.getUTCMonth() / 3) + 1}`; };
 
-// ---- What a person costs, in steps
+// ---- How much a person uses, in steps
 
-/** What one ticket costs that was GIVEN, in hundredths of a cent, on average. A device takes tickets in handfuls and throws the rest away at midnight, so
- *  this is less than the price of a call. Reckoned from docs/research/r4.md, 3.9; the relay's sums will say how far off it is. */
-export const WEIGHT = { read: 2, words: 60, paper: 2 } as const;
-/** A person's month, in hundredths of a cent. Step 0: no ticket at all. Then below 25 cents, 50, 1, 2, 4 and 8 dollars, and above. */
-export const COST_STEPS = [1, 2_500, 5_000, 10_000, 20_000, 40_000, 80_000] as const;
-export const stepOf = (weight: number): number => { const i = COST_STEPS.findIndex((x) => weight < x); return i < 0 ? COST_STEPS.length : i; };
+/** What a ticket of each kind weighs, and where each step of a month begins. The figures are the owner's and not public: they come as the secret USE_STEPS.
+ *  Step 0 is always "no ticket". Without the secret there is one more step, for everybody who took one. */
+export interface Steps { read: number; words: number; paper: number; at: number[] }
+const PLAIN: Steps = { read: 1, words: 1, paper: 1, at: [1] };
+export function stepsFrom(secret: string | undefined): Steps {
+  if (!secret) return PLAIN; const s = JSON.parse(secret) as Steps, whole = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
+  if (![s.read, s.words, s.paper].every(whole) || !Array.isArray(s.at) || s.at[0] !== 1 || !s.at.every((x, i) => whole(x) && (!i || x > s.at[i - 1]))) throw new Error('USE_STEPS is not right');
+  return s;
+}
+export const stepOf = (at: readonly number[], weight: number): number => { const i = at.findIndex((x) => weight < x); return i < 0 ? at.length : i; };
 
 // ---- Time taken, as counts in steps, so that the middle can be read without keeping a single call
 

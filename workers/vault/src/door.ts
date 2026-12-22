@@ -3,7 +3,7 @@
 // not have never writes a row. Beside them stand three sums of people (docs/measuring/how.md): the door is told that somebody moved, and not who.
 import { DurableObject } from 'cloudflare:workers';
 import { TIMES } from '@vidura/sync/protocol';
-import { COST_STEPS, group, monthOf } from '@vidura/server';
+import { group, monthOf, stepsFrom } from '@vidura/server';
 import type { Env } from './env.ts';
 
 const buf = (b: Uint8Array): ArrayBuffer => b.slice().buffer as ArrayBuffer;
@@ -87,7 +87,7 @@ export class Door extends DurableObject<Env> {
   left(): void { this.count('left', ''); }
   /** Somebody was given the last of a day's tickets of this kind. If that is ordinary use, the limit is wrong. */
   last(kind: string): void { this.count('last', kind); }
-  /** Somebody stands on another step of cost than before, or is here for the first time this month. */
+  /** Somebody stands on another step of use than before, or is here for the first time this month. */
   step(month: string, from: number | null, to: number): void {
     this.ctx.storage.transactionSync(() => {
       if (from !== null) this.sql.exec('UPDATE people SET n = n - 1 WHERE month = ? AND step = ? AND n > 0', month, from);
@@ -102,7 +102,7 @@ export class Door extends DurableObject<Env> {
     const people = this.sql.exec<{ month: string; step: number; n: number }>('SELECT * FROM people WHERE month < ?', now).toArray(), moved = this.sql.exec<{ month: string; what: string; how: string; n: number }>('SELECT * FROM moved WHERE month < ?', now).toArray();
     return { months: [...new Set([...people, ...moved].map((r) => r.month))].sort().map((month) => {
       const mine = people.filter((r) => r.month === month), of = (what: string) => Object.fromEntries(moved.filter((r) => r.month === month && r.what === what).map((r) => [r.how || 'no word', r.n])), upTo = (what: string) => moved.filter((r) => r.month <= month && r.what === what).reduce((n, r) => n + r.n, 0);
-      return { month, people: mine.reduce((n, r) => n + r.n, 0), steps: Array.from({ length: COST_STEPS.length + 1 }, (_, i) => group(mine.find((r) => r.step === i)?.n ?? 0)), invited: of('invited'), came: of('came'), left: moved.find((r) => r.month === month && r.what === 'left')?.n ?? 0, last: of('last'), cameInAll: upTo('came'), leftInAll: upTo('left') };
+      return { month, people: mine.reduce((n, r) => n + r.n, 0), steps: Array.from({ length: stepsFrom(this.env.USE_STEPS).at.length + 1 }, (_, i) => group(mine.find((r) => r.step === i)?.n ?? 0)), invited: of('invited'), came: of('came'), left: moved.find((r) => r.month === month && r.what === 'left')?.n ?? 0, last: of('last'), cameInAll: upTo('came'), leftInAll: upTo('left') };
     }) };
   }
 

@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { QUESTIONS } from '../packages/assistant/src/counting.ts';
-import { ANSWERS, COST_STEPS, GROUP, SIDE, type Share, TIME_STEPS } from './shared/src/sums.ts';
+import { ANSWERS, GROUP, SIDE, type Share, TIME_STEPS } from './shared/src/sums.ts';
 
 export interface Sum { at: number; span: number; job: string; version: number; model: string; how: string; calls: number; nanos: number; input: number; written: number; cached: number; output: number; slowest: number; ms: number[] }
 type Few = number | 'few';
@@ -37,13 +37,11 @@ export function file(relay: Relay, vault: Vault, made: number) {
     rules: {
       smallestGroup: GROUP, smallestSide: SIDE, fewestAnswers: ANSWERS, shown: 'only months and quarters that are over',
       kinds: Object.fromEntries(Object.entries(QUESTIONS).map(([k, q]) => [k, q.about])), life: 'one answer in four was turned round on the device, and the share has that taken out again', product: 'the plain answer',
-      // The first step is nobody's money: people who were here and took no ticket. Then below each of these dollars, and above the last.
-      costSteps: ['no ticket', ...COST_STEPS.slice(1).map((x) => x / 10_000), 'more'],
+      steps: 'the first is people who took no ticket. Where the others begin stands with the owner',
     },
     calls: relay.cost.sums.map(({ at, span, nanos, ms, ...s }) => ({ from: new Date(at * HOUR).toISOString(), hours: span, ...s, dollars: dollars(nanos), middleMs: middle(ms), tookMs: ms })),
     turnedAway: relay.cost.away.map((a) => ({ ...a, day: new Date(a.day * 24 * HOUR).toISOString().slice(0, 10) })),
-    // A model's dollars for each person of a month. The steps are estimates from tickets that were given out; this is what was paid.
-    people: vault.months.map((m) => { const paid = dollars(relay.cost.sums.filter((s) => new Date(s.at * HOUR).toISOString().startsWith(m.month)).reduce((n, s) => n + s.nanos, 0)); return { ...m, modelDollars: paid, dollarsEach: m.people ? Math.round((paid / m.people) * 10_000) / 10_000 : null, ofAllWhoCame: m.cameInAll ? Math.round((m.people / m.cameInAll) * 100) : null }; }),
+    people: vault.months,
     // Anybody can send an answer. More of them than these people can have sent means that somebody made some up.
     answers: relay.quarters.map((q) => ({ ...q, doubtful: q.all > MOST_IN_A_QUARTER * most(q.quarter) })), lastFourQuarters: relay.year, stillHere: relay.stays,
   };

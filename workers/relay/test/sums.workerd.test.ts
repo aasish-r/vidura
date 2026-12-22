@@ -32,7 +32,6 @@ describe('the sum of an hour', () => {
     expect(sums.map((s) => [s.how, s.calls]).sort()).toEqual([['broken', 1], ['busy', 1], ['ok', 2], ['refused', 1]]);
     expect(ok).toEqual({ at: Math.floor(now / HOUR), span: 1, job: 'widen_search', version: 1, model: jobs.widen_search.model, how: 'ok', calls: 2, nanos: 2 * nanos('widen_search', usage), input: 800, written: 2000, cached: 6000, output: 40, slowest: 5000, ms: [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0] });
     expect(sums.find((s) => s.how === 'busy')!.nanos).toBe(0);
-    // 400 in at 0.10, 1000 written at 0.125, 3000 read at 0.01 and 20 out at 0.50 dollars a million.
     expect(nanos('widen_search', usage)).toBe(205_000);
     const everything = await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => JSON.stringify(['sum', 'away'].map((x) => s.storage.sql.exec(`SELECT * FROM ${x}`).toArray()))) as string;
     for (const secret of ['5ec2e7', 'where did', t, 'plumber']) expect(everything).not.toContain(secret);

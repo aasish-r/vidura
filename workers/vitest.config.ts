@@ -4,7 +4,7 @@ import { defineConfig, defineProject } from 'vitest/config';
 
 // Made for the tests and used nowhere else.
 const bindings = {
-  ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use', COUNT_KEY: 'a counting key that only the tests use',
+  ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use', USE_STEPS: '{"read":1,"words":1,"paper":1,"at":[1,100,200]}', COUNT_KEY: 'a counting key that only the tests use',
   VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}',
 };
 const relay = (name: string, include: string[], vars: object) => defineProject({

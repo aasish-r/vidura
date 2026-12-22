@@ -102,7 +102,7 @@ export function countsFrom(o: CountsFrom) {
       if (busy) return; busy = true;
       try {
         let k = o.read(); if (!o.may()) return;
-        const now = o.clock(); if (k.last !== undefined && k.last > now) o.write(k = { ...k, last: now });          // a clock that was put back must not silence it for years
+        const now = o.clock(); if (k.last !== undefined && k.last > now) { k = { ...k, last: now }; o.write(k); }          // a clock that was put back must not silence it for years
         if (!k.next) { if (now >= (k.last ?? 0) + 6 * DAY) { const next = draw(k); if (next !== k) o.write(next); } return; }
         const { m, truth, due, tries = 0 } = k.next; if (now < due) return;
         const { next: _, ...rest } = k; if (!message(m, month())) { o.write(rest); return; }

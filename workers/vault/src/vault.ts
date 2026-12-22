@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { type Member, type Ring, RingError, type Signed, b64, epochOf, equal, nextRing, packRing, sessionOf, signInOk, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
-import { WEIGHT, log, makeTicket, monthOf, stepOf, today, where } from '@vidura/server';
+import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, read, told } from './answer.ts';
 import { boxSum, takeFold, takePush } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
@@ -59,13 +59,13 @@ export class Vault extends DurableObject<Env> {
   /** A check of ours, and no person: it is left out of every sum. */
   uncounted(): void { this.sql.exec('DELETE FROM month'); }
   /**
-   * Somebody was here this month, and `more` was given out to them. The door is told when that moves them to another step of cost, and when it was the last of a day's tickets: which step or kind, and not who.
+   * Somebody was here this month, and `given` tickets went to them. The door is told when that moves them to another step of use, and when it was the last of a day's tickets: which step or kind, and not who.
    * Nobody waits for this, and nothing fails because of it.
    */
-  private counted(more = 0, last?: TicketKind): void {
+  private counted(given = 0, kind: TicketKind = 'read', last?: TicketKind): void {
     try {
-      const month = monthOf(Date.now()), door = doorOf(this.env), row = this.rows<{ month: string; weight: number; step: number | null }>('SELECT month, weight, step FROM month')[0]; if (!row) return;
-      const here = row.month === month, weight = (here ? row.weight : 0) + more, step = stepOf(weight); if (here && !more) return;
+      const steps = stepsFrom(this.env.USE_STEPS), more = given * steps[kind], month = monthOf(Date.now()), door = doorOf(this.env), row = this.rows<{ month: string; weight: number; step: number | null }>('SELECT month, weight, step FROM month')[0]; if (!row) return;
+      const here = row.month === month, weight = (here ? row.weight : 0) + more, step = stepOf(steps.at, weight); if (here && !more) return;
       this.sql.exec('UPDATE month SET month = ?, weight = ?, step = ?', month, weight, step);
       const tell = (p: Promise<void>) => this.ctx.waitUntil(p.catch((e: unknown) => { log({ event: 'error', route: 'counted', code: where(e), ms: 0, version: 1 }); }));
       if (!here || step !== row.step) tell(door.step(month, here ? row.step : null, step)); if (last) tell(door.last(last));
@@ -165,7 +165,7 @@ export class Vault extends DurableObject<Env> {
     tickets: async ({ kind }) => {
       const most = Number({ read: this.env.LIMIT_READ, words: this.env.LIMIT_WORDS, paper: this.env.LIMIT_PAPER }[kind]);
       const got = this.spend(kind, { read: 50, words: 5, paper: 20 }[kind], most), day = today(Date.now());
-      this.counted(got * WEIGHT[kind], this.rows<Record<string, number>>('SELECT read, words, paper FROM allow')[0][kind] >= most ? kind : undefined);
+      this.counted(got, kind, this.rows<Record<string, number>>('SELECT read, words, paper FROM allow')[0][kind] >= most ? kind : undefined);
       return { day, tickets: await Promise.all(Array.from({ length: got }, () => makeTicket(this.env.TICKET_KEY, day, kind))) };
     },
     endpoint: async ({ url }, who) => {

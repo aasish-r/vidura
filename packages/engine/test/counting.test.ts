@@ -80,7 +80,7 @@ test('with no connection it waits and tries three times more, and after a restar
   cut = false; await p.live(9); assert.equal(p.sent.length, 0, 'the one that could not go is given up, and nothing else of that week goes'); 
   // Closed and opened again twice a week: what was drawn, what went and when are still known, so nothing is said twice.
   const kept = nodeSql(); let q = person({ sql: kept }); await q.e.say('Paid 600 for dinner'); await counts(q.e, true); const all: string[] = []; let at = 0;
-  for (let i = 0; i < 40; i++) { q.e.stop(); q = person({ sql: kept }); await q.go(at += 3); all.push(...q.sent.map((x) => x.body)); } assert.ok(all.length >= 9 && all.length <= 18, `${all.length}`); assert.equal(new Set(all.map((x) => x.replace(/"yes":(true|false),/, ''))).size, all.length);
+  for (let i = 0; i < 40; i++) { q.e.stop(); q = person({ sql: kept }); at += 3; await q.go(at); all.push(...q.sent.map((x) => x.body)); } assert.ok(all.length >= 9 && all.length <= 18, `${all.length}`); assert.equal(new Set(all.map((x) => x.replace(/"yes":(true|false),/, ''))).size, all.length);
 });
 
 test('the question: in the second week, on a calm day, both answers beside each other, and a no is not asked again', async () => {

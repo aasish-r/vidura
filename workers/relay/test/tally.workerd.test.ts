@@ -118,13 +118,13 @@ describe('what people tell us', () => {
     await lines(3, 9); expect(((await kept()) as { first?: boolean }[]).some((x) => 'first' in x)).toBe(false); await lines(0, 1); expect(((await kept()) as { first?: boolean }[]).filter((x) => x.first).length).toBe(3);
   });
   test('by a tap on one of a few answers is added up, with a ticket, and shown from fifty', async () => {
-    const tap = (more: object = {}) => ({ pick: 'price low', is: 'yes', on: 'web', ...more }), t = await ticket();
+    const tap = (more: object = {}) => ({ pick: 'matter', is: 'lot', on: 'web', ...more }), t = await ticket();
     expect(await tell(tap(), t)).toEqual({ ok: true }); expect(await tell(tap(), t)).toEqual({ no: 'spent' }); expect(await tell(tap(), 'x')).toEqual({ no: 'ticket' });
-    for (const bad of [{ is: 'maybe' }, { pick: 'price' }, { pick: 'constructor' }, { words: 'x' }]) expect(await tell(tap(bad))).toEqual({ no: 'input' });
-    expect((await tables()).pick).toEqual([{ quarter: '2037-2', pick: 'price low', is_: 'yes', n: 1 }]); expect(Object.keys(PICKS)).toHaveLength(5);
-    await runInDurableObject(tally() as never, (_: unknown, s: DurableObjectState) => { s.storage.sql.exec("UPDATE pick SET n = 41"); s.storage.sql.exec("INSERT INTO pick VALUES('2037-2', 'price low', 'would not pay', 8)"); });
-    at(JULY); expect((await sums()).quarters[0].picked).toEqual({ 'price low': { answers: 'few' } });
-    await runInDurableObject(tally() as never, (_: unknown, s: DurableObjectState) => { s.storage.sql.exec("UPDATE pick SET n = 9 WHERE n = 8"); }); expect((await sums()).quarters[0].picked).toEqual({ 'price low': { answers: 50, is: { yes: 40, 'not at that price': 'few', 'would not pay': 'few' } } });
+    for (const bad of [{ is: 'maybe' }, { pick: 'told' }, { pick: 'constructor' }, { words: 'x' }]) expect(await tell(tap(bad))).toEqual({ no: 'input' });
+    expect((await tables()).pick).toEqual([{ quarter: '2037-2', pick: 'matter', is_: 'lot', n: 1 }]); expect(Object.keys(PICKS)).toHaveLength(2);
+    await runInDurableObject(tally() as never, (_: unknown, s: DurableObjectState) => { s.storage.sql.exec("UPDATE pick SET n = 41"); s.storage.sql.exec("INSERT INTO pick VALUES('2037-2', 'matter', 'not much', 8)"); });
+    at(JULY); expect((await sums()).quarters[0].picked).toEqual({ matter: { answers: 'few' } });
+    await runInDurableObject(tally() as never, (_: unknown, s: DurableObjectState) => { s.storage.sql.exec("UPDATE pick SET n = 9 WHERE n = 8"); }); expect((await sums()).quarters[0].picked).toEqual({ matter: { answers: 50, is: { lot: 40, little: 'few', 'not much': 'few' } } });
   });
   test('cannot be read without the key', async () => { await tell(wish('one')); expect((await send('sums', { words: true })).status).toBe(404); });
 });

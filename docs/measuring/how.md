@@ -4,7 +4,7 @@ By O1, 22 December 2026. What has to be answered is O2's ([decisions](decisions.
 
 ## In one minute
 
-- **The servers keep sums and no events.** The relay adds each model call to the sum of its hour. The vault tells one shared place only that somebody has moved from one step of cost to the next.
+- **The servers keep sums and no events.** The relay adds each model call to the sum of its hour. The vault tells one shared place only that somebody has moved from one step of use to the next.
 - **A device that said yes sends one tiny answer a week.** It is either "still here after so many days" or the yes or no to one question from a public list.
 - **Each yes or no is turned round one time in four, by chance, on the device.** So one answer proves nothing about the person who sent it, not even to us. Over many answers the chance can be taken out again.
 - **Words go only by the person's own tap,** after they have seen exactly those words. They go with the third month after they came, and stand in no vault.
@@ -25,9 +25,9 @@ By O1, 22 December 2026. What has to be answered is O2's ([decisions](decisions.
 
 | | What it costs | What it gives away | |
 | --- | --- | --- | --- |
-| **Workers Analytics Engine** | [100,000 points a day free; 10 million a month on the $5 plan. Not billed today](https://developers.cloudflare.com/analytics/analytics-engine/pricing/) | One row for **each event, with its time**, kept for [three months](https://developers.cloudflare.com/analytics/analytics-engine/limits/). It cannot be shortened by us. Busy data is [sampled](https://developers.cloudflare.com/analytics/analytics-engine/sampling/). Reading it needs an account token | No |
+| **Workers Analytics Engine** | [100,000 points a day free; 10 million a month on the paid plan.](https://developers.cloudflare.com/analytics/analytics-engine/pricing/) | One row for **each event, with its time**, kept for [three months](https://developers.cloudflare.com/analytics/analytics-engine/limits/). It cannot be shortened by us. Busy data is [sampled](https://developers.cloudflare.com/analytics/analytics-engine/sampling/). Reading it needs an account token | No |
 | **Workers Logs**, counted afterwards | [0.5 GB a day free](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) | Also one line for each event with its time | No. It stays what it is, a way to find faults |
-| **Sums in the small databases we have** | One more row written for a model call, of [100,000 a day free, 50 million a month on the $5 plan](https://developers.cloudflare.com/durable-objects/platform/pricing/) | Only the sum. The event is gone when it has been added | **Yes** |
+| **Sums in the small databases we have** | One more row written for a model call, of [100,000 a day free, 50 million a month on the paid plan](https://developers.cloudflare.com/durable-objects/platform/pricing/) | Only the sum. The event is gone when it has been added | **Yes** |
 
 A sum in our own database is exact, needs no new service and no account token, and holds the least. Its weakness: Cloudflare can put such a database [back to any moment of the last 30 days](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/), so whoever owns the account could step through them and see when a sum grew. That is one more reason for the coin below.
 
@@ -43,11 +43,13 @@ No cron job is needed. A sum is made when something happens, and old hours are f
 | --- | --- | --- |
 | Smaller handfuls | Nearly the true number | More requests, each one a moment that can be matched with a question. Worse |
 | The relay counts by person | The true number | The relay would know who asks. Never |
-| **Handfuls, weighted by what an average ticket of that kind costs** | The right average, and a spread that is a little too wide | Nothing new about any moment | 
+| **Handfuls, each kind with a weight** | The right average, and a spread that is a little too wide | Nothing new about any moment | 
 
-Taken: the third. Each vault keeps **one number for the current month**, the weight of its tickets, and forgets it when a new month begins. When that number passes a step (25 cents, 50, 1, 2, 4, 8 dollars), it tells the shared place "one person moved from step 2 to step 3". It says no id, and the shared place keeps only how many stand on each step. So nobody is missing from the spread because they left, which a report at the month's end would get wrong. The same table is the number of people who used Vidura with a vault in that month.
+Taken: the third. Each vault keeps **one number for the current month**, the weight of its tickets, and forgets it when a new month begins. When that number passes a step, it tells the shared place "one person moved from step 2 to step 3". It says no id, and the shared place keeps only how many stand on each step. So nobody is missing from the spread because they left, which a report at the month's end would get wrong. The same table is the number of people who used Vidura with a vault in that month.
 
-**What this cannot say:** what one named person cost; what somebody costs who said no to a model (nothing, except storage); the exact cost of the dearest tenth, only the step it stands on.
+Which weights and which steps these are is the owner's business and not public. They are a setting (`USE_STEPS`) and change nothing about what is kept: one number, and which step.
+
+**What this cannot say:** what one named person cost; what somebody costs who said no to a model (nothing, except storage).
 
 ## 2. What only the device knows
 
@@ -103,7 +105,7 @@ One form with one box, on the page that says what leaves. It shows the words wit
 
 | | |
 | --- | --- |
-| **Split numbers of people** (by step of cost, by month of joining, by where) | Only groups of 20 or more, rounded down to tens |
+| **Split numbers of people** (by step of use, by month of joining, by where) | Only groups of 20 or more, rounded down to tens |
 | **Answers to a question** | Only from 100 on, with the coin taken out and the margin beside it |
 | **The number of people in a month** | As it is. It is a total and says nothing about anyone |
 | **A month** | People and answers only when it is over, so that nobody can look twice and see what one person changed |
@@ -133,7 +135,7 @@ One form with one box, on the page that says what leaves. It shows the words wit
 - *"Still here" messages* are tied more easily: with one person who joined in January, "joined in January, still here after 90 days" is that person. It says that they are still here, which their vault says as well.
 - *A changed app* could ask anything and send the truth. That holds for everything in Vidura, and stands in `docs/architecture.md`.
 
-**Who could spoil the numbers?** Anybody can send made-up answers. The shared place takes 2,000 a day and then no more, and the export puts "more answers than people" beside a month where that is so. A price should not rest on one month's answers.
+**Who could spoil the numbers?** Anybody can send made-up answers. The shared place takes 2,000 a day and then no more, and the export puts "more answers than people" beside a month where that is so. Nothing should be decided on one quarter's answers.
 
 **Who could use it to hurt the service?** A flood of answers costs at most 2,000 of the day's 100,000 rows. Words need a ticket.
 

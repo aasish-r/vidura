@@ -23,6 +23,8 @@ export const YOU: Shot[] = [
   { name: 'UsedTap', act: async (p) => { await used!(p); await p.locator('.used-row .row-in').last().click(); } },
   { name: 'Reads', at: '#/reads' },
   { name: 'Leaves', at: '#/leaves' },
+  { name: 'MayCount', moment: 'ask' },
+  { name: 'LeavesCounted', moment: 'counted', at: '#/leaves', act: (p) => p.getByText('Read the questions').click() },
   { name: 'Can', act: (p) => say(p, 'What can you do?') },
   { name: 'Everything', act: (p) => say(p, 'Give me everything') },
   { name: 'Forget', act: (p) => say(p, 'Forget everything') },

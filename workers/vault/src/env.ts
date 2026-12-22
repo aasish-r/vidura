@@ -18,6 +18,7 @@ export interface Env {
   ID_KEY: string;               // secret, 32 bytes as base64url: signs vault ids and challenges
   TICKET_KEY: string;           // secret, shared with the relay
   OWNER_KEY: string;            // secret: makes invites
+  USE_STEPS?: string;           // secret: the owner's figures for the steps of use, as JSON. Without it: took a ticket this month, or not
   COUNT_KEY?: string;           // secret, shared with the relay: reads sums, and opens nothing else. Without it nobody can
   VAPID: string;                // secret: the Web Push key, a P-256 JWK
 }

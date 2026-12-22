@@ -26,16 +26,7 @@
   },
   "life": "one answer in four was turned round on the device, and the share has that taken out again",
   "product": "the plain answer",
-  "costSteps": [
-   "no ticket",
-   0.25,
-   0.5,
-   1,
-   2,
-   4,
-   8,
-   "more"
-  ]
+  "steps": "the first is people who took no ticket. Where the others begin stands with the owner"
  },
  "calls": [
   {
@@ -51,7 +42,7 @@
    "cached": 7440000,
    "output": 403000,
    "slowest": 9100,
-   "dollars": 1.24,
+   "dollars": 3100,
    "middleMs": [
     500,
     1000
@@ -83,7 +74,7 @@
    "cached": 504000,
    "output": 27300,
    "slowest": 9100,
-   "dollars": 2.31,
+   "dollars": 210,
    "middleMs": [
     2000,
     3000
@@ -115,7 +106,7 @@
    "cached": 6960000,
    "output": 377000,
    "slowest": 9100,
-   "dollars": 1.16,
+   "dollars": 2900,
    "middleMs": [
     500,
     1000
@@ -147,7 +138,7 @@
    "cached": 384000,
    "output": 20800,
    "slowest": 9100,
-   "dollars": 1.92,
+   "dollars": 160,
    "middleMs": [
     2000,
     3000
@@ -179,7 +170,7 @@
    "cached": 336000,
    "output": 18200,
    "slowest": 9100,
-   "dollars": 0.056,
+   "dollars": 140,
    "middleMs": [
     500,
     1000
@@ -211,7 +202,7 @@
    "cached": 2400,
    "output": 130,
    "slowest": 9100,
-   "dollars": 0.042,
+   "dollars": 1,
    "middleMs": [
     7000,
     12000
@@ -245,12 +236,7 @@
    "steps": [
     "few",
     50,
-    "few",
-    "few",
-    "few",
-    "few",
-    "few",
-    "few"
+    20
    ],
    "invited": {
     "friends": 60,
@@ -265,10 +251,7 @@
     "words": 4
    },
    "cameInAll": 82,
-   "leftInAll": 2,
-   "modelDollars": 0,
-   "dollarsEach": 0,
-   "ofAllWhoCame": 100
+   "leftInAll": 2
   },
   {
    "month": "2031-02",
@@ -276,12 +259,7 @@
    "steps": [
     30,
     160,
-    60,
-    30,
-    "few",
-    "few",
-    "few",
-    "few"
+    120
    ],
    "invited": {
     "forum": 300
@@ -294,10 +272,7 @@
     "words": 4
    },
    "cameInAll": 318,
-   "leftInAll": 11,
-   "modelDollars": 6.63,
-   "dollarsEach": 0.0213,
-   "ofAllWhoCame": 98
+   "leftInAll": 11
   },
   {
    "month": "2031-03",
@@ -305,12 +280,7 @@
    "steps": [
     20,
     150,
-    60,
-    30,
-    "few",
-    "few",
-    "few",
-    "few"
+    110
    ],
    "invited": {},
    "came": {},
@@ -319,10 +289,7 @@
     "words": 4
    },
    "cameInAll": 318,
-   "leftInAll": 17,
-   "modelDollars": 0.098,
-   "dollarsEach": 0.0003,
-   "ofAllWhoCame": 91
+   "leftInAll": 17
   }
  ],
  "answers": [

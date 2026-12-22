@@ -22,7 +22,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - When each device last signed in.
 - How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough.
 - For a browser that wants reminders: the address of its push service, and the hour of each waiting reminder to the nearest five minutes. The words are locked.
-- How many model calls of each kind it took tickets for today, and one number for this month: what those tickets cost on average. It is written over when the next month begins.
+- How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 
 **Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
 
@@ -31,7 +31,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 **Sums** (no person, no id, and no time finer than what is said here; [how it is measured](measuring/how.md)):
 
 - In the relay: for each hour, kind of call, version, model and end: how many calls, tokens, dollars, and how long they took. After eight days the hours of a day become one sum, by the first call or look after that. Days go after 400 days.
-- At the door: for each month, how many people stand on which step of cost, how many invites were given out and used, by the owner's word for the batch, and how many vaults were forgotten. For a day after an invite is used, its word can still be read beside it. Then that goes.
+- At the door: for each month, how many people stand on which step of use, how many invites were given out and used, by the owner's word for the batch, and how many vaults were forgotten. For a day after an invite is used, its word can still be read beside it. Then that goes.
 - What devices say **after a yes**: for each month and question, how many yes and how many no, by Android app, iPhone or other browser; and how many are still here after so many days, by the month they began. One yes or no in four is turned round on the device. The whole list of questions is [`counting.ts`](../packages/assistant/src/counting.ts). The relay adds the answer to a number and keeps nothing else of it.
 - What somebody **chose to tell us**: the words, the month, whether it is a wish, and where it is used. They go with the third month after they came.
 
@@ -67,6 +67,7 @@ Set with `npx wrangler secret put NAME --config workers/<worker>/wrangler.jsonc`
 | vault | `OWNER_KEY` | Random, 32 characters or more. Makes invites | Make a new one |
 | vault | `VAPID` | A P-256 key as JWK. Signs reminders | Every browser must allow reminders again |
 | vault, relay | `COUNT_KEY` | Random, 32 characters or more, the same in both. Reads the sums and what people told us, and opens nothing else | Make a new one. Without it nobody can read them, and counting goes on |
+| vault | `USE_STEPS` | The owner's weights and steps of use, as JSON: `read`, `words`, `paper`, `at` (the first is 1) | Without it only "took a ticket this month" or not is counted |
 | relay | `MODEL_KEY` | The model provider's key | The relay answers "resting", and the app works without a model |
 
 Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is the last stop behind `DAY_DOLLARS`.
@@ -122,7 +123,7 @@ Rows written, counted in Cloudflare's runtime and checked by [a test](../workers
 | Let in or remove a holder | 3 or more |
 | 50 tickets | 2 |
 | One model call | 3, and one more after others were turned away |
-| The first visit of a month, or another step of cost | 1 more in the vault, and 1 or 2 at the door |
+| The first visit of a month, or another step of use | 1 more in the vault, and 1 or 2 at the door |
 | An answer about use · words | 2 · 3, with their ticket |
 | A reminder · the next one due | 1 · 2 |
 | One part of a file | 1 |

@@ -9,7 +9,8 @@ import { go } from '../router.ts';
 import { send } from '../say/say.ts';
 import { opens } from '../screens/left.ts';
 import { announce } from './announce.tsx';
-import { Button } from './words.tsx';
+import { To } from './link.tsx';
+import { Button, Card, Pair, Voice } from './words.tsx';
 
 /** What is offered on the open page. The say bar does not ask the same thing under it. */
 export const offering = signal<Offer['key'] | undefined>(undefined);
@@ -39,8 +40,19 @@ function Offered({ turn, device }: { turn?: string; device: Can }) {
   const take = async () => {
     if (o.key === 'ring') { const yes = await allowRinging(); end(yes ? COPY.willRing : COPY.noRing, yes ? 'taken' : 'no'); }
     else if (o.key === 'calendar' || o.key === 'health') { const d = await note({ do: 'connect', source: o.key, on: true }); if (d.ok) end(d.line ?? ''); }
+    else if (o.key === 'counts') { const d = await note({ do: 'connect', source: 'counts', on: true }); end(d.line ?? ''); }
     else if (o.more) end(o.more);
     else { end(''); if (o.go) go(o.go); else send(COPY.planMyWeek); }
   };
+  // A question where a no is an answer: both stand beside each other and look the same.
+  if (o.no) {
+    const no = async () => { const d = await note({ do: 'connect', source: 'counts', on: false }); end(d.line ?? '', 'no'); };
+    return (
+      <Card label={o.line}>
+        <Voice>{o.line}</Voice>{o.about?.map((p) => <p key={p} class="second">{p}</p>)}{o.go && <p class="second"><To place={o.go} class="in-line">{COPY.makers.all}</To></p>}
+        <Pair><Button small onClick={() => void take()}>{o.button}</Button><Button small onClick={() => void no()}>{o.no}</Button></Pair>
+      </Card>
+    );
+  }
   return <div class="card offer"><p>{o.line}</p><Button small onClick={() => void take()}>{o.button}</Button></div>;
 }

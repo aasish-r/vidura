@@ -63,7 +63,7 @@ const others: Record<string, (req: Request, env: Env) => Promise<Response>> = {
     const m = listed(await parsed(req, 200), monthOf(Date.now()));
     return json(m ? { ok: await env.TALLY.getByName('tally').add(m) } : { no: 'input' });
   },
-  /** What somebody chose to tell us, in their words or by a tap on one of a few answers. It costs one of the day's reading tickets, so a stranger cannot fill the box or vote a price up. */
+  /** What somebody chose to tell us, in their words or by a tap on one of a few answers. It costs one of the day's reading tickets, so a stranger cannot fill the box or answer many times. */
   async '/v1/words'(req, env) {
     const v = await parsed(req, 4000) as { ticket?: unknown } | null; if (typeof v !== 'object' || v === null || typeof v.ticket !== 'string') return json({ no: 'input' });
     const { ticket: shown, ...rest } = v, tapped = picked(rest), m = tapped ? null : toldBy(rest); if (!m && !tapped) return json({ no: 'input' });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { COST_STEPS, TIME_STEPS, group, share, stepOf, timeStep } from '../src/sums.ts';
+import { TIME_STEPS, group, share, stepOf, stepsFrom, timeStep } from '../src/sums.ts';
 import { example } from '../../sums.example.ts';
 import { file, middle, type Relay, type Vault } from '../../sums.ts';
 
@@ -22,7 +22,8 @@ test('the margin says how far off a share can be: of many tries, 95 in 100 lie w
   }
 });
 test('steps begin where they say', () => {
-  assert.deepEqual([0, 1, 2499, 2500, 79_999, 80_000].map(stepOf), [0, 1, 1, 2, COST_STEPS.length - 1, COST_STEPS.length]); assert.deepEqual([0, 249, 250, 19_999, 20_000].map(timeStep), [0, 0, 1, TIME_STEPS.length - 1, TIME_STEPS.length]);
+  assert.deepEqual([0, 1, 9, 10, 11].map((w) => stepOf([1, 10], w)), [0, 1, 1, 2, 2]); assert.deepEqual([0, 1, 500].map((w) => stepOf(stepsFrom(undefined).at, w)), [0, 1, 1]);
+  for (const bad of ['{}', '{"read":1,"words":1,"paper":1,"at":[2,3]}', '{"read":1,"words":0,"paper":1,"at":[1]}', '{"read":1,"words":1,"paper":1,"at":[1,5,5]}']) assert.throws(() => stepsFrom(bad), /USE_STEPS/); assert.deepEqual([0, 249, 250, 19_999, 20_000].map(timeStep), [0, 0, 1, TIME_STEPS.length - 1, TIME_STEPS.length]);
   assert.deepEqual(middle([0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 0]), [500, 1000]); assert.deepEqual(middle([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]), [20_000, null]); assert.equal(middle(Array(11).fill(0)), null);
 });
 const none: Relay = { cost: { since: null, sums: [], away: [] }, quarters: [], year: null, stays: [] };

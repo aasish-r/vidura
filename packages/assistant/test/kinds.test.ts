@@ -58,3 +58,6 @@ test('a house by its number may be called that, and no other figure comes in wit
   const facts = [f('F1', 'no', 'less', '{F1} less for Boat', 9000)], s = 'no 40 wants her gutters done saturday';
   assert.equal((await ask(s, facts, { line: 'Without number 40 there is {F1} less for the boat.' })).why, undefined); assert.match((await ask(s, facts, { line: 'Without number 41 there is {F1} less for the boat.' })).why ?? '', /figure of its own/); assert.match((await ask(s, facts, { line: 'It takes 40 minutes, and {F1} less for the boat.' })).why ?? '', /figure of its own/);
 });
+test('two things at one hour, and they said so: the clash is not told back', () => {
+  const x = { facts: [f('F1', 'yes', 'clash', 'Birthday is at the same hour'), f('F2', 'no', 'without', 'Camp')], ways: [] }; for (const [s, c] of [['camp or the birthday? both at the same time', 'en'], ['tábor vagy születésnap? ugyanakkor van', 'hu']] as const) assert.equal(plan(x, s, c).form, 'told', s); assert.equal(plan(x, 'camp or the birthday?').form, 'either');
+});

@@ -87,7 +87,8 @@ export function plan(w: Pick<Weighed, 'facts' | 'ways'>, said: string, code?: st
 function planned(w: Pick<Weighed, 'facts' | 'ways'>, said: string, code?: string, mourners?: Pick<Me, 'people' | 'places'>): Plan {
   const yes = w.facts.filter((f) => f.side === 'yes' && f.kind !== 'without'), no = w.facts.filter((f) => f.side === 'no'), news = yes.filter((f) => !theySaid(f, said)), losses = no.filter((f) => adds(f, said) && !(mourners && f.kind === 'without' && !mourners.people.some((p) => f.text.includes(p.name)))), about = no.filter((f) => !losses.includes(f));
   const clash = yes.some((f) => f.kind === 'clash' && theySaid(f, said)) || (!news.length && yes.length > 0 && !losses.some((f) => f.kind !== 'without'));
-  return { form: either(said, code) ? 'either' : clash ? 'told' : !news.length && !losses.length ? 'free' : news.length && losses.length ? 'two' : 'one', news, losses, about };
+    // "Camp or the birthday? they are at the same hour": two things, and they told the clash as well. Then it is not told back.
+  return { form: either(said, code) && !(yes.some((f) => f.kind === 'clash') && SAME_HOUR.test(said)) ? 'either' : clash ? 'told' : !news.length && !losses.length ? 'free' : news.length && losses.length ? 'two' : 'one', news, losses, about };
 }
 /** "Dads truck ... i cant even open the door of it yet." What a parent left, and somebody who is not ready for it. */
 const NOT_READY = /(?<!\p{L})(?:dad|daddy|father|mum|mummy|mom|mam|mother|papa|amma|nan|nana|gran|granny|grandad|grandpa|grandma|his|her)(?:['’]?s)?\s+\p{L}+.*(?<!\p{L})(?:can(?:['’]?t|not)|could ?n['’]?t|not ready)(?!\p{L}).*(?<!\p{L})yet(?!\p{L})/isu;
@@ -155,7 +156,7 @@ export function quiet(text: string, one = false): string {
   const line = text.replace(/,? (?:I hear|I heard|suna|suna hai)(?=[,.])/g, '').replace(/\b(a) (no|yes) (?=(?:means|leaves|takes|costs|makes|would)\b)/gi, (_, a: string, w: string) => `${a === 'A' ? 'S' : 's'}aying ${w.toLowerCase()} `), all = line.match(/[^.?]+(?:[.?]+["”]?|$)\s*/g) ?? [line], keep = all.filter((s, i) => (!STILL.test(s) || /\{F\d/.test(s)) && !(i && /\b(?:going|go|be|being) without (?:it|them)[. ]*$/i.test(s) && s.split(' ').length < 9) && !(i && one && EMPTY.test(s.trim()) && !/\{F\d|["“]/.test(s))); if (!keep.length) return line;
   return keep.map((s) => { const m = s.match(/^(.*?),? (?:and|but|aur|y|e|et|und) ([^,]*?)([.]\s*)$/u); return m && STILL.test(m[2]) && !/\{F\d/.test(m[2]) ? m[1] + m[3] : s; }).join('').trim();
 }
-const SAME_HOUR = /(?<!\p{L})(?:(?:at |on )?(?:the |that |at )?(?:very )?same (?:hour|time)|(?:usi|ek hi) (?:waqt|samay|time)|(?:stessa ora|misma hora|mesma hora|même heure|gleichen zeit|zelfde (?:uur|tijd)|jam yang sama|saa (?:hiyo hiyo|ileile)|aynı saatte|parehong oras))(?!\p{L})/iu;
+const SAME_HOUR = /(?<!\p{L})(?:(?:at |on )?(?:the |that |at )?(?:very )?same (?:hour|time)|(?:usi|ek hi) (?:waqt|samay|time)|(?:stessa ora|misma hora|mesma hora|même heure|gleichen zeit|zelfde (?:uur|tijd)|jam yang sama|saa (?:hiyo hiyo|ileile)|aynı saatte|parehong oras|ugyanakkor|egyszerre))(?!\p{L})/iu;
 /** They named two things, and the line says "do it". */
 const DO_WHICH = /^\W*(?:if you (?:do|don['’]t)|if (?:so|not)|doing (?:it|so|this)|haan ho to|si lo haces|se fizer|si oui|wenn ja|se lo fai)(?!\p{L})/iu;
 /** A feeling that was told is not a cost to be weighed. In a sentence of its own it may stand. Beside a room to paint it becomes an item on a bill. */

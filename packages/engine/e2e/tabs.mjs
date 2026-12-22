@@ -11,7 +11,7 @@ const ctx = await playwright[kind].launchPersistentContext(mkdtempSync(join(tmpd
 const until = async (page, f, what, ms = 20_000) => { try { await page.waitForFunction(f, undefined, { timeout: ms }); } catch { throw new Error(`${what}. Status: ${JSON.stringify(await page.evaluate(() => [window.now, window.faults]))}`); } };
 const ready = (p) => until(p, () => window.now?.ready === true, 'never became ready'), open = async () => { const p = await ctx.newPage(); await p.goto(url); await ready(p); return p; };
 const rows = (p) => p.evaluate(() => window.rows()), pool = (p, m) => p.evaluate((x) => window.pool(x), m);
-const step = async (name, f) => { const at = Date.now(); try { const note = await f(); results.push(`ok    ${name}${note ? ` · ${note}` : ''} · ${Date.now() - at} ms`); } catch (e) { failed++; results.push(`FAIL  ${name}\n      ${String(e.message).slice(0, 700)}`); } };
+const step = async (name, f) => { const at = Date.now(); try { const note = await Promise.race([f(), new Promise((_, no) => setTimeout(no, 60_000, new Error('no end after a minute')))]); results.push(`ok    ${name}${note ? ` · ${note}` : ''} · ${Date.now() - at} ms`); } catch (e) { failed++; results.push(`FAIL  ${name}\n      ${String(e.message).slice(0, 700)}`); } };
 
 let a, b;
 await step('a first start is empty, says it is first, and keeps what is written', async () => { a = await open(); assert.equal((await a.evaluate(() => window.now)).first, true); assert.equal(await rows(a), 0); for (let i = 0; i < 5; i++) assert.ok((await a.evaluate((n) => window.write(`monsoon notes ${n}`), i)).ok); assert.equal(await rows(a), 5); });

@@ -17,8 +17,8 @@ try {
     await tell({ pools: out, last: true });
   } else if (n === 12) { await ready(); await tell({ rows: await window.rows() }); sessionStorage.setItem('back', '1'); history.back(); }
   else {
-    await ready(); if (n === 0) for (let i = 0; i < 5; i++) if (!(await window.write(`monsoon notes ${i}`)).ok) throw new Error('not written');
-    const back = n === 11 && sessionStorage.getItem('back'); await tell({ rows: await window.rows(), first: window.now.first, trouble: window.now.trouble, forgets: window.now.forgets, back: back ? 'drawn afresh' : undefined });
+    await ready(); const first = window.now.first; if (n === 0) for (let i = 0; i < 5; i++) if (!(await window.write(`monsoon notes ${i}`)).ok) throw new Error('not written');
+    const back = n === 11 && sessionStorage.getItem('back'); await tell({ rows: await window.rows(), first, trouble: window.now.trouble, forgets: window.now.forgets, back: back ? 'drawn afresh' : undefined });
     if (n === 11 && !back) addEventListener('pageshow', async (e) => { if (!e.persisted) return; await wait(300); await ready(); await tell({ rows: await window.rows(), back: 'the page the browser kept, with a new worker', workers: window.workers }); location.href = next(LAST); });
     if (n >= 5 && n < 10) { history.replaceState(null, '', next()); location.reload(); } else location.href = next(back ? LAST : n + 1);
   }

@@ -22,7 +22,7 @@ export const nothingYet = (start: Start, more: Partial<Status>): Status => ({ re
  */
 export function connect(first: Port): Engine & { move(to: Port | undefined): void; broken(s: Status): void } {
   interface Wait { ask: Ask; sent: boolean; done: (out: never) => void; fail: (e: Error) => void; step?: (t: Turn) => void }
-  let n = 0, port: Port | undefined, heard = false; const draws = new Map<number, { ask: Ask; draw: (out: never) => void }>(), waits = new Map<number, Wait>();
+  let n = 0, port: Port | undefined, heard = false, dead: Status | undefined; const draws = new Map<number, { ask: Ask; draw: (out: never) => void }>(), waits = new Map<number, Wait>();
   const hear = (from: Port) => (e: { data: unknown }) => {
     if (from !== port) return; heard = true;
     const m = e.data as Tell, wait = waits.get(m.n);
@@ -31,7 +31,7 @@ export function connect(first: Port): Engine & { move(to: Port | undefined): voi
     else { waits.delete(m.n); if (m.k === 'back') wait?.done(m.out as never); else wait?.fail(new Error(m.what)); }
   };
   const move = (to: Port | undefined) => {
-    port = to; heard = false;
+    port = to; heard = false; dead = undefined;
     // A command that was under way may have been written or not, so it is not sent twice. A sentence has an id, and the same id is one sentence.
     for (const [k, w] of waits) if (w.sent && (w.ask.k === 'run' || (w.ask.k === 'say' && !w.ask.id))) { waits.delete(k); w.fail(new Error('Stopped')); } else w.sent = false;
     if (!to) return;
@@ -39,11 +39,11 @@ export function connect(first: Port): Engine & { move(to: Port | undefined): voi
     for (const { ask } of draws.values()) to.postMessage(ask);
     for (const w of waits.values()) { w.sent = true; to.postMessage(w.ask); }
   };
-  const ask = <T>(make: (n: number) => Ask, step?: (t: Turn) => void) => new Promise<T>((done, fail) => { const k = ++n, m = make(k); waits.set(k, { ask: m, sent: !!port, done, fail, ...(step ? { step } : {}) }); port?.postMessage(m); });
-  const watching = (make: (n: number) => Ask, draw: (out: never) => void) => { const k = ++n, m = make(k); draws.set(k, { ask: m, draw }); port?.postMessage(m); return () => { if (draws.delete(k)) port?.postMessage({ k: 'stop', n: k } satisfies Ask); }; };
+  const ask = <T>(make: (n: number) => Ask, step?: (t: Turn) => void) => new Promise<T>((done, fail) => { if (dead) { fail(new Error('NotOpen')); return; } const k = ++n, m = make(k); waits.set(k, { ask: m, sent: !!port, done, fail, ...(step ? { step } : {}) }); port?.postMessage(m); });
+  const watching = (make: (n: number) => Ask, draw: (out: never) => void) => { const k = ++n, m = make(k); draws.set(k, { ask: m, draw }); if (dead && m.k === 'status') draw(dead as never); else port?.postMessage(m); return () => { if (draws.delete(k)) port?.postMessage({ k: 'stop', n: k } satisfies Ask); }; };
   move(first);
   const broken = (s: Status) => {
-    if (heard) return; for (const { ask, draw } of draws.values()) if (ask.k === 'status') draw(s as never);
+    if (heard) return; dead = s; for (const { ask, draw } of draws.values()) if (ask.k === 'status') draw(s as never);
     for (const [k, w] of waits) { waits.delete(k); w.fail(new Error('NotOpen')); }
   };
   return {

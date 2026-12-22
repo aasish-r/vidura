@@ -12,7 +12,7 @@ import type { Relay } from './relay.ts';
 import { waits } from './reply.ts';
 import type { Sql } from './sql.ts';
 import { sealedLine, turnsOf } from './turns.ts';
-import type { Ctx } from './views/types.ts';
+import type { Ctx, Place } from './views/types.ts';
 
 export interface Options {
   /** The life to start from. Left out: an empty one, or what `sql` holds. */
@@ -24,6 +24,8 @@ export interface Options {
   me?: Id;
   /** What only the place it runs in can know: that this window keeps nothing, or that records were lost. */
   about?(): Partial<Status>;
+  /** The kind of device, the others in the vault, and whether a paper key exists. Asked for each time something is drawn. */
+  place?(): Place;
   /** After each write to disk. */
   saved?(): void;
   /** Remove everything on this device and start again. */
@@ -69,7 +71,7 @@ export function createEngine(o: Options): Host {
   /** `at`: as it was when a sentence was said, for one that is read later. */
   const ctx = (at?: { day: Day; now: string }): Ctx => {
     const store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    return { s: store, w, f, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId };
+    return { s: store, w, f, place: o.place?.() ?? { kind: 'web' }, ...(o.sql ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId };
   };
   const turns = turnsOf({ ctx, change: (work) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.relay ? { relay: o.relay } : {}), ...(o.seal ? { seal: o.seal } : {}) }), said = new Set<Promise<unknown>>();
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -79,7 +81,8 @@ export function createEngine(o: Options): Host {
   /** Draw again only what really changed. Views are pure, so the same records and clock give the same text. */
   const refresh = () => {
     const c = ctx();
-    for (const w of watches) { const out = answer(c, w.view, w.input as never), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } }
+    // A page that cannot be drawn is a mistake of ours. It must not stop the other pages, or make a change look as if it had failed: it is thrown on its own, where it is seen.
+    for (const w of watches) try { const out = answer(c, w.view, w.input as never), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { queueMicrotask(() => { throw e; }); }
     if (statuses.size) { const s = status(c), key = canon(s); for (const x of statuses) if (key !== x.last) { x.last = key; x.draw(s); } }
   };
   const status = (c: Ctx): Status => {

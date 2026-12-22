@@ -246,7 +246,9 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       const m = 'm' in found ? found.m : undefined, marks = d.do === 'log' || d.do === 'done', day = marks ? (when.day && when.day < h.me.today ? when.day : h.me.today) : when.day;
       if (!m) {
         const left = leftOut(said), of = (o: { id: string; name: string }): Deed => ({ ...d, id: o.id, dose: o.name, what: o.name, ...(marks ? { do: 'log' as const, ...(left ? { left: true as const } : {}), when: { ...when, day } } : { when: d.do === 'drop' && !ended(said) ? { ...when, day: day ?? h.me.today } : when }) });
-        wonder(say('whichOne', {}, v), [...('ask' in found ? found.ask : []).map((o, i) => ({ key: `o${i + 1}`, label: o.name, deeds: [of(o)] })), { key: 'leave', label: say('leaveIt', {}, v) }]); continue;
+        // The hour that was heard is said back: a wrong one is seen here, before it is tapped.
+        const heard = when.at ? `${cap(whenText({ ...when, ...(day ? { day } : {}) }, h, v))}. ` : '';
+        wonder(`${heard}${say('whichOne', {}, v)}`, [...('ask' in found ? found.ask : []).map((o, i) => ({ key: `o${i + 1}`, label: o.name, deeds: [of(o)] })), { key: 'leave', label: say('leaveIt', {}, v) }]); continue;
       }
       const named = { id: m.id, dose: m.name, what: m.name };
       if (d.do === 'move') {

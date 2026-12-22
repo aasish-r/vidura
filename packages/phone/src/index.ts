@@ -32,8 +32,9 @@ export interface Phone {
   tile(): Promise<Exclude<Leave, 'no'>>;
   /** Shows the phone's own question about it. Once, and only after a yes to ours. */
   offerTile(): Promise<'added' | 'no' | 'cannot'>;
-  /** Puts a file where the person says, through the device's own sheet. closed: they closed the sheet. full: no room for all of it. After anything but 'saved' nothing of it is left there. */
-  save(file: { name: string; type: string; bytes: Bytes }): Promise<Saved>;
+  /** Puts a file where the person says, through the device's own sheet. closed: they closed the sheet. full: no room for all of it. stopped: they stopped it. half: it did not get there, and the place did not let the rest be taken away.
+   *  After anything but 'saved' and 'half' nothing of it is left there. `on`: so many bytes are there. */
+  save(file: { name: string; type: string; bytes: Bytes }, watch?: { on(done: number): void; stop: AbortSignal }): Promise<Saved>;
   /** The page of the device's settings where a no can be turned round. */
   settings(of: 'app' | 'reminders' | 'health' | 'screen'): Promise<void>;
   /** The last step of "Forget everything", after the engine's own. On the phone Android empties the app and closes it, so this never answers there. */
@@ -41,7 +42,7 @@ export interface Phone {
 }
 
 /** cannot: this device has no such sheet, and a browser keeps a download by itself. */
-export type Saved = 'saved' | 'closed' | 'full' | 'failed' | 'cannot';
+export type Saved = 'saved' | 'closed' | 'full' | 'stopped' | 'failed' | 'half' | 'cannot';
 /** database: the key of the encrypted database. Left out where the engine keeps its own, as in a browser. */
 export interface Start { opened: Opened; facts: number; database?: Bytes }
 /** How the app came to be open. listen: from the tile, and the microphone is already on. `go` is the agenda's own word, handed back. */

@@ -27,11 +27,13 @@ export type KeyStep =
   | { step: 'yes' } | { step: 'no' }                              // the digits are the same, or not. On the new device `yes` waits for the other one's yes
   | { step: 'remove'; id: string }                                // a lost device, or a way in that is not to be used again
   | { step: 'hear' }                                              // ask the server now, because somebody looks at what may have changed. The pages draw what came
+  | { step: 'keep'; kind: string; key: string }                   // of two that were sealed apart, this one is right. The other goes
+  | { step: 'afresh' }                                            // nothing opens what was sealed before (`Status.sealedGone`): begin a new lock. The old ones stay where they are
   | { step: 'show'; kind: string };                               // one sealed fact, for the eyes
 /** Every step, and whether it could change who can open the records. test/gate.test.ts tries each that does at a shut lock, so a new one has to be put here. */
 export const STEPS = {
-  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, enter: false, wait: false, stop: false,
-  passkey: true, paper: true, wrote: true, link: true, yes: true, remove: true, renew: true,
+  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, enter: false, wait: false, stop: false, keep: false,
+  passkey: true, paper: true, wrote: true, link: true, yes: true, remove: true, renew: true, afresh: true,
 } as const satisfies Record<KeyStep['step'], boolean>;
 export interface KeyBack {
   ok: boolean; line?: string;
@@ -42,6 +44,8 @@ export interface KeyBack {
   /** `first`: open the lock with `finger` before a passkey is made, or it would be made for nothing. */
   ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true };
   paper?: string; link?: string; secret?: string; digits?: string; side?: 'old' | 'new'; value?: string;
+  /** Two or more were sealed apart. `value` is missing where nothing opens one any more. */
+  values?: { key: string; value?: string }[];
 }
 
 export interface KeysOf {
@@ -55,8 +59,10 @@ export interface KeysOf {
   invite: { get(): string | undefined; set(code: string | undefined): void };
   /** This device is in a vault now, or something was let in or taken out. */
   changed(what: 'joined' | 'ring'): void;
-  /** One sealed fact. undefined: there is none. */
-  reveal(kind: string): Promise<string | undefined>;
+  /** One sealed fact, or all that were sealed apart. undefined: there is none. */
+  reveal(kind: string): Promise<Pick<KeyBack, 'value' | 'values' | 'line'> | undefined>;
+  /** This one of them is right. false: it is not there, or does not open. */
+  settle(kind: string, key: string): Promise<boolean>;
   /** The newest thing another device wrote, ready to say. */
   upTo(): string;
   nameOf(id: Id): string;
@@ -157,7 +163,9 @@ export function keysOf(o: KeysOf) {
         o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? L.keys.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: L.keys.sealedLeft };
       }
       case 'hear': { await v.go(); return { ok: true }; }
-      case 'show': { const { half } = account; try { const value = await o.reveal(s.kind); return value === undefined ? { ok: false } : { ok: true, value }; } catch (e) { if (half && e instanceof Shut) return { ok: false, need: 'finger', line: L.keys.withoutSealed }; throw e; } finally { shut(v); } }
+      case 'keep': { try { return await o.settle(s.kind, s.key) ? { ok: true, line: L.keys.chosen } : { ok: false, line: L.keys.sealedLost }; } finally { shut(v); } }
+      case 'afresh': { try { await account.sealAnew(); } finally { shut(v); } o.changed('ring'); void v.go(); return account.sealedGone ? { ok: false, line: L.keys.failed } : { ok: true, line: L.keys.begunAfresh }; }
+      case 'show': { const { half } = account; try { const got = await o.reveal(s.kind); return got ? { ok: true, ...got } : { ok: false }; } catch (e) { if (half && e instanceof Shut) return { ok: false, need: 'finger', line: L.keys.withoutSealed }; throw e; } finally { shut(v); } }
     }
   }
   return {

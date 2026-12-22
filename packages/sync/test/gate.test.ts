@@ -176,3 +176,11 @@ test('what changed while the line to a device was down is heard with the first w
   const { a, other } = await scene(true, true), heard: (number | undefined)[] = []; await other.refresh(); let hush = other.listen((_, ring) => { heard.push(ring); }); await a.askPaper(); assert.equal(heard.at(-1), a.lock.ring.n); hush();
   await a.stopPaper(); assert.notEqual(heard.at(-1), a.lock.ring.n); hush = other.listen((_, ring) => { heard.push(ring); }); await new Promise((r) => { setImmediate(r); }); assert.equal(heard.at(-1), a.lock.ring.n); assert.ok(a.lock.ring.n > other.lock.ring.n); hush();
 });
+test('a browser in which nothing opens the sealed values any more begins a new lock with the key on paper, and only with it', async () => {
+  const { t, a, paper, key } = await scene(true, true), pass = a.holders.find((h) => h.kind === 'passkey')!.id; assert.equal(a.sealedGone, false); await a.askPaper(); t.time += 3 * DAY + 900_000; const next = await a.newPaper(); await a.wroteDown(); await a.unlock(next); await a.remove([pass]); a.shut();
+  // The second device of the scene is a phone that has a key of its own to them, so not all is lost before it goes too.
+  assert.equal(a.sealedGone, false); await a.sealAnew(); await a.unlock(next); await a.remove([a.holders.find((h) => h.kind === 'device' && !h.me)!.id]); a.shut(); assert.equal(a.sealedGone, true);
+  const now = () => encode([t.rings.vault.changes, t.rings.sealed.changes].map((r) => r.map((c) => c.sig))), before = now(); await assert.rejects(a.sealAnew(), Shut); await a.unlock(paper); await assert.rejects(a.sealAnew(), Shut); assert.equal(await a.unlock(key.answer()), false); await assert.rejects(a.sealAnew(), Shut); assert.deepEqual(now(), before);
+  assert.equal(await a.unlock(next), true); await a.sealAnew(); assert.equal(a.sealedGone, false); a.shut(); await assert.rejects(a.sealed(), Shut); assert.equal(await a.unlock(next), true); await a.sealed(true); assert.deepEqual(kinds(a), ['device', 'paper']);
+  const phone = await t.open(new Phone()); await phone.enterWithPaper(next); assert.equal(phone.opensSealed, true, 'whoever comes in with that key opens them too');
+});

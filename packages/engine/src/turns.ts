@@ -13,7 +13,7 @@ import { earlier, look, named, notFor } from './look.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
 import { anySent, CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
-import { sealedAt } from './sealed.ts';
+import { sealedAt, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 import { faultOf } from './fault.ts';
 import { kept as keeps, together, without as less } from './went.ts';
@@ -25,7 +25,7 @@ export interface Told {
   /** Refuses by itself while words may not leave: see `Host`. */
   relay?: Relay; locale: string; zone: string;
   /** What is to be stored for it. 'finger': the lock has to be opened first. 'none': there is no lock here. */
-  seal(kind: string, value: string, anew?: boolean): Promise<{ locked?: string } | 'finger' | 'lost' | 'none'>;
+  seal(kind: string, value: string, anew?: boolean): Promise<{ locked?: string } | 'finger' | 'lost' | 'none' | 'offline'>;
   /** Is there a lock here at all? Only then is it offered. */
   canSeal(): boolean;
   /** May words go to a model now? */
@@ -152,11 +152,12 @@ export function turnsOf(o: Told): Turns {
       const held = caught.get(id); if (key !== 'seal' && key !== 'forget') return { ok: false };
       if (key === 'seal' && held) {
         // One came in from another device, or on the Sealed page, after this was asked: ask again.
+        if (sealedValues(o.ctx().s, held.kind).length > 1) return { ok: false, line: L.keys.twoFirst(SEALS[held.kind]) };
         if (!held.over && sealedAt(o.ctx().s, held.kind).thing?.sealed) { held.over = true; const line = L.sealedAlready(SEALS[held.kind]); write(id, { ...r, question: { text: line, options: [{ key: 'seal', label: L.takePlace }, { key: 'forget', label: L.forgetNumber }] } }); return { ok: false, taken: true, line }; }
         const got = await o.seal(held.kind, held.value, held.anew).catch(() => 'none' as const); if (got === 'finger') return { ok: false, need: 'finger' };
         // Nothing opens what was sealed before. Starting again needs a yes of its own.
         if (got === 'lost') { held.anew = true; const line = L.keys.sealAnew; write(id, { ...r, question: { text: line, options: [{ key: 'seal', label: L.takePlace }, { key: 'forget', label: L.forgetNumber }] } }); return { ok: false, taken: true, line }; }
-        if (got === 'none') return { ok: false, line: L.noLock };
+        if (got === 'none') return { ok: false, line: L.noLock }; if (got === 'offline') return { ok: false, line: L.keys.offline };
         o.change((c) => c.s.commit(c.w.me, [sealedLine(c, held.kind, got.locked)], { from: id }));
       }
       caught.delete(id); const line = key === 'seal' ? held ? L.isSealed : L.sayAgain : L.numberGone; write(id, { state: 'done', line }); return { ok: true, line };

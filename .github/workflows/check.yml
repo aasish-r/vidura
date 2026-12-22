@@ -17,7 +17,20 @@ jobs:
       - uses: ./.github/actions/packages
       - run: npm run types
       - run: npm run lint -- --diagnostic-level=error
-      - run: npm test
       - run: npm run test:workers
       - name: Take one protection away at a time, and expect its test to fail
         run: node tools/safe/breaks.mjs
+  # Every file of `npm test`, dealt out to four machines. Together they run what one ran before, as often as before.
+  tests:
+    # A pull request from one of our own branches was tested where it was written. One from outside was not.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      # The share goes before the files: Node takes no notice of it behind them.
+      - run: npm test
+        env: { SHARD: '${{ matrix.share }}/4' }

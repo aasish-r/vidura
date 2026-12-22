@@ -60,6 +60,7 @@ const BREAKS = [
   ['under a finger the dimmed page can be pressed behind the examples', 'src/app.tsx', ' inert={faded} ', ' ', ' Say$'],
   ['Tab does not get past the say bar', 'src/app.tsx', 'byKeys.value = true', 'byKeys.value = false', 'Tab leads from the say bar', 'chromium-laptop'],
   ['the examples stay open over the page somebody went on to', 'src/app.tsx', "if (open) uncover();", '', 'going on by Tab closes', 'chromium-laptop'],
+  ['on a phone the dimmed page can be touched behind the examples', 'src/app.tsx', 'inert={faded} ', '', ' Say$'],
   ['the Undo of one week stands under another', 'src/screens/week/week.tsx', '<Movable key={v.days[0].day} v={v} />', '<Movable v={v} />', 'gone when another week is opened', 'chromium-laptop'],
   ['the list of the week is wider than a small phone', 'src/look/screens.css', "[data-text='large'] .week-list .time { white-space: normal; }", '', 'text at 200% on a small phone'],
   ['a name in the week is cut through the middle of a line', 'src/look/screens.css', 'max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }', '-webkit-line-clamp: none; display: block; }', 'names in the week are whole lines'],
@@ -161,7 +162,8 @@ const BREAKS = [
   ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
   ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && <div", '{false && <div', 'stands under the first sentence'],
   ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
-  ['a file that found no room is called saved', '../../packages/phone/src/android.ts', "=== 'full' ? 'full' : 'failed')", "=== 'full' ? 'saved' : 'failed')", 'goes where the person says'],
+  ['a file that found no room is called saved', '../../packages/phone/src/android.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'goes where the person says'],
+  ['a long save says nothing', 'src/screens/say/turn.tsx', '<Saving />', '', 'says how far it is'],
   ['every sentence counts as spoken', 'src/say/draft.ts', 'if (heard) spoke();', 'spoke();', 'typed ones do not count'],
   ['an offer is not remembered', 'src/parts/offer.tsx', "void note({ do: 'offered', key: o.key, how }); };", 'void how; };', 'on an iPhone in Safari'],
   ['the answer to an offer is read aloud twice', 'src/parts/offer.tsx', '<p>{answered.value}</p>', '<p role="status">{answered.value}</p>', 'on an iPhone in Safari'],
@@ -183,6 +185,7 @@ const BREAKS = [
   ['the page never says that a key was asked for', 'src/screens/keys/asked.tsx', 'if ((!line && !said.value) || seen.value', 'if ((line && !said.value) || seen.value', 'somebody at an open browser', 'world'],
   ['a passkey is made before the lock is open', 'src/lock.ts', 'if (ask.first && !opened) return', 'if (ask.first && opened) return', 'a passkey beside a key on paper', 'world'],
   ['the bell shows nobody who came', 'src/screens/bell/bell.tsx', '{v?.told && <section', '{v?.told && !v && <section', 'before anybody confirms it', 'world'],
+  ['two that were sealed apart look like one', 'src/screens/keys/sealed.tsx', 'if (r.apart) return (', 'if (r.apart && !v) return (', 'of the same kind while apart', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 

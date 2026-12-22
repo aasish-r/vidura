@@ -137,11 +137,11 @@ class Filing {
   }
   /** Taken, or left out: a plain record of what the person says happened. True when it was one of the doses, or a medicine for when it is needed. */
   private dose(x: Deed): boolean {
-    const { c } = this, w = x.when, day = this.lived(x), all = this.waiting(x.dose!, day), names = (hs: Happening[]) => new Set(hs.map((h) => fold(doseName(c.s, h)))).size, due = all.filter((h) => (h.when.start ?? h.when.day) <= c.now);
-    // Which one was not said. One alone can be meant, or nothing is marked, which is the safe side.
-    const hs = x.dose ? all : x.what === 'it' || names(all) > 1 ? names(due) === 1 ? due : [] : all, h = this.nearest(hs, w.at);
+    const { c } = this, w = x.when, day = this.lived(x), all = this.waiting(x.dose!, day);
+    // Which one it is was decided before it came here. With no name nothing is marked, which is the safe side.
+    if (!x.dose) return false; const h = this.nearest(all, w.at);
     if (h) { this.change(x.left ? [{ ...h, state: 'skipped' }] : ticked(c, h.id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: wall(day, w.at) } } : r)); return true; }
-    const line = x.dose ? [...this.d.things()].find((t) => t.role === 'line' && isDose(c.s, t) && t.state !== 'dropped' && sameDose(t.name, x.dose!)) : undefined; if (x.left || !line || this.hours(x.dose!).some((t) => !t.rule!.until || t.rule!.until >= day)) return false;
+    const line = [...this.d.things()].find((t) => t.role === 'line' && isDose(c.s, t) && t.state !== 'dropped' && sameDose(t.name, x.dose!)); if (x.left || !line || this.hours(x.dose!).some((t) => !t.rule!.until || t.rule!.until >= day)) return false;
     this.put(this.hap({ text: line.name, state: 'done', effects: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }], when: { day, ...(w.at ? { start: wall(day, w.at) } : day === c.today ? { start: c.now } : {}) } })); return true;
   }
   private event(x: Deed): void {

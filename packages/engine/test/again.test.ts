@@ -46,7 +46,7 @@ test('for any record: what is said again is kept, its old words are gone, and ev
   await fc.assert(fc.property(fc.constantFrom('address', 'reads:calendar', 'plan:x', 'sleep', 'known-7'), fc.integer({ min: 1, max: 4 }), fc.integer({ min: 0, max: 1e6 }), (id, times, seed) => {
     let t = NOW; const a = new Store('a', () => ++t), b = new Store('b', () => t), note = (n: number): Rec => ({ id, role: 'note', name: `word${n}`, by: 'me', via: 'said', made: '2026-12-17T10:00' }), all = [a.commit('me', [note(0)])];
     for (let n = 1; n <= times; n++) { all.push(a.forget(a.get(id)!.id, 'me')); assert.equal(a.get(id), undefined); const c = a.commit('me', [note(n)]); assert.ok(c.ops.length); all.push(c); assert.equal(a.find(id)!.name, `word${n}`); }
-    let k = seed; for (const c of all.map((c) => ({ c, k: (k = (k * 48271 + 11) % 2147483647) })).sort((x, y) => x.k - y.k)) b.receive(structuredClone(c.c));
+    let k = seed; const next = () => { k = (k * 48271 + 11) % 2147483647; return k; }; for (const c of all.map((c) => ({ c, k: next() })).sort((x, y) => x.k - y.k)) b.receive(structuredClone(c.c));
     assert.equal(b.find(id)!.name, `word${times}`); assert.deepEqual([...b.recs].sort(), [...a.recs].sort()); for (let n = 0; n < times; n++) assert.ok(!JSON.stringify([a.snapshot(), [...a.log.values()], b.snapshot(), [...b.log.values()]]).includes(`"word${n}"`), `word${n}`);
   }));
 });

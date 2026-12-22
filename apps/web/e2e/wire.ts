@@ -15,10 +15,10 @@ export async function wire(page: Page, played: Played = {}): Promise<Went> {
     const viewOf = new Map<number, string>();
     globalThis.Worker = class extends Worker {
       /** The page listens in two places, and each hears a message once. */
-      private hearers?: ((e: MessageEvent) => void)[];
+      private hearers: ((e: MessageEvent) => void)[] = [];
       override addEventListener(kind: string, f: EventListenerOrEventListenerObject) {
         if (kind !== 'message') { super.addEventListener(kind, f); return; }
-        const hear = f as (e: MessageEvent) => void; (this.hearers ??= []).push(hear);
+        const hear = f as (e: MessageEvent) => void; this.hearers.push(hear);
         super.addEventListener('message', (e) => {
           const m = (e as MessageEvent).data as { k: string; n: number; out?: object }, over = m.k === 'draw' && played.views?.[viewOf.get(m.n) ?? ''];
           hear(over ? { data: { ...m, out: { ...m.out, ...over } } } as MessageEvent : e as MessageEvent);
@@ -30,7 +30,7 @@ export async function wire(page: Page, played: Played = {}): Promise<Went> {
         if (m.k === 'run') tell({ run: m.c!.do });
         const out = m.k === 'run' ? played.run?.[m.c!.do] : m.k === 'keys' ? played.keys?.[m.s!.step] : undefined;
         if (out === 'never') return;
-        if (out) setTimeout(() => { for (const hear of this.hearers!) hear({ data: { k: 'back', n: m.n, out } } as MessageEvent); }, 20); else super.postMessage(m);
+        if (out) setTimeout(() => { for (const hear of this.hearers) hear({ data: { k: 'back', n: m.n, out } } as MessageEvent); }, 20); else super.postMessage(m);
       }
     } as typeof Worker;
   }, played);

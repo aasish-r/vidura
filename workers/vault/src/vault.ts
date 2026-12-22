@@ -6,7 +6,7 @@ import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, roomFor, spendOf, takeFold, takePush, takeRings } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, roomFor, spendOf, takeFold, takePush, takeRings } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
@@ -70,7 +70,7 @@ export class Vault extends DurableObject<Env> {
     if (!member) return 'proof';
     return this.ctx.storage.transactionSync(() => {
       const now = Date.now();
-      if (!this.ring(0)?.members.has(member)) return 'unknown';       // taken out while the signature was being checked
+      const ring = this.ring(0); if (!ring?.members.has(member) || over(ring, member, now)) return 'unknown';       // taken out while the signature was being checked, or not confirmed in time
       if (this.rows('SELECT 1 FROM session WHERE used = ?', buf(used)).length) return 'proof';
       // One holder may have a few sessions, for two tabs. Never drop one whose challenge could still be tried again.
       this.sql.exec(`DELETE FROM session WHERE since < ? OR (since < ? AND member = ? AND keep NOT IN
@@ -83,7 +83,7 @@ export class Vault extends DurableObject<Env> {
   private who(keep: ArrayBuffer): Who {
     const s = this.made ? this.rows<{ member: string; since: number }>('SELECT member, since FROM session WHERE keep = ?', keep)[0] : undefined;
     const ring = s && s.since + TIMES.session > Date.now() ? this.ring(0) : null, member = ring?.members.get(s!.member);
-    if (!s || !ring || !member) throw new Status(401);
+    if (!s || !ring || !member || over(ring, member.id, Date.now())) throw new Status(401);
     return { member, dev: ring.joined.get(member.id)! };
   }
 
@@ -417,5 +417,5 @@ export class Vault extends DurableObject<Env> {
   }
 }
 
-/** The wrapped keys are in the changes themselves. The kept state needs only who is in, the head, the epoch, and who waits for a key on paper. */
-export const slim = (r: Ring): Ring => ({ ...r, heads: [], wraps: {}, prevKeys: {}, since: new Map(), told: [] });
+/** The wrapped keys are in the changes themselves. The kept state needs only who is in, the head, the epoch, who waits for a key on paper, and since when a holder is in. */
+export const slim = (r: Ring): Ring => ({ ...r, heads: [], wraps: {}, prevKeys: {}, told: [] });

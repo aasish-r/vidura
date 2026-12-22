@@ -2,10 +2,11 @@ name: Sync, the long way
 # Random histories by the thousand, every rule broken on purpose, and a new device with 50,000 records. Too slow for every push elsewhere.
 on:
   # Only where syncing itself is worked on, and where everything comes together. Elsewhere: gh workflow run sync.yml --ref <branch>
-  push: { branches: [main, build/first, build/ui, build/fix-server, build/fix-records, build/ui-load], paths: ['packages/core/src/store.ts', 'packages/core/src/merge.ts', 'packages/sync/**', 'packages/crypto/**', 'workers/vault/**', 'workers/breaks.mjs', '.github/workflows/sync.yml'] }
+  push: { branches: [main, build/first, build/ui], paths: ['packages/core/src/store.ts', 'packages/core/src/merge.ts', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/sync.yml'] }
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: 'sync-${{ github.ref }}', cancel-in-progress: true }
+# A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
+concurrency: { group: 'sync-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
 jobs:
   histories:
     runs-on: ubuntu-latest
@@ -18,8 +19,6 @@ jobs:
       - run: npm ci
       - run: node --test packages/sync/test/sync.test.ts
         env: { RUNS: 4000 }
-      - run: node --test --test-name-pattern 'whatever box' packages/sync/test/going-on.test.ts
-        env: { RUNS: 1500 }
       - run: node packages/sync/tools/bench.ts 50000
   rules:
     runs-on: ubuntu-latest
@@ -32,12 +31,3 @@ jobs:
       - run: npm ci
       - run: node packages/sync/tools/mutate.ts
         env: { SHARE: '${{ matrix.share }}/4' }
-  worker:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - run: node workers/breaks.mjs

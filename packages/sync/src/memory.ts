@@ -6,7 +6,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Seat, type Spent, boxSum, goodEndpoint, isRepeat, roomFor, spendOf, takeFold, takePush, takeRings } from './server.ts';
+import { type Allowance, type Changes, type Seat, type Spent, boxSum, goodEndpoint, isRepeat, over, roomFor, spendOf, takeFold, takePush, takeRings } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -67,7 +67,7 @@ export class MemoryServer {
   }
   #signedIn(token: string | undefined): Who {
     const t = token ? sessionOf(this.secret, token) : null, space = t && this.spaces.get(b64(t.vault)), s = space?.sessions.get(b64(t!.keep)), member = s && space?.rings.vault.ring?.members.get(s.member);
-    if (!t || !space || !s || !member || s.since + TIMES.session <= this.now()) throw new SignedOut('sign in again');
+    if (!t || !space || !s || !member || over(space.rings.vault.ring!, member.id, this.now()) || s.since + TIMES.session <= this.now()) throw new SignedOut('sign in again');
     return { space, id: t.vault, member, keep: t.keep };
   }
   async handle(call: Call, bytes: Bytes, o: { token?: string; proof?: string; address?: string } = {}): Promise<object> {
@@ -112,7 +112,7 @@ export class MemoryServer {
         if (![...ring.members.values()].some((m) => m.sign === b64(key))) return { no: 'unknown' };
         const m = await signInOk(ring, this.host, vault, key, challenge, sig);
         if (!m) return { no: 'proof' };
-        if (!s.rings.vault.ring!.members.has(m.id)) return { no: 'unknown' };
+        if (!s.rings.vault.ring!.members.has(m.id) || over(s.rings.vault.ring!, m.id, now)) return { no: 'unknown' };
         // One holder may have a few sessions, for two tabs. The oldest go.
         const old = [...s.sessions].filter(([, x]) => x.member === m.id).sort(([, a], [, b]) => b.since - a.since).slice(2);
         for (const [k, x] of [...s.sessions]) if (x.since < now - TIMES.session || (old.some(([o]) => o === k) && x.since < now - TIMES.challenge)) s.sessions.delete(k);

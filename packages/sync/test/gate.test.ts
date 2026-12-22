@@ -30,7 +30,7 @@ const kinds = (a: Account) => a.holders.map((h) => h.kind + (h.unsure ? '?' : ''
 async function scene(web: boolean, sealed: boolean): Promise<Scene> {
   const t = new Town(), seeds = web ? new Browser() : new Phone(), store = new MemoryStore(), first = await t.open(seeds, store), key = new Key(); await first.begin(t.server.invite());
   const paper = await first.newPaper(); await first.wroteDown(); await first.unlock(paper); await first.addPasskey(key); if (sealed) await first.sealed(true);
-  const other = await t.open(new Phone()); await other.enterWithPaper(paper); await first.unlock(paper); const left = await first.newPaper(); t.time += DAY;
+  const other = await t.open(new Phone()); await other.enterWithPaper(paper); await first.unlock(paper); const left = await first.newPaper(); t.time += DAY / 2;       // the next day by UTC, with new room for newcomers, and the unconfirmed key is still good
   return { t, a: await t.open(seeds, store), seeds, store, other, key, paper, left };
 }
 
@@ -142,4 +142,21 @@ test('who came and who went is on every device, with the hour each of them heard
   const { t, a, other, paper } = await scene(false, true); t.time += DAY; await a.remove([a.holders.find((h) => h.kind === 'passkey')!.id]); const at = t.time; t.time += 2 * DAY; await other.refresh(); const line = other.told.at(-1)!;
   assert.deepEqual([line.did, line.who.map((x) => x.kind), line.by.id], ['remove', ['passkey'], mine(a)]); assert.ok(at - line.at < 900_000 && line.heard === t.time); assert.deepEqual(other.told.map((x) => x.n), a.told.map((x) => x.n));
   const late = await t.open(new Browser()); await late.enterWithPaper(paper); assert.deepEqual(late.told.slice(0, -1).map((x) => x.n), a.told.map((x) => x.n)); assert.equal(late.told.at(-2)!.heard, line.at);
+});
+test('a new key that nobody confirms: it lets a device in for a day, that is said everywhere, and then it ends by the clock of the server, with whatever it signed in', async () => {
+  const { t, a, other, paper } = await scene(false, true); t.time += DAY; await a.finish(); assert.deepEqual(kinds(a).filter((k) => k.startsWith('paper')), ['paper'], 'the one from yesterday is gone, and any device takes it away'); assert.equal(a.told.at(-1)!.lapsed, true);
+  const next = await a.newPaper(); await other.refresh(); const line = other.holders.find((h) => h.unsure)!; assert.equal(line.until! - line.since, DAY, 'listed on another device from the first moment'); assert.equal(other.told.at(-1)!.did, 'add');
+  const guest = await t.open(new Browser()); assert.equal(await guest.enterWithPaper(next), true); await other.refresh(); assert.deepEqual([other.told.at(-1)!.did, other.told.at(-1)!.by.kind, other.told.at(-1)!.who[0].kind], ['add', 'paper', 'device'], 'its first use too'); assert.deepEqual(kinds(other).filter((k) => k.startsWith('paper')), ['paper', 'paper?'], 'and it confirmed nothing');
+  // Nobody has taken it out yet: the server itself lets it in no more.
+  t.time += DAY + 900_000; const late = await t.open(new Browser()); await assert.rejects(late.enterWithPaper(next), (e) => e instanceof Refused && e.why === 'unknown'); await assert.rejects(a.wroteDown()); await other.finish(); assert.ok(!other.holders.some((h) => h.unsure)); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true);
+});
+test('the only key on paper does not end by itself while nothing else opens the vault: it may be all that somebody has', async () => {
+  const t = new Town(), a = await t.open(new Phone()); await a.begin(t.server.invite()); const paper = await a.newPaper(); assert.equal(a.holders.at(-1)!.until, undefined); t.time += 30 * DAY; await a.finish(); assert.deepEqual(kinds(a), ['device', 'paper?']); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true);
+});
+test('a device whose clock is a day wrong, either way: its changes carry the hour of the server, and no wait and no day is shorter for it', async () => {
+  for (const off of [DAY, -DAY]) {
+    const t = new Town(), a = await Account.open({ store: new MemoryStore(), seeds: new Browser(), transport: t.server.transport(), host: 'app.example', now: () => t.time + off }); await a.begin(t.server.invite());
+    const paper = await a.newPaper(); await a.wroteDown(); assert.ok(Math.abs(a.now() - t.time) < 1000, 'put right by the first answer'); assert.ok(Math.abs(a.holders.find((h) => h.kind === 'paper')!.since - t.time) <= 900_000);
+    await a.askPaper(); assert.ok(Math.abs(a.asked!.from - t.time - 3 * DAY) <= 900_000); t.time += 2 * DAY + DAY / 2; await assert.rejects(a.newPaper(), Shut); t.time += DAY; await a.newPaper(); await a.wroteDown(); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false);
+  }
 });

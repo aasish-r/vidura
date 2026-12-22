@@ -71,7 +71,7 @@ test('a paper key comes back once, opens a new device, and a wrong one says what
   assert.equal((await status(b)).sync, 'none'); await ok(b, { step: 'enter', paper: paper!.toLowerCase().replaceAll('-', ' ') }); await round(b); assert.deepEqual(await notes(b), ['Said before the invite']);
 });
 test('the page asks for two things at once when it opens: the link begun in one of them is known to the yes', async () => {
-  const { t, a } = await begun(); await paperKey(a); const b = t.device('Laptop'), secret = (await ok(a, { step: 'code' })).secret!, other = ok(a, { step: 'link', secret });
+  const { t, a } = await begun(), paper = await paperKey(a); await touchPaper(a, paper); const b = t.device('Laptop'), secret = (await ok(a, { step: 'code' })).secret!, other = ok(a, { step: 'link', secret });
   await Promise.all([ok(b, { step: 'link', secret }), ok(b, { step: 'ask' }), other]); const [, y] = await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]); assert.match(y.line!, /You are in/);
 });
 test('what was said a moment ago is said to be waiting, until the server has it', async () => {
@@ -90,10 +90,10 @@ test('in, but the records have not come: nothing here says that there is nothing
 });
 test('six digits: the same on both, nothing before both said yes, and a no opens nothing', async () => {
   const { t, a } = await begun(), b = t.device('Laptop'); assert.match((await step(a, { step: 'link', secret: (await ok(a, { step: 'code' })).secret! })).line!, /First make a key on paper/);
-  await paperKey(a); const code = await ok(b, { step: 'code' }), secret = code.secret!; assert.equal(code.link, `https://app.example/link#${secret}`);
+  const paper = await paperKey(a); assert.equal((await step(a, { step: 'link', secret: (await ok(a, { step: 'code' })).secret! })).need, 'finger', 'a second device is let in with the lock, and not without'); await touchPaper(a, paper); const code = await ok(b, { step: 'code' }), secret = code.secret!; assert.equal(code.link, `https://app.example/link#${secret}`);
   const [old, fresh] = await Promise.all([ok(a, { step: 'link', secret }), ok(b, { step: 'link', secret })]); assert.match(old.digits!, /^\d{3} \d{3}$/); assert.equal(old.digits, fresh.digits); assert.deepEqual([old.side, fresh.side], ['old', 'new']);
   await ok(a, { step: 'no' }); assert.equal((await step(a, { step: 'yes' })).ok, false); assert.equal((await a.e.once('devices', {})).devices.length, 1); await ok(b, { step: 'no' });
-  const again = (await ok(a, { step: 'code' })).secret!; await Promise.all([ok(a, { step: 'link', secret: again }), ok(b, { step: 'link', secret: again })]); const [x, y] = await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]);
+  await touchPaper(a, paper); const again = (await ok(a, { step: 'code' })).secret!; await Promise.all([ok(a, { step: 'link', secret: again }), ok(b, { step: 'link', secret: again })]); const [x, y] = await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]);
   assert.match(x.line!, /It is in/); assert.match(y.line!, /You are in/); await round(a, b); assert.deepEqual(await notes(b), ['Said before the invite']);
 });
 test('a lost device is shut out: it fetches nothing more, says so, and can still be emptied', async () => {
@@ -211,9 +211,9 @@ test('a server that hides a box, swaps two, or sends one twice is found out: the
   }
 });
 test('a key on paper counts from the moment she says that she has it, and not before; the old one works until then', async () => {
-  const { t, a } = await begun(), first = (await ok(a, { step: 'paper' })).paper!; await round(a); assert.equal((await status(a)).alone, true); assert.notEqual((await a.e.once('recovery', {})).state, 'kept'); assert.match((await a.e.once('devices', {})).line!, /only device that can open/); assert.deepEqual((await a.e.once('devices', {})).ways, []);
+  const { t, a } = await begun(), first = (await ok(a, { step: 'paper' })).paper!; await round(a); assert.equal((await status(a)).alone, true); assert.notEqual((await a.e.once('recovery', {})).state, 'kept'); assert.match((await a.e.once('devices', {})).line!, /only device that can open/); assert.deepEqual((await a.e.once('devices', {})).ways.map((w) => [w.name, w.note, w.go]), [['Key on paper', 'Not confirmed yet. Since today', { to: 'device', id: (await a.e.once('devices', {})).ways[0].id }]]);
   await ok(a, { step: 'wrote' }); assert.equal((await status(a)).alone, undefined); assert.equal((await a.e.once('recovery', {})).state, 'kept');
-  const next = (await ok(a, { step: 'paper' })).paper!, b = t.device('Firefox'), c = t.device('Safari'); await ok(b, { step: 'enter', paper: first });
+  assert.equal((await step(a, { step: 'paper' })).need, 'finger'); await touchPaper(a, first); const next = (await ok(a, { step: 'paper' })).paper!, b = t.device('Firefox'), c = t.device('Safari'); await ok(b, { step: 'enter', paper: first });
   a.d.cut = true; await ok(a, { step: 'wrote' }); a.d.cut = false; await round(a, b); assert.equal((await step(c, { step: 'enter', paper: first })).ok, false, 'written down in a lift: done with the next round'); await ok(c, { step: 'enter', paper: next });
 });
 test('one piece of the copy does not open: the copying stops and that is said, she says go on, and everything else is there', async () => {

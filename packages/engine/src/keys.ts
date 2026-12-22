@@ -121,7 +121,7 @@ export function keysOf(o: KeysOf) {
       case 'renew': { try { await account.renew(true); } finally { shut(v); } o.changed('joined'); await v.go(); return { ok: true, line: L.keys.renewed }; }
       case 'wrote': {
         // Without a connection it is remembered, and done with the next round.
-        try { await account.wroteDown(); } catch (e) { if (!(e instanceof Offline || e instanceof Resting)) throw e; }
+        try { await account.wroteDown(); } catch (e) { if (e instanceof Refused && e.why === 'unknown') return { ok: false, line: L.keys.tooLate }; if (!(e instanceof Offline || e instanceof Resting)) throw e; }
         o.changed('ring'); void v.go(); return { ok: true };
       }
       case 'goOn': return await v.goOn() ? { ok: true, line: L.keys.wentOn } : { ok: false, line: L.keys.failed };

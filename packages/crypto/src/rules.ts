@@ -45,8 +45,8 @@ export type Ring = {
   told: Told[]
 }
 type Who = { id: string; kind: Kind }
-/** `lock`: what was touched or typed for it. `first`: nothing but one device opened the ring yet, so there was no lock to ask for. */
-export type Told = { n: number; at: number; did: 'add' | 'remove' | 'ask' | 'stop'; who: Who[]; by: Who; lock?: Kind; first?: true; waited?: true }
+/** `lock`: what was touched or typed for it. `lapsed`: nobody confirmed it. `first`: nothing but one device opened the ring yet, so there was no lock to ask for. */
+export type Told = { n: number; at: number; did: 'add' | 'remove' | 'ask' | 'stop'; who: Who[]; by: Who; lock?: Kind; first?: true; waited?: true; lapsed?: true }
 /** A signature the caller must check before believing the step. Split out so that a device can use noble and the server the runtime's own Ed25519. */
 export type Proof = { pub: Bytes; msg: Bytes; sig: Bytes; why: string }
 
@@ -81,7 +81,7 @@ export const ownerId = (id: string): string => id.split('+')[0]
 export const BARE = '~'
 export const isBare = (id: string): boolean => id.startsWith(BARE)
 /** Quarter hours. A key that was asked for waits three days. Made within a week after that, or it has to be asked for again. */
-export const QUARTER = 900_000, WAIT = 3 * 96, LAPSE = 10 * 96
+export const QUARTER = 900_000, WAIT = 3 * 96, LAPSE = 10 * 96, UNSURE = 96
 export const quarter = (ms: number): number => Math.floor(ms / QUARTER)
 /** What a passkey or a key on paper signs when it stands behind a change: this change, at this place in this ring, and nothing else. */
 export const lockMsg = (op: Exclude<Op, { kind: 'genesis' }>): Bytes => {
@@ -91,9 +91,10 @@ export const lockMsg = (op: Exclude<Op, { kind: 'genesis' }>): Bytes => {
 /**
  * What a browser may do alone. Whoever sits at an open one can use its key without being asked for anything. So once something else opens the ring too, a
  * browser changes who can open it only with that lock's signature. Without it, it may ask, stop, confirm, end the keys on paper that a confirmed one
- * replaces, and make the key that has waited. The server and every device run this, so a changed page gains nothing.
+ * replaces, take away one that has lapsed, and make the key that has waited. The server and every device run this, so a changed page gains nothing.
  */
 const alone = (r: Ring, op: Exclude<Op, { kind: 'genesis' }>): boolean => {
+  if (op.kind === 'remove' && op.ids.every((i) => lapsed(r, i, op.at))) return true
   if (op.kind === 'ask' || op.kind === 'stop' || op.kind === 'sure') return true
   if (op.kind === 'add') return !!op.waited
   const newest = Math.max(-1, ...counted(r).filter((m) => m.kind === 'paper').map((m) => r.joined.get(m.id)!))
@@ -102,6 +103,9 @@ const alone = (r: Ring, op: Exclude<Op, { kind: 'genesis' }>): boolean => {
 /** Is this holder a lock, which may stand behind a change? A key on paper that nobody has confirmed lets a device in and does nothing more, as long as a
  *  confirmed lock is there: so whoever has only the new key can neither confirm it nor end the old one. */
 export const isLock = (r: Ring, m: Member): boolean => (m.kind === 'passkey' || m.kind === 'paper') && (!r.unsure.includes(m.id) || !hasSpare(r))
+/** A key on paper that nobody confirms ends after a day, as long as a confirmed lock is there: then it is on nobody's paper, or on a stranger's. Where nothing
+ *  else opens the vault it stays, because it may be all that somebody has when the one device is lost. */
+export const lapsed = (r: Ring, id: string, at: number): boolean => r.unsure.includes(id) && hasSpare(r) && at >= r.since.get(id)! + UNSURE
 const ROLES: Role[] = ['owner', 'member', 'keeper'], KINDS: Kind[] = ['device', 'passkey', 'paper', 'person']
 
 /** Check one change against the state. The next state holds only if every proof does too. `which`: the rules about locks are for the ring of the records. Whoever
@@ -137,6 +141,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
     proofs.push({ pub: unb64(lock.sign), msg: lockMsg(op), sig: unb64(op.lock!.sig), why: 'bad lock' })
   } else if (which === 'vault' && isBare(author.id) && !lone && !alone(prev, op)) no('a browser needs the lock for this')
   if (which === 'vault' && author.kind === 'paper' && !isLock(prev, author) && !(op.kind === 'add' && op.add.kind === 'device')) no('a key that is not confirmed lets a device in, and no more')
+  if (which === 'vault' && (lapsed(prev, author.id, op.at) || (op.kind === 'sure' && op.ids.some((i) => lapsed(prev, i, op.at))))) no('that key was not confirmed in time')
   // The word that a key is on paper comes from a device that was in before the key was made, and not from one that came in with it.
   if (which === 'vault' && op.kind === 'sure' && !lone && !lock && op.ids.some((i) => prev.joined.get(author.id)! > (prev.joined.get(i) ?? -1))) no('confirmed by a device that came later')
   const next: Ring = {
@@ -182,7 +187,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       if (author.role !== 'owner') no('only an owner can remove')
       if (!op.ids.length || op.ids.some((i) => !prev.members.has(i) || i === op.by)) no('bad removal')
       for (const i of op.ids) next.members.delete(i)
-      tell('remove', op.ids.map((i) => prev.members.get(i)!))
+      tell('remove', op.ids.map((i) => prev.members.get(i)!), !lock && op.ids.every((i) => lapsed(prev, i, op.at)) ? { lapsed: true } : {})
       takeKey(op)
       break
     case 'leave': {

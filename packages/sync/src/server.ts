@@ -1,6 +1,6 @@
 // The decisions the server makes, as functions without storage. The Worker calls these, and so does the vault in memory that the
 // tests use, so what is tested is what runs. test/suite.ts asks both the same questions.
-import { type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasSpare, nextRing, ownerId, quarter } from '@vidura/crypto/server';
+import { type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasSpare, lapsed, nextRing, ownerId, quarter } from '@vidura/crypto/server';
 import { LIMITS, type No, type TicketKind } from './protocol.ts';
 
 /** What the server remembers of one device: its last number, and the first 16 bytes of the SHA-256 of that box. */
@@ -77,6 +77,9 @@ export async function takeRings(kept: Rings, changes: Changes, now: number, by?:
 /** The very same changes were stored last, so their answer was lost. `last`: the signature of each ring's newest change. */
 export const isRepeat = (last: { vault?: Uint8Array; sealed?: Uint8Array }, c: Changes): boolean =>
   c.vault.length + c.sealed.length > 0 && (['vault', 'sealed'] as const).every((w) => { const mine = c[w].at(-1), have = last[w]; return !mine || (!!have && equal(mine.sig, have)); });
+
+/** A key on paper that nobody confirmed in time signs in no more, and what it signed in before ends. */
+export const over = (ring: Ring, id: string, now: number): boolean => lapsed(ring, id, quarter(now));
 
 // ---- what a vault may hold, and what a day gives ----
 

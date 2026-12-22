@@ -21,7 +21,9 @@ const at = (what: string) => { performance.mark(what); };
 /** looked: when somebody last looked at this window. The records belong where that was last. theirs: the same of the window whose word comes next; undefined: it is of a version that does not say. wipe: everything is to be forgotten before the next start, and whoever asked waits for the answer. */
 /** over: everything is forgotten, and this window shows the end. It holds nothing and asks for nothing, or it would take the records from a window that begins afresh. */
 let host: Host | undefined, letGo: (() => void) | undefined, asked = false, looked = 0, theirs: number | undefined, over = false, wipe: { line: string; gone(yes: boolean): void } | undefined;
-const tell = (m: Tell) => port.postMessage(m), others = (m: Word) => between.postMessage(m), word = (m: 'please' | 'have') => { others({ is: 'looked', at: looked }); others(m); };
+const tell = (m: Tell) => port.postMessage(m), others = (m: Word) => between.postMessage(m),
+  /** A window that has ended asks for nothing any more. */
+  word = (m: 'please' | 'have') => { if (over) return; others({ is: 'looked', at: looked }); others(m); };
 /** One part that will not go must not keep the others. */
 const went = async (part: () => unknown) => { try { await part(); return true; } catch { return false; } };
 
@@ -102,7 +104,7 @@ async function run(start: Start): Promise<void> {
     if (typeof data !== 'string') { if (data.is === 'looked') theirs = data.at; return; }
     const newer = theirs === undefined || theirs > looked; theirs = undefined;
     if (data === 'please') { if (newer) { asked = !!host; letGo?.(); } else if (host) word('have'); }
-    else if (data === 'have' && !host && !over) { if (newer) page.say(nothingYet(start, { trouble: 'elsewhere' })); else word('please'); }
+    else if (data === 'have' && !host) { if (newer && !over) page.say(nothingYet(start, { trouble: 'elsewhere' })); else word('please'); }
   };
   looked = start.looked ?? 0; word('please');
   const turn = () => navigator.locks.request(LOCK, hold); let first: ReturnType<typeof turn> | undefined = turn();
@@ -120,7 +122,7 @@ port.addEventListener('message', (e) => {
   const m = e.data as Ask;
   if (m.k === 'sqlite') give(m.module);
   if (m.k === 'open') void run(m.with).catch((e: unknown) => { if (!(e instanceof Unreadable || e instanceof Newer)) tell({ k: 'mistake', what: faultOf(e) }); /* the page has been told what is wrong, and nothing on disk was touched */ });
-  if (m.k === 'front') { looked = m.at; if (host) { host.tick(); void host.wake(); } else if (!over) word('please'); }
+  if (m.k === 'front') { looked = m.at; if (host) { host.tick(); void host.wake(); } else word('please'); }
   if (m.k === 'away') void host?.wake();
 });
 // A phone comes out of a tunnel: send, take in, and read what waits, without waiting for the next minute.

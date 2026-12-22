@@ -74,6 +74,7 @@ export interface Thing extends Base {
   page?: 'goals' | 'money' | 'body' | 'time';
   ask?: Ask;                     // card: the question it answers afresh each time
   file?: { type: string; size: number };   // file: what kind of paper. Its bytes live apart, under the same id
+  locked?: string;               // on a sealed record: the value under its second lock, base64url. No list, search, export or model ever gets it
   // knowing and asking
   always?: true;                 // goes with every answer; twenty at most
   question?: { kind: string; ways: Proposal[]; of?: Id; expires?: Wall; guess?: string; right?: boolean; answer?: string;

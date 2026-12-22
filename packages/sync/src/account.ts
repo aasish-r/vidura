@@ -5,8 +5,8 @@
 // holders under the same ids. It is made with the first sealed value, or before the first second holder, whichever is sooner,
 // so that a holder who joins the vault can always join both.
 import {
-  type Bytes, type Holder, type Kind, Lock, type Member, PRF_INPUT, type Passkeys, type Ring, type Signed, type Which, add, apply, b64, commitment, create, digits, holder, kept,
-  mailboxName, memberEntry, memberOf, newDeviceSeed, newRecoverySecret, openNote, packRing, paperHolder, paperName, paperNote, parseRecovery, passkeyHolder, rand, readPaperNote, recoveryText, remove, replay,
+  type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, type Sealed, type Signed, type Which, add, apply, b64, commitment, create, digits, holder, kept, lockValue,
+  mailboxName, memberEntry, memberOf, newDeviceSeed, newRecoverySecret, openNote, openValue, packRing, paperHolder, paperName, paperNote, parseRecovery, passkeyHolder, rand, readPaperNote, recoveryText, remove, replay,
   sealNote, signIn, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
@@ -19,6 +19,8 @@ export interface Seeds {
   /** 'sealed' asks for a fingerprint. null: there is none here, or the person said no. */
   load(which: Which): Promise<Bytes | null>;
   save(which: Which, seed: Bytes): Promise<void>;
+  /** Only where no fingerprint can guard a key: in a browser. Takes the sealed seed away for good. See "a bare device" below. */
+  drop?(which: 'sealed'): Promise<void>;
 }
 export interface Setup { store: Store; seeds: Seeds; transport: Transport; /** The app's full host name. */ host: string; wait?: (ms: number) => Promise<void> }
 
@@ -29,17 +31,30 @@ export class Removed extends Error {}
 export class Refused extends Error { readonly why: Why; constructor(why: Why) { super(why); this.why = why; } }
 /** Nobody answered in time, or the notes do not fit together. Start again with a new code. */
 export class LinkFailed extends Error {}
+/** This device belongs to a vault, and its own key has gone. What it holds is untouched. */
+export class KeyLost extends Error {}
 /** The sealed values stay shut: no fingerprint was given, or this device was never let in. */
 export class Shut extends Error {}
 
 /** One line of "Who can open this". Names are the app's: it keeps them as records, by `id`. */
 export interface HolderLine { id: string; kind: Kind; me: boolean }
 
+/**
+ * A bare device is one that cannot keep a key behind a fingerprint: a browser. Its id says so, and everyone who holds the ring can see it.
+ * It has a key to the sealed ring only to let the first others in, and nothing is sealed while it does: whoever seals first takes it out,
+ * and the ring's key changes in the same step. From then on a passkey that is touched, or a paper key that is typed, opens the ring there.
+ */
+const BARE = '~';
+const isBare = (id: string): boolean => id.startsWith(BARE);
+const idFor = (seeds: Seeds): string => (seeds.drop ? BARE : '') + b64(rand(16));
+
 const pause = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 const cbor = (v: unknown) => encode(v) as Bytes;
 
 export class Account {
   readonly #s: Setup; #me: string; #holder: Holder; #lock: Lock; #vault: Bytes | null; #token: string | null; #sealed: Ring | null;
+  /** What was just touched or typed, until `shut`. Never written down. */
+  #opener: Holder | null = null;
   private constructor(s: Setup, me: string, h: Holder, lock: Lock) {
     this.#s = s; this.#me = me; this.#holder = h; this.#lock = lock;
     this.#vault = s.store.slot('vault') ?? null;
@@ -54,7 +69,9 @@ export class Account {
       const h = await holder(seed), ring = unpackRing(kept);
       return new Account(s, text(me), h, await Lock.open(ring, text(me), h));
     }
-    const fresh = newDeviceSeed(), h = await holder(fresh), g = await create(h);
+    // The vault is there and this device's key to it is not. A new ring here would pass for the vault's own, and be refused for ever.
+    if (s.store.slot('vault')) throw new KeyLost('no key');
+    const fresh = newDeviceSeed(), h = await holder(fresh), g = await create(h, 'device', idFor(s.seeds));
     await s.seeds.save('vault', fresh);
     s.store.write({ slots: { me: utf8(g.me), 'ring.vault': packRing(g.state), 'new.vault': cbor([g.op]) } });
     return new Account(s, g.me, h, new Lock(g.state, g.key));
@@ -130,7 +147,7 @@ export class Account {
   /** Fetch and check what changed. A chain that does not follow from the one we hold is refused, so nobody can put us back in time. */
   async refresh(): Promise<void> {
     const sealed = await this.#fetch('sealed', this.#sealed);
-    if (sealed && sealed !== this.#sealed) { this.#sealed = sealed; this.#s.store.write({ slots: { 'ring.sealed': packRing(sealed) } }); }
+    if (sealed && sealed !== this.#sealed) { this.#sealed = sealed; this.#s.store.write({ slots: { 'ring.sealed': packRing(sealed) } }); await this.#gone(); }
     const ring = (await this.#fetch('vault', this.#lock.ring))!;
     if (ring === this.#lock.ring) return;
     if (!ring.members.has(this.#me)) throw new Removed('taken out of the ring');
@@ -172,9 +189,42 @@ export class Account {
 
   // ---- sealed values ----
 
-  /** The second lock. Asks for the fingerprint. Makes the sealed ring if there is none yet. */
-  async sealed(): Promise<Lock> { const { ring, h } = await this.#openSealed(); return Lock.open(ring, this.#me, h); }
-  async #openSealed(): Promise<{ ring: Ring; h: Holder }> {
+  /**
+   * The passkey that was just touched, or the paper key that was just typed, opens the sealed values until `shut`. false: it is not one of this vault's.
+   * Works offline for a holder this device has heard of.
+   */
+  async unlock(by: PasskeyAnswer | string): Promise<boolean> {
+    const secret = typeof by === 'string' ? parseRecovery(by) : null, h = typeof by === 'string' ? secret && await paperHolder(secret, 'sealed') : by.prf && await passkeyHolder(by.prf, 'sealed');
+    if (!h) return false;
+    const known = () => !!this.#sealed && !!memberOf(this.#sealed, h);
+    if (!known() && this.#vault) await this.refresh();
+    if (known()) this.#opener = h;
+    return known();
+  }
+  shut(): void { this.#opener = null; }
+
+  /** The second lock. Asks for the fingerprint. `write`: something is to be sealed, so no bare device may be left inside. */
+  async sealed(write = false): Promise<Lock> {
+    if (this.#s.seeds.drop && !this.#opener) throw new Shut('sealed');
+    const { h, me } = await this.#openSealed();
+    if (write) await this.#change('sealed', async (ring) => {
+      const bare = [...ring!.members.keys()].filter(isBare);
+      return bare.length ? (await remove(ring!, h, me, (await Lock.open(ring!, me, h)).key, bare)).op : null;
+    });
+    await this.#gone();
+    return Lock.open(this.#sealed!, me, h);
+  }
+  /** Lock one value with the second key. It is kept in the field `field` of the record `record`, and opens nowhere else. */
+  async conceal(record: string, field: string, v: Sealed): Promise<Bytes> { return lockValue(await this.sealed(true), record, field, v); }
+  async reveal(record: string, field: string, box: Bytes): Promise<Sealed> {
+    try { return openValue(await this.sealed(), record, field, box); } catch (e) { if (!(e instanceof NewerKey) || !this.#vault) throw e; }
+    await this.refresh();                                                  // the sealed ring changed alone, and nobody told us
+    return openValue(await this.sealed(), record, field, box);
+  }
+  /** Out of the sealed ring: then a browser's key to it goes as well. */
+  async #gone(): Promise<void> { if (this.#sealed && !this.#sealed.members.has(this.#me)) await this.#s.seeds.drop?.('sealed'); }
+  /** Makes the sealed ring if there is none yet. `me` is the holder that opened it, which is not always this device. */
+  async #openSealed(): Promise<{ ring: Ring; h: Holder; me: string }> {
     if (!this.#sealed && this.#vault) await this.refresh();                // another device may have made it
     if (!this.#sealed && this.alone) {
       const seed = newDeviceSeed(), h = await holder(seed);
@@ -182,13 +232,16 @@ export class Account {
       const g = await create(h, 'device', this.#me);
       await this.#change('sealed', async (r) => (r ? null : g.op));
     }
+    const by = this.#opener && this.#sealed && memberOf(this.#sealed, this.#opener);
+    if (by) return { ring: this.#sealed!, h: this.#opener!, me: by.id };
+    if (!this.#sealed?.members.has(this.#me)) throw new Shut('sealed');
     const seed = await this.#s.seeds.load('sealed');
-    if (!seed || !this.#sealed?.members.has(this.#me)) throw new Shut('sealed');
-    return { ring: this.#sealed, h: await holder(seed) };
+    if (!seed) throw new Shut('sealed');
+    return { ring: this.#sealed, h: await holder(seed), me: this.#me };
   }
   /** Let one new holder into both rings, the sealed one first: when the vault's number moves, the others fetch both. */
-  async #admit(id: string, kind: Kind, h: Holder, s: Holder, mine: { ring: Ring; h: Holder }): Promise<void> {
-    await this.#change('sealed', this.#letIn(memberEntry(mine.ring.ring, s, kind, id), { me: this.#me, h: mine.h }));
+  async #admit(id: string, kind: Kind, h: Holder, s: Holder, mine: { ring: Ring; h: Holder; me: string } | null): Promise<void> {
+    if (mine) await this.#change('sealed', this.#letIn(memberEntry(mine.ring.ring, s, kind, id), mine));
     await this.#change('vault', this.#letIn(memberEntry(this.#lock.ring.ring, h, kind, id), { me: this.#me, h: this.#holder, lock: this.#lock }));
   }
 
@@ -202,13 +255,16 @@ export class Account {
     await this.#admit(id, 'passkey', await passkeyHolder(made.prf, 'vault'), await passkeyHolder(made.prf, 'sealed'), await this.#openSealed());
     return { credential: made.credential, host: made.host, id };
   }
-  /** A new paper key. Show the text once. The one before it stops working. */
-  async newPaper(): Promise<string> {
-    const vault = this.#needVault(), mine = await this.#openSealed(), secret = newRecoverySecret(), old = this.holders.filter((x) => x.kind === 'paper').map((x) => x.id);
+  /**
+   * A new paper key. Show the text once. The one before it stops working.
+   * `without`: nothing here opens the sealed values, and the person knows. The new key then opens the records and not those.
+   */
+  async newPaper(without = false): Promise<string> {
+    const vault = this.#needVault(), mine = without ? null : await this.#openSealed(), secret = newRecoverySecret(), old = this.holders.filter((x) => x.kind === 'paper').map((x) => x.id);
     await this.#admit(b64(rand(16)), 'paper', await paperHolder(secret, 'vault'), await paperHolder(secret, 'sealed'), mine);
     const r = await this.call('paperPut', { name: paperName(secret), note: paperNote(secret, vault) });
     if (isNo(r)) throw new Refused(r.no);
-    if (old.length) await this.#remove(old, async () => mine.h);
+    if (old.length) await this.#remove(old, async () => { if (!mine) throw new Shut('sealed'); return mine; });
     return recoveryText(secret);
   }
   #needVault(): Bytes { if (!this.#vault) throw new Error('no vault yet'); return this.#vault; }
@@ -217,19 +273,19 @@ export class Account {
    * Take holders out: a lost phone, an old paper key. The key changes in the same step, so they open nothing written from now on.
    * false: done for the records, but the sealed ring needs a fingerprint first. Call again when there is one.
    */
-  remove(ids: string[]): Promise<boolean> { return this.#remove(ids, async () => (await this.#openSealed()).h); }
-  async #remove(ids: string[], finger: () => Promise<Holder>): Promise<boolean> {
+  remove(ids: string[]): Promise<boolean> { return this.#remove(ids, () => this.#openSealed()); }
+  async #remove(ids: string[], finger: () => Promise<{ h: Holder; me: string }>): Promise<boolean> {
     if (ids.includes(this.#me)) throw new Error('a device cannot take itself out');
     await this.#change('vault', async (ring) => {
       const left = ids.filter((i) => ring!.members.has(i));
       return left.length ? (await remove(ring!, this.#holder, this.#me, (await Lock.open(ring!, this.#me, this.#holder)).key, left)).op : null;
     });
     if (!this.#sealed || !ids.some((i) => this.#sealed!.members.has(i))) return true;
-    let h: Holder;
-    try { h = await finger(); } catch (e) { if (e instanceof Shut) return false; throw e; }
+    let by: { h: Holder; me: string };
+    try { by = await finger(); } catch (e) { if (e instanceof Shut) return false; throw e; }
     await this.#change('sealed', async (ring) => {
       const left = ids.filter((i) => ring!.members.has(i));
-      return left.length ? (await remove(ring!, h, this.#me, (await Lock.open(ring!, this.#me, h)).key, left)).op : null;
+      return left.length ? (await remove(ring!, by.h, by.me, (await Lock.open(ring!, by.me, by.h)).key, left)).op : null;
     });
     return true;
   }
@@ -241,7 +297,7 @@ export class Account {
    */
   async renew(): Promise<void> {
     await this.refresh();
-    const seed = newDeviceSeed(), h = await holder(seed), id = b64(rand(16));
+    const seed = newDeviceSeed(), h = await holder(seed), id = idFor(this.#s.seeds);
     await this.#change('vault', this.#letIn(memberEntry(this.#lock.ring.ring, h, 'device', id), { me: this.#me, h: this.#holder }));
     // Its sealed key stays under the old id, which it can no longer use: sealed values are shut here until a passkey or paper key opens them.
     await this.#s.seeds.save('vault', seed);
@@ -282,8 +338,8 @@ export class Account {
     const token = await this.#session(h, vault);
     if (typeof token !== 'string') throw new Refused(token.no);
     const get = async (which: Which) => { const r = await this.#s.transport.call('ring', { which, after: -1 }, token); if (isNo(r)) throw new Refused(r.no); return r.changes.length ? replay(r.changes) : null; };
-    const id = b64(rand(16)), rings = { sealed: await get('sealed'), vault: await get('vault') }, seeds = { sealed: newDeviceSeed(), vault: newDeviceSeed() };
-    for (const which of ['sealed', 'vault'] as const) {
+    const id = idFor(this.#s.seeds), rings = { sealed: await get('sealed'), vault: await get('vault') }, seeds = { sealed: newDeviceSeed(), vault: newDeviceSeed() };
+    for (const which of this.#s.seeds.drop ? ['vault'] as const : ['sealed', 'vault'] as const) {
       const by = which === 'vault' ? h : s, fresh = await holder(seeds[which]);
       for (let tries = 0; ; tries++) {
         const ring = rings[which], m = ring && memberOf(ring, by);
@@ -313,8 +369,9 @@ export class Account {
     const r = await this.#s.transport.call('linkPut', { name: mailboxName(secret), slot, body: sealNote(secret, slot, msg) });
     if (isNo(r)) throw new LinkFailed(r.no);
   }
-  async #get(secret: Bytes, slot: 'old1' | 'new1' | 'old2' | 'new2' | 'old3'): Promise<Bytes> {
+  async #get(secret: Bytes, slot: 'old1' | 'new1' | 'old2' | 'new2' | 'old3', stop?: AbortSignal): Promise<Bytes> {
     for (let waited = 0; waited < TIMES.mailbox; waited += 1000) {
+      if (stop?.aborted) throw new LinkFailed('stopped');
       const r = await this.#s.transport.call('linkGet', { name: mailboxName(secret), slot });
       if (!isNo(r)) { try { return openNote(secret, slot, r.body); } catch { throw new LinkFailed('not ours'); } }
       if (r.no !== 'wait' && r.no !== 'unknown') throw new LinkFailed(r.no);     // unknown: the old device has not scanned the code yet
@@ -322,40 +379,40 @@ export class Account {
     }
     throw new LinkFailed('nobody answered');
   }
-  /** On the device that is already in. Show the digits, ask, and only then `letIn`. */
-  async linkOther(secret: Bytes): Promise<{ digits: string; letIn: () => Promise<void> }> {
+  /** On the device that is already in. `stop`: the person went away. Show the digits, ask, and only then `letIn`. */
+  async linkOther(secret: Bytes, stop?: AbortSignal): Promise<{ digits: string; letIn: () => Promise<void> }> {
     const vault = this.#needVault(), mine = await this.#openSealed(), old1 = cbor([vault, this.#lock.ring.ring, mine.ring.ring]);
     const opened = await this.call('linkOpen', { name: mailboxName(secret) });
     if (isNo(opened)) throw new Refused(opened.no);
     await this.#put(secret, 'old1', old1);
-    const new1 = await this.#get(secret, 'new1'), old2 = rand(32);
+    const new1 = await this.#get(secret, 'new1', stop), old2 = rand(32);
     await this.#put(secret, 'old2', old2);
-    const new2 = await this.#get(secret, 'new2');
+    const new2 = await this.#get(secret, 'new2', stop);
     if (!kept(secret, new1, new2)) throw new LinkFailed('changed its mind');
     const [entry, sealed] = decode(new2) as [Member, Member];
     if (entry.kind !== 'device' || entry.role !== 'owner' || entry.id !== sealed.id) throw new LinkFailed('not a device');
     return {
       digits: digits(secret, { old1, new1, old2, new2 }),
       letIn: async () => {
-        await this.#change('sealed', this.#letIn(sealed, { me: this.#me, h: mine.h }));
+        if (!isBare(entry.id)) await this.#change('sealed', this.#letIn(sealed, mine));
         await this.#change('vault', this.#letIn(entry, { me: this.#me, h: this.#holder }));
         await this.#put(secret, 'old3', utf8('in'));
       },
     };
   }
   /** On the new device. `come` finishes once the person has said yes on the other one. */
-  async linkHere(secret: Bytes): Promise<{ digits: string; come: () => Promise<void> }> {
+  async linkHere(secret: Bytes, stop?: AbortSignal): Promise<{ digits: string; come: () => Promise<void> }> {
     this.#mustBeNew();
-    const old1 = await this.#get(secret, 'old1'), [vault, ring, sealedRing] = decode(old1) as [Bytes, string, string];
-    const seeds = { vault: newDeviceSeed(), sealed: newDeviceSeed() }, id = b64(rand(16)), h = await holder(seeds.vault);
+    const old1 = await this.#get(secret, 'old1', stop), [vault, ring, sealedRing] = decode(old1) as [Bytes, string, string];
+    const seeds = { vault: newDeviceSeed(), sealed: newDeviceSeed() }, id = idFor(this.#s.seeds), h = await holder(seeds.vault);
     const new2 = cbor([memberEntry(ring, h, 'device', id), memberEntry(sealedRing, await holder(seeds.sealed), 'device', id)]), new1 = commitment(secret, new2);
     await this.#put(secret, 'new1', new1);
-    const old2 = await this.#get(secret, 'old2');
+    const old2 = await this.#get(secret, 'old2', stop);
     await this.#put(secret, 'new2', new2);
     return {
       digits: digits(secret, { old1, new1, old2, new2 }),
       come: async () => {
-        await this.#get(secret, 'old3');
+        await this.#get(secret, 'old3', stop);
         const token = await this.#session(h, vault);
         if (typeof token !== 'string') throw new LinkFailed(token.no);
         const get = async (which: Which) => { const r = await this.#s.transport.call('ring', { which, after: -1 }, token); if (isNo(r)) throw new LinkFailed(r.no); return replay(r.changes); };

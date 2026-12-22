@@ -1,0 +1,114 @@
+// Coming in: a second device beside the first with the same six digits on both, or a new one with a passkey or the key on paper.
+import { signal, useSignal } from '@preact/signals';
+import type { KeyBack } from '@vidura/engine';
+import { useEffect, useMemo } from 'preact/hooks';
+import { arrived } from '../../arrival.ts';
+import { COPY, NAMES } from '../../copy.ts';
+import { getReady, passkeys, step, touch } from '../../lock.ts';
+import { announce } from '../../parts/announce.tsx';
+import { BackBar, Page } from '../../parts/frame.tsx';
+import { Button, Card, Field, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
+import { qr } from '../../qr.ts';
+import { go } from '../../router.ts';
+import { useLock } from './gate.tsx';
+
+const K = COPY.keys.link, E = COPY.keys.enter;
+
+/** An invite was opened. What went wrong with it is said on the page for coming in, because that is what is left to do. */
+const inviteSaid = signal('');
+export async function useInvite(code: string) {
+  delete arrived.invite;
+  const d = await step({ step: 'invite', code });
+  if (!d.line) return;
+  inviteSaid.value = d.line; announce(d.line);
+  go({ to: 'enter' });
+}
+
+const Code = ({ link }: { link: string }) => {
+  const { size, path } = useMemo(() => qr(link), [link]);
+  return <svg class="code" role="img" aria-label={K.show} viewBox={`0 0 ${size} ${size}`} shape-rendering="crispEdges"><path d={path} /></svg>;
+};
+
+export function LinkScreen() {
+  const at = useSignal<KeyBack | undefined>(undefined), line = useSignal(''), copied = useSignal(false), busy = useSignal(false), here = useSignal(true), lock = useLock();
+  /** The other device's code, or one of our own, which has a `link` to show. Its secret stays in this page's memory and is used once. */
+  const code = useSignal<{ secret: string; link?: string } | undefined>(undefined);
+  /** Both devices wait for each other here, for ten minutes. Answers at once when the lock has to be opened before anyone is let in. */
+  const wait = async () => {
+    const d = await step({ step: 'link', secret: code.value!.secret });
+    if (here.value && !d.need) {
+      if (d.ok) at.value = d; else if (d.line) { line.value = d.line; announce(d.line); }
+    }
+    return d;
+  };
+  const start = async () => {
+    line.value = ''; at.value = undefined; copied.value = false;
+    if (arrived.link) { code.value = { secret: arrived.link }; delete arrived.link; }
+    else { const made = await step({ step: 'code' }); if (!made.secret) { line.value = made.line ?? COPY.keys.failed; return; } code.value = { secret: made.secret, link: made.link }; }
+    if ((await wait()).need) lock.ask(wait);
+  };
+  useEffect(() => { here.value = true; void start(); return () => { here.value = false; void step({ step: 'no' }); }; }, []);
+  const say = async (yes: boolean) => {
+    if (busy.value) return;
+    busy.value = true;
+    try { const d = await step({ step: yes ? 'yes' : 'no' }); line.value = d.line ?? COPY.keys.failed; announce(line.value); at.value = undefined; } finally { busy.value = false; }
+  };
+  const old = at.value?.side === 'old';
+  return (
+    <Page ready title={NAMES.link}>
+      <BackBar />
+      <Title>{NAMES.link}</Title>
+      {line.value ? (
+        <div class="gutter keys-form"><Voice>{line.value}</Voice><Pair><Button small onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button><Button small onClick={() => void start()}>{K.again}</Button></Pair></div>
+      ) : at.value?.digits ? (
+        <Card>
+          <p>{old ? K.oldAsks : K.newAsks}</p>
+          <p class="digits" data-digits>{at.value.digits}</p>
+          <p class="second">{old ? K.oldNote : K.newNote}</p>
+          <Pair><Button look="main" small disabled={busy.value} onClick={() => void say(true)}>{K.yes}</Button><Button small onClick={() => void say(false)}>{K.no}</Button></Pair>
+          {busy.value && <p class="second" role="status">{K.waiting}</p>}
+        </Card>
+      ) : code.value?.link && !lock.gate ? (
+        <Card>
+          <h2 class="strong">{K.show}</h2>
+          <Code link={code.value.link} />
+          <p class="second">{K.how}</p>
+          <Button look="text" onClick={() => { void navigator.clipboard.writeText(code.value?.link ?? '').then(() => { copied.value = true; }, () => {}); }}>{copied.value ? COPY.keys.recovery.copied : K.copy}</Button>
+        </Card>
+      ) : !lock.gate && <p class="gutter second" role="status">{K.waiting}</p>}
+      {lock.gate}
+    </Page>
+  );
+}
+
+export function EnterScreen() {
+  const typed = useSignal(''), line = useSignal(''), busy = useSignal(false), inside = useSignal(false);
+  useEffect(() => { void getReady(); return () => { typed.value = ''; inviteSaid.value = ''; }; }, []);
+  const come = async (how: () => Promise<KeyBack>) => {
+    if (busy.value) return;
+    busy.value = true;
+    try { const d = await how(); line.value = d.line ?? (d.ok ? '' : COPY.keys.failed); if (d.ok) { inside.value = true; typed.value = ''; } if (line.value) announce(line.value); } finally { busy.value = false; }
+  };
+  return (
+    <Page ready title={NAMES.enter}>
+      <BackBar />
+      <Title note={E.line}>{NAMES.enter}</Title>
+      {(line.value || inviteSaid.value) && <div class="gutter"><Voice>{line.value || inviteSaid.value}</Voice></div>}
+      {inside.value ? <div class="gutter"><Button look="main" onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button></div> : (
+        <>
+          <Card>
+            <div class="keys-form">
+              {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void come(() => touch((a) => ({ step: 'enter', with: a })))}>{E.passkey}</Button> : passkeys.value === false && <p class="second">{E.cannot}</p>}
+              <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void come(() => step({ step: 'enter', paper: typed.value })); }}>
+                <Field label={E.paper} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; }} />
+                <Button type="submit" disabled={busy.value || !typed.value.trim()}>{E.open}</Button>
+              </form>
+              <Button look="text" onClick={() => go({ to: 'link' })}>{E.other}</Button>
+            </div>
+          </Card>
+          <FootNote>{E.note}</FootNote>
+        </>
+      )}
+    </Page>
+  );
+}

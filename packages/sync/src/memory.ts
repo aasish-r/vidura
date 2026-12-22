@@ -36,6 +36,7 @@ export class MemoryServer {
   spaces = new Map<string, Space>(); codes = new Map<string, string | null>();       // hash of the code -> the ring that used it
   boxes = new Map<string, { until: number; notes: Map<string, Bytes> }>(); papers = new Map<string, Bytes>();
   now: () => number;
+  tickets?: () => string[];
   constructor(now: () => number = Date.now) { this.now = now; }
   invite(): string { const c = newInviteCode(); this.codes.set(b64(inviteCodeHash(c)), null); return c; }
 
@@ -198,7 +199,7 @@ export class MemoryServer {
       case 'fileGet': { const { file, i } = body as In<'fileGet'>, f = s.files.get(b64(file)), box = f?.boxes.size === f?.parts ? f?.boxes.get(i) : undefined; return f && box ? { box, parts: f.parts } : { no: 'unknown' }; }
       case 'fileDrop': for (const f of (body as In<'fileDrop'>).files) s.files.delete(b64(f)); return {};
       case 'endpoint': case 'remind': return {};
-      case 'tickets': return { no: 'full' };                                // and there is no relay either
+      case 'tickets': return this.tickets ? { day: 0, tickets: this.tickets() } : { no: 'full' };   // and there is no relay either, unless a test plays one
       case 'erase': if (who.since + TIMES.fresh < now) return { no: 'proof' }; for (const l of s.lines) l.ended(); if (s.paper) this.papers.delete(s.paper); this.spaces.delete(b64(id)); return {};
       default: return { no: 'bad' };
     }

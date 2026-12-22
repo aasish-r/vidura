@@ -11,7 +11,7 @@ export const NAMES: Record<PlaceName, string> = {
   today: 'Day', day: 'Day', week: 'Timetable', night: 'Day', words: 'What you said', said: 'What you said', turn: 'Answer', care: 'Day',
   tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', entries: 'Entries', haveOwe: 'Have and owe', health: 'Health',
   notes: 'Notes', note: 'Note', bell: 'Waiting on you', you: 'You', known: 'What Vidura knows', card: 'Always with Vidura', fact: 'Known',
-  used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', recovery: 'Recovery key',
+  used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', recovery: 'Recovery key', devices: 'Your devices', device: 'Device', link: 'A second device', enter: 'I have used Vidura before',
 };
 
 export const COPY = {
@@ -50,6 +50,22 @@ export const COPY = {
     unreadable: 'Your records are here, and I cannot open them. I have changed nothing.',
     newer: 'A newer Vidura wrote these records. Load the page again to get it here too.',
     elsewhere: 'Moving here from your other window.',
+  },
+  keys: {
+    moved: 'The records moved to another window. Try again there.', nothing: 'Nothing was opened.', notNow: 'Not now', back: 'Back', failed: 'That did not work. Nothing was changed.',
+    sealed: { none: 'Nothing is sealed yet.', typed: 'Typed here, it goes straight to the lock. It never passes through the say bar.', what: 'What is it?', value: 'Type it here', seal: 'Seal it', show: 'Show', hide: 'Hide', forget: 'Forget it', dots: '••••••', hidden: 'Sealed',
+      works: 'From these I work out each bank’s password, so you type each fact once.',
+      stops: 'In what you say, I stop numbers I can tell by their shape: a PAN, a card, an Aadhaar. Anything else you say goes with the sentence, a birth date too.',
+      never: 'Vidura keeps no full card number, CVV, PIN, one-time code or net-banking password. Those are for paying, and Vidura does not pay.' },
+    gate: { finger: 'This needs your lock.', passkey: 'Use my passkey', paper: 'Or type your key on paper', paperOnly: 'Your key on paper', open: 'Open' },
+    recovery: { points: ['A key, shown once', 'Write it on paper, or save it in your password manager', 'Vidura keeps no copy'], show: 'Show my key', later: 'Later', another: 'Make a new key', wrote: 'I have written it down', copy: 'Copy it', copied: 'Copied',
+      once: 'This is the only time I can show it.', ends: 'A new key ends the old one.', others: 'A second phone or laptop of yours can also let a new one in.', without: 'I have neither. Make the key without it', withoutNote: 'It opens your records. It does not open what is sealed now.', invite: 'You need an invite first. Without one there is no locked copy for a key to open.' },
+    lock: { line: 'Lock this with your fingerprint. It then opens on your other devices too, and I never receive the fingerprint.', yes: 'Lock it', no: 'Then this device is the only way in. You can add it from your initial, at the top.', cannot: 'This browser cannot make a passkey that opens your records. A key on paper does the same, on any device.', paper: 'Make a key on paper' },
+    devices: { list: 'Devices', ways: 'Other ways in', add: 'Let another device in', enter: 'I have used Vidura before', lone: 'A second device can come in once there is a key on paper or a passkey.', all: 'Give me everything' },
+    device: { lost: 'Is it lost?', out: 'Shut it out', not: 'Not lost', close: 'Close this way in', closeNote: 'It will open nothing any more. Your devices stay as they are.', thisOne: 'This is the device you are holding.' },
+    link: { show: 'Show this to the other device', how: 'Point the camera of the other one at it. It works both ways round, and for ten minutes.', copy: 'Copy the link instead', waiting: 'Waiting for the other device.', oldAsks: 'A new device wants to open your records.', oldNote: 'Go on only if it is in front of you and shows the same number.', newAsks: 'Does your other device show this number?', newNote: 'Then say yes there too.', yes: 'It is the same', no: 'It is not', again: 'Start again', done: 'Done' },
+    enter: { line: 'Your records open with a key that only you have.', passkey: 'Use my passkey', cannot: 'This browser cannot open your records with a passkey. The other two ways work.', paper: 'Your key on paper', open: 'Open', other: 'Use a device that is in already', note: 'Vidura keeps no copy of any key. Without one of these, nobody can open your records.' },
+    lostHere: 'Open them from your locked copy',
   },
   forgets: 'This window keeps nothing after you close it.',
 } as const;

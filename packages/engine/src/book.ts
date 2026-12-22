@@ -28,5 +28,5 @@ const base64 = (b: Uint8Array): string => { let out = ''; for (let i = 0; i < b.
 export function data(c: Ctx, bytes: (id: Id) => Uint8Array | undefined): string {
   let room = MOST; const files: { id: Id; name: string; type: string; base64: string }[] = [], left: string[] = [];
   for (const t of c.s.things('file')) { const b = bytes(t.id); if (!b) continue; if (b.length > room) { left.push(t.name); continue; } room -= b.length; files.push({ id: t.id, name: t.name, type: t.file?.type ?? '', base64: base64(b) }); }
-  return JSON.stringify({ what: 'Everything Vidura keeps', written: c.now, version: 1, sealed: 'Sealed values are not in this file.', records: [...c.s.recs.values()].filter((r) => !r.gone), files, ...(left.length ? { left } : {}) }, null, 1);
+  return JSON.stringify({ what: 'Everything Vidura keeps', written: c.now, version: 1, sealed: 'Sealed values are not in this file.', records: [...c.s.recs.values()].filter((r) => !r.gone).map((r) => ('locked' in r ? { ...r, locked: undefined } : r)), files, ...(left.length ? { left } : {}) }, null, 1);
 }

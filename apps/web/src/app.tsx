@@ -4,7 +4,7 @@ import { emptied, failed, status } from './engine.ts';
 import { Announcer } from './parts/announce.tsx';
 import { Words, wide } from './parts/frame.tsx';
 import { Button } from './parts/words.tsx';
-import { over, place } from './router.ts';
+import { go, over, place } from './router.ts';
 import type { Place, PlaceName } from './routes.ts';
 import { beginning } from './say/first.ts';
 import { draft } from './say/say.ts';
@@ -13,6 +13,10 @@ import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
 import { FirstMinute } from './screens/first/first.tsx';
+import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
+import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
+import { RecoveryScreen } from './screens/keys/recovery.tsx';
+import { SealedScreen } from './screens/keys/sealed.tsx';
 import type { Left } from './screens/left.ts';
 import { NoteScreen, NotesScreen } from './screens/notes/notes.tsx';
 import { TurnScreen } from './screens/say/turn.tsx';
@@ -28,6 +32,7 @@ const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
   today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
   tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
   notes: NotesScreen, note: NoteScreen, you: YouScreen, known: KnownScreen, card: CardScreen, fact: FactScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,
+  sealed: SealedScreen, recovery: RecoveryScreen, devices: DevicesScreen, device: DeviceScreen, link: LinkScreen, enter: EnterScreen,
 };
 
 function Screen() {
@@ -42,6 +47,7 @@ const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
   <main class="cannot">
     <h1 class="voice">{COPY.trouble[why]}</h1>
     {why !== 'elsewhere' && <Button onClick={() => location.reload()}>{COPY.again}</Button>}
+    {why === 'lost' && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
   </main>
 );
 
@@ -57,7 +63,9 @@ export function App() {
   const at = place.value, first = beginning.value, faded = over.value && !draft.value && !first;
   const trouble = status.value?.trouble;
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
-  if (failed.value || trouble) return <CannotOpen why={trouble ?? 'broken'} />;
+  // Records that a browser cleared come back through the pages for coming in, so those open even now.
+  const coming = trouble === 'lost' && (at.to === 'enter' || at.to === 'link');
+  if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
   if (first) return <><main class="phone beginning"><FirstMinute /></main><SayBar /><Announcer /></>;
   if (!wide.value) return <><main class={faded ? 'phone faded' : 'phone'} inert={faded}><Screen /></main><SayBar /><Announcer /></>;
   const day: Place = at.to === 'day' ? at : { to: 'today' };

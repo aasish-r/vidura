@@ -13,7 +13,7 @@ const LOOKS: Record<Look, Project['use']> = {
 };
 
 export default defineConfig<object, { look: Look }>({
-  testDir: '.',
+  testDir: '.', testIgnore: 'world/**',                           // those need the server too: world/world.config.ts
   outputDir: '../test-results',
   fullyParallel: true,
   forbidOnly: true,

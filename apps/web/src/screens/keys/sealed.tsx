@@ -51,7 +51,7 @@ export function SealedScreen() {
             );
           })}
         </ul></Card>
-      ) : <p class="gutter second">{S.none}</p>)}
+      ) : <p class="gutter second">{v.none}</p>)}
       {lock.gate}
       {v && status.value?.lock !== 'none' && <FootNote>{S.works}</FootNote>}
       <LockOffer when={!!v && status.value?.lock === 'none' && status.value.sync !== 'none'} />

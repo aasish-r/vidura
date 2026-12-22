@@ -3,8 +3,9 @@ import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { Page } from '../../parts/frame.tsx';
-import { To } from '../../parts/link.tsx';
 import { Button, FootNote, Voice } from '../../parts/words.tsx';
+import { comingIn } from '../../lock.ts';
+import { go } from '../../router.ts';
 import { PRIVACY } from '../../privacy.ts';
 import { askingName } from '../../say/first.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
@@ -30,7 +31,7 @@ function Hello() {
             <h2 id="ways">{v.ask}</h2>
             {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
           </section>
-          {opens({ to: 'enter' }) && <To place={{ to: 'enter' }} class="used">{COPY.first.before}</To>}
+          {opens({ to: 'enter' }) && <button type="button" class="used" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
         </div>
       )}
     </Page>

@@ -4,7 +4,8 @@ import type { KeyBack } from '@vidura/engine';
 import { useEffect, useMemo } from 'preact/hooks';
 import { arrived } from '../../arrival.ts';
 import { COPY, NAMES } from '../../copy.ts';
-import { getReady, passkeys, step, touch } from '../../lock.ts';
+import { cameBack, comingIn, getReady, passkeys, step, touch } from '../../lock.ts';
+import { status } from '../../engine.ts';
 import { turnedAway } from '../../offline.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
@@ -13,9 +14,13 @@ import { Button, Card, Field, FootNote, Pair, Title, Voice } from '../../parts/w
 import { qr } from '../../qr.ts';
 import { go } from '../../router.ts';
 import { copyText } from '../../save.ts';
+import { LockOffer } from './devices.tsx';
 import { useLock } from './gate.tsx';
 
 const K = COPY.keys.link, E = COPY.keys.enter;
+
+/** In, and everything is here: straight to the day, which says so. Whatever is not as it should be is said on the page itself. */
+const toDay = (d: KeyBack): boolean => { if (!d.ok || !d.whole) return false; cameBack.value = d.line ?? ''; go({ to: 'today' }, { replace: true }); return true; };
 
 /** An invite was opened. What went wrong with it is said on the page for coming in, because that is what is left to do. */
 const inviteSaid = signal('');
@@ -33,7 +38,7 @@ const Code = ({ link }: { link: string }) => {
 };
 
 export function LinkScreen() {
-  const at = useSignal<KeyBack | undefined>(undefined), line = useSignal(''), copied = useSignal<boolean | undefined>(undefined), busy = useSignal(false), here = useSignal(true), lock = useLock(true);
+  const at = useSignal<KeyBack | undefined>(undefined), line = useSignal(''), copied = useSignal<boolean | undefined>(undefined), busy = useSignal(false), here = useSignal(true), lone = useSignal(false), lock = useLock(true);
   /** The other device's code, or one of our own, which has a `link` to show. Its secret stays in this page's memory and is used once. */
   const code = useSignal<{ secret: string; link?: string } | undefined>(undefined);
   /** Both devices wait for each other here, for ten minutes. Answers at once when the lock has to be opened before anyone is let in. */
@@ -41,21 +46,23 @@ export function LinkScreen() {
     const d = await step({ step: 'link', secret: code.value!.secret });
     if (here.value && !d.need) {
       if (d.ok) { at.value = d; if (d.digits) announce(`${d.side === 'old' ? K.oldAsks : K.newAsks} ${d.digits.replace(/\D/g, '').split('').join(' ')}`); }   // one by one, so that they are read as digits
-      else if (d.line) { line.value = d.line; announce(d.line); }
+      else if (d.line) { line.value = d.line; lone.value = !!d.lone; announce(d.line); }
     }
     return d;
   };
   const start = async () => {
-    line.value = ''; at.value = undefined; copied.value = undefined;
+    line.value = ''; lone.value = false; at.value = undefined; copied.value = undefined;
     if (arrived.link) { code.value = { secret: arrived.link }; delete arrived.link; }
     else { const made = await step({ step: 'code' }); if (!made.secret) { line.value = made.line ?? COPY.keys.failed; announce(line.value); return; } code.value = { secret: made.secret, link: made.link }; }
     if ((await wait()).need) lock.ask(wait);
   };
+  /** There is a way in now. The other device still waits with the same code, so nothing is scanned twice. */
+  const goOn = async () => { line.value = ''; lone.value = false; if ((await wait()).need) lock.ask(wait); };
   useEffect(() => { here.value = true; void start(); return () => { here.value = false; void step({ step: 'no' }); }; }, []);
   const say = async (yes: boolean) => {
     if (busy.value) return;
     busy.value = true;
-    try { const d = await step({ step: yes ? 'yes' : 'no' }); line.value = d.line ?? COPY.keys.failed; announce(line.value); at.value = undefined; } finally { busy.value = false; }
+    try { const d = await step({ step: yes ? 'yes' : 'no' }); if (toDay(d)) { announce(d.line ?? ''); return; } line.value = d.line ?? COPY.keys.failed; announce(line.value); at.value = undefined; } finally { busy.value = false; }
   };
   const copy = async () => { copied.value = await copyText(code.value?.link ?? ''); announce(copied.value ? COPY.keys.recovery.copied : K.notCopied); };
   const old = at.value?.side === 'old';
@@ -63,7 +70,7 @@ export function LinkScreen() {
     <Page ready>
       <BackBar />
       <Title>{NAMES.link}</Title>
-      {line.value ? (
+      {line.value && lone.value ? <><div class="gutter"><Voice>{line.value}</Voice></div><LockOffer when onDone={(how) => { if (how === 'taken') void goOn(); }} /></> : line.value ? (
         <div class="gutter keys-form"><Voice>{line.value}</Voice>{turnedAway.value && <LoadAgain />}<Pair><Button small onClick={() => go({ to: 'today' }, { replace: true })}>{K.done}</Button><Button small onClick={() => void start()}>{K.again}</Button></Pair></div>
       ) : at.value?.digits ? (
         <Card>
@@ -82,6 +89,7 @@ export function LinkScreen() {
           {copied.value === false && <p class="second">{K.notCopied}</p>}
         </Card>
       ) : !lock.gate && <p class="gutter second" role="status">{K.waiting}</p>}
+      {status.value?.sync === 'none' && code.value?.link && !at.value && !line.value && <div class="gutter"><Button look="text" onClick={() => go({ to: 'enter' }, { replace: true })}>{K.paper}</Button></div>}
       {lock.gate}
     </Page>
   );
@@ -89,17 +97,24 @@ export function LinkScreen() {
 
 export function EnterScreen() {
   const typed = useSignal(''), wrong = useSignal(''), line = useSignal(''), busy = useSignal(false), inside = useSignal(false);
-  useEffect(() => { void getReady(); return () => { typed.value = ''; inviteSaid.value = ''; }; }, []);
   /** `paper`: a key was typed, so what is wrong with it stands at its field. */
   const come = async (how: () => Promise<KeyBack>, paper = false) => {
     if (busy.value) return;
     busy.value = true; line.value = ''; wrong.value = '';
     try {
       const d = await how(), said = d.line ?? (d.ok ? '' : COPY.keys.failed);
+      if (toDay(d)) { announce(said); return; }
       if (d.ok) { inside.value = true; typed.value = ''; }
       if (paper && !d.ok) wrong.value = said; else { line.value = said; if (said) announce(said); }
     } finally { busy.value = false; }
   };
+  const finger = () => come(() => touch((a) => ({ step: 'enter', with: a })));
+  useEffect(() => {
+    const tapped = comingIn.value; comingIn.value = false;
+    // Straight from the tap that led here: the finger, or, where there is none, the code for a device that is in already.
+    void getReady().then(() => { if (!tapped) return; if (passkeys.value) void finger(); else go({ to: 'link' }, { replace: true }); });
+    return () => { typed.value = ''; inviteSaid.value = ''; };
+  }, []);
   return (
     <Page ready={passkeys.value !== undefined}>
       <BackBar />
@@ -109,7 +124,7 @@ export function EnterScreen() {
         <>
           <Card>
             <div class="keys-form">
-              {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void come(() => touch((a) => ({ step: 'enter', with: a })))}>{E.passkey}</Button> : <p class="second">{E.cannot}</p>}
+              {passkeys.value ? <Button look="main" disabled={busy.value} onClick={() => void finger()}>{E.passkey}</Button> : <p class="second">{E.cannot}</p>}
               <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void come(() => step({ step: 'enter', paper: typed.value }), true); }}>
                 <Field label={E.paper} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} />
                 <Button type="submit" disabled={busy.value || !typed.value.trim()}>{E.open}</Button>

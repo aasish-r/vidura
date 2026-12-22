@@ -623,10 +623,10 @@ export class Account {
   // ---- linking: the same secret on both devices, from a QR code ----
 
   /** While two devices meet, a network that drops for a moment and a server that rests are waited out, for as long as the code is good. */
-  async #patiently<T>(ask: () => Promise<T | undefined>, stop?: AbortSignal): Promise<T> {
-    for (let waited = 0, missed = 0; waited < TIMES.mailbox;) {
+  async #patiently<T>(ask: () => Promise<T | undefined>, stop?: AbortSignal, quick = false): Promise<T> {
+    for (let waited = 0, missed = 0, looks = 0; waited < TIMES.mailbox;) {
       if (stop?.aborted) throw new LinkFailed('stopped');
-      let rest = waited < 60_000 ? 2_000 : 4_000;
+      let rest = quick && looks++ < 12 ? 300 : waited < 60_000 ? 2_000 : 4_000;
       try { const got = await ask(); if (got !== undefined) return got; missed = 0; } catch (e) {
         if (e instanceof Resting) rest = 10_000; else if (!(e instanceof Offline) || ++missed > 10) throw e;
       }
@@ -645,7 +645,8 @@ export class Account {
     if (r.no !== 'wait' && r.no !== 'unknown') throw new LinkFailed(r.no);     // unknown: the old device has not scanned the code yet
     return undefined;
   }
-  #get(secret: Bytes, slot: Slot, stop?: AbortSignal): Promise<Bytes> { return this.#patiently(() => this.#look(secret, slot), stop); }
+  /** The first note waits for a person. Those between are written by the other device at once, so for a few seconds it is asked often. */
+  #get(secret: Bytes, slot: Slot, stop?: AbortSignal): Promise<Bytes> { return this.#patiently(() => this.#look(secret, slot), stop, slot !== 'old1'); }
   /** On the device that is already in. `stop`: the person went away. Show the digits, ask, and only then `letIn`. */
   async linkOther(secret: Bytes, stop?: AbortSignal): Promise<{ digits: string; letIn: () => Promise<void> }> {
     const vault = this.#needVault(); if (this.alone) await this.refresh(); if (this.alone) throw new Refused('lone');

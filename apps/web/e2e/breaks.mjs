@@ -73,7 +73,7 @@ const BREAKS = [
   ['a small line on a laptop stands apart from the words above it', 'src/look/wide.css', '.laptop .foot { padding-left: 4px; }', '.laptop .foot { padding-left: 16px; }', 'small lines begin where', 'chromium-laptop'],
   ["Vidura's line touches the card under it", 'src/look/wide.css', '.laptop .back-bar ~ .line { padding-bottom: 10px; }', '', 'small lines begin where', 'chromium-laptop'],
   ['an empty day flashes by before Hello', 'src/engine.ts', 'computed(() => wasHere || failed.value', 'computed(() => true || failed.value', 'nothing of the app is shown before it is known'],
-  ['whoever has been here waits for the records before anything is drawn', 'src/engine.ts', 'here(!s.start); }', '}', 'the page is there at once for somebody who has begun'],
+  ['whoever has been here waits for the records before anything is drawn', 'src/engine.ts', 'here(!s.start); }', 'void s; }', 'the page is there at once for somebody who has begun'],
   ['the bar is called something else than it shows', 'src/say/say-bar.tsx', 'aria-label={hint === COPY.ask ? hint : `${hint}. ${COPY.ask}`}', 'aria-label={COPY.ask}', 'whatever shows words is called by them'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy

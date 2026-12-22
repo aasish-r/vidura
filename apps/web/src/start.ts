@@ -7,6 +7,7 @@ import example from './demo/example.ts?worker&url';
 import { forgetting } from './engine.ts';
 import { demoAt } from './keep.ts';
 import { joins } from './lock.ts';
+import { MADE, mistake } from './mistakes.ts';
 import { follow, phone } from './phone.ts';
 import { ownScript } from './trusted.ts';
 
@@ -18,5 +19,5 @@ export async function start(): Promise<Engine> {
   const address = at === null ? records : `${example}?at=${encodeURIComponent(at)}`;
   const make = () => new Worker(ownScript(address), { type: 'module', name: 'engine' });
   const way = joins(), { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
-  return openEngine(make, { locale: navigator.language || locale, zone: timeZone, papers, ...(at === null && here.database ? { key: here.database } : {}), ...(way ? { joins: way } : {}) }, way?.keeps ? (await phone).keys : undefined, at === null ? forgetting : undefined);
+  return openEngine(make, { locale: navigator.language || locale, zone: timeZone, papers, made: MADE, ...(at === null && here.database ? { key: here.database } : {}), ...(way ? { joins: way } : {}) }, way?.keeps ? (await phone).keys : undefined, at === null ? forgetting : undefined, mistake);
 }

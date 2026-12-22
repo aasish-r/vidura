@@ -333,6 +333,12 @@ const BREAKS = [
   ["records: a page that fails on one record stays shut", 'packages/engine/src/calm.ts', "if (id === undefined) throw e;", "throw e;", 'odd', "a zone that is none"],
   ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c)]", "]", 'odd', "a task with a bad date"],
   ["records: which row of a paper could not be read is not said", 'packages/money/src/statement.ts', "if (lost.length) return { because: 'sums', rows: lost };", "if (lost.length) return 'sums';", 'papers', "shown as it is printed"],
+  // A mistake of ours
+  ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
+  ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],
+  ['what an error said is kept', 'packages/engine/src/fault.ts', 'return at ? `${name} ', 'return at ? `${(e as Error).message} ', 'fault', 'the kind and the place'],
+  ['what the page hands over is not looked at', 'packages/engine/src/host.ts', 'if (!isMistake(m)) return { ok: false };', '', 'fault', 'could not be written down'],
+  ['mistakes outlive forgetting', 'packages/engine/src/host.ts', 'taken = []; mistakes = [];', 'taken = [];', 'fault', 'takes the mistakes along'],
   // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
   ['the other windows are not told that everything is being forgotten', 'packages/engine/src/worker.ts', "others({ is: 'forget', by: start.id ?? '', life: kept.life, line });", '', 'windows', '2 windows'],
   ['a key is used again from one turn to the next', 'packages/engine/src/worker.ts', 'const near = beside(start.key, knew);', 'const near: Promise<Beside> = ((self as never as { b: Promise<Beside> }).b ??= beside(start.key, knew));', 'windows', '2 windows'],

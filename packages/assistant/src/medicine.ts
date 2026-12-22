@@ -7,7 +7,7 @@ import { asksHowMuch } from './dosing.ts';
 import type { Medicine } from './hands.ts';
 import { calledIn, inEnglish, lettersOf, notLatin, remedyIn } from './remedy.ts';
 
-const norm = (s: string) => latinOf(lettersOf(s)).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+export const norm = (s: string): string => latinOf(lettersOf(s)).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
 const NOUN = String.raw`(?:tablets?|pills?|medicines?|medications?|meds|capsules?|syrup|insulin|inhalers?|injections?|puffs?|sachets?|(?:eye|ear|nose|nasal) ?drops|drops|dawa+i?|dava+i?|dawaiyan|goli|goliyan|gooli|golee|pastillas?|comprimidos?|medicina|remedio|maathirai|mathirai|marundhu)`;
 /** Buying a medicine is an errand. How much of it to take is not. */
 export const ERRAND = /\b(buy|bought|order|pick up|collect|refill|restock|fetch|cost|price|paid|khareed\w*|kharid\w*|manga\w*|laana|lana|insurance)\b/;
@@ -23,7 +23,7 @@ const COMMON = new Set(`blood pressure bp heart sugar diabetes diabetic thyroid 
 const OF_A_DAY = new Set('dinner lunch breakfast meal food run walk film coffee tea milk work travel gym school'.split(' ').map(fold));
 const TESTED = '(?: ?(?:test|tests|testing|report|reports|check|checks|check-?up|doctor|dr|appointment|scan|levels?|profile|specialist|clinic|reading|patient|medicines? shop|the|my|her|his|clothes|shirts?)\\b)';
 const VERB = String.raw`\b(?:take|taking|took|taken|have|had|skip(?:ped|ping)?|miss(?:ed|ing)?|doubl(?:e|ed|ing)|stop(?:ped|ping)?|swallow(?:ed)?|forgot|kha\w*|le|li|lena|leni|chh?od\w*|tom\w+|saltar\w*)\b`;
-const wordsOf = (s: string) => (lettersOf(s).normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map((w) => ({ w: fold(w), foreign: !/^[\p{Script=Latin}\p{M}\p{N}]+$/u.test(w) }));
+const wordsOf = (s: string) => (lettersOf(s).normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map((w) => ({ raw: w, w: fold(w).replace(/^bipi$/, 'bp'), foreign: !/^[\p{Script=Latin}\p{M}\p{N}]+$/u.test(w) }));
 /** The consonants of a word, as they sound: a name typed in Devanagari has the same ones as on the box. */
 const bones = (w: string) => w.replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
 /** How many letters are wrong, up to three. Two that changed places are one slip. */
@@ -47,6 +47,19 @@ export function meant(words: string, medicines: Medicine[] = [], said = words): 
     const word = norm(m.name).split(' ').filter((x) => !PLAIN.has(fold(x)))[0] ?? '', next = new RegExp(`${VERB}(?: (?:my|the|a|one|meri|mera|apni))? ${word.replace(/[^\p{L}\p{N}]/gu, '')}\\b(?!${TESTED})`, 'u'); return next.test(s) || all.filter((x) => !PLAIN.has(x.w)).length === tell.length && !/\d/.test(s);
   });
 }
+/** The medicines that the person's own words name, for a change to one. Stricter than `meant`, which refuses a question in doubt: a word of the body, a meal or an hour that is a part
+ *  of the name is not the name. "Skip the heart to heart" names no heart tablet. It takes the whole name, or that word beside a word for medicine. */
+export function namedIn(said: string, medicines: Medicine[]): Medicine[] {
+  const all = wordsOf(said), s = norm(said), nouns = all.flatMap((x, i) => (new RegExp(`^${NOUN}$`).test(norm(x.raw)) ? [i] : []));
+  return meant(said, medicines).filter((m) => {
+    const tell = own(m.name), at = tell.map((t) => all.findIndex((x) => same(x, t))); if (tell.some((t, i) => at[i] >= 0 && t.length >= 5 && !COMMON.has(t) && !OF_A_DAY.has(t))) return true;
+    if (at.some((i) => i < 0) || Math.max(...at) - Math.min(...at) > tell.length) return false; if (tell.some((t) => !COMMON.has(t) && !OF_A_DAY.has(t)) || nouns.some((n) => at.some((i) => Math.abs(n - i) <= 2))) return true;
+    // A medicine that is called "Iron" and nothing else: its whole name was said, and it was taken or left out.
+    return !new RegExp(`\\b${NOUN}\\b`).test(norm(m.name)) && new RegExp(`${VERB} (?:(?:my|the|meri|mera|apni) )?${norm(m.name).replace(/[^\p{L}\p{N} ]/gu, '')}\\b(?!${TESTED})`, 'u').test(s);
+  });
+}
+/** Is there a word for medicine in it, in any script we read? */
+export const saysMedicine = (said: string): boolean => new RegExp(`\\b(?:${NOUN}|doses?)\\b`).test(norm(inEnglish(said)));
 /** Several records of one medicine, such as eight in the morning and eight at night, are one name. */
 export const oneOf = (list: Medicine[]): Medicine | undefined => new Set(list.map((m) => fold(m.name))).size === 1 ? list[0] : undefined;
 /** "My tablet", "the medicine", "dawai": a medicine, and not which. */
@@ -69,7 +82,7 @@ const EVERYDAY = new Set(`the an this that these those it them him her me us you
 /** An English word in another script is known by its sound: जिम, மீட்டிங், రివ్యూ. */
 const sound = (w: string) => bones(fold(w).replace(/g(?=[ei])/g, 'j')).replace(/b/g, 'p').replace(/d/g, 't').replace(/g/g, 'k'), SOUNDS = new Set([...EVERYDAY].map(sound));
 /** One bare word that nobody can place: not an everyday thing, not a person, a place, a day or something on their list. */
-function strange(words: string, names: string[]): boolean {
+export function strange(words: string, names: string[]): boolean {
   const w = words.split(' ').filter(Boolean), have = new Set(names.flatMap((n) => wordsOf(n).map((x) => x.w)));
   return w.length > 0 && w.length <= 2 && w.every((x) => /^[\p{L}\p{M}][\p{L}\p{M}\p{N}-]*$/u.test(x)) && [...w[0]].length >= 3 && w.every((x) => !EVERYDAY.has(fold(x)) && !have.has(fold(x)) && !/^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tonight|tomorrow|yesterday|now|then|daily|weekly|aaj|kal|abhi|roz|january|february|march|april|may|june|july|august|september|october|november|december|\w+ing|\w+ly)$/.test(x));
 }
@@ -156,14 +169,6 @@ const about = (said: string, m: Medicine | undefined) => (m && clauses(said).fin
 export const leftOut = (said: string, m?: Medicine): boolean => LEFT.test(norm(about(said, m)));
 export const tookIt = (said: string, m?: Medicine): boolean => TAKEN.test(norm(about(said, m)));
 export const ended = (said: string, m?: Medicine): boolean => ENDED.test(norm(about(said, m)));
-/** Did the person speak of a medicine at all? A model can misread, and "move dinner to nine" must never move a tablet. `near`: the last sentence was about one, so "it" is one. A script that cannot be read here is left to the model. */
-export const spokenOf = (said: string, medicines: Medicine[], near = false): boolean => /[^\p{Script=Latin}\p{Script=Devanagari}\p{N}\p{P}\p{S}\p{Z}\p{C}\p{Script=Inherited}]/u.test(said) || meant(said, medicines).length > 0 || new RegExp(`\\b(?:${NOUN}|doses?|(?:the|my) \\w+ one)\\b`).test(norm(said)) || (near && /\b(?:it|that|this|one|them|both|isko|ise|usko|use|woh?|vo|yeh?)\b/.test(norm(said)));
-/** The medicine an act that marks something speaks of. An empty name: one of them, and nobody said which. A reading, a test or an illness is not one. */
-export function marked(d: Pick<Deed, 'what' | 'gloss' | 'measure' | 'money'>, said: string, medicines: Medicine[]): { m?: Medicine; name: string } | undefined {
-  if (d.measure || d.money) return undefined; const all = meant(d.what, medicines, `${d.what} ${said}`), of = all.length || !d.gloss ? all : meant(d.gloss, medicines, `${d.gloss} ${said}`), m = oneOf(of);
-  if (m) return { m, name: m.name }; const some = medicines.length && (of.length || unnamed(d.what) || (!!d.gloss && unnamed(d.gloss))); if (!some) return undefined;
-  const one = oneOf(medicines.filter((x) => !x.over)); return one ? { m: one, name: one.name } : { name: '' };
-}
 
 // ---- 4. too many
 

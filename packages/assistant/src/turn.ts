@@ -14,7 +14,8 @@ import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
-import { doseAt, doseIn, ended, leftOut, marked, onlyNow, overdose, spokenOf, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
+import { aboutIt, hourSaid, repairs, which } from './which.ts';
+import { doseAt, doseIn, ended, leftOut, meant, namedIn, onlyNow, overdose, saysMedicine, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
 import { type Declined, guard, neverSent, ownWords, spared, tame } from './guard.ts';
 import { gap } from './moments.ts';
 import { asksOfNothing, counts, nameless } from './nameless.ts';
@@ -164,7 +165,7 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
     if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
   }
   // "Skip my tablet tonight", read by its name on record: nobody has to say the name of the only tablet there is.
-  const byName = (a: Act) => /^(?:move|done|drop)$/.test(a.do) && spokenOf(text, h.me.medicines ?? []) && !!h.me.medicines?.some((m) => m.name.toLowerCase() === a.what.trim().toLowerCase());
+  const byName = (a: Act) => /^(?:move|done|drop)$/.test(a.do) && (saysMedicine(text) || namedIn(text, h.me.medicines ?? []).length > 0) && !!h.me.medicines?.some((m) => m.name.toLowerCase() === a.what.trim().toLowerCase());
   const words = (r: Reading): Reading => { const named = r.acts.filter(byName), rest = r.acts.filter((a) => !byName(a)); if (!named.length) return ownWords(r, text, h.me.people, h.me.last?.outside ? '' : h.me.last?.text); return { ...r, acts: [...named, ...(rest.length ? ownWords({ ...r, acts: rest }, text, h.me.people, h.me.last?.outside ? '' : h.me.last?.text).acts : [])] }; };
   if (bad.length) return { why: 'doubt' };
   const read = words(mishap(claims(limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, h.me), text), text)), { acts: filing, loose } = loosened(read.acts, text, mask.marks);
@@ -233,20 +234,28 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       continue;
     }
     // The record says what is a medicine, so what is marked, moved or left out is looked for among the medicines first, and by its own name.
-    const meds = h.me.medicines ?? [], it = IT.test(d.what.trim()) && !d.who ? meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id) : undefined, dose = !meds.length || !['log', 'move', 'done', 'drop'].includes(d.do) ? undefined : it ? { m: it, name: it.name } : d.do === 'log' && ALONE.test(said.trim()) ? { name: '' } : (d.do === 'move' || d.do === 'drop') && !spokenOf(said, meds, nearDose(h.me)) ? undefined : marked({ ...d, ...(a.amount ? { measure: parseMeasure(a.amount) ?? { text: a.amount } } : {}) }, said, meds);
-    if (dose) {
-      const m = dose.m, day = d.do === 'log' || d.do === 'done' ? (when.day && when.day < h.me.today ? when.day : h.me.today) : when.day;
-      if (!m && d.do !== 'log' && d.do !== 'done') { const each = meds.filter((o, i) => meds.findIndex((q) => q.name === o.name) === i).slice(0, 5); wonder(say('whichOne', {}, v), each.map((o, i) => ({ key: `o${i + 1}`, label: o.name, deeds: [{ ...d, id: o.id, dose: o.name, what: o.name, when: d.do === 'drop' && !ended(said) ? { ...when, day: day ?? h.me.today } : when }] }))); continue; }
-      const named = m ? { id: m.id, dose: m.name, what: m.name } : { dose: '', what: ALONE.test(said.trim()) ? 'it' : d.what };
+    const meds = h.me.medicines ?? [], near = meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id), it = (IT.test(d.what.trim()) && !d.who) || (d.do === 'log' && ALONE.test(said.trim()));
+    if (near && d.do === 'correct' && !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me)))) { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
+    const found = !['log', 'move', 'done', 'drop'].includes(d.do) ? undefined : which({ ...d, ...(a.amount ? { measure: parseMeasure(a.amount) ?? { text: a.amount } } : {}) }, said, meds, { it, ...(near ? { near } : {}), today: !when.week && !when.month && (!when.day || when.day === h.me.today) });
+    if (found === 'words') { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
+    // An hour that nobody said is not written to a dose, and an English word beside it that names a medicine nobody spoke of goes too.
+    if ((found || (near && d.do === 'correct')) && when.at && !hourSaid(when.at, said)) delete when.at; if (!found && d.gloss && (meant(d.gloss, meds, `${d.gloss} ${said}`).length || saysMedicine(d.gloss)) && !saysMedicine(said) && !namedIn(said, meds).length) delete d.gloss;
+    if (found) {
+      const m = 'm' in found ? found.m : undefined, marks = d.do === 'log' || d.do === 'done', day = marks ? (when.day && when.day < h.me.today ? when.day : h.me.today) : when.day;
+      if (!m) {
+        const left = leftOut(said), of = (o: { id: string; name: string }): Deed => ({ ...d, id: o.id, dose: o.name, what: o.name, ...(marks ? { do: 'log' as const, ...(left ? { left: true as const } : {}), when: { ...when, day } } : { when: d.do === 'drop' && !ended(said) ? { ...when, day: day ?? h.me.today } : when }) });
+        wonder(say('whichOne', {}, v), [...('ask' in found ? found.ask : []).map((o, i) => ({ key: `o${i + 1}`, label: o.name, deeds: [of(o)] })), { key: 'leave', label: say('leaveIt', {}, v) }]); continue;
+      }
+      const named = { id: m.id, dose: m.name, what: m.name };
       if (d.do === 'move') {
         // Today's dose tomorrow is one left out and one doubled. That is nobody's to arrange but a pharmacist's.
-        if (m!.daily && (when.week || when.month || (when.day && when.day !== h.me.today))) { p.cannot.push(act('cannot', { what: 'medical', gloss: 'take' })); continue; }
-        if (!Object.keys(when).length) { wonder(say('whichDay', { thing: m!.name }, v), [], { deed: { ...d, ...named }, need: 'day' }); continue; }
+        if (m.daily && (when.week || when.month || (when.day && when.day !== h.me.today))) { p.cannot.push(act('cannot', { what: 'medical', gloss: 'take' })); continue; }
+        if (!Object.keys(when).length) { wonder(say('whichDay', { thing: m.name }, v), [], { deed: { ...d, ...named }, need: 'day' }); continue; }
         p.deeds.push({ ...d, ...named }); continue;
       }
       if (d.do === 'drop') { p.deeds.push({ ...d, ...named, when: ended(said, m) && !when.day ? when : { ...when, day: day ?? h.me.today } }); continue; }
       const left = leftOut(said, m); if (!left && d.do === 'done' && ended(said, m)) { p.line = say('couldNotFile', {}, plainVoice(v)); continue; }   // "finished with it" may be the tablet or the whole course, and a wrong tick would silence a ring
-      if (left || d.do === 'done' || tookIt(said, m) || unnamed(d.what)) { p.deeds.push({ ...d, ...named, do: 'log', ...(left ? { left: true as const } : {}), when: { ...when, day } }); continue; }
+      if (left || d.do === 'done' || tookIt(said, m) || unnamed(d.what) || it || aboutIt(said)) { p.deeds.push({ ...d, ...named, do: 'log', ...(left ? { left: true as const } : {}), when: { ...when, day } }); continue; }
     }
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':

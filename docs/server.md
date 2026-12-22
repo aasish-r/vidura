@@ -35,7 +35,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - What devices say **after a yes**: for each month and question, how many yes and how many no, by Android app, iPhone or other browser; and how many are still here after so many days, by the month they began. One yes or no in four is turned round on the device. The whole list of questions is [`counting.ts`](../packages/assistant/src/counting.ts). The relay adds the answer to a number and keeps nothing else of it.
 - What somebody **chose to tell us**: the words, the month, whether it is a wish, and where it is used. They go with the third month after they came.
 
-An answer and a wish leave no line in the log. Months go after three years. Nothing is given out before a month is over, no split of people below twenty, no question below a hundred answers.
+An answer and a wish leave no line in the log. Months go after three years. Nothing is given out before a month is over, no split of people below twenty, no question about Vidura below fifty answers and none about a life below a hundred, and nothing of a quarter in which a question had more answers than there were people. For that the relay asks the vault's Worker for two totals of each month, how many people there were and how many came. It has a way in of its own for this (`People`), with nothing else behind it.
 
 **Cloudflare itself** sees each request's internet address, as any host does. We keep none. The vault uses the address for one minute, to slow down strangers.
 

@@ -3,7 +3,7 @@
 // ticket, no time. It adds one to a number, and the message is gone. Small groups are held back here, before anybody can read them.
 import { DurableObject } from 'cloudflare:workers';
 import { type Message, PICKS, type Picked, QUESTIONS, type Question, type Used, type Words } from '@vidura/assistant/counting';
-import { ANSWERS, SIDE, type Share, group, log, monthOf, quarterOf, share, today } from '@vidura/server';
+import { ANSWERS, type People, SIDE, type Share, group, log, monthOf, peopleIn, quarterOf, share, today } from '@vidura/server';
 
 /** Most in a day, from everybody together. Anybody can send an answer, so this is what a flood can cost. */
 export const MOST = { answers: 2000, words: 200 } as const;
@@ -14,9 +14,11 @@ const NOT_FIRST = 10;
 const later = (month: string, n: number): string => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
 type Few = number | 'few';
 type Asked = Partial<Record<Question, { all: Share | 'few'; on?: Partial<Record<Used, Share>> }>>;
+/** One quarter. `held`: one of its questions has more answers than there were people, so some were made up, and nothing of that quarter is shown. */
+export type Quarter = { quarter: string; all: number; asked: Asked; picked: Record<string, { answers: Few; is?: Record<string, Few> }> } | { quarter: string; held: true };
 /** Only what is over. Plain answers are added up by quarters of the calendar and nothing finer, or one sum could be taken from another and leave a few people. */
 export interface Sums {
-  quarters: { quarter: string; all: number; asked: Asked; picked: Record<string, { answers: Few; is?: Record<string, Few> }> }[];
+  quarters: Quarter[];
   /** The last four quarters that are over, for the questions about a life: they are answered once a year, so here everybody stands once. */
   year: { from: string; to: string; asked: Asked } | null;
   /** Of those who began in a month and said yes: how many were still here after so many days, and how many of them rely on it. `0`: how many said yes. */
@@ -60,29 +62,33 @@ export class Tally extends DurableObject {
     });
   }
 
-  sums(): Sums {
+  /** `people`: the door's totals. The relay asks for them itself: whoever reads the sums could say anything. */
+  sums(people: readonly People[]): Sums {
     const now = Date.now(), month = monthOf(now), old = later(month, -MONTHS_KEPT);
     this.sql.exec('DELETE FROM answer WHERE quarter < ?', quarterOf(Date.parse(`${old}-01`))); this.sql.exec('DELETE FROM pick WHERE quarter < ?', quarterOf(Date.parse(`${old}-01`))); this.sql.exec('DELETE FROM stay WHERE month < ?', old);
     const answers = this.rows<{ quarter: string; ask: Question; place: Used; yes: number; no: number }>('SELECT * FROM answer WHERE quarter < ? ORDER BY quarter', quarterOf(now)), picks = this.rows<{ quarter: string; pick: string; is_: string; n: number }>('SELECT * FROM pick WHERE quarter < ?', quarterOf(now));
-    const both = (q: Question, rows: typeof answers) => share(rows.reduce((n, r) => n + r.yes, 0), rows.reduce((n, r) => n + r.no, 0), QUESTIONS[q].about);
-    const asked = (rows: typeof answers): Asked => Object.fromEntries((Object.keys(QUESTIONS) as Question[]).flatMap((q) => {
+    const both = (q: Question, rows: typeof answers, most: number) => share(rows.reduce((n, r) => n + r.yes, 0), rows.reduce((n, r) => n + r.no, 0), QUESTIONS[q].about, most);
+    const asked = (rows: typeof answers, most: number): Asked => Object.fromEntries((Object.keys(QUESTIONS) as Question[]).flatMap((q) => {
       const mine = rows.filter((r) => r.ask === q); if (!mine.length) return [];
-      const on = [...new Set(mine.map((r) => r.place))].map((p) => [p, both(q, mine.filter((r) => r.place === p))] as const);
+      const on = [...new Set(mine.map((r) => r.place))].map((p) => [p, both(q, mine.filter((r) => r.place === p), most)] as const), all = both(q, mine, most);
       // Where one place is too small it could be worked out from the others, so then none is shown.
-      return [[q, { all: both(q, mine), ...(on.length > 1 && on.every(([, x]) => x !== 'few') ? { on: Object.fromEntries(on) as Partial<Record<Used, Share>> } : {}) }]];
+      return [[q, { all, ...(all !== 'few' && on.length > 1 && on.every(([, x]) => x !== 'few') ? { on: Object.fromEntries(on) as Partial<Record<Used, Share>> } : {}) }]];
     }));
-    const quarters = [...new Set([...answers, ...picks].map((r) => r.quarter))].sort().map((quarter) => {
-      const mine = answers.filter((r) => r.quarter === quarter), taps = picks.filter((r) => r.quarter === quarter);
-      return { quarter, all: mine.reduce((n, r) => n + r.yes + r.no, 0), asked: asked(mine), picked: Object.fromEntries([...new Set(taps.map((r) => r.pick))].map((p) => {
+    const held = new Set<string>(), quarters = [...new Set([...answers, ...picks].map((r) => r.quarter))].sort().map((quarter): Quarter => {
+      const mine = answers.filter((r) => r.quarter === quarter), taps = picks.filter((r) => r.quarter === quarter), most = peopleIn(people, quarter), given = new Map<string, number>();
+      for (const r of mine) given.set(r.ask, (given.get(r.ask) ?? 0) + r.yes + r.no); for (const r of taps) given.set(`tap ${r.pick}`, (given.get(`tap ${r.pick}`) ?? 0) + r.n);
+      if ([...given.values()].some((n) => n > most)) { held.add(quarter); return { quarter, held: true }; }
+      return { quarter, all: mine.reduce((n, r) => n + r.yes + r.no, 0), asked: asked(mine, most), picked: Object.fromEntries([...new Set(taps.map((r) => r.pick))].map((p) => {
         const of = (is: string) => taps.find((r) => r.pick === p && r.is_ === is)?.n ?? 0, all = taps.filter((r) => r.pick === p).reduce((n, r) => n + r.n, 0);
         return [p, all < ANSWERS.product ? { answers: 'few' as const } : { answers: Math.floor(all / 10) * 10, is: Object.fromEntries(PICKS[p as keyof typeof PICKS].map((is) => [is, of(is) < SIDE ? 'few' as const : Math.floor(of(is) / 10) * 10])) }];
       })) };
     });
-    const [y, q] = quarterOf(now).split('-').map(Number), from = `${y - 1}-${q}`, lives = answers.filter((r) => r.quarter >= from && QUESTIONS[r.ask]?.about === 'life'), to = q > 1 ? `${y}-${q - 1}` : `${y - 1}-4`;
+    const [y, q] = quarterOf(now).split('-').map(Number), from = `${y - 1}-${q}`, lives = answers.filter((r) => r.quarter >= from && !held.has(r.quarter) && QUESTIONS[r.ask]?.about === 'life'), to = q > 1 ? `${y}-${q - 1}` : `${y - 1}-4`;
     // A look on two days of one month must not show one more person, so only messages of months that are over stand here.
     const stays = this.rows<{ joined: string; after: number; here: number; rely: number }>('SELECT joined, after, sum(here) AS here, sum(rely) AS rely FROM stay WHERE month < ? GROUP BY joined, after ORDER BY joined, after', month);
-    return { quarters, year: lives.length ? { from, to, asked: asked(lives) } : null, stays: [...new Set(stays.map((r) => r.joined))].map((joined) => ({ joined, after: Object.fromEntries(stays.filter((r) => r.joined === joined).map((r) =>
-      [String(r.after), { here: group(r.here), ...(r.after ? { rely: r.here < ANSWERS.product || r.rely < SIDE || r.here - r.rely < SIDE ? 'few' as const : Math.floor(r.rely / 10) * 10 } : {}) }])) })) };
+    const came = (joined: string) => people.find((m) => m.month === joined)?.came ?? 0;
+    return { quarters, year: lives.length ? { from, to, asked: asked(lives, peopleIn(people, from, to)) } : null, stays: [...new Set(stays.map((r) => r.joined))].map((joined) => ({ joined, after: Object.fromEntries(stays.filter((r) => r.joined === joined).map((r) =>
+      [String(r.after), r.here > came(joined) ? { here: 'few' as const } : { here: group(r.here), ...(r.after ? { rely: r.here < ANSWERS.product || r.rely < SIDE || r.here - r.rely < SIDE ? 'few' as const : Math.floor(r.rely / 10) * 10 } : {}) }])) })) };
   }
 
   // --- What people tell us ---

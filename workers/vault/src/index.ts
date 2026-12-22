@@ -12,6 +12,7 @@ import { slim } from './vault.ts';
 import { pushKey } from './webpush.ts';
 
 export { Door } from './door.ts';
+export { People } from './people.ts';
 export { Vault } from './vault.ts';
 
 type Open = 'begin' | 'challenge' | 'session' | 'find' | 'linkPut' | 'linkGet' | 'pushKey';

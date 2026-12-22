@@ -94,7 +94,7 @@ The third is taken. The rules, all on the device:
 ### Why not better known ways
 
 - **Two servers that each see half** (Prio, the IETF's work on aggregation) hide each answer completely. It needs a second owner who does not work with us. There is only one here, so it would be a claim and not a protection. What would change my mind: a second party runs the other half.
-- **A ticket for each answer**, so that strangers cannot send made-up ones. The vault would then know who said yes, and could note which ticket it gave to whom. Blind tickets solve that and are a good deal of new cryptography. For now anybody can send a false answer, as with any survey, and the export says when there are more answers than people.
+- **A ticket for each answer**, so that strangers cannot send made-up ones. The vault would then know who said yes, and could note which ticket it gave to whom. Blind tickets solve that and are a good deal of new cryptography. For now anybody can send a false answer, as with any survey, and a quarter with more answers to a question than people is not shown.
 - **Noise added on the server.** It protects against readers of the page and not against us.
 
 ## 3. What people tell us
@@ -119,6 +119,7 @@ One form with one box, on the page that says what leaves. It shows the words wit
 | **Split numbers of people** (by step of use, by month of joining, by where) | Only groups of 20 or more, rounded down to tens |
 | **Answers about the product** | From 50 on. Where fewer than ten stand on one side, only which side that is |
 | **Answers about a life** | From 100 on, with the coin taken out and the margin beside it |
+| **More answers to a question than people** | Nothing of that quarter is shown. The relay asks the vault's Worker how many people there were: the most of any one month. In the same way nobody is "still here" where more say so than came. If the number of people cannot be had, no answer is shown |
 | **By kind of phone** | Only when every kind has enough. Otherwise the small one could be worked out from the others |
 | **The number of people in a month** | As it is. It is a total and says nothing about anyone |
 | **When** | People by month, answers by quarter, and only when it is over. Nothing finer is written down about an answer, so no sum can be taken from another |
@@ -148,7 +149,9 @@ One form with one box, on the page that says what leaves. It shows the words wit
 - *"Still here" messages* are tied more easily: with one person who joined in January, "joined in January, still here after 90 days" is that person. It says that they are still here, which their vault says as well.
 - *A changed app* could ask anything and send the truth. That holds for everything in Vidura, and stands in `docs/architecture.md`.
 
-**Who could spoil the numbers?** Anybody can send made-up answers. The shared place takes 2,000 a day and then no more, and the export puts "more answers than people" beside a month where that is so. Nothing should be decided on one quarter's answers.
+**Who could spoil the numbers?** Anybody can send made-up answers. The shared place takes 2,000 a day and then no more, and a quarter with more answers to a question than people is not shown at all. So somebody can also make a quarter disappear. Nothing should be decided on one quarter's answers.
+
+**Is a small group always hidden?** Not from somebody who can read the sums and also sends answers. From fifty people on they can send 49 answers of their own, and if only one other person answered that question, they see what it was. It has no name beside it, and about a life it stays three to one because of the coin. With fewer than fifty people nothing is shown. The limits protect people from whoever reads the page, and not from whoever holds the key to the sums and wants to know: that person owns the servers, and could look into the database as well.
 
 **Who could use it to hurt the service?** A flood of answers costs at most 2,000 of the day's 100,000 rows. Words need a ticket.
 

@@ -7,6 +7,11 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', TALLY = 'workers/relay/src/tally.ts', TILL = 'workers/relay/src/till.ts', RELAY = 'workers/relay/src/index.ts', RULES = 'workers/shared/src/sums.ts', DOOR = 'workers/vault/src/door.ts', VAULT = 'workers/vault/src/vault.ts';
 /** What is broken, where, what is replaced by what, the project, and a part of the name of the test that must notice. */
 const BREAKS = [
+  ['more answers than people are shown', TALLY, 'if ([...given.values()].some((n) => n > most))', 'if (!given)', 'relay', 'do not show what the honest one was'],
+  ['more answers than people stand in the year', RULES, '|| n > people)', ')', 'relay', 'are held back over the year as well'],
+  ['a quarter that is held back stands in the year', TALLY, '!held.has(r.quarter) && ', '', 'relay', 'are held back over the year as well'],
+  ['more are still here than came', TALLY, 'r.here > came(joined)', 'false', 'relay', 'of who is still here'],
+  ['without the door everything is shown', RELAY, 'version: 1 }); return []; }', "version: 1 }); return ['2037-06'].map((month) => ({ month, people: 1e9, came: 1e9 })); }", 'relay', 'when nobody says how many people'],
   ['a quarter that is not over is shown', TALLY, "'SELECT * FROM answer WHERE quarter < ? ORDER", "'SELECT * FROM answer WHERE quarter <= ? ORDER", 'relay', 'what is not over is not shown'],
   ['a small place can be worked out', TALLY, "on.every(([, x]) => x !== 'few')", 'true', 'relay', 'where one place is too small'],
   ['two lines of one person are told apart', TALLY, '.length >= NOT_FIRST)', '.length >= 0)', 'relay', 'which are the first of their device'],

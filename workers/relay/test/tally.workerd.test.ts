@@ -2,21 +2,25 @@
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type Message, PICKS, PLACES, QUESTIONS, type Question, STAYS, message, plain, spoken, written } from '@vidura/assistant/counting';
-import { share } from '@vidura/server';
-import { MOST, type Sums } from '../src/tally.ts';
-import { KEY, ask, send, tally, ticket } from './ask.ts';
+import { type People, share } from '@vidura/server';
+import { MOST, type Quarter, type Sums } from '../src/tally.ts';
+import { E, KEY, ask, send, tally, ticket } from './ask.ts';
 
 const DAY = 86_400_000;
 const JUNE = Date.UTC(2037, 5, 10, 12);
 let now = JUNE;
 const at = (t: number) => { now = t; vi.setSystemTime(t); };
 const clear = () => runInDurableObject(tally() as never, (_: unknown, s: DurableObjectState) => { for (const t of ['answer', 'stay', 'pick', 'told', 'day']) s.storage.sql.exec(`DELETE FROM ${t}`); });
-beforeEach(async () => { now = JUNE; vi.useFakeTimers({ toFake: ['Date'], now }); await clear(); });
+/** What the door says: as many people in each month, and as many who came in it. */
+const people = (n: number, came = n) => (E.PEOPLE as unknown as { set(m: People[] | null): Promise<void> }).set(['2037-01', '2037-04', '2037-05', '2037-06'].map((month) => ({ month, people: n, came })));
+const away = () => (E.PEOPLE as unknown as { set(m: null): Promise<void> }).set(null);
+beforeEach(async () => { await people(1000); now = JUNE; vi.useFakeTimers({ toFake: ['Date'], now }); await clear(); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 const tables = () => runInDurableObject(tally() as never, (_: unknown, s: DurableObjectState) => Object.fromEntries(['answer', 'stay', 'pick', 'told', 'day'].map((t) => [t, s.storage.sql.exec(`SELECT * FROM ${t}`).toArray()]))) as Promise<Record<string, Record<string, unknown>[]>>;
 const count = async (m: unknown, headers = {}) => (await send('count', m, headers)).json() as Promise<{ ok?: boolean; no?: string }>;
-const sums = async (): Promise<Sums> => (await send('sums', {}, KEY)).json() as Promise<Sums>;
+type Shown = Extract<Quarter, { all: number }>;
+const sums = async (): Promise<Omit<Sums, 'quarters'> & { quarters: Shown[] }> => (await send('sums', {}, KEY)).json() as Promise<Omit<Sums, 'quarters'> & { quarters: Shown[] }>;
 /** Many answers at once, past the day's limit, as many days would bring them. */
 const fill = (ms: Message[]) => runInDurableObject(tally() as never, ((o: { add(m: Message): boolean; room(): boolean }) => { const real = o.room; o.room = () => true; for (const m of ms) o.add(m); o.room = real; }) as never);
 const many = (n: number, m: Message): Message[] => Array<Message>(n).fill(m);
@@ -85,7 +89,39 @@ describe('small groups', () => {
   test('the coin turns one in four about a life and none about the product, and what comes out of the sums is the truth again', () => {
     const bytes = [...Array(256).keys()];
     for (const q of Object.keys(QUESTIONS) as Question[]) for (const truth of [true, false]) expect([q, bytes.filter((b) => spoken(q, truth, b) !== truth).length]).toEqual([q, QUESTIONS[q].about === 'life' ? 64 : 0]);
-    for (const truth of [0, 10, 40, 100]) { let yes = 0, no = 0; for (let person = 0; person < 100; person++) for (const b of bytes) if (spoken('body', person < truth, b)) yes++; else no++; expect((share(yes, no, 'life') as { share: number }).share).toBe(truth); }
+    for (const truth of [0, 10, 40, 100]) { let yes = 0, no = 0; for (let person = 0; person < 100; person++) for (const b of bytes) if (spoken('body', person < truth, b)) yes++; else no++; expect((share(yes, no, 'life', yes + no) as { share: number }).share).toBe(truth); }
+  });
+});
+
+describe('made-up answers beside an honest one', () => {
+  const shown = async () => { at(JULY); const s = await sums(); at(JUNE); return s; };
+  test('do not show what the honest one was: with more answers than people nothing of that quarter is shown', async () => {
+    // Whoever reads the sums sent 49 of their own first, 25 of them yes. Three people use Vidura, and one of them answers.
+    for (const honest of [true, false]) {
+      await clear(); await people(3); await fill([...many(25, tasks(true)), ...many(24, tasks(false)), ...many(2, money(true)), tasks(honest)]); const s = await shown();
+      expect(s.quarters).toEqual([{ quarter: '2037-2', held: true }]); expect(s.year).toBeNull();
+    }
+    await people(50); expect((await shown()).quarters[0]).toMatchObject({ all: 52, asked: { tasks: { all: { answers: 50 } } } });
+    await people(49); expect((await shown()).quarters).toEqual([{ quarter: '2037-2', held: true }]);
+  });
+  test('about a life are held back over the year as well, and a quarter that is held back is not in it', async () => {
+    const spread = async () => { await clear(); for (const t of [JUNE - 200 * DAY, JUNE - 100 * DAY, JUNE]) { at(t); await fill(many(50, money(true))); } };
+    const each = (n: number) => (E.PEOPLE as unknown as { set(m: People[]): Promise<void> }).set(['2036-11', '2037-03', '2037-06'].map((month) => ({ month, people: n, came: 0 })));
+    await each(150); await spread(); expect((await shown()).year!.asked.money!.all).toMatchObject({ answers: 150 });
+    await each(149); expect((await shown()).year!.asked.money!.all).toBe('few');
+    await each(150); await fill(many(101, money(false))); const s = await shown(); expect(s.quarters.at(-1)).toEqual({ quarter: '2037-2', held: true });
+    expect(s.year!.asked.money!.all).toMatchObject({ answers: 100, share: 100 });      // the two honest quarters, and nothing of the third
+  });
+  test('by a tap, or of who is still here, are held back in the same way', async () => {
+    const stay = (relies: boolean): Message => ({ stay: 28, joined: '2037-05', relies, on: 'web' });
+    await people(3); await fill([...many(19, stay(true)), ...many(30, stay(false)), stay(true)]); expect((await shown()).stays).toEqual([{ joined: '2037-05', after: { 28: { here: 'few' } } }]);
+    await people(50); expect((await shown()).stays[0].after[28]).toEqual({ here: 50, rely: 20 }); await people(1000, 49); expect((await shown()).stays[0].after[28]).toEqual({ here: 'few' });
+    await clear(); await runInDurableObject(tally() as never, (_: unknown, s: DurableObjectState) => { s.storage.sql.exec("INSERT INTO pick VALUES('2037-2', 'matter', 'lot', 50)"); });
+    await people(49); expect((await shown()).quarters).toEqual([{ quarter: '2037-2', held: true }]); await people(50); expect((await shown()).quarters[0]).toMatchObject({ picked: { matter: { answers: 50 } } });
+  });
+  test('are held back too when nobody says how many people there are, and the cost is shown all the same', async () => {
+    const lines: string[] = []; vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
+    await fill(many(300, tasks(true))); await away(); const s = await shown() as Awaited<ReturnType<typeof sums>> & { cost?: object }; expect(s.quarters).toEqual([{ quarter: '2037-2', held: true }]); expect(s.cost).toBeTruthy(); expect(lines.some((l) => l.includes('"sums"') && l.includes('error'))).toBe(true);
   });
 });
 

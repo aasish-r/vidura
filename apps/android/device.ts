@@ -127,6 +127,10 @@ const setAgenda = (entries: object[], over: string[] = []) => kotlin('Reminders'
 
 // ---- the checks ----
 
+// Before anything is done to the phone. Both ways of running this empty the app, first and last.
+if (!byHand && sh('getprop ro.hardware') !== 'ranchu') { line('This is not an emulator, so nothing is done to it.'); process.exit(1); }
+if (byHand && (await input!.question(`  >>  This empties ${APP} on this phone, now and at the end. If somebody keeps their records in it, they are gone, and nobody can bring them back.\n  >>  Type "empty it" to go on. `)).trim() !== 'empty it') { line('Nothing was done.'); process.exit(1); }
+
 line(`${sh('getprop ro.product.model')}, Android ${sh('getprop ro.build.version.release')} (${sh('getprop ro.build.version.sdk')}), WebView ${sh('dumpsys webviewupdate').match(/Current WebView package.*?, ([\d.]+)/)?.[1] ?? 'unknown'}`);
 if (byHand) await please('Connect the charger, unlock the phone and keep it in your hand.');
 else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_animation_scale 0'); sh('settings put global transition_animation_scale 0'); sh('settings put system screen_off_timeout 1800000'); }
@@ -436,6 +440,20 @@ if (!byHand) for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) a
     const size = trySh('stat -c %s /sdcard/Download/vidura-full.html').trim(); must(how === 'full', `${how}, ${size || 'no'} bytes of ${LARGE * 12}, room ${room()}`); must(pid() === before, 'the app was closed'); must(!there('vidura-full'), `a file of ${size} bytes is left`);
   } finally { trySh('rm -f /data/local/tmp/full /sdcard/Download/vidura-full.html'); }
   await wait(2000); const how = await large('vidura-again.html', 1 << 20, 30); must(how === 'saved', `with room again: ${how}`); trySh('rm -f /sdcard/Download/vidura-again.html'); return undefined;
+});
+if (!byHand) await check('The tests for a phone leave everything as it was, and all others refuse to run there', async () => {
+  stop(); await start(); await example(); await setAgenda([ring('stays', now() + 3_600_000, 'stays')]); await kotlin('Keys', 'save', { which: 'vault', seed: Buffer.alloc(32, 9).toString('base64url') });
+  sh(`am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Stays too' -n ${SCREEN}`); await wait(1500); stop();
+  // Every file of the app but the page's own, by name and content, and what Android is to ring.
+  const all = () => sh(`run-as ${APP} sh -c 'cd /data/user_de/0/${APP}; find files -type f | sort | xargs md5sum; cd /data/user/0/${APP}; find no_backup/keys -type f | sort | xargs md5sum'`), rings = () => sh('dumpsys alarm').split('\n').filter((l) => l.includes(APP) && l.includes('RING')).length;
+  const run = (what: string) => trySh(`am instrument -w --user 0 ${what} ${APP}.test/androidx.test.runner.AndroidJUnitRunner 2>&1`), SAFE = 'day.vidura.app.PhoneSafeTest';
+  // Setting the plan again would hide it if a ring was lost, so the ring is looked for before the app is opened.
+  await start(); await example(); await setAgenda([ring('stays', now() + 3_600_000, 'stays')]); const files = all(), had = rings(); must(had > 0 && /agenda/.test(files) && /inbox/.test(files) && /vault/.test(files), `there is nothing to lose: ${had} rings, ${files}`);
+  const no = run(`-e asPhone yes -e notClass ${SAFE}`), refused = new Set([...no.matchAll(/refuses to run on a phone: (\S+)/g)].map((m) => m[1])); must(refused.size === 2 && !/^OK/m.test(no) && !/INSTRUMENTATION_FAILED/.test(no), `refused: ${[...refused].join(', ')}: ${no.slice(-200)}`);
+  must(all() === files, 'a test that refused has changed a file'); must(rings() === had, 'a ring was lost to a test that refused');
+  const read = run(['onlyTheseDoorsStandOpenToOtherApps', 'theAppAsksAndroidForNoMoreThanThis', 'nothingGoesIntoABackup'].map((t) => `${SAFE}#${t}`).join(',').replace(/^/, '-e class ')); must(/^OK \(3 tests\)/m.test(read), read.slice(-300)); must(all() === files && rings() === had, 'a test that only reads has changed something');
+  // These open the app, which does then what it does whenever it is opened.
+  const seen = run(`-e class ${SAFE}`); must(/^OK \(6 tests\)/m.test(seen), seen.slice(-300)); const keys = (s: string) => s.split('\n').filter((l) => l.includes('no_backup/keys')).join(); must(keys(all()) === keys(files), 'a key has changed'); return `${[...refused].map((c) => c.split('.').at(-1)).join(' and ')} refused`;
 });
 await check('Forget everything leaves nothing behind', async () => {
   await start(); await example(); const before = (await kotlin<{ database: string }>('Shell', 'start')).database; await setAgenda([ring('gone', now() + 3_600_000, 'gone')]); kotlin('Shell', 'forget').catch(() => {}); await wait(3000);

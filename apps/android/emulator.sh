@@ -2,6 +2,8 @@
 # emulator.sh <folder with the three APKs> <folder for pictures>: everything that can be tried with nobody there. In CI.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd); apks=$1 pictures=$2 bad=0; mkdir -p "$pictures"
+# It changes settings, fills the storage and empties the app. Never on somebody's phone.
+[ "$(adb shell getprop ro.hardware | tr -d '\r')" = ranchu ] || { echo "This is not an emulator, so nothing is done to it."; exit 1; }
 # On a slow machine other apps stop answering for a while, mostly the phone's own start page while it starts. Android's box about that lies on everything that is tried next:
 # our app is not in front then, and Back closes the box. No new box is shown from here on, and one that is there already is answered with "Wait".
 # That may not hide one about Vidura, so at the end it is looked up whether Vidura ever stopped answering.

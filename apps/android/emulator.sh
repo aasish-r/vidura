@@ -2,7 +2,9 @@
 # emulator.sh <folder with the three APKs> <folder for pictures>: everything that can be tried with nobody there. In CI.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd); apks=$1 pictures=$2 bad=0; mkdir -p "$pictures"
-adb install -r "$apks/app-debug.apk" && adb install -r "$apks/app-debug-androidTest.apk" || exit 1
+# Right after its start an emulator now and then refuses an install and gives no reason. Nothing of ours has run by then.
+put() { for n in 1 2 3; do adb wait-for-device; adb install -r "$1" && return; echo "install $n of $1 failed"; sleep 10; done; return 1; }
+put "$apks/app-debug.apk" && put "$apks/app-debug-androidTest.apk" || exit 1
 # On a slow machine Android's own system process stops answering for a while, and its box about that covers whatever is tried next. No such box is shown here.
 # That may not hide one about Vidura, so at the end it is looked up whether Vidura ever stopped answering.
 adb shell settings put global hide_error_dialogs 1

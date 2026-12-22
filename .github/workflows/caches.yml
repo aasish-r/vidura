@@ -1,0 +1,69 @@
+# Fills the caches that every branch reads. Only main may do that: what stands in a cache of main is seen by all, so no other branch may put anything there,
+# and no other workflow saves one. No secret is here. A release reads none of it.
+name: Caches
+on:
+  push: { branches: [main], paths: [package-lock.json, 'apps/android/**/*.gradle.kts', 'apps/android/gradle/wrapper/**', .github/workflows/caches.yml] }
+  # GitHub forgets a cache that nobody has read for a week.
+  schedule: [{ cron: '20 3 * * 1' }]
+  workflow_dispatch:
+    inputs: { commit: { description: 'A commit whose lockfile and Gradle files are taken, in full. Whoever starts this has read them. Empty: main', type: string, default: '' } }
+permissions: { contents: read }
+concurrency: { group: caches, cancel-in-progress: false }
+jobs:
+  fill:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Only a commit, named in full
+        env: { COMMIT: '${{ inputs.commit }}' }
+        run: '[[ -z "$COMMIT" || "$COMMIT" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { ref: '${{ inputs.commit || github.sha }}', persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: 24, package-manager-cache: false }
+      - run: npm ci --ignore-scripts
+      # Counted before anything is built, as the ones who read it do.
+      - id: about
+        env: { GRADLE: "${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle/wrapper/gradle-wrapper.properties', 'package-lock.json') }}" }
+        run: |
+          echo "gradle=$GRADLE" >> "$GITHUB_OUTPUT"
+          [ -d node_modules/playwright ] && echo "playwright=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+          [ -f apps/android/gradlew ] && echo android=yes >> "$GITHUB_OUTPUT"; exit 0
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with: { path: ~/.npm, key: "npm-${{ hashFiles('package-lock.json') }}" }
+
+      - if: steps.about.outputs.playwright
+        run: npx playwright install chromium webkit firefox
+      - if: steps.about.outputs.playwright
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cache/ms-playwright/chromium*
+            ~/.cache/ms-playwright/ffmpeg*
+          key: "chromium-${{ steps.about.outputs.playwright }}"
+      - if: steps.about.outputs.playwright
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cache/ms-playwright/webkit*
+          key: "webkit-${{ steps.about.outputs.playwright }}"
+      - if: steps.about.outputs.playwright
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cache/ms-playwright/firefox*
+          key: "firefox-${{ steps.about.outputs.playwright }}"
+      - if: steps.about.outputs.android
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with: { distribution: temurin, java-version: 21 }
+      # The same tasks as in android.yml, without running a test: what they need is fetched on the way.
+      - if: steps.about.outputs.android
+        run: npm run build -w @vidura/web && node apps/android/build.ts && cd apps/android && ./gradlew compileDebugUnitTestKotlin lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
+      - if: steps.about.outputs.android
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: "gradle-${{ steps.about.outputs.gradle }}"

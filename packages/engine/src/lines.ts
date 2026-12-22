@@ -279,6 +279,10 @@ export const L = {
     gone: 'Nothing opens what you sealed before, on any device. It is not erased. You can begin afresh, and tell me again what you need.',
     twoSealed: (name: string) => `${name}: two were sealed`, twoWhich: 'On two devices that had not heard of each other. Which one is right?', twoFirst: (name: string) => `${name}: two are sealed already, on two devices. Say under Sealed which one is right, and then there is room for this.`, sealedOn: (where: string, when: string) => `On ${where}, ${when}`,
     sealAnew: 'What you sealed before no longer opens, on any device. Shall I start again with this one?', fault: 'The server’s answer does not fit what is here, so I did not go on. Nothing was changed.',
+    /** On a device that came in with a key nobody has confirmed. */
+    near: 'Another device of yours was in use in the last thirty days, so a key is not made here by waiting. Open Vidura there, choose this device under Your devices, and say that it is yours. Your fingerprint or a key on paper that you confirmed does it here at once.',
+    withoutGuest: 'It can be made here in seven days, if no other device of yours has been in use for thirty. Is one in use? Then open Vidura there, choose this device under Your devices, and say that it is yours.',
+    yours: 'This device came in with a key that nobody has confirmed. It can read and write everything here, and changes nothing about who else can. If it is yours, say so.', vouched: 'Good. It is one of your own devices now.',
     waits: 'Asked for. Until then every device of yours says so, and any of them can stop it.', tooLate: 'That key waited more than a day for a yes, so it has ended. The one before it still works. A new one can be made.', madeAlready: 'That key was made before the stop arrived. It stands under Your devices, and can be closed there.', stoppedIt: 'Stopped. No new key is made.', renewed: 'This is a device of its own now, and copying goes on.',
     asked: (where: string | undefined, from: string) => `A new key on paper was asked for on ${where ?? 'this device'}. It can be made ${where ? 'there' : 'here'} from ${from}. If that was not you, stop it.`,
     askedReady: (where: string | undefined) => `A new key on paper was asked for on ${where ?? 'this device'}, and can be made ${where ? 'there' : 'here'} now. If that was not you, stop it.`,
@@ -287,7 +291,7 @@ export const L = {
     /** Who came and who went. One row each, and the day beside it. */
     told: {
       made: 'A key on paper was made', added: 'A passkey was added', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'A passkey was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
-      on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, three days after it was asked for`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With a passkey', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
+      on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, after the days it had to wait`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With a passkey', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
     },
     yourDevices: 'Your devices', aDevice: 'A device', passkey: 'Passkey', paper: 'Key on paper', thisOne: 'This one', since: (when: string) => `Since ${when}`,
     lost: ['Once it is shut out, it can open nothing new. What is already on it may still be there, behind its own lock.', 'If your passkey was on it, sign it out of your Google or Apple account as well.'],

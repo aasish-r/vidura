@@ -44,6 +44,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   wroteDown: (s) => s.a.wroteDown(),
   linkOther: (s) => s.a.linkOther(newLinkSecret()),
   renew: (s) => s.a.renew(true),
+  vouch: (s) => s.a.vouch(mine(s.other)),
   'renew, when nobody is looking': (s) => s.a.renew(),
   'remove, a device': (s) => s.a.remove([mine(s.other)]),
   'remove, a passkey': (s) => s.a.remove([s.a.holders.find((h) => h.kind === 'passkey')!.id]),
@@ -81,7 +82,7 @@ for (const [name, web, shut] of SHUT) for (const sealed of [true, false]) test(`
 });
 test('the same steps go through once the lock is open, so the table above says something', async () => {
   for (const web of [true, false]) for (const [step, go] of Object.entries(STEPS)) {
-    if (/^(conceal|enterWithPasskey|linkOther)$/.test(step) || step.includes('nobody')) continue;
+    if (/^(conceal|enterWithPasskey|linkOther|vouch)$/.test(step) || step.includes('nobody')) continue;
     const s = await scene(web, true); if (web) await s.a.unlock(s.paper); const n = s.t.rings.vault.ring!.n + s.t.rings.sealed.ring!.n; await go(s);
     if (step !== 'sealed') assert.ok(s.t.rings.vault.ring!.n + s.t.rings.sealed.ring!.n > n, step);
   }
@@ -188,10 +189,6 @@ test('somebody makes the first key on paper at an open device and does not confi
     await a.remove([mine(b), a.holders.find((h) => h.unsure)!.id]); assert.deepEqual(kinds(a), ['device']); assert.ok(await a.addPasskey(new Key())); await assert.rejects(b.refresh());
   }
 });
-test('the only device is lost and the key on paper was never confirmed: it reads at once, and shuts the old device out after three days', async () => {
-  const t = new Town(), a = await t.open(new Browser()); await a.begin(t.server.invite()); const left = await a.newPaper(), b = await t.open(new Browser()); await b.enterWithPaper(left); await b.askPaper(); await a.refresh(); assert.equal(a.asked!.by, mine(b)); t.time += 3 * DAY + 900_000;
-  const next = await b.newPaper(); await b.wroteDown(); await b.unlock(next); await b.remove([mine(a)]); assert.deepEqual(kinds(b), ['device', 'paper']); await assert.rejects(a.refresh());
-});
 test('whoever asks and stops over and over pushes nobody out of the list of who came', async () => {
   const { t, a, other, paper } = await scene(true, true); await a.unlock(paper); await a.addPasskey(new Key()); a.shut(); const came = () => a.told.filter((x) => x.did === 'add').map((x) => x.n), was = came(); assert.ok(was.length >= 5);
   for (let i = 0; i < 60; i++) { await a.askPaper(); await a.stopPaper(); } assert.deepEqual(came(), was); const line = a.told.filter((x) => x.did === 'ask' || x.did === 'stop'); assert.deepEqual(line.map((x) => [x.did, x.times]), [['stop', 60]]);
@@ -239,4 +236,27 @@ test('browsers alone: a key on paper that nobody confirmed ends for everybody af
   const t = new Town(), a = await t.open(new Browser()), key = new Key(); await a.begin(t.server.invite()); await a.addPasskey(key); await a.unlock(key.answer()); const left = await a.newPaper(); a.shut(); const b = await t.open(new Browser()); await b.enterWithPasskey(key);
   t.time += DAY + 900_000; await b.finish(); assert.equal(t.rings.vault.ring!.unsure.length, 1, 'it stands there still'); for (const x of [a, b]) { assert.ok(!x.holders.some((h) => h.kind === 'paper')); assert.deepEqual([x.told.at(-1)!.did, x.told.at(-1)!.lapsed], ['remove', true]); }
   await assert.rejects((await t.open(new Browser())).enterWithPaper(left)); await b.unlock(key.answer()); assert.equal(t.rings.vault.ring!.unsure.length, 0, 'and goes with the next lock that is opened'); assert.equal(b.told.filter((x) => x.lapsed).length, 1);
+});
+test('a guest waits seven days, and only while no other device of hers is in use; one tap there makes it her own', async () => {
+  for (const seeds of [new Browser(), new Phone()]) {
+    const { t, a, left } = await scene(false, true), b = await t.open(seeds); await b.enterWithPaper(left); await a.refresh(); assert.deepEqual([b.guest, a.holders.find((h) => h.id === mine(b))!.guest], [true, true]);
+    await assert.rejects(b.askPaper(), (e) => e instanceof Refused && e.why === 'near'); assert.equal(b.asked, undefined); await assert.rejects(b.vouch(mine(b)), Shut);
+    (theirs.get(a) as Phone).code = 'no'; (theirs.get(a) as Phone).finger = 'no'; await assert.rejects(a.vouch(mine(b)), Shut, 'the phone asks for its lock'); (theirs.get(a) as Phone).finger = 'fits'; await a.vouch(mine(b)); await b.refresh(); assert.equal(b.guest, false); if (seeds instanceof Phone) assert.ok(await b.addPasskey(new Key()));
+  }
+});
+test('the only device is lost for good: the guest waits seven days after nobody has used another for a month', async () => {
+  const t = new Town(), a = await t.open(new Browser()); await a.begin(t.server.invite()); const left = await a.newPaper(), b = await t.open(new Browser()); await b.enterWithPaper(left); await assert.rejects(b.askPaper(), Refused); t.time += 36 * DAY; await b.askPaper(); assert.equal(b.asked!.from - t.time > 6.9 * DAY, true);
+  t.time += 3 * DAY + 900_000; assert.equal(b.asked!.ready, false); await assert.rejects(b.newPaper(), Shut); t.time += 4 * DAY; const next = await b.newPaper(); await b.wroteDown(); await b.unlock(next); await b.remove([mine(a)]); assert.deepEqual(kinds(b), ['device', 'paper']);
+});
+test('a server that lets a guest wait although another device is in use is not believed by that device', async () => {
+  for (const lately of [true, false]) {
+    const { t, a, left } = await scene(false, true), b = await t.open(new Browser()); await b.enterWithPaper(left); await a.refresh(); const [space] = [...t.server.spaces.values()];
+    // It forgets who has been here, as a server would that helps somebody.
+    const forget = () => { for (const [k, x] of [...space.sessions]) if (x.member !== mine(b)) space.sessions.delete(k); space.sent.clear(); };
+    if (!lately) t.time += 40 * DAY; forget(); await b.askPaper(); t.time += 7 * DAY + 900_000; forget(); await b.newPaper(); const was = a.lock.ring.n;
+    if (lately) { await assert.rejects(a.refresh(), /did not wait/); assert.equal(a.lock.ring.n, was); } else { await a.refresh(); assert.ok(a.lock.ring.n > was, 'it was away for longer itself'); }
+  }
+});
+test('a device signs in anew now and then, so that the server knows it has been here', async () => {
+  const { t, a } = await scene(false, true), since = () => Math.max(...[...[...t.server.spaces.values()][0].sessions.values()].filter((x) => x.member === mine(a)).map((x) => x.since)); await a.refresh(); const first = since(); t.time += 4 * DAY; await a.refresh(); assert.equal(since(), first); t.time += 2 * DAY; await a.refresh(); assert.equal(since(), t.time);
 });

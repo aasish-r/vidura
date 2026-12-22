@@ -216,6 +216,7 @@ const BREAKS = [
   ['a first request that was ended is not sent again', '../../packages/sync/src/http.ts', 'if (r.status < 500 ||', 'if (r.status > 0 ||', 'without a word', 'world'],
   ['a newer page is told that it is too old', '../../packages/engine/src/relay.ts', "early: 'resting'", "early: 'old'", 'for the minutes in which', 'world'],
   ['words that came before there was a key for the model are put away', '../../packages/engine/src/turns.ts', "why === 'no' || why === 'alone' ? 'held'", "why === 'no' || why === 'alone' || why === 'resting' ? 'held'", 'before there is a key for the model', 'world'],
+  ['nobody can say that a device is theirs', 'src/screens/keys/devices.tsx', '{v?.guest && !line.value && <Card>', '{v?.guest && !v && <Card>', 'one tap there is enough', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];
 

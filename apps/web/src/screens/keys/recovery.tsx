@@ -19,9 +19,9 @@ export function RecoveryScreen() {
   useEffect(() => () => { key.value = ''; }, []);
   const tell = (words: string | undefined) => { said.value = words ?? ''; if (words) announce(words); };
   const made = async () => { const d = await step({ step: 'paper' }); if (d.paper) { key.value = d.paper; tell(d.line); } return d; };
-  /** One that has waited its three days here needs no lock any more. */
+  /** One that has waited its days here needs no lock any more. */
   const make = () => (v?.asked?.here && v.asked.ready ? made() : lock.open(made));
-  /** No lock is at hand: ask now, and make it here in three days. */
+  /** No lock is at hand: ask now, and make it here some days later. */
   const wait = async (how: 'wait' | 'stop') => { const d = await step({ step: how }); asked.value = d.line ?? ''; if (d.line) announce(d.line); };
   /** Only now does it count, and the one before it stops working. */
   const wrote = async () => { const d = await step({ step: 'wrote' }); if (!d.ok) { tell(d.line ?? COPY.keys.failed); return; } key.value = ''; back(); };
@@ -48,7 +48,7 @@ export function RecoveryScreen() {
             {v.can ? <Pair><Button look="main" small disabled={lock.busy} onClick={() => void make()}>{v.state === 'kept' ? R.another : R.show}</Button><Button small onClick={back}>{R.later}</Button></Pair> : <p class="second">{R.invite}</p>}
           </Card>
           {lock.gate}
-          {lock.shut && !v.asked && <div class="gutter"><Button look="text" onClick={() => void wait('wait')}>{R.without}</Button><p class="second">{R.withoutNote}</p></div>}
+          {lock.shut && !v.asked && <div class="gutter"><Button look="text" onClick={() => void wait('wait')}>{R.without}</Button><p class="second">{v.without ?? R.withoutNote}</p></div>}
           <FootNote>{v.state === 'kept' ? `${R.ends} ${R.others}` : R.others}</FootNote>
         </>
       )}

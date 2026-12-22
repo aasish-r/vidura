@@ -88,6 +88,9 @@ export const BARE = '~'
 export const isBare = (id: string): boolean => id.startsWith(BARE)
 /** Quarter hours. A key that was asked for waits three days. Made within a week after that, or it has to be asked for again. */
 export const QUARTER = 900_000, WAIT = 3 * 96, LAPSE = 10 * 96, UNSURE = 96
+/** How long a key on paper waits for whoever asked, and until when it can be made. A guest waits seven days, whichever way it came in: whoever is none of the
+ *  person's must not win by somebody being away for a weekend. The server lets a guest wait at all only while no other device is in use. */
+export const waitOf = (r: Ring, by: string): { from: number; until: number } => (r.guests.has(by) ? { from: 7 * 96, until: 14 * 96 } : { from: WAIT, until: LAPSE })
 export const quarter = (ms: number): number => Math.floor(ms / QUARTER)
 /** What a passkey or a key on paper signs when it stands behind a change: this change, at this place in this ring, and nothing else. */
 export const lockMsg = (op: Exclude<Op, { kind: 'genesis' }>): Bytes => {
@@ -96,7 +99,7 @@ export const lockMsg = (op: Exclude<Op, { kind: 'genesis' }>): Bytes => {
 }
 /**
  * What a browser, and whoever came in as a guest, may do alone. Whoever sits at an open browser can use its key without being asked for anything, and whose a
- * guest is nobody has said. So once something else opens the ring too, they change who can open it only with that lock's signature. Without it they ask, stop,
+ * guest is nobody has said. So once something else opens the ring too, they change who can open it only with that lock's signature. Nor does a guest vouch for itself or for another. Without it they ask, stop,
  * make the key on paper that has waited, and say that a key is on paper which they made themselves. They take nobody and no key out, whatever it is, because
  * that brings a new key for everybody. The server and every device run this, so a changed page gains nothing.
  */
@@ -212,7 +215,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
   if (which === 'vault' && author.kind === 'paper' && !isLock(prev, author) && !(op.kind === 'add' && op.add.kind === 'device')) no('a key that is not confirmed lets a device in, and no more')
   if (which === 'vault' && (lapsed(prev, author.id, op.at) || (op.kind === 'sure' && op.ids.some((i) => lapsed(prev, i, op.at))))) no('that key was not confirmed in time')
   // The word that a key is on paper comes from a device that was in before the key was made, and not from one that came in with it.
-  if (which === 'vault' && op.kind === 'sure' && !lone && !lock && op.ids.some((i) => prev.joined.get(author.id)! > (prev.joined.get(i) ?? -1))) no('confirmed by a device that came later')
+  if (which === 'vault' && op.kind === 'sure' && !lone && !lock && op.ids.some((i) => prev.unsure.includes(i) && prev.joined.get(author.id)! > prev.joined.get(i)!)) no('confirmed by a device that came later')
   const next: Ring = {
     ...prev, n: op.n, head, heads: [...prev.heads, b64(head)], members: new Map(prev.members), wraps: { ...prev.wraps },
     prevKeys: { ...prev.prevKeys }, past: new Map(prev.past), joined: new Map(prev.joined), unsure: [...prev.unsure],
@@ -241,7 +244,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       if (prev.members.size >= MAX_MEMBERS) no('ring is full')
       if (op.waited) {
         if (op.add.kind !== 'paper' || prev.asked?.by !== op.by) return no('that was not asked for')
-        if (op.at < prev.asked.at + WAIT || op.at >= prev.asked.at + LAPSE) no('not at this time')
+        const time = waitOf(prev, op.by); if (op.at < prev.asked.at + time.from || op.at >= prev.asked.at + time.until) no('not at this time')
         next.asked = null
       }
       letIn(op.add); next.wraps[op.add.id] = op.wrap
@@ -284,13 +287,14 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       break
     case 'sure':
       if (author.role !== 'owner') no('only an owner can confirm')
-      if (!op.ids.length || op.ids.some((i) => !prev.unsure.includes(i))) no('nothing to confirm')
+      if (!op.ids.length || op.ids.some((i) => !prev.unsure.includes(i) && !prev.guests.has(i))) no('nothing to confirm')
       next.unsure = next.unsure.filter((i) => !op.ids.includes(i))
-      for (const [device, key] of prev.guests) if (op.ids.includes(key)) next.guests.delete(device)
+      // A guest that somebody vouches for is a device like any other, and so is one whose key was confirmed.
+      for (const [device, key] of prev.guests) if (op.ids.includes(key) || op.ids.includes(device)) next.guests.delete(device)
       break
     case 'ask':
       if (author.kind !== 'device' || lone) no('there is nothing to wait for')
-      if (prev.asked && op.at < prev.asked.at + LAPSE) no('asked for already')
+      if (prev.asked && op.at < prev.asked.at + waitOf(prev, prev.asked.by).until) no('asked for already')
       next.asked = { by: op.by, at: op.at }; tell('ask', [author])
       break
     case 'stop':
@@ -304,6 +308,8 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       break
     default: throw new TooNew('a kind of change that only a newer Vidura knows')
   }
+  // A lock of this vault stood behind what this guest did, so it is the person's own.
+  if (lock) next.guests.delete(author.id)
   next.unsure = next.unsure.filter((i) => next.members.has(i))
   for (const id of prev.makers.keys()) if (!next.unsure.includes(id)) next.makers.delete(id)
   if (next.asked && !next.members.has(next.asked.by)) next.asked = null

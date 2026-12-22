@@ -13,8 +13,8 @@
 // And one gate: whatever changes who can open the records passes `#gate`, which asks for the lock afresh, and `#change` sends no such change without
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
-  type Bytes, type Holder, type Kind, LAPSE, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, type Sealed, type Signed, type Told, UNSURE, WAIT, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
-  deviceId, digits, equal, hasSpare, holder, isBare, isBound, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, mayInSealed, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
+  deviceId, digits, equal, hasSpare, holder, isBare, isBound, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, waitOf, mayInSealed, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
@@ -61,7 +61,7 @@ export class Unopenable extends Error {}
 
 /** One line of "Who can open this". Names are the app's: it keeps them as records, by `id`. `unsure`: a paper key nobody has said they wrote down, which
  *  does not count as a way in. `sealed`: it opens the sealed values too. */
-export interface HolderLine { id: string; kind: Kind; me: boolean; unsure?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number; /** An unconfirmed key on paper ends then, if nobody confirms it. */ until?: number }
+export interface HolderLine { id: string; kind: Kind; me: boolean; /** It came in with a key that nobody has confirmed, and nobody has vouched for it. */ guest?: true; unsure?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number; /** An unconfirmed key on paper ends then, if nobody confirms it. */ until?: number }
 /** Somebody came or went, or asked for a key on paper. `at`: when, in milliseconds. `heard`: when this device learned of it. */
 export interface Heard extends Omit<Told, 'at'> { at: number; heard: number }
 /** A key on paper that was asked for on the device `by`. It can be made there from `from` until `until`. */
@@ -108,6 +108,7 @@ class Draft {
     const r = await remove(this.ring, this.#by.h, this.#by.me, this.#key, left, lock ? { ...this.#with, lock: { id: lock.me, h: lock.h } } : this.#with); this.#key = r.key; this.#put(r.op);
   }
   sure(ids: string[]): void { const left = ids.filter((id) => this.ring.unsure.includes(id)); if (left.length) this.#put(confirm(this.ring, this.#by.h, this.#by.me, left, this.#with)); }
+  vouch(id: string): void { this.#put(confirm(this.ring, this.#by.h, this.#by.me, [id], this.#with)); }
   name(sealed: string): void { if (this.ring.sealed !== sealed) this.#put(nameSealed(this.ring, this.#by.h, this.#by.me, sealed, this.#with)); }
   ask(): void { this.#put(askPaper(this.ring, this.#by.h, this.#by.me, this.#with)); }
   stop(): void { if (this.ring.asked) this.#put(stopPaper(this.ring, this.#by.h, this.#by.me, this.#with)); }
@@ -123,7 +124,7 @@ async function draft(have: Rings, by: By, opens: Opener | null, edit: Edit, at: 
   if (s?.ops.some((c) => !mayInSealed(v.ring, says(c)))) throw new Shut();              // the server would refuse it, and so would every other device
   return { v, s };
 }
-const says = (c: Signed): { kind?: unknown; by?: unknown; n?: unknown } => JSON.parse(text(c.body)) as object;
+const says = (c: Signed): { kind?: unknown; by?: unknown; n?: unknown; at?: unknown; waited?: unknown } => JSON.parse(text(c.body)) as object;
 /** Keys on paper that one after them has replaced. */
 const replaced = ({ members, joined, unsure }: Ring): string[] => {
   const papers = [...members.values()].filter((m) => m.kind === 'paper'), newest = Math.max(-1, ...papers.filter((m) => !unsure.includes(m.id)).map((m) => joined.get(m.id)!));
@@ -136,9 +137,9 @@ const sureOf = async (v: Draft, id: string, me: string, by: By | null): Promise<
 const moves = (was: Ring, now: Ring): boolean => was.members.size !== now.members.size || [...now.members.keys()].some((id) => !was.members.has(id));
 
 /** Read what is new in both rings. A chain that does not follow from the one we hold is refused, so nobody can put us back in time, and so is a sealed ring that the vault's does not name. */
-async function readRings(ask: (which: Which, after: number) => Promise<Signed[]>, vault: Ring | null, sealed: Ring | null, turned?: (r: Ring, by: string) => void): Promise<Rings> {
+async function readRings(ask: (which: Which, after: number) => Promise<Signed[]>, vault: Ring | null, sealed: Ring | null, turned?: (r: Ring, by: string) => void, waited?: (was: Ring, c: { by?: unknown; at?: unknown }) => void): Promise<Rings> {
   for (let tries = 0; ; tries++) {
-    const now = (await ask('vault', vault?.n ?? -1)).reduce<Ring | null>((s, c) => { const r = apply(s, c); if (s && r.epoch !== s.epoch) turned?.(r, String(says(c).by)); return r; }, vault);
+    const now = (await ask('vault', vault?.n ?? -1)).reduce<Ring | null>((s, c) => { const r = apply(s, c), op = says(c); if (s && op.kind === 'add' && op.waited) waited?.(s, op); if (s && r.epoch !== s.epoch) turned?.(r, String(says(c).by)); return r; }, vault);
     if (!now) throw new RingError('ring: empty');
     if (!now.sealed) return { vault: now, sealed: null };
     const from = sealed?.ring === now.sealed ? sealed : null;
@@ -203,8 +204,8 @@ export class Account {
   /** The numbers of the other devices that belong here now. */
   others(): number[] { const { members, joined } = this.#lock.ring; return [...members.values()].filter((m) => m.kind === 'device' && m.id !== this.#me).map((m) => joined.get(m.id)!); }
   get holders(): HolderLine[] {
-    const { members, unsure, since } = this.#lock.ring, inside = new Set([...this.#sealed?.members.keys() ?? []].map(ownerId));
-    return [...members.values()].filter((m) => !this.#over(m.id)).map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const, ...(hasSpare(this.#lock.ring) ? { until: (since.get(m.id)! + UNSURE) * QUARTER } : {}) } : {}) }));
+    const { members, unsure, since, guests } = this.#lock.ring, inside = new Set([...this.#sealed?.members.keys() ?? []].map(ownerId));
+    return [...members.values()].filter((m) => !this.#over(m.id)).map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, ...(guests.has(m.id) ? { guest: true as const } : {}), sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const, ...(hasSpare(this.#lock.ring) ? { until: (since.get(m.id)! + UNSURE) * QUARTER } : {}) } : {}) }));
   }
   /** The hour, as the server has it. */
   now(): number { return (this.#s.now ?? Date.now)() + this.#ahead; }
@@ -220,7 +221,7 @@ export class Account {
   /** The word that a key is on paper waits here for the next round. */
   get remembered(): boolean { return !!this.#s.store.slot('wrote'); }
   get asked(): Asked | undefined {
-    const a = this.#lock.ring.asked, from = a && (a.at + WAIT) * QUARTER, until = a && (a.at + LAPSE) * QUARTER, now = this.now(); if (!a || now >= until!) return undefined;
+    const a = this.#lock.ring.asked, time = a && waitOf(this.#lock.ring, a.by), from = a && (a.at + time!.from) * QUARTER, until = a && (a.at + time!.until) * QUARTER, now = this.now(); if (!a || now >= until!) return undefined;
     return { by: a.by, me: a.by === this.#me, at: a.at * QUARTER, from: from!, until: until!, ready: now >= from! };
   }
   /** Whose tag is this, at the end of a stamp? For "another version, from your laptop". */
@@ -274,6 +275,8 @@ export class Account {
   async call<K extends Call>(call: K, body: In<K>): Promise<Out<K> | No> {
     if (!this.#vault) throw new Error('no vault yet');
     const drop = () => { this.#token = null; this.#s.store.write({ slots: { token: null } }); };
+    // Now and then it signs in anew, so that the server knows who has been here lately without keeping anything for it.
+    if (this.#token && Math.abs(this.now() - (this.#signed().at(-1) ?? 0)) > TIMES.again) this.#token = null;
     for (let again = false; ; again = true) {
       if (!this.#token) {
         const t = await this.#session(this.#holder, this.#vault);
@@ -282,7 +285,7 @@ export class Account {
           if (t.no === 'unknown') throw new Removed('not in the ring');
           throw new Refused(t.no);
         }
-        this.#token = t.token; this.#s.store.write({ slots: { token: utf8(t.token) } });
+        this.#token = t.token; this.#s.store.write({ slots: { token: utf8(t.token), signed: cbor([...this.#signed(), this.now()].slice(-8)) } });
       }
       let r: Out<K> | No;
       try { r = await this.#s.transport.call(call, body, this.#pass(this.#holder, this.#token)); } catch (e) {
@@ -314,7 +317,7 @@ export class Account {
   async follow(n: number): Promise<void> { if (n > this.#lock.ring.n) await this.refresh(); }
   /** Fetch and check what changed. */
   async refresh(): Promise<void> {
-    const { ring } = this.#lock, turns: { r: Ring; by: string }[] = [], now = await readRings(async (which, after) => { const r = await this.call('ring', { which, after }); if (isNo(r)) throw new Refused(r.no); return r.changes; }, ring, this.#sealed, (r, by) => { turns.push({ r, by }); });
+    const { ring } = this.#lock, turns: { r: Ring; by: string }[] = [], now = await readRings(async (which, after) => { const r = await this.call('ring', { which, after }); if (isNo(r)) throw new Refused(r.no); return r.changes; }, ring, this.#sealed, (r, by) => { turns.push({ r, by }); }, (was, c) => { this.#wasNear(was, c); });
     if (!now.vault.members.has(this.#me)) throw new Removed('taken out of the ring');
     if (turns.length && !await this.#fits(now.vault)) {
       let by = turns.at(-1)!.by; for (const t of turns) if (!await this.#fits(t.r)) { by = t.by; break; }
@@ -325,6 +328,13 @@ export class Account {
     if (this.#lock.ring === ring && (now.vault !== ring || now.sealed !== this.#sealed)) await this.#keep(now);
     await this.#gone();
   }
+  /** A guest made a key by waiting. While a device of the person's own is in use nobody gets one that way, and this device knows best when it was. The server says no to it too. */
+  #wasNear(was: Ring, { by, at }: { by?: unknown; at?: unknown }): void {
+    if (typeof by !== 'string' || by === this.#me || !was.guests.has(by) || !was.members.has(this.#me) || was.guests.has(this.#me)) return;
+    const then = Number(at) * QUARTER, last = Math.max(...this.#signed().filter((t) => t < then)); if (then - last < TIMES.near) throw new RingError('ring: a guest did not wait for the devices in use');
+  }
+  /** When this device last signed in, by the server's clock: the newest few. */
+  #signed(): number[] { const b = this.#s.store.slot('signed'); return b ? decode(b) as number[] : []; }
   /** Is the key of this ring really there for this device, and does it lead back to the one it has? The one who made it could have written anything into another's place. */
   async #fits(r: Ring): Promise<boolean> {
     try { const { key } = await Lock.open(r, this.#me, this.#holder); return equal(keyOf(r, key, this.#lock.epoch), this.#lock.key); } catch { return false; }
@@ -523,6 +533,8 @@ export class Account {
     await this.refresh(); await this.#change((v) => { v.stop(); }, null);
     return !this.#lock.ring.told.some((t) => t.waited && t.n > n);
   }
+  /** The person says that this guest is a device of their own. It passes the gate, because from then on it may do what this one may. */
+  async vouch(id: string): Promise<void> { const leave = await this.#gate(); await this.#change((v) => { if (v.ring.guests.has(id)) v.vouch(id); }, leave, null); }
   /** The person has the paper key on paper. Written here first, so that it is done with the next round if there is no connection now. */
   async wroteDown(id = this.#fresh?.id ?? this.#lock.ring.unsure[0]): Promise<void> {
     if (!id) return;
@@ -604,7 +616,7 @@ export class Account {
   /** From here on this device is `next`. One write says so. Before it the old key counts, after it the new one, and both are there. */
   async #become(vault: Bytes, next: { seed: Bytes; h: Holder; id: string }, rings: Rings, sealed?: { seed: Bytes; h: Holder }): Promise<void> {
     const lock = await Lock.open(rings.vault, next.id, next.h);
-    this.#s.store.write({ slots: { me: utf8(next.id), vault, token: null, coming: null, opens: null, wrote: null, began: null, heard: null, strange: null, 'ring.vault': packRing(rings.vault), 'ring.sealed': rings.sealed ? packRing(rings.sealed) : null, 'new.vault': null, 'new.sealed': null } });
+    this.#s.store.write({ slots: { me: utf8(next.id), vault, token: null, coming: null, opens: null, wrote: null, began: null, heard: null, strange: null, signed: null, 'ring.vault': packRing(rings.vault), 'ring.sealed': rings.sealed ? packRing(rings.sealed) : null, 'new.vault': null, 'new.sealed': null } });
     this.#me = next.id; this.#holder = next.h; this.#seed = next.seed; this.#lock = lock; this.#vault = vault; this.#token = null; this.#sealed = rings.sealed; this.#lost = false; this.#fresh = null; this.#heard = new Map();
     // This device is in. If it is stopped here, the next start tidies the first, and a passkey or a paper key puts back the second.
     try { await this.#s.seeds.save('vault', next.seed); } catch { /* the next start does it */ }

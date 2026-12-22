@@ -70,7 +70,7 @@ node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines
 node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines --max-dollars 0.20      # what ships
 ```
 
-`--job` takes `weigh` or `recall`. It does not go with `--batch`. `--lines` prints every answer. Code decides the form in both runs, so what differs is the wording. In the fourth round nobody ran this comparison.
+`--job` takes `weigh` or `recall`. It does not go with `--batch`. `--lines` prints every answer. Code decides the form in both runs, so what differs is the wording. The lead ran it on `used4`: Opus 5.6 got 6 and 5 noes of 39, Sonnet 5.6 got 8 and 7. Sonnet stays until the next unseen set.
 
 | Model | Effort | Input, cache write, cache read, output, in dollars a million tokens | One try, deciding and recalling | One try, reading |
 | --- | --- | --- | --- | --- |
@@ -80,6 +80,20 @@ node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines
 | `claude-haiku-5-5` | off (ships for the short jobs) | 0.10, 0.125, 0.01, 0.50 | not tried | accepted |
 
 Prices and request shapes were read on platform.claude.com on 22 December 2026. Haiku 5.5 can stop thinking. Sonnet 5.6 and Opus 5.5 cannot: `thinking: disabled` is refused, so only `output_config.effort` is sent, and there is more room for the answer. One or two answers each show that a request is accepted. They do not show which model is better. The runner sets aside the worst case of each call, so a small `--max-dollars` stops a dear model early.
+
+## Results of the fifth voice round, 22 December 2026
+
+The fourth release set had shown two things: secrets that went on to the model, and the same faults in the lines of two different models. Both were ours. The rule about numbers was turned round ([042](../docs/decisions/042-a-number-has-to-say-what-it-is.md), with its counts on four sets that nobody had seen), and the seven causes the readers named are mended in code or in the prompt.
+
+FIGURES
+
+**These numbers are not clean.** Every case in them has been read and tuned on, `used4` too. **No person has marked the new lines.**
+
+- `perfect.mjs` is new: a model that reads everything right, in the place of the real one. What is wrong then is our own code. It found "7 240 kr" read as 240 and "2,000. chhe aur" read as 2,006. Two of 462 are left, both a sum that only a model can say.
+- `masking/secrets.mjs` is new and counts both sides of the rule.
+- Changed in the cases after answers had been seen: `j73` no longer asks for the word "khana" in a correction, because the prompt says to give only what changes. `jw05` and `jw20` have good lines in English, because we do not claim Dutch. `jw29` had a good line that told the clash back. `jw17`, `jw23`, `jw26` and `nw04` accept another word.
+- `voice.mjs` is looser in one place: asked about two things, a line may say of one of them that it costs nothing.
+- One saved answer of the short jobs is stale: the sum inside an order hidden in a mail is masked now. The paid workflow does not run that file.
 
 ## Results of the fourth voice round, 22 December 2026
 

@@ -61,6 +61,8 @@ const JOINED: Record<string, RegExp> = {
 };
 const WORDS = new Map<string, { langs: Set<string>; two: Set<string> }>();
 for (const [lang, rows] of Object.entries(COUNTING)) rows.forEach((row, i) => { for (const w of row!.trim().split(/\s+/)) { const k = flat(w), x = WORDS.get(k) ?? { langs: new Set(), two: new Set() }; x.langs.add(lang); if (i) x.two.add(lang); WORDS.set(k, x); } });
+/** Hindi in Latin letters is spelled as each hand likes: "sattaavan", "unees". Two vowels are one, and so are two consonants. */
+const squeeze = (k: string) => k.replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([^aeiou])\1/g, '$1'), SQUEEZED = new Map([...WORDS].filter(([k, w]) => k.length > 3 && w.langs.has('hi')).map(([k, w]) => [squeeze(k), w]));
 /** Hundreds and thousands: what stands beside one of these is a quantity, unless a code is spoken of. */
 const SCALE = list(`hundred hundreds thousand thousands lakh lakhs lac lacs crore crores million millions billion sau hazaar hazar hajar hajaar सौ हज़ार हजार लाख करोड़ cien ciento cientos cientas mil millon millones cem cento centos cent cents mille milliers hundert tausend mila milione hundra hundrede hundre tusen tusind honderd duizend sto sta tysiac tysiace tysiecy yuz bin milyon ratus ribu juta mia elfu laki nooru aayiram nuru savira sataa tuhat сто двести триста пятьсот тысяча тысячи тысяч مئة مية ألف الف آلاف مليون k gross dozen dozens darjan`);
 /** One, in its many forms, is also "a". It counts only beside another number. */
@@ -82,6 +84,8 @@ const MONTH = /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|
 
 const day = (a: string, b: string) => (+a >= 1 && +a <= 31 && +b >= 1 && +b <= 12) || (+b >= 1 && +b <= 31 && +a >= 1 && +a <= 12);
 const DATED = /^(\d{1,2})([./-])(\d{1,2})(?:\2(?:19|20)?\d{2}|\2)?$/, ISO = /^(?:19|20)\d\d-(?:0\d|1[0-2])-(?:[0-2]\d|3[01])$/, CLOCK = /^(?:[01]?\d|2[0-4])[:h.][0-5]\d(?::[0-5]\d)?(?:am|pm|h|uhr)?(?:[-–](?:[01]?\d|2[0-4])[:h.][0-5]\d(?:am|pm)?)?$/i, HOUR = /^(?:[01]?\d|2[0-4])(?:[-–](?:[01]?\d|2[0-4]))?(?:am|pm|h|uhr|baje|ish)$/i;
+/** What begins or leaves at an hour. */
+const TIMED = /^(?:bus|train|flight|gaa?di|gari|ferry|metro|tram|start|starts|shift|class|show|film|movie|match|meeting|appointment|doctor|dentist|bed|wake|alarm|zug|bahn|autobus|treno|trem|ônibus|colectivo|tåg|buss|trein|otobüs|tren|pociąg|kereta|basi|поезд|автобус|बस|ट्रेन|गाड़ी)$/iu;
 const YEAR = /^(?:(?:1[89]\d|20[0-4])\d(?:'?s|er)?|20[0-4]\d[-/–](?:20)?[0-4]\d)$/, 
   YEARLY = /^(?:in|since|from|until|till|by|before|after|year|the|summer|winter|spring|autumn|im|jahr|seit|ab|bis|vor|nach|en|desde|hasta|año|del|depuis|avant|après|année|em|de|ano|nel|dal|dell|anno|sedan|år|under|sinds|sejak|tahun|mwaka|roku?|od|do|saal|san|sal|с|в|год\p{L}*|سنة|عام|في|q[1-4])$/iu, DAYLY = /^(?:on|due|date|am|vom|zum|bis|le|du|au|el|al|dia|día|il|dal|den|d|på|op|dnia|до|с|на)$/iu;
 
@@ -113,7 +117,9 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
     if (run.length === 1) {
       if (b.words) { if (!ONE.has(flat(b.plain)) && !ALSO.has(flat(b.plain)) && !scale(next) && !scale(prev) && !near(i + 1, UNIT) && !near(i + 1, CURRENCY)) small.push(i); }
       else if (ordinary(b, i)) known[i] = true; else if (b.digits < 3 && b.pure) { if (strict && !near(i + 1, UNIT) && !near(i + 1, MONTH) && !near(i - 1, MONTH) && !near(i + 1, HOURS) && !near(i - 1, CLOCKED)) small.push(i); } else put(i, i + 1, b.pure ? 'digits' : 'mixed');
-    } else if (spoken === 0 ? !group(i, j) : !(scale(next) || scale(prev) || near(j + 1, CURRENCY)) && !(!strict && year(run) && near(i - 1, YEARLY)) && !(run.length === 2 && near(i - 1, CLOCKED) && HALF.test(flat(run[1].plain))) && total > 2 && (strict || spoken > 2 || total > 3 || run.length > spoken)) put(i, j + 1, spoken ? 'words' : 'parts');
+    } else if (spoken === 0 ? !group(i, j) : !(scale(next) || scale(prev) || near(j + 1, CURRENCY)) && !(!strict && year(run) && near(i - 1, YEARLY)) && !(run.length === 2 && near(i - 1, CLOCKED) && HALF.test(flat(run[1].plain))) && total > 1) {
+      if (total > 2 && (strict || spoken > 2 || total > 3 || run.length > spoken)) put(i, j + 1, spoken ? 'words' : 'parts'); else if (strict) for (let x = i; x <= j; x++) if (all[x].digits) small.push(x);                     // "four seven, then nine one"
+    }
     i = j + 1;
   }
   // "It starts with 48 and ends in 21": told in pieces. One piece alone, such as "3 times", is a count.
@@ -124,11 +130,15 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
     const s = b.plain, money = WITH_SIGN.test(s) || near(i + 1, CURRENCY) || near(i - 1, CURRENCY) || (all[i + 1] && SCALE.has(flat(all[i + 1].plain)));
     if (money && /^[^\p{L}\d]*(?:\p{L}{1,3}\.?)?[^\p{L}\d]?[\d.,'’]+[^\d]{0,5}$/u.test(s)) return true;
     if (near(i + 1, UNIT) && /^[\d.,/-]+$/.test(s)) return true;
+    // "8.30 ki bus", "the 5.10 start"
+    if (!strict && CLOCK.test(s) && [-3, -2, -1, 1, 2, 3].some((n) => near(i + n, TIMED))) return true;
     // "His locker opens with 31-08-22"
     if (of === 'code' && DATED.test(s) && s.length > 5 && near(i - 1, WITH)) return false;
     const d = DATED.exec(s); if (d && d[2] === '.' && !/\..*\./.test(s) && !near(i - 1, WEEKDAY) && !near(i - 1, DAYLY)) { if (!(CLOCK.test(s) && (near(i - 1, CLOCKED) || near(i + 1, HOURS)))) return near(i - 1, MEASURED) || near(i - 2, MEASURED); return true; }
     if ((d && day(d[1], d[3]) && !(strict && !d[0].slice(d[1].length + 1).includes(d[2]) && !near(i - 1, MONTH) && !(near(i + 1, /^of$/) && near(i + 2, YEAR)))) || ISO.test(s) || HOUR.test(s)) return true;
     if (CLOCK.test(s) && (/[:h]/.test(s) || near(i + 1, HOURS) || near(i - 1, WEEKDAY) || near(i - 1, CLOCKED))) return true;
+    // "Pickup code QT7 44K": two of them side by side are one code.
+    const coded = (x?: Bit) => Boolean(x && !x.pure && x.digits && /^(?=.*\p{L})[\p{Lu}\d]{2,5}$/u.test(x.plain)); if (of === 'code' && coded(b) && (coded(all[i - 1]) || coded(all[i + 1]))) return false;
     // "Q4", "14vi", "b12", "3x", "+2": two digits at most, and a letter or two.
     if (b.digits < 3 && !b.pure && !(strict && /^\d+[-./]\d+$/.test(s)) && /^[+~±-]?(?:\p{L}{0,4}-?\d{1,2}|\d{1,2}[-'’]?\p{L}{0,4}|\p{L}{1,10}-?\d\p{L}?|(?:covid|iphone|ipad|galaxy|pixel|redmi|windows|vitamin)-?\d{1,2}|\d{1,2}[%°+.ºª]?|\d{1,2}x\d)$/iu.test(s)) return true;
     if (strict) return YEAR.test(s) && (near(i - 1, MONTH) || near(i - 1, /^of$/) || near(i + 1, /^month$/));          // the last two are our own way of writing a date
@@ -167,7 +177,7 @@ function split(raw: string, at: number): Bit[] {
   return bits.length ? bits : [{ at: from, to: from + s.length, text: s, plain: s, digits: 0, pure: false }];
 }
 function counted(word: string): { langs: Set<string>; two: boolean } | undefined {
-  const k = flat(word), w = WORDS.get(k) ?? WORDS.get(flat(latin(word))); if (w) return { langs: w.langs, two: w.two.size === w.langs.size };
+  const k = flat(word), w = WORDS.get(k) ?? WORDS.get(flat(latin(word))) ?? SQUEEZED.get(squeeze(k)); if (w) return { langs: w.langs, two: w.two.size === w.langs.size };
   const joined = Object.entries(JOINED).filter(([, re]) => re.test(k)).map(([l]) => l); return joined.length ? { langs: new Set(joined), two: true } : undefined;
 }
 
@@ -182,7 +192,7 @@ const NAMED = any(`pass ?words? | pass ?codes? | pass ?phrase | pwd | passwd | p
 /** A card, a door, a login: what has a code. */
 const HOLDER = any(`cards? | debit | atm | cash ?(?:machine|point) | cashpoint | (?:bank|kredit|betal|debit)?kort\\p{L}{0,3} | (?:ec-?|kredit|bank|giro)?karten? | kart[aęeyąu]?\\p{L}{0,3} | bankomat\\p{L}{0,3} | geldautomat\\p{L}{0,2} | geldautomaat | pinpas\\p{L}{0,3} | bankpas\\p{L}{0,3} | tarjetas? | cajero | cartes? bleues? | cartes? (?:bancaires?|de cr[eé]dit) | carte | distributeur | cart[aã]o | cart[oõ]es | multibanco | caixa eletr[oô]nico | carta | bancomat
   log ?-?ins?\\p{L}{0,3} | log ?on | user ?(?:name|id) | sign ?-?in | anmeldung | zugang\\p{L}{0,3} | connexion | identifiant\\p{L}? | inlogg\\p{L}* | giri[sş]\\p{L}* | logowani\\p{L}* | netbanking | wi-?fi\\p{L}{0,2} | wlan | router | hotspot | unlock\\p{L}* | d[eé]verrouill\\p{L}* | entsperr\\p{L}* | desbloque\\p{L}* | sblocc\\p{L}* | ontgrendel\\p{L}* | odblok\\p{L}* | bankamati\\p{L}* | interfon\\p{L}* | videocitofono | citofono | riaszt\\p{L}* | telefoon\\p{L}* lock
-  lockers? | door | gate | safe | vault | alarm\\p{L}{0,8} | locks? | padlock | keysafe | key ?box | buzzer | garage | entry | front ?door | shed | suitcase | d[oö]rr\\p{L}{0,4} | dør\\p{L}{0,3} | port\\p{L}{0,2} | (?:hem)?larm\\p{L}{0,3} | sk[aå]p\\p{L}{0,3} | lås\\p{L}{0,3} | (?:haus)?t[uü]r\\p{L}{0,3} | tresor | safe | schlie[sß]fach | \\p{L}{0,12}schloss\\p{L}{0,2} | dankort\\p{L}{0,2} | minibank\\p{L}{0,2} | porte | portail | coffre | alarme | cadenas | immeuble | interphone | puerta | alarma | portal | caja fuerte | candado | taquilla | porta | port[aã]o | cofre | cadeado | portone | cancello | cassaforte | allarme | lucchetto | armadietto | (?:voor)?deur\\p{L}{0,2} | kluis\\p{L}{0,3} | fietsslot | slot | kap[iı]\\p{L}{0,6} | kasa\\p{L}{0,4} | kilit\\p{L}{0,4} | dolap\\p{L}{0,4} | drzwi | domofon\\p{L}{0,3} | sejf\\p{L}{0,2} | k[lł][oó]dk\\p{L}{0,2} | szafk\\p{L}{0,2} | furtk\\p{L}{0,2} | pintu | brankas | gembok | loker | mlango\\p{L}{0,2} | kufuli | kadi | darwaz\\p{L}{0,2} | taal[ae]\\p{L}? | tijori | almirah | almari | kadhavu | kathavu | bagilu | poottu | beega | ovi | oveen | h[aä]lyt\\p{L}* | kaap\\p{L}{0,3} | двер\\p{L}{0,3} | домофон\\p{L}{0,3} | сейф\\p{L}{0,3} | карт\\p{L}{0,3} | банкомат\\p{L}{0,3} | замо?к\\p{L}{0,3} | подъезд\\p{L}{0,3} | сигнализац\\p{L}{0,3} | باب | الباب | بطاقة\\p{L}* | بطاقتي | البطاقة | الخزنة | الصراف | القفل | الإنذار | كارد | कार्ड | एटीएम | दरवाज़?\\p{L}* | दरवाज\\p{M}* | ताल\\p{M}* | तिजोरी[\\p{L}\\p{M}]* | लॉकर[\\p{L}\\p{M}]* | लॉक | লকার | তালা[\\p{L}\\p{M}]* | আলমারি[\\p{L}\\p{M}]* | కార్డు? | లాక్ | లాకర్ | லாக்கர் | கதவு | பூட்டு | ಲಾಕರ್ | ಬಾಗಿಲು | गेट | அட்டை | ಕಾರ್ಡ್`);
+  lockers? | door | gate | safe | vault | alarm\\p{L}{0,8} | locks? | padlock | keysafe | key ?box | buzzer | garage | entry | front ?door | shed | suitcase | d[oö]rr\\p{L}{0,4} | dør\\p{L}{0,3} | port\\p{L}{0,2} | (?:hem)?larm\\p{L}{0,3} | sk[aå]p\\p{L}{0,3} | \\p{L}{0,14}lås\\p{L}{0,3} | \\p{L}{0,14}slot | \\p{L}{2,14}schl[oö]ss\\p{L}{0,3} | (?:first|last|second|other) (?:half|two|three|four|digits?) | f[oö]rsta halvan | andra halvan | erste h[aä]lfte | zweite h[aä]lfte | (?:primera|segunda|primeira|prima|seconda|premi[eè]re|deuxi[eè]me) (?:mitad|metade|met[aà]|moiti[eé]) | ilk iki\\p{L}{0,4} | son iki\\p{L}{0,4} | pehle do | aakhri do | (?:haus)?t[uü]r\\p{L}{0,3} | tresor | safe | schlie[sß]fach | \\p{L}{0,12}schloss\\p{L}{0,2} | dankort\\p{L}{0,2} | minibank\\p{L}{0,2} | porte | portail | coffre | alarme | cadenas | immeuble | interphone | puerta | alarma | portal | caja fuerte | candado | taquilla | porta | port[aã]o | cofre | cadeado | portone | cancello | cassaforte | allarme | lucchetto | armadietto | (?:voor)?deur\\p{L}{0,2} | kluis\\p{L}{0,3} | fietsslot | slot | kap[iı]\\p{L}{0,6} | kasa\\p{L}{0,4} | kilit\\p{L}{0,4} | dolap\\p{L}{0,4} | drzwi | domofon\\p{L}{0,3} | sejf\\p{L}{0,2} | k[lł][oó]dk\\p{L}{0,2} | szafk\\p{L}{0,2} | furtk\\p{L}{0,2} | pintu | brankas | gembok | loker | mlango\\p{L}{0,2} | kufuli | kadi | darwaz\\p{L}{0,2} | taal[ae]\\p{L}? | tijori | almirah | almari | kadhavu | kathavu | bagilu | poottu | beega | ovi | oveen | h[aä]lyt\\p{L}* | kaap\\p{L}{0,3} | двер\\p{L}{0,3} | домофон\\p{L}{0,3} | сейф\\p{L}{0,3} | карт\\p{L}{0,3} | банкомат\\p{L}{0,3} | замо?к\\p{L}{0,3} | подъезд\\p{L}{0,3} | сигнализац\\p{L}{0,3} | باب | الباب | بطاقة\\p{L}* | بطاقتي | البطاقة | الخزنة | الصراف | القفل | الإنذار | كارد | कार्ड | एटीएम | दरवाज़?\\p{L}* | दरवाज\\p{M}* | ताल\\p{M}* | तिजोरी[\\p{L}\\p{M}]* | लॉकर[\\p{L}\\p{M}]* | लॉक | লকার | তালা[\\p{L}\\p{M}]* | আলমারি[\\p{L}\\p{M}]* | కార్డు? | లాక్ | లాకర్ | லாக்கர் | கதவு | பூட்டு | ಲಾಕರ್ | ಬಾಗಿಲು | गेट | அட்டை | ಕಾರ್ಡ್`);
 /** A paper that says who somebody is, and what the state counts them by. */
 const PAPER = any(`a+dh?aa?r\\p{L}{0,2} | adhar | uidai | passports?\\p{L}{0,2} | pan ?card | voter | epic | (?:driving |driver'?s )?licen[cs]e | dl | (?:national |my |his |her )?id (?:card|number|no) | nid | ssn | social(?: security)?(?: number)? | nin | dni | nie | nif | cpf | rg | curp | rfc | c[eé]dula | seguridad social | personnummer\\p{L}{0,3} | personnumret | (?:personal)?ausweis\\p{L}{0,8} | reisepass\\p{L}{0,2} | pass | steuer-?(?:id|nummer) | sozialversicherungs\\p{L}+ | bsn | burgerservice\\p{L}+ | paspoort\\p{L}{0,3} | rijbewijs\\p{L}{0,3} | codice fiscale | tessera sanitaria | carta d['’]identit[aà] | passaporto | pasaporte | passeport | paszport\\p{L}{0,3} | pasaport\\p{L}{0,4} | num[eé]ro de s[eé]cu\\p{L}* | s[eé]cu | s[eé]curit[eé] sociale | cni | carte d['’]identit[eé] | (?:tc )?kimlik\\p{L}{0,5} | tckn | pesel\\p{L}{0,2} | dow[oó]d\\p{L}{0,3} | ktp | nik | paspor | kitambulisho\\p{L}{0,3} | huduma | henkil[oö]tunnu\\p{L}* | hetu | f[oø]dselsnummer\\p{L}{0,3} | cpr\\p{L}{0,8} | паспорт\\p{L}{0,3} | снилс\\p{L}{0,2} | инн | جواز\\p{L}* | الهوية | هويتي | رقم الهوية | आधार | पासपोर्ट | வாக்காளர் | ஆதார் | ಆಧಾರ್`);
 /** A code that opens nothing. */
@@ -216,5 +226,6 @@ export function beside(text: string): Odd[] {
   if (s.code) return s.paid && !said.length && !/(?<!\p{L})(?:pin|otp|cvv)(?!\p{L})/iu.test(text) ? [] : found;
   if (s.paid) return [];
   if (s.paper) return said.length || total > 5 || (total > 3 && /a+dh?aa?r|आधार/i.test(text)) ? found : [];        // "passport form 1500" is a price: hidden, and not a stop
-  return said.length || s.told ? found.filter((o) => o.digits > 2 || o.how !== 'digits') : [];
+  // "6.50" beside a locker is a price that forgot its sign: hidden, and no stop.
+  const hard = found.filter((o) => (o.digits > 2 || o.how !== 'digits') && !/^\d{1,3}[.,]\d\d$/.test(text.slice(o.at, o.to))); return (said.length || s.told) && hard.reduce((n, o) => n + o.digits, 0) > 2 ? hard : [];
 }

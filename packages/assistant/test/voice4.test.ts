@@ -173,6 +173,9 @@ test('told of a clash in any words, two wishes with no "or", and a death without
 test('a title of one word may be a van: the model gets it in quotation marks and bends it', () => {
   assert.equal(told(fact('F1', 'yes', 'fund', '{F1} from Ute', inr(100)), me), '{F1} from the money for "ute"'); assert.equal(told(fact('F1', 'yes', 'fund', '{F1} from Goa fund', inr(100)), { people: [], places: [] }), '{F1} from the Goa fund');
 });
+test('a day they named in a hurry or in their own language may stand in the answer', async () => {
+  const { daysNamed } = await import('../src/moments.ts'); assert.equal(daysNamed('cover her counter tmrw'), 'tomorrow'); assert.equal(daysNamed('fika hos mormor på söndag eller ut på skidor', 'sv'), 'sunday'); assert.equal(daysNamed('il pranzo di lunedì', 'it'), 'monday'); assert.equal(daysNamed('lunch at two'), '');
+});
 test('a doubt that nothing hangs on is not asked about', async () => {
   const e = new Engine({ understand: { ...reading(['words', { what: '10 ml to a litre, only the roses' }]), unsure: 'meaning' } }), a = await run('10 ml to a litre, only the roses', e); assert.notEqual(a.state, 'asking');
 });

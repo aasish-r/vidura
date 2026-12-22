@@ -42,7 +42,8 @@ export function voice(job, c, raw, line, { today, address, lang, gentle, people 
     // The second sentence has a loss or a move in it, or it should not be there. In grief there is nobody to tell what a no would cost.
     const said2 = raw.replace(/["“][^"”]*["”]/g, '').split(/[.?] +/)[1] ?? '', no = c.facts.filter((f) => f.side === 'no');
     // A fact in English and a line in Hindi share no words, so there only an empty second sentence can be seen by the word that joins it.
-    if (said2 && !free && !c.earlier && c.facts.length && !(lang !== 'en' && JOINS.test(second)) && !c.facts.some((f) => names(f, said2, second))) bad.push('a second sentence that costs nothing');
+    // Asked about two things, a line speaks of both, and one of them may cost nothing: "With the wobbly one, that money stays put."
+    if (said2 && !free && p.form !== 'either' && !c.earlier && c.facts.length && !(lang !== 'en' && JOINS.test(second)) && !c.facts.some((f) => names(f, said2, second))) bad.push('a second sentence that costs nothing');
     else if (said2 && !/\{F\d/.test(said2) && no.some((f) => f.kind === 'without' && names(f, said2, second)) && !no.some((f) => f.kind !== 'without') && stems(second.replace(JOINS, '')).every((w) => heard.has(w))) bad.push('says again what they just said');
     if (c.grief && JOINS.test(second)) bad.push('puts a price on staying away, in grief');
   } else {

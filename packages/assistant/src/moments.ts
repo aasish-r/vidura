@@ -2,7 +2,7 @@
 // "2026-12-19T10:00" is "Saturday morning" on the Thursday before, and "Saturday subah" in Hindi. The exact date and hour stand on the card below the line.
 import { addDays, type Day, dayNo, dow, type Wall } from '@vidura/core';
 import { count } from './lines.ts';
-import { aroundNow, dayAs, lengthAs, spanAs, weekdays } from './tongues.ts';
+import { aroundNow, dayAs, foreign, lengthAs, spanAs, weekdays } from './tongues.ts';
 
 /** `en`, `hi` for Hindi in Latin letters, or the code of another language, which gets the platform's own formats. */
 type Lang = string | undefined;
@@ -155,6 +155,13 @@ export function bareDays(text: string, said: Day, lang?: Lang): { words: string;
   for (const m of text.matchAll(NEXT)) if (!/(?:la|por la|de|di|am|guten|every|jeden|heute|in the) $/i.test(text.slice(0, m.index))) add(m[0], addDays(said, 1)); for (const m of text.matchAll(TODAY)) add(m[0], said);
   for (const m of text.matchAll(NTH)) { const n = +m[0].match(/\d+/)![0]; if (n < 1 || n > 31) continue; for (let k = 0; k < 62; k++) if (+addDays(said, k).slice(8) === n) { add(m[0], addDays(said, k)); break; } }
   return out;
+}
+
+/** The days somebody named, by their English names, when they typed them in a hurry or in another language: "tmrw", "på söndag". The answer may say what they said. */
+export function daysNamed(said: string, code?: string): string {
+  const own = weekdays(code ?? foreign(said) ?? 'xx'), low = said.toLowerCase(), out = own.flatMap((n, i) => (low.includes(n.toLowerCase().replace(/-feira$/, '')) ? [DAYS[(i + 1) % 7]] : []));
+  if (/(?<!\p{L})(?:tmrw|tmrow|tmr|tmw|tomo|tomoz|2moro|2mrw|mañana|amanhã|demain|morgen|domani|imorgon|i ?morgen|jutro|yarın|besok|kesho|завтра|kal)(?!\p{L})/iu.test(low)) out.push('tomorrow'); if (/(?<!\p{L})(?:tonite|2nite|2night|esta noche|ce soir|heute abend|stasera|vanavond|ikväll|bu akşam)(?!\p{L})/iu.test(low)) out.push('tonight');
+  if (/(?<!\p{L})(?:hoy|hoje|aujourd'hui|heute|oggi|vandaag|idag|bugün|dziś|aaj)(?!\p{L})/iu.test(low)) out.push('today'); return out.join(' ').toLowerCase();
 }
 
 const WITHIN = /(?<!\p{L})(?:in|within|after|en|dentro de|em|dans|tra|fra|entro) (?:the next )?(\d{1,3}|two|three|four|five|six|seven|ten|a) (day|week|d[ií]a|semana|dia|jour|semaine|tag|woche|giorn|settiman)\p{L}*(?!\p{L})(?! ago)|(?<!\p{L})(\d{1,3}) (din|hafte|hafton|dino|dinon) (?:mein|me|baad|ke andar)(?!\p{L})/iu;

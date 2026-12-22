@@ -14,7 +14,7 @@
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
   type Bytes, type Holder, type Kind, LAPSE, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, accountFile, accountHolder, accountNote, newHalf, readAccountNote, type Sealed, type Signed, type Told, UNSURE, WAIT, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
-  deviceId, digits, hasSpare, holder, isBare, isFirst, isLock, kept, lapsed, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  deviceId, digits, byAccount, hasLock, holder, isBare, isFirst, isLock, kept, lapsed, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
@@ -58,7 +58,7 @@ export class Unopenable extends Error {}
 
 /** One line of "Who can open this". Names are the app's: it keeps them as records, by `id`. `unsure`: a paper key nobody has said they wrote down, which
  *  does not count as a way in. `sealed`: it opens the sealed values too. */
-export interface HolderLine { id: string; kind: Kind; me: boolean; unsure?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number; /** An unconfirmed key on paper ends then, if nobody confirms it. */ until?: number }
+export interface HolderLine { id: string; kind: Kind; me: boolean; /** It came by an account, and no lock has stood behind it yet. */ guest?: true; unsure?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number; /** An unconfirmed key on paper ends then, if nobody confirms it. */ until?: number }
 /** Somebody came or went, or asked for a key on paper. `at`: when, in milliseconds. `heard`: when this device learned of it. */
 export interface Heard extends Omit<Told, 'at'> { at: number; heard: number }
 /** A key on paper that was asked for on the device `by`. It can be made there from `from` until `until`. */
@@ -193,7 +193,7 @@ export class Account {
   others(): number[] { const { members, joined } = this.#lock.ring; return [...members.values()].filter((m) => m.kind === 'device' && m.id !== this.#me).map((m) => joined.get(m.id)!); }
   get holders(): HolderLine[] {
     const { members, unsure, since } = this.#lock.ring, inside = new Set([...this.#sealed?.members.keys() ?? []].map(ownerId));
-    return [...members.values()].map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const, ...(hasSpare(this.#lock.ring) ? { until: (since.get(m.id)! + UNSURE) * QUARTER } : {}) } : {}) }));
+    return [...members.values()].map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, ...(m.kind === 'device' && byAccount(this.#lock.ring, m.id) ? { guest: true as const } : {}), sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const, ...(hasLock(this.#lock.ring) ? { until: (since.get(m.id)! + UNSURE) * QUARTER } : {}) } : {}) }));
   }
   /** The hour, as the server has it. */
   now(): number { return (this.#s.now ?? Date.now)() + this.#ahead; }
@@ -214,6 +214,8 @@ export class Account {
   get guarded(): boolean { return this.#byHand && !this.#first; }
   /** Is there no lock to ask for yet? */
   get #first(): boolean { return isFirst(this.#lock.ring, this.#me); }
+  /** This device came by an account, and no lock of this vault has stood behind it yet. */
+  get visitor(): boolean { return byAccount(this.#lock.ring, this.#me); }
   /** This device came in with a key on paper that nobody has confirmed. It reads and writes, and changes nothing about who else may. */
   get guest(): boolean { return this.#lock.ring.guests.has(this.#me); }
   /** A browser, or a device that came in with a key nobody has confirmed: its own finger says nothing about whose vault this is. */
@@ -514,12 +516,12 @@ export class Account {
     if (!this.#vault) return; await this.#sayWrote();
     // A key on paper that nobody confirmed in a day goes. Whichever device comes first does it.
     const hour = () => Math.floor(this.now() / QUARTER), old = (r: Ring) => r.unsure.filter((id) => lapsed(r, id, hour()));
-    if (old(this.#lock.ring).length) await this.#change((v) => v.takeOut(old(v.ring)), new Leave());
+    if (!this.visitor && old(this.#lock.ring).length) await this.#change((v) => v.takeOut(old(v.ring)), new Leave());
   }
   async #sayWrote(): Promise<void> {
     const b = this.#s.store.slot('wrote'); if (!b) return;
     const id = text(b), opens = this.#fresh?.id === id ? this.#fresh.opens : null;
-    try { await this.#change((v) => (v.ring.members.has(id) ? sureOf(v, id) : undefined), new Leave(), opens, { wrote: null }); } catch (e) {
+    try { await this.#change((v) => (v.ring.members.has(id) ? this.visitor ? v.sure([id]) : sureOf(v, id) : undefined), new Leave(), opens, { wrote: null }); } catch (e) {
       if (!(e instanceof RingError)) throw e;
       this.#s.store.write({ slots: { wrote: null } });                     // the rules say no, and will say it tomorrow too. The key stays as it was
     }
@@ -535,7 +537,9 @@ export class Account {
   async remove(ids: string[]): Promise<boolean> {
     if (ids.includes(this.#me)) throw new Error('a device cannot take itself out');
     const leave = await this.#gate(), mine = leave.opens && ownerId(leave.opens.me);
-    await this.#change((v) => v.takeOut(ids), leave);
+    // Whoever came by an account would be back in a minute by the same way, so that way is closed in the same step.
+    const { members, guests } = this.#lock.ring, all = ids.some((id) => guests.get(id) === 'account') ? [...ids, ...[...members.values()].filter((m) => m.kind === 'account').map((m) => m.id)] : ids;
+    await this.#change((v) => v.takeOut(all), leave);
     // A passkey that closes itself stays in the sealed ring until something else is sealed. It reaches nothing there.
     return this.sealedGone || this.#left().every((id) => ownerId(id) === mine);
   }

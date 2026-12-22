@@ -1,7 +1,7 @@
 // The decisions the server makes, as functions without storage. The Worker calls these, and so does the vault in memory that the
 // tests use, so what is tested is what runs. test/suite.ts asks both the same questions.
-import { type Bytes, type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasSpare, lapsed, nextRing, ownerId, quarter } from '@vidura/crypto/server';
-import { LIMITS, type No, type TicketKind } from './protocol.ts';
+import { type Bytes, byAccount, type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasLock, lapsed, nextRing, ownerId, quarter } from '@vidura/crypto/server';
+import { BY_ACCOUNT, type Call, LIMITS, NOT_A_GUEST, type No, type TicketKind } from './protocol.ts';
 
 export { GOOGLE_KEYS, type GoogleKey, signedIn } from './google.ts';
 
@@ -69,7 +69,7 @@ export async function takeRings(kept: Rings, changes: Changes, now: number, by?:
       const s = await nextRing(vault, c);
       if (by !== undefined && s.by !== by) return { no: 'bad' };                       // a session speaks for one holder
       // Until something else opens the vault too, one lost device loses everything. So it stays alone. Whoever comes in with a key on paper has that something in hand.
-      if (vault && s.in.some((m) => m.kind === 'device') && !hasSpare(vault) && vault.members.get(s.by)?.kind === 'device') return { no: 'lone' };
+      if (vault && s.in.some((m) => m.kind === 'device') && !hasLock(vault) && vault.members.get(s.by)?.kind === 'device') return { no: 'lone' };
       // `id+...` is a holder's second place in the sealed ring, and never a holder of the vault.
       if (s.in.some((m) => ownerId(m.id) !== m.id)) return { no: 'bad' };
       count(vault, s, c); vault = s.ring; came.push(...s.in);
@@ -97,6 +97,8 @@ export const over = (ring: Ring, id: string, now: number): boolean => lapsed(rin
 
 // ---- the notes that lead a key on paper to its vault ----
 
+/** May this holder ask that, as far as accounts go? */
+export const mayAsk = (ring: Ring, who: Member, call: Call): boolean => (who.kind === 'account' ? BY_ACCOUNT.has(call) : !NOT_A_GUEST.has(call) || !byAccount(ring, who.id));
 /** `id`: the key it is for, in the ring or on its way there. `who`: the holder that left it. */
 export interface Note { id: string; name: Uint8Array; who: string | null }
 /** May this note be left? A key that is in the ring keeps the one it came with, and one that is on its way is its maker's. The same one again is a lost answer. */

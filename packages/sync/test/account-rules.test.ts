@@ -1,7 +1,7 @@
 // A way in by an account with somebody else (docs/decisions/140): what the ring itself refuses, whoever asks. The server's side is in suite.ts, a person's in packages/engine/test/keys.test.ts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Holder, type Kind, type Ring, RingError, type Signed, accountFile, accountHolder, accountNote, add, apply, askPaper, confirm, create, holder, isFirst, isLock, memberEntry, nameSealed, newHalf, rand, readAccountNote, remove } from '@vidura/crypto';
+import { type Holder, type Kind, type Ring, RingError, type Signed, accountFile, accountHolder, accountNote, add, apply, askPaper, confirm, create, holder, isFirst, isLock, lapsed, memberEntry, nameSealed, newHalf, rand, readAccountNote, remove, stopPaper } from '@vidura/crypto';
 import { accountName } from '@vidura/crypto/server';
 
 async function ring() {
@@ -26,4 +26,22 @@ test('two halves make one key: either alone, or one that is not its own, opens n
   const { theirs, ours } = await ring(), vault = rand(32), note = accountNote(theirs, ours, vault); assert.deepEqual(readAccountNote(theirs, ours, note), vault);
   for (const [a, b] of [[theirs, theirs], [ours, ours], [ours, theirs], [theirs, rand(32)], [rand(32), ours]]) assert.throws(() => readAccountNote(a, b, note)); for (const half of [new Uint8Array(), rand(31)]) assert.throws(() => readAccountNote(half as never, ours, note), /32 bytes/);
   assert.match(accountFile(ours), /^[\w-]{22}$/); assert.notEqual(accountFile(ours), accountFile(theirs)); assert.equal(accountName(rand(32), '1').length, 17, 'a name that `find` does not take');
+});
+/** A guest by an account, in a ring where its owner has a phone, a key on paper that counts and one more that is not confirmed yet. */
+async function guest() {
+  const { phone, me, key, state, h, way } = await ring(), d = await holder(), seat = memberEntry(state.ring, d, 'device'), p1 = await holder(), p2 = await holder(), old = memberEntry(state.ring, p1, 'paper'), next = memberEntry(state.ring, p2, 'paper');
+  let r = apply(state, await add(state, h, way.id, key, seat)); r = apply(r, await add(r, phone, me, key, old)); r = apply(r, confirm(r, phone, me, [old.id])); r = apply(r, await add(r, phone, me, key, next)); return { phone, me, key, r, way, d, seat, p1, old, p2, next };
+}
+test('what a guest by an account may do by itself is a short list, whatever keys on paper there are', async () => {
+  const { phone, me, key, r, d, seat, old, next, way } = await guest(), NO = /needs the lock/;
+  refused(r, confirm(r, d, seat.id, [next.id]), NO); for (const ids of [[old.id], [next.id], [me], [way.id]]) refused(r, (await remove(r, d, seat.id, key, ids)).op, NO); const late = Date.now() + 26 * 3_600_000; refused(r, (await remove(r, d, seat.id, key, [next.id], { at: late })).op, NO);
+  for (const kind of ['passkey', 'paper', 'device', 'account'] as const) refused(r, await add(r, d, seat.id, key, await entry(r, kind)), NO);
+  const asked = apply(r, askPaper(r, phone, me)); refused(asked, stopPaper(asked, d, seat.id), NO); apply(asked, stopPaper(asked, phone, me));
+  const own = apply(r, askPaper(r, d, seat.id)); apply(own, stopPaper(own, d, seat.id)); const then = Date.now() + (3 * 24 + 1) * 3_600_000, made = await entry(own, 'paper'), has = apply(own, await add(own, d, seat.id, key, made, { at: then, waited: true })); refused(has, confirm(has, d, seat.id, [next.id], { at: then }), /needs the lock|in time/); assert.ok(isLock(apply(has, confirm(has, d, seat.id, [made.id], { at: then })), made), 'the one it waited for and made it may confirm');
+});
+test('once a lock of this vault stands behind what a guest by an account does, it is a guest no more', async () => {
+  const { key, r, d, seat, p1, old } = await guest(), lock = { id: old.id, h: p1 }, pass = await entry(r, 'passkey'), now = apply(r, await add(r, d, seat.id, key, pass, { lock })); assert.equal(now.guests.has(seat.id), false); assert.ok(now.members.has(pass.id));
+});
+test('a key on paper that nobody has confirmed yet goes on opening the vault beside an account, as it does beside one device alone', async () => {
+  const { phone, me, key, state } = await ring(), paper = await entry(state, 'paper'), r = apply(state, await add(state, phone, me, key, paper)); assert.equal(lapsed(r, paper.id, Math.floor(Date.now() / 900_000) + 1000), false);
 });

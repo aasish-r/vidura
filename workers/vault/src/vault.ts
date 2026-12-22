@@ -1,13 +1,13 @@
 // One person's vault: numbered boxes that only their devices can open. This object orders them, counts them and hands them
 // back. It never holds a key, and it never learns how many records there are or which one changed.
 import { DurableObject } from 'cloudflare:workers';
-import { type Member, type Ring, type Signed, b64, byAccount, epochOf, equal, hasSpare, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
+import { type Member, type Ring, type Signed, b64, epochOf, equal, hasLock, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Ok, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { accountOf } from './account.ts';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, packHalf, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, type Note, isLeft, mayLeave } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, packHalf, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, type Note, isLeft, mayAsk, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
@@ -116,6 +116,7 @@ export class Vault extends DurableObject<Env> {
       if (!s) throw new Status(401);
       const keep = buf(s.keep), asks = this.who(keep);
       if (BY_DEVICE.has(name) && asks.member.kind !== 'device') throw new Refused('bad');
+      if (!mayAsk(this.ring(0)!, asks.member, name)) throw new Refused('bad');
       const bytes = await body(req, LIMITS.body), m = parse(bytes, name);
       // A token alone reads. For the rest the holder signs the request itself, so whoever stole one can change nothing.
       if (!READS.has(name) && !await requestOk(asks.member, s.vault, name, s.keep, new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), req.headers.get('x-proof') ?? '')) throw new Refused('proof');
@@ -145,9 +146,9 @@ export class Vault extends DurableObject<Env> {
     ring: (m) => ({ changes: this.rows<{ body: ArrayBuffer; sig: ArrayBuffer }>('SELECT body, sig FROM ring WHERE id > ? AND id < ? ORDER BY id', which(m.which) * RING + m.after, (which(m.which) + 1) * RING)
       .map((c) => ({ body: new Uint8Array(c.body), sig: new Uint8Array(c.sig) })) }),
     ringAdd: (m, who) => this.ringAdd(m, who),
-    linkOpen: async ({ name }) => { if (!hasSpare(this.ring(0)!)) throw new Refused('lone'); this.spend('links', 1); await doorOf(this.env).open(name); return {}; },
+    linkOpen: async ({ name }) => { if (!hasLock(this.ring(0)!)) throw new Refused('lone'); this.spend('links', 1); await doorOf(this.env).open(name); return {}; },
     paperPut: (m, who) => this.leave(m.id, m.name, m.note, who.member.id),
-    halfPut: async (m, who) => { const name = await accountOf(this.env, m.token, m.seed, Date.now()); if (!name) throw new Refused('proof'); return this.leave(m.id, name, packHalf(m.half, m.note), who.member.id); },
+    halfPut: async (m, who) => { const name = await accountOf(this.env, m.token, m.seed, Date.now()); if (!name) throw new Refused('proof'); return this.leave(m.id, name, packHalf(m.half, m.note), who.member.id, true); },
     filePut: async (m) => {
       const file = buf(m.file), parts = this.files.parts(file);
       if (m.parts < 1 || m.parts > LIMITS.fileParts || m.i >= m.parts || (parts !== undefined && parts !== m.parts)) throw new Refused('bad');
@@ -201,8 +202,7 @@ export class Vault extends DurableObject<Env> {
       return {};
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
-    // Somebody who took over an account ends nobody's records with it.
-    erase: (_, who) => { if (byAccount(this.ring(0)!, who.member.id)) throw new Refused('bad'); return this.erase(); },
+    erase: () => this.erase(),
   };
 
   // --- Rules that several calls share --------------------------------------------------------------------------------
@@ -423,12 +423,13 @@ export class Vault extends DurableObject<Env> {
   override webSocketClose(ws: WebSocket): void { ws.close(); }
 
   /** A locked note at the door, for a key that comes in after it. */
-  private async leave(id: string, name: Uint8Array, note: Uint8Array, me: string): Promise<Ok> {
-    const door = doorOf(this.env), was = this.papers(), mine = was.some((p) => equal(p.name, name));
+  private async leave(id: string, name: Uint8Array, note: Uint8Array, me: string, half = false): Promise<Ok> {
+    // `mine`: it may be written over. A half whose key is in never is: another one in its place would lead somewhere else.
+    const door = doorOf(this.env), was = this.papers(), mine = was.some((p) => equal(p.name, name) && !(half && this.ring(0)!.members.has(p.id)));
     if (!mayLeave(this.ring(0)!, was, { id, name, who: me })) throw new Refused('taken');
     // The row is written before the note is left. Stopped between the two, there is a row without a note, which harms nothing.
     this.spend('writes', 1); this.sql.exec('INSERT OR IGNORE INTO paper(id, name, who) VALUES(?, ?, ?)', id, buf(name), me);
-    if (!await door.keep(name, note, mine)) { if (this.made && !mine) this.sql.exec('DELETE FROM paper WHERE id = ? AND name = ?', id, buf(name)); throw new Refused('taken'); }
+    if (!await door.keep(name, note, mine)) { if (this.made && !was.some((p) => p.id === id && equal(p.name, name))) this.sql.exec('DELETE FROM paper WHERE id = ? AND name = ?', id, buf(name)); throw new Refused('taken'); }
     if (!this.made) { await door.drop([name]); throw new Status(401); }                 // everything was forgotten while the note was on its way
     const now = this.ring(0)!; await this.tidy((p) => !equal(p.name, name) && isLeft(now, p, me));       // the ring as it is by now
     this.sql.exec('INSERT OR REPLACE INTO paper(id, name, who) VALUES(?, ?, ?)', id, buf(name), me);

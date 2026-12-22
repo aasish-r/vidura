@@ -60,7 +60,10 @@ export function after(): { to: string; line: string } | undefined {
 
 /** Which page an answer of Google's belongs to. Asked before the first page is drawn. */
 export const google: { back?: NonNullable<ReturnType<typeof answer>> } = {};
-export function fromGoogle(): void { const a = answer(); if (!a) return; google.back = a; go({ to: a.how === 'add' ? 'devices' : 'enter' }, { replace: true }); }
+export function fromGoogle(): void { const a = answer(); if (!a) return; google.back = a; const to = a.how === 'add' ? 'devices' as const : 'enter' as const; go({ to }, { replace: true });
+  // Whatever becomes of it, this page does not keep its wider leave: the end loads the app afresh, and that stops this clock.
+  setTimeout(() => { delete a.leave; afresh(to, COPY.keys.google.late); }, 300_000);
+}
 
 /** Half of a new key into the folder, and then the new way in. The answer may ask for the lock: then `again` goes on without going back to Google. */
 export async function addWay(step: (s: KeyStep) => Promise<KeyBack>, a: NonNullable<typeof google.back>): Promise<{ back: KeyBack; again?: () => Promise<KeyBack> }> {

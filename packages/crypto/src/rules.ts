@@ -42,6 +42,8 @@ export type Ring = {
   since: Map<string, number>
   /** devices that came in with a key on paper which nobody has confirmed, and that key; or with an account, and the word `account`. Their own lock proves nothing about whose they are */
   guests: Map<string, string>
+  /** keys on paper that a guest by an account made after its three days, and which guest: that one may say it is on paper */
+  waited: Map<string, string>
   /** a device that waits for a key on paper */
   asked: { by: string; at: number } | null
   /** who came and who went, the newest last. Every device reads the same from the signed changes, so nobody can take a line away */
@@ -80,6 +82,8 @@ export const MAX_MEMBERS = 32
 export const counted = (r: Ring): Member[] => [...r.members.values()].filter((m) => !r.unsure.includes(m.id))
 /** Besides the devices, something opens this ring: a passkey, an account, or a key on paper that has been written down. */
 export const hasSpare = (r: Ring): boolean => counted(r).some((m) => m.kind === 'passkey' || m.kind === 'paper' || m.kind === 'account')
+/** The same, and it is a lock. An account opens the ring and is none. */
+export const hasLock = (r: Ring): boolean => counted(r).some((m) => m.kind === 'passkey' || m.kind === 'paper')
 /** In the sealed ring a device that lost its key there comes back as `id+1`, because an id is never used twice. This is whose it is. */
 export const ownerId = (id: string): string => id.split('+')[0]
 /** A browser cannot keep a key behind a finger. Its id says so, and everyone who holds the ring can see it. */
@@ -99,6 +103,8 @@ export const lockMsg = (op: Exclude<Op, { kind: 'genesis' }>): Bytes => {
  * replaces, take away one that has lapsed, and make the key that has waited. The same goes for a device of any kind that came in with an unconfirmed key. The server and every device run this, so a changed page gains nothing.
  */
 const alone = (r: Ring, op: Exclude<Op, { kind: 'genesis' }>): boolean => {
+  // A guest by an account: whoever took that account over may sit here. It asks, takes its own asking back, makes the key it has waited for, and says that this one is on paper. Nothing else.
+  if (byAccount(r, op.by)) return op.kind === 'ask' || (op.kind === 'stop' && r.asked?.by === op.by) || (op.kind === 'add' && (!!op.waited || r.members.get(op.by)?.kind === 'account')) || (op.kind === 'sure' && op.ids.every((i) => r.waited.get(i) === op.by))
   if (op.kind === 'remove' && op.ids.every((i) => lapsed(r, i, op.at))) return true
   if (op.kind === 'ask' || op.kind === 'stop' || op.kind === 'sure') return true
   if (op.kind === 'add') return !!op.waited
@@ -114,7 +120,7 @@ export const isFirst = (r: Ring, id: string): boolean => !r.guests.has(id) && r.
 export const byAccount = (r: Ring, id: string): boolean => r.members.get(id)?.kind === 'account' || r.guests.get(id) === 'account'
 /** A key on paper that nobody confirms ends after a day, as long as a confirmed lock is there: then it is on nobody's paper, or on a stranger's. Where nothing
  *  else opens the vault it stays, because it may be all that somebody has when the one device is lost. */
-export const lapsed = (r: Ring, id: string, at: number): boolean => r.unsure.includes(id) && hasSpare(r) && at >= r.since.get(id)! + UNSURE
+export const lapsed = (r: Ring, id: string, at: number): boolean => r.unsure.includes(id) && hasLock(r) && at >= r.since.get(id)! + UNSURE
 const ROLES: Role[] = ['owner', 'member', 'keeper'], KINDS: Kind[] = ['device', 'passkey', 'paper', 'person', 'account']
 
 // ---- the exact shape and size of a change ----
@@ -195,7 +201,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       next: {
         ring, n: 0, head, heads: [b64(head)], epoch: 1, commit: unb64(op.commit), members: new Map([[m.id, m]]),
         wraps: op.wraps, prevKeys: {}, mustRotate: false, past: new Map([[m.id, [m]]]), joined: new Map([[m.id, 0]]),
-        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), guests: new Map(), asked: null, told: [],
+        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), guests: new Map(), waited: new Map(), asked: null, told: [],
       },
     }
   }
@@ -219,7 +225,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
   const next: Ring = {
     ...prev, n: op.n, head, heads: [...prev.heads, b64(head)], members: new Map(prev.members), wraps: { ...prev.wraps },
     prevKeys: { ...prev.prevKeys }, past: new Map(prev.past), joined: new Map(prev.joined), unsure: [...prev.unsure],
-    since: new Map(prev.since), guests: new Map(prev.guests), told: [...prev.told],
+    since: new Map(prev.since), guests: new Map(prev.guests), waited: new Map(prev.waited), told: [...prev.told],
   }
   const tell = (did: Told['did'], who: Member[], more: Partial<Told> = {}) => {
     const short = ({ id, kind }: Member): Who => ({ id, kind })
@@ -243,6 +249,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       if (prev.mustRotate) no('rotate first')
       if (prev.members.size >= MAX_MEMBERS) no('ring is full')
       if (op.waited) {
+        if (byAccount(prev, op.by)) next.waited.set(op.add.id, op.by)
         if (op.add.kind !== 'paper' || prev.asked?.by !== op.by) return no('that was not asked for')
         if (op.at < prev.asked.at + WAIT || op.at >= prev.asked.at + LAPSE) no('not at this time')
         next.asked = null
@@ -290,6 +297,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       if (author.role !== 'owner') no('only an owner can confirm')
       if (!op.ids.length || op.ids.some((i) => !prev.unsure.includes(i))) no('nothing to confirm')
       next.unsure = next.unsure.filter((i) => !op.ids.includes(i))
+      for (const i of op.ids) next.waited.delete(i)
       for (const [device, key] of prev.guests) if (op.ids.includes(key)) next.guests.delete(device)
       break
     case 'ask':
@@ -308,6 +316,8 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       break
     default: throw new TooNew('a kind of change that only a newer Vidura knows')
   }
+  // A lock of this vault stood behind what this guest did, so it is the person's own.
+  if (lock && prev.guests.get(author.id) === 'account') next.guests.delete(author.id)
   next.unsure = next.unsure.filter((i) => next.members.has(i))
   if (next.asked && !next.members.has(next.asked.by)) next.asked = null
   for (const device of prev.guests.keys()) if (!next.members.has(device)) next.guests.delete(device)
@@ -320,9 +330,9 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
 
 /** A checked ring, to keep on a device or in the server's table, so that only the newest change is ever checked again. */
 export const packRing = (r: Ring): Bytes => utf8(JSON.stringify({
-  ...r, head: b64(r.head), commit: b64(r.commit), members: [...r.members], past: [...r.past], joined: [...r.joined], since: [...r.since], guests: [...r.guests],
+  ...r, head: b64(r.head), commit: b64(r.commit), members: [...r.members], past: [...r.past], joined: [...r.joined], since: [...r.since], guests: [...r.guests], waited: [...r.waited],
 }))
 export const unpackRing = (b: Bytes): Ring => {
   const r = JSON.parse(text(b))
-  return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined), since: new Map(r.since), guests: new Map(r.guests) }
+  return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined), since: new Map(r.since), guests: new Map(r.guests), waited: new Map(r.waited ?? []) }
 }

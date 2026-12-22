@@ -74,8 +74,8 @@ export interface KeysOf {
   invite: { get(): string | undefined; set(code: string | undefined): void };
   /** This device is in a vault now, or something was let in or taken out. */
   changed(what: 'joined' | 'ring'): void;
-  /** This way in is on this device and nowhere else. Written down beside its name. */
-  stays(id: Id): void;
+  /** Is this way in on this device and nowhere else, or does its keeper have a second copy? Written down beside its name. */
+  kept(id: Id, stays: boolean): void;
   /** One sealed fact, or all that were sealed apart. undefined: there is none. */
   reveal(kind: string): Promise<Pick<KeyBack, 'value' | 'values' | 'line'> | undefined>;
   /** This one of them is right. false: it is not there, or does not open. */
@@ -140,7 +140,7 @@ export function keysOf(o: KeysOf) {
       }
       case 'passkey': {
         const made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
-        if (!made) return { ok: false, line: L.keys.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays) o.stays(made.id); void v.go();
+        if (!made) return { ok: false, line: L.keys.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays !== undefined) o.kept(made.id, stays); void v.go();
         const line = stays ? L.keys.lockedHere : stays === false ? L.keys.locked : L.keys.lockedSomewhere; return { ok: true, line: opens(v, made.id) ? line : `${line} ${L.keys.withoutSealed}`, ...(stays ? { stays: true as const } : {}) };
       }
       case 'paper': {
@@ -194,9 +194,9 @@ export function keysOf(o: KeysOf) {
       }
       case 'no': end(); shut(v); return { ok: true, line: L.keys.nothingOpened };
       case 'remove': {
-        const kind = account.holders.find((h) => h.id === s.id)?.kind; let whole: boolean;
+        const who = account.holders.find((h) => h.id === s.id), kind = who?.kind, byGoogle = !!who?.guest && account.holders.some((h) => h.kind === 'account'); let whole: boolean;
         try { whole = await account.remove([s.id]); } finally { shut(v); }
-        o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? L.keys.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: L.keys.sealedLeft };
+        o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? (byGoogle ? L.keys.shutOutToo : L.keys.shutOut) : kind === 'account' ? L.keys.accountGone : L.keys.wayGone } : { ok: false, need: 'finger', line: L.keys.sealedLeft };
       }
       case 'hear': { await v.go(); return { ok: true }; }
       case 'keep': { try { return await o.settle(s.kind, s.key) ? { ok: true, line: L.keys.chosen } : { ok: false, line: L.keys.sealedLost }; } finally { shut(v); } }

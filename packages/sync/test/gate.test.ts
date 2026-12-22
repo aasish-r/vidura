@@ -1,7 +1,7 @@
 // The gate in front of who can open the records. Every step that changes that is tried here with the lock refused, cancelled and missing, and both
 // rings must be as they were, on the device and on the server. A new method of Account has to be put in one of the two lists below, or this fails.
 import { test } from 'node:test';
-import { playGoogle } from './suite.ts';
+import { playGoogle } from './play-google.ts';
 import assert from 'node:assert/strict';
 import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, hash, newLinkSecret, ownerId, rand } from '@vidura/crypto';
 import { Account, Copied, Declined, Refused, type Seeds, Shut } from '../src/account.ts';
@@ -52,7 +52,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   enterWithPasskey: async (s) => { const k = new Key(); k.vault = s.key.vault; await (await s.t.open(new Browser())).enterWithPasskey(k); },
 };
 /** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
-const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'enterWithPaper', 'newAccount', 'findAccount', 'enterWithAccount', 'linkHere', 'askPaper', 'stopPaper'];
+const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'holderOf', 'alone', 'guarded', 'guest', 'visitor', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'enterWithPaper', 'newAccount', 'findAccount', 'enterWithAccount', 'linkHere', 'askPaper', 'stopPaper'];
 test('every method of Account stands in one of the two lists', () => {
   const named = new Set([...Object.keys(STEPS).map((x) => x.split(',')[0]), ...REST]);
   assert.deepEqual(Object.getOwnPropertyNames(Account.prototype).filter((x) => !named.has(x)), [], 'does it change who can open the records? Then it belongs in STEPS'); assert.deepEqual([...named].filter((x) => !Object.hasOwn(Account.prototype, x)), [], 'gone from Account');

@@ -287,7 +287,7 @@ async function atGoogle(context: BrowserContext, sub: string): Promise<Folder> {
   });
   return f;
 }
-const addGoogle = async (page: Page) => { await goes(page, '#/devices'); await button(page, 'Add my Google account').click(); await expect(says(page, /Whoever can open your Google account can then read your records too/)).toBeVisible(); await button(page, 'Go to Google').click(); await button(page, 'Meera').click(); };
+const addGoogle = async (page: Page) => { await goes(page, '#/devices'); await button(page, 'Add my Google account').click(); await expect(says(page, /Whoever can open your Google account, Google itself included, can then read/)).toBeVisible(); await button(page, 'Go to Google').click(); await button(page, 'Meera').click(); };
 const speaks = (page: Page) => page.evaluate(() => fetch('https://www.googleapis.com/drive/v3/files').then(() => true, () => false));
 test('a Google account, from the first yes to a new laptop with nothing typed: two taps there, the token never comes to us, and afterwards the page can no longer speak to Google', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: { width: 390, height: 844 } }), f = await atGoogle(context, '9001'), sent: string[] = [], refused: string[] = [];

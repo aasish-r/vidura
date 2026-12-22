@@ -105,7 +105,7 @@ class TooLong extends Error {}
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; failed?: () => void; last?: string }
 
 /** Beside the name of a way in that is on one device and nowhere else. */
-const STAYS = 'stays';
+const STAYS = 'stays', TWICE = 'twice';
 const called = (kind: string): string => (kind === 'paper' ? L.keys.paper : kind === 'account' ? L.keys.account : L.keys.passkey);
 
 export function createEngine(o: Options): Host {
@@ -196,7 +196,7 @@ export function createEngine(o: Options): Host {
     const stays = (id: Id) => named(id)?.text === STAYS, ds = all.filter((h) => h.kind === 'device'), ways = every.filter((h) => h.kind !== 'device');
     const v = vault?.status(bare());
     const last = vault?.copied(), old = v && (v.stopped ? v.copy : v.sync !== 'synced' && last !== undefined && o.clock() - last > 3 * 864e5 ? L.noCopySince(v.lastSynced ?? '') : undefined);
-    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone || (vault?.account.vault && ds.length <= 1 && all.length > 1 && all.every((h) => h.kind === 'device' || stays(h.id))) ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, ...(vault?.account.sealedGone ? { sealedGone: true as const } : {}), paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h), thisOne: h.me })) } : {}), ways: ways.map((h) => ({ id: h.id, name: called(h.kind), note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today)} at ${f.clock(wallAt(Math.floor(h.until / 60_000), o.zone))}`) : stays(h.id) ? `${L.keys.staysHere}. ${since(h)}` : since(h), ...(h.unsure ? { unsure: true as const } : {}), ...(stays(h.id) ? { stays: true as const } : {}), ...(h.kind === 'account' ? { account: true as const } : {}) })), ...whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins!.name : named(id)?.name ?? L.keys.aDevice), f, day, today) };
+    return { ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : {}), ...(v?.alone || (vault?.account.vault && ds.length <= 1 && all.length > 1 && all.every((h) => h.kind === 'device' || stays(h.id))) ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, ...(vault?.account.sealedGone ? { sealedGone: true as const } : {}), paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : since(h), thisOne: h.me, ...(h.guest ? { guest: true as const } : {}) })) } : {}), ways: ways.map((h) => ({ id: h.id, name: called(h.kind), note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today)} at ${f.clock(wallAt(Math.floor(h.until / 60_000), o.zone))}`) : stays(h.id) ? `${L.keys.staysHere}. ${since(h)}` : since(h), ...(h.unsure ? { unsure: true as const } : {}), ...(stays(h.id) ? { stays: true as const } : {}), ...(h.kind === 'paper' || named(h.id)?.text === TWICE ? { lasts: true as const } : {}), ...(h.kind === 'account' ? { account: true as const } : {}) })), ...whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins!.name : named(id)?.name ?? L.keys.aDevice), f, day, today) };
   };
   /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. */
   const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || h.kind !== 'device') && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : called(h.kind), by: me, via: 'said' as const, made: ctx().now })))); };
@@ -208,7 +208,7 @@ export function createEngine(o: Options): Host {
     keys ??= keysOf({
       vault: joined, base: o.joins!.base, app: o.place?.().kind === 'phone', nameOf: (id) => life.store.find(`holder:${id}`)?.name ?? L.keys.aDevice,
       invite: { get: () => inviteHeld, set(code) { inviteHeld = code; if (o.sql) o.sql.transaction([code ? keep('invite', code) : { sql: "DELETE FROM kept WHERE k = 'invite'" }]); } },
-      stays(id) { const s = life.store, t = s.find(`holder:${id}`); if (t) try { change(() => s.commit(me, [{ ...t, text: STAYS }])); } catch { /* then it is not said in the list. The person has been told just now */ } },
+      kept(id, only) { const s = life.store, t = s.find(`holder:${id}`); if (t) try { change(() => s.commit(me, [{ ...t, text: only ? STAYS : TWICE }])); } catch { /* then it is not said in the list. The person has been told just now */ } },
       changed(what) { try { nameThem(); } catch { /* a name is not worth a failure */ } refresh(); if (what === 'joined') readWaiting(true); },
       async reveal(kind) {
         const all = sealedValues(life.store, kind); if (!all.length) return undefined; const got = await opened(all, all.length > 1); if (all.length === 1) return { value: got[0] };
@@ -324,13 +324,17 @@ export function createEngine(o: Options): Host {
         // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.
         const line = L.allForgotten(o.place?.().kind ?? 'web', !!ctx().joined);
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
+        if (vault?.account.visitor) return { ok: false, line: L.keys.visitorErase };
         if (joining || vault || hasPlace()) { try { await (vault ?? await joined()).account.erase(); } catch (e) { if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
         nothingHeld(); if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
       // This device alone empties itself. Nothing is asked of the server but a last round, and the records live on wherever else they are.
       case 'leaveHere': {
         const v = vault ?? (hasPlace() ? await joined() : undefined); if (!o.wipe || !v?.account.vault) return { ok: false };
-        await v.go().catch(() => {}); refresh(); const { place } = ctx(), others = (place.devices ?? []).some((d) => !d.thisOne);
-        if (!others && !place.ways?.some((w) => !w.unsure && !w.stays)) return { ok: false, line: L.keys.leaveLone };
+        await v.go().catch(() => {}); refresh(); const { place } = ctx(), others = (place.devices ?? []).some((d) => !d.thisOne && !d.guest), { account } = v;
+        if (!others && !place.ways?.some((w) => !w.unsure && w.lasts)) return { ok: false, line: L.keys.leaveLone };
+        // What lies on this device alone would go with it: files are not copied yet, and what is sealed needs somebody else who opens it.
+        if (life.store.things('file').some((t) => bytesOf(t.id))) return { ok: false, line: L.keys.leaveFiles };
+        if (account.holders.some((h) => h.me && h.sealed) && !account.holders.some((h) => !h.me && h.sealed)) return { ok: false, line: L.keys.leaveSealed };
         if (v.status(bare()).sync !== 'synced' || v.stopped()) return { ok: false, line: L.keys.leaveWaits };
         keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld();
         return await o.wipe(L.keys.leftHere) === false ? { ok: false, line: L.notEmptied } : { ok: true, line: L.keys.leftHere };

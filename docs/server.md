@@ -19,12 +19,13 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - How many boxes were sent, by which of their devices, how large each is, and in which order. Not when each one came.
 - How many boxes each device sent today, how many other rows were written, how many holders were let in, how many mailboxes were opened, and the date.
 - Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in. The id of a browser says that it is one. Of a paper key also whether it has been written down, and there is a second list of those that open sealed values. When each of them came or went, to the quarter hour, and whether a browser asked for a new paper key. Nobody could count three days without that. ([085](decisions/085-one-gate-for-who-can-open.md))
+- Whether a Google account may open the vault, for whoever chose that ([140](decisions/140-a-second-way-in-with-google.md)), and which devices came in by it.
 - When each device last signed in.
 - How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough. Of a file that is not whole yet, the date it goes if no more of it comes. With `FILES = "r2"` the bucket also notes when each part came, which the vault itself does not.
 - For a browser that wants reminders: the address of its push service, and the hour of each waiting reminder to the nearest five minutes. The words are locked.
 - How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 
-**Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key, and in the vault which holder left it; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
+**Before signing in** (one shared database): invite codes as hashes; for each Google account that somebody chose as a way in, half of its key, a locked note, and a keyed hash of Google's number for that person; a locked note for each paper key, and in the vault which holder left it; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
 
 **For the model:** the masked words, while the call lasts. They are not stored or logged. The day's used tickets are kept until midnight UTC, and a ticket names nobody. For each of three jobs the relay keeps when anybody last asked for it, to ten minutes, for the whole service together.
 
@@ -48,6 +49,7 @@ An answer and a wish leave no line in the log. Months go after three years. Noth
 | Request | Needs |
 | --- | --- |
 | Make a vault, sign in, find a vault with a paper key, use a mailbox | Nothing but what is in it. Counted by address |
+| Our half of the key of a Google account | Google's signed word that this person signed in within the last ten minutes, for this app and for the very page that asks |
 | Read boxes, parts, files and the lists of who may open the vault | A token |
 | Everything else: send, fold, forget, let in, take out, leave a note, get tickets | A token, and a signature over this very request by the key of the holder whose token it is |
 
@@ -82,6 +84,7 @@ A paper key counts as a way in once the person has said that it is written down.
 | --- | --- | --- | --- |
 | `workers/vault/wrangler.jsonc` | `APP_HOST` | `vidura-app.pages.dev` | Where the app lives. Every sign-in names it |
 | | `ALSO_HOSTS` | empty | Other addresses that still answer, with spaces between. Used during [a move](moving.md) |
+| | `GOOGLE_CLIENT` | empty | The client id from Google's console. Empty: no way in by a Google account, no button, no address `/g`. The page, the front and the vault all read this one line. [How to get one](easy-in.md#what-the-owner-does-at-google) |
 | | `FILES` | `object` | Where locked files sit: in the person's own database, or in a bucket bound as `BUCKET`. See [Files in a bucket](#files-in-a-bucket) |
 | | `VERSION`, and in the relay too | empty | Set by the script that puts it online: the commit. Every answer names it in the header `x-vidura-version` |
 | | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |

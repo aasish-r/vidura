@@ -70,7 +70,7 @@ async function giveAll() {
 }
 
 export function DevicesScreen() {
-  const v = useView('devices', {}), s = status.value, said = useSignal(''), asking = useSignal(false), lock = useLock(true);
+  const v = useView('devices', {}), s = status.value, said = useSignal(''), asking = useSignal(false), lock = useLock(true), atGoogle = useSignal(!!google.back);
   const renew = () => lock.open(async () => { const d = await step({ step: 'renew' }); if (d.ok) { said.value = d.line ?? ''; announce(said.value); } return d; });
   // While it looks again nothing is stopped. The button stays, or whoever uses a keyboard would lose their place.
   const ask = async (what: 'goOn' | 'again') => { asking.value = what === 'again'; const d = await step({ step: what }); asking.value = false; said.value = d.line ?? ''; if (said.value) announce(said.value); };
@@ -90,7 +90,7 @@ export function DevicesScreen() {
       <LockOffer when={!!v?.passkey && !s?.stopped} />
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
-      {client && (v?.account || google.back) && !s?.stopped && <GoogleOffer lock={lock} />}
+      {client && (atGoogle.value || (v?.account && !s?.stopped)) && <GoogleOffer lock={lock} />}
       {v?.link && <div class="gutter"><Button onClick={() => go({ to: 'link' })}>{D.add}</Button></div>}
       {promised.value === false && <div class="gutter"><p class="second">{D.mayClear}</p><Button look="text" onClick={() => void askToKeep()}>{D.askIt}</Button></div>}
       {v && v.devices.length > 0 && !v.link && <FootNote>{D.lone}</FootNote>}

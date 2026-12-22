@@ -76,7 +76,7 @@ const holed = (m: Meta): boolean => !!m.missing?.snap && !m.missing.pool, inside
 const BOX_TEXT = 256_000, MARGIN = 5_000, AT_ONCE = 5_000;
 
 /** What Sync needs of an account: its number, the key, and a way to the server. */
-export type Access = Pick<Account, 'dev' | 'others' | 'vault' | 'lock' | 'call' | 'follow' | 'refresh' | 'renew'> & Partial<Pick<Account, 'finish'>>;
+export type Access = Pick<Account, 'dev' | 'others' | 'vault' | 'lock' | 'call' | 'follow' | 'refresh' | 'renew'> & Partial<Pick<Account, 'finish'>> & { /** Came by an account, and may throw nothing away. */ readonly visitor?: boolean };
 
 export interface Options {
   store: Store; merge: Merge; account: Access;
@@ -405,6 +405,7 @@ export class Sync {
   // ---- folding: the only step that deletes ----
 
   foldDue(): boolean {
+    if (this.#account.visitor) return false;                        // another device does it: this one may not throw anything away
     const { cursor, folded, since, forget, missing } = this.#meta, now = this.#o.now(), waited = forget ? now - forget.at : 0;
     if (now < this.#foldAfter) return false;
     // Those who have what is missing here go first. When nobody can open it, the log is better without a box that stops every new device.
@@ -477,6 +478,7 @@ export class Sync {
   dropFile(file: Uint8Array): void { this.#store.write({ slots: { drops: encode([...this.#drops(), file]) } }); this.#o.onWork?.(); }
   #drops(): Uint8Array[] { const b = this.#store.slot('drops'); return b ? decode(b) as Uint8Array[] : []; }
   async #dropFiles(): Promise<void> {
+    if (this.#account.visitor) return;
     const files = this.#drops().slice(0, 1000);
     if (!files.length || isNo(await this.#account.call('fileDrop', { files }))) return;
     const left = this.#drops().slice(files.length);

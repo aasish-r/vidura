@@ -2,12 +2,12 @@
 // It uses the same decisions as the Worker (server.ts here, and @vidura/crypto/server), stores exactly what the Worker may store, and refuses
 // what the Worker refuses: test/suite.ts asks both the same questions, so that no test passes against a softer server.
 import {
-  accountName, byAccount,
-  type Bytes, type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, isVaultId, makeVaultId, newChallenge, newInviteCode, newSession, requestOk, sessionOf, signInOk,
+  accountName,
+  type Bytes, type Member, type Ring, type Signed, b64, epochOf, equal, hasLock, inviteCodeHash, isVaultId, makeVaultId, newChallenge, newInviteCode, newSession, requestOk, sessionOf, signInOk,
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayLeave, openHalf, over, packHalf, ringsFit, roomFor, signedIn, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayAsk, mayLeave, openHalf, over, packHalf, ringsFit, roomFor, signedIn, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -82,6 +82,7 @@ export class MemoryServer {
       const t = o.token ? sessionOf(this.secret, o.token) : null; if (!t) throw new SignedOut('not ours'); this.#notTooFast('session', b64(t.keep));
       const who = this.#signedIn(o.token);
       if (BY_DEVICE.has(call) && who.member.kind !== 'device') return { no: 'bad' };
+      if (!mayAsk(who.space.rings.vault.ring!, who.member, call)) return { no: 'bad' };
       if (!fits(call, body)) return { no: 'bad' };
       if (!READS.has(call) && !await requestOk(who.member, who.id, call, who.keep, new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes))), o.proof ?? '')) return { no: 'proof' };
       return await this.#inside(call, body as never, this.#signedIn(o.token));
@@ -223,7 +224,7 @@ export class MemoryServer {
       case 'ring': { const { which, after } = body as In<'ring'>; return { changes: s.rings[which].changes.slice(after + 1) }; }
       case 'ringAdd': await this.#ringAdd(s, body as In<'ringAdd'>, member.id); return {};
       case 'linkOpen': {
-        if (!hasSpare(ring())) return { no: 'lone' };
+        if (!hasLock(ring())) return { no: 'lone' };
         this.#spend(s, 'links', 1); const { name } = body as In<'linkOpen'>;
         if (!this.#mailbox(name)) this.boxes.set(b64(name), { until: now + TIMES.mailbox, notes: new Map() });
         return {};
@@ -232,7 +233,7 @@ export class MemoryServer {
         const m = body as In<'halfPut'>, whole = call === 'halfPut', name = whole ? await this.#account(m.token, m.seed) : (body as In<'paperPut'>).name; if (!name) return { no: 'proof' };
         const holder = m.id, note = (whole ? packHalf(m.half, m.note) : m.note) as Bytes, k = b64(name), there = this.papers.get(k);
         const mine: Note = { id: holder, name, who: member.id }; if (!mayLeave(ring(), [...s.papers.values()], mine)) return { no: 'taken' };
-        if (there && !s.papers.has(k) && !equal(there, note)) return { no: 'taken' };
+        const own = s.papers.get(k); if (there && !equal(there, note) && (!own || (whole && ring().members.has(own.id)))) return { no: 'taken' };       // a half whose key is in is never put in another's place
         this.#spend(s, 'writes', 1); this.#tidy(s, (p) => !equal(p.name, name) && isLeft(ring(), p, member.id));
         s.papers.set(k, mine); this.papers.set(k, note); return {};
       }
@@ -267,7 +268,6 @@ export class MemoryServer {
         this.#spend(s, (body as In<'tickets'>).kind, 0, 400); return { day, tickets: this.tickets() };
       }
       case 'erase':
-        if (byAccount(ring(), member.id)) return { no: 'bad' };
         for (const l of s.lines) l.ended();
         this.#tidy(s, () => true); this.spaces.delete(b64(id));
         for (const [code, x] of this.codes) if (x.ring === s.rings.vault.ring!.ring) this.codes.delete(code);

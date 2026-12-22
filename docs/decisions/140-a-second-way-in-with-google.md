@@ -1,6 +1,6 @@
 # 140 · A second way in: with a Google account, in two halves, and never a lock
 
-23 December 2026 · team I1 · adds to [085](085-one-gate-for-who-can-open.md) · proposed. **K1 and K2 have not yet looked at the ring's part, nor the security reviewer at the whole.** Off until there is a client id.
+23 December 2026 · team I1 · adds to [085](085-one-gate-for-who-can-open.md) · proposed. **K1 and K2 have not yet looked at the ring's part.** A reviewer has attacked it once, and what they found is mended; they have to look again. Off until there is a client id.
 
 **What it costs, first.** A new kind of holder in the ring. One more thing our server keeps for whoever chooses it. One page of ours, `/g`, may speak to one address of Google's. And **whoever can sign in to somebody's Google account can then read, write and forget their records**, though not what is sealed. That is why it is chosen, is never the first thing offered, and says so before the yes.
 
@@ -17,9 +17,11 @@
 
 **"Neither Google alone nor we alone": half of that is true.**
 - *We alone cannot.* We never have the Drive half, nor the token for it. A changed page of ours could take both, as it could take anything else ([architecture](../architecture.md)).
-- *Somebody who copies Google's disks cannot.* **Google itself, or whoever it obeys, could:** it can sign in to us as the person. It would be seen: a new device stands in the bell and in the list on all the others. So we never write that Google cannot.
+- *Somebody who copies Google's disks cannot.* **Google itself, or whoever it obeys, could:** it can sign in to us as the person. It would be seen, because the account itself reads nothing: our server gives it only the list of who is in, and room to let one device in. That device stands in the bell and in the list on all the others. So we never write that Google cannot.
 
-**What somebody can do who has taken over the account.** Read, write and forget what is not sealed, from the first minute. Not: open what is sealed, let anybody else in, take anybody out, make a key on paper at once, or end the locked copy. A device that comes in this way is a **guest** until a fingerprint or a paper key of this vault is used on it, or it has waited three days in the open. Any other device shuts it out. Google would tell us of a hijacked account only if we asked for profile or email ([F](https://developers.google.com/identity/protocols/risc)), so we will not hear of it.
+**What somebody can do who has taken over the account.** Read, write and forget what is not sealed, from the first minute. Not: open what is sealed, let anybody else in, take anybody out, make a key on paper at once, or throw the locked copy away. A device that comes in this way is a **guest** until a lock of this vault stands behind something it changes. With no lock it waits three days in the open for a key on paper. A device with a lock shuts it out, and the way by the account is closed in the same step. Google would tell us of a hijacked account only if we asked for profile or email ([F](https://developers.google.com/identity/protocols/risc)), so we will not hear of it.
+
+**Beside an account alone no second device is let in.** There has to be a fingerprint or a key on paper first, or two browsers and an account could never put anybody out.
 
 **The points that decide**
 - **The token for Drive never reaches our server.** Google sends it back behind the `#`, which no browser sends on, and Drive answers a page directly (F, and tried by hand). None of Google's scripts is in our page. Google calls this road ["strongly discouraged"](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow) and advises a code instead. We found no promise that a page can use a code without a secret, and a secret would be on our server, where the token then passes. Against the known faults of this road stand `state`, a `nonce` that only this window knows, and taking the answer out of the address at once.
@@ -32,6 +34,8 @@
 - **Both:** either can be ended without the other. The fingerprint is the lock, Google is not.
 
 **Security.** *New to read:* our server learns that somebody uses a Google account, and holds half a key and a keyed hash. *Who could misuse it:* whoever has the account; a page that wants to pass its own account off as this person's; our server; Google. *What stops them:* the guest's limits; `state` and `nonce`; the missing half; being seen. *When that fails:* what is not sealed can be read. Shutting the guest out changes the key for all that is written afterwards.
+
+**Before it is switched on:** every app that is out must know the new kind of holder. One that does not takes the change for a broken ring and stops. So the reading comes with one version and the button with a later one.
 
 **F** is a fact on the maker's page. **Guesses, to be tried with a real client:** that `openid` alone is enough (one page of Google's asks for profile or email beside it), and that a page below `pages.dev` may stand in the console. The second may mean: not before `vidura.day`.
 

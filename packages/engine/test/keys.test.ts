@@ -420,8 +420,8 @@ test('a Google account: a new device has everything but what is sealed, every ot
   assert.equal((await step(b, { step: 'show', kind: 'pan' })).ok, false); assert.equal((await step(b, { step: 'show', kind: 'pan' })).value, undefined);
   const before = rings(t); for (const s of [{ step: 'paper' }, { step: 'passkey', made: new Finger().touch((await ok(b, { step: 'ask' })).ask!) }, ...(await b.e.once('devices', {})).ways.map((w) => ({ step: 'remove' as const, id: w.id })), { step: 'link', secret: (await ok(b, { step: 'code' })).secret! }] as KeyStep[]) assert.equal((await step(b, s)).ok, false, s.step); assert.equal(rings(t), before, 'a guest changes nothing');
   assert.equal((await b.e.run({ do: 'forgetEverything', sure: true })).ok, false); assert.equal(t.server.spaces.size, 1, 'nor does it end the records for everybody');
-  await touch(b, f); await ok(b, { step: 'paper' });                       // with the person's own lock it may
-  const row = (await a.e.once('devices', {})).devices.find((d) => d.note !== 'This one')!; await touch(a, f); await ok(a, { step: 'remove', id: row.id }); await touch(a, f); await ok(a, { step: 'remove', id: (await a.e.once('devices', {})).ways.find((w) => w.name === 'Google account')!.id }); await round(b); assert.equal((await status(b)).stopped, 'removed');
+  assert.match((await b.e.run({ do: 'forgetEverything', sure: true })).line!, /came in with your Google account/);
+  const row = (await a.e.once('devices', {})).devices.find((d) => d.note !== 'This one')!; await touch(a, f); assert.match((await ok(a, { step: 'remove', id: row.id })).line!, /the way in by Google account is closed with it/); assert.ok(!(await ways(a)).some(([w]) => w === 'Google account'), 'or it would be back in a minute'); await round(b); assert.equal((await status(b)).stopped, 'removed');
   assert.match((await g.enter(t.device('Late'))).line!, /No records here/);
 });
 test('a Google account beside one device is no lock and does not end the offer of one: the first fingerprint is made without waiting, and what somebody lost comes back', async () => {
@@ -440,4 +440,14 @@ test('a page that is newer than the server: what it does not take is waiting and
   const { t, a, f } = await begun(); await lockIt(a, f); await round(a); const { transport } = a.joins, real = transport.call; transport.call = (async (call: string, body: unknown, as: unknown) => (call === 'push' ? { no: 'bad' } : real(call as never, body as never, as as never))) as never;
   await write(a, 'In those minutes'); await round(a); assert.deepEqual([(await status(a)).stopped, (await status(a)).sync], [undefined, 'waiting']); assert.match((await status(a)).copy!, /^Waiting to be copied/);
   transport.call = real; await round(a); assert.equal((await status(a)).sync, 'synced'); const b = t.device('Later'); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(b); assert.ok((await notes(b)).includes('In those minutes'));
+});
+test('a guest by an account that is the person’s own becomes a device like any other with their own lock', async () => {
+  const { t, a, f } = await begun(), g = new Google(t); assert.equal((await g.add(a)).ok, true); await lockIt(a, f); const b = t.device('Safari on iPhone', { wipe: async () => true }); assert.equal((await g.enter(b)).ok, true); await round(a, b);
+  await touch(b, f); await paperKey(b); await round(a, b); assert.equal((await b.e.run({ do: 'forgetEverything', sure: true })).ok, true); assert.equal(t.server.spaces.size, 0); await round(a); assert.equal((await status(a)).stopped, 'forgotten');
+});
+test('closing one device never ends what lies there alone: a file, what only it can unseal, and a fingerprint of which nobody knows whether it has a second copy', async () => {
+  const gone: string[] = [], wipe = async (line: string) => { gone.push(line); return true; }, shut = async (x: Dev) => (await x.e.run({ do: 'leaveHere' })).line!;
+  const one = await begun({ wipe }); await lockIt(one.a, one.f); await round(one.a); assert.match(await shut(one.a), /Nothing but this device/);
+  const two = await begun({ wipe }); await ok(two.a, { step: 'passkey', made: { ...two.f.touch((await ok(two.a, { step: 'ask' })).ask!), stays: false } }); await two.a.e.run({ do: 'file', name: 'page.png', type: 'image/png', bytes: new Uint8Array(7) as never }); await round(two.a); assert.match(await shut(two.a), /files here that lie on no other device/);
+  const three = await begun({ web: false, wipe }), g = new Google(three.t); assert.equal((await g.add(three.a)).ok, true); const guest = three.t.device('Guest'); await g.enter(guest); await round(three.a, guest); assert.match(await shut(three.a), /Nothing but this device/, 'a guest is nobody to leave it to'); assert.deepEqual(gone, []);
 });

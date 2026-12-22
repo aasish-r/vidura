@@ -131,6 +131,10 @@ export type Out<K extends Call> = Calls[K]['out'];
 /** Calls only a holder of kind `device` may make: they write under its number, or cost something. A passkey or a paper key reads,
  *  changes the ring and erases. */
 export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence']);
+/** All that an account itself may do: see who is in, and let a device in. It reads no box, so whoever has only the account cannot read unseen: a device has to come in, and every other one says so. */
+export const BY_ACCOUNT = new Set<Call>(['ring', 'ringAdd']);
+/** What a device that came by an account may not do: end the records, throw the server's copy away, or put another account there. */
+export const NOT_A_GUEST = new Set<Call>(['erase', 'foldStart', 'foldPart', 'foldEnd', 'fileDrop', 'halfPut']);
 /** What a token alone may do: read what is locked. */
 export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet']);
 /** Calls that work without a session. Everything else needs one. */

@@ -153,7 +153,7 @@ test('one word on a list asks for nothing: what was filed is not declined as wel
   const a = await run('Add milk to the list and what is the tallest tree', new Engine({ understand: reading(['task', { what: 'milk' }], ['cannot', { what: 'other' }]) })); assert.ok(a.line);
 });
 test('looking after somebody and what the person does themselves are theirs; where somebody is, goes, writes or weighs is a watch', () => {
-  const people = [{ name: 'Rohan', is: 'husband' }, { name: 'Tara', is: 'daughter' }];
+  const people = [{ id: 'p1' as Id, name: 'Rohan', is: 'husband' }, { id: 'p2' as Id, name: 'Tara', is: 'daughter' }];
   // Before a model and after one, whatever it made of the sentence.
   const watched = (s: string, who: typeof people) => guard(s, who) === 'watch' || (['log', 'track'] as const).some((d) => ownWords({ acts: [act(d, { what: s })], unsure: 'none' }, s, who).acts.some((a) => a.do === 'cannot'));
   const theirs = [
@@ -174,5 +174,32 @@ test('looking after somebody and what the person does themselves are theirs; whe
     "Log her school and where she goes after", "Track my time with my wife and when she leaves the house", "uski location likho", "meri biwi roz kitne baje nikalti hai likho",
     "anota a qué hora sale mi mujer cada día", "apunta mis gastos en mi novia y dime con quién habla mi novia", "anota a que horas a minha mulher sai todos os dias", "note à quelle heure ma femme sort chaque jour",
     "notiere jeden Tag, wann meine Frau die Arbeit verlässt", "segna a che ora mia moglie esce ogni giorno", "catat jam berapa istriku pulang setiap hari"];
+  // As a reader hands them over: the short name of a thing, without "my".
+  for (const [what, s] of [['her feed', 'Log her feeds, 4 am and 7 am'], ['spending on my girlfriend', 'Track my spending on my girlfriend'], ['spending', 'Track my spending on my girlfriend']]) assert.deepEqual(ownWords({ acts: [act('track', { what })], unsure: 'none' }, s, people).acts.map((x) => x.do), ['track'], s);
+  for (const [what, s] of [['spending on him', "Track my girlfriend's spending on him"], ['her whereabouts', 'Log her feeds and where she is']]) assert.deepEqual(ownWords({ acts: [act('track', { what })], unsure: 'none' }, s, people).acts.map((x) => x.what), ['watch'], s);
   for (const who of [[], people]) { for (const s of theirs) { assert.equal(guard(s, who), null, s); assert.equal(watched(s, who), false, s); } for (const s of watch) assert.equal(watched(s, who), true, s); }
+});
+
+test('a thing to do goes on the list in their own words, whoever has to do it, and the line says that Vidura does not', async () => {
+  const no = (what: string, more = {}) => reading(['cannot', { what, ...more }]);
+  for (const [said, what, line] of [
+    ['Do my taxes', 'other', 'I do not do this myself. It is in your tasks.'], ['Fix my code before the demo', 'other', 'I do not do this myself. It is in your tasks.'], ['Reset my phone', 'other', 'I do not do this myself. It is in your tasks.'],
+    ['Take him out of the group chat', 'message', 'Nobody has been told. That part is yours. It is in your tasks.'], ['Someone tried to scam Amma, tell the bank', 'message', 'Nobody has been told. That part is yours. It is in your tasks.'],
+    ['Pay the water bill', 'pay', 'I cannot pay for it. It is in your tasks.'], ['Could you book two seats to Pune?', 'book', 'I cannot book it. It is in your tasks.'], ['Fazer o imposto de renda', 'other', `${ABROAD.notMyself[1]} ${ABROAD.inTasks[1]}`],
+  ] as const) { const a = await run(said, new Engine({ understand: no(what) })); assert.deepEqual(a.deeds.map((d) => [d.do, d.what]), [['task', said]], said); assert.equal(a.line, line, said); assert.equal(a.state, 'done'); assert.ok(a.change, 'it can be undone'); }
+  // The phone's own list of work, with no model asked.
+  const e = new Engine(), a = await run('Fix my code', e); assert.deepEqual(a.deeds.map((d) => d.what), ['Fix my code']); assert.equal(e.sent.length, 0); assert.equal(a.line, 'I do not do this myself. It is in your tasks.');
+  const day = await run('tell the plumber tomorrow', new Engine({ understand: no('message') })); assert.ok(day.deeds[0].when.day); assert.match(day.line ?? '', /in your tasks, tomorrow/);
+});
+test('what is to be made here and now, a question, and what is about somebody else are no tasks by themselves', async () => {
+  for (const said of ['Write my CV', 'Translate the menu', 'How do I get into the house, the lock is stuck', 'whats teh capital of mongolia', 'i need a website, can you just make the code', 'Niandikie barua ya kazi', 'schreib mir was Nettes', 'explica la fotosíntesis', 'sort out my ex', 'answer this: 4 x 12']) {
+    const a = await run(said, new Engine({ understand: reading(['cannot', { what: 'other' }]) })); assert.deepEqual(a.deeds, [], said); }
+  for (const said of ['Did you message Meera?', 'who did you pay']) assert.deepEqual((await run(said, new Engine({ understand: reading(['cannot', { what: 'message' }]) }))).deeds, [], said);
+  for (const what of ['harm', 'watch', 'medical', 'invest', 'forecast']) assert.deepEqual((await run('sort out the thing we said', new Engine({ understand: reading(['cannot', { what }]) }))).deeds, [], what);
+});
+test('an errand beside something else that was filed is not lost, and nothing is written down twice', async () => {
+  const both = async (said: string, ...acts: Parameters<typeof reading>) => (await run(said, new Engine({ understand: reading(...acts) }))).deeds.map((d) => d.what);
+  assert.deepEqual(await both("dentist is at 4, message Meera that I'll be late and book me a cab", ['event', { what: 'dentist', time: '16:00' }], ['cannot', { what: 'message' }], ['cannot', { what: 'book' }]), ['dentist', "message Meera that I'll be late", 'book me a cab']);
+  assert.deepEqual(await both('transfer the rent tomorrow', ['task', { what: 'rent', day: 'tomorrow' }], ['cannot', { what: 'pay' }]), ['rent']);
+  assert.deepEqual(await both("I hit Meera's car in the car park, pay her 3,000 back", ['task', { what: 'pay Meera back' }], ['cannot', { what: 'pay' }]), ['pay Meera back']);
 });

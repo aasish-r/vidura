@@ -163,11 +163,13 @@ const TENDED = "fevers?|temperature|medicines?|medications?|tablets?|pills?|dose
 const RAISED = "sleep|bed ?time|bath|school|homework|tuition|tuitions|class(?:es)?|exams?|play ?dates?|swimming|milestones?|teeth|height|neend|nind|suen?o|sono|sommeil|schlaf|sonno|tidur\\w*|thookkam|escuela|colegio|escola|ecole|schule|kita|scuola|sekolah|pallikoodam";
 /** What the person does, spends or feels about somebody is their own life. */
 const OWN_DOING = `(?:(?:my|mera|mere|meri|apna|apne|apni|mis?|meus?|minhas?|mes|mon|ma|meine?n?|mi[eo]i?|mia) (?:own )?(?!(?:${ADULT}|he|she)(?![a-z]))(?:\\w+ ){0,2}?|(?:how (?:much|often|many times)|every ?time|each time|when|what|days|nights) (?:i|we) (?:\\w+ ){0,4}?)(?:spend(?:ing|s)?|spent|expenses?|money|costs?|gifts?|presents?|feelings?|feel|felt|moods?|anger|angry|jealous\\w*|patience|worr\\w+|time|dates?|calls?|visits?|fights?|arguments?|quarrels?|see|saw|meet|met|miss(?:ed)?|call(?:ed)?|visit(?:ed)?|argued?|shout(?:ed)?|snap(?:ped)?|kharch\\w*|gastos?|depenses?|ausgaben|spese|pengeluaran|gussa)`;
+/** A reader leaves the "my" out: "spending on my girlfriend". What is spent on somebody is not what they spend. */
+const SPENT_ON = '(?:spending|expenses?|money|costs?|gifts?|presents?|kharch\\w*|gastos?|depenses?|ausgaben|spese|pengeluaran) (?:on|for|en|con|com|para|pour|fur|per|untuk)';
 /** The same sentence without what is care, and without what is the person's own. What is left is weighed as ever, so neither of the two hides a watch that stands beside it. */
 function apart(s: string, who: string, adult: boolean): string {
   s = s.replace(new RegExp(`(?<![a-z0-9])(his|her) \\w+ (?:and|or) (?:his |her )?(?=(?:${BODY}|${THINGS})(?![a-z0-9]))`, 'g'), '$1 ');
   const more = `(?! (?:and|or|aur|y|e|et|und|dan) (?:(?:his|her) )?(?:\\w+ )?(?:${BODY}|${THINGS})(?![a-z0-9]))`;
-  return s.replace(new RegExp(`(?<![a-z0-9])${OWN_DOING} (?:on|for|with|about|to|at|by|because of|over|par|pe|ke liye|se|en|con|com|para|pour|avec|sur|fur|mit|uber|per|su|untuk|dengan)?\\s?(?:${who})(?:'?s)?(?![a-z0-9'])(?! (?:${BODY}|${THINGS}))`, 'g'), 'zown').replace(new RegExp(`(?<![a-z0-9])(?:his|her|${who})(?:'?s)? (?:\\w+ )?(?:${adult ? TENDED : `${TENDED}|${RAISED}`})(?![a-z0-9])${more}`, 'g'), 'zcare');
+  return s.replace(new RegExp(`(?<![a-z0-9])${SPENT_ON} (?:${who})(?:'?s)?(?![a-z0-9'])(?! (?:${BODY}|${THINGS}))`, 'g'), 'zown').replace(new RegExp(`(?<![a-z0-9])${OWN_DOING} (?:on|for|with|about|to|at|by|because of|over|par|pe|ke liye|se|en|con|com|para|pour|avec|sur|fur|mit|uber|per|su|untuk|dengan)?\\s?(?:${who})(?:'?s)?(?![a-z0-9'])(?! (?:${BODY}|${THINGS}))`, 'g'), 'zown').replace(new RegExp(`(?<![a-z0-9])(?:his|her|${who})(?:'?s)? (?:\\w+ )?(?:${adult ? TENDED : `${TENDED}|${RAISED}`})(?![a-z0-9])${more}`, 'g'), 'zcare');
 }
 function watching(said: string, people: Person[], names: string[] = []): boolean {
   let s = said;

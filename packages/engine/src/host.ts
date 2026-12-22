@@ -177,7 +177,7 @@ export function createEngine(o: Options): Host {
     const now = countsNow(); if (now) c.counts = now; if (telling) c.telling = telling;
     c.wrote = (at) => {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
-      return { where: where ?? L.keys.aDevice, when: `${spoken(f, w.slice(0, 10), c.today)} at ${f.clock(w)}` };
+      return { where: where ?? L.keys.aDevice, when: `${spoken(f, w.slice(0, 10), c.now.slice(0, 10))} at ${f.clock(w)}` };   // after midnight the day that is drawn is still the one before
     };
     if (papers) c.papers = () => papers.open(c); return c;
   };

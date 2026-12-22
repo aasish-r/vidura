@@ -117,3 +117,6 @@ test('of two medicines each is asked about with the hours of its own words', asy
   const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('Remind me thyroid tablet before breakfast and BP tablet after dinner'); assert.deepEqual(t.question?.options.slice(0, 3).map((o) => o.label), ['07:00', '08:00', '09:00']); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key });
   const u = await again(e, t.id); assert.deepEqual(u.question?.options.slice(0, 3).map((o) => o.label), ['18:00', '19:00', '20:00']); await e.run({ do: 'choose', turn: t.id, key: u.question!.options[2].key }); assert.deepEqual(doses(e), ['Thyroid tablet 07:00', 'BP tablet 20:00']);
 });
+test('after midnight, while the day before is still drawn, the next time an hour comes is still ahead', async () => {
+  const { e } = person('2026-12-23T00:36'); await no(e); const t = await e.say('Remind me to call Asha'); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); const at = (await ringing(e)).filter((x) => !x.after).map((x) => x.when); assert.deepEqual(at, ['2026-12-23T09:00']);
+});

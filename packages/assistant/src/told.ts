@@ -1,7 +1,7 @@
 // Three things a sentence says plainly and a model has slipped on. Code reads them from the words, whatever the model wrote.
 import { latin, type Day } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
-import { amountsIn, parseAmount } from './amounts.ts';
+import { amountsIn, parseAmount, parseMeasure } from './amounts.ts';
 import { clauses } from './check.ts';
 import { resolveDay } from './days.ts';
 import { onlyAsked, REMEDY } from './limits.ts';
@@ -112,6 +112,13 @@ export function partly(r: Reading, said: string): Reading {
   return { ...r, acts: r.acts.map((a) => (a.do === 'done' && open(a) ? { ...a, do: 'log' as const, day: a.day || 'today' } : a)) };
 }
 
+/** "Insulin fifteen units before dinner", read as insulin: how much was said and not filed. With a medicine that is the figure that matters most, so the phone puts it back. It judges nothing. */
+const HOW_MUCH = /(?<![\p{L}\p{N}.,])((?:\d+(?:[.,]\d+)?|\p{L}[\p{L}\p{M}]*(?: (?:and )?\p{L}[\p{L}\p{M}]*)?) ?(?:units?|iu|mg|mcg|ml|puffs?|drops?|unidades|unidad|gotas?|unités?|gouttes?|einheiten|tropfen|unità|gocce|यूनिट|मिलीग्राम|एमजी|यूनिट्स))(?![\p{L}\p{M}])/giu;
+export function howMuch(r: Reading, said: string): Reading {
+  const logs = r.acts.filter((a) => a.do === 'log' && !a.amount); if (logs.length !== 1 || r.acts.some((a) => a.do === 'log' && a.amount)) return r;
+  const all = [...said.matchAll(HOW_MUCH)].flatMap((m) => { const w = m[1].split(/\s+/); for (let i = 0; i < w.length - (/\d\p{L}/u.test(m[1]) ? 0 : 1); i++) { const s = w.slice(i).join(' '); if (/^\d/.test(parseMeasure(s)?.text ?? '')) return [s]; } return []; });
+  return all.length === 1 && !logs[0].what.toLowerCase().includes(all[0].toLowerCase()) ? { ...r, acts: r.acts.map((a) => (a === logs[0] ? { ...a, amount: all[0] } : a)) } : r;
+}
 /** The other half is not done: "Raghav hasn't", "falta o rejunte", "only the frame is left". */
 const NOT_YET = /(?<!\p{L})(?:has(?: no|n'?)t|have(?: no|n'?)t|hasnt|havent|not yet|not done|still (?:to|needs?|has to|have to|left|missing|pending|open)|(?:is|are|just|only)(?: [\p{L}']+){0,3} (?:left|missing|pending|remaining)|left to do|falta[mn]?|queda[nm]?|restam?|manca(?:no)?|fehl(?:t|en)|noch nicht|steht noch aus|reste(?:nt)?|il manque|pas encore|baa?ki|reh ga\p{L}+|abhi nahi\p{L}?|kurang|belum|tinggal|ontbreekt|nog niet|saknas|fattas|inte än|mangler|puuttuu|eksik|kald[ıi]|brakuje|jeszcze nie|zosta[lł]\p{L}*|chyb[ií]|осталось|остал\p{L}+|ещ[её] не|не хватает|лишил\p{L}+|ще не|бракує|λείπει|λείπουν|ακόμα|فاضل|فاضلة|لسه|باقي|باقى|ناقص|बाकी|बाक़ी|अभी नहीं|baaki|innum|bado)(?!\p{L})|まだ|残り|残って|还没|還沒|还差|只剩|아직|남았/iu;
 const stem = (s: string) => (s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}]+/gu) ?? []).map((w) => w.replace(/^ال/, '')).filter((w) => w.length > 2 || /[\u0250-\uffff]/.test(w)).map((w) => w.slice(0, 5));

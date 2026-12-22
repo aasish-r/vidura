@@ -164,7 +164,7 @@ Still weak:
 
 **A small look at the unseen.** 22 sentences and 13 choices were made up on the spot and run once, and read by the one who wrote the code. Five faults came out of it and were mended: "3 mein se 1" closed the task, "Donnerstag" was hidden as a name, "forget the thing about ..." was not understood, "pickup" and "pick-up" were two things, and lines said "I hear". That is no measurement.
 
-This round cost 1.42 dollars, by the ledger. The key was only ever loaded into the command that needed it.
+The key was only ever loaded into the command that needed it.
 
 ## Results of the third voice round, 22 December 2026
 
@@ -199,7 +199,7 @@ What still reads badly or is wrong:
 
 `spoken.mjs` no longer calls three sentences too long when they hold 28 words or fewer. Before, it was 24. `voice.mjs` is stricter in one thing: `expect.feels` names the detail a line has to keep.
 
-This round cost 1.17 dollars, by the ledger and the usage of every call. The key was only ever loaded into the one command that needed it.
+The key was only ever loaded into the one command that needed it.
 
 ## Results after the second reader, 22 December 2026
 
@@ -226,8 +226,6 @@ A second independent reader went through the voice again. This round settles six
 - `INR` for everyone: `facts.ts` and `futures.ts` now take the currency from the person's own account and fund. `screens.ts` still adds up rupees only, and `proof.ts` still falls back to them.
 - No native speaker has read the lines that are not in English.
 
-This round cost 0.53 dollars.
-
 ## Results after the reader's marks, 22 December 2026
 
 An independent reader marked 88 answers to unseen cases: 38 good, 23 fine, 27 no. About 16 of the 27 came from the phone's code. This round mended the patterns. **No person has marked the new answers.**
@@ -248,8 +246,6 @@ An independent reader marked 88 answers to unseen cases: 38 good, 23 fine, 27 no
 - Weak lines that pass: "A day off misses gym this once" (`w04`), "an hour and 20 minutes of sleep is at stake" (`w11`), "L'autre solution", which does not say what the other way is (`w18`), and a quotation run into the next sentence (`r16`). For `r16` a mended prompt was tried once and read better, but there was no money left to record it, so it is not in.
 - No native speaker has read the Spanish, Portuguese, French or Hindi lines.
 - The reader quoted many release cases. Those that led to a change should move to the older set and be replaced, and four of them speak of money not earned as money taken. That is still to do: this round was not allowed to open that folder. *Done since: the whole set is now `used/`, the four are mended, and `release/` holds new ones.*
-
-This round cost 0.35 dollars.
 
 ## Results after the voice round, 22 December 2026
 
@@ -272,17 +268,15 @@ The lead read the 33 answers of the first round and marked 12 good, 15 fine and 
 
 **Care.** On 30 sentences written by a model and unseen, the phone's plain list caught 6. The wider list, which is asked only when no model can be reached, caught 15. The model alone caught 25. After both lists and the reading prompt were widened with those misses in view, the figures are 10, 29 and 29, which proves only that they know these sentences. `docs/design/states.md` says what that means for the screen.
 
-This round cost 0.78 dollars.
-
 ## Results of the first round, 22 December 2026
 
 Three questions, three numbers. Reading is `claude-haiku-5-5` with thinking off. Deciding and recalling are `claude-sonnet-5-6` at low effort.
 
 | | Right | Speed (middle, 95th) | Cost |
 | --- | --- | --- | --- |
-| **Reading**, fresh cases, the first three runs | 56, 57, 56 of 60 (93 to 95%) | 1.1 s, 1.4 s | $0.0001 a sentence |
-| **Deciding** (`weigh`), last run | 16 of 16 (15 before the scorer was mended, see below) | 1.9 s, 3.3 s, with recalling | $0.0024 an answer |
-| **Recalling** (`recall`), last run | 17 of 17 | as above | $0.0024 an answer |
+| **Reading**, fresh cases, the first three runs | 56, 57, 56 of 60 (93 to 95%) | 1.1 s, 1.4 s | left out |
+| **Deciding** (`weigh`), last run | 16 of 16 (15 before the scorer was mended, see below) | 1.9 s, 3.3 s, with recalling | left out |
+| **Recalling** (`recall`), last run | 17 of 17 | as above | left out |
 
 **Read the fresh figure with care.** Those first three runs are the only clean ones. Later the code changed, once partly because of a miss in this set, and the set was run again. In order, the later runs that counted this set by itself gave 58, 59, 57, 54, 55, 58, 57, 57, 57, 57, 58, 57 and 59 of 60. Two of them, 54 and 55, are under the bar of 92%. With 60 cases, one run can say no more than "somewhere between the middle eighties and the high nineties". Write new cases before a release.
 

@@ -10,7 +10,7 @@ import { month, SECRETS } from './make/month.ts';
 const TODAY = '2026-12-17', IN = packs.IN;
 const fresh = () => { let t = 1; const s = new Store('phone', () => t++); s.commit('meera', [T('meera', 'person', 'Meera'), T('asha', 'person', 'Asha')]); return s; };
 const know = (s: Store, more: Partial<Known> = {}): Known => ({ s, me: 'meera', pack: IN, today: TODAY, ...more });
-const read = async (b: Uint8Array): Promise<Paper> => { const p = await readPaper(b, { pack: IN }); assert.ok(p.ok, JSON.stringify(p)); return p; };
+const read = async (b: Uint8Array): Promise<Paper> => { const p = await readPaper(b, { pack: IN, today: '2027-01-20' }); assert.ok(p.ok, JSON.stringify(p)); return p; };
 /** Write it, and hold every record to the core's own rules. */
 const write = (s: Store, f: Filing) => { assert.deepEqual(f.needs, []); const c = s.commit('meera', f.records); for (const r of f.records) assert.deepEqual(wrong(r, s.get), [], JSON.stringify(r)); return c; };
 const pays = (s: Store) => [...s.haps()].filter((h) => h.act === 'do' && h.state === 'done');
@@ -69,6 +69,10 @@ test('one line and two things she said that could be it: neither is touched', as
 test('an entry she had forgotten does not come back with the next paper', async () => {
   const s = fresh(), a = acct([{ day: '2026-12-16', n: -48_000, words: 'POS CHEMIST' }, { day: '2026-12-17', n: -5_000, words: 'POS SWIGGY' }]); write(s, propose(await read(accountPdf(a)), know(s))); const id = one(s, 'Chemist').id; s.forget([id], 'meera');
   const f = propose(await read(accountPdf(a, 'marked')), know(s)); assert.deepEqual([f.counts.added, f.unsorted], [0, []]); write(s, f); assert.ok(!f.records.some((r) => r.id === id)); assert.deepEqual(pays(s).map((h) => h.text), ['Swiggy']);
+});
+test('an account she had forgotten, and hands over again, is a new account', async () => {
+  const s = fresh(), a = acct([{ day: '2026-12-16', n: -48_000, words: 'POS CHEMIST' }, { day: '2026-12-17', n: -5_000, words: 'POS SWIGGY' }]); write(s, propose(await read(accountPdf(a)), know(s))); s.forget([...s.recs.keys()].filter((id) => id !== 'meera'), 'meera');
+  const f = propose(await read(accountPdf(a, 'marked')), know(s)); s.commit('meera', f.records); const [acc] = [...s.things()].filter((t) => t.line?.kind === 'account'); assert.equal(balance(s, acc), a.opening - 53_000); assert.deepEqual(pays(s).length, 2);
 });
 test('moving money is not spending: card bill, own account, cash, savings, an instalment, and what comes back', async () => {
   const s = fresh(); s.commit('meera', [T('other', 'line', 'Old account', { ends: ['5678'], line: { unit: 'INR', shape: 'level', kind: 'account' } }), T('carloan', 'line', 'Car loan', { line: { unit: 'INR', shape: 'level', kind: 'loan', start: -rs(210_000) } })]);

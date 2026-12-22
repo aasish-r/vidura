@@ -17,7 +17,7 @@ const ROWS: [string, string, string, string, boolean][] = [
   ['paid two thousand three hundrd for rent', 'two thousand three', 'two thousand three hundrd', '2300', true],
   ['paid two thousand tree hundred for rent', 'two thousand', 'two thousand tree hundred', '2300', true],
   ['paid two thousand and fivty for rent', 'two thousand', 'two thousand and fivty', '2050', true],
-  ['do hazaar teensau kiraya diya', 'do hazaar', 'do hazaar teensau', '2300', true],
+  ['do hazaar teensuu kiraya diya', 'do hazaar', 'do hazaar teensuu', '2300', true],
   ['iruvathu aayiram munooothi kuduthen', 'iruvathu aayiram', 'iruvathu aayiram munooothi', '20300', false],
 ];
 test('a sum that an unknown word has cut is no sum, with the reader right and with the reader wrong', async () => {

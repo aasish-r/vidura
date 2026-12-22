@@ -28,6 +28,8 @@ export interface Vault {
   reveal(facts: { id: Id; locked: string }[]): Promise<string[] | 'finger'>;
   /** When this device last had everything and had sent everything, in milliseconds. */
   copied(): number | undefined;
+  /** The server has answered, and nothing is being asked now: what others wrote up to then is here. */
+  heard(): boolean;
 }
 interface Around { /** The connection is back, or this device has just come in. */ up?(): void; sql?: Sql; clock(): number; life(): Life; refresh(): void; /** Write what the records took in, and these, in one transaction. */ land(more: Statement[]): void }
 
@@ -81,7 +83,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       try { const out: string[] = []; for (const f of facts) (await account.reveal(f.id, 'locked', unb64(f.locked))).use((v) => { out.push(v); }); return out; }
       catch (e) { if (e instanceof Shut) return 'finger'; throw e; } finally { account.shut(); }
     },
-    copied: () => copied, now: () => sync?.now() ?? o.clock(),
+    copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); },
     send: (changes) => (sync && changes.length ? send(changes) : []),

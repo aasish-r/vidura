@@ -81,6 +81,8 @@ const BREAKS = [
   ['the invite stays in the address', 'src/arrival.ts', "  history.replaceState(null, '',", "  void (null, '',", 'shown once, a wrong one', 'world'],
   ['a browser without passkeys is offered one', 'src/lock.ts', 'if (!P) return false;', 'if (!P) return true;', 'without passkeys says so', 'world'],
   ['the page shows what was true of the copy when it was last open', 'src/screens/keys/devices.tsx', 's?.copy ?? v.copy', 'v.copy', 'said to be waiting at once', 'world'],
+  ['the page of sealed facts asks nobody', 'src/screens/keys/sealed.tsx', 'if (vault) void step(', 'if (vault && !vault) void step(', 'comes late shows itself', 'world'],
+  ['a sealed row looks ready while the lock is at work', 'src/screens/keys/sealed.tsx', 'aria-disabled={seen === undefined && lock.busy}', 'aria-disabled={seen === undefined && !lock}', 'while the lock is at work', 'world'],
   ['whoever is stopped cannot take the records along', 'src/screens/keys/devices.tsx', '{s?.stopped && <div', '{false && <div', 'put back to an earlier day', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];

@@ -26,7 +26,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 
 **Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
 
-**For the model:** the masked words, while the call lasts. They are not stored or logged. The day's used tickets are kept until midnight UTC, and a ticket names nobody.
+**For the model:** the masked words, while the call lasts. They are not stored or logged. The day's used tickets are kept until midnight UTC, and a ticket names nobody. For each of three jobs the relay keeps when anybody last asked for it, to ten minutes, for the whole service together.
 
 **Cloudflare itself** sees each request's internet address, as any host does. We keep none. The vault uses the address for one minute, to slow down strangers.
 

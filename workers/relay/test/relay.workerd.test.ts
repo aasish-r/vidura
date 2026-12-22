@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type JobName, jobs } from '@vidura/assistant/jobs';
 import { today } from '@vidura/server';
 import type { Till } from '../src/till.ts';
-import relay from '../src/index.ts';
+import relay, { COLD } from '../src/index.ts';
 import { ask, E, main, post, ticket, till } from './ask.ts';
 
 const NOON = Date.UTC(2036, 11, 17, 12);
@@ -156,9 +156,15 @@ describe('the instructions are kept warm', () => {
     const f = model(() => Response.json(message({ usage: kept }))); await reading(); later(50); const was = (await spent())[1]; await tick(); expect((await spent())[1]).toBe(was + 5);
     later(50); await spend(20_000 - (await spent())[1]); await tick(); expect(f).toHaveBeenCalledTimes(2);
   });
-  test('three times running with nothing to keep fails the run, and once found begins the count anew', async () => {
-    const cold = { ...kept, cache_read_input_tokens: 0, cache_creation_input_tokens: 3800 }; let use: object = cold; model(() => Response.json(message({ usage: use }))); await reading();
-    const go = () => { later(50); return tick(); }; await go(); await go(); use = kept; await go(); use = cold; await go(); await go(); await expect(go()).rejects.toThrow('cold three times running: understand'); use = kept; await go();
+  test('gone cold once is nothing; three times running ends in an error that Usage counts, for as long as it lasts and not after it', async () => {
+    const cold = { ...kept, cache_creation_input_tokens: 3800, cache_read_input_tokens: 0 }; let now = kept; const f = model(() => Response.json(message({ usage: now }))); await reading();
+    const run = async (usage: typeof kept) => { now = usage; later(50); return tick().then(() => 'fine', (e: Error) => e.message); };
+    expect([await run(cold), await run(cold), await run(kept), await run(cold), await run(cold), await run(cold), await run(cold), await run(kept), await run(cold)]).toEqual(['fine', 'fine', 'fine', 'fine', 'fine', COLD, COLD, 'fine', 'fine']); expect(f).toHaveBeenCalledTimes(10); expect(COLD).not.toContain('5ec2e7');
+  });
+  test('the model\'s side answers nobody: each try takes its worst price once in 45 minutes, and leaves the day to the people', async () => {
+    model(() => Response.json(message({ usage: kept }))); await reading(); const was = (await spent())[1], f = vi.fn((_: string, i: RequestInit) => new Promise<Response>((_ok, no) => { const stop = () => no(new DOMException('over', 'AbortError')); if (i.signal?.aborted) stop(); else i.signal?.addEventListener('abort', stop); })); vi.stubGlobal('fetch', f);
+    const slow = jobs.understand.timeoutMs; Object.assign(jobs.understand, { timeoutMs: 30 }); try { for (let i = 0; i < 27; i++) { later(10); await tick(); } } finally { Object.assign(jobs.understand, { timeoutMs: slow }); }
+    expect(f.mock.calls.length).toBeGreaterThan(3); expect(f.mock.calls.length).toBeLessThanOrEqual(6); expect((await spent())[1] - was).toBeLessThan(20_000 / 4);
   });
   test('a failure costs nothing, says so in the log without a word of ours, and is tried again', async () => {
     model(() => Response.json(message({ usage: kept }))); await reading(); later(50); const was = (await spent())[1], lines: string[] = []; vi.spyOn(console, 'log').mockImplementation((s: string) => { lines.push(s); }); vi.spyOn(console, 'error').mockImplementation((s: string) => { lines.push(s); });

@@ -53,24 +53,27 @@ export default {
 
 /** The fixed instructions are kept in the maker's cache for the whole service, so that a person who asks once an hour does not pay for writing them. It counts towards the day like any other call, and stops with it. */
 async function keepWarm(env: Env): Promise<void> {
-  if (!env.MODEL_KEY) return;
-  const till = env.TILL.getByName('till'), lost: string[] = [];
+  if (!env.MODEL_KEY) return;                              // no key: the clock finds nothing to do, and asks nothing
+  const till = env.TILL.getByName('till'); let cold = false;
   for (const name of await till.cooling([...KEPT]) as JobName[]) {
     const started = Date.now(), id = -started - KEPT.indexOf(name);       // no ticket: a number that no ticket can have
     if (await till.take(id, keepWorst(name), Number(env.DAY_DOLLARS) * UNIT) !== 'ok') break;
     try {
       const m = await new Anthropic({ apiKey: env.MODEL_KEY, maxRetries: 0, timeout: jobs[name].timeoutMs, logLevel: 'off' }).messages.create(keep(name));
-      await till.settle(id, units(name, m.usage)); 
-      const found = Boolean(m.usage.cache_read_input_tokens); if (await till.kept(name, found) >= 3) lost.push(name);
-      log({ event: found ? 'ok' : 'cold', route: `keep/${name}`, code: 200, ms: Date.now() - started, version: 1 });
+      await till.settle(id, units(name, m.usage)); const warm = !!m.usage.cache_read_input_tokens;
+      // `cold`: it was not there any more. Now and then is nothing. Three times running means that it warms what nobody reads.
+      if (await till.kept(name, warm) >= 3) cold = true;
+      log({ event: warm ? 'ok' : 'cold', route: `keep/${name}`, code: 200, ms: Date.now() - started, version: 1 });
     } catch (e) {
-      if (!(e instanceof APIConnectionTimeoutError)) await till.settle(id, 0);
+      // No answer in time: it may have been read, and it may be charged. So it counts as done, or every ten minutes would take the worst price from the people's day.
+      if (e instanceof APIConnectionTimeoutError) await till.kept(name); else await till.settle(id, 0);
       log({ event: 'error', route: `keep/${name}`, code: where(e), ms: Date.now() - started, version: 1 });
     }
   }
-  // Once is nothing: new instructions were put online, or the maker let them go. Three times running means that we warm what nobody reads. Then the run itself fails, and is counted where runs are counted, not only in a log.
-  if (lost.length) throw new Error(`cold three times running: ${lost.join(', ')}`);
+  // Nobody reads the log each day. An invocation that ends in an error is counted by Cloudflare, and the Usage workflow fails on one of these.
+  if (cold) throw new Error(COLD);
 }
+export const COLD = 'the instructions were cold three times running';
 
 interface Asked { job: string; version: unknown; input: unknown; ticket: string }
 /** Exactly these four parts, or null. */

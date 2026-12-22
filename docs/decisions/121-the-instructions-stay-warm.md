@@ -1,6 +1,6 @@
 # 121: The fixed instructions stay in the maker's cache, for everybody at once
 
-**M1, 22 December 2026. Accepted by the lead.** V3 takes the part in `workers/relay` over.
+**M1, 22 December 2026.** Accepted by the lead. V3 took over the part in `workers/relay`, with the three changes under "When it goes wrong".
 
 **Choice.** The instructions of the three jobs that Sonnet does (`understand`, `weigh`, `recall`) are kept in the maker's cache for an hour instead of five minutes. The relay looks every ten minutes whether they were read in the last 45. When they were not, it sends one small call that reads them, and the hour begins anew. When nobody has asked for thirty hours, it stops, and the next question starts it again.
 
@@ -12,7 +12,6 @@ Every trial had a first line of its own in its instructions, so that nothing els
 | --- | --- |
 | A keeping call: a real request with the word "." and room for one token. 3,764 written for an hour | 3,764 read, nothing written. The next one the same |
 | A real question, kept for an hour, and 390 seconds of nothing | 3,764 read |
-| A keeping call, and another one 25 minutes later | 3,763 read |
 | A real question kept for five minutes, as before, and 390 seconds of nothing | nothing read, 3,764 written again |
 | A call of no tokens at all, which has to leave the form of the answer out: 2,681 written | nothing read, 3,767 written |
 
@@ -47,8 +46,14 @@ The form of the answer is part of what is cached. So the cheapest call, the one 
 
 - **What new can be read, and by whom?** The relay's till holds, for each of three jobs, the time somebody last asked, for the whole service. It holds the numbers of the day's tickets already, and the log a line for each call. Nobody's words are in a keeping call.
 - **Who could misuse it?** Nobody outside can start it: it has no address, only a clock.
-- **What stops it from running away?** It takes its worst price out of the day's purse first, like every call, and stops when that is empty. At most three calls every 45 minutes.
-- **When that fails?** The instructions are written anew by the next question, as today. The log says `cold` when a keeping call found nothing to keep. Three times running means that the two requests have drifted apart, and then the run on the clock fails, so it is counted as an error and does not stand in a log alone. Without a key the clock does nothing.
+- **What stops it from running away?** It takes its worst price out of the day's purse first, like every call, and stops when that is empty. At most three calls every 45 minutes that cost anything.
+- **When that fails?** The instructions are written anew by the next question, as today. The log says `cold` when a keeping call found nothing to keep; always `cold` means that the two requests have drifted apart.
+
+## When it goes wrong
+
+- **No key, no clock.** Without `MODEL_KEY` it asks nobody, takes nothing from the day and writes nothing down.
+- **Cold three times running is seen.** The clock then ends in an error, which Cloudflare counts, and the Usage workflow, which looks three times a day, fails on it. It ends with the first call that finds them warm. The log alone would be read by nobody. That the runs of a clock stand in the same figures as requests is what Cloudflare's pages say; it has not been seen on the live service.
+- **No answer in time counts as done.** Such a call may be charged, so its worst price stands. Tried again every ten minutes, a bad evening at the model's side would have eaten the day that people need. A refusal costs nothing and is tried again after ten minutes.
 
 ## What would change our mind
 

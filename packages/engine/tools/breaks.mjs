@@ -71,7 +71,7 @@ const BREAKS = [
   ['a dose is offered when nobody named one', 'packages/assistant/src/turn.ts', "open = h.me.open.filter((o) => !own.has(o.id)).slice(0, 5); if (d.do !== 'correct'", "open = h.me.open.slice(0, 5); if (d.do !== 'correct'", 'medicine', 'a course that is over'],
   ['in many lives, a dose is moved by a plan', 'packages/core/src/futures.ts', '&& !isDose(s, h) && !p.drop', '&& !p.drop', 'medicine-life', 'whatever else is said'],
   // The first look, while a long life is read
-  ['the first look forgets what is still open', 'packages/engine/src/saved.ts', "WHERE day = ''", "WHERE day = 'x'", 'look-first', 'the first look shows the same day'],
+  ['the first look forgets what is still open', 'packages/engine/src/saved.ts', 'take("day = \'\'")', 'take("day = \'x\'")', 'look-first', 'the first look shows the same day'],
   ['the first look forgets what the days name', 'packages/engine/src/saved.ts', 'if (x) missing.add(x);', '', 'look-first', 'the first look shows the same day'],
   ['a day outside the first look is drawn from half the records', 'packages/engine/src/look-first.ts', '&& d <= addDays(today, 8)', '', 'look-first', 'the first look shows the same day'],
   ['a sentence said while the records are read is lost', 'packages/engine/src/wire.ts', 'if (shut(shown)) refuse(m); else waiting.push(m);', 'if (shut(shown)) refuse(m);', 'look-first', 'while the records are read'],

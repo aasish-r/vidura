@@ -21,5 +21,6 @@ export default defineConfig<object, { look: Look }>({
   reporter: [['list']],
   use: { baseURL: 'http://localhost:4173', locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block', trace: 'retain-on-failure' },
   projects: (['chromium', 'webkit'] as const).flatMap((browserName) => (Object.keys(LOOKS) as Look[]).filter((look) => look !== 'zoomed' || browserName === 'chromium').map((look) => ({ name: `${browserName}-${look}`, use: { ...LOOKS[look], browserName, look } }))),
-  webServer: { command: 'npx vite preview --port 4173 --strictPort', cwd: '..', url: 'http://localhost:4173', reuseExistingServer: false },
+  // Vite's own lock takes a server that was stopped a moment ago for one that still runs. The port, which is strict, tells the truth.
+  webServer: { command: 'npx vite preview --port 4173 --strictPort --bypass-lock', cwd: '..', url: 'http://localhost:4173', reuseExistingServer: false },
 });

@@ -77,9 +77,13 @@ const whole = (sql: Sql): Rows => { const g = reading(sql); for (;;) { const x =
  */
 export function glimpse(sql: Sql, today: Day, clock: () => number): Store {
   prepare(sql); const store = new Store('glimpse', clock), recs: Rec[] = [], had = new Set<Id>(), missing = new Set<Id>();
-  const take = (rows: { id: Id; body: string }[]) => { for (const { id, body } of rows) if (!had.has(id)) { had.add(id); const r = JSON.parse(body) as Rec; recs.push(r); for (const x of isThing(r) ? [r.parent, r.serves] : [r.thing, ...r.effects.map((e) => e.thing)]) if (x) missing.add(x); } };
-  take(sql.all("SELECT id, body FROM rec WHERE day = '' AND body IS NOT NULL")); take(sql.all('SELECT id, body FROM rec WHERE day BETWEEN ? AND ? AND body IS NOT NULL', [addDays(today, -31), addDays(today, 15)]));
-  for (let i = 0; i < 3; i++) { const ids = [...missing].filter((x) => !had.has(x)); missing.clear(); if (ids.length) take(sql.all('SELECT id, body FROM rec WHERE id IN (SELECT value FROM json_each(?)) AND body IS NOT NULL', [JSON.stringify(ids)])); }
+  // One text for all rows, as in `all` above.
+  const take = (where: string, args: unknown[] = []) => {
+    const { rows } = sql.all<{ rows: string | null }>(`SELECT '[' || group_concat('[' || json_quote(id) || ',' || body || ']', ',') || ']' AS rows FROM rec WHERE ${where} AND body IS NOT NULL`, args)[0];
+    for (const [id, r] of JSON.parse(rows ?? '[]') as [Id, Rec][]) if (!had.has(id)) { had.add(id); recs.push(r); for (const x of isThing(r) ? [r.parent, r.serves] : [r.thing, ...r.effects.map((e) => e.thing)]) if (x) missing.add(x); }
+  };
+  take("day = ''"); take('day BETWEEN ? AND ?', [addDays(today, -31), addDays(today, 15)]);
+  for (let i = 0; i < 3; i++) { const ids = [...missing].filter((x) => !had.has(x)); missing.clear(); if (ids.length) take('id IN (SELECT value FROM json_each(?))', [JSON.stringify(ids)]); }
   store.restore({ recs, regs: [], forgotten: gone(sql), seen: [] }); return store;
 }
 /** Fewer than this are all there before a first look could be drawn. */

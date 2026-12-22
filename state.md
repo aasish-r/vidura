@@ -2,6 +2,37 @@
 
 Neutral by rule: no open weakness is described here.
 
+## Round 3 · 22 December 2026
+
+**Commit:** `trial/next` 79b8a7e.
+
+**Open findings:** critical 0 · high 1 · medium 2 · low 4. Two are new this round. Details went to the owner. Three of the earlier ones hold and are closed.
+
+**Looked at closely**
+- Every mend that is in `trial/next`: the old attack again, then a way round it, in memory and in Cloudflare's runtime.
+- Area 6, the reader of papers: 13 kinds of overlarge or odd tables, and shared files through a whole engine that is closed and opened again.
+- What is new since round 2 in the rings, the notes at the door, the mask, lines on their way to the page, and the rules that load after the first day.
+
+**Read and not run**
+- What the Android app takes from other apps, saves, shows on a locked screen and keeps out of backups.
+- The measuring, on `build/measure-joined`: which groups are held back, and what one sum less another would say. It is not in `trial/next` yet.
+- GitHub's settings, as far as this machine may see them: the rule for `main` and `build/first` is as it was, and the board is closed to outsiders.
+
+**Held when tried**
+- A key on paper that nobody confirmed changes nothing about who can open the records, alone, with two guests, or days later.
+- A note at the door cannot be replaced by another holder.
+- The line that says who came is not pushed out by other lines.
+- The vault's 101 tests in Cloudflare's runtime pass.
+
+**Not looked at**
+- Area 7, sharing: it is not in the first release.
+- No phone and no emulator, no live service, no real model, no browser this round.
+- pdf.js itself was not fuzzed, only what is made of its words. The reader of mail is not joined to the app yet, and was not tried.
+- The guardrails beyond secrets that are said in words. The measuring with numbers.
+- GitHub's environments, secrets and who has to approve: this machine may not see them.
+
+**Next:** the open mends first. Then broken files for pdf.js itself, the reader of mail, the guardrails with fresh sentences, and the app on an emulator.
+
 ## Round 2 · 22 December 2026
 
 **Commit:** `trial/next` 42ea6b7. The guardrails stand in it completely. The measuring was read on `build/measure` b387c23.

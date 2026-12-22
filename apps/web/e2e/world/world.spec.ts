@@ -68,7 +68,9 @@ async function onlyLocked(...words: string[]) {
   await arrived(); for (const w of words) expect(await world('holds', w), `${w}, on the server`).toEqual([]);
 }
 test('the server keeps what is said only locked', async ({ context }) => {
-  const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants'); await onlyLocked('Water the plants', 'water the plants');
+  const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants');
+  // The box with this sentence, and not one that went before it: nothing waits any more.
+  await goes(page, '#/devices'); await copied(page); await onlyLocked('Water the plants', 'water the plants');
 });
 for (const form of ['text', 'base64']) test(`if words did leave a device unlocked, as ${form}, the search would find them on the server`, async ({ context }) => {
   // Words of its own for each form: they stay on this server's disk for the tests after it.

@@ -52,6 +52,7 @@ test('the two fonts of the first words are asked for by the page itself, once', 
   page.on('console', (m) => { if (/preload/.test(m.text())) said.push(m.text()); });
   try {
     const go = s.hold(/assets\/worker-/); await page.goto(s.at); await expect(page.locator('main.opening')).toBeAttached(); await expect.poll(fonts).toEqual(['inter-basic', 'newsreader-italic-basic']); expect(s.asked.filter((f) => f.includes('-wide-'))).toEqual([]);
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /-basic-.*woff2$/.test(r.name)).map((r) => (r as PerformanceResourceTiming).initiatorType)), 'by the page, and not first by a word that is drawn').toEqual(['link', 'link']);
     go(); await expect(page.locator('.first .voice-first')).toBeVisible(); await page.waitForTimeout(4000);
     expect(said, 'a font that was fetched and not used').toEqual([]); expect(fonts(), 'fetched once, though used in many places').toEqual(['inter-basic', 'newsreader-italic-basic']);
   } finally { await s.close(); }

@@ -12,8 +12,8 @@ import { draft } from './say/draft.ts';
 export const status = signal<Status | undefined>(undefined);
 /** The engine could not be started. The records are untouched; the page says so and offers to try again. */
 export const failed = signal(false);
-/** Is it known who is there: somebody who has been here, or the first minute? Until then nothing of the app is shown. */
-export const known = computed(() => wasHere || failed.value || !!status.value?.ready || !!status.value?.trouble);
+/** Is it known who is there: somebody who has been here, or the first minute? Until then nothing of the app is shown. A day that comes before the rest is read is somebody's too. */
+export const known = computed(() => wasHere || failed.value || !!status.value?.ready || !!status.value?.dayAt || !!status.value?.trouble);
 
 let started: (e: Engine) => void;
 /** Screens may ask before the engine is there. Their questions wait here, and the page is drawn meanwhile. */

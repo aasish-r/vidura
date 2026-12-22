@@ -1,4 +1,4 @@
-# 090 · What may stand beside a secret, and what may ship
+# 100 · What may stand beside a secret, and what may ship
 
 Decided by S1, 22 December 2026.
 

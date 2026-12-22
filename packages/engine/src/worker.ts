@@ -19,7 +19,8 @@ const breath = () => new Promise<void>((go) => { const c = new MessageChannel();
 /** How far the opening is. Only `npm run speed` looks, from outside. */
 const at = (what: string) => { performance.mark(what); };
 /** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start, and whoever asked waits for the answer. */
-let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe: { line: string; gone(yes: boolean): void } | undefined;
+/** over: everything is forgotten, and this window shows the end. It holds nothing and asks for nothing, or it would take the records from a window that begins afresh. */
+let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, over = false, wipe: { line: string; gone(yes: boolean): void } | undefined;
 const tell = (m: Tell) => port.postMessage(m), others = (m: Word) => between.postMessage(m);
 /** One part that will not go must not keep the others. */
 const went = async (part: () => unknown) => { try { await part(); return true; } catch { return false; } };
@@ -55,7 +56,7 @@ async function run(start: Start): Promise<void> {
     await alone; clearTimeout(slow);
     if (files) await went(() => kept.forgotten());
     // Without its key a file cannot be opened, so either of the two is enough. On the phone the shell empties the rest.
-    const gone = files || key || !!start.key; page.drop();
+    const gone = files || key || !!start.key; if (gone) { over = true; want = false; } page.drop(gone);
     if (gone) others({ is: 'gone', line });
     free(); return gone;
   };
@@ -70,7 +71,7 @@ async function run(start: Start): Promise<void> {
       await new Promise((r) => { setTimeout(r, 3000); }); return 'next';
     } finally { kept.close(); }
   };
-  const held = async (kept: Beside): Promise<'next'> => {
+  const held = async (kept: Beside): Promise<'next' | 'over'> => {
     let db: Opened; knew = kept.life; tell({ k: 'life', life: knew }); way = roads && { ...roads, seeds: seedsOf(kept) };
     if (!vault) { vault = new Vault(await sqlite.catch((e: unknown) => { page.say(nothingYet(start, { trouble: 'broken' })); throw e; })); at('sqlite'); }
     try { db = await vault.open(kept.key); } catch (e) {
@@ -92,7 +93,7 @@ async function run(start: Start): Promise<void> {
     letGo = undefined; asked = false; page.detach(); host.stop(); shown(); await host.idle(); host = undefined;
     db.close();
     // "Gone" is said when it is gone. Whoever closes the window after reading it leaves nothing behind.
-    if (wipe) { const { line, gone } = wipe; wipe = undefined; want = true; const yes = await wiping(kept, line); if (yes) knew = undefined; gone(yes); }
+    if (wipe) { const { line, gone } = wipe; wipe = undefined; want = true; const yes = await wiping(kept, line); gone(yes); if (yes) return 'over'; }
     else page.say(nothingYet(start, { trouble: 'elsewhere' }));
     return 'next';
   };
@@ -114,7 +115,7 @@ port.addEventListener('message', (e) => {
   const m = e.data as Ask;
   if (m.k === 'sqlite') give(m.module);
   if (m.k === 'open') void run(m.with).catch((e: unknown) => { if (!(e instanceof Unreadable || e instanceof Newer)) tell({ k: 'mistake', what: faultOf(e) }); /* the page has been told what is wrong, and nothing on disk was touched */ });
-  if (m.k === 'front') { if (host) { host.tick(); void host.wake(); } else { want = true; others('please'); } }
+  if (m.k === 'front') { if (host) { host.tick(); void host.wake(); } else if (!over) { want = true; others('please'); } }
   if (m.k === 'away') void host?.wake();
 });
 // A phone comes out of a tunnel: send, take in, and read what waits, without waiting for the next minute.

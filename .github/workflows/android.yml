@@ -117,8 +117,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        env: { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}' }
-        with:
+        id: first
+        continue-on-error: true           # judged below: a test that failed stays failed
+        env: &asked { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}' }
+        with: &phone
           api-level: '37.0'
           target: google_apis_playstore   # built as phones are sold, so what a release may not do can be checked too
           arch: x86_64
@@ -127,6 +129,18 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: apps/android/emulator.sh out pictures
+      # Now and then the emulator goes offline while it starts, and nothing of ours has run. emulator.sh leaves a mark right before its first test: without it one more start, with it none.
+      - name: Did the first test begin?
+        id: look
+        if: steps.first.outcome == 'failure'
+        run: |
+          [ -e pictures/begun ] && { echo "Tests ran and failed, or stopped. That is the result."; exit 1; }
+          echo "::notice::The emulator went away before the first test. It is started a second time."
+          adb kill-server || true; pkill -9 -f qemu-system || true; sleep 5
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        if: steps.first.outcome == 'failure' && steps.look.outcome == 'success'
+        env: *asked
+        with: *phone
       - if: always()
         run: '{ echo ''```''; cat pictures/checks.txt; echo ''```''; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0

@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, build/android, build/first, build/ui-load]
     paths: ['apps/android/**', 'apps/web/**', 'packages/**', 'package-lock.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs: { ten: { description: 'The emulator, ten times over', type: boolean, default: false } }
 permissions: { contents: read }
 concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
 jobs:
@@ -80,10 +82,12 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node apps/android/breaks.mjs
 
+  # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
   emulator:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy: { fail-fast: false, max-parallel: 5, matrix: { time: "${{ fromJSON((inputs.ten || contains(github.event.head_commit.message, '[emulator ten times]')) && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]' || '[1]') }}" } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -109,7 +113,7 @@ jobs:
         run: '{ echo ''```''; cat pictures/checks.txt; echo ''```''; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: pictures, path: pictures, retention-days: 14 }
+        with: { name: "${{ matrix.time == 1 && 'pictures' || format('pictures-{0}', matrix.time) }}", path: pictures, retention-days: 14 }
 
   # Android 12, with the web view it came with.
   oldest:

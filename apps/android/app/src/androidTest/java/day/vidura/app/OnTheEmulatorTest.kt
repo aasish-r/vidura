@@ -152,22 +152,25 @@ class OnTheEmulatorTest {
         val all = kinds.map { HealthPermission.getWritePermission(it) } + Sources.HEALTH.keys.flatMap { Sources.needs(it) }
         for (p in all) give.invoke(manager, ctx.packageName, p)
         test.uiAutomation.dropShellPermissionIdentity(); may(*all.toTypedArray())
-        // Health Connect learns of it a little later, and refuses to write until then.
         val client = HealthConnectClient.getOrCreate(ctx); val until = System.currentTimeMillis() + 20_000
         while (!runBlocking { client.permissionController.getGrantedPermissions() }.containsAll(all) && System.currentTimeMillis() < until) Thread.sleep(300)
         val zone = ZoneId.systemDefault(); val day = LocalDate.now().minusDays(2); fun at(h: Double) = day.atStartOfDay(zone).toInstant().plusSeconds((h * 3600).toLong())
         val offset = zone.rules.getOffset(at(0.0)); val by = Metadata.manualEntry()
         val stages = listOf(SleepSessionRecord.Stage(at(1.0), at(3.0), SleepSessionRecord.STAGE_TYPE_DEEP), SleepSessionRecord.Stage(at(3.0), at(3.5), SleepSessionRecord.STAGE_TYPE_AWAKE), SleepSessionRecord.Stage(at(3.5), at(7.0), SleepSessionRecord.STAGE_TYPE_LIGHT))
-        runBlocking { client.insertRecords(listOf(
+        val records = listOf(
             SleepSessionRecord(startTime = at(1.0), startZoneOffset = offset, endTime = at(7.0), endZoneOffset = offset, metadata = by, stages = stages),
             StepsRecord(startTime = at(9.0), startZoneOffset = offset, endTime = at(10.0), endZoneOffset = offset, count = 4321, metadata = by),
             WeightRecord(time = at(8.0), zoneOffset = offset, weight = Mass.kilograms(61.5), metadata = by),
             MenstruationFlowRecord(time = at(8.0), zoneOffset = offset, metadata = by, flow = MenstruationFlowRecord.FLOW_LIGHT),
             ExerciseSessionRecord(startTime = at(18.0), startZoneOffset = offset, endTime = at(18.75), endZoneOffset = offset, metadata = by, exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, title = "Evening run"),
-        )) }
-        var f = read("steps"); val end = System.currentTimeMillis() + 20_000   // the sums come a little after the writing
-        while (f["steps"]!!.getJSONArray("days").length() == 0 && System.currentTimeMillis() < end) { Thread.sleep(1000); f = read("steps") }
-        f = read("sleep", "steps", "weight", "cycle", "exercise")
+        )
+        // The answer above comes from Android. The service that keeps the records learns of the leave by itself, a little later, and refuses until then. Only
+        // it can say that it knows, by taking them. It takes all or none, so nothing is written twice. Any other refusal fails at once.
+        while (true) try { runBlocking { client.insertRecords(records) }; break } catch (e: SecurityException) { if (System.currentTimeMillis() > until) throw e; Thread.sleep(300) }
+        // The sums come a little after the writing, and a kind that may not be read yet is left out.
+        val names = arrayOf("sleep", "steps", "weight", "cycle", "exercise"); var f = read(*names); val end = System.currentTimeMillis() + 20_000
+        while ((f.size < names.size || f["steps"]!!.getJSONArray("days").length() == 0) && System.currentTimeMillis() < end) { Thread.sleep(1000); f = read(*names) }
+        assertEquals("every kind is read", names.toSet(), f.keys)
         assertEquals(330, f["sleep"]!!.getJSONArray("nights").getJSONObject(0).getInt("asleep"))
         val days = f["steps"]!!.getJSONArray("days"); assertEquals("only the day that was counted", 1, days.length())
         assertEquals("$day", days.getJSONObject(0).getString("day")); assertEquals(4321, days.getJSONObject(0).getInt("steps"))

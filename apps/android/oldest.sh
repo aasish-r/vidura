@@ -5,12 +5,21 @@ set -uo pipefail
 app=day.vidura.app.debug apks=$1 pictures=$2 bad=0; mkdir -p "$pictures"
 say() { echo "$1  $2" | tee -a "$pictures/checks.txt"; [ "$1" = pass ] || bad=1; }
 echo "Android $(adb shell getprop ro.build.version.release), $(adb shell dumpsys webviewupdate | grep 'Current WebView package')" | tee "$pictures/checks.txt"
+# The slow emulator's own home screen may stop answering, and its notice would cover the page. A stop of ours is looked for in the log.
+adb shell settings put global hide_error_dialogs 1; adb logcat -c
 adb install -r "$apks/app-debug.apk" >/dev/null && adb install -r "$apks/app-debug-androidTest.apk" >/dev/null && say pass "It installs" || say fail "It installs"
+# Reading the calendar and Health Connect needs a newer web view, so those tests step aside here.
 adb shell am instrument -w --no-hidden-api-checks $app.test/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/tests.txt"
-grep -q '^OK (' "$pictures/tests.txt" && say pass "Keys, inbox, alarms and calendar" || say fail "Keys, inbox, alarms and calendar"
+grep -q '^OK (' "$pictures/tests.txt" && say pass "Keys, inbox and alarms" || say fail "Keys, inbox and alarms"
 adb shell am start -W -n $app/day.vidura.app.MainActivity >/dev/null; sleep 15
 adb exec-out screencap -p > "$pictures/oldest.png"
-adb shell pidof $app >/dev/null && say pass "It runs" || say fail "It runs"
-adb shell uiautomator dump /data/local/tmp/window.xml >/dev/null; adb shell cat /data/local/tmp/window.xml > "$pictures/window.xml"
+adb shell pidof $app >/dev/null && ! adb logcat -d | grep -qE "ANR in $app|Process: $app," && say pass "It runs" || say fail "It runs"
+# Looked at twice: the web view tells its words only to someone who has asked before.
+adb shell uiautomator dump /data/local/tmp/window.xml >/dev/null; sleep 5; adb shell uiautomator dump /data/local/tmp/window.xml >/dev/null; adb shell cat /data/local/tmp/window.xml > "$pictures/window.xml"
+grep -q "package=\"$app\"" "$pictures/window.xml" || say fail "Something else lies over the app: $(grep -oE 'text="[^"]+"' "$pictures/window.xml" | cut -d\" -f2 | paste -sd, -)"
 grep -q "WebView" "$pictures/window.xml" && grep -q "One update first" "$pictures/window.xml" && say pass "It says that the web view is too old" || say fail "It says that the web view is too old"
+at=$(grep -oE 'text="Open the Play Store"[^>]*bounds="[^"]*"' "$pictures/window.xml" | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); read -r x1 y1 x2 y2 <<< "$at"
+# This emulator has no Play Store. That Android is asked for that page is as far as it goes here.
+adb logcat -c; [ -n "${y2:-}" ] && adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 3
+adb logcat -d | grep 'START u0' | grep -q 'dat=market://details' && say pass "Its button asks for the web view's page in the Play Store" || say fail "Its button asks for the web view's page in the Play Store"
 exit $bad

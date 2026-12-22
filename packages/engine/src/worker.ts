@@ -4,8 +4,8 @@ import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, Unreadable, Vault } from './browser.ts';
 import { createEngine, type Host, type Joins } from './host.ts';
-import { firstLook } from './look-first.ts';
-import { howMany, MANY, Newer, reading, type Rows } from './saved.ts';
+import { readFirst } from './look-first.ts';
+import { Newer, type Rows } from './saved.ts';
 import type { Place } from './views/types.ts';
 import { type Ask, nothingYet, type Port, serve, type Start } from './wire.ts';
 
@@ -42,11 +42,7 @@ async function run(start: Start): Promise<void> {
     const about = (): Partial<Status> => (had && host && !host.store.recs.size && !host.store.forgotten.size ? { trouble: 'lost', first: false } : {});
     const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
     let rows: Rows | undefined;
-    // After some years the reading takes seconds. The day is drawn from what lies around it first, and the rest is read in pieces, so that a page is answered meanwhile.
-    try { if (howMany(db.sql) >= MANY) {
-      const l = await firstLook(db.sql, life); page.look(nothingYet(start, l.status), l.day);
-      for (const g = reading(db.sql); ;) { const x = g.next(); if (x.done) { rows = x.value; break; } await breath(); }
-    } } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
+    try { rows = await readFirst(db.sql, life, (s, day) => page.look(nothingYet(start, s), day), breath); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
     try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe() { wipe = true; letGo?.(); } }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
     want = false; page.attach(host); between.postMessage('have');

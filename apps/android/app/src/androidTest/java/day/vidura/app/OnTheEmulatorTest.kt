@@ -143,10 +143,13 @@ class OnTheEmulatorTest {
         val all = kinds.map { HealthPermission.getWritePermission(it) } + Sources.HEALTH.keys.flatMap { Sources.needs(it) }
         for (p in all) give.invoke(manager, ctx.packageName, p)
         test.uiAutomation.dropShellPermissionIdentity(); may(*all.toTypedArray())
+        // Health Connect learns of it a little later, and refuses to write until then.
+        val client = HealthConnectClient.getOrCreate(ctx); val until = System.currentTimeMillis() + 20_000
+        while (!runBlocking { client.permissionController.getGrantedPermissions() }.containsAll(all) && System.currentTimeMillis() < until) Thread.sleep(300)
         val zone = ZoneId.systemDefault(); val day = LocalDate.now().minusDays(2); fun at(h: Double) = day.atStartOfDay(zone).toInstant().plusSeconds((h * 3600).toLong())
         val offset = zone.rules.getOffset(at(0.0)); val by = Metadata.manualEntry()
         val stages = listOf(SleepSessionRecord.Stage(at(1.0), at(3.0), SleepSessionRecord.STAGE_TYPE_DEEP), SleepSessionRecord.Stage(at(3.0), at(3.5), SleepSessionRecord.STAGE_TYPE_AWAKE), SleepSessionRecord.Stage(at(3.5), at(7.0), SleepSessionRecord.STAGE_TYPE_LIGHT))
-        runBlocking { HealthConnectClient.getOrCreate(ctx).insertRecords(listOf(
+        runBlocking { client.insertRecords(listOf(
             SleepSessionRecord(startTime = at(1.0), startZoneOffset = offset, endTime = at(7.0), endZoneOffset = offset, metadata = by, stages = stages),
             StepsRecord(startTime = at(9.0), startZoneOffset = offset, endTime = at(10.0), endZoneOffset = offset, count = 4321, metadata = by),
             WeightRecord(time = at(8.0), zoneOffset = offset, weight = Mass.kilograms(61.5), metadata = by),

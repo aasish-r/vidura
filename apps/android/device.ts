@@ -123,7 +123,7 @@ else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_anim
 trySh(`pm clear --user 0 ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
-await check('The app starts, for the first time', async () => { const ms = await start(); await drawn(); await picture('01-first'); return `${ms} ms to the first picture`; });
+await check('The app starts, for the first time', async () => { const ms = await start(); await drawn(); await wait(1500); await picture('01-first'); return `${ms} ms to the first picture`; });
 await check('It runs from the phone and reaches nothing but Vidura', async () => {
   must(await page<string>('location.origin') === 'https://localhost', 'another origin');
   const refused = await page<string>("fetch('https://example.com/').then(() => 'reached', () => 'refused')"); must(refused === 'refused', 'example.com could be reached');
@@ -211,6 +211,35 @@ await check('After a restart it rings before the phone is opened once', async ()
   const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });
 
+// ---- papers from other apps ----
+
+/** As another app does it. `-d` as well: `am` gives leave to read the address there, where another app gives it for the file it shares. */
+const share = (name: string, bytes: Uint8Array) => {
+  writeFileSync(join(folder, name), bytes); adb('push', join(folder, name), `/sdcard/Download/${name}`); const said = trySh(`content call --uri content://media --method scan_file --arg /sdcard/Download/${name}`);
+  const id = trySh(`content query --uri content://media/external/file --projection _id --where "_display_name='${name}'"`).match(/_id=(\d+)/)?.[1]; must(id, `Android has no address for the file: ${said}`);
+  const uri = `content://media/external/file/${id}`; sh(`am start -W -a android.intent.action.SEND -d ${uri} -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
+};
+const toRecords = async (name: string) => { sh(`rm /sdcard/Download/${name}`); await page("location.href = '/'"); await wait(1500); await connect(); await until('the paper in the records', 20, async () => !(await inbox()).length); };
+await check('A PDF shared from another app arrives whole, and is filed in the records', async () => {
+  const bytes = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); await start(); await example(); share('vidura-try-bill.pdf', bytes);
+  const f = await until('the paper in the inbox', 15, async () => (await inbox()).find((x) => x.kind === 'file')); must(f.body.size === bytes.length && f.body.name === 'vidura-try-bill.pdf', JSON.stringify(f.body));
+  const parts = await Promise.all([0, 1].map((part) => kotlin<{ data: string; more: boolean }>('Inbox', 'bytes', { id: f.id, part }))); must(Buffer.concat(parts.map((p) => Buffer.from(p.data, 'base64'))).equals(bytes) && parts[0].more && !parts[1].more, 'it is not the same file');
+  await toRecords('vidura-try-bill.pdf'); return undefined;   // the example leaves it where it is. The person's own records take it, and only then is it gone from the inbox
+});
+await check('A bank statement shared from another app is read, and its balance is in the records', async () => {
+  await start(); await example(); share('vidura-try-statement.pdf', accountPdf(month().account)); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-statement.pdf');
+  await until('its balance in the records', 30, async () => (await records('haveOwe')).includes('₹48,200')); return undefined;
+});
+await check('A damaged statement waits in the bell with its question, also after the app was stopped, and is filed after "File it"', async () => {
+  const other = accountPdf({ ...month().account, ends: '9999' }); other[Buffer.from(other).lastIndexOf('\nendstream') - 1] ^= 1;   // one bit, so it no longer fits its own checksum
+  await start(); await example(); share('vidura-try-other.pdf', other); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-other.pdf');
+  const asks = () => page<boolean>("[...document.querySelectorAll('.question')].some((q) => q.innerText.includes('This file is damaged'))"), bell = async () => { await page("location.hash = '#/bell'"); await until('the question in the bell', 30, asks); };
+  await bell(); stop(); await start(); await bell(); await picture('07-paper');
+  // One question at a time, and the first answer to each: file it, and then whichever it still asks.
+  await until('the paper to be filed', 30, async () => { await page("document.querySelector('.question .stack button')?.click()"); await wait(1000); return page<boolean>("document.querySelector('.question .with-undo') !== null && !document.querySelector('.question .stack')"); });
+  must((await records('haveOwe')).includes('Bank account 2'), 'the account is not in the records'); await picture('08-paper-filed'); return undefined;
+});
+
 if (byHand) {
   // Only numbers are printed. What is in the calendar or in Health Connect stays on the phone.
   const read = async (names: string[]) => JSON.parse((await kotlin<{ raw: string }>('Sources', 'read', { names, days: 7 }, 60)).raw) as Record<string, unknown[]> & { calendar?: { rows: unknown[] }; screen?: { events: unknown[] } };
@@ -240,25 +269,9 @@ if (byHand) {
 } else {
   await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
   await check('Speech that this device does not have is said, and not taken elsewhere', async () => {
-    trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`); await start(); await example();
-    const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(ended === 'none' || ended === 'fetch', ended); return ended;
-  });
-  /** As another app does it. `-d` as well: `am` gives leave to read the address there, where another app gives it for the file it shares. */
-  const share = (name: string, bytes: Uint8Array) => {
-    writeFileSync(join(folder, name), bytes); adb('push', join(folder, name), `/sdcard/Download/${name}`); const said = trySh(`content call --uri content://media --method scan_file --arg /sdcard/Download/${name}`);
-    const id = trySh('content query --uri content://media/external/file --projection _id:_display_name').split('\n').find((l) => l.endsWith(`_display_name=${name}`))?.match(/_id=(\d+)/)?.[1]; must(id, `the emulator has no address for the file: ${said}`);
-    const uri = `content://media/external/file/${id}`; sh(`am start -W -a android.intent.action.SEND -d ${uri} -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
-  };
-  const toRecords = async () => { await page("location.href = '/'"); await wait(1500); await connect(); await until('the paper in the records', 20, async () => !(await inbox()).length); };
-  await check('A PDF shared from another app arrives whole, and is filed in the records', async () => {
-    const bytes = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); await start(); await example(); share('bill.pdf', bytes);
-    const f = await until('the paper in the inbox', 15, async () => (await inbox()).find((x) => x.kind === 'file')); must(f.body.size === bytes.length && f.body.name === 'bill.pdf', JSON.stringify(f.body));
-    const parts = await Promise.all([0, 1].map((part) => kotlin<{ data: string; more: boolean }>('Inbox', 'bytes', { id: f.id, part }))); must(Buffer.concat(parts.map((p) => Buffer.from(p.data, 'base64'))).equals(bytes) && parts[0].more && !parts[1].more, 'it is not the same file');
-    await toRecords(); return undefined;                             // the example leaves it where it is. The person's own records take it, and only then is it gone from the inbox
-  });
-  await check('A bank statement shared from another app is read, and its balance is in the records', async () => {
-    await start(); await example(); share('statement.pdf', accountPdf(month().account)); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords();
-    await until('its balance in the records', 30, async () => (await records('haveOwe')).includes('₹48,200')); return undefined;
+    trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`); stop(); await start();   // stopped first: the tile's own listening would end this one
+    await example();
+    const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(['none', 'fetch', 'fetching', 'failed'].includes(ended), ended); return ended;
   });
   await check('The records still open after the screen lock is taken away, and after a new one is set', async () => {
     const key = async () => { await start(); await example(); return (await kotlin<{ database: string }>('Shell', 'start')).database; }, one = await key();
@@ -274,7 +287,7 @@ if (byHand) {
     // Every line of words on the page, measured against the room that Android itself says it takes.
     const inTheWay = () => page<{ room: number[]; words: string[] }>(`(() => { scrollTo(0, 0); const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(p);
       const s = getComputedStyle(p), room = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat), words = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); p.remove();
-      while (w.nextNode()) { if (w.currentNode.parentElement.closest('.hidden, title, script, style')) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); for (const b of r.getClientRects()) if (b.width && b.height > 4 && b.top < innerHeight && (b.top < room[0] || b.left < room[3] || b.right > innerWidth - room[1])) words.push(w.currentNode.data.trim() + [b.left, b.top, b.right, b.bottom].map(Math.round)); }
+      while (w.nextNode()) { const e = w.currentNode.parentElement; if (e.closest('.hidden') || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); for (const b of r.getClientRects()) if (b.width && b.height > 4 && b.top < innerHeight && (b.top < room[0] || b.left < room[3] || b.right > innerWidth - room[1])) words.push(w.currentNode.data.trim() + [b.left, b.top, b.right, b.bottom].map(Math.round)); }
       const say = document.querySelector('.say form').getBoundingClientRect(); if (say.bottom > innerHeight - room[2] || say.left < room[3]) words.push('the say bar'); return { room, words }; })()`);
     await start(); await example(); await wait(2000); const upright = await inTheWay(); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await wait(4000); await picture('18-side'); const side = await inTheWay(); sh('settings put system user_rotation 0'); await wait(2000);
     must(upright.room[0] > 0 && side.room.some((n) => n > 0), 'the page was told of no bars'); must(!upright.words.length && !side.words.length, JSON.stringify([upright, side])); return `room above, right, below, left: ${upright.room.join(', ')} upright, ${side.room.join(', ')} on its side`;

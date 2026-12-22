@@ -9,7 +9,7 @@ import { chromium, webkit } from '@playwright/test';
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
 /** What is promised, for the slowest of five. */
-const MOST = { opening: 1000, tick: 100, sentence: 250, memory: 250 };
+const MOST = { opening: 1000, tick: 100, sentence: 250, answer: 1000, memory: 250 };
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = [];
 const say = (what, all, unit, most) => { const slowest = Math.max(...all); if (!(slowest > 0)) throw new Error(`nothing was measured: ${what}`); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); if (most && slowest > most) wrong.push(what); };
 
@@ -41,7 +41,7 @@ async function engineOf(page) {
 }
 const peak = (pid) => Number(readFileSync(`/proc/${pid}/status`, 'utf8').match(/VmHWM:\s+(\d+)/)?.[1] ?? 0) / 1000;
 /** Marks the moment the day is on the page and ready to be painted, counted from the opening. */
-const seeDay = () => { const look = () => { if (document.querySelector('.day .row') && !document.querySelector('[aria-busy=true]')) { o.disconnect(); requestAnimationFrame(() => { window.dayAt = performance.now(); }); } }, o = new MutationObserver(look); o.observe(document, { childList: true, subtree: true, attributes: true }); };
+const seeDay = () => { const look = () => { if (document.querySelector('.day .row') && !document.querySelector('[aria-busy=true]')) { o.disconnect(); requestAnimationFrame(() => { window.dayAt = performance.now(); }); } else if (!window.frameAt && document.querySelector('textarea')) window.frameAt = performance.now(); }, o = new MutationObserver(look); o.observe(document, { childList: true, subtree: true, attributes: true }); };
 /** Says one sentence and waits until its words can be painted. */
 const first = async (page, words) => { await page.locator('textarea').first().fill(words); return page.evaluate(async (w) => {
   const box = document.querySelector('textarea'), t = performance.now(), said = () => document.querySelector('.turn .said')?.textContent === w; box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
@@ -71,16 +71,16 @@ try {
   const opening = [], sentence = [], answered = [], ticks = [], memory = [], process_ = [];
   for (let i = 0; i < TIMES; i++) {
     const c = await chromium.launchPersistentContext(dir, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const held = await engineOf(page), slow = await slowed(c.browser());
-    await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); opening.push(await page.evaluate(() => window.dayAt)); memory.push(await held());
+    await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); opening.push(await page.evaluate(() => window.dayAt)); const frame = await page.evaluate(() => Math.round(window.frameAt ?? 0)); memory.push(await held());
     const said = Date.now(); sentence.push(await first(page, `Lunch ${400 + i}`)); await page.locator('.turn .voice').first().waitFor({ timeout: 120_000 }); answered.push(Date.now() - said); await wait(1500);
     await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held());
-    console.log(`${i + 1}: day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-1))} ms, answered ${answered.at(-1)} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')} MB`);
+    console.log(`${i + 1}: the page's frame ${frame} ms, day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-1))} ms, answered ${answered.at(-1)} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')} MB`);
     process_.push(Math.max(...slow.pids().map(peak))); await slow.stop(); await c.close();
   }
   say(`Chromium, ${SLOWER} times slower: opening to the first day`, opening, 'ms', MOST.opening);
   say(`Chromium, ${SLOWER} times slower: a tick`, ticks, 'ms', MOST.tick);
   say(`Chromium, ${SLOWER} times slower: the first sentence`, sentence, 'ms', MOST.sentence);
-  say(`Chromium, ${SLOWER} times slower: that sentence read, filed and answered`, answered, 'ms');
+  say(`Chromium, ${SLOWER} times slower: that sentence read, filed and answered`, answered, 'ms', MOST.answer);
   say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
   say('Chromium: the most its whole process ever took', process_, 'MB');
   const w = await webkit.launch(), all = [];

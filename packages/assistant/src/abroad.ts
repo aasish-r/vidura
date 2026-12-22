@@ -19,6 +19,10 @@ export const ABROAD: Record<string, Row> = {
   thingRepeats: ['{thing}, {when}, {often}.', '{thing}, {when}, {often}.', '{thing}, {when}, {often}.', '{thing}, {when}, {often}.', '{thing}, {when}, {often}.'],
   several: ['{n} cosas, todas guardadas{, address}.', '{n} coisas, todas guardadas{, address}.', '{n} choses, toutes notées{, address}.', '{n} Dinge, alle aufgehoben{, address}.', '{n} cose, tutte conservate{, address}.'],
   severalPlain: ['{n} cosas, todas guardadas.', '{n} coisas, todas guardadas.', '{n} choses, toutes notées.', '{n} Dinge, alle aufgehoben.', '{n} cose, tutte conservate.'],
+  isMedicine: ['¿{thing} es una medicina?', '{thing} é um remédio?', '{thing}, est-ce un médicament ?', 'Ist {thing} ein Medikament?', '{thing} è una medicina?'],
+  yesMedicine: ['Sí', 'Sim', 'Oui', 'Ja', 'Sì'],
+  noMedicine: ['No', 'Não', 'Non', 'Nein', 'No'],
+  leftOut: ['Anotado. {thing}, sin tomar, {day}.', 'Anotado. {thing}, não tomado, {day}.', 'Noté. {thing}, non pris, {day}.', 'Notiert. {thing}, {day} ausgelassen.', 'Annotato. {thing}, non preso, {day}.'],
   hereItIs: ['Aquí está.', 'Aqui está.', 'Voici.', 'Hier ist es.', 'Ecco.'],
   noteKept: ['Guardado como nota.', 'Guardado como nota.', 'Gardé comme note.', 'Als Notiz aufgehoben.', 'Conservato come nota.'],
   both: ['Dos cosas, las dos guardadas{, address}.', 'Duas coisas, as duas guardadas{, address}.', 'Deux choses, toutes les deux notées{, address}.', 'Zwei Dinge, beide aufgehoben{, address}.', 'Due cose, tutte e due conservate{, address}.'],
@@ -152,6 +156,7 @@ export const COSTS_ABROAD: Record<string, Row> = {
 /** What a sealed number is called: "un número de tarjeta". */
 export const KINDS: Record<string, Row> = {
   pan: ['un PAN', 'um PAN', 'un PAN', 'einer PAN', 'un PAN'], card: ['un número de tarjeta', 'um número de cartão', 'un numéro de carte', 'einer Kartennummer', 'un numero di carta'], aadhaar: ['un número Aadhaar', 'um número Aadhaar', 'un numéro Aadhaar', 'einer Aadhaar-Nummer', 'un numero Aadhaar'], tax: ['un número fiscal', 'um número fiscal', 'un numéro fiscal', 'einer Steuernummer', 'un codice fiscale'],
+  lock: ['el código de una cerradura', 'o código de uma fechadura', "le code d'une serrure", 'dem Code eines Schlosses', 'il codice di una serratura'],
   code: ['un código o un PIN', 'um código ou um PIN', 'un code ou un PIN', 'einem Code oder einer PIN', 'un codice o un PIN'], password: ['una contraseña', 'uma senha', 'un mot de passe', 'einem Passwort', 'una password'], passport: ['un número de pasaporte', 'um número de passaporte', 'un numéro de passeport', 'einer Passnummer', 'un numero di passaporto'], voter: ['un documento de elector', 'um título de eleitor', "une carte d'électeur", 'einer Wählernummer', 'una tessera elettorale'], gst: ['un número GST', 'um número GST', 'un numéro GST', 'einer GST-Nummer', 'un numero GST'],
 };
 export const OFTEN_ABROAD: Record<string, Row> = { daily: ['cada día', 'todos os dias', 'chaque jour', 'jeden Tag', 'ogni giorno'], weekdays: ['cada día laborable', 'nos dias úteis', 'en semaine', 'werktags', 'nei giorni feriali'], weekly: ['cada semana', 'toda semana', 'chaque semaine', 'jede Woche', 'ogni settimana'], monthly: ['cada mes', 'todo mês', 'chaque mois', 'jeden Monat', 'ogni mese'] };

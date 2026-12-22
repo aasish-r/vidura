@@ -95,6 +95,8 @@ export interface Odd { at: number; to: number; digits: number; how: 'digits' | '
 /** Numbers in `text` that are not known to be ordinary. Digits of every script must have been made plain, and stand-ins blanked out, place for place.
  *  `of`: a code, a card or a login is spoken of, or a paper. Then what looks like a price, a year or a small count is not believed without its sign, its month or its unit. */
 export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
+  // Each line by itself, as the last gate reads them: a sign on the next line says nothing about this one.
+  if (text.includes('\n')) { let at = 0; return text.split('\n').flatMap((line) => { const found = odd(line, of).map((o) => ({ ...o, at: o.at + at, to: o.to + at })); at += line.length + 1; return found; }); }
   const strict = of !== '';
   const all: Bit[] = [...text.matchAll(/[^\s\uE002]+/gu)].flatMap((m) => split(m[0], m.index)), out: Odd[] = [], put = (a: number, b: number, how: Odd['how']) => { const s = all.slice(a, b); if (s.length) out.push({ at: s[0].at, to: s.at(-1)!.to, digits: s.reduce((n, x) => n + x.digits, 0), how }); };
   const near = (i: number, re: RegExp) => Boolean(all[i] && re.test(all[i].plain)), known = new Array<boolean>(all.length).fill(false);
@@ -134,7 +136,7 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
     if (!strict && CLOCK.test(s) && ([-3, -2, -1, 1, 2, 3].some((n) => near(i + n, TIMED)) || [1, 2, 3, 4].some((n) => near(i - n, WEEKDAY) || near(i - n, MONTH) || near(i - n, /^\d{1,2}(?:st|nd|rd|th)$/)))) return true;
     // "His locker opens with 31-08-22"
     if (of === 'code' && DATED.test(s) && s.length > 5 && near(i - 1, WITH)) return false;
-    const d = DATED.exec(s); if (d && d[2] === '.' && !/\..*\./.test(s) && !near(i - 1, WEEKDAY) && !near(i - 1, DAYLY)) { if (!(CLOCK.test(s) && (near(i - 1, CLOCKED) || near(i + 1, HOURS)))) return near(i - 1, MEASURED) || near(i - 2, MEASURED); return true; }
+    const d = DATED.exec(s); if (d && d[2] === '.' && !/\..*\./.test(s) && !near(i - 1, WEEKDAY) && !near(i - 1, DAYLY) && !near(i + 1, /^of$/)) { if (!(CLOCK.test(s) && (near(i - 1, CLOCKED) || near(i + 1, HOURS)))) return near(i - 1, MEASURED) || near(i - 2, MEASURED); return true; }
     if ((d && day(d[1], d[3]) && !(strict && !d[0].slice(d[1].length + 1).includes(d[2]) && !near(i - 1, MONTH) && !(near(i + 1, /^of$/) && near(i + 2, YEAR)))) || ISO.test(s) || HOUR.test(s)) return true;
     if (CLOCK.test(s) && (/[:h]/.test(s) || near(i + 1, HOURS) || near(i - 1, WEEKDAY) || near(i - 1, CLOCKED))) return true;
     // "Pickup code QT7 44K": two of them side by side are one code.
@@ -170,7 +172,7 @@ function split(raw: string, at: number): Bit[] {
   if (!s) return []; if (/\{[A-Z]+\d+[a-z]?\}/.test(s)) return s.split(/(\{[A-Z]+\d+[a-z]?\})/).flatMap((p, i, a) => (i % 2 || !p ? [] : split(p, from + a.slice(0, i).join('').length)));
   if (/\d/.test(s)) {
     // "pin:4821", "lunch,340", "code=4821": the word and the number are two things. "Wattle!77" is one.
-    const cut = /^(\p{L}[\p{L}'’]*)([:=,/]+)(.*\d.*)$/u.exec(s); if (cut) return [...split(cut[1], from), ...split(cut[3], from + cut[1].length + cut[2].length)];
+    const cut = /^(\p{L}[\p{L}'’]*)([:=,/.]+)(.*\d.*)$/u.exec(s); if (cut) return [...split(cut[1], from), ...split(cut[3], from + cut[1].length + cut[2].length)];
     const n = s.replace(/\D/g, '').length; return [{ at: from, to: from + s.length, text: s, plain: s, digits: n, pure: /^\d+$/.test(s) }];
   }
   const part = [...s.matchAll(/[\p{L}\p{M}'’]+|[^\p{L}\p{M}'’]+/gu)], bits = part.filter((m) => /\p{L}/u.test(m[0])).map((m): Bit => { const w = counted(m[0]); return { at: from + m.index, to: from + m.index + m[0].length, text: m[0], plain: m[0], digits: w ? (w.two ? 2 : 1) : 0, pure: false, ...(w ? { words: w.langs } : {}) }; });
@@ -205,6 +207,10 @@ const TOLD = /(?<!\p{L})(?:number|numbers|no|nr|num|nambar|namba|nambari|n[uú]m
 /** Does it speak of a password or a login at all? */
 export const NAMES = new RegExp(`${NAMED.source}|(?<![\\p{L}])(?:pass|log ?-?ins?|user ?(?:name|id)|wi-?fi|wlan|identifiant|netbanking)(?![\\p{L}])`, 'iu');
 const LABELLED = /(?<!\p{L})(?:complaint|reference|ref|case|ticket|claim|order|docket|request|token|queue|invoice|bill|bus|train|flight|room|platform|seat|shikayat|reclamaci[oó]n|reclamo|reklamation|beschwerde|r[eé]clamation|reclama[cç][aã]o|zimmer|chambre|habitaci[oó]n|quarto|stanza|kamer|rum|oda)(?: (?:number|no\.?|num|nr\.?|n[uú]mero|num[eé]ro|nummer|numero|ka number))?(?: (?:is|was))?[ :#]*$/iu;
+/** Something with a lock, and what a secret may belong to that is not to be kept at all. */
+const LOCKS = any(`lockers? | doors? | front ?door | gate | alarm\\p{L}{0,8} | safe | vault | locks? | padlock | keysafe | key ?box | garage | shed | suitcase | bike | bicycle | cycle | building | lift | tijori | taal[ae]\\p{L}? | almirah | darwaz\\p{L}{0,2} | gate | puerta | portal | alarma | caja fuerte | candado | taquilla | bici\\p{L}{0,6} | garaje | maleta | porta | port[aã]o | alarme | cofre | cadeado | arm[aá]rio | garagem | mala | porte | portail | coffre | cadenas | casier | immeuble | v[eé]lo | valise | digicode | (?:haus)?tür\\p{L}{0,3} | alarmanlage | tresor | schlie[sß]fach | \\p{L}{0,14}schl[oö]ss\\p{L}{0,2} | fahrrad\\p{L}{0,8} | koffer\\p{L}{0,8} | spind | garagen?\\p{L}{0,4} | portone | cancello | allarme | cassaforte | lucchetto | armadietto | valigia | (?:voor)?deur\\p{L}{0,2} | kluis\\p{L}{0,3} | \\p{L}{0,10}slot | fiets\\p{L}{0,5} | schuur | dörr\\p{L}{0,4} | \\p{L}{0,14}lås\\p{L}{0,3} | sk[aå]p\\p{L}{0,3} | larm\\p{L}{0,3} | cykel\\p{L}{0,8} | kap[iı]\\p{L}{0,6} | kasa\\p{L}{0,4} | kilit\\p{L}{0,4} | dolap\\p{L}{0,4} | drzwi | domofon\\p{L}{0,3} | sejf\\p{L}{0,2} | k[lł][oó]dk\\p{L}{0,2} | szafk\\p{L}{0,2} | pintu | brankas | gembok | loker | mlango\\p{L}{0,2} | kufuli | ताल\\p{M}* | तिजोरी[\\p{L}\\p{M}]* | दरवाज[\\p{L}\\p{M}]* | двер\\p{L}{0,3} | домофон\\p{L}{0,3} | сейф\\p{L}{0,3} | замо?к\\p{L}{0,3} | الباب | الخزنة | القفل | الإنذار`);
+const NEVER_KEPT = any(`otp | one[- ]time | cvv2? | cvc2? | cards? | atm | bank\\p{L}{0,8} | banco | banque | banca | visa | mastercard | debit | credit | sms | tan | verif\\p{L}* | login | log ?in | account | password\\p{L}{0,2} | passwort\\p{L}{0,3} | contrase[ñn]a | senha | mot de passe | wachtwoord | phone | mobile | handy | tel[eé]fono | celular | m[oó]vil | t[eé]l[eé]phone | iphone | laptop | ipad | wi-?fi | tarjeta | cajero | cart[aã]o | carte | distributeur | karte\\p{L}{0,2} | geldautomat | carta | bancomat | kort\\p{L}{0,3} | bankkort\\p{L}{0,2} | pinpas | kart\\p{L}{0,4} | bankamatik | bankomat\\p{L}{0,2} | kartu | कार्ड | एटीएम | ओटीपी | карт\\p{L}{0,3} | банк\\p{L}{0,3} | بطاقة\\p{L}* | البنك`);
+export const opensALock = (text: string): boolean => { LOCKS.lastIndex = NEVER_KEPT.lastIndex = 0; return LOCKS.test(text) && !NEVER_KEPT.test(text); };
 export interface Spoken { code: boolean; holder: boolean; paper: boolean; paid: boolean; told: boolean }
 /** The text with every code that opens nothing blanked out, place for place. */
 export const barren = (text: string): string => text.replace(OPENS_NOTHING, (m) => ' '.repeat(m.length));

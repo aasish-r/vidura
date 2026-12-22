@@ -1,4 +1,5 @@
 // The engine's own thread. It holds the lock, the open database and the records, and answers the page through messages.
+import { wallAt } from '@vidura/core';
 import { pdfThread } from '@vidura/money';
 import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
@@ -25,6 +26,8 @@ async function run(start: Start): Promise<void> {
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
   const sqlite = init({ print() {}, printErr() {}, locateFile: () => new URL('../vendor/sqlite3.wasm', import.meta.url).href }); sqlite.catch(() => { /* it is waited for below, and fails there */ });
   let safe: Beside | undefined; const keeps = hasStorage(), near = beside(start.key); near.catch(() => { /* so here */ });
+  // The first question about a zone makes the browser fetch what it knows of zones, a good part of a tenth of a second on a slow phone. The thread has nothing to do now, and the first day needs it.
+  try { wallAt(0, start.zone); } catch { /* a zone it does not know is met where it matters */ }
   try { if (await keeps) safe = await near; } catch { /* no place to keep a key: the same as a private window */ }
   // A private window keeps nothing after it closes. It works, and says so.
   if (!safe) { host = createEngine({ ...life, about: () => ({ forgets: true }) }); page.attach(host); return; }

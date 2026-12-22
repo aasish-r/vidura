@@ -260,7 +260,7 @@ export const L = {
     sealedNote: { here: 'Locked on this phone. No model sees these. Your fingerprint shows one.', passkey: 'Locked. No model sees these. Your passkey shows one.', paper: 'Locked. No model sees these. Your key on paper shows one.', none: 'This browser has no lock for these yet. A passkey or a key on paper gives it one.' },
     notThisKind: { card: 'Only the last four digits. I keep no full card number.', pan: 'A PAN is five letters, four digits and a letter.', born: 'I need the whole date.', mobile: 'A mobile number has ten digits or more.' } as Record<string, string>,
   },
-  sealUse: { born: 'Part of some statement passwords', name: 'Part of some banks’ passwords', pan: 'Opens your tax papers', card: 'Opens that card’s statement', customer: 'Opens one bank’s statement', mobile: 'Part of some banks’ passwords', account: 'Opens that account’s statement', code: 'Opens the statements it was sent with' } as Record<string, string>,
+  sealUse: { born: 'Part of some statement passwords', name: 'Part of some banks’ passwords', pan: 'Opens your tax papers', card: 'Opens that card’s statement', customer: 'Opens one bank’s statement', mobile: 'Part of some banks’ passwords', account: 'Opens that account’s statement', code: 'Opens the statements it was sent with', lock: 'A door, a locker or a bike' } as Record<string, string>,
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' }, files: { name: 'Statements', note: 'Files you hand over' } },
   onlyOnPhone: 'Only the phone app can read this', on: 'On', readsFoot: 'Without any of these, Vidura works from what you say.',
   readsLine: (kind: 'phone' | 'web', n: number, a: string) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
@@ -282,8 +282,8 @@ export const L = {
   keptCards: 'Kept by you', noneNoted: (during: string) => `none noted ${during}`,
   counted: 'Only what you say, or what a statement shows, is counted here.',
 };
-/** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. */
-export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code' };
+/** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. The code of a door, a locker or a bike may be. */
+export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code', lock: 'Code of a lock' };
 export const EXAMPLES = {
   can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'How much did I spend on food this month?', 'What do you know about me?'] }],
   day: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?', 'Lunch with the team, 400', 'What do you know about me?', 'What can you do?'],

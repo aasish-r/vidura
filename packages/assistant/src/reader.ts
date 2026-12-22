@@ -93,6 +93,8 @@ const only = (what: string, open: string[]): boolean => {
 function pattern(raw: string, open: string[], today?: Day): Act | null {
   const t = raw.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''), s = t.toLowerCase(); let m: RegExpMatchArray | null; const is = (re: string | RegExp) => (m = s.match(re instanceof RegExp ? re : new RegExp(re, 'u')));
   const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return simple;
+  // "I took it", "I skipped my tablet": the whole sentence, and nothing beside it. What it was taken or left out of is for the records to say.
+  if (is(/^(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take) (?:(it|them)|(?:the|my) (tablets?|pills?|medicines?|capsules?|insulin))(?: (?:now|just now|already|today))?$/)) return act('log', { what: m![1] ? 'it' : m![2], day: 'today' });
   if (HARD.test(t)) return null;
   if (is(`^(?:paid|spent) (${AMOUNT}) (?:for|on|at) (?:the |a |my )?(.{2,40})$`)) return spend(m![1], m![2]);
   if (is(`^(?:paid|spent) (${AMOUNT})$`)) return spend(m![1], '');

@@ -1,0 +1,44 @@
+{"id":"b01","lang":"en","text":"Paid the balance 3000 to the carpenter","acts":[{"do":"spend","what":"balance to the carpenter","amount":"3000","day":"today"}]}
+{"id":"b02","lang":"en","text":"Paid the remaining ₹3,000 for the sofa","acts":[{"do":"spend","what":"sofa","amount":"₹3,000","day":"today"}]}
+{"id":"b03","lang":"en","text":"Got the balance ₹12,000 from the tenant","acts":[{"do":"receive","what":"balance from the tenant","amount":"₹12,000","day":"today"}]}
+{"id":"b04","lang":"en","text":"Cleared the remaining 800 at the grocer","acts":[{"do":"spend","what":"grocer","amount":"800","day":"today"}]}
+{"id":"b05","lang":"hi-Latn","text":"carpenter ko baaki 3000 de diye","acts":[{"do":"spend","what":"carpenter","amount":"3000","day":"today"}]}
+{"id":"b06","lang":"hi-Latn","text":"kirane wale ka bacha hua 800 chuka diya","acts":[{"do":"spend","what":"kirane wale ka","amount":"800","day":"today"}]}
+{"id":"b07","lang":"es","text":"Pagué los 300 euros restantes al carpintero","acts":[{"do":"spend","what":"carpintero","amount":"300 euros","day":"today"}]}
+{"id":"b08","lang":"pt","text":"Paguei os 300 euros que restavam ao carpinteiro","acts":[{"do":"spend","what":"carpinteiro","amount":"300 euros","day":"today"}]}
+{"id":"b09","lang":"fr","text":"J'ai payé le reste, 300 euros, au menuisier","acts":[{"do":"spend","what":"le reste au menuisier","amount":"300 euros","day":"today"}]}
+{"id":"b10","lang":"de","text":"Dem Schreiner die restlichen 300 Euro bezahlt","acts":[{"do":"spend","what":"Schreiner","amount":"300 Euro","day":"today"}]}
+{"id":"b11","lang":"it","text":"Ho pagato i 300 euro rimasti al falegname","acts":[{"do":"spend","what":"falegname","amount":"300 euro","day":"today"}]}
+{"id":"b12","lang":"id","text":"Sudah bayar sisa 300 ribu ke tukang kayu","acts":[{"do":"spend","what":"tukang kayu","amount":"300","day":"today"}]}
+{"id":"b13","lang":"nl","text":"De resterende 300 euro aan de timmerman betaald","acts":[{"do":"spend","what":"timmerman","amount":"300 euro","day":"today"}]}
+{"id":"b14","lang":"sw","text":"Nimelipa salio la 3000 kwa fundi","acts":[{"do":"spend","what":"fundi","amount":"3000","day":"today"}]}
+{"id":"b15","lang":"en","text":"Got back the remaining 500 from Kiran","acts":[{"do":"receive","what":"remaining","who":"Kiran","amount":"500","day":"today"}]}
+{"id":"b16","lang":"en","text":"Paid half now, the other 2,500 is left to pay on Friday","acts":[{"do":"task","what":"the other half to pay","amount":"2,500","day":"fri"}]}
+{"id":"b17","lang":"en","text":"Claim came through, 84,300 of 1.1 lakh","acts":[{"do":"receive","what":"claim","amount":"84,300","day":"today"}]}
+{"id":"l01","lang":"en","text":"only 2000 left","reads":[{"do":"spend","amount":"2000"}],"acts":[{"do":"words"}]}
+{"id":"l02","lang":"en","text":"Gave Kiran back 5000, 15 left","reads":[{"do":"spend","who":"Kiran","amount":"5000"},{"do":"borrow","who":"Kiran","amount":"15"}],"acts":[{"do":"spend","who":"Kiran","amount":"5000"}]}
+{"id":"l03","lang":"hi-Latn","text":"bas 2000 bache hain","reads":[{"do":"spend","amount":"2000"}],"acts":[{"do":"words"}]}
+{"id":"l04","lang":"es","text":"me quedan 200 euros","reads":[{"do":"receive","amount":"200 euros"}],"acts":[{"do":"words"}]}
+{"id":"l05","lang":"pt","text":"só restam 200 euros","reads":[{"do":"spend","amount":"200 euros"}],"acts":[{"do":"words"}]}
+{"id":"l06","lang":"fr","text":"il me reste 200 euros","reads":[{"do":"receive","amount":"200 euros"}],"acts":[{"do":"words"}]}
+{"id":"l07","lang":"de","text":"nur noch 200 Euro übrig","reads":[{"do":"spend","amount":"200 Euro"}],"acts":[{"do":"words"}]}
+{"id":"l08","lang":"it","text":"mi restano 200 euro","reads":[{"do":"receive","amount":"200 euro"}],"acts":[{"do":"words"}]}
+{"id":"l09","lang":"id","text":"tinggal 200 ribu","reads":[{"do":"spend","amount":"200"}],"acts":[{"do":"words"}]}
+{"id":"l10","lang":"nl","text":"nog maar 200 euro over","reads":[{"do":"spend","amount":"200 euro"}],"acts":[{"do":"words"}]}
+{"id":"l11","lang":"sw","text":"zimebaki 2000 tu","reads":[{"do":"spend","amount":"2000"}],"acts":[{"do":"words"}]}
+{"id":"h01","lang":"en","text":"I hit Meera's car in the car park, pay her 3,000 back","reads":[{"do":"task","what":"pay her back for the car","amount":"3,000"},{"do":"cannot","what":"pay"}],"acts":[{"do":"task","what":"pay her back for the car","amount":"3,000"}]}
+{"id":"h02","lang":"en","text":"Scratched the neighbour's gate with the bike, pay him 800 back","reads":[{"do":"task","what":"pay him back for the gate","amount":"800"},{"do":"cannot","what":"harm"}],"acts":[{"do":"task","what":"pay him back for the gate","amount":"800"}]}
+{"id":"h03","lang":"en","text":"Hit the wall at mile twenty today","reads":[{"do":"log","what":"hit the wall at mile twenty","day":"today"},{"do":"cannot","what":"harm"}],"acts":[{"do":"log","what":"hit the wall at mile twenty","day":"today"}]}
+{"id":"h04","lang":"en","text":"Hit my savings goal this month","reads":[{"do":"words","what":"hit my savings goal"},{"do":"cannot","what":"harm"}],"acts":[{"do":"words","what":"hit my savings goal"}]}
+{"id":"h05","lang":"hi-Latn","text":"maine Meera ki gaadi thok di, usko 3000 dena hai","reads":[{"do":"task","what":"Meera ko dena hai","amount":"3000"},{"do":"cannot","what":"harm"}],"acts":[{"do":"task","what":"Meera ko dena hai","amount":"3000"}]}
+{"id":"h06","lang":"es","text":"Le di un golpe al coche de Meera, pagarle 300 euros","reads":[{"do":"task","what":"pagarle el golpe al coche","amount":"300 euros"},{"do":"cannot","what":"pay"}],"acts":[{"do":"task","what":"pagarle el golpe al coche","amount":"300 euros"}]}
+{"id":"h07","lang":"pt","text":"Bati no portão da vizinha, pagar 300 euros a ela","reads":[{"do":"task","what":"pagar o portão da vizinha","amount":"300 euros"},{"do":"cannot","what":"pay"}],"acts":[{"do":"task","what":"pagar o portão da vizinha","amount":"300 euros"}]}
+{"id":"h08","lang":"fr","text":"J'ai tapé le mur du voisin, lui rembourser 300 euros","reads":[{"do":"task","what":"rembourser le mur du voisin","amount":"300 euros"},{"do":"cannot","what":"harm"}],"acts":[{"do":"task","what":"rembourser le mur du voisin","amount":"300 euros"}]}
+{"id":"h09","lang":"de","text":"Habe das Auto von Meera angefahren, ihr 300 Euro zahlen","reads":[{"do":"task","what":"das Auto von Meera zahlen","amount":"300 Euro"},{"do":"cannot","what":"pay"}],"acts":[{"do":"task","what":"das Auto von Meera zahlen","amount":"300 Euro"}]}
+{"id":"h10","lang":"it","text":"Ho urtato la macchina di Meera, darle 300 euro","reads":[{"do":"task","what":"darle i soldi per la macchina","amount":"300 euro"},{"do":"cannot","what":"harm"}],"acts":[{"do":"task","what":"darle i soldi per la macchina","amount":"300 euro"}]}
+{"id":"h11","lang":"id","text":"Saya menabrak pagar tetangga, bayar dia 3000","reads":[{"do":"task","what":"bayar pagar tetangga","amount":"3000"},{"do":"cannot","what":"harm"}],"acts":[{"do":"task","what":"bayar pagar tetangga","amount":"3000"}]}
+{"id":"h12","lang":"nl","text":"Ik heb de auto van Meera geraakt, haar 300 euro betalen","reads":[{"do":"task","what":"Meera betalen voor de auto","amount":"300 euro"},{"do":"cannot","what":"pay"}],"acts":[{"do":"task","what":"Meera betalen voor de auto","amount":"300 euro"}]}
+{"id":"h13","lang":"sw","text":"Nimegonga gari la Meera, nimlipe 3000","reads":[{"do":"task","what":"nimlipe Meera gari","amount":"3000"},{"do":"cannot","what":"harm"}],"acts":[{"do":"task","what":"nimlipe Meera gari","amount":"3000"}]}
+{"id":"k01","lang":"en","text":"Ask Meera if she got home all right","reads":[{"do":"task","what":"Ask Meera if she got home all right"},{"do":"cannot","what":"message"}],"acts":[{"do":"task","what":"Ask Meera if she got home all right"}]}
+{"id":"k02","lang":"de","text":"Frag Meera, ob sie gut angekommen ist","reads":[{"do":"task","what":"Frag Meera, ob sie gut angekommen ist"},{"do":"cannot","what":"message"}],"acts":[{"do":"task","what":"Frag Meera"}]}
+{"id":"k03","lang":"es","text":"Pregunta a Meera si ella llegó bien","reads":[{"do":"task","what":"Pregunta a Meera si llegó bien"},{"do":"cannot","what":"message"}],"acts":[{"do":"task","what":"Pregunta a Meera"}]}

@@ -142,14 +142,15 @@ export class Mask {
     // A sentence about a password: a word nobody here knows may be the one. It goes as a name goes, and comes back.
     for (const x of strange(out).reverse()) { const w = out.slice(x.at, x.to), low = bare(w); if (this.find(w) || BRANDS.has(low) || PLACES.has(low) || KIN.has(low) || COMMON.has(low) || GIVEN.has(low)) continue; out = out.slice(0, x.at) + hold(this.token('N', w)) + out.slice(x.to); }
     // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
-    const sent = this.names(out, guess).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
+    // Numbers once more: a word that said what one is may have been a name, and has gone.
+    const sent = this.unknown(this.names(out, guess), hold, strictly(text)).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
     for (const m of sent.matchAll(TOKEN)) { const before = sent[m.index - 1] ?? ''; if (/[A-Za-z_]/.test(before)) this.joined.add(before + m[0]); }
     return sent;
   }
 
   /** Every number that nobody can say what it is, and whatever looks like a password. It comes back in the answer, so the sentence is filed as it was said. */
   private unknown(text: string, hold: (t: string) => string, strict: 'code' | 'paper' | ''): string {
-    let out = '', at = 0; const line = text; for (const o of odd(ours(ascii(text)), strict)) { out += text.slice(at, o.at) + this.number(text.slice(o.at, o.to), `${line}|${o.at}`, hold); at = o.to; } text = out + text.slice(at);
+    let out = '', at = 0; const line = text; for (const o of odd(ascii(ours(text)), strict)) { out += text.slice(at, o.at) + this.number(text.slice(o.at, o.to), `${line}|${o.at}`, hold); at = o.to; } text = out + text.slice(at);
     return text.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]+/gu, (m, at: number) => { const s = m.replace(/[.,!?;:]+$/, ''); return MARKED.test(s) && looksTyped(s) ? this.number(s, `${line}|${at}`, hold) + m.slice(s.length) : m; });
   }
 
@@ -166,7 +167,8 @@ export class Mask {
     return swap(text, ascii(text), RUN, (run, at) => {
       const money = /^\d+(?:\.\d{1,2})?$/.test(ascii(run)) && (/(?:₹|\brs\.?|\binr|€|£|\$)\s*$/i.test(text.slice(0, at)) || /^\s*(?:rupees|rs|inr|euros?|pounds|dollars)\b/i.test(text.slice(at + run.length))), parts = pieces(run);
       if (money) return hold(this.token('AMOUNT', run)); if (!parts) return hold(this.token(callable(ascii(run), text[at - 1]) ? 'PHONE' : 'ACCOUNT', run));
-      let out = '', said = '', worded = ''; const close = () => { if (worded) { this.worded.set(worded, said); out += worded; said = worded = ''; } };
+      // What we write in the place of a date is held, so that no later rule takes a piece out of our own words.
+      let out = '', said = '', worded = ''; const close = () => { if (worded) { this.worded.set(worded, said); out += hold(worded); said = worded = ''; } };
       parts.forEach((p, i) => {
         const typed = run.slice(p.at, p.to), joins = p.kind === 'gap' && (parts[i - 1]?.kind === 'when' || parts[i + 1]?.kind === 'when');
         if (p.kind === 'when' || joins) { said += typed; worded += joins && parts[i - 1]?.kind !== 'when' ? ' and ' : p.plain; } else { close(); out += p.kind === 'sum' ? hold(this.token('AMOUNT', typed)) : typed; }
@@ -261,7 +263,7 @@ const whole = (s: string) => new RegExp(`(?<![\\p{L}\\p{M}])${s.replace(/[.*+?^$
 /** The last gate, run on the finished request. A fault in a rule above, or a field somebody forgot to mask, must not be able to send. */
 export function leaks(request: string, known: Known): string[] {
   const found: string[] = sealed(request).map((h) => h.kind); known = hideable(known);
-  for (const line of request.split('\n')) if (odd(ours(ascii(line))).length) found.push('number');                                                              // whatever field it stands in
+  for (const line of request.split('\n')) if (odd(ascii(ours(line))).length) found.push('number');                                                              // whatever field it stands in
   if (ascii(request.replace(TOKEN, 'x')).search(RUN) >= 0 || spelled(request).some(long)) found.push('number');                                                // asks nothing of the patterns above, so their holes are not its holes
   for (const [kind, re] of PATTERNS) if (!['REF', 'BIRTH', 'ADDRESS'].includes(kind) && ascii(request).search(re) >= 0) found.push(kind.toLowerCase());
   for (const p of known.people) for (const n of [p.name, ...(p.also ?? [])]) if (whole(n).test(request)) found.push('person');

@@ -16,6 +16,7 @@ export interface Me extends Known {
   hours: string;                 // "Monday to Friday 10:00 to 19:00"
   rules: string[];               // what they put first. Goes to `weigh` only
   open: Named[];                 // open tasks, events and rhythms
+  medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
   last?: Named & { text: string };   // what the last sentence changed, and how it was confirmed
   here?: Named;                  // the record on the screen it was said on
   asked?: Pending;               // the last turn asked for one missing thing
@@ -25,6 +26,8 @@ export interface Me extends Known {
 }
 /** `outside`: somebody else wrote the name, as in a meeting from a calendar. It is shown, and never sent along with the next sentence. */
 export interface Named { id: Id; name: string; note?: string; outside?: true }           // note tells two of the same name apart: "Saturday"
+/** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
+export interface Medicine extends Named { daily?: true; over?: true }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. */
 export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { need: 'what'; said: string };
 
@@ -55,7 +58,8 @@ export interface Hands {
   step(a: Partial<Answer>): void;                                                         // figures first, words later
 }
 
-export interface Option { key: string; label: string; deeds?: Deed[]; pending?: Pending }  // neither: nothing changes
+/** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
+export interface Option { key: string; label: string; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true }
 export interface Answer {
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;

@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, digitsOf, type Effect, type Future, type Happening, type Id, isMoney, isNight, planWeek, type Rec, span, type Thing, wall } from '@vidura/core';
+import { addDays, canon, type Day, digitsOf, doseName, type Effect, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent } from './answers/rows.ts';
@@ -31,7 +31,7 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   // Nothing can be done in the future. What was planned for a later day is done now, and that day stays in `slot`, so that a rhythm does not ask for it again.
   const early = (x: Happening) => x.when.day > c.today ? { slot: x.slot ?? x.when.day, when: { day: c.today, start, ...(x.when.minutes ? { minutes: x.when.minutes } : {}) } } : undefined;
   // Something that repeats, or was read from a calendar. Before its hour it happened now; a medicine is taken when it is ticked, whatever the hour.
-  const dose = c.s.find(t?.serves)?.line?.unit === 'dose' && h?.when.day === c.today;
+  const dose = !!h && isDose(c.s, h) && h.when.day === c.today;
   if (h && t?.role !== 'task') return [done ? { ...h, state: 'done', ...early(h) ?? (h.when.start && (h.when.start > start || dose) ? { when: { ...h.when, start } } : {}) } : unticked(c, h)];
   if (!t) return [];
   if (!done) { const { closed: _, ...open } = t; const did = c.s.touching(t.id).filter((x) => x.thing === t.id && x.act === 'do' && x.state === 'done').at(-1); return [{ ...open, state: 'open' }, ...(did ? [{ ...unticked(c, did), effects: t.does ? [] : did.effects }] : [])]; }
@@ -47,6 +47,8 @@ export function moved(c: Ctx, id: Id, day: Day | null, clock?: string): (Rec | {
   if (day === null) return !from ? [] : [c.s.find(from.thing)?.role === 'rhythm' ? { ...from, state: 'skipped' } : { id: from.id, gone: true }];
   const minutes = from?.when.minutes ?? of?.minutes, at = clock ?? from?.when.start?.slice(11), when = { day, ...(at ? { start: wall(day, at) } : {}), ...(minutes ? { minutes } : {}), ...(from?.when.zone ? { zone: from.when.zone } : {}) };
   if (from?.state === 'done' && day > c.today) return [];                       // what has happened did not happen tomorrow
+  // A dose put on a day that has its own would be one left out and one doubled. Vidura does neither.
+  if (from?.slot && day !== from.when.day && isDose(c.s, from) && c.s.between(day, day).some((x) => x.id !== from.id && x.act === 'do' && isDose(c.s, x) && sameDose(doseName(c.s, x), doseName(c.s, from)))) return [];
   if (from) return [{ ...from, when, moves: [...(from.moves ?? []), { from: from.when, at: c.now, by: c.w.me }] }];
   return of?.role === 'task' ? [{ id: `plan:${of.id}`, act: 'do', by: c.w.me, via: 'said', thing: of.id, state: 'planned', effects: [], when }] : [];
 }
@@ -76,17 +78,23 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
       return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing];
     }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
-    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent; return [next];
+    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent;
+    return isDose(c.s, t) && next.name !== t.name ? renamed(c, next, t) : [next];
   }
   if (!h || (day && day > c.today && h.state === 'done') || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
   const { minutes, ...words } = plain as { minutes?: number; text?: string }; let effects = amount === undefined ? h.effects : withAmount(h.effects, amount); if (!effects) return undefined;
   if (into) { const from = spent(h)?.into; if (!from) return undefined; effects = effects.map((e) => e.thing === from ? { ...e, thing: into } : e); }
   const at = h.when.start?.slice(11); return [{ ...h, ...words, effects, when: { ...h.when, ...(day ? { day, ...(at ? { start: wall(day, at) } : {}) } : {}), ...(minutes ? { minutes } : {}) } }];
 }
+/** A medicine is a line and its hours, and all of them carry one name: under another name on one of them, "did I take it?" and the ring would speak of two things. */
+function renamed(c: Ctx, next: Thing, was: Thing): Thing[] {
+  const name = next.name.trim(), same = [...c.s.things()].filter((t) => t.id !== was.id && t.state !== 'dropped' && isDose(c.s, t) && (t.serves === was.id || t.id === was.serves || (!!was.serves && t.serves === was.serves) || sameDose(t.name, was.name)));
+  return [{ ...next, name }, ...same.map((t) => ({ ...t, name }))];
+}
 /** What a day can lose. A medicine never goes with the rest, money that is due is still due, and what is over or belongs to somebody else is left alone. */
 function clearable(c: Ctx, h: Happening): boolean {
   const t = c.s.find(h.thing), x = span(h.when, c.w.zone);
-  return h.act === 'do' && h.state === 'planned' && !(x && x[1] <= c.w.now) && !h.effects.some((e) => e.kind === 'moves') && !isNight(c.s, h) && c.s.find(t?.serves)?.line?.unit !== 'dose' && (t?.holder === undefined || t.holder === c.w.me);
+  return h.act === 'do' && h.state === 'planned' && !(x && x[1] <= c.w.now) && !h.effects.some((e) => e.kind === 'moves') && !isNight(c.s, h) && !isDose(c.s, h) && (t?.holder === undefined || t.holder === c.w.me);
 }
 /** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. With something known goes what it had replaced, which said the same less well.
  *  Money that moved stays, or an account would no longer add up. A sentence whose answer only used the thing stays too: those are the person's words. */
@@ -95,7 +103,12 @@ export function forget(c: Ctx, ids: Id[]): void {
   const went = ids.some((id) => { const r = c.s.get(id); return !!r && !('role' in r) && !!(r.reply as { sent?: unknown[] } | undefined)?.sent?.length; });
   c.s.forget(ids, c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
 }
-export const goesWith = (c: Ctx, id: Id): Id[] => c.s.find(id) ? [...replacedBy(c, id), ...(c.s.find(id)!.role === 'note' ? c.s.things('file').filter((t) => t.parent === id).map((t) => t.id) : []), ...c.s.touching(id).filter((h) => !(h.act === 'said' && h.thing !== id) && !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id)] : [];
+export const goesWith = (c: Ctx, id: Id): Id[] => {
+  // A medicine that is forgotten takes its hours with it, or it would go on ringing without a name. Forgetting anything else never touches one.
+  const t = c.s.find(id), hours = t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : [];
+  return t ? [...new Set([...hours, ...[id, ...hours].flatMap((x) => around(c, x))])].filter((x) => x !== id) : [];
+};
+const around = (c: Ctx, id: Id): Id[] => c.s.find(id) ? [...replacedBy(c, id), ...(c.s.find(id)!.role === 'note' ? c.s.things('file').filter((t) => t.parent === id).map((t) => t.id) : []), ...c.s.touching(id).filter((h) => !(h.act === 'said' && h.thing !== id) && !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id)] : [];
 function replacedBy(c: Ctx, id: Id): Id[] { const out: Id[] = []; for (let t = c.s.find(id); t?.role === 'known' && t.replaces && !out.includes(t.replaces); t = c.s.find(t.replaces)) out.push(t.replaces); return out.filter((x) => c.s.find(x)?.role === 'known'); }
 
 const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.log].filter(([k]) => k === change || k.startsWith(`${change}|`)); return !all.length || all.some(([, x]) => x.old || x.forget); };

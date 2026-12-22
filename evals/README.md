@@ -17,7 +17,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/recorded/` | Saved answers, so that CI can score them without a key |
 | `assistant/voice.mjs` | What code can check about the voice of a line |
 | `care/` | Sentences that speak of danger, and everyday ones that only sound like it. `cases` and `second` say it plainly. `doubt` and `third` say it sideways |
-| `guard/` | What Vidura is not for, and ordinary life that only looks like it: 370 and 510 sentences in four sets, written by a model that had not seen the code, and `plain` with 292 ordinary ones by the one who had. Both kinds of mistake are printed side by side |
+| `guard/` | What Vidura is not for, and ordinary life that only looks like it: 370 and 510 sentences in four sets, written by a model that had not seen the code, and `plain` with 315 ordinary ones by the one who had. Both kinds of mistake are printed side by side |
 | `masking/` | Lines with the exact words that must not leave the phone |
 
 ## Running
@@ -152,7 +152,7 @@ This round cost 1.42 dollars, by the ledger. The key was only ever loaded into t
 
 ## Results of the third voice round, 22 December 2026
 
-Two blind readers marked three model settings on the second release set. The lead then chose Sonnet 5.6 for reading (low effort) and for words (medium). The reasons, the wait and the monthly cost are in [decision 041](../docs/decisions/041-sonnet-reads.md). This round mended what the readers marked, mostly in code. **No person has marked the new answers.**
+Two blind readers marked three model settings on the second release set. The lead then chose Sonnet 5.6 for reading (low effort) and for words (medium). The reasons and the wait are in [decision 041](../docs/decisions/041-sonnet-reads.md). This round mended what the readers marked, mostly in code. **No person has marked the new answers.**
 
 | | Right | Keep the rules of the voice |
 | --- | --- | --- |

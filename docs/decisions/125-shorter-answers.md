@@ -37,6 +37,8 @@ Seen this way the two forms are half a sentence in 453 apart. (This supposes tha
 | Readers | No words of Vidura's change |
 | The unseen set | Not asked. It stays shut until the rest is met |
 
+**With everybody's work in it** (`trial/next` 22 December), the same answers scored again: -0.1 points (-0.8 to +0.8). One strict sentence, q40, is then counted against every form in every round, because its key still forbids what the lead has since allowed. V4 changes the key.
+
 ## What it needs
 
 1. **V4:** both sums held by code, for today's form as well: a sum that comes later is not owed in the unit of the first one ("8k ... 22 more" is asked about), and what somebody else paid and shares is not spent by this person.

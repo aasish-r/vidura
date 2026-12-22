@@ -115,7 +115,7 @@ export function keysOf(o: KeysOf) {
         return { ok: true, paper, ...(opens(v, account.holders.find((h) => h.unsure)?.id) ? {} : { line: L.keys.withoutSealed }) };
       }
       case 'wait': case 'stop': {
-        await (s.step === 'wait' ? account.askPaper() : account.stopPaper()); o.changed('ring'); void v.go();
+        const stopped = s.step === 'wait' ? await account.askPaper() : await account.stopPaper(); o.changed('ring'); void v.go(); if (stopped === false) return { ok: false, line: L.keys.madeAlready };
         return { ok: true, line: s.step === 'stop' ? L.keys.stoppedIt : L.keys.waits };
       }
       case 'renew': { try { await account.renew(true); } finally { shut(v); } o.changed('joined'); await v.go(); return { ok: true, line: L.keys.renewed }; }

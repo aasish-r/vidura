@@ -473,7 +473,13 @@ export class Account {
     await this.#change((v) => { v.ask(); }, null);
   }
   /** On any device, and with no lock: this only keeps somebody out. */
-  async stopPaper(): Promise<void> { await this.refresh(); await this.#change((v) => { v.stop(); }, null); }
+  /** false: the key had been made before the stop arrived. Then it is among the holders, and has to be taken out like any other. The server puts the two in
+   *  one order, and what is answered here is read from its ring and not from what was sent. */
+  async stopPaper(): Promise<boolean> {
+    const n = this.#lock.ring.told.findLast((t) => t.did === 'ask')?.n ?? Infinity;
+    await this.refresh(); await this.#change((v) => { v.stop(); }, null);
+    return !this.#lock.ring.told.some((t) => t.waited && t.n > n);
+  }
   /** The person has the paper key on paper. Written here first, so that it is done with the next round if there is no connection now. */
   async wroteDown(id = this.#fresh?.id ?? this.#lock.ring.unsure[0]): Promise<void> {
     if (!id) return;

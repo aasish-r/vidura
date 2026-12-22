@@ -191,6 +191,14 @@ test('somebody at an open browser: with the sheet closed no key is made and nobo
   await goes(page, '#/notes'); await goes(page, '#/recovery'); await expect(says(page, /^A new key on paper was asked for/)).toHaveCount(0, SLOW);
   await sheet(page, 'open'); await button(page, 'Show my key').click(); await expect(page.locator('[data-paper]')).toBeVisible(SLOW);
 });
+test('a stop that came while the line of the other device was down is heard when the line is back, and the words stand only once the server has it', async ({ context }) => {
+  const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const one = await context.newPage(), last = async () => (await world<string[][]>('changes'))[0]?.at(-1); await one.goto(at(ONE)); await sheet(page, 'closed');
+  await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await button(page, 'I have neither. Ask for a new key').click(); await expect(says(page, /^A new key on paper was asked for on this device/)).toBeVisible(SLOW); await expect(button(one, 'Stop it')).toBeVisible(SLOW); expect(await last()).toMatch(/:ask$/);
+  // Without a connection nothing is stopped, and that is what stands there.
+  await world('cut', `${ONE}`); await button(one, 'Stop it').click(); await expect(says(one, 'That needs a connection. Nothing was changed.')).toBeVisible(SLOW); await expect(says(one, /^A new key on paper was asked for/)).toBeVisible(); await world('mend', `${ONE}`);
+  await page.waitForTimeout(3000); await world('cut', `${TWO}`); await button(one, 'Stop it').click(); await expect(says(one, /^A new key on paper was asked for/)).toHaveCount(0, SLOW); expect(await last()).toMatch(/:stop$/);
+  await world('mend', `${TWO}`); await expect(says(page, /^A new key on paper was asked for/)).toHaveCount(0, SLOW); await expect(page.locator('[data-paper]')).toHaveCount(0);
+});
 test('a new key on paper: it is in the list and in the bell of the other device before anybody confirms it, the old one works meanwhile, and it can be closed there', async ({ context }) => {
   const page = await withFinger(context); await begun(page); const old = await paperKey(page); await goes(page, '#/recovery'); await button(page, 'Make a new key').click(); await typeKey(page, old); await expect(page.locator('[data-paper]')).toBeVisible(SLOW); const fresh = (await page.locator('[data-paper]').textContent())!; expect(fresh).not.toBe(old);
   const other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await typeKey(other, old); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW); await goes(other, '#/devices'); await expect(other.getByText(/^Not confirmed yet\. Since today\. It ends tomorrow at \d/)).toBeVisible(SLOW);

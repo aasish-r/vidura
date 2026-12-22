@@ -402,7 +402,8 @@ export class Vault extends DurableObject<Env> {
       const s = 'waiting' in (ws.deserializeAttachment() as Line) && typeof data === 'string' ? sessionOf(idKey(this.env), data) : null;
       if (!s) throw new Status(401);
       ws.serializeAttachment({ member: this.who(buf(s.keep)).member.id } satisfies Line);
-      ws.send(encode({ head: this.head() }));
+      // What changed while no line was open is not told again, so the first word on each line says where both stand.
+      ws.send(encode({ head: this.head(), ring: this.ring(0)!.n }));
     } catch { ws.close(4001, 'signed out'); }
   }
   override webSocketClose(ws: WebSocket): void { ws.close(); }

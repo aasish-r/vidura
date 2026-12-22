@@ -162,3 +162,17 @@ test('a device whose clock is a day wrong, either way: its changes carry the hou
     await a.askPaper(); assert.ok(Math.abs(a.asked!.from - t.time - 3 * DAY) <= 900_000); t.time += 2 * DAY + DAY / 2; await assert.rejects(a.newPaper(), Shut); t.time += DAY; await a.newPaper(); await a.wroteDown(); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false);
   }
 });
+test('a key that is made at the moment it is stopped: one of the two stands, on the server and in what each device says', async () => {
+  let made = 0, stopped = 0;
+  for (let i = 0; i < 12; i++) {
+    const { t, a, other } = await scene(true, true); await a.askPaper(); await other.refresh(); t.time += 3 * DAY + 900_000; await a.refresh(); await other.refresh();
+    const pause = (n: number) => new Promise((r) => { setTimeout(r, n); }), [key, stop] = await Promise.all([a.newPaper().then(() => true, () => false), pause([0, 5, 15, 25, 40, 80][i % 6]).then(() => other.stopPaper())]);
+    const there = [...t.rings.vault.ring!.members.values()].filter((m) => m.kind === 'paper' && t.rings.vault.ring!.unsure.includes(m.id) && t.rings.vault.ring!.since.get(m.id)! * 900_000 > t.time - DAY).length === 1;
+    assert.deepEqual([key, stop], [there, !there], `round ${i}`); if (there) made++; else stopped++; await a.refresh(); assert.equal(a.asked, undefined); await assert.rejects(a.newPaper(), Shut);
+  }
+  assert.ok(made > 0 && stopped > 0, `${made} made, ${stopped} stopped: this proves little about the other order`);
+});
+test('what changed while the line to a device was down is heard with the first word on the next line', async () => {
+  const { a, other } = await scene(true, true), heard: (number | undefined)[] = []; await other.refresh(); let hush = other.listen((_, ring) => { heard.push(ring); }); await a.askPaper(); assert.equal(heard.at(-1), a.lock.ring.n); hush();
+  await a.stopPaper(); assert.notEqual(heard.at(-1), a.lock.ring.n); hush = other.listen((_, ring) => { heard.push(ring); }); await new Promise((r) => { setImmediate(r); }); assert.equal(heard.at(-1), a.lock.ring.n); assert.ok(a.lock.ring.n > other.lock.ring.n); hush();
+});

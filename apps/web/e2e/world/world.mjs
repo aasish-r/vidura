@@ -3,8 +3,9 @@
 //   4180: for the test itself: invites, what the model was sent, taking the connection away, putting the server back
 //   4181, 4182, 4183: the same service through three doors. A browser keeps the records of each apart, so each is a device of its own, and
 //   a passkey made at one works at the others, because a passkey belongs to a name and not to a port.
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import http from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -77,7 +78,17 @@ for (const door of DOORS) net.createServer((c) => {
   all.add(end); for (const s of [c, on]) { s.on('error', end); s.on('close', end); } c.pipe(on); on.pipe(c);
 }).listen(door, '127.0.0.1');
 
+/** The kinds of the newest changes to the ring of whoever changed it last, as they lie in the server's own tables. */
+const changesOf = (dir) => {
+  let best = [];
+  for (const f of readdirSync(dir, { recursive: true }).map(String).filter((x) => x.endsWith('.sqlite'))) {
+    let db; const own = mkdtempSync(path.join(tmpdir(), 'ring-')); try { for (const e of ['', '-wal']) if (existsSync(path.join(dir, f + e))) cpSync(path.join(dir, f + e), path.join(own, `x${e}`)); db = new DatabaseSync(path.join(own, 'x')); if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'ring'").get()) continue;
+      const got = db.prepare('SELECT id, body FROM ring WHERE id < 1000000 ORDER BY id').all().map((r) => { const o = JSON.parse(Buffer.from(r.body).toString()); return `${r.id}:${o.kind}`; }), at = statSync(path.join(dir, f)).mtimeMs; best.push([at, got]); } catch { /* not a vault */ } finally { db?.close(); rmSync(own, { recursive: true, force: true }); }
+  }
+  return best.sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, g]) => g.slice(-6));
+};
 const controls = {
+  changes: () => changesOf(kept),
   async invite() {
     const r = await fetch(`http://127.0.0.1:${INSIDE}/v1/invites`, { method: 'POST', headers: { 'x-owner': OWNER }, body: encode({ count: 1, days: 1 }) });
     return decode(new Uint8Array(await r.arrayBuffer())).codes[0];

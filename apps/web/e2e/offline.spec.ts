@@ -51,7 +51,8 @@ test('the two fonts of the first words are asked for by the page itself, once', 
   const s = await site(path.resolve(import.meta.dirname, '../dist')), fonts = () => s.asked.filter((f) => /-basic-.*woff2$/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.woff2/g, '')).sort(), said: string[] = [];
   page.on('console', (m) => { if (/preload/.test(m.text())) said.push(m.text()); });
   try {
-    const go = s.hold(/assets\/worker-/); await page.goto(s.at); await expect(bar(page)).toBeVisible(); await expect.poll(fonts).toEqual(['inter-basic', 'newsreader-italic-basic']); expect(s.asked.filter((f) => f.includes('-wide-'))).toEqual([]);
+    const go = s.hold(/assets\/worker-/); await page.goto(s.at); await expect(page.locator('main.opening')).toBeAttached(); await expect.poll(fonts).toEqual(['inter-basic', 'newsreader-italic-basic']); expect(s.asked.filter((f) => f.includes('-wide-'))).toEqual([]);
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /-basic-.*woff2$/.test(r.name)).map((r) => (r as PerformanceResourceTiming).initiatorType)), 'by the page, and not first by a word that is drawn').toEqual(['link', 'link']);
     go(); await expect(page.locator('.first .voice-first')).toBeVisible(); await page.waitForTimeout(4000);
     expect(said, 'a font that was fetched and not used').toEqual([]); expect(fonts(), 'fetched once, though used in many places').toEqual(['inter-basic', 'newsreader-italic-basic']);
   } finally { await s.close(); }
@@ -105,9 +106,9 @@ test.describe('a new version', () => {
     const s = await site(dist), old = await context.newPage(), before = only(dist, next), after = only(next, dist);
     try {
       await begun(old, s.at); await old.goto(`${s.at}/#/tasks/personal`); await old.reload(); await expect(ladder(old)).toBeVisible();
-      const beside = await context.newPage(); await beside.goto(`${s.at}/#/notes`); await beside.evaluate(() => { document.title = 'still here'; });
+      const beside = await context.newPage(); await beside.goto(`${s.at}/#/notes`); await beside.evaluate(() => { document.title = 'still here'; }); await expect(old.getByText('Moving here from your other window.')).toBeVisible({ timeout: 20_000 });
       // Half a sentence in the old window. Then a window of a later version takes the records and changes them, and the old one asks for them again.
-      await bar(old).fill('Ask Amma about the'); s.put(next);
+      await front(old); await bar(old).fill('Ask Amma about the'); s.put(next);
       const fresh = await context.newPage(); await fresh.goto(`${s.at}/fresh#/tasks/personal`); await expect(ladder(fresh)).toBeVisible({ timeout: 20_000 });
       await front(old);
       const line = old.getByRole('heading', { name: 'A newer Vidura wrote these records.', exact: false }); await expect(line).toBeVisible({ timeout: 20_000 });

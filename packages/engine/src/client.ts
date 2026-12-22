@@ -4,6 +4,14 @@ import { faultIn } from './fault.ts';
 import { type Ask, CHANNEL, connect, nothingYet, type Port, type Shell, type Start, type Tell, WINDOWS, type Word } from './wire.ts';
 
 export type { Start } from './wire.ts';
+/** Has this browser held records before? Read from what lies beside them (`browser.ts`), without the worker. "Forget everything" takes that word away too. */
+export const heldBefore = () => new Promise<boolean>((yes) => {
+  const no = () => { yes(false); };
+  try {
+    const r = indexedDB.open('vidura', 1); r.onerror = no; r.onupgradeneeded = () => { r.transaction!.abort(); };      // nothing is made here only by looking
+    r.onsuccess = () => { const db = r.result, had = db.transaction('beside').objectStore('beside').get('had'); had.onsuccess = () => { db.close(); yes(!!had.result); }; had.onerror = () => { db.close(); no(); }; };
+  } catch { no(); }
+});
 /** What the page does when everything is forgotten, here or in another window. `letGo`: put away nothing more, and drop what is held in memory and beside the records. `gone`: no window holds anything any more, and `line` says so. `back`: this browser would not let go of the records, so all goes on as before. */
 export interface Forgetting { letGo(): Promise<unknown>; gone(line: string): void; back(): void }
 

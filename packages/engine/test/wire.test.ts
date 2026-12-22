@@ -39,6 +39,17 @@ test('what is asked before the database is open is answered when it is; a change
   s.attach(demoEngine()); assert.equal((await early).counts.work, 4); await rest(); assert.equal(draws, 1);
   s.detach(); const held = client.run({ do: 'tick', id: 'review1', done: true }); await rest(); s.attach(demoEngine()); assert.ok((await held).ok); await rest(); assert.equal(draws, 2, 'the same day after the move, then the tick'); stop(); close();
 });
+test('today goes along with the first look: drawn at once for whoever asks, before or after, and once; when the engine is there only it says the day', async () => {
+  for (const early of [true, false]) {
+    const { s, client, close } = pair(), e = demoEngine(), day = await e.once('day', { day: TODAY }), drawn: string[] = [], other: string[] = []; let worked = 0;
+    const watch = () => client.watch('day', { day: TODAY }, (out) => { drawn.push(canon(out)); }); client.status(() => {}); if (early) watch(); await rest();
+    s.look(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { dayAt: TODAY }), async (d) => { worked++; return d === TODAY ? day : { other: d }; }); await rest(); assert.equal(worked, 1, 'worked out before anybody asked');
+    if (!early) watch(); await rest(); assert.deepEqual(drawn, [canon(day)], `asked ${early ? 'before' : 'after'}`); assert.equal(worked, 1, 'and only once');
+    client.watch('day', { day: '2026-12-18' }, (out) => { other.push(canon(out)); }); await rest(); assert.deepEqual(other, [canon({ other: '2026-12-18' })], 'another day is asked for as before');
+    await e.run({ do: 'tick', id: 'electricity', done: true }); s.attach(e); await until(() => drawn.length > 1); assert.equal(drawn[1], canon(await e.once('day', { day: TODAY })));
+    const again: string[] = []; client.watch('day', { day: TODAY }, (out) => { again.push(canon(out)); }); await until(() => again.length > 0); await rest(); assert.deepEqual(again, [drawn[1]], 'what was sent along is not shown any more'); close();
+  }
+});
 test('a worker that never spoke did not load: the page is told, and nothing waits for ever. One that spoke is not called broken', async () => {
   const { s, client, close } = pair(), troubles: unknown[] = []; client.status((x) => troubles.push(x.trouble)); const asked = assert.rejects(client.once('tasks', { side: 'work' }), /NotOpen/); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); await asked; assert.deepEqual(troubles, ['broken']); await assert.rejects(client.run(DO[0]), /NotOpen/, 'nor what is asked later'); const later: unknown[] = []; client.status((x) => later.push(x.trouble)); assert.deepEqual(later, ['broken'], 'and who comes late is told');
   s.attach(demoEngine()); await until(() => troubles.length > 1); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); assert.deepEqual(troubles, ['broken', undefined]); close();

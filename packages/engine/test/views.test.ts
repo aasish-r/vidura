@@ -73,3 +73,23 @@ test('what does not fit into the week comes with two ways, and leaving it is a r
   await e.run({ do: 'undo', change: next.change! }); assert.ok((await e.run({ do: 'undo', change: left.change! })).ok); assert.deepEqual((await at()).out.map((x) => x.row.id), [o.row.id]);
   assert.equal((await e.run({ do: 'answer', id: o.row.id, key: 'leave:2026-12-01' })).ok, false, 'an old card puts nothing off into the past');
 });
+test('what is there every day of a week steps back; where it moved, or meets something, it does not', async () => {
+  const e = demoEngine(), week = (day = '2026-12-23') => e.once('week', { day }), of = async (name: string, day?: string) => (await week(day)).days.map((d) => d.blocks.filter((b) => b.name === name).map((b) => !!b.daily)).flat();
+  assert.deepEqual(await of('Wind down'), Array(7).fill(true)); assert.deepEqual(await of('Dinner'), [true, false, true, true, false, true, true], 'on Tuesday and Friday it is later'); assert.ok(!(await of('Run')).includes(true)); assert.ok(!(await of('Work')).includes(true), 'five days are not every day');
+  const wed = (await week()).days[2].blocks.find((b) => b.name === 'Wind down')!; assert.ok((await e.run({ do: 'move', id: wed.id, day: '2026-12-23', at: '21:30' })).ok); assert.deepEqual(await of('Wind down'), [true, true, false, true, true, true, true]);
+  const thu = (await week()).days[3].blocks.find((b) => b.name === 'Dinner')!; assert.ok((await e.run({ do: 'move', id: 'review1', day: '2026-12-24', at: '19:30' })).ok); assert.equal((await week()).days[3].blocks.find((b) => b.id === thu.id)?.daily, undefined, 'it meets the review');
+});
+test('what you said: what became something is marked, and her own words stand out; two sentences have a stop between them', async () => {
+  const e = demoEngine({ at: Date.parse('2026-12-18T07:10+05:30') }), w = await e.once('words', { day: TODAY }); assert.ok(w.rows.length);
+  for (const r of w.rows) assert.equal(!!r.strong, r.note === 'Your words, kept', r.name); assert.ok(w.rows.filter((r) => !r.strong).every((r) => r.tone === 'plan'));
+  const { stopped } = await import('../src/answers/said.ts'); assert.equal(['From your note “A”', 'Before that: B'].map(stopped).join(' '), 'From your note “A”. Before that: B'); assert.equal(['You said so.', 'Before that: B'].map(stopped).join(' '), 'You said so. Before that: B');
+});
+test('the button of a choice says what else it does: one thing by its name, more by their number, and never more than a line', async () => {
+  const { futureCard } = await import('../src/answers/futures.ts'), c = demoEngine().ctx(), w = (d: string) => ({ day: d, start: `${d}T10:00` }), f = (...names: string[]) => ({ label: 'Go', does: [], costs: names.map((name, i) => ({ k: 'moved' as const, id: `x${i}`, name, from: w('2026-12-18'), to: w('2026-12-19') })), lines: [], fits: true, ask: [], tell: [], proven: true });
+  for (const [names, button] of [[[], 'Go'], [['Review: Q4 plan'], 'Go, and move the review'], [['Guitar'], 'Go, and move guitar'], [['Asha at noon'], 'Go, and move Asha at noon'], [['Call Amma'], 'Go, and move one thing'], [['Shortlist the three flats near the lake'], 'Go, and move one thing'], [['Dinner', 'Guitar'], 'Go, and move two things'], [['a', 'b', 'c'], 'Go, and move three things']] as const) assert.equal(futureCard(c, f(...names), 'yes', { button: 'Go' }).button, button);
+  assert.equal(futureCard(c, f('Guitar'), 'way:0', { button: 'Renew' }).button, 'Renew'); assert.equal(futureCard(c, f('Guitar'), 'yes', { button: 'Move it' }).button, 'Move it');
+});
+test('what the phone reads, seen on another device: who reads it and when something new came, and "On" only where it can be read', async () => {
+  const seen = (await demoEngine().once('reads', {})).rows; assert.match(seen.find((x) => x.source === 'health')!.note, /^Read by your phone\. The newest came /); for (const x of seen.filter((y) => !y.can)) assert.notEqual(x.right, 'On', x.source);
+  const none = await createEngine({ clock: () => Date.UTC(2026, 11, 17, 11), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }).once('reads', {}); assert.ok(none.rows.filter((x) => x.source !== 'files').every((x) => x.note === 'Only the phone app can read this' && !x.right));
+});

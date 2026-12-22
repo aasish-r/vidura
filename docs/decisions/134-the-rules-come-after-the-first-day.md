@@ -38,6 +38,26 @@ Most of what was left was one flag. With `i` and `u` together a browser works ou
 
 **"The first day after years away" says something else than its name.** It is measured in a browser that never opened the app before. The same build needs 1,512 ms for a life used every day and 1,597 for one left for years, both in such a browser. Old values are now taken off the disk after the first day stands there and not while a sentence is read, and a minute after the opening at the latest, whoever is speaking. **The promise does not wait for that:** what a person may see of the history (`History` in `packages/core/src/store.ts`) holds no value that is older than thirty days, for an undo, a page or an export, whether it still lies on the disk or not. What sends, merges and folds reads the history as it lies there, because two devices whose clocks differ must not work with two of them. **Whose clock:** what is shown goes by the best one there is at the moment. What leaves the disk goes by the server's where there is a vault, and waits for its word. And what this device wrote since it was opened is never old, whatever its clock says.
 
+## The first opening in a new browser (22 December, evening)
+
+The lead asked for 800 ms on a fair machine with 50,000 records, where it was near 1,000. Looked at first, then changed: a trace of one opening, and after each step both versions in turn, each opening on a fresh copy of the same records.
+
+| Step | Middle of five to seven, slowed four times, on one machine about half as fast as the fair one |
+| --- | --- |
+| Before | 1,394 ms (1,361 to 1,455) |
+| The first look only looks | about 175 less |
+| The thread starts before the page's script has been read | about 65 less |
+| Today goes along with the first look | about 30 less |
+| SQLite is made ready beside the thread | about 55 less |
+
+**On GitHub's machine, nearly a fair one (735 ms of 720): 794 ms for the middle of five, 885 for the slowest,** which is 778 and 867 on a fair machine. Five openings of a life used every day took 737 to 793.
+
+- **The largest part was a slip of this very decision.** The day after some years is made by a small engine of its own that holds only the records around today. Nobody had told it that a day is still to be shown, so it fetched the rules at once, in front of the day it was making. That was so at every opening with more than 3,000 records. It answers now and does nothing by itself, and a test counts how often the rules are fetched.
+- **A browser starts a thread only when the page's script takes a break,** and ours draws the whole first page in one go. So a file of half a kilobyte (`apps/web/src/early.ts`) comes before it and asks for the thread, and the page takes one turn's break before it draws. A thread that has not been told to open touches no records.
+- **The page would ask for today a moment later in any case.** The thread works it out before it reads on, and sends it along. It counts once and only until the engine is there.
+- **SQLite's program** was fetched only after the thread had read all of its own code. The page compiles it meanwhile and hands it over. If it cannot, the thread fetches it itself, with three tries.
+- **The price:** the empty page with its bar stands some 40 ms later on that machine, because the thread now has work at the same time.
+
 ## Nothing gets past the rules because they are not there yet
 
 - **There is one way to them,** `read` in `host.ts`. A sentence, a choice and an answer all go through it, and it gives them to nobody before the file is there. So a sentence said early waits. Nothing of it is written down, sent, sealed or answered meanwhile.

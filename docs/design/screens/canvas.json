@@ -614,6 +614,15 @@
    "title": "Start here: every screen",
    "radius": 20,
    "is_interactive": true
+  },
+  "LockOffer.dc.html": {
+   "x": 4790,
+   "y": 9300,
+   "w": 390,
+   "h": 844,
+   "title": "The lock, offered",
+   "radius": 28,
+   "is_interactive": true
   }
  },
  "order": [
@@ -684,7 +693,8 @@
   "WebWeek.dc.html",
   "WebTasks.dc.html",
   "Parts.dc.html",
-  "Map.dc.html"
+  "Map.dc.html",
+  "LockOffer.dc.html"
  ],
  "notes": {
   "t1": {
@@ -1267,6 +1277,13 @@
    "w": 420,
    "fill": "orange",
    "text": "Arjun is Meera's husband. He chose sir. Every frame in this row is his phone except the one marked as Meera's.\n\nSharing means two people's phones must hold a key to the same record, and the server must still see nothing. That has to be designed first, so this row comes after the first release."
+  },
+  "n_LockOffer": {
+   "x": 4790,
+   "y": 10180,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: 23 December. Decision 070 had promised this offer and nobody had built it, so everybody lost everything with their phone. It stands under the first answer in a browser and under the third on a phone, and comes back after a week for as long as one lost device would take everything."
   }
  },
  "designSystems": []

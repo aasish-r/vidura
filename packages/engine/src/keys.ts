@@ -8,7 +8,7 @@ import { L } from './lines.ts';
 import type { Vault } from './vault.ts';
 
 /** What the browser or the phone gave back after a finger, a face or a code. The same shape as in packages/phone. `prf` opens the vault: it is passed on at once and kept nowhere. */
-export interface Touched { credential: Bytes; host: string; vault: Bytes; prf?: { vault: Bytes; sealed: Bytes } }
+export interface Touched { credential: Bytes; host: string; vault: Bytes; stays?: boolean; prf?: { vault: Bytes; sealed: Bytes } }
 export type KeyStep =
   | { step: 'invite'; code: string }                              // from the address of an invite. Without a connection it is kept and used later
   | { step: 'ask' }                                               // what a passkey has to be asked. Ask for it before the tap, because a browser opens its sheet only right after one
@@ -39,6 +39,12 @@ export interface KeyBack {
   ok: boolean; line?: string;
   /** Touch the passkey or type the paper key (`finger`), and then ask again. */
   need?: 'finger';
+  /** The records are here, as far as the server has them. */
+  whole?: true;
+  /** No second device before something besides this one opens the records. */
+  lone?: true;
+  /** The passkey is on this device and nowhere else, so a key on paper is still needed. */
+  stays?: true;
   /** This Vidura is too old for the server, or for what another device wrote. Only a newer one can go on. */
   outdated?: true;
   /** `first`: open the lock with `finger` before a passkey is made, or it would be made for nothing. */
@@ -59,6 +65,8 @@ export interface KeysOf {
   invite: { get(): string | undefined; set(code: string | undefined): void };
   /** This device is in a vault now, or something was let in or taken out. */
   changed(what: 'joined' | 'ring'): void;
+  /** Is this way in on this device and nowhere else, or does its keeper have a second copy? Written down beside its name. */
+  kept(id: Id, stays: boolean): void;
   /** One sealed fact, or all that were sealed apart. undefined: there is none. */
   reveal(kind: string): Promise<Pick<KeyBack, 'value' | 'values' | 'line'> | undefined>;
   /** This one of them is right. false: it is not there, or does not open. */
@@ -95,6 +103,8 @@ export function keysOf(o: KeysOf) {
   /** This device is in. Are the records? If copying stopped on the way, that is what is said, and not that they need a connection. */
   const came = (v: Vault, all: string): string => { const why = v.stopped(); return v.copied() !== undefined ? all : why ? `${L.keys.inside} ${why}` : L.keys.coming; };
 
+  const whole = (v: Vault) => (v.copied() !== undefined && !v.stopped() ? { whole: true as const } : {});
+
   async function begin(code: string): Promise<KeyBack> {
     const v = await o.vault(); if (v.account.vault) { o.invite.set(undefined); return { ok: true }; }
     o.invite.set(code);
@@ -119,7 +129,8 @@ export function keysOf(o: KeysOf) {
       }
       case 'passkey': {
         const made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
-        if (!made) return { ok: false, line: L.keys.noSecret }; o.changed('ring'); void v.go(); return { ok: true, line: opens(v, made.id) ? L.keys.locked : `${L.keys.locked} ${L.keys.withoutSealed}` };
+        if (!made) return { ok: false, line: L.keys.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays !== undefined) o.kept(made.id, stays); void v.go();
+        const line = stays ? L.keys.lockedHere : stays === false ? L.keys.locked : L.keys.lockedSomewhere; return { ok: true, line: opens(v, made.id) ? line : `${line} ${L.keys.withoutSealed}`, ...(stays ? { stays: true as const } : {}) };
       }
       case 'paper': {
         const paper = await account.newPaper(); shut(v); o.changed('ring'); void v.go();
@@ -143,7 +154,7 @@ export function keysOf(o: KeysOf) {
         const inside = s.with ? await account.enterWithPasskey({ create: async () => s.with!, get: async () => s.with! }) : await account.enterWithPaper(s.paper ?? '');
         if (!inside) return { ok: false, line: s.with ? L.keys.noSecret : L.keys.notOurs };
         o.invite.set(undefined); o.changed('joined'); await v.go();
-        return { ok: true, line: came(v, L.keys.back(o.upTo())) };
+        return { ok: true, line: came(v, L.keys.back(o.upTo())), ...whole(v) };
       }
       case 'code': { const secret = b64(newLinkSecret()); return { ok: true, secret, link: `${o.base}/link#${secret}` }; }
       case 'link': {
@@ -154,7 +165,7 @@ export function keysOf(o: KeysOf) {
       }
       case 'yes': {
         const mine = linking; if (!mine?.yes) return { ok: false, line: L.keys.notFound }; await mine.yes(); if (linking === mine) linking = undefined;
-        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined) };
+        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined), ...(mine.side === 'new' ? whole(v) : {}) };
       }
       case 'no': end(); shut(v); return { ok: true, line: L.keys.nothingOpened };
       case 'remove': {
@@ -174,7 +185,7 @@ export function keysOf(o: KeysOf) {
       try { return await step(s); } catch (e) {
         if (e instanceof Shut) return { ok: false, need: 'finger' };
         if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? L.keys.updateApp : L.keys.update, outdated: true };
-        return { ok: false, line: why(e) ?? L.keys.failed };
+        return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}) };
       }
     },
     /** Everything is being forgotten, or the records move to another window. */

@@ -391,7 +391,7 @@ test('whatever can be pressed shows it, and what opens nothing does not', async 
   await presses('#/note/places', ['.chip'], ['a.link-card'], ['.back-bar button']);
   await presses('#/tasks/personal', ['main a.row-in'], ['.group-head a', '::after']);
   await presses('#/known', ['.card.dark']);
-  await open(page, '#/devices');
+  await open(page, '#/sealed');
   expect(await tint(page.locator('div.row-in').first())).toBe('none');
   if (look !== 'light') return;
   await bar(page).click();

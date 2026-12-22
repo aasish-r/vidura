@@ -65,10 +65,12 @@ The card "Now in your Vidura", with where each thing went, and Undo. Then **one*
 | Order | If | Vidura says | Button |
 | --- | --- | --- | --- |
 | 1 | Something has a time | To ring you at eight, I need your phone's leave. | Allow |
-| 2 | The browser may forget, or this is the third thing kept | Lock this with your fingerprint. It then opens on your other devices too, and I never receive the fingerprint. | Lock it |
+| 2 | The browser may forget, or this is the third thing kept. Again after a week, while one lost device would take everything | Lock this with your fingerprint. It can then open on your other devices too, and I never receive the fingerprint. | Lock it |
 | 3 | A connection bears on what was said | Doctor's appointments can come from your calendar. | Connect |
 
 > That is all the setup there is.
+
+This line is said only once something besides this one device opens the records.
 
 If the phone says no to 1: *Then I will not ring. The tablet waits in your day.* It is not asked again unless the person asks for a reminder.
 

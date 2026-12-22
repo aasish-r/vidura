@@ -18,7 +18,7 @@ import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
 import { FirstMinute } from './screens/first/first.tsx';
-import { AskedCard } from './screens/keys/asked.tsx';
+import { AskedCard, CameBack } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
 import { RecoveryScreen } from './screens/keys/recovery.tsx';
@@ -108,7 +108,7 @@ export function App() {
       <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded} onFocusIn={() => { if (open) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><Safe of={at}><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></Safe></section>}
-        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{first ? <Safe key="first"><FirstMinute /></Safe> : <><AskedCard /><Safe key="screen" of={at}><Screen /></Safe></>}</main>
+        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AskedCard /><Safe key="screen" of={at}><Screen /></Safe></>}</main>
       </div>
       <Announcer key="heard" />
       {!wide.value && <SayBar key="bar" />}

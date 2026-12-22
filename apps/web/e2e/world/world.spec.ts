@@ -5,9 +5,10 @@ import path from 'node:path';
 import type { BrowserContext } from '@playwright/test';
 import { expect, type Page, test as base } from '../errors.ts';
 
-const ONE = 4181, TWO = 4182, THREE = 4183, SLOW = { timeout: 60_000 };
+/** WORLD moves all the ports together, so that the parts of this file can run beside each other: `WORLD=4270 … --shard=1/3`. */
+const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, TWO = BASE + 12, THREE = BASE + 13, SLOW = { timeout: 60_000 };
 /** What only the test may do with the server: see world.mjs. */
-const world = async <T>(name: string, more = ''): Promise<T> => { const r = await fetch(`http://localhost:4180/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return (await r.json()) as T; };
+const world = async <T>(name: string, more = ''): Promise<T> => { const r = await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return (await r.json()) as T; };
 
 const test = base.extend<{ quiet: undefined }>({
   /** Playwright's WebKit windows are private ones, which keep nothing. A person's usual window has a folder of its own. */
@@ -53,12 +54,12 @@ async function begun(page: Page) {
   await copied(page);
 }
 /** The other device in the list, once it is there. Under the list stand the other ways in, and before the server has been heard the first row of all is one of those. */
-const otherDevice = (page: Page) => page.locator('section').filter({ has: page.getByRole('heading', { name: 'Devices', exact: true }) }).locator('.list-row a').first();
+const otherDevice = (page: Page) => page.locator('section').filter({ has: page.getByRole('heading', { name: 'Devices', exact: true }) }).locator('.list-row').filter({ hasNotText: 'This one' }).locator('a').first();
 /** She closes the passkey's sheet, or opens it again. */
 const sheet = (page: Page, how: 'closed' | 'open') => page.evaluate((h) => { const k = navigator.credentials as CredentialsContainer & { real?: typeof navigator.credentials.get }; k.real ??= k.get.bind(k); k.get = h === 'closed' ? async () => { throw new DOMException('closed', 'NotAllowedError'); } : k.real; }, how);
 const typeKey = async (page: Page, key: string) => { await page.getByLabel(/our key on paper$/).fill(key); await button(page, 'Open').click(); };
 async function lockIt(page: Page) { await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, 'Locked with your fingerprint')).toBeVisible(); }
-async function comeIn(page: Page, door: number) { await page.goto(at(door, '#/enter')); await button(page, 'Use my passkey').click(); await expect(says(page, /^Back\. Everything is here up to/)).toBeVisible(SLOW); }
+async function comeIn(page: Page, door: number) { await page.goto(at(door, '#/enter')); await button(page, 'Use my fingerprint').click(); await expect(says(page, /^Back\. Everything is here up to/)).toBeVisible(SLOW); }
 /** It counts only once she has said that she has it on paper. */
 async function paperKey(page: Page): Promise<string> { await goes(page, '#/recovery'); await button(page, 'Show my key').click(); await expect(page.locator('[data-paper]')).toBeVisible(); const key = (await page.locator('[data-paper]').textContent())!; await button(page, 'I have written it down').click(); await expect(page.locator('[data-paper]')).toHaveCount(0); return key; }
 
@@ -129,7 +130,7 @@ test('the key on paper: shown once, a wrong one opens nothing, the right one ope
 });
 test('a browser without passkeys says so calmly, and shows the other two ways @anywhere', async ({ context }) => {
   const page = await context.newPage(); await page.addInitScript(() => { delete (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential; });
-  await page.goto(at(THREE, '#/enter')); await expect(says(page, 'This browser cannot open your records with a passkey. The other two ways work.')).toBeVisible(); await expect(button(page, 'Use my passkey')).toHaveCount(0); await expect(page.getByLabel('Your key on paper')).toBeVisible(); await expect(button(page, 'Use a device that is in already')).toBeVisible();
+  await page.goto(at(THREE, '#/enter')); await expect(says(page, 'This browser cannot open your records with a fingerprint. The other two ways work.')).toBeVisible(); await expect(button(page, 'Use my fingerprint')).toHaveCount(0); await expect(page.getByLabel('Your key on paper')).toBeVisible(); await expect(button(page, 'Use a device that is in already')).toBeVisible();
 });
 test('an invite that opens nothing is said, and so is one that is used twice @anywhere', async ({ context }) => {
   const page = await context.newPage(); await page.goto(at(THREE, 'i#ABCDEFGHJK')); await expect(says(page, 'This invite opens nothing.')).toBeVisible(SLOW); await expect(page.getByRole('heading', { name: 'I have used Vidura before' })).toBeVisible();
@@ -150,7 +151,7 @@ async function pasted(page: Page): Promise<string> {
 }
 test('a second device with six digits: the same on both, and in only after both said yes', async ({ context }) => {
   await context.grantPermissions(['clipboard-write']); const page = await context.newPage(); await begun(page); const key = await paperKey(page); await goes(page, '#/devices'); await button(page, 'Let another device in').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await expect(page.locator('svg.code')).toHaveCount(0); await typeKey(page, key); await expect(page.locator('svg.code')).toBeVisible(SLOW);
-  await button(page, 'Copy the link instead').click(); const link = await pasted(page); expect(link).toMatch(/^http:\/\/localhost:4181\/link#[\w-]{43}$/);
+  await button(page, 'Copy the link instead').click(); const link = await pasted(page); expect(link).toMatch(new RegExp(`^http://localhost:${ONE}/link#[\\w-]{43}$`));
   const other = await context.newPage(); await other.goto(at(TWO, `link${new URL(link).hash}`)); await expect(other.locator('[data-digits]')).toHaveText(/^\d{3} \d{3}$/, SLOW); expect(other.url()).not.toContain(new URL(link).hash.slice(1)); await expect(page.locator('[data-digits]')).toHaveText((await other.locator('[data-digits]').textContent())!, SLOW);
   await button(other, 'It is the same').click(); await other.waitForTimeout(1500); await expect(says(other, 'You are in.')).toHaveCount(0); await button(page, 'It is the same').click();
   await expect(says(page, /^It is in\./)).toBeVisible(SLOW); await expect(says(other, /^You are in\./)).toBeVisible(SLOW); await hasTask(other, 'Water the plants');
@@ -264,5 +265,5 @@ test('about use: a yes sends nothing on that day, and a line to the makers goes 
 });
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
-  await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use my passkey').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
+  await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use my fingerprint').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
 });

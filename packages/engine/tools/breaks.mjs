@@ -128,10 +128,17 @@ const BREAKS = [
   ['a deposit slopes in from the day before', 'packages/engine/src/answers/drawing.ts', '...(steps && moved ? [{ ...p, v: all[i - 1].v }] : [])', '', 'track', 'one straight step'],
   ['a goal years away is cut at six months', 'packages/engine/src/answers/line.ts', 'return d ? { ...k, drawing: d } : k;', 'return k;', 'track', 'years away is drawn whole'],
   ['a payment to come is called paid', 'packages/engine/src/answers/line.ts', "h.state === 'planned' ? L.toPay(n) : L.paidOff(n)", 'L.paidOff(n)', 'track', 'still to come is not called paid'],
+  // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
+  ['the other windows are not told that everything is being forgotten', 'packages/engine/src/worker.ts', "others({ is: 'forget', by: start.id ?? '', life: kept.life, line });", '', 'windows', '2 windows'],
+  ['a key is used again from one turn to the next', 'packages/engine/src/worker.ts', 'const near = beside(start.key, knew);', 'const near: Promise<Beside> = ((self as never as { b: Promise<Beside> }).b ??= beside(start.key, knew));', 'windows', '2 windows'],
+  ['gone is said while a window holds on', 'packages/engine/src/worker.ts', 'await alone; clearTimeout(slow);', 'clearTimeout(slow);', 'windows', 'cannot let go is waited for'],
+  ['a window goes on with a life that is gone', 'packages/engine/src/browser.ts', 'knew !== undefined && was !== knew ? {}', 'false ? {}', 'windows', 'that slept finds out'],
+  ['a wiping that stopped halfway is not finished', 'packages/engine/src/browser.ts', 'unfinished !== undefined ? { unfinished }', 'false ? { unfinished }', 'windows', 'after a wiping that was asked for'],
+  ['a store that nobody asked to forget is removed', 'packages/engine/src/browser.ts', "if (n > 1) await pool.reserveMinimumCapacity(2 * n + 2);", 'if (n > 1) await pool.wipeFiles();', 'windows', 'nobody asked to forget'],
 ];
 
-const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
-const passes = (file, guard) => { try { execFileSync('node', ['--test', '--test-name-pattern', guard, testOf(file)], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 180_000 }); return true; } catch { return false; } };
+const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
+const passes = (file, guard) => { try { execFileSync('node', file === 'windows' ? [testOf(file), 'chromium', guard] : ['--test', '--test-name-pattern', guard, testOf(file)], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 180_000 }); return true; } catch { return false; } };
 let missed = 0;
 const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only));          // --lines: only whether each line to break and its test are still there
 for (const [what, name, from, to, file, guard] of all) {

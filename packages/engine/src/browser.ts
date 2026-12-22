@@ -9,8 +9,8 @@ import type { Sql } from './sql.ts';
 
 /** By default the library removes the whole store when a start fails, for example because a closing tab has not let go yet. Never leave these out. */
 export const POOL: PoolOptions = { name: 'vault', initialCapacity: 6, preserveOnInitFailure: true, forceReinitIfPreviouslyFailed: true };
-/** The second is for records that come back while the first will not open. The first is then left as it is, and is tried again at each start. */
-const FILES = ['/vault.db', '/vault-2.db'], SQLITE_NOTADB = 26;
+/** A file that will not open is left as it is and tried again at each start. Records that come back meanwhile stand in the next one. */
+const fileOf = (n: number) => (n === 1 ? '/vault.db' : `/vault-${n}.db`), MOST = 9, SQLITE_NOTADB = 26;
 
 /** The file is there and this key does not open it. It is left as it is. */
 export class Unreadable extends Error { override name = 'Unreadable'; }
@@ -51,7 +51,7 @@ export class Vault {
   }
   private async once(key: Uint8Array): Promise<Opened> {
     const pool = await this.files();
-    for (const file of FILES) try { return this.one(pool, file, key); } catch (e) { if (!(e instanceof Unreadable)) throw e; }
+    for (let n = 1; n <= MOST; n++) { if (n > 1) await pool.reserveMinimumCapacity(2 * n + 2); try { return this.one(pool, fileOf(n), key); } catch (e) { if (!(e instanceof Unreadable)) throw e; } }
     pool.pauseVfs(); throw new Unreadable();
   }
   private one(pool: Pool, file: string, key: Uint8Array): Opened {
@@ -62,7 +62,7 @@ export class Vault {
       db.exec('PRAGMA journal_mode = TRUNCATE; PRAGMA synchronous = NORMAL'); db.selectValue('SELECT count(*) FROM sqlite_master');
     } catch (e) { db?.close(); if ((e as { resultCode?: number }).resultCode === SQLITE_NOTADB) throw new Unreadable(); throw e; }
     const open = db, close = () => { open.close(); pool.pauseVfs(); };
-    return { sql: sqlOver(open), close, beside: file !== FILES[0] };
+    return { sql: sqlOver(open), close, beside: file !== fileOf(1) };
   }
 }
 

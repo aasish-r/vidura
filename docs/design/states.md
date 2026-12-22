@@ -40,6 +40,10 @@ Four rules for all of them:
 
 **A window that forgets** (a private window, R1). One line at the top of the day, once: *This window keeps nothing after you close it. Your records are safe in their locked copy.* For someone new, on Hello: *This window forgets everything when it closes. Open me in an ordinary one to begin.*
 
+**Forgetting everything, with several windows.** All of them let go at once and show the same page. While that goes on: *Everything is being forgotten.* When a window cannot let go: *Another window of this browser still holds your records. Close it, and the rest goes too.* "Gone" is said when no window holds anything any more. A wiping that was broken off is finished by the next window that opens.
+
+**Records that no key opens.** *Your records are here, and I cannot open them. I have changed nothing.* They stay as they are. Three ways on: try again, open them from the locked copy, or forget them, which asks first.
+
 **The vault is resting** (the server's daily limit, R1). Nothing on the day, since nothing is lost. On You: "Waiting to be copied: 6 things. The server rests until 05:30." The hour is midnight UTC in the person's own time.
 
 **Two devices changed the same thing.** In most cases nobody should know: different fields join, and later wins. It is shown only when both changed the *same* field to different values while apart, and it matters: a day, an amount, a target. The thing shows the value kept, and its history has one line:

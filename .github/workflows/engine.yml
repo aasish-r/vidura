@@ -22,6 +22,8 @@ jobs:
         with: { names: '${{ matrix.browser }}' }
       - name: Two tabs, reloads, a crash, a lost store
         run: node packages/engine/e2e/tabs.mjs ${{ matrix.browser }}
+      - name: Forget everything with several windows
+        run: node packages/engine/e2e/forget.mjs ${{ matrix.browser }}
       - name: A statement, in the app's own kind of build and under its policy
         run: node packages/engine/e2e/papers/run.mjs ${{ matrix.browser }}
   # Breaks one promise at a time and expects its test to fail.
@@ -33,6 +35,8 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: npm ci
+      - uses: ./.github/actions/browsers
+        with: { names: chromium }
       - run: node packages/engine/tools/breaks.mjs
   # Mac minutes are slow, so this one runs only when what lies between the engine and the browser's files has changed.
   changed:

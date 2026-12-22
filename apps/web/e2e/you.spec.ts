@@ -174,6 +174,34 @@ usual('"Forget everything" says that all is gone when it is gone, and not before
   await expect(page.getByRole('button', { name: 'Begin again' })).toBeVisible();
 });
 
+usual('"Forget everything" in one window: every other one lets go, says the same, and all begin again', async ({ page, context }) => {
+  await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
+  const others = [await context.newPage(), await context.newPage()];
+  for (const p of others) { await p.goto('/#/tasks'); await expect(p.getByText('ladder', { exact: false }).first()).toBeVisible(); await bar(p).fill('half a sentence'); }
+  await page.bringToFront(); await page.evaluate(() => { dispatchEvent(new Event('focus')); });
+  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click();
+  for (const p of [page, ...others]) {
+    await expect(p.getByRole('heading', { name: 'Gone from this device now.' })).toBeVisible(); await expect(p.getByText('Some words you were typing', { exact: false })).toHaveCount(0);
+    await expect(p.locator('body')).not.toContainText(/ladder|half a sentence/); expect(await p.evaluate(() => sessionStorage.length)).toBe(0);
+  }
+  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain('vidura-page');
+  await page.getByRole('button', { name: 'Begin again' }).click(); await expect(page.locator('.beginning')).toBeVisible();
+  for (const p of others) await p.close(); await page.reload(); await expect(page.locator('.beginning')).toBeVisible(); await expect(bar(page)).toHaveValue('');
+});
+
+usual('records that no key opens are left alone: the page says so, and offers the locked copy or to forget them, which asks first', async ({ page }) => {
+  await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
+  await page.goto('/privacy');
+  await page.evaluate(() => new Promise<void>((yes, no) => { const o = indexedDB.open('vidura'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('beside', 'readwrite'); t.objectStore('beside').delete('key'); t.oncomplete = () => { o.result.close(); yes(); }; }; }));
+  await page.goto('/#/tasks');
+  await expect(page.getByRole('heading', { name: 'Your records are here, and I cannot open them. I have changed nothing.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open them from your locked copy' }).click(); await expect(page.getByRole('heading', { name: 'I have used Vidura before' })).toBeVisible();
+  await page.goBack(); await page.getByRole('button', { name: 'Forget it' }).click(); await expect(page.getByText('nobody can bring them back', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Keep it' }).click(); await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click();
+  await expect(page.getByRole('heading', { name: 'Gone from this device now.' })).toBeVisible(); await page.getByRole('button', { name: 'Begin again' }).click(); await expect(page.locator('.beginning')).toBeVisible();
+});
+
 test('Night shows her words when something was said, and leads to them', async ({ page }) => {
   await page.goto('/?demo=2026-12-18T07:10#/night/2026-12-17');
   await page.getByRole('link', { name: 'Your words', exact: false }).click();

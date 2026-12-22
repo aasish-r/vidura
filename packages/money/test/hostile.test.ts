@@ -18,7 +18,7 @@ function sane(p: Paper): void {
   const s = meera(), f = propose(p, { s, me: 'meera', pack: IN, today: '2026-12-17' }); for (const r of f.records) assert.deepEqual(wrong(r, (id) => f.records.find((x) => x.id === id) ?? s.get(id)), []);
   for (const l of p.ok ? p.statements.flatMap((x) => x.lines) : []) { assert.ok(Number.isSafeInteger(l.n)); assert.ok(l.payee.length <= 80 && l.words.length <= 200, 'a line has a length'); assert.ok(!/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(l.words + l.payee)); }
 }
-const quick = async (b: Uint8Array, ms = 6000, more = {}): Promise<Paper> => { const t = performance.now(), p = await readPaper(b, { pack: IN, ...more }); assert.ok(performance.now() - t < ms, `took ${Math.round(performance.now() - t)} ms`); sane(p); return p; };
+const quick = async (b: Uint8Array, ms = 6000, more = {}): Promise<Paper> => { const t = performance.now(), p = await readPaper(b, { pack: IN, today: '2027-01-20', ...more }); assert.ok(performance.now() - t < ms, `took ${Math.round(performance.now() - t)} ms`); sane(p); return p; };
 
 const GOOD = [accountPdf(small), accountPdf(small, 'reversed'), accountPdf(small, 'typewriter'), cardPdf(M.card), appPdf({ from: '2026-12-01', to: '2026-12-17', ends: '1234', txs: [{ day: '2026-12-16', n: -12_000, words: '', who: 'Rapido', ref: '600000000111' }] }), writePdf({ pages: [{ words: [{ x: 10, y: 10, s: 'hello' }] }], plain: true }), accountPdf(small, 'lined', { lock: { with: 'aes-128', password: 'x' } })];
 test('broken files: cut short, bytes changed, pieces swapped, or noise', async () => {
@@ -31,16 +31,23 @@ test('broken files: cut short, bytes changed, pieces swapped, or noise', async (
     fc.uint8Array({ maxLength: 2000 }).map((b) => new Uint8Array(Buffer.concat([Buffer.from('%PDF-1.7\n'), b]))), fc.uint8Array({ maxLength: 300 }));
   await fc.assert(fc.asyncProperty(bad, async (b) => { await quick(b, 5000, { secrets: async () => SECRETS }); }), { numRuns: 200 });
 });
-test('a changed byte never gives a wrong amount: read right, or not read', async () => {
-  const all = small.txs, f = accountPdf(small, 'lined');
-  await fc.assert(fc.asyncProperty(fc.nat(f.length - 1), fc.nat(255), async (i, v) => {
-    const b = f.slice(); b[i] = v; const p = await readPaper(b, { pack: IN }); if (!p.ok) return;
+test('a changed byte never gives a wrong amount, or a day the paper itself rules out: read right, or not read', async () => {
+  const all = small.txs, f = accountPdf(small, 'lined'), today = '2026-12-17';
+  const one = async (i: number, v: number) => {
+    const b = f.slice(); b[i] = v; const p = await readPaper(b, { pack: IN, today }); if (!p.ok || p.either) return;
     for (const s of p.statements) {
-      let at = -1; for (const l of s.lines) { at = all.findIndex((t, k) => k > at && t.n === l.n && t.day === l.day); if (s.proof !== 'none') assert.ok(at >= 0, 'every line is a real one, in its order'); }
       if (s.proof === 'none') continue;                                                    // may only explain a payment that is already there
-      assert.ok(s.lines.length === all.length || s.left > 0, 'it says when something is missing'); assert.equal(s.closing, small.opening + all.filter((t) => t.day <= s.to).reduce((n, t) => n + t.n, 0), 'the balance is the one of its day');
+      let at = -1, right = true; for (const l of s.lines) { at = all.findIndex((t, k) => k > at && t.n === l.n); assert.ok(at >= 0, 'every line is a real one, in its order'); right &&= all[at].day === l.day; assert.ok(l.day >= s.from && l.day <= s.to && l.day <= '2026-12-18', l.day); }
+      // One digit of one day can change and still fit between its neighbours. No sum can show that, so only the order is certain.
+      assert.deepEqual(s.lines.map((l) => l.day), s.lines.map((l) => l.day).sort()); if (!right) continue;
+      if (s.lines.length < all.length) assert.ok(s.left > 0, 'it says when something is missing'); assert.equal(s.closing, small.opening + all.filter((t) => t.day <= s.to).reduce((n, t) => n + t.n, 0), 'the balance is the one of its day');
     }
-  }), { numRuns: 400 });
+  };
+  await fc.assert(fc.asyncProperty(fc.nat(f.length - 1), fc.nat(255), one), { numRuns: 400, examples: [[2238, 229], [2238, 165], [2507, 3]] });
+});
+test("a bank's paper with its balance column lost is not read as something else", async () => {
+  const row = (y: number, ...cells: [number, string][]): Word[] => cells.map(([x, s]) => ({ x, y, s })), table = [...row(60, [36, 'Date'], [110, 'Narration'], [450, 'Amount']), ...row(80, [36, '16/12/2026'], [110, 'Paid to SWIGGY UPI Transaction ID: 600000000111'], [450, '120.00']), ...row(95, [36, '17/12/2026'], [110, 'Paid to UBER UPI Transaction ID: 600000000112'], [450, '99.00'])];
+  const app = await quick(writePdf({ pages: [{ words: table }] })), bank = await quick(writePdf({ pages: [{ words: [...row(30, [36, 'Opening Balance'], [200, '5,000.00']), ...table] }] })); assert.ok(app.ok && app.statements[0].kind === 'app'); assert.ok(!bank.ok && bank.why === 'unread');
 });
 test('too much of everything is refused quickly', async () => {
   assert.equal((await quick(new Uint8Array(10_000_001))).ok, false); assert.deepEqual(await quick(accountPdf(small), 6000, { limits: { bytes: 100 } }), { ok: false, why: 'too big' });
@@ -79,6 +86,6 @@ const threadOf = (code: string): Thread & { stopped: boolean; end(): Promise<num
 const pdfOn = () => threadOf(`import(${JSON.stringify(import.meta.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs'))}).then((m) => m.WorkerMessageHandler.initializeFromPort(require('node:worker_threads').workerData.port))`);
 test('on its own thread the answer is the same, and a file that never ends is ended', async () => {
   const t = pdfOn();
-  assert.deepEqual(await quick(accountPdf(small), 8000, { thread: t }), await readPaper(accountPdf(small), { pack: IN })); assert.equal(t.stopped, false); await t.end();
+  assert.deepEqual(await quick(accountPdf(small), 8000, { thread: t }), await readPaper(accountPdf(small), { pack: IN, today: '2027-01-20' })); assert.equal(t.stopped, false); await t.end();
   const loop = threadOf(`require('node:worker_threads').workerData.port.on('message', () => { for (;;); })`), p = await quick(accountPdf(small), 3000, { thread: loop, limits: { ms: 700 } }); assert.ok(!p.ok && p.why === 'too slow'); assert.equal(loop.stopped, true); await loop.end();
 });

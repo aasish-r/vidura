@@ -1,7 +1,8 @@
 // A statement proves itself or it is not read. An account: every running balance is the one before it plus what came in minus what went out. A card: what was
 // owed, plus the lines, is what is owed now. A payment app: its own totals. No model reads a statement, and nothing here guesses a figure.
 import type { Day } from '@vidura/core';
-import { DATE, dayOfText } from './dates.ts';
+import { DATE, dayOfText, type DateOrder } from './dates.ts';
+import { daysHold, ordersOf } from './days.ts';
 import type { Money } from './money.ts';
 import type { Kind, Pack, Secret } from './pack.ts';
 import type { Row } from './pdf.ts';
@@ -24,8 +25,13 @@ export interface Statement {
   due?: Due;
 }
 export type Paper =
-  | { ok: true; id: string; statements: Statement[]; shape?: string; skipped: number }              // skipped: tables in the file that did not add up
-  | { ok: false; id?: string; why: 'locked' | 'picture' | 'unread' | 'not a statement' | 'too big' | 'too slow' | 'broken'; missing?: Secret[]; due?: Due; ends?: string; issuer?: string };
+  // skipped: tables in the file that did not add up. either: the same paper with days read the two ways round, 3 April or 4 March, when both fit. `propose` asks
+  | { ok: true; id: string; statements: Statement[]; shape?: string; skipped: number; either?: Either[] }
+  | { ok: false; id?: string; why: 'locked' | 'picture' | 'unread' | 'not a statement' | 'too big' | 'too slow' | 'broken'; missing?: Secret[]; because?: Because; due?: Due; ends?: string; issuer?: string };
+export interface Either { order: DateOrder; statements: Statement[] }
+/** Why a paper is unread: its sums do not hold, or its days cannot be right. */
+export type Because = 'sums' | 'days';
+interface Read { statements: Statement[]; skipped: number; because?: Because; due?: Due; ends?: string; issuer?: string }
 
 const compiled = new WeakMap<Pack, { re: RegExp; person?: true; way?: 'out' | 'in' }[]>();
 const patterns = (p: Pack) => { const list = compiled.get(p) ?? p.payees.map(({ text, ...x }) => ({ re: new RegExp(text, 'iu'), ...x })); compiled.set(p, list); return list; };
@@ -44,42 +50,48 @@ export function kindOf(words: string, n: number, on: 'account' | 'card', p: Pack
 }
 
 /** Every statement in a paper. One file can hold several: two accounts, or one account in two currencies. */
-export function readStatements(rows: Row[], p: Pack): { statements: Statement[]; skipped: number; due?: Due; ends?: string; issuer?: string } {
+export function readStatements(rows: Row[], p: Pack, today: Day): Read & { either?: Either[] } {
+  const tries = ordersOf(rows, p).map((order) => ({ order, ...inOrder(rows, order === p.dates.order ? p : { ...p, dates: { ...p.dates, order } }, today) })), fits = tries.filter((t) => t.statements.length);
+  const { order: _, ...read } = fits[0] ?? tries[0];
+  return fits.length < 2 ? read : { ...read, either: fits.map(({ order, statements }) => ({ order, statements })) };
+}
+function inOrder(rows: Row[], p: Pack, today: Day): Read {
   const all = tables(rows, p), groups = [...Map.groupBy(all, (t) => t.at).values()], issuer = issuerOf(rows, p), holder = labelled(rows, 'holder', p, (s) => (/\p{L}{2}/u.test(s) && !/\d{3}/.test(s) ? clean(s, 60) : null))[0];
   const common = { ...(issuer ? { issuer } : {}), ...(holder ? { holder } : {}) };
   const isCard = !all.some((t) => t.heads.some((h) => h.col === 'balance')) && rows.some((r) => r.cells.some((c) => says(p, 'totalDue', c.s)));
   if (isCard) {
-    const unit = p.unit, due = dueOf(rows, unit, p), ends = endsIn(rows, p), s = card(rows, all, unit, p, due);
-    return { statements: s ? [{ ...s, ...common, ...(ends ? { ends } : {}) }] : [], skipped: s ? 0 : 1, ...(due ? { due } : {}), ...(ends ? { ends } : {}), ...(issuer ? { issuer } : {}) };
+    const unit = p.unit, due = dueOf(rows, unit, p), ends = endsIn(rows, p), s = card(rows, all, unit, p, today, due), read = typeof s === 'object';
+    return { statements: read ? [{ ...s, ...common, ...(ends ? { ends } : {}) }] : [], skipped: read ? 0 : 1, ...(read ? {} : { because: s }), ...(due ? { due } : {}), ...(ends ? { ends } : {}), ...(issuer ? { issuer } : {}) };
   }
-  const statements: Statement[] = []; let skipped = 0, start = 0;
+  const statements: Statement[] = []; let skipped = 0, start = 0, because: Because | undefined;
   groups.forEach((parts, g) => {
     // The rows that speak about this table: from the end of the one before to its own closing line, or to the next heading.
     const next = groups[g + 1]?.[0].at ?? rows.length; let end = next;
     for (let i = parts.at(-1)!.from; i < next; i++) if (rows[i].cells.some((c) => says(p, 'closing', c.s))) { end = !groups[g + 1] ? rows.length : rows[i].cells.some((c) => /\d/.test(c.s)) ? i + 1 : Math.min(i + 3, next); break; }   // the figure may stand under its label
     const near = rows.slice(start, end), unit = parts.find((t) => t.unit)?.unit ?? p.unit, hasBalance = parts[0].heads.some((h) => h.col === 'balance');
-    const s = hasBalance ? account(rows, near, parts, unit, p) : app(rows, near, parts, unit, p), ends = endsIn(rows.slice(start, parts[0].at), p) ?? endsIn(rows.slice(0, parts[0].at), p);
-    if (s) statements.push({ ...s, ...common, ...(ends && s.kind === 'account' ? { ends } : {}) }); else skipped++;
+    const s = hasBalance ? account(rows, near, parts, unit, p, today) : app(rows, near, parts, unit, p, today), ends = endsIn(rows.slice(start, parts[0].at), p) ?? endsIn(rows.slice(0, parts[0].at), p);
+    if (typeof s === 'object') statements.push({ ...s, ...common, ...(ends && s.kind === 'account' ? { ends } : {}) }); else { skipped++; because = because === 'days' ? because : s; }
     start = end;
   });
-  return { statements, skipped, ...(issuer ? { issuer } : {}) };
+  return { statements, skipped, ...(because ? { because } : {}), ...(issuer ? { issuer } : {}) };
 }
 
 type Bare = Omit<Statement, 'holder' | 'issuer' | 'ends'>;
 const money = (unit: string, p: Pack) => (s: string) => { const f = figure(s, unit, p); return f && (f.way === 'out' ? -f.n : f.n); };
 
-function account(rows: Row[], near: Row[], parts: Table[], unit: string, p: Pack): Bare | undefined {
-  const span = periodOf(near, p), printed = linesOf(rows, parts, unit, p, span?.[1]), openings = labelled(near, 'opening', p, money(unit, p)), closings = labelled(near, 'closing', p, money(unit, p));
+function account(rows: Row[], near: Row[], parts: Table[], unit: string, p: Pack, today: Day): Bare | Because {
+  const span = periodOf(near, p), { lines: printed, lost } = linesOf(rows, parts, unit, p, span?.[1]), openings = labelled(near, 'opening', p, money(unit, p)), closings = labelled(near, 'closing', p, money(unit, p));
   if (!printed.length) {
-    if (!span || !openings.length || !closings.some((c) => openings.includes(c))) return undefined;            // a quiet month is a statement too
-    const o = closings.find((c) => openings.includes(c))!; return { kind: 'account', unit, proof: 'balance', from: span[0], to: span[1], lines: [], left: 0, opening: o, closing: o };
+    if (!span || !openings.length || !closings.some((c) => openings.includes(c))) return 'sums'; if (!daysHold([], today, 'account', span)) return 'days';            // a quiet month is a statement too
+    const o = closings.find((c) => openings.includes(c))!; return { kind: 'account', unit, proof: 'balance', from: span[0], to: min(span[1], today), lines: [], left: 0, opening: o, closing: o };
   }
-  const got = chain(printed, openings, closings) ?? chain([...printed].reverse(), openings, closings); if (!got) return undefined;      // some banks print the newest first
+  const got = chain(printed, openings, closings) ?? chain([...printed].reverse(), openings, closings); if (!got) return 'sums';      // some banks print the newest first
   const lines = got.lines.map(({ l, n }) => line(l, n, 'account', unit, p));
-  if (!lines.length) return undefined;
+  if (!lines.length) return 'sums';
+  if (printed.some((l) => l.odd) || !daysHold(printed.map((l) => l.date!), today, 'account', span)) return 'days';
   const days = printed.map((l) => l.date!).sort();
   // With no closing balance printed, the last one is only known for the day of the last line: a page may be missing after it.
-  return { kind: 'account', unit, proof: 'balance', from: min(span?.[0], days[0]), to: closings.length ? max(span?.[1], days.at(-1)!) : days.at(-1)!, lines, left: got.left, opening: got.opening, closing: got.closing };
+  return { kind: 'account', unit, proof: 'balance', from: min(span?.[0], days[0]), to: closings.length && span ? max(min(span[1], today), days.at(-1)!) : days.at(-1)!, lines, left: got.left + lost, opening: got.opening, closing: got.closing };
 }
 
 /** Follow the balance from line to line. Undefined at the first place where it does not hold. */
@@ -96,18 +108,19 @@ export function chain(ls: Printed[], openings: number[], closings: number[]): { 
       run += n; lines.push({ l, n });
       if (l.balance !== undefined) { if (l.balance !== run) held = false; checked = run; }                                                           // a bank may print the balance once a day
     }
-    if (!held || (closings.length ? !closings.includes(run) : checked !== run)) continue;
+    if (!held || checked !== run || (closings.length && !closings.includes(run))) continue;            // the last line has its balance beside it, and the total below agrees
     return { lines, opening: start, closing: run, left };
   }
   return undefined;
 }
 
-function card(rows: Row[], parts: Table[], unit: string, p: Pack, due?: Due): Bare | undefined {
-  const span = periodOf(rows, p), before = labelled(rows, 'previousDue', p, owed(unit, p)), now = labelled(rows, 'totalDue', p, owed(unit, p)), ls = linesOf(rows, parts, unit, p, span?.[1]).filter((l) => l.date);
+function card(rows: Row[], parts: Table[], unit: string, p: Pack, today: Day, due?: Due): Bare | Because {
+  const span = periodOf(rows, p), before = labelled(rows, 'previousDue', p, owed(unit, p)), now = labelled(rows, 'totalDue', p, owed(unit, p)), { lines, lost } = linesOf(rows, parts, unit, p, span?.[1]), ls = lines.filter((l) => l.date);
   const signed = ls.map((l) => ({ l, n: l.plain ? (l.plain.way === 'in' ? l.plain.n : -l.plain.n) : (l.in ?? 0) - (l.out ?? 0) })), sum = signed.reduce((t, x) => t + x.n, 0);
-  const pair = before.flatMap((b) => now.map((t) => [b, t] as const)).find(([b, t]) => b - sum === t); if (!pair || (!ls.length && !span)) return undefined;
+  const pair = before.flatMap((b) => now.map((t) => [b, t] as const)).find(([b, t]) => b - sum === t); if (!pair || (!ls.length && !span)) return 'sums';
+  if (ls.some((l) => l.odd) || !daysHold(ls.map((l) => l.date!), today, 'card', span)) return 'days';
   const days = ls.map((l) => l.date!).sort();
-  return { kind: 'card', unit, proof: 'totals', from: min(span?.[0], days[0] ?? span![0]), to: max(span?.[1], days.at(-1) ?? span![1]), lines: signed.map(({ l, n }) => line(l, n, 'card', unit, p)), left: 0, opening: -pair[0] || 0, closing: -pair[1] || 0, ...(due ? { due } : {}) };
+  return { kind: 'card', unit, proof: 'totals', from: min(span?.[0], days[0] ?? span![0]), to: max(span && min(span[1], today), days.at(-1) ?? min(span![1], today)), lines: signed.map(({ l, n }) => line(l, n, 'card', unit, p)), left: lost, opening: -pair[0] || 0, closing: -pair[1] || 0, ...(due ? { due } : {}) };
 }
 /** What is owed. A mark for money in means the card owes the person. */
 const owed = (unit: string, p: Pack) => (s: string) => { const f = figure(s, unit, p); return f && (f.way === 'in' || (f.way === 'out' && /[-−(]/.test(s)) ? -f.n : f.n); };
@@ -117,15 +130,16 @@ function dueOf(rows: Row[], unit: string, p: Pack): Due | undefined {
   return n === undefined || other !== undefined ? undefined : { n, ...(least.length === 1 ? { least: least[0] } : {}), ...(by.length === 1 ? { by: by[0] } : {}) };
 }
 
-function app(rows: Row[], near: Row[], parts: Table[], unit: string, p: Pack): Bare | undefined {
-  if (labelled(near, 'opening', p, money(unit, p)).length || labelled(near, 'closing', p, money(unit, p)).length) return undefined;                       // a bank's paper with its heading damaged
-  const span = periodOf(near, p), all = linesOf(rows, parts, unit, p, span?.[1]).filter((l) => l.date); let left = 0;
+function app(rows: Row[], near: Row[], parts: Table[], unit: string, p: Pack, today: Day): Bare | Because {
+  if (labelled(near, 'opening', p, money(unit, p)).length || labelled(near, 'closing', p, money(unit, p)).length) return 'sums';                       // a bank's paper with its heading damaged
+  const span = periodOf(near, p), { lines: printed, lost } = linesOf(rows, parts, unit, p, span?.[1]), all = printed.filter((l) => l.date); let left = lost;
   const lines = all.flatMap((l) => { const f: Figure = l.plain ?? { n: (l.in ?? 0) + (l.out ?? 0), way: l.in ? 'in' : 'out' }, way = f.way ?? payeeIn(l.words, p).way; if (!way) { left++; return []; } return [line(l, way === 'out' ? -f.n : f.n, 'account', unit, p)]; });
-  if (!lines.length || lines.filter((l) => l.ref).length < lines.length / 2) return undefined;                   // without references it is some other table
+  if (!lines.length || lines.filter((l) => l.ref).length < lines.length / 2) return 'sums';                   // without references it is some other table
   const total = (way: number) => lines.filter((l) => Math.sign(l.n) === way).reduce((t, l) => t + Math.abs(l.n), 0), agrees = (label: 'sent' | 'received', way: number) => { const v = labelled(near, label, p, (s) => figure(s, unit, p)?.n ?? null); return v.length ? v.includes(total(way)) : undefined; };
-  const sent = agrees('sent', -1), received = agrees('received', 1); if (sent === false || received === false) return undefined;
+  const sent = agrees('sent', -1), received = agrees('received', 1); if (sent === false || received === false) return 'sums';
+  if (all.some((l) => l.odd) || !daysHold(all.map((l) => l.date!), today, 'app', span)) return 'days';
   const days = lines.map((l) => l.day).sort(), whole = !left && sent !== undefined && (received !== undefined || total(1) === 0);
-  return { kind: 'app', unit, proof: whole ? 'totals' : 'none', from: min(span?.[0], days[0]), to: max(span?.[1], days.at(-1)!), lines, left };
+  return { kind: 'app', unit, proof: whole ? 'totals' : 'none', from: min(span?.[0], days[0]), to: max(span && min(span[1], today), days.at(-1)!), lines, left };
 }
 
 function line(l: Printed, n: number, on: 'account' | 'card', unit: string, p: Pack): Line {

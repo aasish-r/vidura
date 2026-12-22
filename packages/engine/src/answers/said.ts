@@ -4,7 +4,7 @@ import { tongue } from '@vidura/assistant';
 import type { Go, Row, Turn } from '../api.ts';
 import { spoken, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
-import { type Reply, replyOf, waitedOut } from '../reply.ts';
+import { anySent, type Reply, replyOf, waitedOut, WENT } from '../reply.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { isFirst, placeRow, understood } from './first.ts';
@@ -49,7 +49,7 @@ const rings = (r: Rec): boolean => isThing(r) ? !!r.rule?.at : r.state === 'plan
 export function turnOf(c: Ctx, h: Happening): Turn {
   const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = isFirst(c, h, (id) => madeBy(c, id));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
-  const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = r.sent?.some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find('reads:went') || [...c.s.haps()].some((x) => !!replyOf(x)?.sent?.length));
+  const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = r.sent?.some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
   const will = first && r.state === 'done' && tongue(h.text ?? '') === 'en' ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? '')) : undefined;
   return {
     id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && madeBy(c, h.id).some(rings) ? L.first.noRing : '', L.first.allSetup].filter(Boolean).join(' ') } } : {}), ...(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: will } : r.line ? { line: r.line } : {}), ...(r.change && !back ? { change: r.change } : {}),

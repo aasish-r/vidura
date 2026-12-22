@@ -137,7 +137,14 @@ test('whatever a model writes, the turn answers, at most one change is made, and
   const act = fc.record({ do: fc.constantFrom('spend', 'move', 'choice', 'correct', 'care', 'cannot', 'undo', 'nonsense', 'forget', 'log'), what: fc.string({ maxLength: 12 }), gloss: fc.constant(''), who: fc.constantFrom('', 'P1', 'P8'), amount: fc.constantFrom('', '600', '9', 'lots'), day: fc.constantFrom('', 'sat', '2026-02-31', 'soon'), time: fc.constantFrom('', '25:00', 'evening'), until: fc.constant(''), repeat: fc.constantFrom('', 'hourly') });
   await fc.assert(fc.asyncProperty(fc.oneof(fc.record({ acts: fc.array(act, { maxLength: 4 }), unsure: fc.constantFrom('none', 'meaning', 'who') }), fc.jsonValue()), async (out) => {
     const e = new Engine({ understand: out }), a = await run('dinner 600 with Asha', e); assert.ok(e.changes.length <= 1); assert.ok(a.line || a.question || a.opens || a.state === 'choosing'); assert.doesNotMatch(`${a.line} ${JSON.stringify(a.deeds)}`, /\bP\d\b|\{\w+\}/);
-  }), { numRuns: 300 });
+  }), { numRuns: 300, examples: [[{ acts: [{ ...BARE, what: '{0}' }], unsure: 'none' }]] });
+});
+const BARE = { do: 'spend', what: '', gloss: '', who: '', amount: 'lots', day: '', time: '', until: '', repeat: '' };      // seed -1532604761 of issue 18
+test('a mark that a model writes by itself is nothing written: it reaches no page and no record, and one that was said stays', async () => {
+  for (const mark of ['{0}', '{F1}', '{address}', '{{x}}', '{ 0 }', '{thing} {0}']) for (const [f, v] of [['what', mark], ['what', `dinner ${mark}`], ['gloss', mark], ['who', mark], ['amount', mark], ['amount', `600 ${mark}`]] as const) for (const act of ['spend', 'task', 'event', 'log', 'remember', 'note', 'words', 'goal', 'track', 'move', 'done', 'cannot', 'choice', 'ask_words'] as const) {
+    const e = new Engine({ understand: { acts: [{ ...BARE, do: act, what: 'dinner', amount: '', [f]: v }], unsure: 'none' } }), a = await run('dinner 600 with Asha', e); assert.doesNotMatch(JSON.stringify([a, e.live]), /\{ ?\w+ ?\}/, `${act} ${f} ${v}`);
+  }
+  const e = new Engine({ understand: { acts: [{ ...BARE, do: 'note', what: 'the {0} in the form', amount: '' }], unsure: 'none' } }), a = await run('note: the {0} in the form', e); assert.equal(a.deeds[0].what, 'the {0} in the form');
 });
 
 // ---- Choices and questions

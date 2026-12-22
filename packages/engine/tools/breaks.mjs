@@ -7,8 +7,8 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../../..'), only = process.argv[2] ?? '';
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['words leave before a yes', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input)", "m !== 'no' ? way!(job, input)", 'yes', 'before a yes nothing leaves'],
-  ['words leave after a no', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input)", "m !== 'ask' ? way!(job, input)", 'yes', 'a no is a no'],
+  ['words leave before a yes', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'no' ? way!(job, input, leaves)", 'yes', 'before a yes nothing leaves'],
+  ['words leave after a no', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'ask' ? way!(job, input, leaves)", 'yes', 'a no is a no'],
   ['older words go with a later yes', 'packages/engine/src/turns.ts', 'filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue;', 'filter((x) => waits(x))) { const h = get(id); if (!h || !waits(h)) continue;', 'yes', 'with no way to a model'],
   ['what waited for the yes is not read', 'packages/engine/src/host.ts', 'turns.answered(cmd.on); readWaiting(); }', 'turns.answered(cmd.on); }', 'yes', 'is read at once after it'],
   ['a missing way is called a question', 'packages/engine/src/host.ts', "...(m === 'alone' ? {} : { model: m })", "model: m === 'alone' ? 'ask' as const : m", 'yes', 'with no way to a model'],
@@ -46,7 +46,7 @@ const BREAKS = [
   ['the tidying goes on after the records went elsewhere', 'packages/engine/src/host.ts', 'tidying = false; if (over) return;', 'tidying = false;', 'look-first', 'after a long absence'],
   ['a day when the clocks change is taken for a whole one', 'packages/core/src/time.ts', 'return a === known(zone, day + DAY) ? a :', 'return a !== undefined ? a :', '../core/core', 'an offset that was worked out'],
   ['older records are not brought along', 'packages/engine/src/saved.ts', "WHERE body IS NOT NULL`", "WHERE 0`", 'look-first', 'records from before the day'],
-  ['a way that comes with an invite passes no gate', 'packages/engine/src/host.ts', "return m === 'yes' ? way!(job, input)", "return m === 'yes' || (o.joins && !o.relay) ? way!(job, input)", 'keys', 'the way that comes with an invite'],
+  ['a way that comes with an invite passes no gate', 'packages/engine/src/host.ts', "return m === 'yes' ? way!(job, input, leaves)", "return m === 'yes' || (o.joins && !o.relay) ? way!(job, input, leaves)", 'keys', 'the way that comes with an invite'],
   ['what nobody reads stays a dead end', 'packages/engine/src/turns.ts', "key === 'task' && r.state === 'kept'", "key === 'task' && r.state === 'done'", 'yes', 'can be made a task'],
   ['an hour nobody said is told as if they had', 'packages/engine/src/answers/first.ts', "at && !hour ? L.first.unless : ''", "at && hour ? L.first.unless : ''", 'first', 'the first answer says what will happen'],
   ['the last day of a thing is taken for its day', 'packages/assistant/src/shapes.ts', 'if (by) return {', 'if (by && !by) return {', 'first', 'the first answer says what will happen'],
@@ -75,7 +75,7 @@ const BREAKS = [
   ['the file for programs leaves the papers out', 'packages/engine/src/book.ts', "for (const t of c.s.things('file')) {", 'for (const t of [] as Thing[]) {', 'you', '"Give me everything"'],
   ['the sum of an entry goes to the model', 'packages/assistant/src/speak.ts', 'const row = `${id} ${s.kind}', 'const row = `${id} ${s.value} ${s.kind}', 'you', 'an entry of a statement'],
   ['the files of a forgotten note stay', 'packages/engine/src/commands.ts', "(c.s.find(id)!.role === 'note' ? ", '(false ? ', 'you', 'a file handed over on a note'],
-  ['what was forgotten is taken for never sent', 'packages/engine/src/commands.ts', "if (went && !c.s.find('reads:went'))", 'if (false)', 'you', 'words that went to a model and were forgotten'],
+  ['what was forgotten is taken for never sent', 'packages/engine/src/commands.ts', "if (went && !c.s.find(WENT))", 'if (false)', 'you', 'words that went to a model and were forgotten'],
   ['what goes and what stays is not said first', 'packages/engine/src/answers/said.ts', "line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) :", 'line:', 'you', '"Forget everything"'],
   ['gone is said before it is gone', 'packages/engine/src/host.ts', 'if (o.wipe) await o.wipe();', 'if (o.wipe) void o.wipe();', 'you', 'is said when it is gone'],
   // Keys, devices and what is sealed
@@ -149,7 +149,28 @@ const BREAKS = [
   ["a stranger speaks into the next sentence", "packages/assistant/src/turn.ts", "&& !h.me.last.outside ? mask", "? mask", "../assistant/outside", "what the last answer named"],
   ["a stranger speaks through an answer", "packages/assistant/src/speak.ts", "best.from === 'record' ? tame(text)", "best.from === 'record' ? text", "../assistant/outside", "a meeting, a shared note"],
   ["a loop asks a model without end", "packages/engine/src/relay.ts", "if (!mayAsk(kind))", "if (!kind)", "relay", "a loop is stopped"],
-  ["two heavy jobs run at once", "packages/engine/src/relay.ts", "if (kind === 'read') return ask(job, input);", "if (kind) return ask(job, input);", "relay", "one at a time"],
+  // What left is written down, and what came back with it
+  ["what goes is written down only afterwards", "packages/engine/src/relay.ts", "if (!noted) { leaves?.(); noted = true; }", "noted = true;", "went", "it is on the disk before the first letter goes"],
+  ["what cannot be written down goes all the same", "packages/engine/src/relay.ts", "leaves?.(); noted = true;", "try { leaves?.(); } catch { /* go on */ } noted = true;", "went", "if it cannot be written down"],
+  ["an answer shortens the list of what went", "packages/engine/src/turns.ts", "sent = together(replyOf(h)?.sent, back.get(id)); if (h) c.s", "sent = back.get(id) ?? []; if (h) c.s", "went", "whatever the answers are"],
+  ["what never left is listed", "packages/engine/src/turns.ts", "else noted?.took();", "", "went", "what did not go is never listed"],
+  ["a broken connection counts as nothing sent", "packages/engine/src/relay.ts", "if (!(e instanceof NotSent)) went = true; throw e;", "throw e;", "went", "the connection broke on the way back: the words"],
+  ["words that reached our relay and no model are not listed", "packages/engine/src/relay.ts", "        went = true; by =", "        by =", "went", "our relay rests, and no model"],
+  ["what waited goes after a no", "packages/engine/src/turns.ts", "if (!may() || !o.may()) throw new Error('no longer');", "", "went", "a no, or a forget, while a question waits"],
+  ["something is made of words that were forgotten meanwhile", "packages/engine/src/turns.ts", "if (!get(id)) throw new Error('forgotten');  ", "  ", "went", "forgotten while the answer is on its way"],
+  ["what came back is thrown away", "packages/engine/src/turns.ts", "...(r.ok ? { got: keeps(r.out, one.text) } : {}), ", "", "went", "what came back stands beside it"],
+  ["nobody knows what wrote an answer", "packages/engine/src/turns.ts", "...(r.by ? { by: r.by } : {}) }]", "}]", "went", "what came back stands beside it"],
+  ["a mark of any kind is believed", "packages/engine/src/relay.ts", "&& /^[\\w.: -]{1,80}$/.test(got.by)", "", "went", "a mark that is no mark"],
+  ["a secret in an answer is kept", "packages/engine/src/went.ts", "const b = blank(s); return bad(b) ? HIDDEN : b;", "return s;", "went", "no PIN, password, code"],
+  ["a secret in two pieces is kept", "packages/engine/src/went.ts", "sealed(all.join(' ')).length ?", "false ?", "went", "no PIN, password, code"],
+  ["an answer without end is kept", "packages/engine/src/went.ts", "if (raw.length > LONGEST_ANSWER) return HIDDEN;", "", "went", "an answer without end"],
+  ["a mistake of ours leaves no trace", "packages/engine/src/turns.ts", "catch (e) { failedAt(id, e);", "catch {", "went", "nonsense is kept as it came"],
+  ["a mistake of ours is paid for every minute", "packages/engine/src/turns.ts", ".catch((e: unknown) => { failedAt(h.id, e); why.last = 'broken'; return null; })", "", "went", "a mistake of ours in a sentence that is read later"],
+  ["another device forgets, and nobody knows that something went", "packages/engine/src/turns.ts", "marked = !!c.joined && !c.s.find(WENT);", "marked = false;", "went", "forgotten on one device while the other was offline"],
+  ["a mark that something went stays when nothing did", "packages/engine/src/turns.ts", "if (marked && !anySent(c.s))", "if (false)", "went", "with a vault too"],
+  ["trying without a connection writes each time", "packages/engine/src/relay.ts", "if (way.reaches?.() === false) return no('offline');", "", "went", "while there is no connection"],
+  ["a mark that a model writes reaches the page", "packages/assistant/src/turn.ts", "mask.show(unmarked(o[f], text))", "mask.show(o[f])", "../assistant/turn", "a mark that a model writes by itself"],
+  ["two heavy jobs run at once", "packages/engine/src/relay.ts", "if (kind === 'read') return ask(job, input, leaves);", "if (kind) return ask(job, input, leaves);", "relay", "one at a time"],
 ];
 
 const testOf = (file) => file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

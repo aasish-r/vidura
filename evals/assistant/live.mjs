@@ -88,7 +88,7 @@ export function recorder(set) {
           const m = row.result.message, r = reply(m), known = 'out' in r; cost += units(x.job, m.usage) / 2; tally(x.job, m.usage); if (!known) stats.broken++;
           put(x, known ? { ok: true, out: r.out } : r.no === 'refused' ? { ok: false, why: 'refused' } : null);
         }
-        add(Math.ceil(cost) - hold); stats.units += Math.ceil(cost); console.log(`  a batch of ${some.length}: $${(cost / 1e4).toFixed(4)}`);
+        add(Math.ceil(cost) - hold); stats.units += Math.ceil(cost); console.log(`  a batch of ${some.length}`);
         if (whole) { for (const x of some) { const r = answers.get(x.k)?.at(-1); if (r && (r.ok || r.why === 'refused')) saved.set(x.k, { key: x.k, job: x.job, out: r.ok ? r.out : null }); } write(saved); }
       }
       // What came back broken is asked once more in the ordinary way, as on the phone.
@@ -99,5 +99,6 @@ export function recorder(set) {
   };
 }
 const perJob = (rows) => [...Map.groupBy(rows, (r) => r[0])].map(([job, r]) => { const mean = (i) => Math.round(r.reduce((n, x) => n + x[i], 0) / r.length); return `${job} ${r.length}x, tokens ${mean(1)} in, ${mean(2)} written, ${mean(3)} from the cache, ${mean(4)} out`; }).join('; ');
-export const timing = (s) => { const v = [...s.ms].sort((a, b) => a - b); return v.length ? `${perJob(s.tokens)}\n  ${s.calls} calls, median ${Math.round(v[v.length >> 1])} ms, 95th ${Math.round(v[Math.floor(v.length * 0.95)])} ms, $${(s.units / 1e4).toFixed(4)}; all runs so far $${dollars().toFixed(3)} of $${CEILING}` : ''; };
-export const mode = (args) => { const live = args.includes('live'); if (live && !args.includes('--yes-spend')) { console.error('This spends money. Add --yes-spend, and --max-dollars to change the limit of 0.30 for this run.'); process.exit(2); } return live; };
+/** Calls, tokens and waits. No sum of money: the log of a run is public. The ledger and the caps stay in here, and a run that meets one says only that it did. */
+export const timing = (s) => { const v = [...s.ms].sort((a, b) => a - b); return v.length ? `${perJob(s.tokens)}\n  ${s.calls} calls, median ${Math.round(v[v.length >> 1])} ms, 95th ${Math.round(v[Math.floor(v.length * 0.95)])} ms` : ''; };
+export const mode = (args) => { const live = args.includes('live'); if (live && !args.includes('--yes-spend')) { console.error('This spends money. Add --yes-spend, and --max-dollars for the cap of this run.'); process.exit(2); } return live; };

@@ -60,6 +60,6 @@ for (let round = 1; round <= times; round++) {
   if (args.includes('--by')) for (const [k, [r, n]] of Object.entries(by).sort()) console.log(`  ${k.padEnd(20)} ${r}/${n}`);
   if (part < +opt('min', '0') || sums.length || (bad && kind !== 'reader') || (kind === 'gold' && right < cases.length)) failed = true;
 }
-if (live) { console.log(`  ${timing(rec.stats)}${rec.stats.stopped ? ' STOPPED at the limit' : ''}`); if (set === 'all' && !other && !only.length) rec.save(); }
+if (live) { console.log(`  ${timing(rec.stats)}${rec.stats.stopped ? ' The cap is reached: not everything was asked.' : ''}`); if (set === 'all' && !other && !only.length) rec.save(); }
 if (rec.stats.stale) console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`);
 process.exit(failed ? 1 : 0);

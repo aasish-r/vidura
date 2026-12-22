@@ -53,7 +53,7 @@ for (let round = 1; round <= times; round++) {
     if (Math.min(right, voiced) / all < +opt('min', gold ? '1' : '0')) failed = true;
   }
 }
-if (live) { console.log(`  ${timing(rec.stats)}${rec.stats.stopped ? ' STOPPED at the limit' : ''}`); if (!only.length && !other && set === 'all') rec.save(Boolean(job)); }
+if (live) { console.log(`  ${timing(rec.stats)}${rec.stats.stopped ? ' The cap is reached: not everything was asked.' : ''}`); if (!only.length && !other && set === 'all') rec.save(Boolean(job)); }
 if (!gold && rec.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); failed = true; }
 if (live && args.includes('--samples') && !only.length && !job && set === 'all') fs.writeFileSync(at(other ? `samples-${other.name.replace(' ', '-')}.md` : 'samples.md'), `# Real answers, for a person to read\n\nWritten by \`${other ? other.name : 'claude-sonnet-5-6'}\`${other ? '' : ' at medium effort'} on ${new Date().toISOString().slice(0, 10)} for invented people, with figures filled in by the phone's code. Plain code has already checked that no figure is the model's own and that nothing is advice. Whether a line is kind, clear and worth hearing is for a person to say.\n\nMark each: **good**, **fine**, or **no**, with a reason for every no.\n\n| | Asked | Vidura said | |\n| --- | --- | --- | --- |\n${samples.map(([q, a, n], i) => `| ${i + 1} | ${q} | *${a}* | ${n} |`).join('\n')}\n`);
 process.exit(failed ? 1 : 0);

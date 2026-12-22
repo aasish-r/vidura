@@ -3,17 +3,19 @@
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd); apks=$1 pictures=$2 bad=0; mkdir -p "$pictures"
 # Right after its start an emulator now and then refuses an install and gives no reason. Nothing of ours has run by then.
-put() { for n in 1 2 3; do adb wait-for-device; adb install -r "$1" && return; echo "install $n of $1 failed"; sleep 10; done; return 1; }
+put() { local n; for n in 1 2 3; do adb wait-for-device; adb install -r "$1" && return; echo "install $n of $1 failed"; sleep 10; done; return 1; }
 put "$apks/app-debug.apk" && put "$apks/app-debug-androidTest.apk" || exit 1
 # On a slow machine Android's own system process stops answering for a while, and its box about that covers whatever is tried next. No such box is shown here.
 # That may not hide one about Vidura, so at the end it is looked up whether Vidura ever stopped answering.
 adb shell settings put global hide_error_dialogs 1
-# AGAIN=<name of a Kotlin test>: only that one, thirty times, each after a fresh install, for one that fails at random. What Android wrote down is kept for each failure.
+# AGAIN="<name of a Kotlin test> <seconds>": only that one, forty times, each after a fresh install and that many seconds of rest, for one that fails at random.
 if [ -n "${AGAIN:-}" ]; then
-  for n in $(seq 30); do
-    adb uninstall day.vidura.app.debug > /dev/null; put "$apks/app-debug.apk" > /dev/null || exit 1; adb logcat -c
-    adb shell am instrument -w --no-hidden-api-checks -e class "day.vidura.app.OnTheEmulatorTest#$AGAIN" day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner > "$pictures/again-$n.txt"
-    if grep -q '^OK (' "$pictures/again-$n.txt"; then echo "pass  $n"; else echo "fail  $n"; cat "$pictures/again-$n.txt"; adb logcat -d -v time > "$pictures/again-$n.log"; fi
+  read -r name rest <<< "$AGAIN"
+  for n in $(seq 40); do
+    adb uninstall day.vidura.app.debug > /dev/null; put "$apks/app-debug.apk" > /dev/null || exit 1; adb logcat -c; sleep "${rest:-0}"
+    adb shell am instrument -w --no-hidden-api-checks -e class "day.vidura.app.OnTheEmulatorTest#$name" day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner > "$pictures/again-$n.txt"
+    adb logcat -d -v time > "$pictures/again-$n.log"; note=$(grep -o 'Android lost a leave' "$pictures/again-$n.log" | head -1)
+    if grep -q '^OK (' "$pictures/again-$n.txt"; then echo "pass  $n  $note"; [ -n "$note" ] || rm "$pictures/again-$n".*; else echo "fail  $n  $note"; fi
   done | tee "$pictures/checks.txt"
   ! grep -q '^fail' "$pictures/checks.txt"; exit
 fi

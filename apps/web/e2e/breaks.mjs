@@ -195,6 +195,8 @@ const BREAKS = [
   ['a passkey is made before the lock is open', 'src/lock.ts', 'if (ask.first && !opened) return', 'if (ask.first && opened) return', 'a passkey beside a key on paper', 'world'],
   ['the bell shows nobody who came', 'src/screens/bell/bell.tsx', '{v?.told && <section', '{v?.told && !v && <section', 'before anybody confirms it', 'world'],
   ['two that were sealed apart look like one', 'src/screens/keys/sealed.tsx', 'if (r.apart) return (', 'if (r.apart && !v) return (', 'of the same kind while apart', 'world'],
+  ['a first request that was ended is not sent again', '../../packages/sync/src/http.ts', 'if (r.status < 500 ||', 'if (r.status > 0 ||', 'without a word', 'world'],
+  ['a newer page is told that it is too old', '../../packages/engine/src/relay.ts', "early: 'resting'", "early: 'old'", 'for the minutes in which', 'world'],
   ['words that came before there was a key for the model are put away', '../../packages/engine/src/turns.ts', "why === 'no' || why === 'alone' ? 'held'", "why === 'no' || why === 'alone' || why === 'resting' ? 'held'", 'before there is a key for the model', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
 ];

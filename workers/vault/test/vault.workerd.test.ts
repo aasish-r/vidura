@@ -71,12 +71,11 @@ describe('a stranger', () => {
     expect(await call('session', { vault: l.vault, key: l.phone.h.signPub, challenge: (await call('challenge', { vault: l.vault })).challenge!, sig: rand(64) })).toEqual({ no: 'proof' });
     expect(await rows()).toEqual(before);
   });
-  test('is slowed down by address', async () => {
-    const address = '2001:db8:ffff::1', codes: number[] = [];
-    // Sixty a minute, by the clock: when a new minute begins on the way, the first sixty-five may all pass.
-    for (let i = 0; i < 130 && codes.at(-1) !== 429; i++) codes.push((await raw('find', encode({ name: rand(16) }), { address })).status);
-    expect(codes.filter((c) => c === 429).length).toBeGreaterThan(0);
-    expect(codes[0]).toBe(200);
+  test('is slowed down by address', { timeout: 40_000 }, async () => {
+    // Sixty a minute, by the clock, so all of them have to fall into one.
+    await roomInMinute(); const address = '2001:db8:ffff::1', codes: number[] = [];
+    for (let i = 0; i < 65; i++) codes.push((await raw('find', encode({ name: rand(16) }), { address })).status);
+    expect(codes).toEqual([...Array(60).fill(200), ...Array(5).fill(429)]);
     const slow = await raw('find', encode({ name: rand(16) }), { address });
     expect([slow.status, slow.headers.get('retry-after')]).toEqual([429, '60']);
   });

@@ -1,7 +1,12 @@
 // The way to the real server. See protocol.ts for the rules it follows.
 import { b64, readToken } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
-import { LIVE, type Live, Offline, Outdated, Resting, SignedOut, type Transport, papersFor } from './protocol.ts';
+import { type Call, LIVE, type Live, Offline, Outdated, Resting, SignedOut, type Transport, papersFor } from './protocol.ts';
+
+/** The calls of a first minute, before anybody is signed in. Each may be sent again as it is: the same invite and ring give the same vault. */
+const FIRST = new Set<Call>(['begin', 'challenge', 'session', 'find']);
+/** How long to wait before each of the three repeats. The first request a new server gets is the dearest, and the runtime may end it. The next one mostly passes. */
+export const REPEATS = [100, 300, 900] as const;
 
 export interface Net { fetch: typeof fetch; WebSocket?: typeof WebSocket }
 /** `base` is the app's own address, such as https://app.example. Answers later than `patience` count as offline. */
@@ -14,7 +19,9 @@ export function httpTransport(base: string, net: Net = globalThis, patience = 30
       } as const;
       let r: Response, bytes: Uint8Array;
       try {
-        r = await net.fetch(`${base}/v1/${call}`, ask);                                     // `base` is the address the app was built for, or the page's own, and `call` one of our names
+        r = await net.fetch(`${base}/v1/${call}`, ask);
+        // Nobody of ours says that: the request was ended half-way. When the server itself wants a rest, it says for how long.
+        if (FIRST.has(call)) for (const ms of REPEATS) { if (r.status < 500 || r.headers.has('retry-after')) break; await new Promise((d) => { setTimeout(d, ms); }); r = await net.fetch(`${base}/v1/${call}`, ask); }      // `base` is the address the app was built for, or the page's own, and `call` one of our names
         bytes = new Uint8Array(await r.arrayBuffer());
       } catch { throw new Offline('no answer'); }
       if (r.status === 401) throw new SignedOut('sign in again');

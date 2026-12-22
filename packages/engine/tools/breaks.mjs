@@ -285,7 +285,7 @@ const BREAKS = [
   ['the first look forgets what the days name', 'packages/engine/src/saved.ts', 'if (x) missing.add(x);', ';', 'look-first', 'the first look shows the same day'],
   ['a day outside the first look is drawn from half the records', 'packages/engine/src/look-first.ts', '&& d <= addDays(today, 8)', '', 'look-first', 'the first look shows the same day'],
   ['two devices give what one sentence made an id by chance', 'packages/engine/src/deeds.ts', 'const id = mixed(`${from} ${kind} ${i}`);', 'const id = c.id();', 'twins', 'the same sentence, read the same'],
-  ['two devices that have met leave both answers standing', 'packages/engine/src/twins.ts', 'const out: Uneven[] = []; for (', 'const out: Uneven[] = []; if (out.length === 0) return out; for (', 'twins', 'another hour each'],
+  ['two devices that have met leave both answers standing', 'packages/engine/src/twins.ts', 'const out: Uneven[] = []; for (', 'const out: Uneven[] = []; if (out.length === 0) return out; for (', 'twins', 'tapped on two devices'],
   ['what one device confirms stays off the records because another had taken it off', 'packages/engine/src/twins.ts', 'if (others.length || lost) out.push(', 'if (others.length) out.push(', 'twins', 'and the other, later, confirms it'],
   ['a sum that only one device read goes without a word', 'packages/engine/src/twins.ts', 'if (!more.length) return;', 'if (more) return;', 'twins', 'another sum'],
   ['a sentence taken back on one device comes back from the other', 'packages/engine/src/twins.ts', 'const stand = gone ? [] : mine', 'const stand = mine', 'twins', 'taken back on one'],

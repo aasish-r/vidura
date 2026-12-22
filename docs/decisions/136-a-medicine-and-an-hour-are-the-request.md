@@ -8,6 +8,9 @@
 - **Not wholly understood** ("for 5 days", "every other day", "thyroid and BP tablet", "Amma's and mine"): nothing is filed. The question rings at the hours that were said, and each button says what it does: "06:00, every day".
 - **A no, a stop, a skip, an errand, or something that is over:** no medicine rings and none is asked about.
 - **A meal chooses between the two hours a number can be, and only where one of them fits:** breakfast 4 to 12, lunch 10 to 17, dinner 17 to 24. "12 after dinner" fits neither and is asked. A meal with no "before" or "after" beside it decides nothing: "and dinner at 9" is no hour of a tablet.
+- **How much is never when.** A number beside a unit, a tablet or a length of time is no hour, on no path: `amount.ts` is the only place that says so, and the filing, the question, its buttons and the check of what a model read all ask there. A test with made-up sentences holds it: no hour that nobody said, and never more hours than were said.
+- **A meal and a part of the day that contradict each other** ("in the evening at 6 before breakfast") are asked, with both hours. A word for the clock (am, pm, 18:00) stands above a meal.
+- **A no counts where it stands beside the medicine.** "Skip breakfast and take the thyroid tablet at 6" and "but not on Sunday" are asked. "9 baje, mat lena" has nothing of its own to refuse, so it stays a no.
 - **Whoever asked to be reminded is never left with "kept".** With no hour it stands on the list, and the line is "This does not ring yet. When shall I remind you?"
 
 `evals/medicines` counts it. One wrong hour, one silence or one ring after a no fails the run.

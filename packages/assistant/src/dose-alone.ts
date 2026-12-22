@@ -5,7 +5,8 @@ import type { Medicine } from './hands.ts';
 import { daySaid } from './daywords.ts';
 import { doseIn, ERRAND, leftOut, namedIn, namesOne, norm, oddName, saysMedicine, saysWhich, SHOP, timesADay } from './medicine.ts';
 import { mealed, mealPart, plain } from './meals.ts';
-import { hoursIn, partSaid } from './which.ts';
+import { figures, isAmount, isMeasure } from './amount.ts';
+import { hoursIn, isNumber, partSaid } from './which.ts';
 
 /** What stands round a name and an hour and changes neither. No word for "not", for a day, for "once" or for something that happened is among them. */
 const ROUND = new Set(('remind reminder me to of about for take taking have need my the a an at by in on every each day daily everyday please pls oclock and i '
@@ -18,12 +19,10 @@ const ROUND = new Set(('remind reminder me to of about for take taking have need
   + 'gantalaku gantalaki gantala gantaku gantege gante manikku maniku manikk mani vajata vajta vaje vagye vage tay ta roju rojoo pratiroju dinamum tinamum tinamu pratidin protidin roj dararoj daroj pratidina dinavu divasavum ennum').split(' '));
 const DAILY = /\b(?:(?:every|each) ?(?:day|morning|afternoon|evening|night)|har (?:subah|dopahar|shaam|sham|raat|rat)|cada (?:manana|tarde|noche|manha|noite)|todas (?:las|as) (?:mananas|tardes|noches|manhas|noites)|(?:tous|toutes) les (?:matins|soirs|nuits)|chaque (?:matin|soir|nuit)|jeden (?:morgen|abend)|jede nacht|ogni (?:mattina|sera|notte)|daily|roz|rozana|har din|cada dia|todos (?:los|os) dias|tous les jours|chaque jour|jeden tag|taglich|ogni giorno|tutti i giorni)\b/;
 /** Its words, with an hour kept in one piece: 6, 6:30, 6 am. */
-const wordsOf = (s: string): string[] => s.replace(/([ap])\.\s?m\b\.?/g, '$1m').replace(/(\d)(?=ta\p{L}*(?!\p{L}))/gu, '$1 ').replace(/(\d)\.(?=\d\d\b)/g, '$1:').match(/\d{1,2}:\d\d|\d+(?=[ap]m\b)|[\p{L}\p{N}'-]+/gu) ?? [];
+const wordsOf = (s: string): string[] => figures(s).replace(/([ap])\.\s?m\b\.?/g, '$1m').replace(/(\d)(?=ta\p{L}*(?!\p{L}))/gu, '$1 ').replace(/(\d)\.(?=\d\d\b)/g, '$1:').match(/\d{1,2}:\d\d|\d+(?=[ap]m\b)|[\p{L}\p{N}'-]+/gu) ?? [];
 const BEFORE = /^(?:at|by|as|las|um|alle|a|and|y|e|et|und|aur)$/, AFTER = /^(?:am|pm|baje|bje|o'?clock|uhr|h|heures?|ore|gant\w+|mani\w*|vaj\w+|vag\w+|ta|tay)$/;
 /** Is the word at this place an hour? A figure is, when it is the only one or stands where an hour stands: in "insulin 10 at 8" the ten is how much. A word is only where an hour can stand: "once" is eleven in Spanish, and "jeden" is one in Polish. */
-/** "6 at 9 pm", "10 subah 8 baje": the hour comes right after it, so this figure says how much. */
-const howMuch = (w: string[], i: number): boolean => /^\d+$/.test(w[i + 2] ?? '') && (/^(?:at|by|um|as|alle)$/.test(w[i + 1] ?? '') || (isPart(w[i + 1] ?? '') && AFTER.test(w[i + 3] ?? '') && !AFTER.test(w[i + 1])));
-const isHour = (w: string[], i: number): boolean => !(/^\d+$/.test(w[i]) && howMuch(w, i)) && (/^\d{1,2}(?::\d\d)?$/.test(w[i]) ? hoursIn(w[i]).length > 0 && (/:/.test(w[i]) || w.filter((x) => /^\d/.test(x)).length === 1 || BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '') || isPart(w[i + 1] ?? '') || isPart(w[i - 1] ?? '')) : !ROUND.has(w[i]) && !/'/.test(w[i]) && hoursIn(w[i]).length > 0 && (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '')));
+const isHour = (w: string[], i: number): boolean => !isAmount(w, i, isNumber) && (/^\d{1,2}(?::\d\d)?$/.test(w[i]) ? hoursIn(w[i]).length > 0 && (/:/.test(w[i]) || w.filter((x) => /^\d/.test(x)).length === 1 || BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '') || isPart(w[i + 1] ?? '') || isPart(w[i - 1] ?? '')) : !ROUND.has(w[i]) && !/'/.test(w[i]) && hoursIn(w[i]).length > 0 && (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '')));
 const isPart = (x: string) => /^(?:am|pm)$/.test(x) || partSaid(x) !== undefined;
 /** The hours in these words, and nothing that only looks like one. */
 const hoursOf = (w: string[]): string[][] => { const t = w.filter((x, i) => isHour(w, i) || isPart(x) || /^(?:and|aur|y|et|und|meal\w+)$/.test(x)).join(' '); return hoursIn(t, partSaid(t)); };
@@ -51,7 +50,7 @@ export function doseAlone(raw: string, medicines: Medicine[] = [], names: string
     if (JOINS.test(w[b + 1] ?? '')) { let c = b + 2; while (THE.test(w[c] ?? '')) c++; const from = c; while (c < w.length && !round(w[c]) && c - from < 3) c++; if (c > from) b = c - 1; }
   }
   // How much of it is part of its name, as they said it. It is never read as an hour and never reckoned with: "insulin 10 at 8".
-  if (/^\d+(?:[.,]\d+)?(?:units?|iu|mg|mcg|ml)?$/.test(w[b + 1] ?? '') && !isHour(w, b + 1)) { b++; if (/^(?:units?|iu|mg|mcg|ml|drops?|puffs?)$/.test(w[b + 1] ?? '')) b++; }
+  if (/^\d+(?:units?|iu|mg|mcg|ml)?$/.test(w[b + 1] ?? '') ? !isHour(w, b + 1) : isNumber(w[b + 1] ?? '') && isMeasure(w[b + 2] ?? '')) { b++; if (isMeasure(w[b + 1] ?? '')) b++; }
   const rest = [...w.slice(0, a), ',', ...w.slice(b + 1)]; if (b - a > 6 || w.slice(a, b + 1).some((x) => NO_NAME.test(x)) || (asked ? i < 0 || w.some((x) => NO_NAME.test(x)) : !rest.every((x) => x === ',' || round(x)))) return undefined;
   // Beside words that nobody understood, a second hour may be somebody's dinner, and a second medicine would be lost.
   if (!rest.every((x) => x === ',' || round(x)) && (hoursOf(rest).length > 1 || rest.some((x) => noun(x) || called(x)))) return undefined;
@@ -78,4 +77,4 @@ export function onlyWhen(raw: string): boolean {
   const s = mealed(plain(raw.trim().replace(/[.!]+$/, ''))), w = wordsOf(s); return !/[?;"“”]/.test(raw) && w.length > 1 && w.length < 14 && w.every((x, i) => ROUND.has(x) || isPart(x) || isHour(w, i)) && hoursOf(w).length > 0;
 }
 /** The hours in a sentence about a medicine that nobody understood wholly, without the figures that say how much. */
-export const hoursSaid = (raw: string): string[][] => hoursOf(wordsOf(mealed(plain(raw.trim().replace(/[.!]+$/, '')))));
+export const hoursSaid = (raw: string, part?: string): string[][] => { const sure = hoursOf(wordsOf(mealed(plain(raw.trim().replace(/[.!]+$/, ''))))); return sure.length ? sure : hoursIn(raw, part ?? partSaid(raw)); };

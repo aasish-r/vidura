@@ -68,7 +68,7 @@ for (const [width, height] of [[320, 568], [390, 780], [780, 390], [1360, 700]] 
       for (const name of [yes, no]) expect(await button(page, name).evaluate((b) => { const r = b.getBoundingClientRect(), at = (x: number, y: number) => b.contains(document.elementFromPoint(x, y)); return r.top >= 0 && r.bottom <= innerHeight && at(r.left + r.width / 2, r.top + 3) && at(r.left + r.width / 2, r.bottom - 3); }), `${name} at ${to}`).toBe(true);
     }
     // The words above them can all be read: the last line comes out from under the two answers.
-    const last = page.locator('.card:has(+ .may-go) .second'); expect(await last.evaluate((e) => e.getBoundingClientRect().bottom <= document.querySelector('.may-go')!.getBoundingClientRect().top + 1)).toBe(true);
+    const last = page.locator('.card:has(+ .may-go) p:last-child'); expect(await last.evaluate((e) => e.getBoundingClientRect().bottom <= document.querySelector('.may-go')!.getBoundingClientRect().top + 1)).toBe(true);
   }
 });
 test('the first day of somebody who says no: what is offered works, a tablet keeps its hour, and nothing is asked twice', async ({ page }) => {

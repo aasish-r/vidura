@@ -23,7 +23,7 @@ export function MayGo({ words: w, onYes }: { words: NonNullable<Turn['mayGo']>; 
         <p>{w.what}</p>
         <p>{w.gets}</p>
         <p>{w.without}</p>
-        <p class="second">{w.who} <To place={{ to: 'leaves' }} class="in-line">{w.more}</To></p>
+        <p>{w.who} <To place={{ to: 'leaves' }} class="in-line">{w.more}</To></p>
       </Card>
       <fieldset class="may-go" aria-label={w.ask}>
         <p>{w.ask}</p>
